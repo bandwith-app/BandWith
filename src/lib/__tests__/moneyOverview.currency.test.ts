@@ -40,7 +40,7 @@ describe('one total per currency (180)', () => {
 
   it('the euros get their own totals', () => {
     expect(o.otherTotals).toEqual([
-      { currency: 'EUR', booked: 2100, collected: 600, toCollect: 1500, musicians: 250, expenses: 90, net: 1760 },
+      { currency: 'EUR', booked: 2100, collected: 600, toCollect: 1500, musicians: 250, expenses: 90, kept: 0, net: 1760 },
     ]);
   });
 

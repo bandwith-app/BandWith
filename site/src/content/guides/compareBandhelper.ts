@@ -1,8 +1,12 @@
-/** /compare/bandhelper/: BandWith and BandHelper line by line. BandHelper's facts: its own site, on CHECKED. */
+/** /compare/bandhelper/: BandWith and BandHelper line by line. BandHelper's facts: its own site, the pages linked next to READ_ON. */
 import { FIGURES as F } from '../pricing';
 import { byIos } from '../store';
-import { CHECKED } from './compareData';
 import { hero, nextPage, questions, sheet, table } from './parts';
+
+/** The day BandHelper's pages were read, and where: the prices, the features (the 15 other devices), the trial. */
+const READ_ON = 'December 26, 2026';
+const SITE = 'https://www.bandhelper.com/main';
+const src = (page: string, name: string) => `<a href="${SITE}/${page}.html" rel="noopener">${name}</a>`;
 
 const ROWS: [string, string, string][] = [
   ['Free plan', 'Yes, with no time limit', 'No. A 30-day trial with everything in it'],
@@ -42,7 +46,7 @@ export const compareBandhelper = () => hero({
   lead: 'Choose BandHelper if your show runs on MIDI, lights and click tracks. Choose BandWith if your headaches are dates, clients and pay, or if you want a free plan.',
   to: ['#table', 'See the table'],
 }) +
-  sheet('c', 'table', 'Line by line', `We make BandWith. BandHelper’s side comes from its own site, read on ${CHECKED}.`,
+  sheet('c', 'table', 'Line by line', `We make BandWith. BandHelper’s side comes from its own site, read on ${READ_ON}: ${src('pricing', 'the prices')}, ${src('features', 'the features')} and ${src('comparison', 'the free trial')}.`,
     table('BandWith and BandHelper compared', ['What', 'BandWith', 'BandHelper'], ROWS.map((cells) => ({ cells })), 'gt-3')) +
   `<section class="gs gs-b gvs" id="choose"><div class="in"><article><h2 data-split>Choose BandHelper if</h2>${list([
     'Your set needs MIDI, lights or a click in your ears.', 'You want to design your own stage screen.', 'You like to set up every detail and have the time to do it.', 'You want an app with more than ten years behind it.', 'You need an app made for Mac.'])}</article><article><h2 data-split>Choose BandWith if</h2>${list([

@@ -294,6 +294,11 @@ describe('the web app shell worker', () => {
     // Online the server doesn't have it any more: the tab hears so, and reloads onto the new build.
     net = async () => new FakeResponse('Not found', { status: 404 });
     expect((await w.request('/assets/gear-old.js'))?.status).toBe(404);
+    // A server in trouble says nothing about the file: its own.
+    net = async () => new FakeResponse('Bad gateway', { status: 502 });
+    expect((await w.request('/assets/gear-old.js'))?.body).toBe('file /assets/gear-old.js');
+    // One that no build here has: the answer as it is.
+    expect((await w.request('/assets/other.js'))?.status).toBe(502);
 
     // Another opening while it is there; then it is closed, and a newer build is coming down.
     net = server();

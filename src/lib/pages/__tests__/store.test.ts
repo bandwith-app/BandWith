@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], online: true, on: true, asked: 0, downloads: [] as string[], big: false, html: false, device: new Map<string, unknown>() }));
+const h = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], online: true, on: true, asked: 0, downloads: [] as string[], big: 0, room: Infinity, native: false, packs: [] as unknown[], html: false, device: new Map<string, unknown>() }));
 vi.mock('@/lib/supabase', () => ({
   isDemoMode: false,
   supabase: {
@@ -17,32 +17,38 @@ vi.mock('@/lib/supabase', () => ({
         download: async (path: string) => {
           h.downloads.push(`${bucket}/${path}`);
           if (!h.online) return { data: null, error: new Error('Failed to fetch') };
-          return { data: new Blob([h.big ? new Uint8Array(6 * 1024 * 1024) : '%PDF-1.4'], { type: h.html ? 'text/html' : 'application/pdf' }), error: null };
+          return { data: new Blob([h.big ? new Uint8Array(h.big) : '%PDF-1.4'], { type: h.html ? 'text/html' : 'application/pdf' }), error: null };
         },
       }),
     },
   },
 }));
 vi.mock('@/lib/appFlags', () => ({ isFlagOn: () => h.on, useFlag: () => h.on }));
-vi.mock('@/lib/livePackFiles', () => ({ packFilesAvailable: () => false }));
+vi.mock('@/lib/livePackFiles', () => ({ packFilesAvailable: () => h.native }));
+vi.mock('@/lib/livePackStore', () => ({ listPacks: async () => h.packs, bandChartFromPacks: async () => null }));
 vi.mock('@/lib/offline/storage', () => ({
   MY_SPACE_KEY: 'my_space',
   getCacheKey: (u: string, b: string, k: string) => `bw:${u}:${b}:${k}`,
   getOfflineItem: async (k: string) => h.device.get(k) ?? null,
-  setOfflineItem: async (k: string, v: unknown, ok: () => boolean = () => true) => ok() && !!h.device.set(k, v),
+  setOfflineItem: async (k: string, v: unknown, ok: () => boolean = () => true) => {
+    const size = (x: unknown) => (x instanceof ArrayBuffer ? x.byteLength : 0);
+    if (!ok() || [...h.device].reduce((n, [key, x]) => n + (key === k ? 0 : size(x)), size(v)) > h.room) return false;
+    return !!h.device.set(k, v);
+  },
   removeOfflineItem: async (k: string) => void h.device.delete(k),
   listOfflineKeys: async (p: string) => [...h.device.keys()].filter((k) => k.startsWith(p)),
 }));
 
 import { setServerProbe, setDeviceNetworkState } from '@/lib/offline/networkState';
 import { dropScores } from '@/lib/score/store';
-import { bandOfRef, heldPaper, keepPages, pageFile, resetPages } from '../store';
+import { bandOfRef, heldPaper, keepPages, pageFile, pagesMissing, resetPages } from '../store';
 
 const chart = 'sb://song-files/b/one.pdf';
 const row = (path: string) => ({ song_id: 's', band_id: 'b', chart_ref: chart, files: [{ path, name: 'x' }], pages: [{ id: 'p', file: path, n: 1, w: 1, h: 1 }], starts: [], updated_at: 't' });
 
+const MB = 1024 * 1024;
 beforeEach(() => {
-  Object.assign(h, { rows: [row('b/s/x.jpg')], online: true, on: true, asked: 0, downloads: [], big: false, html: false });
+  Object.assign(h, { rows: [row('b/s/x.jpg')], online: true, on: true, asked: 0, downloads: [], big: 0, room: Infinity, native: false, packs: [], html: false });
   h.device.clear();
   resetPages();
   setServerProbe(null);
@@ -67,13 +73,64 @@ describe('the pages of a gig on the device', () => {
     await keepPages('u', [{ songId: 's', chart }]);
     expect([...h.device.keys()].filter((k) => k.includes('/s/'))).toEqual(['bw:u:b:score_page:sb://song-pages/b/s/y.jpg']);
   });
-  it('a book is not kept by itself in a browser, nor brought down again to find out', async () => {
+  // Over 5 MB the first file wasn't kept, and the gig was said to be ready (12-26).
+  it.each([7, 20])('a first file of %i MB is kept with the gig like any other page, and brought down once', async (mb) => {
     h.rows = [];
-    h.big = true;
-    await keepPages('u', [{ songId: 's', chart }]);
-    await keepPages('u', [{ songId: 's', chart }]);
+    h.big = mb * MB;
+    const songs = [{ songId: 's', chart }];
+    expect(await pagesMissing('u', songs)).toEqual([chart]);
+    expect(await keepPages('u', songs)).toBe(true);
+    expect(await keepPages('u', songs)).toBe(true);
     expect(h.downloads).toHaveLength(1);
-    expect((await pageFile('u', chart))?.size).toBe(6 * 1024 * 1024);
+    expect(await pagesMissing('u', songs)).toEqual([]);
+    h.online = false;
+    expect((await pageFile('u', chart, 's'))?.size).toBe(mb * MB);
+  });
+  it('one only looked at, over 5 MB, opens and takes no room', async () => {
+    h.rows = [];
+    h.big = 7 * MB;
+    expect((await pageFile('u', chart))?.size).toBe(7 * MB);
+    expect([...h.device.keys()]).toEqual([]);
+  });
+  it('the device is full: not said to be here, and nothing broken in its place', async () => {
+    h.rows = [];
+    h.big = 20 * MB;
+    h.room = 10 * MB;
+    expect(await keepPages('u', [{ songId: 's', chart }])).toBe(false);
+    expect(await pagesMissing('u', [{ songId: 's', chart }])).toEqual([chart]);
+    expect([...h.device.keys()]).toEqual([]);
+  });
+  it('full of scores of gigs gone by: those go, the ones of a gig kept here stay', async () => {
+    h.rows = [];
+    h.big = 20 * MB;
+    h.room = 50 * MB;
+    const at = (n: string) => `bw:u:b:score_page:sb://song-files/b/${n}.pdf`;
+    h.device.set(at('past'), new ArrayBuffer(20 * MB));
+    h.device.set(at('sunday'), new ArrayBuffer(20 * MB));
+    h.packs = [{ songs: [{ songId: 'x', score: 'sb://song-files/b/sunday.pdf' }] }];
+    expect(await keepPages('u', [{ songId: 's', chart }])).toBe(true);
+    expect([...h.device.keys()].sort()).toEqual([at('one'), at('sunday')]);
+  });
+  it('on a phone the pack keeps the song’s own file; one from the band’s files, or an older link, is kept here', async () => {
+    h.native = true;
+    h.rows = [];
+    const from = 'sb://band-files/b/real-book.pdf';
+    const old = 'https://x.supabase.co/storage/v1/object/public/song-files/b/one.pdf';
+    const songs = [{ songId: 's', chart }, { songId: 't', chart: from }, { songId: 'o', chart: old }];
+    expect(await pagesMissing('u', songs)).toEqual([from, old]);
+    await keepPages('u', [songs[0], songs[1]]);
+    expect(h.downloads).toEqual(['band-files/b/real-book.pdf']);
+    expect(await pagesMissing('u', [songs[0], songs[1]])).toEqual([]);
+  });
+  it('a page added since: missing until it is here', async () => {
+    const songs = [{ songId: 's', chart }];
+    await keepPages('u', songs);
+    h.device.delete('bw:u:b:score_page:sb://song-pages/b/s/x.jpg');
+    resetPages();
+    expect(await pagesMissing('u', songs)).toEqual(['sb://song-pages/b/s/x.jpg']);
+  });
+  it('a link to another site is no file of ours: nothing is asked for it', async () => {
+    expect(await pagesMissing('u', [{ songId: 's', chart: 'https://example.com/one.pdf' }])).toEqual([]);
   });
   it('a hotel’s sign-in page is not a page of the song', async () => {
     h.html = true;

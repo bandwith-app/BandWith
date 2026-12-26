@@ -1,5 +1,5 @@
 /** The calculator of /guides/transpose-a-song/: two keys and some chords. The names come from content/keys.ts. Nothing is stored or sent. */
-import { MAJORS, MINORS, isMinor, keyPc, pretty, transposeText } from '../content/keys';
+import { MAJORS, MINORS, isMinor, keyPc, pretty, transposePieces, unreadIn } from '../content/keys';
 
 export function initKeyCalc(root: ParentNode = document) {
   const form = root.querySelector<HTMLFormElement>('form[data-keys]');
@@ -16,7 +16,17 @@ export function initKeyCalc(root: ParentNode = document) {
   const distance = (a: string, b: string) => (keyPc(b) - keyPc(a) + 12) % 12;
   const show = () => {
     const up = distance(from.value, to.value);
-    say('chords', transposeText(text.value, from.value, up));
+    const pieces = transposePieces(text.value, from.value, up);
+    // What isn't a chord we can read is marked where it stands, and named under the result.
+    out('chords').replaceChildren(...pieces.map((p) => {
+      if (!p.unread) return out('chords').ownerDocument.createTextNode(p.text);
+      const u = out('chords').ownerDocument.createElement('u');
+      u.textContent = p.text;
+      return u;
+    }));
+    const unread = unreadIn(pieces);
+    out('unread').textContent = unread.join('  ');
+    out('unread').closest<HTMLElement>('[data-row]')!.hidden = !unread.length;
     say('up', String(up));
     say('down', String((12 - up) % 12));
     say('capo', String(up));

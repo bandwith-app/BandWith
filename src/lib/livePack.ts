@@ -267,10 +267,7 @@ export interface LivePackFile {
    * such a file is not ready; the next refresh tries the file again.
    */
   unavailable?: boolean;
-  /**
-   * A band chart over PACK_CHART_MAX_BYTES (hub egress rule, 12-15): not
-   * downloaded by itself, opens online only, doesn't hold the pack back.
-   */
+  /** Up to 1.1.0 only (no longer written): over 5 MB, left online only. Not on the device: the pack isn't ready. */
   big?: boolean;
 }
 
@@ -340,6 +337,17 @@ export const bandChartFile = (songId: string, ref: string): LivePackFile => {
   const name = last.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-/i, '').replace(/^\d{10,}-/, '');
   return { id: `chart2-${songId}-${sha256Hex(ref).slice(0, 32)}`, song_id: songId, name: name || 'chart.pdf', kind: 'chart', ref };
 };
+
+/** A file in our own storage, whatever the bucket or the age of its reference: it can be kept on the device. A link to another site can't. */
+export const isOwnFile = (ref: string): boolean => ref.startsWith('sb://') || /\/storage\/v1\/object\//.test(ref);
+
+/** The songs whose score is a link to another site: it opens only online. */
+export const linkedScores = (songs: readonly Pick<LiveSong, 'id' | 'songId' | 'score'>[]): number =>
+  new Set(songs.filter((s) => s.score && !isOwnFile(s.score)).map((s) => s.songId ?? s.id)).size;
+
+/** What "ready" leaves out. Null: nothing. */
+export const linksText = (n: number | undefined, t: (text: string, vars?: Record<string, string | number>) => string): string | null =>
+  !n ? null : n === 1 ? t('1 score is a link: it opens only online') : t('{n} scores are links: they open only online', { n });
 
 /** My files an older pack gave up on (round 7's dead links). */
 export const unavailablePackFiles = (p: LivePack | null | undefined): LivePackFile[] =>

@@ -343,6 +343,8 @@ export const StageV2Transport: React.FC<{
   onStayOwn: () => void;
   /** "Count-in · 100 BPM" under Play. */
   playHint?: string;
+  /** The stage manager's card has its own Play here, for the track: the band's count stays calm, named for what it does. */
+  calm?: boolean;
   /** Under Stop / Following: "Band follows", "Track + band". */
   hint?: React.ReactNode;
   /** The leader's first name, as in the strip: "Leo leads" under Following. */
@@ -351,7 +353,7 @@ export const StageV2Transport: React.FC<{
   accent: string;
   className?: string;
   style?: React.CSSProperties;
-}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, hint, leaderName, onOptions, accent, className, style }) => {
+}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, calm, hint, leaderName, onOptions, accent, className, style }) => {
   const t = useT();
   const side = 'min-h-16 min-w-0 px-3 rounded-[28px] bg-white/10 text-white flex items-center justify-center gap-2 bw-button-sm disabled:opacity-40';
   // Sized by its own width (a pane, a page of the Duo, the Deck), not the window's: under
@@ -385,7 +387,7 @@ export const StageV2Transport: React.FC<{
           {t('Prev')}
         </span>
       </button>
-      <StateButton state={state} onPlay={onPlay} onStop={onStop} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} playHint={playHint} hint={hint} leaderName={leaderName} accent={accent} />
+      <StateButton state={state} onPlay={onPlay} onStop={onStop} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} playHint={playHint} calm={calm} hint={hint} leaderName={leaderName} accent={accent} />
       <button
         type="button"
         disabled={!canNext}
@@ -428,10 +430,11 @@ const StateButton: React.FC<{
   onFollow: () => void;
   onStayOwn: () => void;
   playHint?: string;
+  calm?: boolean;
   hint?: React.ReactNode;
   leaderName?: string | null;
   accent: string;
-}> = ({ state, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, hint, leaderName, accent }) => {
+}> = ({ state, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, calm = false, hint, leaderName, accent }) => {
   const t = useT();
   const base = 'min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 @max-[560px]:gap-2 px-3 @max-[300px]:px-2 text-left';
   // `wrap`: the main words wrap between words instead of being cut ("WAITIN…" on the closed Duo on
@@ -453,10 +456,18 @@ const StateButton: React.FC<{
     haptic.tap();
     fn();
   };
+  // One thing in lime at a time.
+  const start = calm ? { className: 'bg-white/10 text-white' } : { className: 'text-black', style: { backgroundColor: accent } };
   switch (state.kind) {
     case 'play':
+      if (calm)
+        return (
+          <button type="button" data-state="play" onClick={press(onPlay)} aria-label={t('Count in the band')} className={cn(base, start.className)}>
+            {words(t('Count in'), playHint?.replace(/^.* · /, '').replace(' BPM', '\u00a0BPM'))}
+          </button>
+        );
       return (
-        <button type="button" data-state="play" onClick={press(onPlay)} aria-label={t('Play: count in the band, then the song starts')} className={cn(base, 'text-black')} style={{ backgroundColor: accent }}>
+        <button type="button" data-state="play" onClick={press(onPlay)} aria-label={t('Play: count in the band, then the song starts')} className={cn(base, start.className)} style={start.style}>
           {/* Under 300 px (the closed Duo on its side) the words get the room; the name stays in aria-label. */}
           <Play className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
           {/* In a narrow bar it wraps at the dot: never "120" on one line and "BPM" on the next. */}
@@ -490,8 +501,8 @@ const StateButton: React.FC<{
             data-state="paused"
             onClick={press(() => onResume?.())}
             aria-label={place ? t('Resume from {place}, counted in', { place }) : t('Resume')}
-            className={cn(base, 'flex-[999_1_0%] min-w-auto max-w-full py-2 text-black break-words @max-[300px]:hyphens-auto')}
-            style={{ backgroundColor: accent }}
+            className={cn(base, 'flex-[999_1_0%] min-w-auto max-w-full py-2 break-words @max-[300px]:hyphens-auto', start.className)}
+            style={start.style}
           >
             <Play className="w-6 h-6 shrink-0 @max-[560px]:hidden" />
             {words(t('Resume'), place && <NoteText text={place} />, undefined, false, true)}

@@ -1819,50 +1819,6 @@ export const useChat = (chatId: string | null) => {
   return { chat, loading, error, refetch: fetchChat };
 };
 
-export const useMessages = (chatId: string | null, options?: { limit?: number }) => {
-  const { isAuthenticated } = useAuth();
-  const [messages, setMessages] = useState<chatsService.Message[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-
-  const fetchMessages = useCallback(async () => {
-    if (!isAuthenticated || !chatId) { setLoading(false); return; }
-    
-    setLoading(true);
-    const { data, error } = await chatsService.getMessages(chatId, options);
-    setMessages(data || []);
-    setError(error);
-    setLoading(false);
-    
-    // Mark chat as read when messages are loaded
-    await chatsService.markChatAsRead(chatId);
-  }, [isAuthenticated, chatId, JSON.stringify(options)]);
-
-  useEffect(() => {
-    fetchMessages();
-  }, [fetchMessages]);
-
-  // Subscribe to new messages in this chat
-  useEffect(() => {
-    if (!isAuthenticated || !chatId) { setLoading(false); return; }
-
-    const unsubscribe = chatsService.subscribeToChat(chatId, (newMessage) => {
-      setMessages(prev => [...prev, newMessage]);
-      // Mark as read when new message arrives and chat is open
-      chatsService.markChatAsRead(chatId);
-    });
-
-    return unsubscribe;
-  }, [isAuthenticated, chatId]);
-
-  const sendMessage = useCallback(async (content: string) => {
-    if (!chatId) return { error: new Error('No chat selected') };
-    return await chatsService.sendMessage(chatId, content);
-  }, [chatId]);
-
-  return { messages, loading, error, refetch: fetchMessages, sendMessage };
-};
-
 // ============================================
 // REHEARSAL POLLS HOOKS
 // ============================================

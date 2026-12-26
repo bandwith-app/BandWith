@@ -48,6 +48,24 @@ describe('typed chords', () => {
     expect(site.transposeText('Dm Bb F C', 'Dm', 1)).toBe('E♭m B G♭ D♭');
     expect(up2('')).toBe('');
   });
+  it('a slash before a number is part of the chord, before a letter it is the bass note, and both can be there', () => {
+    expect(up2('C6/9  G6/9  Cmaj7/9')).toBe('D6/9  A6/9  Dmaj7/9');
+    expect(up2('c/e c/bb C7/b9')).toBe('D/F♯ D/C D7/b9');
+    expect(up2('C/E G/B Am7/G')).toBe('D/F♯ A/C♯ Bm7/A');
+    expect(up2('C6/9/E Bb6/9/F c6/9/e')).toBe('D6/9/F♯ C6/9/G D6/9/F♯');
+    // The app's own rule, on the same chords (src/lib/transpose.ts): the two can't come apart.
+    for (const c of ['C6/9', 'G6/9', 'Cmaj7/9', 'C6/9/E', 'Bb6/9/F', 'F#m7/11', 'C7/b9', 'Emi7', 'Cma7', 'Bh7', 'D/F#']) for (let s = -5; s <= 6; s++) for (const key of ['G', 'Eb']) {
+      expect(site.isChord(c), c).toBe(true);
+      expect(site.transposeText(c, key, s), `${c} ${s}`).toBe(site.pretty(app.transposeChord(c, s, app.prefersFlats(key, s))));
+    }
+  });
+  it('what can’t be read as a chord is said, not left there as if it had moved', () => {
+    const unread = (s: string) => site.unreadIn(site.transposePieces(s, 'G', 2));
+    expect(unread('G D6/9 C/E | N.C. % x2 2x (G) - A–D')).toEqual([]);
+    expect(unread('G Hm Cfoo/9 C/H Hm Sol')).toEqual(['Hm', 'Cfoo/9', 'C/H', 'Sol']);
+    expect(unread('Bridge: G, D')).toEqual(['Bridge']);
+    expect(up2('G Hm C/H')).toBe('A Hm C/H');
+  });
 });
 
 describe('the page', () => {
@@ -87,6 +105,14 @@ describe('the page', () => {
       expect([to.value, to.options.length, out('up'), out('chords')]).toEqual(['F#m', 12, '2', 'A E F♯m D']);
       pick('from', 'C');
       expect([to.value, out('up')]).toEqual(['D', '2']);
+      const typed = f.querySelector<HTMLTextAreaElement>('[name=chords]')!, note = f.querySelector<HTMLElement>('[data-row="unread"]')!;
+      const type = (v: string) => { typed.value = v; typed.dispatchEvent(new Ev('input', { bubbles: true })); };
+      expect(note.hidden).toBe(true);
+      type('C6/9 Hm C/E');
+      expect([out('chords'), note.hidden, out('unread'), text(f.querySelector('[data-out="chords"] u'))], lang).toEqual(['D6/9 Hm D/F♯', false, 'Hm', 'Hm']);
+      expect(text(note.querySelector('p')) === 'Not read as chords, so they stay as you typed them:').toBe(lang === 'en');
+      type('C6/9 C/E');
+      expect([note.hidden, f.querySelector('[data-out="chords"] u')]).toEqual([true, null]);
     }
   });
 });

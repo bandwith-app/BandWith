@@ -115,7 +115,7 @@ import { useBandFlag } from '@/lib/flags';
 import { useLiveV2 } from '@/lib/liveV2';
 import { isFlagOn } from '@/lib/appFlags';
 import { elapsedSeconds, occurrenceDate } from '@/lib/rehearsalSession';
-import { isSkippedOccurrence, skippedDates } from '@/lib/recurrenceSkips';
+import { isSkippedOccurrence, nextDayOf, skippedDates } from '@/lib/recurrenceSkips';
 import { seriesUpcomingDates } from '@/lib/series';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { SeriesUpcomingDates } from '@/app/components/series/SeriesUpcomingDates';
@@ -147,6 +147,7 @@ import { FeePayoutsContent } from '@/app/components/event/FeePayoutsContent';
 import { useMarkPaid } from '@/app/components/money/useMarkPaid';
 import { askWhenOpen } from '@/lib/askAboutChange';
 import { KeptMoney } from '@/app/components/money/KeptMoney';
+import { clientPaidOf } from '@/app/components/money/clientPaid';
 import { PaidPriceSheet } from '@/app/components/money/PaidPriceSheet';
 import { paidCents, paidGap } from '@/lib/paidAmount';
 import { useGigTodos } from '@/lib/services/gigTodos';
@@ -1547,6 +1548,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     jumpTo: stageLive.jumpTo,
     // On standby (another admin leads) Play asks for the lead first (Codex audit 12-17, 03 #1).
     leads: stageLive.isLeader,
+    putBack: stageLive.putBack,
+    rowHere: stageLive.rowHere,
   });
   const liveSong = stageLive.songs[stageLive.index];
   // The floor wedge's Count in (the countdown itself is Stage mode's).
@@ -1648,6 +1651,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               }
             : undefined
         } /> : null;
+  // A series: the night a day belongs to. One that doesn't repeat has only its own.
+  const nightFrom = event.is_recurring
+    ? (day: string) => nextDayOf({ event_date: occurrenceDate(event.seriesDate || event.date), is_recurring: true, recurrence_rule: event.recurrence_rule }, day)
+    : undefined;
   // Live mode with no signal (plan §3.4): this event's pack on the device.
   const packable =
     !isPersonalGig && !isQuote && !isPast && !!event.setlistId && !!event.band_id && !setlistLoading && setlistSongs.length > 0;
@@ -1662,7 +1669,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         onAsk={() => setPackSheetOpen(true)}
         pending={packPending}
       />
-      {isAdmin && !!event.eventId && <OfflineMembersRow eventId={event.eventId} eventDate={occurrenceDate(event.seriesDate || event.date) /* the row's own day, as the server's window reads it (#247) */} members={resolvedMembers} online={online} currentUserId={currentUserId} selfReady={isPackReady(livePack)} />}
+      {isAdmin && !!event.eventId && <OfflineMembersRow eventId={event.eventId} eventDate={occurrenceDate(event.date) /* the night this page is on, as the server's window reads it (#247, 339) */} nightFrom={nightFrom} members={resolvedMembers} online={online} currentUserId={currentUserId} selfReady={isPackReady(livePack)} />}
     </>
   ) : (
     // No pack for this one: its changes waiting or not saved still show here (nothing when there are none).
@@ -2486,6 +2493,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   ? { onBalance: () => setIsBalanceOpen(true) }
                   : { onMarkPaid: () => void payment.mark(event.eventId!, true), onUndo: () => void payment.mark(event.eventId!, false) }),
                 gap: clientGap,
+                kept: clientPaidOf(clientMoney)?.kept ?? null,
                 onRest: () => void payment.rest(event.eventId!),
                 onHowMuch: () => setHowMuchOpen(true),
                 busy: payment.busy === event.eventId,
@@ -4059,7 +4067,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <div role="group" aria-label={isQuote ? t('Are you free?') : isRehearsal ? t('Are you coming?') : t('Are you in?')} {...spot('answer')} data-spot-inset className="rounded-[24px] p-4">
           <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
             {/* A residency checks each of its nights itself. */}
-            {!event.seriesId && <AboveButton><AlsoThatDay what={alsoOn(allEvents, { eventId: event.eventId, date: event.date }, t('Event'))} className="pb-2.5" /></AboveButton>}
+            {/* Read before saying yes: beside the answers at every text size. */}
+            {!event.seriesId && <AlsoThatDay what={alsoOn(allEvents, { eventId: event.eventId, date: event.date }, t('Event'))} className="pb-2.5" />}
             {showRsvpCard && event.seriesId ? (
               <ResidencyAnswerBar
                 seriesId={event.seriesId}

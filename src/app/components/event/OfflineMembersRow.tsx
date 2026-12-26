@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useFlag } from '@/lib/appFlags';
 import { Bell, ChevronDown, Wifi } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
@@ -7,6 +7,7 @@ import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { haptic } from '@/lib/haptics';
 import { intlLocale, useT } from '@/lib/i18n';
 import { clockLabel } from '@/lib/clock';
+import { toLocalDateString } from '@/lib/dates';
 import { LIVE_PACK_CHANGED } from '@/lib/livePackStore';
 import { fetchEventPackStatus, remindPackDownload, type MemberPackStatus } from '@/lib/livePackStatus';
 import { lastRemindAt, recordRemind, remindState } from '@/lib/livePackRemind';
@@ -42,13 +43,15 @@ const OfflineMembersRowInner: React.FC<{
   eventId: string;
   /** The gig's day (YYYY-MM-DD): Remind works from 7 days before. */
   eventDate?: string | null;
+  /** One that repeats: its first night from a day on. A copy is ready only for the night it was made for (339). */
+  nightFrom?: (day: string) => string | null;
   members: ResolvedMember[];
   online: boolean;
   /** The viewer: never reminded; counted as ready when this device holds the setlist. */
   currentUserId?: string;
   selfReady?: boolean;
   className?: string;
-}> = ({ eventId, eventDate, members, online, currentUserId, selfReady, className }) => {
+}> = ({ eventId, eventDate, nightFrom, members, online, currentUserId, selfReady, className }) => {
   const t = useT();
   const [status, setStatus] = useState<MemberPackStatus[] | null>(null);
   const [open, setOpen] = useState(false);
@@ -83,10 +86,9 @@ const OfflineMembersRowInner: React.FC<{
     };
   }, [eventId]);
 
-  const counts = useMemo(
-    () => offlineCounts(members, status ?? [], { userId: currentUserId, ready: selfReady }),
-    [members, status, currentUserId, selfReady],
-  );
+  // Before the server's daily pass marks them, last week's copies are still written as whole.
+  const made = nightFrom && eventDate ? (status ?? []).filter((s) => nightFrom(toLocalDateString(new Date(s.downloadedAt))) === eventDate) : status ?? [];
+  const counts = offlineCounts(members, made, { userId: currentUserId, ready: selfReady });
   // No table yet (database without 170) or nobody to count: nothing to show.
   if (!status || counts.total === 0) return null;
 
@@ -111,9 +113,12 @@ const OfflineMembersRowInner: React.FC<{
   };
 
   const now = new Date();
+  // The server reminds for the next night only: a later one opens when that one is over.
+  const nextNight = nightFrom?.(toLocalDateString(now));
+  const after = nextNight && eventDate && eventDate > nextNight ? nextNight : null;
   // The gig's own window first (the same for everyone): too early or over.
-  const gigState = remindState({ eventDate, now });
-  const memberState = (userId: string) => remindState({ eventDate, now, last: stamps[userId] ?? lastRemindAt(eventId, userId) });
+  const gigState = remindState({ eventDate, now, after });
+  const memberState = (userId: string) => remindState({ eventDate, now, after, last: stamps[userId] ?? lastRemindAt(eventId, userId) });
   const all = counts.ready === counts.total;
   // Someone the viewer could remind (never themselves).
   const othersNotReady = counts.notReady.some((m) => m.userId !== currentUserId);
@@ -189,6 +194,7 @@ export const OfflineMembersRow: React.FC<{
   eventId: string;
   /** The gig's day (YYYY-MM-DD): Remind works from 7 days before (#247). */
   eventDate?: string | null;
+  nightFrom?: (day: string) => string | null;
   members: ResolvedMember[];
   online: boolean;
   /** The viewer: never reminded; counted as ready when this device holds the setlist. */

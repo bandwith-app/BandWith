@@ -6,7 +6,7 @@ import { FoldCard } from '@/app/components/bw/FoldCard';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { MetaLine } from '@/app/components/ui/MetaLine';
 import { PillButton } from '@/app/components/bw/Form';
-import { useT, intlLocale } from '@/lib/i18n';
+import { useT, intlLocale, t as tr } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { invoiceNumber } from '@/lib/invoice';
@@ -105,6 +105,10 @@ const Tile: React.FC<{ id: keyof OverviewTotals; label: string; value: number; h
   </div>
 );
 
+/** Money of cancelled gigs is in the profit and in none of the other numbers: said, or they don't add up. */
+const keptWords = (kept: number, currency?: string | null): string =>
+  tr('Expected profit also includes {amount} you kept from clients of canceled gigs.', { amount: overviewMoney(kept, currency) });
+
 /** Booked · Collected · To collect · Musicians · Expenses · Expected profit. */
 export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: boolean; fold?: boolean; children?: React.ReactNode }> = ({ overview, threeAcross, fold, children }) => {
   const t = useT();
@@ -133,6 +137,7 @@ export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: b
         {totals.otherExpenses > 0
           ? ` ${t('Expenses: {gigs} on gigs, {other} for the band.', { gigs: overviewMoney(totals.gigExpenses), other: overviewMoney(totals.otherExpenses) })}`
           : ''}
+        {totals.kept > 0 ? ` ${keptWords(totals.kept)}` : ''}
       </p>
       {overview.noFee > 0 && (
         <p className="bw-body-sm text-foreground" data-testid="money-no-fee">
@@ -161,6 +166,7 @@ const OtherCurrencyTiles: React.FC<{ totals: OtherCurrencyTotals; threeAcross?: 
         <Tile id="expenses" label={t('Expenses')} value={o.expenses} {...tile} />
         <Tile id="net" label={t('Expected profit')} value={o.net} {...tile} />
       </dl>
+      {o.kept > 0 && <p className="bw-body-sm text-muted-foreground">{keptWords(o.kept, o.currency)}</p>}
     </section>
   );
 };

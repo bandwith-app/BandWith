@@ -37,7 +37,7 @@ import {
   type LiveSong,
 } from './livePack';
 import { anyPackAllowed, packAllowed, readChoice, waitsForWifi } from './livePackConsent';
-import { downloadPackFile, listPackFiles, packFileCut, packFilePath, packFileState, packFilesAvailable, packFileTooBig, removePackFiles, removeUserPackFiles } from './livePackFiles';
+import { downloadPackFile, listPackFiles, packFileCut, packFilePath, packFileState, packFilesAvailable, removePackFiles, removeUserPackFiles } from './livePackFiles';
 import { fetchOccurrenceNotes, fetchOpenBandNotes } from './services/rehearsalNotes';
 import type { RehearsalNote } from './rehearsalNotes';
 import { fetchStageKey, forgetStageKeys, stageBleAvailable } from './stageBleNative';
@@ -45,7 +45,7 @@ import { forgetSignedMemory } from './stageSignedMemory';
 import { onDeviceAccountChange } from './deviceAccount';
 import { hasStaff, keepEngraver } from './score/engraver';
 import { dropScores, keepScores } from './score/store';
-import { keepPages } from './pages/store';
+import { keepPages, pagesMissing } from './pages/store';
 import { withMyKeys } from './songPage/setKeyOutbox';
 
 export const LIVE_PACK_CHANGED = 'bw:live-pack-changed';
@@ -69,18 +69,28 @@ const valid = (p: unknown): p is LivePack =>
 
 /**
  * As read, left partial (not "ready", so the prefetch completes it) when an
- * earlier build left it incomplete: a file of mine marked too big and not on
- * the device (my own charts over 5 MB were skipped, M7), or a band chart kept
- * at a path that isn't its own (an unversioned copy may hold another chart's
- * bytes, H13). A band chart over 5 MB with no copy stays fine (online only).
+ * earlier build left it incomplete: a file marked too big and not on the
+ * device (up to 1.1.0, over 5 MB), a chart of its songs with no file on the
+ * phone, or one kept at a path that isn't its own (an unversioned copy may
+ * hold another chart's bytes, H13).
  */
 const loaded = (p: LivePack): LivePack => {
   if (p.partial) return p;
-  const bigMine = Object.values(p.personal ?? {}).some((x) => x.files.some((f) => f.big && !f.local));
+  const leftOut =
+    packFileList(p).some((f) => f.big && !f.local) ||
+    (packFilesAvailable() && p.songs.some((s) => !!s.songId && !!s.chartRef && !p.bandCharts?.[s.songId]?.local));
   const chartElsewhere = Object.entries(p.bandCharts ?? {}).some(
     ([songId, f]) => !!f.local && f.local.path !== packFilePath(p.userId, bandChartFile(songId, f.ref)),
   );
-  return bigMine || chartElsewhere ? { ...p, partial: true } : p;
+  return leftOut || chartElsewhere ? { ...p, partial: true } : p;
+};
+
+const scoresOf = (songs: readonly LiveSong[]) => songs.flatMap((s) => (s.songId ? [{ songId: s.songId, chart: s.score }] : []));
+
+/** `loaded`, and partial too when a score of its songs isn't on the device now, whatever was true when it was saved. */
+const checked = async (stored: LivePack): Promise<LivePack> => {
+  const p = loaded(stored);
+  return !p.partial && (await pagesMissing(p.userId, scoresOf(p.songs))).length ? { ...p, partial: true } : p;
 };
 
 /** Every pack of this user on the device (expired ones are removed on the way). */
@@ -121,7 +131,7 @@ async function readPackWith(
     await dropPack(k, { userId, eventId }, { expired: p });
     return null;
   }
-  return loaded(p);
+  return checked(p);
 }
 
 /** A pack for this event in any of my bands (Home's "Go live" knows only the event). */
@@ -668,6 +678,7 @@ async function saveSongs(args: SaveSongsArgs, given?: Ticket, ifAbsent = false, 
     const chartReplaced = !!prev && args.songs.some((s) => !!s.songId && !!s.chartRef && prev.bandCharts?.[s.songId]?.ref !== s.chartRef);
     // A file of mine removed meanwhile (another pack's tidy-up): not ready without it.
     const filesThere = await filesStillThere(personal, bandCharts);
+    const wasPartial = !!prev && !!(await checked(prev)).partial;
     const next: LivePack = {
       v: 1,
       eventId: event.id,
@@ -683,7 +694,7 @@ async function saveSongs(args: SaveSongsArgs, given?: Ticket, ifAbsent = false, 
       savedAt: new Date().toISOString(),
       expiresAt: packExpiresAt(event),
       // Partial until a full refresh with the switch on completes it.
-      ...(args.partial || (prev && loaded(prev).partial) || songAdded || chartReplaced || !filesThere ? { partial: true } : {}),
+      ...(args.partial || wasPartial || songAdded || chartReplaced || !filesThere ? { partial: true } : {}),
     };
     // Right before writing: still the newest (newer songs may have come during the reads above).
     const ok = () => {
@@ -1043,15 +1054,6 @@ async function refreshOnce(args: RefreshArgs, ticket: Ticket): Promise<LivePack 
       const tries = same ? (before!.tries ?? 0) : 0;
       if (tries) f.tries = tries;
       const rk = retryKey(args.userId, f);
-      // A band chart over 5 MB stays online only (egress, hub 12-15): checked
-      // once per stored file, then remembered; "Open chart" still opens it.
-      // My own files (charts too, up to 20 MB) always come down (M7).
-      if (!f.local && bandChart && filesWanted) {
-        if ((same && before?.big) || (await packFileTooBig(f))) {
-          f.big = true;
-          continue;
-        }
-      }
       // A newer request or "Delete all" meanwhile: nothing more comes down for this run.
       if (!f.local && filesWanted && mayDownload() && !((fileRetryAt.get(rk) ?? 0) > now)) {
         const access = accessOf(args.userId);
@@ -1101,7 +1103,7 @@ async function refreshOnce(args: RefreshArgs, ticket: Ticket): Promise<LivePack 
     const mayScores = () => mayDownload() && (filesWanted || !packFilesAvailable());
     if (!(await keepScores(args.userId, event.band_id, songIds, mayScores).catch(() => false))) complete = false;
     // The scores on paper (336): the pages added to them, and in a browser their first file.
-    if (!(await keepPages(args.userId, list.flatMap((s) => (s.songId ? [{ songId: s.songId, chart: s.score }] : [])), mayScores).catch(() => false))) complete = false;
+    if (!(await keepPages(args.userId, scoresOf(list), mayScores).catch(() => false))) complete = false;
   }
 
   // A phrase is in the chart, kept with the song: in a browser, what draws it too.

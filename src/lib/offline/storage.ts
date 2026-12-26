@@ -3,6 +3,7 @@
  */
 
 import { isDeviceAccount } from '../deviceAccount';
+import { isNoRoom, noteDeviceFull, noteIfNoRoom } from '../deviceRoom';
 
 const DB_NAME = 'bandwith_offline_db';
 const DB_VERSION = 1;
@@ -220,6 +221,10 @@ const ownerIsHere = (key: string): boolean => {
  */
 /** A write that has not committed by then counts as refused (a hung IndexedDB, e.g. iOS backgrounding). */
 const WRITE_DEADLINE_MS = 8000;
+/** A file (20 MB at most) on a slow phone. */
+const FILE_DEADLINE_MS = 60_000;
+/** localStorage holds text: a file written there would be "{}", said to be kept. */
+const isFile = (v: unknown): v is ArrayBuffer => Object.prototype.toString.call(v) === '[object ArrayBuffer]';
 
 /** Writes to one key run one after the other, so an older one never lands last (it would also drop a newer fallback copy). */
 const writeChains = new Map<string, Promise<unknown>>();
@@ -241,12 +246,13 @@ export const setOfflineItem = <T>(key: string, value: T, ok: () => boolean = () 
 
 const writeOfflineItem = async <T>(key: string, value: T, ok: () => boolean): Promise<boolean> => {
   const hasIndexedDB = isIndexedDBAvailable();
+  let refused: unknown;
   if (hasIndexedDB) {
     try {
       const db = await getDB();
       if (!ok()) return false;
       await new Promise<void>((resolve, reject) => {
-        const deadline = setTimeout(() => reject(new Error('IndexedDB write timed out')), WRITE_DEADLINE_MS);
+        const deadline = setTimeout(() => reject(new Error('IndexedDB write timed out')), isFile(value) ? FILE_DEADLINE_MS : WRITE_DEADLINE_MS);
         const done = (fn: () => void) => () => {
           clearTimeout(deadline);
           fn();
@@ -267,9 +273,17 @@ const writeOfflineItem = async <T>(key: string, value: T, ok: () => boolean): Pr
       dropFallback(key);
       return true;
     } catch (err) {
+      refused = err;
       console.warn(`[OfflineStorage] IndexedDB refused ${key}, trying localStorage:`, err);
     }
   }
+
+  const notKept = async (err: unknown) => {
+    if (isNoRoom(refused) || (!hasIndexedDB && isNoRoom(err))) noteDeviceFull();
+    else await noteIfNoRoom(isFile(value) ? value.byteLength : 0);
+    return false;
+  };
+  if (isFile(value)) return notKept(refused);
 
   // Fallback to localStorage: marked only when IndexedDB holds an older
   // value it would otherwise answer with; with no IndexedDB, the bare value.
@@ -281,7 +295,7 @@ const writeOfflineItem = async <T>(key: string, value: T, ok: () => boolean): Pr
     return true;
   } catch (err) {
     console.warn(`[OfflineStorage] Failed to write ${key} to localStorage:`, err);
-    return false;
+    return notKept(err);
   }
 };
 

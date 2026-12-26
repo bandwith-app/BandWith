@@ -73,7 +73,7 @@ import { NoteSheetsHost, RehearsalNotesBar, WedgeNotesPad, marksToWrite, useNote
 import { EarlierNotesSheet } from './FromLastTime';
 import { openCountBySong } from '@/lib/toPractise';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
-import { NowPlayingStrip, RegiaBar, RegiaExtraSheet, RegiaOptionsEntry, RegiaPinned, RegiaRowPlay, TrackHint } from './StageRegia';
+import { NowPlayingStrip, RegiaBar, RegiaExtraSheet, regiaHasPlay, RegiaOptionsEntry, RegiaPinned, RegiaRowPlay, RegiaSheet, rowFailure, TrackHint, useSmallCard } from './StageRegia';
 import { StageRegiaFull, useRegiaFullScreen } from './StageRegiaFull';
 import { enterScreen } from '@/lib/appAnalytics';
 import { WaitingChangesTag } from '@/app/components/event/WaitingChangesTag';
@@ -187,6 +187,8 @@ export interface StageLiveControls {
   leaderElsewhere?: boolean;
   /** The song on screen was removed from the setlist (its title): shown in its artist's place, said here (useStageLive). */
   removed?: string | null;
+  /** The first row the song had in this Live: removed and put back it is another one, and the screen keeps its place. */
+  rowKey?: (id: string | undefined) => string | undefined;
   /** Live v2 (band flag live_v2): follow with peek, chord-level sync. */
   v2?: boolean;
   /** Live v2 (followPeek.ts): following / peeking / on your own. Absent: following is a plain switch. */
@@ -456,13 +458,14 @@ export const StageMode: React.FC<StageModeProps> = ({
   const setView = (v: StageView) => {
     viewPicked.current = true;
     if (v === 'setlist' && showLyrics) {
-      readAt.current = { song: `${lyricsSong?.id}|${lyricsSong?.title}|${shownView}`, body: lyricsRef.current?.scrollTop ?? 0, column: sectionRef.current?.scrollTop ?? 0 };
+      readAt.current = { song: `${lyricsRow}|${lyricsSong?.title}|${shownView}`, body: lyricsRef.current?.scrollTop ?? 0, column: sectionRef.current?.scrollTop ?? 0 };
     }
     setOwnView(v);
     onSongOpenChange?.(v === 'song');
   };
   const showLyrics = view === 'song' && hasSong;
   const lyricsSong = songs[Math.max(0, current)];
+  const lyricsRow = live?.rowKey ? live.rowKey(lyricsSong?.id) : lyricsSong?.id;
   const { viewFor, pick: pickView } = useSongViewsPreference();
   const savedViewOf = (song: StageSong | undefined) => viewFor(song?.digital, song?.score ?? null);
   const savedView = savedViewOf(lyricsSong);
@@ -730,13 +733,13 @@ export const StageMode: React.FC<StageModeProps> = ({
     sectionRef.current?.scrollTo?.({ top: 0 });
     const at = readAt.current;
     if (showLyrics) readAt.current = null;
-    if (showLyrics && at?.song === `${lyricsSong?.id}|${lyricsSong?.title}|${shownView}`) {
+    if (showLyrics && at?.song === `${lyricsRow}|${lyricsSong?.title}|${shownView}`) {
       if (lyricsRef.current) lyricsRef.current.scrollTop = at.body;
       if (sectionRef.current) sectionRef.current.scrollTop = at.column;
     }
     // During a count-in the first line goes clear of the strip again, before anything is drawn (useCountInRoom).
     countInAgain();
-  }, [lyricsSong?.id, lyricsSong?.title, showLyrics, shownView]);
+  }, [lyricsRow, lyricsSong?.title, showLyrics, shownView]);
 
   // Keep the current song in view when it changes (also when the leader
   // moves), and after the layout changes (full screen, turning the device,
@@ -824,7 +827,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   // Live v2 has no Song only layer (its Full screen keeps the live screen).
   const songOnly = songOnlyOn && showLyrics && !!lyricsSong && !live?.v2;
   // The offline bar pushes the page down: in Live it neither comes nor goes, and where it isn't the top line says it.
-  useShowsStageSong(`${currentSong?.id ?? ''}|${showLyrics}|${songOnly}`);
+  useShowsStageSong(`${lyricsRow ?? ''}|${showLyrics}|${songOnly}`);
   const barUp = useHeldInLive(appOffline);
   const packTag = useHeldForSong(!!offlineFrom && !appOffline);
   // Live v2 (plan part D): with a song open, the strip, the transport and one Options sheet.
@@ -946,6 +949,13 @@ export const StageMode: React.FC<StageModeProps> = ({
   useEffect(() => {
     if (sessionOver) forgetPause.current();
   }, [sessionOver]);
+  // The set under way (the show time passed, or the band past the first song): the header
+  // shrinks to one line, "Live · Fri · Show 9:00 PM", and the setlist gets the room (W-13).
+  const showStep = shownSteps.findIndex((s) => s.kind === 'show');
+  const setUnderWay = shownSteps.length > 0 && (current > 0 || (showStep >= 0 && isDone(showStep)));
+  // The show is under way: a song plays, or is counted in.
+  const showOn = setUnderWay || regiaPlaying || countUi.counting || playheadHere || (!!session && session.status !== 'idle');
+  const smallCard = useSmallCard();
   const regiaBar =
     regia && live && songs.length > 0 ? (
       <RegiaBar
@@ -957,6 +967,8 @@ export const StageMode: React.FC<StageModeProps> = ({
         onFullScreen={regia.on ? () => setRegiaFullPref(true) : undefined}
         // Rehearsals: the file and the band pause and resume together, never the file alone.
         band={canPause && follow.paused ? { paused: true, press: resumeSong } : canPause && playheadHere && !countUi.counting && !songEnded ? { press: pauseSong } : undefined}
+        started={showOn}
+        quiet
         accent={accentColor}
         // A phone or the closed Duo on its side: the column scrolls, so the card keeps its whole
         // height above the song instead of shrinking to a strip (release gate 2, D7).
@@ -972,6 +984,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   const startBeside = !!notes && !!session && session.status === 'idle' && session.canControl;
   const regiaInDeck = v2Song && laptop && !!live && !regiaFull && !!regiaBar && !regiaInOptions;
   const [optionsOpen, setOptionsOpen] = useState(false);
+  /** The song whose warning mark was tapped: why it can't play here. */
+  const [why, setWhy] = useState<ReturnType<typeof rowFailure>>(null);
   // "Play audio here" in Options opens the Regia's full screen: the sheet closes, not left under it (gate 12-03).
   useEffect(() => {
     if (regiaFull) setOptionsOpen(false);
@@ -1131,10 +1145,6 @@ export const StageMode: React.FC<StageModeProps> = ({
   // title on one line too, so three songs stay in view under it (release gate 12-03, D5).
   const shortScreen = useShortScreen();
   const regiaPlayer = regiaOn && shortScreen;
-  // The set under way (the show time passed, or the band past the first song): the header
-  // shrinks to one line, "Live · Fri · Show 9:00 PM", and the setlist gets the room (W-13).
-  const showStep = shownSteps.findIndex((s) => s.kind === 'show');
-  const setUnderWay = shownSteps.length > 0 && (current > 0 || (showStep >= 0 && isDone(showStep)));
   const showTime = showStep >= 0 ? clockLabel(shownSteps[showStep].time).replace(/ /g, '\u00a0') : ''; // "9 PM" stays on one line.
   // 2.0: one line always, the screen belongs to the setlist; only the two-pane split has a column for a big title.
   // The Duo folded like a laptop, the setlist open: what is read (the gig, its times) on the upright half,
@@ -1263,6 +1273,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   // The Regia's file, as heard on this device's screen (the Regia's own device has its card).
   const track = regia?.nowPlaying;
   const trackOffset = live?.v2 && track?.state.clock && track.state.clock === live.playhead?.state?.from ? live.playhead.offset : null;
+  // The stage manager's card is up with a track to play: its Play is the one in lime.
+  const trackPlay = regiaOn && !!regiaBar && !regiaFull && !regiaCardOut && regiaHasPlay(regia!, songs, Math.max(0, current));
   // Live v2: A's labelled transport (the strip, the rail and the Laptop deck).
   const renderV2Transport = (p: { onOptions?: () => void; style?: React.CSSProperties; className?: string }) =>
     live ? (
@@ -1277,6 +1289,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         onPause={pauseSong}
         onResume={resumeSong}
         place={pausedAt}
+        calm={trackPlay}
         onFollow={() => live.setFollowing(true)}
         onStayOwn={() => (live.stayHere ? live.stayHere() : live.setFollowing(false))}
         playHint={currentSong?.bpm ? t('Count-in · {bpm} BPM', { bpm: Math.round(firstBarBpm(countInSong ?? currentSong, { marks: true }) ?? currentSong.bpm) }) : undefined}
@@ -1631,7 +1644,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               accent={accentColor}
             />
           )}
-          {live && <QuietLiveRow over={regiaFull} className="pb-2" regia={regia} started={setUnderWay || regiaPlaying || countUi.counting || playheadHere || (!!session && session.status !== 'idle')} />}
+          {live && <QuietLiveRow over={regiaFull || (smallCard && !!regia?.on && !!regiaBar)} className="pb-2" regia={regia} started={showOn} />}
           {regiaBar && !regiaInOptions && !regiaInDeck && regiaBar}
           {/* (Live v2, a song open: in the transport instead, so the track's start moves no word.) */}
           {regia?.nowPlaying && live && !v2Song && (
@@ -2045,8 +2058,8 @@ export const StageMode: React.FC<StageModeProps> = ({
             className={cn(
               'flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-4 px-4',
               // Under the Regia's player, on a phone upright: always three rows (title, then artist and key: 73 px each,
-              // 61 where rowPad tightens them); the player's messages scroll instead.
-              regiaOn && songs.length > 0 && (deckList ? 'min-h-[160px]' : 'min-h-[160px] [@media(max-height:520px)]:min-h-0 [@media(min-height:661px)]:min-h-[184px] [@media(min-height:741px)]:min-h-[220px]'),
+              // 61 where rowPad tightens them). The Duo like a laptop: what the deck has left, never under Next.
+              regiaOn && songs.length > 0 && (deckList ? 'min-h-0' : 'min-h-[160px] [@media(max-height:520px)]:min-h-0 [@media(min-height:661px)]:min-h-[184px] [@media(min-height:741px)]:min-h-[220px]'),
             )}
           >
             {songs.length === 0 && !songsLoading && songsError ? (
@@ -2093,6 +2106,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                                 playing={regia!.status === 'playing' && regia!.loadedId === row.song.id}
                                 audio={row.song.audio ? regia!.audio[row.song.audio] : undefined}
                                 onPlay={() => void regia!.play(i)}
+                                onWhy={rowFailure(regia!, row.song) ? () => setWhy(rowFailure(regia!, row.song)) : undefined}
                                 accent={accentColor}
                               />
                             )}
@@ -2477,6 +2491,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         <StageRegiaFull
           regia={regiaTimed!}
           songs={songs}
+          rowKey={live.rowKey}
           current={Math.max(0, current)}
           skipped={live.skipped}
           place={place}
@@ -2517,6 +2532,16 @@ export const StageMode: React.FC<StageModeProps> = ({
                 }
               : undefined
           }
+        />
+      )}
+      {regiaOn && why && !regiaFull && (
+        <RegiaSheet
+          failed={[why]}
+          onRetry={() => {
+            setWhy(null);
+            void regia!.retry();
+          }}
+          onClose={() => setWhy(null)}
         />
       )}
       {regiaOn && (

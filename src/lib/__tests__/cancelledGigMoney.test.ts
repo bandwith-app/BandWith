@@ -56,7 +56,8 @@ describe('money of a cancelled gig', () => {
   });
 
   it('a cancelled gig is still not booked, and nobody owes it anything', () => {
-    expect(o.totals).toMatchObject({ booked: 2000, collected: 2000, toCollect: 0, musicians: 120, net: 1880 });
+    // 650 + 300 kept from cancelled gigs are in the profit, on their own; last year's 250 isn't.
+    expect(o.totals).toMatchObject({ booked: 2000, collected: 2000, toCollect: 0, musicians: 120, kept: 950, net: 2830 });
     expect(o.gigs.map((g) => g.id)).toEqual(['played']);
     expect(o.owing.map((w) => w.eventId)).toEqual(['next']);
   });

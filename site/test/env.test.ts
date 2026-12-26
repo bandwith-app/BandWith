@@ -6,10 +6,12 @@
  * without them, and refuses a secret key outright.
  */
 import { describe, expect, it } from 'vitest';
+import { spawnSync } from 'child_process';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { loadEnv } from 'vite';
 import { publicEnvProblems } from '../tools/env';
+import { V2_PUBLISHED } from '../tools/seo';
 
 const ROOT = path.resolve(__dirname, '../..');
 const jwt = (role: string) => `e30.${Buffer.from(JSON.stringify({ role })).toString('base64url')}.sig`;
@@ -52,5 +54,29 @@ describe('public settings for the site build', () => {
     const deploy = readFileSync(path.join(ROOT, 'scripts/deploy-site.sh'), 'utf8');
     expect(deploy).toMatch(/grep -rqF "\$SB_URL" site\/dist\/assets/);
     expect(deploy.indexOf('Not deploying')).toBeLessThan(deploy.indexOf('vercel@latest deploy'));
+  });
+});
+
+describe('the 2.0 pages wait for 2.0', () => {
+  const guard = (today: string, file = path.join(ROOT, 'site/tools/seo.ts')) => spawnSync('bash', [path.join(ROOT, 'scripts/site-publish-guard.sh'), today, file], { encoding: 'utf8' });
+  it('refuses before the day, says how to go past, and lets it through from that day', () => {
+    const before = guard('2026-12-31');
+    expect(before.status).toBe(1);
+    expect(before.stderr).toMatch(/Not deploying[\s\S]*V2_PUBLISHED[\s\S]*--before-v2/);
+    expect(guard(V2_PUBLISHED).status).toBe(0);
+    expect(guard('2099-01-01').status).toBe(0);
+  });
+  it('refuses when it can’t read the day', () => {
+    const r = guard('2099-01-01', path.join(ROOT, 'package.json'));
+    expect([r.status, /Can't tell when/.test(r.stderr)]).toEqual([1, true]);
+  });
+  it('the deploy script asks first, before the build, and only --before-v2 skips the question', () => {
+    const deploy = readFileSync(path.join(ROOT, 'scripts/deploy-site.sh'), 'utf8');
+    const ask = deploy.indexOf('\n  scripts/site-publish-guard.sh\n');
+    expect(ask).toBeGreaterThan(0);
+    expect(ask).toBeLessThan(deploy.indexOf('build:site'));
+    expect(deploy).toMatch(/if \[ "\$BEFORE_V2" = 1 \]; then\n[^\n]*\nelse\n {2}scripts\/site-publish-guard\.sh\nfi/);
+    expect(deploy).toMatch(/^set -euo pipefail$/m);
+    expect(deploy).toMatch(/Unknown option/);
   });
 });

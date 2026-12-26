@@ -208,7 +208,7 @@ describe('Live: the Regia (stage manager mode)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(r.retry).toHaveBeenCalled();
     expect(screen.queryByRole('dialog', { name: '1 song can’t be downloaded' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Play Azzurro · can’t be downloaded' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Why “Azzurro” can’t be played' })).toBeTruthy();
   });
 
   it('the current song has no audio: says so, and Play offers the next song with audio', () => {

@@ -44,17 +44,6 @@ export async function hasPackFile(local: LivePackFile['local']): Promise<boolean
   return (await packFileState(local)) === 'there';
 }
 
-/** A band chart bigger than this doesn't come down with the pack by itself (egress, 12-15). */
-export const PACK_CHART_MAX_BYTES = 5 * 1024 * 1024;
-
-/**
- * The stored file is bigger than `max` (a HEAD on its signed link; the
- * Content-Length). Unknown (no link, no header, offline): false.
- */
-export async function packFileTooBig(file: Pick<LivePackFile, 'ref'>, max = PACK_CHART_MAX_BYTES): Promise<boolean> {
-  return ((await remoteFileSize(file.ref)) ?? 0) > max;
-}
-
 /** The size of a stored file, without downloading it. Null: it doesn't say. */
 export async function remoteFileSize(ref: string): Promise<number | null> {
   const url = await resolveSongFileUrl(ref).catch(() => null);

@@ -10,7 +10,7 @@ export const markup = () =>
     `<button type="button" class="sg__reset" data-sg-reset>${ico('refresh')}Start over</button></div>` +
     `<div class="sg__floor">` +
       `<div class="sgp" aria-label="Your screen: the song reader">` +
-        `<div class="sgr__top"><p class="sgr__title">${SONG.title}</p><p class="sgr__kick"><span data-sg-kick>${SONG.key}</span> · ${SONG.bpm} BPM</p></div>` +
+        `<div class="sgr__top"><p class="sgr__title">${SONG.title}</p><p class="sgr__kick" data-i18n-skip><span data-sg-kick>${SONG.key}</span> · ${SONG.bpm} BPM</p></div>` +
         `<div class="sgr__body" id="sg-body" role="tabpanel" aria-labelledby="sg-tab-lyrics" data-sg-body>${songBody('lyrics', true, 0)}</div>` +
         `<div class="sgr__foot">` +
         `<div class="sgr__key" role="group" aria-labelledby="sg-key-name"><span class="sgr__name" id="sg-key-name">My key</span>` +

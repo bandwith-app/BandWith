@@ -174,6 +174,23 @@ describe('the comparison is fair', () => {
   });
 });
 
+describe('what we say of another app has its source next to the date', () => {
+  const lead = (rel: string) => page(rel).querySelector('#table .gl')!;
+  const hrefs = (rel: string) => [...lead(rel).querySelectorAll('a')].map((a) => a.getAttribute('href'));
+  it('BandHelper: prices, features and trial, on its own site', () => {
+    expect(text(lead('compare/bandhelper/index.html'))).toMatch(/read on \w+ \d+, 2026:/);
+    expect(hrefs('compare/bandhelper/index.html')).toEqual(['pricing', 'features', 'comparison'].map((p) => `https://www.bandhelper.com/main/${p}.html`));
+  });
+  it('OnSong: prices, group plan, features and the free limit, on its own site; nothing its site doesn’t say', () => {
+    expect(text(lead('compare/onsong/index.html'))).toMatch(/read on \w+ \d+, 2026:/);
+    expect(hrefs('compare/onsong/index.html')).toEqual(['pricing/', 'pricing/group/', 'features/comparison', 'docs/features/unlimited/'].map((p) => `https://onsongapp.com/${p}`));
+    expect(text(page('compare/onsong/index.html').querySelector('#table'))).not.toMatch(/2010|Out since/);
+  });
+  it('the ten apps: the date leads to the cards, where each one links to its site', () => {
+    expect(hrefs('compare/index.html')).toEqual(['#apps']);
+  });
+});
+
 describe('every page that answers a search', () => {
   const paths = new Set(Object.values(PAGES).map((r) => '/' + r.replace(/index\.html$/, '')));
   for (const rel of GUIDES) {

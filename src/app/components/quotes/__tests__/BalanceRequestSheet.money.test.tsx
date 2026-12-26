@@ -29,8 +29,19 @@ const link = {
   sent_at: '2027-04-01T10:00:00Z', first_viewed_at: null, responded_at: null, accepted_name: 'Jordan Lee', accepted_version: 1,
   decline_reason: null, revoked_at: null, balance: null, balance_version: 0, balance_at: null, balance_sent_at: null, balance_paid_at: null,
 };
-const accepted = vi.hoisted(() => ({ apart: [] as unknown[] }));
-vi.mock('@/lib/services/acceptedVersion', () => ({ acceptedView: async () => ({ patch: {}, apart: accepted.apart }) }));
+const accepted = vi.hoisted(() => ({ apart: [] as unknown[], read: null as null | (() => Promise<void>), gig: {} as Record<string, unknown>, rest: [] as string[] }));
+vi.mock('@/lib/services/gigPayment', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/gigPayment')>()),
+  setRestPaid: async (id: string) => {
+    accepted.rest.push(id);
+    accepted.gig = { ...accepted.gig, paid_amount: accepted.gig.fee };
+    return { error: null, undo: null };
+  },
+}));
+vi.mock('@/lib/services/acceptedVersion', () => ({ acceptedView: async () => {
+    await accepted.read?.();
+    return { patch: {}, apart: accepted.apart };
+  } }));
 vi.mock('@/lib/services/quoteLinks', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/quoteLinks')>()),
   // As the server: after a publish the link carries its token and balance version (Codex r9 #6 checks them).
@@ -40,7 +51,7 @@ vi.mock('@/lib/services/quoteLinks', async (orig) => ({
     return { data: { link: pub ? { ...link, token: pub.token, balance_version: pub.balance_version } : link, activity: [] }, error: null };
   }),
   getBalanceGig: vi.fn(async () => ({
-    data: { id: 'evt-1', status: 'confirmed', currency: 'EUR', event_date: '2099-06-12', fee: 3000, deposit_amount: null, deposit_paid: false, payment_status: 'pending' },
+    data: { id: 'evt-1', status: 'confirmed', currency: 'EUR', event_date: '2099-06-12', fee: 3000, deposit_amount: null, deposit_paid: false, payment_status: 'pending', ...accepted.gig },
     error: null,
   })),
   publishQuoteBalance: mocks.publish,
@@ -69,6 +80,7 @@ beforeEach(() => {
   mocks.markSent.mockResolvedValue({ data: 'balance_requested', error: null, pending: true });
   mocks.email.mockResolvedValue({ ok: true });
   mocks.undo.mockResolvedValue({ data: true, error: null });
+  Object.assign(accepted, { apart: [], read: null, gig: {}, rest: [] });
 });
 afterEach(async () => {
   cleanup();
@@ -115,6 +127,54 @@ describe('BalanceRequestSheet: other payments and preview', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ask the client about the change' }));
     expect(ask).toHaveBeenCalled();
     accepted.apart = [];
+  });
+
+  it('Send waits for what the client accepted', async () => {
+    let done = () => {};
+    accepted.read = () => new Promise((r) => (done = r));
+    accepted.apart = [{ fact: 'price', client: '€2,000', quote: '€3,000' }];
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    const send = (await screen.findByRole('button', { name: 'Send by email' })) as HTMLButtonElement;
+    expect(send.disabled).toBe(true);
+    await act(async () => done());
+    expect(await screen.findByText(/^The client accepted €2,000/)).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Send by email' }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('what they accepted can’t be read: said, with Try again', async () => {
+    accepted.read = () => Promise.reject(new Error('offline'));
+    accepted.apart = [{ fact: 'price', client: '€2,000', quote: '€3,000' }];
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    expect(await screen.findByText('Couldn’t check what the client accepted. Check the amount before you send it.')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Send by email' }) as HTMLButtonElement).disabled).toBe(false);
+    accepted.read = null;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText(/^The client accepted €2,000/)).toBeTruthy();
+    expect(screen.queryByText(/Couldn’t check/)).toBeNull();
+  });
+
+  it('price raised after it was paid: the rest, and the way to mark it', async () => {
+    accepted.gig = { payment_status: 'paid', fee: 700, paid_amount: 600, paid_later_amount: null, kept_amount: null };
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    const gap = await screen.findByTestId('balance-gap');
+    expect(gap.textContent).toContain('Still to collect');
+    expect(gap.textContent).toMatch(/€100/);
+    expect(gap.textContent).toMatch(/€600(.00)? was marked as paid, the price is now €700/);
+    expect(screen.queryByText('Paid')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Use the/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mark the rest as paid' }));
+    await waitFor(() => expect(screen.queryByTestId('balance-gap')).toBeNull());
+    expect(accepted.rest).toEqual(['evt-1']);
+    expect(screen.getByText('Paid')).toBeTruthy();
+  });
+
+  it('price lowered after it was paid: not settled, and it asks how much was paid', async () => {
+    accepted.gig = { payment_status: 'paid', fee: 600, paid_amount: 6000, paid_later_amount: null, kept_amount: null };
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
+    expect((await screen.findByTestId('balance-gap')).textContent).toContain('Not settled');
+    fireEvent.click(screen.getByRole('button', { name: 'Say how much was paid' }));
+    expect(await screen.findByRole('dialog', { name: 'How much did the client pay?' })).toBeTruthy();
   });
 
   it('Preview publishes nothing to the client: a draft with its key', async () => {

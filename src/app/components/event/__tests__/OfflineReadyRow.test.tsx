@@ -5,6 +5,7 @@ import { render, cleanup, screen } from '@testing-library/react';
 vi.mock('../LivePackConsentSheet', () => ({ downloadPackNow: vi.fn(async () => true) }));
 vi.mock('../WaitingChangesTag', () => ({ WaitingChangesTag: () => null }));
 
+import { noteDeviceFull } from '@/lib/deviceRoom';
 import { OfflineReadyRow } from '../OfflineReadyRow';
 
 const file = (id: string, name: string, unavailable?: boolean) => ({ id, song_id: 's1', name, kind: 'pdf', ref: id, ...(unavailable ? { unavailable: true, tries: 3 } : {}) });
@@ -37,6 +38,18 @@ describe('Offline ready only with every file of mine', () => {
     render(<OfflineReadyRow pack={pack([file('f2', 'Bass.pdf')]) as never} userId="u1" event={{ id: 'e1' }} online />);
     expect(screen.getByText(/^Offline ready/)).toBeTruthy();
     expect(screen.queryByText(/^Except/)).toBeNull();
+  });
+});
+
+describe('Offline ready says what it leaves out', () => {
+  it('a score that is a link to another site opens only online', () => {
+    const p = pack([]);
+    render(<OfflineReadyRow pack={{ ...p, songs: [{ id: 'r1', songId: 's1', title: 'Paper Boats', score: 'https://drive.example/one' }] } as never} userId="u1" event={{ id: 'e1' }} online />);
+    expect(screen.getByText(/1 score is a link: it opens only online/)).toBeTruthy();
+  });
+  it('the device is full: said, with what to do', async () => {
+    render(<OfflineReadyRow pack={null} userId="u1" event={{ id: 'e1' }} online pending={Promise.resolve().then(() => (noteDeviceFull(), false))} />);
+    expect(await screen.findByText('This device is full. Free up some space, then try again.')).toBeTruthy();
   });
 });
 

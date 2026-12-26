@@ -4,6 +4,7 @@ import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { drawOn, lineAt, nearest, RANGE, spotFor, textAt, textUnder, under, applyTool, type Drawn, type OnPage, type PencilMark, type PencilPage, type Spot } from '@/lib/songPage/pencil';
 import { openMyNote, rubMyNote, usePersonalScope } from '@/app/components/songs/PersonalLayer';
+import { useTranspose } from '@/app/components/ui/Transpose';
 import { useToolName } from './toolName';
 import type { Pencil } from './usePencil';
 
@@ -65,6 +66,7 @@ export const Hand: React.FC<HandProps> = ({ root, page, shown, lyrics, pencil: p
     if (!typing && !document.activeElement?.closest('[data-pencil-bar]')) self.current?.focus({ preventScroll: true });
   }, [typing]);
 
+  const moved = useTranspose();
   const at = (e: { clientX: number; clientY: number }): [number, number] => {
     const o = root.getBoundingClientRect();
     const z = o.width && root.offsetWidth ? o.width / root.offsetWidth : 1;
@@ -99,7 +101,7 @@ export const Hand: React.FC<HandProps> = ({ root, page, shown, lyrics, pencil: p
   const textOn = (i: number) => shown.drawn.find((d) => d.k === 'text' && !d.src.d && d.on === kindOf && d.from === i)?.src;
   const writeAt = (e: React.MouseEvent) => {
     const id = noteAt(e);
-    if (id && scope) return openMyNote(scope, id);
+    if (id && scope) return openMyNote(scope, id, moved);
     const [x, y] = at(e);
     const was = textAt(shown.drawn, x, y);
     if (was) return p.askFor(was.src, was.src);

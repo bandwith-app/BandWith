@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.service.notification.StatusBarNotification;
 
 import androidx.annotation.NonNull;
@@ -128,7 +129,8 @@ public class BwMessagingService extends MessagingService {
         about.putString(PushShade.MESSAGE, data.get("message_id"));
         about.putLong(PushShade.SENT, message.getSentTime() > 0 ? message.getSentTime() : System.currentTimeMillis());
         // Live is open behind another app or the locked screen, or a song plays there: in the shade, no banner and no sound.
-        boolean quiet = QuietLive.live || QuietLive.sound;
+        // (Live left open and the phone put away: over after a while, as Do Not Disturb is.)
+        boolean quiet = QuietLiveRules.quiet(QuietLive.live, QuietLive.seen, QuietLive.sound, QuietLive.awaySince, SystemClock.elapsedRealtime());
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, quiet ? quietChannel(manager) : channelFor(manager, data.get("channel_id")))
             .setSmallIcon(R.drawable.ic_stat_notification)
             .setColor(0xFF050505)

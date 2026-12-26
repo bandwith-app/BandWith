@@ -141,10 +141,10 @@ export function shellWorker(sw: any, config: ShellWorkerConfig): void {
     } catch {
       // Cache Storage unavailable: straight to the network.
     }
-    // A tab of the app before this one: the server's answer first (404: the tab reloads onto this one), and with none its own file.
+    // A tab of the app before this one: the server's answer first (404: the tab reloads onto this one), and with none, or an error of its own, the file kept.
     const before = cache && (await oldFile(request).catch(() => undefined));
     const res = before ? await answerIn(sw.fetch(request), NAV_TIMEOUT_MS) : await sw.fetch(request);
-    if (!res) return before;
+    if (before && !(res?.status < 500)) return before;
     // Kept after answering: a full device or an odd response never fails the request.
     if (cache && res.ok && res.type === 'basic' && res.status === 200) {
       event.waitUntil(cache.put(request, res.clone()).catch(() => {}));

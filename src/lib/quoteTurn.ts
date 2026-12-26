@@ -13,6 +13,7 @@
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
 import { quoteDepositPercent } from '@/lib/services/quoteMath';
 import { parseLocalDate, toLocalDateString, todayLocal } from '@/lib/dates';
+import { paidGap, paidGigOf, type PaidGap } from '@/lib/paidAmount';
 import type { Quote } from '@/app/data/quotes';
 
 export type QuoteGroup = 'turn' | 'waiting' | 'drafts' | 'booked' | 'closed';
@@ -39,6 +40,8 @@ export type QuoteStateKey =
   | 'balance_asked'
   | 'deposit_received'
   | 'paid'
+  | 'rest_due'
+  | 'not_settled'
   | 'accepted'
   | 'declined'
   | 'past'
@@ -64,6 +67,8 @@ export interface QuoteSignals {
   depositReceived: boolean | null;
   balanceAsked: boolean;
   paid: boolean | null;
+  /** Marked paid, then the gig's price changed (338). */
+  gap?: PaidGap | null;
   /** Its gig is on another day or at another time: the client can't accept it until they match (266). */
   gigApart?: boolean;
 }
@@ -89,7 +94,7 @@ export function signalsOf(
   link: QuoteLinkLike | null,
   activity: readonly QuoteLineLike[],
   gig: { status?: string | null; event_date?: string | null } | null,
-  money: { deposit_paid?: unknown; payment_status?: unknown } | null,
+  money: { deposit_paid?: unknown; payment_status?: unknown; paid_amount?: unknown } | null,
 ): QuoteSignals {
   let question: string | null = null;
   let replied = false;
@@ -124,6 +129,8 @@ export function signalsOf(
     }
   });
   const status = String(gig?.status || '').toLowerCase();
+  // A database before 338 has no amounts: paid is paid.
+  const gap = money && money.paid_amount !== undefined ? paidGap(paidGigOf(money as Record<string, unknown>)) : null;
   return {
     question: question === null ? null : question || '…',
     replied,
@@ -137,6 +144,7 @@ export function signalsOf(
     depositReceived: money ? money.deposit_paid === true : null,
     balanceAsked: !!link?.balance_sent_at,
     paid: link?.balance_paid_at ? true : money ? String(money.payment_status || '') === 'paid' : null,
+    ...(gap ? { gap } : {}),
   };
 }
 
@@ -176,6 +184,9 @@ export function quoteTurn(q: QuoteLike, signals?: QuoteSignals | null, today: st
     case 'ACCEPTED': {
       if (!signals || signals.gig === 'unknown') return { group: 'booked', state: 'accepted', step: null };
       if (signals.gig === 'cancelled') return { group: 'closed', state: 'gig_cancelled', step: null };
+      // The same words as the gig, Money and Home.
+      if (signals.paid && signals.gap?.owed) return { group: past ? 'turn' : 'booked', state: 'rest_due', step: past ? 'balance' : null };
+      if (signals.paid && signals.gap?.unsettled) return { group: 'turn', state: 'not_settled', step: 'balance' };
       if (signals.paid) return { group: past ? 'closed' : 'booked', state: 'paid', step: null };
       const asked = q.depositRequired !== false && quoteDepositPercent(q as Quote) > 0;
       // The gig first: without it the musicians know nothing and the deposit has nowhere to go.
@@ -257,6 +268,10 @@ export function quoteStateText(state: QuoteStateKey, t: T): string {
       return t('Deposit received');
     case 'paid':
       return t('Paid in full');
+    case 'rest_due':
+      return t('Still to collect');
+    case 'not_settled':
+      return t('Not settled');
     case 'accepted':
       return t('Accepted');
     case 'declined':
@@ -290,7 +305,7 @@ export function quoteStepLabel(turn: QuoteTurn, t: T): string | null {
     case 'deposit':
       return t('Mark as received');
     case 'balance':
-      return turn.state === 'balance_asked' ? t('Open balance') : t('Ask for the balance');
+      return ['balance_asked', 'rest_due', 'not_settled'].includes(turn.state) ? t('Open balance') : t('Ask for the balance');
     default:
       return null;
   }

@@ -35,7 +35,8 @@ function scriptText(): Map<string, string> {
     return statSync(p).isDirectory() ? walk(p) : p.endsWith('.ts') && !p.endsWith(path.join('maker', 'pdf.ts')) ? [p] : [];
   });
   const out = new Map<string, string>();
-  for (const f of walk(path.resolve(__dirname, '../src/ui'))) {
+  // 12-26: who a sub is on the Privacy page is written by a script from content/, and stayed English.
+  for (const f of [...walk(path.resolve(__dirname, '../src/ui')), path.resolve(__dirname, '../src/content/roles.ts')]) {
     const src = readFileSync(f, 'utf8');
     for (const m of src.matchAll(/'((?:[^'\\\n]|\\.)*)'|`([^`]*)`/g)) {
       const lit = (m[1] ?? m[2]).replace(/\\'/g, "'");
@@ -68,7 +69,7 @@ const NOT_SENTENCES = new Set([
 describe('text written by scripts', () => {
   const pieces = [...scriptText()].filter(([p]) => !NOT_SENTENCES.has(p));
   for (const [lang, dict] of [['it', IT], ['es', ES]] as const) {
-    test(`${lang}: every sentence in src/ui has a translation`, () => {
+    test(`${lang}: every sentence in src/ui and the roles has a translation`, () => {
       const t = makeTranslator(lang, dict, SAME);
       const missing = pieces.filter(([p]) => !t.skip(p) && t.text(p) == null).map(([p, f]) => `${f}: ${p}`);
       expect(missing).toEqual([]);

@@ -14,7 +14,7 @@ import { newLocalId } from '@/lib/sessionUser';
 import { userMessage } from '@/lib/userError';
 import { chordLabel } from '@/lib/ireal';
 import { transposeChord } from '@/lib/transpose';
-import { useTranspose } from '@/app/components/ui/Transpose';
+import { useTranspose, type TransposeValue } from '@/app/components/ui/Transpose';
 import { ChordToken } from '@/app/components/ui/MusicSymbol';
 import { anchorLabel, lineChords, lineKey, lineWords, lyricsLineText, placeNotes, songLineRefs, type LineRef, type NoteAnchor, type PersonalNote } from '@/lib/personalNotes';
 import {
@@ -54,6 +54,8 @@ export interface PersonalSong {
   title: string;
   lyrics?: string | null;
   notes?: string | null;
+  /** How far its chords are moved where the note was opened: the sheet names them as read there. */
+  drawn?: TransposeValue;
 }
 
 /**
@@ -165,11 +167,11 @@ const deleteNote = (songId: string, note: PersonalNote, message: string) => {
   });
 };
 /** The pencil on one of my notes: Text opens it, the eraser takes it away. */
-export const openMyNote = (scope: ScopeValue, id: string) => {
+export const openMyNote = (scope: ScopeValue, id: string, drawn?: TransposeValue) => {
   const note = scope.notes.find((n) => n.id === id);
   if (!note || !scope.song) return;
   const at = [...scope.placed.byLine].find(([, all]) => all.includes(note))?.[0];
-  openNoteFor(scope.song, songLineRefs(scope.song.lyrics).find((l) => `${l.section}:${l.index}` === at) ?? null, note);
+  openNoteFor({ ...scope.song, drawn }, songLineRefs(scope.song.lyrics).find((l) => `${l.section}:${l.index}` === at) ?? null, note);
 };
 export const rubMyNote = (scope: ScopeValue, id: string) => {
   const note = scope.notes.find((n) => n.id === id);
@@ -270,12 +272,13 @@ export const PickableLine: React.FC<{ refLine: LineRef; sectionName?: string | n
   const held = React.useRef(false);
   // Also when the song changes under the finger: the line held is another one now.
   const songId = scope?.song?.id;
+  const drawn = useTranspose();
   React.useEffect(() => () => {
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
   }, [songId]);
   if (!scope?.song) return <>{children}</>;
-  const song = scope.song;
+  const song = { ...scope.song, drawn };
   const cancel = () => {
     if (timer.current) window.clearTimeout(timer.current);
     timer.current = null;
@@ -381,10 +384,11 @@ const NoteCard: React.FC<{ note: PersonalNote; line?: string; stage: boolean; on
 /** My notes under one drawn line (nothing when "My notes" is off). */
 export const LineNotes: React.FC<{ id: string; line: string }> = ({ id, line }) => {
   const scope = usePersonalScope();
+  const drawn = useTranspose();
   if (!scope?.show || !scope.song) return null;
   const notes = scope.placed.byLine.get(id);
   if (!notes?.length) return null;
-  const song = scope.song;
+  const song = { ...scope.song, drawn };
   return (
     <>
       {notes.map((n) => (
@@ -973,7 +977,7 @@ const Sheets: React.FC = () => {
               ))}
               {chords.map((c) => (
                 <Selector key={`c${c}`} selected={anchor.type === 'chord' && anchor.chord === c} onClick={() => setAnchor({ type: 'chord', ...base, chord: c })}>
-                  <span className="normal-case font-bold"><ChordToken token={c} /></span>
+                  <span className="normal-case font-bold"><ChordToken token={song.drawn ? transposeChord(c, song.drawn.semitones, song.drawn.flats) : c} /></span>
                 </Selector>
               ))}
             </div>

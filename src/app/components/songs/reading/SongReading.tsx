@@ -39,7 +39,7 @@ import type { SongContent } from '@/lib/songFormat';
 import type { SongScore } from '@/lib/score/parts';
 import type { Song } from '@/lib/services/songs';
 import type { LineTiming } from '@/lib/lineTiming';
-import { semitoneLabel, transposeKey } from '@/lib/transpose';
+import { prefersFlats, semitoneLabel, transposeKey } from '@/lib/transpose';
 import { useFit } from '@/lib/songPage/useFit';
 import { wordChords } from '@/lib/songPage/score';
 import { hasRoad } from '@/lib/songPage/play';
@@ -304,7 +304,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const longer = (text: string) => {
     const at = pencil.ask?.m.a.replace(/\|\d+$/, '');
     if (!mineHere?.song) return;
-    openNoteFor(mineHere.song, songLineRefs(mineHere.song.lyrics).find((l) => `${l.key}|${l.occ}` === at) ?? null, undefined, text);
+    openNoteFor({ ...mineHere.song, drawn: { semitones: p.written.semitones, flats: prefersFlats(p.written.key, p.written.semitones) } }, songLineRefs(mineHere.song.lyrics).find((l) => `${l.key}|${l.occ}` === at) ?? null, undefined, text);
     pencil.dropAsk();
   };
 

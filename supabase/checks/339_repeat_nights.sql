@@ -1,11 +1,21 @@
 -- Is 339 live, whole? Read only, changes nothing. Every row must be ok = true.
 --   npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/339_repeat_nights.sql
 SELECT 'its functions can''t be called by an app' AS what,
-       (SELECT count(*) = 5 AND NOT bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE') OR has_function_privilege('anon', p.oid, 'EXECUTE'))
-          FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('bw_339_lines', 'bw_event_night_from', 'bw_event_nights', 'bw_live_pack_night_passed', 'bw_live_pack_downloaded')) AS ok
+       (SELECT count(*) = 11 AND NOT bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE') OR has_function_privilege('anon', p.oid, 'EXECUTE'))
+          FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('bw_339_lines', 'bw_event_night_from', 'bw_event_nights', 'bw_live_pack_night_passed', 'bw_live_pack_downloaded',
+                 'bw_nights_day', 'bw_nights_rule', 'bw_keep_nights', 'bw_trg_event_member_nights', 'bw_trg_event_nights', 'bw_trg_band_member_nights')) AS ok
 UNION ALL
 SELECT 'who downloaded is remembered on their invitation',
        EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.live_pack_status') AND tg.tgname = 'bw_live_pack_status_told' AND tg.tgenabled <> 'D')
+UNION ALL
+SELECT 'the nights played are kept when an answer, a series or a member changes',
+       (SELECT count(*) = 3 FROM pg_trigger tg WHERE tg.tgenabled <> 'D'
+           AND (tg.tgrelid, tg.tgname) IN ((to_regclass('public.event_members'), 'bw_event_member_nights'), (to_regclass('public.events'), 'bw_event_0000_nights'), (to_regclass('public.band_members'), 'bw_band_member_00_nights')))
+UNION ALL
+SELECT 'no app can read or write the kept nights',
+       coalesce((SELECT c.relrowsecurity FROM pg_class c WHERE c.oid = to_regclass('public.event_member_nights')), false)
+         AND NOT EXISTS (SELECT 1 FROM unnest(ARRAY['anon', 'authenticated']) r, unnest(ARRAY['SELECT', 'INSERT', 'UPDATE', 'DELETE']) p
+                          WHERE has_table_privilege(r, to_regclass('public.event_member_nights')::oid, p))
 UNION ALL
 SELECT 'every changed line is in its live function: ' || string_agg(DISTINCT split_part(l.fn, '(', 1), ', '),
        bool_and(strpos(pg_get_functiondef(l.fn::regprocedure), l.now) > 0)

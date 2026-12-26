@@ -27,7 +27,12 @@ import java.util.Map;
  * screen. Media goes on, that is the show; alarms too, because no app can promise to turn them back
  * on after a flat battery or a crash. The person's own Do Not Disturb is never touched.
  *
- * Android 7 to 9 have no such rule: the device's filter is set to "alarms only" and given back as it was.
+ * Android 7 to 9 have no such rule, only one Do Not Disturb for everybody. If the person's own is on
+ * (a night schedule, "for one hour"), it is never touched, and the page says that it decides who gets
+ * through. Otherwise "alarms only" is set, and turned off after Live only while it is still that.
+ * What can't be known there: a schedule of the person that begins during Live. The filter stays ours,
+ * and no app may read the schedules; turning ours off puts that schedule off too, until its next time.
+ * To try on a real Android 9 or older: a schedule that begins with Live open, then Live closed.
  *
  * It is always given back: Live closes, the page starts again, the app is swiped away
  * (QuietLiveService), it crashed or was killed (a check every few minutes), the phone restarted or
@@ -36,7 +41,6 @@ import java.util.Map;
 final class QuietLive {
     private static final String RULE_NAME = "BandWith Live";
     private static final Uri CONDITION = Uri.parse("condition://com.bandwith.app/live");
-    private static final int OLD_FILTER = NotificationManager.INTERRUPTION_FILTER_ALARMS;
     /** Raised when the policy below changes: an older rule is brought up to date. */
     private static final int POLICY = 1;
 
@@ -87,11 +91,31 @@ final class QuietLive {
         return filter != NotificationManager.INTERRUPTION_FILTER_ALL && filter != NotificationManager.INTERRUPTION_FILTER_UNKNOWN;
     }
 
+    /** Android 7 to 9: the person's own Do Not Disturb is on instead of Live's. Newer: both count, the stricter one wins. */
+    static boolean personsOwn(Context context) {
+        if (Build.VERSION.SDK_INT >= 29 || !granted(context)) return false;
+        return QuietLiveRules.personsOwn(manager(context).getCurrentInterruptionFilter(), ours(context));
+    }
+
+    /** Android 7 to 9: the Do Not Disturb that is on was turned on by Live. */
+    private static boolean ours(Context context) {
+        return prefs(context).getBoolean("ours", false);
+    }
+
+    /** The access or Do Not Disturb changed. */
+    static void changed(Context context, String when) {
+        if (!granted(context)) return;
+        // Given back at last: the access was away when Live closed.
+        if (!live) off(context);
+        // Android 7 to 9: the person's own ended during Live, now it is Live's turn.
+        else if (Build.VERSION.SDK_INT < 29 && QuietLiveRules.inUse(live, seen, awaySince, SystemClock.elapsedRealtime())) on(context, when);
+    }
+
     /** Do Not Disturb on. `when`: the rule's words in the settings ("While Live is open"). */
     static void on(Context context, String when) {
         if (!granted(context)) return;
         // Noted and checked before it is on: whatever happens next, it ends.
-        prefs(context).edit().putBoolean("on", true).commit();
+        prefs(context).edit().putBoolean("on", true).remove("refused").commit();
         check(context, QuietLiveRules.CHECK_MS);
         try {
             if (Build.VERSION.SDK_INT >= 29) {
@@ -99,10 +123,9 @@ final class QuietLive {
                 if (id != null) manager(context).setAutomaticZenRuleState(id, new Condition(CONDITION, when, Condition.STATE_TRUE));
             } else {
                 NotificationManager m = manager(context);
-                int before = m.getCurrentInterruptionFilter();
-                if (before == NotificationManager.INTERRUPTION_FILTER_ALL || before == NotificationManager.INTERRUPTION_FILTER_PRIORITY) {
-                    prefs(context).edit().putInt("before", before).commit();
-                    m.setInterruptionFilter(OLD_FILTER);
+                if (QuietLiveRules.turnOn(m.getCurrentInterruptionFilter(), ours(context))) {
+                    prefs(context).edit().putBoolean("ours", true).commit();
+                    m.setInterruptionFilter(QuietLiveRules.ALARMS_ONLY);
                 }
             }
         } catch (RuntimeException e) {
@@ -114,23 +137,31 @@ final class QuietLive {
     static void off(Context context) {
         if (!prefs(context).getBoolean("on", false)) return;
         try {
-            // The access was taken away in the settings, and the rule with it. It stays noted: if it is
-            // given again, the next start, restart or check asks once more.
-            if (!granted(context)) return;
             NotificationManager m = manager(context);
-            if (Build.VERSION.SDK_INT >= 29) {
+            if (!granted(context)) {
+                QuietLiveRules.Left left = QuietLiveRules.withoutAccess(Build.VERSION.SDK_INT, m.getCurrentInterruptionFilter(), ours(context));
+                if (left == QuietLiveRules.Left.CHECK) check(context, QuietLiveRules.AWAY_MS);
+                else noCheck(context);
+                if (left != QuietLiveRules.Left.NOTHING) return;
+            } else if (Build.VERSION.SDK_INT >= 29) {
                 String id = findRule(m);
                 if (id != null) m.setAutomaticZenRuleState(id, new Condition(CONDITION, "", Condition.STATE_FALSE));
-            } else {
-                int before = prefs(context).getInt("before", -1);
-                if (before != -1 && QuietLiveRules.giveBack(m.getCurrentInterruptionFilter(), OLD_FILTER, before)) m.setInterruptionFilter(before);
+            } else if (QuietLiveRules.giveBack(m.getCurrentInterruptionFilter(), ours(context))) {
+                m.setInterruptionFilter(QuietLiveRules.ALL);
             }
         } catch (RuntimeException e) {
             // Not given back: it stays noted, and the next check tries again.
-            check(context, QuietLiveRules.CHECK_MS);
+            int refused = prefs(context).getInt("refused", 0) + 1;
+            prefs(context).edit().putInt("refused", refused).commit();
+            if (QuietLiveRules.askAgain(refused)) check(context, QuietLiveRules.CHECK_MS);
+            else noCheck(context);
             return;
         }
-        prefs(context).edit().remove("on").remove("before").commit();
+        prefs(context).edit().remove("on").remove("ours").remove("refused").commit();
+        noCheck(context);
+    }
+
+    private static void noCheck(Context context) {
         AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarms != null) alarms.cancel(checkIntent(context));
     }

@@ -7,10 +7,11 @@ interface State {
   granted: boolean;
   ruleOff: boolean;
   active: boolean;
+  own?: boolean;
 }
 const h = vi.hoisted(() => ({
   platform: 'android',
-  native: { supported: true, granted: true, ruleOff: false, active: false } as { supported: boolean; granted: boolean; ruleOff: boolean; active: boolean },
+  native: { supported: true, granted: true, ruleOff: false, active: false } as { supported: boolean; granted: boolean; ruleOff: boolean; active: boolean; own?: boolean },
   calls: [] as string[],
   change: null as null | ((s: unknown) => void),
 }));
@@ -41,14 +42,14 @@ vi.mock('@capacitor/core', () => ({
       : { setQuiet: async ({ on }: { on: boolean }) => void h.calls.push(`audio ${on}`), addListener: async () => ({ remove: async () => undefined }), set: async () => undefined },
 }));
 
-import { QuietLiveRow } from '@/app/components/dashboard/QuietLive';
+import { QuietLiveRow, QuietLiveSetting } from '@/app/components/dashboard/QuietLive';
 import { useBeOnStage } from './onStage';
 import { holdSound } from './liveMode';
 import { __resetQuietLive, startQuietLive } from './quietLive';
 import type { AudioOutput } from './audioOutput';
 
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 0))));
-const native = (s: Partial<State>) => Object.assign(h.native, { supported: true, granted: true, ruleOff: false, active: false }, s);
+const native = (s: Partial<State>) => Object.assign(h.native, { supported: true, granted: true, ruleOff: false, active: false, own: false }, s);
 const usb: AudioOutput = { kind: 'usb', name: 'Mixer' };
 const Live = ({ started = false, output = null as AudioOutput | null }) => {
   useBeOnStage();
@@ -118,6 +119,26 @@ describe('Quiet Live, the device', () => {
     await settle();
     expect(row()?.getAttribute('data-quiet-live')).toBe('off');
     expect(document.body.textContent).not.toContain('goes quiet');
+  });
+
+  it('Android 9 and older, the person’s own Do Not Disturb is on: it says that one decides, never that it is quiet', async () => {
+    native({ own: true, active: true });
+    end = startQuietLive();
+    await settle();
+    render(
+      <>
+        <Live />
+        <QuietLiveSetting />
+      </>,
+    );
+    await settle();
+    expect(row()?.getAttribute('data-quiet-live')).toBe('own');
+    expect(row()?.textContent).toContain('Your own Do Not Disturb is on. The calls it allows still ring.');
+    expect(document.body.textContent).not.toMatch(/goes quiet|turns on with Live|didn’t turn on/);
+    // It ended: Live's turn, and the row says so.
+    act(() => h.change!({ ...h.native, own: false }));
+    await settle();
+    expect(row()?.getAttribute('data-quiet-live')).toBe('quiet');
   });
 
   it('gone once a song has started, also between songs; back at the next Live', async () => {

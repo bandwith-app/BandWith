@@ -75,6 +75,8 @@ const says = (e, u, status, more = {}) => q(`INSERT INTO event_members (event_id
   ON CONFLICT (event_id, user_id) DO UPDATE SET status = excluded.status, fee = excluded.fee`, [e, u, status, more.fee ?? null]);
 const weekly = (more = {}) => ({ freq: 'weekly', interval: 1, ...more });
 
+// As every Supabase project starts: signed-in people may write the table, its rules say which rows.
+await db.exec(`GRANT UPDATE ON event_members TO authenticated`);
 // The state of before, for the undo.
 const before = await schemaOf(db);
 await db.exec(readFileSync(MIG, 'utf8'));
@@ -138,6 +140,100 @@ await q(`UPDATE bands SET time_zone = 'UTC' WHERE id = $1`, [BAND]);
   await q(`DELETE FROM events WHERE id = ANY ($1)`, [[gig, repeats]]);
 }
 same([...(await stats(ANA, EMPTY)).values()].map((r) => [r.rehearsals, r.gigs_played, r.declined, r.pending]), [[0, 0, 0, 0], [0, 0, 0, 0]], 'a band with no rehearsal: zeros for everybody');
+
+// ── 1b. what was played stays played ───────────────────────────────────────
+const KEPT = 'event_member_nights';
+const hasKept = !!(await one(`SELECT to_regclass('public.event_member_nights') AS t`)).t;
+/** The clock of the kept nights, for a case that takes weeks: the one function that reads it. */
+const realDay = hasKept ? (await one(`SELECT pg_get_functiondef('public.bw_nights_day(uuid, time, timestamptz)'::regprocedure) AS f`)).f : null;
+const clock = async (at) => realDay && db.exec(at ? realDay.replace('now() AS at', `'${at}'::timestamptz AS at`) : realDay);
+ok(!realDay || realDay.includes('now() AS at'), 'only one function of 339 reads the clock');
+const { cases } = JSON.parse(readFileSync(`${REPO}/supabase/tests/fixtures/kept-nights.json`, 'utf8'));
+const joinLeo = (at) => q(`INSERT INTO band_members (band_id, user_id, role, joined_at) VALUES ($1, $2, 'member', $3)`, [BAND, LEO, at]);
+await q(`UPDATE bands SET time_zone = 'America/New_York' WHERE id = $1`, [BAND]);
+for (const c of cases) {
+  await q(`UPDATE band_members SET joined_at = $3 WHERE band_id = $1 AND user_id = $2`, [BAND, LEO, c.joined ?? '2024-01-01T12:00:00Z']);
+  const e = await event(c.first, weekly(), { start_time: c.start ?? '20:00', created_at: c.created ?? `${c.first}T00:00:00Z` });
+  await says(e, LEO, c.answer ?? 'confirmed');
+  await says(e, ANA, 'confirmed');
+  for (const s of c.steps) {
+    await clock(s.at);
+    if (s.answer) await q(`UPDATE event_members SET status = $3 WHERE event_id = $1 AND user_id = $2`, [e, LEO, s.answer]);
+    if (s.series) {
+      const f = { ...s.series, ...(s.series.event_date ? { date: s.series.event_date } : {}) };
+      const cols = Object.keys(f);
+      await q(`UPDATE events SET ${cols.map((k, i) => `${k} = $${i + 2}`).join(', ')} WHERE id = $1`, [e, ...cols.map((k) => (k === 'recurrence_rule' ? JSON.stringify(f[k]) : f[k]))]);
+    }
+    // As bw_skip_rehearsal_date does: any other write's list is not listened to (195).
+    if (s.skip) await db.exec(`BEGIN; SELECT set_config('bw.skip_add', 'on', true); UPDATE events SET recurrence_rule = recurrence_rule || '{"skip_dates": ["${s.skip}"]}' WHERE id = '${e}'; COMMIT`);
+    if (s.band === 'leaves') await q(`DELETE FROM band_members WHERE band_id = $1 AND user_id = $2`, [BAND, LEO]);
+    if (s.band === 'joins') await joinLeo(s.at);
+    if (s.band === 'aside' || s.band === 'back') await q(`UPDATE band_members SET is_active = $3 WHERE band_id = $1 AND user_id = $2`, [BAND, LEO, s.band === 'back']);
+    if (s.lineup === 'out') await q(`DELETE FROM event_members WHERE event_id = $1 AND user_id = $2`, [e, LEO]);
+    else if (s.lineup) await q(`INSERT INTO event_members (event_id, user_id, status) VALUES ($1, $2, $3)`, [e, LEO, s.lineup]);
+  }
+  const y = c.year ?? 2026;
+  same((await stats(ANA, BAND, [`${y}-01-01`, `${y}-12-31`, c.today])).get(LEO)?.rehearsals, c.nights, `kept: ${c.what}`);
+  await q(`DELETE FROM events WHERE id = $1`, [e]);
+}
+await clock(null);
+await q(`UPDATE band_members SET joined_at = '2024-01-01T12:00:00Z' WHERE band_id = $1 AND user_id = $2`, [BAND, LEO]);
+if (hasKept) {
+  same((await one(`SELECT count(*)::int AS n FROM ${KEPT}`)).n, 0, 'a series deleted takes its kept nights with it');
+  const old = await event('2026-10-06', weekly(), { start_time: '20:00', created_at: '2026-10-01T00:00:00Z' });
+  await says(old, LEO, 'confirmed');
+  await clock('2026-11-12T17:00:00Z');
+  // As 1.1.0 answers: straight on their own row.
+  const [sent] = await as(LEO, `UPDATE event_members SET status = 'declined', responded_at = now() WHERE event_id = $1 AND user_id = $2 RETURNING status`, [old, LEO]);
+  same([sent?.status ?? sent?.error, (await stats()).get(LEO).rehearsals], ['declined', 6], 'a member answers from the app of today: saved, and their six nights stay');
+  same((await stats(LEO)).get(LEO).rehearsals, 6, 'they read the same number as the admin');
+  for (const [who, sql] of [
+    ['read', `SELECT * FROM ${KEPT}`],
+    ['add to', `INSERT INTO ${KEPT} (event_id, user_id, nights, since) VALUES ('${old}', '${MIA}', '{2026-10-06}', '2026-10-06')`],
+    ['change', `UPDATE ${KEPT} SET nights = '{2026-10-06}'`],
+    ['empty', `DELETE FROM ${KEPT}`],
+  ]) {
+    for (const u of [LEO, ANA]) ok(/permission denied/.test((await as(u, sql))[0]?.error ?? ''), `${u === LEO ? 'a member' : 'an admin'} can't ${who} the kept nights`);
+  }
+  // Something wrong in there never stops an answer, a change or a goodbye.
+  await db.exec(`ALTER TABLE ${KEPT} RENAME TO nights_away`);
+  await q(`UPDATE event_members SET status = 'confirmed' WHERE event_id = $1 AND user_id = $2`, [old, LEO]);
+  await q(`UPDATE events SET start_time = '19:00' WHERE id = $1`, [old]);
+  same((await one(`SELECT status FROM event_members WHERE event_id = $1 AND user_id = $2`, [old, LEO])).status, 'pending', 'the kept nights broken: answers and changes are saved all the same');
+  await db.exec(`ALTER TABLE nights_away RENAME TO ${KEPT}`);
+  await clock(null);
+  // An account, a band: deleted with everything kept, no leftovers.
+  const [GONE, THEIRS] = [id(71), id(72)];
+  await q(`INSERT INTO auth.users (id, email) VALUES ($1, 'gone@example.com')`, [GONE]);
+  await q(`INSERT INTO profiles (id, full_name, email) VALUES ($1, 'Gone', 'gone@example.com') ON CONFLICT (id) DO NOTHING`, [GONE]);
+  await q(`INSERT INTO band_members (band_id, user_id, role, joined_at) VALUES ($1, $2, 'member', '2024-01-01T12:00:00Z')`, [BAND, GONE]);
+  await says(old, GONE, 'confirmed');
+  await q(`UPDATE events SET start_time = '18:00' WHERE id = $1`, [old]);
+  await says(old, GONE, 'confirmed');
+  same((await one(`SELECT cardinality(nights) > 0 AS y FROM ${KEPT} WHERE user_id = $1`, [GONE])).y, true, 'someone with nights kept');
+  await q(`DELETE FROM auth.users WHERE id = $1`, [GONE]);
+  same((await one(`SELECT count(*)::int AS n FROM ${KEPT} WHERE user_id = $1`, [GONE])).n, 0, 'their account deleted: nothing of theirs is left');
+  await q(`INSERT INTO bands (id, name, created_by) VALUES ($1, 'Short Lived', $2)`, [THEIRS, ANA]);
+  await q(`INSERT INTO band_members (band_id, user_id, role, joined_at) VALUES ($1, $2, 'admin', '2024-01-01T12:00:00Z'), ($1, $3, 'member', '2024-01-01T12:00:00Z') ON CONFLICT DO NOTHING`, [THEIRS, ANA, LEO]);
+  const last = await event('2026-10-06', weekly(), { band_id: THEIRS, start_time: '20:00', created_at: '2026-10-01T00:00:00Z' });
+  await says(last, LEO, 'confirmed');
+  await q(`DELETE FROM bands WHERE id = $1`, [THEIRS]);
+  same((await one(`SELECT count(*)::int AS n FROM ${KEPT} WHERE event_id = $1`, [last])).n, 0, 'a band deleted: the same');
+  await q(`DELETE FROM events WHERE id = $1`, [old]);
+}
+// Left before 339, with the day written, and back on the same row.
+{
+  const e = await event('2026-10-06', weekly(), { start_time: '20:00', created_at: '2026-10-01T00:00:00Z' });
+  await says(e, LEO, 'confirmed');
+  await db.exec(`SET session_replication_role = replica; UPDATE band_members SET is_active = false, left_at = '2026-10-15T17:00:00Z' WHERE band_id = '${BAND}' AND user_id = '${LEO}'; SET session_replication_role = origin`);
+  same((await stats()).get(LEO).rehearsals, 2, 'left before 339: the nights up to that day, as before');
+  await clock('2026-11-05T17:00:00Z');
+  await q(`UPDATE band_members SET is_active = true, left_at = NULL WHERE band_id = $1 AND user_id = $2`, [BAND, LEO]);
+  same((await stats()).get(LEO).rehearsals, 3, 'and back: those, and the ones since');
+  await clock(null);
+  await q(`DELETE FROM events WHERE id = $1`, [e]);
+}
+await q(`UPDATE bands SET time_zone = 'UTC' WHERE id = $1`, [BAND]);
 
 // ── 2. offline copies ──────────────────────────────────────────────────────
 const SETLIST = id(31); const SONG = id(41); const OTHER = id(42);
@@ -430,6 +526,8 @@ if (await one(`SELECT 1 AS y WHERE to_regprocedure('public.bw_event_nights(date,
   const [ms, r] = await time(() => stats(ANA, EMPTY, ['2025-11-17', '2026-11-16', '2026-11-16']));
   same(people.map((u) => r.get(u)?.rehearsals), people.map(() => 517), 'ten weekly series for a year, ten members: 517 rehearsals each');
   ok(ms < 1000, `and they come at once (${Math.round(ms)} ms)`);
+  const [moved] = await time(() => q(`UPDATE events SET start_time = '19:30' WHERE id = $1`, [many[0]]));
+  ok(moved < 1000, `a series moved after a year, ten yeses kept: at once (${Math.round(moved)} ms)`);
   await q(`INSERT INTO push_tokens (user_id, token, platform) SELECT u, 'token-' || u, 'ios' FROM unnest($1::uuid[]) u`, [people]);
   for (const [what, fn] of [
     ['the window of every band', () => q(`SELECT * FROM bw_live_pack_window_events(NULL)`)],
@@ -446,14 +544,15 @@ if (await one(`SELECT 1 AS y WHERE to_regprocedure('public.bw_event_nights(date,
 const mine = await schemaOf(db);
 await db.exec(readFileSync(MIG, 'utf8'));
 same(schemaDiff(mine, await schemaOf(db)), [], 'run twice: the same');
-for (const fn of ['bw_event_night_from(date, boolean, jsonb, date)', 'bw_event_nights(date, boolean, jsonb, date, date)', 'bw_live_pack_window_events(uuid)', 'bw_live_pack_invite_sweep(uuid)', 'bw_live_pack_night_passed(uuid)', 'bw_live_pack_downloaded()']) {
+for (const fn of ['bw_event_night_from(date, boolean, jsonb, date)', 'bw_event_nights(date, boolean, jsonb, date, date)', 'bw_live_pack_window_events(uuid)', 'bw_live_pack_invite_sweep(uuid)', 'bw_live_pack_night_passed(uuid)', 'bw_live_pack_downloaded()',
+  'bw_nights_day(uuid, time, timestamptz)', 'bw_nights_rule(jsonb)', 'bw_keep_nights(public.events, uuid, date, date, date, date)', 'bw_trg_event_member_nights()', 'bw_trg_event_nights()', 'bw_trg_band_member_nights()']) {
   same((await one(`SELECT has_function_privilege('authenticated', to_regprocedure($1), 'EXECUTE') OR has_function_privilege('anon', to_regprocedure($1), 'EXECUTE') AS y`, [`public.${fn}`])).y, false, `no app can call ${fn.split('(')[0]}`);
 }
 const rights = (m) => [...m].filter(([k]) => k.startsWith('function ')).map(([k, v]) => [k, v.slice(v.lastIndexOf('$') + 1), /search_path[^\n]*/i.exec(v)?.[0]]);
 const now = new Map(rights(await schemaOf(db)).map(([k, ...r]) => [k, JSON.stringify(r)]));
 same(rights(before).filter(([k, ...r]) => now.get(k) !== JSON.stringify(r)).map(([k]) => k), [], 'every function keeps its rights and its search_path');
 const check = await q(readFileSync(`${REPO}/supabase/checks/339_repeat_nights.sql`, 'utf8'));
-ok(check.length === 5 && check.every((r) => r.ok === true), `its check: every row true (${check.filter((r) => !r.ok).map((r) => r.what)})`);
+ok(check.length === 7 && check.every((r) => r.ok === true), `its check: every row true (${check.filter((r) => !r.ok).map((r) => r.what)})`);
 await db.exec(undoOf(MIG));
 await db.exec(undoOf(MIG));
 const left = schemaDiff(before, await schemaOf(db));

@@ -22,6 +22,7 @@ import { installKeyboardInsets } from "./lib/keyboardInsets";
 import { installSelectOnFocus } from "./lib/selectOnFocus";
 import { installTextScale } from "./lib/textScale";
 import { keepAppAwake } from "./lib/keepAwake";
+import { watchTouches } from "./lib/someoneHere";
 import { initAppAnalytics } from "./lib/appAnalytics";
 import { installCrashReports } from "./lib/crashReports";
 import { installStaleBuildReload } from "./lib/staleBuildReload";
@@ -65,6 +66,8 @@ installDuoLayout();
 installTextScale();
 // While BandWith is open in front, no device goes to sleep (src/lib/keepAwake.ts).
 keepAppAwake();
+// The screen being on says nothing of who is there: the last touch does (src/lib/someoneHere.ts).
+watchTouches();
 
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";

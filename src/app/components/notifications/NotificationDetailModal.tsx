@@ -1181,14 +1181,13 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     detailNotif && detailWaiting ? (
                 // Case 298 (and 76): kept on this phone, sent when the signal is back.
                 <div className="flex flex-col gap-3" data-testid={reaskWhen ? 'reask-answer' : 'inbox-answer-waiting'}>
-                  <AboveButton>
+                  {/* The answer to the tap just made here: it stays in its place. */}
                   <div className="flex items-baseline justify-between gap-3 min-w-0">
                     <span className="bw-label-sm text-muted-foreground shrink-0">{t('Your answer')}</span>
                     <span className="bw-body-sm text-foreground text-right min-w-0">
                       {t('{answer} · sends when you’re online', { answer: answerWord(detailWaiting) })}
                     </span>
                   </div>
-                  </AboveButton>
                   {onOpenRSVP && (
                     <PillButton variant="outline" onClick={() => openSheet(detailNotif, detailWaiting)}>
                       {t('Change')}
@@ -1227,7 +1226,6 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                 // runs past the edge (final total audit 12-18 proof round, phone portrait).
                 <div className="flex flex-wrap items-center gap-3" data-testid={reaskWhen ? 'reask-answer' : undefined}>
                   {/* Said, not a pill: only what follows is a button. */}
-                  <AboveButton>
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1 flex-[1_1_auto]">
                     <span className="bw-label-sm text-muted-foreground">{t('Your answer')}</span>
                     <span aria-label={t('Your RSVP')} data-testid="rsvp-answer" className="inline-flex items-center gap-1.5 whitespace-nowrap bw-body-md font-semibold text-foreground">
@@ -1235,7 +1233,6 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                       {myInviteAnswer === 'maybe' ? t('Maybe') : answerWord(myInviteAnswer === 'in' ? 'confirmed' : 'declined')}
                     </span>
                   </span>
-                  </AboveButton>
                   {/* Case 115: answered in one tap, a note is one more (the sheet, with the answer kept). */}
                   {myInviteAnswer !== 'maybe' && (
                     <PillButton variant="outline" size="md" fullWidth={false} className="shrink-0" onClick={() => detailNotif && openSheet(detailNotif, myInviteAnswer === 'in' ? 'confirmed' : 'declined')}>

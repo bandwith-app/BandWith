@@ -56,7 +56,10 @@ import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { isTbdVenue } from '@/lib/venueTbd';
 import { isQuoteExpired } from '@/lib/quoteExpiry';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
-import { quoteDepositPercent } from '@/lib/services/quoteMath';
+import { formatQuoteMoney, quoteDepositPercent } from '@/lib/services/quoteMath';
+import { currencySymbol } from '@/lib/currency';
+import { paidGigOf } from '@/lib/paidAmount';
+import { clientPaidOf, isSettled, paidWords } from '@/app/components/money/clientPaid';
 import { noteQuoteGigStatus, useQuoteConfirmFailure } from '@/lib/quoteConfirmFailures';
 import { askSpot, spot, useSpotAsk, useSpotLoaded, type SpotAsk } from '@/lib/spotlight';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
@@ -513,6 +516,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     const depositAsked = quote.depositRequired !== false && quoteDepositPercent(quote) > 0;
     const depositDone = !!gig?.deposit_paid;
     const balancePaid = !!link?.balance_paid_at || gig?.payment_status === 'paid';
+    const paid = gig ? clientPaidOf({ ...paidGigOf(gig as unknown as Record<string, unknown>), cancelled: gigState === 'cancelled' }) : null;
+    const gigMoney = (n: number) => formatQuoteMoney(n, currencySymbol(gig?.currency || quote.currency), intlLocale());
     const balanceAsked = !!link?.balance_sent_at;
     // Before the gig a booked quote leads to its gig; the balance is asked for once it was played (or from its row).
     const gigDay = String(gig?.event_date || quote.eventDate || '').slice(0, 10);
@@ -560,8 +565,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       rows.push({
         key: 'balance',
         label: t('Balance'),
-        value: balancePaid ? t('Paid') : balanceAsked ? t('Asked') : t('Not asked yet'),
-        done: balancePaid,
+        value: paid ? paidWords(paid, gigMoney, t) : balancePaid ? t('Paid') : balanceAsked ? t('Asked') : t('Not asked yet'),
+        done: balancePaid && (!paid || isSettled(paid)),
         // L-5: a cancelled or missing gig has no balance to open; one paid before it was cancelled does (Undo, for money given back).
         action: (gigState === 'cancelled' && !balancePaid) || gigState === 'none' ? undefined : { label: t('Open', { context: 'verb' }), onClick: onBalance },
       });
@@ -573,6 +578,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           ? { label: t('Mark deposit received'), icon: <Receipt className="w-4 h-4" />, onClick: onDeposit, loading: false }
           : onBalance && linkKnown && !balancePaid && !balanceAsked && gigState !== 'cancelled' && gigPlayed
             ? { label: t('Ask for the balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
+            : onBalance && linkKnown && (paid?.gap?.unsettled || (paid?.gap?.owed && gigPlayed))
+            ? { label: t('Open balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
             : // Nothing left to do on the quote: an earlier version they accepted is settled first, else it leads to its gig.
               settle
               ? settle
