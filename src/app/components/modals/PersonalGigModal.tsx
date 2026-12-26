@@ -20,9 +20,13 @@ import { enqueueMutation, eventChangeWaiting, OFFLINE_SAVE_FAILED } from '@/lib/
 import { requestSync } from '@/lib/offline/syncNow';
 import { isOfflineError, reportNetworkStatus, getIsNetworkOnline } from '@/lib/offline/useNetworkStatus';
 import { isNoAnswer } from '@/lib/offline/networkErrors';
-import { todayLocal } from '../../../lib/dates';
+import { parseLocalDate, todayLocal } from '../../../lib/dates';
 import { newOfflineId, newUuid } from '@/lib/uuid';
-import { useT } from '@/lib/i18n';
+import { dateName, useT } from '@/lib/i18n';
+import { clockRange } from '@/lib/clock';
+import { money } from '@/lib/currency';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
+import { LiveGigPreview } from '@/app/components/duo/previews/LiveGigPreview';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { userMessage } from '@/lib/userError';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
@@ -133,6 +137,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
   onCreateBand,
 }) => {
   const t = useT();
+  const laptop = useLaptopPose();
   // A message ("Practice stopped · Resume") shows above its buttons.
   const barRef = useToastClear();
   const isEditing = Boolean(initialData?.id);
@@ -413,6 +418,14 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
 
   if (!isOpen) return null;
 
+  const onlyYou = (
+    <div className="max-w-xl mx-auto w-full flex items-start gap-3">
+      <EventMark kind="personal" size={24} />
+      <p className="flex-1 min-w-0 bw-body-sm text-muted-foreground">
+        {t('Only you can see it. It blocks the date for your bands and syncs to your earnings.')}
+      </p>
+    </div>
+  );
   const canSubmit = !!title.trim() && !!eventDate && !!startTime && !!endTime;
 
   return (
@@ -431,7 +444,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
       >
         <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
           <AboveButtonHome>
-          {/* Laptop pose: the header holds the Display, the form starts on the Deck. */}
+          {/* Laptop pose: the header holds the Display, with the gig as it will be saved (as New gig); the form starts on the Deck. */}
           <div className="bw-fold-form flex-1 overflow-y-auto">
             {/* Header block */}
             <header className="sticky top-0 z-10 bg-background px-4" style={{ paddingTop: 'var(--wizard-header-pt, var(--safe-top))' }}>
@@ -439,15 +452,26 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
                 <NavBackButton pane label={t('Close')} onClick={close} />
                 <BarTitle as="h2" id="personal-gig-title">{isEditing ? t('Edit personal gig') : t('Add personal gig')}</BarTitle>
               </div>
+              {laptop && (
+                <div className="max-w-xl mx-auto w-full pt-1 flex flex-col gap-2">
+                  <div className="-mx-4">
+                  <LiveGigPreview
+                    compact
+                    kindLabel={t('Personal gig')}
+                    title={title.trim() || t('Personal gig')}
+                    dateLabel={eventDate ? dateName(parseLocalDate(eventDate), { weekday: 'short', month: 'short', day: 'numeric' }) : null}
+                    timeLabel={clockRange(startTime, endTime) || null}
+                    venue={venueName}
+                    fee={Number(fee) > 0 ? money(fee, 'auto') : null}
+                    accent="var(--accent-personal)"
+                    accentFg="var(--accent-personal-fg)"
+                  />
+                  </div>
+                  {onlyYou}
+                </div>
+              )}
             </header>
-            <div className="px-4 pt-2">
-              <div className="max-w-xl mx-auto w-full flex items-start gap-3">
-                <EventMark kind="personal" size={24} />
-                <p className="flex-1 min-w-0 bw-body-sm text-muted-foreground">
-                  {t('Only you can see it. It blocks the date for your bands and syncs to your earnings.')}
-                </p>
-              </div>
-            </div>
+            {!laptop && <div className="px-4 pt-2">{onlyYou}</div>}
 
             <div className="px-4 pt-6 pb-6 max-w-[608px] mx-auto w-full flex flex-col gap-6">
               {error && <FormError>{error}</FormError>}
