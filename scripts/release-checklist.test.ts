@@ -303,26 +303,58 @@ describe('release order with 192–197, 177 out of this release (main, 11-22)', 
 
   // Security review of #736, M5: 292's emails carry a "Stop these emails" link to a page the web app serves.
   // Final audit 12-22 (B2, B4, B6): each function in one step, and send-email only there.
-  it('release day: the second half, the check files, the web app, then the last functions, then the stores', () => {
+  it('release day: the second half (here none), the web app, then the last functions, then the stores; the check files are read in step 1', () => {
     const day = step(5);
-    const at = ['**Second half of the database**', 'release_migrations.sql', 'redefined_functions.sql', 'bw-sub-email-flush', 'bw-event-reminders', 'scripts/deploy-web.sh', '**Functions**: `send-email`, `deputy-calendar`, `send-push`', 'Publish changes', '**Amici**'].map((w) => day.indexOf(w));
+    const at = ['release-dry-run-second-half.sql', '**Second half of the database**', 'scripts/deploy-web.sh', '**Functions**: none left', 'Publish changes', '**Amici**'].map((w) => day.indexOf(w));
     expect(at.every((x) => x >= 0), String(at)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
+    const first = step(1);
     // Audit 12-21: 292 again brings back two triggers 298 dropped, so every cancel would send two emails.
-    expect(day).toMatch(/\*\*Never run 292 again alone\*\*[^\n]*run 298 again right after it, then 290/);
-    expect(day).toMatch(/every row is `true` but 177/);
-    expect(day).toMatch(/every row `ok = true`/);
-    expect(step(1)).toMatch(/\*\*Not `send-email`, not now\.\*\*/);
+    expect(first).toMatch(/\*\*Never run 292 again alone\*\*[^\n]*run 298 again right after it, then 290/);
+    // Dec 26, tried: 325, 326 or 327 alone bring back a body that 333-336 changed. The others change nothing.
+    expect(first).toMatch(/325, 326 and 327 write functions that a later one changes/);
+    expect(first).toMatch(/every row is `true` but 177/);
+    expect(first).toMatch(/every row `ok = true`/);
   });
 
   it('the first half has its functions, each after its migration, and goes in before the builds go to the stores', () => {
     const half = step(1);
-    for (const [n, fn] of [['293', 'invite-member'], ['280', 'revenuecat-webhook'], ['299', 'delete-account']]) {
+    for (const [n, fn] of [['325', 'owner-stats'], ['336', 'delete-account']]) {
       expect(half).toContain(`after ${n}: \`${fn}\``);
       expect(sourceParts[1], fn).toContain(n);
     }
     expect(checklist.indexOf('### Step 1 ·')).toBeLessThan(checklist.indexOf('### Step 3 · To the stores'));
     expect(step(3)).toMatch(/Managed publishing on first/);
+  });
+
+  it('a release with one half: the checklist says so, and step 1 names the check of each migration that has one', () => {
+    const [, first, second] = sourceParts;
+    if (second.length) return;
+    expect(step(5)).toMatch(/\*\*Second half of the database\*\*: nothing in this release/);
+    const checks = readdirSync('supabase/checks').filter((f) => first.includes(f.slice(0, 3)));
+    expect(checks.length).toBeGreaterThan(0);
+    for (const f of checks) expect(step(1), f).toContain(`\`${f}\``);
+  });
+
+  it('what the new app asks for before the first half is listed under its line, so the dry run looks', () => {
+    const first = read('supabase/checks/release-sources.txt').split(/^# == (?:first|second) half.*$/m)[1];
+    const listed = [...first.matchAll(/^# until then: (.+)$/gm)].flatMap((m) => m[1].split(',').map((x) => x.trim()));
+    expect(listed.length).toBeGreaterThan(0);
+    for (const x of listed) expect(x).toMatch(/^(rpc \w+|col ~?\w+\.\w*)$/);
+    expect(new Set(listed).size).toBe(listed.length);
+    expect(read('scripts/release-dry-run.mjs')).toMatch(/knownBefore = untilThen\(halves\[1\]\)/);
+  });
+
+  // Dec 26: a grant on the whole bands table (Supabase's own) reaches the column 325 adds; its triggers refuse it.
+  // Read as "somebody can write it", both checks would have said no on the evening.
+  it('325 is proven by what an app can read and by the two triggers, not by who may write the bands table', () => {
+    const own = read('supabase/checks/325_my_songs.sql');
+    expect(own).toMatch(/privilege_type = 'SELECT'\)/);
+    expect(own).toMatch(/'aa_bw_personal_owner', 'aa_bw_personal_owner_new'/);
+    const row = checkSql.slice(checkSql.indexOf("('325', EXISTS"), checkSql.indexOf("('326', EXISTS"));
+    expect(row).toMatch(/has_column_privilege\('authenticated', a\.attrelid, a\.attnum, 'SELECT'\)/);
+    expect(row).not.toMatch(/'SELECT, INSERT, UPDATE'/);
+    expect(row).toMatch(/'aa_bw_personal_owner'/);
   });
 
   it('nothing goes out alone, and only on the owner’s word: before the first half, and on release day', () => {
