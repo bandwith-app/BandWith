@@ -304,7 +304,7 @@
         function layout() {
           if (window.innerWidth === W && window.innerHeight === H) return;
           if (phase === 'dive') return finish();
-          var from = current(), left = moving - now();
+          var from = current(), left = moving - now(), wide = W;
           measure();
           mark.style.width = mark.style.height = base + 'px';
           still();
@@ -312,8 +312,9 @@
           rest = introPose(phase === 'rest' ? FIRST + 2400 : 0);
           // Parked, the app lock gives the new place itself.
           if (overlay.hasAttribute('data-parked')) return;
-          // Under way to its place while the keyboard closes: it goes on to the new one.
-          if (left > 0 && phase === 'rest') { pose = from; trip = null; glide(rest, left); } else place(rest);
+          // Only the height: the keyboard is closing. The mark goes on to its new place from
+          // where it is, never in a jump.
+          if (phase === 'rest' && wide === W) { pose = from; trip = null; glide(rest, Math.max(left, 160)); } else place(rest);
         }
 
         // Act two. The app is painted under the overlay: a canvas takes over the still

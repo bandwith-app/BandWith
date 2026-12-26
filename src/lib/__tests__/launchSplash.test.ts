@@ -307,9 +307,10 @@ describe('launch splash timing', () => {
       film.length = 0;
       (window as { innerHeight: number }).innerHeight = height + 300;
       window.dispatchEvent(new Event('resize'));
-      expect(film.length).toBe(7); // it goes on moving, from where it is
-      const [x, y] = (/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(String(film[0][0].transform)) ?? []).slice(1).map(Number);
-      const end = (/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(String(film[0][24].transform)) ?? []).slice(1).map(Number);
+      const mine = film.slice(-7); // earlier launches in this file listen too
+      expect(mine.length).toBe(7); // it goes on moving, from where it is
+      const [x, y] = (/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(String(mine[0][0].transform)) ?? []).slice(1).map(Number);
+      const end = (/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(String(mine[0][24].transform)) ?? []).slice(1).map(Number);
       expect(Number.isFinite(x) && Number.isFinite(y)).toBe(true);
       expect(y).toBeLessThan(end[1] - 100);
     } finally {
