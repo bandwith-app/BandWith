@@ -22,7 +22,7 @@ test.describe('admin, no signal', () => {
   test('@smoke a new expense waits, then is there once', async ({ app }) => {
     const mine = async () => (await app.readDb()).transactions.filter((t) => t.title === 'Garage on 48th St');
     await openEvent(app, SEED.gigToday);
-    await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('FEE & PAYOUTS'))) }).filter({ visible: true }).first().click();
+    await app.page.getByTestId('open-money').filter({ visible: true }).first().click();
     await online(app, false);
     const add = app.page.getByRole('button', { name: app.t('Add expense'), exact: true }).filter({ visible: true }).last(); // the sheet's own, over the gig page's
     await add.scrollIntoViewIfNeeded();

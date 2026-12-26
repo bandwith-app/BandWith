@@ -128,7 +128,7 @@ describe('Edit rehearsal page: what its save may replace (233)', () => {
 // songs in its setlist it offers no song picker; it sends you to the Setlist
 // sheet. The server's check stays as a backstop.
 describe('Edit rehearsal page: songs already in the setlist (233 review)', () => {
-  const NOTE = "Edit focus songs from the rehearsal's Setlist sheet.";
+  const NOTE = 'Change the songs on the rehearsal’s page.';
   const openSetlistSection = async () => {
     fireEvent.click(await screen.findByRole('button', { name: /^04\s*Setlist/ }));
   };

@@ -242,11 +242,12 @@ describe('Member privacy and RSVP on a gig', () => {
 });
 
 describe('Rehearsal focus songs', () => {
-  it('the focus songs sheet of a rehearsal is titled Focus songs, not Setlist', async () => {
+  it('the sheet of a rehearsal’s songs has the title they have on the page, not Setlist', async () => {
     render(<EventDetail event={rehearsal} onClose={vi.fn()} isAdmin currentUserId="u-1" />);
     await waitFor(() => expect(screen.getAllByText('Bo Bass').length).toBeGreaterThan(0));
     fireEvent.click(screen.getByRole('button', { name: /^EDIT: SONGS/ }));
-    expect(await screen.findByText('Focus songs · 0')).toBeTruthy();
+    const onPage = screen.getByRole('button', { name: /^EDIT: SONGS/ }).getAttribute('aria-label')!.replace('EDIT: ', '');
+    expect(await screen.findByRole('dialog', { name: onPage })).toBeTruthy();
     expect(screen.queryByText('Setlist · 0')).toBeNull();
   });
 });

@@ -296,7 +296,7 @@ const SONGS: Record<string, SongsDef> = {
   },
 };
 const songs = (c: Ctx) => SONGS[c.variant];
-const songsSheet = (app: App) => app.page.getByRole('dialog').filter({ hasText: new RegExp(app.t('Focus songs'), 'i') }).last();
+const songsSheet = (app: App) => app.page.getByRole('dialog', { name: new RegExp(`^${app.t('SONGS')}`, 'i') }).last();
 /** Where the songs are edited: a sheet (rehearsal; gig on phones) or the gig's Setlist tab (tablets). */
 const songsHost = (c: Ctx) => (c.variant === 'focus songs' ? songsSheet(c.app) : gigSetlistSheet(c.app).or(eventDetail(c.app)));
 /** The sheet the songs are edited in, if any. */

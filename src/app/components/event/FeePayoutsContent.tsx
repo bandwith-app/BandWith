@@ -41,7 +41,7 @@ const LIST = 'flex flex-col rounded-[20px] bg-foreground/[0.08] divide-y divide-
  */
 export const FeePayoutsContent: React.FC<{
   isAdmin: boolean;
-  feeLabel: string;
+  feeLabel?: string;
   feeValue: string;
   /** Members who are paid out (declined members excluded). */
   members: ResolvedMember[];
@@ -192,7 +192,7 @@ export const FeePayoutsContent: React.FC<{
     <>
       <div className="flex items-end justify-between gap-3 pb-2">
         <div className="flex flex-col gap-1 min-w-0">
-          <span className="bw-label-sm">{feeLabel}</span>
+          {feeLabel && <span className="bw-label-sm">{feeLabel}</span>}
           <span role={ownPayout?.feeNotRead && feeValue === '-' ? 'img' : undefined} aria-label={ownPayout?.feeNotRead && feeValue === '-' ? t("Couldn't load this") : undefined} className={cn('tabular-nums', feeState === 'none' ? 'bw-h3' : 'bw-h1')}>{feeValue}</span>
         </div>
         {isAdmin && onEditFee && (feeState === 'none' ? (
