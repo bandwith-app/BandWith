@@ -2828,7 +2828,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       <AcademyHelpButton
         article={isPersonalGig ? 'personal-gigs' : isRehearsal ? 'the-rehearsal-page' : isQuote ? 'quotes-overview' : 'gig-workspace'}
         variant="event"
-        size="sm"
         className="ml-auto"
       />
       {/* On the day the Stage entry is the bottom primary instead (U2.2). */}
@@ -2840,7 +2839,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             setIsStageOpen(true);
           }}
           aria-label={openStageLabel}
-          className="relative h-9 pl-2.5 pr-3.5 rounded-full border-[1.5px] border-current flex items-center justify-center gap-1 shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
+          className="h-11 pl-3 pr-4 rounded-full border-[1.5px] border-current flex items-center justify-center gap-1 shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer"
           // Quiet beside Pick songs.
           style={isGigDay && primary?.kind !== 'pickSongs' ? heroChipStyle : undefined}
         >
@@ -2850,7 +2849,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         </button>
       )}
       {/* Edit, calendar, revert, delete / drop out: one Options sheet (U2.2). */}
-      {optionActions.length > 0 && !optionsInRail && <OptionsButton variant="event" size="sm" onClick={openOptions} />}
+      {optionActions.length > 0 && !optionsInRail && <OptionsButton variant="event" onClick={openOptions} />}
     </>
   );
   // Pinned while the page is scrolled; the iPhone Duo has these in its rail.
@@ -4167,7 +4166,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
             >
               <div className="flex items-center justify-between gap-3 h-11 -mt-1">
-                <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" size="sm" onClick={onClose} offlineMark />
+                <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" onClick={onClose} offlineMark />
                 {!heroUnderBar && <HeadName shown>{event.title}</HeadName>}
                 {topBarActions}
               </div>
@@ -4214,7 +4213,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             >
               {/* Top bar: back + stage mode / options (pinned below once scrolled) */}
               <div className={cn('bw-ed-topbar flex items-center justify-between gap-3 h-11 -mt-1 empty:hidden', pinnedBar && 'invisible')}>
-                <NavBackButton pane variant="event" size="sm" onClick={onClose} />
+                <NavBackButton pane variant="event" onClick={onClose} />
                 {topBarActions}
               </div>
 

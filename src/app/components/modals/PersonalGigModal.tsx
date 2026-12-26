@@ -433,7 +433,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
             {/* Header block */}
             <header className="sticky top-0 z-10 bg-background px-4" style={{ paddingTop: 'var(--wizard-header-pt, var(--safe-top))' }}>
               <div className="max-w-xl mx-auto w-full h-14 flex items-center gap-3">
-                <NavBackButton pane label={t('Close')} size="sm" onClick={close} />
+                <NavBackButton pane label={t('Close')} onClick={close} />
                 <h2 id="personal-gig-title" className="bw-h2 flex-1 min-w-0 truncate">
                   {isEditing ? t('Edit personal gig') : t('Add personal gig')}
                 </h2>

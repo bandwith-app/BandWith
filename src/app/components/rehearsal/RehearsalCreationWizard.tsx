@@ -2301,7 +2301,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           style={{ paddingTop: 'var(--wizard-header-pt, calc(var(--safe-top) + 8px))', ...(laptopPose ? { maxHeight: 'var(--bw-display-h)' } : {}) }}
         >
           <div className="h-14 px-4 flex items-center gap-3 bw-status-clear">
-            <NavBackButton pane size="sm" onClick={requestClose} />
+            <NavBackButton pane onClick={requestClose} />
             <h2 className="bw-h2 flex-1 min-w-0 truncate">{t('New rehearsal')}</h2>
             {draft && !ds?.carried && <span className="shrink-0 bw-label-sm text-muted-foreground">{t('Draft')}</span>}
           </div>
