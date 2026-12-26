@@ -38,6 +38,7 @@ import {
   shiftDay,
   type OwnerStatsInput,
 } from "../_shared/owner-stats.ts";
+import { nightIn } from "../_shared/next-night.ts";
 
 /**
  * The secret-key client, made as the shared auth helpers make it. Not
@@ -214,8 +215,8 @@ async function load(now: Date): Promise<OwnerStatsInput> {
     read("live", [], () => all<{ band_id: string; started_at: string; started_by: string | null }>((f, t) =>
       admin.from("rehearsal_sessions").select("band_id,started_at,started_by").gte("started_at", since30).range(f, t))),
     read("gigs", [], () => all<OwnerStatsInput["weekGigs"][number]>((f, t) =>
-      admin.from("events").select("id,band_id,event_date,event_type,status")
-        .gte("event_date", weekStart).lte("event_date", today).not("band_id", "is", null).range(f, t))),
+      admin.from("events").select("id,band_id,event_date,event_type,status,is_recurring,recurrence_rule")
+        .or(nightIn(weekStart, today)).not("band_id", "is", null).range(f, t))),
   ]);
   for (const r of rehearsalSessions) activity.push({ band_id: r.band_id, user_id: r.started_by, at: r.started_at });
 

@@ -18,7 +18,7 @@ const ROWS: [string, string, string][] = [
   ['Contracts', 'A PDF made from the quote', 'You can share your own as documents'],
   ['Invoices', 'Yes', 'Yes, on Pro'],
   ['Sharing out the pay', 'Each player’s fee. Members confirm the money arrived', 'A pay-share calculator and a settling-up report, on Pro'],
-  ['Subs', 'They answer from a link, no account', 'They can get the charts and recordings for a gig'],
+  ['Subs', 'They answer from a link, no account. After a yes they see the gig’s setlist', 'They can get the charts and recordings for a gig'],
   ['Runs on', byIos('Android, web. Apple app on its way', 'Apple, Android, web'), 'Apple, Android, web, Mac'],
   ['Out since', '2026', '2013'],
 ];
@@ -27,8 +27,8 @@ const list = (items: string[]) => `<ul class="gy">${items.map((x) => `<li><i dat
 
 const STEPS: [string, string][] = [
   ['Put your list in a spreadsheet', 'Use one row per song and a first row with the column names: title, artist, key, bpm, duration. Only the title is needed.'],
-  ['Save it as CSV and import it', 'In BandWith, open Songs, tap Options and choose Import song list. One file can hold up to 2,000 songs.'],
-  ['Add the words and chords', 'Open a song and paste the lyrics, or choose a ChordPro, MusicXML or text file. Start with next Saturday’s set and do the rest later.'],
+  ['Save it as CSV and import it', 'In BandWith, open Repertoire, tap Options and choose Import song list. One file can hold up to 2,000 songs.'],
+  ['Add the words and chords', 'Edit a song and paste the lyrics, or import a ChordPro, MusicXML, PDF or text file. Start with next Saturday’s set and do the rest later.'],
 ];
 
 const QA: [string, string][] = [

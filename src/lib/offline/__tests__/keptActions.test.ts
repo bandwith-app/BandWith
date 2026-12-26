@@ -30,8 +30,8 @@ vi.mock('@/lib/supabase', () => ({
     auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), getSession: async () => ({ data: { session: { user: { id: 'u-1' } } } }) },
     rpc: async () => ({ data: [{ event_id: 'g1', private: { fee: srv.fee } }], error: null }),
     from: (table: string) => ({
-      select: () => table === 'band_members' ? { eq: () => ({ eq: () => ({ eq: () => ({ limit: async () => ({ data: srv.inBand ? [{ id: 'm1' }] : [], error: null }) }) }) }) } : ({
-        eq: () => ['event_gear_kits', 'transactions', 'contracts'].includes(table) ? { gt: async (_c: string, at: string) => ({ data: (srv.added[table] ?? []).filter((r) => r.created_at > at), error: null }) } : table === 'event_members' ? Promise.resolve({ data: srv.lineup, error: null }) : ({ maybeSingle: async () => ({ data: srv.readError ? null : structuredClone(table === 'events' ? srv.gig : srv.poll), error: srv.readError }) }),
+      select: () => ['rehearsal_tasks', 'setlists', 'setlist_songs'].includes(table) ? { eq: async () => ({ data: [], error: null }) } : table === 'band_members' ? { eq: () => ({ eq: () => ({ eq: () => ({ limit: async () => ({ data: srv.inBand ? [{ id: 'm1' }] : [], error: null }) }) }) }) } : ({
+        eq: () => ['event_gear_kits', 'transactions', 'contracts'].includes(table) ? { gt: async (_c: string, at: string) => ({ data: (srv.added[table] ?? []).filter((r) => r.created_at > at), error: null }) } : table === 'event_members' ? Promise.resolve({ data: srv.lineup, error: null }) : ({ neq: async () => ({ data: [], error: null }), maybeSingle: async () => ({ data: srv.readError ? null : structuredClone(table === 'events' ? srv.gig : srv.poll), error: srv.readError }) }),
       }),
     }),
   },

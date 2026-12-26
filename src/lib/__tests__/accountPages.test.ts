@@ -5,6 +5,8 @@ vi.mock('@/lib/services/songs', async (orig) => ({ ...(await orig<typeof import(
 vi.mock('@/lib/services/cancelledMeanwhile', async (orig) => ({ ...(await orig<object>()), isCancelledNow: async () => false }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), auth: { onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }) } } }));
 
+import { noteArrived, takeArrived } from '../quietLive';
+import { useBeOnStage } from '../onStage';
 import { askClashes, clashQuestion } from '../changedMeanwhile';
 import { closeBandFiles, openBandFiles, useBandFilesPage } from '../bandFilesPage';
 import { peekReceivedChart, setReceivedChart } from '../chartInbox';
@@ -241,9 +243,20 @@ const NOT_PERSONAL: Record<string, string> = {
   'src/lib/songPage/pagesShown.ts': 'the score drawn on screen now, gone when its view closes',
   'src/lib/playerDock.ts': 'the place of a mounted page and its setlist id, given back when the page closes',
   'src/lib/units.ts': 'device setting',
+  'src/lib/textScale.ts': 'whether the phone’s text is enlarged: a setting of the device',
   'src/lib/songPage/pageLook.ts': 'the size of the pages on screen, and a choice of this device (Dark pages)',
   'src/app/components/event/useRehearsalSession.ts': 'reads whose session it is: the account is in its key',
 };
+
+it('what came silently during Live for A is not counted for B', () => {
+  renderHook(() => useBeOnStage());
+  noteArrived({ message_id: 'm1', chat_id: 'c1' });
+  setDeviceAccount(null);
+  setDeviceAccount('B');
+  expect(takeArrived().count).toBe(0);
+  noteArrived({ message_id: 'm2', chat_id: 'c1' });
+  expect(takeArrived().count).toBe(1);
+});
 
 it('a store read by a screen closes with its account, or is listed as holding nothing of the person', () => {
   const sources = import.meta.glob(['/src/**/*.{ts,tsx}', '!/src/**/__tests__/**'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;

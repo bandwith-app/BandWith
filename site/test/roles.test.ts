@@ -22,12 +22,14 @@ describe('same gig, three views', () => {
     expect(get('rider').value.member).toMatch(/read-only/);
   });
 
-  it('gives a deputy only the request, and the address after their yes', () => {
+  it('gives a deputy only the request, and the address and the setlist after their yes', () => {
     const deputy = FIELDS.filter((f) => f.value.deputy).map((f) => f.id).sort();
-    expect(deputy).toEqual(['address', 'fees', 'times', 'venue']);
-    expect(get('address').later?.deputy).toMatch(/yes/i);
+    expect(deputy).toEqual(['address', 'fees', 'setlist', 'times', 'venue']);
+    for (const id of ['address', 'setlist']) expect(get(id).later?.deputy, id).toMatch(/yes/i);
     expect(get('fees').value.deputy).toMatch(/^Fee offered/);
-    for (const id of ['setlist', 'chat', 'lineup', 'ready']) expect(hiddenWhy(get(id), 'deputy'), id).toBe('Band only');
+    for (const id of ['chat', 'lineup', 'rider']) expect(hiddenWhy(get(id), 'deputy'), id).toBe('Band only');
+    // Show readiness is the admins' list: nobody else gets it.
+    for (const r of ['member', 'deputy'] as const) expect(hiddenWhy(get('ready'), r), r).toBe('Admin only');
   });
 
   it('counts fewer details for each role down the line', () => {

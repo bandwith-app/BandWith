@@ -6,6 +6,7 @@
  * back at the next start, once.
  */
 import React, { useEffect, useRef, useState } from 'react';
+import { AboveButton } from '@/app/components/bw/AboveButton';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { PillButton, FormError } from '@/app/components/bw/Form';
@@ -333,7 +334,7 @@ export const SiteSetlistSheet: React.FC<SiteSetlistSheetProps> = ({ userId, band
         <div className="flex flex-col gap-2">
           {error && <FormError>{error}</FormError>}
           {done && !undone && (undoSays || !online) && (
-            <p className="bw-body-sm text-sheet-foreground/80 text-center">{online ? undoSays : t('Undo needs internet: you’re offline.')}</p>
+            <AboveButton><p className="bw-body-sm text-sheet-foreground/80 text-center">{online ? undoSays : t('Undo needs internet: you’re offline.')}</p></AboveButton>
           )}
           {undone ? (
             <PillButton onClick={close}>{t('Done')}</PillButton>

@@ -70,6 +70,8 @@ export type DeletedWhat = 'song' | 'setlist' | 'gear' | 'kit' | 'todoList' | 'to
 export type DeletedUses = { by: string[]; inside?: string };
 /** Put somewhere since (by name), or what is in it changed. */
 export type UsedSince = { by?: string[]; inside?: true };
+/** What came in a gig after it was deleted here (offline/gigInside.ts): its new to-dos by name, another setlist. */
+export type GigSince = { todos?: string[]; setlist?: true };
 /** A to-do keeps no day of its last change: it is told by what it says. `was`: as it was on screen, and as it was saved before a change of mine still on its way. */
 export type DeletedTodo = { eventId: string; was?: TodoSeen[] };
 export type TodoSeen = { title: string; is_completed: boolean; due_date: string | null; assignee_ids: string[]; required: boolean; notes: string | null };
@@ -250,6 +252,8 @@ export type RefusedAction = {
   words?: string;
   /** An expense someone else corrected too: what it is now. */
   theirs?: { words: string; row: Record<string, unknown> };
+  /** A gig not deleted: what came in it meanwhile. */
+  since?: GigSince;
   entry?: string;
   mutation: { type: string; payload: unknown };
 };

@@ -87,6 +87,17 @@ export const footTools = () => MENU.map((g) => `<section><h2>${esc(g.name)}</h2>
   return `<a href="${channelUrl(c)}">${esc(c.name)}</a>`;
 }).join('')}</section>`).join('');
 
+/** What 2.0 brings, one card each: what you can do now, and the page that explains it. */
+const NEW: [icon: string, title: string, line: string, href: string][] = [
+  ['note', 'Your own version of a song', 'Copy it into My songs and change the key, the words or the chords. Only you see it.', '/features/songs/'],
+  ['doc', 'Sheet music on the song', 'PDFs and photos, with pages that follow the music and a pencil only you see.', '/sheet-music-app/'],
+  ['mic', 'A key for Saturday’s singer', 'Play a song higher or lower in one setlist. Every other setlist stays as it was.', '/guides/transpose-a-song/'],
+  ['cal', 'What to do next', 'The calendar opens on this week, and a gig shows its admin the one next step.', '/features/calendar-gigs/'],
+  ['cash', 'Whose turn is it?', 'Quotes that wait for you, quotes that wait for the client. The list says which.', '/features/quotes-contracts/'],
+  ['play', 'No calls in the middle of a song', 'Set your phone up once and it stays quiet in Live. The app shows you how.', '/features/stage/'],
+];
+export const homeNew = () => `<section class="newin" id="new"><div class="in"><h2 data-split>New in 2.0</h2><ul>${NEW.map(([ic, t, l, href]) => `<li><a href="${href}">${i(ic)}<b>${esc(t)}</b><span>${esc(l)}</span><i data-i="right"></i></a></li>`).join('')}</ul></div></section>`;
+
 /**
  * "What is BandWith?": the definition (seo.test: one short paragraph) and the home's
  * questions, plain <details> in .faq__list so people, search engines and AI

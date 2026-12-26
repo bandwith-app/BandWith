@@ -121,8 +121,9 @@ All of it in one evening, before the builds go to the stores, so that whoever re
    - **Never run one of these again alone** later: 325, 326 and 327 write functions that a later one changes. If it happens, run all the ones after it again, in this order: run twice, each leaves things as they are.
    - **Never run 292 again alone** either: it brings back two triggers that 298 removes, and every cancel would send two emails. If it happens, run 298 again right after it, then 290.
    - **Never run 170, 178, 198, 223 or 235 again alone** either: each writes back a body without 339's lines, and a rehearsal that repeats is seen only on its first date again (offline copies, Remind, member numbers). If it happens, run 339 again right after it, and read its check. 339 taken off with the undo in its header is put back the same way: run it again.
-2. Two functions:
+2. Three functions:
    - after 325: `owner-stats`. The one of before counts everybody's My songs as a band.
+   - `send-email`, at any moment: the quiet-band reminder counts repeating dates and leaves out cancelled ones. The one of before works on the new database as today.
    - after 336: `delete-account`. The one of before leaves the added pages of a song in Storage.
 3. Check:
    - `release_migrations.sql`: every row is `true` but 177.
@@ -176,7 +177,7 @@ Until Google Play says **ready to publish**, the phone checks are fine, and sect
    scripts/deploy-web.sh
    ```
    Check: app.bandwith.fun opens and signs in; `/contract.html`, `/deputy.html?stop=x` and `/academy/` open.
-3. **Functions**: none left, `owner-stats` and `delete-account` went out in step 1.
+3. **Functions**: none left, `owner-stats`, `send-email` and `delete-account` went out in step 1.
 4. **Google Play**: Publishing overview › Publish changes. **TestFlight**: add the build to **Amici**.
 5. Check, on a test band: bring a song to My songs, change it, propose it, say yes from a second account; add a photo to a song's score, open it on the other phone. Create a gig with a setlist: one notice.
 
@@ -279,7 +280,7 @@ cd /tmp/bw-fn-rollback
 npx supabase functions deploy <name> --no-verify-jwt --yes --project-ref elvlzpowkohjbhxjasvd
 ```
 
-- For this release the previous commit is `b8dcfbee3` (1.1.0), and only `owner-stats` and `delete-account` changed (`delete-account` went out again on Dec 24, for the scores: that one is in `3338b4a37`). Both of before work on the new database: with that `owner-stats` the numbers count each My songs as a band, with that `delete-account` the added pages of a deleted account stay in Storage (empty them by hand).
+- For this release the previous commit is `b8dcfbee3` (1.1.0), and only `owner-stats`, `delete-account` and `send-email` changed (`delete-account` went out again on Dec 24, for the scores: that one is in `3338b4a37`). Both of before work on the new database: with that `owner-stats` the numbers count each My songs as a band, with that `delete-account` the added pages of a deleted account stay in Storage (empty them by hand).
 - **`send-push`**, and every function that imports `_shared/auth.ts`: only a build from after 175, one that takes recipients from `bw_chat_recipient_ids`. **Never a build from before 175**: a former member would get chat previews on their lock screen again.
 
 ### Migration: fix forward

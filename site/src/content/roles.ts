@@ -4,7 +4,8 @@
  * Rules follow the Academy article what-members-see-on-a-gig and the deputy
  * articles: a member sees their own fee and the logistics, setlist and rider
  * read-only; a deputy sees only their request (times, venue, role, fee
- * offered) and the street address once they say yes. No role but the admin
+ * offered), and the street address and the gig's setlist once they say yes.
+ * Show readiness is the admins' (EventDetail: the check list is about their work). No role but the admin
  * sees the client, the band fee, the contract or other people's fees.
  * site/test/roles.test.ts holds these rules.
  */
@@ -58,9 +59,9 @@ export const SECTIONS: Section[] = [
   {
     title: 'Music & band',
     fields: [
-      { id: 'setlist', label: 'Setlist', value: { admin: '8 songs · you edit', member: '8 songs · read-only' } },
+      { id: 'setlist', label: 'Setlist', value: { admin: '8 songs · you edit', member: '8 songs · read-only', deputy: '8 songs · read-only' }, later: { deputy: 'After they say yes' } },
       { id: 'rider', label: 'Rider', value: { admin: 'v3 · sent to the venue', member: 'v3 · read-only' } },
-      { id: 'ready', label: 'Readiness', value: { admin: '5 of 6 ready', member: '3 of 4 ready' } },
+      { id: 'ready', label: 'Readiness', value: { admin: '5 of 6 ready' } },
       { id: 'chat', label: 'Gig chat', value: { admin: '12 messages', member: '12 messages' } },
     ],
   },
@@ -71,7 +72,7 @@ export const FIELDS = SECTIONS.flatMap((s) => s.fields);
 export const WHO: Record<Role, { name: string; person: string; line: string }> = {
   admin: { name: 'Admin', person: 'Leo M., who books the gigs', line: 'Runs the deal: the client, the quote, the contract, the deposit and every fee.' },
   member: { name: 'Member', person: 'Sara, who sings', line: 'Gets what she needs to play: times, the address, setlist and rider to read, and her own fee.' },
-  deputy: { name: 'Sub', person: 'Ivo M., covering keys', line: 'Gets only the request: when, where, the role and the fee offered. The street address arrives once he says yes.' },
+  deputy: { name: 'Sub', person: 'Ivo M., covering keys', line: 'Gets only the request: when, where, the role and the fee offered. The street address and the setlist arrive once he says yes.' },
 };
 
 /** Why a field isn't on this role's phone. */

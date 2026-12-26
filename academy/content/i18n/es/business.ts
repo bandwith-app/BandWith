@@ -178,7 +178,7 @@ const business: AreaText = {
     {
       id: "quote-drafts",
       title: "Guarda un presupuesto como borrador",
-      summary: "Guarda un presupuesto sin terminar y retómalo más tarde; nadie más lo ve.",
+      summary: "Guarda un presupuesto sin terminar y retómalo más tarde; ni el cliente ni los miembros lo ven.",
       roles: ["admin"],
       kind: "task",
       keywords: ["borrador", "guardar para luego", "cambios sin guardar", "descartar"],

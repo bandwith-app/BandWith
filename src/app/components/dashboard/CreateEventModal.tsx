@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { MetaLine } from '@/app/components/ui/MetaLine';
 import { lineupWords } from '@/lib/lineupWords';
 import { useBusyDaysOn, whoIsBusy } from '@/lib/whoIsBusy';
@@ -2605,6 +2606,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   /** Under the page, or under the preview beside it: what is still missing, never in the way (only the day is needed), then Create. */
   const renderCreate = () => (
     <>
+      <AboveButton>
       {!details.date ? (
         <p
           role={dateNudge ? 'alert' : undefined}
@@ -2623,6 +2625,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               : t('Still missing: who plays. You can add them later.')}
         </p>
       ) : null}
+      </AboveButton>
       <PillButton
         variant="primary"
         size="lg"
@@ -2809,9 +2812,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             </span>
           </div>
 
+          <AboveButtonHome>
           {/* Scrollable body */}
           <PeekingScrollContainer className="flex-1 px-4 pt-2 pb-6 min-h-0">
             {renderEditAccordionView()}
+            <AboveButtonSlot />
           </PeekingScrollContainer>
 
           {/* CTA bar */}
@@ -2822,9 +2827,11 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               </p>
             )}
             <div className="grid grid-cols-[2fr_3fr] gap-3">
+              <AboveButton>
               <PillButton variant="outline" size="lg" onClick={requestEditClose}>
                 {t('Cancel')}
               </PillButton>
+              </AboveButton>
               <PillButton
                 variant="primary"
                 size="lg"
@@ -2837,6 +2844,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               </PillButton>
             </div>
           </div>
+          </AboveButtonHome>
         </motion.div>
 
         {/* SongPicker overlay */}
@@ -2985,15 +2993,18 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           )}
         </div>
 
+        <AboveButtonHome>
         {/* Scrollable body */}
         <PeekingScrollContainer className="flex-1 px-4 pt-2 pb-6 min-h-0">
           {renderPhonePage()}
+          <AboveButtonSlot />
         </PeekingScrollContainer>
 
         {/* CTA bar */}
         <div ref={barRef} className="shrink-0 px-4 pt-3 bg-background" style={ctaPadBottom}>
           {renderCreate()}
         </div>
+        </AboveButtonHome>
       </motion.div>
       )}
 

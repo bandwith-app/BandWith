@@ -269,11 +269,16 @@
   }
   .bw-large-text [data-time-label] {
     font-size: min(11px, 18px / var(--bw-text-scale)) !important;
+    /* Whole ("SOUNDCHECK"), on a second line when it needs one. */
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: normal;
   }
 
-  /* ── The big date: the weekday and the month are big already, and stay as tall as the number beside them ── */
+  /* ── The big date: the weekday and the month are big already: the size they have at the normal text (BigDate) ── */
   .bw-large-text [data-big-words] {
-    font-size: calc(var(--big-word-large, var(--big-word)) / var(--bw-text-scale)) !important;
+    font-size: calc(var(--big-word) / var(--bw-text-scale)) !important;
   }
 
   /* ── Calendar: "November 2026" whole, on two lines when it needs them ── */
@@ -421,6 +426,16 @@
     white-space: normal;
     overflow: visible;
   }
+  /* A small button standing among words ("Indoor or outdoor?"): whole, on two lines on a small phone. */
+  .bw-large-text button.h-7.whitespace-nowrap {
+    height: auto;
+    min-height: 28px;
+    max-width: 100%;
+    padding-block: 4px;
+    border-radius: 20px;
+    white-space: normal;
+    text-align: left;
+  }
   .bw-large-text button[data-chip] {
     height: auto;
     min-height: 28px;
@@ -440,9 +455,60 @@
     overflow: visible;
     max-width: none;
   }
-  /* A field's example keeps its everyday size: what is typed grows, a hint cut in half says nothing. */
+  /* A field's example: its everyday size, and never less than the label over it (13px before the phone enlarges it). */
   .bw-large-text input::placeholder {
-    font-size: calc(1em / var(--bw-text-scale));
+    font-size: max(1em / var(--bw-text-scale), 13px);
+  }
+  /* With no label in sight (a search) a hint cut in half says nothing: its everyday size. */
+  .bw-large-text input:is([type="search"], [aria-label])::placeholder {
+    font-size: calc(max(1em, 16px) / var(--bw-text-scale));
+  }
+  /* In the shared fields the example is ours (HintField): whole, on as many lines as it takes. */
+  .bw-large-text [data-hint-field] > * {
+    grid-area: 1 / 1;
+    min-width: 0;
+  }
+  .bw-large-text [data-hint-field] > input {
+    width: 100%;
+    height: auto;
+    min-height: 36px;
+  }
+  .bw-large-text [data-hint-field] > input.rounded-full {
+    min-height: 52px;
+    border-radius: 28px;
+  }
+  .bw-large-text [data-hint-field] > input::placeholder {
+    color: transparent !important;
+  }
+  .bw-large-text [data-field-hint] {
+    align-self: center;
+    height: auto !important;
+    min-height: 0 !important;
+    background: none !important;
+    border-color: transparent !important;
+    pointer-events: none;
+    font-size: max(18px / var(--bw-text-scale), 13px) !important;
+    line-height: 1.2 !important;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  /* While it is being typed in, the field keeps its height; full and left, only what is in it counts. */
+  .bw-large-text [data-hint-field] > input:not(:placeholder-shown) ~ [data-field-hint] {
+    visibility: hidden;
+  }
+  .bw-large-text [data-hint-field] > input:not(:placeholder-shown, :focus) ~ [data-field-hint] {
+    display: none;
+  }
+  .bw-large-text [class~="h-[52px]"]:has(> [data-hint-field]) {
+    height: auto;
+    min-height: 52px;
+    padding-block: 8px;
+    border-radius: 28px;
+  }
+  /* A question that takes the button's place at the bottom (someone else changed this): half the screen at most, it scrolls. */
+  .bw-large-text [data-bar-panel] {
+    max-height: 50dvh;
+    overflow-y: auto;
   }
   /* Titles are big already: they grow a little, so a long word stays whole. */
   .bw-large-text .bw-display-lg {
@@ -471,7 +537,7 @@
     font-size: calc(27px / var(--bw-text-scale));
   }
   /* A field shows what is in it whole. */
-  .bw-large-text :is(.rounded-full > input, select.rounded-full) {
+  .bw-large-text :is(.rounded-full > input, .rounded-full > [data-hint-field] > input, select.rounded-full) {
     font-size: min(18px, calc(26px / var(--bw-text-scale))) !important;
   }
   /* The days of a month: seven to a line have no room to grow. */
@@ -495,7 +561,7 @@
   }
   @media (max-width: 359px) {
     .bw-large-text button > .truncate.tabular-nums {
-      font-size: calc(22px / var(--bw-text-scale));
+      font-size: max(22px / var(--bw-text-scale), 13px);
     }
   }
   .bw-large-text [data-month-days] * {
@@ -528,6 +594,8 @@
     -webkit-line-clamp: 4;
   }
   @media (max-width: 700px) {
+    /* Two buttons one under the other; one left alone (Cancel went in the page) has the whole line. */
+    .bw-large-text .grid:has(> button[data-variant]:only-child),
     .bw-large-text .grid:has(> button[data-variant] ~ button[data-variant]) {
       grid-template-columns: minmax(0, 1fr);
     }

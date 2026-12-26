@@ -6,6 +6,7 @@
  * Pure: text in, text and plain data out. The drawing is ScoreSheet's.
  */
 import { putFor, tagsOf, without } from './tags';
+import { asPlayerReads } from './written';
 import { readScore } from '../musicxml';
 import type { SongChart } from '../ireal';
 import type { XmlElement } from '../xmlData';
@@ -90,7 +91,8 @@ function putMarks(measure: string, marks: string[]): string {
 /**
  * The score with only this part in it. Rehearsal letters, tempo, segno and
  * coda are often written over the top staff alone: the part gets them too,
- * or its player would not find "from letter B". Null when there is no such part.
+ * or its player would not find "from letter B". Out of a score saved at concert
+ * pitch it is written as its player reads it (written.ts). Null when there is no such part.
  */
 export function partXml(xml: string, partId: string): string | null {
   // A space where a comment was: taking one out can't put another together.
@@ -100,9 +102,10 @@ export function partXml(xml: string, partId: string): string | null {
   const mine = all.find((p) => isMine.test(p.open));
   if (!mine) return null;
   const others = all.filter((p) => p !== mine).map((p) => tagsOf(p.inner, 'measure').map((m) => m.text));
-  let bar = -1;
-  const body = putFor(mine.text, tagsOf(mine.text, 'measure'), ({ text: measure }) => {
-    bar++;
+  const own = tagsOf(mine.text, 'measure');
+  const asRead = /<concert-score[\s/>]/.test(src) ? asPlayerReads(own.map((m) => m.text)) : own.map((m) => m.text);
+  const body = putFor(mine.text, own, (_, bar) => {
+    const measure = asRead[bar];
     const marks: string[] = [];
     for (const measures of others) {
       for (const m of measures[bar] ? sharedMarks(measures[bar]) : []) {
@@ -112,7 +115,7 @@ export function partXml(xml: string, partId: string): string | null {
     return putMarks(measure, marks);
   });
   const isMineInList = new RegExp(`^<score-part${ID(partId)}`);
-  const one = without(putFor(src, all, (_, i) => (i ? '' : body)), 'part-group');
+  const one = without(putFor(src, all, (_, i) => (i ? '' : body)), 'part-group', 'concert-score');
   return putFor(one, tagsOf(one, 'score-part'), (p) => (isMineInList.test(p.open) ? p.text : ''));
 }
 

@@ -12,10 +12,10 @@ type Ev = { id: string; day: number; kind: Kind; title: string; when: string; wh
 
 export const DEVICES: { id: Dev; label: string; note: string; pane: 'one' | 'two' | 'laptop' }[] = [
   { id: 'phone', label: 'Phone', pane: 'one', note: 'Phone: one screen at a time, the tab bar at the bottom.' },
-  { id: 'tablet', label: 'Tablet', pane: 'two', note: 'Tablet: the calendar in the list column, the event you open beside it, a floating tab pill with labels.' },
+  { id: 'tablet', label: 'Tablet', pane: 'two', note: 'Tablet: the tabs with their names down the side, the events in a column, the month beside them. An event you open takes the month’s place.' },
   { id: 'web', label: 'Web', pane: 'two', note: 'Web: from 744 px wide, the same layout as a tablet. A narrow window gets the phone layout.' },
   { id: 'duoClosed', label: 'Dual · closed', pane: 'one', note: 'Dual-screen, closed: one page. The tabs, Back, Search and your profile live in the side rail.' },
-  { id: 'duoBook', label: 'Dual · book', pane: 'two', note: 'Dual-screen, as a book: the calendar on the left page, the event you open on the right, the hinge between them.' },
+  { id: 'duoBook', label: 'Dual · book', pane: 'two', note: 'Dual-screen, as a book: the events on the left page, the month on the right. An event you open takes the right page.' },
   { id: 'duoLaptop', label: 'Dual · laptop', pane: 'laptop', note: 'Dual-screen, as a laptop: the Planner. The month and its counts on top, the day’s agenda and + Gig / + Rehearsal below.' },
 ];
 
@@ -52,11 +52,11 @@ function month(): string {
 const rows = () => EVENTS.map((e) =>
   `<li data-day="${e.day}"><button type="button" class="ddl__row" data-k="${e.kind}" data-ev="${e.id}"><i aria-hidden="true"></i><span><b>${esc(e.title)}</b><em>${esc(e.when)}</em></span></button></li>`).join('');
 
-/** The detail pane: the open event, or the empty page. */
-export function detailHtml(id: string | null, dev: Dev): string {
+/** The detail pane: the open event, or nothing (the month shows in its place). */
+export function detailHtml(id: string | null): string {
   const e = EVENTS.find((x) => x.id === id);
   if (!e) {
-    return `<div class="ddx ddx--empty"><p class="ddx__kick">BandWith${dev.startsWith('duo') ? ' · Duo' : ''}</p><p class="ddx__title">Pick an event</p><p class="ddx__line">Details open on this side.</p></div>`;
+    return '<div class="ddx ddx--empty"></div>';
   }
   return `<div class="ddx" data-k="${e.kind}">` +
     `<div class="ddx__hero"><button type="button" class="ddx__back" data-dd-back aria-label="Back to the calendar">${ico('arrow-left')}</button>` +
@@ -78,19 +78,18 @@ export function screenHtml(): string {
     : `<span class="ddn__i ddn__i--${k}" aria-hidden="true">${i}${l ? `<em>${l}</em>` : ''}</span>`).join('');
   return `<div class="ddb ddb--head">` +
       `<div class="ddh ddh--cal"><p class="ddh__kick"><i></i>Velvet Static · Schedule</p><p class="ddh__title">Calendar</p>` +
-      `<p class="ddf" aria-hidden="true"><span class="is-on">All 5</span><span>Gigs</span><span>Rehearsals</span><span>Quotes</span></p></div>` +
+      `</div>` +
       `<div class="ddh ddh--plan"><p class="ddh__title">November 2026</p><p class="ddh__counts"><b>2</b> Gigs <b>1</b> Rehearsals <b>$4,200</b> Fees <b>2</b> Free weekends</p></div>` +
     `</div>` +
     `<div class="ddb ddb--cal"><p class="ddm__t" aria-hidden="true"><span class="ddm__arr">${ico('arrow-left')}</span><span class="ddm__arr">${ico('arrow-right')}</span>November 2026</p>${month()}</div>` +
     `<div class="ddb ddb--list">` +
-      `<p class="ddl__h ddl__h--up">Upcoming</p>` +
-      `<p class="ddf ddf--deck" aria-hidden="true"><span class="is-on">All 5</span><span>Gigs</span><span>Rehearsals</span><span>Quotes</span></p>` +
+      `<p class="ddl__top"><span class="ddl__h ddl__h--up">Upcoming</span><span class="ddf" aria-hidden="true">All types${ico('chevron-down')}</span></p>` +
       `<div class="ddl__day"><button type="button" data-dd-day="-1" aria-label="Previous day">${ico('chevron-left')}</button><b data-dd-dayname></b><button type="button" data-dd-day="1" aria-label="Next day">${ico('chevron-right')}</button></div>` +
       `<p class="ddl__h ddl__h--ag">Agenda</p>` +
       `<ul class="ddl">${rows()}</ul><p class="ddl__none">Nothing on this day.</p>` +
     `</div>` +
     `<div class="ddb ddb--acts" aria-hidden="true"><span class="is-gig">${ico('plus')}Gig</span><span>${ico('plus')}Rehearsal</span></div>` +
-    `<div class="ddb ddb--detail" data-dd-detail>${detailHtml(null, 'phone')}</div>` +
+    `<div class="ddb ddb--detail" data-dd-detail>${detailHtml(null)}</div>` +
     `<div class="ddb ddb--nav">${nav}</div>` +
     `<div class="ddb ddb--hinge" aria-hidden="true"></div>`;
 }
@@ -99,6 +98,7 @@ export function initDevicesDemo(root: HTMLElement | null, reduce: boolean) {
   if (!root) return;
   const detail = root.querySelector<HTMLElement>('[data-dd-detail]');
   const note = root.querySelector<HTMLElement>('[data-dd-note]');
+  const cal = root.querySelector<HTMLElement>('.ddb--cal');
   const chips = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-dd-dev]'));
   const dayName = root.querySelector<HTMLElement>('[data-dd-dayname]');
   if (!detail) return;
@@ -119,11 +119,12 @@ export function initDevicesDemo(root: HTMLElement | null, reduce: boolean) {
       c.tabIndex = on ? 0 : -1;
     });
     if (fill) {
-      detail.innerHTML = detailHtml(open, dev);
+      detail.innerHTML = detailHtml(open);
       if (!reduce && pane() === 'two') detail.firstElementChild?.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
     }
-    // In single-pane layouts a closed detail is out of reach for keyboards and readers.
-    detail.inert = !open && pane() !== 'two';
+    // A closed detail is out of reach for keyboards and readers; so is the month behind an open one.
+    detail.inert = !open;
+    if (cal) cal.inert = !!open;
     root.querySelectorAll<HTMLElement>('[data-ev]').forEach((b) => {
       b.classList.toggle('is-sel', b.dataset.ev === open);
       if (b.classList.contains('ddl__row')) b.setAttribute('aria-pressed', String(b.dataset.ev === open));
@@ -145,7 +146,7 @@ export function initDevicesDemo(root: HTMLElement | null, reduce: boolean) {
     render(true);
     const p = pane();
     say(p === 'two'
-      ? `${e.title} opens ${dev === 'duoBook' ? 'on the right page' : 'beside the calendar'}; it stays outlined in the list.`
+      ? `${e.title} ${dev === 'duoBook' ? 'opens on the right page' : 'opens beside the list, in place of the month'}; it stays outlined in the list.`
       : p === 'laptop'
         ? `${e.title}: the event on the top half, its details on the bottom half. Back is in the rail.`
         : `${e.title} takes the screen. ${dev === 'duoClosed' ? 'Back is in the side rail.' : 'Back returns to the calendar.'}`);

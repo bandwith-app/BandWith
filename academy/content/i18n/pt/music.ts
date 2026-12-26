@@ -1099,7 +1099,7 @@ const music: AreaText = {
             "Quando um admin corrige a letra, suas marcas continuam nas palavras delas. Se uma palavra ou um compasso não existe mais, o lápis diz quantas marcas havia ali, com **Apagar**.",
             "Suas marcas ficam na sua conta: você as encontra nos seus outros aparelhos, mesmo sem sinal. No Live você as lê; desligando **Minhas notas**, elas se escondem.",
             "Mais a dizer? Um texto mais longo continua em uma nota: veja [[my-notes-and-files]].",
-            "Não dá para escrever nas páginas de um PDF ou de uma foto.",
+            "O lápis também escreve nas páginas de um PDF ou de fotos: toque antes em **Partitura**. Uma marca fica na página dela, mesmo se um admin mudar a ordem. Se a página for removida, o lápis diz quantas marcas havia nela.",
           ],
         },
       ],

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { initialQuote, viewQuote, sendMessage, acceptQuote, declineQuote, createGig, steps, statusLabel } from '../src/ui/demos/quotes-contracts';
+import { initialQuote, viewQuote, sendMessage, acceptQuote, declineQuote, createGig, whereItStands, statusLabel } from '../src/ui/demos/quotes-contracts';
+import APP_IT from '../../src/lib/i18n/locales/it';
 import { markup } from '../src/content/demos/quotes-contracts';
 
-describe('quotes demo: Client confirmation', () => {
-  it('moves Sent → Viewed → Discussing → Accepted, lighting each step', () => {
+describe('quotes demo: the quote on Leo’s phone', () => {
+  it('moves Sent → Viewed → Discussing → Accepted, and says where it stands', () => {
     let s = initialQuote();
     expect(statusLabel(s)).toBe('Sent');
     s = viewQuote(s);
@@ -12,19 +13,20 @@ describe('quotes demo: Client confirmation', () => {
     expect(statusLabel(s)).toBe('Discussing');
     s = acceptQuote(s, 'Anna Rossi');
     expect(statusLabel(s)).toBe('Accepted');
-    expect(steps(s).map((x) => x.done)).toEqual([true, true, true, true]);
+    expect(whereItStands(s)).toBe('Accepted, no gig yet');
     expect(s.history[0].text).toBe('Accepted by Anna Rossi');
   });
 
-  it('leaves Discussing dark when the client accepts without writing', () => {
-    const s = acceptQuote(initialQuote(), 'Anna Rossi');
-    expect(steps(s).map((x) => x.done)).toEqual([true, true, false, true]);
+  it('says where the quote stands in the app’s words', () => {
+    const viewed = viewQuote(initialQuote());
+    const all = [initialQuote(), viewed, sendMessage(viewed, 'One more set?'), acceptQuote(viewed, 'Anna Rossi'), declineQuote(viewed, '')].map(whereItStands);
+    expect(all).toEqual(['Sent, not opened yet', 'Opened, no answer yet', 'Asked you a question', 'Accepted, no gig yet', 'Declined']);
+    for (const l of [...all, 'What happened', 'Create gig from quote', 'Opened by the client']) expect(APP_IT, l).toHaveProperty([l]);
   });
 
   it('lets a declined quote still be accepted, but not the other way round', () => {
     let s = declineQuote(viewQuote(initialQuote()), 'Another date');
     expect(statusLabel(s)).toBe('Declined');
-    expect(steps(s)[3].label).toBe('Declined');
     s = acceptQuote(s, 'Anna Rossi');
     expect(statusLabel(s)).toBe('Accepted');
     expect(declineQuote(s, '')).toBe(s);
