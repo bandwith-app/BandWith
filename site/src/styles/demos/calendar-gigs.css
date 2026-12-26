@@ -1,6 +1,6 @@
 /* ══════════════════════════════════════════════════════════════════
    Calendar & gigs: the Try it demo (src/ui/demos/calendar-gigs.ts)
-   Leo's phone runs the four-step gig wizard; the band's phones get
+   Leo's phone runs the one-page New gig; the band's phones get
    the invitations.
    ══════════════════════════════════════════════════════════════════ */
 
@@ -40,27 +40,16 @@
 .cg button:focus-visible, .cg input:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
 .cgp__h { margin: 0; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 34px; line-height: .9; letter-spacing: -0.03em; }
 .cgp__h--cal { font-size: 46px; margin: 6px 0 14px; }
-.cgp__seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 18px 0 10px; }
-.cgp__seg button { height: 18px; padding: 0; border: 0; background: none; position: relative; }
-.cgp__seg button::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 6px; border-radius: 99px; background: #4a4a4a; transition: background-color .4s var(--ease); }
-.cgp__seg button.is-on::before { background: var(--lime); }
-.cgp__step { display: flex; justify-content: space-between; gap: 10px; margin: 0 0 12px; font-family: var(--font-mono); font-size: 11px; letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--fg-2); }
-.cgp__step span:last-child { color: #fff; text-align: right; }
 .cgp__body { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .cgp__lbl { margin: 14px 0 8px; font-family: var(--font-mono); font-size: 11px; letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--fg-dim); }
 .cgp__lbl:first-child { margin-top: 2px; }
-.cgp__type { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; font-size: 15px; color: var(--fg-2); }
-.cgp__type b { display: inline-flex; align-items: center; height: 34px; padding: 0 16px; border-radius: 99px; background: var(--lime); color: #000; font-family: var(--font-mono); font-size: 12px; font-weight: 600; letter-spacing: var(--track-mono); text-transform: uppercase; }
 .cgp__hint { margin: 10px 0 0; font-size: 13px; color: var(--fg-2); }
 .cgp__pre { display: flex; flex-wrap: wrap; gap: 6px; }
-.cgp__pre button, .cgp__short button { height: 38px; padding: 0 14px; border: 1px solid rgba(255,255,255,.3); border-radius: 99px; background: none; font-family: var(--font-mono) !important; font-size: 12px !important; font-weight: 500; letter-spacing: var(--track-mono); text-transform: uppercase; transition: background-color .25s, color .25s; }
-.cgp__pre button:hover, .cgp__short button:hover { border-color: #fff; }
+.cgp__pre button { height: 38px; padding: 0 14px; border: 1px solid rgba(255,255,255,.3); border-radius: 99px; background: none; font-family: var(--font-mono) !important; font-size: 12px !important; font-weight: 500; letter-spacing: var(--track-mono); text-transform: uppercase; transition: background-color .25s, color .25s; }
+.cgp__pre button:hover { border-color: #fff; }
 .cgp__pre button[aria-pressed="true"] { background: #fff; border-color: #fff; color: #000; }
 
-.cgp__roster { margin-top: 12px; padding: 14px 14px 6px; border-radius: 26px; background: #333; }
-.cgp__rh { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 10px; margin: 0 0 6px; font-family: var(--font-mono); font-size: 11px; letter-spacing: var(--track-mono); text-transform: uppercase; }
-.cgp__rh em { font-style: normal; color: var(--lime); }
-.cgp__roster ul { list-style: none; margin: 0; padding: 0; }
+.cgp__roster { list-style: none; margin: 10px 0 12px; padding: 0; }
 .cgr { display: grid; grid-template-columns: 30px 32px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 0; }
 .cgr__tick { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 1.5px solid rgba(255,255,255,.35); border-radius: 9px; background: none; }
 .cgr__tick .ico { width: 16px; height: 16px; opacity: 0; color: #000; }
@@ -75,18 +64,30 @@
 .cgr__fee:focus-within { border-color: var(--lime); }
 .cgr__fee input { width: 100%; min-width: 0; border: 0; background: none; color: #fff; font: 600 16px var(--font-mono); text-align: right; outline: none; }
 .cgr__fee input:disabled { color: #6b6a68; }
-.cgr__tbd { font-family: var(--font-mono); font-size: 12px; color: var(--fg-dim); }
-.cgp__sw { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 0; border: 0; background: none; font-size: 15px !important; text-align: left; }
-.cgp__swi { position: relative; flex: none; width: 46px; height: 28px; border-radius: 99px; background: #4a4a4a; transition: background-color .3s; }
-.cgp__swi i { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: left .35s var(--ease); }
-.cgp__sw[aria-checked="true"] .cgp__swi { background: var(--lime); }
-.cgp__sw[aria-checked="true"] .cgp__swi i { left: 21px; background: #000; }
+.cgp__extra { display: flex; justify-content: space-between; gap: 10px; margin: 14px 0 0; font-size: 14px; color: var(--fg-2); }
+.cgp__extra b { font-family: var(--font-mono); font-weight: 600; color: #fff; }
 
-/* Step 2: venue, the month with free counts, times */
-.cgp__venue { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 14px; border-radius: 20px; background: #333; font-size: 14px; color: var(--fg-2); }
-.cgp__venue .ico { width: 18px; height: 18px; color: var(--lime); flex: none; }
-.cgp__venue b { display: block; color: #fff; font-weight: 600; }
-.cgp__short { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+/* The form: small label, big value, one line between rows (as FormCard / FormRow). */
+.cgp__form { margin-top: 16px; padding: 0 16px; border-radius: 26px; background: #333; }
+.cgf { padding: 12px 0; border-top: 1px solid rgba(255,255,255,.12); min-width: 0; }
+.cgf:first-child { border-top: 0; }
+.cgf__l { display: flex; justify-content: space-between; gap: 10px; margin: 0; font-family: var(--font-mono); font-size: 11px; letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--fg-2); }
+.cgf__v { margin: 3px 0 0; font-size: 18px !important; font-weight: 600; line-height: 1.25; color: #fff; overflow-wrap: anywhere; }
+.cgp__form--more .cgf__v { font-size: 15px !important; font-weight: 400; }
+.cgf__sub { margin: 2px 0 0; font-size: 14px; color: var(--fg-2); }
+.cgf .cgp__pre { margin-top: 8px; }
+.cgf__pick { display: block; width: 100%; min-height: 32px; padding: 0; border: 0; background: none; text-align: left; }
+.cgf .cgm--pick { min-height: 0; margin-top: 8px; padding: 0; border: 0; border-radius: 0; background: none; }
+.cgf--two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cgf--two > div + div { padding-left: 16px; border-left: 1px solid rgba(255,255,255,.12); }
+.cgf__b { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; width: 100%; padding: 0 26px 0 0; border: 0; background: none; text-align: left; }
+.cgf__b .cgf__l { grid-column: 1 / -1; }
+.cgf__s { align-self: center; font-family: var(--font-mono); font-size: 14px; font-weight: 600; }
+.cgf__c { position: absolute; right: 4px; top: 50%; width: 9px; height: 9px; margin-top: -7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .25s var(--ease); }
+.is-open > .cgf__b .cgf__c { transform: translateY(4px) rotate(225deg); }
+.cgf__in { padding-top: 6px; }
+
+/* The month with free counts */
 .cgm__h { margin: 0 0 8px; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 20px; letter-spacing: -0.02em; }
 .cgm__wd, .cgm__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .cgm__wd span { text-align: center; font-family: var(--font-mono); font-size: 10px; color: var(--fg-dim); padding: 3px 0; }
@@ -120,25 +121,15 @@ button.cgd:active { transform: scale(.94); }
 .cgp__warn { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 0; font-size: 14px; line-height: 1.35; }
 .cgp__warn .ico { flex: none; width: 16px; height: 16px; margin-top: 1px; color: #f5b83d; }
 .cgp__warn button { padding: 0; border: 0; background: none; text-decoration: underline; text-underline-offset: 2px; }
-.cgp__times { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 14px 0 0; }
-.cgp__times span { display: grid; gap: 2px; padding: 8px 10px; border-radius: 14px; background: #333; font-family: var(--font-mono); font-size: 13px; font-weight: 600; }
-.cgp__times em { font-style: normal; font-size: 9px; font-weight: 500; letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--fg-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Step 3 and the calendar after Create gig */
-.cgp__sum, .cgp__card { padding: 18px; border-radius: 26px; background: #000; }
+/* The calendar after Create gig */
+.cgp__card { padding: 18px; border-radius: 26px; background: #000; }
 .cgp__card { margin-top: 14px; }
 .cgp__kick { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-mono); font-size: 11px; letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--fg-2); }
 .cgp__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--lime); flex: none; }
 .cgp__dot--pink { background: var(--personal); }
 .cgp__title { margin: 10px 0 8px; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: 26px; line-height: .95; letter-spacing: -0.02em; overflow-wrap: anywhere; }
 .cgp__meta { margin: 2px 0 0; font-size: 14px; color: var(--fg-2); }
-.cgp__fees { list-style: none; margin: 14px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line); display: grid; gap: 6px; font-size: 14px; }
-.cgp__fees li, .cgp__band { display: flex; justify-content: space-between; gap: 10px; }
-.cgp__fees b, .cgp__band b { font-family: var(--font-mono); font-weight: 600; }
-.cgp__band { margin: 10px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-family: var(--font-mono); font-size: 12px; letter-spacing: var(--track-mono); text-transform: uppercase; }
-.cgp__band b { color: var(--lime); }
-.cgp__edits { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 12px 0 0; }
-.cgp__edits button { padding: 6px 0; border: 0; background: none; font-family: var(--font-mono) !important; font-size: 11px !important; letter-spacing: var(--track-mono); text-transform: uppercase; text-decoration: underline; text-underline-offset: 3px; }
 .cgd--cal { height: 32px; background: rgba(255,255,255,.08); }
 .cgd--cal[data-kind="gig"] { background: var(--lime); color: #000; }
 .cgd--cal[data-kind="rehearsal"] { background: var(--rehearsal); }
@@ -151,7 +142,9 @@ button.cgd:active { transform: scale(.94); }
 .cgp__meters span { display: grid; gap: 3px; padding: 10px 12px; border-radius: 16px; background: #1c1c1c; font-size: 14px; font-weight: 600; }
 .cgp__meters em { font-style: normal; font-family: var(--font-mono); font-size: 10px; font-weight: 500; letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--fg-dim); }
 
-.cgp__foot { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; margin-top: 18px; }
+.cgp__foot { display: grid; gap: 10px; margin-top: 18px; }
+.cgp__miss { margin: 0; font-size: 14px; color: var(--fg-2); }
+.cgp__miss.is-on { color: #f5b83d; }
 .cgp__b { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 54px; padding: 0 16px; border: 1.5px solid #fff; border-radius: 99px; background: none; font-family: var(--font-display) !important; font-weight: 700; font-size: 18px !important; text-transform: uppercase; letter-spacing: -0.01em; transition: transform .2s var(--ease), opacity .25s; }
 .cgp__b .ico { width: 18px; height: 18px; }
 .cgp__b--go { border-color: var(--lime); background: var(--lime); color: #000 !important; }
@@ -193,6 +186,5 @@ button.cgd:active { transform: scale(.94); }
   .cgr__av { width: 28px; height: 28px; }
   .cgr__fee { width: 82px; padding: 0 10px; }
   .cgd { height: 34px; border-radius: 10px; }
-  .cgp__times { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+  }
 @media (prefers-reduced-motion: reduce) { .cg * { transition: none !important; } }
