@@ -3,6 +3,8 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
+const laptop = vi.hoisted(() => ({ on: false }));
+vi.mock('@/app/components/duo/FoldSplit', () => ({ useLaptopPose: () => laptop.on }));
 const h = vi.hoisted(() => ({ answer: { data: [] as unknown[], error: null as unknown } }));
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/services/bandRiders', () => ({ listRiderGigs: vi.fn(async () => h.answer) }));
@@ -58,5 +60,20 @@ describe('Riders & stage', () => {
     render(<RidersView onBack={() => {}} band={band} isAdmin userId="me" askWho="Ask Leo M." />);
     expect(await screen.findByText('Couldn’t load the riders')).toBeTruthy();
     expect(screen.queryByText('No gigs coming up')).toBeNull();
+  });
+});
+
+describe('Riders & stage on the iPhone Duo as a laptop', () => {
+  it('the gig is on the Display once, its button on the Deck', async () => {
+    laptop.on = true;
+    await show([gig('g1', 'Rooftop Session', '2099-01-05')]);
+    laptop.on = false;
+    const name = screen.getAllByText('Rooftop Session');
+    expect(name).toHaveLength(1);
+    expect(name[0].closest('.bw-hub-fold')).toBeTruthy();
+    const button = screen.getByRole('button', { name: 'Prepare the rider' });
+    expect(button.closest('.bw-hub-fold')).toBeNull();
+    fireEvent.click(button);
+    expect(await screen.findByText('rider of Rooftop Session')).toBeTruthy();
   });
 });
