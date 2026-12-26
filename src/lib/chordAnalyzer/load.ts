@@ -6,7 +6,10 @@
  * again.
  */
 import { decodeMono } from '@/lib/audioDecode';
+import { probeDuration } from '@/lib/audioLength';
 import { LIMIT_SECONDS, RATE } from './triads';
+
+export { probeDuration };
 
 export const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -18,36 +21,6 @@ export interface LoadDeps {
   /** Seconds, from the recording's metadata; null when it can't be read. */
   probeDuration?: (audio: Blob) => Promise<number | null>;
   decode?: typeof decodeMono;
-}
-
-/**
- * The length an <audio> element reads from the recording's header, without
- * decoding it. It gets a blob: URL of bytes already read in memory, never the
- * picked File itself, and only ever a blob: URL.
- */
-export function probeDuration(audio: Blob): Promise<number | null> {
-  return new Promise((resolve) => {
-    if (typeof document === 'undefined' || typeof URL.createObjectURL !== 'function') return resolve(null);
-    const url = URL.createObjectURL(audio);
-    if (!url.startsWith('blob:')) {
-      URL.revokeObjectURL(url);
-      return resolve(null);
-    }
-    const el = document.createElement('audio');
-    let timer = 0;
-    const done = (v: number | null) => {
-      window.clearTimeout(timer);
-      el.removeAttribute('src');
-      el.load();
-      URL.revokeObjectURL(url);
-      resolve(v);
-    };
-    timer = window.setTimeout(() => done(null), 8000);
-    el.preload = 'metadata';
-    el.onloadedmetadata = () => done(Number.isFinite(el.duration) && el.duration > 0 ? el.duration : null);
-    el.onerror = () => done(null);
-    el.src = url;
-  });
 }
 
 /** The file's bytes (FileReader where Blob.arrayBuffer is missing: older WebViews, jsdom). */

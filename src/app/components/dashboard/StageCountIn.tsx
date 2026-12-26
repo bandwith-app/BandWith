@@ -22,6 +22,7 @@ import { useFlag } from '@/lib/appFlags';
 import type { StageClickControls } from './StageClick';
 import { hideCut, setCountInAhead, setCountInStrip, showCut, stopOnScreen, useCountInStrip } from './countInRoom';
 import { watchSize } from '@/lib/watchSize';
+import { stopMusicForGood } from '@/lib/musicPlace';
 
 /** useStageLive().countIn */
 export interface StageCountInControls {
@@ -413,6 +414,11 @@ const CountInOverlay: React.FC<{
       timers.forEach((id) => window.clearTimeout(id));
     };
   }, [plan, state, t, offset]);
+
+  // On two columns a song may be playing beside Live: a count is the only thing heard.
+  React.useEffect(() => {
+    if (state.on) stopMusicForGood();
+  }, [state.on, state.seq]);
 
   // The count in headphones, on the shared clock.
   React.useEffect(() => {

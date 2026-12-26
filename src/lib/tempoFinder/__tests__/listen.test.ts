@@ -84,3 +84,26 @@ describe('finding without a worker', () => {
 
   it('halves the rate by averaging', () => expect(Array.from(forListening({ samples: Float32Array.of(1, 3, 5, 7), sampleRate: 22050 }).samples)).toEqual([2, 6]));
 });
+
+describe('a recording too long to be listened to whole', () => {
+  /** An M4A of an hour, by what it says of itself. */
+  const hour = () => {
+    const b = new Uint8Array(140);
+    const v = new DataView(b.buffer);
+    const put = (at: number, size: number, name: string) => (v.setUint32(at, size), [...name].forEach((c, i) => (b[at + 4 + i] = c.charCodeAt(0))));
+    put(0, 16, 'ftypM4A ');
+    put(16, 124, 'moov');
+    put(24, 108, 'mvhd');
+    v.setUint32(44, 1);
+    v.setUint32(48, 3600);
+    return b;
+  };
+  it('says so and is not decoded', async () => {
+    const decode = vi.fn();
+    vi.stubGlobal('fetch', async () => new Response(hour()));
+    vi.stubGlobal('OfflineAudioContext', class { decodeAudioData = decode; });
+    expect(await why(openSound(REF))).toBe('long');
+    expect(decode).not.toHaveBeenCalled();
+  });
+});
+

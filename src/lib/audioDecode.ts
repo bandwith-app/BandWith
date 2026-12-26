@@ -8,6 +8,8 @@ export interface MonoSound {
   samples: Float32Array;
   sampleRate: number;
   buffer: AudioBuffer;
+  /** Only the first minutes of a long recording (audioLength.ts). */
+  startOnly?: boolean;
 }
 
 /** The platform decodes straight at the rate asked where it can: ten minutes at full rate are 200 MB on a phone. */
@@ -24,7 +26,7 @@ async function decodeAt(data: ArrayBuffer, rate: number): Promise<AudioBuffer> {
   throw new Error('no audio');
 }
 
-/** File bytes → mono samples near `rate` (it says at which). The bytes are used up: read them again to decode them again. Null: the platform can't decode them. */
+/** A recording goes through decodeWithin (audioLength.ts), which knows how much of it a phone can hold. File bytes → mono samples near `rate` (it says at which). The bytes are used up: read them again to decode them again. Null: the platform can't decode them. */
 export async function decodeMono(data: ArrayBuffer, rate = 22050): Promise<MonoSound | null> {
   if (typeof OfflineAudioContext === 'undefined') return null;
   try {

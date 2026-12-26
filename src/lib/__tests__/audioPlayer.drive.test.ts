@@ -27,6 +27,9 @@ const fsm = vi.hoisted(() => ({
   getUri: vi.fn(async ({ path }: { path: string }) => ({ uri: `file:///cache/${path}` })),
   readFile: vi.fn(async () => ({ data: files.head })),
   deleteFile: vi.fn(async () => ({})),
+  stat: vi.fn(async () => ({ size: 4_000_000 })),
+  rename: vi.fn(async () => undefined),
+  rmdir: vi.fn(async () => undefined),
 }));
 
 vi.mock('@capacitor/core', () => ({

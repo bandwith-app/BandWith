@@ -13,6 +13,8 @@ vi.mock('@/lib/haptics', () => ({
 }));
 
 import { SyncLinesSheet } from '../SyncLinesSheet';
+import { keepTapsWith } from '@/lib/syncLinesDraft';
+import { liveLines, lyricsHash } from '@/lib/lineTiming';
 import { meterOf } from '@/lib/meter';
 import { handleBackFromStack } from '@/lib/backStack';
 import { runGuarded } from '@/lib/unsavedGuard';
@@ -165,6 +167,41 @@ describe('Lyrics timing: closing with lines tapped asks first (case 38)', () => 
     open({ lyrics: LYRICS.replace('Calling everyone I know', 'Calling everyone') });
     const again = await screen.findByRole('dialog', { name: /Lyrics timing/ });
     expect(within(again).getByText('0 of 6 lines')).toBeTruthy();
+  });
+
+  it('taps are of the recording they were made on: another one starts from line 1, and the first keeps its own', async () => {
+    const first = open({ recording: 'a1' });
+    await tapLines(3);
+    first.unmount();
+    const other = open({ recording: 'b2' });
+    expect(within(await screen.findByRole('dialog', { name: /Lyrics timing/ })).getByText('0 of 6 lines')).toBeTruthy();
+    other.unmount();
+    open({ recording: 'a1' });
+    expect(within(await screen.findByRole('dialog', { name: /Lyrics timing/ })).getByText('3 of 6 lines')).toBeTruthy();
+  });
+
+  it('a picked file gets its place on the server with the song’s save: its taps go with it', async () => {
+    const first = open({ recording: 'take.m4a:4' });
+    await tapLines(3);
+    first.unmount();
+    keepTapsWith('song-1', 'take.m4a:4', 'c3');
+    open({ recording: 'c3' });
+    expect(within(await screen.findByRole('dialog', { name: /Lyrics timing/ })).getByText('3 of 6 lines')).toBeTruthy();
+  });
+
+  it('kept by the app before, which didn’t say on which recording: its taps are not used, its bars are', async () => {
+    const old = `bw:sync-lines-draft:song-1:${lyricsHash(LYRICS)}`;
+    localStorage.setItem(old, JSON.stringify({ v: 1, mode: 'tap', taps: [1000, 5000, 9000] }));
+    const first = open({ recording: 'a1' });
+    expect(within(await screen.findByRole('dialog', { name: /Lyrics timing/ })).getByText('0 of 6 lines')).toBeTruthy();
+    first.unmount();
+    const bars = liveLines(LYRICS).map(() => 7);
+    localStorage.setItem(old, JSON.stringify({ v: 1, mode: 'bars', taps: [], bars }));
+    open({ recording: 'a1' });
+    const again = await screen.findByRole('dialog', { name: /Lyrics timing/ });
+    expect(within(again).getByRole('tab', { name: 'Bars per line' }).getAttribute('aria-selected')).toBe('true');
+    expect(again.textContent).toContain('7');
+    expect(localStorage.getItem(old)).toBeNull();
   });
 
   it('saving every line clears the draft', async () => {

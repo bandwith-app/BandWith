@@ -229,3 +229,42 @@ it('lines tapped here, then bar 1 moved in the same edit: their moments stay', a
   await saveSongDraft(song(), { ...d, lines, clock: { ...time, bar1: 1000, on: OLD } });
   expect(db.row.line_timing).toMatchObject({ at: [2, 10] });
 });
+
+describe('lines tapped on a stored recording with its own tempo and bar 1, through the editor’s Save', () => {
+  /** As the editor sends it: its files uploaded, then saved (useSongEdit). */
+  const send = (base: Song, d: SongDraft) => saveSongDraft(base, timesWithFiles(d, { ...d }));
+  const map = (on: string) => ({ v: 1, audio: audioKey(on), source: 'click', segments: [{ at: 1_000, bpm: 120 }, { at: 17_000, bpm: 92 }] });
+  const time = (on: string) => timeOf({ tempo_map: map(on), first_downbeat_ms: 1_000 }, on);
+  const tapped = (at: number[]) => ({ v: 1 as const, hash: lyricsHash(WORDS), at, mode: 'tap' as const });
+
+  it('only the lines were set: they are written as they were tapped, from its bar 1', async () => {
+    db.row = { ...db.row, tempo_map: map(OLD), first_downbeat_ms: 1_000 };
+    const d = draftOf(song());
+    await send(song(), { ...d, lines: { on: OLD, lyrics: WORDS, timing: tapped([0, 40]), counted: countedWith(d, time(OLD)) } });
+    expect(db.row.line_timing).toMatchObject({ at: [0, 40] });
+  });
+
+  it('bar 1 moved after: they stay at their moments', async () => {
+    db.row = { ...db.row, tempo_map: map(OLD), first_downbeat_ms: 1_000 };
+    const d = draftOf(song());
+    await send(song(), { ...d, clock: { ...time(OLD), bar1: 2_000, on: OLD }, lines: { on: OLD, lyrics: WORDS, timing: tapped([4, 12]), counted: countedWith(d, time(OLD)) } });
+    expect(db.row.line_timing).toMatchObject({ at: [2, 10] });
+  });
+
+  it('the other of its two files put in front, and tapped: counted with its own', async () => {
+    const two = { audio_url: OLD, other_audio_url: 'sb://song-files/b1/track/ferry.mp3', backing_track: false };
+    db.row = { ...db.row, ...two, tempo_map: null, first_downbeat_ms: null, other_audio_timing: { tempo_map: map(two.other_audio_url), first_downbeat_ms: 1_000 } };
+    const d = { ...draftOf(song(two)), backingTrack: true };
+    expect(frontFile(d)?.id).toBe(two.other_audio_url);
+    await send(song(two), { ...d, lines: { on: two.other_audio_url, lyrics: WORDS, timing: tapped([0, 40]), counted: countedWith(d, time(two.other_audio_url)) } });
+    expect(db.row.line_timing).toMatchObject({ at: [0, 40] });
+  });
+
+  it('a file just picked: nothing is stored for it, what was set here counts', () => {
+    const f = picked();
+    const d: SongDraft = { ...draftOf(song()), audio: { ref: null, file: f, link: '' } };
+    const on = frontFile(d)!.id;
+    const mine: SongDraft = { ...d, clock: { segments: [], source: 'tap', bar1: 1_000, on }, lines: { on, lyrics: WORDS, timing: tapped([4, 12]), counted: countedWith(d, { segments: [], source: 'tap', bar1: 0 }) } };
+    expect(timesWithFiles(mine, { ...mine, audio: { ref: NEW, file: null, link: '' } }).lines).toMatchObject({ on: NEW, timing: { at: [2, 10] } });
+  });
+});

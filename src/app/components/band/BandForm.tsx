@@ -10,6 +10,7 @@ import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { CurrencyPicker } from '@/app/components/bw/CurrencyPicker';
 import { cn } from '@/app/components/ui/utils';
 import { placeCurrency, type CurrencyCode } from '@/lib/currency';
+import { brandingImageError } from '@/lib/brandingImageError';
 import { resizeImageToDataUrl } from '@/lib/imageResize';
 import { useT } from '@/lib/i18n';
 
@@ -82,13 +83,17 @@ export const BandFormFields: React.FC<{ form: BandFormState; busy?: boolean; chi
     setPlays(form.allPlays());
     setOther(null);
   };
+  const [photoError, setPhotoError] = useState<string | null>(null);
   const pickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = '';
+    setPhotoError(null);
     try {
       setPhoto(await resizeImageToDataUrl(file, 256));
-    } catch {
-      // Not an image the browser can read: keep what was there.
+    } catch (err) {
+      // What was there stays.
+      setPhotoError(brandingImageError(err, t('This picture can’t be opened. Choose a JPG or PNG.')));
     }
   };
 
@@ -190,7 +195,11 @@ export const BandFormFields: React.FC<{ form: BandFormState; busy?: boolean; chi
               >
                 {photo ? <img src={photo} alt={t('Band avatar')} className="w-full h-full object-cover" /> : <Camera className="w-6 h-6" />}
               </button>
-              <p className="bw-body-sm text-muted-foreground max-w-[220px]">{t('The band’s photo or logo. You can add it later too.')}</p>
+              {photoError ? (
+                <p role="alert" className="bw-body-sm max-w-[220px]">{photoError}</p>
+              ) : (
+                <p className="bw-body-sm text-muted-foreground max-w-[220px]">{t('The band’s photo or logo. You can add it later too.')}</p>
+              )}
               <input ref={fileRef} type="file" accept="image/*" onChange={(e) => void pickPhoto(e)} className="hidden" />
             </div>
             <CurrencyPicker value={currency} onChange={setCurrency} disabled={busy} />

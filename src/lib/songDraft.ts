@@ -116,10 +116,15 @@ export const countedWith = (d: SongDraft, time: RecordingTime | null): ClockRow 
   return { bpm: Number(d.bpm) || null, time_signature: d.timeSignature || null, chord_chart: d.chart, audio_url: on, ...(on && now ? timeColumns(now, on) : { tempo_map: null, first_downbeat_ms: null }) };
 };
 
-/** The same draft with its files uploaded: what was set on a picked file is the stored one's. */
+/**
+ * The same draft with its files uploaded: what was set on a picked file is the stored one's. Its lines are counted
+ * here with what was set on it, all there is. A file stored already has a tempo and a bar 1 of its own, not in the
+ * draft: its lines go on as they are, and are counted by the save, which reads them (songDraftSave.ownColumns).
+ */
 export const timesWithFiles = (picked: SongDraft, stored: SongDraft): SongDraft => {
   const [clock, lines, parts] = [clockOn(picked), linesOn(picked), partsOn(picked)];
   const on = frontFile(stored)?.id ?? null;
+  if (typeof frontFile(picked)?.source === 'string') return { ...stored, clock, lines, parts };
   return { ...stored, clock: clock && on ? { ...clock, on } : null, lines: lines && { ...lines, on, counted: undefined, timing: (lines.counted && linesPlacedAgain(lines.timing, lines.counted, countedWith(picked, null))) ?? lines.timing }, parts: parts && on ? { ...parts, on } : null };
 };
 
