@@ -811,7 +811,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
               {!isAdmin && mineCard}
               {!laptop && headline}
               {payoutsCard}
-              {isAdmin && mineCard}
+              {isAdmin && !allFailed && mineCard}
               {!isAdmin && memberStatsCard}
               {changeCard}
               {!splitPages && !allFailed && monthCard}
