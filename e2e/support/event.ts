@@ -67,7 +67,7 @@ export async function addTodo(app: App, title: string, host: Locator = todosOf(a
 }
 
 /** The sheets over a gig or rehearsal: on a phone its page is a dialog too, and says "Lineup" and "Setlist · 11" itself. */
-const sheets = (app: App): Locator => app.page.getByRole('dialog').and(app.page.locator(':not(.bw-event-detail)'));
+export const sheets = (app: App): Locator => app.page.locator('[role="dialog"]:not([data-bw-page]):not(.bw-event-detail)');
 
 /** An overview edit sheet by its title (e.g. "Venue & location"). */
 export function editSheet(app: App, title: string): Locator {
