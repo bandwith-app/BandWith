@@ -172,3 +172,13 @@ describe('quote travel pill: a distance typed by hand', () => {
     expect(screen.getByTestId('quote-travel-pill').textContent).toContain('12 mi one way');
   }, 20_000);
 });
+
+describe('tablet and computer: what is missing is said beside the button that waits for it', () => {
+  it('no date: Preview & send waits, and the words above it say for what', async () => {
+    pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0 };
+    render(<QuoteCreationWizard initialData={{ ...quote, eventDate: undefined } as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
+    await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    expect((screen.getByRole('button', { name: 'Preview & send' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('quote-date-needed').textContent).toBe('Pick the date to send it. You can save it as a draft without one.');
+  }, 20_000);
+});

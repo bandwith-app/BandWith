@@ -1278,6 +1278,11 @@ html[data-keyboard="open"] .bw-poll-cta {
   .bw-edit-head .bw-h1 {
     font-size: 24px !important;
     line-height: 1.1 !important;
+    /* A long name takes two lines here, not the whole of a low screen. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
   }
   .bw-edit-head .bw-edit-sub {
     display: none !important;
