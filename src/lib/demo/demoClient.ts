@@ -12,6 +12,7 @@ import { demoInvitationRpc } from './demoInvitations';
 import { voicesKey } from '@/lib/voicesKey';
 import { toLocalDateString } from '@/lib/dates';
 import { memberStatsFromRows } from '@/lib/memberStats';
+import { daysOf } from '@/lib/recurrenceSkips';
 import { freeSlotsFromRows, type MemberCommitment } from '@/lib/freeSlots';
 import { computeEntitlements, entitlementsRow, limitFor, resolvePlan, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
 import { reportPlanLimit } from '@/lib/planLimit';
@@ -2388,9 +2389,13 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       const members = table('band_members').filter((r) => r.band_id === bandId && r.user_id);
       const me = members.find((r) => r.user_id === DEMO_USER.id);
       const isAdmin = me?.role === 'admin' && me?.is_active !== false;
+      const repeats = (e: Row) => !!e.is_recurring && !!e.recurrence_rule && String(e.event_type ?? '').toLowerCase() === 'rehearsal';
       const events = new Map(
         table('events')
-          .filter((e) => e.band_id === bandId && e.event_date >= from && e.event_date <= to)
+          .filter((e) => e.band_id === bandId)
+          // 339: a rehearsal that repeats brings each of its nights in the period.
+          .map((e) => ({ ...e, nights: repeats(e) ? daysOf({ ...e, date: e.event_date }, from, to) : null }))
+          .filter((e) => (e.nights ? e.nights.length > 0 : e.event_date >= from && e.event_date <= to))
           .map((e) => [e.id, e]),
       );
       const rows = table('event_members')
@@ -2401,11 +2406,11 @@ const rpcOnline = (fn: string, args: Row = {}) => {
             user_id: String(em.user_id), answer: em.status, fee: em.fee, paid_at: em.paid_at,
             // 223: paid only once the payout has a receipt (221).
             closed: receiptOf(em) != null,
-            event_date: String(e.event_date), event_type: e.event_type, event_status: e.status,
+            event_date: String(e.event_date), event_type: e.event_type, event_status: e.status, nights: e.nights,
           };
         });
       const visible = (isAdmin ? members : members.filter((r) => r.user_id === DEMO_USER.id))
-        .map((r) => ({ user_id: String(r.user_id), is_active: r.is_active !== false }));
+        .map((r) => ({ user_id: String(r.user_id), is_active: r.is_active !== false, joined_at: r.joined_at, left_at: r.left_at }));
       data = memberStatsFromRows(rows, visible, String(args.p_today ?? new Date().toISOString().slice(0, 10)));
       break;
     }

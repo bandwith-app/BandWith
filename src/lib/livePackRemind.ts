@@ -3,8 +3,9 @@
  *
  * The server's bw_live_pack_remind (migrations 170 + 198) answers false, with
  * no reason, when the gig is not between its today and 7 days from it
- * (bw_live_pack_window_events: `event_date BETWEEN current_date AND
- * current_date + 7`, the database's day, UTC) and for a second reminder to the
+ * (bw_live_pack_window_events: up to 7 days after the later of the band's day
+ * and the database's, UTC; since 339 the next night of a rehearsal that
+ * repeats, which is the date its page is opened on) and for a second reminder to the
  * same member for the same gig within 6 hours. The app works out the same
  * rule so it never offers a button that can only fail.
  *

@@ -1,6 +1,6 @@
 /**
  * Member stats (Phase 4.4). The database computes them in bw_member_stats
- * (migration 083, last redefined by 223): admins get every member's row,
+ * (migration 083, last redefined by 223, its rehearsals by 339): admins get every member's row,
  * other members only their own. memberStatsFromRows() is the same
  * aggregation in TypeScript, for the demo client and the tests; keep the two
  * in step.
@@ -38,15 +38,23 @@ export interface MemberEventRow {
   event_date: string; // YYYY-MM-DD
   event_type?: string | null;
   event_status?: string | null;
+  /** 339: a rehearsal that repeats, its nights in the period (lib/recurrenceSkips daysOf), in order. */
+  nights?: string[] | null;
 }
 
 const lower = (v?: string | null) => (v || '').trim().toLowerCase();
+/** The day of a moment, by this device's clock (the server uses the band's zone). */
+const dayOf = (moment?: string | null): string | null => {
+  const d = moment ? new Date(moment) : null;
+  if (!d || Number.isNaN(d.getTime())) return null;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 const CANCELLED = new Set(['cancelled', 'canceled']);
 
 /** Same rules as bw_member_stats: one entry per member, zeros included. */
 export function memberStatsFromRows(
   rows: MemberEventRow[],
-  members: { user_id: string; is_active?: boolean | null }[],
+  members: { user_id: string; is_active?: boolean | null; joined_at?: string | null; left_at?: string | null }[],
   today: string,
 ): MemberStats[] {
   const out = new Map<string, MemberStats>();
@@ -65,6 +73,7 @@ export function memberStatsFromRows(
       sent: 0,
     });
   }
+  const time = new Map(members.map((m) => [m.user_id, { from: dayOf(m.joined_at), to: dayOf(m.left_at) }]));
   for (const r of rows) {
     const s = out.get(r.user_id);
     if (!s) continue;
@@ -72,7 +81,8 @@ export function memberStatsFromRows(
     const status = lower(r.event_status);
     const rehearsal = lower(r.event_type) === 'rehearsal';
     const cancelled = CANCELLED.has(status);
-    const past = r.event_date < today;
+    const nights = rehearsal ? r.nights : null;
+    const past = (nights?.length ? nights[nights.length - 1] : r.event_date) < today;
     const bookedGig = !rehearsal && (status === 'confirmed' || status === 'completed') && answer === 'confirmed';
     if (bookedGig && past) {
       s.gigs_played += 1;
@@ -82,7 +92,10 @@ export function memberStatsFromRows(
       if (r.paid_at && r.closed === false) s.sent += fee;
     }
     if (bookedGig && !past) s.gigs_upcoming += 1;
-    if (rehearsal && !cancelled && answer === 'confirmed' && past) s.rehearsals += 1;
+    if (rehearsal && !cancelled && answer === 'confirmed') {
+      const { from, to } = time.get(r.user_id) ?? {};
+      s.rehearsals += nights ? nights.filter((n) => n < today && (!from || n >= from) && (!to || n <= to)).length : past ? 1 : 0;
+    }
     if (answer === 'declined') s.declined += 1;
     if (answer === 'pending' && !cancelled && !past) s.pending += 1;
   }
