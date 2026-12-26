@@ -564,6 +564,8 @@ export function useStageRegia({
         publish({ on: true, playing: false, positionMs: 0 });
         return false;
       }
+      // Asked for by hand: the previous recording plays, it is not held any more.
+      if (standInRef.current?.held) setStandIn({ ...standInRef.current, held: false });
       if (at != null) {
         // On the shared playhead: wait for the moment, or start late from where the song is.
         const { waitMs, seekMs } = audioStart(at, clockNow(), from);

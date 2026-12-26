@@ -323,6 +323,21 @@ describe('useStageRegia v2: the file follows the shared playhead', () => {
     expect(result.current).toMatchObject({ previous: null, previousHeld: false });
   });
 
+  it('held, then the row’s own Play: it plays, and the card doesn’t say it is held any more', async () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    playableMock.mockResolvedValue({ url: 'local:before', local: true, previous: true });
+    const { result, rerender, players } = setup();
+    act(() => result.current.turnOn());
+    rerender({ cue: cueAt(clock() + 500) });
+    const p = withSeek(players[0]);
+    await advance(6_000);
+    expect(result.current).toMatchObject({ previous: 'offline', previousHeld: true });
+    await act(async () => void (await result.current.play(0)));
+    expect(p.play).toHaveBeenCalledTimes(1);
+    expect(result.current).toMatchObject({ previous: 'offline', previousHeld: false, status: 'playing' });
+    online.mockRestore();
+  });
+
   it('the playhead stops: the file stops', async () => {
     const { result, rerender, players } = setup();
     act(() => result.current.turnOn());

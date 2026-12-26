@@ -11,7 +11,7 @@ import { setShift } from '@/lib/songPage/setKeys';
  * only: the song itself stays in its key. Changing the song's key for the
  * whole band is in the song form (Transpose next to Key).
  */
-interface TransposeValue {
+export interface TransposeValue {
   semitones: number;
   /** Spell moved chords with flats (from the song's key). */
   flats: boolean;
