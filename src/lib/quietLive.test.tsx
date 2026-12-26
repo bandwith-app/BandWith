@@ -128,6 +128,8 @@ describe('Quiet Live, the device', () => {
     await settle();
     live.rerender(<Live started />);
     expect(row()).toBeNull();
+    // Its room stays: nothing moves under who plays, until the next song.
+    expect(document.querySelector('[data-quiet-room]')).not.toBeNull();
     live.rerender(<Live started={false} />);
     expect(row()).toBeNull();
     live.unmount();
@@ -165,7 +167,7 @@ describe('Quiet Live, the device', () => {
     await settle();
     expect(h.calls).toEqual(['audio true']);
     fireEvent.click(screen.getByRole('button', { name: 'How' }));
-    expect(screen.getByRole('dialog').textContent).toContain('repeated calls');
+    expect(screen.getByRole('dialog').textContent).toContain('Allow Repeated Calls');
     expect(screen.getByRole('dialog').textContent).toContain('Banner');
     fireEvent.click(screen.getByRole('button', { name: 'Done, it’s set' }));
     expect(row()).toBeNull();

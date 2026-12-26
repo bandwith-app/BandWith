@@ -1615,7 +1615,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               accent={accentColor}
             />
           )}
-          {live && !regiaFull && <QuietLiveRow className="pb-2" regia={regia} started={setUnderWay || regiaPlaying || countUi.counting || playheadHere || (!!session && session.status !== 'idle')} />}
+          {live && <QuietLiveRow over={regiaFull} className="pb-2" regia={regia} started={setUnderWay || regiaPlaying || countUi.counting || playheadHere || (!!session && session.status !== 'idle')} />}
           {regiaBar && !regiaInOptions && !regiaInDeck && regiaBar}
           {/* (Live v2, a song open: in the transport instead, so the track's start moves no word.) */}
           {regia?.nowPlaying && live && !v2Song && (

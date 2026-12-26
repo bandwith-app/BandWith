@@ -9375,7 +9375,7 @@ const dict: Dictionary = {
   "Do Not Disturb didn’t turn on: check BandWith in the settings.": "No molestar no se activó: revisa BandWith en los ajustes.",
   "Open Settings, then Focus, then Do Not Disturb.": "Abre Ajustes, luego Modo de concentración, luego No molestar.",
   "Tap Add Schedule, then App, and choose BandWith.": "Toca Añadir horario, luego App, y elige BandWith.",
-  "In the same page, under People, allow calls from nobody and turn off repeated calls.": "En la misma página, en Personas, no permitas llamadas de nadie y desactiva las llamadas repetidas.",
+  "On the same page, tap People. Set Allow Calls From to No One, and turn off Allow Repeated Calls.": "En la misma página, toca Personas. En Permitir llamadas de elige Nadie, y desactiva Permitir llamadas repetidas.",
   "If your iPhone’s calls ring here: on the iPhone, Settings, Apps, Phone, Calls on Other Devices, and turn off this iPad.": "Si aquí suenan las llamadas de tu iPhone: en el iPhone, Ajustes, Aplicaciones, Teléfono, Llamadas en otros dispositivos, y desactiva este iPad.",
   "Done, it’s set": "Listo, ya está",
   "Do Not Disturb turns on by itself whenever BandWith is open. You set it once.": "No molestar se activa solo cada vez que BandWith está abierta. Lo configuras una vez.",

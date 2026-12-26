@@ -23,6 +23,9 @@ export function useShowsStageSong(key: string): void {
   useEffect(() => () => publish(null), []);
 }
 
+/** Which song Live shows now; null outside it. */
+export const useStageSong = (): string | null => useSyncExternalStore(subscribe, () => showing, () => null);
+
 /** The value as it was when this song came on screen; outside Live, the value itself. */
 export function useHeldForSong(value: boolean): boolean {
   const key = useSyncExternalStore(subscribe, () => showing, () => null);

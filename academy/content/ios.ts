@@ -28,7 +28,7 @@ export const WEB_BILLING = /manage billing|gestisci pagamento|gestionar el pago|
 export const DROP_ARTICLES = ['android-app'];
 
 /** List items, table and device rows about another platform, or about paying on the web: `<article>/<block>.<index>`. */
-export const DROP_ITEMS = ['back-behaviour/1.5', 'device-differences/1.7', 'choose-a-plan/1.0'];
+export const DROP_ITEMS = ['back-behaviour/1.5', 'device-differences/1.7', 'choose-a-plan/1.0', 'live-v2-screen/5.1'];
 
 type Edit = [find: string, say: string];
 

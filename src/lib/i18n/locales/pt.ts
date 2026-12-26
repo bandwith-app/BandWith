@@ -9375,7 +9375,7 @@ const dict: Dictionary = {
   "Do Not Disturb didn’t turn on: check BandWith in the settings.": "O Não perturbe não foi ativado: confira o BandWith nas configurações.",
   "Open Settings, then Focus, then Do Not Disturb.": "Abra Ajustes, depois Foco, depois Não Perturbe.",
   "Tap Add Schedule, then App, and choose BandWith.": "Toque em Adicionar Agendamento, depois App, e escolha BandWith.",
-  "In the same page, under People, allow calls from nobody and turn off repeated calls.": "Na mesma página, em Pessoas, não permita ligações de ninguém e desative as ligações repetidas.",
+  "On the same page, tap People. Set Allow Calls From to No One, and turn off Allow Repeated Calls.": "Na mesma página, toque em Pessoas. Em Permitir Ligações de, escolha Ninguém, e desative Permitir Ligações Repetidas.",
   "If your iPhone’s calls ring here: on the iPhone, Settings, Apps, Phone, Calls on Other Devices, and turn off this iPad.": "Se as ligações do seu iPhone tocam aqui: no iPhone, Ajustes, Apps, Telefone, Outros Dispositivos, e desative este iPad.",
   "Done, it’s set": "Pronto, está ajustado",
   "Do Not Disturb turns on by itself whenever BandWith is open. You set it once.": "O Não Perturbe liga sozinho sempre que o BandWith está aberto. Você ajusta uma vez só.",

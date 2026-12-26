@@ -761,7 +761,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
             style={{ zIndex }}
             {...drag.sheet}
           >
-            <div className="shrink-0 px-5 pt-3 pb-2 flex flex-col gap-3" {...drag.handle}>
+            <div className={cn('shrink-0 px-5 pb-2 flex flex-col gap-3', card && !navAnchor ? 'pt-5' : 'pt-3')} {...drag.handle}>
               {!card && (
                 <span className={cn('mx-auto w-10 h-[5px] rounded-full', dark ? 'bg-foreground/85' : 'bg-muted-foreground/55')} />
               )}

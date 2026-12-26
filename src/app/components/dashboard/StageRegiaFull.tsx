@@ -453,13 +453,14 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       ? t('No song in this setlist has audio')
       : t('Audio ready {ready}/{total}', { ready: regia.readiness.ready, total: regia.readiness.withAudio });
 
+  const quietRow = <QuietLiveRow regia={regia} started={active || !!sync?.songId} />;
   const outputWarning = regia.outputWarning ? (
     <p className="bw-body-sm text-black rounded-[12px] px-3 py-2 shrink-0" role="alert" style={{ backgroundColor: accent }}>
       {regia.outputWarning === 'speaker'
         ? t('The sound is coming from this device’s speaker. Plug in the cable to the mixer.')
         : t('The sound goes over Bluetooth: it arrives late and can drop out. Use a cable to the mixer.')}
     </p>
-  ) : <QuietLiveRow className="pb-2" regia={regia} started={active} />;
+  ) : narrow ? null : quietRow;
 
   const listFoot = (
     <div className="flex flex-col gap-2 shrink-0 pt-2 border-t border-white/15">
@@ -738,6 +739,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const songPane = (
     <section aria-label={t('Song')} className="flex flex-col gap-2 min-w-0 min-h-0 h-full">
       {head}
+      {narrow && !regia.outputWarning && quietRow}
       {tabsBar}
       {cueBar}
       {body(contentRef)}

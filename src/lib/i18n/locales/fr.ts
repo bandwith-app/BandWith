@@ -9375,7 +9375,7 @@ const dict: Dictionary = {
   "Do Not Disturb didn’t turn on: check BandWith in the settings.": "Ne pas déranger ne s’est pas activé : vérifiez BandWith dans les réglages.",
   "Open Settings, then Focus, then Do Not Disturb.": "Ouvrez Réglages, puis Concentration, puis Ne pas déranger.",
   "Tap Add Schedule, then App, and choose BandWith.": "Touchez Ajouter un programme, puis App, et choisissez BandWith.",
-  "In the same page, under People, allow calls from nobody and turn off repeated calls.": "Sur la même page, dans Personnes, n’autorisez les appels de personne et désactivez les appels répétés.",
+  "On the same page, tap People. Set Allow Calls From to No One, and turn off Allow Repeated Calls.": "Sur la même page, touchez Personnes. Réglez Autoriser les appels de sur Personne et désactivez Autoriser les appels répétés.",
   "If your iPhone’s calls ring here: on the iPhone, Settings, Apps, Phone, Calls on Other Devices, and turn off this iPad.": "Si les appels de votre iPhone sonnent ici : sur l’iPhone, Réglages, Apps, Téléphone, Sur d’autres appareils, et désactivez cet iPad.",
   "Done, it’s set": "C’est réglé",
   "Do Not Disturb turns on by itself whenever BandWith is open. You set it once.": "Ne pas déranger s’active tout seul dès que BandWith est ouvert. Vous le réglez une seule fois.",

@@ -17,6 +17,7 @@ import {
   useQuietKnown,
   useQuietRow,
 } from '@/lib/quietLive';
+import { useStageSong } from '@/lib/stageSong';
 import type { AudioOutput } from '@/lib/audioOutput';
 
 /**
@@ -36,7 +37,13 @@ const useAsk = () => {
 };
 const isApple = () => ['iphone', 'ipad'].includes(quietDevice());
 
-export function QuietLiveRow({ regia, started, className }: { regia?: { on: boolean; output: AudioOutput | null } | null; started: boolean; className?: string }) {
+export function QuietLiveRow({ regia, started, over = false, className }: {
+  regia?: { on: boolean; output: AudioOutput | null } | null;
+  started: boolean;
+  /** The stage manager's full screen covers this one, with a row of its own. */
+  over?: boolean;
+  className?: string;
+}) {
   const t = useT();
   const ask = useAsk();
   const row = useQuietRow({ mixer: !!regia?.on && intoMixer(regia.output), started });
@@ -48,13 +55,23 @@ export function QuietLiveRow({ regia, started, className }: { regia?: { on: bool
   React.useEffect(() => {
     if (!row) setSteps(false);
   }, [row]);
-  if (!row) return null;
+  // A count or a song starts with the row up: it goes, and its room stays until the next song. Nothing moves under who plays.
+  const song = useStageSong();
+  const el = React.useRef<HTMLDivElement>(null);
+  const room = React.useRef<{ song: string | null; px: number } | null>(null);
+  React.useLayoutEffect(() => {
+    if (row && el.current) room.current = { song, px: el.current.offsetHeight };
+    else if (over || room.current?.song !== song) room.current = null;
+  });
+  const leave = () => (room.current = null);
+  if (over) return null;
+  if (!row) return room.current && room.current.song === song ? <div aria-hidden data-quiet-room className="shrink-0" style={{ height: room.current.px }} /> : null;
   const android = quietDevice() === 'android';
   const button = isApple() ? t('How') : android ? (row === 'off' ? t('Settings') : t('Allow')) : null;
   return (
-    <div data-quiet-live={row} className={cn('flex items-center gap-2 min-w-0 shrink-0', className)}>
-      {row === 'quiet' ? <Check aria-hidden className="w-5 h-5 text-white/80 shrink-0" /> : <BellOff aria-hidden className="w-5 h-5 text-white/80 shrink-0" />}
-      <p role="status" className="flex-1 min-w-0 text-[15px] leading-[1.3] text-white/80">
+    <div ref={el} data-quiet-live={row} className={cn('flex items-center gap-2 min-w-0 shrink-0', className)}>
+      {row === 'quiet' ? <Check aria-hidden className="w-5 h-5 text-white/95 shrink-0" /> : <BellOff aria-hidden className="w-5 h-5 text-white/95 shrink-0" />}
+      <p role="status" className="flex-1 min-w-0 text-[15px] font-normal leading-[1.3] text-white/95">
         {row === 'quiet'
           ? `${t('This device goes quiet in Live.')} ${t('Alarms still ring.')}`
           : row === 'off'
@@ -78,25 +95,26 @@ export function QuietLiveRow({ regia, started, className }: { regia?: { on: bool
         type="button"
         onClick={() => {
           haptic.tap();
+          leave();
           closeQuietRow();
         }}
         aria-label={t('Close')}
-        className="size-11 flex items-center justify-center rounded-full text-white/80 shrink-0"
+        className="size-11 flex items-center justify-center rounded-full text-white/95 shrink-0"
       >
         <X aria-hidden className="w-5 h-5" />
       </button>
-      <QuietSteps open={steps} onClose={() => setSteps(false)} />
+      <QuietSteps open={steps} onClose={() => setSteps(false)} onSet={leave} />
     </div>
   );
 }
 
 /** iPhone and iPad: Do Not Disturb with BandWith, set once. */
-function QuietSteps({ open, onClose }: { open: boolean; onClose: () => void }) {
+function QuietSteps({ open, onClose, onSet }: { open: boolean; onClose: () => void; onSet?: () => void }) {
   const t = useT();
   const lines = [
     t('Open Settings, then Focus, then Do Not Disturb.'),
     t('Tap Add Schedule, then App, and choose BandWith.'),
-    t('In the same page, under People, allow calls from nobody and turn off repeated calls.'),
+    t('On the same page, tap People. Set Allow Calls From to No One, and turn off Allow Repeated Calls.'),
     quietDevice() === 'ipad'
       ? t('In Settings, Apps, FaceTime (or Phone), Incoming Calls, choose Banner, not Full Screen.')
       : t('In Settings, Apps, Phone, Incoming Calls, choose Banner, not Full Screen.'),
@@ -111,6 +129,7 @@ function QuietSteps({ open, onClose }: { open: boolean; onClose: () => void }) {
         <PillButton
           onClick={() => {
             haptic.confirm();
+            onSet?.();
             quietFocusSet(true);
             onClose();
           }}
