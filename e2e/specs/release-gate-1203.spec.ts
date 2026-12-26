@@ -1,8 +1,7 @@
-import type { Locator } from '@playwright/test';
 import { test, expect } from '../fixtures';
 import { SEED, eventDetail, openEvent } from '../support/flows';
 import { hubRow, openHubPage } from '../support/hub';
-import { openRepertoire, openSong, songPage, playRecording } from '../support/songs';
+import { openRepertoire, openSong, openSongMenus, songPage, playRecording } from '../support/songs';
 
 /**
  * Release gate 12-03 (main 27247eb5c), seen on the Android emulator:
@@ -11,54 +10,52 @@ import { openRepertoire, openSong, songPage, playRecording } from '../support/so
  *   longer than the screen folded its header, the scroll was pulled back to
  *   the top, the header opened, the browser put the scroll back, it folded
  *   again… a flip every ~300 ms with nobody touching the phone.
+ *   Repertoire 2.0: the reader and its folding header are gone; the song page's
+ *   menus go when you scroll, and the same holds for them.
  * - D2: Contracts & docs. The "…" menu of the last card opens upward and its
  *   first items (View, Download PDF) were under the page title: no tap reached them.
  */
 
-test('@smoke Practice reader: the header settles whatever the song length (no folding on its own)', async ({ app }) => {
+test('@smoke the song page: its menus settle whatever the song length (nothing moves on its own)', async ({ app }) => {
   // Two phone sizes are enough: the sweep below changes the height itself.
   test.skip(!['android', 'phone-portrait'].includes(test.info().project.name), 'phone profiles only (the test resizes the viewport)');
   // Nine heights, each a slow scroll plus 2.5 s hands off: ~6 s a height on the
-  // CI runner (WebKit, phone-portrait), so ~60 s in all. Every step was on time
-  // in the CI trace (#461); only the 60 s default ran out at the last height.
+  // CI runner (WebKit, phone-portrait), so ~60 s in all.
   test.slow();
   await openRepertoire(app);
   await openSong(app, 'Paper Boats');
-  await songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) }).click();
-  await app.settle();
-  const header = app.page.getByTestId('reader-header');
-  await expect(header).toBeVisible();
   // The biggest text, as on the emulator (×5).
-  const bigger = header.getByRole('button', { name: app.t('Bigger text') });
+  await openSongMenus(app);
+  await songPage(app).getByRole('button', { name: app.t('My setup'), exact: true }).click();
+  const bigger = app.page.getByRole('button', { name: app.t('Bigger text'), exact: true }).filter({ visible: true }).last();
   for (let i = 0; i < 6 && (await bigger.isEnabled()); i += 1) await bigger.click();
   await expect(bigger).toBeDisabled();
+  await app.page.keyboard.press('Escape');
+  await app.settle();
 
   const width = app.page.viewportSize()!.width;
   const flipsPerHeight: Record<number, number> = {};
   // From "fits" to "a few lines more than the screen": the gate's case (Pixel 7, 815 px) is in the sweep.
-  const showControls = header.getByRole('button', { name: new RegExp(`^${app.t('Show controls · {title}', { title: 'Paper Boats' })}`) });
+  const body = songPage(app).locator('[data-song-body]');
+  const menu = songPage(app).locator('[data-menu="top"]');
   for (const height of [915, 875, 845, 815, 790, 760, 730, 700, 660]) {
     await app.page.setViewportSize({ width, height });
-    // Every pass starts the same way: controls shown, song at the top. Waited
-    // for, not timed: on a slow runner the scroll back to the top came after a
-    // fixed 500 ms and its opening counted as a flip (CI WebKit 12-03).
-    if ((await header.getAttribute('data-collapsed')) !== null) await showControls.click();
-    await expect(header).not.toHaveAttribute('data-collapsed');
-    await header.evaluate(() => {
-      document.querySelector<HTMLElement>('.bw-reader-body')!.scrollTop = 0;
-    });
-    await expect.poll(() => header.evaluate(() => document.querySelector<HTMLElement>('.bw-reader-body')!.scrollTop)).toBe(0);
-    await expect(header).not.toHaveAttribute('data-collapsed');
-    flipsPerHeight[height] = await header.evaluate(async (h) => {
-      const body = document.querySelector<HTMLElement>('.bw-reader-body')!;
+    // Every pass starts the same way: song at the top, menus shown.
+    await body.evaluate((el) => (el.scrollTop = 0));
+    await expect.poll(() => body.evaluate((el) => el.scrollTop)).toBe(0);
+    await openSongMenus(app);
+    await expect(menu).not.toHaveAttribute('data-away');
+    // Past the moment in which the page's own movements don't count as the reader's.
+    await app.settle();
+    flipsPerHeight[height] = await songPage(app).evaluate(async (page) => {
+      const body = page.querySelector<HTMLElement>('[data-song-body]')!;
       const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
       const frame = () => new Promise((r) => requestAnimationFrame(r));
-      // Two frames: the scroll to the top is dispatched before anyone watches.
       await frame();
       await frame();
       let flips = 0;
       const watch = new MutationObserver(() => (flips += 1));
-      watch.observe(h, { attributes: true, attributeFilter: ['data-collapsed'] });
+      watch.observe(page.querySelector('[data-menu="top"]')!, { attributes: true, attributeFilter: ['data-away'] });
       // One slow scroll to the end, as a finger would.
       const max = body.scrollHeight - body.clientHeight;
       for (let y = 10; y <= max; y += 15) {
@@ -72,9 +69,9 @@ test('@smoke Practice reader: the header settles whatever the song length (no fo
       return flips;
     });
   }
-  // One fold (or none) per scroll down; never back and forth.
+  // Away once (or not at all) per scroll down; never back and forth.
   for (const [height, flips] of Object.entries(flipsPerHeight)) expect(flips, `flips at ${width}×${height}`).toBeLessThanOrEqual(1);
-  await app.check('Practice reader, header settled');
+  await app.check('song page, menus settled');
 });
 
 test('@smoke Contracts: every item of a card\'s "…" menu can be tapped, even when it opens upward', async ({ app }) => {
@@ -222,7 +219,9 @@ test('@smoke Contracts after a song: its player is gone, nothing of it over the 
   await openSong(app, 'Paper Boats');
   await playRecording(app);
   const player = page.getByRole('region', { name: app.t('Now playing') });
-  await expect(player.getByRole('alert')).toBeVisible({ timeout: 15_000 });
+  // On its own page the song says it itself (2.0).
+  await expect(songPage(app).locator('[data-song-error]').getByRole('alert')).toBeVisible({ timeout: 15_000 });
+  await openSongMenus(app);
   // Back to the Account hub (the song and Repertoire are full-screen pages on phones, panes
   // elsewhere), until its Contracts row is where a finger can reach it.
   const contracts = hubRow(app, 'Contracts & docs');
@@ -307,7 +306,7 @@ test('@smoke Contracts: a card\'s "…" menu never opens over its own button, no
   expect(covered, 'menu items over their own "…", or under something else').toEqual([]);
 });
 
-test('@smoke a song’s page with the mini player on (its error state): its end scrolls clear of it; Home, Calendar, Chat and a gig have no player over them (gate 3, N4; owner 12-22)', async ({ app }) => {
+test('@smoke a song’s page with a recording that can’t play: its end scrolls clear of the message; Home, Calendar, Chat and a gig have no player over them (gate 3, N4; owner 12-22)', async ({ app }) => {
   // Release gate 3, 12-03: Duo closed, a recording playing, Home scrolled to the very end: the last
   // Quick actions row (To-do lists, Contracts, Analytics) stayed under the mini player. Since 12-22 the
   // music stops when its page is left: the player rests over that page only, and no other.
@@ -328,46 +327,23 @@ test('@smoke a song’s page with the mini player on (its error state): its end 
   await openSong(app, 'Paper Boats');
   await playRecording(app);
   const player = page.getByRole('region', { name: app.t('Now playing') });
-  await expect(player.getByRole('alert')).toBeVisible({ timeout: 15_000 });
-
-  const under: string[] = [];
-  // The Drive message keeps the player in its error state, two lines taller (gate 3 measured it on
-  // Android: 575–707 instead of 635–707): the room it needs follows its real height.
-  /** Scrolled to its end, the page's last text and controls rest 12 px or more above the player. */
-  const endsClear = async (label: string, col: Locator) => {
-    const p = (await player.boundingBox())!;
-    const hidden = await col.evaluate((c, pr) => {
-      const out: string[] = [];
-      for (const el of Array.from(c.querySelectorAll<HTMLElement>('button, a, [role="button"], h2, h3, p, li'))) {
-        const r = el.getBoundingClientRect();
-        // The player's own region, and the bars pinned under it by design.
-        if (r.width === 0 || r.height === 0 || el.closest('[role="region"], [data-testid="ed-primary-bar"], [data-testid="ed-answer-bar"]')) continue;
-        if (!el.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
-        const across = r.left < pr.x + pr.width && r.right > pr.x;
-        // Within the 12 px gap, or under the player (rounding: half a pixel).
-        const tooLow = r.bottom > pr.y - 12 + 0.5 && r.top < pr.y + pr.height;
-        // Only what the page ends with can't scroll clear: the rest scrolls past the player.
-        const nearEnd = r.bottom > c.getBoundingClientRect().bottom - 400;
-        if (across && tooLow && nearEnd) out.push(`${(el.getAttribute('aria-label') || el.textContent || el.tagName).trim().slice(0, 30)} ${Math.round(r.top)}–${Math.round(r.bottom)}`);
-      }
-      return out;
-    }, p);
-    for (const h of hidden) under.push(`${label}: ${h} within 12 px of the player ${Math.round(p.y)}–${Math.round(p.y + p.height)}`);
-  };
+  // The message is on the song's own page, with its menu; the mini player stays out of its way (2.0).
+  await expect(songPage(app).locator('[data-song-error]').getByRole('alert')).toBeVisible({ timeout: 15_000 });
+  await expect(player).toHaveCount(0);
+  await openSongMenus(app);
   await app.settle();
-  const song = page.locator('.bw-pane-detail').filter({ has: songPage(app) }).or(songPage(app)).filter({ visible: true }).first();
-  await song.evaluate((d) => {
-    let up: HTMLElement | null = d as HTMLElement;
-    const scrolls = (el: HTMLElement) => /(auto|scroll)/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1;
-    const inside = [d as HTMLElement, ...Array.from(d.querySelectorAll<HTMLElement>('*'))].filter(scrolls).sort((x, y) => y.clientHeight - x.clientHeight)[0];
-    while (up && !scrolls(up)) up = up.parentElement;
-    (inside ?? up ?? (d as HTMLElement)).setAttribute('data-e2e-song', '');
+  // Scrolled to its end, the song's last line rests clear of the menu that holds the message.
+  await songPage(app).locator('[data-song-body]').evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await app.settle();
+  const under = await songPage(app).evaluate((el) => {
+    const lines = el.querySelectorAll<HTMLElement>('[data-song-body] p[data-line]');
+    const last = lines[lines.length - 1].getBoundingClientRect();
+    const menu = el.querySelector<HTMLElement>('[data-menu="bottom"]:not([data-away])');
+    const top = menu ? menu.getBoundingClientRect().top : window.innerHeight;
+    return last.bottom > top + 0.5 ? `the last line ends at ${Math.round(last.bottom)}, the menu starts at ${Math.round(top)}` : null;
   });
-  const songScroll = page.locator('[data-e2e-song]');
-  await songScroll.evaluate((el) => (el.scrollTop = el.scrollHeight));
-  await app.settle();
-  await endsClear('The song', songScroll);
-  expect(under, 'the end of the song under the mini player').toEqual([]);
+  expect(under, 'the end of the song under its menu').toBeNull();
+  await openSongMenus(app);
 
   for (const tab of ['Home', 'Calendar', 'Chat']) {
     // Back out of the song and Repertoire (full-screen pages on phones) until the tab can be tapped.

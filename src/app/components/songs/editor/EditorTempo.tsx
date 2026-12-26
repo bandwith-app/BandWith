@@ -131,7 +131,7 @@ export const EditorTempo: React.FC<{
                 <div data-track className="flex items-center gap-3 px-4 py-2 min-h-14 rounded-[16px] bg-card text-card-foreground">
                   <Mic className="w-5 h-5 shrink-0" aria-hidden />
                   <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                    <span className="bw-body-lg truncate">{audio.file ? audio.file.name : fileNameOf(audio.ref ?? '')}</span>
+                    <span className="bw-body-lg line-clamp-2 [overflow-wrap:anywhere]">{audio.file ? audio.file.name : fileNameOf(audio.ref ?? '')}</span>
                     <span className="bw-body-sm text-muted-foreground">{mine ? t('The recording: you play over it') : t('The recording: the band plays over it')}</span>
                   </span>
                 </div>

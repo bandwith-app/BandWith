@@ -4973,7 +4973,7 @@ const dict: Dictionary = {
   "Chords on “{word}”": "Accordi su “{word}”",
   "Chords of the song": "Accordi del brano",
   "No chord": "Nessun accordo",
-  "New chord, e.g. F#m7": "Nuovo accordo, es. F#m7",
+  "New chord, e.g. F#m7": "Accordo, es. F#m7",
   "New chord": "Nuovo accordo",
   "Save chords": "Salva accordi",
   "Add a note on this line": "Aggiungi una nota su questa riga",
@@ -8203,8 +8203,6 @@ const dict: Dictionary = {
   "The band already has {title}, by {artist}.": "La band ha già {title}, di {artist}.",
   "The band already has {title}.": "La band ha già {title}.",
   "Only the title is needed.": "Serve solo il titolo.",
-  "Play uses this one · tap to replace": "Play usa questa · tocca per sostituirla",
-  "For the whole band · tap to replace": "Per tutta la band · tocca per sostituirla",
   "Replace the recording": "Sostituisci la registrazione",
   "Replace the score": "Sostituisci lo spartito",
   "Score link": "Link allo spartito",
@@ -8283,7 +8281,6 @@ const dict: Dictionary = {
   // My songs: a private song in the editor never names a band.
   "Song note": "Nota del brano",
   "Only you read it": "La leggi solo tu",
-  "Tap to replace": "Tocca per sostituirlo",
   "Couldn’t load your genres.": "Non è stato possibile caricare i tuoi generi.",
   "They move together": "Si spostano insieme",
   "Transpose down": "Abbassa la tonalità",
@@ -8415,6 +8412,7 @@ const dict: Dictionary = {
   "Repeat signs": "Segni di ripetizione",
   "Off: every bar, in the order you play it": "Spento: tutte le battute, nell’ordine in cui le suoni",
   "Every bar, in the order you play it": "Tutte le battute, nell’ordine in cui le suoni",
+  "Goes on in {n} s": "Va avanti tra {n} s",
   "Hide the chords": "Nascondi gli accordi",
   // A private song that couldn’t be saved
   "Not saved. This song is in another account of yours, or it was deleted.": "Non salvato. Questo brano è in un altro tuo account, oppure è stato eliminato.",
@@ -8889,6 +8887,17 @@ const dict: Dictionary = {
   "The chords on the words sound in {found}, the song is in {expected}.": "Gli accordi sul testo suonano in {found}, il brano è in {expected}.",
   "The chart is in {found}, the song is in {expected}.": "La griglia è in {found}, il brano è in {expected}.",
   "Chart removed: {what}. Until you save, nothing is lost.": "Griglia tolta: {what}. Finché non salvi, non si perde nulla.",
+  "Who sings what changes on 1 line. Mark it again after you accept.": "Chi canta cosa cambia in 1 riga. Segnalo di nuovo dopo aver accettato.",
+  "Who sings what changes on {count} lines. Mark it again after you accept.": "Chi canta cosa cambia in {count} righe. Segnalo di nuovo dopo aver accettato.",
+  "1 bar changed": "1 battuta cambiata",
+  "{count} bars changed": "{count} battute cambiate",
+  // The editor: how a chord is added, and where the song goes back.
+  "Tap a chord to change it. To add one, tap a word, then Chord.": "Tocca un accordo per cambiarlo. Per aggiungerne uno, tocca una parola, poi Accordo.",
+  "To add a chord, tap a word, then Chord.": "Per aggiungere un accordo, tocca una parola, poi Accordo.",
+  "Go back in the song": "Torna indietro nel brano",
+  "Travel fee: check it, the place changed": "Costo viaggio: controllalo, il posto è cambiato",
+  "The place changed: travel is worked out again": "Il posto è cambiato: il viaggio è stato ricalcolato",
+  "Keep {amount}": "Lascia {amount}",
 };
 
 export default dict;

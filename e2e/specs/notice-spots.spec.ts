@@ -5,7 +5,8 @@ import { pushTarget } from '../../src/lib/notificationRouting';
 import { setReadFaults } from '../support/b2';
 import { escapeRe, eventDetail, openCreate, openEvent, SEED, systemBack } from '../support/flows';
 import { openLive } from '../support/live';
-import { caseShot, practise, serveTrack } from '../support/practice';
+import { caseShot, serveTrack } from '../support/practice';
+import { openRepertoire, openSong, pagePlay, playOnPage, songPage, transport } from '../support/songs';
 import { expectSpot, noticeRead, seedNotice, tapInbox, tapPush, type Notice } from '../support/spot';
 import { waitingInvite } from '../support/launchAsk';
 
@@ -55,7 +56,7 @@ const SPOTS: Record<Exclude<SpotKind, 'readiness'>, Row[]> = {
   ],
   answer: [
     {
-      name: 'an invitation', says: /can.t make it|not free/i, notice: (i) => ({ type: 'event_invite', data: { event_id: i.jazz } }),
+      name: 'an invitation', says: /i can.t/i, notice: (i) => ({ type: 'event_invite', data: { event_id: i.jazz } }),
       act: async (app, spot) => {
         // From the Inbox it is answered on the invitation's own page: Going, then Send.
         await spot.getByRole('button', { name: /^(accept|going)/i }).first().click();
@@ -253,8 +254,7 @@ test('a song playing: its small player never covers the spot', async ({ app }) =
   await seedSpots(app);
   const i = await idsOf(app);
   await serveTrack(app);
-  await practise(app, SONG);
-  await expect(app.page.getByRole('region', { name: app.t('Practice player') }).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
+  await playSong(app);
   for (const kind of ['setlist', 'transaction', 'member'] as const) {
     const row = SPOTS[kind][0];
     await tapPush(app, withBand(row.notice(i), i));
@@ -263,15 +263,21 @@ test('a song playing: its small player never covers the spot', async ({ app }) =
   }
 });
 
+/** The song, playing on its own page (Practice, the reader over it, before 2.0). */
+async function playSong(app: App) {
+  await openRepertoire(app);
+  await openSong(app, SONG);
+  await playOnPage(app);
+  await expect(transport(app)).toBeVisible();
+}
+
 /** The song stops when a notification leaves its page, and says so: over the last row of Money, once (Dec 22). */
-test('the message that Practice stopped is never over the spot, and Resume is there to tap @smoke', async ({ app }, info) => {
+test('the message that the music stopped is never over the spot, and Resume is there to tap @smoke', async ({ app }, info) => {
   test.slow();
   await seedSpots(app);
   const i = await idsOf(app);
   await serveTrack(app);
-  await practise(app, SONG);
-  const player = app.page.getByRole('region', { name: app.t('Practice player') }).filter({ visible: true }).first();
-  await expect(player).toBeVisible({ timeout: 20_000 });
+  await playSong(app);
   const row = SPOTS.transaction[0];
   await tapPush(app, withBand(row.notice(i), i));
   const button = app.page.getByRole('button', { name: app.t('Resume'), exact: true });
@@ -293,7 +299,8 @@ test('the message that Practice stopped is never over the spot, and Resume is th
   // crosses the fold (40 px, its rows 8 px apart), so with the lit row in view another row is always on it.
   // The lit row itself is off the fold: expectSpot.
   await resume.click();
-  await expect(player).toBeVisible({ timeout: 20_000 });
+  await expect(songPage(app)).toBeVisible({ timeout: 20_000 });
+  await expect(pagePlay(app)).toHaveAttribute('data-play', 'playing', { timeout: 20_000 });
   await expect(toast).toHaveCount(0);
 });
 

@@ -240,3 +240,23 @@ describe('placing chords', () => {
     expect(now).toBe(SONG.replace('Salt and silver', '[Am]Salt and [F]silver'));
   });
 });
+
+describe('a line of chords only', () => {
+  const ROW = '# Intro\n♪ [C] [G]  [Am] | [F]  x2\n\n# Verse 1\n[C]Ferry lights';
+  const row = () => [...document.querySelectorAll<HTMLButtonElement>('[data-row-chord]')];
+
+  it('while writing, each chord is there to tap: only that one changes', () => {
+    // jsdom draws nothing: every letter gets a place.
+    Range.prototype.getClientRects = () => [{ left: 10, right: 40, top: 100, bottom: 124, width: 30, height: 24 }] as unknown as DOMRectList;
+    const box = open(ROW);
+    expect(row().map((b) => b.getAttribute('aria-label'))).toEqual(['Chord C', 'Chord G', 'Chord Am', 'Chord F']);
+    for (const b of row()) expect(parseFloat(b.style.height)).toBeGreaterThanOrEqual(44);
+    fireEvent.click(row()[2]);
+    expect(row()[2].getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(within(screen.getByRole('group', { name: 'Chords of the song' })).getByRole('button', { name: 'G' }));
+    expect(now).toBe(ROW.replace('[Am]', '[G]'));
+    // The line is written as it is stored; only its brackets are quiet.
+    expect(seen(box.value).split('\n')[1]).toBe('♪ [C] [G]  [G] | [F]  x2');
+    expect([...document.querySelectorAll('.bw-words-drawn [data-quiet]')].map((e) => e.textContent).join('')).toBe('♪[][][][]');
+  });
+});

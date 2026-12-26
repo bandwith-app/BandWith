@@ -17,9 +17,9 @@ let baseTone: BarTone = 'light';
  * Overrides, newest last: a layer opened over another (Stage mode over a gig
  * hero) wins, and closing it gives the one underneath back, not the theme.
  */
-let overrides: { id: number; tone: BarTone }[] = [];
+let overrides: { id: number; tone: BarTone; top?: boolean }[] = [];
 let overrideSeq = 0;
-const currentTone = () => overrides[overrides.length - 1]?.tone ?? baseTone;
+const currentTone = () => (overrides.filter((o) => o.top).pop() ?? overrides[overrides.length - 1])?.tone ?? baseTone;
 
 async function apply(tone: BarTone): Promise<void> {
   if (typeof document !== 'undefined') {
@@ -54,11 +54,12 @@ export async function syncSystemBarsAppearance(resolvedTheme: BarTone): Promise<
  * Temporarily match the icons to a coloured block that sits under the status
  * bar (an event hero, an offline banner…). Returns a function that restores the
  * tone underneath (an earlier override, or the theme default); call it on unmount.
+ * `top`: a strip over every page (the offline bar): a page opened under it doesn't change the icons.
  */
-export function setStatusBarTone(tone: BarTone): () => void {
+export function setStatusBarTone(tone: BarTone, top?: boolean): () => void {
   const id = ++overrideSeq;
-  overrides = [...overrides, { id, tone }];
-  void apply(tone);
+  overrides = [...overrides, { id, tone, top }];
+  void apply(currentTone());
   return () => {
     overrides = overrides.filter((o) => o.id !== id);
     void apply(currentTone());

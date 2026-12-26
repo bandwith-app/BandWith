@@ -8203,8 +8203,6 @@ const dict: Dictionary = {
   "The band already has {title}, by {artist}.": "A banda já tem {title}, de {artist}.",
   "The band already has {title}.": "A banda já tem {title}.",
   "Only the title is needed.": "Só o título é necessário.",
-  "Play uses this one · tap to replace": "O player usa esta · toque para substituir",
-  "For the whole band · tap to replace": "Para toda a banda · toque para substituir",
   "Replace the recording": "Substituir a gravação",
   "Replace the score": "Substituir a partitura",
   "Score link": "Link da partitura",
@@ -8283,7 +8281,6 @@ const dict: Dictionary = {
   // My songs: a private song in the editor never names a band.
   "Song note": "Nota da música",
   "Only you read it": "Só você lê",
-  "Tap to replace": "Toque para substituir",
   "Couldn’t load your genres.": "Não foi possível carregar seus gêneros.",
   "They move together": "Mudam juntos",
   "Transpose down": "Baixar o tom",
@@ -8415,6 +8412,7 @@ const dict: Dictionary = {
   "Repeat signs": "Sinais de repetição",
   "Off: every bar, in the order you play it": "Desligado: todos os compassos, na ordem em que você toca",
   "Every bar, in the order you play it": "Todos os compassos, na ordem em que você toca",
+  "Goes on in {n} s": "Continua em {n} s",
   "Hide the chords": "Ocultar os acordes",
   // A private song that couldn’t be saved
   "Not saved. This song is in another account of yours, or it was deleted.": "Não salvo. Esta música está em outra conta sua ou foi excluída.",
@@ -8889,6 +8887,17 @@ const dict: Dictionary = {
   "The chords on the words sound in {found}, the song is in {expected}.": "Os acordes da letra soam em {found}, a música está em {expected}.",
   "The chart is in {found}, the song is in {expected}.": "A grade está em {found}, a música está em {expected}.",
   "Chart removed: {what}. Until you save, nothing is lost.": "Grade removida: {what}. Até você salvar, nada se perde.",
+  "Who sings what changes on 1 line. Mark it again after you accept.": "Quem canta o quê muda em 1 linha. Marque de novo depois de aceitar.",
+  "Who sings what changes on {count} lines. Mark it again after you accept.": "Quem canta o quê muda em {count} linhas. Marque de novo depois de aceitar.",
+  "1 bar changed": "1 compasso alterado",
+  "{count} bars changed": "{count} compassos alterados",
+  // The editor: how a chord is added, and where the song goes back.
+  "Tap a chord to change it. To add one, tap a word, then Chord.": "Toque em um acorde para mudá-lo. Para pôr outro, toque em uma palavra e depois em Acorde.",
+  "To add a chord, tap a word, then Chord.": "Para pôr um acorde, toque em uma palavra e depois em Acorde.",
+  "Go back in the song": "Voltar atrás na música",
+  "Travel fee: check it, the place changed": "Valor da viagem: confira, o local mudou",
+  "The place changed: travel is worked out again": "O local mudou: a viagem foi recalculada",
+  "Keep {amount}": "Manter {amount}",
 };
 
 export default dict;

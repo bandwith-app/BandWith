@@ -4,6 +4,7 @@ import { ArrowRight, CalendarPlus, MapPin, Loader2 } from '@/app/components/icon
 import { PillButton } from '@/app/components/bw/Form';
 import { GigDayCard } from '@/app/components/event/GigDayCard';
 import { dayMoment, daySteps } from '@/lib/gigDaySteps';
+import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { dateName, getLocale, intlLocale, useT } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
@@ -47,13 +48,6 @@ const money = (n: number, currency?: string | null) => {
 const feedUrl = (key: string | null | undefined, kind: 'gig' | 'feed') =>
   deputyCalendarUrl(SUPABASE_URL, key, getLocale(), kind);
 
-type Tone = 'yes' | 'wait' | 'no' | 'off';
-const TONE_COLOR: Record<Tone, string> = {
-  yes: 'var(--success)',
-  wait: 'var(--warning)',
-  no: 'var(--destructive-solid)',
-  off: 'currentColor',
-};
 
 /**
  * One deputy request, as the deputy sees it in the app: the gig (their own
@@ -108,7 +102,7 @@ export const DeputyGigCard: React.FC<{
       gig_calendar_token: data.gig_calendar_token ?? gig.gig_calendar_token });
   };
 
-  const status: { label: string; tone: Tone } = rehearsal
+  const status: { label: string; tone: StatusTone } = rehearsal
     ? gig.event_cancelled
       ? { label: t('Rehearsal canceled'), tone: 'off' }
       : gig.status === 'cancelled'
@@ -229,7 +223,7 @@ export const DeputyGigCard: React.FC<{
         </h2>
         {rehearsal && forTitle && <p className="bw-body-sm text-muted-foreground">{t('For {gig}', { gig: forTitle })}</p>}
         <p className="flex items-center gap-2 bw-label-sm" role="status">
-          <span aria-hidden="true" className="w-2 h-2 rounded-full shrink-0" style={{ background: TONE_COLOR[status.tone], opacity: status.tone === 'off' ? 0.4 : 1 }} />
+          <StatusDot tone={status.tone} />
           {status.label}
         </p>
       </div>

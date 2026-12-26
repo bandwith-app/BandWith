@@ -162,6 +162,18 @@ test.describe('inbox opened as Home loads', () => {
   });
 });
 
+test('the browser Back closes one page at a time, again and again, and the app stays open', async ({ app, profileId }) => {
+  test.skip(profileId !== 'phone-portrait', 'one column: a tablet keeps the event beside the list');
+  // Safari gets its history entry back a moment after each Back (src/lib/webBack.ts): the next one still finds it.
+  for (let i = 0; i < 3; i++) {
+    await openEvent(app, SEED.gigToday);
+    await expect(eventDetail(app)).toBeVisible();
+    await app.page.goBack();
+    await expect(eventDetail(app)).toBeHidden();
+    await expect(homeTab(app)).toBeVisible();
+  }
+});
+
 test.describe('onboarding, signed out (web)', () => {
   test.use({ autoOpen: false });
 

@@ -35,8 +35,9 @@ test('@smoke 96 a new gig on a phone: one page, day, time, place, name and who p
   const page = app.page.getByTestId('gig-one-page').filter({ visible: true }).last();
   await expect(page).toBeVisible();
   await expect(next(app)).toHaveCount(0);
-  const text = (await page.innerText()).replace(/\s+/g, ' ');
-  const order = ['Date', 'Starts', 'Ends', 'Place', 'Name', 'Who plays', 'Add only if you need it'].map((w) => text.indexOf(w));
+  // As read, not as drawn (the small labels are in capitals).
+  const text = (await page.innerText()).replace(/\s+/g, ' ').toLowerCase();
+  const order = ['Date', 'Starts', 'Ends', 'Place', 'Name', 'Who plays', 'Add only if you need it'].map((w) => text.indexOf(w.toLowerCase()));
   expect(order.every((n) => n >= 0), text).toBe(true);
   expect([...order].sort((a, b) => a - b)).toEqual(order);
   // Create is always in sight: without a day it says so, with one it says what can still be added.

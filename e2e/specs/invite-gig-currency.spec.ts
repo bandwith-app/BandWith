@@ -34,7 +34,8 @@ test.describe('member', () => {
         });
       });
       await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}`) }).filter({ visible: true }).first().click();
-      await app.page.getByText(`Gig invitation: ${TITLE}`).filter({ visible: true }).first().click();
+      // The row has the gig's name; its words open the invitation.
+      await app.page.locator('[data-inbox-row] [data-card-primary]').filter({ hasText: TITLE, visible: true }).first().click();
       await app.settle();
       const fee = saved === 'EUR' ? '€200' : '$200';
       await expect(app.page.getByText(fee, { exact: true }).filter({ visible: true }).first()).toBeVisible();

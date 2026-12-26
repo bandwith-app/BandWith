@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Check, Loader2, X } from '@/app/components/icons';
+import { AlsoThatDay } from '@/app/components/event/AlsoThatDay';
 import { cn } from '@/app/components/ui/utils';
 import { PillButton } from '@/app/components/bw/Form';
 import { AnswerPair } from '@/app/components/answers/AnswerPair';
@@ -109,12 +110,7 @@ export const InboxRow: React.FC<InboxRowProps> = ({
             ) : (
               body && <span className="bw-body-sm text-muted-foreground line-clamp-2">{body}</span>
             )}
-            {alsoThatDay && (
-              <span className="flex items-start gap-1.5 bw-body-sm text-foreground" data-testid="inbox-conflict">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-warning" aria-hidden />
-                <span className="min-w-0">{t('Also that day: {what}', { what: alsoThatDay })}</span>
-              </span>
-            )}
+            <AlsoThatDay what={alsoThatDay} className="text-foreground" testId="inbox-conflict" />
             {status && (
               <span className="flex items-center gap-1.5 pt-1 bw-label-sm text-foreground" data-testid={waiting ? 'inbox-answer-sending' : 'inbox-row-status'}>
                 {status.icon}
@@ -126,7 +122,7 @@ export const InboxRow: React.FC<InboxRowProps> = ({
         {onTellAdmins && (
           <div className="flex flex-wrap items-center justify-between gap-3 min-w-0" data-card-ignore data-testid="inbox-untold">
             <span className="flex items-start gap-2 bw-body-sm text-foreground min-w-0">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-warning" aria-hidden />
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
               <span className="min-w-0">{t('The admins weren’t told yet')}</span>
             </span>
             <PillButton size="md" variant="outline" fullWidth={false} className="ml-auto" onClick={onTellAdmins} aria-label={`${t('Try again')}: ${title}`}>

@@ -75,7 +75,7 @@ test('@smoke to-do, answer, payout and sections: the page opens on each', async 
   await opensOn(app, SEED.rehearsalTomorrow, { kind: 'setlist' }, 'setlist', app.t('SONGS FOR TOMORROW'));
   await opensOn(app, SEED.wedding, { kind: 'lineup', id: lena }, `lineup:${lena}`, 'Lena');
   await opensOn(app, SEED.wedding, { kind: 'setlist' }, 'setlist', new RegExp(escapeRe(app.t('SETLIST')), 'i'));
-  await opensOn(app, SEED.wedding, { kind: 'readiness' }, 'readiness', app.t('Rider & stage'));
+  await opensOn(app, SEED.wedding, { kind: 'readiness' }, 'readiness', app.t('Lyrics & charts'));
   await opensOn(app, SEED.wedding, { kind: 'details', parts: ['venue'] }, 'details/venue', 'Glenwood Manor');
   await opensOn(app, SEED.wedding, { kind: 'fee' }, 'fee', app.t('Band fund'));
   await opensOn(app, 'Summer Fest Opening', { kind: 'payout', id: sam }, `payout:${sam}`, 'Sam');

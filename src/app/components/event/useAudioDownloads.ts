@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { audioSession, cachedAudio, downloadAudio, type AudioFailure } from '@/lib/regiaAudio';
+import { noteSavedAudio } from '@/lib/savedAudioBands';
 import { sessionUserId } from '@/lib/sessionUser';
 
 /** What a download pass is bound to: the sign-in (audioSession) and the account it was asked under. */
@@ -36,7 +37,9 @@ export interface AudioDownloadProgress {
  * so the files can come down days before, with internet. downloadAudio shares
  * one download per file, so both at once don't fetch it twice.
  */
-export function useAudioDownloads(refs: string[]) {
+export function useAudioDownloads(refs: string[], /** Whose they are. */ bandId?: string | null) {
+  const bandRef = useRef(bandId);
+  bandRef.current = bandId;
   const [cached, setCached] = useState<Set<string>>(new Set());
   const [downloading, setDownloading] = useState<AudioDownloadProgress | null>(null);
   const [audio, setAudio] = useState<Record<string, SongAudio>>({});
@@ -49,10 +52,14 @@ export function useAudioDownloads(refs: string[]) {
   refsRef.current = unique;
 
   const check = useCallback(async (): Promise<Set<string>> => {
-    const have = await cachedAudio(refsRef.current);
+    const refs = refsRef.current;
+    const have = await cachedAudio(refs);
+    void noteSavedAudio(have, bandRef.current);
     setCached(have);
     setAudio((a) => {
       const next = { ...a };
+      // Taken off the device meanwhile: not ready any more.
+      for (const r of refs) if (next[r]?.state === 'ready' && !have.has(r)) delete next[r];
       for (const r of have) next[r] = { state: 'ready' };
       return next;
     });
@@ -87,6 +94,7 @@ export function useAudioDownloads(refs: string[]) {
       if (!(await stillHere())) return;
       const refs = refsRef.current;
       const have = await cachedAudio(refs);
+      void noteSavedAudio(have, bandRef.current);
       setCached(have);
       const todo = refs.filter((r) => !have.has(r));
       const states: Record<string, SongAudio> = {};
@@ -108,7 +116,7 @@ export function useAudioDownloads(refs: string[]) {
           setDownloading({ done, total, progress: (done + (progress ?? 0)) / total });
         };
         show(0);
-        const result = await downloadAudio(ref, show);
+        const result = await downloadAudio(ref, show, bandRef.current);
         if (result.ok) {
           have.add(ref);
           setCached(new Set(have));

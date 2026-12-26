@@ -67,13 +67,13 @@ describe('syncCachedRoles', () => {
     expect(await getOfflineItem(events)).toBeNull();
   });
 
-  it('out of a band: what its pages kept leaves the device; the rest stays', async () => {
+  it('a band missing from the list: nothing goes on that alone (leftBands.ts asks first)', async () => {
     await syncCachedRoles(me, { b1: 'admin', b2: 'member' });
     await seedCache();
     const kept = [getCacheKey(me, 'b2', 'kept:members'), getCacheKey(me, 'global', 'kept:lineup:gig'), getCacheKey(me, 'global', 'kept:chat:c1')];
     for (const k of kept) await setOfflineItem(k, { v: [], at: 1 });
     expect(await syncCachedRoles(me, { b1: 'admin' })).toBe(false);
-    for (const k of kept) expect(await getOfflineItem(k)).toBeNull();
+    for (const k of kept) expect(await getOfflineItem(k)).toBeTruthy();
     expect(await getOfflineItem(queue)).toEqual([{ id: 'm1' }]);
     expect(await getOfflineItem(events)).toBeTruthy();
   });

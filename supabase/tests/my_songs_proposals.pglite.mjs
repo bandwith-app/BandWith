@@ -281,6 +281,14 @@ ok(!inner.length, 'the inner ones can\'t be called');
   const took = Date.now();
   await q(`SELECT bw_keep_voice_parts('{bv}x{/bv}' || repeat(E'\\na', 40000), repeat(E'b\\n', 49999))`).catch(() => undefined);
   ok(Date.now() - took < 5000, `the longest words in ${Date.now() - took} ms`);
+  for (const [what, piece] of [['voices', '{bv} {v2}'], ['chords and voices', '[Am]{bv}'], ['spaces', '{bv}     ']]) {
+    const line = piece.repeat(Math.floor(100000 / piece.length));
+    const from = Date.now();
+    for (let i = 0; i < 6; i++) await q(`SELECT bw_keep_voice_parts($1, 'one')`, [line]);
+    ok(Date.now() - from < 2500, `six times one line of 100,000 characters, all ${what}: ${Date.now() - from} ms`);
+  }
+  const long = `{bv}${'la '.repeat(700)}{/bv}`;
+  ok((await one(`SELECT bw_keep_voice_parts($1, $2) AS t`, [`${long}\nTwo`, `${long.slice(4, -5)}\nDue`])).t === `${long}\nDue`, 'a very long line of the band stays as it wrote it');
   await rpc(LEO, 'bw_bring_songs($1, $2)', [VELVET, [HARBOR]]);
   const mine = (await rpc(LEO, 'bw_my_song_links()', []))[0].song_id;
   // The band says who sings after I took the song; in mine everybody sings it all.

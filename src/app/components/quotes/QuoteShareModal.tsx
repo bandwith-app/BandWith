@@ -1,3 +1,4 @@
+import { useTravelCheck } from '@/lib/quoteTravelCheck';
 import { createPortal } from 'react-dom';
 import { useSystemBack } from '@/lib/backStack';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
@@ -183,6 +184,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const canUpload = isUuid(bandId);
   // The client's confirmation link: only for a saved quote of a real band.
   const canLink = canUpload && isUuid(quote.id);
+  const travelCheck = useTravelCheck(quote.id);
   const [link, setLink] = useState<{ id?: string; token: string; status: QuoteLinkStatus; revoked: boolean; version?: number } | null>(null);
   const [linkError, setLinkError] = useState(false);
   // Round 4: the link and the saved quote were read (and match this sheet).
@@ -1395,6 +1397,9 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
 
           {/* The language of the message, the client's page and the PDF: picked before sending. */}
           {!sentHero && <DocLanguagePicker value={docLang} onChange={changeDocLang} />}
+          {!sentHero && travelCheck && (
+            <p role="status" data-testid="quote-travel-changed" className="bw-body-sm font-bold text-foreground">{t('Travel fee: check it, the place changed')}</p>
+          )}
 
           {canLink ? (
             <>

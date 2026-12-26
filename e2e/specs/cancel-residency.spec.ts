@@ -322,7 +322,7 @@ test('#75 a cancelled gig reads CANCELED in the month, the day, search and past 
   await openMonth(app);
   const cell = (date: number) => app.page.getByRole(laptop ? 'gridcell' : 'button', { name: new RegExp(`November ${date}`) }).filter({ visible: true }).first();
   // A day with nothing but a cancelled date says so.
-  await expect(cell(30)).toHaveAttribute('aria-label', new RegExp(word));
+  await expect(cell(30)).toHaveAccessibleName(new RegExp(word));
   await cell(30).scrollIntoViewIfNeeded();
   await shot(app, '75-cancelled-month');
   await cell(21).scrollIntoViewIfNeeded();

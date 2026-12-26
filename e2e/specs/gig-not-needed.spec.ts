@@ -141,6 +141,9 @@ test('New gig: what is turned off is said before Create, saved with the gig, and
 
   await app.page.reload();
   await openCreate(app, 'New gig');
+  // Kept, and said on the closed row; open, the same two are off.
+  await expect(app.page.getByTestId('gig-left-out').filter({ visible: true }).first()).toHaveText('Not needed: Rider & stage, Contract');
+  await openRow(app, 'What this gig needs');
   await expect(chip('Rider & stage')).toHaveAttribute('aria-pressed', 'false');
   await expect(chip('Contract')).toHaveAttribute('aria-pressed', 'false');
 });
@@ -172,7 +175,6 @@ async function openNextNight(app: App, profile: string): Promise<void> {
   await app.settle();
   if (profile === 'duo-laptop') {
     await openEvent(app, 'Blue Note');
-    await openReadiness(app);
   } else {
     const card = app.page.getByTestId('series-card').filter({ visible: true, hasText: 'Blue Note' });
     await card.scrollIntoViewIfNeeded();
@@ -181,6 +183,7 @@ async function openNextNight(app: App, profile: string): Promise<void> {
   }
   await app.settle();
   await expect(eventDetail(app).getByRole('img', { name: /Nov 20/i }).first()).toBeAttached();
+  await openReadiness(app);
 }
 
 test('a residency: Skip asks this night or all upcoming nights, and Undo takes back the same ones @smoke', async ({ app }, info) => {

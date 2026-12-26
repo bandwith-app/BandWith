@@ -7,6 +7,7 @@
  */
 import React from 'react';
 import { Check, Loader2, X } from '@/app/components/icons';
+import { DOT_GAP, GapDot } from '@/app/components/ui/MetaLine';
 import { cn } from '@/app/components/ui/utils';
 import { EventMark, type EventKind } from '@/app/components/bw';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
@@ -45,10 +46,10 @@ export const DayColumn: React.FC<{ date?: string | null }> = ({ date }) => {
  */
 export const DotLine: React.FC<{ parts: (string | null | undefined | false)[]; className?: string }> = ({ parts, className }) => (
   <span className={cn('block overflow-hidden bw-label-sm', className)}>
-    <span className="flex flex-wrap -ml-[3ch]">
+    <span className="flex flex-wrap" style={{ marginLeft: `calc(-1 * ${DOT_GAP})` }}>
       {parts.filter((p): p is string => !!p).map((p, i) => (
-        <span key={i} className="flex min-w-0 max-w-full">
-          <span className="w-[3ch] shrink-0 text-center whitespace-pre">{i > 0 ? ' · ' : ''}</span>
+        <span key={i} className="relative flex min-w-0 max-w-full" style={{ paddingLeft: DOT_GAP }}>
+          {i > 0 && <GapDot />}
           <span className="min-w-0 line-clamp-2">{p.replace(/(\d) ([AP]M)\b/g, '$1\u00a0$2')}</span>
         </span>
       ))}
@@ -89,12 +90,14 @@ export interface DateRowProps {
   /** At the end of the facts: the fee. */
   value?: { label: string; text: string };
   selected?: boolean;
+  /** A list is open under this card: it lies over the cards below, also while a finger is down. */
+  raised?: boolean;
   /** Read instead of the card's text. */
   label?: string;
   onOpen: () => void;
 }
 
-export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, draft, typeLabel, title, date, meta, answer, onAnswer, action, facts, value, selected, label, onOpen }) => {
+export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, draft, typeLabel, title, date, meta, answer, onAnswer, action, facts, value, selected, raised, label, onOpen }) => {
   const t = useT();
   const bg = neutral ? 'var(--muted)' : `var(--accent-${kind})`;
   const fg = neutral ? 'var(--fg)' : `var(--accent-${kind}-fg)`;
@@ -103,7 +106,7 @@ export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, 
       id={domId}
       data-testid={series ? 'series-card' : 'date-row'}
       data-date={date ? date.slice(0, 10) : undefined}
-      className="relative rounded-[24px] px-4 py-3 flex items-start gap-3 cursor-pointer active:scale-[0.99] transition-transform"
+      className={cn('relative rounded-[24px] px-4 py-3 flex items-start gap-3 cursor-pointer active:scale-[0.99] transition-transform', raised && 'z-10')}
       style={{
         backgroundColor: bg,
         color: fg,

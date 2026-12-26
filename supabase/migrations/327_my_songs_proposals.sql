@@ -338,7 +338,8 @@ $$;
 
 /** Who sings what, as the app reads and writes it (src/lib/voiceParts.ts): the three below are its
     normalizeVoiceLines, lineVoice and keepVoiceParts, line by line the same. One list of cases, and
-    random texts, run through both (supabase/tests/fixtures/voice-lines.json, voice_parts_same.pglite.mjs). */
+    random texts, run through both (supabase/tests/fixtures/voice-lines.json and voice-lines-random.json, by
+    my_songs_proposals.pglite.mjs here and voiceParts.keep.test.ts there). */
 
 /** The text without its chords ([Am], [N.C.]; [x2] and [Chorus] are words). isChordToken in src/lib/lyrics.ts. */
 CREATE OR REPLACE FUNCTION public.bw_without_chords(p_text text)
@@ -355,7 +356,8 @@ AS $$
       OR (p_line ~ '^[\s\u00a0]*\[[^]]{1,40}\][\s\u00a0]*$' AND public.bw_without_chords(btrim(p_line, E' \t\n\r\f\x0b\u00a0')) <> '');
 $$;
 
-/** Each line's voices closed on the line: one left open goes on, line by line, until it closes or a heading. */
+/** Each line's voices closed on the line: one left open goes on, line by line, until it closes or a heading.
+    A line of more than 2,000 characters is no line of a song: it stays as it is, and nothing goes on from it. */
 CREATE OR REPLACE FUNCTION public.bw_tidy_voice_lines(p_lines text[])
 RETURNS text[] LANGUAGE plpgsql IMMUTABLE SET search_path TO 'public'
 AS $$
@@ -378,7 +380,7 @@ DECLARE
 BEGIN
   FOR i IN 1 .. coalesce(cardinality(p_lines), 0) LOOP
     v_line := p_lines[i];
-    IF public.bw_is_lyric_heading(v_line) THEN
+    IF length(v_line) > 2000 OR public.bw_is_lyric_heading(v_line) THEN
       v_carry := NULL;
       CONTINUE;
     END IF;

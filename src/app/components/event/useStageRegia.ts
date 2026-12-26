@@ -1,3 +1,4 @@
+import { SAVED_AUDIO_CHANGED } from '@/lib/savedAudioEvent';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { nextSeq, stepOver } from '@/lib/stageLive';
 import {
@@ -68,6 +69,7 @@ const clockNow = () => performance.timeOrigin + performance.now();
 
 interface Options {
   eventId?: string;
+  bandId?: string | null;
   setlistId?: string;
   /** Stage mode is open. */
   open: boolean;
@@ -165,6 +167,7 @@ const IDLE: RegiaPlayerSnapshot = { status: 'idle', positionMs: 0, durationMs: n
  */
 export function useStageRegia({
   eventId,
+  bandId,
   setlistId,
   open,
   isAdmin,
@@ -324,7 +327,14 @@ export function useStageRegia({
   const refs = useMemo(() => songs.map((s) => s.audio).filter((a): a is string => !!a), [songs]);
 
   // Tonight's song files on this device (shared with the gig's "Audio on this device" card).
-  const { audio, audioRef, cached, downloading, prepare, clear: clearAudio } = useAudioDownloads(refs);
+  const { audio, audioRef, cached, downloading, check, prepare, clear: clearAudio } = useAudioDownloads(refs, bandId);
+  // Saved or taken off the device somewhere else (a song's page, a band left).
+  useEffect(() => {
+    if (!on) return;
+    const changed = () => void check();
+    window.addEventListener(SAVED_AUDIO_CHANGED, changed);
+    return () => window.removeEventListener(SAVED_AUDIO_CHANGED, changed);
+  }, [on, check]);
 
   const turnOn = useCallback(() => {
     if (!available) return;

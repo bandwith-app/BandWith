@@ -32,6 +32,7 @@ import { transferHttpStatus } from './fileTransferError';
 import { playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
 import { SAVED_AUDIO_CHANGED } from './savedAudioEvent';
 import { sessionUserId } from './sessionUser';
+import { folderOf, noteSavedAudio } from './savedAudioBands';
 
 /** Older builds' folder (one for everybody, no owner): moved to its account at the first launch (#296 round 6). */
 const DIR = 'regia-audio';
@@ -221,31 +222,57 @@ export async function cachedAudio(refs: string[]): Promise<Set<string>> {
 /**
  * Download one song file onto the device, reporting progress (0–1, or null
  * when the size is unknown). A link that gives a web page instead of audio
- * (a private Drive file) is not kept.
+ * (a private Drive file) is not kept. `bandId`: whose it is, so it goes when I
+ * leave that band (offline/leftBands.ts).
  */
-export function downloadAudio(ref: string, onProgress?: (fraction: number | null) => void): Promise<DownloadResult> {
+export function downloadAudio(ref: string, onProgress?: (fraction: number | null) => void, bandId?: string | null): Promise<DownloadResult> {
+  const bands = [bandId, folderOf(ref)].filter((b): b is string => !!b);
+  // A band I'm out of: nothing of it comes down again (the next song of a pass already running).
+  if (bands.length && bands.every((b) => leftNow.has(b))) return Promise.resolve({ ok: false, reason: 'failed' });
   let run = inflight.get(ref);
   if (!run) {
+    const stop = new AbortController();
     const listeners = new Set<(fraction: number | null) => void>();
-    const promise = downloadOnce(ref, (p) => listeners.forEach((l) => l(p))).then((r) => {
+    const promise = downloadOnce(ref, (p) => listeners.forEach((l) => l(p)), stop.signal).then((r) => {
       if (r.ok) savedChanged();
       return r;
     }).finally(() => {
       // Only this run's entry (sign-out may have cleared it and a new one started).
       if (inflight.get(ref)?.promise === promise) inflight.delete(ref);
     });
-    run = { promise, listeners };
+    run = { promise, listeners, bands: new Set(), stop };
     inflight.set(ref, run);
   }
+  bands.forEach((b) => run!.bands.add(b));
   if (onProgress) run.listeners.add(onProgress);
   const listeners = run.listeners;
-  return run.promise.finally(() => {
-    if (onProgress) listeners.delete(onProgress);
-  });
+  return run.promise
+    .then(async (r) => {
+      if (r.ok) await noteSavedAudio([ref], bandId);
+      return r;
+    })
+    .finally(() => {
+      if (onProgress) listeners.delete(onProgress);
+    });
+}
+
+/** Bands I'm out of, while this app runs (offline/leftBands.ts). */
+const leftNow = new Set<string>();
+/** These are my bands: in one again, its recordings come down again. */
+export const audioBandsNow = (bands: readonly string[]) => bands.forEach((b) => leftNow.delete(b));
+/** Out of these bands: what is coming down only for them stops. False: something else is coming down now. */
+export function stopAudioOf(bands: Iterable<string>): boolean {
+  for (const b of bands) leftNow.add(b);
+  for (const [ref, run] of inflight) {
+    if (!run.bands.size || [...run.bands].some((b) => !leftNow.has(b))) continue;
+    run.stop.abort();
+    inflight.delete(ref);
+  }
+  return inflight.size === 0;
 }
 
 /** Downloads running now, by song file reference (one per song, whoever asked). */
-const inflight = new Map<string, { promise: Promise<DownloadResult>; listeners: Set<(fraction: number | null) => void> }>();
+const inflight = new Map<string, { promise: Promise<DownloadResult>; listeners: Set<(fraction: number | null) => void>; bands: Set<string>; stop: AbortController }>();
 
 /** Bumped by sign-out: a download that started before it keeps nothing. */
 let generation = 0;
@@ -667,11 +694,11 @@ export async function legacyAudioSignedIn(): Promise<void> {
   retryLater();
 }
 
-async function downloadOnce(ref: string, onProgress: (fraction: number | null) => void): Promise<DownloadResult> {
+async function downloadOnce(ref: string, onProgress: (fraction: number | null) => void, stop: AbortSignal): Promise<DownloadResult> {
   otherTabs();
   const started = generation;
   const mark = clearedMark();
-  const stale = () => generation !== started || clearedMark() !== mark;
+  const stale = () => stop.aborted || generation !== started || clearedMark() !== mark;
   // The account it is downloaded for: signed out (an expired session too) or someone else by the end, not kept.
   // No session (expired offline): nothing is downloaded (#296 round 5).
   // A cleanup still running (a sign-out's, a legacy move) first: it never meets this download
@@ -729,6 +756,7 @@ async function downloadOnce(ref: string, onProgress: (fraction: number | null) =
     }
     if (stale()) return { ok: false, reason: 'failed' };
     const abort = new AbortController();
+    stop.addEventListener('abort', () => abort.abort());
     fetches.add(abort);
     let res: Response;
     let data: ArrayBuffer;

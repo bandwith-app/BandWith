@@ -61,9 +61,9 @@ describe('Live under the app offline bar (C-13)', () => {
     expect(screen.getByText('Offline')).toBeTruthy();
   });
 
-  it('on stage the bar takes the dark look, not the warning yellow', async () => {
+  it('on stage the black bar goes quieter', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ ['node', 'fs'].join(':'))) as { readFileSync: (p: string, e: 'utf8') => string };
     const css = readFileSync(`${(globalThis as unknown as { process: { cwd(): string } }).process.cwd()}/src/styles/stage.css`, 'utf8');
-    expect(css).toMatch(/:root:has\(\.bw-stage\) \.bw-offline-bar\.bg-warning \{[^}]*background-color: #000;/);
+    expect(css).toMatch(/:root:has\(\.bw-stage\) \.bw-offline-bar\.bg-black \{[^}]*color: rgba\(255, 255, 255, 0\.8\);/);
   });
 });

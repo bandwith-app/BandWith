@@ -59,4 +59,17 @@ describe('Header: the Calendar title', () => {
     pane = 358;
     expect(title().style.fontSize).toBe('44px');
   });
+
+  it.each(['ADMIN', 'MEMBER'])('no dot beside the band or the role (%s): red is for what is wrong, lime for what is live', (role) => {
+    const band = { id: 'b1', name: 'Velvet Static', role } as never;
+    for (const tab of ['Events', 'Home'] as const) {
+      const { container, unmount } = render(
+        <Header activeTab={tab} selectedBand={band} bands={[band]} onOpenBandSwitcher={() => {}} filteredEventsCount={0} totalEventsCount={0}
+          eventView="calendar" setEventView={() => {}} onCreateEvent={() => {}} onOpenIdentity={() => {}} unreadCount={0} isHidden={false} />,
+      );
+      expect(container.querySelector('.rounded-full.bg-destructive-solid, .rounded-full.bg-accent')).toBeNull();
+      if (tab === 'Home') expect(screen.getByText(role === 'ADMIN' ? 'Admin' : 'Member')).toBeTruthy();
+      unmount();
+    }
+  });
 });

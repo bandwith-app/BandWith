@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileMusic, Mic, Music2, Plus, RotateCcw, Upload, X } from '@/app/components/icons';
+import { FileMusic, Mic, Music2, Plus, RotateCcw, Trash2, Upload } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { IconButton } from '@/app/components/bw/Screen';
 import { ChordChartView } from '@/app/components/ui/ChordChart';
@@ -109,19 +109,16 @@ export const EditorChart: React.FC<{
       <div className="flex items-center gap-2 pl-4 pr-2 py-2 rounded-[16px] bg-card text-card-foreground">
         <FileMusic className="w-5 h-5 shrink-0 mr-1" aria-hidden />
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-          <span className="bw-body-lg truncate">{chart.title || t('Chord chart')}</span>
+          <span className="bw-body-lg line-clamp-2 [overflow-wrap:anywhere]">{chart.title || t('Chord chart')}</span>
           <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
             {countOf(count)}
             {played > count && ` · ${t('{count} played', { count: played, context: 'bars' })}`}
           </span>
         </span>
-        <IconButton label={t('Replace the chart')} icon={<Upload />} variant="ghost" onClick={onImport} />
-        <IconButton
-          label={t('Remove the chart')}
-          icon={<X />}
-          variant="ghost"
-          onClick={bars.remove}
-        />
+        <PillButton size="sm" variant="outline" fullWidth={false} aria-label={t('Replace the chart')} onClick={onImport}>
+          {t('Replace')}
+        </PillButton>
+        <IconButton label={t('Remove the chart')} icon={<Trash2 />} variant="ghost" size="sm" onClick={bars.remove} />
       </div>
       {chart.source === 'audio-analysis' && beforeAnalysis && (
         <EditorNote

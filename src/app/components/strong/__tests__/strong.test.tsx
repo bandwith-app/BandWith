@@ -69,7 +69,7 @@ describe('what can be touched', () => {
     expect(screen.getAllByRole('button')).toHaveLength(2);
     screen.getByText('9:00').click();
     expect(onEditTimes).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: /^Show 9:00 PM Edit date & times$/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Show 9:00 PM, Edit date & times$/ })).toBeTruthy();
     screen.getByTestId('tile-setlist').click();
     expect(onOpenSetlist).toHaveBeenCalledTimes(1);
   });

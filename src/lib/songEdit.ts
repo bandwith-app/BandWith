@@ -96,6 +96,8 @@ export interface SongTarget {
   title?: string | null;
   /** Its Back: to where it was opened from. Without it, the Repertoire's list. */
   back?: () => void;
+  /** From To practice: what to work on is why it was opened, so it is read at once. */
+  practise?: boolean;
 }
 
 /** Where in a gig a song was opened from: its setlist's sheet (read or edited) or, on tablets, its tab. */

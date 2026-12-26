@@ -72,6 +72,31 @@ afterEach(() => {
   localStorage.clear();
 });
 
+describe('a notification about the song', () => {
+  const lit = (el: Element | null) => el?.hasAttribute('data-spot-around');
+  const spot = (fields: string[]) => ({ id: 'song-1', fields, n: 1, ready: true });
+
+  it('the key or the tempo: its line under the title', () => {
+    render(<SongPage {...props({ spot: spot(['key', 'tempo']) })} />);
+    const all = [...document.querySelectorAll('[data-spot-around]')].map((el) => el.textContent);
+    expect(all).toHaveLength(1);
+    expect(all[0]).toMatch(/88 BPM/);
+    expect(screen.queryByRole('list', { name: 'Files' })).toBeNull();
+  });
+
+  it('its files: their sheet opens and the list is what is lit, not the title behind it', async () => {
+    render(<SongPage {...props({ spot: spot(['media']) })} />);
+    expect(lit(await screen.findByRole('list', { name: 'Files' }))).toBe(true);
+    expect(lit(page().querySelector('h1'))).toBe(false);
+  });
+
+  it('its last file taken away: no empty sheet, the title', () => {
+    render(<SongPage {...props({ song: { ...song, audio_url: undefined } as Song, spot: spot(['media']) })} />);
+    expect(screen.queryByRole('dialog', { name: /Files/ })).toBeNull();
+    expect(lit(page().querySelector('h1'))).toBe(true);
+  });
+});
+
 describe('the flag', () => {
   it('without a word about it (2.0): the new page', () => {
     localStorage.removeItem('bw-song-page-v2');
@@ -295,6 +320,20 @@ describe('Options', () => {
     expect(p.onDelete).toHaveBeenCalled();
   });
 
+  it('Ready for Live: something to fix is among the first rows and says how many; ready, it is in More', async () => {
+    known();
+    localStorage.setItem('bw-live-v2', 'on');
+    render(<SongPage {...props({ song: { ...song, bpm: undefined } as Song })} />);
+    const sheet = await options();
+    expect(rows(sheet)).toEqual(['edit', 'live', 'notes', 'files', 'more']);
+    expect(within(sheet).getByRole('button', { name: /^Ready for Live/ }).textContent).toMatch(/things? to fix/);
+    cleanup();
+    render(<SongPage {...props({ song: { ...song, audio_url: undefined, lyrics: '## Verse\n♪ [C] [F]\nHarbor lights are\nburning low' } as Song })} />);
+    const fine = await options();
+    expect(rows(fine)).toEqual(['edit', 'notes', 'files', 'more']);
+    expect(within(more(fine)).getByRole('button', { name: /^Ready for Live/ }).textContent).toContain('Ready');
+  });
+
   it('the status is changed where it is read, with one button for a screen reader', async () => {
     known();
     const p = props();
@@ -381,7 +420,7 @@ describe('Options', () => {
   it('a song of My songs plays its band’s recording, says whose it is, and never saves it as its own', async () => {
     known();
     const onSuggestChange = vi.fn();
-    const files = { audio_url: 'https://example.com/velvet-take.mp3', recordingFrom: 'Velvet Static', chart_url: null, chartFrom: '', score: null };
+    const files = { audio_url: 'https://example.com/velvet-take.mp3', recordingFrom: 'Velvet Static', recordingBandId: 'velvet', chart_url: null, chartFrom: '', score: null };
     render(<SongPage {...props({ song: { ...song, audio_url: null } as unknown as Song, onSuggestChange, mySongs: { own: true, files } })} />);
     const sheet = await options();
     fireEvent.click(within(sheet).getByRole('button', { name: /^Files/ }));

@@ -1,5 +1,6 @@
 import React from 'react';
 import type { PayoutMethod } from '@/lib/payouts';
+import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { Tag } from '@/app/components/bw/Screen';
 import { useT } from '@/lib/i18n';
@@ -89,11 +90,11 @@ export interface ResolvedMember {
   leftBand?: boolean;
 }
 
-export const MEMBER_STATUS: Record<ResolvedMember['status'], { label: string; color: string }> = {
-  confirmed: { label: 'CONFIRMED', color: 'var(--success)' },
-  pending: { label: 'PENDING', color: 'transparent' },
-  maybe: { label: 'MAYBE', color: 'transparent' },
-  declined: { label: 'DECLINED', color: 'var(--destructive-solid)' },
+export const MEMBER_STATUS: Record<ResolvedMember['status'], { label: string; dot: StatusTone }> = {
+  confirmed: { label: 'CONFIRMED', dot: 'yes' },
+  pending: { label: 'PENDING', dot: 'wait' },
+  maybe: { label: 'MAYBE', dot: 'wait' },
+  declined: { label: 'DECLINED', dot: 'no' },
 };
 
 /** A quote's availability check: the answer is about the date only. */
@@ -131,7 +132,7 @@ export const MemberRow: React.FC<{
   };
   const base = MEMBER_STATUS[member.status] || MEMBER_STATUS.pending;
   const status = member.leftBand
-    ? { label: t('NOT IN THE BAND'), color: 'var(--muted-foreground)' }
+    ? { label: t('NOT IN THE BAND'), dot: 'off' as const }
     : availability
       ? { ...base, label: AVAILABILITY_LABEL[member.status] || base.label }
       : base;
@@ -154,8 +155,7 @@ export const MemberRow: React.FC<{
       <span
         className={cn('inline-flex items-center gap-2 bw-label-sm shrink-0', declined && 'text-destructive')}
       >
-        {/* No answer yet, or a maybe: an empty dot. */}
-        <span className={cn('w-2 h-2 rounded-full', status.color === 'transparent' && 'border-[1.5px] border-current')} style={{ backgroundColor: status.color }} />
+        <StatusDot tone={status.dot} />
         {shownLabel[status.label] ?? status.label}
       </span>
     </span>
