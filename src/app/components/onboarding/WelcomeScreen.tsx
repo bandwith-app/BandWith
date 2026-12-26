@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowUpRight, Link, Loader2, X } from '@/app/components/icons';
 import { BrandLockup } from '@/app/components/bw/BrandMark';
-import { PillButton, PillField } from '@/app/components/bw/Form';
+import { PillButton, PillField, WholeTitle } from '@/app/components/bw/Form';
 import { Facts } from '@/app/components/strong/Facts';
 import { isDemoMode, signIn } from '@/lib/supabase';
 import { setStatusBarTone } from '@/lib/systemBars';
@@ -134,9 +134,7 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2, duration: 0.5 }}
         >
-          <h1 className="bw-welcome-title font-[family-name:var(--font-display)] font-bold uppercase text-[56px] leading-[0.88] tracking-[-0.03em]">
-            {t('Your music, your schedule, your way.')}
-          </h1>
+          <WholeTitle size="xl" title={t('Your music, your schedule, your way.')} className="bw-welcome-title" />
           <p className="bw-welcome-lede text-[18px] font-medium leading-[1.35] tracking-[-0.005em] max-w-[340px]">
             {t('Manage gigs, rehearsals and sync your band — or just keep your own calendar in tune.')}
           </p>
@@ -170,7 +168,8 @@ export const WelcomeScreen: React.FC<WelcomeScreenProps> = ({
             variant="outline"
             onClick={() => setShowInviteInput(true)}
             icon={<Link className="w-[18px] h-[18px]" />}
-            className="border-accent-foreground text-accent-foreground"
+            // The one long line here: on two when it doesn't fit.
+            className="border-accent-foreground text-accent-foreground h-auto min-h-14 py-2 whitespace-normal leading-[1.15] text-balance"
           >
             {t('Join my band (invite or email)')}
           </PillButton>

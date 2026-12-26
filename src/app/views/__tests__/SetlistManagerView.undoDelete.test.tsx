@@ -14,6 +14,7 @@ vi.mock('@/lib/services/personalLayer', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/services/personalLayer')>()),
   usePersonalLayer: () => ({ notes: [], files: [] }),
 }));
+vi.mock('@/lib/services/deleteUses', () => ({ usesSeen: async () => ({ by: ['setlist:sl-1'], inside: '0.x' }) }));
 vi.mock('@/lib/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'me' } }),
   useOptionalAuth: () => ({ user: { id: 'me' } }),
@@ -52,6 +53,8 @@ globalThis.ResizeObserver = class {
 
 import { SetlistManagerView } from '../SetlistManagerView';
 import { flushDeletes, pendingDeletes, resetDeferredDeletes, undoDelete } from '@/lib/deferredDelete';
+import { kept } from '@/lib/heldWrites';
+import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
 import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
 
 // The pages from before 2.0, still shipped behind the server's switch (app_flags song_page_v2).
@@ -70,6 +73,8 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   resetDeferredDeletes();
+  __resetDeviceAccount();
+  localStorage.clear();
 });
 
 /** Part U · U2.4: a song row opens its page; its actions are in Options. */
@@ -96,6 +101,12 @@ describe('SetlistManagerView · Undo instead of confirm (U2.5)', () => {
     expect(screen.queryByRole('alertdialog', { name: /Delete Paper Boats/ })).toBeNull();
     expect(pendingDeletes().map((p) => [p.key, p.label])).toEqual([['song:song-1', 'Paper Boats']]);
     expect(svc.deleteSong).not.toHaveBeenCalled();
+  });
+
+  it('what had the song is kept with its delete, for the day it is sent later (review of Dec 26)', async () => {
+    setDeviceAccount('me');
+    await deleteTheSong();
+    await waitFor(() => expect(kept('delete')).toEqual([expect.objectContaining({ what: 'song', ids: ['song-1'], uses: { by: ['setlist:sl-1'], inside: '0.x' } })]));
   });
 
   it('Undo puts the song back and nothing is deleted', async () => {

@@ -2,7 +2,7 @@
 import { useEffect, useRef } from 'react';
 import { deviceAccount } from './deviceAccount';
 import { kept, type ToHold } from './heldWrites';
-import { LIVE_REFUSED_EVENT, type DeletedWhat } from './liveOutbox';
+import { LIVE_REFUSED_EVENT, type DeletedUses, type DeletedWhat } from './liveOutbox';
 
 const goneIds = (what: DeletedWhat): Set<string> => new Set(kept('delete').flatMap((o) => (o.what === what ? o.ids : [])));
 
@@ -14,9 +14,9 @@ export function withoutGone<T extends { id: string }>(what: DeletedWhat, rows: T
   return gone.size ? rows.filter((r) => !gone.has(r.id)) : rows;
 }
 
-/** A row's delete as it is kept from the tap: over the row as it was on screen only. */
-export const deleteOp = (what: DeletedWhat, row: { id: string; updated_at?: string | null }, title: string): ToHold => ({
-  kind: 'delete', key: `${what}:${row.id}`, what, ids: [row.id], title, ...(row.updated_at ? { seen: row.updated_at } : {}),
+/** A row's delete as it is kept from the tap: over the row as it was on screen only, and what had it then (services/deleteUses.ts; null: not known). */
+export const deleteOp = (what: DeletedWhat, row: { id: string; updated_at?: string | null }, title: string, uses?: DeletedUses | null): ToHold => ({
+  kind: 'delete', key: `${what}:${row.id}`, what, ids: [row.id], title, ...(row.updated_at ? { seen: row.updated_at } : {}), ...(uses ? { uses } : {}),
 });
 
 /** One of them was not deleted after all (changed by somebody else, not allowed): its list is read again. */

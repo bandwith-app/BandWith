@@ -8,6 +8,7 @@ import { deviceAccount } from '../deviceAccount';
 import { kept, type HeldOp } from '../heldWrites';
 import { queueLiveOp, readLiveOutbox, writeLiveOutbox } from '../liveOutbox';
 import { saveProfileChoice } from '../livePackStatus';
+import type { RehearsalNote } from '../rehearsalNotes';
 import { queueNoteOp } from '../rehearsalNotesOutbox';
 import { isBandNews, tellKept } from '../tellBand';
 import type { CountInStyle } from '../countIn';
@@ -39,7 +40,7 @@ async function take(op: Tap, userId: string): Promise<boolean> {
       if (!queueLiveOp(userId, { kind: 'noteDelete', ...(op.payload as { id: string; songId: string }) })) throw new Error('note not kept');
       return false;
     case 'rehearsalNoteDelete':
-      if (!queueNoteOp(userId, { kind: 'delete', id: (op.payload as { id: string }).id })) throw new Error('note not kept');
+      if (!queueNoteOp(userId, { kind: 'delete', ...(op.payload as { id: string; was?: RehearsalNote[] }) })) throw new Error('note not kept');
       return false;
     case 'countIn': {
       const { bandId, style } = op.payload as { bandId: string; style: CountInStyle };

@@ -7,6 +7,7 @@ import {
   setupNativePushListeners,
   removePushListeners,
   createNotificationChannel,
+  QUIET_CHANNEL,
   isNative,
   pushTokenAge,
   sayIconNumber,
@@ -79,6 +80,8 @@ export const usePushNotifications = (): UsePushNotificationsReturn => {
           t('Notifications about quotes and payments'),
           4
         );
+        // While a song is read or practised, and from behind Live: shown, no sound, no vibration.
+        await createNotificationChannel(QUIET_CHANNEL, t('Without sound'), t('While you play or read a song'), 2);
       }
 
       // Setup listeners for receiving notifications immediately so cold-start tap actions aren't missed

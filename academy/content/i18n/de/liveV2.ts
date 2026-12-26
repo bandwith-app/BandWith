@@ -47,6 +47,17 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       {
+        type: "list",
+        title: "Ruhe während Live",
+        items: [
+          "Solange Live offen ist, erscheinen die Mitteilungen von BandWith nicht und machen keinen Ton: Sie warten im Eingang mit der roten Zahl, und nach Live sagt eine Zeile, wie viele kamen. Dasselbe gilt außerhalb von Live, solange ein Song, ein Klick oder ein Einzähler läuft.",
+          "Unter Android tippst du einmal auf **Erlauben** neben **Anrufe und Mitteilungen während Live stummschalten** und schaltest den Zugriff für BandWith ein. Von da an geht Nicht stören mit Live an und danach wieder aus: Anrufe und andere Apps bleiben stumm und erscheinen nicht auf dem Bildschirm. Wecker klingeln trotzdem.",
+          "Auf iPhone und iPad kann eine App Nicht stören nicht einschalten. Tippe auf **So geht’s** neben **Anrufe während Live stummschalten**: Mit diesen Schritten geht es von selbst an, sobald BandWith offen ist. Schalte auf einem iPad auch die Anrufe aus, die von deinem iPhone kommen.",
+          "Auf einem Computer schaltest du Nicht stören selbst ein: Eine Webseite kann andere Programme nicht stummschalten.",
+          "Die Zeile erscheint vor dem ersten Song, nie über einem, der schon läuft. Hast du sie geschlossen, findest du sie unter **Einstellungen** › **Mitteilungen**.",
+        ],
+      },
+      {
         type: "roles",
         rows: [
           { role: "admin", text: "Leitet. Die mittlere Taste ist **Play** oder **Stopp** (in der Probe **Pause**), und der Wechsel zu einem anderen Song bewegt die ganze Band." },

@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { nextDayOf } from '@/lib/recurrenceSkips';
+import { nextNight } from '@/lib/nextNight';
 
 /**
  * Dec 20 feedback, case 192: before a member leaves the lineup of the band
@@ -17,9 +17,6 @@ export interface MemberGig {
   role: string | null;
 }
 
-const isoDay = (d = new Date()) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
 // Every answer the server frees (292): all but "declined" (accepted,
 // tentative, invited, available and the rest too: review of #736, M1).
 const FREED = (status: unknown) => String(status ?? 'pending').trim().toLowerCase() !== 'declined';
@@ -30,12 +27,11 @@ export async function listMemberGigsToCome(bandId: string, userId: string): Prom
   try {
     const { data, error } = await supabase
       .from('event_members')
-      .select('event_id, role, status, events!inner(id, title, event_date, is_recurring, recurrence_rule, status, event_type, band_id)')
+      .select('event_id, role, status, events!inner(id, title, event_date, start_time, end_time, is_recurring, recurrence_rule, status, event_type, band_id)')
       .eq('user_id', userId)
       // Only this band's events are read (review of #736, L2).
       .eq('events.band_id', bandId);
     if (error) return { data: [], error };
-    const today = isoDay();
     const gigs = ((data || []) as any[])
       .filter((r) => r.events && String(r.events.band_id) === String(bandId))
       .filter((r) => FREED(r.status))
@@ -45,10 +41,11 @@ export async function listMemberGigsToCome(bandId: string, userId: string): Prom
         eventId: String(r.event_id),
         title: String(r.events.title || ''),
         // A gig that repeats counts by its next date, as 292 does.
-        date: nextDayOf(r.events, today),
+        date: nextNight(r.events ?? {}),
         role: (r.role as string | null) || null,
       }))
-      .filter((g) => !g.date || g.date.slice(0, 10) >= today)
+      .filter((g) => g.date !== null)
+      .map((g) => ({ ...g, date: g.date || null }))
       .sort((a, b) => String(a.date ?? '9999').localeCompare(String(b.date ?? '9999')));
     return { data: gigs, error: null };
   } catch (e) {

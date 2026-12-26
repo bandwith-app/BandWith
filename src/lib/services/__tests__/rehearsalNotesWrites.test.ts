@@ -7,15 +7,21 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 let answer: { data: unknown; error: unknown; status: number } = { data: null, error: null, status: 200 };
 /** Answers in order, one per write (then `answer`). */
 const answers: (typeof answer)[] = [];
+vi.mock('@/lib/sessionUser', () => ({ sessionUserId: async () => 'u1', newLocalId: () => 'x' }));
 vi.mock('@/lib/supabase', () => {
   const chain: Record<string, unknown> = {};
-  for (const m of ['from', 'update', 'insert', 'delete', 'upsert', 'eq', 'in', 'select']) chain[m] = vi.fn(() => chain);
+  for (const m of ['from', 'update', 'insert', 'delete', 'upsert', 'eq', 'in', 'select', 'maybeSingle']) chain[m] = vi.fn(() => chain);
   chain.then = (resolve: (v: unknown) => unknown) => Promise.resolve(answers.shift() ?? answer).then(resolve);
   return { supabase: chain };
 });
 
 import { deleteNote, saveNote, setNoteOk, setPractised } from '../rehearsalNotes';
-import type { RehearsalNote } from '@/lib/rehearsalNotes';
+import { toNoteRow, type RehearsalNote } from '@/lib/rehearsalNotes';
+import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
+import { flushOutbox, queueNoteOp, readOutbox } from '@/lib/rehearsalNotesOutbox';
+import { readRefusedLiveOps } from '@/lib/liveOutbox';
+import { sendDeleteAgain } from '../liveOutboxApi';
+import { supabase } from '@/lib/supabase';
 
 const note: RehearsalNote = {
   id: 'n1',
@@ -95,5 +101,49 @@ describe('B4: the server cannot reach its database', () => {
       expect(isRetryableWriteError({ code, message: 'Could not connect with the database' })).toBe(true);
     }
     expect(isRetryableWriteError({ code: 'PGRST204', message: "Could not find the 'x' column" })).toBe(false);
+  });
+});
+
+// Review of Dec 26: a note deleted with no signal went, with what an admin had written on it meanwhile.
+describe('a note deleted here, sent later', () => {
+  const api = { save: saveNote, remove: deleteNote, practised: setPractised, ok: setNoteOk };
+  const row = (n: RehearsalNote) => ({ data: { ...toNoteRow(n), created_by: 'u1', created_at: n.createdAt, rehearsal_note_assignees: n.assignees.map((a) => ({ user_id: a.userId, practised_at: a.practisedAt })) }, error: null, status: 200 });
+  const deleted = () => vi.mocked((supabase as unknown as { delete: () => void }).delete);
+  beforeEach(() => {
+    localStorage.clear();
+    __resetDeviceAccount();
+    setDeviceAccount('u1');
+    answers.length = 0;
+    answer = { data: [], error: null, status: 200 };
+    deleted().mockClear();
+    queueNoteOp('u1', { kind: 'delete', id: 'n1', was: [note] });
+  });
+
+  it('as it was: deleted', async () => {
+    answers.push(row({ ...note, status: 'ok' }));
+    await flushOutbox('u1', api);
+    expect(deleted()).toHaveBeenCalledTimes(1);
+    expect(readRefusedLiveOps('u1')).toEqual([]);
+  });
+
+  it.each([
+    ['other words', { body: 'Bridge rushes, count it in eight' }],
+    ['somebody it is for', { scope: 'members' as const, assignees: [{ userId: 'u2', practisedAt: null }] }],
+  ])('%s since: it stays, and is asked about; "Delete anyway" deletes it', async (_, change) => {
+    answers.push(row({ ...note, ...change }));
+    await flushOutbox('u1', api);
+    expect(deleted()).not.toHaveBeenCalled();
+    expect(readOutbox('u1')).toEqual([]);
+    const [asked] = readRefusedLiveOps('u1');
+    expect(asked).toMatchObject({ kind: 'delete', what: 'rehearsalNote', ids: ['n1'], reason: 'changed' });
+    await sendDeleteAgain('u1', asked);
+    expect(deleted()).toHaveBeenCalledTimes(1);
+  });
+
+  it('can’t be read: it waits', async () => {
+    answers.push({ data: null, error: { message: 'Failed to fetch', code: '' }, status: 0 });
+    await flushOutbox('u1', api);
+    expect(deleted()).not.toHaveBeenCalled();
+    expect(readOutbox('u1')).toHaveLength(1);
   });
 });

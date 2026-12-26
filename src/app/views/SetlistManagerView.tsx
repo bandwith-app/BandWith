@@ -3,6 +3,8 @@ import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { Toggle } from '@/app/components/bw/Toggle';
 import { canDraw, songShape } from '@/lib/songShape';
 import { useBandMarks } from '@/lib/useBandMarks';
+import { usesSeen } from '@/lib/services/deleteUses';
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { raiseAboveOpenPanes, revealMenu, MENU_SCROLL_MARGIN } from '@/lib/raiseLayer';
@@ -250,6 +252,9 @@ type SongFilter = 'all' | 'ready' | 'learning' | 'suggested';
  * same file picked again after Cancel asks for the same songs, never a second copy (audit of #725, M3).
  */
 const importTried = new Map<string, string>();
+onDeviceAccountLeaves(() => {
+  importTried.clear();
+});
 const triedKey = (bandId: string, s: { title: string; artist?: string | null }) => JSON.stringify([bandId, s.title, s.artist ?? '']);
 
 /** What a notification can ask for here. */
@@ -733,7 +738,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
    */
   const requestDeleteSong = async (song: Song) => {
     setOpenSongId(null);
-    const usage = await getSongUsage(song.id);
+    const [usage, had] = await Promise.all([getSongUsage(song.id), usesSeen('song', song.id)]);
     if (needsDeleteConfirm(usage ? usage.gigs : null)) {
       const hasFiles = isStoredSongFile(song.audio_url) || isStoredSongFile(song.chart_url);
       setConfirmDelete({ kind: 'song', id: song.id, title: t('Delete {title}?', { title: song.title }), body: songDeleteText(usage, hasFiles) });
@@ -744,7 +749,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     scheduleDelete({
       key: `song:${song.id}`,
       label: song.title,
-      keep: deleteOp('song', song, song.title),
+      keep: deleteOp('song', song, song.title, had),
       run: () => deleteSongHere(song.id),
       // Not in the list of a band chosen since.
       restore: () => bandIdRef.current === song.band_id && setSongs((prev) => putBack(prev, song, index)),
@@ -1647,7 +1652,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       });
       return;
     }
-    const { data: gigs } = await getUpcomingGigsForSetlists([id]);
+    const [{ data: gigs }, had] = await Promise.all([getUpcomingGigsForSetlists([id]), usesSeen('setlist', id)]);
     if (needsDeleteConfirm(gigs)) {
       setConfirmDelete({
         kind: 'setlist',
@@ -1664,7 +1669,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     scheduleDelete({
       key: `setlist:${id}`,
       label: editingSetlistName.trim() || t('Setlist'),
-      keep: deleteOp('setlist', removed ?? { id }, editingSetlistName.trim() || t('Setlist')),
+      keep: deleteOp('setlist', removed ?? { id }, editingSetlistName.trim() || t('Setlist'), had),
       run: () => deleteSetlist(id),
       restore: () => {
         if (removed && bandIdRef.current === removed.band_id) setSetlists((prev) => putBack(prev, removed, index));

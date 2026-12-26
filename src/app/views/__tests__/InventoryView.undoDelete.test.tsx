@@ -112,10 +112,10 @@ describe('InventoryView · Undo instead of confirm (U2.5)', () => {
       links: [{ kit_id: 'k1', inventory_id: 'inv-1', position: 0 }],
       uses: [{ event_id: 'g1', kit_id: 'k1' }],
     };
-    svc.gigs = [{ id: 'g1', title: 'Harbor Lights', date: '2026-12-05' }];
+    svc.gigs = [{ id: 'g1', title: 'Harbor Lights', date: `${new Date().getFullYear() + 1}-12-05` }];
     await deleteTheAmp();
     const dialog = await screen.findByRole('alertdialog', { name: /Delete Fender Twin amp\?/ });
-    expect(dialog.textContent).toContain('Harbor Lights (Dec 5)');
+    expect(dialog.textContent).toMatch(/Harbor Lights \(Dec 5/);
     expect(pendingDeletes()).toEqual([]);
     fireEvent.click(within(dialog).getByRole('button', { name: /^Delete$/i }));
     await waitFor(() => expect(svc.deleteInventoryItem).toHaveBeenCalledWith('inv-1'));

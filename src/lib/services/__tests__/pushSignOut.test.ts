@@ -27,7 +27,7 @@ vi.mock('@capacitor/core', () => ({
     getPlatform: () => h.platform,
     isPluginAvailable: (name: string) => name === 'BwPushIdentity' && h.identityAvailable,
   },
-  registerPlugin: (name: string) => (name === 'BwPushIdentity' ? h.identity : {}),
+  registerPlugin: (name: string) => (name === 'BwPushIdentity' ? h.identity : { set: async () => undefined }),
 }));
 vi.mock('@capacitor/push-notifications', () => ({
   PushNotifications: {

@@ -133,6 +133,8 @@ export const NextUpCard: React.FC<{
   const ghost = 'border-[1.5px] border-[color:color-mix(in_srgb,var(--nu-fg)_40%,transparent)]';
   const btn =
     'min-h-12 px-5 rounded-full inline-flex items-center justify-center gap-2 bw-label-sm whitespace-nowrap transition-transform active:scale-[var(--press-scale,0.97)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nu-fg)]';
+  // Three on a small phone, or with the phone's text enlarged.
+  const tight = '@max-[270px]:px-4 [.bw-large-text_&]:px-4';
   const typeLabel = kind === 'rehearsal' ? t('Rehearsal') : kind === 'personal' ? t('Personal') : kind === 'quote' ? t('Possible gig') : t('Gig');
   // A tap anywhere on the card opens the event (Live and Directions keep theirs).
   const article = useRef<HTMLElement | null>(null);
@@ -275,22 +277,23 @@ export const NextUpCard: React.FC<{
         </div>
       )}
 
-      {/* One line: the thing to do, then the page, then the way there. Longer words go under. */}
+      {/* One line at every width: the thing to do, then the page, then the way there. On the day three share it:
+          Directions is its icon, said aloud (GigDayCard has the word). */}
       <div className="flex flex-wrap gap-2 pt-1">
         {liveFirst && (
-          <button type="button" className={cn(btn, filled, 'flex-[1_1_7rem] text-[14px]')} onClick={onLive}>
+          <button type="button" className={cn(btn, tight, filled, 'grow text-[14px] [.bw-large-text_&]:@max-[270px]:basis-full')} onClick={onLive}>
             <Play className="w-5 h-5" aria-hidden />
             {t('Live')}
           </button>
         )}
-        <button type="button" data-card-primary className={cn(btn, liveFirst ? ghost : cn(filled, 'flex-[1_1_7rem]'))} onClick={open}>
-          <ArrowUpRight className="w-4 h-4" aria-hidden />
+        <button type="button" data-card-primary className={cn(btn, tight, liveFirst ? ghost : cn(filled, 'grow'))} onClick={open}>
+          <ArrowUpRight className={cn('w-4 h-4', liveFirst && '@max-[270px]:hidden [.bw-large-text_&]:hidden')} aria-hidden />
           {t('Open', { context: 'verb' })}
         </button>
         {mapQuery && (
           <button type="button" className={cn(btn, ghost, 'px-4')} aria-label={t('Directions')} title={t('Directions')} onClick={() => openMaps(mapQuery)}>
             <MapPin className="w-4 h-4" aria-hidden />
-            <span className="@max-[330px]:hidden" aria-hidden>{t('Directions')}</span>
+            <span className={cn('[.bw-large-text_&]:hidden', liveFirst && '@max-[380px]:hidden')} aria-hidden>{t('Directions')}</span>
           </button>
         )}
       </div>

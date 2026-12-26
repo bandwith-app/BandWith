@@ -19,6 +19,7 @@ import { getCacheKey, getOfflineItem, listOfflineKeys, MY_SPACE_KEY, removeOffli
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { patience, READ_SLOW_MS, serverReachable } from '@/lib/readDeadline';
 import { useOptionalAuth } from '@/lib/AuthContext';
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { musicXmlText } from '@/lib/musicxml';
 import { playableChart } from '@/lib/practiceFollow';
 import type { ScoreForm, ScorePart, SongScore } from './parts';
@@ -253,6 +254,9 @@ export const useSongScore = (bandId: string | null | undefined, songId: string |
 
 /** Path → its text, read this session. */
 const texts = new Map<string, Promise<string>>();
+onDeviceAccountLeaves(() => {
+  texts.clear();
+});
 
 /** A file still not here after this long is given up, though the server answers. */
 const FILE_WAIT_MS = 60_000;

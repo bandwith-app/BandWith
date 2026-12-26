@@ -827,7 +827,8 @@ END $do$;`;
     expect(final('bw_decide_join_request')).toBe('264');
     // Loop r3: 230's invite sweep (live) re-created by 264.
     expect(final('bw_email_invite_sweep')).toBe('264');
-    expect(final('bw_live_pack_window_events')).toBe('178');
+    // 339 (a rehearsal that repeats) changes lines of 178's.
+    expect(final('bw_live_pack_window_events')).toBe('339');
     // 301 (b8 12-20 #286 #287) re-creates 178's with the two poll notices pushed; 308 301's with the to-dos.
     // 337 adds the new songs.
     expect(final('bw_trg_dispatch_push')).toBe('337');

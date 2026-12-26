@@ -4,7 +4,7 @@ import { t } from '@/lib/i18n';
 import { instrumentKeys } from '@/lib/instruments';
 import { requireWritten } from '@/lib/saveAction';
 import { deleteBandRow } from './deleteRow';
-import { nextDayOf } from '@/lib/recurrenceSkips';
+import { nextNight } from '@/lib/nextNight';
 import { APP_URL } from '../appUrl';
 import type { Cover } from '../covers';
 import { coveredKey } from '@/lib/yourTurn';
@@ -308,29 +308,26 @@ export interface DeputyLiveGig {
   status: DeputyRequestStatus;
 }
 
-const isoDay = (d = new Date()) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
 /** The gigs still to come a sub is asked or booked for, soonest first. */
 export async function listDeputyLiveGigs(deputyId: string): Promise<{ data: DeputyLiveGig[]; error: unknown }> {
   try {
     const { data, error } = await supabase
       .from('deputy_requests')
-      .select('id, event_id, status, events(title, event_date, is_recurring, recurrence_rule)')
+      .select('id, event_id, status, events(title, event_date, start_time, end_time, is_recurring, recurrence_rule)')
       .eq('deputy_id', deputyId)
       .in('status', ['pending', 'maybe', 'available']);
     if (error) return { data: [], error };
-    const today = isoDay();
     const rows = ((data || []) as any[])
       .map((r) => ({
         requestId: String(r.id),
         eventId: String(r.event_id),
         title: String(r.events?.title || t('Gig')),
         // A gig that repeats counts by its next date, as 292 does.
-        date: nextDayOf(r.events, today) || null,
+        date: nextNight(r.events ?? {}),
         status: r.status as DeputyRequestStatus,
       }))
-      .filter((g) => !g.date || g.date.slice(0, 10) >= today)
+      .filter((g) => g.date !== null)
+      .map((g) => ({ ...g, date: g.date || null }))
       .sort((a, b) => String(a.date ?? '9999').localeCompare(String(b.date ?? '9999')));
     return { data: rows, error: null };
   } catch (e) {

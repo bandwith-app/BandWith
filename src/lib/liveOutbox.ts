@@ -53,8 +53,11 @@ export type LiveOp = (
    * (`type`, `payload`) if the app closes before the answer (heldWrites.ts, offline/handOver.ts). Never sent from here.
    */
   | { kind: 'tap'; key: string; type: string; payload: unknown; token?: string }
-  /** Something deleted with Undo. `seen`: the updated_at it had: changed by somebody else since, it is asked again. */
-  | { kind: 'delete'; key: string; what: DeletedWhat; ids: string[]; title: string; seen?: string | null; todo?: DeletedTodo; token?: string }
+  /**
+   * Something deleted with Undo. `seen`: the updated_at it had, `uses`: what had it: changed by somebody else, or put
+   * somewhere since, it is asked again. `anyway`: asked, and deleted whatever changed. `since`: what came meanwhile, to say why.
+   */
+  | { kind: 'delete'; key: string; what: DeletedWhat; ids: string[]; title: string; seen?: string | null; uses?: DeletedUses; anyway?: true; since?: UsedSince; todo?: DeletedTodo; token?: string }
   /** "I'm free" / "I can't" on a possible date, for the day and time its row showed. */
   | { kind: 'date'; key: string; hold: { eventId: string; date: string; startTime: string | null; endTime: string | null }; answer: 'free' | 'busy'; token?: string }
 ) &
@@ -62,7 +65,11 @@ export type LiveOp = (
     /** The page it was made on sends it, or offers its Undo: nobody else does while that page is open (heldWrites.ts). */
     held?: { tab: string; until: number };
   };
-export type DeletedWhat = 'song' | 'setlist' | 'gear' | 'kit' | 'todoList' | 'todo' | 'notices';
+export type DeletedWhat = 'song' | 'setlist' | 'gear' | 'kit' | 'todoList' | 'todo' | 'notices' | 'rehearsalNote';
+/** What had it when it was deleted ("setlist:…", "gig:…", "kit:…"), and a sum of what was in it (services/deleteUses.ts). */
+export type DeletedUses = { by: string[]; inside?: string };
+/** Put somewhere since (by name), or what is in it changed. */
+export type UsedSince = { by?: string[]; inside?: true };
 /** A to-do keeps no day of its last change: it is told by what it says. `was`: as it was on screen, and as it was saved before a change of mine still on its way. */
 export type DeletedTodo = { eventId: string; was?: TodoSeen[] };
 export type TodoSeen = { title: string; is_completed: boolean; due_date: string | null; assignee_ids: string[]; required: boolean; notes: string | null };
@@ -622,7 +629,9 @@ export function flushLiveOutbox(userId: string, api: LiveOutboxApi, opts?: { for
         // Refused: its copy is written first; no room (list full, storage) → it stays queued.
         // A Live order met someone else's newer setlist: kept to choose (Use my order / Keep theirs, case 244).
         const changed = why === 'refused' && ((op.kind === 'order' || op.kind === 'setKey') && isSetlistConflict(error) || (op.kind === 'delete' && (error as { code?: unknown } | null)?.code === 'BW_CHANGED_SINCE')) ? 'changed' : undefined;
-        if (error && !keepRefused(userId, op, why, changed, op.kind === 'setKey' ? (error as { theirs?: string | null }).theirs : undefined)) break;
+        // With what came meanwhile, to say why it was not deleted.
+        const since = op.kind === 'delete' ? (error as { since?: UsedSince } | null)?.since : undefined;
+        if (error && !keepRefused(userId, since && op.kind === 'delete' ? { ...op, since } : op, why, changed, op.kind === 'setKey' ? (error as { theirs?: string | null }).theirs : undefined)) break;
         if (error) dropped++;
         else sent++;
         retryAfter.delete(userId);

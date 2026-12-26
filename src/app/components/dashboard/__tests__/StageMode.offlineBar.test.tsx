@@ -53,6 +53,15 @@ describe('Live under the app offline bar (C-13)', () => {
     expect(screen.queryByText(/^Live · Fri 27 Nov/)).toBeNull();
   });
 
+  it('and at the next song too: the app’s bar still isn’t there, so Live goes on saying it', () => {
+    const two: StageSong[] = [...songs, { id: 'r2', songId: 's2', title: 'Bay Ridge', key: 'G' }];
+    const at = (index: number) => <StageMode title="Rooftop Session" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={two} live={{ ...live, index }} onClose={vi.fn()} />;
+    const { rerender } = render(at(0));
+    act(() => reportNetworkStatus(false));
+    rerender(at(1));
+    expect(screen.getByText('Offline · Fri 27 Nov')).toBeTruthy();
+  });
+
   it('the leader with no signal is not told "the band follows you"', () => {
     render(<StageMode title="Rooftop Session" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={songs} live={{ ...live, connected: true, isLeader: true }} onClose={vi.fn()} />);
     expect(screen.getByText(/^Leading/)).toBeTruthy();

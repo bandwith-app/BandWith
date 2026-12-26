@@ -3,8 +3,9 @@ import { t } from '@/lib/i18n';
 import { UserError, userMessage } from '@/lib/userError';
 import { isGone, withoutGone } from '@/lib/heldDeletes';
 import { RefusedError } from '@/lib/saveAction';
-import { todayLocal } from '@/lib/dates';
-import { diffKitItems, validateKitName, type EventGearKit, type GearKit, type GearKitItemLink, type KitGig } from '@/lib/gearKits';
+import { NIGHT_COLUMNS, type NightRow } from '@/lib/nextNight';
+import { rowDay } from '@/lib/upcomingList';
+import { diffKitItems, kitGigsToCome, validateKitName, type EventGearKit, type GearKit, type GearKitItemLink, type KitGig } from '@/lib/gearKits';
 import { INVENTORY_COLUMNS, type InventoryItem } from './inventory';
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -60,17 +61,14 @@ export async function listBandKits(bandId: string): Promise<Result<BandKits>> {
 export async function listKitGigs(bandId: string): Promise<Result<KitGig[]>> {
   const { data, error } = await supabase
     .from('events')
-    .select('id, title, event_date, date, event_type, status')
+    .select(`id, title, date, event_type, status, ${NIGHT_COLUMNS}`)
     .eq('band_id', bandId)
     .order('event_date', { ascending: true });
   if (error) return { data: null, error: asError(error, t('Could not load your gigs.')) };
-  const today = todayLocal();
-  const gigs = ((data || []) as { id: string; title: string | null; event_date: string | null; date?: string | null; event_type: string | null; status: string | null }[])
+  const gigs = ((data || []) as (NightRow & { id: string; title: string | null; event_type: string | null; status: string | null })[])
     .filter((e) => e.event_type !== 'rehearsal' && e.status !== 'cancelled')
-    .map((e) => ({ id: e.id, title: e.title || t('Untitled'), date: String(e.event_date || e.date || '').slice(0, 10) }))
-    .filter((g) => !g.date || g.date >= today)
-    .sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
-  return { data: gigs, error: null };
+    .map(({ event_type: _type, status: _status, ...e }) => ({ ...e, title: e.title || t('Untitled'), date: rowDay(e) }));
+  return { data: kitGigsToCome(gigs), error: null };
 }
 
 async function insertLinks(kitId: string, bandId: string, itemIds: string[], from = 0): Promise<Error | null> {
