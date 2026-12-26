@@ -8,12 +8,21 @@ const srv = vi.hoisted(() => ({
   answer: null as null | ((n: number) => Promise<any> | any),
   waiting: [] as any[],
   offline: false,
+  /** Taken out one at a time, and why not. */
+  deleted: [] as string[],
+  refuse: null as null | { code?: string; message: string },
   /** Holds the reading of the list. */
   hold: null as null | Promise<void>,
   queue: new Set<() => void>(),
   toasts: [] as string[],
 }));
-vi.mock('@/lib/supabase', () => ({ supabase: { from: () => { const q: any = { select: () => q, eq: () => q, order: () => q, then: (r: any) => { const res = srv.offline ? { data: null, error: { message: 'Failed to fetch' } } : { data: srv.rows.map((x) => ({ ...x })), error: null }; return Promise.resolve(srv.hold).then(() => res).then(r); } }; return q; } } }));
+vi.mock('@/lib/supabase', () => ({ supabase: { from: () => { const q: any = { select: () => q, delete: () => ((q.del = true), q), eq: (c: string, v: string) => (c === 'id' && (q.id = v), q), order: () => q, then: (r: any) => {
+  if (q.del && !srv.offline) {
+    if (srv.refuse) return Promise.resolve({ data: null, error: srv.refuse }).then(r);
+    srv.deleted.push(q.id);
+    srv.rows = srv.rows.filter((x) => x.id !== q.id);
+  }
+  const res = srv.offline ? { data: null, error: { message: 'Failed to fetch' } } : { data: srv.rows.filter((x) => !q.id || x.id === q.id).map((x) => ({ ...x })), error: null }; return Promise.resolve(srv.hold).then(() => res).then(r); } }; return q; } } }));
 vi.mock('@/lib/offline/syncQueue', () => ({
   waitingTaskChanges: async () => srv.waiting,
   waitingGigExtras: async () => ({ extras: null }),
@@ -42,7 +51,8 @@ vi.mock('../eventEdits', () => ({
 
 import { flushDeletes, resetDeferredDeletes, undoDelete } from '@/lib/deferredDelete';
 import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
-import { kept } from '@/lib/heldWrites';
+import { dropHeld, kept } from '@/lib/heldWrites';
+import { LIVE_REFUSED_EVENT } from '@/lib/liveOutbox';
 import { clearUnsavedPartsForTests, keepUnsavedParts, tasksPart, unsavedParts } from '@/lib/unsavedEventParts';
 import { clearGigTodosForTests, useGigTodos } from '../gigTodos';
 
@@ -61,6 +71,8 @@ beforeEach(() => {
   srv.answer = null;
   srv.waiting = [];
   srv.offline = false;
+  srv.deleted = [];
+  srv.refuse = null;
   srv.hold = null;
   localStorage.clear();
   srv.toasts = [];
@@ -249,9 +261,10 @@ describe('the app closed before it is saved (Dec 26)', () => {
     await settle();
     expect(left()).toEqual([]);
     act(() => r.result.current.remove('pa'));
-    expect(left()[0].extras.tasks).toMatchObject({ drafts: [], originalIds: ['pa'] });
+    // By itself, with what it said: changed by somebody else meanwhile, it stays.
+    expect(kept('delete')).toEqual([expect.objectContaining({ what: 'todo', ids: ['pa'], title: 'Rent PA', todo: { eventId: 'g', was: [expect.objectContaining({ title: 'Rent PA', is_completed: false })] } })]);
     act(() => void undoDelete('todo:pa'));
-    expect(left()).toEqual([]);
+    expect(kept('delete')).toEqual([]);
   });
 });
 
@@ -269,11 +282,35 @@ describe('taken out', () => {
     const r = await page();
     act(() => r.result.current.remove('pa'));
     await act(async () => { await flushDeletes(); });
-    expect(srv.saves[0]).toMatchObject({ drafts: [], out: ['pa'] });
+    expect(srv.deleted).toEqual(['pa']);
     expect(titles(r)).toEqual([]);
   });
+  it('no signal as it goes: off the page, and still to go', async () => {
+    const r = await page();
+    act(() => r.result.current.remove('pa'));
+    srv.offline = true;
+    await act(async () => { await flushDeletes(); });
+    expect(titles(r)).toEqual([]);
+    expect(kept('delete')).toEqual([expect.not.objectContaining({ held: expect.anything() })]);
+    // Somebody changed it: asked about, and on the page again.
+    srv.offline = false;
+    srv.rows[0].title = 'Rent PA and lights';
+    const [op] = kept('delete');
+    dropHeld('delete', op.key);
+    act(() => void window.dispatchEvent(new CustomEvent(LIVE_REFUSED_EVENT, { detail: { userId: 'A', kind: 'delete' } })));
+    await settle();
+    expect(titles(r)).toEqual(['Rent PA and lights']);
+  });
+  it('one still in the queue: by the queue', async () => {
+    srv.waiting = [{ drafts: [{ id: 'pa', title: 'Rent PA', done: true }], originalIds: [], eventDate: null }];
+    const r = await page();
+    act(() => r.result.current.remove('pa'));
+    await act(async () => { await flushDeletes(); });
+    expect(srv.deleted).toEqual([]);
+    expect(srv.saves[0]).toMatchObject({ drafts: [], out: ['pa'] });
+  });
   it('refused: it is back', async () => {
-    srv.answer = () => ({ error: new Error('no') });
+    srv.refuse = { code: '42501', message: 'no' };
     const r = await page();
     act(() => r.result.current.remove('pa'));
     await act(async () => { await flushDeletes(); });
@@ -293,9 +330,10 @@ describe('taken out', () => {
 
 it('could not even be kept to remove later (the device is full): back on the page, and said', async () => {
   const r = await page();
-  srv.answer = () => { throw new Error('OFFLINE_SAVE_FAILED'); };
+  const full = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('QuotaExceededError'); });
   act(() => r.result.current.remove('pa'));
-  expect(titles(r)).toEqual([]);
+  full.mockRestore();
+  srv.offline = true;
   await act(async () => { await flushDeletes(); });
   await settle();
   expect(titles(r)).toEqual(['Rent PA']);
