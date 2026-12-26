@@ -3239,25 +3239,22 @@ const QuoteWizardForm: React.FC<
   const countryField = (
       <div className="flex flex-col gap-2">
         <FieldLabel htmlFor="quote-venue-country">{t('Country')}</FieldLabel>
-        <div className="relative">
-          <select
-            id="quote-venue-country"
-            value={venueCountry}
-            onChange={e => setVenueCountry(e.target.value)}
-            className="w-full h-[52px] pl-4 pr-10 rounded-full bg-field border border-border text-lg font-medium text-foreground outline-none focus:border-foreground appearance-none cursor-pointer truncate"
-          >
-            {!venueCountry && <option value="">{t('Pick a country')}</option>}
-            {[
-              ...COUNTRY_TAX_PRESETS,
-              ...(venueCountry && !findCountryPreset(venueCountry) ? [{ code: venueCountry, name: venueCountry }] : []),
-            ].map(c => (
-              <option key={c.code} value={c.code}>
-                {countryName(c)}
-              </option>
-            ))}
-          </select>
-          <ChevronDown className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-        </div>
+        <SelectPill
+          size="md"
+          id="quote-venue-country"
+          value={venueCountry}
+          onChange={e => setVenueCountry(e.target.value)}
+        >
+          {!venueCountry && <option value="">{t('Pick a country')}</option>}
+          {[
+            ...COUNTRY_TAX_PRESETS,
+            ...(venueCountry && !findCountryPreset(venueCountry) ? [{ code: venueCountry, name: venueCountry }] : []),
+          ].map(c => (
+            <option key={c.code} value={c.code}>
+              {countryName(c)}
+            </option>
+          ))}
+        </SelectPill>
       </div>
   );
   const hqSettings = hqSettingsOpen && (
@@ -3525,55 +3522,49 @@ const QuoteWizardForm: React.FC<
   const depositField = (
         <div className="flex flex-col justify-end gap-2 min-w-0">
           <FieldLabel>{t('Deposit')}</FieldLabel>
-          <div className="relative">
-            <select
-              aria-label={t('Booking deposit')}
-              value={depositPercentage}
-              onChange={e => {
-                const pct = parseInt(e.target.value) || 0;
-                depositTouchedRef.current = true;
-                setDepositPercentage(pct);
-                setDepositRequired(pct > 0);
-              }}
-              className="w-full h-11 pl-3 pr-7 rounded-full bg-field border border-border bw-body-lg text-foreground outline-none focus:border-foreground appearance-none cursor-pointer"
-            >
-              {Array.from(new Set([0, 20, 30, 50, depositPercentage])).sort((a, b) => a - b).map(pct => (
-                <option key={pct} value={pct}>
-                  {pct === 0 ? t('None') : `${pct}%`}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          </div>
+          <SelectPill
+            size="md"
+            aria-label={t('Booking deposit')}
+            value={depositPercentage}
+            onChange={e => {
+              const pct = parseInt(e.target.value) || 0;
+              depositTouchedRef.current = true;
+              setDepositPercentage(pct);
+              setDepositRequired(pct > 0);
+            }}
+          >
+            {Array.from(new Set([0, 20, 30, 50, depositPercentage])).sort((a, b) => a - b).map(pct => (
+              <option key={pct} value={pct}>
+                {pct === 0 ? t('None') : `${pct}%`}
+              </option>
+            ))}
+          </SelectPill>
         </div>
   );
   const validityField = (
         <div className="flex flex-col justify-end gap-2 min-w-0">
           <FieldLabel>{t('Validity')}</FieldLabel>
-          <div className="relative">
-            <select
-              ref={validitySelectRef}
-              data-testid="quote-validity"
-              aria-label={t('Quote validity (until {date})', { date: dateName(new Date(`${validUntilDate}T12:00:00`), { day: 'numeric', month: 'short', year: 'numeric' }) })}
-              value={validityDays}
-              onChange={e => {
-                validityTouchedRef.current = true;
-                setValidityPicked(true);
-                setValidityDays(parseInt(e.target.value) || 30);
-              }}
-              className="w-full h-11 pl-3 pr-7 rounded-full bg-field border border-border bw-body-lg text-foreground outline-none focus:border-foreground appearance-none cursor-pointer"
-            >
-              {/* 152: the band's own validity (and the quote's) are in the list, the band's marked. */}
-              {Array.from(new Set([7, 14, 30, 60, 90, ...(bandValidityDays ? [bandValidityDays] : []), validityDays]))
-                .sort((a, b) => a - b)
-                .map(days => (
-                  <option key={days} value={days}>
-                    {days === bandValidityDays ? t('{count} days · yours', { count: days }) : t('{count} days', { count: days })}
-                  </option>
-                ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          </div>
+          <SelectPill
+            size="md"
+            ref={validitySelectRef}
+            data-testid="quote-validity"
+            aria-label={t('Quote validity (until {date})', { date: dateName(new Date(`${validUntilDate}T12:00:00`), { day: 'numeric', month: 'short', year: 'numeric' }) })}
+            value={validityDays}
+            onChange={e => {
+              validityTouchedRef.current = true;
+              setValidityPicked(true);
+              setValidityDays(parseInt(e.target.value) || 30);
+            }}
+          >
+            {/* 152: the band's own validity (and the quote's) are in the list, the band's marked. */}
+            {Array.from(new Set([7, 14, 30, 60, 90, ...(bandValidityDays ? [bandValidityDays] : []), validityDays]))
+              .sort((a, b) => a - b)
+              .map(days => (
+                <option key={days} value={days}>
+                  {days === bandValidityDays ? t('{count} days · yours', { count: days }) : t('{count} days', { count: days })}
+                </option>
+              ))}
+          </SelectPill>
         </div>
   );
   const validityLine = (

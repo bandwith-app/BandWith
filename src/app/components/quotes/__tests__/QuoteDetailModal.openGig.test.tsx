@@ -101,9 +101,9 @@ describe('QuoteDetailModal: More', () => {
     render(<QuoteDetailModal quote={accepted} onClose={() => {}} />);
     act(() => {
       (seen.link!.onGigStatus as (s: string) => void)('confirmed');
-      screen.getByRole('button', { name: 'More' }).click();
+      screen.getByRole('button', { name: 'Options' }).click();
     });
-    expect(screen.getByRole('menu')).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Options' })).toBeTruthy();
   });
 });
 

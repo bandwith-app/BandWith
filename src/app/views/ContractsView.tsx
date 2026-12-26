@@ -1,9 +1,9 @@
 import { keptRead } from '@/lib/offline/keptCopy';
 import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
-import React, { useState, useEffect, useMemo, useCallback, useId, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useSystemBack } from '@/lib/backStack';
-import { AnchoredMenu } from '@/app/components/bw/AnchoredMenu';
+import { OptionsSheet, type SheetAction } from '@/app/components/bw/Sheets';
 import { Capacitor } from '@capacitor/core';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { createPortal } from 'react-dom';
@@ -285,13 +285,9 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const [bandName, setBandName] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTab, setSelectedTab] = useState<typeof TABS[number]>('All');
-  const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
-  /** The "…" button of the open menu: the menu sits by it, on <body>. */
-  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
-  // The menu sits on <body>: its button points at it, so a focus trap counts it in the button's layer.
-  const menuId = useId();
-  // A row's menu is the top layer: Back and Escape close just the menu.
-  useSystemBack(!!menuOpenId, () => setMenuOpenId(null));
+  /** The document whose ··· is open. */
+  const [menuFor, setMenuFor] = useState<Contract | null>(null);
+  const menuButton = useRef<HTMLButtonElement | null>(null);
   const [showCreateModal, setShowCreateModal] = useState(false);
   /** Dec 22: a new document starts from its gig. Open under the form too: Back from the form returns here. */
   const [picking, setPicking] = useState<'contract' | 'rider' | null>(null);
@@ -480,7 +476,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   const startPicking = () => {
     // An open document sheet would cover the new document's screen.
     setViewingId(null);
-    setMenuOpenId(null);
     setPickedId(null);
     setPicking(selectedTab === 'Riders' ? 'rider' : 'contract');
   };
@@ -525,7 +520,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   };
   /** On purpose, from the contract the gig has: that one was turned down, ran out, or the gig needs a second. */
   const startAnother = (contract: Contract) => {
-    setMenuOpenId(null);
     const gigId = contract.event_id;
     if (!gigId) return;
     leaveForm(() => {
@@ -587,7 +581,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   };
 
   const openEdit = (contract: Contract, forText = false) => {
-    setMenuOpenId(null);
     leaveForm(() => {
       setPicking(null);
       setViewingId(null);
@@ -1127,7 +1120,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   };
 
   const handleDelete = async (contract: Contract) => {
-    setMenuOpenId(null);
     if (busy) return;
     setBusy({ id: contract.id, kind: 'delete' });
     setActionError(null);
@@ -1145,7 +1137,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   };
 
   const handleView = (contract: Contract) => {
-    setMenuOpenId(null);
     leaveForm(() => {
       setActionError(null);
       setPicking(null);
@@ -1169,7 +1160,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
 
   /** Riders: the venue's read-only web link; opening it marks the rider seen. */
   const handleShareRiderLink = async (contract: Contract) => {
-    setMenuOpenId(null);
     if (busy) return;
     setBusy({ id: contract.id, kind: 'link' });
     setActionError(null);
@@ -1233,7 +1223,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
 
   /** Riders: a new version goes back to draft; sent and seen start again. */
   const handleNewVersion = async (contract: Contract) => {
-    setMenuOpenId(null);
     if (busy) return;
     setBusy({ id: contract.id, kind: 'version' });
     setActionError(null);
@@ -1254,7 +1243,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   };
 
   const handleDownloadPdf = async (contract: Contract) => {
-    setMenuOpenId(null);
     if (busy) return;
     setBusy({ id: contract.id, kind: 'download' });
     setActionError(null);
@@ -1280,7 +1268,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
    * was). The signed copy can then be attached.
    */
   const handleMarkSigned = async (contract: Contract) => {
-    setMenuOpenId(null);
     if (busy) return;
     setBusy({ id: contract.id, kind: 'sign' });
     setActionError(null);
@@ -1315,7 +1302,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
 
   /** #166: pick the signed copy (PDF or picture); the contract keeps it, for the band's admins only (review B1). */
   const pickSignedCopy = (contract: Contract) => {
-    setMenuOpenId(null);
     setActionError(null);
     attachFor.current = contract;
     attachInput.current?.click();
@@ -1436,7 +1422,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   };
 
   const openSend = (contract: Contract) => {
-    setMenuOpenId(null);
     if (!isRider(contract) && contract.status === 'draft' && !contract.content?.trim()) {
       openEdit(contract, true);
       return;
@@ -1550,6 +1535,43 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   usePaneFocus(docRef, !!hubShell && !!viewingContract, true, viewingId);
   const showCreateCta = !loading && !loadError && contracts.length > 0;
   /** Nothing to choose between with one kind only. */
+  /** A row's ···: the Options sheet, as on a gig (Dec 26). */
+  const rowActions = (contract: Contract): SheetAction[] => {
+    const rider = isRider(contract);
+    return [
+      { key: 'view', label: t('View'), icon: <Eye />, onSelect: () => handleView(contract) },
+      // Native: the PDF opens in the viewer or the share sheet, nothing is downloaded.
+      { key: 'pdf', label: Capacitor.isNativePlatform() ? t('Open PDF') : t('Download PDF'), icon: <Download />, onSelect: () => handleDownloadPdf(contract) },
+      ...(contract.status !== 'signed'
+        ? [
+            { key: 'edit', label: t('Edit'), icon: <Pencil />, onSelect: () => openEdit(contract) },
+            {
+              key: 'send', label: changedAfterSending(contract) ? t('Send again') : contract.sent_at ? t('Resend to client') : t('Send to client'),
+              icon: <Send />,
+              onSelect: () => openSend(contract),
+            },
+            ...(rider
+              ? [
+                  { key: 'share-link', label: t('Share web link'), icon: <Link />, onSelect: () => handleShareRiderLink(contract) },
+                  { key: 'new-version', label: t('New version'), icon: <Copy />, onSelect: () => handleNewVersion(contract) },
+                ]
+              : [{ key: 'signed', label: t('Mark as signed'), icon: <FileSignature />, onSelect: () => handleMarkSigned(contract) }]),
+          ]
+        : !rider
+          ? [{ key: 'attach', label: contract.file_url ? t('Replace the signed copy') : t('Attach the signed copy'), icon: <Paperclip />, onSelect: () => pickSignedCopy(contract) }]
+          : []),
+      ...(!rider && contract.event_id ? [{ key: 'another', label: t('Another contract for this gig'), icon: <Plus />, onSelect: () => startAnother(contract) }] : []),
+      {
+        key: 'delete', label: t('Delete'),
+        icon: <Trash2 />,
+        onSelect: () => setPendingDelete(contract),
+        danger: true,
+      },
+    ];
+  };
+  // The sheet keeps its words while it goes down.
+  const menuShown = useRef<Contract | null>(null);
+  if (menuFor) menuShown.current = menuFor;
   const bothKinds = contracts.some(isRider) && contracts.some((c) => !isRider(c));
 
   /* The open document: its facts and its actions. On the dark sheet (phones,
@@ -1881,13 +1903,11 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                     <button
                       type="button"
                       onClick={(e) => {
-                        setMenuAnchor(e.currentTarget);
-                        setMenuOpenId(menuOpenId === contract.id ? null : contract.id);
+                        menuButton.current = e.currentTarget;
+                        setMenuFor(contract);
                       }}
                       aria-label={t('Actions for {title}', { title: contract.title })}
-                      aria-expanded={menuOpenId === contract.id}
-                      aria-haspopup="menu"
-                      aria-controls={menuOpenId === contract.id ? menuId : undefined}
+                      aria-haspopup="dialog"
                       disabled={rowBusy}
                       className="@[560px]:col-start-3 relative z-10 shrink-0 -mr-2 w-11 h-11 flex items-center justify-center rounded-full text-foreground"
                     >
@@ -1906,69 +1926,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                   )}
                   </div>
 
-                  {/* On <body>: inside the list (its own stacking context, so the
-                      cards scroll under the pinned footer) a menu opening upward
-                      went under the page title (release gate 12-03). */}
-                  {menuOpenId === contract.id && (
-                    <AnchoredMenu
-                      id={menuId}
-                      anchor={menuAnchor}
-                      onClose={() => setMenuOpenId(null)}
-                      className="min-w-[180px] p-1 rounded-[16px] bg-popover text-popover-foreground shadow-lg border border-border"
-                    >
-                        {[
-                          { label: t('View'), icon: <Eye className="w-4 h-4" />, run: () => handleView(contract) },
-                          // Native: the PDF opens in the viewer or the share sheet, nothing is downloaded.
-                          { label: Capacitor.isNativePlatform() ? t('Open PDF') : t('Download PDF'), icon: <Download className="w-4 h-4" />, run: () => handleDownloadPdf(contract) },
-                          ...(contract.status !== 'signed'
-                            ? [
-                                { label: t('Edit'), icon: <Pencil className="w-4 h-4" />, run: () => openEdit(contract) },
-                                {
-                                  label: changedAfterSending(contract) ? t('Send again') : contract.sent_at ? t('Resend to client') : t('Send to client'),
-                                  icon: <Send className="w-4 h-4" />,
-                                  run: () => openSend(contract),
-                                },
-                                ...(rider
-                                  ? [
-                                      { label: t('Share web link'), icon: <Link className="w-4 h-4" />, run: () => handleShareRiderLink(contract) },
-                                      { label: t('New version'), icon: <Copy className="w-4 h-4" />, run: () => handleNewVersion(contract) },
-                                    ]
-                                  : [{ label: t('Mark as signed'), icon: <FileSignature className="w-4 h-4" />, run: () => handleMarkSigned(contract) }]),
-                              ]
-                            : !rider
-                              ? [{ label: contract.file_url ? t('Replace the signed copy') : t('Attach the signed copy'), icon: <Paperclip className="w-4 h-4" />, run: () => pickSignedCopy(contract) }]
-                              : []),
-                          ...(!rider && contract.event_id ? [{ label: t('Another contract for this gig'), icon: <Plus className="w-4 h-4 shrink-0" />, run: () => startAnother(contract) }] : []),
-                          {
-                            label: t('Delete'),
-                            icon: <Trash2 className="w-4 h-4" />,
-                            run: () => {
-                              setMenuOpenId(null);
-                              setPendingDelete(contract);
-                            },
-                            danger: true,
-                          },
-                        ].map((item) => (
-                          <button
-                            key={item.label}
-                            type="button"
-                            role="menuitem"
-                            onClick={() => {
-                              // The item goes with its menu: what opens from it gives the focus back to the card.
-                              menuAnchor?.focus({ preventScroll: true });
-                              item.run();
-                            }}
-                            className={cn(
-                              'w-full min-h-11 px-3 py-2 flex items-center gap-3 rounded-[12px] bw-body-sm font-medium text-left hover:bg-foreground/[0.06]',
-                              'danger' in item && item.danger ? 'text-destructive' : 'text-foreground',
-                            )}
-                          >
-                            {item.icon}
-                            {item.label}
-                          </button>
-                        ))}
-                    </AnchoredMenu>
-                  )}
                 </li>
               );
             })}
@@ -2485,6 +2442,15 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         onCancel={() => setConfirmFollow(null)}
         onConfirm={() => confirmFollow && void followGig(confirmFollow.contract, confirmFollow.date)}
       />
+
+      <OptionsSheet open={!!menuFor} onClose={() => setMenuFor(null)} overline={menuShown.current?.title} zIndex={110} actions={(menuShown.current ? rowActions(menuShown.current) : []).map((a) => ({
+        ...a,
+        onSelect: () => {
+          // The row goes with its sheet: what opens from it gives the focus back to the card's button.
+          menuButton.current?.focus({ preventScroll: true });
+          a.onSelect();
+        },
+      }))} />
 
       <DeleteChatSheet
         open={!!pendingDelete}

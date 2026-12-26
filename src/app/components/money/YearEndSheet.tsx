@@ -3,6 +3,7 @@ import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { AlertTriangle, Download } from '@/app/components/icons';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
 import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { Toggle } from '@/app/components/bw/Toggle';
 import { useT, intlLocale } from '@/lib/i18n';
 import { currencySymbol } from '@/lib/currency';
@@ -56,6 +57,8 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
   const [year, setYear] = useState(nowYear);
   const [rows, setRows] = useState<OverviewRows | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [again, setAgain] = useState(0);
   const [us, setUs] = useState(false);
   const [bandCurrency, setBandCurrency] = useState<string | null>(currency ?? null);
   const [w9, setW9] = useState<Set<string>>(new Set());
@@ -92,17 +95,18 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     let cancelled = false;
     setRows(null);
     setLoadError(null);
+    setFailed(false);
     setError(null);
     void getMoneyOverviewRows(bandId, `${year}-01-01`, `${year}-12-31`).then((res) => {
       if (cancelled) return;
       if (res.missing) setLoadError(t('Exports arrive with the next update.'));
-      else if (res.error || !res.data) setLoadError(t('The numbers could not be loaded. Check your connection and try again.'));
+      else if (res.error || !res.data) setFailed(true);
       else setRows(res.data);
     });
     return () => {
       cancelled = true;
     };
-  }, [open, bandId, year, t]);
+  }, [open, bandId, year, again, t]);
 
   const code = (bandCurrency || rows?.gigs.find((g) => g.currency)?.currency || 'USD').toUpperCase();
   const money = (v: number) => formatMoneyExact(v, currencySymbol(code), intlLocale());
@@ -237,8 +241,9 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
           ))}
         </div>
 
-        {loadError && <FormError>{loadError}</FormError>}
-        {!loadError && !rows && <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>}
+        {failed && <LoadFailed message={t('Couldn’t load the numbers')} onRetry={() => setAgain((n) => n + 1)} />}
+        {loadError && <p className="bw-body-sm text-muted-foreground">{loadError}</p>}
+        {!loadError && !failed && !rows && <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>}
 
         {rows && pack && (
           <>
