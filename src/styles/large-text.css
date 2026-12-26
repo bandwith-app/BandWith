@@ -153,10 +153,14 @@
     flex-wrap: wrap;
   }
   .bw-large-text [data-setlist-row] {
-    flex-basis: calc(100% - 64px);
+    flex-basis: calc(100% - 44px);
+  }
+  /* The number's column is 28 wide and 16 from the name: the length starts where the name does. */
+  .bw-large-text :has(> [data-setlist-row]) > :first-child {
+    min-width: 28px;
   }
   .bw-large-text [data-setlist-row] + * {
-    margin-left: 56px;
+    margin-left: 44px;
   }
 
   /* ── The Chat and Calendar header: as tall as its words, the button beside them ── */

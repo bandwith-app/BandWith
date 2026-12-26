@@ -124,7 +124,7 @@ await clear();
 await review(ANA, ferry, 'accept');
 await wait();
 ok((await said(MARTA)) === 'Suggestion accepted · Last Ferry | Ana accepted your suggestion.', `its author: accepted, once (${await said(MARTA)})`);
-ok((await said(PRIYA)) === 'Nuovo brano · Last Ferry | L’ha proposto Marta e ora è nel repertorio.' && (await told(ANA)).length === 0, `the others: a new song (${await said(PRIYA)})`);
+ok((await said(PRIYA)) === 'Nuovo brano · Last Ferry | L’ha suggerito Marta e ora è nel repertorio.' && (await told(ANA)).length === 0, `the others: a new song (${await said(PRIYA)})`);
 await clear();
 const no = await add(MARTA, 'Too Fast', { status: 'suggested' });
 await clear();

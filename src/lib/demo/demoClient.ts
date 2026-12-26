@@ -1435,7 +1435,7 @@ function reviewSuggestion(args: Row): { data: any; error: any } {
     table('notifications').push({
       id: uuid(), user_id: g.created_by, band_id: g.band_id, type: 'song_suggestion_reviewed',
       title: `${g.status === 'rejected' ? 'Suggestion not accepted' : g.status === 'accepted_edited' ? 'Accepted with changes' : 'Suggestion accepted'} · ${g.song_title}`,
-      body: g.reason || '', data: { suggestion_id: g.id, song_id: g.song_id, status: g.status, reason: g.reason }, read: false,
+      body: [g.reason, g.status === 'rejected' && g.from_my_songs && 'It’s still in My songs: change it and suggest it again when you like.'].filter(Boolean).join('\n'), data: { suggestion_id: g.id, song_id: g.song_id, status: g.status, reason: g.reason }, read: false,
       reference_id: g.id, reference_type: 'song_suggestion', created_at: now,
     });
   }
