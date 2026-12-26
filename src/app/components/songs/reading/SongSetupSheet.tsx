@@ -60,6 +60,8 @@ export interface SongSetupProps {
   fit: { on: boolean; tooLong: boolean; /** The lyrics, not a chart. */ words?: boolean; set: (on: boolean) => void } | null;
   /** The chart on the page has repeat signs. */
   repeats?: { on: boolean; set: (on: boolean) => void } | null;
+  /** The chart has notes or figures written on its bars. */
+  phrases?: { on: boolean; set: (on: boolean) => void } | null;
   /** The band wrote something on this song: signs, styles, colors. */
   band?: { on: boolean; hint: string; set: (on: boolean) => void } | null;
   /** "Guitar chords": the shapes of the chords, with the words. */
@@ -74,7 +76,7 @@ export interface SongSetupProps {
 }
 
 /** My setup: how this person reads, on this device. Nothing here changes the band's song. */
-export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, size, fit, repeats, band, guitar, songKey, play, isAdmin, hasBpm, goesOn }) => {
+export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, size, fit, repeats, band, guitar, phrases, songKey, play, isAdmin, hasBpm, goesOn }) => {
   const t = useT();
   const label = useTabLabel();
   const opensOn = nearestTab(read.tabs, read.usual);
@@ -125,6 +127,11 @@ export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, 
         {band && (
           <Setting label={t('Band marks')} hint={band.hint}>
             <Toggle aria-label={t('Band marks')} checked={band.on} onCheckedChange={band.set} />
+          </Setting>
+        )}
+        {phrases && (
+          <Setting label={t('Phrases and rhythm')} hint={t('Notes and figures written on the bars')}>
+            <Toggle aria-label={t('Phrases and rhythm')} checked={phrases.on} onCheckedChange={phrases.set} />
           </Setting>
         )}
         {read.chordsHere && (

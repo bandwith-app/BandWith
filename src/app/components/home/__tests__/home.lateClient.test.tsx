@@ -35,7 +35,7 @@ globalThis.ResizeObserver = class {
 
 const client = (over: Partial<OwingClient>): OwingClient => ({
   eventId: 'e1', quoteId: null, title: 'Tarrytown Garden Party', client: 'Alex Rivera', gigDate: '2026-11-09',
-  due: 1500, dueDate: '2026-11-09', late: true, daysLate: 19, asked: false, invoice: null, currency: null, ...over,
+  due: 1500, dueDate: '2026-11-09', state: 'late', since: '2026-11-09', late: true, daysLate: 19, asked: false, invoice: null, currency: null, ...over,
 });
 const alex = client({});
 const nora = client({ eventId: 'e2', client: 'Nora Blake', title: 'Montclair Birthday', due: 800, daysLate: 3 });
