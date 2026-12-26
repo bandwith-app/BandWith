@@ -33,7 +33,7 @@ export const DetailTile: React.FC<{
     >
       <span className="w-full flex items-start justify-between gap-1.5">
         <span className="bw-label-xs text-muted-foreground min-w-0 [overflow-wrap:anywhere]">{label}</span>
-        <Arrow className="w-3.5 h-3.5 shrink-0 -mt-0.5 text-muted-foreground" aria-hidden />
+        <Arrow className="w-3.5 h-3.5 shrink-0 -mt-0.5 text-muted-foreground in-data-strong:w-[18px] in-data-strong:h-[18px] in-data-strong:-mb-1 in-data-strong:text-foreground" aria-hidden />
       </span>
       <span className={cn('[font-family:var(--font-display)] font-bold text-[17px] leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere] @max-[80px]:text-[15px]')}>
         {/* What needs a look says so in words, with the mark beside it: no color of its own. */}

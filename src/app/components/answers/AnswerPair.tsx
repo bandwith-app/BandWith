@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Loader2, RotateCcw, X } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
+import { RollNumber } from '@/app/components/strong/RollNumber';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import type { GivenAnswer, RowAnswer } from '@/lib/rowAnswer';
@@ -22,7 +23,9 @@ export const AnswerPair: React.FC<{
   onUndo: () => void;
   /** A note to write with the answer. */
   onNote?: (answer: RowAnswer) => void;
-}> = ({ ask, subject, given, onAnswer, onUndo, onNote }) => {
+  /** strong_look: the check answers the tap, the seconds roll. */
+  strong?: boolean;
+}> = ({ ask, subject, given, onAnswer, onUndo, onNote, strong }) => {
   const t = useT();
   const undoRef = useRef<HTMLButtonElement | null>(null);
   const yesRef = useRef<HTMLButtonElement | null>(null);
@@ -59,7 +62,11 @@ export const AnswerPair: React.FC<{
       <p role="status" className={given ? 'flex items-center gap-2 bw-label-sm text-foreground' : 'sr-only'}>
         {given && (
           <>
-            {given.answer === 'yes' ? <Check className="w-4 h-4 shrink-0" aria-hidden /> : <X className="w-4 h-4 shrink-0" aria-hidden />}
+            {strong && given.answer === 'yes' ? (
+              <span aria-hidden className="bw-check-disc w-7 h-7 shrink-0 rounded-full bg-primary text-primary-foreground flex items-center justify-center">
+                <Check className="bw-check-draw w-4 h-4" />
+              </span>
+            ) : given.answer === 'yes' ? <Check className="w-4 h-4 shrink-0" aria-hidden /> : <X className="w-4 h-4 shrink-0" aria-hidden />}
             <span className="min-w-0">{said}</span>
           </>
         )}
@@ -86,7 +93,7 @@ export const AnswerPair: React.FC<{
           >
             {t('Undo')}
             <span aria-hidden className="tabular-nums opacity-70">
-              {Math.max(0, Math.ceil((given.dueAt - now) / 1000))}
+              {strong ? <RollNumber value={Math.max(0, Math.ceil((given.dueAt - now) / 1000))} /> : Math.max(0, Math.ceil((given.dueAt - now) / 1000))}
             </span>
           </PillButton>
           {onNote && (

@@ -26,13 +26,13 @@ describe('the big line of the day', () => {
   it('a time stays in one piece', () => {
     at(18, 25);
     card({ loadIn: '17:00', soundcheck: '18:30', show: '21:00', end: '23:30' });
-    expect(big()).toBe('SOUNDCHECK 6:30\u00a0PM');
+    expect(big()).toBe('SOUNDCHECK 6:30\u00a0PM, in 5 min');
   });
   it('past the end: the time it was due to end, never that it ended', () => {
     at(23, 45);
     card({ show: '21:00', end: '23:30' });
     expect(screen.getByText('Planned end')).toBeTruthy();
-    expect(big()).toBe('11:30\u00a0PM');
+    expect(big()).toBe('Planned end 11:30\u00a0PM');
     expect(screen.queryByText(/Ended/)).toBeNull();
   });
   it('only a load-in set, and it has passed: the load-in, never an end nobody set', () => {
