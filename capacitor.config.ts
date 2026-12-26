@@ -17,9 +17,13 @@ const config: CapacitorConfig = {
   },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 0,
+      // The launch screen is the splash's first frame (index.html): it stays until
+      // the page has drawn that frame and hides it, and leaves by itself after
+      // 3 s if the page never does.
+      launchShowDuration: 3000,
       launchAutoHide: true,
-      backgroundColor: '#000000',
+      launchFadeOutDuration: 0,
+      backgroundColor: '#050505',
       showSpinner: false
     },
     // Edge-to-edge: the web view draws under transparent system bars and the
@@ -55,7 +59,7 @@ const config: CapacitorConfig = {
   ios: {
     contentInset: 'never',
     preferredContentMode: 'mobile',
-    backgroundColor: '#000000'
+    backgroundColor: '#050505'
   },
   android: {
     allowMixedContent: isDebugBuild,

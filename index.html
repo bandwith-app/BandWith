@@ -82,313 +82,378 @@
       input:focus, textarea:focus, select:focus {
         outline: none; -webkit-tap-highlight-color: transparent;
       }
-      /* Launch splash "Hidden in the meter" (owner approved 12-17): the mark drawn
-         in code, no video. Native only: the static iOS/Android launch screen hides,
-         then this overlay plays on top of the app, which keeps booting underneath.
-         FULL 2.2 s on the first launch on a device, SHORT 1.1 s after (the mark
-         alone, no field), a still mark with reduced motion (src/lib/__tests__/launchSplash.test.ts). */
+      /* Launch splash "All in" (chosen by the owner 12-25): the mark's own pieces come
+         in one by one, the finished logo stands still like a closed door, and its tall
+         bar opens onto the app. Native only. The phone's launch screen is its first
+         frame (LaunchScreen.storyboard, values/styles.xml) and stays until this page
+         has drawn it. The script is below; src/lib/splash.ts is the app's side;
+         the tests are src/lib/__tests__/launchSplash.test.ts. */
       #bw-splash {
         position: fixed; inset: 0; z-index: 99999;
-        background: #050505; overflow: hidden;
-        /* Belt and braces: even if the script below never ran, the app is never
-           covered for good (the script ends it by 2.5 s without frames, or
-           300 ms after the cut once it plays). */
-        animation: bw-splash-failsafe 0s linear 6s forwards;
+        background: #050505; overflow: hidden; touch-action: none;
+        -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+        /* Belt and braces: even if the script below stopped halfway, the app is
+           never covered for good. Not while the app lock holds it (data-held). */
+        animation: bw-splash-failsafe 0s linear 8s forwards;
       }
       #bw-splash[hidden] { display: none; }
+      #bw-splash[data-held] { animation: none; }
+      /* Parked: the app lock shows its choices under the logo, and its sheets over it. */
+      #bw-splash[data-parked] { z-index: 0; }
       @keyframes bw-splash-failsafe { to { visibility: hidden; } }
-      #bw-splash #bw-stage {
-        position: absolute; inset: 0; overflow: hidden; background: #050505;
-        display: grid; place-items: center; touch-action: manipulation;
-        -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+      /* The mark, laid out at the size it stands still at; only transforms move it, so
+         it stays smooth while the app starts up underneath. 286 units: cells of 88,
+         gaps of 11, radius 30. */
+      #bw-mark { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+      #bw-mark i {
+        position: absolute; width: 30.7692%; height: 30.7692%; background: #D5FB46;
+        border-radius: 34.0909%; will-change: transform;
       }
-      #bw-splash #bw-stage svg { display: block; width: 24vmin; height: 24vmin; overflow: visible; }
-      /* Light falls off toward the edges, so the meter never shows a hard border. */
-      #bw-splash #bw-stage::after {
-        content: ''; position: absolute; inset: 0; pointer-events: none;
-        background: radial-gradient(ellipse 72% 62% at 50% 50%,
-          rgba(5,5,5,0) 32%, rgba(5,5,5,.5) 66%, rgba(5,5,5,.92) 92%, #050505 100%);
-      }
+      #bw-mark i:first-child { left: 34.6154%; top: 34.6154%; height: 65.3846%; border-radius: 34.0909% / 16.0428%; }
+      #bw-door { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
     </style>
   </head>
   <body>
     <div id="bw-splash" hidden aria-hidden="true">
-      <div id="bw-stage">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 286 286" fill="#D5FB46">
-          <g id="bw-art">
-            <g id="bw-field"></g>
-            <g id="bw-levels" fill="#1F1F1F"></g>
-            <!-- The first paint and the lock share the seven original blocks. -->
-            <g id="bw-mark">
-              <rect x="0" y="0" width="88" height="88" rx="30"/>
-              <rect x="0" y="99" width="88" height="88" rx="30"/>
-              <rect x="0" y="198" width="88" height="88" rx="30"/>
-              <rect x="99" y="99" width="88" height="187" rx="30"/>
-              <rect x="198" y="0" width="88" height="88" rx="30"/>
-              <rect x="198" y="99" width="88" height="88" rx="30"/>
-              <rect x="198" y="198" width="88" height="88" rx="30"/>
-            </g>
-            <!-- Punch out only the negative space between the two centre cells. -->
-            <path id="bw-gap" opacity="0" fill="#050505"
-              d="M99 157a30 30 0 0 0 30 30h28a30 30 0 0 0 30-30h4v71h-4a30 30 0 0 0-30-30h-28a30 30 0 0 0-30 30h-4v-71Z"/>
-          </g>
-        </svg>
-      </div>
+      <!-- The tall bar, then the six cells in the order they come in. -->
+      <div id="bw-mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </div>
     <div id="root"></div>
     <script>
-      // "Hidden in the meter" (splash-codex/v4, owner approved 12-17). 96 BPM. FULL:
-      // the centre rises, two crests cross a grid made of the mark's own cells, an
-      // echo returns, the mark locks and fades to #050505. SHORT: the mark alone
-      // plays one beat of the meter (no field).
-      // window.__bwSplashGone + 'bw:splash-gone': the app waits for them before
-      // anything native shows over the page (the Face ID / fingerprint prompt,
-      // src/lib/splash.ts). finish() is the only place that sets them.
+      // "All in". FULL (first launch of the day): the bar alone, six cells land on
+      // the beat, the logo is complete at 1.5 s. SHORT (later launches): the logo is
+      // already there. Then it stands still until open(): the app says its first page
+      // is painted (src/lib/splash.ts), after the unlock when App lock is on. The
+      // camera goes into the bar and the page is on the other side.
+      // window.__bwSplashGone + 'bw:splash-gone': finish() is the only place that sets them.
       (function () {
         'use strict';
         var overlay = document.getElementById('bw-splash');
-        var done = false;
-        var frame = 0, timer = 0;
+        var done = false, timers = [], frame = 0;
+        function later(fn, ms) { var id = window.setTimeout(fn, ms); timers.push(id); return id; }
         function finish() {
           if (done) return;
           done = true;
           window.cancelAnimationFrame(frame);
-          window.clearTimeout(timer);
-          window.removeEventListener('resize', compose);
+          timers.forEach(function (id) { window.clearTimeout(id); });
+          window.removeEventListener('resize', layout);
           if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
+          window.__bwSplash = null;
           window.__bwSplashGone = true;
           window.dispatchEvent(new Event('bw:splash-gone'));
         }
         window.__bwSplashGone = false;
-        if (!overlay) return finish();
+        window.__bwSplash = null;
 
         // Native app only (web preview: /?splash=1); never over a sign-in link.
         var cap = window.Capacitor;
         var isNative = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
+        // The phone's launch screen is up until this page has something to show.
+        function hideLaunchScreen() {
+          try {
+            if (isNative && cap.nativePromise) cap.nativePromise('SplashScreen', 'hide', { fadeOutDuration: 0 }).catch(function () {});
+          } catch (e) { /* it leaves by itself (launchShowDuration) */ }
+        }
         var q = window.location.search;
         var forced = /[?&]splash=1(&|$)/.test(q);
         var authLink = /access_token=|type=recovery|type=signup/.test(window.location.hash) ||
           /[?&]code=/.test(q) || /\/auth\/callback$/.test(window.location.pathname);
-        if ((!isNative && !forced) || authLink) return finish();
+        if (!overlay || (!isNative && !forced) || authLink) { hideLaunchScreen(); return finish(); }
 
-        var stage = overlay.querySelector('#bw-stage');
-        var art = stage.querySelector('#bw-art');
-        var field = stage.querySelector('#bw-field');
-        var gap = stage.querySelector('#bw-gap');
-        var levels = stage.querySelector('#bw-levels');
-        var blocks = stage.querySelector('#bw-mark').children;
+        var BLACK = '#050505', LIME = '#D5FB46';
+        var UNIT = 286, PITCH = 99 / UNIT, CELL = 88 / 99, BAR = 187 / 99;
+        var FIRST = 600, GAP = 135, TRAVEL = 330;          // FULL: the first cell, then one every beat
+        var LOCK = FIRST + 5 * GAP + TRAVEL * 0.75;        // the last one is in
+        var ORDER = [[-1, 1], [1, 1], [-1, 0], [1, 0], [-1, -1], [1, -1]];
+        var android = !!(cap && cap.getPlatform && cap.getPlatform() === 'android');
         var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-        var SEEN = 'bw:launch-seen';
-        var beat = 60000 / 96;
-        var first = 150;
-        var crest = first + beat;
-        var echo = crest + beat;
+        var mark = overlay.querySelector('#bw-mark'), parts = mark.children;
+
+        // The day it last opened on; no storage: SHORT.
         var short = true;
-        var start = null, duration = 0, time = 0, tracks = [];
-
-        // Cubic-bezier(1/3, 0, 2/3, 1), with horizontal tangents at both ends.
-        function ease(t) {
-          return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
-        }
-
-        function clear(node) {
-          while (node.firstChild) node.removeChild(node.firstChild);
-        }
-
-        // One envelope per paint pass. Cache plateaus so still cells cost no writes.
-        function pulse(node, on, attack, off, release, depth, base) {
-          if (depth === undefined) depth = 1;
-          if (base === undefined) base = 0;
-          var previous;
-          tracks.push(function (t) {
-            var value = base + depth * ease((t - on) / attack) * ease((off + release - t) / release);
-            if (value !== previous) node.setAttribute('opacity', previous = value);
-          });
-        }
-
-        function path(parent, d, ink) {
-          var p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-          p.setAttribute('d', d);
-          if (ink) p.setAttribute('fill', ink);
-          parent.appendChild(p);
-          return p;
-        }
-
-        // Signed grid coordinates, relative to the centre of the master.
-        function cell(x, y) {
-          return 'M' + (129 + x * 99) + ' ' + (99 + y * 99) +
-            'h28a30 30 0 0 1 30 30v28a30 30 0 0 1-30 30h-28a30 30 0 0 1-30-30v-28a30 30 0 0 1 30-30Z';
-        }
-
-        function breathe() {
-          // Lift the centre first. Both shoulders answer together.
-          var down = short ? 80 : first;
-          var span = short ? 100 : beat / 4;
-          pulse(levels, down, span, down + 2 * span, span);
-          [0, 1, 3, 4, 5].forEach(function (i) {
-            levels.appendChild(blocks[i].cloneNode());
-            var at = down + (i === 3 ? 0 : span / 2);
-            var depth = i === 3 ? 0.32 : i === 0 || i === 4 ? 0.72 : 0.14;
-            pulse(blocks[i], at, span, at + span, span, -depth * (short ? 0.6 : 1), 1);
-          });
-          if (short) pulse(gap, 210, 155, 640, 150);
-          else pulse(gap, first + 0.5 * beat, beat / 4, 1690, 185);
-        }
-
-        // Return to the untransformed master at lock, including on resize.
-        function camera(zoom) {
-          var lock = short ? 790 : 1875;
-          var enter = short ? lock - beat : first + beat / 4;
-          var arrive = short ? 460 : crest + 3 * beat / 8;
-          var leave = short ? 480 : echo - beat / 4;
-          var previous;
-          tracks.push(function (t) {
-            var amount = ease((t - enter) / (arrive - enter)) * ease((lock - t) / (lock - leave));
-            if (amount === previous) return;
-            previous = amount;
-            if (amount === 0) art.removeAttribute('transform');
-            else art.setAttribute('transform', 'translate(143 143) scale(' +
-              (1 + (zoom - 1) * amount) + ') translate(-143 -143)');
-          });
-        }
-
-        // A falling step rests briefly at 60% before releasing into the dark bed.
-        function step(t, top, attack, fall, release, strength) {
-          if (strength === undefined) strength = 1;
-          var decay = (t - fall) / release;
-          var tail = strength - (strength - 0.6) * ease(decay / 0.32) -
-            0.6 * ease((decay - 0.56) / 0.44);
-          return ease(1 + (t - top) / attack) * tail;
-        }
-
-        function light(node, top, attack, fall, release, answer) {
-          var previous;
-          tracks.push(function (t) {
-            var value = step(t, top, attack, fall, release);
-            if (answer) {
-              var reply = step(t, answer, 160, echo + 55 + Math.abs(answer - echo), 210, 0.8);
-              value += (1 - value) * reply;
-            }
-            if (value !== previous) node.setAttribute('opacity', previous = value);
-          });
-        }
-
-        function unfold() {
-          // Seven cells and six gaps just cover the short side at full extension.
-          var zoom = short ? 1.32 : 0.134 * 286 / (0.24 * 88);
-          camera(zoom);
-          var unit = Math.min(window.innerWidth, window.innerHeight) * 0.24 * zoom / 286;
-          var extent = function (px) { return Math.ceil((px / (2 * unit) + 44) / 99) - 1; };
-          var cols = extent(window.innerWidth);
-          var rows = extent(window.innerHeight);
-          var x, y;
-
-          // The unlit bed opens in rings around the mark and closes from the edge
-          // inward, so it reads as light spreading, never as a column or a box.
-          // One path per ring (a pair of columns shares each cell's ring).
-          var rings = [];
-          for (x = 0; x <= cols; x++) {
-            for (y = -rows; y <= rows; y++) {
-              if (x <= 1 && y <= 1 && y >= (x ? -1 : 0)) continue;
-              var r = Math.round(Math.hypot(x, (y + 0.5) * 0.8));
-              rings[r] = (rings[r] || '') + cell(x, y) + (x ? cell(-x, y) : '');
-            }
-          }
-          var reach = rings.length - 1 || 1;
-          for (var ring = 0; ring < rings.length; ring++) {
-            if (!rings[ring]) continue;
-            var k = ring / reach;
-            pulse(path(field, rings[ring], '#1F1F1F'), 300 + 420 * k, 260, 1700 - 260 * k, 230);
-          }
-
-          // Only cells reached by the crest need a lime pass.
-          for (x = 0; x <= cols; x++) {
-            var d = x / cols;
-            var peak = (rows > 4 ? 4 : 3) - (x === cols ? 1 : 0);
-            for (y = -peak; y <= 1; y++) {
-              if (x <= 1 && y <= 1 && y >= (x ? -1 : 0)) continue;
-              var lit = path(field, cell(x, y) + (x ? cell(-x, y) : ''));
-              var steps = peak + y;
-              var top = crest + 0.75 * beat * d;
-              var fall = y < 0 ? top + 20 + (72 - 18 * d) * steps : 1460 + 65 * y - 40 * d;
-              // The lower centre cell leads the echo and stays on under its tip.
-              var answer = x <= 1 && y >= -2 ? echo + (x - 2 - y) * beat / 8 : 0;
-              light(lit, top - 75 * steps, 140, fall, 220, answer);
-            }
-          }
-        }
-
-        // Later launches: the mark itself plays one bar of the meter. The centre
-        // reaches its peak in the empty slot above the tall bar, the shoulders
-        // duck, and everything settles back into the logo. No field, no camera.
-        function signature() {
-          var hit = 130, rise = 210, hold = 70, fall = 380;
-          pulse(path(field, cell(0, -1)), hit, rise, hit + rise + hold, fall);
-          [0, 4].forEach(function (i) {
-            pulse(blocks[i], hit, rise, hit + rise + hold, fall, -0.62, 1);
-          });
-          [1, 5].forEach(function (i) {
-            pulse(blocks[i], hit + 40, rise, hit + rise + hold, fall - 40, -0.18, 1);
-          });
-          var previous;
-          tracks.push(function (t) {
-            var s = 1 + 0.045 * ease((t - hit) / (rise + 60)) *
-              ease((hit + rise + hold + fall + 80 - t) / (fall + 80));
-            if (s === previous) return;
-            previous = s;
-            if (s === 1) art.removeAttribute('transform');
-            else art.setAttribute('transform', 'translate(143 143) scale(' + s + ') translate(-143 -143)');
-          });
-        }
-
-        function draw(t) {
-          time = t;
-          for (var i = 0; i < tracks.length; i++) tracks[i](t);
-        }
-
-        function compose() {
-          tracks = [];
-          clear(levels);
-          art.removeAttribute('transform');
-          for (var i = 0; i < blocks.length; i++) blocks[i].removeAttribute('opacity');
-          clear(field);
-          gap.setAttribute('opacity', 0);
-          duration = reduced ? 475 : short ? 1100 : 2200;
-          if (reduced) { /* the still mark */ }
-          else if (short) signature();
-          else {
-            breathe();
-            unfold();
-          }
-          pulse(art, -1, 1, duration - 175, 175);
-          draw(time);
-        }
-
-        function tick(now) {
-          if (start === null) {
-            // The cut runs from its first frame: re-arm the cap from here, so a
-            // first frame that comes late (busy launch) never cuts the end short.
-            start = now;
-            window.clearTimeout(timer);
-            timer = window.setTimeout(finish, duration + 300);
-          }
-          draw(Math.min(duration, now - start));
-          if (time < duration) frame = window.requestAnimationFrame(tick);
-          else finish();
-        }
-
-        // FULL on the first launch on this device, SHORT after; no storage → SHORT.
-        try { short = window.localStorage.getItem(SEEN) === '1'; } catch (e) { short = true; }
-        overlay.setAttribute('data-cut', reduced ? 'still' : short ? 'short' : 'full');
-        overlay.hidden = false;
-        // No frames at all (stalled playback, hidden WebView): out after 2.5 s.
-        timer = window.setTimeout(finish, 2500);
-        window.addEventListener('resize', compose);
         try {
-          compose();
-          frame = window.requestAnimationFrame(tick);
-          try { window.localStorage.setItem(SEEN, '1'); } catch (e) { /* SHORT next time anyway */ }
+          var d = new Date(), today = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+          short = window.localStorage.getItem('bw:launch-day') === today;
+          window.localStorage.setItem('bw:launch-day', today);
+        } catch (e) { short = true; }
+        var intro = !short && !reduced;
+        var STILL = intro ? LOCK + 40 : 40;                // the system check may come over it from here
+        var OPEN = intro ? LOCK + 170 : 110;               // the bar may open from here
+        var DIVE = short ? 480 : 540;
+
+        function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+        function seg(t, a, b) { return clamp((t - a) / (b - a)); }
+        function lerp(a, b, k) { return a + (b - a) * k; }
+        function bezier(x1, y1, x2, y2) {
+          function f(a, b, u) { return ((1 - 3 * b + 3 * a) * u + (3 * b - 6 * a)) * u * u + 3 * a * u; }
+          return function (x) {
+            if (x <= 0) return 0;
+            if (x >= 1) return 1;
+            var lo = 0, hi = 1, u = x;
+            for (var i = 0; i < 20; i++) { if (f(x1, x2, u) < x) lo = u; else hi = u; u = (lo + hi) / 2; }
+            return f(y1, y2, u);
+          };
+        }
+        var easeOut = bezier(0.23, 1, 0.32, 1), easeInOut = bezier(0.77, 0, 0.175, 1), soft = bezier(0.45, 0, 0.2, 1);
+        var leave = bezier(0.6, 0, 0.8, 0.4), into = bezier(0.6, 0, 0.45, 1);
+
+        // A pose of the mark: the centre and the side, in px. `small` is the launch screen's.
+        var W, H, small, big, base;
+        function measure() {
+          W = window.innerWidth; H = window.innerHeight;
+          small = android ? 98.6 : Math.min(W, H) * 0.24;  // Android's launch icon has one size on every screen
+          big = Math.min(W * 0.84, H * 0.6);
+          base = intro ? big : small;
+        }
+        function introPose(t) {
+          if (!intro) return { x: W / 2, y: H / 2, s: small };
+          var u = easeInOut(seg(t, 90, 540));
+          var c = 1 - seg(t, FIRST, FIRST + 2400);
+          var s = small * Math.pow(big / small, u) * (1 + 0.05 * (1 - c * c));
+          // While it is alone the bar stands at the centre; the mark's own centre is half a cell higher.
+          var alone = u * (1 - easeInOut(seg(t, FIRST, LOCK)));
+          return { x: W / 2, y: H / 2 - 0.5 * s * PITCH * alone, s: s };
+        }
+        // How far cell i is from its place, in px on screen.
+        function away(i, t, s) {
+          if (!intro) return 0;
+          var out = leave(seg(t, 90 + (5 - i) * 18, 400 + (5 - i) * 18));
+          var back = easeOut(seg(t, FIRST + i * GAP - 40, FIRST + i * GAP + TRAVEL));
+          return ORDER[i][0] * (t < 560 ? out : 1 - back) * (W / 2 + s * PITCH);
+        }
+        function css(p) {
+          return 'translate(' + (p.x - p.s / 2) + 'px,' + (p.y - p.s / 2) + 'px) scale(' + p.s / base + ')';
+        }
+
+        var phase = 'intro', started = null, pose, rest;   // rest: where the mark stands when nothing moves it
+        var held = false, wanted = false, moving = 0, cap4 = 0;
+        function now() { return window.performance.now(); }
+        function place(p) {
+          pose = p;
+          mark.style.transform = css(p);
+        }
+        function animate(node, frames, ms) {
+          if (!node.animate) return;
+          node.animate(frames, { duration: ms, easing: 'linear', fill: 'forwards' });
+        }
+        function still() {
+          (overlay.getAnimations ? overlay.getAnimations({ subtree: true }) : []).forEach(function (a) {
+            if (a.effect && a.effect.target !== overlay) a.cancel();
+          });
+        }
+        // The whole of act one goes to the compositor as keyframes: the app is starting
+        // on this same thread, and frames drawn from here would stutter with it.
+        function playIntro() {
+          var total = FIRST + 2400, step = 1000 / 60, group = [], cells = [[], [], [], [], [], []];
+          if (!mark.animate) return;
+          for (var t = 0; t < total + step; t += step) {
+            var at = Math.min(t, total), p = introPose(at), offset = at / total;
+            group.push({ transform: css(p), offset: offset });
+            if (at <= LOCK + 100) {
+              for (var i = 0; i < 6; i++) {
+                cells[i].push({ transform: 'translateX(' + away(i, at, p.s) * base / p.s + 'px)', offset: Math.min(1, at / (LOCK + 100)) });
+              }
+            }
+          }
+          for (var j = 0; j < 6; j++) {
+            cells[j].push({ transform: 'translateX(0px)', offset: 1 });
+            parts[j + 1].animate(cells[j], { duration: LOCK + 100, easing: 'linear' });
+          }
+          animate(mark, group, total);
+        }
+        function current() {
+          return phase === 'intro' && started !== null ? introPose(now() - started) : pose;
+        }
+        // From where it stands to `to`, in one move.
+        function glide(to, ms) {
+          var from = current(), frames = [];
+          phase = 'rest';
+          still();
+          place(to);
+          if (!ms || reduced) return;
+          for (var i = 0; i <= 24; i++) {
+            var k = easeInOut(i / 24);
+            frames.push({ transform: css({ x: lerp(from.x, to.x, k), y: lerp(from.y, to.y, k), s: lerp(from.s, to.s, k) }) });
+          }
+          animate(mark, frames, ms);
+          moving = now() + ms;
+        }
+        function layout() {
+          if (window.innerWidth === W && window.innerHeight === H) return;
+          if (phase === 'dive') return finish();
+          measure();
+          mark.style.width = mark.style.height = base + 'px';
+          still();
+          if (phase === 'intro' && started !== null) phase = 'rest';
+          rest = introPose(phase === 'rest' ? FIRST + 2400 : 0);
+          // Parked, the app lock gives the new place itself.
+          if (!overlay.hasAttribute('data-parked')) place(rest);
+        }
+
+        // Act two. The app is painted under the overlay: a canvas takes over the still
+        // picture and cuts the bar out of it.
+        function dive() {
+          if (phase === 'dive' || done) return;
+          var from = current();
+          phase = 'dive';
+          window.dispatchEvent(new Event('bw:splash-open'));
+          later(finish, DIVE + 1500);
+          var canvas = document.createElement('canvas'), c = null;
+          try { c = !reduced && canvas.getContext('2d'); } catch (e) { c = null; }
+          var last = null, t = 0;
+          if (c) {
+            var dpr = Math.min(window.devicePixelRatio || 1, android ? 2 : 3);
+            canvas.id = 'bw-door';
+            canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+          }
+          function run(at) {
+            // A late frame slows the opening down, it never skips it.
+            t += last === null ? 0 : Math.min(at - last, 34);
+            last = at;
+            var length = c ? DIVE : 200;
+            if (t >= length) {
+              if (c) door(c, dpr, from, 1);
+              return finish();
+            }
+            if (c) {
+              door(c, dpr, from, into(t / length));
+              if (!canvas.parentNode) {
+                overlay.appendChild(canvas);
+                overlay.style.background = 'none';
+                mark.style.display = 'none';
+              }
+            } else overlay.style.opacity = 1 - t / length;
+            frame = window.requestAnimationFrame(run);
+          }
+          frame = window.requestAnimationFrame(run);
+        }
+        function box(c, x, y, w, h, r) {
+          c.beginPath();
+          if (c.roundRect) c.roundRect(x - w / 2, y - h / 2, w, h, r);
+          else {
+            var l = x - w / 2, u = y - h / 2, e = l + w, b = u + h;
+            c.moveTo(l + r, u); c.arcTo(e, u, e, b, r); c.arcTo(e, b, l, b, r); c.arcTo(l, b, l, u, r); c.arcTo(l, u, e, u, r);
+            c.closePath();
+          }
+        }
+        function door(c, dpr, from, k) {
+          var p0 = from.s * PITCH, w0 = CELL * p0, h0 = BAR * p0;
+          var full = Math.max(W / w0, H / h0), z = Math.pow(full, k), p = p0 * z;
+          var x = lerp(from.x, W / 2, k), y = lerp(from.y + p0 / 2, H / 2, k);
+          var w = w0 * z * lerp(1, W / (w0 * full), k), h = h0 * z * lerp(1, H / (h0 * full), k);
+          var r = lerp(Math.min(w, h) * 30 / 88, 52, soft(seg(k, 0.35, 0.8))) * (1 - seg(k, 0.94, 1));
+          c.setTransform(dpr, 0, 0, dpr, 0, 0);
+          c.globalAlpha = 1;
+          c.globalCompositeOperation = 'source-over';
+          c.fillStyle = BLACK;
+          c.clearRect(0, 0, W, H);
+          c.fillRect(0, 0, W, H);
+          c.fillStyle = LIME;
+          ORDER.forEach(function (o) {
+            box(c, x + o[0] * p, y - p / 2 + o[1] * p, CELL * p, CELL * p, CELL * p * 30 / 88);
+            c.fill();
+          });
+          box(c, x, y, w, h, r);
+          if (k > 0) {
+            c.globalCompositeOperation = 'destination-out';
+            c.fill();
+            c.globalCompositeOperation = 'source-over';
+          }
+          c.globalAlpha = 1 - soft(seg(k, 0.1, 0.62));
+          if (c.globalAlpha > 0) c.fill();
+          c.globalAlpha = 1;
+        }
+
+        // The page under it has just mounted: two frames on time in a row, so the
+        // opening starts on a free thread (half a second at most).
+        function settle(then) {
+          var last = null, good = 0, over = false;
+          function go() { if (!over) { over = true; then(); } }
+          later(go, 500);
+          (function look(at) {
+            if (over || done) return;
+            if (at !== undefined) {
+              good = last !== null && at - last < 40 ? good + 1 : 0;
+              last = at;
+            }
+            if (good >= 2) go();
+            else frame = window.requestAnimationFrame(look);
+          })();
+        }
+        var asked = 0;
+        function tryOpen() {
+          if (done || held || !wanted || started === null || phase === 'dive') return;
+          var wait = Math.max(started + OPEN, moving) - now();
+          window.clearTimeout(asked);
+          if (wait > 0) asked = later(tryOpen, wait);
+          else settle(function () { if (!held && wanted) dive(); });
+        }
+        // The app never said it was ready: open anyway.
+        function arm(ms) {
+          window.clearTimeout(cap4);
+          cap4 = later(function () { wanted = true; tryOpen(); }, ms);
+        }
+
+        window.__bwSplash = {
+          still: false,
+          open: function () { wanted = true; tryOpen(); },
+          // The app lock: nothing opens, whatever happens, until release().
+          hold: function () {
+            held = true; wanted = false;
+            window.clearTimeout(cap4);
+            overlay.setAttribute('data-held', '');
+          },
+          release: function () {
+            if (!held) return;
+            held = false;
+            overlay.removeAttribute('data-held');
+            if (overlay.hasAttribute('data-parked')) {
+              overlay.removeAttribute('data-parked');
+              glide(rest, 380);
+            }
+            arm(4000);
+          },
+          // The mark makes room for the lock's choices: its place on the page, in px.
+          park: function (x, y, side) {
+            if (!held || phase === 'dive') return;
+            var first = !overlay.hasAttribute('data-parked');
+            if (first) rest = introPose(FIRST + 2400);
+            overlay.setAttribute('data-parked', '');
+            if (!first && pose.x === x && pose.y === y && pose.s === side) return;
+            glide({ x: x, y: y, s: side }, first ? 420 : Math.max(0, moving - now()));
+          }
+        };
+
+        function begin() {
+          if (started !== null || done) return;
+          started = now();
+          hideLaunchScreen();
+          if (intro) playIntro();
+          later(function () {
+            window.__bwSplash.still = true;
+            window.dispatchEvent(new Event('bw:splash-still'));
+          }, STILL);
+          arm(5000);
+          tryOpen();
+        }
+        try {
+          measure();
+          mark.style.width = mark.style.height = base + 'px';
+          ORDER.forEach(function (o, i) {
+            parts[i + 1].style.left = (o[0] + 1) * 100 * PITCH + '%';
+            parts[i + 1].style.top = (o[1] + 1) * 100 * PITCH + '%';
+          });
+          rest = introPose(0);
+          place(rest);
+          overlay.setAttribute('data-cut', reduced ? 'still' : short ? 'short' : 'full');
+          overlay.hidden = false;
+          window.addEventListener('resize', layout);
+          // Two frames: the first one is on screen. Under Android's launch screen no
+          // frame may ever come, so a timer starts it too.
+          window.requestAnimationFrame(function () { window.requestAnimationFrame(begin); });
+          later(begin, 100);
         } catch (e) {
+          hideLaunchScreen();
           finish();
         }
       })();

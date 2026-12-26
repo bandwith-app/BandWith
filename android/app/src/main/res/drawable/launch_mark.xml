@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark on the launch screen: 98.6dp in the middle of the system's 288dp icon,
+     where the splash in index.html draws it on Android (`small`). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <group
+        android:scaleX="0.34476"
+        android:scaleY="0.34476"
+        android:translateX="94.7"
+        android:translateY="94.7">
+        <path
+            android:fillColor="#D5FB46"
+            android:pathData="M0,30a30,30 0,0 1,30 -30h28a30,30 0,0 1,30 30v28a30,30 0,0 1,-30 30h-28a30,30 0,0 1,-30 -30zM0,129a30,30 0,0 1,30 -30h28a30,30 0,0 1,30 30v28a30,30 0,0 1,-30 30h-28a30,30 0,0 1,-30 -30zM0,228a30,30 0,0 1,30 -30h28a30,30 0,0 1,30 30v28a30,30 0,0 1,-30 30h-28a30,30 0,0 1,-30 -30zM99,129a30,30 0,0 1,30 -30h28a30,30 0,0 1,30 30v127a30,30 0,0 1,-30 30h-28a30,30 0,0 1,-30 -30zM198,30a30,30 0,0 1,30 -30h28a30,30 0,0 1,30 30v28a30,30 0,0 1,-30 30h-28a30,30 0,0 1,-30 -30zM198,129a30,30 0,0 1,30 -30h28a30,30 0,0 1,30 30v28a30,30 0,0 1,-30 30h-28a30,30 0,0 1,-30 -30zM198,228a30,30 0,0 1,30 -30h28a30,30 0,0 1,30 30v28a30,30 0,0 1,-30 30h-28a30,30 0,0 1,-30 -30z" />
+    </group>
+</vector>

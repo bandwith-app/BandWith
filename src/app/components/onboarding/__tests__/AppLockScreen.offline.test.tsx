@@ -12,7 +12,13 @@ vi.mock('@/lib/appLock', () => ({
   getDeviceAuthInfo: vi.fn(async () => lock.info),
   authenticateDevice: lock.auth,
 }));
-vi.mock('@/lib/splash', () => ({ whenSplashGone: async () => undefined }));
+vi.mock('@/lib/splash', () => ({
+  splashHold: () => () => {},
+  splashPark: () => {},
+  splashGone: () => true,
+  onSplashGone: () => () => {},
+  whenSplashStill: async () => undefined,
+}));
 vi.mock('@/lib/supabase', () => ({ supabase: { auth: { signInWithPassword: vi.fn() } } }));
 vi.mock('@/lib/AuthContext', () => ({
   useAuth: () => ({ user: { email: 'leo@example.test', identities: [{ provider: 'google' }] }, signOut: vi.fn() }),
