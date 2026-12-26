@@ -7,6 +7,7 @@ import { useT } from '@/lib/i18n';
 import { sendWaitingNow, useWaitingChanges } from '@/app/hooks/useLiveOutbox';
 import { updatedWhen, useLastSynced } from '@/lib/lastSynced';
 import { useHeldForPage } from '@/lib/stageSong';
+import { publishOfflineMark } from '@/lib/offlineMark';
 import { WaitingOnPhoneSheet } from './WaitingOnPhoneSheet';
 
 interface OfflineBannerProps {
@@ -77,6 +78,12 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   // It comes and goes with the next page (in Live, the next song): nothing moves under a finger
   // or under who is playing. "Back online" alone never brings it: where it is not, it is said.
   const { shown: visible, inLive } = useHeldForPage(!isOnline || notLeaving || (showReconnected && page === undefined), page);
+  // Its words over the page are gone after a few seconds: a still mark stays (offlineMark.ts).
+  const markIt = !isOnline && !visible && !inLive;
+  useEffect(() => {
+    publishOfflineMark(markIt);
+    return () => publishOfflineMark(false);
+  }, [markIt]);
   const bannerRef = useRef<HTMLDivElement>(null);
   const waits = !isOnline || notLeaving;
 

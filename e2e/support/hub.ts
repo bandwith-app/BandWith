@@ -20,9 +20,9 @@ export async function openHub(app: App) {
     // the browser sent the click to neither (CI 12-21, ipad-landscape: Members).
     await pressItself(
       app.page
-        // Their names start with the initials on their face ("LM, Open profile").
-        .getByRole('button', { name: new RegExp(`(^|, )${escapeRe(app.t('Open Identity and Account Hub'))}$`) })
-        .or(app.page.getByRole('button', { name: new RegExp(`(^|, )${escapeRe(app.t('Open profile'))}$`) }))
+        // Their names start with the initials on their face ("LM, Open profile"), and end with ", offline" while it is.
+        .getByRole('button', { name: new RegExp(`(^|, )${escapeRe(app.t('Open Identity and Account Hub'))}(,|$)`) })
+        .or(app.page.getByRole('button', { name: new RegExp(`(^|, )${escapeRe(app.t('Open profile'))}(,|$)`) }))
         .filter({ visible: true })
         .first(),
     );

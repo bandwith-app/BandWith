@@ -44,6 +44,7 @@ import { useFocusTrap } from '@/lib/focusTrap';
 import { useT, dateName, intlLocale, formatList, shortWeekday } from '@/lib/i18n';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { userMessage } from '@/lib/userError';
+import type { AppToast } from '@/lib/appToast';
 
 interface RehearsalPollVoteSheetProps {
   notification?: Notification | null;
@@ -63,7 +64,9 @@ interface RehearsalPollVoteSheetProps {
    * just dealt with (locked in, declined, deleted). What it still asks is decided there (pollAsks.ts).
    */
   onPollRead?: (pollId: string, poll: RehearsalPoll | null) => void;
-  onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
+  onShowToast?: (message: string, type: 'success' | 'error' | 'info', action?: AppToast['action']) => void;
+  /** The rehearsal just locked in: where what was not saved is tried again. */
+  onOpenRehearsal?: (eventId: string) => void;
   onOpenAdminWizard?: (proposal: RehearsalPoll) => void;
 }
 
@@ -77,6 +80,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   onPollUpdated,
   onPollRead,
   onShowToast,
+  onOpenRehearsal,
   onOpenAdminWizard,
 }) => {
   const t = useT();
@@ -241,7 +245,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     if (!poll) return;
     setIsFinalizing(true);
 
-    const { error, unsent, unsaved } = await finalizePollIntoRehearsal({
+    const { data, error, unsent, unsaved } = await finalizePollIntoRehearsal({
       pollId: poll.id,
       winningOptionId: optionId,
       bandId: poll.band_id,
@@ -264,7 +268,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
     } else {
       // 119: what was not saved (the songs, the poll's link) is said, never "confirmed!" alone;
       // saved but nobody told: Send it again (Dec 20 feedback 272).
-      sayLockedIn({ unsaved, unsent }, t('Rehearsal scheduled and confirmed!'), onShowToast);
+      sayLockedIn({ unsaved, unsent }, t('Rehearsal scheduled and confirmed!'), onShowToast, data?.id && onOpenRehearsal ? () => onOpenRehearsal(String(data.id)) : undefined);
       onPollReadRef.current?.(poll.id, null); // Nothing left to answer.
       onPollUpdated?.();
       onClose();

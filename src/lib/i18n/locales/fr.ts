@@ -8946,6 +8946,7 @@ const dict: Dictionary = {
   "{name} on {day} isn't confirmed. If an admin confirms it, it comes back to your calendar by itself.": "{name} du {day} n’est pas confirmé. Si un admin le confirme, il revient tout seul dans votre calendrier.",
   "{name} isn't confirmed. If an admin confirms it, it comes back to your calendar by itself.": "{name} n’est pas confirmé. Si un admin le confirme, il revient tout seul dans votre calendrier.",
   "{name} isn't on your calendar now. Ask an admin if you expected it.": "{name} n’est pas dans votre calendrier pour le moment. Si vous l’attendiez, demandez à un admin.",
+  "{name}, offline": "{name}, hors ligne",
   "Draft kept": "Brouillon conservé",
   "Not saved for the band yet": "Pas encore enregistré pour le groupe",
   // What a band writes on a song: signs, styles, colors.

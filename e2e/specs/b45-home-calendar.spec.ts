@@ -169,7 +169,13 @@ test.describe('E4 home and calendar (admin)', () => {
       await expect(app.page.getByText(app.t('Rehearsal confirmed, but its {count} songs weren’t saved. Open it to try again.', { count: 6 }))).toBeVisible();
     }
     await expect(app.page.getByText(app.t('Rehearsal scheduled and confirmed!'))).toHaveCount(0);
-    await openEvent(app, 'Extra rehearsal');
+    // "Open it to try again": the button that does is on the notice.
+    if (laptop()) await openEvent(app, 'Extra rehearsal');
+    else {
+      await app.page.locator('.bw-toast').getByRole('button', { name: app.t('Open', { context: 'verb' }), exact: true }).click();
+      await expect(eventDetail(app)).toBeVisible();
+      await app.settle();
+    }
     const waiting = eventDetail(app).getByText(app.t('{count} songs not saved yet', { count: 6 }));
     await expect(waiting).toBeVisible();
     await waiting.scrollIntoViewIfNeeded();
