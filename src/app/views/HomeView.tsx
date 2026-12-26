@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { BarChart3, Box, CheckSquare, EyeOff, FileSignature, Music, Users } from '@/app/components/icons';
 import { NewBadge, useOptionalNewBadge } from '@/app/components/onboarding/NewBadge';
-import { Metric, UpcomingRow, eventKindOf, BwSheet } from '@/app/components/bw';
+import { Metric, eventKindOf, BwSheet } from '@/app/components/bw';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { cn } from '@/app/components/ui/utils';
 import { HomeSkeleton } from '@/app/components/ui/HomeSkeleton';
@@ -1196,14 +1196,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
       ? (dashboardData?.recentQuotes || []).filter((q: any) => String(q?.status || '').toLowerCase() === 'draft')
       : [];
     if (eventDrafts.length === 0 && quoteDrafts.length === 0) return null;
-    const tile = (raw?: string) => {
-      const d = raw ? parseLocalDate(raw) : null;
-      const ok = d && !isNaN(d.getTime());
-      return {
-        day: ok ? d!.getDate() : '–',
-        month: ok ? dateName(d!, { month: 'short' }) : t('TBD'),
-      };
-    };
     const saved = (iso: string) => {
       const d = new Date(iso);
       return isNaN(d.getTime())
@@ -1217,35 +1209,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <EyeOff className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
           <span>{t('Only you can see these. Members get nothing until you create them. Dated drafts are on the calendar too.')}</span>
         </p>
-        <div className="grid grid-cols-1 @min-[640px]:grid-cols-2 gap-x-6 gap-y-4 pt-2">
-          {eventDrafts.map((d) => {
-            const isReh = d.eventType === 'rehearsal';
-            return (
-              <div key={d.id} className="saturate-[0.3]">
-                <UpcomingRow
-                  kind={isReh ? 'rehearsal' : 'gig'}
-                  typeLabel={isReh ? t('Rehearsal · Draft') : t('Gig · Draft')}
-                  title={d.title || (isReh ? t('New rehearsal') : t('New gig'))}
-                  meta={[saved(d.savedAt), d.venue, d.date ? null : t('No date')].filter(Boolean).join(' · ')}
-                  {...tile(d.date)}
-                  onClick={() => onOpenEventDraft?.(d)}
-                />
-              </div>
-            );
-          })}
-          {quoteDrafts.map((q: any) => (
-            <div key={q.id} className="saturate-[0.3]">
-              <UpcomingRow
-                kind="quote"
-                typeLabel={t('Quote · Draft')}
-                title={q.event_name || q.client_name || t('New quote')}
-                meta={[q.quote_number, q.client_name].filter(Boolean).join(' · ') || t('Draft')}
-                {...tile(q.event_date)}
-                onClick={() => (onOpenQuote ? onOpenQuote(q.id) : setExpandedCard('quotes'))}
-              />
-            </div>
-          ))}
-        </div>
+        {/* The rows of "Coming up", paler: nobody else has them yet. */}
+        <ComingUpList
+          data-testid="home-drafts"
+          className="[&_[data-part=bar]]:saturate-[0.3]"
+          items={[
+            ...eventDrafts.map((d): ComingUpItem => {
+              const isReh = d.eventType === 'rehearsal';
+              return {
+                key: d.id,
+                kind: isReh ? 'rehearsal' : 'gig',
+                title: d.title || (isReh ? t('New rehearsal') : t('New gig')),
+                meta: [isReh ? t('Rehearsal') : t('Gig'), saved(d.savedAt), d.venue, d.date ? null : t('No date')].filter(Boolean).join(' · '),
+                date: d.date || undefined,
+                onOpen: () => onOpenEventDraft?.(d),
+              };
+            }),
+            ...quoteDrafts.map((q: any): ComingUpItem => ({
+              key: q.id,
+              kind: 'quote',
+              title: q.event_name || q.client_name || t('New quote'),
+              meta: [t('Quote · Draft'), q.quote_number, q.client_name].filter(Boolean).join(' · '),
+              date: q.event_date || undefined,
+              onOpen: () => (onOpenQuote ? onOpenQuote(q.id) : setExpandedCard('quotes')),
+            })),
+          ]}
+        />
       </motion.div>
     );
   })();

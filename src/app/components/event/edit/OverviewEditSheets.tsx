@@ -50,6 +50,7 @@ import { SeriesEndsField } from '@/app/components/series/SeriesEndsField';
 import { defaultSeriesEnd } from '@/lib/seriesEnds';
 import { rehearsalCadence } from '@/app/components/event/format';
 import { differsFromAgreed, extraToMatch, feeNoteOf, withFeeNote, type AgreedAmount } from '@/lib/gigAmount';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { durationLabel, windowMinutes } from '@/lib/gigDuration';
 
 /**
@@ -1103,7 +1104,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
                 <div key={m.userId} className={cn('flex items-center gap-3 py-2 min-h-[57px]', m.status === 'declined' && 'opacity-60')}>
                   <Avatar initials={m.initials} />
                   <span className="min-w-0 flex-1 flex flex-col">
-                    <span className="bw-label-md truncate">{m.name}</span>
+                    <span className={PERSON_NAME}>{m.name}</span>
                     <span className="bw-body-sm text-muted-foreground truncate">{m.role}</span>
                   </span>
                   <FeeInput name={m.name} value={fees[m.userId] ?? ''} onChange={(val) => { edited(); setFees((prev) => ({ ...prev, [m.userId]: val })); }} />

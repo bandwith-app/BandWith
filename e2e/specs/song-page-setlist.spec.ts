@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openRepertoire, songPage } from '../support/songs';
+import { openRepertoire, songPage, turnTo } from '../support/songs';
 
 /** A setlist on the song page (Repertoire 2.0, blocks 5 and 6; flag song_page_v2, forced as docs/flags.md says). */
 async function openSet(app: App, name = 'Rooftop set') {
@@ -30,8 +30,8 @@ test('from the first song on: Play setlist starts, Stop holds it, Next and the a
   const starting = songPage(app).locator('[data-song-count], [data-song-soon]').filter({ visible: true }).first();
   await expect(starting).toBeVisible();
   await expect(place(app)).toContainText('1');
-  await starting.getByRole('button').click();
-  await songPage(app).locator('[data-set-row] [data-turn="1"]').click();
+  await songPage(app).getByRole('button', { name: new RegExp(`^(${app.t('Stop')}|${app.t('Stop the count-in')})$`) }).filter({ visible: true }).first().click();
+  await turnTo(app, 1).click();
   await expect(place(app)).toContainText('2');
   await page.keyboard.press('ArrowLeft');
   await expect(place(app)).toContainText('1');

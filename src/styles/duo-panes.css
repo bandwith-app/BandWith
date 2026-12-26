@@ -260,8 +260,17 @@
   border-bottom: calc(var(--bw-deck-top) - var(--bw-display-h)) solid var(--color-background);
   overflow-y: auto;
 }
+/* Back and More lie over the Display's top, inside the quote's colour: they take no height of their own there. */
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-quote-page > .bw-quote-bar {
+  height: 0;
+  z-index: 21;
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-quote-page > .bw-quote-bar > div {
+  background: inherit;
+}
 :root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-quote-page > header > div {
   flex: 1 0 auto;
+  padding-top: calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 60px);
   padding-bottom: 20px;
 }
 /* The client, the day and the total rest at the Display's foot. */

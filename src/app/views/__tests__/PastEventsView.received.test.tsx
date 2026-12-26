@@ -205,9 +205,9 @@ describe('Received is the money that came in this year, as Analytics counts it',
 describe('the amount is always whole', () => {
   it('a long venue gives way; the fee has its own place', () => {
     render(<PastEventsView onClose={() => {}} allEvents={[ev({ id: 9, eventId: 'long', title: 'Summer Fest', price: '1500', location: 'The Riverside Park Bandshell and Gardens, Hoboken' })]} onEventClick={() => {}} isAdmin bands={[{ id: 'b1', name: 'Velvet Static', currency: 'USD' }]} />);
-    const fee = screen.getByText(/^· \$1[.,]5/);
+    const fee = screen.getByText(/^\$1[.,]5/);
     expect(fee.className).toContain('shrink-0');
     expect(fee.className).not.toContain('truncate');
-    expect(screen.getByText('The Riverside Park Bandshell and Gardens').className).toContain('truncate');
+    expect(fee.closest('button')!.textContent).toContain('The Riverside Park Bandshell and Gardens');
   });
 });

@@ -4,6 +4,7 @@ import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { ArrowUpRight, Pencil } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { spot } from '@/lib/spotlight';
 
 /* Figma kit pieces shared by the event detail screens (Figma 22:674 · 22:895 · 23:862 · 23:993 · 23:1104). */
@@ -173,7 +174,7 @@ export const MemberRow: React.FC<{
         {member.initials}
       </span>
       <span className={cn('flex flex-col gap-1 flex-1 min-w-0', faded && 'opacity-60')}>
-        <span className="bw-label-md truncate">{member.name}</span>
+        <span className={PERSON_NAME}>{member.name}</span>
         <span className="bw-body-sm text-muted-foreground break-words">{memberRoleLabel(member.role, t)}</span>
       </span>
       <span

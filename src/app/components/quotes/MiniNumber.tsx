@@ -26,7 +26,7 @@ export const MiniNumber: React.FC<
     <label
       className={cn(
         'flex items-center gap-1 rounded-full bg-field border border-border px-3 text-foreground focus-within:border-foreground',
-        size === 'md' ? 'h-11' : 'h-9',
+        size === 'md' ? 'min-h-11' : 'min-h-9',
         className,
       )}
     >

@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { SEED } from '../support/flows';
+import { openEvent, SEED } from '../support/flows';
 import { openChatTab } from '../support/hub';
 import { brokenTitles, cutText } from '../support/largeText';
 import { openRepertoire, openSong, openSongMenus, songPage } from '../support/songs';
@@ -38,10 +38,27 @@ test('@smoke Chat: the title clear of its buttons, a chat with its name whole', 
   await wholeTitles(app);
 });
 
+test('@smoke a gig: the forecast, the place and the night’s times each on their own', async ({ app }) => {
+  await openEvent(app, SEED.gigToday);
+  await wholeTitles(app);
+  const times = app.page.locator('[data-times-row]').filter({ visible: true });
+  if (await times.count()) expect(await cutText(times.first())).toEqual([]);
+  const place = app.page.locator('[data-place-row]').filter({ visible: true });
+  if (await place.count()) expect(await cutText(place.first())).toEqual([]);
+  // The big date: the weekday and the month keep their air, no taller together than the number beside them allows.
+  const words = app.page.locator('[data-big-word]').filter({ visible: true });
+  const [day, month] = await Promise.all([0, 1].map((i) => words.nth(i).evaluate((el) => ({ size: parseFloat(getComputedStyle(el).fontSize), top: el.getBoundingClientRect().top }))));
+  expect(day.size, 'one size for both').toBe(month.size);
+  expect(month.top - day.top, 'the month clear of the weekday').toBeGreaterThanOrEqual(day.size * 0.8);
+});
+
 test('Calendar and Band', async ({ app }) => {
   await app.tab('Calendar');
   await app.settle();
   await wholeTitles(app);
+  const month = app.page.locator('[data-month-name]').filter({ visible: true }).first();
+  await expect(month).toHaveText(/2026/);
+  expect(await month.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), 'the month and its year, no "…"').toBe(true);
   await app.tab('Settings');
   await app.settle();
   await wholeTitles(app);

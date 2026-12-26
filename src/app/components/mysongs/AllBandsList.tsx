@@ -2,6 +2,7 @@ import React from 'react';
 import { Card } from '@/app/components/bw/Screen';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { Check, ChevronRight, ListMusic, Loader2, Users } from '@/app/components/icons';
+import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { BandDot } from '@/app/components/bw/BandDot';
@@ -72,8 +73,8 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
                   <ListMusic className="w-5 h-5" aria-hidden />
                 </span>
                 <span className="flex-1 min-w-0 flex flex-col gap-1">
-                  <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{s.name}</span>
-                  <span className="bw-body-sm text-muted-foreground">{(s.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: s.song_count || 0 })}{s.total_duration_seconds ? ` · ${formatHoursMinutes(s.total_duration_seconds)}` : ''}</span>
+                  <span className={LIST_TITLE}>{s.name}</span>
+                  <span className="bw-label-sm text-muted-foreground">{(s.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: s.song_count || 0 })}{s.total_duration_seconds ? ` · ${formatHoursMinutes(s.total_duration_seconds)}` : ''}</span>
                   <span className="flex items-center gap-1.5 bw-label-xs">
                     {marks[s.band_id!] && <BandDot color={marks[s.band_id!].color} />}
                     {nameOf(s.band_id!)}

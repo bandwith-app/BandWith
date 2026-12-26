@@ -1,6 +1,6 @@
 import { test, expect } from '../fixtures';
 import { inMenus, leaveSong } from '../support/practice';
-import { openRepertoire, openSong, openSongEditor, openSongMenus, openSongOptions, saveSongSection, songEditor, songPage } from '../support/songs';
+import { openRepertoire, openSong, openSongEditor, openSongMenus, openSongOptions, pagePlay, saveSongSection, songEditor, songPage } from '../support/songs';
 
 /**
  * Part U · U2.4 the song page, as Repertoire 2.0 draws it: tapping a song opens its page on the music,
@@ -27,7 +27,7 @@ test('@smoke @duo-book a song opens its page: the words, one Play, My setup and 
   await expect(views.locator('[role="tab"][aria-selected="true"]')).toHaveCount(1);
   await expect(page.getByRole('button', { name: app.t('Edit song'), exact: true })).toBeVisible();
   // One Play, the primary; nothing else on the page is in its color.
-  const play = page.locator('[data-main-row] [data-play]');
+  const play = pagePlay(app);
   await expect(play).toHaveCount(1);
   await expect(play).toBeInViewport({ ratio: 1 });
   await expect(page.locator('[data-variant="primary"]')).toHaveCount(1);

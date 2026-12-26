@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { RowText } from '@/app/components/settings/rows';
 import { Calendar, CalendarPlus, ChevronRight, Copy, Check, RefreshCw, Eye } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { cn } from '@/app/components/ui/utils';
@@ -16,13 +17,6 @@ const PRESSABLE =
 const Tile: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <span aria-hidden className="size-10 rounded-full bg-foreground/[0.08] flex items-center justify-center text-foreground shrink-0 [&>svg]:size-[18px]">
     {children}
-  </span>
-);
-
-const Text: React.FC<{ title: string; hint?: string }> = ({ title, hint }) => (
-  <span className="flex flex-col gap-1 min-w-0 flex-1">
-    <span className="bw-label-md text-foreground">{title}</span>
-    {hint && <span className="bw-body-sm text-muted-foreground">{hint}</span>}
   </span>
 );
 
@@ -78,7 +72,7 @@ export const CalendarSyncSection: React.FC = () => {
         <Tile>
           <Calendar />
         </Tile>
-        <Text
+        <RowText
           title={t('Your events in your calendar')}
           hint={t('Gigs, rehearsals and personal gigs you’re part of appear in your phone’s calendar and update by themselves when something changes. Calendars check every few hours; Google can take up to a day.')}
         />
@@ -90,7 +84,7 @@ export const CalendarSyncSection: React.FC = () => {
             <Tile>
               <CalendarPlus />
             </Tile>
-            <Text title={t('Apple Calendar')} hint={t('iPhone, iPad and Mac')} />
+            <RowText title={t('Apple Calendar')} hint={t('iPhone, iPad and Mac')} />
             <ChevronRight aria-hidden className="w-[18px] h-[18px] text-foreground shrink-0" />
           </button>
         )}
@@ -103,7 +97,7 @@ export const CalendarSyncSection: React.FC = () => {
           <Tile>
             <CalendarPlus />
           </Tile>
-          <Text title={t('Google Calendar')} hint={
+          <RowText title={t('Google Calendar')} hint={
               Capacitor.getPlatform() === 'ios'
                 ? t('In the browser; it then shows on every device signed in to Google')
                 : t('Android and the web; it then shows on every device signed in to Google')
@@ -112,7 +106,7 @@ export const CalendarSyncSection: React.FC = () => {
         </button>
         <button type="button" disabled={!feed} onClick={() => void copy()} className={cn(ROW, PRESSABLE, 'border-t border-border')}>
           <Tile>{copied ? <Check /> : <Copy />}</Tile>
-          <Text title={copied ? t('Link copied') : t('Copy the link')} hint={t('For Outlook or another calendar: add a calendar “from URL” and paste it')} />
+          <RowText title={copied ? t('Link copied') : t('Copy the link')} hint={t('For Outlook or another calendar: add a calendar “from URL” and paste it')} />
         </button>
       </div>
 
@@ -127,7 +121,7 @@ export const CalendarSyncSection: React.FC = () => {
         <Tile>
           <Eye />
         </Tile>
-        <Text
+        <RowText
           title={t('Only for you')}
           hint={t('Anyone with this link sees your events (no fees, no client details). Don’t share it. If you did, make a new one: the old link stops working.')}
         />
@@ -138,7 +132,7 @@ export const CalendarSyncSection: React.FC = () => {
           <Tile>
             <RefreshCw />
           </Tile>
-          <Text title={resetDone ? t('New link ready') : t('Make a new link')} hint={resetDone ? t('Add it to your calendar again: the old one no longer updates.') : t('The old link stops working')} />
+          <RowText title={resetDone ? t('New link ready') : t('Make a new link')} hint={resetDone ? t('Add it to your calendar again: the old one no longer updates.') : t('The old link stops working')} />
         </button>
       ) : (
         <div className={cn(CARD, 'p-4 flex flex-col gap-3')} role="group" aria-label={t('Make a new link')}>

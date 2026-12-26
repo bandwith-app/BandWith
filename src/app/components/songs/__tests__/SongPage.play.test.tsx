@@ -178,11 +178,11 @@ const show = (over: Partial<SongPageProps> = {}) => {
 };
 const page = () => screen.getByTestId('song-reading');
 const music = () => page().querySelector<HTMLElement>('[data-song-body]')!;
-const state = () => (page().querySelector('[data-song-count]') ? 'counting' : page().querySelector<HTMLElement>('[data-main-row] [data-play]')!.dataset.play);
+const state = () => (page().querySelector('[data-song-count]') ? 'counting' : page().querySelector<HTMLElement>('[data-play]')!.dataset.play);
 const press = () => {
   // One tap is one tap: the page ignores a second one in the same moment.
   wait(450);
-  tap(page().querySelector('[data-song-count] button, [data-main-row] [data-play]')!);
+  tap(page().querySelector('[data-song-count] button, [data-play]')!);
 };
 const away = () => page().querySelector('[data-menu="bottom"]')!.hasAttribute('data-away');
 const tap = (el: Element) => fireEvent.click(el, { detail: 1 });

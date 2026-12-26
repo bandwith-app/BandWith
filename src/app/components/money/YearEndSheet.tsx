@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { AlertTriangle, Download } from '@/app/components/icons';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
 import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
@@ -291,9 +292,9 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                     const onlyOther = (otherMember.length > 0 || !!other) && (member ? p.paid + p.due + p.unconfirmed : p.agreed) === 0;
                     return (
                       <li key={key} className="flex flex-col gap-2 py-3 border-t border-white/10 first:border-t-0 min-w-0" data-testid="year-end-row" data-payee={key}>
-                        <div className="flex items-baseline justify-between gap-3 min-w-0">
+                        <div data-large-stack className="flex items-baseline justify-between gap-3 min-w-0">
                           <span className="flex items-baseline gap-2 min-w-0">
-                            <span className="bw-label-md [overflow-wrap:anywhere]">{p.name || t('Unknown musician')}</span>
+                            <span className={PERSON_NAME}>{p.name || t('Unknown musician')}</span>
                             <span className="bw-body-sm text-muted-foreground shrink-0">
                               {member ? gigsText(p.gigs) : `${t('Sub')} · ${gigsText(p.gigs)}`}
                             </span>
