@@ -154,7 +154,7 @@ export const RidersView: React.FC<{
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
       data-testid="band-riders"
     >
-      <ScreenHeader sticky onBack={onBack} overline={t('What the venue needs to know')} title={t('Riders & stage')} className="max-w-2xl mx-auto w-full">
+      <ScreenHeader sticky collapseTitle={t('Riders & stage')} onBack={onBack} overline={t('What the venue needs to know')} title={t('Riders & stage')} className="max-w-2xl mx-auto w-full">
         {/* iPhone Duo as a laptop: the next gig on the Display, its button under the thumbs. */}
         {laptop && next && (
           <div className="bw-hub-fold">

@@ -36,7 +36,7 @@ const STATUS = 'min-h-9 px-3 rounded-full border-[1.5px] text-sheet-foreground b
 
 /** One of the two notes: who sees it is its title. */
 const NoteGroup: React.FC<{ icon: React.ReactNode; who: string; what: string; text: string | null; add: string; edit: string; onOpen?: () => void; id: string }> = ({ icon, who, what, text, add, edit, onOpen, id }) => (
-  <section data-notes={id} aria-label={who} className="flex flex-col gap-3 rounded-[20px] border border-border p-4">
+  <section data-notes={id} aria-label={who} className="flex flex-col gap-3 rounded-[20px] bg-sheet-foreground/[0.08] p-4">
     <h3 className="flex items-center gap-2 bw-body-lg font-medium">
       <span className="shrink-0 [&_svg]:w-5 [&_svg]:h-5" aria-hidden>
         {icon}

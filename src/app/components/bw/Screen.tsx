@@ -279,7 +279,7 @@ export interface ScreenHeaderProps {
  * The collapsing header (U1.3): `collapsed` is true once the big title has
  * gone under the pinned Back/actions row.
  */
-function useCollapsingHeader(on: boolean) {
+export function useCollapsingHeader(on: boolean) {
   const rowRef = React.useRef<HTMLDivElement>(null);
   const titleRef = React.useRef<HTMLHeadingElement>(null);
   const [collapsed, setCollapsed] = React.useState(false);
@@ -288,7 +288,8 @@ function useCollapsingHeader(on: boolean) {
     const row = rowRef.current;
     const title = titleRef.current;
     if (!row || !title) return;
-    const check = () => setCollapsed(title.getBoundingClientRect().bottom <= row.getBoundingClientRect().bottom);
+    // 6: the space under the letters. A short page may stop there, with neither the big name nor the small one in sight.
+    const check = () => setCollapsed(title.getBoundingClientRect().bottom <= row.getBoundingClientRect().bottom + (title.offsetHeight ? 6 : 0));
     check();
     // The page scroller is the nearest scrolling ancestor (hubs scroll their own pane).
     let scroller: HTMLElement | Window = window;
@@ -396,7 +397,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
       // band's name (12-26).
       <div
         ref={rowRef}
-        className={cn('bw-head-row flex items-center gap-3 min-h-11', collapse && 'shrink-0 sticky top-0 z-30 px-4 pb-2 bg-background')}
+        className={cn('bw-head-row flex items-center gap-3 min-h-11', collapse && cn('shrink-0 sticky top-0 z-30 px-4 pb-2 bg-background', className))}
         style={collapse ? { paddingTop: 'calc(var(--safe-top) + 8px)' } : undefined}
       >
         {showBack && <IconButton label={backLabel} icon={<ArrowLeft />} onClick={onBack} offlineMark />}
@@ -418,7 +419,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
     )}
     {actions && railOwns && <RailHeaderActions pane={pane}>{actions}</RailHeaderActions>}
     {(overline || title) && (
-      <div className={cn('bw-head-titles flex flex-col gap-1 min-w-0', collapse && 'shrink-0 px-4 pt-1')}>
+      <div className={cn('bw-head-titles flex flex-col gap-1 min-w-0', collapse && cn('shrink-0 px-4 pt-1', className))}>
         {overline && <p className="bw-label-sm text-muted-foreground">{overline}</p>}
         {title && (
           <h1

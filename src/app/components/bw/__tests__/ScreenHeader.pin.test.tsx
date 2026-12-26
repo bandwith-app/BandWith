@@ -41,4 +41,13 @@ describe('ScreenHeader, pinned', () => {
     await resized();
     expect(header.className).toContain('sticky');
   });
+
+  it('collapsing: Back’s row stays, and row and title keep the page’s own width', () => {
+    render(<ScreenHeader sticky collapseTitle="To-dos" title="To-dos" onBack={() => {}} className="max-w-2xl mx-auto" />);
+    const title = screen.getByRole('heading', { name: 'To-dos' });
+    const row = title.closest('header')!.querySelector('.bw-head-row')!;
+    expect(row.classList.contains('sticky')).toBe(true);
+    expect(row.classList.contains('max-w-2xl')).toBe(true);
+    expect(title.parentElement!.classList.contains('max-w-2xl')).toBe(true);
+  });
 });

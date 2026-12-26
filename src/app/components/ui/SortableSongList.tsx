@@ -18,6 +18,7 @@ import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, X } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
+import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
@@ -84,7 +85,7 @@ const SongRowBody: React.FC<{ number: string; title: string; artist?: string }> 
   <>
     <span className="bw-label-sm text-muted-foreground min-w-5 shrink-0 tabular-nums">{number}</span>
     <span className="flex-1 min-w-0 flex flex-col">
-      <span className="bw-body-md text-foreground truncate">{title}</span>
+      <span className={cn(LIST_TITLE, 'text-[17px] text-foreground')}>{title}</span>
       {artist && <span className="bw-label-xs text-muted-foreground truncate mt-1">{artist}</span>}
     </span>
   </>

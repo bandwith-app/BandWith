@@ -930,7 +930,7 @@ const StartOption: React.FC<{ icon: React.ReactNode; label: string; hint: string
   >
     <span className="shrink-0 flex">{icon}</span>
     <span className="flex-1 min-w-0 flex flex-col">
-      <span className="bw-label-md">{label}</span>{' '}
+      <span className="bw-body-lg font-medium">{label}</span>{' '}
       <span className="bw-body-sm text-muted-foreground">{hint}</span>
     </span>
     <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />

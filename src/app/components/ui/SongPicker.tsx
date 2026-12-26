@@ -239,7 +239,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
   const query = search.trim();
 
   const goToManual = () => {
-    // Carry the search over as the new song's title ("+ Add “fly” as a new song").
+    // Carry the search over as the new song's title ("Add “fly” as a new song").
     setAddTitle(query);
     setAddMounted(true);
     setAddOpen(true);
@@ -386,15 +386,11 @@ export const SongPicker: React.FC<SongPickerProps> = ({
               </div>
             )}
 
-            {/* "+ Add … as a new song" (Figma Button SM, accent text) */}
+            {/* "Add … as a new song" */}
             {!loading && (
-              <button
-                type="button"
-                onClick={goToManual}
-                className="self-start h-9 inline-flex items-center bw-button-sm text-accent active:scale-[var(--press-scale,0.97)] transition-transform"
-              >
-                {query ? t('+ Add “{query}” as a new song', { query }) : t('+ Add a new song')}
-              </button>
+              <PillButton variant="outline" size="md" fullWidth={false} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} className="self-start max-w-full" onClick={goToManual}>
+                {query ? t('Add “{query}” as a new song', { query }) : t('Add a new song')}
+              </PillButton>
             )}
           </>
         )}

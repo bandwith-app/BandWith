@@ -199,6 +199,12 @@
   --card: rgb(255 255 255 / 0.08);
 }
 
+/* One black too: with the light theme every sheet is this black, also the two that take the dark theme's
+   colors for what is inside them (New chat, the rehearsal poll). */
+:root:not(.dark) .bw-sheet-card.bg-sheet {
+  --sheet: #050505;
+}
+
 /* ═══ Safe System Insets on Android Native & WebViews ═══ */
 .is-android,
 :root[data-platform="android"] {

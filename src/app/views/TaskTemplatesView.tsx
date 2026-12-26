@@ -456,6 +456,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
     >
       <ScreenHeader
         sticky
+        collapseTitle={t('To-do lists')}
         onBack={onBack}
         overline={t('Ready for every gig')}
         title={t('To-do lists')}

@@ -190,6 +190,7 @@ export const BandTodosView: React.FC<{
     >
       <ScreenHeader
         sticky
+        collapseTitle={t('To-dos')}
         onBack={onBack}
         overline={groups ? (open === 0 ? t('Nothing open') : t('{count} open', { count: open })) : t('For each gig and rehearsal')}
         title={t('To-dos')}
