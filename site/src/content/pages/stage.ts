@@ -8,7 +8,7 @@ export const page: ChannelPage = {
   ogTitle: 'Live · One song. Every phone.',
   hero: {
     heading: { lines: ['One song.', 'Every phone.'], em: 'phone.' },
-    lead: 'On gig day the whole band opens the same black, glanceable screen, straight on the song: lyrics, chords or the chord chart. The leader moves to the next song and every phone follows.',
+    lead: 'On gig day the whole band opens the same black, glanceable screen, straight on the song: lyrics, chords, the chart or the pages of your score. The leader moves to the next song and every phone follows.',
     chips: [
       { icon: 'play', label: 'Lead' },
       { icon: 'refresh', label: 'Follow' },
@@ -48,7 +48,7 @@ export const page: ChannelPage = {
   },
   details: {
     heading: { lines: ['Made for', 'a dark stage.'] },
-    lead: 'Three things to know first. The other ten are sorted by when you reach for them.',
+    lead: 'Three things to know first. The other twelve are sorted by when you reach for them.',
     featured: [
       {
         title: 'The chord to play now',
@@ -82,6 +82,8 @@ export const page: ChannelPage = {
         items: [
           { title: 'Your lines, lit', line: '2nd voice, Backing, All and Spoken each look their own way. My part dims the rest; Everyone shows it all.' },
           { title: 'Your key, your screen', line: 'Move My key in Options, up or down. Nobody else’s chart changes.' },
+          { title: 'Sheet music on stage', line: 'The pages of a PDF or your photos move with the song, dark if you like. What you wrote on them is there.' },
+          { title: 'Chords from across the stage', line: 'Big chords shows the chord to play now and the next one, in very large type, instead of the song.' },
           { title: 'Full screen, same screen', line: 'Full screen gives Live the whole display. The strip and the three buttons stay.' },
           { title: 'Hands on the instrument', line: 'Prev, Play or Following, Next: three big buttons. Or a page-turner pedal: the leader’s steps the sections too.' },
         ],

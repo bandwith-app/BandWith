@@ -46,7 +46,7 @@ export const page: ChannelPage = {
   },
   details: {
     heading: { lines: ['Not hidden.', 'Never sent.'], em: 'sent.' },
-    lead: 'Three things to know first. The other six are sorted by role, by phone and by report.',
+    lead: 'Three things to know first. The other eight are sorted by who sees what, on which phone.',
     featured: [
       {
         title: 'A hold, not the quote',
@@ -73,6 +73,13 @@ export const page: ChannelPage = {
         items: [
           { title: 'Enforced by the server', line: 'Money, quote prices and contracts are protected by the database. A member’s phone never receives them.' },
           { title: 'Who can message whom', line: 'Admins write to anyone. Members write directly only to admins. Subs are in no chat.' },
+        ],
+      },
+      {
+        label: 'Only you see it',
+        items: [
+          { title: 'My songs', line: 'Your own songs, setlists and versions. No band sees one until you suggest it or add it, and neither do the admins.' },
+          { title: 'Your marks and notes', line: 'What you write on a song with My pencil, your notes and your files stay in your account.' },
         ],
       },
       {

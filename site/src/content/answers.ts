@@ -133,11 +133,23 @@ export const ANSWERS: Record<string, QA[]> = {
   songs: [
     {
       q: 'How do I build a setlist for a gig?',
-      a: 'In BandWith, open Setlists and tap Add songs, filter by genre, tap songs in, drag them into order and save. Load the setlist into a gig and the gig gets its own copy, which admins can change on the night.',
+      a: 'In BandWith, open Setlists in the Repertoire, name a new one and tap Add songs. Filter by genre, tap songs in, drag them into order and save. Load the setlist into a gig and the gig gets its own copy, which admins can change on the night.',
     },
     {
       q: 'Can each musician transpose a song for themselves?',
-      a: 'Yes. In BandWith each player moves the key with − and + on their own screen. Only that screen changes: the band’s copy of the song stays in its key.',
+      a: 'Yes. In BandWith each player moves My key up or down on their own screen. Only that screen changes: the band’s copy of the song stays in its key.',
+    },
+    {
+      q: 'Can a song have a different key in one setlist?',
+      a: 'Yes. In a BandWith setlist an admin taps a song’s key and moves it for that setlist only. The setlist, Live, the rehearsals and the PDF show the new key and how far it is from the usual one, such as D +2. The song and the other setlists stay as they are.',
+    },
+    {
+      q: 'Can I keep my own version of a band’s song?',
+      a: 'Yes. In BandWith, Make my version copies the song into My songs, where only you see it. Change its key, words or chords: the band’s song stays as it is. An admin can then update the band’s, and a member can suggest it. If you leave the band, your version stays with you.',
+    },
+    {
+      q: 'Can I add PDF sheet music to a song?',
+      a: 'Yes. A song in BandWith can hold PDFs or photos, up to 40 pages in the order you choose. Show once where each part starts, and the pages follow the song when you tap Play, at home and in Live. You can write on them, and only you see what you wrote.',
     },
     {
       q: 'Can I import chord charts from iReal Pro?',
@@ -149,13 +161,13 @@ export const ANSWERS: Record<string, QA[]> = {
     },
     {
       q: 'Can the lyrics show who sings which line?',
-      a: 'Yes. In BandWith an admin marks a line, or a few words, as Lead, 2nd voice, Backing, All or Spoken, and says who sings what: each singer gets a color, and their name shows next to their lines. Each part looks different in the lyrics, and with My part every singer sees their own lines bright and the rest dimmed, in the reader and on stage. Everyone shows every line.',
+      a: 'Yes. In BandWith an admin marks a line, or a few words, as Lead, 2nd voice, Backing, All or Spoken, and says who sings what: each singer gets a color, and their name shows next to their lines. Each part looks different in the lyrics, and with My part every singer sees their own lines bright and the rest dimmed, on the song’s page and on stage. Everyone shows every line.',
     },
   ],
   stage: [
     {
       q: 'What is Live in BandWith?',
-      a: 'Live is the BandWith gig-day screen: it opens on the song, with its lyrics, chords or chord chart, on every phone in the band. The leader moves to the next song or taps Play, and every phone follows.',
+      a: 'Live is the BandWith gig-day screen: it opens on the song, with its lyrics, chords, chart or score, on every phone in the band. The leader moves to the next song or taps Play, and every phone follows.',
     },
     {
       q: 'Does Live work without internet?',
