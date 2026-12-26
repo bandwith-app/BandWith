@@ -154,8 +154,9 @@ test.describe('@smoke block 3 Practice', () => {
     // go one song further.)
     await expect(page.locator('[data-song-soon="nothing"]').filter({ visible: true })).toContainText('Ferry Lights');
     await on(2, 'Ferry Lights');
-    // What comes next, by name, where the way there is.
-    await inMenus(app, (p) => expect(p.locator('[data-set-row]')).toContainText('Valerie', { timeout: 2_000 }));
+    // What comes next, by name, where the way there is. (On a phone on its side the position takes that row while
+    // the song plays: the name is the arrow's own.)
+    await inMenus(app, (p) => expect(p.locator('[data-set-row]').getByRole('button', { name: app.t('Go on to {title}', { title: 'Valerie' }) })).toBeVisible({ timeout: 2_000 }));
     await caseShot(app, info.project.name, '52');
     // Ferry Lights' recording plays to its end: Valerie opens and starts by itself.
     await playing(app);

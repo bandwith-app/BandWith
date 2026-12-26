@@ -70,12 +70,15 @@ test('@smoke the Chart view moves the key too, like the words', async ({ app }) 
   await openSong(app, 'Paper Boats');
   const page = songPage(app);
   await inMenus(app, (p) => p.getByRole('tab', { name: app.t('Chart'), exact: true }).click({ timeout: 3_000 }));
-  // My key is one tap away, in the row over the views.
-  const transpose = page.getByRole('group', { name: app.t('Transpose') });
+  // My key is one tap away, in the row over the views; where that row doesn't fit (a small phone on its side), in My setup.
+  const transpose = app.page.getByRole('group', { name: app.t('Transpose') }).filter({ visible: true });
   await inMenus(app, async (p) => {
-    if (!(await transpose.isVisible())) await p.locator('[data-q="key"]').click({ timeout: 3_000 });
+    if (await transpose.isVisible()) return;
+    const quick = p.locator('[data-q="key"]');
+    if (await quick.isVisible()) await quick.click({ timeout: 3_000 });
+    else await p.getByRole('button', { name: app.t('My setup'), exact: true }).click({ timeout: 3_000 });
+    await expect(transpose).toBeVisible({ timeout: 3_000 });
   });
-  await expect(transpose).toBeVisible();
   // C → D: the key on the control and the structure's chords move together.
   const chart = page.locator('[data-song-body]');
   const before = await chart.innerText();

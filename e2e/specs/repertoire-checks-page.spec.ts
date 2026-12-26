@@ -161,7 +161,8 @@ test('@smoke @desktop a key moved in a setlist shows there, not in the Repertoir
   const box = (await inSet.boundingBox())!;
   expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(43.5);
 
-  await page.getByText(title, { exact: true }).filter({ visible: true }).first().click();
+  // Its row, where its key is: on the Duo half folded the first song's name is also said large, only to be read.
+  await page.locator(`xpath=//*[@data-set-key="${row}"]/ancestor::*[.//*[normalize-space(text())="${title}"]][1]`).getByText(title, { exact: true }).first().click();
   await expect(songPage(app).locator('[data-moved="-1"]').first()).toBeAttached();
   // From a setlist too the song opens bare.
   if (await over(app)) await expect(menu(app, 'top')).toBeHidden();
@@ -181,7 +182,8 @@ test('@smoke @desktop a key moved in a setlist shows there, not in the Repertoir
   await openRepertoire(app);
   await openSet();
   await inSet.click();
-  await sheet.getByRole('button', { name: new RegExp(`^${app.t('Back to {key}', { key: '' }).trim()}`) }).click();
+  // By what it says on it: the key between the arrows goes back too, and is called the same way.
+  await sheet.getByRole('button').filter({ hasText: new RegExp(`^${app.t('Back to {key}', { key: '' }).trim()}`) }).click();
   await sheet.getByRole('button', { name: app.t('Done') }).click();
   await expect(inSet.locator('[data-moved]')).toHaveCount(0);
 });
@@ -196,10 +198,11 @@ test('@smoke the menus never cover the video', async ({ app }) => {
   const video = songPage(app).locator('[data-song-outside="youtube"]');
   await expect(video).toBeVisible();
   await openSongMenus(app);
-  // Once the menu has slid in: it ends where the video starts (a pixel of rounding).
+  // Once the menu has slid in: its buttons end where the video starts (a pixel of rounding). Where the menus are
+  // always there (two columns, Laptop pose) the video is the top menu's own second row.
   await expect
     .poll(async () => {
-      const top = (await menu(app, 'top').boundingBox())!;
+      const top = (await menu(app, 'top').locator('header').boundingBox())!;
       const clip = (await video.boundingBox())!;
       return Math.round(top.y + top.height - clip.y);
     })
