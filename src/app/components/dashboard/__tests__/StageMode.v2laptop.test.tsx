@@ -139,6 +139,33 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     expect(display()).not.toBeNull();
   });
 
+  // Run 7 (Dec 26): with the setlist open, "Go to Uptown Funk" lay across the fold (y 435 to 503).
+  it('the setlist: the gig and its times on the upright half, every song and Play on the flat one', () => {
+    tabletop();
+    render(
+      <StageMode
+        title="Rooftop Session"
+        dateLabel="Today"
+        venue="The Lantern Room"
+        steps={[{ label: 'Load in', time: '17:00' }, { label: 'Show', time: '21:00' }] as never}
+        songs={songs.map((s) => ({ ...s, lyrics: null, chart: undefined }))}
+        accentColor="#D8FB3C"
+        onClose={vi.fn()}
+        live={controls(null)}
+      />,
+    );
+    const top = document.querySelector<HTMLElement>('[data-stage-display]')!;
+    expect(top.style.height).toContain('--bw-display-h');
+    expect(top.style.marginBottom).toBe('calc(var(--bw-deck-top) - var(--bw-display-h))');
+    expect(within(top).getByRole('heading', { name: 'Rooftop Session' })).toBeInTheDocument();
+    expect(within(top).getByRole('list', { name: 'Run of show' })).toBeInTheDocument();
+    for (const name of ['Now playing: Canal Street', 'Go to Valerie']) {
+      const row = screen.getAllByRole('button', { name }).at(-1)!;
+      expect(top).not.toContainElement(row);
+      expect(top.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
   it('a rehearsal: the clock for everyone, Pause for the admin, and Mark in one tap on the flat half', () => {
     tabletop();
     const mark = vi.fn(() => undefined);

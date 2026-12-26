@@ -1094,7 +1094,11 @@ export const StageMode: React.FC<StageModeProps> = ({
   const setUnderWay = shownSteps.length > 0 && (current > 0 || (showStep >= 0 && isDone(showStep)));
   const showTime = showStep >= 0 ? clockLabel(shownSteps[showStep].time) : '';
   // 2.0: one line always, the screen belongs to the setlist; only the two-pane split has a column for a big title.
-  const compactHead = !split;
+  // The Duo folded like a laptop, the setlist open: what is read (the gig, its times) on the upright half,
+  // what is tapped (the songs, Play) on the flat one, so no row lies across the fold.
+  const deckList = !!live?.v2 && laptop && !v2Song && !regiaFull;
+  const bigHead = !!split || deckList;
+  const compactHead = !bigHead;
   const phone = usePhoneScreen();
   const leadingLabel = phone && skipOffered ? t('Leading') : t('Leading · the band follows you');
   // A phone or the closed Duo on its side: the Stage manager card scrolls with the song in one column,
@@ -1285,7 +1289,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           'flex flex-col flex-1 min-h-0 w-full max-w-[640px] mx-auto px-4',
           // Song only covers it: nothing of it to read or tab to underneath.
           songOnly && !laptop && 'invisible',
-          compactHead ? 'gap-3' : 'gap-6',
+          compactHead || deckList ? 'gap-3' : 'gap-6',
           '[@media(max-height:520px)_and_(min-width:600px)]:grid [@media(max-height:520px)_and_(min-width:600px)]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] [@media(max-height:520px)_and_(min-width:600px)]:grid-rows-[auto_auto_1fr] [@media(max-height:520px)_and_(min-width:600px)]:max-w-[1100px] [@media(max-height:520px)_and_(min-width:600px)]:gap-x-6 [@media(max-height:520px)_and_(min-width:600px)]:gap-y-3',
           // Full screen on two panes: the whole width, one column per pane.
           layoutFull && twoPane && 'max-w-none [@media(max-height:520px)_and_(min-width:600px)]:max-w-none',
@@ -1311,6 +1315,15 @@ export const StageMode: React.FC<StageModeProps> = ({
                 : undefined
         }
       >
+        <div
+          data-stage-display={deckList ? '' : undefined}
+          className={deckList ? 'shrink-0 flex flex-col justify-between gap-3 overflow-y-auto overscroll-contain pb-3' : 'contents'}
+          style={
+            deckList
+              ? { height: 'calc(var(--bw-display-h) - var(--safe-top) - 12px)', marginBottom: 'calc(var(--bw-deck-top) - var(--bw-display-h))' }
+              : undefined
+          }
+        >
         {/* Header (live v2, a song open: the one-line strip instead; in Laptop pose the two halves carry it) */}
         {laptopSong ? null : v2Layout === 'topDeck' ? (
           <StageV2TopDeck
@@ -1379,7 +1392,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               <span className={cn('min-w-0', compactHead && 'truncate')}>
               {appOffline && !barUp
                 ? `${t('Offline')} · ${dateLabel}`
-                : setUnderWay && showTime && !split
+                : setUnderWay && showTime && !bigHead
                 ? t('Live · {date} · Show {time}', { date: dateLabel, time: showTime })
                 : [t('Live · {date}', { date: dateLabel }), compactHead && (venue || city)].filter(Boolean).join(' · ')}
               </span>
@@ -1432,7 +1445,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             split && 'col-start-1 row-start-2',
             v2Layout && 'hidden',
             // The set under way: the times are behind the band, the setlist needs the room (W-13).
-            setUnderWay && !split && 'hidden',
+            setUnderWay && !bigHead && 'hidden',
             // Split across two panes the times keep their own column.
             showLyrics && !split && 'hidden',
             // The Regia's player needs the room on a short screen (the Duo closed or as a book) and on
@@ -1445,7 +1458,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           className={cn(
             'grid shrink-0',
             // One line under the title; a split's own column keeps the big tiles (2.0).
-            split
+            bigHead
               ? cn('gap-3', shownSteps.length === 3 ? 'grid-cols-3' : 'grid-cols-2')
               : cn('gap-x-3 gap-y-2', shownSteps.length === 3 ? 'grid-cols-3' : 'grid-cols-2 @min-[300px]:grid-cols-[repeat(4,minmax(min-content,1fr))]'),
           )}
@@ -1458,19 +1471,19 @@ export const StageMode: React.FC<StageModeProps> = ({
               <li
                 key={s.label}
                 aria-current={next ? 'step' : undefined}
-                className={cn('flex flex-col gap-1 min-w-0', split ? 'rounded-[16px] px-4 py-3 border @max-[260px]:px-3' : 'pt-2 border-t-2')}
+                className={cn('flex flex-col gap-1 min-w-0', bigHead ? 'rounded-[16px] px-4 py-3 border @max-[260px]:px-3' : 'pt-2 border-t-2')}
                 style={{
                   borderColor: next ? accentColor : 'rgba(255,255,255,0.15)',
                   opacity: done && !next ? 0.4 : 1,
                 }}
               >
                 <span className="bw-label-xs text-white">
-                  {split && next ? t('Next · {label}', { label: s.label }) : s.label}
-                  {!split && next && <span className="sr-only"> · {t('Next step')}</span>}
+                  {bigHead && next ? t('Next · {label}', { label: s.label }) : s.label}
+                  {!bigHead && next && <span className="sr-only"> · {t('Next step')}</span>}
                 </span>
                 {/* No nowrap: "11:30 PM" in a tile narrower than it (the Duo closed on its side) sets PM under the digits, nothing spills. */}
                 <span
-                  className={cn('bw-num min-w-0 leading-[1.1]', split ? (shownSteps.length === 3 ? 'text-[clamp(18px,6cqw,28px)]' : 'text-[clamp(20px,9cqw,32px)]') : 'text-[14px] @min-[480px]:text-[20px]')}
+                  className={cn('bw-num min-w-0 leading-[1.1]', bigHead ? (shownSteps.length === 3 ? 'text-[clamp(18px,6cqw,28px)]' : 'text-[clamp(20px,9cqw,32px)]') : 'text-[14px] @min-[480px]:text-[20px]')}
                   style={{ ...MONO, color: next ? accentColor : '#fff' }}
                 >
                   {clockLabel(s.time) || s.display || t('TBD')}
@@ -1481,6 +1494,8 @@ export const StageMode: React.FC<StageModeProps> = ({
         </ol>
         </div>
         )}
+
+        </div>
 
         {/* Setlist beside the song (wide layouts only; a phone held upright keeps the tabs). */}
         {showSide && (
@@ -1871,17 +1886,18 @@ export const StageMode: React.FC<StageModeProps> = ({
                   }}
                 />
               )}
+              {/* Around both: in Laptop pose the song drawn on the upright half has its singers too. */}
+              <VoiceAssignmentScope
+                songId={lyricsSong?.songId}
+                setlistSongId={rehearsal ? undefined : lyricsSong?.id}
+                songTitle={lyricsSong?.title}
+                lyrics={lyricsContent.lyrics}
+                songParts={lyricsSong?.vocalParts}
+                setlistParts={lyricsSong?.setlistVocalParts}
+                live
+              >
               <TransposeProvider semitones={semitones} songKey={lyricsKey}>
               <div ref={lyricsRef} data-stage-song-body className={cn('flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-4 px-4 pb-6', !split && '[@media(max-height:520px)_and_(min-width:600px)]:flex-none [@media(max-height:520px)_and_(min-width:600px)]:overflow-visible')}>
-                <VoiceAssignmentScope
-                  songId={lyricsSong?.songId}
-                  setlistSongId={rehearsal ? undefined : lyricsSong?.id}
-                  songTitle={lyricsSong?.title}
-                  lyrics={lyricsContent.lyrics}
-                  songParts={lyricsSong?.vocalParts}
-                  setlistParts={lyricsSong?.setlistVocalParts}
-                  live
-                >
                 <FollowArea follow={follow} accent={accentColor}>
                 {v2Song && bigChords && follow.active ? (
                   <FollowChordReadout follow={follow} accent={accentColor} size="big" className="pt-6" />
@@ -1899,7 +1915,6 @@ export const StageMode: React.FC<StageModeProps> = ({
                 />
                 )}
                 </FollowArea>
-                </VoiceAssignmentScope>
               </div>
               </TransposeProvider>
               {/* Live v2, Duo in Laptop pose (part D): the song on the upright half, B's deck on the flat half.
@@ -1955,6 +1970,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   }
                 />
               )}
+              </VoiceAssignmentScope>
               </PersonalLayerScope>
             </div>
           ) : (
