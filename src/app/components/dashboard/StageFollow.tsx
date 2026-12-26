@@ -20,7 +20,7 @@
  * strip, the lit elements and the countdown update while the song plays,
  * not the whole of Stage mode.
  */
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
@@ -51,7 +51,7 @@ import {
 import { nudgeTempo, syncHere, tapTempoBpm, TAP_RESET_MS, TAPS_NEEDED } from '@/lib/syncTempo';
 import { liveArrangement, sectionStep } from '@/lib/arrangement';
 import { showUpNext } from '@/lib/setlistAware';
-import { drawnCell, touchedCell } from '@/lib/songPage/drawnCell';
+import { atBar, BarsDrawnContext, drawnCell, touchedCell } from '@/lib/songPage/drawnCell';
 import { playedCell, barForCell, barForLine, barForSection, posForLine, followContext, followFrame, leaderStartAt, type FollowContext, type FollowFrame, type FollowStatus } from '@/lib/followTempo';
 import type { SongChart } from '@/lib/ireal';
 import type { StageClickControls } from './StageClick';
@@ -1008,6 +1008,9 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
   // The song changed under the finger (a pedal, the setlist): the place held is another song's now.
   useEffect(() => () => window.clearTimeout(press.current?.timer), [follow.songId]);
 
+  /** A score's bars come a moment after the page: looked for again. */
+  const [, drawnAgain] = useReducer((n: number) => n + 1, 0);
+
   const on = follow.active && !!frame;
   // Placing a note (Options, Add note): the line is for the note, held or tapped.
   const noting = !!usePersonalScope()?.picking;
@@ -1110,7 +1113,8 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     // The same bar, whether the chart keeps its repeat signs or is written out in full.
     const played = follow.ctx?.timeline;
     const drawn = (name: string, way?: 1 | -1) => drawnCell(root, (played && playedCell(played, frame.bar, way && name, way)) ?? name);
-    const cell = frame.cell ? markIt(drawn(frame.cell)) : null;
+    // A song with words and no chart, read on its score: the bar by its place.
+    const cell = markIt(frame.cell ? drawn(frame.cell) : drawnCell(root, atBar(frame.bar)));
     const chartPart = cell?.closest('[data-chart-section]') ?? null;
     if (chartPart) markIt(chartPart);
     else if (frame.chartSection != null) mark(`[data-chart-section="${frame.chartSection}"]`);
@@ -1310,7 +1314,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     // "Hide moving highlight" on this phone (new Live): no light here either.
     light: !follow.v2 || follow.on,
     firstLine: follow.fromBar === null ? null : resumedAt ? resumedAt.line : firstLine ? `${firstLine.section}:${firstLine.line}` : null,
-    firstCell: follow.fromBar === null ? null : resumedAt ? resumedAt.cell && playedCell(follow.ctx!.timeline, resumedAt.bar) : firstBar ? `${firstBar.section}:${firstBar.bar}` : null,
+    firstCell: follow.fromBar === null ? null : resumedAt ? (resumedAt.cell ? playedCell(follow.ctx!.timeline, resumedAt.bar) : atBar(resumedAt.bar)) : firstBar ? `${firstBar.section}:${firstBar.bar}` : null,
     resumed: follow.fromBar === null || !!resumedAt,
   });
 
@@ -1361,7 +1365,9 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       }}
     >
       <LineHoldFirst.Provider value={takesHold}>
-        <ScoreJumpContext.Provider value={jump}>{children}</ScoreJumpContext.Provider>
+        <BarsDrawnContext.Provider value={drawnAgain}>
+          <ScoreJumpContext.Provider value={jump}>{children}</ScoreJumpContext.Provider>
+        </BarsDrawnContext.Provider>
       </LineHoldFirst.Provider>
     </div>
     {/* Outside the song's div: its clicks never reach the long-press handlers. */}
