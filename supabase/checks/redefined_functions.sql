@@ -36,7 +36,8 @@
 -- 280 → 311, 227 → 311, 311 → 313, 311 → 315,
 -- 309 → 314, 299 → 314, 194 → 314,
 -- 288 → 323, 290 → 323, 326 → 327, 298 → 330, 291 → 330, 267 → 333, 284 → 333, 326 → 333, 327 → 333, 326 → 334, 197 → 335, 326 → 335, 320 → 336, 325 → 336,
--- 107 → 337, 108 → 337, 308 → 337, 325 → 337, 327 → 337, 330 → 337.
+-- 107 → 337, 108 → 337, 308 → 337, 325 → 337, 327 → 337, 330 → 337,
+-- 078 → 338, 212 → 338.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -56,7 +57,7 @@ SELECT v.fn AS function,
                    FROM pg_proc p
                   WHERE p.pronamespace = 'public'::regnamespace AND p.proname = v.fn), false) AS ok
 FROM (VALUES
-  -- 2.0 (323-337): most of these change a line or two in the live bodies, and leave the rest as it was:
+  -- 2.0 (323-338): most of these change a line or two in the live bodies, and leave the rest as it was:
   -- the marker is that line, and the rows further down of the same functions say that the earlier lines stay.
   -- 326 creates the functions of My songs; 333, 334 and 335 change some: 326 or 327 run again alone would
   -- bring their first bodies back. One of these false: run 333, 334, 335, 336 and 337 again, in this order.
@@ -79,6 +80,8 @@ FROM (VALUES
   ('bw_trg_live_pack_stale_song', '333', '235', '''tempo_map'', ''track_arrangement'', ''band_marks'''),
   ('bw_trg_song_file_left', '335', '197', 'ARRAY[OLD.audio_url, OLD.other_audio_url, OLD.chart_url]'),
   ('bw_trg_song_file_not_removed', '335', '197', 'ARRAY[NEW.audio_url, NEW.other_audio_url, NEW.chart_url]'),
+  ('bw_event_private', '338', '078', '''paid_amount'', e.paid_amount,'),
+  ('bw_money_overview', '338', '212', '-- 338: what had been paid then; null: the price.'),
   ('bw_deputy_request_extras', '337', '253, 298, 330', '''own_key'', CASE WHEN ss.key IS NOT NULL THEN'),
   ('bw_deputy_request_rehearsal', '337', '291, 330', '''own_key'', CASE WHEN ss.key IS NOT NULL THEN'),
   ('bw_notify_song_suggestion_outcome', '337', '108', 'public.bw_song_news_text(''still_mine'', v_lang)'),
