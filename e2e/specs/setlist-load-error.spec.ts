@@ -1,5 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent, eventDetail, SEED } from '../support/flows';
+import { sheets } from '../support/event';
 import { FOCUS, WEEKLY, openWithFocusSongs } from '../support/live';
 
 /**
@@ -35,7 +36,7 @@ test.describe('Focus songs that did not load', () => {
     await openEvent(app, WEEKLY);
 
     await eventDetail(app).getByRole('button', { name: new RegExp(`^${app.t('SETLIST')}`) }).last().click();
-    const sheet = app.page.getByRole('dialog').filter({ hasText: app.t("Couldn't load the setlist") });
+    const sheet = sheets(app).filter({ hasText: app.t("Couldn't load the setlist") });
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole('button', { name: app.t('Try again') })).toBeVisible();
     await expect(sheet.getByRole('button', { name: app.t('Assign setlist') })).toHaveCount(0);
@@ -47,9 +48,9 @@ test.describe('Focus songs that did not load', () => {
     // 10), then the three songs; nothing was written.
     await setlistReads(app, 'slow');
     await sheet.getByRole('button', { name: app.t('Try again') }).click();
-    await expect(app.page.getByRole('dialog').getByText(app.t('Loading…'))).toBeVisible();
-    await expect(app.page.getByRole('dialog').getByRole('button', { name: app.t('Try again') })).toHaveCount(0);
-    const songs = app.page.getByRole('dialog').filter({ hasText: FOCUS[0] }).last();
+    await expect(sheets(app).getByText(app.t('Loading…'))).toBeVisible();
+    await expect(sheets(app).getByRole('button', { name: app.t('Try again') })).toHaveCount(0);
+    const songs = sheets(app).filter({ hasText: FOCUS[0] }).last();
     for (const title of FOCUS) await expect(songs).toContainText(title);
     await expect(app.page.getByText(app.t("Couldn't load the setlist"))).toHaveCount(0);
     const db = await app.readDb();

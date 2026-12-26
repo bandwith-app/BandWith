@@ -37,7 +37,7 @@ vi.mock('@/lib/services/vocalParts', () => ({
   saveSetlistVocalParts: async () => ({ error: null }),
 }));
 
-import { StageMode, type StageSong } from '../StageMode';
+import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
 import { FloorWedgeMode } from '@/app/components/duo/modes/FloorWedgeMode';
 import { VoiceAssignmentScope, clearVocalPartsCache } from '@/app/components/songs/WhoSingsWhat';
 import { LyricsText } from '@/app/components/ui/LyricsViewer';
@@ -145,6 +145,22 @@ describe('Who sings what with no signal (from the live pack)', () => {
     await flush();
     expect(whoSings('bv')).toBe('Backing· you');
     expect(legend()).not.toHaveTextContent(/Lead\s*· you/);
+  });
+
+  // Run 7 (Dec 26): the song on the upright half was drawn outside the assignment: my part by instrument, no way to change it.
+  it('Live folded like a laptop: the song on the upright half reads it too', async () => {
+    tabletop();
+    const live = {
+      v2: true, index: 0, select: vi.fn(), go: vi.fn(), following: true, followMode: 'following', setFollowing: vi.fn(), stayHere: vi.fn(),
+      leaderSeen: true, connected: true, isLeader: false, canReorder: false, move: vi.fn(), saveState: 'idle', skipped: new Set(),
+      click: { state: null, mine: false, offset: 0, setOn: vi.fn() }, countIn: { state: null, mine: false, offset: 0, set: vi.fn() },
+      playhead: { state: null, mine: false, offset: 0, set: vi.fn(), clientId: 'member-phone' },
+    } as unknown as StageLiveControls;
+    render(<StageMode kind="gig" title="The Loft, Brooklyn" dateLabel="Sat 28 Nov" date="2026-11-28" steps={[]} songs={[packed({ lead: [AVA], bv: [ME] })]} live={live} onClose={vi.fn()} />);
+    await flush();
+    const up = within(document.querySelector<HTMLElement>('.bw-fold-display')!).getByRole('group', { name: 'Voice parts' });
+    expect(up.querySelector('[data-voice="bv"]')?.parentElement).toHaveTextContent('Backing· you');
+    expect(up).not.toHaveTextContent(/Lead\s*· you/);
   });
 
   it('nobody assigned in the pack: my instrument still decides', async () => {

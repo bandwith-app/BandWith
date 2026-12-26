@@ -174,7 +174,9 @@ export const RehearsalDeckControls: React.FC<{
   useEffect(() => {
     if (!running) setConfirmEnd(false);
   }, [running]);
-  const controls = !!session?.enabled && ((canControl && running) || (status === 'ended' && !!onShowSummary));
+  // Live folded like a laptop (`clock`): its Start too, the bar with it lies under the two halves.
+  const startable = !!clock && !!session?.enabled && canControl && status === 'idle';
+  const controls = startable || (!!session?.enabled && ((canControl && running) || (status === 'ended' && !!onShowSummary)));
   const timed = !!clock && !!session?.enabled && status !== 'idle';
   if (!controls && !next && !timed) return null;
   const pill = 'flex items-center justify-center gap-2 min-h-11 px-4 rounded-full bw-label-md uppercase whitespace-nowrap';
@@ -193,8 +195,12 @@ export const RehearsalDeckControls: React.FC<{
             {status === 'paused' ? t('Timer paused') : statusLabel(status, t)}
           </span>
         </span>
-      ) : <span className="flex-1" />}
-      {!controls ? null : confirmEnd ? (
+      ) : startable ? null : <span className="flex-1" />}
+      {!controls ? null : startable ? (
+        <button type="button" onClick={tap(() => session?.start())} disabled={!session?.ready} aria-busy={!session?.ready} className={cn(pill, 'w-full border border-white/40 text-white disabled:opacity-60')}>
+          <Play className="w-4 h-4" aria-hidden /> {session?.ready ? t('Start rehearsal') : t('Loading the rehearsal…')}
+        </button>
+      ) : confirmEnd ? (
         <span className="flex flex-wrap items-center justify-end gap-2 ml-auto">
           <span className="bw-label-md uppercase text-white">{t('End rehearsal?')}</span>
           <button type="button" onClick={tap(() => setConfirmEnd(false))} className={cn(pill, 'border border-white/40 text-white')}>
