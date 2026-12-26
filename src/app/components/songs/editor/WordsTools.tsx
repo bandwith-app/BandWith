@@ -8,10 +8,10 @@ import { useFlag } from '@/lib/appFlags';
 import { useT } from '@/lib/i18n';
 import { sectionLabel } from '@/lib/songFormat';
 import { VOICE_TAGS } from '@/lib/voiceParts';
+import { SideRow } from './parts';
 import type { WordsBox } from './useWordsBox';
 
 const CHIP = 'h-11 px-4 rounded-full bw-label-sm shrink-0 border whitespace-nowrap flex items-center gap-2';
-const ROW = 'flex gap-2 overflow-x-auto scrollbar-hide';
 /** A tap on a tool leaves the caret, the selection and the keys where they are. */
 const STAY = { 'data-keep-keyboard': '', onPointerDown: (e: React.PointerEvent) => e.preventDefault(), onMouseDown: (e: React.MouseEvent) => e.preventDefault() };
 
@@ -32,10 +32,11 @@ const ChordButton: React.FC<{ words: WordsBox }> = ({ words }) => {
   );
 };
 
-const Voices: React.FC<{ words: WordsBox; className?: string }> = ({ words, className }) => {
+const Voices: React.FC<{ words: WordsBox; className?: string; line?: boolean }> = ({ words, className, line }) => {
   const t = useT();
+  const Box = line ? SideRow : 'div';
   return (
-    <div role="group" aria-label={t('Voice')} className={className}>
+    <Box role="group" aria-label={t('Voice')} className={className}>
       {VOICE_TAGS.map((v) => (
         <button
           key={v}
@@ -48,7 +49,7 @@ const Voices: React.FC<{ words: WordsBox; className?: string }> = ({ words, clas
           <span className={words.voice === v ? undefined : voiceClass(v)}>{voicePartLabel(v, t)}</span>
         </button>
       ))}
-    </div>
+    </Box>
   );
 };
 
@@ -94,9 +95,9 @@ export const WordsBar: React.FC<{ words: WordsBox }> = ({ words }) => {
       <div className="flex items-center gap-2">
         <ChordButton words={words} />
         {words.selected ? (
-          <Voices words={words} className={cn(ROW, 'flex-1 min-w-0')} />
+          <Voices words={words} line className="flex-1 min-w-0" />
         ) : (
-          <div className={cn(ROW, 'flex-1 min-w-0')}>
+          <SideRow className="flex-1 min-w-0">
             {voicesOn && words.hasWords && (
               <button type="button" onClick={words.selectHere} className={cn(CHIP, 'border-foreground border-[1.5px]')}>
                 <span aria-hidden className="text-[16px] font-semibold underline decoration-2 underline-offset-2">
@@ -106,7 +107,7 @@ export const WordsBar: React.FC<{ words: WordsBox }> = ({ words }) => {
               </button>
             )}
             <Sections words={words} className="contents" />
-          </div>
+          </SideRow>
         )}
         <PillButton size="md" variant="outline" fullWidth={false} className="shrink-0" onClick={words.done}>
           {t('Done')}
@@ -157,7 +158,7 @@ export const SectionChords: React.FC<{ words: WordsBox }> = ({ words }) => {
         </PillButton>
       </div>
       {head.sources.length > 0 && (
-        <div role="group" aria-label={t('Copy chords from…')} className={cn(ROW, '-mx-4 px-4')}>
+        <SideRow role="group" aria-label={t('Copy chords from…')} className="-mx-4 px-4">
           {head.sources.map((s) => (
             <button
               key={s.key}
@@ -171,7 +172,7 @@ export const SectionChords: React.FC<{ words: WordsBox }> = ({ words }) => {
               {s.name}
             </button>
           ))}
-        </div>
+        </SideRow>
       )}
     </div>
   );

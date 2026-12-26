@@ -8197,8 +8197,6 @@ const dict: Dictionary = {
   "The band already has {title}, by {artist}.": "Die Band hat {title} von {artist} schon.",
   "The band already has {title}.": "Die Band hat {title} schon.",
   "Only the title is needed.": "Nur der Titel ist nötig.",
-  "Play uses this one · tap to replace": "Wird abgespielt · zum Ersetzen tippen",
-  "For the whole band · tap to replace": "Für die ganze Band · zum Ersetzen tippen",
   "Replace the recording": "Aufnahme ersetzen",
   "Replace the score": "Noten ersetzen",
   "Score link": "Link zu den Noten",
@@ -8277,7 +8275,6 @@ const dict: Dictionary = {
   // My songs: a private song in the editor never names a band.
   "Song note": "Song-Notiz",
   "Only you read it": "Nur du liest sie",
-  "Tap to replace": "Zum Ersetzen tippen",
   "Couldn’t load your genres.": "Deine Genres konnten nicht geladen werden.",
   "They move together": "Sie wandern zusammen",
   "Transpose down": "Tiefer transponieren",
@@ -8873,6 +8870,10 @@ const dict: Dictionary = {
   "The chords on the words sound in {found}, the song is in {expected}.": "Die Akkorde im Text klingen nach {found}, der Song steht in {expected}.",
   "The chart is in {found}, the song is in {expected}.": "Das Chart steht in {found}, der Song in {expected}.",
   "Chart removed: {what}. Until you save, nothing is lost.": "Chart entfernt: {what}. Solange du nicht speicherst, geht nichts verloren.",
+  // The editor: how a chord is added, and where the song goes back.
+  "Tap a chord to change it. To add one, tap a word, then Chord.": "Tippe auf einen Akkord, um ihn zu ändern. Neuer Akkord: auf ein Wort tippen, dann Akkord.",
+  "To add a chord, tap a word, then Chord.": "Neuer Akkord: auf ein Wort tippen, dann Akkord.",
+  "Go back in the song": "Im Song zurückspringen",
 };
 
 export default dict;
