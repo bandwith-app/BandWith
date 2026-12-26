@@ -284,6 +284,16 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(document.querySelector('[data-v2-status]')).toHaveTextContent('Leading');
   });
 
+  it.each([[390, 844], [1194, 834]])('a song removed from the setlist while it is on (%i×%i): said in place of who leads, the song and Next as they were', (w, h) => {
+    size(w, h);
+    stage(live({ leaderName: 'Marcus', removed: 'Canal Street' }).controls);
+    const status = document.querySelector('[data-v2-status]')!;
+    expect(status).toHaveTextContent('Removed from the setlist');
+    expect(status).not.toHaveTextContent('Marcus');
+    expect(screen.getByText('Canal Street was removed from the setlist')).toHaveAttribute('role', 'status');
+    expect(screen.getAllByText(/Valerie/).length).toBeGreaterThan(0);
+  });
+
   it('over the words: who leads, the key and the tempo; the signal dropping changes the words there, adds no row', () => {
     const rows = () => document.querySelector('[data-v2-strip]')!.children.length;
     stage(live({ isLeader: true }).controls);

@@ -123,6 +123,8 @@ export interface FloorWedgeModeProps {
     startOver?: () => void;
     /** …to the leader's song. */
     leaderElsewhere?: boolean;
+    /** The song on screen was removed from the setlist: it stays until the leader moves on. */
+    removed?: string | null;
   };
   /** Visual metronome (useStageLive().click): the button on the Deck, the glow above the wedge. */
   click?: StageClickControls;
@@ -559,6 +561,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
               {follow.leaderHere ? t('Take the lead') : t('Nobody is leading · Take the lead')}
             </button>
           )}
+          {follow?.removed && <span role="status" className="bw-label-sm text-white/80">{t('Removed from the setlist')}</span>}
           {follow?.startOver && (
             <button
               type="button"
