@@ -10,6 +10,8 @@
  * title (shown instead of the file name) and its language.
  */
 
+import { ACC_EM, ACC_H, ACC_SPLIT, ACCIDENTALS, accStroke, type AccidentalChar } from '@/lib/accidentalShapes';
+
 /** One fillText call, in canvas pixels; `y` is the baseline. */
 export interface PdfTextRun {
   text: string;
@@ -34,19 +36,60 @@ const A4_HEIGHT_PT = 841.89;
 const PAGE_W_PX = 1654;
 const PAGE_H_PX = 2339;
 
+const sizeOf = (font: string) => Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1]) || 16;
+const accWidth = (c: AccidentalChar, em: number) => ((ACCIDENTALS[c].w / ACC_H) * ACC_EM.height + 2 * ACC_EM.margin) * em;
+
+/** From here on `ctx` writes ♭ and ♯ as the app draws them: canvas fonts have none, each system puts its own. */
+function drawsAccidentals(ctx: CanvasRenderingContext2D): void {
+  const fill = ctx.fillText.bind(ctx);
+  const measure = ctx.measureText.bind(ctx);
+  const parts = (text: string) => text.split(ACC_SPLIT).filter(Boolean);
+  const widthOf = (p: string) => (p in ACCIDENTALS ? accWidth(p as AccidentalChar, sizeOf(String(ctx.font))) : measure(p).width);
+  ctx.measureText = (text: string) => {
+    const s = String(text);
+    return ACC_SPLIT.test(s) ? ({ width: parts(s).reduce((n, p) => n + widthOf(p), 0) } as TextMetrics) : measure(s);
+  };
+  ctx.fillText = (text: string, x: number, y: number, maxWidth?: number) => {
+    const s = String(text);
+    if (!ACC_SPLIT.test(s)) return maxWidth === undefined ? fill(s, x, y) : fill(s, x, y, maxWidth);
+    const align = ctx.textAlign;
+    const width = ctx.measureText(s).width;
+    const em = sizeOf(String(ctx.font));
+    const bold = Number(/\b([1-9]00)\b/.exec(String(ctx.font))?.[1]) >= 600;
+    let at = align === 'right' || align === 'end' ? x - width : align === 'center' ? x - width / 2 : x;
+    ctx.textAlign = 'left';
+    for (const p of parts(s)) {
+      if (p in ACCIDENTALS) {
+        const k = (ACC_EM.height * em) / ACC_H;
+        ctx.save();
+        ctx.translate(at + ACC_EM.margin * em, y + (ACC_EM.below - ACC_EM.height) * em);
+        ctx.scale(k, k);
+        ctx.strokeStyle = ctx.fillStyle;
+        ctx.lineWidth = accStroke(bold);
+        ctx.lineCap = ctx.lineJoin = 'round';
+        ctx.stroke(new Path2D(ACCIDENTALS[p as AccidentalChar].d));
+        ctx.restore();
+      } else fill(p, at, y);
+      at += widthOf(p);
+    }
+    ctx.textAlign = align;
+  };
+}
+
 /**
  * Records the text drawn on `ctx` from now on (position, size, width), in
  * drawing order, which is the pages' reading order.
  */
 export function recordCanvasText(ctx: CanvasRenderingContext2D): PdfTextRun[] {
   const runs: PdfTextRun[] = [];
+  drawsAccidentals(ctx);
   const fill = ctx.fillText.bind(ctx);
   ctx.fillText = (text: string, x: number, y: number, maxWidth?: number) => {
     if (maxWidth === undefined) fill(text, x, y);
     else fill(text, x, y, maxWidth);
     const s = String(text ?? '');
     if (!s.trim() || !Number.isFinite(x) || !Number.isFinite(y)) return;
-    const size = Number(/(\d+(?:\.\d+)?)px/.exec(String(ctx.font))?.[1]) || 16;
+    const size = sizeOf(String(ctx.font));
     let width = 0;
     try {
       width = Number(ctx.measureText(s).width) || 0;
@@ -77,6 +120,8 @@ const WIN_ANSI_EXTRA: Record<number, number> = {
   0x2019: 0x92, 0x201c: 0x93, 0x201d: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97, 0x02dc: 0x98,
   // The minus of a key moved down: Helvetica's encoding has only the hyphen.
   0x2212: 0x2d,
+  // ♭ and ♯ as they are typed: who searches for Eb finds E♭.
+  0x266d: 0x62, 0x266f: 0x23,
   0x2122: 0x99, 0x0161: 0x9a, 0x203a: 0x9b, 0x0153: 0x9c, 0x017e: 0x9e, 0x0178: 0x9f,
 };
 const winAnsiCodes = (s: string): number[] =>

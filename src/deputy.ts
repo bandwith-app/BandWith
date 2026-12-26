@@ -7,6 +7,9 @@
 // after the answer, the page shows what changed and asks "Still OK?".
 // With ?stop=<token> instead: the sub's "Stop these emails" page (292).
 
+import './styles/accidentals.css';
+import { accidentalNodes } from './lib/accidentalNodes';
+import { drawnKey } from './lib/accidentalShapes';
 import { formatClock } from './lib/clockFormat';
 import { deputyCalendarUrl, googleCalendarUrl } from './lib/deputyCalendar';
 import { addressWithoutCity } from './lib/eventAddress';
@@ -396,8 +399,8 @@ function setlistCard(songs: SetlistSong[], title: string) {
       current = n;
       list.append(h('li', { class: 'kicker set' }, fill(S.setNumber, { n: String(n) })));
     }
-    const meta = [song.artist, song.key, song.bpm ? `${song.bpm} BPM` : null].filter(Boolean).join(' · ');
-    list.append(h('li', {}, h('strong', {}, song.title), meta ? h('span', { class: 'mute' }, meta) : null));
+    const meta = [song.artist, song.key && drawnKey(song.key), song.bpm ? `${song.bpm} BPM` : null].filter(Boolean).join(' · ');
+    list.append(h('li', {}, h('strong', {}, song.title), meta ? h('span', { class: 'mute' }, ...accidentalNodes(meta)) : null));
   }
   return h('section', { class: 'card' }, h('h2', {}, title), list);
 }
