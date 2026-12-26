@@ -707,7 +707,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
 
           <fieldset className="flex flex-col gap-2">
             <legend className="bw-label-sm text-muted-foreground mb-2">{t('Category')}</legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-x-2 gap-y-4">
               {/* An edited row keeps its own category (a gig expense's, an older one) as a choice. */}
               {(categories[txType].includes(txCategory) ? categories[txType] : [txCategory, ...categories[txType]]).map((cat) => (
                 <Selector key={cat} selected={txCategory === cat} onClick={() => setTxCategory(cat)}>

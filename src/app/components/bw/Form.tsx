@@ -31,9 +31,12 @@ const VARIANT: Record<PillVariant, string> = {
 const SIZE: Record<PillSize, string> = {
   lg: 'h-14 px-5 text-[14px] gap-2',
   md: 'h-11 px-4 text-[14px] gap-2',
-  // 36 px to see, 44 px to tap (U1.6): the hit area reaches 6 px above and below (it starts inside the border; 4 px gave 41).
-  sm: "h-9 px-3 text-[12px] tracking-[0.02em] gap-2 after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']",
+  // 36 px to see, 44 px to tap (U1.6): the hit area reaches 4 px above and below, never over the row 8 px away (SM_AREA).
+  sm: "h-9 px-3 text-[12px] tracking-[0.02em] gap-2 after:absolute after:inset-x-0 after:content-['']",
 };
+
+/** The hit area starts inside the border: an outlined button needs its 1.5 px more. */
+const SM_AREA = (variant: PillVariant) => (variant === 'outline' ? 'after:-inset-y-[5.5px]' : 'after:-inset-y-1');
 
 export interface PillButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: PillVariant;
@@ -66,6 +69,7 @@ export const PillButton = React.forwardRef<HTMLButtonElement, PillButtonProps>(
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[color:var(--bw-pill-ink,var(--fg))]',
         VARIANT[variant],
         SIZE[size],
+        size === 'sm' && SM_AREA(variant),
         trailingIcon ? 'justify-between' : 'justify-center',
         fullWidth && 'w-full',
         className,
@@ -292,9 +296,10 @@ export const Selector: React.FC<{
     size === 'sm' ? 'h-7 px-3' : 'h-9 px-4',
     selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border border-foreground/25 text-foreground',
     onClick && 'active:scale-[var(--press-scale,0.97)] transition-transform',
-    // A 44 px tap on a 28/36 px chip (U1.6): the hit area grows above and below (from inside its border).
+    // A 44 px tap on a 28/36 px chip (U1.6): the hit area grows 8/4 px above and below (from inside its border),
+    // so rows that wrap need 16 px between small chips and 8 px between the others (tapRows.scan.test.ts).
     onClick && "relative after:absolute after:inset-x-0 after:content-['']",
-    onClick && (size === 'sm' ? 'after:-inset-y-2.5' : 'after:-inset-y-1.5'),
+    onClick && (size === 'sm' ? (selected ? 'after:-inset-y-2' : 'after:-inset-y-[9px]') : selected ? 'after:-inset-y-1' : 'after:-inset-y-[5px]'),
     className,
   );
   // The full text on hover when a long label is cut (the accessible name already has it).

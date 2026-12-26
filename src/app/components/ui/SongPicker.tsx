@@ -307,7 +307,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
 
             {/* Category filters */}
             {categories.length > 0 && (
-              <div className={cn('flex gap-2', laptop ? 'shrink-0' : 'flex-wrap')}>
+              <div className={cn('flex gap-x-2 gap-y-4', laptop ? 'shrink-0' : 'flex-wrap')}>
                 <Selector
                   selected={!filterCategory}
                   onClick={() => setFilterCategory(null)}

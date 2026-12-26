@@ -966,7 +966,7 @@ const Sheets: React.FC = () => {
         {line && base && (
           <div className="flex flex-col gap-2">
             <p className="bw-body-md text-foreground">“{lyricsLineText(line)}”</p>
-            <div className="flex flex-wrap gap-2" role="group" aria-label={t('Note on')}>
+            <div className="flex flex-wrap gap-x-2 gap-y-4" role="group" aria-label={t('Note on')}>
               <Selector selected={anchor.type === 'line'} onClick={() => setAnchor({ type: 'line', ...base })}>
                 {t('Whole line')}
               </Selector>

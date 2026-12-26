@@ -1133,7 +1133,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
               placeholder="0"
             />
             {services.length > 0 && (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-x-2 gap-y-4">
                 {services.map((s) => (
                   <Selector key={s.id} size="sm" selected={false} onClick={() => { edited(); setExtra(String(amountOf(extra) + s.price)); }}>
                     + {s.name} ({sym()}

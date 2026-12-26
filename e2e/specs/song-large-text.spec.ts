@@ -48,6 +48,17 @@ test('the editor: its three parts, and who sings', async ({ app }) => {
   await whole(songEditor(app).locator('[data-editor-tabs]'));
   const tabs = await songEditor(app).locator('[data-editor-tabs]').evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(tabs, 'all three in sight').toBeLessThanOrEqual(1);
+  // Who sings: with the other tools over the page on a big screen; on a phone over the keys, once words are marked.
   const tools = songEditor(app).locator('[data-words-tools]');
-  if (await tools.count()) await whole(tools);
+  const bar = songEditor(app).locator('[data-words-bar]');
+  if (!(await tools.count())) {
+    await songEditor(app).locator('textarea').first().click();
+    await bar.getByRole('button', { name: app.t('Mark'), exact: true }).click();
+    await app.settle();
+  }
+  const at = (await tools.count()) ? tools : bar;
+  const parts = at.getByRole('group', { name: app.t('Styles'), exact: true }).getByRole('button');
+  await expect(parts.first()).toBeVisible();
+  expect(await parts.count(), 'the parts, and their names').toBeGreaterThan(3);
+  await whole(at);
 });
