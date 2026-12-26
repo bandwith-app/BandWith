@@ -111,6 +111,18 @@
   --countin-l: max(var(--safe-left, 0px), var(--bw-status-clear-left, 0px));
   --countin-r: max(var(--safe-right, 0px), var(--bw-status-clear-x, 0px));
 }
+/* A phone upright: no taller than the song's name it lies over, so the song keeps no empty room for it (Dec 26). */
+@media (max-width: 599px) and (orientation: portrait) {
+  .bw-countin-ahead,
+  .bw-countin:not([data-roomy]) {
+    --countin-num: min(20vw, 19vh, 84px);
+    padding-top: var(--safe-top, 0px);
+  }
+  .bw-countin:not([data-roomy]) .bw-countin-number,
+  .bw-countin-ahead .bw-countin-number {
+    height: calc(var(--countin-num) * 0.76);
+  }
+}
 .bw-countin[data-roomy] {
   --countin-num: min(52vw, 38vh, 340px);
 }

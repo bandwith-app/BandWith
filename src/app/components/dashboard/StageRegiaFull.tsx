@@ -18,6 +18,10 @@ import { HoldButton, RegiaRowPlay, RegiaTryAgain } from './StageRegia';
 import { usePedals, useSwipeNav } from './useSwipeNav';
 import type { Step } from '@/lib/swipeNav';
 import { DotLine, KeyTag } from '@/app/components/songs/reading/SetKey';
+import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
+import { FIT, FitText } from '@/app/components/bw/FitText';
+import { ArtistKey } from './StageSetlist';
+import { LiveStatus } from './StageV2';
 import type { StageSong } from './StageMode';
 
 /**
@@ -352,9 +356,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
         setConfirming(true);
       }}
       aria-label={compact ? backLabel : undefined}
-      className={cn('flex items-center gap-2 min-h-11 rounded-full border border-white/30 text-white bw-label-xs whitespace-nowrap shrink-0', compact ? 'w-11 justify-center' : 'px-3 self-start')}
+      className={cn('flex items-center gap-2 min-h-11 rounded-full border border-white/30 text-white bw-label-xs whitespace-nowrap shrink-0', compact ? 'w-11 border-white/40 justify-center' : 'px-3 self-start')}
     >
-      <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden />
+      <ArrowLeft className={cn('shrink-0', compact ? 'w-5 h-5' : 'w-4 h-4')} aria-hidden />
       {!compact && backLabel}
     </button>
   );
@@ -377,9 +381,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     ) : done ? null : !song.audio ? (
       <span className="bw-label-xs shrink-0 rounded-full border border-white/30 px-2 py-0.5 text-white/70">{t('Live')}</span>
     ) : null;
-    const songMeta = (song.artist || song.key || song.duration) && (
-      <DotLine facts={[song.artist, song.key && <KeyTag key="key" own={song.ownKey ?? song.key} inSet={song.key} />, song.duration]} />
-    );
+    const songMeta = (song.artist || song.key) && <ArtistKey song={song} />;
     return (
       <li key={song.id ?? `${song.title}-${i}`} data-regia-row={i} className="flex items-center gap-1">
         <button
@@ -407,7 +409,14 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           </span>
           {/* The title gets the row's full width (two lines at most); the tag and the key go under it. */}
           <span data-regia-row-text className="flex-1 min-w-0 flex flex-col gap-0.5">
-            <span className={cn('text-lg leading-tight font-semibold line-clamp-2 [overflow-wrap:anywhere]', struck && 'line-through opacity-60')}>{song.title}</span>
+            <span className="flex items-baseline gap-3">
+              <span className={cn('flex-1 min-w-0 text-lg leading-tight font-semibold line-clamp-2 [overflow-wrap:anywhere]', struck && 'line-through opacity-60')}>{song.title}</span>
+              {song.duration && (
+                <span data-row-length className={cn('bw-num text-[13px] shrink-0', isAir && playing ? 'text-black/70' : 'text-white/70')} style={MONO}>
+                  {song.duration}
+                </span>
+              )}
+            </span>
             {(tag || songMeta) && (
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                 {tag}
@@ -487,25 +496,16 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     </ul>
   );
 
+  // The app's own tabs, on black.
   const tabsBar = (
-    <div role="tablist" aria-label={t('Song view')} className="flex items-center gap-1 overflow-x-auto shrink-0 -mx-1 px-1 [scrollbar-width:none]">
-      {tabs.map((v) => (
-        <button
-          key={v}
-          type="button"
-          role="tab"
-          aria-selected={picked === v}
-          disabled={!tabOn(v)}
-          onClick={() => pick(v)}
-          className={cn(
-            'min-h-11 px-3 rounded-full bw-label-sm whitespace-nowrap shrink-0',
-            picked === v ? 'bg-white text-black' : 'text-white/70 border border-white/20',
-            !tabOn(v) && 'opacity-35 border-dashed',
-          )}
-        >
-          {v === 'big' ? t('Big chords') : songViewLabel(v, t)}
-        </button>
-      ))}
+    <div className="dark shrink-0">
+      <SegmentedTabs
+        variant="chips"
+        label={t('Song view')}
+        value={(picked ?? '') as SongView | 'big'}
+        onChange={pick}
+        tabs={tabs.map((v) => ({ value: v, label: v === 'big' ? t('Big chords') : songViewLabel(v, t), disabled: !tabOn(v) }))}
+      />
     </div>
   );
 
@@ -518,37 +518,39 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       {statusChip}
     </span>
   );
-  const titleBlock = (
-    <>
-      <h2 className={cn('normal-case text-white truncate', short || narrow ? 'bw-h3' : 'bw-h2')}>{shown.title}</h2>
-      {meta.length > 0 && !short && <span className="bw-body-sm text-white/60"><DotLine facts={meta} /></span>}
-    </>
-  );
-  // A phone held upright: the way back and the setlist on one row, the title under them at full width.
+  // The same head as the rest of Live (StageV2Strip): what this screen is or does, then the number and the title.
+  const state = cued ? t('Cued · not sent') : pauseHere ? t('Playing in sync') : resumeHere ? t('Paused') : t('Stage manager');
   const head = narrow ? (
-    <div className="flex flex-col gap-1 shrink-0">
-      <div className="bw-regia-head flex items-center gap-2 min-w-0">
-        {backButton(true)}
-        <span className="flex-1 min-w-0">{posLine}</span>
-        <button
-          type="button"
-          onClick={() => {
-            haptic.tap();
-            setListOpen(true);
-          }}
-          aria-haspopup="dialog"
-          className="flex items-center gap-2 min-h-11 px-3 rounded-full border border-white/30 text-white bw-label-xs whitespace-nowrap shrink-0"
-        >
-          <ListMusic className="w-4 h-4 shrink-0" aria-hidden />
-          {t('Setlist {pos}/{total}', { pos: pad2(onAir + 1), total: pad2(total) })}
-        </button>
+    <div className="bw-regia-head flex items-center gap-2 min-w-0 min-h-14 shrink-0">
+      <div className="flex-1 min-w-0 flex flex-col">
+        <LiveStatus text={state} offline={false} lit={!cued && pauseHere} accent={accent} />
+        <span className="flex items-baseline gap-2 min-w-0">
+          <span className="bw-num text-[15px] text-white/60 shrink-0" style={MONO}>
+            {pad2(shownIndex + 1)}/{pad2(total)}
+          </span>
+          <FitText as="h2" text={shown.title} sizes={FIT.strip} maxLines={2} wholeWords className="font-semibold uppercase text-white leading-tight" />
+        </span>
+        {meta.length > 0 && <span className="bw-label-xs text-white/60" style={MONO}><DotLine facts={meta} /></span>}
       </div>
-      <div className="flex flex-col gap-0.5 min-w-0">{titleBlock}</div>
+      <button
+        type="button"
+        onClick={() => {
+          haptic.tap();
+          setListOpen(true);
+        }}
+        aria-haspopup="dialog"
+        aria-label={t('Setlist {pos}/{total}', { pos: pad2(onAir + 1), total: pad2(total) })}
+        className="shrink-0 w-14 h-14 flex items-center justify-center rounded-full bg-white/10 text-white"
+      >
+        <ListMusic className="w-6 h-6" aria-hidden />
+      </button>
+      {backButton(true)}
     </div>
   ) : (
     <div className="bw-regia-head flex flex-col gap-0.5 min-w-0 shrink-0">
       {posLine}
-      {titleBlock}
+      <h2 className={cn('uppercase text-white [overflow-wrap:anywhere]', short ? 'bw-h3 truncate' : 'bw-h1 line-clamp-2')}>{shown.title}</h2>
+      {meta.length > 0 && !short && <span className="bw-label-xs text-white/60" style={MONO}><DotLine facts={meta} /></span>}
     </div>
   );
 
