@@ -615,6 +615,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Tu peux modifier les devis **Brouillon**, **Envoyé**, **Vu** ou **En discussion**. Si le client a déjà le lien, sa page passe à la nouvelle version : « La page du client affiche maintenant la version {n}. » Ensuite **Envoyer la mise à jour** s’ouvre tout seul : touche **Envoyer la mise à jour à {name} par e-mail** (l’e-mail dit que le devis a été mis à jour), ou envoie-la autrement. Si un e-mail vient de lui partir, l’écran dit quand celui-ci part et l’envoie tout seul. **Envoyer au client** sur la modification envoie la mise à jour par e-mail tout de suite." },
+        { type: "p", text: "Si le client n’est pas encore au courant d’un changement, l’accueil indique **Modifié, client pas prévenu** sous **À vous**, et le devis dit ce que le client a et ce que dit maintenant le tien. À l’un ou l’autre endroit, touche **Envoyer la mise à jour**." },
         { type: "p", text: "Si le client choisit une option, accepte ou refuse pendant que tu modifies le devis, il te le dit, par exemple « Maya Chen a choisi Premium pendant que tu le modifiais. Le total est maintenant de $6,200. » **Recharger le devis** l’ouvre tel qu’il est maintenant (tes changements ne sont pas gardés) ; **Continuer à modifier** poursuit ta modification, avec une note qui prévient qu’en enregistrant, c’est ta version du devis qui reste, pas le choix du client. Si quelqu’un de ton groupe a marqué le devis comme accepté ou refusé, l’avis le dit au lieu de nommer le client." },
         {
           type: "steps",
@@ -875,13 +876,13 @@ const business: AreaText = {
           type: "table",
           head: ["Sur l’accueil", "Ce que ça compte"],
           rows: [
-            ["**Réservé {year}** (admins)", "Les cachets de l’année des concerts confirmés et terminés du groupe, payés ou non : le même chiffre que **Confirmé** dans les Statistiques. Tes concerts perso n’y sont pas : ils ont leur propre ligne sous les chiffres. Touche-le pour ouvrir **Statistiques**."],
+            ["**Confirmé {year}** (admins)", "Les cachets de l’année des concerts confirmés et terminés du groupe, payés ou non : le même chiffre que **Confirmé** dans les Statistiques. Tes concerts perso n’y sont pas : ils ont leur propre ligne sous les chiffres. Touche-le pour ouvrir **Statistiques**."],
             ["**Devis** (admins)", "Les devis encore ouverts : brouillons et devis chez le client non expirés, les mêmes que **{count} devis en cours** dans la liste. Un devis dont le jour du concert est passé ne compte pas. Touche-le pour ouvrir les devis."],
             ["**À venir** (membres)", "Tes propres cachets pour les concerts confirmés à venir. Touche-le pour ouvrir **Mon argent**."],
             ["**Joué {year}** (membres)", "Tes propres cachets pour les concerts du groupe joués cette année, payés ou non. Touche-le pour ouvrir **Mon argent**."],
           ],
         },
-        { type: "p", text: "**Trésorerie** dit ce que l’argent est devenu cette année : **Entrées {year}**, **Sorties {year}** et ce qui **Reste**. En dessous, **Activité récente** liste les recettes et dépenses saisies à la main. Pour l’ouvrir, touche **Réservé {year}** sur l’accueil, puis **Ouvrir la Trésorerie**. Touche **+** (**Ajouter une opération**) pour ajouter une ligne, voir [[add-a-transaction]]." },
+        { type: "p", text: "**Trésorerie** dit ce que l’argent est devenu cette année : **Entrées {year}**, **Sorties {year}** et ce qui **Reste**. En dessous, **Activité récente** liste les recettes et dépenses saisies à la main. Pour l’ouvrir, touche **Confirmé {year}** sur l’accueil, puis **Ouvrir la Trésorerie**. Touche **+** (**Ajouter une opération**) pour ajouter une ligne, voir [[add-a-transaction]]." },
         { type: "list", title: "Ce que comptent Entrées et Sorties", items: [
           "Ce qui est sur les concerts y est déjà : les paiements des clients et ce que tu as envoyé aux musiciens. Tu ne le saisis pas une deuxième fois.",
           "Tout suit le jour où l’argent a bougé, pas la date du concert.",
@@ -889,9 +890,9 @@ const business: AreaText = {
           "Si tu as aussi saisi à la main un paiement noté sur un concert, il compte une seule fois, et la ligne dit de quel paiement il s’agit.",
           "Quand l’app ne peut pas le savoir, elle compte la ligne et la met dans **À vérifier** : touche-la pour la voir, et supprime-la si c’est un doublon.",
         ] },
-        { type: "note", tone: "tip", text: "**Réservé** et **Entrées** sont deux choses différentes. **Réservé**, c’est ce que valent les concerts de l’année, payés ou non. **Entrées**, c’est ce qui est déjà arrivé. Les flux d’argent et les statistiques montrent les mêmes entrées, sorties et le même reste." },
+        { type: "note", tone: "tip", text: "**Confirmé** et **Entrées** sont deux choses différentes. **Confirmé**, c’est ce que valent les concerts de l’année, payés ou non. **Entrées**, c’est ce qui est déjà arrivé. Les flux d’argent et les statistiques montrent les mêmes entrées, sorties et le même reste." },
         { type: "p", text: "Dans **À venir**, les admins voient le cachet du groupe de chaque concert ; les membres voient leur propre cachet (« Ton cachet ») ou l’heure." },
-        { type: "note", tone: "privacy", text: "Les flux d’argent, **Réservé** et **Devis** sont réservés aux admins. Dans la base de données, seuls les admins peuvent lire le registre." },
+        { type: "note", tone: "privacy", text: "Les flux d’argent, **Confirmé** et **Devis** sont réservés aux admins. Dans la base de données, seuls les admins peuvent lire le registre." },
       ],
     },
     {
@@ -906,7 +907,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Sur l’accueil, touche **Réservé {year}**, puis **Ouvrir la Trésorerie**.",
+            "Sur l’accueil, touche **Confirmé {year}**, puis **Ouvrir la Trésorerie**.",
             "Touche **+** (**Ajouter une opération**) en haut à droite.",
             "Choisis **Recette** ou **Dépense**.",
             "Saisis une **Description** (par exemple « Jazz Night @ Blue Note »), le **Montant** et la **Date**.",
@@ -995,7 +996,7 @@ const business: AreaText = {
             ["Vue d’ensemble de l’argent et exports", "Confirmé, encaissé, bénéfice prévu, les clients qui doivent payer, les fichiers CSV et les totaux de fin d’année ([[money-overview]], [[exports-and-year-end]])", "Rien"],
             ["Contrats et fiches techniques", "Tout", "Rien"],
             ["Trésorerie", "Tout", "Rien"],
-            ["Chiffres de l’accueil", "**Réservé {year}**, **Devis**", "**À venir**, **Joué {year}** (les siens)"],
+            ["Chiffres de l’accueil", "**Confirmé {year}**, **Devis**", "**À venir**, **Joué {year}** (les siens)"],
             ["Statistiques", "Tout le groupe", "Pas d’accès"],
             ["Listes de tâches", "Créer et modifier", "Lire ; cocher les tâches de ses événements"],
           ],
@@ -1074,7 +1075,7 @@ const business: AreaText = {
             ["**Les clients te doivent**", "Qui doit encore de l’argent au groupe, les retardataires d’abord, avec **Demander le solde** ou **Rappeler**. Un concert sans devis a **Marquer comme payé**. Toucher la ligne ouvre le concert. Voir [[money-overview]]."],
             ["**Tu dois aux musiciens**", "Une ligne pour chaque concert passé qui doit encore payer des musiciens. La toucher montre à qui l’on doit quoi ; **Marquer comme envoyé** note le paiement, une fois que le client a payé. Voir [[payouts-due]]."],
             ["**Mon argent**", "Tes cachets avec ce groupe. Voir [[my-money]]."],
-            ["**Cette année · 2026**", "Six chiffres : **Réservé** (le même que sur l’accueil), **Encaissé**, **À encaisser**, **Musiciens**, **Dépenses** et **Bénéfice prévu**. En dessous, le nombre d’événements du groupe et l’évolution par rapport à la période précédente. Voir [[money-overview]]."],
+            ["**Cette année · 2026**", "Six chiffres : **Confirmé** (le même que sur l’accueil), **Encaissé**, **À encaisser**, **Musiciens**, **Dépenses** et **Bénéfice prévu**. En dessous, le nombre d’événements du groupe et l’évolution par rapport à la période précédente. Voir [[money-overview]]."],
             ["**Entrées et sorties**", "Les six derniers mois par date de paiement : paiements des clients et autres recettes en entrée, musiciens et dépenses en sortie, avec **Entrées**, **Sorties** et **Reste** de l’année en dessous. Touche un mois pour l’ouvrir dans le calendrier."],
             ["**Trésorerie**", "Chaque paiement et chaque dépense, un par un. Voir [[money-on-home]]."],
             ["**Bénéfice par concert**", "Le cachet de chaque concert moins ses musiciens et ses dépenses. Un concert sans cachet indique **Aucun cachet indiqué**."],
@@ -1114,7 +1115,7 @@ const business: AreaText = {
             ["**À encaisser**", "Le confirmé moins l’encaissé."],
             ["**Musiciens**", "Les cachets de chaque musicien de ces concerts qui n’a pas refusé."],
             ["**Dépenses**", "Les dépenses des concerts plus les autres dépenses du groupe. La ligne sous les tuiles sépare les deux."],
-            ["**Bénéfice prévu**", "Réservé moins musiciens moins dépenses : ce qui reste au groupe une fois que tout le monde a payé et a été payé. Un concert encore sans cachet est signalé à part, dans une ligne sous les chiffres : ses frais comptent, son cachet non."],
+            ["**Bénéfice prévu**", "Confirmé moins musiciens moins dépenses : ce qui reste au groupe une fois que tout le monde a payé et a été payé. Un concert encore sans cachet est signalé à part, dans une ligne sous les chiffres : ses frais comptent, son cachet non."],
           ],
         },
         {

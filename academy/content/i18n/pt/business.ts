@@ -615,6 +615,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Você pode editar orçamentos **Rascunho**, **Enviado**, **Visualizado** ou **Em conversa**. Se o cliente já tem o link, a página dele passa para a nova versão: “A página do cliente agora mostra a versão {n}.” Depois, **Enviar a atualização** abre sozinha: toque em **Enviar a atualização para {name} por email** (o email diz que o orçamento foi atualizado) ou envie de outro jeito. Se um email acabou de ir para ele, a tela diz quando este sai e envia sozinha. **Enviar ao cliente** na edição envia a atualização por email na hora." },
+        { type: "p", text: "Se o cliente ainda não souber de uma alteração, a tela Início diz **Alterado, o cliente não sabe** em **Sua vez**, e o orçamento diz o que o cliente tem e o que o seu diz agora. Em qualquer um dos dois lugares, toque em **Enviar a atualização**." },
         { type: "p", text: "Se o cliente escolher uma opção, aceitar ou recusar enquanto você edita, o orçamento avisa, por exemplo “Maya Chen escolheu Premium enquanto você editava. Agora o total é $6,200.” **Recarregar o orçamento** abre como está agora (suas mudanças não ficam); **Continuar editando** segue com a sua edição, com uma nota avisando que, ao salvar, fica a sua versão do orçamento, não a escolha do cliente. Se alguém da sua banda marcou o orçamento como aceito ou recusado, o aviso diz isso em vez de citar o cliente." },
         {
           type: "steps",

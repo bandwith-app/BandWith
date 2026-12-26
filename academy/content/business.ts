@@ -623,6 +623,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'You can edit quotes that are **Draft**, **Sent**, **Viewed** or **Discussing**. If the client already has the link, their page switches to the new version: "The client\'s page now shows version {n}." Then **Send the update** opens by itself: tap **Email the update to {name}** (the email says the quote was updated), or send it another way. If an email just went to them, it says when this one goes out and sends it by itself. **Send to client** on the edit emails the update straight away.' },
+        { type: 'p', text: 'If the client doesn’t know about a change yet, Home says **Changed, client not told** under **Your turn**, and the quote says what the client has and what yours says now. Tap **Send the update** in either place.' },
         { type: 'p', text: 'If the client picks an option, accepts or declines while you are editing, the quote says so, for example “Maya Chen chose Premium while you were editing. The total is now $6,200.” **Reload the quote** opens it as it is now (what you changed is not kept); **Keep editing** goes on with your edit, with a note that saving then keeps your version of the quote over the client’s choice. If someone in your band marked the quote accepted or declined, the notice says that instead of naming the client.' },
         {
           type: 'steps',

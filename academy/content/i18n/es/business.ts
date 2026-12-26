@@ -614,6 +614,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Puedes editar presupuestos en **Borrador**, **Enviado**, **Visto** o **En conversación**. Si el cliente ya tiene el enlace, su página pasa a la nueva versión: «La página del cliente ya muestra la versión {n}.» Luego se abre sola **Enviar la actualización**: toca **Enviar la actualización a {name} por email** (el email dice que el presupuesto se actualizó) o envíala de otra forma. Si le acaba de llegar un email, te dice cuándo sale este y lo envía solo. **Enviar al cliente** en la edición envía la actualización por email al momento." },
+        { type: "p", text: "Si el cliente aún no sabe de un cambio, Inicio dice **Cambiado, el cliente no lo sabe** en **Te toca**, y el presupuesto dice qué tiene el cliente y qué dice ahora el tuyo. En cualquiera de los dos sitios, toca **Enviar la actualización**." },
         { type: "p", text: "Si el cliente elige una opción, acepta o rechaza mientras editas, el presupuesto lo dice, por ejemplo «Maya Chen eligió Premium mientras lo editabas. El total ahora es $6,200.» **Volver a cargar el presupuesto** lo abre como está ahora (tus cambios no se guardan); **Seguir editando** continúa con tu edición, con una nota que avisa de que al guardar se queda tu versión del presupuesto, no la elección del cliente. Si alguien de tu banda marcó el presupuesto como aceptado o rechazado, el aviso lo dice en vez de nombrar al cliente." },
         {
           type: "steps",

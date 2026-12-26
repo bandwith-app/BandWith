@@ -615,6 +615,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Puoi modificare i preventivi in stato **Bozza**, **Inviato**, **Visualizzato** o **In discussione**. Se il cliente ha già il link, la sua pagina passa alla nuova versione: “La pagina del cliente ora mostra la versione {n}.” Poi si apre da sola **Invia l’aggiornamento**: tocca **Invia l’aggiornamento a {name} via email** (l’email dice che il preventivo è stato aggiornato) oppure invialo in un altro modo. Se un’email gli è appena partita, ti dice quando parte questa e la invia da sola. **Invia al cliente** sulla modifica invia subito l’aggiornamento via email." },
+        { type: "p", text: "Se il cliente non sa ancora di una modifica, la Home dice **Modificato, il cliente non lo sa** sotto **Tocca a te**, e il preventivo dice che cosa ha il cliente e che cosa dice ora il tuo. In un posto o nell’altro, tocca **Invia l’aggiornamento**." },
         { type: "p", text: "Se il cliente sceglie un’opzione, accetta o rifiuta mentre modifichi, il preventivo lo dice, per esempio «Maya Chen ha scelto Premium mentre lo modificavi. Ora il totale è $6,200.» **Ricarica il preventivo** lo apre com’è ora (le tue modifiche non restano); **Continua a modificare** prosegue con le tue modifiche, con una nota che avvisa che salvando resta la tua versione del preventivo, non la scelta del cliente. Se qualcuno della band ha segnato il preventivo come accettato o rifiutato, l’avviso lo dice invece di nominare il cliente." },
         {
           type: "steps",
@@ -875,13 +876,13 @@ const business: AreaText = {
           type: "table",
           head: ["Nella Home", "Cosa conta"],
           rows: [
-            ["**Prenotato {year}** (admin)", "I compensi di quest’anno dei gig confermati e completati della band, pagati o no: lo stesso numero di **Confermato** nelle Statistiche. I tuoi gig personali non ci sono: hanno una riga tutta loro sotto i numeri. Toccalo per aprire **Statistiche**."],
+            ["**Confermato {year}** (admin)", "I compensi di quest’anno dei gig confermati e completati della band, pagati o no: lo stesso numero di **Confermato** nelle Statistiche. I tuoi gig personali non ci sono: hanno una riga tutta loro sotto i numeri. Toccalo per aprire **Statistiche**."],
             ["**Preventivi** (admin)", "I preventivi ancora aperti: le bozze e quelli dal cliente non scaduti, gli stessi di **{count} preventivi aperti** nella lista. Un preventivo con il giorno del gig già passato non conta. Toccalo per aprire i preventivi."],
             ["**In arrivo** (membri)", "I tuoi compensi per i gig confermati in arrivo. Toccalo per aprire **I miei compensi**."],
             ["**Suonato {year}** (membri)", "I tuoi compensi per i gig della band suonati quest’anno, pagati o no. Toccalo per aprire **I miei compensi**."],
           ],
         },
-        { type: "p", text: "**Flusso di cassa** dice cosa è successo ai soldi quest’anno: **Entrate {year}**, **Uscite {year}** e quanto è **Rimasto**. Sotto, **Attività recenti** elenca le entrate e le spese scritte a mano. Per aprirlo, tocca **Prenotato {year}** nella Home, poi **Apri Flusso di cassa**. Tocca **+** (**Aggiungi movimento**) per aggiungere una voce, vedi [[add-a-transaction]]." },
+        { type: "p", text: "**Flusso di cassa** dice cosa è successo ai soldi quest’anno: **Entrate {year}**, **Uscite {year}** e quanto è **Rimasto**. Sotto, **Attività recenti** elenca le entrate e le spese scritte a mano. Per aprirlo, tocca **Confermato {year}** nella Home, poi **Apri Flusso di cassa**. Tocca **+** (**Aggiungi movimento**) per aggiungere una voce, vedi [[add-a-transaction]]." },
         { type: "list", title: "Cosa contano Entrate e Uscite", items: [
           "Quello che è sui gig c’è già: i pagamenti dei clienti e quanto hai inviato ai musicisti. Non lo scrivi di nuovo.",
           "Conta il giorno in cui i soldi si sono mossi, non la data del gig.",
@@ -889,9 +890,9 @@ const business: AreaText = {
           "Se hai scritto anche a mano un pagamento che è su un gig, conta una volta sola, e la voce dice quale pagamento è.",
           "Quando l’app non può saperlo, somma la voce e la mette in **Da controllare**: toccala per guardarla, ed eliminala se è un doppione.",
         ] },
-        { type: "note", tone: "tip", text: "**Prenotato** e **Entrate** sono due cose diverse. **Prenotato** è quanto valgono i gig di quest’anno, pagati o no. **Entrate** è quanto è già arrivato. Il flusso di cassa e le statistiche mostrano gli stessi numeri per entrate, uscite e quanto resta." },
+        { type: "note", tone: "tip", text: "**Confermato** e **Entrate** sono due cose diverse. **Confermato** è quanto valgono i gig di quest’anno, pagati o no. **Entrate** è quanto è già arrivato. Il flusso di cassa e le statistiche mostrano gli stessi numeri per entrate, uscite e quanto resta." },
         { type: "p", text: "In **In arrivo**, gli admin vedono il compenso della band di ogni gig; i membri vedono il proprio compenso (“Il tuo compenso”) o l’orario." },
-        { type: "note", tone: "privacy", text: "Il flusso di cassa, **Prenotato** e **Preventivi** sono solo per gli admin. Nel database il registro lo possono leggere solo gli admin." },
+        { type: "note", tone: "privacy", text: "Il flusso di cassa, **Confermato** e **Preventivi** sono solo per gli admin. Nel database il registro lo possono leggere solo gli admin." },
       ],
     },
     {
@@ -906,7 +907,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Nella Home, tocca **Prenotato {year}**, poi **Apri Flusso di cassa**.",
+            "Nella Home, tocca **Confermato {year}**, poi **Apri Flusso di cassa**.",
             "Tocca **+** (**Aggiungi movimento**) in alto a destra.",
             "Scegli **Entrata** o **Spesa**.",
             "Scrivi una **Descrizione** (per esempio “Jazz Night @ Blue Note”), l’**Importo** e la **Data**.",
@@ -995,7 +996,7 @@ const business: AreaText = {
             ["Panoramica dei soldi ed esportazioni", "Confermato, incassato, utile previsto, clienti che devono pagare, i file CSV e i totali di fine anno ([[money-overview]], [[exports-and-year-end]])", "Niente"],
             ["Contratti e rider", "Tutto", "Niente"],
             ["Flusso di cassa", "Tutto", "Niente"],
-            ["Metriche della Home", "**Prenotato {year}**, **Preventivi**", "**In arrivo**, **Suonato {year}** (i propri)"],
+            ["Metriche della Home", "**Confermato {year}**, **Preventivi**", "**In arrivo**, **Suonato {year}** (i propri)"],
             ["Statistiche", "Tutta la band", "Nessun punto di accesso"],
             ["Checklist", "Crea e modifica", "Lettura; spunta le cose da fare dei propri eventi"],
           ],
@@ -1074,7 +1075,7 @@ const business: AreaText = {
             ["**I clienti ti devono**", "Chi deve ancora pagare la band, prima chi è in ritardo, con **Chiedi il saldo** o **Ricorda**. Un gig senza preventivo ha **Segna come pagato**. Un tocco sulla riga apre il gig. Vedi [[money-overview]]."],
             ["**Devi ai musicisti**", "Una riga per ogni gig finito che deve ancora pagare i musicisti. Un tocco mostra a chi spetta cosa; **Segna come inviato** registra il pagamento, quando il cliente ha pagato. Vedi [[payouts-due]]."],
             ["**I miei compensi**", "I tuoi compensi con questa band. Vedi [[my-money]]."],
-            ["**Quest’anno · 2026**", "Sei numeri: **Prenotato** (lo stesso della Home), **Incassato**, **Da incassare**, **Musicisti**, **Spese** e **Utile previsto**. Sotto, quanti eventi ha la band e la variazione rispetto al periodo precedente. Vedi [[money-overview]]."],
+            ["**Quest’anno · 2026**", "Sei numeri: **Confermato** (lo stesso della Home), **Incassato**, **Da incassare**, **Musicisti**, **Spese** e **Utile previsto**. Sotto, quanti eventi ha la band e la variazione rispetto al periodo precedente. Vedi [[money-overview]]."],
             ["**Entrate e uscite**", "Gli ultimi sei mesi per data di pagamento: pagamenti dei clienti e altre entrate, musicisti e spese in uscita, con **Entrate**, **Uscite** e **Rimasto** dell’anno sotto. Tocca un mese per aprirlo nel calendario."],
             ["**Flusso di cassa**", "Ogni pagamento e ogni spesa, uno per uno. Vedi [[money-on-home]]."],
             ["**Utile per gig**", "Il compenso di ogni gig meno i musicisti e le spese. Un gig senza compenso dice **Nessun compenso impostato**."],
