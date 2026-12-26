@@ -386,7 +386,7 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
             value={v.recurrence}
             options={repeat}
             // A one-time rehearsal made a series ends after 3 months, as a new one does.
-            onChange={(r) => set({ recurrence: r, ...(v.recurrence === 'once' && r !== 'once' && v.seriesEnd.mode === 'never' && v.date ? { seriesEnd: defaultSeriesEnd(v.date) } : {}) })}
+            onChange={(r) => set({ recurrence: r, ...(v.recurrence === 'once' && r !== 'once' && v.seriesEnd.mode === 'never' && v.date ? { seriesEnd: defaultSeriesEnd(v.date, { frequency: r === 'biweekly' ? 'weekly' : r, interval: r === 'biweekly' ? 2 : 1 }) } : {}) })}
             size="sm"
           />
           {v.recurrence !== 'once' && !!v.date && (() => {

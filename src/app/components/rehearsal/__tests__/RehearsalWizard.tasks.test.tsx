@@ -72,15 +72,11 @@ afterEach(() => {
   document.documentElement.removeAttribute('data-bw-wide');
 });
 
-/** Phone steps: to the last step, with its Prep tasks card open. */
+/** The phone's page, with its to-dos open. */
 async function toTasks(props: Partial<React.ComponentProps<typeof RehearsalCreationWizard>> = {}) {
   const onCreate = vi.fn(async () => true);
   render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} {...props} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
-  fireEvent.change(screen.getByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
-  fireEvent.click(await screen.findByRole('button', { name: /^Prep to-dos/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /^To-dos & notes/ }));
   return onCreate;
 }
 const sentTasks = (onCreate: ReturnType<typeof vi.fn>) => (onCreate.mock.calls[0] as any[])[0].tasks as any[];

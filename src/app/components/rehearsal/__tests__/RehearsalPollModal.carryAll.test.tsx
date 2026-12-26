@@ -61,14 +61,15 @@ describe('New rehearsal → poll → back keeps everything (104, 301)', () => {
   it('the poll starts from the people, songs and cost picked, and says so once', async () => {
     open();
     await act(async () => {});
+    // Each on its own row; what has no row here is said once under them.
+    expect(screen.getByTestId('poll-who').textContent).toMatch(/2 musicians/);
+    expect(screen.getByTestId('poll-songs').textContent).toContain('Golden Hour, Night Drive');
+    expect(screen.getByTestId('poll-cost').textContent).toMatch(/[$€]40/);
     const row = screen.getByTestId('poll-already-set');
     expect(row.textContent).toContain('Already set');
-    expect(row.textContent).toContain('2 people');
-    expect(row.textContent).toContain('2 songs');
-    expect(row.textContent).toMatch(/[$€]40/);
-    expect(row.textContent).toContain('1 to-do');
+    expect(row.textContent).toContain('1 to-do · Weekly');
+    fireEvent.click(screen.getByRole('button', { name: /^Room cost/ }));
     expect(screen.getByDisplayValue('40')).toBeTruthy();
-    expect(screen.getAllByText('Golden Hour').length).toBeGreaterThan(0);
   });
 
   it('Schedule directly brings back the same people, songs, cost, tasks, repeat and session', async () => {
@@ -100,6 +101,7 @@ describe('nobody picked stays nobody picked (106)', () => {
     const back = vi.fn();
     render(<RehearsalPollModal isOpen onClose={() => {}} bandId="b1" adminId="a1" onScheduleDirectly={back} carry={{ title: 'Extra rehearsal', audienceNone: true }} />);
     await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: /^Who votes/ }));
     expect(screen.getByRole('group', { name: 'Who votes' }).textContent).toContain('1 of 5');
     fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
     const out = back.mock.calls[0][0] as RehearsalCarry;
@@ -112,6 +114,7 @@ describe('nobody picked stays nobody picked (106)', () => {
     const back = vi.fn();
     render(<RehearsalPollModal isOpen onClose={() => {}} bandId="b1" adminId="a1" onScheduleDirectly={back} carry={{ title: 'Extra rehearsal', audienceNone: true }} />);
     await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: /^Who votes/ }));
     const who = screen.getByRole('group', { name: 'Who votes' });
     for (const name of ['Marta', 'Jonah', 'Lena', 'Sam']) {
       fireEvent.click(within(who).getByRole('button', { name: new RegExp(name) }));

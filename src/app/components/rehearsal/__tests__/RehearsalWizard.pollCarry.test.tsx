@@ -64,13 +64,13 @@ afterEach(() => {
 });
 
 describe('New rehearsal ↔ poll keeps what was typed', () => {
-  it('Poll availability hands the poll the title, place, notes, day and times', async () => {
+  it('Not sure of the day? hands the poll the title, place, notes, day and times', async () => {
     const onOpenPollBuilder = vi.fn();
     render(
       <CreateEventModal initialType="rehearsal" initialDate="2099-12-04" onClose={vi.fn()} onCreate={vi.fn()} currentUserId="me" onOpenPollBuilder={onOpenPollBuilder} />,
     );
-    fireEvent.change(await screen.findByLabelText('Rehearsal title (optional)'), { target: { value: 'Horn sectional' } });
-    fireEvent.click(screen.getAllByText('Poll availability')[0]);
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Horn sectional' } });
+    fireEvent.click(screen.getByTestId('rehearsal-ask-band'));
     expect(onOpenPollBuilder).toHaveBeenCalledWith(
       expect.objectContaining({ title: 'Horn sectional', date: '2099-12-04', start: '20:00', end: '22:00' }),
     );
@@ -81,10 +81,10 @@ describe('New rehearsal ↔ poll keeps what was typed', () => {
     const onOpenPollBuilder = vi.fn();
     const draft = carryDraft({ title: 'Horn sectional', date: '2099-12-04', recurrence: 'weekly' }, { userId: 'me', bandId: 'band-1' });
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={vi.fn()} draft={draft} onOpenPollBuilder={onOpenPollBuilder} />);
-    await screen.findByLabelText('Rehearsal title (optional)');
-    fireEvent.click(screen.getAllByText('Poll availability')[0]);
+    await screen.findByLabelText('Name');
+    fireEvent.click(screen.getByTestId('rehearsal-ask-band'));
     expect(onOpenPollBuilder).toHaveBeenCalledWith(
-      expect.objectContaining({ recurrence: 'weekly', seriesEnd: { mode: 'on', until: '2100-03-04' } }),
+      expect.objectContaining({ recurrence: 'weekly', seriesEnd: { mode: 'on', until: '2100-02-26' } }), // the last Friday
     );
   });
 
@@ -94,8 +94,7 @@ describe('New rehearsal ↔ poll keeps what was typed', () => {
       { userId: 'me', bandId: 'band-1' },
     );
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={vi.fn()} draft={draft} />);
-    expect(((await screen.findByLabelText('Rehearsal title (optional)')) as HTMLInputElement).value).toBe('Horn sectional');
-    fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
+    expect(((await screen.findByLabelText('Name')) as HTMLInputElement).value).toBe('Horn sectional');
     expect(((await screen.findByTestId('rehearsal-date')) as HTMLInputElement).value).toBe('2099-12-04');
     expect(screen.getByDisplayValue('Brooklyn Rehearsal Lab')).toBeTruthy();
   });
@@ -140,9 +139,6 @@ describe('a rehearsal created with nobody picked', () => {
     const onCreate = vi.fn(async () => true);
     const draft = carryDraft({ title: 'Just me', location: 'Brooklyn Rehearsal Lab', date: '2099-11-27', audienceNone: true }, { userId: 'me', bandId: 'band-1' });
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} draft={draft} />);
-    for (let i = 0; i < 4 && !screen.queryByRole('button', { name: 'Create rehearsal' }); i++) {
-      fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-    }
     fireEvent.click(screen.getByRole('button', { name: 'Create rehearsal' }));
     return onCreate;
   };

@@ -66,13 +66,11 @@ describe('New rehearsal from a Calendar day (audit 05 #12)', () => {
   it('the rehearsal wizard opened from the event modal starts on the chosen day', async () => {
     const onCreate = vi.fn(async () => true);
     render(<CreateEventModal initialType="rehearsal" initialDate="2099-12-04" onClose={vi.fn()} onCreate={onCreate} currentUserId="me" />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
     expect(((await screen.findByTestId('rehearsal-date')) as HTMLInputElement).value).toBe('2099-12-04');
   });
 
-  it('without a day it still starts tomorrow', async () => {
+  it('without a day, and nothing in the calendar, it proposes tomorrow', async () => {
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={vi.fn()} />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
     const tomorrow = toLocalDateString(new Date(Date.now() + 86400000));
     expect(((await screen.findByTestId('rehearsal-date')) as HTMLInputElement).value).toBe(tomorrow);
   });
