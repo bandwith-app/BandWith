@@ -14,6 +14,8 @@ export const NOTHING_MS = 10_000;
 export interface SetlistStart {
   /** `soon`: it starts in a moment. `nothing`: there is nothing to start, the next one comes in a moment. */
   state: 'soon' | 'nothing' | null;
+  /** When (Date.now), so the wait can be counted down. */
+  until: number;
   /** Everything stays where it is until Play is pressed. */
   stop: () => void;
 }
@@ -29,6 +31,7 @@ export function useSetlistStart(set: SongInSetlist | null | undefined, play: Son
   const nothing = !!start && !canPlay && !!set?.next && !!set.goesOn;
   const [stopped, setStopped] = React.useState(0);
   const [begun, setBegun] = React.useState(0);
+  const [until, setUntil] = React.useState(0);
   const due = !!start && stopped !== n && begun !== n;
   const state = !due ? null : canPlay ? (start.wait ? 'soon' : null) : nothing ? 'nothing' : null;
   /** Nobody chose this song's Play: nobody is asked about it either. */
@@ -55,7 +58,11 @@ export function useSetlistStart(set: SongInSetlist | null | undefined, play: Son
       window.clearTimeout(id);
       if (document.visibilityState !== 'hidden') {
         if (away && Date.now() - away > AWAY_MS) setStopped(n);
-        else id = window.setTimeout(go, canPlay ? BETWEEN_MS : NOTHING_MS);
+        else {
+          const ms = canPlay ? BETWEEN_MS : NOTHING_MS;
+          setUntil(Date.now() + ms);
+          id = window.setTimeout(go, ms);
+        }
         away = 0;
       } else if (!canPlay) go();
       else if (isFile(live.current.play.source)) {
@@ -88,5 +95,5 @@ export function useSetlistStart(set: SongInSetlist | null | undefined, play: Son
     live.current.play.playWith('none');
   }, [cannot]);
 
-  return { state, stop: () => setStopped(n) };
+  return { state, until, stop: () => setStopped(n) };
 }

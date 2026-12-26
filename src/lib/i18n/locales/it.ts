@@ -8414,6 +8414,7 @@ const dict: Dictionary = {
   "Repeat signs": "Segni di ripetizione",
   "Off: every bar, in the order you play it": "Spento: tutte le battute, nell’ordine in cui le suoni",
   "Every bar, in the order you play it": "Tutte le battute, nell’ordine in cui le suoni",
+  "Goes on in {n} s": "Va avanti tra {n} s",
   "Hide the chords": "Nascondi gli accordi",
   // A private song that couldn’t be saved
   "Not saved. This song is in another account of yours, or it was deleted.": "Non salvato. Questo brano è in un altro tuo account, oppure è stato eliminato.",

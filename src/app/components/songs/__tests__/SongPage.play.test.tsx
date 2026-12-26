@@ -731,6 +731,15 @@ describe('opened from a setlist', () => {
     expect(chords()).not.toBe(moved);
   });
 
+  it('with my own key on top, the place in the setlist still comes before it: the line is cut at its end', () => {
+    localStorage.setItem(`bw-transpose:${song.id}`, '1');
+    show({ setlist: set({ key: setKeyAt(song.key!, 2) }) });
+    const said = page().querySelector('[data-song-head]')!.textContent!;
+    const place = page().querySelector('[data-set-place]')!.textContent!;
+    expect(said).toContain('My key');
+    expect(said.indexOf(place)).toBeLessThan(said.indexOf('My key'));
+  });
+
   it('a member reads the key of the setlist, with no way to change it', () => {
     show({ isAdmin: false, setlist: set({ key: setKeyAt(song.key!, 2) }) });
     expect(page().querySelector('[data-song-head] [data-moved="2"]')).toBeTruthy();
@@ -898,8 +907,14 @@ describe('opened from a setlist', () => {
     const empty = { ...song, lyrics: '', chord_chart: null } as unknown as Song;
     const setlist = set({ start: { n: 1, wait: true } });
     const { unmount } = show({ song: empty, setlist });
-    expect(soon()!.textContent).toContain('Nothing to play here');
-    wait(10_100);
+    expect(music().textContent).toContain('Nothing to play here');
+    // Only what comes next and when: nothing louder to press while the setlist is playing.
+    expect(soon()!.textContent).toContain('Goes on in 10 s');
+    expect(soon()!.textContent).toContain('Paper Boats');
+    expect(within(page()).queryByRole('button', { name: 'Add lyrics & chords' })).toBeNull();
+    wait(4000);
+    expect(soon()!.textContent).toContain('Goes on in 6 s');
+    wait(6100);
     expect(setlist.go).toHaveBeenCalledWith(1, true);
     unmount();
     const again = set({ start: { n: 2, wait: true } });
