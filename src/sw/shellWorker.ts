@@ -14,7 +14,8 @@
  *   kept shell: always the page this worker was installed with, whose files
  *   are here too.
  * - /assets/*: hashed file names that never change, so cache first.
- * - A new build installs at once (skipWaiting) and drops the old files.
+ * - A new build installs at once (skipWaiting). The old files go when no tab
+ *   that was open then is left: offline, such a tab still opens its screens.
  * - Kill switch: a build with VITE_SHELL_WORKER=off emits this worker with
  *   `off`: it caches nothing, deletes its caches and unregisters itself (and
  *   the page unregisters it too: src/lib/webShell.ts).
@@ -88,6 +89,45 @@ export function shellWorker(sw: any, config: ShellWorkerConfig): void {
     }
   };
 
+  /** Undefined when nothing comes, or not in time. */
+  const answerIn = (asked: Promise<any>, ms: number): Promise<any> =>
+    new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(undefined), ms);
+      asked
+        .then(resolve, () => resolve(undefined))
+        .finally(() => clearTimeout(timer));
+    });
+
+  const oldNames = async (): Promise<string[]> => (await sw.caches.keys()).filter((n: string) => n.startsWith(PREFIX) && n !== CACHE);
+  const oldFile = async (request: any) => {
+    for (const name of await oldNames()) {
+      const hit = await (await sw.caches.open(name)).match(request, { ignoreVary: true });
+      if (hit) return hit;
+    }
+    return undefined;
+  };
+
+  /** In this build's cache: the tabs open when it took over, and the caches kept for them. */
+  const OLD_TABS = '/sw-old-tabs';
+  const openTabs = async (): Promise<string[]> => (await sw.clients.matchAll({ type: 'window', includeUncontrolled: true })).map((c: any) => c.id);
+  const takeOver = async () => {
+    const caches = await oldNames();
+    const tabs = caches.length ? await openTabs().catch(() => []) : [];
+    if (!tabs.length) return dropCaches(CACHE);
+    await (await sw.caches.open(CACHE)).put(OLD_TABS, new sw.Response(JSON.stringify({ tabs, caches })));
+  };
+  /** Only the caches noted: one of a newer build may be filling up. */
+  const dropWhenClosed = async () => {
+    const cache = await sw.caches.open(CACHE);
+    const noted = await cache.match(OLD_TABS);
+    if (!noted) return;
+    const { tabs, caches } = JSON.parse(await noted.text());
+    const open = await openTabs();
+    if (tabs.some((id: string) => open.includes(id))) return;
+    await Promise.all(caches.map((n: string) => sw.caches.delete(n)));
+    await cache.delete(OLD_TABS);
+  };
+
   const asset = async (event: any) => {
     const request = event.request;
     let cache: any = null;
@@ -101,7 +141,10 @@ export function shellWorker(sw: any, config: ShellWorkerConfig): void {
     } catch {
       // Cache Storage unavailable: straight to the network.
     }
-    const res = await sw.fetch(request);
+    // A tab of the app before this one: the server's answer first (404: the tab reloads onto this one), and with none its own file.
+    const before = cache && (await oldFile(request).catch(() => undefined));
+    const res = before ? await answerIn(sw.fetch(request), NAV_TIMEOUT_MS) : await sw.fetch(request);
+    if (!res) return before;
     // Kept after answering: a full device or an odd response never fails the request.
     if (cache && res.ok && res.type === 'basic' && res.status === 200) {
       event.waitUntil(cache.put(request, res.clone()).catch(() => {}));
@@ -137,7 +180,7 @@ export function shellWorker(sw: any, config: ShellWorkerConfig): void {
       event.waitUntil(dropCaches(null).then(() => sw.registration.unregister()));
       return;
     }
-    event.waitUntil(dropCaches(CACHE).then(() => sw.clients.claim()));
+    event.waitUntil(takeOver().then(() => sw.clients.claim()));
   });
 
   sw.addEventListener('fetch', (event: any) => {
@@ -147,6 +190,7 @@ export function shellWorker(sw: any, config: ShellWorkerConfig): void {
     const url = new URL(request.url);
     if (url.origin !== sw.location.origin) return;
     if (request.mode === 'navigate') {
+      event.waitUntil(dropWhenClosed().catch(() => {}));
       if (isAppPage(url.pathname)) event.respondWith(page(event));
       return;
     }

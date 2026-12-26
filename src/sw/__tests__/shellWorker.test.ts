@@ -56,6 +56,7 @@ function fakeScope(fetchImpl: (url: string) => Promise<FakeResponse>) {
           return res;
         },
         put: async (r: unknown, res: FakeResponse) => void m.set(keyOf(r), res),
+        delete: async (r: unknown) => m.delete(keyOf(r)),
         keys: async () => [...m.keys()].map((k) => ({ url: new URL(k, ORIGIN).href })),
         addAll: async (urls: string[]) => {
           for (const u of urls) {
@@ -69,13 +70,16 @@ function fakeScope(fetchImpl: (url: string) => Promise<FakeResponse>) {
     keys: async () => [...stores.keys()],
     delete: async (n: string) => stores.delete(n),
   };
+  /** The windows open now. */
+  const tabs = { open: [] as string[] };
   const listeners: Record<string, (e: unknown) => void> = {};
   const scope = {
     location: { origin: ORIGIN },
     caches,
     fetch: vi.fn((r: unknown) => fetchImpl(typeof r === 'string' ? r : (r as { url: string }).url)),
     skipWaiting: vi.fn(),
-    clients: { claim: vi.fn(async () => {}) },
+    Response: FakeResponse,
+    clients: { claim: vi.fn(async () => {}), matchAll: async () => tabs.open.map((id) => ({ id })) },
     registration: { unregister: vi.fn(async () => true) },
     addEventListener: (type: string, fn: (e: unknown) => void) => {
       listeners[type] = fn;
@@ -108,7 +112,7 @@ function fakeScope(fetchImpl: (url: string) => Promise<FakeResponse>) {
     if (!init.noWait) await Promise.all(waits);
     return res as FakeResponse | null;
   };
-  return { scope, stores, lifecycle, request };
+  return { scope, stores, tabs, lifecycle, request };
 }
 
 const config = (over: Partial<ShellWorkerConfig> = {}): ShellWorkerConfig => ({
@@ -270,6 +274,55 @@ describe('the web app shell worker', () => {
     await next.lifecycle('install');
     await next.lifecycle('activate');
     expect(await w.scope.caches.keys()).toEqual(['not-ours', 'bw-shell-new']);
+  });
+
+  it('a tab of the old build is still open: offline it opens a screen it had not opened; its files go once it is closed', async () => {
+    let net: (u: string) => Promise<FakeResponse> = server();
+    const w = fakeScope((u) => net(u));
+    shellWorker(w.scope, config({ version: 'old', precache: ['/assets/main-old.js', '/assets/gear-old.js'] }));
+    await w.lifecycle('install');
+    await w.lifecycle('activate');
+    w.tabs.open = ['tab-1'];
+    shellWorker(w.scope, config({ version: 'new', precache: ['/assets/main-new.js'] }));
+    await w.lifecycle('install');
+    await w.lifecycle('activate');
+
+    net = offline;
+    expect((await w.request('/assets/gear-old.js'))?.body).toBe('file /assets/gear-old.js');
+    // The new one opens as itself.
+    expect((await w.request('/assets/main-new.js'))?.body).toBe('file /assets/main-new.js');
+    // Online the server doesn't have it any more: the tab hears so, and reloads onto the new build.
+    net = async () => new FakeResponse('Not found', { status: 404 });
+    expect((await w.request('/assets/gear-old.js'))?.status).toBe(404);
+
+    // Another opening while it is there; then it is closed, and a newer build is coming down.
+    net = server();
+    w.tabs.open = ['tab-1', 'tab-2'];
+    await w.request('/', { mode: 'navigate' });
+    expect(await w.scope.caches.keys()).toContain('bw-shell-old');
+    w.stores.set('bw-shell-newer', new Map());
+    w.tabs.open = ['tab-2'];
+    await w.request('/', { mode: 'navigate' });
+    expect(await w.scope.caches.keys()).toEqual(['bw-shell-new', 'bw-shell-newer']);
+    net = offline;
+    await expect(w.request('/assets/gear-old.js')).rejects.toThrow('Failed to fetch');
+  });
+
+  it('that tab on a Wi-Fi that carries nothing: its file after a few seconds, not an endless wait', async () => {
+    let net: (u: string) => Promise<FakeResponse> = server();
+    const w = fakeScope((u) => net(u));
+    shellWorker(w.scope, config({ version: 'old', precache: ['/assets/gear-old.js'] }));
+    await w.lifecycle('install');
+    w.tabs.open = ['tab-1'];
+    shellWorker(w.scope, config({ version: 'new', precache: [] }));
+    await w.lifecycle('install');
+    await w.lifecycle('activate');
+    vi.useFakeTimers();
+    net = () => new Promise(() => {});
+    const got: (FakeResponse | null | undefined)[] = [];
+    void w.request('/assets/gear-old.js', { noWait: true }).then((r) => got.push(r));
+    await vi.advanceTimersByTimeAsync(4500);
+    expect(got[0]?.body).toBe('file /assets/gear-old.js');
   });
 
   it('kill switch: caches nothing, deletes its caches and unregisters itself', async () => {

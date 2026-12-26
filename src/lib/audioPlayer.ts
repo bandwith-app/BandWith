@@ -339,8 +339,8 @@ async function playOther(token: number, why: PreviousWhy): Promise<void> {
   if (!track || !ref || !linkPending(token)) return;
   if (other?.token !== token) {
     const look = async () => {
-      // Its own copy first: it may have come down meanwhile.
-      const own = await savedAudioUrl(ref);
+      // Its own copy first, cut as it may be: or it came down meanwhile.
+      const own = await savedAudioUrl(ref, true);
       return own ? { url: own, previous: false } : standInAudio(ref, track.id);
     };
     const found = look().catch(() => null).then((f) => {

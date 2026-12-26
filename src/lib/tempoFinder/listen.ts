@@ -38,19 +38,33 @@ export async function soundBytes(source: File | string): Promise<ArrayBuffer> {
     }
   }
   if (!isStoredSongFile(source)) throw new SoundError('link');
-  const saved = await savedAudioUrl(source).catch(() => null);
-  if (saved) {
-    try {
-      const res = await fetch(saved);
-      if (res.ok) return await res.arrayBuffer();
-    } catch {
-      // Not readable here: the band's, then.
-    } finally {
-      if (saved.startsWith('blob:')) URL.revokeObjectURL(saved);
-    }
-  }
+  const here = await savedBytes(source);
+  if (here) return here;
   if (!online()) throw new SoundError('offline');
-  const url = await resolveSongFileUrl(source).catch(() => null);
+  const theirs = await linkBytes(source).catch((e: SoundError) => e);
+  if (!(theirs instanceof SoundError)) return theirs;
+  const some = await savedBytes(source, true);
+  if (some) return some;
+  throw theirs;
+}
+
+/** The copy on this device; a cut one only when the link failed. */
+async function savedBytes(ref: string, linkFailed = false): Promise<ArrayBuffer | null> {
+  const saved = await savedAudioUrl(ref, linkFailed).catch(() => null);
+  if (!saved) return null;
+  try {
+    const res = await fetch(saved);
+    return res.ok ? await res.arrayBuffer() : null;
+  } catch {
+    // Not readable here: the band's, then.
+    return null;
+  } finally {
+    if (saved.startsWith('blob:')) URL.revokeObjectURL(saved);
+  }
+}
+
+async function linkBytes(ref: string): Promise<ArrayBuffer> {
+  const url = await resolveSongFileUrl(ref).catch(() => null);
   if (!url) throw new SoundError(online() ? 'gone' : 'offline');
   try {
     const res = await fetch(url);
@@ -62,10 +76,14 @@ export async function soundBytes(source: File | string): Promise<ArrayBuffer> {
   }
 }
 
-/** An address to play it from: the copy on this device first, so it plays with no internet too. */
+/** An address to play it from: the copy on this device first, so it plays with no internet too; a cut one if there is no link. */
 export async function playableUrl(source: File | string): Promise<string | null> {
   if (typeof source !== 'string') return URL.createObjectURL(source);
-  return (await savedAudioUrl(source).catch(() => null)) ?? resolveSongFileUrl(source);
+  return (
+    (await savedAudioUrl(source).catch(() => null)) ??
+    (await resolveSongFileUrl(source).catch(() => null)) ??
+    (await savedAudioUrl(source, true).catch(() => null))
+  );
 }
 
 /** Decoded once for all: played with the click, drawn, and listened to. */

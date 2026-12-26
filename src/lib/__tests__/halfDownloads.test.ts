@@ -117,6 +117,26 @@ const mp3 = (seconds: number) => {
   for (let i = 0; i < n; i++) b.set([0xff, 0xfb, 0x90, 0x64], i * 417);
   return b;
 };
+/** A synthetic WAV (silence): its header says how long it is. */
+const wav = (seconds: number) => {
+  const data = seconds * 8000;
+  const b = new Uint8Array(44 + data);
+  const v = new DataView(b.buffer);
+  const text = (at: number, s: string) => [...s].forEach((c, i) => (b[at + i] = c.charCodeAt(0)));
+  text(0, 'RIFF');
+  v.setUint32(4, 36 + data, true);
+  text(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true);
+  v.setUint32(28, 8000, true);
+  v.setUint16(32, 1, true);
+  v.setUint16(34, 8, true);
+  text(36, 'data');
+  v.setUint32(40, data, true);
+  return b;
+};
 const SONG = 'sb://song-files/b1/harbor-lights.mp3';
 const OTHER = 'sb://song-files/b1/paper-boats.mp3';
 const whole = mp3(60);
@@ -254,33 +274,43 @@ describe('What 1.1.0 left on the phone', () => {
     await vi.waitFor(() => expect(audioFiles().map((f) => disk.get(f)!.length)).toEqual([whole.length]));
   });
 
-  it('truncated and the new one doesn’t come: not said to be ready, not deleted, and heard only with no signal', async () => {
+  it('truncated and the new one doesn’t come: not said to be ready, not deleted, and heard only when the link fails', async () => {
     await from110(SONG, whole.slice(0, half));
     net.answer = () => ({ bytes: whole, after: 5000, then: 'drops' });
     const m = await launch();
     await vi.waitFor(async () => expect(await m.cachedAudio([SONG])).toEqual(new Set()));
     await vi.waitFor(() => expect(net.got.length).toBeGreaterThan(0));
     expect(audioFiles().map((f) => disk.get(f)!.length)).toEqual([half]);
+    // What a band I left takes away: it is here all the same.
+    expect(await m.audioHere([SONG, OTHER])).toEqual(new Set([SONG]));
     expect((await m.playableUrl(SONG, 's1'))?.local).toBe(false);
+    // The phone says it is online, and the venue's Wi-Fi carries nothing.
+    expect((await m.playableUrl(SONG, 's1', true))?.local).toBe(true);
+    expect(await m.savedAudioUrl(SONG)).toBeNull();
+    expect(await m.savedAudioUrl(SONG, true)).toContain('regia-audio-by-owner');
     online(false);
     expect((await m.playableUrl(SONG, 's1'))?.local).toBe(true);
+    expect(await m.removeSavedAudio(SONG)).toBe(true);
+    expect(audioFiles()).toEqual([]);
   });
 
-  it('a link that doesn’t say its size: much shorter than the song comes down again, about as long doesn’t', async () => {
-    net.answer = () => ({ bytes: whole, silent: true });
-    await from110(SONG, whole.slice(0, half));
-    await from110(OTHER, mp3(55));
-    await launch();
-    await vi.waitFor(() => expect(net.got).toEqual(['https://files.test/song-files/b1/harbor-lights.mp3']));
+  it('a link that doesn’t say its size: the length typed for the song says nothing, the file itself does', async () => {
+    // 60 seconds typed; this take lasts 30 and is all here.
+    net.answer = (url) => ({ bytes: url.includes('harbor') ? mp3(30) : wav(60), silent: true });
+    await from110(SONG, mp3(30));
+    await from110(OTHER, wav(60).slice(0, 100_000));
+    const m = await launch();
+    await vi.waitFor(() => expect(net.got).toEqual(['https://files.test/song-files/b1/paper-boats.mp3']));
+    await vi.waitFor(async () => expect(await m.cachedAudio([SONG, OTHER])).toEqual(new Set([SONG, OTHER])));
     await settle();
     expect(net.got).toHaveLength(1);
   });
 
   it('a page that answers for the file says nothing of its size: the file itself is looked at', async () => {
-    net.answer = () => ({ bytes: whole, page: true });
-    await from110(SONG, whole.slice(0, half));
+    net.answer = () => ({ bytes: wav(60), page: true });
+    await from110(SONG, wav(60).slice(0, 100_000));
     await launch();
-    await vi.waitFor(() => expect(audioFiles().map((f) => disk.get(f)!.length)).toEqual([whole.length]));
+    await vi.waitFor(() => expect(audioFiles().map((f) => disk.get(f)!.length)).toEqual([wav(60).length]));
   });
 
   it('one the server can’t say anything about now is kept, and asked about another time', async () => {

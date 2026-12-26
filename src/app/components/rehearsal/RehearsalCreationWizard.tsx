@@ -32,6 +32,7 @@ import { loadRehearsalLibrary } from '@/lib/rehearsalLibrary';
 import { supabase } from '@/lib/supabase';
 import { LeaveWizardSheet } from '@/app/components/bw/LeaveWizardSheet';
 import { saveEventDraft, deleteEventDraft, newDraftId, type EventDraft } from '@/lib/wizardDrafts';
+import { useAutosavedDraft } from '@/app/hooks/useAutosavedDraft';
 import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { useMoveAfterSave, type WaitingMove } from '@/app/hooks/useMoveAfterSave';
@@ -170,6 +171,8 @@ interface Props {
   existingEvents?: Array<NonNullable<PickerSourceEvents>[number] & PlaceSourceEvent & PlannedEvent & Partial<BandDate>>;
   /** Reopen an unfinished "New rehearsal" saved as a draft (lib/wizardDrafts). */
   draft?: EventDraft | null;
+  /** Whose drafts: with no signal the server can't be asked who I am. */
+  currentUserId?: string | null;
   /** To-dos to start with (a to-do list template). */
   initialTasks?: { title: string; templateId?: string; dueOffset?: number; required?: boolean; who?: string[] }[];
   /** The day picked in Calendar ("Add rehearsal" on an empty date), YYYY-MM-DD (audit 05 #12). */
@@ -344,7 +347,7 @@ const RehearsalAccordionCard: React.FC<{
   </div>
 );
 
-export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, onCreate, editingEvent, onOpenPollBuilder, existingEvents, draft, initialTasks, initialDate, forGig, startSongIds, startSongKeys }) => {
+export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, onCreate, editingEvent, onOpenPollBuilder, existingEvents, draft, currentUserId: me, initialTasks, initialDate, forGig, startSongIds, startSongKeys }) => {
   const t = useT();
   // A message ("Practice stopped · Resume") shows above its buttons.
   const barRef = useToastClear();
@@ -363,15 +366,17 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const [proposal, setProposal] = useState(propose);
   // A draft restores the wizard where it was left (creation only).
   const ds = (!editingEvent && draft?.state ? draft.state : null) as Record<string, any> | null;
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [askedUserId, setAskedUserId] = useState<string | null>(null);
+  const currentUserId = me || askedUserId;
 
   useEffect(() => {
+    if (me) return;
     supabase.auth.getUser().then(({ data: authData }) => {
       if (authData?.user?.id) {
-        setCurrentUserId(authData.user.id);
+        setAskedUserId(authData.user.id);
       }
     });
-  }, []);
+  }, [me]);
 
   const realMembers: RehearsalMember[] = useMemo(() => {
     if (!selectedBand?.members) return [];
@@ -690,6 +695,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       if (draftsEnabled) persistDraft();
       return false;
     }
+    doneRef.current = true;
     deleteEventDraft(draftIdRef.current);
     return true;
   };
@@ -701,7 +707,9 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const baselineRef = useRef<string | null>(null);
   if (baselineRef.current === null) baselineRef.current = typedSnapshot;
   const initialDateRef = useRef(data.date);
-  const isDirty = typedSnapshot !== baselineRef.current;
+  // Back from the poll: what was typed before it, or there, is in no draft yet.
+  const [broughtBack] = useState(() => !!ds?.carried && [ds.data?.title, ds.data?.notes, ds.data?.setlist, ds.data?.tasks].some((v) => v?.length > 0));
+  const isDirty = broughtBack || typedSnapshot !== baselineRef.current;
   // The calendar came in after the page opened: proposed again, while nothing was typed.
   const seenEvents = useRef(existingEvents);
   useEffect(() => {
@@ -729,7 +737,14 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const requestCloseRef = useRef<() => void>(onClose);
   requestCloseRef.current = () => {
     if (draftsEnabled && isDirty) setLeaveOpen(true);
-    else onClose();
+    else {
+      // Typed and then put back as it was: no autosaved draft of a half-way state.
+      if (draftsEnabled && autosavedRef.current && !doneRef.current) {
+        if (draft && !ds?.carried) persistDraft();
+        else deleteEventDraft(draftIdRef.current);
+      }
+      onClose();
+    }
   };
   const requestClose = useCallback(() => requestCloseRef.current(), []);
   // Dec 20 feedback 302: the tab bar, or "+ › New gig" over a typed new
@@ -770,6 +785,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     }) !== null;
   };
 
+  const { doneRef, autosavedRef } = useAutosavedDraft({ on: draftsEnabled && isDirty, typed: typedSnapshot, persist: persistDraft });
+
   const handleSaveDraft = () => {
     if (!currentUserId) return;
     if (!persistDraft()) {
@@ -777,6 +794,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       setLeaveOpen(true);
       return;
     }
+    doneRef.current = true;
     setLeaveOpen(false);
     onClose();
     endNavLeave(true);
@@ -785,6 +803,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const handleDiscardDraft = () => {
     // Reopened from a draft: throwing it away removes it from Drafts too.
     deleteEventDraft(draftIdRef.current);
+    doneRef.current = true;
     setLeaveOpen(false);
     onClose();
     endNavLeave(true);
@@ -1520,6 +1539,12 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   );
 
   const askTheBand = () => {
+    // The poll takes what was typed: only a draft that was in Drafts before stays there, as it is now.
+    if (draftsEnabled && autosavedRef.current && !doneRef.current) {
+      if (draft && !ds?.carried) persistDraft();
+      else deleteEventDraft(draftIdRef.current);
+    }
+    doneRef.current = true;
     onClose();
     onOpenPollBuilder?.(carryOut());
   };
