@@ -415,9 +415,61 @@ describe('the Chart, corrected by hand (block 8)', () => {
     fireEvent.click(within(pad()!).getByRole('button', { name: 'Delete the section' }));
     expect(screen.getByRole('button', { name: 'Write it by hand' })).toBeTruthy();
     expect(pad()).toBeNull();
-    fireEvent.click(within(screen.getByTestId('song-editor')).getByRole('button', { name: 'Undo' }));
+    fireEvent.click(within(screen.getByTestId('song-editor')).getAllByRole('button', { name: 'Undo' })[0]);
     expect(bars()).toHaveLength(1);
     expect(save().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('the whole chart removed by a tap: said, and one tap brings it back, also from another tab or a kept draft', async () => {
+    open({ chord_chart: written });
+    tab('Chart');
+    const back = () => within(screen.getByText(/^Chart removed: Brooklyn Nights, 6 bars/).closest('[role="status"]') as HTMLElement).getByRole('button', { name: 'Undo' });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the chart' }));
+    tab('Details');
+    tab('Chart');
+    fireEvent.click(back());
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+    // Corrected first, then removed: what comes back is the corrected one.
+    fireEvent.click(bar(/^Bar 1, Verse 1/));
+    fireEvent.change(field(), { target: { value: 'Bm7' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the chart' }));
+    fireEvent.click(back());
+    expect(bar(/^Bar 1, Verse 1/).getAttribute('aria-label')).toContain('Bm7');
+    fireEvent.click(screen.getByRole('button', { name: 'Remove the chart' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close the editor' }));
+    cleanup();
+    open({ chord_chart: written });
+    tab('Chart');
+    fireEvent.click(back());
+    expect(bars().length).toBeGreaterThan(3);
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('a chart added and taken back with Undo was never there: nothing says "removed"', () => {
+    open({});
+    tab('Chart');
+    fireEvent.click(screen.getByRole('button', { name: 'Write it by hand' }));
+    fireEvent.click(within(screen.getByTestId('song-editor')).getByRole('button', { name: 'Undo' }));
+    expect(screen.queryByText(/^Chart removed/)).toBeNull();
+  });
+
+  it('the words, or the chart, in another key: that is said with Transpose, not a list of chords', () => {
+    const G = { v: 1, source: 'ireal', title: 'Brooklyn Nights', key: 'G', sections: [{ label: 'A', bars: ['G', 'D', 'E-', 'C'].map((c) => ({ chords: [c] })) }] };
+    const lyrics = '# Verse 1\n[A]Lights [E]on the [F#m]bridge [D]tonight';
+    open({ key: 'G', lyrics, chord_chart: G });
+    tab('Chart');
+    expect(screen.queryByText(/not in the chart/)).toBeNull();
+    screen.getByText('The chords on the words sound in A, the song is in G.');
+    fireEvent.click(screen.getByRole('button', { name: 'Transpose −2' }));
+    expect(screen.queryByText(/another key|sound in|not in the chart/)).toBeNull();
+    cleanup();
+    localStorage.clear();
+    open({ key: 'A', lyrics, chord_chart: G });
+    tab('Chart');
+    screen.getByText('The chart is in G, the song is in A.');
+    fireEvent.click(screen.getByRole('button', { name: 'Transpose +2' }));
+    expect(bars()[0].getAttribute('aria-label')).toContain('A');
+    expect(screen.queryByText(/The chart is in|not in the chart/)).toBeNull();
   });
 
   it('no chart: from the chords on the words, or by hand; Back closes the bar before the editor', () => {

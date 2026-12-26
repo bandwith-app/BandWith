@@ -8869,6 +8869,10 @@ const dict: Dictionary = {
   "Source: written in the app": "Source : écrite dans l’app",
   "{count} played|bars": "{count} jouées",
   "Repeats|bars": "Reprises",
+  // The Chart: another key, and a chart removed.
+  "The chords on the words sound in {found}, the song is in {expected}.": "Les accords des paroles sonnent en {found}, le morceau est en {expected}.",
+  "The chart is in {found}, the song is in {expected}.": "La grille est en {found}, le morceau est en {expected}.",
+  "Chart removed: {what}. Until you save, nothing is lost.": "Grille retirée : {what}. Tant que tu n’enregistres pas, rien n’est perdu.",
 };
 
 export default dict;

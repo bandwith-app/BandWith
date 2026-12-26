@@ -90,6 +90,12 @@ describe('unrollChart', () => {
     expect(played(c)).toBe('E C F G Am Dm C F Bb C');
   });
 
+  it('D.S. al Coda with one coda sign (many iReal Pro imports): back to the segno, then on through the coda', () => {
+    const c = { v: 1, source: 'ireal', title: 'Test', ...parseMusic('*A{ST44G   |D   |E-   |C   }*B[C   |D   |G   <D.S. al Coda>|QD   Z') } as SongChart;
+    expect(c.sections.flatMap((s) => s.bars).filter((b) => b.coda)).toHaveLength(1);
+    expect(played(c)).toBe('G D E- C G D E- C C D G G D E- C C D G D');
+  });
+
   it('D.C. al Coda with "To Coda" written as text', () => {
     const c = chart([
       ['A', ['C', { c: 'F', text: 'To Coda' }, 'G']],

@@ -1,18 +1,19 @@
 import React from 'react';
-import { AlertTriangle, FileMusic, Mic, Music2, Plus, RotateCcw, Upload, X } from '@/app/components/icons';
+import { FileMusic, Mic, Music2, Plus, RotateCcw, Upload, X } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { IconButton } from '@/app/components/bw/Screen';
 import { ChordChartView } from '@/app/components/ui/ChordChart';
 import { cn } from '@/app/components/ui/utils';
 import { useOnlyMine } from '@/lib/songBand';
 import { useT } from '@/lib/i18n';
-import { chartBarCount, chordLabel, type SongChart } from '@/lib/ireal';
+import { chartBarCount, type SongChart } from '@/lib/ireal';
 import { structureRows } from '@/lib/songDraft';
-import { chordsMissingFromChart, sectionLabel, songChords } from '@/lib/songFormat';
+import { sectionLabel, songChords } from '@/lib/songFormat';
 import { addSection, blankChart, fromWords } from '@/lib/songPage/build';
 import { toToken } from '@/lib/songPage/charts';
 import { foldChart, hasRoad, playOut, writtenOut } from '@/lib/songPage/play';
 import type { SongEdit } from '../useSongEdit';
+import { ChordsCheck } from './ChordsCheck';
 import { EditorNote } from './parts';
 import type { BarsBox } from './useBars';
 import { NAMES } from './useWordsBox';
@@ -22,15 +23,16 @@ export const EditorChart: React.FC<{
   edit: SongEdit;
   bars: BarsBox;
   onChange: (chart: SongChart | null) => void;
+  /** The words, or the chart, moved to the song's key. */
+  onFix: (to: Partial<SongEdit['draft']>) => void;
   onImport: () => void;
   onAnalyze?: () => void;
-}> = ({ edit, bars, onChange, onImport, onAnalyze }) => {
+}> = ({ edit, bars, onChange, onFix, onImport, onAnalyze }) => {
   const t = useT();
   const mine = useOnlyMine();
   const { draft, beforeAnalysis, setBeforeAnalysis } = edit;
   const { chart, lyrics } = draft;
   const [full, setFull] = React.useState(false);
-  const missing = React.useMemo(() => chordsMissingFromChart(lyrics, chart), [lyrics, chart]);
   const rows = React.useMemo(() => (chart ? [] : structureRows(lyrics, null).filter((r) => r.name || r.lines)), [lyrics, chart]);
   const fold = React.useMemo(() => (chart ? foldChart(chart) : null), [chart]);
   const road = hasRoad(chart);
@@ -40,6 +42,7 @@ export const EditorChart: React.FC<{
       {t('Analyze audio')}
     </PillButton>
   );
+  const countOf = (n: number) => (n === 1 ? t('1 bar') : t('{count} bars', { count: n }));
   const first = toToken(draft.key) ?? 'C';
   const start = () => ({ title: draft.title.trim(), key: draft.key, bpm: Number(draft.bpm) || null, time_signature: draft.timeSignature, lyrics });
   const begin = (next: SongChart) => {
@@ -50,6 +53,17 @@ export const EditorChart: React.FC<{
     const onWords = songChords(lyrics).some((c) => toToken(c));
     return (
       <div className="flex flex-col gap-5 max-w-3xl">
+        {bars.removed && (
+          <EditorNote
+            action={
+              <PillButton size="sm" variant="outline" fullWidth={false} icon={<RotateCcw className="w-4 h-4" />} onClick={() => onChange(bars.removed)}>
+                {t('Undo')}
+              </PillButton>
+            }
+          >
+            {t('Chart removed: {what}. Until you save, nothing is lost.', { what: `${bars.removed.title || t('Chord chart')}, ${countOf(chartBarCount(bars.removed))}` })}
+          </EditorNote>
+        )}
         <p className="bw-body-lg text-muted-foreground max-w-[46ch]">{mine ? t('No chart yet. With one, you read the song by bars.') : t('No chart yet. With one, the band reads the song by bars.')}</p>
         <div className="flex flex-wrap gap-2">
           {onWords && (
@@ -97,7 +111,7 @@ export const EditorChart: React.FC<{
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
           <span className="bw-body-lg truncate">{chart.title || t('Chord chart')}</span>
           <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
-            {count === 1 ? t('1 bar') : t('{count} bars', { count })}
+            {countOf(count)}
             {played > count && ` · ${t('{count} played', { count: played, context: 'bars' })}`}
           </span>
         </span>
@@ -106,10 +120,7 @@ export const EditorChart: React.FC<{
           label={t('Remove the chart')}
           icon={<X />}
           variant="ghost"
-          onClick={() => {
-            bars.stop();
-            onChange(null);
-          }}
+          onClick={bars.remove}
         />
       </div>
       {chart.source === 'audio-analysis' && beforeAnalysis && (
@@ -132,7 +143,7 @@ export const EditorChart: React.FC<{
           {t('New chords from your recording. Save to keep them.')}
         </EditorNote>
       )}
-      {missing.length > 0 && <EditorNote icon={<AlertTriangle aria-hidden />}>{t('On the words but not in the chart: {chords}', { chords: missing.map(chordLabel).join(', ') })}</EditorNote>}
+      <ChordsCheck draft={draft} onChange={onFix} />
       {fold && (
         <EditorNote
           action={

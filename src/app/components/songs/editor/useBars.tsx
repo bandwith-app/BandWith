@@ -6,7 +6,7 @@ import type { ChartPick, ChordChartProps } from '@/app/components/ui/ChordChart'
 import { ChordToken, MusicSymbol, useMusicSymbolName } from '@/app/components/ui/MusicSymbol';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
-import { chordLabel, type ChartBar, type SongChart } from '@/lib/ireal';
+import { asSongChart, chordLabel, type ChartBar, type SongChart } from '@/lib/ireal';
 import { chordTokenSymbol } from '@/lib/musicSymbols';
 import { chartChords, sectionLabel, songChords } from '@/lib/songFormat';
 import { addBar, asTyped, copySection, dropBar, dropSection, editBar, EMPTY, MAX_CHORDS, moveSection, nameSection, nextBar, setBarChords, typedChords } from '@/lib/songPage/build';
@@ -46,9 +46,12 @@ export interface BarsBox {
   /** Picks a bar (a new section's first one). */
   open: (at: At) => void;
   stop: () => void;
+  remove: () => void;
+  /** The chart taken away and not saved yet: it can come back. */
+  removed: SongChart | null;
 }
 
-export function useBars({ chart, words, songKey, shown, wide, onChange }: { chart: SongChart | null; words: string; songKey: string | null; shown: boolean; wide: boolean; /** `typing`: letters typed in one go are one step ('first': the first in this place). */ onChange: (next: SongChart | null, typing?: boolean | 'first') => void }): BarsBox {
+export function useBars({ chart, stored: saved, words, songKey, shown, wide, onChange }: { chart: SongChart | null; /** The song's saved chart. */ stored: SongChart | null; words: string; songKey: string | null; shown: boolean; wide: boolean; /** `typing`: letters typed in one go are one step ('first': the first in this place). */ onChange: (next: SongChart | null, typing?: boolean | 'first') => void }): BarsBox {
   const t = useT();
   const nameOf = useMusicSymbolName();
   const [at, setAt] = React.useState<At | null>(null);
@@ -56,6 +59,11 @@ export function useBars({ chart, words, songKey, shown, wide, onChange }: { char
   const [typed, setTyped] = React.useState('');
   const [bad, setBad] = React.useState(false);
   const field = React.useRef<HTMLInputElement>(null);
+  // Taken away by hand: it can come back also when Undo's steps are gone (another tab).
+  const [gone, setGone] = React.useState<SongChart | null>(null);
+  React.useEffect(() => {
+    if (chart) setGone(null);
+  }, [chart]);
 
   const sec = shown && at ? chart?.sections[at[0]] : undefined;
   const whole = !!sec && at![1] < 0;
@@ -86,6 +94,7 @@ export function useBars({ chart, words, songKey, shown, wide, onChange }: { char
   };
   const put = (next: SongChart | null, to: At | null = here, typing: boolean | 'first' = false) => {
     // No sections left: the song has no chart, not an empty one.
+    if (!next?.sections.length) setGone(chart);
     onChange(next?.sections.length ? next : null, typing);
     setAt(next?.sections.length ? to : null);
   };
@@ -373,7 +382,7 @@ export function useBars({ chart, words, songKey, shown, wide, onChange }: { char
       }
     }
   }
-  return { pick, pad, picked: !!here, open: pickAt, stop };
+  return { pick, pad, picked: !!here, open: pickAt, stop, removed: chart ? null : (gone ?? asSongChart(saved)), remove: () => put(null, null) };
 }
 
 /** The chords to tap: the chart's own as they are stored, then those over the words. */
