@@ -263,7 +263,7 @@ const SONG_MENU = `js:(() => { [...document.querySelectorAll('[data-way-in][aria
 const SONG_EDITOR = (title, part) => ['click:Repertoire', 'wait:800', SONG(title), 'wait:1200', SONG_MENU, 'wait:600', 'clickin:[data-testid=song-reading]|Edit song',
   `until:!!document.querySelector('[data-testid="song-editor"]')`, 'wait:600', `clickin:[role=tablist][aria-label="Editor"]|${part}`, 'wait:800'];
 /** What a song's Options keep under More (Play from a point, Ready for Live, Open in Ultimate Guitar). */
-const SONG_MORE = [SONG_MENU, 'wait:600', 'clickin:[data-testid=song-reading]|Options', 'wait:800', 'clickin:[role=dialog]|More', 'wait:600'];
+const SONG_MORE = [SONG_MENU, 'wait:600', 'clickin:[data-testid=song-reading]|Options', 'wait:800', `js:(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(); [...d.querySelectorAll('button')].find((b) => /^more\\b/i.test(b.innerText.trim())).click(); return true; })()`, 'wait:600'];
 /** Details' Tempo & track, open, with what a phone keeps under More tools (already open on a big screen). */
 const TEMPO = [`js:(() => { const e = document.querySelector('[data-testid="song-editor"]'), of = (w) => [...e.querySelectorAll('button')].find((b) => b.innerText.trim().toLowerCase().startsWith(w));
   const tempo = of('tempo & track'); if (tempo?.getAttribute('aria-expanded') !== 'true') tempo?.click(); of('more tools')?.click(); return !!tempo; })()`, 'wait:800'];
