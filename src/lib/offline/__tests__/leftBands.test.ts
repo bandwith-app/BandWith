@@ -63,7 +63,7 @@ vi.mock('../../score/store', async () => {
 
 const data = installIdbStub();
 import { getCacheKey, syncCachedRoles } from '../storage';
-import { noteAudioBand, replacedAudio, savedAudioBands } from '../../savedAudioBands';
+import { changeReplacedAudio, noteAudioBand, replacedAudio, savedAudioBands } from '../../savedAudioBands';
 import { SAVED_AUDIO_CHANGED } from '../../savedAudioEvent';
 import { holdKeepAwake } from '../../keepAwake';
 import { bandsMissing, clearLeftBands, noteLent } from '../leftBands';
@@ -358,7 +358,8 @@ describe('a band I am no longer in', () => {
 });
 
 describe('a recording lent to a song of mine', () => {
-  const link = (audio_url: string | null, over: object = {}) => ({ id: 'l', band_id: VELVET, song_id: 'mine', member: true, files: { audio_url }, ...over }) as never;
+  const link = (audio_url: string | null, over: object = {}) => ({ id: 'l', band_id: VELVET, song_id: 'mine', source_song_id: 'theirs', member: true, files: { audio_url }, ...over }) as never;
+  const other = (audio_url: string | null) => link(audio_url, { id: 'l2', song_id: 'mine2', source_song_id: 'theirs2' });
   const [was, is] = [ref(VELVET, 'was'), ref(VELVET, 'is')];
   beforeEach(() => void h.audio.add(was));
   const again = async (before: never[], now: never[]) => {
@@ -383,10 +384,42 @@ describe('a recording lent to a song of mine', () => {
     const third = ref(VELVET, 'third');
     await again([link(was)], [link(is)]);
     await again([link(is)], [link(third)]);
-    expect(await replacedAudio(ME)).toEqual({ [was]: third });
+    expect(await replacedAudio(ME)).toEqual({ l: { songs: ['mine', 'theirs'], was: [was], is: third } }); // `is` was never here, and nothing asks for it
     await again([link(third)], [link(was)]);
     expect(await replacedAudio(ME)).toEqual({});
     expect(h.audio.has(was)).toBe(true);
+  });
+  it('a recording moved from one song to another: each song keeps its own, whatever the order they are read in', async () => {
+    const third = ref(VELVET, 'third');
+    await again([link(was), other(is)], [link(is), other(third)]);
+    const own = { l: { songs: ['mine', 'theirs'], was: [was], is }, l2: { songs: ['mine2', 'theirs2'], was: [is], is: third } };
+    expect(await replacedAudio(ME)).toEqual(own);
+    await changeReplacedAudio(ME, (all) => Object.keys(all).forEach((k) => delete all[k]));
+    await again([link(was), other(is)], [link(is), other(is)]);
+    await again([link(is), other(is)], [link(is), other(third)]);
+    expect(await replacedAudio(ME)).toEqual(own);
+  });
+  it('one link on two songs, replaced on one: nothing is chained past it, and it stays for the other', async () => {
+    const [one, two] = [ref(VELVET, 'one-more'), 'https://drive.example.com/rehearsal'];
+    await again([link(one), other(two)], [link(two), other(two)]);
+    await again([link(two), other(two)], [link(is), other(two)]);
+    expect((await replacedAudio(ME)).l).toMatchObject({ was: [two], is });
+    h.audio.add(two).add(is);
+    h.songs.push(has(VELVET, two));
+    await clearLeftBands(ME, []);
+    expect(h.audio.has(two)).toBe(true);
+  });
+  it('the new one here, the old one gone: known for as long as a gig pack still asks for the old one', async () => {
+    const pack = key(VELVET, 'live_pack:e1');
+    data.set(pack, { songs: [{ id: 'r', songId: 'theirs', audio: was }] });
+    await again([link(was)], [link(is)]);
+    h.audio.add(is);
+    await clearLeftBands(ME, []);
+    expect(h.audio.has(was)).toBe(false);
+    expect(await replacedAudio(ME)).toEqual({ l: { songs: ['mine', 'theirs'], was: [was], is } });
+    data.set(pack, { songs: [{ id: 'r', songId: 'theirs', audio: is }] });
+    await clearLeftBands(ME, []);
+    expect(await replacedAudio(ME)).toEqual({});
   });
   it('replaced, and then I delete my song: nothing kept here plays it any more, it goes', async () => {
     await again([link(was)], [link(is)]);

@@ -831,20 +831,25 @@ async function readBody(res: Response, onProgress?: (fraction: number | null) =>
 
 /**
  * The copy on this device, as a URL a player can use; null when the song isn't saved here. Never the network.
- * Offline, with a recording its band replaced: the one before, while the new one isn't here.
+ * Offline, or when its link gave nothing (`noAnswer`): with a recording its band replaced, the one of the two
+ * that is here. Only for the song asking (`songId`, of the songs table): two songs can share a link.
  */
-export async function savedAudioUrl(ref: string): Promise<string | null> {
-  return (await copyUrl(ref)) ?? (isOnline() ? null : earlierUrl(ref));
+export async function savedAudioUrl(ref: string, songId: string | null | undefined, noAnswer = false): Promise<string | null> {
+  return (await copyUrl(ref)) ?? (isOnline() && !noAnswer ? null : standInUrl(ref, songId));
 }
 
-/** The recording this one took the place of, if that one is still here. */
-async function earlierUrl(ref: string): Promise<string | null> {
+/** The same song's recording after this one, or else the last before it, of those here. */
+async function standInUrl(ref: string, songId: string | null | undefined): Promise<string | null> {
   try {
-    const owner = await readOwner();
-    const pairs = owner ? Object.entries(await replacedAudio(owner)) : [];
-    for (const [old] of pairs.filter(([, now]) => now === ref).reverse()) {
-      const url = await copyUrl(old);
-      if (url) return url;
+    const owner = songId ? await readOwner() : null;
+    if (!owner) return null;
+    for (const { songs, was, is } of Object.values(await replacedAudio(owner))) {
+      const all = [is, ...was];
+      if (!songs.includes(songId!) || !all.includes(ref)) continue;
+      for (const other of all.filter((r) => r !== ref)) {
+        const url = await copyUrl(other);
+        if (url) return url;
+      }
     }
   } catch {
     /* not known: none */
@@ -869,15 +874,15 @@ async function copyUrl(ref: string): Promise<string | null> {
   }
 }
 
-/** A URL the player can use: the copy on the device, or else streamed from the network. */
-export async function playableUrl(ref: string): Promise<{ url: string; local: boolean } | null> {
-  const saved = await savedAudioUrl(ref);
-  if (saved) return { url: saved, local: true };
-  // No answer for the link (a weak signal): the recording before it, if it was replaced.
+/** A URL the player can use: the copy on the device, or else streamed from the network. `noAnswer`: that was tried, and nothing came. */
+export async function playableUrl(ref: string, songId: string | null | undefined, noAnswer = false): Promise<{ url: string; local: boolean } | null> {
+  const saved = await savedAudioUrl(ref, songId, noAnswer);
+  if (saved || noAnswer) return saved ? { url: saved, local: true } : null;
+  // No answer for the link (a weak signal): the song's other recording, if it was replaced.
   const [url, failed] = await remoteUrl(ref).then((u) => [u, null] as const, (e: unknown) => [null, e] as const);
   if (url) return { url, local: false };
-  const earlier = await earlierUrl(ref);
-  if (earlier) return { url: earlier, local: true };
+  const other = await standInUrl(ref, songId);
+  if (other) return { url: other, local: true };
   if (failed) throw failed;
   return null;
 }
