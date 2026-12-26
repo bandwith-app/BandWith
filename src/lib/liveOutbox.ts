@@ -42,8 +42,29 @@ export type LiveOp = (
    * band's summary push, and saved only over it: with `id`, row by row, 188).
    */
   | { kind: 'order'; setlistId: string; eventId?: string; rows: OrderRow[]; before: { songId: string; setNumber?: number; id?: string }[] }
+  /**
+   * The key a song is played in, in one setlist only (330): by its row. `was`: the key it had when it was
+   * changed; it is written over that one only, or over one of mine that may have landed (`tried`).
+   * `sent`: on its way once. `own`, `title`, `set`: to say it in words.
+   */
+  | { kind: 'setKey'; rowId: string; bandId?: string; title?: string; set?: string; own?: string | null; was: string | null; key: string | null; tried?: (string | null)[]; sent?: boolean }
+  /**
+   * A tap whose own save is still on its way, or waits for its Undo: what the offline queue takes over
+   * (`type`, `payload`) if the app closes before the answer (heldWrites.ts, offline/handOver.ts). Never sent from here.
+   */
+  | { kind: 'tap'; key: string; type: string; payload: unknown; token?: string }
+  /** Something deleted with Undo. `seen`: the updated_at it had: changed by somebody else since, it is asked again. */
+  | { kind: 'delete'; key: string; what: DeletedWhat; ids: string[]; title: string; seen?: string | null; token?: string }
+  /** "I'm free" / "I can't" on a possible date, for the day and time its row showed. */
+  | { kind: 'date'; key: string; hold: { eventId: string; date: string; startTime: string | null; endTime: string | null }; answer: 'free' | 'busy'; token?: string }
 ) &
-  LiveOpTries;
+  LiveOpTries & {
+    /** The page it was made on sends it, or offers its Undo: nobody else does while that page is open (heldWrites.ts). */
+    held?: { tab: string; until: number };
+  };
+export type DeletedWhat = 'song' | 'setlist' | 'gear' | 'kit' | 'todoList' | 'notices';
+/** Sent from here at the next pass. */
+export const isWaitingOp = (op: LiveOp): boolean => !op.held && op.kind !== 'tap';
 
 /** The change as written, without its try count. */
 function withoutTries<T extends LiveOpTries>(op: T): Omit<T, keyof LiveOpTries> {
@@ -62,6 +83,12 @@ const keyOfOp = (op: LiveOp): string => {
       return `suggestion:${op.id}`;
     case 'order':
       return `order:${op.setlistId}`;
+    case 'setKey':
+      return `setKey:${op.rowId}`;
+    case 'tap':
+    case 'delete':
+    case 'date':
+      return `${op.kind}:${op.key}`;
   }
 };
 
@@ -77,6 +104,14 @@ export function addLiveOp(ops: LiveOp[], next: LiveOp): LiveOp[] {
   if (op.kind === 'note' && prev?.kind === 'note' && prev.isNew) return [...kept, { ...op, isNew: true }];
   if (op.kind === 'marks' && prev?.kind === 'marks') return [...kept, { ...op, set: { ...prev.set, ...op.set } }];
   if (op.kind === 'order' && prev?.kind === 'order') return [...kept, { ...op, before: prev.before }];
+  if (op.kind === 'setKey') {
+    const before = prev?.kind === 'setKey' ? prev : null;
+    // One already on its way may have landed: this one goes over it too.
+    const tried = before?.sent ? [...new Set([...(before.tried ?? []), before.key])] : before?.tried;
+    const now = { ...op, was: before ? before.was : op.was, ...(tried ? { tried } : {}) };
+    // Back to the key it had, and nothing sent: nothing to say to the server.
+    return now.key === now.was && !tried ? kept : [...kept, now];
+  }
   return [...kept, op];
 }
 
@@ -220,6 +255,8 @@ export type RefusedLiveOp = (LiveOp | RefusedGigSetlist | RefusedEventChange | R
    * Keep theirs), a setlist (317), a song (Dec 23: Use mine / Keep theirs), a gig's fees (282). cancelled: the gig was cancelled while it was edited.
    */
   reason?: 'changed' | 'cancelled';
+  /** A setlist's key somebody else changed: the one it has now. Absent: the song is no longer in that setlist. */
+  theirs?: string | null;
 };
 /** The id a refused change is removed by (never its position: another tab may have changed the list). */
 export const refusedId = (op: RefusedLiveOp): string => op.rid ?? JSON.stringify(op);
@@ -280,8 +317,9 @@ export function discardRefusedChanges(userId: string | null | undefined): void {
 function writeRefused(userId: string, ops: RefusedLiveOp[], kind?: RefusedLiveOp['kind']): boolean {
   let ok = true;
   try {
-    const actions = ops.filter((o) => o.kind === 'action');
-    for (const [key, list] of [[refusedKey(userId), ops.filter((o) => o.kind !== 'action')], [refusedActionsKey(userId), actions]] as const) {
+    const apart = (o: RefusedLiveOp) => o.kind === 'action' || o.kind === 'setKey' || o.kind === 'delete';
+    const actions = ops.filter(apart);
+    for (const [key, list] of [[refusedKey(userId), ops.filter((o) => !apart(o))], [refusedActionsKey(userId), actions]] as const) {
       if (!list.length) localStorage.removeItem(key);
       else if (localStorage.getItem(key) !== JSON.stringify(list)) localStorage.setItem(key, JSON.stringify(list));
     }
@@ -298,6 +336,7 @@ export function keepRefused(
   op: LiveOp | RefusedGigSetlist | RefusedEventChange | RefusedRepertoireChange | RefusedAction,
   why?: 'refused' | 'stuck',
   reason?: 'changed' | 'cancelled',
+  theirs?: string | null,
 ): boolean {
   const list = readRefusedLiveOps(userId);
   if (op.kind === 'eventChange' && op.clash && list.some((o) => o.kind === 'eventChange' && o.clash?.id === op.clash!.id)) return true;
@@ -305,9 +344,16 @@ export function keepRefused(
   // The same song or setlist filed by two tabs (one took the other's pass over): once.
   if (op.kind === 'repertoire' && list.some((o) => o.kind === 'repertoire' && o.what === op.what && o.itemId === op.itemId && JSON.stringify(o.mutation) === JSON.stringify(op.mutation))) return true;
   // Filed before the app was closed: the newer one takes its place (it has the edits made since).
-  const again = (op.kind === 'eventChange' || op.kind === 'repertoire' || op.kind === 'action') && op.entry ? list.findIndex((o) => o.kind === op.kind && (o as { entry?: string }).entry === op.entry) : -1;
+  const again =
+    op.kind === 'setKey'
+      ? list.findIndex((o) => o.kind === 'setKey' && o.rowId === op.rowId)
+      : op.kind === 'delete'
+      ? list.findIndex((o) => o.kind === 'delete' && o.key === op.key)
+      : (op.kind === 'eventChange' || op.kind === 'repertoire' || op.kind === 'action') && op.entry
+        ? list.findIndex((o) => o.kind === op.kind && (o as { entry?: string }).entry === op.entry)
+        : -1;
   if (again < 0 && list.length >= REFUSED_LIMIT) return false;
-  const kept = { ...withoutTries(op as LiveOpTries & typeof op), rid: newRid(), ...(why ? { why } : {}), ...(reason ? { reason } : {}) } as RefusedLiveOp;
+  const kept = { ...withoutTries(op as LiveOpTries & typeof op), rid: newRid(), ...(why ? { why } : {}), ...(reason ? { reason } : {}), ...(theirs !== undefined ? { theirs } : {}) } as RefusedLiveOp;
   if (again >= 0) return writeRefused(userId, list.map((o, i) => (i === again ? { ...kept, rid: refusedId(o) } : o)), op.kind);
   return writeRefused(userId, [...list, kept], op.kind) && readRefusedLiveOps(userId).length === list.length + 1;
 }
@@ -335,7 +381,8 @@ export function restoreRefusedLiveOp(userId: string, op: RefusedLiveOp, index: n
  */
 export function keepQueuedAsRefused(userId: string): void {
   const live = readLiveOutbox(userId);
-  if (live.length) writeLiveOutbox(userId, live.filter((op) => !keepRefused(userId, op)));
+  // A tap has no words of its own: it stays queued, for the offline queue to take.
+  if (live.length) writeLiveOutbox(userId, live.filter((op) => op.kind === 'tap' || !keepRefused(userId, op)));
   const ops = readOutbox(userId);
   const saves = ops.filter((o): o is Extract<typeof o, { kind: 'save' }> => o.kind === 'save');
   if (!saves.length) return;
@@ -372,9 +419,19 @@ export function queueLiveOp(userId: string, op: LiveOp): boolean {
   return writeLiveOutbox(userId, addLiveOp(readLiveOutbox(userId), op));
 }
 
+/** This Live order got there by itself: its copy here isn't sent after a newer one. */
+export function dropLiveOrder(userId: string, op: Extract<LiveOp, { kind: 'order' }>): void {
+  const ops = readLiveOutbox(userId);
+  const left = ops.filter((o) => o.kind !== 'order' || o.setlistId !== op.setlistId || JSON.stringify(o.rows) !== JSON.stringify(op.rows));
+  if (left.length < ops.length) writeLiveOutbox(userId, left);
+}
+
+/** The changes that wait to be sent: not the ones their own page is sending now, or offers the Undo of. */
+export const waitingOps = (userId: string | null | undefined): LiveOp[] => readLiveOutbox(userId).filter(isWaitingOp);
+
 /** Every change waiting on this phone for this person (rehearsal notes too). */
 export const waitingChanges = (userId: string | null | undefined): number =>
-  userId ? readLiveOutbox(userId).length + readOutbox(userId).length : 0;
+  userId ? waitingOps(userId).length + readOutbox(userId).length : 0;
 
 /** Both outboxes announce their changes with these events. */
 export const WAITING_EVENTS = [LIVE_OUTBOX_EVENT, OUTBOX_EVENT] as const;
@@ -389,6 +446,9 @@ export interface LiveOutboxApi {
   marks: (op: Extract<LiveOp, { kind: 'marks' }>, userId: string) => Res;
   suggestion: (op: Extract<LiveOp, { kind: 'suggestion' }>, userId: string) => Res;
   order: (op: Extract<LiveOp, { kind: 'order' }>, userId: string) => Res;
+  setKey: (op: Extract<LiveOp, { kind: 'setKey' }>, userId: string) => Res;
+  delete: (op: Extract<LiveOp, { kind: 'delete' }>, userId: string) => Res;
+  date: (op: Extract<LiveOp, { kind: 'date' }>, userId: string) => Res;
   /** Is `userId` the account signed in now? Not: the flush stops, the change waits. */
   isSessionUser?: (userId: string) => Promise<boolean>;
 }
@@ -405,6 +465,15 @@ const send = (api: LiveOutboxApi, op: LiveOp, userId: string): Res => {
       return api.suggestion(op, userId);
     case 'order':
       return api.order(op, userId);
+    case 'setKey':
+      return api.setKey(op, userId);
+    case 'delete':
+      return api.delete(op, userId);
+    case 'date':
+      return api.date(op, userId);
+    case 'tap':
+      // The offline queue's (never picked: `isWaitingOp`).
+      return Promise.resolve({ error: null });
   }
 };
 
@@ -423,7 +492,7 @@ const flushing = new Map<string, Promise<FlushResult>>();
  * meanwhile (BW_SETLIST_CONFLICT).
  * Anything else (a server error, a timeout) stays queued and is tried again.
  */
-const DEFINITE_REFUSALS = new Set(['42501', 'PGRST116', 'BW_SETLIST_CONFLICT']);
+const DEFINITE_REFUSALS = new Set(['42501', 'PGRST116', 'BW_SETLIST_CONFLICT', 'BW_CHANGED_SINCE']);
 /** Someone changed the setlist meanwhile (the order was made on another one). */
 export const isSetlistConflict = (error: unknown): boolean =>
   !!error && typeof error === 'object' && (error as { code?: unknown }).code === 'BW_SETLIST_CONFLICT';
@@ -506,7 +575,7 @@ async function inOneTab(userId: string, run: () => Promise<FlushResult>, busy: (
 export function flushLiveOutbox(userId: string, api: LiveOutboxApi, opts?: { force?: boolean }) {
   const inFlight = flushing.get(userId);
   if (inFlight) return inFlight;
-  const idle = (): FlushResult => ({ sent: 0, dropped: 0, left: readLiveOutbox(userId).length });
+  const idle = (): FlushResult => ({ sent: 0, dropped: 0, left: waitingOps(userId).length });
   const wait = retryAfter.get(userId);
   if (!opts?.force && wait && wait.at > Date.now()) return Promise.resolve(idle());
   const run: Promise<FlushResult> = inOneTab(
@@ -516,8 +585,14 @@ export function flushLiveOutbox(userId: string, api: LiveOutboxApi, opts?: { for
       let dropped = 0;
       // Another account signed in on this device: its session never sends this outbox.
       const notMine = async () => !!api.isSessionUser && !(await api.isSessionUser(userId));
-      for (let op = readLiveOutbox(userId)[0], n = 0; op && n < 500; op = readLiveOutbox(userId)[0], n++) {
+      for (let op = waitingOps(userId)[0], n = 0; op && n < 500; op = waitingOps(userId)[0], n++) {
         if (await notMine()) break;
+        // Written down before it goes: closed in between, the next change knows this one may have landed.
+        if (op.kind === 'setKey' && !op.sent) {
+          const was = JSON.stringify(op);
+          const out: LiveOp = { ...op, sent: true };
+          if (writeLiveOutbox(userId, readLiveOutbox(userId).map((o) => (JSON.stringify(o) === was ? out : o)))) op = out;
+        }
         const { error } = await send(api, op, userId);
         if (error && (isOfflineError(error) || isNoAnswer(error))) break;
         // The server can't reach its database (every change would fail): waits,
@@ -543,14 +618,14 @@ export function flushLiveOutbox(userId: string, api: LiveOutboxApi, opts?: { for
         }
         // Refused: its copy is written first; no room (list full, storage) → it stays queued.
         // A Live order met someone else's newer setlist: kept to choose (Use my order / Keep theirs, case 244).
-        const changed = op.kind === 'order' && why === 'refused' && isSetlistConflict(error) ? 'changed' : undefined;
-        if (error && !keepRefused(userId, op, why, changed)) break;
+        const changed = why === 'refused' && ((op.kind === 'order' || op.kind === 'setKey') && isSetlistConflict(error) || (op.kind === 'delete' && (error as { code?: unknown } | null)?.code === 'BW_CHANGED_SINCE')) ? 'changed' : undefined;
+        if (error && !keepRefused(userId, op, why, changed, op.kind === 'setKey' ? (error as { theirs?: string | null }).theirs : undefined)) break;
         if (error) dropped++;
         else sent++;
         retryAfter.delete(userId);
         writeLiveOutbox(userId, readLiveOutbox(userId).filter((o) => JSON.stringify(o) !== same));
       }
-      return { sent, dropped, left: readLiveOutbox(userId).length };
+      return { sent, dropped, left: waitingOps(userId).length };
     },
     () => ({ ...idle(), busy: true }),
   ).finally(() => {

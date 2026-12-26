@@ -102,6 +102,13 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     expect(list.querySelector('[data-moved="-1"]')!.textContent).toContain('B \u22121');
   });
 
+  it('the song on screen and its row: artist, then the key, moved by how much', () => {
+    render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={[{ ...songs[0], artist: 'Nora Whitfield', key: 'Bb', ownKey: 'Ab', bpm: 104 }, songs[1]]} live={live()} regia={regia()} onClose={vi.fn()} />);
+    const words = (el: Element) => el.innerHTML.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
+    expect(words(heading().parentElement!)).toMatch(/Harbor Lights .*Nora Whitfield .*B ♭ \+2.*104 BPM/);
+    expect(words(within(layer()).getByRole('button', { name: 'Cue Harbor Lights' }))).toMatch(/Harbor Lights .*Nora Whitfield .*B ♭ \+2/);
+  });
+
   it('a row tap only cues the song here: the band and the audio stay put', () => {
     const r = regia({ status: 'playing', loadedId: 'r1' });
     const l = live();
@@ -257,6 +264,8 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     expect(names()).toEqual(['Lyrics', 'Lyrics & chords', 'Chord chart']);
     expect(within(layer()).getByRole('tab', { name: 'Lyrics & chords' })).toBeDisabled();
     expect(within(layer()).getByRole('tab', { name: 'Lyrics' })).toHaveAttribute('aria-selected', 'true');
+    // White, as in Live's Options: the lime is Play's only.
+    expect(within(layer()).getByRole('tab', { name: 'Lyrics' })).toHaveClass('bg-white');
     // A song with nothing written yet still shows where the views are.
     fireEvent.click(within(layer()).getByRole('button', { name: 'Cue Atlantic Avenue' }));
     expect(names()).toEqual(['Lyrics', 'Lyrics & chords', 'Chord chart']);

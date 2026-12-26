@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { flushLiveOutbox, isDefiniteRefusal, readLiveOutbox, readRefusedLiveOps, waitingChanges, WAITING_EVENTS } from '@/lib/liveOutbox';
+import { flushLiveOutbox, isDefiniteRefusal, readRefusedLiveOps, waitingChanges, waitingOps, WAITING_EVENTS } from '@/lib/liveOutbox';
+import { freeHeld, kept } from '@/lib/heldWrites';
+import { handOver } from '@/lib/offline/handOver';
 import { flushOutbox, readOutbox, type OutboxApi } from '@/lib/rehearsalNotesOutbox';
 import { liveOutboxApi } from '@/lib/services/liveOutboxApi';
 import { deleteNote, saveNote, setNoteHidden, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
@@ -140,29 +142,40 @@ export async function sendWaitingNow(userId: string): Promise<{ left: number; re
 export function useLiveOutboxFlush(userId?: string | null) {
   useEffect(() => {
     if (!userId) return;
-    const go = () => {
-      if (typeof navigator !== 'undefined' && !navigator.onLine) return;
-      if (readLiveOutbox(userId).length) void flushLiveOutbox(userId, liveOutboxApi);
+    let gone = false;
+    let held: number | undefined;
+    // What the app was closed on before it was saved (heldWrites.ts): the taps go to the offline queue, signal or not.
+    const go = async () => {
+      window.clearTimeout(held);
+      const again = await freeHeld(userId);
+      if (gone) return;
+      if (again !== null) held = window.setTimeout(() => void go(), again);
+      await handOver(userId);
+      if (gone || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+      if (waitingOps(userId).length) void flushLiveOutbox(userId, liveOutboxApi);
       if (readOutbox(userId).length) void flushOutbox(userId, ownedRehearsalApi(userId));
     };
     // My pencil marks, all of them: written on another device, or read here before the signal goes.
     const read = () => void readMyMarks();
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return;
-      go();
+      void go();
       read();
     };
-    go();
+    void go();
     read();
-    window.addEventListener('online', go);
+    const online = () => void go();
+    window.addEventListener('online', online);
     window.addEventListener('online', read);
     document.addEventListener('visibilitychange', onVisible);
     const timer = window.setInterval(() => {
-      if (waitingChanges(userId) > 0) go();
+      if (waitingChanges(userId) > 0 || kept('tap', userId).length > 0) void go();
       if (marksBehind()) read();
     }, RETRY_MS);
     return () => {
-      window.removeEventListener('online', go);
+      gone = true;
+      window.clearTimeout(held);
+      window.removeEventListener('online', online);
       window.removeEventListener('online', read);
       document.removeEventListener('visibilitychange', onVisible);
       window.clearInterval(timer);

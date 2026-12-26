@@ -11,6 +11,7 @@ import { keptRead } from '@/lib/offline/keptCopy';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import { normalizeTask, withWaitingTasks, type EventTask } from './eventTasks';
 import { reloadGigTodos } from './gigTodos';
+import { holding, todoOp } from '@/lib/heldWrites';
 import { saveTasksEdit } from './eventEdits';
 import { eventOfTask, type BandTodo } from '@/lib/bandTodoList';
 
@@ -97,12 +98,9 @@ export function useBandTodos(bandId: string | null | undefined): BandTodosState 
     setTicks((prev) => new Map(prev).set(todo.id, done));
     let error: Error | null = null;
     try {
-      ({ error } = await saveTasksEdit(
-        todo.event_id,
-        [{ id: todo.id, title: todo.title, was: { title: todo.title, done: !done }, done }],
-        todo.event.date,
-        [],
-        todo.event.title,
+      const drafts = [{ id: todo.id, title: todo.title, was: { title: todo.title, done: !done }, done }];
+      ({ error } = await holding(todoOp(todo.event_id, todo.id, { drafts, originalIds: [], eventDate: todo.event.date }), () =>
+        saveTasksEdit(todo.event_id, drafts, todo.event.date, [], todo.event.title),
       ));
     } catch (err) {
       error = err instanceof Error ? err : new Error(String(err));

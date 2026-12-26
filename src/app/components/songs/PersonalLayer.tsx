@@ -153,6 +153,7 @@ const deleteNote = (songId: string, note: PersonalNote, message: string) => {
     key: `personal-note:${note.id}`,
     label: note.body.length > 40 ? `${note.body.slice(0, 39)}…` : note.body,
     message,
+    keep: { kind: 'tap', key: `personal-note:${note.id}`, type: 'myNoteDelete', payload: { id: note.id, songId } },
     run: async () => {
       const { error } = await deletePersonalNote(songId, note.id);
       return { error: (error as Error | null) ?? null };

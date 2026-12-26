@@ -18,7 +18,7 @@ interface SwitchBandPopupProps {
   onAddNewBand: () => void;
 }
 
-/** Figma: Home / Switch band (dark sheet, lime row for the active band). */
+/** Figma: Home / Switch band. */
 export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
   isOpen,
   onClose,
@@ -62,7 +62,7 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
   // fixed layers on the leading page in iOS WebKit. Above a detail on the
   // trailing page (z 90), which it covers like the Figma frame.
   const sheet = (
-    <BwSheet open={isOpen} onClose={onClose} zIndex={95} overline={t('Select band')} title={t('Your bands')} leading={docked}>
+    <BwSheet tone="light" open={isOpen} onClose={onClose} zIndex={95} overline={t('Select band')} title={t('Your bands')} leading={docked}>
       <div className="flex flex-col gap-3 pb-2">
         <ul className="flex flex-col gap-3 max-h-[50vh] overflow-y-auto">
           {bands.map((band) => {
@@ -110,17 +110,17 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
-              className="w-full h-[52px] px-5 rounded-full bg-sheet-foreground/[0.08] text-sheet-foreground placeholder:text-sheet-foreground/60 bw-body-md outline-none focus-visible:ring-2 focus-visible:ring-sheet-foreground/60"
+              className="w-full h-[52px] px-5 rounded-full bg-card text-foreground placeholder:text-muted-foreground bw-body-md outline-none focus-visible:ring-2 focus-visible:ring-foreground/60"
             />
             {codeError && (
-              <p role="alert" className="bw-body-sm text-sheet-foreground/80 px-2">
+              <p role="alert" className="bw-body-sm text-muted-foreground px-2">
                 {codeError}
               </p>
             )}
             <button
               type="submit"
               disabled={!code.trim()}
-              className="w-full h-[52px] rounded-full bg-sheet-foreground text-sheet bw-button-md active:scale-[0.98] transition-transform disabled:opacity-50"
+              className="w-full h-[52px] rounded-full bg-foreground text-background bw-button-md active:scale-[0.98] transition-transform disabled:opacity-50"
             >
               {t('Join')}
             </button>
@@ -134,7 +134,7 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
               if (twoPane) setDocked(true);
               else onClose();
             }}
-            className="w-full h-[52px] px-3 rounded-full border-[1.5px] border-dashed border-sheet-foreground/70 flex items-center justify-center gap-2 text-sheet-foreground bw-button-md active:scale-[0.98] transition-transform"
+            className="w-full h-[52px] px-3 rounded-full border-[1.5px] border-dashed border-foreground/60 flex items-center justify-center gap-2 text-foreground bw-button-md active:scale-[0.98] transition-transform"
           >
             <Plus className="w-[18px] h-[18px]" />
             {t('New band')}
@@ -142,7 +142,7 @@ export const SwitchBandPopup: React.FC<SwitchBandPopupProps> = ({
             <button
               type="button"
               onClick={() => setJoining(true)}
-              className="w-full h-[52px] px-3 rounded-full border-[1.5px] border-sheet-foreground/70 flex items-center justify-center gap-2 text-sheet-foreground bw-button-md active:scale-[0.98] transition-transform"
+              className="w-full h-[52px] px-3 rounded-full border-[1.5px] border-foreground flex items-center justify-center gap-2 text-foreground bw-button-md active:scale-[0.98] transition-transform"
             >
               <Link className="w-[18px] h-[18px]" />
               {t('Join with a code')}

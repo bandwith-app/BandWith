@@ -64,7 +64,7 @@ const chart = {
   ],
 };
 const songs: StageSong[] = [
-  { id: 'r1', songId: 's1', title: 'Canal Street', key: 'C', bpm: 120, chart, lyrics: '# Verse\n[C]Walking down\n# Chorus\n[F]Hold on' },
+  { id: 'r1', songId: 's1', title: 'Canal Street', artist: 'Nora Whitfield', key: 'C', bpm: 120, chart, lyrics: '# Verse\n[C]Walking down\n# Chorus\n[F]Hold on' },
   { id: 'r2', songId: 's2', title: 'Valerie', bpm: 112, lyrics: 'Rain on the rooftop' },
 ];
 
@@ -402,6 +402,8 @@ describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => 
     expect(rail.getByText('Setlist · 2 songs')).toBeTruthy();
     expect(rail.getByText('Harbor Lights · Hoboken, NJ')).toBeTruthy();
     expect(rail.getByRole('button', { name: /Canal Street/ })).toHaveAttribute('aria-current', 'true');
+    // Title, then artist, then the key, as in every song row.
+    expect(rail.getByRole('button', { name: /Canal Street.*Nora Whitfield.*C$/ })).toBeTruthy();
     expect(rail.getByText('Marcus starts: drum fill · 1 bar')).toBeTruthy();
     fireEvent.click(rail.getByRole('button', { name: /Valerie/ }));
     expect(controls.select).toHaveBeenCalledWith(1);

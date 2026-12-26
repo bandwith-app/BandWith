@@ -4,8 +4,9 @@ import { PillButton } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
 import { getPendingMutations, subscribeToSyncQueue, unreadableWaiting, type OfflineMutation } from '@/lib/offline/syncQueue';
 import { isKeptAction } from '@/lib/offline/keptActionReplay';
-import { LIVE_OUTBOX_EVENT, readLiveOutbox, type LiveOp } from '@/lib/liveOutbox';
+import { isWaitingOp, LIVE_OUTBOX_EVENT, readLiveOutbox, type LiveOp } from '@/lib/liveOutbox';
 import { readChatOutboxCount } from '@/lib/offline/storage';
+import { keyText } from '@/app/components/settings/RefusedLiveChanges';
 
 type T = ReturnType<typeof useT>;
 
@@ -68,6 +69,14 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
     out.push({ key: ticks[0].id, group: 'event', text: ticks.length === 1 ? t('1 tick on a gig’s gear') : t('{count} ticks on a gig’s gear', { count: ticks.length }) });
   }
   live.forEach((op, i) => {
+    if (op.kind === 'delete' || op.kind === 'date' || op.kind === 'tap') {
+      out.push({
+        key: `live-${i}`,
+        group: op.kind === 'delete' && op.what !== 'notices' ? 'repertoire' : 'event',
+        text: op.kind === 'delete' ? t('Deleted: {title}', { title: op.title }) : t('Your answer to an invite'),
+      });
+      return;
+    }
     const text =
       op.kind === 'note'
         ? t('A note on a song')
@@ -77,6 +86,8 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
             ? t('Your pencil on a song')
           : op.kind === 'suggestion'
             ? t('A suggestion to the band')
+          : op.kind === 'setKey'
+            ? keyText(op, t)
             : t('A new setlist order');
     out.push({ key: `live-${i}`, group: 'live', text });
   });
@@ -104,7 +115,7 @@ export const WaitingOnPhoneSheet: React.FC<{
     const read = () => {
       void getPendingMutations().then((m) => alive && setMutations(m)).catch(() => undefined);
       void unreadableWaiting().then((n) => alive && setUnread(n > 0)).catch(() => undefined);
-      setLive(readLiveOutbox(userId));
+      setLive(readLiveOutbox(userId).filter(isWaitingOp));
       void readChatOutboxCount(userId).then((n) => alive && setChat(n)).catch(() => undefined);
     };
     read();

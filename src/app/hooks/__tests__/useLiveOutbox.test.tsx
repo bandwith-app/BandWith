@@ -17,7 +17,8 @@ vi.mock('@/lib/services/rehearsalNotes', () => {
 vi.mock('@/lib/sessionUser', () => ({ sessionUserId: async () => 'u-1' }));
 
 import { useLiveOutboxFlush, useWaitingChanges } from '../useLiveOutbox';
-import { queueLiveOp } from '@/lib/liveOutbox';
+import { __resetDeviceAccount, setDeviceAccount } from '@/lib/deviceAccount';
+import { queueLiveOp, readLiveOutbox } from '@/lib/liveOutbox';
 import { queueNoteOp } from '@/lib/rehearsalNotesOutbox';
 
 const note = (id: string) => ({ kind: 'note' as const, id, songId: 's1', anchor: { type: 'song' as const }, body: 'capo 2', isNew: true });
@@ -61,5 +62,19 @@ describe('sending when back online', () => {
       await new Promise((r) => setTimeout(r, 10));
     });
     expect(m.sent).toEqual(['rehearsal:r1', 'note:n1']);
+  });
+
+  it('what the app was closed on goes as it opens: the taps to the offline queue, with no signal too', async () => {
+    const enqueue = vi.spyOn(await import('@/lib/offline/syncQueue'), 'enqueueMutation').mockResolvedValue('q1');
+    setDeviceAccount('u-1');
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    queueLiveOp('u-1', { kind: 'tap', key: 'gear:g1:i1', type: 'pack_gear', payload: { gigId: 'g1' }, held: { tab: 'closed', until: Date.now() - 1 } });
+    renderHook(() => useLiveOutboxFlush('u-1'));
+    await waitFor(() => expect(readLiveOutbox('u-1')).toEqual([]));
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    expect(enqueue).toHaveBeenCalledWith('pack_gear', { gigId: 'g1' }, undefined, { owner: 'u-1' });
+    online.mockRestore();
+    enqueue.mockRestore();
+    __resetDeviceAccount();
   });
 });

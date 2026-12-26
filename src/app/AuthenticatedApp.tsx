@@ -90,6 +90,7 @@ import { readSongCount, createSetlist, deleteSetlist } from "@/lib/services/song
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
 import { readRefusedLiveOps, LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
+import { keyWhy } from "@/app/components/settings/RefusedLiveChanges";
 import { changedMeanwhile, eventChangeText, notSavedOnGig, refusedEventChange, setEventTitles, setlistNotSavedOnGig } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
@@ -166,7 +167,7 @@ import { emailActionScreen, takePendingEmailAction } from "@/lib/emailAction";
 import { listDeputyRequests } from "@/lib/services/deputies";
 import { AppOfflineBanner } from "@/app/components/ui/OfflineBanner";
 import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/offline/useNetworkStatus";
-import { isNoAnswer } from "@/lib/offline/networkErrors";
+import { errorFrom, isNoAnswer } from "@/lib/offline/networkErrors";
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { isAnswerSending, enqueueMutation, eventChangeWaiting, OFFLINE_SAVE_FAILED, rereadSyncQueue, waitingFees, waitingGigs, type QueuedRsvp } from "@/lib/offline/syncQueue";
 import { requestSync } from "@/lib/offline/syncNow";
@@ -176,7 +177,7 @@ import { madeOnWaiting } from "@/lib/services/eventFees";
 import { editedAs, isCancelledNow } from "@/lib/services/cancelledMeanwhile";
 import { addedAgain, lineupMovedHere, moneySavedHere, pageLineupSave, pageMoneyChange, queuedPageLineup, type PageMoneyChange, type PageMoneySaved } from "@/lib/services/editPageSave";
 import { usePageAnswers, type PageAnswer } from '@/lib/usePageAnswers';
-import { lineupAnswerChanged, openedMembership, pageAnswerAfterDropped, pageAnswerFromServer, pendingRsvps, queueOwnInviteAnswer, newAnswerRequestId, rollBackUnsentAnswers, sendOrQueueRsvp, unhideServerAnswered, unhideUnsentDeclines, waitingSince, withServerAnswers, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
+import { lineupAnswerChanged, openedMembership, pageAnswerAfterDropped, pageAnswerFromServer, pendingRsvps, answerOp, queueOwnInviteAnswer, newAnswerRequestId, rollBackUnsentAnswers, sendOrQueueRsvp, unhideServerAnswered, unhideUnsentDeclines, waitingSince, withServerAnswers, withWaitingAnswers } from "@/lib/offline/rsvpQueue";
 import { answersLeftCount, realEventId, subscribeToSyncQueue } from "@/lib/offline/syncQueue";
 import { answeredDate, eventStartTime, inviteWhen, isResidencyInvite, movedSinceNotice, seriesSeen, type InviteWhen } from "@/lib/inviteWhen";
 import { deleteRehearsalDate, moveRehearsalDateOnly, restoreRehearsalDate } from "@/lib/services/rehearsalSkip";
@@ -269,7 +270,7 @@ import { quoteMusicianFee } from "@/lib/services/quoteMath";
 import { declinedEventsOf, passesTypeFilter } from "@/lib/declinedDates";
 import { listCoversOf, whoPlaysForMe } from "@/lib/services/deputies";
 import { missingEventWords, missingWhy } from "@/lib/missingEvent";
-import { DATE_HOLDS_CHANGED, fetchMyDateHolds, holdPlace, isDateHoldType, isQuoteStageEvent, type DateHold } from "@/lib/dateHolds";
+import { DATE_HOLDS_CHANGED, fetchMyDateHolds, holdPlace, isDateHoldType, isQuoteStageEvent, dateAnswerOp, type DateHold } from "@/lib/dateHolds";
 import { possibleGigs } from "@/lib/yourTurn";
 import { useQuotesOf } from "@/app/hooks/useQuotesOf";
 
@@ -291,6 +292,7 @@ import { usePageLayers } from "@/lib/pageLayers";
 import { eventTypeOf, rowInviteOf } from "@/lib/rowInvite";
 import { HoldNoteSheet } from "@/app/components/answers/HoldNoteSheet";
 import { sendHoldAnswer } from "@/lib/sendHoldAnswer";
+import { withoutGone } from "@/lib/heldDeletes";
 import { GIG_PAID_CHANGED } from "@/lib/services/gigPayment";
 import { UNDO_MS, scheduleDelete } from "@/lib/deferredDelete";
 import { clockRange } from "@/lib/clock";
@@ -321,7 +323,8 @@ import { MapsChooserHost } from '@/app/components/ui/MapsLink';
 import { PlanLimitSheet } from '@/app/components/plans/PlanLimitSheet';
 import { personName, personFirstName, personInitials } from "@/lib/personName";
 import { directChatName } from "@/lib/formerMember";
-import { t, useLocale, dateName, intlLocale, clockTime } from "@/lib/i18n";
+import { t, useLocale, dateName, intlLocale } from "@/lib/i18n";
+import { chatListTime } from "@/lib/chatListTime";
 import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from "@/lib/services/eventTasks";
 import { findTodoOn, haveTodoOn } from "@/lib/services/myTodos";
 import { listTodoDrafts, formTaskDrafts } from '@/lib/todos';
@@ -765,6 +768,26 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         setSaveToast({ message: t('Too many unsaved changes: review them in {place}. Your gig change waits on this device until there’s room.', { place }), type: 'error', action: review });
         return;
       }
+      // A setlist's key (330) the server didn't take: the setlist shows the one it has.
+      if (d?.kind === 'setKey') {
+        const key = readRefusedLiveOps(user?.id).filter((o) => o.kind === 'setKey').pop();
+        const why = key && keyWhy(key, t);
+        if (why) setSaveToast({ message: why, type: 'error' });
+        return;
+      }
+      // Deleted here, sent later: somebody else changed it meanwhile, so it is still there.
+      if (d?.kind === 'delete') {
+        const kept = readRefusedLiveOps(user?.id).filter((o) => o.kind === 'delete').pop();
+        if (kept?.kind !== 'delete') return;
+        setSaveToast({
+          message: kept.reason === 'changed'
+            ? t('{title} was changed by someone else meanwhile, so it wasn’t deleted. Decide in {place}.', { title: kept.title, place })
+            : t('Couldn’t delete “{name}”. It’s back.', { name: kept.title }),
+          type: 'error',
+          action: review,
+        });
+        return;
+      }
       if (d?.kind !== 'gigSetlist') return;
       // No room in the refused list: the setlist waits on this device (still queued).
       setSaveToast({
@@ -1138,7 +1161,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   // 2.0: cleared or swiped away, its Undo still offered: off the list and every number.
   const [clearedNoticeIds, setClearedNoticeIds] = useState<ReadonlySet<string>>(() => new Set());
   const inboxNotifications = useMemo(
-    () => (!realNotifications ? realNotifications : realNotifications.filter((n) => !clearedNoticeIds.has(n.id) && shownToReader(n as Parameters<typeof shownToReader>[0], isAdminOfNoticeBand))),
+    () => (!realNotifications ? realNotifications : withoutGone('notices', realNotifications).filter((n) => !clearedNoticeIds.has(n.id) && shownToReader(n as Parameters<typeof shownToReader>[0], isAdminOfNoticeBand))),
     [realNotifications, isAdminOfNoticeBand, clearedNoticeIds],
   );
 
@@ -3033,9 +3056,10 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     const restore = () => setClearedNoticeIds((gone) => new Set([...gone].filter((id) => !unique.includes(id))));
     setClearedNoticeIds((gone) => new Set([...gone, ...unique]));
     const message = ids.length > 1 ? t('{count} cleared.', { count: ids.length }) : t('Notification deleted');
+    const label = ids.length > 1 ? t('Notifications') : inboxShownRef.current.find((n) => n.id === ids[0])?.title || t('Notifications');
     scheduleDelete({
       key: `notices:${unique.join(',')}`,
-      label: ids.length > 1 ? t('Notifications') : inboxShownRef.current.find((n) => n.id === ids[0])?.title || t('Notifications'),
+      label,
       message,
       run: async () => {
         const results = await Promise.all(unique.map((nid) => deleteNotificationService(nid)));
@@ -3045,8 +3069,9 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           setSelectedNotifications((list) => list.filter((n) => !unique.includes(n.id)));
         }
         refetchNotifications?.();
-        return { error: failed ? new Error(String((failed.error as { message?: string } | null)?.message ?? failed.error)) : null };
+        return { error: failed?.error ? errorFrom(failed.error) : null };
       },
+      keep: { kind: 'delete', key: `notices:${unique[0]}`, what: 'notices', ids: unique, title: label },
       restore,
     });
   }, [refetchNotifications, setRealNotifications]);
@@ -3157,17 +3182,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         .toUpperCase() || "C";
 
       const lastTime = chat.last_message?.created_at ? new Date(chat.last_message.created_at) : new Date(chat.created_at);
-      const diffMs = Date.now() - lastTime.getTime();
-      const diffMins = Math.floor(diffMs / 60000);
-      const diffHours = Math.floor(diffMs / 3600000);
-      const diffDays = Math.floor(diffMs / 86400000);
-
-      let timeStr = t("now");
-      if (diffDays > 7) timeStr = lastTime.toLocaleDateString(intlLocale(), { month: "short", day: "numeric" });
-      else if (diffDays > 1) timeStr = dateName(lastTime, { weekday: 'short' });
-      else if (diffDays === 1) timeStr = t("Yesterday");
-      else if (diffHours > 0) timeStr = clockTime(lastTime);
-      else if (diffMins > 0) timeStr = t("{count} min", { count: diffMins });
+      const timeStr = chatListTime(lastTime);
 
       const bandName = currentBandName || "";
       let subtitle = "";
@@ -5556,21 +5571,23 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   sendRowAnswerRef.current = sendRowAnswer;
   const answerOnRow = (eventId: string, answer: RowAnswer, date?: string | null) => {
     const shown = rowWhen(eventId, date);
-    giveAnswer(eventId, answer, () => sendRowAnswerRef.current(eventId, answer, shown));
+    const n = rowInvite(eventId);
+    const status = answer === 'yes' ? 'confirmed' : 'declined';
+    // Kept from the tap, as an answer with no signal is: only for a day read from the event, never a residency's.
+    const { mine, meta } = inviteAnswerMeta(n, shown);
+    const keep = shown.source === 'event' && shown.date && !residencyInviteAnswer(n.data, status) ? answerOp(mine?.memberId || '', status, meta) : undefined;
+    giveAnswer(eventId, answer, () => sendRowAnswerRef.current(eventId, answer, shown), keep);
   };
-  /** A possible date answered on its row (178). It needs signal: said now, not in ten seconds. */
+  /** A possible date answered on its row (178). With no signal it waits on this device. */
   const answerHoldOnRow = (eventId: string, answer: RowAnswer) => {
     const hold = myDateHolds?.find((h) => h.eventId === eventId);
     if (!hold) return;
-    if (!isOnline || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
-      setSaveToast({ message: t('No connection. Try again when you are online.'), type: 'error' });
-      return;
-    }
+    const said = answer === 'yes' ? 'free' : 'busy';
     giveAnswer(eventId, answer, async () => {
-      await sendHoldAnswer(hold, answer === 'yes' ? 'free' : 'busy', (message, type) => setSaveToast({ message, type }));
+      await sendHoldAnswer(hold, said, (message, type) => setSaveToast({ message, type }), true);
       // Its notices ask nothing more.
       markRowsReadRef.current((inboxNotificationsRef.current ?? []).filter((n) => !n.read && isDateHoldType(n.type) && n.data?.event_id === eventId).map((n) => n.id));
-    });
+    }, dateAnswerOp(hold, said));
   };
   /** "Add a note": the answer is sent first, so a sheet closed with nothing written loses nothing; then the sheet, on that answer. */
   const noteOnRow = (eventId: string, answer: RowAnswer, via: 'invite' | 'hold' = 'invite') => {
@@ -5830,13 +5847,19 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     };
     closeAnswered();
     beforeAnswer.current.set(id, putBack);
-    giveAnswer(id, 'no', () => sendDeclineRef.current({ owner, ev, membership, putBack }).finally(() => beforeAnswer.current.delete(id)));
+    giveAnswer(id, 'no', () => sendDeclineRef.current({ owner, ev, membership, putBack }).finally(() => beforeAnswer.current.delete(id)), ev.eventId ? answerOp(membership.id, 'declined', declineMeta(ev, membership)) : undefined);
     const offline = !isOnline || (typeof navigator !== 'undefined' && navigator.onLine === false);
     sayAnswerGiven(id, offline
       ? t("Saved on this device. Your answer will be sent when you're back online.")
       : willBeTold(t("You can't make it. The band's admins will be told."), t("You can't make it"), ev.band_id || realBand?.id));
     return true;
   };
+
+  /** The date opened (a repeating rehearsal's, the one answered on) and its time (H12, M4); the row as read (rev2 #4). */
+  const declineMeta = (ev: EventData, membership: EventMember) => ({
+    eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null,
+    previousStatus: membership.status, seenAt: membership.responded_at ?? null, series: seriesSeen(ev),
+  });
 
   /** The no from the event's page, once its Undo is over. Rejects, having said why and put the date back, when nothing was saved. */
   const sendDecline = async ({ owner, ev, membership, putBack }: { owner: string; ev: EventData; membership: EventMember; putBack: () => void }): Promise<void> => {
@@ -5848,8 +5871,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       membershipId,
       status: "declined",
       online: isOnline && (typeof navigator === 'undefined' || navigator.onLine !== false),
-      // The date opened (a repeating rehearsal's, the one answered on) and its time (H12, M4); the row as read (rev2 #4).
-      meta: { eventId: ev.eventId || '', title: ev.title, bandId: ev.band_id || realBand?.id, eventType: eventTypeOf(ev), date: ev.date, startTime: ev.timeSet ? ev.time : null, previousStatus, seenAt: membership.responded_at ?? null, series: seriesSeen(ev) },
+      meta: declineMeta(ev, membership),
     });
     if (outcome.kind === 'queued') {
       // Kept on this phone, sent on reconnect (C-14); the toast at the tap said so when it had no signal then.

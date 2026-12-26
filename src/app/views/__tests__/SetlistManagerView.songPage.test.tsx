@@ -39,6 +39,7 @@ const song = (id: string, title: string) => ({ id, band_id: 'band-1', title, art
 const songs = [song('s1', 'Superstition'), song('s2', 'Ferry Lights'), song('s3', 'Valerie')];
 const saveSetlistKey = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/services/setlistKeys', () => ({ saveSetlistKey }));
+vi.mock('@/lib/sessionUser', async (orig) => ({ ...(await orig<object>()), sessionUserId: async () => 'me' }));
 const svc = vi.hoisted(() => ({ getSongs: vi.fn(), getSetlist: vi.fn() }));
 vi.mock('@/lib/services/songs', () => ({
   getSongs: svc.getSongs,
@@ -61,10 +62,13 @@ import { openSongAt, takeSongTarget } from '@/lib/songEdit';
 import { __resetPracticeSession, practiceSession, returnToPractice, startPractice } from '@/lib/practiceSession';
 import { currentLyricsDoc } from '@/lib/lyrics';
 import { handleBackFromStack } from '@/lib/backStack';
+import { setDeviceAccount } from '@/lib/deviceAccount';
+import { readLiveOutbox, readRefusedLiveOps } from '@/lib/liveOutbox';
 
 vi.setConfig({ testTimeout: 20_000 });
 beforeEach(() => {
   online.is = true;
+  setDeviceAccount('me');
   people.are = [{ user_id: 'me' }, { user_id: 'nora' }];
   saveSetlistKey.mockReset().mockResolvedValue({ error: null });
   localStorage.setItem('bw-song-page-v2', 'on');
@@ -279,9 +283,9 @@ describe('a key only for this setlist', () => {
     expect(keyButton().getAttribute('aria-label')).toContain('A, 2 semitones up from G');
     expect(saveSetlistKey).not.toHaveBeenCalled();
     await waitFor(() => expect(saveSetlistKey).toHaveBeenCalledTimes(1), { timeout: 3000 });
-    expect(saveSetlistKey).toHaveBeenCalledWith('ss-1', 'A');
+    expect(saveSetlistKey).toHaveBeenCalledWith('ss-1', 'A', [null]);
     fireEvent.click(within(sheet).getByRole('button', { name: 'Back to G' }));
-    await waitFor(() => expect(saveSetlistKey).toHaveBeenLastCalledWith('ss-1', null), { timeout: 3000 });
+    await waitFor(() => expect(saveSetlistKey).toHaveBeenLastCalledWith('ss-1', null, ['A']), { timeout: 3000 });
     up();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }));
     fireEvent.click(screen.getByRole('button', { name: /Superstition.*Hudson Line/ }));
@@ -304,12 +308,80 @@ describe('a key only for this setlist', () => {
   });
 
   it('not written: it goes back, and says so', async () => {
-    saveSetlistKey.mockResolvedValue({ error: new Error('nope') });
+    saveSetlistKey.mockResolvedValue({ error: Object.assign(new Error('nope'), { code: '42501' }) });
     await openSet();
     fireEvent.click(keyButton());
     up();
     expect(keyButton().getAttribute('aria-label')).toContain('1 semitone up');
     await waitFor(() => expect(keyButton().getAttribute('aria-label')).toBe('Key in this setlist: G, Superstition'), { timeout: 3000 });
+  });
+
+  const sheet = () => screen.getByRole('dialog', { name: 'Key in this setlist' });
+  const waits = () => readLiveOutbox('me').map((o) => o.kind === 'setKey' && [o.rowId, o.was, o.key]);
+
+  it('Done sends it at once; so does the X, and the app going away', async () => {
+    await openSet();
+    fireEvent.click(keyButton());
+    up();
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(saveSetlistKey).toHaveBeenCalledTimes(1), { timeout: 400 });
+    fireEvent.click(keyButton());
+    up();
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(saveSetlistKey).toHaveBeenCalledTimes(2), { timeout: 400 });
+    fireEvent.click(keyButton());
+    up();
+    window.dispatchEvent(new Event('pagehide'));
+    await waitFor(() => expect(saveSetlistKey).toHaveBeenCalledTimes(3), { timeout: 400 });
+    expect(saveSetlistKey.mock.calls.map((c) => c[1])).toEqual(['Ab', 'A', 'Bb']);
+  });
+
+  it('closed before the server answers: the new key is there when the setlist opens again, and goes then', async () => {
+    let answer = (_: { error: null }) => {};
+    saveSetlistKey.mockReturnValue(new Promise((r) => (answer = r)));
+    await openSet();
+    fireEvent.click(keyButton());
+    up();
+    up();
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Done' }));
+    expect(waits()).toEqual([['ss-1', null, 'A']]);
+    cleanup();
+    // The server still says the old one.
+    await openSet();
+    expect(keyButton().getAttribute('aria-label')).toContain('A, 2 semitones up from G');
+    expect(waits()).toEqual([['ss-1', null, 'A']]);
+    answer({ error: null });
+    await waitFor(() => expect(waits()).toEqual([]));
+    expect(keyButton().getAttribute('aria-label')).toContain('A, 2 semitones up from G');
+  });
+
+  it('back to the key it had before anything went: nothing is sent', async () => {
+    await openSet();
+    fireEvent.click(keyButton());
+    up();
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Back to G' }));
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Done' }));
+    expect(waits()).toEqual([]);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(saveSetlistKey).not.toHaveBeenCalled();
+  });
+
+  it('somebody else changed it meanwhile: theirs is the one shown, and mine is among what wasn’t saved', async () => {
+    saveSetlistKey.mockResolvedValue({ error: Object.assign(new Error('x'), { code: 'BW_SETLIST_CONFLICT', theirs: 'E' }) });
+    await openSet();
+    fireEvent.click(keyButton());
+    up();
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Done' }));
+    await waitFor(() => expect(keyButton().getAttribute('aria-label')).toContain('E, 3 semitones down from G'));
+    expect(readRefusedLiveOps('me')).toMatchObject([{ kind: 'setKey', rowId: 'ss-1', title: 'Superstition', set: 'Rooftop set', key: 'Ab', reason: 'changed', theirs: 'E' }]);
+    expect(waits()).toEqual([]);
+  });
+
+  it('the sheet is as light or dark as the setlist under it', async () => {
+    await openSet();
+    fireEvent.click(keyButton());
+    expect(sheet().className).toContain('bg-background');
+    expect(sheet().querySelector('.dark')).toBeNull();
   });
 });
 

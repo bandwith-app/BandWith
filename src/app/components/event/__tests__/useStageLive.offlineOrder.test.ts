@@ -57,6 +57,8 @@ vi.mock('@/lib/services/liveOutboxApi', () => ({
 import { useStageLive } from '../useStageLive';
 import { saveStageOrder } from '@/lib/services/songs';
 import { keepOrderOffline } from '@/lib/services/liveOutboxApi';
+import { setDeviceAccount } from '@/lib/deviceAccount';
+import { readLiveOutbox } from '@/lib/liveOutbox';
 
 const SONGS = [
   { id: 'row-1', songId: 'song-1', setNumber: 1 },
@@ -84,6 +86,22 @@ describe('useStageLive: a reorder with no signal (audit #11)', () => {
     // Not reversed: neither on the leader nor on the member.
     expect(leader.result.current.songs.map((s) => s.id)).toEqual(moved);
     expect(member.result.current.songs.map((s) => s.id)).toEqual(moved);
+  });
+
+  it('the app closed a moment after the move: the order is on this device, to go when it opens again', async () => {
+    localStorage.clear();
+    setDeviceAccount('u-admin');
+    let answer = (_: { error: Error | null }) => {};
+    vi.mocked(saveStageOrder).mockReturnValueOnce(new Promise((r) => (answer = r)));
+    const leader = phone(true);
+    act(() => leader.result.current.move(0, 2));
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+    expect(readLiveOutbox('u-admin')).toMatchObject([{ kind: 'order', setlistId: 'list-1', eventId: 'gig-1', rows: [{ id: 'row-2' }, { id: 'row-3' }, { id: 'row-1' }], before: [{ id: 'row-1' }, { id: 'row-2' }, { id: 'row-3' }] }]);
+    // It got there after all: not sent again after a newer order.
+    await waitFor(() => expect(saveStageOrder).toHaveBeenCalledTimes(1));
+    await act(async () => answer({ error: null }));
+    expect(readLiveOutbox('u-admin')).toEqual([]);
+    expect(leader.result.current.saveState).toBe('saved');
   });
 
   it('any other failure (no permission) still goes back to the saved order, for everyone', async () => {

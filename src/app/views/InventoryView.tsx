@@ -38,6 +38,7 @@ import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { NextGigGear } from '@/app/components/gear/NextGigGear';
 import { KitDetail } from '@/app/components/gear/KitDetail';
 import { KitEditorSheet, UseKitSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
+import { deleteOp, isGone, useDeleteRefused, withoutGone } from '@/lib/heldDeletes';
 import { flushDeletes, isDeleting, scheduleDelete } from '@/lib/deferredDelete';
 import { gearDeleteText, gearUpcomingGigs, needsDeleteConfirm, type ImpactGig } from '@/lib/deleteImpact';
 import { DeleteChatSheet } from '@/app/components/chat/DeleteChatSheet';
@@ -191,7 +192,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     else {
       if (!at) freshFor.current = bandId;
       setSavedAt(at ?? null);
-      setItems(data || []);
+      setItems(withoutGone('gear', data || []));
     }
     setLoading(false);
   }, [bandId]);
@@ -223,9 +224,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     if (error) setKitsError(true);
     else if (data) {
       if (!kitsFrom) kitsFor.current = bandId;
-      setKits(data.kits);
-      setLinks(data.links);
-      setUses(data.uses);
+      // The copy kept on this device may have one deleted here since.
+      setKits(withoutGone('kit', data.kits));
+      setLinks(data.links.filter((l) => !isGone('kit', l.kit_id)));
+      setUses(data.uses.filter((u) => !isGone('kit', u.kit_id)));
     }
     setGigs(gigRes.data ?? []);
     // A copy can't tell what a delete affects.
@@ -240,6 +242,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     void fetchItems();
     void fetchKits();
   }, savedAt !== null || loadError || kitsError);
+
+  useDeleteRefused(() => {
+    void fetchItems();
+    void fetchKits();
+  });
 
   useEffect(() => {
     if (!tabPicked.current && gigs !== null && !gigs.some((g) => g.date)) setTab('items');
@@ -335,6 +342,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     scheduleDelete({
       key: `kit:${kit.id}`,
       label: kit.name,
+      keep: deleteOp('kit', kit, kit.name),
       // The page may have closed by the time it is deleted.
       run: async () => {
         const out = await deleteKit(kit.id);
@@ -518,6 +526,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     scheduleDelete({
       key: `gear:${item.id}`,
       label: item.name,
+      keep: deleteOp('gear', item, item.name),
       // The page may have closed by the time it is deleted.
       run: async () => {
         const out = await deleteInventoryItem(item.id);
@@ -588,11 +597,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
     </div>
     );
   };
-  /* Add / edit item: the dark sheet on phones and the Duo, a light detail on a
-     tablet, where it opens beside the list like a kit (Part U · U1.5 c). */
-  const itemForm = (light: boolean) => {
-    if (isNew) return add.body(light);
-    const tone = light ? 'default' : 'sheet';
+  /* Add / edit item: a sheet on phones and the Duo, a detail on a tablet, where it opens beside the list like a kit (Part U · U1.5 c). */
+  const itemForm = (pane: boolean) => {
+    if (isNew) return add.body();
     const summary = [
       form.ownerId ? ownerName(form.ownerId) : t('The band'),
       form.category.trim() && gearCategoryLabel(form.category),
@@ -602,15 +609,14 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
       .filter(Boolean)
       .join(' · ');
     return (
-      <form id={light ? 'gear-form-pane' : 'gear-form'} onSubmit={handleSubmit} className="flex flex-col gap-6">
+      <form id={pane ? 'gear-form-pane' : 'gear-form'} onSubmit={handleSubmit} className="flex flex-col gap-6">
         <fieldset disabled={refused} className="contents">
-          <PillField tone={tone} label={t('Item name', { context: 'inventory' })} required value={form.name} onChange={(e) => set('name', e.target.value)} />
-          <GearStatusField light={light} value={form.status} onChange={(s) => set('status', s)} />
+          <PillField label={t('Item name', { context: 'inventory' })} required value={form.name} onChange={(e) => set('name', e.target.value)} />
+          <GearStatusField value={form.status} onChange={(s) => set('status', s)} />
         </fieldset>
-        <DetailsRow label={t('Details')} summary={summary} open={more} onToggle={() => setMore((v) => !v)} tone={tone}>
+        <DetailsRow label={t('Details')} summary={summary} open={more} onToggle={() => setMore((v) => !v)}>
           <fieldset disabled={refused} className="contents">
             <GearFields
-              light={light}
               form={form}
               set={set}
               items={items}
@@ -625,7 +631,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
       </form>
     );
   };
-  const itemActions = (light: boolean) =>
+  const itemActions = (pane: boolean) =>
     isNew ? (
       add.actions
     ) : (
@@ -633,7 +639,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         <SaveStatus save={persist} />
         {!refused && (
           <>
-            <PillButton className={PILL_WRAPS} type="submit" form={light ? 'gear-form-pane' : 'gear-form'} loading={saving} idle={!dirty && !persist.unsettled} disabled={!formValid}>
+            <PillButton className={PILL_WRAPS} type="submit" form={pane ? 'gear-form-pane' : 'gear-form'} loading={saving} idle={!dirty && !persist.unsettled} disabled={!formValid}>
               {t('Save changes')}
             </PillButton>
             <PillButton
@@ -680,10 +686,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
       </AnimatePresence>,
       document.body,
     );
-  /** Case 266: what an item the user can't change says, to read (sheet: dark; pane: light). */
-  const readOnlyBody = (item: InventoryItem, light: boolean) => (
+  /** Case 266: what an item the user can't change says, to read. */
+  const readOnlyBody = (item: InventoryItem) => (
     <div className="flex flex-col gap-5">
-      <dl className={cn('flex flex-col rounded-[24px] px-4 divide-y', light ? 'bg-card divide-border' : 'bg-sheet-foreground/[0.08] divide-white/10')}>
+      <dl className={"flex flex-col rounded-[24px] px-4 divide-y bg-card divide-border"}>
         {(
           [
             [t('Where'), item.location?.trim() || '—'],
@@ -694,12 +700,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
           ] as const
         ).map(([label, value]) => (
           <div key={label} className="flex flex-col gap-1 py-3">
-            <dt className={cn('bw-label-xs', light ? 'text-muted-foreground' : 'text-sheet-foreground/60')}>{label}</dt>
+            <dt className={"bw-label-xs text-muted-foreground"}>{label}</dt>
             <dd className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{value}</dd>
           </div>
         ))}
       </dl>
-      <p className={cn('flex gap-2 bw-body-sm', light ? 'text-muted-foreground' : 'text-sheet-foreground/70')}>
+      <p className={"flex gap-2 bw-body-sm text-muted-foreground"}>
         <Lock className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
         {item.owner_id
           ? t('Only {name} and the admins can change this item.', { name: ownerName(item.owner_id) })
@@ -726,7 +732,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             data-testid="gear-item-view"
           >
             <ScreenHeader pane onBack={() => setViewing(null)} overline={t('Gear')} title={viewing.name} titleSize="h1" />
-            <div className="flex-1 px-4 pt-2 pb-4 w-full">{readOnlyBody(viewing, true)}</div>
+            <div className="flex-1 px-4 pt-2 pb-4 w-full">{readOnlyBody(viewing)}</div>
           </motion.div>
         )}
       </AnimatePresence>,
@@ -998,8 +1004,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         onToggle={toggleKitGig}
       />
 
-      {/* Add / edit item (Figma Sheet, Style=Dark) */}
+      {/* Add / edit item */}
       <BwSheet
+        tone="light"
         open={!hubShell && !!editing && !detailInFront}
         onClose={requestClose}
         overline={t('Gear')}
@@ -1015,18 +1022,19 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
 
       {/* Case 266: an item the user can't change, to read: where it is (whole) and its notes. */}
       <BwSheet
+        tone="light"
         open={!hubShell && !!viewing && !detailInFront}
         onClose={() => setViewing(null)}
         overline={t('Gear')}
         title={viewing?.name ?? ''}
         zIndex={105}
         footer={
-          <PillButton variant="white" onClick={() => setViewing(null)}>
+          <PillButton variant="outline" onClick={() => setViewing(null)}>
             {t('Close')}
           </PillButton>
         }
       >
-        {viewing && readOnlyBody(viewing, false)}
+        {viewing && readOnlyBody(viewing)}
       </BwSheet>
 
       {/* Case 268: a kit upcoming gigs use: "Delete?" naming them, Delete / Keep, then Undo. */}
@@ -1045,11 +1053,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         onConfirm={() => pendingKitDelete && deleteKitWithUndo(pendingKitDelete.kit)}
       >
         {pendingKitDelete?.gigs && pendingKitDelete.gigs.length > 0 && (
-          <ul className="flex flex-col rounded-[20px] bg-sheet-foreground/[0.06] px-4 divide-y divide-sheet-foreground/10">
+          <ul className="flex flex-col rounded-[20px] bg-card px-4 divide-y divide-border">
             {pendingKitDelete.gigs.map((g) => (
               <li key={g.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 min-w-0">
                 <span className="bw-body-md font-semibold grow basis-[9rem] min-w-0 [overflow-wrap:anywhere]">{g.title}</span>
-                <span className="bw-label-xs text-sheet-foreground/70 shrink-0">
+                <span className="bw-label-xs text-muted-foreground shrink-0">
                   {g.date === today ? t('Today') : g.date === addDaysLocal(today, 1) ? t('Tomorrow') : kitGigDate(g.date)}
                 </span>
               </li>

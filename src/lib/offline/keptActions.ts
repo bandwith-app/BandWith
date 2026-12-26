@@ -3,6 +3,7 @@ import { CHECKED_COLUMNS, type EventRow } from '@/lib/eventRowChange';
 import { PACK_EVENT_FIELDS } from '@/lib/livePack';
 import { refusedId, removeRefusedLiveOp, type RefusedLiveOp } from '@/lib/liveOutbox';
 import { deviceAccount, sameAccount } from '@/lib/deviceAccount';
+import { dropHeld, hold } from '@/lib/heldWrites';
 import { isNoAnswer, isOfflineError } from './networkErrors';
 import { getIsNetworkOnline } from './networkState';
 import { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
@@ -49,6 +50,7 @@ const UNDO_WAIT_MS = 6000;
  */
 export async function takeBack<K extends Type>(type: K, like: Partial<Payloads[K]>): Promise<{ was: 'dropped' | 'sent' | null; payload: Payloads[K] | null }> {
   const key = actionKey(type, like);
+  if (key) dropHeld('tap', key);
   let taken = null as (Payloads[K] & { sent?: true }) | null;
   // Read as it is taken out: a pass sending it marks it first, under the same lock.
   await removeQueuedMutations((m) => {
@@ -124,7 +126,18 @@ export type Sent<R> = { sent: R } | { kept: true };
  * and when it could not be kept. `late`: kept, then the first send was answered after all: done.
  * `landed`: the answer says it is done (a send that answers with a refusal instead of throwing).
  */
-export async function sendOrKeep<K extends Type, R>(type: K, payload: Payloads[K], send: () => Promise<R>, owner: string | null | undefined = deviceAccount() ?? undefined, { late, landed = () => true }: { late?: (value: R) => void; landed?: (value: R) => boolean } = {}): Promise<Sent<R>> {
+export async function sendOrKeep<K extends Type, R>(type: K, payload: Payloads[K], send: () => Promise<R>, owner: string | null | undefined = deviceAccount() ?? undefined, opts: { late?: (value: R) => void; landed?: (value: R) => boolean } = {}): Promise<Sent<R>> {
+  // The app closed before the answer: the queue has it when it opens again (heldWrites.ts).
+  const as = actionKey(type, payload);
+  const held = as && owner && owner === deviceAccount() ? hold({ kind: 'tap', key: as, type, payload: { ...payload, sent: true } }) : null;
+  try {
+    return await sendNowOrKeep(type, payload, send, owner, opts);
+  } finally {
+    held?.done();
+  }
+}
+
+async function sendNowOrKeep<K extends Type, R>(type: K, payload: Payloads[K], send: () => Promise<R>, owner: string | null | undefined, { late, landed = () => true }: { late?: (value: R) => void; landed?: (value: R) => boolean }): Promise<Sent<R>> {
   const key = actionKey(type, payload);
   wish(key);
   let mine: unknown = null;

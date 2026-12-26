@@ -1,6 +1,7 @@
 import { supabase } from '../supabase';
 import { t } from '@/lib/i18n';
 import { UserError, planRefusal, userMessage } from '@/lib/userError';
+import { withoutGone } from '@/lib/heldDeletes';
 import { RefusedError } from '@/lib/saveAction';
 import { parseAmount } from '@/lib/amount';
 
@@ -216,7 +217,7 @@ export async function listInventory(bandId: string): Promise<Result<InventoryIte
     getInventoryPrivate(bandId),
   ]);
   if (error) return { data: null, error: asError(error, t('Could not load the gear list.')) };
-  const items = ((data || []) as InventoryItem[]).map((item) => {
+  const items = withoutGone('gear', (data || []) as InventoryItem[]).map((item) => {
     const p = priv?.get(item.id);
     return p ? { ...item, ...p, private_loaded: true } : { ...item, private_loaded: false };
   });

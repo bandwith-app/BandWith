@@ -229,6 +229,7 @@ const NOT_PERSONAL: Record<string, string> = {
   'src/lib/i18n/index.ts': 'language',
   'src/lib/lastSynced.ts': 'a time',
   'src/lib/offlineMark.ts': 'online or not',
+  'src/lib/onStage.ts': 'how many Lives are on the screen now',
   'src/lib/posture.ts': 'device posture',
   'src/lib/practiceCountIn.ts': 'device setting',
   'src/lib/quoteConfirmFailures.ts': 'clears itself on the auth event',

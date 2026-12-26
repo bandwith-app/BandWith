@@ -194,7 +194,8 @@ describe('the toasts of a change that could not be saved', () => {
   it('the setlist one names the gig’s button, and a full list opens with one tap', () => {
     const listener = app.slice(app.indexOf('const onRefused = '), app.indexOf('window.addEventListener(LIVE_REFUSED_EVENT, onRefused)'));
     expect(listener).toContain('setlistNotSavedOnGig(readRefusedLiveOps(user?.id)');
-    expect(listener.match(/action: review/g)).toHaveLength(2);
+    // The gig's setlist, its fees, and something deleted that somebody else changed meanwhile.
+    expect(listener.match(/action: review/g)).toHaveLength(3);
     expect(listener).toContain("openSettingsRef.current('offline')");
   });
 });
