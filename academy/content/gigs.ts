@@ -170,7 +170,7 @@ const gigs: AreaModule = {
       keywords: ['availability', 'free slots', 'heatmap', 'conflict', 'busy', 'double booking', 'who is free'],
       related: ['create-a-gig', 'answer-a-gig-invitation', 'personal-gigs'],
       body: [
-        { type: 'p', text: 'When an admin picks a date in the gig wizard, the date picker counts how many active members of the band have nothing else on that day, in any of their calendars. It shows counts only: never who is busy or why.' },
+        { type: 'p', text: 'When an admin picks a date for a gig, the date picker counts how many active members of the band have nothing else on that day, in any of their calendars. It shows counts only: never who is busy or why.' },
         {
           type: 'list',
           title: 'In the date picker (**Event date**)',
@@ -338,7 +338,7 @@ const gigs: AreaModule = {
           type: 'list',
           title: 'Forecast and logistics',
           items: [
-            'For a gig in the next seven days with a city, the wizard shows **Forecast: {temp}° {sky}** with the sunset time. The gig’s header shows the weather too, until the day has passed.',
+            'For a gig in the next seven days with a city, the new gig shows **Forecast: {temp}° {sky}** with the sunset time. The gig’s header shows the weather too, until the day has passed.',
             '**Setting**: **Indoor** or **Outdoor**. Editing a gig keeps the saved setting (also **HYBRID** from quotes) unless you change it.',
             '**Estimated guests**: type a number or tap 50, 100, 150, 200 or 300. Every musician sees it on the gig, under **NOTES**.',
             '**Performance duration**, in minutes: it starts as the time from start to end (8 PM to 11:30 PM is 210, 3 h 30) and follows the times until you change it. If it is longer than that, a line under it says so.',
@@ -724,7 +724,7 @@ const gigs: AreaModule = {
           title: 'Set it up (admins)',
           items: [
             'Open the gig and tap **OPEN** next to **RIDER & STAGE**.',
-            'Under **Technical rider**, tap **CREATE RIDER** if the gig has none.',
+            'Under **Technical rider**, tap **CREATE RIDER** if the gig has none. The buttons to send it come after this.',
             'Under **Stage plot**, tap **EDIT**. Under the plot, the first row of chips (**Add a musician**) adds an instrument: Vocals, Guitar, Bass, Keys, Drums, Percussion, Sax or Trumpet. The second row (**Add gear**) adds **Other musician**, a wedge, a speaker or a DI box, and a riser, a power drop, a mic stand or an IEM pack ([[stage-plot-risers-and-power]]). Hold an empty spot to get the same choices right there.',
             'Hold an item until it lifts, then drag it and let go; a quick swipe still scrolls the page. Tap an item to change its short code and caption, or to remove it. An **Other musician** starts with no code: the field shows ?? in gray until you type one. With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it. Set **Layout name** and the stage’s width and depth, in your band’s [[stage-units|stage units]], then **SAVE PLOT**. **+ NEW LAYOUT** and **DELETE LAYOUT** manage several layouts. A new layout starts as a copy with a name of its own (Trio, then Trio 2), which you can change. With changes not saved yet, **+ NEW LAYOUT** and the other layouts’ tabs ask first (**Save your changes?**); while you edit, a tab opens that layout. After **DELETE LAYOUT**, tap **Undo** to put it back.',
             'Saving the plot fills the input list for you: each instrument adds its usual channels in desk order (Drums: Kick, Snare, OH L and OH R; Bass: one DI channel; a DI box: its own line). Removing an item removes its channels.',
@@ -1634,7 +1634,7 @@ const gigs: AreaModule = {
             'Tap an event to open it.',
           ],
         },
-        { type: 'p', text: 'Events are grouped by month, most recent first. Each row shows the date, title, place and a status: for gigs **Client paid** or **Client unpaid** (admins) and **Received** or **Owed** (members); **Rehearsal**, **Quote** or **Draft** for the rest. The filters above the list use the same words.' },
+        { type: 'p', text: 'Events are grouped by month, most recent first. Each row shows the date, title, place and a status: for gigs **Client paid** or **Client unpaid** (admins) and **Received** or **Owed** (members); **Rehearsal**, **Quote** or **Draft** for the rest. The filters above the list use the same words; for members, **Not received yet** holds what is owed and what was sent.' },
         {
           type: 'roles',
           rows: [
@@ -1760,7 +1760,7 @@ const gigs: AreaModule = {
           rows: [
             { devices: ['tablet'], text: 'The calendar and the open event sit side by side; the open event is outlined in the list. Gigs get the **OVERVIEW / SETLIST / RIDER & STAGE / MONEY** tabs. **New gig** opens the composer.' },
             { devices: ['duoLaptop'], text: 'The calendar turns into the Planner. Top half: the month with a dot per kind of event and the counts **Gigs**, **Rehearsals**, **Fees** (admins only) and **Free weekends**. Bottom half: the filters, the selected day’s **Agenda** with **Previous day** and **Next day**, and **+ Gig** / **+ Rehearsal** for admins, **Personal gig** and **Propose rehearsal** for members, then **I can’t make this day** and **Who’s free**. Days with nothing read **Nothing on this day.**' },
-            { devices: ['duoBook', 'duoLand'], text: 'The calendar is on the left page and the event you open on the right page. Search keeps its results on the left. In the gig wizard the left page shows a live preview.' },
+            { devices: ['duoBook', 'duoLand'], text: 'The calendar is on the left page and the event you open on the right page. Search keeps its results on the left. For a new gig the left page shows a live preview.' },
             { devices: ['duoClosed'], text: 'Back, **Search**, **Close gig wizard**, **Open Live** and **Options** live in the side rail instead of each screen.' },
           ],
         },
@@ -1823,7 +1823,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'gig-wizard-step1',
-      how: 'Open the web demo. Tap **Create** (the + in the bottom bar), then **New gig**. Type "Emma Parker" in **Client / promoter**, and pick **Wedding**: step 1 of the wizard.',
+      how: 'Open the web demo. Tap **Create** (the + in the bottom bar), then **New gig**. Type "Emma Parker" in **Client / promoter**, and pick **Wedding**: the one page.',
       role: 'admin',
       viewport: 'phone',
     },
@@ -1865,7 +1865,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'payout-how-paid',
-      how: 'Open the web demo with the client of Hudson Valley Wedding marked as paid in full (capture.mjs sets it: until then the musicians’ shares are locked). Tap **Calendar**, then **Hudson Valley Wedding**, then **FEE & PAYOUTS** (on tablet, the **MONEY** tab). Tap **Pay** next to Lena P. and type a note.',
+      how: 'Open the web demo with the client of Hudson Valley Wedding marked as paid in full (capture.mjs sets it: until then the musicians’ shares are locked). Tap **Calendar**, then **Hudson Valley Wedding**, then **FEE & PAYOUTS** (on tablet, the **MONEY** tab). Tap **Mark as sent** next to Lena P. and type a note.',
       role: 'admin',
       viewport: 'phone',
     },

@@ -161,7 +161,7 @@ const gigs: AreaText = {
       keywords: ["disponibilité", "créneaux libres", "carte de chaleur", "conflit", "occupé", "double réservation", "qui est libre"],
       related: ["create-a-gig", "answer-a-gig-invitation", "personal-gigs"],
       body: [
-        { type: "p", text: "Quand un admin choisit une date dans l’assistant de concert, le sélecteur de date compte combien de membres actifs du groupe n’ont rien d’autre ce jour-là, dans tous leurs calendriers. Il affiche seulement des nombres : jamais qui est occupé ni pourquoi." },
+        { type: "p", text: "Quand un admin choisit la date d’un concert, le sélecteur de date compte combien de membres actifs du groupe n’ont rien d’autre ce jour-là, dans tous leurs calendriers. Il affiche seulement des nombres : jamais qui est occupé ni pourquoi." },
         {
           type: "list",
           title: "Dans le sélecteur de date (**Date de l’événement**)",
@@ -329,7 +329,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Météo et logistique",
           items: [
-            "Pour un concert dans les sept prochains jours avec une ville, l’assistant affiche **Prévisions : {temp}° {sky}** avec l’heure du coucher du soleil. L’en-tête du concert montre aussi la météo, jusqu’à ce que le jour soit passé.",
+            "Pour un concert dans les sept prochains jours avec une ville, le nouveau concert affiche **Prévisions : {temp}° {sky}** avec l’heure du coucher du soleil. L’en-tête du concert montre aussi la météo, jusqu’à ce que le jour soit passé.",
             "**Cadre** : **Intérieur** ou **Extérieur**. Modifier un concert garde le cadre enregistré (y compris **MIXTE** venant des devis) sauf si tu le changes.",
             "**Invités estimés** : tape un nombre ou touche 50, 100, 150, 200 ou 300. Chaque musicien le voit sur le concert, sous **NOTES**.",
             "**Durée de la prestation**, en minutes : elle part du temps entre le début et la fin (de 20 h à 23 h 30, 210, soit 3 h 30) et suit les horaires tant que tu ne la changes pas. Si elle est plus longue, une ligne en dessous le dit.",
@@ -389,7 +389,7 @@ const gigs: AreaText = {
           title: "Enregistrer un brouillon",
           items: [
             "Ferme un nouveau concert avec la croix ou Retour après avoir écrit quelque chose.",
-            "Dans **Enregistrer ce concert comme brouillon ?**, touche **Enregistrer le brouillon**. **Abandonner** efface ce que tu as saisi, :x: (**Continuer à modifier**) te ramène à l’assistant.",
+            "Dans **Enregistrer ce concert comme brouillon ?**, touche **Enregistrer le brouillon**. **Abandonner** efface ce que tu as saisi, :x: (**Continuer à modifier**) te ramène au concert.",
           ],
         },
         {
@@ -715,7 +715,7 @@ const gigs: AreaText = {
           title: "La préparer (admins)",
           items: [
             "Ouvre le concert et touche **OUVRIR** à côté de **FICHE TECHNIQUE & SCÈNE**.",
-            "Sous **Fiche technique**, touche **CRÉER LA FICHE** si le concert n’en a pas.",
+            "Sous **Fiche technique**, touche **CRÉER LA FICHE** si le concert n’en a pas. Les boutons pour l’envoyer apparaissent ensuite.",
             "Sous **Plan de scène**, touche **MODIFIER**. Sous le plan, la première rangée de pastilles (**Ajouter un musicien**) ajoute un instrument : chant, guitare, basse, claviers, batterie, percussions, sax ou trompette. La deuxième rangée (**Ajouter du matériel**) ajoute **Autre musicien**, un retour, une enceinte ou un boîtier DI, ainsi qu’un praticable, une arrivée électrique, un pied de micro ou un récepteur in-ear ([[stage-plot-risers-and-power]]). Maintiens le doigt sur un emplacement vide pour obtenir les mêmes choix à cet endroit.",
             "Maintiens un élément jusqu’à ce qu’il se soulève, puis fais-le glisser et lâche-le ; un balayage rapide fait toujours défiler la page. Touche un élément pour changer son code court et sa légende, ou pour le retirer. Un **Autre musicien** commence sans code : le champ affiche ?? en gris jusqu’à ce que tu en saisisses un. Au clavier : Tab pour atteindre un élément, Entrée pour le modifier, flèches pour le déplacer. Indique le **Nom de la configuration** ainsi que la largeur et la profondeur de la scène, dans les [[stage-units|unités de scène]] de ton groupe, puis **ENREGISTRER LE PLAN**. **+ NOUVELLE CONFIGURATION** et **SUPPRIMER LA CONFIGURATION** gèrent plusieurs configurations. Une nouvelle configuration part d’une copie avec son propre nom (Trio, puis Trio 2), que tu peux changer. Avec des modifications pas encore enregistrées, **+ NOUVELLE CONFIGURATION** et les onglets des autres configurations demandent d’abord (**Enregistrer les modifications ?**) ; pendant la modification, un onglet ouvre cette configuration. Après **SUPPRIMER LA CONFIGURATION**, touche **Annuler** pour la remettre.",
             "Enregistrer le plan remplit le patch pour toi : chaque instrument ajoute ses voies habituelles dans l’ordre de la console (batterie : grosse caisse, caisse claire, OH L et OH R ; basse : une voie DI ; un boîtier DI : sa propre ligne). Retirer un élément retire ses voies.",
@@ -1070,7 +1070,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Une fiche déjà envoyée ne change jamais toute seule : la salle répond toujours à la version qu’elle a vue." },
-        { type: "shot", id: "band-rider", caption: "La fiche technique du groupe dans les réglages du groupe : le plan de scène habituel, avec la mise à jour des concerts à venir en haut." },
+        { type: "shot", id: "band-rider", caption: "La fiche technique du groupe dans Tarifs et devis : le plan de scène habituel, avec la mise à jour des concerts à venir en haut." },
       ],
     },
     {
@@ -1625,7 +1625,7 @@ const gigs: AreaText = {
             "Touche un événement pour l’ouvrir.",
           ],
         },
-        { type: "p", text: "Les événements sont regroupés par mois, du plus récent au plus ancien. Chaque ligne montre la date, le titre, le lieu et un état : pour les concerts, **Payé par le client** ou **Non payé par le client** (admins) et **Reçu** ou **Dû** (membres) ; **Répétition**, **Devis** ou **Brouillon** pour le reste. Les filtres au-dessus de la liste utilisent les mêmes mots." },
+        { type: "p", text: "Les événements sont regroupés par mois, du plus récent au plus ancien. Chaque ligne montre la date, le titre, le lieu et un état : pour les concerts, **Payé par le client** ou **Non payé par le client** (admins) et **Reçu** ou **Dû** (membres) ; **Répétition**, **Devis** ou **Brouillon** pour le reste. Les filtres au-dessus de la liste utilisent les mêmes mots ; pour les membres, **Pas encore reçu** réunit ce qui est dû et ce qui a été envoyé." },
         {
           type: "roles",
           rows: [
@@ -1751,7 +1751,7 @@ const gigs: AreaText = {
           rows: [
             { devices: ["tablet"], text: "Le calendrier et l’événement ouvert sont côte à côte ; l’événement ouvert est encadré dans la liste. Les concerts ont les onglets **APERÇU / SETLIST / FICHE TECHNIQUE & SCÈNE / ARGENT**. **Nouveau concert** ouvre l’éditeur." },
             { devices: ["duoLaptop"], text: "Le calendrier devient le planning. Moitié haute : le mois avec un point par type d’événement et les totaux **Concerts**, **Répétitions**, **Cachets** (admins uniquement) et **Week-ends libres**. Moitié basse : les filtres, l’**Agenda** du jour sélectionné avec **Jour précédent** et **Jour suivant**, et **+ Concert** / **+ Répétition** pour les admins, **Concert perso** et **Proposer une répétition** pour les membres, puis **Je ne suis pas dispo ce jour-là** et **Qui est libre**. Les jours vides indiquent **Rien ce jour-là.**" },
-            { devices: ["duoBook", "duoLand"], text: "Le calendrier est sur la page de gauche et l’événement ouvert sur la page de droite. La recherche garde ses résultats à gauche. Dans l’assistant de concert, la page de gauche montre un aperçu en direct." },
+            { devices: ["duoBook", "duoLand"], text: "Le calendrier est sur la page de gauche et l’événement ouvert sur la page de droite. La recherche garde ses résultats à gauche. Pour un nouveau concert, la page de gauche montre un aperçu en direct." },
             { devices: ["duoClosed"], text: "Retour, **Rechercher**, **Fermer l’assistant de concert**, **Ouvrir Live** et **Options** se trouvent dans le rail latéral et non dans chaque écran." },
           ],
         },

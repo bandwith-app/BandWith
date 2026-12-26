@@ -160,7 +160,7 @@ const gigs: AreaText = {
       keywords: ["disponibilidad", "huecos libres", "mapa de calor", "conflicto", "ocupado", "doble reserva", "quién está libre"],
       related: ["create-a-gig", "answer-a-gig-invitation", "personal-gigs"],
       body: [
-        { type: "p", text: "Cuando un admin elige una fecha en el asistente de concierto, el selector de fecha cuenta cuántos miembros activos de la banda no tienen nada más ese día, en ninguno de sus calendarios. Solo muestra números: nunca quién está ocupado ni por qué." },
+        { type: "p", text: "Cuando un admin elige la fecha de un concierto, el selector de fecha cuenta cuántos miembros activos de la banda no tienen nada más ese día, en ninguno de sus calendarios. Solo muestra números: nunca quién está ocupado ni por qué." },
         {
           type: "list",
           title: "En el selector de fecha (**Fecha del evento**)",
@@ -326,7 +326,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Previsión y logística",
           items: [
-            "Para un concierto en los próximos siete días con ciudad, el asistente muestra **Previsión: {temp}° {sky}** con la hora de la puesta de sol. La cabecera del concierto también muestra el tiempo, hasta que pasa el día.",
+            "Para un concierto en los próximos siete días con ciudad, el concierto nuevo muestra **Previsión: {temp}° {sky}** con la hora de la puesta de sol. La cabecera del concierto también muestra el tiempo, hasta que pasa el día.",
             "**Espacio**: **Interior** o **Exterior**. Al editar un concierto se mantiene el espacio guardado (también **MIXTO**, que viene de los presupuestos) salvo que lo cambies.",
             "**Invitados estimados**: escribe un número o toca 50, 100, 150, 200 o 300. Cada músico lo ve en el concierto, en **NOTAS**.",
             "**Duración de la actuación**, en minutos: empieza como el tiempo entre el inicio y el final (de 8 PM a 11:30 PM son 210, 3 h 30) y sigue los horarios hasta que la cambies. Si es más larga, una línea debajo lo dice.",
@@ -386,7 +386,7 @@ const gigs: AreaText = {
           title: "Guarda un borrador",
           items: [
             "Cierra un concierto nuevo con la X o Atrás después de escribir algo.",
-            "En **¿Guardar este concierto como borrador?**, toca **Guardar borrador**. **Descartar** tira lo que escribiste; :x: (**Seguir editando**) vuelve al asistente.",
+            "En **¿Guardar este concierto como borrador?**, toca **Guardar borrador**. **Descartar** tira lo que escribiste; :x: (**Seguir editando**) vuelve al concierto.",
           ],
         },
         {
@@ -710,7 +710,7 @@ const gigs: AreaText = {
           title: "Prepáralo (admins)",
           items: [
             "Abre el concierto y toca **ABRIR** junto a **RIDER Y ESCENARIO**.",
-            "En **Rider técnico**, toca **CREAR RIDER** si el concierto no tiene ninguno.",
+            "En **Rider técnico**, toca **CREAR RIDER** si el concierto no tiene ninguno. Los botones para enviarlo aparecen después.",
             "En **Plano de escenario**, toca **EDITAR**. Bajo el plano, la primera fila de botones (**Añadir un músico**) añade un instrumento: voz, guitarra, bajo, teclados, batería, percusión, saxo o trompeta. La segunda fila (**Añadir equipo**) añade **Otro músico**, un monitor, un altavoz o una caja DI, y una tarima, una toma de corriente, un pie de micro o una petaca in-ear ([[stage-plot-risers-and-power]]). Mantén pulsado un sitio vacío para tener esas mismas opciones ahí mismo.",
             "Mantén pulsado un elemento hasta que se levante, arrástralo y suéltalo; un deslizamiento rápido sigue desplazando la página. Toca un elemento para cambiar su código corto y su texto, o para quitarlo. **Otro músico** empieza sin código: el campo muestra ?? en gris hasta que escribes uno. Con teclado: Tab para llegar a un elemento, Intro para editarlo, flechas para moverlo. Fija el **Nombre de la disposición** y el ancho y el fondo del escenario, en las [[stage-units|unidades del escenario]] de tu banda, y toca **GUARDAR PLANO**. **+ NUEVA DISPOSICIÓN** y **ELIMINAR DISPOSICIÓN** gestionan varias disposiciones. Una disposición nueva empieza como copia con un nombre propio (Trio, luego Trio 2), que puedes cambiar. Con cambios sin guardar, **+ NUEVA DISPOSICIÓN** y las pestañas de las otras disposiciones preguntan antes (**¿Guardar los cambios?**); mientras editas, una pestaña abre esa disposición. Tras **ELIMINAR DISPOSICIÓN**, toca **Deshacer** para recuperarla.",
             "Al guardar el plano se rellena sola la lista de canales: cada instrumento añade sus canales habituales en el orden de la mesa (batería: bombo, caja, OH L y OH R; bajo: un canal DI; una caja DI: su propia línea). Al quitar un elemento se quitan sus canales.",
@@ -1065,7 +1065,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Un rider que ya has enviado nunca cambia solo: el local siempre responde a la versión que vio." },
-        { type: "shot", id: "band-rider", caption: "El rider de la banda en los ajustes de la banda: el plano de escenario de siempre, con el botón para actualizar los próximos conciertos arriba." },
+        { type: "shot", id: "band-rider", caption: "El rider de la banda en Precios y presupuestos: el plano de escenario de siempre, con el botón para actualizar los próximos conciertos arriba." },
       ],
     },
     {
@@ -1617,7 +1617,7 @@ const gigs: AreaText = {
             "Toca un evento para abrirlo.",
           ],
         },
-        { type: "p", text: "Los eventos se agrupan por mes, el más reciente primero. Cada fila muestra la fecha, el título, el lugar y un estado: en los conciertos, **Pagado por el cliente** o **Sin pagar por el cliente** (admins) y **Recibido** o **Pendiente** (miembros); **Ensayo**, **Presupuesto** o **Borrador** en el resto. Los filtros de encima de la lista usan las mismas palabras." },
+        { type: "p", text: "Los eventos se agrupan por mes, el más reciente primero. Cada fila muestra la fecha, el título, el lugar y un estado: en los conciertos, **Pagado por el cliente** o **Sin pagar por el cliente** (admins) y **Recibido** o **Pendiente** (miembros); **Ensayo**, **Presupuesto** o **Borrador** en el resto. Los filtros de encima de la lista usan las mismas palabras; para los miembros, **Aún no recibido** reúne lo que se debe y lo que se ha enviado." },
         {
           type: "roles",
           rows: [
@@ -1743,7 +1743,7 @@ const gigs: AreaText = {
           rows: [
             { devices: ["tablet"], text: "El calendario y el evento abierto quedan lado a lado; el evento abierto aparece resaltado en la lista. Los conciertos tienen las pestañas **RESUMEN / SETLIST / RIDER Y ESCENARIO / DINERO**. **Nuevo concierto** abre el editor." },
             { devices: ["duoLaptop"], text: "El calendario se convierte en el planificador. Mitad de arriba: el mes con un punto por tipo de evento y los totales **Conciertos**, **Ensayos**, **Cachés** (solo admins) y **Findes libres**. Mitad de abajo: los filtros, la **Agenda** del día elegido con **Día anterior** y **Día siguiente**, y **+ Concierto** / **+ Ensayo** para los admins, **Concierto personal** y **Proponer ensayo** para los miembros, y además **Este día no puedo** y **Quién está libre**. Los días sin nada dicen **Nada este día.**" },
-            { devices: ["duoBook", "duoLand"], text: "El calendario está en la página izquierda y el evento que abres, en la derecha. La búsqueda mantiene sus resultados a la izquierda. En el asistente de concierto, la página izquierda muestra una vista previa en directo." },
+            { devices: ["duoBook", "duoLand"], text: "El calendario está en la página izquierda y el evento que abres, en la derecha. La búsqueda mantiene sus resultados a la izquierda. En un concierto nuevo, la página izquierda muestra una vista previa en directo." },
             { devices: ["duoClosed"], text: "Atrás, **Buscar**, **Cerrar asistente de concierto**, **Abrir Live** y **Opciones** están en la barra lateral en lugar de en cada pantalla." },
           ],
         },

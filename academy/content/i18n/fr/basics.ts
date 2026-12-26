@@ -30,18 +30,18 @@ const basics: AreaText = {
             "Dans le formulaire, saisis ton **Nom complet**, ton **E-mail** et un **Mot de passe** d’au moins 8 caractères (l’indication affiche **8 caractères min.**).",
             "Touche **Continuer** en bas. En continuant, tu acceptes les **Conditions** et la **Politique de confidentialité** ; les deux s’ouvrent depuis les liens sous le formulaire.",
             "Si l’app affiche **Consulte tes e-mails**, saisis le code à 6 chiffres de cet e-mail pour confirmer ton adresse (voir [[confirm-your-email]]).",
-            "Sur **Qu’est-ce qui t’amène ?**, choisis **Gérer mon groupe**, **Rejoindre mon groupe** ou **Agenda solo** et touche **Continuer** (voir [[solo-and-band-mode]]).",
+            "Dans **Comment commencer ?**, choisis **J’ai une invitation**, **Créer un groupe** ou **Pas encore de groupe**. Tu pourras aussi faire le reste plus tard (voir [[solo-and-band-mode]]).",
           ],
         },
         { type: "note", tone: "tip", text: "Si tu as saisi l’adresse d’un compte qui existe déjà, l’app affiche **Cet e-mail est déjà inscrit. Essaie de te connecter.** Passe alors par [[sign-in]]." },
-        { type: "p", text: "Connecté avec le mauvais compte Google ? **Qu’est-ce qui t’amène ?** affiche **Connecté :** suivi de ton adresse et un bouton **Se déconnecter**, pour recommencer avant qu’un groupe n’existe." },
+        { type: "p", text: "Connecté avec le mauvais compte Google ? **Comment commencer ?** dit avec quelle adresse tu es connecté et propose **Se déconnecter**, pour recommencer avant qu’un groupe existe." },
         {
           type: "devices",
           rows: [
             { devices: ["duoBook", "duoLand"], text: "Sur le téléphone double écran ouvert, la page de gauche montre la page de marque BandWith avec les étapes d’accueil nommées ; le formulaire est sur la page de droite." },
             { devices: ["tablet"], text: "L’inscription, l’accueil et les écrans de verrouillage restent dans une colonne lisible au milieu de la fenêtre au lieu de s’étirer sur toute la largeur." },
             { devices: ["web"], text: "La connexion Google et Apple s’ouvre dans le même onglet et te ramène à l’app. Dans les apps pour téléphone et tablette, elle s’ouvre dans un navigateur intégré ; si tu le fermes sans te connecter, les boutons fonctionnent de nouveau. Dans l’app de l’App Store, **Apple** ouvre à la place la feuille « Se connecter avec Apple » du système." },
-            { devices: ["duoLaptop"], text: "En position ordinateur, le titre et Google / Apple restent sur la moitié haute et le formulaire e-mail commence sur la moitié basse. Sur **Qu’est-ce qui t’amène ?**, les choix sont sur la moitié basse : fais défiler jusqu’à **Continuer**." },
+            { devices: ["duoLaptop"], text: "En position Laptop, le titre et Google / Apple restent sur la moitié haute et le formulaire e-mail commence sur la moitié basse. Dans **Comment commencer ?**, les choix sont sur la moitié basse." },
           ],
         },
       ],
@@ -212,46 +212,34 @@ const basics: AreaText = {
     {
       id: "create-your-band",
       title: "Créer ton groupe (premier lancement)",
-      summary: "Les cinq étapes d’accueil d’un nouvel admin : nom du groupe, profil, invitations, morceaux et fin.",
+      summary: "Une seule page : le nom du groupe, le tien et ce que tu joues. Le reste vient ensuite, sur l’accueil.",
       roles: ["admin"],
       kind: "task",
       keywords: ["accueil", "nouveau groupe", "premier groupe", "assistant de configuration", "avatar du groupe", "onboarding"],
       related: ["create-an-account", "welcome-tour", "band-logo-and-details", "first-gig-in-10-minutes", "invite-members"],
       body: [
-        {
-          type: "p",
-          text: "Après avoir créé un compte et choisi **Gérer mon groupe**, un court assistant configure ton groupe. La barre du haut affiche **Étape N sur M** et un bouton retour à chaque étape.",
-        },
+        { type: "p", text: "Après avoir créé ton compte, touche **Créer un groupe** dans **Comment commencer ?**. Une page suffit." },
         {
           type: "steps",
           items: [
-            "Sur **Nom du groupe**, saisis le **Nom du groupe** (au moins 2 caractères). Sous **Devise**, vérifie celle déjà choisie : elle dépend de l’endroit où se trouve ton appareil. Touche la photo ronde pour ajouter un **Avatar du groupe**, ou passe. La carte d’aperçu montre ce que verront les membres et les clients. Touche **Continuer** : le groupe est créé à ce moment-là.",
-            "Sur **Parle-nous de toi**, le nom donné à l’inscription est déjà là (touche **Changer** pour le modifier). Touche au moins un instrument sous **Ton instrument**. Touche **Autre…** pour en saisir un qui n’est pas dans la liste. La carte **Tu es l’admin du groupe** confirme que tu as le contrôle total. Touche **Continuer**.",
-            "Sur **Invite les membres de ton groupe**, saisis une **Adresse e-mail** et touche le bouton d’ajout. Dans **Détails de l’invitation**, ajoute un **Nom (facultatif)**, son **Instrument** et son **Accès** : **Membre** (voit les concerts, les répétitions et les morceaux, et seulement son propre cachet) ou **Admin** (modifie tout, voit les clients et l’argent). Touche **Ajouter à la liste**. Recommence pour chacun, puis touche le bouton d’envoi, qui les compte (**Envoyer 3 invitations**), ou **Passer pour l’instant**. Un e-mail saisi mais pas encore ajouté part aussi. Chacun reçoit un e-mail avec un lien pour rejoindre le groupe.",
-            "Sur **Crée ton répertoire**, touche des morceaux sous **Morceaux populaires**, touche **+ Ajouter** pour saisir les tiens (titre, artiste, tonalité, BPM et durée), ou **Importer** pour charger un fichier CSV ou TXT, coller une liste ou importer des morceaux depuis iReal Pro. Touche **Continuer**, ou **Passer pour l’instant**. Si tu viens du créateur de setlists de bandwith.fun, ses morceaux sont déjà là, et ton groupe terminé a cette setlist.",
-            "Sur **Prêts à jouer.**, vérifie le nombre de membres et de morceaux. Si tu es le seul membre, le bouton principal est **Invite les membres de ton groupe** : saisis un e-mail et touche **Envoyer l’invitation**, puis **Partager le lien** pour envoyer l’invitation aussi dans une discussion. Touche **Aller à l’accueil** quand tu as fini. Tant qu’ils n’ont pas rejoint le groupe, les personnes invitées apparaissent comme Invités dans **Membres du groupe**.",
+            "Saisis le **Nom du groupe** (au moins 2 caractères).",
+            "Si l’appli le demande, saisis **Ton nom**, celui que tes camarades liront. Si elle le connaît déjà, elle ne le demande pas.",
+            "Dans **Tu joues de quoi ?**, touche au moins un instrument. **Autre…** sert pour un instrument absent de la liste.",
+            "**Photo et devise** peut attendre : la devise est déjà choisie selon l’endroit où se trouve ton appareil. Touche la ligne pour la changer ou pour ajouter la photo ou le logo du groupe.",
+            "Touche **Créer le groupe**. S’il manque quelque chose, la page dit quoi et t’y amène. Ensuite, l’accueil s’ouvre.",
           ],
         },
         {
-          type: "note",
-          tone: "tip",
-          text: "Chaque étape s’enregistre au fur et à mesure : les invitations partent quand tu quittes **Invite les membres de ton groupe**, les morceaux quand tu quittes **Crée ton répertoire**. Si l’app se ferme ou si la page se recharge en cours de route, elle rouvre l’étape où tu étais, avec le groupe déjà créé.",
-        },
-        {
-          type: "p",
-          text: "L’avatar du groupe devient le logo du groupe : il apparaît sur la carte du groupe, le sélecteur de groupe et les devis en PDF. Tu peux le changer plus tard ([[band-logo-and-details]]).",
-        },
-        {
-          type: "p",
-          text: "La première fois que tu entres en tant qu’admin, la visite de bienvenue s’ouvre ([[welcome-tour]]).",
-        },
-        {
-          type: "devices",
-          rows: [
-            { devices: ["android"], text: "**Importer des contacts** à l’étape des invitations te permet de choisir des membres dans ton carnet d’adresses." },
-            { devices: ["phone", "tablet"], text: "Sur iPhone et iPad, le bouton des contacts est masqué (le système ne propose pas de sélecteur de contacts aux apps de ce type) : saisis les adresses." },
+          type: "steps",
+          title: "La suite, sur l’accueil",
+          items: [
+            "**Ajoutez vos morceaux** : importe une liste, ou commence avec quelques morceaux ([[import-a-song-list]]).",
+            "**Invitez le groupe** : envoie le code du groupe ou un e-mail ([[invite-members]]).",
+            "**Ajoutez votre première date** : un concert ou une répétition ([[create-a-gig]]).",
           ],
         },
+        { type: "note", tone: "tip", text: "Tu viens du créateur de setlists de bandwith.fun ? La page montre combien de morceaux viennent avec toi, et ton nouveau groupe a cette setlist." },
+        { type: "p", text: "La photo devient le logo du groupe : elle apparaît sur la carte du groupe, dans le sélecteur de groupes et sur les PDF des devis. Tu peux la changer plus tard ([[band-logo-and-details]]). À ta première entrée comme admin, la visite guidée s’ouvre ([[welcome-tour]])." },
       ],
     },
     {
@@ -312,7 +300,7 @@ const basics: AreaText = {
       keywords: ["solo", "agenda perso", "calendrier personnel", "mode utilisateur", "gratuit", "mode membre"],
       related: ["create-an-account", "several-bands", "join-with-an-invite"],
       body: [
-        { type: "p", text: "Sur **Qu’est-ce qui t’amène ?**, tu choisis comment commencer. **Gérer mon groupe** crée un groupe que tu diriges. **Rejoindre mon groupe** sert pour un groupe qui t’a invité (ou va le faire) : colle le lien ou le code d’invitation, ou demande au leader d’inviter ton e-mail. **Agenda solo** est ton propre calendrier : concerts perso et tes revenus. Tu pourras changer plus tard." },
+        { type: "p", text: "Dans **Comment commencer ?**, c’est toi qui choisis. **Créer un groupe** crée un groupe que tu gères. **J’ai une invitation** est pour un groupe qui t’a invité (ou va le faire) : colle le lien ou le code, ou demande à ton leader d’inviter ton e-mail. **Pas encore de groupe**, ce sont tes morceaux et tes dates : concerts perso et tes gains. Tu pourras faire le reste plus tard." },
         {
           type: "table",
           head: ["Écran", "Agenda solo", "Dans un groupe"],
@@ -348,7 +336,7 @@ const basics: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Utilise l’adresse à laquelle l’invitation a été envoyée. Connecté avec une autre adresse (le Hide My Email d’Apple, par exemple) ? Depuis le lien d’invitation, demande à rejoindre avec l’adresse que tu utilises : les admins du groupe reçoivent une **Demande pour rejoindre**, tu vois **En attente de l’accord d’un admin**, et tu es dedans dès que l’un d’eux touche **Accepter**. Ou déconnecte-toi et utilise l’adresse invitée." },
-        { type: "p", text: "Inscrit sans le lien ? Sur **Qu’est-ce qui t’amène ?**, choisis **Rejoindre mon groupe** et touche **Continuer**. Colle le code ou le lien dans **Code ou lien d’invitation** et touche **Rejoindre**. Pas encore d’invitation : touche **Demander au leader** pour lui envoyer ton e-mail, puis **Vérifier à nouveau** une fois qu’il t’a invité." },
+        { type: "p", text: "Inscrit sans le lien ? Dans **Comment commencer ?**, touche **J’ai une invitation**. Colle le code ou le lien dans **Code ou lien d’invitation** et touche **Rejoindre**. Pas encore d’invitation : touche **Demander au leader** pour lui envoyer ton e-mail, puis **Vérifier à nouveau** quand il t’a invité." },
         { type: "note", tone: "tip", text: "Tu es dans le groupe dès que ton compte est prêt. Si tu fermes l’app avant le dernier écran, le groupe est déjà là quand tu la rouvres." },
         { type: "p", text: "Si l’adhésion échoue (invitation expirée, pas de connexion), l’app reste sur le dernier écran et explique pourquoi. Le bouton devient **Réessayer**." },
         { type: "p", text: "Les admins peuvent partager un code d’invitation au lieu d’un e-mail : sur **Membres du groupe**, l’invitation affiche **Copier le code** et **Partager**. La personne installe BandWith, s’inscrit et colle le code." },
@@ -369,7 +357,7 @@ const basics: AreaText = {
             "Sur l’écran d’accueil, touche **Rejoindre mon groupe (invitation ou e-mail)**, puis **Pas de code ? Chercher par e-mail**.",
             "Sur **Trouve ton invitation**, saisis l’**E-mail** auquel l’invitation a été envoyée et touche **Trouver l’invitation**.",
             "Si l’app affiche **Invitation trouvée**, touche **Créer un compte**, ou **J’ai déjà un compte** pour te connecter. Utilise cette même adresse.",
-            "Une fois connecté, la carte d’invitation sur **Qu’est-ce qui t’amène ?** (ou sur l’accueil) montre le groupe : touche **Rejoindre** ([[accept-a-band-invite]]).",
+            "Une fois connecté, l’invitation montre le groupe : touche **Rejoindre** ([[accept-a-band-invite]]).",
           ],
         },
         { type: "note", tone: "privacy", text: "N’importe qui peut saisir une adresse ici : la recherche dit seulement si une invitation attend. Le groupe qui l’a envoyée n’apparaît qu’une fois connecté avec cette adresse." },
@@ -444,7 +432,7 @@ const basics: AreaText = {
     {
       id: "band-logo-and-details",
       title: "Changer le nom, le logo et la ville d’attache du groupe",
-      summary: "Les admins modifient le logo, le nom, la ville d’attache et le slogan du groupe depuis le menu.",
+      summary: "Les admins modifient le logo, le nom, la ville de base et le slogan du groupe dans la page Groupe.",
       roles: ["admin"],
       kind: "task",
       keywords: ["logo", "photo du groupe", "renommer le groupe", "ville d’attache", "slogan", "bio"],
@@ -453,8 +441,8 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre le menu (le dernier onglet, ou ta photo en haut à droite de l’accueil).",
-            "Sur la carte du groupe actuel, touche **Modifier**.",
+            "Ouvre la page **Groupe** (le dernier onglet, ou ta photo en haut à droite de l’accueil).",
+            "Sous **Le groupe**, touche **Infos du groupe**.",
             "Sous **Logo du groupe**, touche **Importer** (ou **Changer**) et choisis une image. Touche le bouton de suppression (**Retirer le logo**) pour l’enlever.",
             "Sous **Couleur dans le calendrier**, laisse **Automatique** ou touche l’une des couleurs. Elle repère les événements du groupe dans le calendrier et sur l’accueil pour les membres qui jouent dans plusieurs groupes ([[calendar-overview]]).",
             "Change le **Nom du groupe** si besoin.",
@@ -463,10 +451,10 @@ const basics: AreaText = {
             "Touche **Enregistrer**, ou **Annuler**.",
           ],
         },
-        { type: "p", text: "Le logo apparaît sur la carte du groupe, le sélecteur de groupe et les devis en PDF. La ville d’attache et le slogan s’affichent sous le nom du groupe dans le menu." },
+        { type: "p", text: "Le logo se voit dans la page **Groupe**, là où tu changes de groupe, et sur les PDF de devis." },
         { type: "roles", rows: [
-          { role: "admin", text: "Voit **Modifier** et **Réglages du groupe** sur la carte du groupe." },
-          { role: "member", text: "Voit la carte du groupe sans **Modifier**. Peut ouvrir **Membres** pour voir le line-up." },
+          { role: "admin", text: "Voit **Infos du groupe** et **Tarifs et devis** dans la page **Groupe**." },
+          { role: "member", text: "N’a pas ces deux lignes. Peut ouvrir **Membres** pour voir le line-up." },
         ] },
       ],
     },
@@ -496,7 +484,7 @@ const basics: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "**Créer** propose **Nouveau concert**, **Répétition** (planifier directement ou sonder les disponibilités), **Nouveau devis** et **Ajouter un concert perso**." },
+            { role: "admin", text: "**Créer** propose **Nouveau concert**, **Répétition** (ou demande au groupe quel jour), **Nouveau devis** et **Ajouter un concert perso**." },
             { role: "member", text: "**Créer** propose **Ajouter un concert perso** et **Proposer une répétition** (suggérer une date ou un sujet à l’admin du groupe)." },
           ],
         },
@@ -531,7 +519,7 @@ const basics: AreaText = {
             ["**À suivre**", "Le prochain concert ou la prochaine répétition : date, horaires, lieu, arrivée et balance. Pour un concert, aussi qui en est et où en est la préparation du show", "Le prochain concert ou la prochaine répétition : date, horaires, lieu, arrivée et balance, avec ton propre cachet"],
             ["**À venir**", "Jusqu’à 3 événements suivants ; les concerts affichent le cachet du groupe", "Jusqu’à 3 événements suivants ; les concerts affichent ton propre cachet"],
             ["**Brouillons**", "Tes concerts, répétitions et devis inachevés ([[drafts]])", "Non affiché"],
-            ["Cartes de chiffres (2 × 2)", "**CONCERTS CONFIRMÉS**, **RÉPÉTITIONS À VENIR**, **DEVIS EN COURS**, **CONFIRMÉ · {year}**", "**CONCERTS CONFIRMÉS**, **RÉPÉTITIONS À VENIR**, **PAIE À VENIR**, **JOUÉ · {year}** (tes propres cachets uniquement ; les deux ouvrent **Mon argent**)"],
+            ["**Chiffres**", "**Concerts** et **Répétitions** à venir, **Devis** ouverts et **Confirmé {year}** : ce que valent les concerts de l’année", "**Concerts** et **Répétitions** à venir, et tes propres cachets : **À venir** et **Joué {year}**"],
             ["**Outils du groupe**", "**Répertoire**, **Membres**, **Matériel**, **Tâches**, **Contrats & docs**, **Statistiques**", "**Répertoire**, **Membres**, **Matériel**, **Tâches**"],
           ],
         },
@@ -576,7 +564,7 @@ const basics: AreaText = {
             "Toucher la carte **À suivre** n’importe où, ou **Ouvrir**, ouvre l’événement ; **Itinéraire** ouvre le lieu dans ton app de cartes. Un concert qui dépasse minuit y reste, avec **Jusqu’à {time}**, jusqu’à sa fin.",
             "Le jour de l’événement, la carte indique **Aujourd’hui** et son grand bouton est **Live**, qui ouvre l’événement dans le Live ([[stage-mode]]).",
             "Une ligne dans **À venir** ouvre cet événement.",
-            "**CONCERTS CONFIRMÉS** et **RÉPÉTITIONS À VENIR** ouvrent le calendrier filtré sur ce type. Pour les admins, **DEVIS EN COURS** ouvre la carte des devis et **CONFIRMÉ · {year}** ouvre **Statistiques**.",
+            "Dans **Chiffres**, **Concerts** et **Répétitions** ouvrent le calendrier avec eux seuls. Pour les admins, **Devis** ouvre les devis et **Confirmé {year}** ouvre **Statistiques**. Pour les membres, **À venir** et **Joué {year}** ouvrent **Mon argent**.",
             "Dans **Outils du groupe**, tu prépares le groupe : morceaux, membres, matériel, listes et contrats. Un outil vide dit à quoi il sert et les admins voient **Préparer** ; ensuite, sa ligne affiche le compteur, par exemple 19 morceaux · 1 en apprentissage. **Tout voir** ouvre tous les outils du groupe.",
           ],
         },
@@ -586,7 +574,7 @@ const basics: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Quand l’accueil a la fenêtre pour lui seul (sur une tablette en portrait, par exemple), il a deux colonnes : **À vous** et **À venir** à gauche, **À suivre** et les cartes de chiffres à droite, et **À vous** affiche toutes les lignes. Quand la fenêtre a deux volets (une tablette en paysage, un ordinateur), l’accueil reste sur une colonne et le côté droit est consacré à la prochaine date : ses horaires dans l’ordre, son adresse et, pour les admins, **Line-up** (qui ne peut pas venir, qui n’a pas répondu) et **Il manque encore** ; les membres voient **Pour toi**, avec leur réponse, leur cachet et les morceaux à travailler. En dessous, **Ce qui a changé** ces 7 derniers jours et **Chiffres**. Ce que tu touches s’ouvre là ; quand tu le fermes, la prochaine date revient." },
+            { devices: ["tablet"], text: "Quand l’accueil a la fenêtre pour lui seul (sur une tablette en portrait, par exemple), il a deux colonnes : **À vous** et **À venir** à gauche, **À suivre** et **Chiffres** à droite, et **À vous** affiche toutes les lignes. Quand la fenêtre a deux volets (une tablette en paysage, un ordinateur), l’accueil reste sur une colonne et le côté droit est consacré à la prochaine date : ses horaires dans l’ordre, son adresse et, pour les admins, **Line-up** (qui ne peut pas venir, qui n’a pas répondu) et **Il manque encore** ; les membres voient **Pour toi**, avec leur réponse, leur cachet et les morceaux à travailler. En dessous, **Ce qui a changé** ces 7 derniers jours et **Chiffres**. Ce que tu touches s’ouvre là ; quand tu le fermes, la prochaine date revient." },
             { devices: ["duoBook", "duoLand"], text: "Avec deux pages, l’accueil reste sur une colonne sur la page de gauche et la page de droite est consacrée à la prochaine date, comme sur une tablette large : ses horaires, qui est là, ce qu’il manque encore, ce qui a changé et les chiffres. Quand l’écran ouvert compte pour une seule page, l’accueil a les deux colonnes." },
             { devices: ["duoClosed"], text: "Fermé, l’accueil est le même que sur un téléphone : une colonne et les 5 premières lignes de **À vous**." },
             { devices: ["duoLaptop"], text: "L’accueil devient le bureau du groupe : le prochain concert en affiche sur la moitié haute (ou la prochaine répétition quand aucun concert n’est confirmé) et, sur la moitié basse, la même liste **À vous** que sur l’accueil (avec ses boutons, comme **Confirmer** ou **Compris**) plus les boutons de création. Les membres ont **Concert perso** et **Proposer**. Les admins y trouvent aussi **Voir les stats**." },
@@ -651,7 +639,7 @@ const basics: AreaText = {
             "Sur l’accueil sans rien d’ouvert : Android affiche **Touche encore pour quitter** ; un deuxième Retour ferme l’app.",
           ],
         },
-        { type: "p", text: "Les modifications non enregistrées demandent confirmation avant d’être abandonnées. L’assistant d’un concert, d’une répétition ou d’un devis demande s’il faut garder ce que tu as saisi comme brouillon ([[drafts]])." },
+        { type: "p", text: "Les modifications non enregistrées demandent confirmation avant d’être abandonnées. Un nouveau concert, une nouvelle répétition ou un nouveau devis demande s’il faut garder ce que tu as saisi comme brouillon ([[drafts]])." },
         {
           type: "devices",
           rows: [
@@ -672,13 +660,13 @@ const basics: AreaText = {
       keywords: ["brouillon", "inachevé", "reprendre", "continuer la modification", "assistant enregistré"],
       related: ["home-screen", "create-a-gig", "offline-mode"],
       body: [
-        { type: "p", text: "Si tu fermes un assistant de concert ou de répétition avant la fin, l’app demande : **Enregistrer le brouillon** garde ce que tu as saisi, **Abandonner** l’abandonne, :x: (**Continuer à modifier**) revient en arrière. Sur un brouillon rouvert, **Supprimer le brouillon** remplace **Abandonner**. Un nouveau concert s’enregistre aussi tout seul en brouillon pendant que tu écris. Les devis enregistrés avant l’envoi sont aussi des brouillons. Ils apparaissent sur l’accueil sous **Brouillons**, désaturés, avec l’étiquette **Concert · Brouillon**, **Répétition · Brouillon** ou **Devis · Brouillon**. Les brouillons datés apparaissent aussi dans le calendrier." },
+        { type: "p", text: "Si tu fermes un nouveau concert ou une nouvelle répétition avant la fin, l’app demande : **Enregistrer le brouillon** garde ce que tu as saisi, **Abandonner** l’abandonne, :x: (**Continuer à modifier**) revient en arrière. Sur un brouillon rouvert, **Supprimer le brouillon** remplace **Abandonner**. Un nouveau concert s’enregistre aussi tout seul en brouillon pendant que tu écris. Les devis enregistrés avant l’envoi sont aussi des brouillons. Ils apparaissent sur l’accueil sous **Brouillons**, désaturés, avec l’étiquette **Concert · Brouillon**, **Répétition · Brouillon** ou **Devis · Brouillon**. Les brouillons datés apparaissent aussi dans le calendrier." },
         {
           type: "steps",
           items: [
             "Sur l’accueil, sous **Brouillons**, touche le brouillon.",
             "La feuille montre la date (**Pas encore de date** s’il n’y en a pas) et le lieu (**Pas encore de lieu**), ainsi que la date d’enregistrement.",
-            "Touche **Continuer la modification** pour rouvrir l’assistant là où tu l’avais laissé.",
+            "Touche **Continuer la modification** pour le rouvrir là où tu l’avais laissé.",
             "Ou touche **Supprimer le brouillon**, puis **Supprimer** sur **Supprimer ce brouillon ?**.",
           ],
         },
@@ -1131,12 +1119,11 @@ const basics: AreaText = {
           title: "Configurer le groupe (environ 4 minutes)",
           items: [
             "Touche **Commencer** sur l’écran d’accueil et crée ton compte ([[create-an-account]]).",
-            "Sur **Qu’est-ce qui t’amène ?**, touche **Gérer mon groupe**, puis **Continuer**.",
-            "Saisis le **Nom du groupe**, ajoute une photo pour le logo et touche **Continuer** ([[create-your-band]]).",
-            "Saisis **Ton nom**, choisis ton instrument et touche **Continuer**.",
-            "Ajoute l’e-mail de chaque membre sur **Invite les membres de ton groupe** avec l’autorisation **Membre**, puis touche le bouton d’envoi (**Envoyer 3 invitations**). Tu peux aussi le faire plus tard sur **Membres du groupe** avec **Inviter un membre** ([[invite-members]]).",
-            "Touche quelques **Morceaux populaires** ou **Importer** ta liste de morceaux, puis **Continuer** et **Aller à l’accueil**.",
-            "La visite guidée s’ouvre : parcours-la avec **Suivant**. Sa dernière étape a **Crée ton premier concert**. Avant d’envoyer un devis, fixe les cachets des musiciens et les tarifs clients dans **Tarifs, cachets et prestations** ([[pricing-sheet]]).",
+            "Dans **Comment commencer ?**, touche **Créer un groupe**.",
+            "Saisis le **Nom du groupe**, touche ce que tu joues, puis **Créer le groupe** ([[create-your-band]]).",
+            "Sur l’accueil, touche **Invitez le groupe** et envoie le code du groupe ou un e-mail à chacun ([[invite-members]]).",
+            "Touche **Ajoutez vos morceaux** pour importer ta liste de morceaux ou commencer avec quelques-uns ([[import-a-song-list]]).",
+            "La première fois, la visite guidée s’ouvre : parcours-la avec **Suivant**. Avant d’envoyer un devis, règle les cachets des musiciens et les tarifs clients dans la page **Groupe**, sous **Tarifs et devis** ([[pricing-sheet]]).",
           ],
         },
         {
@@ -1144,9 +1131,9 @@ const basics: AreaText = {
           title: "Créer le concert (environ 4 minutes)",
           items: [
             "Touche **+** au milieu de la barre d’onglets, puis **Nouveau concert** ([[create-a-gig]]).",
-            "Sur **Quand et où**, indique la date, les horaires et le **Nom de la salle**.",
-            "Sur **Qui et cachets**, touche les musiciens qui jouent sous **Modifier** et saisis le **Cachet** de chacun, ou ouvre **Cachets** et coche **Cachet à définir** ([[gig-lineup-and-fees]]).",
-            "Ajoute des morceaux sous **Setlist et morceaux** ([[build-a-setlist]]), puis touche **Créer le concert**.",
+            "Choisis **Date**, vérifie **Début** et **Fin**, et cherche le **Lieu**.",
+            "Touche **Qui joue** pour choisir les musiciens et saisir le **Cachet** de chacun ([[gig-lineup-and-fees]]).",
+            "Ajoute les chansons sous **Setlist** ([[build-a-setlist]]), puis touche **Créer le concert**.",
           ],
         },
         {
@@ -1183,7 +1170,7 @@ const basics: AreaText = {
             ["Téléphone en paysage", "Toujours la mise en page téléphone (un téléphone couché n’est jamais traité comme une tablette)", "La barre d’onglets se masque quand le clavier est ouvert."],
             ["Tablette (et navigateurs d’ordinateur)", "Mise en page large : colonne de liste (320–420 px) avec le détail à côté en paysage, ou en portrait à partir de 960 px de large", "Navigation fixée avec libellés (barre à gauche en paysage, en bas en portrait), feuilles centrées, Créer dans une bulle, éditeurs sur un seul écran pour les nouveaux concerts, répétitions et devis."],
             ["Double écran, fermé (écran extérieur)", "Une page, le rail latéral dans la colonne système", "Retour, Recherche et ton profil se trouvent dans le rail."],
-            ["Double écran, livre", "Deux pages : listes à gauche, détails à droite", "Les assistants montrent un aperçu en direct sur la page de gauche."],
+            ["Double écran, livre", "Deux pages : listes à gauche, détails à droite", "Les nouveaux concerts, répétitions et devis montrent un aperçu en direct sur la page de gauche."],
             ["Double écran, position ordinateur", "Moitié haute (Display) pour lire, moitié basse (Deck) pour toucher", "Mises en page spéciales : bureau du groupe, planning, trouver une date, retour de scène, bureau des devis. Désactivable dans **Réglages › iPhone Duo**."],
             ["Double écran, complètement ouvert en paysage", "Deux pages égales à partir de 860 px de large", "Comme le livre, avec le rail à côté."],
             ["Android", "Comme le téléphone ou la tablette", "Retour système et geste retour, **Touche encore pour quitter**, import des contacts. Installé depuis Google Play."],
@@ -1241,7 +1228,7 @@ const basics: AreaText = {
             "Les feuilles s’ouvrent comme des cartes centrées, sans poignée. **Créer** s’ouvre dans une bulle au-dessus de son bouton en portrait, à côté de la barre en paysage.",
             "Le menu, les alertes et les autres hubs occupent toute la fenêtre jusqu’à ce que tu ouvres quelque chose ; ils se replient alors dans la colonne de liste.",
             "**Membres du groupe**, **Contrats & docs** et **Matériel & kits** partagent la même mise en page. En paysage : une colonne à gauche avec le titre, la recherche, les onglets avec leur compteur et un seul bouton principal en bas, puis la liste, puis l’élément ouvert. En portrait : les onglets sont en haut, la liste prend toute la largeur et l’élément ouvert glisse par-dessus depuis la droite, la liste assombrie derrière. En paysage, la colonne de gauche se replie tant qu’un élément est ouvert.",
-            "Nouveau concert, nouvelle répétition et nouveau devis s’ouvrent dans des éditeurs sur un seul écran : chaque étape dans des cartes numérotées, avec un aperçu en direct à côté. L’enregistrement fonctionne exactement comme dans l’assistant pas à pas.",
+            "Nouveau concert, nouvelle répétition et nouveau devis s’ouvrent dans des éditeurs sur un seul écran : chaque étape dans des cartes numérotées, avec un aperçu en direct à côté. L’enregistrement fonctionne exactement comme sur un téléphone.",
             "Les chats d’événement en paysage montrent trois colonnes : la liste des discussions, le fil et les détails de l’événement.",
             "Avec un clavier physique, Échap ferme la couche du dessus.",
           ],
@@ -1263,7 +1250,7 @@ const basics: AreaText = {
           title: "Le rail, de haut en bas",
           items: [
             "Les onglets : **Accueil**, **Calendrier**, **Créer** et **Chat**. Ils se masquent quand une page plein écran est ouverte.",
-            "Retour, puis les actions de l’écran en cours (fermer un assistant, **Nouvelle discussion**, Live), puis Recherche.",
+            "Retour, puis les actions de l’écran en cours (fermer un nouveau concert, **Nouvelle discussion**, Live), puis Recherche.",
             "Ton profil, qui ouvre le menu par-dessus n’importe quel écran (**Ouvrir le profil**).",
           ],
         },
@@ -1288,7 +1275,7 @@ const basics: AreaText = {
             "Réglages : les sections à gauche, la section ouverte à droite.",
             "Notifications : la liste d’activité à gauche, l’élément sélectionné à droite.",
             "Changer de groupe : la feuille s’ouvre sur la page de droite, à côté de l’accueil.",
-            "L’assistant de nouveau concert montre le concert tel qu’il sera enregistré sur la page de gauche pendant que tu tapes ; l’assistant de devis montre le devis tel que le client le lira.",
+            "Un nouveau concert montre le concert tel qu’il sera enregistré sur la page de gauche pendant que tu tapes ; un nouveau devis montre le devis tel que le client le lira.",
             "Inscription et accueil : la page de marque avec les étapes nommées à gauche.",
             "**Membres du groupe**, **Contrats & docs** et **Matériel & kits** : la page de gauche contient l’en-tête, la recherche avec le seul bouton principal à côté, les onglets, les filtres et la liste. La page de droite montre l’élément ouvert, ou une courte légende tant que rien n’est ouvert.",
           ],
@@ -1325,7 +1312,7 @@ const basics: AreaText = {
         { type: "shot", id: "music-stage", device: "duoLaptop", caption: "Retour de scène : morceau, tonalité, BPM et morceau suivant sur fond noir, grands pavés Préc. / Suiv. en bas." },
         { type: "shot", id: "quote-wizard-review", device: "duoLaptop", caption: "Bureau des devis : le devis tel que le client le lit en haut, le formulaire du devis en bas." },
         { type: "p", text: "Les feuilles, les menus et le clavier s’ouvrent sur le Deck ; les messages courts (toasts) s’affichent sur le Display. Le rail se place le long du bord inférieur du Deck." },
-        { type: "p", text: "Les formulaires gardent leur en-tête sur le Display et tous leurs champs sur le Deck : **Se connecter**, la création du compte, **Qu’est-ce qui t’amène ?**, **Dates de remplaçant**, les formulaires de concert, de répétition et de sondage, **Nouveau contrat** et les alertes. Pendant la saisie, le champ où tu écris reste visible : juste au-dessus du clavier ou, quand le clavier couvre tout le Deck, en entier sur le Display, juste au-dessus de la charnière." },
+        { type: "p", text: "Les formulaires gardent leur en-tête sur le Display et tous leurs champs sur le Deck : **Se connecter**, la création du compte, **Comment commencer ?**, **Dates de remplaçant**, les formulaires de concert, de répétition et de sondage, **Nouveau contrat** et les alertes. Pendant la saisie, le champ où tu écris reste visible : juste au-dessus du clavier ou, quand le clavier couvre tout le Deck, en entier sur le Display, juste au-dessus de la charnière." },
         { type: "p", text: "La carte de la visite guidée reste sur la moitié basse, jamais à cheval sur le pli ([[welcome-tour]])." },
         {
           type: "steps",

@@ -161,7 +161,7 @@ const gigs: AreaText = {
       keywords: ["disponibilità", "date libere", "mappa di calore", "conflitto", "occupato", "doppia prenotazione", "chi è libero"],
       related: ["create-a-gig", "answer-a-gig-invitation", "personal-gigs"],
       body: [
-        { type: "p", text: "Quando un admin sceglie una data nella procedura del gig, il selettore conta quanti membri attivi della band non hanno altri impegni quel giorno, in nessuno dei loro calendari. Mostra solo numeri: mai chi è occupato né perché." },
+        { type: "p", text: "Quando un admin sceglie la data di un gig, il selettore conta quanti membri attivi della band non hanno altri impegni quel giorno, in nessuno dei loro calendari. Mostra solo numeri: mai chi è occupato né perché." },
         {
           type: "list",
           title: "Nel selettore della data (**Data dell’evento**)",
@@ -329,7 +329,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Previsioni e logistica",
           items: [
-            "Per un gig nei prossimi sette giorni con una città, la procedura mostra **Previsioni: {temp}° {sky}** con l’orario del tramonto. Anche l’intestazione del gig mostra il meteo, finché il giorno non è passato.",
+            "Per un gig nei prossimi sette giorni con una città, il nuovo gig mostra **Previsioni: {temp}° {sky}** con l’orario del tramonto. Anche l’intestazione del gig mostra il meteo, finché il giorno non è passato.",
             "**Ambiente**: **Interno** o **Esterno**. Modificando un gig resta l’ambiente salvato (anche **MISTO** dai preventivi), a meno che tu non lo cambi.",
             "**Ospiti stimati**: scrivi un numero o tocca 50, 100, 150, 200 o 300. Ogni musicista lo vede sul gig, sotto **NOTE**.",
             "**Durata dell’esibizione**, in minuti: parte dal tempo tra inizio e fine (dalle 20:00 alle 23:30 sono 210, 3 h 30) e segue gli orari finché non la cambi. Se è più lunga, una riga sotto lo dice.",
@@ -715,7 +715,7 @@ const gigs: AreaText = {
           title: "Prepararlo (admin)",
           items: [
             "Apri il gig e tocca **APRI** accanto a **RIDER & PALCO**.",
-            "Sotto **Rider tecnico**, tocca **CREA RIDER** se il gig non ne ha uno.",
+            "Sotto **Rider tecnico**, tocca **CREA RIDER** se il gig non ne ha uno. I pulsanti per mandarlo compaiono dopo.",
             "Sotto **Pianta palco**, tocca **MODIFICA**. Sotto la pianta, la prima riga di etichette (**Aggiungi un musicista**) aggiunge uno strumento: voce, chitarra, basso, tastiere, batteria, percussioni, sax o tromba. La seconda riga (**Aggiungi attrezzatura**) aggiunge **Altro musicista**, una spia, una cassa o una DI box, e una pedana, una presa di corrente, un’asta microfono o un bodypack in-ear ([[stage-plot-risers-and-power]]). Tieni premuto un punto vuoto per avere le stesse scelte proprio lì.",
             "Tieni premuto un elemento finché non si solleva, poi trascinalo e lascialo; uno scorrimento rapido fa ancora scorrere la pagina. Tocca un elemento per cambiarne la sigla e la didascalia, o per toglierlo. Un **Altro musicista** parte senza sigla: il campo mostra ?? in grigio finché non ne scrivi una. Con la tastiera: Tab per arrivare a un elemento, Invio per modificarlo, frecce per spostarlo. Imposta **Nome disposizione** e la larghezza e la profondità del palco, nelle [[stage-units|unità del palco]] della tua band, poi **SALVA PIANTA**. **+ NUOVA DISPOSIZIONE** ed **ELIMINA DISPOSIZIONE** gestiscono più disposizioni. Una nuova disposizione parte come copia con un nome suo (Trio, poi Trio 2), che puoi cambiare. Con modifiche non ancora salvate, **+ NUOVA DISPOSIZIONE** e le schede delle altre disposizioni chiedono prima (**Salvare le modifiche?**); mentre modifichi, una scheda apre quella disposizione. Dopo **ELIMINA DISPOSIZIONE**, tocca **Annulla** per rimetterla.",
             "Salvando la pianta, l’input list si compila da sola: ogni strumento aggiunge i suoi canali abituali nell’ordine del mixer (batteria: Kick, Snare, OH L e OH R; basso: un canale DI; una DI box: la sua linea). Togliendo un elemento si tolgono i suoi canali.",
@@ -1070,7 +1070,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Un rider già inviato non cambia mai da solo: il locale risponde sempre alla versione che ha visto." },
-        { type: "shot", id: "band-rider", caption: "Il rider della band nelle Impostazioni band: la pianta palco di sempre, con Aggiorna i gig in arrivo in alto." },
+        { type: "shot", id: "band-rider", caption: "Il rider della band in Prezzi e preventivi: la pianta palco di sempre, con Aggiorna i gig in arrivo in alto." },
       ],
     },
     {
@@ -1625,7 +1625,7 @@ const gigs: AreaText = {
             "Tocca un evento per aprirlo.",
           ],
         },
-        { type: "p", text: "Gli eventi sono raggruppati per mese, dal più recente. Ogni riga mostra data, titolo, luogo e uno stato: per i gig **Pagato dal cliente** o **Non pagato dal cliente** (admin) e **Ricevuto** o **Da ricevere** (membri); **Prova**, **Preventivo** o **Bozza** per il resto. I filtri sopra l’elenco usano le stesse parole." },
+        { type: "p", text: "Gli eventi sono raggruppati per mese, dal più recente. Ogni riga mostra data, titolo, luogo e uno stato: per i gig **Pagato dal cliente** o **Non pagato dal cliente** (admin) e **Ricevuto** o **Da ricevere** (membri); **Prova**, **Preventivo** o **Bozza** per il resto. I filtri sopra l’elenco usano le stesse parole; per i membri, **Non ancora ricevuto** raccoglie quanto è dovuto e quanto è stato inviato." },
         {
           type: "roles",
           rows: [
@@ -1751,7 +1751,7 @@ const gigs: AreaText = {
           rows: [
             { devices: ["tablet"], text: "Il calendario e l’evento aperto stanno affiancati; l’evento aperto è evidenziato nell’elenco. I gig hanno le schede **PANORAMICA / SCALETTA / RIDER & PALCO / SOLDI**. **Nuovo gig** apre il composer." },
             { devices: ["duoLaptop"], text: "Il calendario diventa il Planner. Metà alta: il mese con un pallino per tipo di evento e i conteggi **Gig**, **Prove**, **Compensi** (solo admin) e **Weekend liberi**. Metà bassa: i filtri, l’**Agenda** del giorno selezionato con **Giorno precedente** e **Giorno successivo**, e **+ Gig** / **+ Prova** per gli admin, **Gig personale** e **Proponi prova** per i membri, poi **Questo giorno non ci sono** e **Chi è libero**. I giorni vuoti dicono **Niente in questo giorno.**" },
-            { devices: ["duoBook", "duoLand"], text: "Il calendario è sulla pagina sinistra e l’evento che apri sulla pagina destra. La ricerca tiene i risultati a sinistra. Nella procedura del gig la pagina sinistra mostra un’anteprima dal vivo." },
+            { devices: ["duoBook", "duoLand"], text: "Il calendario è sulla pagina sinistra e l’evento che apri sulla pagina destra. La ricerca tiene i risultati a sinistra. Per un nuovo gig la pagina sinistra mostra un’anteprima dal vivo." },
             { devices: ["duoClosed"], text: "Indietro, **Cerca**, **Chiudi creazione gig**, **Apri Live** e **Opzioni** stanno nella barra laterale invece che in ogni schermata." },
           ],
         },
