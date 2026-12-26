@@ -15,13 +15,13 @@ import { useT } from '@/lib/i18n';
 export const StepHead: React.FC<{ says: string; time: string; aside?: string; size?: number }> = ({ says, time, aside, size = 48 }) => {
   const [digits, suffix] = timeTileParts(time);
   return (
-    <span className="flex flex-col gap-2">
+    <span className="flex flex-col gap-3">
       <span className="flex items-baseline justify-between gap-3">
         <FitText as="span" text={says} sizes={[26, 22, 19, 16]} maxLines={1} className="flex-1 min-w-0 bw-display" />
         {aside && <span className="shrink-0 bw-label-md whitespace-nowrap">{aside}</span>}
       </span>
       <span className="flex items-end gap-2">
-        <DotText text={digits} size={size} label={time} />
+        <DotText text={digits} size={size} air={2} label={time} />
         {suffix && <span aria-hidden className="bw-display !text-[20px] !leading-none">{suffix}</span>}
       </span>
     </span>

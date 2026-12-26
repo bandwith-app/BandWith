@@ -131,8 +131,6 @@ describe('a rehearsal, answered', () => {
   const rehearsal = { ...gig, eventType: 'rehearsal', status: 'REHEARSAL', title: 'Weekly rehearsal', endTime: '23:00' } as unknown as EventData;
   const onRespond = vi.fn(async () => {});
   const props = { isAdmin: false, currentUserId: 'u-2', canRespond: true, onRespond, event: rehearsal } as Partial<React.ComponentProps<typeof EventDetail>>;
-  beforeEach(() => localStorage.setItem('bw-strong-look', 'on'));
-  afterEach(() => localStorage.clear());
   it('"You\'re in" in the head, no card; Change shows the two answers and goes away once one is saved', async () => {
     page({ ...props, userResponse: 'accepted' });
     expect(screen.getByTestId('rsvp-answer').textContent).toBe("You're in");
@@ -149,7 +147,7 @@ describe('a rehearsal, answered', () => {
   });
 });
 
-// The owner chose this page: tablets and computers have it without the flag, and their button says the phone's words.
+// The owner chose this page: tablets and computers have it too, and their button says the phone's words.
 describe('a gig on a tablet or a computer', () => {
   beforeEach(() => {
     layout.wide = true;
@@ -157,13 +155,11 @@ describe('a gig on a tablet or a computer', () => {
   afterEach(() => {
     layout.wide = false;
   });
-  it('starts with the day and the one display, whatever strong_look says', async () => {
-    localStorage.setItem('bw-strong-look', 'off');
+  it('starts with the day and the one display', async () => {
     page();
     await waitFor(() => expect(document.querySelector('[data-strong]')).toBeTruthy());
     expect(await screen.findByTestId('tile-setlist')).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'OVERVIEW' })).toBeTruthy();
-    localStorage.clear();
   });
   it('its button: "See what’s open" and what it is; from another tab it goes to the list', async () => {
     page();

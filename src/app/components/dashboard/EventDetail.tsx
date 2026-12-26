@@ -153,7 +153,6 @@ import type { ReadinessKey } from '@/lib/readiness';
 import { DetailTile, DetailTiles } from '@/app/components/event/DetailTiles';
 import { CardGrow, cardLeft } from '@/app/components/strong/CardGrow';
 import { BigDate } from '@/app/components/strong/BigDate';
-import { useStrongLook } from '@/lib/strongLook';
 import { Facts } from '@/app/components/strong/Facts';
 import { MusicDisplay, TimesRow, type DisplayTime } from '@/app/components/strong/MusicDisplay';
 import { GigKitSection } from '@/app/components/event/GigKitSection';
@@ -648,7 +647,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // Setlist state
   const laptopPose = useLaptopPose();
-  const strongOn = useStrongLook(event.band_id);
   const [setlistSongs, setSetlistSongs] = useState<LiveSong[]>([]);
   // 119: songs a poll's lock-in could not save, kept for Try again.
   const pollSongsLeft = usePollSongsWaiting(isRehearsal ? event.eventId : null);
@@ -2655,8 +2653,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const strongTabs = !!tab && !isPersonalGig && !isQuote;
   const strongGig = (detailTiles || strongTabs) && eventType === 'gig' && !laptopPose;
   // On its day the large thing is the time that comes next (GigDayCard), not the date.
-  // A rehearsal's page starts the same way (strong_look until the owner has seen it).
-  const strongHero = (strongGig || (isRehearsal && strongOn && !laptopPose)) && !dayView;
+  // A rehearsal's page starts the same way.
+  const strongHero = (strongGig || (isRehearsal && !laptopPose)) && !dayView;
   // My answer to a rehearsal is a fact beside its hours, with Change (as "You're in" is on a gig); still to give, it is the bar.
   const answerBesideHours = strongHero && showRehearsalRsvp && !rehearsalPending && !sendingAnswer;
   const strongTitle = tab ? [40, 34, 28, 24, 21] : [28, 24, 21];
@@ -4075,7 +4073,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               className={cn('mx-auto w-full px-4 pb-2', tab ? 'max-w-[1120px] @min-[700px]:px-8' : 'max-w-[640px]')}
               style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
             >
-              <div className="flex items-center justify-between gap-2 h-11 -mt-1">
+              <div className="flex items-center justify-between gap-3 h-11 -mt-1">
                 <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" size="sm" onClick={onClose} offlineMark />
                 {!heroUnderBar && <p className="bw-label-md flex-1 min-w-0 truncate">{event.title}</p>}
                 {topBarActions}
@@ -4122,7 +4120,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
             >
               {/* Top bar: back + stage mode / options (pinned below once scrolled) */}
-              <div className={cn('bw-ed-topbar flex items-center justify-between gap-2 h-11 -mt-1 empty:hidden', pinnedBar && 'invisible')}>
+              <div className={cn('bw-ed-topbar flex items-center justify-between gap-3 h-11 -mt-1 empty:hidden', pinnedBar && 'invisible')}>
                 <NavBackButton pane variant="event" size="sm" onClick={onClose} />
                 {topBarActions}
               </div>

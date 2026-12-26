@@ -1,13 +1,13 @@
 /**
  * Case 51 (12-20 feedback): an opened setlist was an editor for everyone
  * who could edit (a name field, Save setlist) and had no way to practice it.
- * Now it reads first: "Rooftop set · 3 songs · 12 min", each song with its
+ * Now it reads first: "Rooftop set", 12 min large with its 3 songs, each song with its
  * length, "Practice setlist" for everyone (the songs in order), "Edit"
  * apart for admins.
  */
 import React from 'react';
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 const band = vi.hoisted(() => ({ isAdmin: false, id: 'band-1' }));
 vi.mock('@/lib/BandContext', () => {
@@ -85,11 +85,18 @@ const open = async () => {
   return screen.findByRole('button', { name: 'Practice setlist' });
 };
 
+/** On the black display under the name (2.0): how long in large dots, how many songs beside it. */
+const expectLength = (songs: string, long: string) => {
+  const display = within(screen.getByTestId('setlist-display'));
+  expect(display.getByRole('img', { name: `Total running time ${long}` })).toBeTruthy();
+  expect(display.getByText(songs)).toBeTruthy();
+};
+
 describe('51 an opened setlist reads first, Practice setlist for everyone', () => {
-  it('a member: count and length under the name, Practice setlist plays the songs in order', async () => {
+  it('a member: how long it is and its songs under the name, Practice setlist plays the songs in order', async () => {
     band.isAdmin = false;
     const button = await open();
-    expect(screen.getByText('3 songs · 12 min')).toBeTruthy();
+    expectLength('3 songs', '12 min');
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
     fireEvent.click(button);
     expect(practice.start).toHaveBeenCalledTimes(1);
@@ -117,7 +124,7 @@ describe('the setlist being practiced', () => {
     render(<SetlistManagerView onClose={() => {}} />);
     fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop set'));
-    await screen.findByText('3 songs · 12 min');
+    await screen.findByTestId('setlist-display');
   };
 
   it('its button pauses it and its song is marked', async () => {
