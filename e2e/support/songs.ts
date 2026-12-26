@@ -164,8 +164,15 @@ export async function playRecording(app: App) {
   await app.page.getByRole('list', { name: app.t('Files'), exact: true }).filter({ visible: true }).getByRole('button', { name: play }).first().click();
 }
 
-/** The page's own player: its one Play button (`data-play` says what it is doing) and, while it plays, Stop and the position. */
-export const pagePlay = (app: App) => songPage(app).locator('[data-main-row] [data-play]');
+/**
+ * The page's own player: its one Play button (`data-play` says what it is doing) and, while it plays, Stop and the position.
+ * Play is in the row with the views; on the Duo in Laptop pose it is wide, at the foot of the Deck, between Previous and
+ * Next. One button, wherever it is.
+ */
+export const PLAY = ':is([data-main-row], [data-deck]) [data-play]';
+export const pagePlay = (app: App) => songPage(app).locator(PLAY);
+/** Previous (-1) and Next (1) of a setlist's song: over the views, or beside that wide Play. */
+export const turnTo = (app: App, dir: 1 | -1) => songPage(app).locator(`:is([data-set-row], [data-deck]) [data-turn="${dir}"]`);
 export const transport = (app: App) => songPage(app).locator('[data-song-transport]');
 
 /** Play, from the menu; the count-in over, it is playing. */
@@ -179,7 +186,7 @@ export async function playOnPage(app: App) {
 
 /** The players a finger can reach now, the song page's or the small one (a covered page's isn't one): which song, and whether it sounds. */
 export const playersOnScreen = (app: App) =>
-  app.page.evaluate((pause) => {
+  app.page.evaluate(([pause, play]) => {
     const reached = (el: Element) => {
       const r = el.getBoundingClientRect();
       const hit = r.width && r.height ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
@@ -188,7 +195,7 @@ export const playersOnScreen = (app: App) =>
     return [...document.querySelectorAll('[data-song-transport], .bw-mini-player, [data-docked]')].filter(reached).map((el) => {
       const page = el.closest('[data-testid="song-page"]');
       return page
-        ? { song: page.querySelector('h1')?.textContent ?? '', sounds: !!page.querySelector('[data-main-row] [data-play="playing"]') }
+        ? { song: page.querySelector('h1')?.textContent ?? '', sounds: page.querySelector<HTMLElement>(play)?.dataset.play === 'playing' }
         : { song: el.querySelector('.bw-label-md')?.textContent ?? '', sounds: [...el.querySelectorAll('button')].some((b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === pause) };
     });
-  }, app.t('Pause'));
+  }, [app.t('Pause'), PLAY] as const);

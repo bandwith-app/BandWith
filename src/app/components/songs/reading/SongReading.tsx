@@ -366,7 +366,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     // The keyboard goes on from the button that took the place of the one pressed.
     const at = document.activeElement;
     if (menus.assist && (!at || at === document.body || at.closest('[data-play], [data-song-count]')))
-      root.current?.querySelector<HTMLElement>('[data-song-count] button, [data-main-row] [data-play]')?.focus({ preventScroll: true });
+      root.current?.querySelector<HTMLElement>('[data-song-count] button, [data-play]')?.focus({ preventScroll: true });
   }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
   // It starts, and it isn't the recording they asked for: the menu comes to say so, and why, and goes by itself.
   const heardPrevious = phase === 'playing' && !!play.previous;
@@ -523,7 +523,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Playing, Pause is what they came for. */
-  const firstButton = () => window.setTimeout(() => (phase === 'playing' ? root.current?.querySelector<HTMLElement>('[data-main-row] [data-play]') : top.current?.querySelector<HTMLElement>('button'))?.focus(), 0);
+  const firstButton = () => window.setTimeout(() => (phase === 'playing' ? root.current?.querySelector<HTMLElement>('[data-play]') : top.current?.querySelector<HTMLElement>('button'))?.focus(), 0);
   const openMenus = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (byAssist(e)) {

@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import type { Locator, TestInfo } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { editOpenSong, editorPart, openMoreTools, openRepertoire, openSong, openSongEditor, openSongMenus, openSongOptions, openTempo, saveSongSection, songEditor, songPage } from '../support/songs';
+import { editOpenSong, editorPart, openMoreTools, openRepertoire, openSong, openSongEditor, openSongMenus, openSongOptions, openTempo, pagePlay, saveSongSection, songEditor, songPage } from '../support/songs';
 
 /**
  * Block 3 (Dec 20 feedback): the song page is for playing, admins get one
@@ -64,7 +64,7 @@ test.describe('Block 3 · song page and editor', () => {
     await expect(chords).toBeVisible();
     await expect(views.getByRole('tab', { name: app.t('Score', { context: 'song' }), exact: true })).toHaveCount(0);
     // Playing is on the page itself: Practice, the reader over it, is gone from here.
-    const play = page.locator('[data-main-row] [data-play]');
+    const play = pagePlay(app);
     const pen = page.getByRole('button', { name: app.t('Edit song'), exact: true });
     const options = page.getByRole('button', { name: app.t('Options'), exact: true });
     await menusFit(app, [play, chords, pen, options]);

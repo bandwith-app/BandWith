@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { caseShot, closeSheet, inMenus, leaveSong, nearTheEnd, openMySetup, openSetlist, openToPractise, playButton, playing, practise, pressPlay, scorePicture, serveTrack, setlistOf, steadyClock, stubPlayer } from '../support/practice';
-import { openLiveSteps, openRepertoire, openSong, openSongMenus, songPage } from '../support/songs';
+import { openLiveSteps, openRepertoire, openSong, openSongMenus, songPage, turnTo } from '../support/songs';
 import { FOCUS, openWithFocusSongs, type SeedNote } from '../support/live';
 
 /**
@@ -59,7 +59,8 @@ test.describe('@smoke block 3 Practice', () => {
     await expect(card.locator('[data-song-count-number]')).toHaveText(/^\d+$/);
     await caseShot(app, info.project.name, '48');
     // And it says how to stop: back to ready, nothing started.
-    await card.getByRole('button', { name: app.t('Stop the count-in') }).click();
+    // (On the card; on the Duo as a laptop it is the wide button under it, where Play was. One either way.)
+    await page.getByRole('button', { name: app.t('Stop the count-in'), exact: true }).filter({ visible: true }).click();
     await expect(card).toHaveCount(0);
     await expect(playButton(app)).toHaveAttribute('data-play', 'stopped');
   });
@@ -156,16 +157,16 @@ test.describe('@smoke block 3 Practice', () => {
     await on(2, 'Ferry Lights');
     // What comes next, by name, where the way there is. (On a phone on its side the position takes that row while
     // the song plays: the name is the arrow's own.)
-    await inMenus(app, (p) => expect(p.locator('[data-set-row]').getByRole('button', { name: app.t('Go on to {title}', { title: 'Valerie' }) })).toBeVisible({ timeout: 2_000 }));
+    await inMenus(app, () => expect(turnTo(app, 1).and(page.getByRole('button', { name: app.t('Go on to {title}', { title: 'Valerie' }) }))).toBeVisible({ timeout: 2_000 }));
     await caseShot(app, info.project.name, '52');
     // Ferry Lights' recording plays to its end: Valerie opens and starts by itself.
     await playing(app);
     await nearTheEnd(app);
     await on(3, 'Valerie');
     await playing(app);
-    await inMenus(app, (p) => p.locator('[data-set-row] [data-turn="-1"]').click({ timeout: 3_000 }));
+    await inMenus(app, () => turnTo(app, -1).click({ timeout: 3_000 }));
     await on(2, 'Ferry Lights');
-    await inMenus(app, (p) => p.locator('[data-set-row] [data-turn="1"]').click({ timeout: 3_000 }));
+    await inMenus(app, () => turnTo(app, 1).click({ timeout: 3_000 }));
     await on(3, 'Valerie');
   });
 
