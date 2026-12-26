@@ -198,67 +198,53 @@ const music: AreaText = {
     {
       id: "song-menu-actions",
       title: "La pagina del brano: tutte le azioni",
-      summary: "Cosa mostra la pagina di un brano, cosa fa ogni voce di Opzioni e chi la vede.",
+      summary: "Cosa mostra la pagina di un brano, dove sono Play e il menu, e cosa c’è in Options.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["pagina del brano", "azioni brano", "opzioni brano", "opzioni", "esercitati", "ultimate guitar", "segna come pronto"],
       related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording", "chord-editor"],
       body: [
+        { type: "p", text: "Tocca un brano nel Repertoire: la sua pagina si apre sulla musica. In alto il titolo, la tonalità e i BPM, poi le parole, la griglia o lo spartito. Lo schermo resta acceso finché la pagina è aperta." },
         {
-          type: "p",
-          text: "Tocca un brano nel Repertorio per aprire la sua pagina: la casa del brano, fatta per suonarlo. Mostra il brano con le note della band in cima, i suoi file e le tue note. Gli admin cambiano il brano nell’**Editor**, che si apre dentro la pagina (vedi [[edit-or-delete-a-song]]). Finché la pagina è aperta lo schermo resta acceso, così puoi esercitarti senza toccarlo.",
-        },
-        {
-          type: "list",
-          title: "In alto",
+          type: "steps",
+          title: "Aprire il menu",
           items: [
-            "**Indietro** torna all’elenco. La riga sopra il titolo indica l’artista e in quante scalette si trova il brano, per esempio “In 3 scalette”.",
-            "Sotto il titolo, le etichette mostrano tonalità, BPM, tempo (metro), durata e stato: **Pronto** (con una spunta), **In studio** o **Proposto**. Un’etichetta compare solo se il brano ha quel dato. Con il nuovo Live, sotto c’è la riga **Pronto per Live**: per un admin, ogni soluzione apre l’**Editor** a quel passo.",
-            "Poi le viste: **Testo**, **Accordi**, **Spartito** e **Partitura**, solo quelle che il brano ha. **Spartito** è la griglia accordi. **Partitura** è il PDF o la foto caricati, oppure un link allo spartito: una foto compare nella pagina, un PDF mostra il suo nome con **Apri la partitura**. Su **Accordi** e **Spartito**, − e + traspongono quello che vedi, solo sul tuo schermo.",
-          ],
-        },
-        {
-          type: "table",
-          head: ["Parte", "Cosa mostra", "Quando"],
-          rows: [
-            ["**Note per la band**", "Sopra il brano: la nota della band in un riquadro, e quello che è stato annotato alle prove (**Dalle prove**). Gli admin senza ancora una nota trovano **Aggiungi una nota per la band**, che apre l’**Editor** sulle note.", "Quando ci sono note. Per gli admin, sempre"],
-            ["Il brano", "La vista che hai scelto. Se mancano ancora le parole, gli admin trovano **Aggiungi testo e accordi**, che apre l’**Editor** sul testo, e i membri **Suggerisci il testo**.", "Sempre"],
-            ["**File**", "Una riga per file, con il nome, cos’è e dove si usa, e il suo pulsante: la registrazione (“Registrazione · Esercitati, Live, prove”) con **Riproduci** e **Pausa**, la partitura (“Partitura · Esercitati, Live, prove”) con **Apri**, il video YouTube, Spotify e il link agli accordi (“Link · Si apre nell’app”, o “Si apre in una nuova scheda” su un computer) con **Apri**. **Salva sul dispositivo** tiene una registrazione caricata per ascoltarla senza internet. Gli admin hanno **Aggiungi un file**, che apre l’**Editor** sui suoi file.", "Quando il brano ha dei file. Per gli admin, sempre"],
-            ["**Solo per te**", "Segnata **Lo vedi solo tu**: le tue note sul brano (vedi [[my-notes-and-files]]).", "Sempre"],
+            "Tocca la pagina, oppure **Tocca: play e modifica** in alto a destra (i membri leggono **Tocca: play e altro**). Il menu compare in alto e in basso, sopra le parole. Tocca di nuovo la pagina per nasconderlo.",
+            "In alto: **Indietro**, **Modifica** (admin), **Le mie impostazioni** e **Opzioni** (•••).",
+            "In basso: **La mia tonalità**, **Dimensione** e **Conteggio**, poi **Testo**, **Spartito** e **Partitura** (solo quelli che il brano ha), **Accordi** per mostrare o nascondere gli accordi sopra le parole, e **Riproduci**.",
+            "Tocca **Riproduci**: un conteggio, poi il brano segue la sua registrazione o i suoi BPM (vedi [[play-a-song-recording]]). Mentre suona il menu se ne va; tocca la pagina per **Pausa**.",
           ],
         },
         {
           type: "list",
-          title: "In basso",
+          title: "Sulla pagina",
           items: [
-            "**Esercitati** apre il brano a schermo intero nel lettore del brano (vedi [[read-a-song]]). Se il brano ha una registrazione, parte. La riga sotto dice **Schermo intero**, con il BPM se il brano ne ha uno.",
-            "**Editor** apre l’editor del brano dentro la pagina, per gli admin: vedi [[edit-or-delete-a-song]]. I membri hanno invece **Suggerisci una modifica**, per mandare all’admin una correzione, una nuova tonalità, un nuovo tempo o una nuova durata, oppure una nota (vedi [[suggest-a-change-to-a-song]]).",
-            "**Opzioni** (•••) apre lo stato del brano e le altre azioni. Le voci compaiono solo quando valgono per quel brano. La modifica non è mai in **Opzioni**: è nell’**Editor**.",
+            "La nota della band sta sopra la musica, intera, e così le tue note su tutto il brano. C’è anche quello che è stato annotato alle prove.",
+            "**Chi canta cosa** sta sotto l’ultima riga (vedi [[who-sings-what]]).",
+            "Tieni premuta una riga o una battuta per suonare da lì; tieni premuta una riga per scriverci una nota.",
+            "Ancora niente da leggere? La pagina dice **Ancora nessun testo né griglia**, con **Aggiungi il testo** e **Aggiungi un file** per gli admin e **Suggerisci il testo** per i membri.",
           ],
         },
         {
           type: "table",
-          head: ["Voce", "Cosa fa", "Chi"],
+          head: ["In Options", "Cosa fa", "Chi"],
           rows: [
-            ["**Segna come pronto**", "Imposta lo stato su Pronto.", "Admin, se il brano non è Pronto"],
-            ["**Approva · in studio**", "Approva un brano proposto e lo mette In studio.", "Admin, su un brano Proposto"],
-            ["**Rimetti in studio**", "Riporta un brano Pronto a In studio.", "Admin, su un brano Pronto"],
-            ["**Apri in Ultimate Guitar**", "Apre una ricerca del brano su Ultimate Guitar: nell’app su telefono o tablet, in una nuova scheda su un computer.", "Tutti"],
-            ["**Copia nelle mie band**", "Elenca le altre band in cui sei admin; una band che ha già il brano mostra **Ha già questo brano** e non si può scegliere. Spunta le band e tocca **Copia in 2 band**. Testo, accordi, struttura, file, note della band e chi canta cosa (per i cantanti che sono anche in quella band) vengono copiati; le tue note restano tue, sul brano originale. Se una band non riesce, il foglio la nomina con **Riprova**, e le band già fatte mostrano **Copiato**. **Riprova** non fa mai una seconda copia.", "Admin che sono admin anche di un’altra band"],
-            ["**Elimina**", "Elimina il brano; **Annulla** lo riporta per 10 secondi.", "Admin"],
+            ["Lo stato, con **Cambia**", "Scegli **In studio** o **Pronto**. Su un brano suggerito, sceglierne uno lo approva per la band.", "Admin"],
+            ["**Modifica**", "Apre l’editor, per tutta la band: vedi [[edit-or-delete-a-song]].", "Admin"],
+            ["**Suggerisci una modifica**", "Manda agli admin una correzione, una nuova tonalità, tempo o durata, o una nota: vedi [[suggest-a-change-to-a-song]].", "Membri"],
+            ["**Aggiungi ai miei brani**", "La tua versione, la vedi solo tu. Quando c’è già, la riga dice **Apri nei miei brani** (vedi [[my-songs]]).", "Tutti"],
+            ["**Note**", "La nota della band (**Tutta la band**) e la tua (**Solo tu**), ognuna con il suo pulsante per scriverla. La nota della band la cambiano solo gli admin.", "Tutti"],
+            ["**File**", "La registrazione, lo spartito, il video YouTube, Spotify e il link agli accordi, ognuno con il suo pulsante. **Salva sul dispositivo** tiene la registrazione per quando non c’è internet. Gli admin hanno anche **Aggiungi un file**.", "Tutti, quando ci sono file"],
+            ["**Altro**", "**Suona da un punto**, **Pronto per Live**, **Apri in Ultimate Guitar** e, per gli admin, **Copia nelle mie band** e **Elimina** (hai 10 secondi per annullare). Quando manca qualcosa per il palco, **Pronto per Live** è tra le prime righe.", "Tutti"],
           ],
         },
-        {
-          type: "note",
-          tone: "tip",
-          text: "Mettere un brano proposto In studio o Pronto da **Opzioni** accetta il suggerimento del membro, eliminarlo lo rifiuta. In entrambi i casi il membro che l’ha proposto viene avvisato.",
-        },
+        { type: "p", text: "**Copia nelle mie band** elenca le altre band dove sei admin. Si copiano testo, accordi, struttura, file, note della band e chi canta cosa; le tue note restano sul brano originale. Una band che ha già il brano lo dice e non si può scegliere." },
         {
           type: "devices",
           rows: [
-            { devices: ["phone", "duoClosed"], text: "La pagina occupa tutto lo schermo. Il pulsante rotondo **Riproduci** sulla riga continua a far partire il brano senza aprire la pagina." },
-            { devices: ["tablet"], text: "In orizzontale la pagina si apre accanto all’elenco e la riga del brano è segnata con una spunta. In verticale scorre sopra l’elenco da destra." },
-            { devices: ["duoBook", "duoLand"], text: "La pagina si apre sulla pagina di destra, accanto all’elenco, e la riga del brano è segnata con una spunta. **Indietro** è la freccia nella barra laterale." },
+            { devices: ["phone", "duoClosed"], text: "La pagina riempie lo schermo e il menu arriva con un tocco." },
+            { devices: ["tablet"], text: "In orizzontale la pagina si apre accanto alla lista, il menu c’è sempre e la riga del brano ha una spunta. In verticale scorre sopra la lista da destra." },
+            { devices: ["duoBook", "duoLand"], text: "La pagina si apre sulla metà destra, accanto alla lista, con il menu sempre visibile. **Indietro** è la freccia nella barra laterale." },
           ],
         },
       ],
@@ -329,14 +315,61 @@ const music: AreaText = {
     },
     {
       id: "my-songs",
-      title: "x",
-      summary: "x",
+      title: "I miei brani: il tuo repertorio",
+      summary: "Brani e scalette che vedi solo tu, che ti seguono in ogni band, e come proporne uno a una band.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["le mie canzoni", "brani privati", "repertorio personale", "portare brani", "proporre un brano"],
-      related: ["edit-or-delete-a-song"],
+      related: ["repertoire-overview", "edit-or-delete-a-song", "suggest-a-change-to-a-song", "build-a-setlist"],
       body: [
-        { type: "p", text: "x" },
+        { type: "p", text: "**I miei brani** è tuo, non di una band. Non lo vede nessun altro, nemmeno gli admin, e resta uguale quando cambi band. Lì fai tutto quello che fa un admin: aggiungere, modificare, suonare, scrivere note, aggiungere file e preparare scalette." },
+        {
+          type: "steps",
+          title: "Aprirlo e riempirlo",
+          items: [
+            "Nel Repertoire, tocca **I miei brani** accanto al nome della band, in alto. C’è anche sotto **Solo tu** nella pagina **Band**.",
+            "Tocca **Aggiungi brano** (**Aggiungi ai miei brani** quando la lista ha già dei brani) per scriverne uno nuovo: vedi [[add-a-song]].",
+            "Per prendere brani da una band, tocca **Porta da una band** (poi è in **Opzioni**). Scegli la band, spunta i brani o scegli una scaletta intera, poi portali. Un brano che hai già lo dice e resta com’è.",
+            "Da un brano di una band, tocca **Opzioni**, poi **Aggiungi ai miei brani**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Dare un brano a una band",
+          items: [
+            "Apri il tuo brano. La riga sotto il titolo dice a che punto è, per esempio **Questo brano lo vedi solo tu**. Toccala.",
+            "Scegli la band, aggiungi un messaggio se serve, e proponilo. Gli admin della band lo trovano in **Suggerimenti dei membri**. In una band dove sei admin non c’è nessuno a cui chiedere: lo aggiungi direttamente.",
+            "Puoi continuare a cambiare il tuo mentre decidono, oppure toccare **Ritira il suggerimento**.",
+          ],
+        },
+        {
+          type: "table",
+          head: ["Cosa dice la riga", "Significato"],
+          rows: [
+            ["**Questo brano lo vedi solo tu**", "Nessuna band l’ha da te."],
+            ["“Cambiato da te”, con il nome della band", "Il tuo è diverso da quello della band. Proponi le modifiche, o tienile per te."],
+            ["“In attesa di”, con il nome della band", "L’hai proposto; gli admin non hanno ancora risposto."],
+            ["“Ha la tua versione”, con il nome della band", "Un admin l’ha accettato: ora tutta la band lo suona a modo tuo."],
+            ["“L’ha cambiato”, con il nome della band", "Il brano della band è cambiato dopo che l’hai preso. Tocca la riga per vedere cosa, poi prendi le loro modifiche o tieni le tue, parte per parte dove l’avete cambiata tutti e due."],
+          ],
+        },
+        {
+          type: "list",
+          title: "Buono a sapersi",
+          items: [
+            "La ricerca guarda nei brani della band e nei tuoi, e li mostra in due gruppi, così sai sempre di chi è un brano.",
+            "Suoni in più band? Tocca il nome della band per scegliere di chi vedere i brani, o **Tutte le mie band** per vederli tutti insieme. Il resto dell’app resta sulla band attuale.",
+            "Una registrazione o uno spartito della band si apre dalla copia della band. Se lasci la band non c’è più; le tue parole, gli accordi e le note restano.",
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Una band non vede mai cosa c’è in **I miei brani**. Vede un brano solo quando lo proponi o lo aggiungi." },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Ha lo stesso **I miei brani** di tutti. Aggiunge un brano alla sua band senza chiedere." },
+            { role: "member", text: "Modifica liberamente in **I miei brani**, e propone un brano agli admin della band." },
+          ],
+        },
       ],
     },
     {
@@ -386,7 +419,7 @@ const music: AreaText = {
     {
       id: "read-a-song",
       title: "Leggi testo e accordi",
-      summary: "Apri un brano nel lettore a tutto schermo, cambia vista, regola la dimensione del testo e trasponi solo per te.",
+      summary: "Leggere sulla pagina del brano: parole, griglia o spartito, la dimensione e la tua tonalità.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["testo", "accordi", "struttura", "lettore", "dimensione testo", "vista brano", "spartito", "testo e accordi", "griglia accordi"],
@@ -395,66 +428,39 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, tocca il brano: la sua pagina mostra il testo. Tocca **Esercitati** per leggerlo a schermo intero nel lettore del brano. Dal mini player, tocca **Testo**.",
-            "Passa tra **Testo**, **Testo e accordi** e **Griglia accordi** con le schede sotto il titolo. Compaiono solo le viste che il brano ha.",
-            "Tocca i pulsanti − e + (**Testo più piccolo**, **Testo più grande**) in alto per cambiare la dimensione del testo.",
-            "Per leggere in un’altra tonalità, usa − e + attorno alla tonalità sotto le schede. Tocca la tonalità per tornare all’originale.",
-            "Tocca la X (**Chiudi il testo**) per chiudere il lettore.",
-          ],
-        },
-        {
-          type: "list",
-          title: "La parte alta si ripiega mentre leggi",
-          items: [
-            "Scorri il brano verso il basso e la parte alta del lettore (il titolo, le schede delle viste, la tonalità e **Le mie note**) si ripiega in una sola riga che tiene il titolo, i pulsanti della dimensione del testo e la X, così le parole hanno più spazio.",
-            "Scorri di nuovo verso l’alto, torna all’inizio del brano, oppure tocca il titolo o :down: (**Mostra i comandi**) per riavere tutto.",
-          ],
-        },
-        {
-          type: "list",
-          title: "Il brano ti segue mentre ti eserciti",
-          items: [
-            "Aperto con **Esercitati**, il lettore segue il brano mentre la registrazione suona: la riga che si canta e l'accordo che si suona si illuminano, e il brano scorre per tenerli in vista, in tutte e tre le viste. Il player della registrazione sta in basso nel lettore, con pausa e play, la posizione e **Stop**. Stop torna a 0:00 e il player resta; la X (**Chiudi il player**) lo chiude. Sposta la registrazione da lì e l'evidenziazione si sposta con lei. Un altro brano nel player la ferma.",
-            "L'accordo successivo ha un contorno poco prima di arrivare, come in Live.",
-            "Un brano con il BPM e senza registrazione: tocca **Suona a … BPM, dopo il conteggio** in alto. Una striscia in alto ti fa il conteggio al tempo da cui parte il brano, con il brano leggibile sotto e la prima riga già accesa. Nella striscia scegli **Senza conteggio**, **1 battuta** o **2 battute** (la striscia resta mentre è spento, così puoi riaccenderlo), e **Audio** e **Vibrazione** su questo dispositivo; la scelta resta. Poi il brano segue il suo tempo con la luce del tempo intorno allo schermo. **Pausa** tiene il segno: la riga resta accesa e la striscia dice dove sei (**Ritornello · Battuta 3**). **Riprendi** ti rifà il conteggio e riparte dall’inizio di quella battuta; **Dall’inizio** fa ripartire il brano da capo.",
-            "**Evidenziazione mobile** sotto il titolo lo spegne e lo riaccende, la stessa scelta di Live. Un brano senza BPM non può essere seguito: lo dice l'interruttore. Alla band non arriva niente.",
-            "Se ti eserciti su una scaletta, l'intestazione dice dove sei, per esempio “2 di 3 · Rooftop set”, con **Brano precedente** e **Brano successivo**. Quando la registrazione di un brano finisce, parte da solo il successivo. Se chiudi il testo mentre suona una registrazione, la scaletta va avanti nel mini player, con gli stessi due pulsanti; lì i brani senza registrazione vengono saltati. Anche i tasti e i controlli multimediali del computer cambiano brano.",
-            "La musica resta con la pagina da cui l'hai avviata. Se vai altrove mentre suona, si ferma, e per qualche secondo un avviso propone **Riprendi**: riporta alla stessa pagina, allo stesso brano e allo stesso punto. Continua a suonare con il telefono bloccato o con un'altra app davanti. Con due colonne affiancate, va avanti finché la sua lista è sullo schermo.",
-            "Un brano con uno spartito caricato (PDF o foto) ha la vista **Partitura** accanto alle altre. Se il tuo dispositivo non mostra il PDF nella pagina, tocca **Apri la partitura**.",
-            "Un brano con solo un link YouTube mostra il video in piccolo sopra il testo (sotto c'è **Apri in YouTube** se non parte); una traccia Spotify suona nel player di Spotify e il testo non la segue.",
-            "Da **Da studiare** il lettore si apre subito. Senza internet mostra la copia tenuta su questo dispositivo, con l'etichetta **Copia offline**; se il brano non è salvato lì, lo dice, con **Riprova**.",
+            "Nel Repertoire, tocca il brano: la sua pagina si apre sulle parole, sulla griglia o sullo spartito.",
+            "Tocca la pagina per il menu, poi **Testo**, **Spartito** o **Partitura** per cambiare vista, e **Accordi** per mostrare o nascondere gli accordi sopra le parole.",
+            "**Dimensione** cambia la dimensione del testo. **Intero** ingrandisce un brano corto quanto lo schermo permette; uno lungo scorre alla tua dimensione.",
+            "**La mia tonalità** sposta gli accordi solo per te, su questo dispositivo. Il brano della band resta nella sua tonalità.",
           ],
         },
         {
           type: "table",
           head: ["Vista", "Cosa mostra"],
           rows: [
-            ["**Testo**", "Solo le parole, senza accordi."],
-            ["**Testo e accordi**", "Le parole con gli accordi sopra, oppure la chart iReal se il testo non ha accordi."],
-            ["**Griglia accordi**", "Solo gli accordi: la chart iReal battuta per battuta, oppure il giro di accordi di ogni sezione in caselle."],
+            ["**Testo**", "Le parole, con i loro accordi sopra quando **Accordi** è acceso."],
+            ["**Spartito**", "Gli accordi battuta per battuta, o gli accordi di ogni sezione in riquadri."],
+            ["**Partitura**", "La foto o il PDF caricato. Se il tuo dispositivo non mostra un PDF nella pagina, tocca **Apri la partitura**."],
           ],
         },
         {
           type: "list",
-          title: "La tua vista viene ricordata",
+          title: "My setup",
           items: [
-            "La prima volta il lettore si apre sulla vista adatta al tuo strumento nella band: chi canta su Testo; chitarra, tastiere e basso su Testo e accordi; batteria, percussioni e fiati su Griglia accordi.",
-            "Poi si apre sull’ultima vista che hai scelto su questo dispositivo. La stessa scelta vale in Live.",
-            "La dimensione del testo resta salvata su questo dispositivo ed è la stessa di Live.",
+            "Nel menu, tocca **Le mie impostazioni**: come leggi e ascolti, solo per te. Ci sono **Adatta allo schermo**, **Dimensione testo**, **La mia tonalità**, **Accordi**, **Segni di ripetizione** su una griglia, e **I brani si aprono su**.",
+            "**I brani si aprono su** parte da quello che suoni: il testo se canti, la griglia per batteria e percussioni, altrimenti il testo. Se scegli la stessa altra vista su qualche brano, la pagina parte da lì: “I brani ora si aprono su Griglia”, con **Annulla**.",
+            "Sotto, quello che senti e vedi mentre il brano suona: **Evidenziazione mobile**, **Conteggio**, **Suono del conteggio** e **Vibrazione del conteggio**. Poi le tue note: **Aggiungi nota** e **Aggiungi file** (vedi [[my-notes-and-files]]).",
           ],
         },
-        {
-          type: "p",
-          text: "Se il brano sta suonando nel mini player, il suo player compare in basso nel lettore. Gli admin vedono anche **Modifica accordi** nell’intestazione. Lo schermo resta acceso mentre leggi.",
-        },
+        { type: "p", text: "Da **Da studiare** la pagina del brano si apre subito. Senza internet mostra la copia tenuta su questo dispositivo; se il brano non c’è, lo dice, con **Riprova**." },
         {
           type: "devices",
           rows: [
-            { devices: ["duoLaptop"], text: "Il brano occupa la metà superiore (il Display) e i controlli del lettore passano nella metà inferiore (il Deck). Lì la parte alta non si ripiega mai." },
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Il lettore si apre nel secondo pannello, accanto al Repertorio." },
+            { devices: ["duoLaptop"], text: "Il brano riempie la metà alta (il Display) e il menu resta sulla metà bassa (il Deck)." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "La pagina si apre nel secondo pannello, accanto al Repertoire." },
           ],
         },
-        { type: "shot", id: "music-reader", caption: "Il lettore del brano con le schede Testo, Testo e accordi e Griglia accordi." },
+        { type: "shot", id: "music-reader", caption: "La pagina di un brano sulle parole, con gli accordi sopra." },
       ],
     },
     {
@@ -973,7 +979,7 @@ const music: AreaText = {
     {
       id: "play-a-song-recording",
       title: "Ascolta una registrazione, apri una partitura o un link",
-      summary: "Ascolta la registrazione della band nel mini player e apri partiture e link.",
+      summary: "Suonare un brano sulla sua pagina, con il conteggio e l’evidenziazione che si muove, e aprire i suoi file.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["riprodurre", "audio", "mini player", "registrazione", "spotify", "youtube", "spartito pdf"],
@@ -982,17 +988,24 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Nel Repertorio, tocca il pulsante rotondo **Riproduci** sulla riga di un brano, oppure tocca il brano e poi **Riproduci** sulla riga della registrazione, sotto **File**.",
-            "Una registrazione (un file caricato, un link a Google Drive o qualsiasi link audio) parte nel mini player. Lì usa **Pausa**, **Riproduci** e **Stop**, e **Testo** per aprire il lettore del brano. Nell’app, una registrazione su Google Drive prima si scarica, poi parte. Nel browser Google Drive non la fa partire: aprila in Drive, oppure carica il file nel brano. Per ascoltarla senza internet, tocca **Salva sul dispositivo** sotto **File**, oppure **Scarica l’audio** su una scaletta per tutti i suoi brani. Stop torna all’inizio e il player resta; la X lo chiude.",
-            "Un link YouTube suona in un video piccolo sopra il testo nel lettore del brano, e una traccia Spotify nel suo player (vedi [[read-a-song]]). Un link di condivisione Dropbox suona come un file caricato, e così uno di Google Drive nelle app per telefono e tablet (non in un browser); un link OneDrive potrebbe non partire, e l’app dice come condividerlo. In **File**, **Apri** su un link di YouTube, Spotify o degli accordi lo apre nell’app su telefono o tablet, e chiudendolo torni al brano; su un computer, in una nuova scheda.",
-            "Per vedere la partitura, tocca il brano e scegli la vista **Partitura**: una foto compare nella pagina, un PDF mostra il suo nome con **Apri la partitura**. **Apri** sulla riga della partitura, sotto **File**, fa lo stesso. Apre una partitura caricata o un link allo spartito.",
+            "Apri il brano e tocca la pagina: **Riproduci** è in basso. Sul telefono, il pulsante rotondo sulla riga di un brano lo fa partire dalla lista.",
+            "Il conteggio mostra come si conta, poi il brano parte: la riga e l’accordo che si suonano si accendono e la pagina scorre con loro. **Evidenziazione mobile** in **Le mie impostazioni** lo spegne.",
+            "Per partire da un altro punto, tieni premuta una riga o una battuta, oppure tocca **Opzioni**, **Altro**, **Suona da un punto**.",
+            "Tocca la pagina per **Pausa**; **Stop** torna all’inizio.",
           ],
         },
         {
-          type: "note",
-          tone: "tip",
-          text: "Se non si apre niente, l’app dice “Impossibile aprire il brano. Controlla la registrazione o i link.” Se un link non funziona nel player, **Apri il link** lo apre altrove.",
+          type: "list",
+          title: "Cosa senti",
+          items: [
+            "Con più di una sorgente, **Ascolto** nel menu passa dall’una all’altra: **Registrazione**, **Base**, **YouTube**, **Spotify** o **Senza audio**.",
+            "**Senza audio** segue i BPM, con il conteggio. Il video YouTube e Spotify suonano nel loro lettore; l’evidenziazione non li segue.",
+            "Un link di condivisione Dropbox suona come un file caricato, e così uno di Google Drive nelle app per telefono e tablet, non in un browser. Un link OneDrive potrebbe non suonare, e l’app dice come condividerlo.",
+            "Per ascoltare la registrazione senza internet, tocca **Salva sul dispositivo** in **Opzioni**, **File**, o **Scarica l’audio** su una scaletta per tutti i suoi brani.",
+          ],
         },
+        { type: "p", text: "In **Opzioni**, **File**, un link YouTube, Spotify o agli accordi si apre dentro l’app su telefono e tablet, e in una nuova scheda sul computer. La musica resta con la sua pagina: se vai altrove nell’app si ferma, e per qualche secondo c’è **Riprendi**. Continua con il telefono bloccato o con un’altra app davanti." },
+        { type: "note", tone: "tip", text: "Se non si apre niente, l’app dice che non è riuscita ad aprire il brano e di controllare la registrazione o i link. Se un link non funziona nel lettore, **Apri il link** lo apre altrove." },
       ],
     },
     {
@@ -1217,7 +1230,7 @@ const music: AreaText = {
       roles: ["admin"],
       kind: "task",
       keywords: ["nuova scaletta", "creare scaletta", "setlist", "ordine dei brani", "playlist"],
-      related: ["setlists-and-sets", "attach-a-setlist-to-a-gig", "edit-a-gig-setlist", "music-notifications"],
+      related: ["setlists-and-sets", "setlist-key", "attach-a-setlist-to-a-gig", "edit-a-gig-setlist", "music-notifications"],
       body: [
         {
           type: "steps",
@@ -1246,7 +1259,7 @@ const music: AreaText = {
           type: "p",
           text: "Dopo il salvataggio, i membri attivi della band ricevono una sola push con cosa è cambiato, per esempio “Scaletta aggiornata · Rooftop set” e “Leo M.: 2 brani spostati, 1 aggiunto.” Un cambio di nome viene segnalato solo quando nessun brano è cambiato.",
         },
-        { type: "p", text: "Per provarla tutta, apri la scaletta e tocca **Prova la setlist**: i brani si aprono nel lettore nell’ordine della scaletta (vedi [[read-a-song]]). Può farlo chiunque nella band." },
+        { type: "p", text: "Per provarla tutta, apri la scaletta e tocca **Suona la setlist**: si apre la pagina di ogni brano, uno dopo l’altro, e il brano dopo parte da solo. **Le mie impostazioni** lo spegne, con **Il prossimo brano parte da solo**. Oppure tocca un brano: la sua pagina si apre con il brano prima e quello dopo in basso, e uno scorrimento cambia brano. Può farlo chiunque nella band (vedi [[read-a-song]])." },
         { type: "p", text: "Puoi anche partire da bandwith.fun, con il crea scalette gratuito: lì tocca **Portala in BandWith**. Con un account nuovo, i brani sono nel tuo repertorio e la scaletta è pronta quando la band è creata. Con un account che hai già, l’app mostra **La tua scaletta è qui**: da lì la aggiungi alla tua band (devi esserne admin), oppure **Non ora** e la ritrovi in Brani e scalette." },
         {
           type: "note",
@@ -1257,7 +1270,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Crea, modifica, rinomina ed elimina le scalette." },
-            { role: "member", text: "Apre le scalette in sola lettura: ordine, set e durata, **Prova la setlist** e, in **Opzioni**, **Esporta scaletta in PDF**. Niente Modifica, niente Salva." },
+            { role: "member", text: "Apre le scalette in sola lettura: ordine, set, tonalità e durata, **Suona la setlist** e, in **Opzioni**, **Esporta scaletta in PDF**. Niente Modifica, niente Salva." },
           ],
         },
         {
@@ -1269,14 +1282,38 @@ const music: AreaText = {
     },
     {
       id: "setlist-key",
-      title: "x",
-      summary: "x",
+      title: "Suonare un brano in un’altra tonalità in una scaletta",
+      summary: "Una scaletta può avere la sua tonalità per un brano. Il brano, e le altre scalette, restano come sono.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["tonalità della scaletta", "altra tonalità", "tonalità solo qui"],
-      related: ["build-a-setlist"],
+      related: ["build-a-setlist", "transpose-and-tempo", "setlists-and-sets"],
       body: [
-        { type: "p", text: "x" },
+        {
+          type: "steps",
+          items: [
+            "Nel Repertoire, apri la scaletta. La tonalità di ogni brano è in fondo alla sua riga.",
+            "Tocca la tonalità. Si apre **Tonalità in questa setlist**: − e + la spostano di un semitono alla volta.",
+            "Tocca **Fatto**. La nuova tonalità è salvata per tutta la band, solo in questa scaletta.",
+          ],
+        },
+        {
+          type: "list",
+          items: [
+            "La riga mostra la nuova tonalità e di quanto si è spostata. Aperto da questa scaletta e in Live, il brano mostra gli accordi in quella tonalità.",
+            "Per tornare alla tonalità del brano, riapri il foglio: un pulsante sotto la tonalità lo fa con un tocco.",
+            "La tua tonalità (**La mia tonalità**) parte da quella in cui la scaletta suona il brano, e resta solo tua.",
+            "Una registrazione, una base e uno spartito caricato non possono cambiare tonalità: restano come sono, e il foglio lo dice.",
+          ],
+        },
+        { type: "note", tone: "warning", text: "**I membri vedono questa tonalità solo con BandWith 2.0 o successivo.** Un’app più vecchia mostra ancora la tonalità del brano." },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Cambia la tonalità di qualsiasi brano nelle scalette della band." },
+            { role: "member", text: "Vede in che tonalità si suona ogni brano. Non può cambiarla." },
+          ],
+        },
       ],
     },
     {

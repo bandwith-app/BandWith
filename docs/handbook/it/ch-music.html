@@ -106,43 +106,37 @@
   <aside class="note tip">In <b class="ui">Add song</b>, un file scelto prima di scrivere il titolo dà il nome al brano. Per i file su iCloud Drive, Google Drive o Dropbox: <b class="ui">Choose a file</b>, poi <b class="ui">Browse</b> e l'app sotto Locations.</aside>
 
   <h3 id="art-song-menu-actions" data-roles="admin,member">La pagina del brano</h3>
-  <p>Toccando un brano nel Repertoire si apre la sua pagina: la casa del brano, fatta per suonarlo. Mostra il brano con le note della band in cima, i suoi file e le proprie note. Gli admin cambiano il brano nell'<b class="ui">Editor</b>, che si apre nella pagina (vedi <a data-ref="edit-or-delete-a-song">Modificare, approvare o eliminare un brano</a>). Finché la pagina è aperta lo schermo resta acceso, così ci si può esercitare senza toccarlo.</p>
-  <p class="steps-title">In alto</p>
+  <p>Toccando un brano nel Repertoire si apre la sua pagina, direttamente sulla musica. In alto ci sono il titolo, la tonalità e i BPM, poi le parole, la griglia o lo spartito. Lo schermo resta acceso finché la pagina è aperta.</p>
+  <p class="steps-title">Aprire il menu</p>
+  <ol class="steps">
+    <li>Toccare la pagina, oppure <b class="ui">Tap for play and edit</b> in alto a destra (i membri leggono <b class="ui">Tap for play and more</b>). Il menu compare in alto e in basso, sopra le parole. Un altro tocco sulla pagina lo nasconde.</li>
+    <li>In alto: <b class="ui">Back</b>, <b class="ui">Edit song</b> (admin), <b class="ui">My setup</b> e <b class="ui">Options</b> (•••).</li>
+    <li>In basso: <b class="ui">My key</b>, <b class="ui">Size</b> e <b class="ui">Count-in</b>, poi <b class="ui">Lyrics</b>, <b class="ui">Chart</b> e <b class="ui">Score</b> (solo quelli che il brano ha), <b class="ui">Chords</b> per mostrare o nascondere gli accordi sopra le parole, e <b class="ui">Play</b>.</li>
+    <li>Toccare <b class="ui">Play</b>: un conteggio, poi il brano segue la sua registrazione o i suoi BPM (vedi <a data-ref="play-a-song-recording">ascoltare una registrazione, aprire una partitura o un link</a>). Mentre suona il menu se ne va; un tocco sulla pagina lo riporta, con <b class="ui">Pause</b>.</li>
+  </ol>
+  <p class="steps-title">Sulla pagina</p>
   <ul>
-    <li><b class="ui">Back</b> torna all'elenco. La riga sopra il titolo riporta l'artista e in quante setlist si trova il brano, per esempio “In 3 setlists”.</li>
-    <li>Sotto il titolo, le etichette mostrano tonalità, BPM, metro, durata e stato: <b class="ui">Ready</b> (con una spunta), <b class="ui">Learning</b> o <b class="ui">Suggested</b>. Un'etichetta compare solo se il brano ha quel dato. Con il nuovo Live, sotto c'è la riga <b class="ui">Ready for Live</b>: per un admin, ogni correzione apre l'<b class="ui">Editor</b> su quel passo.</li>
-    <li>Poi le viste: <b class="ui">Lyrics</b>, <b class="ui">Chords</b>, <b class="ui">Chart</b> e <b class="ui">Score</b>, solo quelle che il brano ha. <b class="ui">Chart</b> è la griglia accordi. <b class="ui">Score</b> è il PDF o la foto caricati, o un link a uno spartito: una foto si vede nella pagina, un PDF mostra il suo nome con <b class="ui">Open the score</b>. Su <b class="ui">Chords</b> e <b class="ui">Chart</b>, − e + traspongono ciò che si vede, solo sul proprio schermo.</li>
+    <li>La nota della band sta sopra la musica, intera, e così le note personali su tutto il brano. C’è anche quello che è stato annotato alle prove.</li>
+    <li><b class="ui">Who sings what</b> sta sotto l’ultima riga (vedi <a data-ref="who-sings-what">dire chi canta cosa</a>).</li>
+    <li>Tenendo premuta una riga o una battuta si suona da lì; tenendo premuta una riga ci si scrive anche una nota.</li>
+    <li>Ancora niente da leggere? La pagina dice <b class="ui">No lyrics or chart yet</b>, con <b class="ui">Add lyrics</b> e <b class="ui">Add a file</b> per gli admin e <b class="ui">Suggest the lyrics</b> per i membri.</li>
   </ul>
   <table class="grid">
-    <thead><tr><th>Parte</th><th>Cosa mostra</th><th>Quando</th></tr></thead>
+    <thead><tr><th>In Options</th><th>Cosa fa</th><th>Chi</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Band notes</b></td><td>Sopra il brano: la nota della band in un riquadro, e ciò che è stato annotato alle prove (<b class="ui">From rehearsals</b>). Gli admin senza ancora una nota hanno <b class="ui">Add a band note</b>, che apre l'<b class="ui">Editor</b> sulle note.</td><td>Quando ci sono note. Per gli admin, sempre</td></tr>
-      <tr><td>Il brano</td><td>La vista scelta. Se mancano ancora le parole, gli admin trovano <b class="ui">Add lyrics &amp; chords</b>, che apre l'<b class="ui">Editor</b> sul testo, e i membri <b class="ui">Suggest the lyrics</b>.</td><td>Sempre</td></tr>
-      <tr><td><b class="ui">Files</b></td><td>Una riga per file, con nome, tipo e dove viene usato, e il suo pulsante: la registrazione (“Recording · Practice, Live, rehearsals”) con <b class="ui">Play</b> e <b class="ui">Pause</b>, lo spartito (“Score · Practice, Live, rehearsals”) con <b class="ui">Open</b>, il video YouTube, Spotify e il link agli accordi (“Link · Opens inside the app”, oppure “Opens in a new tab” su un computer) con <b class="ui">Open</b>. <b class="ui">Save on this device</b> conserva una registrazione caricata per suonarla senza internet. Gli admin hanno <b class="ui">Add a file</b>, che apre l'<b class="ui">Editor</b> sui file.</td><td>Quando il brano ha file. Per gli admin, sempre</td></tr>
-      <tr><td><b class="ui">Just for you</b></td><td>Segnata <b class="ui">Only you see this</b>: le proprie note sul brano (vedi <a data-ref="my-notes-and-files">Le mie note e i miei file su un brano</a>).</td><td>Sempre</td></tr>
+      <tr><td>Lo stato, con <b class="ui">Change</b></td><td>Si sceglie <b class="ui">Learning</b> o <b class="ui">Ready</b>. Su un brano suggerito, sceglierne uno lo approva per la band.</td><td>Admin</td></tr>
+      <tr><td><b class="ui">Edit song</b></td><td>Apre l’editor, per tutta la band: vedi <a data-ref="edit-or-delete-a-song">modificare, approvare o eliminare un brano</a>.</td><td>Admin</td></tr>
+      <tr><td><b class="ui">Suggest a change</b></td><td>Manda agli admin una correzione, una nuova tonalità, tempo o durata, o una nota: vedi <a data-ref="suggest-a-change-to-a-song">suggerire una modifica a un brano</a>.</td><td>Membri</td></tr>
+      <tr><td><b class="ui">Add to My songs</b></td><td>Una versione personale, che nessun altro vede. Quando c’è già, la riga dice <b class="ui">Open in My songs</b> (vedi <a data-ref="my-songs">i miei brani: il tuo repertorio</a>).</td><td>Tutti</td></tr>
+      <tr><td><b class="ui">Notes</b></td><td>La nota della band (<b class="ui">Everyone in the band</b>) e quella personale (<b class="ui">Only you</b>), ognuna con il suo pulsante per scriverla. La nota della band la cambiano solo gli admin.</td><td>Tutti</td></tr>
+      <tr><td><b class="ui">Files</b></td><td>La registrazione, lo spartito, il video YouTube, Spotify e il link agli accordi, ognuno con il suo pulsante. <b class="ui">Save on this device</b> tiene la registrazione per quando non c’è internet. Gli admin hanno anche <b class="ui">Add a file</b>.</td><td>Tutti, quando ci sono file</td></tr>
+      <tr><td><b class="ui">More</b></td><td><b class="ui">Play from a point</b>, <b class="ui">Ready for Live</b>, <b class="ui">Open in Ultimate Guitar</b> e, per gli admin, <b class="ui">Copy to my bands</b> e <b class="ui">Delete</b> (si può annullare per 10 secondi). Quando manca qualcosa per il palco, <b class="ui">Ready for Live</b> è tra le prime righe.</td><td>Tutti</td></tr>
     </tbody>
   </table>
-  <p class="steps-title">In basso</p>
-  <ul>
-    <li><b class="ui">Practice</b> apre il brano a schermo intero nel lettore (vedi <a data-ref="read-a-song">Leggere testi e accordi</a>). Se il brano ha una registrazione, parte. La riga sotto dice <b class="ui">Full screen</b>, con il BPM se il brano ne ha uno.</li>
-    <li><b class="ui">Editor</b> apre nella pagina l'editor del brano, per gli admin (vedi <a data-ref="edit-or-delete-a-song">Modificare, approvare o eliminare un brano</a>). I membri hanno invece <b class="ui">Suggest a change</b>, per inviare all'admin una correzione, una nuova tonalità, un nuovo tempo o una nuova durata, oppure una nota (vedi <a data-ref="suggest-a-change-to-a-song">Suggerire una modifica a un brano</a>).</li>
-    <li><b class="ui">Options</b> (•••) apre lo stato del brano e le altre azioni. Le voci compaiono solo se pertinenti per quel brano. La modifica non è mai in <b class="ui">Options</b>: è nell'<b class="ui">Editor</b>.</li>
-  </ul>
-  <table class="grid">
-    <thead><tr><th>Voce</th><th>Funzione</th><th>Chi la vede</th></tr></thead>
-    <tbody>
-      <tr><td><b class="ui">Mark as ready</b></td><td>Porta lo stato a Ready.</td><td>Admin, se il brano non è Ready</td></tr>
-      <tr><td><b class="ui">Approve · learning</b></td><td>Approva un brano suggerito e lo porta a Learning.</td><td>Admin, su un brano Suggested</td></tr>
-      <tr><td><b class="ui">Back to learning</b></td><td>Riporta un brano Ready a Learning.</td><td>Admin, su un brano Ready</td></tr>
-      <tr><td><b class="ui">Open in Ultimate Guitar</b></td><td>Apre una ricerca del brano su Ultimate Guitar: dentro l'app su telefono o tablet, in una nuova scheda su un computer.</td><td>Tutti</td></tr>
-      <tr><td><b class="ui">Copy to my bands</b></td><td>Elenca le altre band di cui si è admin; una band che ha già il brano mostra <b class="ui">Already has this song</b> e non si può scegliere. Spuntare le band e toccare <b class="ui">Copy to 2 bands</b>. Vengono copiati testo, accordi, struttura, file, note della band e chi canta cosa (per i cantanti che sono anche in quella band); le proprie note restano a chi le ha scritte, sul brano originale. Se una band non riesce, il foglio la nomina con <b class="ui">Try again</b>, e quelle già fatte mostrano <b class="ui">Copied</b>. <b class="ui">Try again</b> non fa mai una seconda copia.</td><td>Admin che sono admin anche di un’altra band</td></tr>
-      <tr><td><b class="ui">Delete</b></td><td>Elimina il brano; <b class="ui">Undo</b> lo riporta per 10 secondi.</td><td>Admin</td></tr>
-    </tbody>
-  </table>
-  <aside class="note tip">Portare un brano suggerito a Learning o Ready da <b class="ui">Options</b> equivale ad accettare il suggerimento; eliminarlo equivale a rifiutarlo. In entrambi i casi il membro che l'ha proposto viene avvisato.</aside>
-  <div class="devnote" data-devices="phone,duoClosed">La pagina occupa tutto lo schermo. Il pulsante tondo <b class="ui">Play</b> sulla riga continua a riprodurre il brano senza aprire la pagina.</div>
-  <div class="devnote" data-devices="tablet">In orizzontale la pagina si apre accanto all'elenco e la riga del brano è segnata con una spunta. In verticale scorre sopra l'elenco da destra.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">La pagina si apre sulla pagina di destra, accanto all'elenco, e la riga del brano è segnata con una spunta. <b class="ui">Back</b> è la freccia nella barra laterale.</div>
+  <p><b class="ui">Copy to my bands</b> elenca le altre band di cui si è admin. Si copiano testo, accordi, struttura, file, note della band e chi canta cosa; le note personali restano sul brano originale. Una band che ha già il brano lo dice e non si può scegliere.</p>
+  <div class="devnote" data-devices="phone,duoClosed">La pagina riempie lo schermo e il menu arriva con un tocco.</div>
+  <div class="devnote" data-devices="tablet">In orizzontale la pagina si apre accanto alla lista, il menu c’è sempre e la riga del brano ha una spunta. In verticale scorre sopra la lista da destra.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">La pagina si apre sulla metà destra, accanto alla lista, con il menu sempre visibile. <b class="ui">Back</b> è la freccia nella barra laterale.</div>
 
   <h3 id="art-edit-or-delete-a-song" data-roles="admin">Modificare, approvare o eliminare un brano</h3>
   <p class="steps-title">Modificare un brano</p>
@@ -176,9 +170,42 @@
     <div data-role="admin">Modifica, cambia di stato ed elimina ogni brano della band.</div>
     <div data-role="member">Non può modificare né eliminare i brani della band e non ha l'<b class="ui">Editor</b>. Usa invece <b class="ui">Suggest a change</b> nella pagina del brano (vedi <a data-ref="suggest-a-change-to-a-song">Suggerire una modifica a un brano</a>).</div>
   </div>
-  <h3 id="art-my-songs" data-roles="admin,member">x</h3>
-  <p>x</p>
-
+  <h3 id="art-my-songs" data-roles="admin,member">I miei brani: il tuo repertorio</h3>
+  <p><b class="ui">My songs</b> appartiene alla persona, non a una band. Non lo vede nessun altro, nemmeno gli admin, e resta uguale quando si cambia band. Lì si fa tutto quello che fa un admin: aggiungere, modificare, suonare, scrivere note, aggiungere file e preparare scalette.</p>
+  <p class="steps-title">Aprirlo e riempirlo</p>
+  <ol class="steps">
+    <li>Nel Repertoire, toccare <b class="ui">My songs</b> accanto al nome della band, in alto. C’è anche sotto <b class="ui">Only you</b> nella pagina <b class="ui">Band</b>.</li>
+    <li>Toccare <b class="ui">Add song</b> (<b class="ui">Add to My songs</b> quando la lista ha già dei brani) per scriverne uno nuovo: vedi <a data-ref="add-a-song">aggiungere un brano al repertorio</a>.</li>
+    <li>Per prendere brani da una band, toccare <b class="ui">Bring from a band</b> (poi è in <b class="ui">Options</b>). Si sceglie la band, si spuntano i brani o si prende una scaletta intera. Un brano già presente lo dice e resta com’è.</li>
+    <li>Da un brano di una band, toccare <b class="ui">Options</b>, poi <b class="ui">Add to My songs</b>.</li>
+  </ol>
+  <p class="steps-title">Dare un brano a una band</p>
+  <ol class="steps">
+    <li>Aprire il proprio brano. La riga sotto il titolo dice a che punto è, per esempio <b class="ui">Only you see this song</b>. Toccarla.</li>
+    <li>Scegliere la band, aggiungere un messaggio se serve, e proporlo. Gli admin della band lo trovano in <b class="ui">Suggestions from members</b>. In una band di cui si è admin non c’è nessuno a cui chiedere: si aggiunge direttamente.</li>
+    <li>Mentre gli admin decidono si può continuare a cambiare il proprio, oppure toccare <b class="ui">Withdraw suggestion</b>.</li>
+  </ol>
+  <table class="grid">
+    <thead><tr><th>Cosa dice la riga</th><th>Significato</th></tr></thead>
+    <tbody>
+      <tr><td><b class="ui">Only you see this song</b></td><td>Nessuna band lo ha ricevuto.</td></tr>
+      <tr><td>“Cambiato da te”, con il nome della band</td><td>Il brano personale è diverso da quello della band. Le modifiche si possono proporre, o tenere per sé.</td></tr>
+      <tr><td>“In attesa di”, con il nome della band</td><td>Il brano è stato proposto; gli admin non hanno ancora risposto.</td></tr>
+      <tr><td>“Ha la versione proposta”, con il nome della band</td><td>Un admin l’ha accettato: ora tutta la band suona quella versione.</td></tr>
+      <tr><td>“L’ha cambiato”, con il nome della band</td><td>Il brano della band è cambiato dopo. Toccando la riga si vede cosa; si prendono le modifiche della band o si tengono le proprie, parte per parte dove sono cambiate entrambe.</td></tr>
+    </tbody>
+  </table>
+  <p class="steps-title">Buono a sapersi</p>
+  <ul>
+    <li>La ricerca guarda nei brani della band e in quelli personali, e li mostra in due gruppi, così è sempre chiaro di chi è un brano.</li>
+    <li>Chi suona in più band tocca il nome della band per scegliere di chi vedere i brani, o <b class="ui">All my bands</b> per vederli tutti insieme. Il resto dell’app resta sulla band attuale.</li>
+    <li>Una registrazione o uno spartito della band si apre dalla copia della band. Uscendo dalla band non c’è più; parole, accordi e note restano.</li>
+  </ul>
+  <aside class="note privacy">Una band non vede mai cosa c’è in <b class="ui">My songs</b>. Vede un brano solo quando viene proposto o aggiunto.</aside>
+  <div class="roles">
+    <div data-role="admin">Ha lo stesso <b class="ui">My songs</b> di tutti. Aggiunge un brano alla sua band senza chiedere.</div>
+    <div data-role="member">Modifica liberamente in <b class="ui">My songs</b>, e propone un brano agli admin della band.</div>
+  </div>
 
   <h2>Testi, accordi e tonalità</h2>
 
@@ -205,49 +232,30 @@
   <aside class="note tip">Se il testo non può essere visualizzato, il lettore mostra <b class="ui">“These lyrics can’t be shown. Check their format in Edit lyrics &amp; chords.”</b></aside>
 
   <h3 id="art-read-a-song" data-roles="admin,member">Leggere testi e accordi</h3>
-  <p>Il lettore a schermo intero permette di cambiare vista, dimensione del testo e tonalità personale.</p>
   <ol class="steps">
-    <li>Nel Repertoire si tocca il brano: la sua pagina mostra il testo. Con <b class="ui">Practice</b> lo si legge a schermo intero nel lettore; dal mini player si tocca <b class="ui">Lyrics</b>.</li>
-    <li>Le schede sotto il titolo passano tra <b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b> e <b class="ui">Chord chart</b>; compaiono solo le viste disponibili per quel brano.</li>
-    <li>I pulsanti − e + in alto (<b class="ui">Smaller text</b>, <b class="ui">Bigger text</b>) cambiano la dimensione del testo.</li>
-    <li>Per leggere in un'altra tonalità si usano − e + attorno alla tonalità sotto le schede; toccando la tonalità si torna all'originale.</li>
-    <li>La X (<b class="ui">Close lyrics</b>) chiude il lettore. Finché è aperto lo schermo resta acceso.</li>
+    <li>Nel Repertoire, toccare il brano: la sua pagina si apre sulle parole, sulla griglia o sullo spartito.</li>
+    <li>Toccare la pagina per il menu, poi <b class="ui">Lyrics</b>, <b class="ui">Chart</b> o <b class="ui">Score</b> per cambiare vista, e <b class="ui">Chords</b> per mostrare o nascondere gli accordi sopra le parole.</li>
+    <li><b class="ui">Size</b> cambia la dimensione del testo. <b class="ui">Fit</b> ingrandisce un brano corto quanto lo schermo permette; uno lungo scorre alla dimensione scelta.</li>
+    <li><b class="ui">My key</b> sposta gli accordi solo per chi legge, su questo dispositivo. Il brano della band resta nella sua tonalità.</li>
   </ol>
-  <p class="steps-title">La parte alta si ripiega durante la lettura</p>
-  <ul>
-    <li>Scorrendo il brano verso il basso, la parte alta del lettore (il titolo, le schede delle viste, la tonalità e <b class="ui">My notes</b>) si ripiega in una sola riga che tiene il titolo, i pulsanti della dimensione del testo e la X, così le parole hanno più spazio.</li>
-    <li>Scorrendo di nuovo verso l'alto, tornando all'inizio del brano, oppure toccando il titolo o ▾ (<b class="ui">Show controls</b>) torna tutto.</li>
-  </ul>
   <table class="grid">
-    <thead><tr><th>Vista</th><th>Contenuto</th></tr></thead>
+    <thead><tr><th>Vista</th><th>Cosa mostra</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Lyrics</b></td><td>Solo le parole, accordi nascosti.</td></tr>
-      <tr><td><b class="ui">Lyrics &amp; chords</b></td><td>Le parole con gli accordi sopra, oppure la partitura iReal se il testo non ha accordi.</td></tr>
-      <tr><td><b class="ui">Chord chart</b></td><td>Solo gli accordi: la partitura iReal battuta per battuta, oppure la progressione di accordi di ogni sezione in riquadri.</td></tr>
+      <tr><td><b class="ui">Lyrics</b></td><td>Le parole, con i loro accordi sopra quando <b class="ui">Chords</b> è acceso.</td></tr>
+      <tr><td><b class="ui">Chart</b></td><td>Gli accordi battuta per battuta, o gli accordi di ogni sezione in riquadri.</td></tr>
+      <tr><td><b class="ui">Score</b></td><td>La foto o il PDF caricato. Se il dispositivo non mostra un PDF nella pagina, c’è <b class="ui">Open the score</b>.</td></tr>
     </tbody>
   </table>
-  <p class="steps-title">La vista viene ricordata</p>
+  <p class="steps-title">My setup</p>
   <ul>
-    <li>La prima volta il lettore si apre sulla vista adatta allo strumento suonato nella band: cantanti su Lyrics; chitarra, tastiere e basso su Lyrics &amp; chords; batteria, percussioni e fiati su Chord chart.</li>
-    <li>In seguito si apre sull'ultima vista scelta su quel dispositivo; la stessa scelta vale in Live.</li>
-    <li>La dimensione del testo resta memorizzata sul dispositivo ed è condivisa con Live.</li>
+    <li>Nel menu, <b class="ui">My setup</b> raccoglie come si legge e si ascolta, solo per chi lo usa. Ci sono <b class="ui">Fit the screen</b>, <b class="ui">Text size</b>, <b class="ui">My key</b>, <b class="ui">Chords</b>, <b class="ui">Repeat signs</b> su una griglia, e <b class="ui">Songs open on</b>.</li>
+    <li><b class="ui">Songs open on</b> parte dallo strumento: il testo per chi canta, la griglia per batteria e percussioni, altrimenti il testo. Se su qualche brano si sceglie sempre la stessa altra vista, la pagina parte da lì e lo dice, con <b class="ui">Undo</b>.</li>
+    <li>Sotto c’è quello che si sente e si vede mentre il brano suona: <b class="ui">Moving highlight</b>, <b class="ui">Count-in</b>, <b class="ui">Count-in sound</b> e <b class="ui">Count-in vibration</b>. Poi le note personali: <b class="ui">Add note</b> e <b class="ui">Add file</b> (vedi <a data-ref="my-notes-and-files">le mie note e i miei file su un brano</a>).</li>
   </ul>
-  <p>Se il brano è in riproduzione nel mini player, il suo player compare in basso nel lettore. L'admin vede anche <b class="ui">Edit chords</b> nell'intestazione.</p>
-  <p class="steps-title">Seguire il brano mentre ci si esercita</p>
-  <ul>
-    <li>Aperto con <b class="ui">Practice</b>, il lettore segue il brano mentre suona la registrazione: la riga cantata e l'accordo suonato si illuminano, e il brano scorre per tenerli in vista, in tutte e tre le viste. Il player della registrazione sta in basso nel lettore, con pausa e play, la posizione e <b class="ui">Stop</b>. Stop torna a 0:00 e il player resta; la X (<b class="ui">Close the player</b>) lo chiude. Spostando lì la registrazione, anche l'evidenziazione si sposta. Un altro brano nel player la interrompe.</li>
-    <li>L'accordo successivo riceve un contorno poco prima di arrivare, come in Live.</li>
-    <li>Un brano con BPM e senza registrazione: toccare <b class="ui">Play at … BPM, after a count-in</b> in alto. Una striscia in alto fa il conteggio al tempo da cui parte il brano, con il brano leggibile sotto e la prima riga già illuminata. Nella striscia scegliere <b class="ui">Count-in off</b>, <b class="ui">1 bar</b> o <b class="ui">2 bars</b> (la striscia resta anche quando è spento, per poterlo riaccendere), e <b class="ui">Sound</b> e <b class="ui">Vibration</b> su questo dispositivo; la scelta viene ricordata. Poi il brano segue il suo tempo con la luce del battito attorno allo schermo. <b class="ui">Pause</b> tiene il segno: la riga resta illuminata e la striscia dice il punto (<b class="ui">Chorus · Bar 3</b>). <b class="ui">Resume</b> rifà il conteggio e riparte dall’inizio di quella battuta; <b class="ui">From the top</b> fa ripartire il brano da capo.</li>
-    <li><b class="ui">Moving highlight</b> sotto il titolo lo spegne e lo riaccende, la stessa scelta di Live. Un brano senza BPM non può seguire: l'interruttore lo dice. Alla band non viene inviato nulla.</li>
-    <li>Esercitandosi su una setlist, l'intestazione dice a che punto si è, per esempio “2 of 3 · Rooftop set”, con <b class="ui">Previous song</b> e <b class="ui">Next song</b>. Quando finisce la registrazione di un brano, il successivo parte da solo. Chiudendo il testo mentre suona una registrazione, la setlist va avanti nel mini player, con gli stessi due pulsanti; lì i brani senza registrazione vengono saltati. Anche i tasti e i controlli multimediali del computer cambiano brano.</li>
-    <li>La musica resta con la pagina da cui è partita. Andando altrove mentre suona, si ferma, e per qualche secondo un avviso propone <b class="ui">Resume</b>: riporta alla stessa pagina, allo stesso brano e allo stesso punto. Continua a suonare con il telefono bloccato o con un'altra app davanti. Con due colonne affiancate, va avanti finché la sua lista è sullo schermo.</li>
-    <li>Un brano con uno spartito caricato (PDF o foto) ha una vista <b class="ui">Score</b> accanto alle altre. Se il dispositivo non mostra il PDF nella pagina, toccare <b class="ui">Open the score</b>.</li>
-    <li>Un brano con solo un link YouTube mostra il video in piccolo sopra il testo (<b class="ui">Open in YouTube</b> è sotto se non parte); una traccia Spotify suona nel suo player e il testo non la segue.</li>
-    <li>Da <b class="ui">To practice</b> il lettore si apre subito. Senza internet mostra la copia conservata su questo dispositivo, con l'etichetta <b class="ui">Offline copy</b>; se il brano non è conservato lì, lo dice, con <b class="ui">Try again</b>.</li>
-  </ul>
-  <div class="devnote" data-devices="duoLaptop">Il brano occupa la metà superiore (il Display) e i controlli del lettore passano nella metà inferiore (il Deck). Lì la parte alta non si ripiega mai.</div>
-  <div class="devnote" data-devices="tablet,duoBook,duoLand">Il lettore si apre nel secondo pannello, accanto al Repertoire.</div>
-  <figure class="shot" data-shot="music-reader" data-device="phone"><figcaption>Il lettore del brano con le schede Lyrics, Lyrics &amp; chords e Chord chart.</figcaption></figure>
+  <p>Da <b class="ui">To practice</b> la pagina del brano si apre subito. Senza internet mostra la copia tenuta su questo dispositivo; se il brano non c’è, lo dice, con <b class="ui">Try again</b>.</p>
+  <div class="devnote" data-devices="duoLaptop">Il brano riempie la metà alta (il Display) e il menu resta sulla metà bassa (il Deck).</div>
+  <div class="devnote" data-devices="tablet,duoBook,duoLand">La pagina si apre nel secondo pannello, accanto al Repertoire.</div>
+  <figure class="shot" data-shot="music-reader" data-device="phone"><figcaption>La pagina di un brano sulle parole, con gli accordi sopra.</figcaption></figure>
 
   <h3 id="art-chart-symbols" data-roles="admin,member">I simboli di una sigla accordi</h3>
   <p>Le sigle importate da iReal Pro o da un file MusicXML mostrano la forma con gli stessi segni ovunque: lettore del brano, editor accordi, Live. Sotto ogni sigla, <b class="ui">What the symbols mean</b> apre questo elenco.</p>
@@ -528,12 +536,20 @@
 
   <h3 id="art-play-a-song-recording" data-roles="admin,member">Ascoltare una registrazione, aprire una partitura o un link</h3>
   <ol class="steps">
-    <li>Nel Repertoire toccare il pulsante tondo <b class="ui">Play</b> sulla riga, oppure toccare il brano e poi <b class="ui">Play</b> sulla riga della registrazione sotto <b class="ui">Files</b>.</li>
-    <li>Una registrazione (file caricato, link Google Drive o qualsiasi link audio) parte nel mini player, con <b class="ui">Pause</b>, <b class="ui">Play</b> e <b class="ui">Stop</b>, più <b class="ui">Lyrics</b> per aprire il lettore. Nell’app una registrazione su Google Drive prima si scarica, poi parte; nel browser Google Drive non la fa partire: aprirla in Drive, o caricare il file nel brano. Per suonarla senza internet, toccare <b class="ui">Save on this device</b> sotto <b class="ui">Files</b>, o <b class="ui">Download audio</b> su una setlist per tutti i suoi brani. Stop torna all’inizio e il player resta; la X lo chiude.</li>
-    <li>Un link YouTube suona in un video piccolo sopra il testo nel lettore, una traccia Spotify nel suo player (vedi <a data-ref="read-a-song">Leggere testi e accordi</a>). Un link di condivisione Dropbox suona come un file caricato, e così uno di Google Drive nelle app per telefono e tablet (non nel browser); un link OneDrive potrebbe non partire, e l’app dice come condividerlo. Sotto <b class="ui">Files</b>, <b class="ui">Open</b> su un link YouTube, Spotify o di accordi lo apre dentro l'app su telefono o tablet, e chiudendolo si torna al brano; su un computer, in una nuova scheda.</li>
-    <li>Per vedere lo spartito, toccare il brano e scegliere la vista <b class="ui">Score</b>: una foto si vede nella pagina, un PDF mostra il suo nome con <b class="ui">Open the score</b>. Fa lo stesso <b class="ui">Open</b> sulla riga dello spartito sotto <b class="ui">Files</b>. Apre uno spartito caricato o un link a uno spartito.</li>
+    <li>Aprire il brano e toccare la pagina: <b class="ui">Play</b> è in basso. Sul telefono, il pulsante rotondo sulla riga di un brano lo fa partire dalla lista.</li>
+    <li>Il conteggio mostra come si conta, poi il brano parte: la riga e l’accordo che si suonano si accendono e la pagina scorre con loro. <b class="ui">Moving highlight</b> in <b class="ui">My setup</b> lo spegne.</li>
+    <li>Per partire da un altro punto, tenere premuta una riga o una battuta, oppure toccare <b class="ui">Options</b>, <b class="ui">More</b>, <b class="ui">Play from a point</b>.</li>
+    <li>Un tocco sulla pagina mostra <b class="ui">Pause</b>; <b class="ui">Stop</b> torna all’inizio.</li>
   </ol>
-  <aside class="note tip">Se non si apre nulla, l'app mostra <b class="ui">“Could not open this song. Check its recording or links.”</b> Se un link non funziona nel player, <b class="ui">Open the link</b> lo apre altrove.</aside>
+  <p class="steps-title">Cosa si sente</p>
+  <ul>
+    <li>Con più di una sorgente, <b class="ui">Listen</b> nel menu passa dall’una all’altra: <b class="ui">Recording</b>, <b class="ui">Backing track</b>, <b class="ui">YouTube</b>, <b class="ui">Spotify</b> o <b class="ui">No sound</b>.</li>
+    <li><b class="ui">No sound</b> segue i BPM, con il conteggio. Il video YouTube e Spotify suonano nel loro lettore; l’evidenziazione non li segue.</li>
+    <li>Un link di condivisione Dropbox suona come un file caricato, e così uno di Google Drive nelle app per telefono e tablet, non in un browser. Un link OneDrive potrebbe non suonare, e l’app dice come condividerlo.</li>
+    <li>Per ascoltare la registrazione senza internet c’è <b class="ui">Save on this device</b> in <b class="ui">Options</b>, <b class="ui">Files</b>, oppure <b class="ui">Download audio</b> su una scaletta per tutti i suoi brani.</li>
+  </ul>
+  <p>In <b class="ui">Options</b>, <b class="ui">Files</b>, un link YouTube, Spotify o agli accordi si apre dentro l’app su telefono e tablet, e in una nuova scheda sul computer. La musica resta con la sua pagina: andando altrove nell’app si ferma, e per qualche secondo compare <b class="ui">Resume</b>. Continua con il telefono bloccato o con un’altra app davanti.</p>
+  <aside class="note tip">Se non si apre niente, l’app dice che non è riuscita ad aprire il brano e di controllare la registrazione o i link. Se un link non funziona nel lettore, <b class="ui">Open the link</b> lo apre altrove.</aside>
 
   <h3 id="art-my-notes-and-files" data-roles="admin,member">Le mie note e i miei file su un brano</h3>
   <p>Ognuno può aggiungere note private sul brano, su una riga, su una parola o su un accordo, e conservare file propri.</p>
@@ -665,18 +681,32 @@
     <li>Quanti brani non hanno durata: aggiungendola con Edit il totale diventa esatto.</li>
   </ul>
   <p>Dopo il salvataggio i membri attivi della band ricevono un'unica push con le modifiche, ad esempio <b class="ui">“Setlist updated · Rooftop set”</b> e <b class="ui">“Leo M.: 2 songs moved, 1 added.”</b>; un cambio di nome viene segnalato solo se nessun brano è cambiato.</p>
-  <p>Per ripassarla, aprire la setlist e toccare <b class="ui">Practice setlist</b>: i brani si aprono nel lettore nell’ordine della setlist (vedi <a data-ref="read-a-song">Leggere testi e accordi</a>). Possono farlo tutti i membri della band.</p>
+  <p>Per provarla tutta, aprire la scaletta e toccare <b class="ui">Play setlist</b>: si apre la pagina di ogni brano, uno dopo l’altro, e il brano dopo parte da solo. <b class="ui">My setup</b> lo spegne, con <b class="ui">Next song starts by itself</b>. Toccando un solo brano, la sua pagina si apre con il brano prima e quello dopo in basso, e uno scorrimento cambia brano. Può farlo chiunque nella band (vedi <a data-ref="read-a-song">leggere testi e accordi</a>).</p>
   <p>Si può partire anche da bandwith.fun, con il crea scalette gratuito: lì si tocca <b class="ui">Portala in BandWith</b>. Con un account nuovo i brani sono nel repertorio e la scaletta è pronta quando la band è creata. Con un account esistente l'app mostra <b class="ui">Your setlist is here</b>: da lì la si aggiunge alla propria band (serve essere admin), oppure <b class="ui">Not now</b> e la si ritrova in Songs &amp; setlists.</p>
   <aside class="note tip">Uscendo dall'editor con modifiche non salvate compare <b class="ui">“Save the setlist changes?”</b> con <b class="ui">Save</b>, <b class="ui">Discard</b> e <b class="ui">Keep editing</b>.</aside>
   <div class="roles">
     <div data-role="admin">Crea, modifica, rinomina ed elimina le setlist.</div>
-    <div data-role="member">Apre le setlist in sola lettura: ordine, set, durata, <b class="ui">Practice setlist</b> e <b class="ui">Export setlist as PDF</b> sotto <b class="ui">Options</b>. Niente Edit né Save.</div>
+    <div data-role="member">Apre le scalette in sola lettura: ordine, set, tonalità e durata, <b class="ui">Play setlist</b> e, in <b class="ui">Options</b>, <b class="ui">Export setlist as PDF</b>. Niente Edit, niente Save.</div>
   </div>
   <div class="devnote" data-devices="tablet,duoBook,duoLand">La setlist si apre nel secondo pannello, accanto all'elenco delle setlist.</div>
   <figure class="shot" data-shot="music-setlist-editor" data-device="phone"><figcaption>L'editor della setlist con due set, ognuno con il suo Add songs.</figcaption></figure>
-  <h3 id="art-setlist-key" data-roles="admin,member">x</h3>
-  <p>x</p>
-
+  <h3 id="art-setlist-key" data-roles="admin,member">Suonare un brano in un’altra tonalità in una scaletta</h3>
+  <ol class="steps">
+    <li>Nel Repertoire, aprire la scaletta. La tonalità di ogni brano è in fondo alla sua riga.</li>
+    <li>Toccare la tonalità. Si apre <b class="ui">Key in this setlist</b>: − e + la spostano di un semitono alla volta.</li>
+    <li>Toccare <b class="ui">Done</b>. La nuova tonalità è salvata per tutta la band, solo in questa scaletta.</li>
+  </ol>
+  <ul>
+    <li>La riga mostra la nuova tonalità e di quanto si è spostata. Aperto da questa scaletta e in Live, il brano mostra gli accordi in quella tonalità.</li>
+    <li>Per tornare alla tonalità del brano si riapre il foglio: un pulsante sotto la tonalità lo fa con un tocco.</li>
+    <li>La tonalità personale (<b class="ui">My key</b>) parte da quella in cui la scaletta suona il brano, e resta visibile solo a chi la imposta.</li>
+    <li>Una registrazione, una base e uno spartito caricato non possono cambiare tonalità: restano come sono, e il foglio lo dice.</li>
+  </ul>
+  <aside class="note warning"><b class="ui">Members need BandWith 2.0 or later to see this key.</b> Un’app più vecchia mostra ancora la tonalità del brano.</aside>
+  <div class="roles">
+    <div data-role="admin">Cambia la tonalità di qualsiasi brano nelle scalette della band.</div>
+    <div data-role="member">Vede in che tonalità si suona ogni brano. Non può cambiarla.</div>
+  </div>
 
   <h3 id="art-setlists-and-sets" data-roles="admin,member">Setlist, set e setlist salvate</h3>
   <p>Una setlist è un elenco ordinato di brani della band, diviso in set (Set 1, Set 2…), ad esempio prima e dopo una pausa. Un brano sta in una setlist una volta sola.</p>

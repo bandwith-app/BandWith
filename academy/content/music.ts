@@ -205,64 +205,53 @@ const music: AreaModule = {
     {
       id: "song-menu-actions",
       title: "The song page: every action",
-      summary: "What a song's page shows, what each item under Options does, and who sees it.",
+      summary: "What a song's page shows, where Play and the menu are, and what is in Options.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["song page", "song actions", "song options", "options", "practise", "practice", "ultimate guitar", "mark as ready"],
       related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording", "chord-editor"],
       body: [
-        { type: "p", text: "Tap a song in the Repertoire to open its page: the song's home, made for playing it. It shows the song with the band's notes on top, its files and your own notes. Admins change the song in the **Editor**, which opens in the page (see [[edit-or-delete-a-song]]). While the page is open the screen stays on, so you can practice without touching it." },
+        { type: "p", text: "Tap a song in the Repertoire: its page opens on the music. The title, the key and the BPM are on top, then the words, the chart or the score. The screen stays on while the page is open." },
         {
-          type: "list",
-          title: "At the top",
+          type: "steps",
+          title: "Open the menu",
           items: [
-            "**Back** returns to the list. The line above the title gives the artist and how many setlists the song is in, for example “In 3 setlists”.",
-            "Under the title, chips show the key, the BPM, the time signature, the length and the status: **Ready** (with a check), **Learning** or **Suggested**. A chip shows only when the song has that detail. With the new Live, the **Ready for Live** row is under them: for an admin, each fix opens the **Editor** at that step.",
-            "Then the views: **Lyrics**, **Chords**, **Chart** and **Score**, only the ones the song has. **Chart** is the chord chart. **Score** is the uploaded PDF or photo, or a sheet music link: a photo shows in the page, a PDF shows its name with **Open the score**. On **Chords** and **Chart**, − and + transpose what you see, on your screen only.",
-          ],
-        },
-        {
-          type: "table",
-          head: ["Part", "What it shows", "When"],
-          rows: [
-            ["**Band notes**", "Above the song: the band's note as a card, and what was noted at rehearsals (**From rehearsals**). Admins with no note yet get **Add a band note**, which opens the **Editor** on the notes.", "When there are notes. For admins, always"],
-            ["The song", "The view you picked. With no words yet, admins get **Add lyrics & chords**, which opens the **Editor** on the lyrics, and members get **Suggest the lyrics**.", "Always"],
-            ["**Files**", "One row per file, with its name, what it is and where it is used, and its button: the recording (“Recording · Practice, Live, rehearsals”) with **Play** and **Pause**, the score (“Score · Practice, Live, rehearsals”) with **Open**, the YouTube video, Spotify and the chords link (“Link · Opens inside the app”, or “Opens in a new tab” on a computer) with **Open**. **Save on this device** keeps an uploaded recording for playing with no internet. Admins have **Add a file**, which opens the **Editor** on its files.", "When the song has files. For admins, always"],
-            ["**Just for you**", "Marked **Only you see this**: your own notes on the song (see [[my-notes-and-files]]).", "Always"],
+            "Tap the page, or **Tap for play and edit** at the top right (members read **Tap for play and more**). The menu shows at the top and at the bottom, over the words. Tap the page again to hide it.",
+            "At the top: **Back**, **Edit song** (admins), **My setup** and **Options** (•••).",
+            "At the bottom: **My key**, **Size** and **Count-in**, then **Lyrics**, **Chart** and **Score** (only the ones the song has), **Chords** to show or hide the chords over the words, and **Play**.",
+            "Tap **Play**: a count-in, then the song follows its recording or its BPM (see [[play-a-song-recording]]). The menu goes while it plays; tap the page for **Pause**.",
           ],
         },
         {
           type: "list",
-          title: "At the bottom",
+          title: "On the page",
           items: [
-            "**Practice** opens the song full screen in the song reader (see [[read-a-song]]). If the song has a recording, it starts playing. The line under the label says **Full screen**, with the BPM when the song has one.",
-            "**Editor** opens the song editor in the page, for admins: see [[edit-or-delete-a-song]]. Members have **Suggest a change** instead, to send the admin a correction, a new key, tempo or length, or a note (see [[suggest-a-change-to-a-song]]).",
-            "**Options** (•••) opens the song's status and other actions. Items appear only when they apply to that song. Editing is never in **Options**: it is in the **Editor**.",
+            "The band's note shows above the music, whole, and so do your own notes on the whole song. What was noted at rehearsals is there too.",
+            "**Who sings what** is under the last line (see [[who-sings-what]]).",
+            "Hold a line or a bar to play from there; hold a line to write a note on it.",
+            "Nothing to read yet? The page says **No lyrics or chart yet**, with **Add lyrics** and **Add a file** for admins and **Suggest the lyrics** for members.",
           ],
         },
         {
           type: "table",
-          head: ["Item", "What it does", "Who"],
+          head: ["In Options", "What it does", "Who"],
           rows: [
-            ["**Mark as ready**", "Sets the status to Ready.", "Admins, when the song is not Ready"],
-            ["**Approve · learning**", "Approves a suggested song and sets it to Learning.", "Admins, on a Suggested song"],
-            ["**Back to learning**", "Moves a Ready song back to Learning.", "Admins, on a Ready song"],
-            ["**Open in Ultimate Guitar**", "Opens a search for the song on Ultimate Guitar: inside the app on a phone or tablet, in a new tab on a computer.", "Everyone"],
-            ["**Copy to my bands**", "Lists the other bands where you are an admin; a band that already has the song shows **Already has this song** and can't be picked. Tick the bands and tap **Copy to 2 bands**. Lyrics, chords, structure, files, the band's notes and who sings what (for the singers who are in that band too) are copied; your own notes stay with you, on the original song. If a band fails, the sheet names it with **Try again**, and the bands already done show **Copied**. **Try again** never makes a second copy.", "Admins who are also an admin of another band"],
-            ["**Delete**", "Deletes the song; **Undo** brings it back for 10 seconds.", "Admins"],
+            ["The status, with **Change**", "Pick **Learning** or **Ready**. On a suggested song, picking one approves it for the band.", "Admins"],
+            ["**Edit song**", "Opens the editor, for the whole band: see [[edit-or-delete-a-song]].", "Admins"],
+            ["**Suggest a change**", "Sends the admins a correction, a new key, tempo or length, or a note: see [[suggest-a-change-to-a-song]].", "Members"],
+            ["**Add to My songs**", "Your own version, only you see it. Once it is there, the row reads **Open in My songs** (see [[my-songs]]).", "Everyone"],
+            ["**Notes**", "The band's note (**Everyone in the band**) and yours (**Only you**), each with its button to write it. Only admins change the band's note.", "Everyone"],
+            ["**Files**", "The recording, the score, the YouTube video, Spotify and the chords link, each with its button. **Save on this device** keeps the recording for when there is no internet. Admins also have **Add a file**.", "Everyone, when there are files"],
+            ["**More**", "**Play from a point**, **Ready for Live**, **Open in Ultimate Guitar** and, for admins, **Copy to my bands** and **Delete** (you can undo for 10 seconds). When something is missing for the stage, **Ready for Live** is one of the first rows instead.", "Everyone"],
           ],
         },
-        {
-          type: "note",
-          tone: "tip",
-          text: "Moving a suggested song to Learning or Ready from **Options** accepts the member's suggestion, and deleting it rejects it. Either way the member who suggested it is told.",
-        },
+        { type: "p", text: "**Copy to my bands** lists the other bands where you are an admin. Lyrics, chords, structure, files, the band's notes and who sings what are copied; your own notes stay on the original song. A band that already has the song says so and can't be picked." },
         {
           type: "devices",
           rows: [
-            { devices: ["phone", "duoClosed"], text: "The page fills the screen. The round **Play** button on a song row still plays the song without opening the page." },
-            { devices: ["tablet"], text: "In landscape the page opens beside the list, and the song's row is marked with a check. In portrait it slides over the list from the right." },
-            { devices: ["duoBook", "duoLand"], text: "The page opens on the right page, beside the list, and the song's row is marked with a check. **Back** is the arrow in the rail." },
+            { devices: ["phone", "duoClosed"], text: "The page fills the screen, and the menu comes with a tap." },
+            { devices: ["tablet"], text: "In landscape the page opens beside the list, the menu is always there, and the song's row is marked with a check. In portrait it slides over the list from the right." },
+            { devices: ["duoBook", "duoLand"], text: "The page opens on the right page, beside the list, with its menu always there. **Back** is the arrow in the rail." },
           ],
         },
       ],
@@ -333,14 +322,61 @@ const music: AreaModule = {
     },
     {
       id: "my-songs",
-      title: "x",
-      summary: "x",
+      title: "My songs: your own repertoire",
+      summary: "Songs and setlists only you see, that follow you in every band, and how to propose one to a band.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["my songs", "private songs", "own repertoire", "bring songs", "propose a song"],
-      related: ["edit-or-delete-a-song"],
+      related: ["repertoire-overview", "edit-or-delete-a-song", "suggest-a-change-to-a-song", "build-a-setlist"],
       body: [
-        { type: "p", text: "x" },
+        { type: "p", text: "**My songs** is yours, not a band's. Nobody else sees it, admins included, and it stays the same when you switch band. There you do everything an admin does: add, edit, play, write notes, add files and build setlists." },
+        {
+          type: "steps",
+          title: "Open it and fill it",
+          items: [
+            "In the Repertoire, tap **My songs** beside the band's name at the top. It is also under **Only you** on the **Band** page.",
+            "Tap **Add song** (**Add to My songs** once the list has songs) to write a new one: see [[add-a-song]].",
+            "To take songs from a band, tap **Bring from a band** (later it is in **Options**). Pick the band, tick the songs or choose a whole setlist, then bring them in. A song you already have says so and stays as yours.",
+            "From a band's song, tap **Options**, then **Add to My songs**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Give a song to a band",
+          items: [
+            "Open your song. The line under the title says where it stands, for example **Only you see this song**. Tap it.",
+            "Pick the band, add a message if it helps, and propose it. The band's admins find it under **Suggestions from members**. In a band where you are an admin there is nobody to ask: you add it yourself.",
+            "You can keep changing yours while they decide, or tap **Withdraw suggestion**.",
+          ],
+        },
+        {
+          type: "table",
+          head: ["What the line says", "Meaning"],
+          rows: [
+            ["**Only you see this song**", "No band has it from you."],
+            ["“Changed by you”, with the band's name", "Yours differs from the band's. Propose your changes, or keep them for you."],
+            ["“Waiting for”, with the band's name", "You proposed it; the admins haven't answered yet."],
+            ["“Has your version”, with the band's name", "An admin accepted it: the whole band now plays it your way."],
+            ["“Changed it”, with the band's name", "The band's song changed after you took it. Tap the line to see what, then take their changes or keep yours, part by part where you both changed it."],
+          ],
+        },
+        {
+          type: "list",
+          title: "Good to know",
+          items: [
+            "The search looks in the band's songs and in yours, and shows them in two groups, so you always know whose song it is.",
+            "In more than one band? Tap the band's name to pick whose songs to see, or **All my bands** for all of them together. The rest of the app stays on your current band.",
+            "A recording or a score that belongs to the band plays from the band's own copy. If you leave the band, it is no longer there; your words, chords and notes stay.",
+          ],
+        },
+        { type: "note", tone: "privacy", text: "A band never sees what is in **My songs**. It sees a song only when you propose it or add it." },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Has the same **My songs** as everyone. Adds a song to their own band without asking." },
+            { role: "member", text: "Edits freely in **My songs**, and proposes a song to the band's admins." },
+          ],
+        },
       ],
     },
     {
@@ -390,7 +426,7 @@ const music: AreaModule = {
     {
       id: "read-a-song",
       title: "Read lyrics and chords",
-      summary: "Open a song in the full-screen reader, switch views, change the text size and transpose for yourself.",
+      summary: "Read on the song's page: words, chart or score, the size, and your own key.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["lyrics", "chords", "lyrics and chords", "chord chart", "structure", "reader", "text size", "song view", "chart"],
@@ -399,66 +435,39 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap the song: its page shows the lyrics. Tap **Practice** to read them full screen in the song reader. From the mini player, tap **Lyrics**.",
-            "Switch between **Lyrics**, **Lyrics & chords** and **Chord chart** with the tabs under the title. Only the views the song has are shown.",
-            "Tap the − and + buttons (**Smaller text**, **Bigger text**) at the top to change the text size.",
-            "To read in another key, use − and + around the key under the tabs. Tap the key to go back to the original.",
-            "Tap X (**Close lyrics**) to close the reader.",
-          ],
-        },
-        {
-          type: "list",
-          title: "The top folds away while you read",
-          items: [
-            "Scroll the song down and the top of the reader (the title, the view tabs, the key and **My notes**) folds into one line that keeps the title, the text size buttons and X, so the words get the room.",
-            "Scroll back up, reach the top of the song, or tap the title or :down: (**Show controls**) to bring everything back.",
-          ],
-        },
-        {
-          type: "list",
-          title: "Following the song while you practice",
-          items: [
-            "Opened with **Practice**, the reader follows the song while its recording plays: the line being sung and the chord being played light up, and the song scrolls to keep them in view, in all three views. The recording's player sits at the bottom of the reader, with pause and play, the position and **Stop**. Stop goes back to 0:00 and the player stays; the X (**Close the player**) closes it. Move the recording along there and the highlight moves with it. Another song in the player ends it.",
-            "The next chord gets an outline just before it comes, as in Live.",
-            "A song with a BPM and no recording: tap **Play at … BPM, after a count-in** at the top. A strip at the top counts you in at the tempo the song starts at, with the song readable under it and its first line already lit. In the strip choose **Count-in off**, **1 bar** or **2 bars** (the strip stays while it is off, so you can turn it back on), and **Sound** and **Vibration** on this device; your choice is kept. Then the song follows its tempo with the beat light around the screen. **Pause** keeps your place: the line stays lit, and the strip says where you are (**Chorus · Bar 3**). **Resume** counts you in again and starts at the beginning of that bar; **From the top** starts the song over.",
-            "**Moving highlight** under the title turns it off and on, the same choice as in Live. A song with no BPM can't follow: the switch says so. Nothing is sent to the band.",
-            "Practicing a setlist: the header says where you are, for example “2 of 3 · Rooftop set”, with **Previous song** and **Next song**. When a song's recording ends, the next song starts by itself. Close the lyrics while a recording plays and the setlist goes on in the mini player, with the same two buttons; songs with no recording are passed over there. The media keys and controls of your computer change song too.",
-            "The music stays with the page you started it from. Go anywhere else while it plays and it stops, and a notice offers **Resume** for a few seconds: it brings back the same page, song and point. It keeps playing with the phone locked or another app in front. With two columns side by side, it goes on while its list is on screen.",
-            "A song with an uploaded chart (PDF or photo) has a **Score** view next to the others. If your device can't show the PDF in the page, tap **Open the score**.",
-            "A song with only a YouTube link shows the video small above the lyrics (**Open in YouTube** is under it if it won't play); a Spotify track plays in Spotify's own player and the lyrics don't follow it.",
-            "From **To practice**, the reader opens at once. With no internet it shows the copy kept on this device, marked **Offline copy**; if the song isn't kept there, it says so, with **Try again**.",
+            "In the Repertoire, tap the song: its page opens on the words, the chart or the score.",
+            "Tap the page for the menu, then **Lyrics**, **Chart** or **Score** to change view, and **Chords** to show or hide the chords over the words.",
+            "**Size** changes the size of the text. **Fit** makes a short song as big as the screen allows; a long one scrolls at your size.",
+            "**My key** moves the chords for you only, on this device. The band's song stays in its key.",
           ],
         },
         {
           type: "table",
           head: ["View", "What it shows"],
           rows: [
-            ["**Lyrics**", "The words only, chords hidden."],
-            ["**Lyrics & chords**", "The words with their chords above them, or the iReal chart if the lyrics have no chords."],
-            ["**Chord chart**", "The chords only: the iReal chart bar by bar, or each section's chord progression in boxes."],
+            ["**Lyrics**", "The words, with their chords above them when **Chords** is on."],
+            ["**Chart**", "The chords bar by bar, or each section's chords in boxes."],
+            ["**Score**", "The uploaded photo or PDF. If your device can't show a PDF in the page, tap **Open the score**."],
           ],
         },
         {
           type: "list",
-          title: "Your view is remembered",
+          title: "My setup",
           items: [
-            "The first time, the reader opens on the view for your instrument in the band: singers on Lyrics; guitar, keys and bass on Lyrics & chords; drums, percussion and horns on Chord chart.",
-            "After that it opens on the view you last picked on this device. The same choice applies in Live.",
-            "The text size is kept on this device and shared with Live.",
+            "In the menu, tap **My setup**: how you read and listen, only for you. It has **Fit the screen**, **Text size**, **My key**, **Chords**, **Repeat signs** on a chart, and **Songs open on**.",
+            "**Songs open on** starts from what you play: the lyrics if you sing, the chart for drums and percussion, else the lyrics. Pick the same other view on a few songs and the page starts there: “Songs now open on Chart”, with **Undo**.",
+            "Under it, what you hear and see while the song plays: **Moving highlight**, **Count-in**, **Count-in sound** and **Count-in vibration**. Then your notes: **Add note** and **Add file** (see [[my-notes-and-files]]).",
           ],
         },
-        {
-          type: "p",
-          text: "If the song is playing in the mini player, its player shows at the bottom of the reader. Admins also see **Edit chords** in the header. The screen stays on while you read.",
-        },
+        { type: "p", text: "From **To practice**, the song's page opens at once. With no internet it shows the copy kept on this device; if the song isn't kept there, it says so, with **Try again**." },
         {
           type: "devices",
           rows: [
-            { devices: ["duoLaptop"], text: "The song fills the top half (the Display) and the reader's controls move to the bottom half (the Deck). The top never folds there." },
-            { devices: ["tablet", "duoBook", "duoLand"], text: "The reader opens in the second pane, beside the Repertoire." },
+            { devices: ["duoLaptop"], text: "The song fills the top half (the Display) and the menu stays on the bottom half (the Deck)." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "The page opens in the second pane, beside the Repertoire." },
           ],
         },
-        { type: "shot", id: "music-reader", caption: "The song reader with the Lyrics, Lyrics & chords and Chord chart tabs." },
+        { type: "shot", id: "music-reader", caption: "A song's page on the words, with its chords above them." },
       ],
     },
     {
@@ -972,7 +981,7 @@ const music: AreaModule = {
     {
       id: "play-a-song-recording",
       title: "Play a recording, open a score or a link",
-      summary: "Listen to the band's recording in the mini player and open scores and links.",
+      summary: "Play a song on its page, with a count-in and a moving highlight, and open its files.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["play", "audio", "mini player", "recording", "spotify", "youtube", "pdf chart"],
@@ -981,17 +990,24 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap the round **Play** button on a song row, or tap the song and tap **Play** on the recording's row under **Files**.",
-            "A recording (an uploaded file, a Google Drive link or any audio link) plays in the mini player. Use **Pause**, **Play** and **Stop** there, and **Lyrics** to open the song reader. In the app, a Google Drive recording downloads first, then plays. In a browser, Google Drive doesn't let it play: open it in Drive, or upload the file to the song. To play it with no internet, tap **Save on this device** under **Files**, or **Download audio** on a setlist for all its songs. Stop goes back to the start and the player stays; the X closes it.",
-            "A YouTube link plays in a small video above the lyrics in the song reader, and a Spotify track in its own player (see [[read-a-song]]). A Dropbox share link plays like an uploaded file, and so does a Google Drive one in the phone and tablet apps (not in a browser); a OneDrive link may not play, and the app says how to share it. Under **Files**, **Open** on a YouTube, Spotify or chords link opens it inside the app on a phone or tablet, and closing it brings you back to the song; on a computer, in a new tab.",
-            "To see the score, tap the song and pick the **Score** view: a photo shows in the page, a PDF shows its name with **Open the score**. **Open** on the score's row under **Files** does the same. It opens an uploaded score or a sheet music link.",
+            "Open the song and tap the page: **Play** is at the bottom. On a phone, the round button on a song's row plays it from the list.",
+            "The count-in shows how it is counted, then the song starts: the line and the chord being played light up, and the page scrolls with them. **Moving highlight** in **My setup** turns that off.",
+            "To start from somewhere else, hold a line or a bar, or tap **Options**, **More**, **Play from a point**.",
+            "Tap the page for **Pause**; **Stop** goes back to the start.",
           ],
         },
         {
-          type: "note",
-          tone: "tip",
-          text: "If nothing opens, the app says “Could not open this song. Check its recording or links.” If a link fails in the player, **Open the link** opens it elsewhere.",
+          type: "list",
+          title: "What you hear",
+          items: [
+            "With more than one source, **Listen** in the menu switches between them: **Recording**, **Backing track**, **YouTube**, **Spotify** or **No sound**.",
+            "**No sound** follows the BPM, with the count-in. The YouTube video and Spotify play in their own player; the highlight doesn't follow them.",
+            "A Dropbox share link plays like an uploaded file, and so does a Google Drive one in the phone and tablet apps, not in a browser. A OneDrive link may not play, and the app says how to share it.",
+            "To play the recording with no internet, tap **Save on this device** under **Options**, **Files**, or **Download audio** on a setlist for all its songs.",
+          ],
         },
+        { type: "p", text: "Under **Options**, **Files**, a YouTube, Spotify or chords link opens inside the app on a phone or tablet, and in a new tab on a computer. The music stays with its page: go elsewhere in the app and it stops, with **Resume** offered for a few seconds. It keeps playing with the phone locked or another app in front." },
+        { type: "note", tone: "tip", text: "If nothing opens, the app says “Could not open this song. Check its recording or links.” If a link fails in the player, **Open the link** opens it elsewhere." },
       ],
     },
     {
@@ -1214,7 +1230,7 @@ const music: AreaModule = {
       roles: ["admin"],
       kind: "task",
       keywords: ["new setlist", "create setlist", "set list", "running order", "playlist"],
-      related: ["setlists-and-sets", "attach-a-setlist-to-a-gig", "edit-a-gig-setlist", "music-notifications"],
+      related: ["setlists-and-sets", "setlist-key", "attach-a-setlist-to-a-gig", "edit-a-gig-setlist", "music-notifications"],
       body: [
         {
           type: "steps",
@@ -1243,7 +1259,7 @@ const music: AreaModule = {
           type: "p",
           text: "After you save, the band's active members get one push with what changed, for example “Setlist updated · Rooftop set” and “Leo M.: 2 songs moved, 1 added.” A rename is mentioned only when no song changed.",
         },
-        { type: "p", text: "To run through it, open the setlist and tap **Practice setlist**: the songs open in the reader in the setlist’s order (see [[read-a-song]]). Everyone in the band can do it." },
+        { type: "p", text: "To run through it, open the setlist and tap **Play setlist**: each song's page opens in turn, and the next song starts by itself. **My setup** turns that off, with **Next song starts by itself**. Or tap one song: its page opens with the song before and the one after at the bottom, and a swipe changes song. Everyone in the band can do it (see [[read-a-song]])." },
         { type: "p", text: "You can also start on bandwith.fun, with the free setlist maker: tap **Bring it to BandWith** there. With a new account, its songs are in your repertoire and the setlist is ready once the band is created. With an account you already have, the app shows **Your setlist is here**: add it to your band there (you need to be its admin), or **Not now** and find it later in Songs & setlists." },
         {
           type: "note",
@@ -1254,7 +1270,7 @@ const music: AreaModule = {
           type: "roles",
           rows: [
             { role: "admin", text: "Creates, edits, renames and deletes setlists." },
-            { role: "member", text: "Opens setlists read-only: the order, sets and running time, **Practice setlist**, and **Export setlist as PDF** under **Options**. No Edit, no Save." },
+            { role: "member", text: "Opens setlists read-only: the order, sets, keys and running time, **Play setlist**, and **Export setlist as PDF** under **Options**. No Edit, no Save." },
           ],
         },
         {
@@ -1266,14 +1282,38 @@ const music: AreaModule = {
     },
     {
       id: "setlist-key",
-      title: "x",
-      summary: "x",
+      title: "Play a song in another key in one setlist",
+      summary: "A setlist can have its own key for a song. The song, and the other setlists, stay as they are.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["setlist key", "other key", "key only here", "transpose one setlist"],
-      related: ["build-a-setlist"],
+      related: ["build-a-setlist", "transpose-and-tempo", "setlists-and-sets"],
       body: [
-        { type: "p", text: "x" },
+        {
+          type: "steps",
+          items: [
+            "In the Repertoire, open the setlist. Each song's key is at the end of its row.",
+            "Tap the key. **Key in this setlist** opens: − and + move it a semitone at a time.",
+            "Tap **Done**. The new key is saved for the whole band, in this setlist only.",
+          ],
+        },
+        {
+          type: "list",
+          items: [
+            "The row shows the new key with how far it moved. Opened from this setlist and in Live, the song shows its chords in that key.",
+            "To go back to the song's own key, open the sheet again: a button under the key does it in one tap.",
+            "Your own key (**My key**) counts from the key the setlist plays it in, and is still only yours.",
+            "A recording, a backing track and an uploaded score can't change key: they stay as they are, and the sheet says so.",
+          ],
+        },
+        { type: "note", tone: "warning", text: "**Members need BandWith 2.0 or later to see this key.** An older app still shows the song's own key." },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Changes the key of any song in the band's setlists." },
+            { role: "member", text: "Sees the key each song is played in. Can't change it." },
+          ],
+        },
       ],
     },
     {

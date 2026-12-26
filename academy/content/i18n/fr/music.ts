@@ -198,67 +198,53 @@ const music: AreaText = {
     {
       id: "song-menu-actions",
       title: "La page du morceau : toutes les actions",
-      summary: "Ce que montre la page d’un morceau, ce que fait chaque option sous Options, et qui la voit.",
+      summary: "Ce que montre la page d’un morceau, où sont Play et le menu, et ce qu’il y a dans Options.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["page du morceau", "actions du morceau", "options du morceau", "options", "travailler", "ultimate guitar", "marquer comme prêt"],
       related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording", "chord-editor"],
       body: [
+        { type: "p", text: "Touche un morceau dans le répertoire : sa page s’ouvre sur la musique. En haut, le titre, la tonalité et le BPM, puis les paroles, la grille ou la partition. L’écran reste allumé tant que la page est ouverte." },
         {
-          type: "p",
-          text: "Touche un morceau dans le Répertoire pour ouvrir sa page : la maison du morceau, faite pour le jouer. Elle montre le morceau avec les notes du groupe en haut, ses fichiers et tes propres notes. Les admins modifient le morceau dans l’**Éditeur**, qui s’ouvre dans la page (voir [[edit-or-delete-a-song]]). Tant que la page est ouverte, l’écran reste allumé : tu peux t’exercer sans le toucher.",
-        },
-        {
-          type: "list",
-          title: "En haut",
+          type: "steps",
+          title: "Ouvrir le menu",
           items: [
-            "**Retour** revient à la liste. La ligne au-dessus du titre donne l’artiste et le nombre de setlists où figure le morceau, par exemple « Dans 3 setlists ».",
-            "Sous le titre, des pastilles affichent la tonalité, le BPM, la mesure, la durée et le statut : **Prêt** (avec une coche), **À l’étude** ou **Suggéré**. Une pastille n’apparaît que si le morceau a cette information. Avec le nouveau Live, la ligne **Prêt pour Live** est en dessous : pour un admin, chaque correction ouvre l’**Éditeur** à cette étape.",
-            "Puis les affichages : **Paroles**, **Accords**, **Partition** et **Fichier de partition**, seulement ceux que le morceau a. **Partition** est la grille d’accords. **Fichier de partition** est le PDF ou la photo envoyés, ou un lien vers une partition : une photo s’affiche dans la page, un PDF montre son nom avec **Ouvrir la partition**. Sur **Accords** et **Partition**, − et + transposent ce que tu vois, sur ton écran seulement.",
-          ],
-        },
-        {
-          type: "table",
-          head: ["Partie", "Ce qu’elle montre", "Quand"],
-          rows: [
-            ["**Notes pour le groupe**", "Au-dessus du morceau : la note du groupe sous forme de carte, et ce qui a été noté en répétition (**Des répétitions**). Les admins sans note pour l’instant ont **Ajouter une note pour le groupe**, qui ouvre l’**Éditeur** sur les notes.", "Quand il y a des notes. Pour les admins, toujours"],
-            ["Le morceau", "L’affichage que tu as choisi. Sans paroles pour l’instant, les admins ont **Ajouter paroles et accords**, qui ouvre l’**Éditeur** sur les paroles, et les membres **Suggérer les paroles**.", "Toujours"],
-            ["**Fichiers**", "Une ligne par fichier, avec son nom, ce que c’est et où il sert, et son bouton : l’enregistrement (« Enregistrement · Travailler, Live, répétitions ») avec **Lecture** et **Pause**, la partition (« Fichier de partition · Travailler, Live, répétitions ») avec **Ouvrir**, la vidéo YouTube, Spotify et le lien vers les accords (« Lien · S’ouvre dans l’app », ou « S’ouvre dans un nouvel onglet » sur un ordinateur) avec **Ouvrir**. **Garder sur l’appareil** garde un enregistrement envoyé pour l’écouter sans internet. Les admins ont **Ajouter un fichier**, qui ouvre l’**Éditeur** sur ses fichiers.", "Quand le morceau a des fichiers. Pour les admins, toujours"],
-            ["**Rien que pour vous**", "Marqué **Vous seul voyez ceci** : tes propres notes sur le morceau (voir [[my-notes-and-files]]).", "Toujours"],
+            "Touche la page, ou **Touche : jouer et modifier** en haut à droite (les membres lisent **Touche : jouer et plus**). Le menu s’affiche en haut et en bas, sur les paroles. Touche encore la page pour le cacher.",
+            "En haut : **Retour**, **Modifier** (admins), **Mes réglages** et **Options** (•••).",
+            "En bas : **Ma tonalité**, **Taille** et **Décompte**, puis **Paroles**, **Partition** et **Fichier de partition** (seulement ceux que le morceau a), **Accords** pour montrer ou cacher les accords sur les paroles, et **Lire**.",
+            "Touche **Lire** : un décompte, puis le morceau suit son enregistrement ou son BPM (voir [[play-a-song-recording]]). Le menu disparaît pendant la lecture ; touche la page pour **Pause**.",
           ],
         },
         {
           type: "list",
-          title: "En bas",
+          title: "Sur la page",
           items: [
-            "**Travailler** ouvre le morceau en plein écran dans le lecteur de morceau (voir [[read-a-song]]). Si le morceau a un enregistrement, il démarre. La ligne en dessous indique **Plein écran**, avec le BPM quand le morceau en a un.",
-            "**Éditeur** ouvre l’éditeur du morceau dans la page, pour les admins : voir [[edit-or-delete-a-song]]. Les membres ont **Suggérer une modification** à la place, pour envoyer à l’admin une correction, une nouvelle tonalité, un nouveau tempo ou une nouvelle durée, ou une note (voir [[suggest-a-change-to-a-song]]).",
-            "**Options** (•••) ouvre le statut du morceau et d’autres actions. Les options n’apparaissent que si elles s’appliquent à ce morceau. La modification n’est jamais dans **Options** : elle est dans l’**Éditeur**.",
+            "La note du groupe s’affiche au-dessus de la musique, en entier, comme tes notes sur tout le morceau. Ce qui a été noté en répétition y est aussi.",
+            "**Qui chante quoi** est sous la dernière ligne (voir [[who-sings-what]]).",
+            "Maintiens une ligne ou une mesure pour jouer à partir de là ; maintiens une ligne pour y écrire une note.",
+            "Rien à lire pour l’instant ? La page dit **Pas encore de paroles ni de grille**, avec **Ajouter les paroles** et **Ajouter un fichier** pour les admins et **Suggérer les paroles** pour les membres.",
           ],
         },
         {
           type: "table",
-          head: ["Option", "Ce qu’elle fait", "Qui"],
+          head: ["Dans Options", "Ce que ça fait", "Qui"],
           rows: [
-            ["**Marquer comme prêt**", "Passe le statut à Prêt.", "Admins, quand le morceau n’est pas Prêt"],
-            ["**Approuver · à l’étude**", "Approuve un morceau suggéré et le passe À l’étude.", "Admins, sur un morceau Suggéré"],
-            ["**Remettre à l’étude**", "Repasse un morceau Prêt À l’étude.", "Admins, sur un morceau Prêt"],
-            ["**Ouvrir dans Ultimate Guitar**", "Lance une recherche du morceau sur Ultimate Guitar : dans l’app sur un téléphone ou une tablette, dans un nouvel onglet sur un ordinateur.", "Tout le monde"],
-            ["**Copier dans mes groupes**", "Liste les autres groupes où tu es admin ; un groupe qui a déjà le morceau affiche **A déjà ce morceau** et ne peut pas être choisi. Coche les groupes et touche **Copier dans 2 groupes**. Paroles, accords, structure, fichiers, notes du groupe et qui chante quoi (pour les chanteurs qui sont aussi dans ce groupe) sont copiés ; tes propres notes restent avec toi, sur le morceau d’origine. Si un groupe échoue, la fiche le nomme avec **Réessayer**, et les groupes déjà faits affichent **Copié**. **Réessayer** ne crée jamais de deuxième copie.", "Admins qui sont aussi admin d’un autre groupe"],
-            ["**Supprimer**", "Supprime le morceau ; **Annuler** le fait revenir pendant 10 secondes.", "Admins"],
+            ["Le statut, avec **Changer**", "Choisis **À l’étude** ou **Prêt**. Sur un morceau suggéré, en choisir un l’approuve pour le groupe.", "Admins"],
+            ["**Modifier**", "Ouvre l’éditeur, pour tout le groupe : voir [[edit-or-delete-a-song]].", "Admins"],
+            ["**Suggérer une modification**", "Envoie aux admins une correction, une nouvelle tonalité, un nouveau tempo ou une nouvelle durée, ou une note : voir [[suggest-a-change-to-a-song]].", "Membres"],
+            ["**Ajouter à mes morceaux**", "Ta propre version, toi seul la vois. Une fois ajoutée, la ligne dit **Ouvrir dans mes morceaux** (voir [[my-songs]]).", "Tout le monde"],
+            ["**Notes**", "La note du groupe (**Tout le groupe**) et la tienne (**Toi seulement**), chacune avec son bouton pour l’écrire. Seuls les admins changent la note du groupe.", "Tout le monde"],
+            ["**Fichiers**", "L’enregistrement, la partition, la vidéo YouTube, Spotify et le lien des accords, chacun avec son bouton. **Garder sur l’appareil** garde l’enregistrement pour quand il n’y a pas d’internet. Les admins ont aussi **Ajouter un fichier**.", "Tout le monde, quand il y a des fichiers"],
+            ["**Plus**", "**Jouer à partir d’un point**, **Prêt pour Live**, **Ouvrir dans Ultimate Guitar** et, pour les admins, **Copier dans mes groupes** et **Supprimer** (tu as 10 secondes pour annuler). Quand il manque quelque chose pour la scène, **Prêt pour Live** passe dans les premières lignes.", "Tout le monde"],
           ],
         },
-        {
-          type: "note",
-          tone: "tip",
-          text: "Passer un morceau suggéré À l’étude ou Prêt depuis **Options** accepte la suggestion du membre, et le supprimer la refuse. Dans les deux cas, le membre qui l’a suggéré est prévenu.",
-        },
+        { type: "p", text: "**Copier dans mes groupes** liste les autres groupes où tu es admin. Paroles, accords, structure, fichiers, notes du groupe et qui chante quoi sont copiés ; tes notes restent sur le morceau d’origine. Un groupe qui a déjà le morceau le dit et ne peut pas être choisi." },
         {
           type: "devices",
           rows: [
-            { devices: ["phone", "duoClosed"], text: "La page occupe tout l’écran. Le bouton rond **Lecture** sur la ligne lit toujours le morceau sans ouvrir la page." },
-            { devices: ["tablet"], text: "En paysage, la page s’ouvre à côté de la liste et la ligne du morceau est marquée d’une coche. En portrait, elle glisse sur la liste depuis la droite." },
-            { devices: ["duoBook", "duoLand"], text: "La page s’ouvre sur la page de droite, à côté de la liste, et la ligne du morceau est marquée d’une coche. **Retour** est la flèche dans le rail." },
+            { devices: ["phone", "duoClosed"], text: "La page remplit l’écran et le menu vient d’un toucher." },
+            { devices: ["tablet"], text: "En paysage, la page s’ouvre à côté de la liste, le menu est toujours là et la ligne du morceau est cochée. En portrait, elle glisse sur la liste depuis la droite." },
+            { devices: ["duoBook", "duoLand"], text: "La page s’ouvre sur la moitié droite, à côté de la liste, avec son menu toujours là. **Retour** est la flèche de la barre latérale." },
           ],
         },
       ],
@@ -329,14 +315,61 @@ const music: AreaText = {
     },
     {
       id: "my-songs",
-      title: "x",
-      summary: "x",
+      title: "Mes morceaux : ton propre répertoire",
+      summary: "Morceaux et setlists que toi seul vois, qui te suivent dans chaque groupe, et comment en proposer un à un groupe.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["mes morceaux", "morceaux privés", "répertoire personnel", "apporter des morceaux", "proposer un morceau"],
-      related: ["edit-or-delete-a-song"],
+      related: ["repertoire-overview", "edit-or-delete-a-song", "suggest-a-change-to-a-song", "build-a-setlist"],
       body: [
-        { type: "p", text: "x" },
+        { type: "p", text: "**Mes morceaux** est à toi, pas à un groupe. Personne d’autre ne le voit, admins compris, et il ne change pas quand tu changes de groupe. Tu y fais tout ce qu’un admin fait : ajouter, modifier, jouer, écrire des notes, ajouter des fichiers et préparer des setlists." },
+        {
+          type: "steps",
+          title: "L’ouvrir et le remplir",
+          items: [
+            "Dans le répertoire, touche **Mes morceaux** à côté du nom du groupe, en haut. Il est aussi sous **Toi seulement** sur la page **Groupe**.",
+            "Touche **Ajouter le morceau** (**Ajouter à mes morceaux** quand la liste a déjà des morceaux) pour en écrire un nouveau : voir [[add-a-song]].",
+            "Pour prendre des morceaux d’un groupe, touche **Importer d’un groupe** (ensuite, c’est dans **Options**). Choisis le groupe, coche les morceaux ou choisis une setlist entière, puis apporte-les. Un morceau que tu as déjà le dit et reste comme le tien.",
+            "Depuis un morceau d’un groupe, touche **Options**, puis **Ajouter à mes morceaux**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Donner un morceau à un groupe",
+          items: [
+            "Ouvre ton morceau. La ligne sous le titre dit où il en est, par exemple **Toi seul vois ce morceau**. Touche-la.",
+            "Choisis le groupe, ajoute un message si besoin, et propose-le. Les admins du groupe le trouvent dans **Suggestions des membres**. Dans un groupe où tu es admin, il n’y a personne à qui demander : tu l’ajoutes toi-même.",
+            "Tu peux continuer à changer le tien pendant qu’ils décident, ou toucher **Retirer la suggestion**.",
+          ],
+        },
+        {
+          type: "table",
+          head: ["Ce que dit la ligne", "Signification"],
+          rows: [
+            ["**Toi seul vois ce morceau**", "Aucun groupe ne l’a de toi."],
+            ["« Modifié par toi », avec le nom du groupe", "Le tien diffère de celui du groupe. Propose tes changements, ou garde-les pour toi."],
+            ["« En attente de », avec le nom du groupe", "Tu l’as proposé ; les admins n’ont pas encore répondu."],
+            ["« A ta version », avec le nom du groupe", "Un admin l’a accepté : tout le groupe le joue maintenant à ta façon."],
+            ["« L’a modifié », avec le nom du groupe", "Le morceau du groupe a changé depuis que tu l’as pris. Touche la ligne pour voir quoi, puis prends leurs changements ou garde les tiens, partie par partie là où vous avez tous deux changé."],
+          ],
+        },
+        {
+          type: "list",
+          title: "Bon à savoir",
+          items: [
+            "La recherche regarde dans les morceaux du groupe et dans les tiens, et les montre en deux groupes, pour que tu saches toujours à qui est un morceau.",
+            "Tu joues dans plusieurs groupes ? Touche le nom du groupe pour choisir de qui voir les morceaux, ou **Tous mes groupes** pour tous ensemble. Le reste de l’app reste sur le groupe actuel.",
+            "Un enregistrement ou une partition du groupe s’ouvre depuis la copie du groupe. Si tu quittes le groupe, il n’y est plus ; tes paroles, accords et notes restent.",
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Un groupe ne voit jamais ce qu’il y a dans **Mes morceaux**. Il voit un morceau seulement quand tu le proposes ou l’ajoutes." },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "A le même **Mes morceaux** que tout le monde. Ajoute un morceau à son groupe sans demander." },
+            { role: "member", text: "Modifie librement dans **Mes morceaux** et propose un morceau aux admins du groupe." },
+          ],
+        },
       ],
     },
     {
@@ -386,7 +419,7 @@ const music: AreaText = {
     {
       id: "read-a-song",
       title: "Lire les paroles et les accords",
-      summary: "Ouvre un morceau dans le lecteur plein écran, change de vue, règle la taille du texte et transpose pour toi.",
+      summary: "Lire sur la page du morceau : paroles, grille ou partition, la taille et ta tonalité.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["paroles", "accords", "structure", "lecteur", "taille du texte", "vue du morceau", "grille", "paroles et accords", "grille d’accords"],
@@ -395,66 +428,39 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, touche le morceau : sa page affiche les paroles. Touche **Travailler** pour les lire en plein écran dans le lecteur de morceau. Depuis le mini-lecteur, touche **Paroles**.",
-            "Passe de **Paroles** à **Paroles et accords** ou **Grille d’accords** avec les onglets sous le titre. Seules les vues dont le morceau dispose s’affichent.",
-            "Touche les boutons − et + (**Texte plus petit**, **Texte plus grand**) en haut pour changer la taille du texte.",
-            "Pour lire dans une autre tonalité, utilise − et + autour de la tonalité sous les onglets. Touche la tonalité pour revenir à l’originale.",
-            "Touche X (**Fermer les paroles**) pour fermer le lecteur.",
-          ],
-        },
-        {
-          type: "list",
-          title: "Le haut se replie pendant la lecture",
-          items: [
-            "Fais défiler le morceau vers le bas et le haut du lecteur (le titre, les onglets des vues, la tonalité et **Mes notes**) se replie en une seule ligne qui garde le titre, les boutons de taille du texte et X, pour laisser la place aux paroles.",
-            "Remonte, reviens au début du morceau, ou touche le titre ou :down: (**Afficher les commandes**) pour tout retrouver.",
-          ],
-        },
-        {
-          type: "list",
-          title: "Le morceau vous suit pendant que vous travaillez",
-          items: [
-            "Ouvert avec **Travailler**, le lecteur suit le morceau pendant que son enregistrement joue : la ligne chantée et l’accord joué s’éclairent, et le morceau défile pour les garder en vue, dans les trois vues. Le lecteur de l’enregistrement est en bas du lecteur, avec pause et lecture, la position et **Arrêter**. Arrêter revient à 0:00 et le lecteur reste ; la croix (**Fermer le lecteur**) le ferme. Déplace l’enregistrement depuis là et la surbrillance suit. Un autre morceau dans le lecteur l’arrête.",
-            "L'accord suivant reçoit un contour juste avant d'arriver, comme en Live.",
-            "Un morceau avec un BPM et sans enregistrement : touche **Jouer à … BPM, après le décompte** en haut. Une bande en haut te fait le décompte au tempo où démarre le morceau, avec le morceau lisible dessous et sa première ligne déjà allumée. Dans la bande, choisis **Sans décompte**, **1 mesure** ou **2 mesures** (la bande reste quand il est coupé, pour pouvoir le remettre), et **Son** et **Vibration** sur cet appareil ; ton choix est gardé. Ensuite le morceau suit son tempo avec la lumière du tempo autour de l’écran. **Pause** garde ta place : la ligne reste allumée et la bande dit où tu en es (**Refrain · Mesure 3**). **Reprendre** refait le décompte et repart du début de cette mesure ; **Du début** relance le morceau depuis le départ.",
-            "**Surlignage mobile** sous le titre l'éteint et le rallume, le même choix qu'en Live. Un morceau sans BPM ne peut pas être suivi : l'interrupteur le dit. Rien n'est envoyé au groupe.",
-            "Si tu travailles une setlist, l’en-tête dit où tu en es, par exemple “2 sur 3 · Rooftop set”, avec **Morceau précédent** et **Morceau suivant**. Quand l’enregistrement d’un morceau se termine, le suivant démarre tout seul. Si tu fermes les paroles pendant qu’un enregistrement joue, la setlist continue dans le mini-lecteur, avec les deux mêmes boutons ; les morceaux sans enregistrement y sont sautés. Les touches et commandes multimédias de ton ordinateur changent aussi de morceau.",
-            "La musique reste avec la page d’où tu l’as lancée. Si tu vas ailleurs pendant qu’elle joue, elle s’arrête, et pendant quelques secondes un avis propose **Reprendre** : tu retrouves la même page, le même morceau et le même endroit. Elle continue avec le téléphone verrouillé ou une autre app devant. Avec deux colonnes côte à côte, elle continue tant que sa liste est à l’écran.",
-            "Un morceau avec une partition envoyée (PDF ou photo) a la vue **Fichier de partition** à côté des autres. Si ton appareil ne peut pas afficher le PDF dans la page, touche **Ouvrir la partition**.",
-            "Un morceau avec seulement un lien YouTube montre la vidéo en petit au-dessus des paroles (**Ouvrir dans YouTube** est dessous si elle ne se lit pas) ; un titre Spotify joue dans le lecteur de Spotify et les paroles ne le suivent pas.",
-            "Depuis **À travailler**, le lecteur s’ouvre tout de suite. Sans internet, il montre la copie gardée sur cet appareil, marquée **Copie hors ligne** ; si le morceau n’y est pas gardé, il le dit, avec **Réessayer**.",
+            "Dans le répertoire, touche le morceau : sa page s’ouvre sur les paroles, la grille ou la partition.",
+            "Touche la page pour le menu, puis **Paroles**, **Partition** ou **Fichier de partition** pour changer de vue, et **Accords** pour montrer ou cacher les accords sur les paroles.",
+            "**Taille** change la taille du texte. **Ajusté** agrandit un morceau court autant que l’écran le permet ; un long défile à ta taille.",
+            "**Ma tonalité** décale les accords pour toi seul, sur cet appareil. Le morceau du groupe reste dans sa tonalité.",
           ],
         },
         {
           type: "table",
-          head: ["Vue", "Ce qu’elle affiche"],
+          head: ["Vue", "Ce qu’elle montre"],
           rows: [
-            ["**Paroles**", "Les paroles seules, sans les accords."],
-            ["**Paroles et accords**", "Les paroles avec leurs accords au-dessus, ou la grille iReal si les paroles n’ont pas d’accords."],
-            ["**Grille d’accords**", "Les accords seuls : la grille iReal mesure par mesure, ou la suite d’accords de chaque section dans des cases."],
+            ["**Paroles**", "Les paroles, avec leurs accords au-dessus quand **Accords** est activé."],
+            ["**Partition**", "Les accords mesure par mesure, ou ceux de chaque section dans des cadres."],
+            ["**Fichier de partition**", "La photo ou le PDF ajouté. Si ton appareil n’affiche pas un PDF dans la page, touche **Ouvrir la partition**."],
           ],
         },
         {
           type: "list",
-          title: "Ta vue est mémorisée",
+          title: "My setup",
           items: [
-            "La première fois, le lecteur s’ouvre sur la vue de ton instrument dans le groupe : Paroles pour les chanteurs ; Paroles et accords pour guitare, claviers et basse ; Grille d’accords pour batterie, percussions et cuivres.",
-            "Ensuite, il s’ouvre sur la dernière vue choisie sur cet appareil. Le même choix s’applique dans le Live.",
-            "La taille du texte est gardée sur cet appareil et partagée avec le Live.",
+            "Dans le menu, touche **Mes réglages** : comment tu lis et écoutes, seulement pour toi. Il y a **Adapter à l’écran**, **Taille du texte**, **Ma tonalité**, **Accords**, **Signes de reprise** sur une grille, et **Les morceaux s’ouvrent sur**.",
+            "**Les morceaux s’ouvrent sur** part de ce que tu joues : les paroles si tu chantes, la grille pour la batterie et les percussions, sinon les paroles. Si tu choisis la même autre vue sur quelques morceaux, la page commence par elle et te le dit, avec **Annuler**.",
+            "Dessous, ce que tu entends et vois pendant la lecture : **Surlignage mobile**, **Décompte**, **Son du décompte** et **Vibration du décompte**. Puis tes notes : **Ajouter une note** et **Ajouter un fichier** (voir [[my-notes-and-files]]).",
           ],
         },
-        {
-          type: "p",
-          text: "Si le morceau joue dans le mini-lecteur, son lecteur audio apparaît en bas de l’écran. Les admins voient aussi **Modifier les accords** dans l’en-tête. L’écran reste allumé pendant la lecture.",
-        },
+        { type: "p", text: "Depuis **À travailler**, la page du morceau s’ouvre tout de suite. Sans internet, elle montre la copie gardée sur cet appareil ; s’il n’y est pas, elle le dit, avec **Réessayer**." },
         {
           type: "devices",
           rows: [
-            { devices: ["duoLaptop"], text: "Le morceau occupe la moitié haute (l’écran d’affichage) et les commandes du lecteur passent sur la moitié basse (le pupitre). Là, le haut ne se replie jamais." },
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Le lecteur s’ouvre dans le second volet, à côté du Répertoire." },
+            { devices: ["duoLaptop"], text: "Le morceau remplit la moitié du haut (le Display) et le menu reste sur celle du bas (le Deck)." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "La page s’ouvre dans le second volet, à côté du répertoire." },
           ],
         },
-        { type: "shot", id: "music-reader", caption: "Le lecteur de morceau avec les onglets Paroles, Paroles et accords et Grille d’accords." },
+        { type: "shot", id: "music-reader", caption: "La page d’un morceau sur les paroles, avec les accords au-dessus." },
       ],
     },
     {
@@ -973,7 +979,7 @@ const music: AreaText = {
     {
       id: "play-a-song-recording",
       title: "Écouter un enregistrement, ouvrir une partition ou un lien",
-      summary: "Écoute l’enregistrement du groupe dans le mini-lecteur et ouvre les partitions et les liens.",
+      summary: "Jouer un morceau sur sa page, avec un décompte et un surlignage qui avance, et ouvrir ses fichiers.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["écouter", "audio", "mini-lecteur", "enregistrement", "spotify", "youtube", "grille pdf"],
@@ -982,17 +988,24 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans le Répertoire, touche le bouton rond **Lecture** sur la ligne d’un morceau, ou touche le morceau puis **Lecture** sur la ligne de l’enregistrement, sous **Fichiers**.",
-            "Un enregistrement (un fichier envoyé, un lien Google Drive ou n’importe quel lien audio) se lit dans le mini-lecteur. Utilise-y **Pause**, **Lecture** et **Arrêter**, et **Paroles** pour ouvrir le lecteur de morceau. Dans l’app, un enregistrement Google Drive se télécharge d’abord, puis se lit. Dans un navigateur, Google Drive ne le laisse pas se lire : ouvre-le dans Drive, ou ajoute le fichier au morceau. Pour l’écouter sans internet, touche **Garder sur l’appareil** sous **Fichiers**, ou **Télécharger l’audio** sur une setlist pour tous ses morceaux. Arrêter revient au début et le lecteur reste ; la croix le ferme.",
-            "Un lien YouTube se lit dans une petite vidéo au-dessus des paroles dans le lecteur du morceau, et un titre Spotify dans son propre lecteur (voir [[read-a-song]]). Un lien de partage Dropbox joue comme un fichier envoyé, et un lien Google Drive aussi dans les apps pour téléphone et tablette (pas dans un navigateur) ; un lien OneDrive peut ne pas jouer, et l’app dit comment le partager. Sous **Fichiers**, **Ouvrir** sur un lien YouTube, Spotify ou d’accords l’ouvre dans l’app sur un téléphone ou une tablette, et le fermer te ramène au morceau ; sur un ordinateur, dans un nouvel onglet.",
-            "Pour voir la partition, touche le morceau et choisis l’affichage **Fichier de partition** : une photo s’affiche dans la page, un PDF montre son nom avec **Ouvrir la partition**. **Ouvrir** sur la ligne de la partition, sous **Fichiers**, fait pareil. Elle ouvre une partition envoyée ou un lien de partition.",
+            "Ouvre le morceau et touche la page : **Lire** est en bas. Sur téléphone, le bouton rond de la ligne d’un morceau le lance depuis la liste.",
+            "Le décompte montre comment on compte, puis le morceau part : la ligne et l’accord joués s’allument et la page défile avec eux. **Surlignage mobile** dans **Mes réglages** l’arrête.",
+            "Pour partir d’ailleurs, maintiens une ligne ou une mesure, ou touche **Options**, **Plus**, **Jouer à partir d’un point**.",
+            "Touche la page pour **Pause** ; **Arrêter** revient au début.",
           ],
         },
         {
-          type: "note",
-          tone: "tip",
-          text: "Si rien ne s’ouvre, l’app indique « Impossible d’ouvrir ce morceau. Vérifie son enregistrement ou ses liens. » Si un lien échoue dans le lecteur, **Ouvrir le lien** l’ouvre ailleurs.",
+          type: "list",
+          title: "Ce que tu entends",
+          items: [
+            "Avec plusieurs sources, **Écoute** dans le menu passe de l’une à l’autre : **Enregistrement**, **Bande**, **YouTube**, **Spotify** ou **Sans son**.",
+            "**Sans son** suit le BPM, avec le décompte. La vidéo YouTube et Spotify passent dans leur propre lecteur ; le surlignage ne les suit pas.",
+            "Un lien de partage Dropbox se lit comme un fichier ajouté, et un lien Google Drive aussi dans les apps téléphone et tablette, pas dans un navigateur. Un lien OneDrive peut ne pas marcher, et l’app dit comment le partager.",
+            "Pour écouter l’enregistrement sans internet, touche **Garder sur l’appareil** dans **Options**, **Fichiers**, ou **Télécharger l’audio** sur une setlist pour tous ses morceaux.",
+          ],
         },
+        { type: "p", text: "Dans **Options**, **Fichiers**, un lien YouTube, Spotify ou d’accords s’ouvre dans l’app sur téléphone ou tablette, et dans un nouvel onglet sur ordinateur. La musique reste avec sa page : va ailleurs dans l’app et elle s’arrête, avec **Reprendre** proposé quelques secondes. Elle continue téléphone verrouillé ou avec une autre app devant." },
+        { type: "note", tone: "tip", text: "Si rien ne s’ouvre, l’app dit qu’elle n’a pas pu ouvrir le morceau et de vérifier l’enregistrement ou les liens. Si un lien échoue dans le lecteur, **Ouvrir le lien** l’ouvre ailleurs." },
       ],
     },
     {
@@ -1217,7 +1230,7 @@ const music: AreaText = {
       roles: ["admin"],
       kind: "task",
       keywords: ["nouvelle setlist", "créer une setlist", "set list", "ordre de passage", "playlist"],
-      related: ["setlists-and-sets", "attach-a-setlist-to-a-gig", "edit-a-gig-setlist", "music-notifications"],
+      related: ["setlists-and-sets", "setlist-key", "attach-a-setlist-to-a-gig", "edit-a-gig-setlist", "music-notifications"],
       body: [
         {
           type: "steps",
@@ -1246,7 +1259,7 @@ const music: AreaText = {
           type: "p",
           text: "Après l’enregistrement, les membres actifs du groupe reçoivent un seul push avec ce qui a changé, par exemple « Setlist mise à jour · Rooftop set » et « Leo M. : 2 morceaux déplacés, 1 ajouté. » Un changement de nom n’est signalé que si aucun morceau n’a changé.",
         },
-        { type: "p", text: "Pour la travailler d’un bout à l’autre, ouvre la setlist et touche **Répéter la setlist** : les morceaux s’ouvrent dans le lecteur, dans l’ordre de la setlist (voir [[read-a-song]]). Tout le groupe peut le faire." },
+        { type: "p", text: "Pour la jouer en entier, ouvre la setlist et touche **Jouer la setlist** : la page de chaque morceau s’ouvre à son tour, et le suivant part tout seul. **Mes réglages** l’arrête, avec **Le morceau suivant démarre tout seul**. Ou touche un morceau : sa page s’ouvre avec le précédent et le suivant en bas, et un balayage change de morceau. Tout le groupe peut le faire (voir [[read-a-song]])." },
         { type: "p", text: "Tu peux aussi commencer sur bandwith.fun, avec le créateur de setlists gratuit : touches-y **Bring it to BandWith**. Avec un nouveau compte, ses morceaux sont dans ton répertoire et la setlist est prête dès que le groupe est créé. Avec un compte existant, l’app affiche **Ta setlist est là** : ajoute-la à ton groupe (il faut en être admin), ou **Pas maintenant** et retrouve-la plus tard dans Morceaux et setlists." },
         {
           type: "note",
@@ -1257,7 +1270,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Crée, modifie, renomme et supprime les setlists." },
-            { role: "member", text: "Ouvre les setlists en lecture seule : l’ordre, les sets et la durée, **Répéter la setlist** et, sous **Options**, **Exporter la setlist en PDF**. Pas de modification, pas d’enregistrement." },
+            { role: "member", text: "Ouvre les setlists en lecture seule : l’ordre, les sets, les tonalités et la durée, **Jouer la setlist** et, dans **Options**, **Exporter la setlist en PDF**. Pas de Modifier ni d’Enregistrer." },
           ],
         },
         {
@@ -1269,14 +1282,38 @@ const music: AreaText = {
     },
     {
       id: "setlist-key",
-      title: "x",
-      summary: "x",
+      title: "Jouer un morceau dans une autre tonalité dans une setlist",
+      summary: "Une setlist peut avoir sa propre tonalité pour un morceau. Le morceau et les autres setlists restent comme ils sont.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["tonalité de la setlist", "autre tonalité", "tonalité seulement ici"],
-      related: ["build-a-setlist"],
+      related: ["build-a-setlist", "transpose-and-tempo", "setlists-and-sets"],
       body: [
-        { type: "p", text: "x" },
+        {
+          type: "steps",
+          items: [
+            "Dans le répertoire, ouvre la setlist. La tonalité de chaque morceau est au bout de sa ligne.",
+            "Touche la tonalité. **Tonalité dans cette setlist** s’ouvre : − et + la décalent d’un demi-ton à la fois.",
+            "Touche **OK**. La nouvelle tonalité est enregistrée pour tout le groupe, seulement dans cette setlist.",
+          ],
+        },
+        {
+          type: "list",
+          items: [
+            "La ligne montre la nouvelle tonalité et de combien elle a bougé. Ouvert depuis cette setlist et dans Live, le morceau montre ses accords dans cette tonalité.",
+            "Pour revenir à la tonalité du morceau, rouvre le panneau : un bouton sous la tonalité le fait d’un toucher.",
+            "Ta tonalité (**Ma tonalité**) part de celle de la setlist et reste à toi seul.",
+            "Un enregistrement, une bande et une partition ajoutée ne peuvent pas changer de tonalité : ils restent comme ils sont, et le panneau le dit.",
+          ],
+        },
+        { type: "note", tone: "warning", text: "**Les membres doivent avoir BandWith 2.0 ou plus récent pour voir cette tonalité.** Une app plus ancienne montre encore la tonalité du morceau." },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Change la tonalité de n’importe quel morceau dans les setlists du groupe." },
+            { role: "member", text: "Voit dans quelle tonalité chaque morceau est joué. Ne peut pas la changer." },
+          ],
+        },
       ],
     },
     {

@@ -198,67 +198,53 @@ const music: AreaText = {
     {
       id: "song-menu-actions",
       title: "A página da música: todas as ações",
-      summary: "O que a página de uma música mostra, o que faz cada item de Opções e quem o vê.",
+      summary: "O que mostra a página de uma música, onde ficam o Play e o menu, e o que há em Options.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["página da música", "ações da música", "opções da música", "opções", "praticar", "ultimate guitar", "marcar como pronta"],
       related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording", "chord-editor"],
       body: [
+        { type: "p", text: "Toque em uma música no repertório: a página abre direto na música. No alto ficam o título, o tom e o BPM; depois a letra, a cifra por compassos ou a partitura. A tela fica acesa enquanto a página está aberta." },
         {
-          type: "p",
-          text: "Toque em uma música no Repertório para abrir a página dela: a casa da música, feita para tocar. Ela mostra a música com as notas da banda no alto, os arquivos dela e as suas próprias notas. Os admins mudam a música no **Editor**, que abre dentro da página (veja [[edit-or-delete-a-song]]). Enquanto a página está aberta, a tela fica acesa para você praticar sem tocar nela.",
-        },
-        {
-          type: "list",
-          title: "No alto",
+          type: "steps",
+          title: "Abrir o menu",
           items: [
-            "**Voltar** retorna à lista. A linha acima do título traz o artista e em quantas setlists a música está, por exemplo “Em 3 setlists”.",
-            "Abaixo do título, etiquetas mostram o tom, o BPM, o compasso, a duração e o status: **Pronta** (com um visto), **Aprendendo** ou **Sugerida**. Uma etiqueta só aparece quando a música tem aquele dado. Com o novo Live, embaixo fica a linha **Pronta para o Live**: para um admin, cada correção abre o **Editor** naquele passo.",
-            "Depois as vistas: **Letra**, **Acordes**, **Partitura** e **Arquivo de partitura**, só as que a música tem. **Partitura** é a grade de acordes. **Arquivo de partitura** é o PDF ou a foto enviados, ou um link para a partitura: uma foto aparece na página, um PDF mostra o nome com **Abrir a partitura**. Em **Acordes** e **Partitura**, − e + transpõem o que você vê, só na sua tela.",
-          ],
-        },
-        {
-          type: "table",
-          head: ["Parte", "O que mostra", "Quando"],
-          rows: [
-            ["**Notas para a banda**", "Acima da música: a nota da banda como um cartão, e o que foi anotado nos ensaios (**Dos ensaios**). Os admins sem nota ainda veem **Adicionar uma nota para a banda**, que abre o **Editor** nas notas.", "Quando há notas. Para os admins, sempre"],
-            ["A música", "A vista que você escolheu. Sem letra ainda, os admins veem **Adicionar letra e acordes**, que abre o **Editor** na letra, e os membros **Sugerir a letra**.", "Sempre"],
-            ["**Arquivos**", "Uma linha por arquivo, com o nome, o que é e onde é usado, e o botão dele: a gravação (“Gravação · Praticar, Live, ensaios”) com **Tocar** e **Pausar**, a partitura (“Arquivo de partitura · Praticar, Live, ensaios”) com **Abrir**, o vídeo do YouTube, o Spotify e o link das cifras (“Link · Abre dentro do app”, ou “Abre em uma nova aba” no computador) com **Abrir**. **Salvar no dispositivo** guarda uma gravação enviada para ouvir sem internet. Os admins têm **Adicionar um arquivo**, que abre o **Editor** nos arquivos.", "Quando a música tem arquivos. Para os admins, sempre"],
-            ["**Só para você**", "Marcada como **Só você vê isto**: as suas próprias notas sobre a música (veja [[my-notes-and-files]]).", "Sempre"],
+            "Toque na página, ou em **Toque: play e editar** no alto à direita (os membros leem **Toque: play e mais**). O menu aparece em cima e embaixo, sobre a letra. Toque de novo na página para escondê-lo.",
+            "No alto: **Voltar**, **Editar música** (admins), **Meus ajustes** e **Opções** (•••).",
+            "Embaixo: **Meu tom**, **Tamanho** e **Contagem**, depois **Letra**, **Partitura** e **Arquivo de partitura** (só os que a música tem), **Acordes** para mostrar ou esconder os acordes sobre a letra, e **Reproduzir**.",
+            "Toque em **Reproduzir**: uma contagem, e a música segue a gravação ou o BPM (veja [[play-a-song-recording]]). O menu some enquanto toca; toque na página para **Pausar**.",
           ],
         },
         {
           type: "list",
-          title: "Embaixo",
+          title: "Na página",
           items: [
-            "**Praticar** abre a música em tela cheia no leitor da música (veja [[read-a-song]]). Se a música tem uma gravação, ela começa a tocar. A linha abaixo diz **Tela cheia**, com o BPM quando a música tem um.",
-            "**Editor** abre o editor da música dentro da página, para os admins: veja [[edit-or-delete-a-song]]. Os membros têm **Sugerir uma alteração** no lugar, para enviar ao admin uma correção, um novo tom, andamento ou duração, ou uma nota (veja [[suggest-a-change-to-a-song]]).",
-            "**Opções** (•••) abre o status e as outras ações da música. Os itens só aparecem quando valem para aquela música. Editar nunca fica em **Opções**: fica no **Editor**.",
+            "A nota da banda aparece inteira acima da música, assim como as suas notas sobre a música toda. O que foi anotado nos ensaios também está ali.",
+            "**Quem canta o quê** fica embaixo da última linha (veja [[who-sings-what]]).",
+            "Segure uma linha ou um compasso para tocar dali; segure uma linha para escrever uma nota nela.",
+            "Ainda não há nada para ler? A página diz **Ainda sem letra nem grade**, com **Adicionar a letra** e **Adicionar um arquivo** para admins e **Sugerir a letra** para membros.",
           ],
         },
         {
           type: "table",
-          head: ["Item", "O que faz", "Quem"],
+          head: ["Em Options", "O que faz", "Quem"],
           rows: [
-            ["**Marcar como pronta**", "Muda o status para Pronta.", "Admins, quando a música não está Pronta"],
-            ["**Aprovar · aprendendo**", "Aprova uma música sugerida e a coloca em Aprendendo.", "Admins, numa música Sugerida"],
-            ["**Voltar a aprendendo**", "Leva uma música Pronta de volta para Aprendendo.", "Admins, numa música Pronta"],
-            ["**Abrir no Ultimate Guitar**", "Abre uma busca da música no Ultimate Guitar: dentro do app no celular ou tablet, em uma nova aba no computador.", "Todos"],
-            ["**Copiar para minhas bandas**", "Lista as outras bandas em que você é admin; uma banda que já tem a música mostra **Já tem esta música** e não pode ser escolhida. Marque as bandas e toque em **Copiar para 2 bandas**. Letra, acordes, estrutura, arquivos, as notas da banda e quem canta o quê (para os cantores que também estão naquela banda) são copiados; suas próprias notas ficam com você, na música original. Se uma banda falhar, a janela mostra o nome dela com **Tentar de novo**, e as bandas já feitas mostram **Copiado**. **Tentar de novo** nunca cria uma segunda cópia.", "Admins que também são admin de outra banda"],
-            ["**Excluir**", "Exclui a música; **Desfazer** a traz de volta por 10 segundos.", "Admins"],
+            ["O status, com **Mudar**", "Escolha **Aprendendo** ou **Pronta**. Em uma música sugerida, escolher um a aprova para a banda.", "Admins"],
+            ["**Editar música**", "Abre o editor, para a banda toda: veja [[edit-or-delete-a-song]].", "Admins"],
+            ["**Sugerir uma alteração**", "Manda aos admins uma correção, um novo tom, andamento ou duração, ou uma nota: veja [[suggest-a-change-to-a-song]].", "Membros"],
+            ["**Adicionar às minhas músicas**", "A sua versão, só você vê. Quando ela já está lá, a linha diz **Abrir nas minhas músicas** (veja [[my-songs]]).", "Todos"],
+            ["**Notas**", "A nota da banda (**Toda a banda**) e a sua (**Só você**), cada uma com o seu botão para escrever. Só os admins mudam a nota da banda.", "Todos"],
+            ["**Arquivos**", "A gravação, a partitura, o vídeo do YouTube, o Spotify e o link dos acordes, cada um com o seu botão. **Salvar no dispositivo** guarda a gravação para quando não houver internet. Admins também têm **Adicionar um arquivo**.", "Todos, quando há arquivos"],
+            ["**Mais**", "**Tocar de um ponto**, **Pronta para o Live**, **Abrir no Ultimate Guitar** e, para admins, **Copiar para minhas bandas** e **Excluir** (dá para desfazer por 10 segundos). Quando falta algo para o palco, **Pronta para o Live** fica entre as primeiras linhas.", "Todos"],
           ],
         },
-        {
-          type: "note",
-          tone: "tip",
-          text: "Passar uma música sugerida para Aprendendo ou Pronta por **Opções** aceita a sugestão do membro, e excluí-la recusa a sugestão. Nos dois casos, o membro que sugeriu é avisado.",
-        },
+        { type: "p", text: "**Copiar para minhas bandas** lista as outras bandas em que você é admin. São copiados letra, acordes, estrutura, arquivos, notas da banda e quem canta o quê; as suas notas ficam na música original. Uma banda que já tem a música avisa e não pode ser escolhida." },
         {
           type: "devices",
           rows: [
-            { devices: ["phone", "duoClosed"], text: "A página ocupa a tela toda. O botão redondo **Tocar** na linha continua tocando a música sem abrir a página." },
-            { devices: ["tablet"], text: "Deitado, a página abre ao lado da lista e a linha da música fica marcada com um visto. Em pé, ela desliza sobre a lista a partir da direita." },
-            { devices: ["duoBook", "duoLand"], text: "A página abre na página da direita, ao lado da lista, e a linha da música fica marcada com um visto. **Voltar** é a seta na barra lateral." },
+            { devices: ["phone", "duoClosed"], text: "A página ocupa a tela, e o menu vem com um toque." },
+            { devices: ["tablet"], text: "Na horizontal a página abre ao lado da lista, o menu está sempre ali e a linha da música fica marcada. Na vertical ela desliza sobre a lista pela direita." },
+            { devices: ["duoBook", "duoLand"], text: "A página abre na metade direita, ao lado da lista, com o menu sempre visível. **Voltar** é a seta na barra lateral." },
           ],
         },
       ],
@@ -329,14 +315,61 @@ const music: AreaText = {
     },
     {
       id: "my-songs",
-      title: "x",
-      summary: "x",
+      title: "Minhas músicas: o seu repertório",
+      summary: "Músicas e setlists que só você vê, que acompanham você em todas as bandas, e como propor uma a uma banda.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["minhas músicas", "músicas privadas", "repertório próprio", "trazer músicas", "propor uma música"],
-      related: ["edit-or-delete-a-song"],
+      related: ["repertoire-overview", "edit-or-delete-a-song", "suggest-a-change-to-a-song", "build-a-setlist"],
       body: [
-        { type: "p", text: "x" },
+        { type: "p", text: "**Minhas músicas** é seu, não de uma banda. Ninguém mais vê, nem os admins, e continua igual quando você troca de banda. Ali você faz tudo o que um admin faz: adicionar, editar, tocar, escrever notas, adicionar arquivos e montar setlists." },
+        {
+          type: "steps",
+          title: "Abrir e preencher",
+          items: [
+            "No repertório, toque em **Minhas músicas** ao lado do nome da banda, no alto. Também fica em **Só você**, na página **Banda**.",
+            "Toque em **Adicionar música** (**Adicionar às minhas músicas** quando a lista já tem músicas) para escrever uma nova: veja [[add-a-song]].",
+            "Para trazer músicas de uma banda, toque em **Trazer de uma banda** (depois fica em **Opções**). Escolha a banda, marque as músicas ou um setlist inteiro e traga. Uma música que você já tem avisa e fica como está.",
+            "Em uma música de uma banda, toque em **Opções** e depois em **Adicionar às minhas músicas**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Dar uma música a uma banda",
+          items: [
+            "Abra a sua música. A linha embaixo do título diz como ela está, por exemplo **Só você vê esta música**. Toque nela.",
+            "Escolha a banda, escreva uma mensagem se ajudar e proponha. Os admins da banda a encontram em **Sugestões dos membros**. Em uma banda em que você é admin não há a quem pedir: você mesmo a adiciona.",
+            "Você pode continuar mudando a sua enquanto eles decidem, ou tocar em **Retirar a sugestão**.",
+          ],
+        },
+        {
+          type: "table",
+          head: ["O que a linha diz", "Significado"],
+          rows: [
+            ["**Só você vê esta música**", "Nenhuma banda a recebeu de você."],
+            ["“Mudada por você”, com o nome da banda", "A sua é diferente da versão da banda. Proponha as mudanças ou fique com elas."],
+            ["“Aguardando”, com o nome da banda", "Você a propôs; os admins ainda não responderam."],
+            ["“Tem a sua versão”, com o nome da banda", "Um admin aceitou: agora a banda toda toca do seu jeito."],
+            ["“Mudou”, com o nome da banda", "A música da banda mudou depois que você a trouxe. Toque na linha para ver o quê e fique com as mudanças deles ou com as suas, parte por parte onde os dois mudaram."],
+          ],
+        },
+        {
+          type: "list",
+          title: "Bom saber",
+          items: [
+            "A busca procura nas músicas da banda e nas suas, e mostra em dois grupos, assim você sempre sabe de quem é cada uma.",
+            "Toca em mais de uma banda? Toque no nome da banda para escolher de quem ver as músicas, ou em **Todas as minhas bandas** para ver todas juntas. O resto do app continua na banda atual.",
+            "Uma gravação ou partitura da banda abre a partir da cópia da banda. Se você sai da banda ela some; a sua letra, os acordes e as notas ficam.",
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Uma banda nunca vê o que há em **Minhas músicas**. Ela só vê uma música quando você a propõe ou adiciona." },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Tem o mesmo **Minhas músicas** que todos. Adiciona uma música à sua banda sem pedir." },
+            { role: "member", text: "Edita livremente em **Minhas músicas** e propõe uma música aos admins da banda." },
+          ],
+        },
       ],
     },
     {
@@ -386,7 +419,7 @@ const music: AreaText = {
     {
       id: "read-a-song",
       title: "Ler letras e acordes",
-      summary: "Abra uma música no leitor em tela cheia, troque de visualização, mude o tamanho do texto e transponha só para você.",
+      summary: "Ler na página da música: letra, cifra por compassos ou partitura, o tamanho e o seu tom.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["letra", "acordes", "estrutura", "leitor", "tamanho do texto", "visualização", "cifra", "letra e acordes", "grade de acordes"],
@@ -395,66 +428,39 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, toque na música: a página dela mostra a letra. Toque em **Praticar** para ler em tela cheia no leitor da música. No mini player, toque em **Letra**.",
-            "Alterne entre **Letra**, **Letra e acordes** e **Grade de acordes** com as abas embaixo do título. Só aparecem as visualizações que a música tem.",
-            "Toque nos botões − e + (**Texto menor**, **Texto maior**) no alto para mudar o tamanho do texto.",
-            "Para ler em outro tom, use − e + ao redor do tom, embaixo das abas. Toque no tom para voltar ao original.",
-            "Toque no X (**Fechar letra**) para fechar o leitor.",
-          ],
-        },
-        {
-          type: "list",
-          title: "O topo se recolhe enquanto você lê",
-          items: [
-            "Role a música para baixo e o topo do leitor (o título, as abas das visualizações, o tom e **Minhas notas**) se recolhe numa única linha que mantém o título, os botões do tamanho do texto e o X, para a letra ter mais espaço.",
-            "Role de volta para cima, chegue ao começo da música, ou toque no título ou em :down: (**Mostrar controles**) para trazer tudo de volta.",
-          ],
-        },
-        {
-          type: "list",
-          title: "A música acompanha você enquanto pratica",
-          items: [
-            "Aberto com **Praticar**, o leitor acompanha a música enquanto a gravação toca: a linha cantada e o acorde tocado se iluminam, e a música rola para mantê-los à vista, nas três visualizações. O player da gravação fica embaixo no leitor, com pausa e play, a posição e **Parar**. Parar volta a 0:00 e o player fica; o X (**Fechar o player**) o fecha. Mova a gravação por ali e o destaque vai junto. Outra música no player a encerra.",
-            "O próximo acorde ganha um contorno logo antes de chegar, como no Live.",
-            "Uma música com BPM e sem gravação: toque em **Tocar a … BPM, depois da contagem** no alto. Uma faixa no alto faz a contagem no andamento em que a música começa, com a música legível embaixo e a primeira linha já acesa. Na faixa, escolha **Sem contagem**, **1 compasso** ou **2 compassos** (a faixa fica enquanto está desligada, para você poder religar) e **Som** e **Vibração** neste dispositivo; a escolha fica guardada. Depois a música segue o andamento com a luz do tempo em volta da tela. **Pausar** guarda o ponto: a linha continua acesa e a faixa diz onde você está (**Refrão · Compasso 3**). **Retomar** faz a contagem de novo e recomeça do início desse compasso; **Do início** recomeça a música.",
-            "**Destaque em movimento** abaixo do título desliga e liga, a mesma escolha do Live. Uma música sem BPM não pode ser acompanhada: o interruptor avisa. Nada é enviado para a banda.",
-            "Se você pratica uma setlist, o cabeçalho diz onde você está, por exemplo “2 de 3 · Rooftop set”, com **Música anterior** e **Próxima música**. Quando a gravação de uma música termina, a próxima começa sozinha. Se você fechar a letra enquanto uma gravação toca, a setlist continua no mini player, com os mesmos dois botões; lá as músicas sem gravação são puladas. As teclas e os controles de mídia do computador também trocam de música.",
-            "A música fica com a página em que você a iniciou. Se você for para outro lugar enquanto ela toca, ela para, e por alguns segundos um aviso oferece **Retomar**: volta à mesma página, à mesma música e ao mesmo ponto. Ela continua tocando com o telefone bloqueado ou com outro app na frente. Com duas colunas lado a lado, ela continua enquanto a lista dela estiver na tela.",
-            "Uma música com partitura enviada (PDF ou foto) tem a visualização **Arquivo de partitura** ao lado das outras. Se o seu dispositivo não consegue mostrar o PDF na página, toque em **Abrir a partitura**.",
-            "Uma música só com link do YouTube mostra o vídeo pequeno acima da letra (embaixo está **Abrir no YouTube** se ele não tocar); uma faixa do Spotify toca no player do Spotify e a letra não a acompanha.",
-            "Em **Para praticar**, o leitor abre na hora. Sem internet, mostra a cópia guardada neste dispositivo, marcada como **Cópia offline**; se a música não estiver guardada lá, ele avisa, com **Tentar de novo**.",
+            "No repertório, toque na música: a página abre na letra, na cifra por compassos ou na partitura.",
+            "Toque na página para abrir o menu, depois em **Letra**, **Partitura** ou **Arquivo de partitura** para mudar a vista, e em **Acordes** para mostrar ou esconder os acordes sobre a letra.",
+            "**Tamanho** muda o tamanho do texto. **Ajustado** deixa uma música curta tão grande quanto a tela permite; uma longa rola no seu tamanho.",
+            "**Meu tom** muda os acordes só para você, neste aparelho. A música da banda continua no tom dela.",
           ],
         },
         {
           type: "table",
-          head: ["Visualização", "O que mostra"],
+          head: ["Vista", "O que mostra"],
           rows: [
-            ["**Letra**", "Só as palavras, sem acordes."],
-            ["**Letra e acordes**", "As palavras com os acordes em cima, ou a grade do iReal se a letra não tiver acordes."],
-            ["**Grade de acordes**", "Só os acordes: a grade do iReal compasso por compasso, ou a progressão de acordes de cada seção em caixas."],
+            ["**Letra**", "A letra, com os acordes em cima quando **Acordes** está ligado."],
+            ["**Partitura**", "Os acordes compasso a compasso, ou os de cada seção em quadros."],
+            ["**Arquivo de partitura**", "A foto ou o PDF enviado. Se o seu aparelho não mostra um PDF na página, toque em **Abrir a partitura**."],
           ],
         },
         {
           type: "list",
-          title: "A sua visualização é lembrada",
+          title: "My setup",
           items: [
-            "Na primeira vez, o leitor abre na visualização do seu instrumento na banda: quem canta em Letra; guitarra, teclado e baixo em Letra e acordes; bateria, percussão e sopros em Grade de acordes.",
-            "Depois disso, ele abre na última visualização que você escolheu neste dispositivo. A mesma escolha vale no Live.",
-            "O tamanho do texto fica guardado neste dispositivo e é compartilhado com o Live.",
+            "No menu, toque em **Meus ajustes**: como você lê e ouve, só para você. Tem **Ajustar à tela**, **Tamanho do texto**, **Meu tom**, **Acordes**, **Sinais de repetição** em uma cifra por compassos, e **As músicas abrem em**.",
+            "**As músicas abrem em** parte do que você toca: a letra se você canta, a cifra por compassos para bateria e percussão, senão a letra. Se você escolhe a mesma outra vista em algumas músicas, a página passa a começar por ela e avisa, com **Desfazer**.",
+            "Abaixo, o que você ouve e vê enquanto a música toca: **Destaque em movimento**, **Contagem**, **Som da contagem** e **Vibração da contagem**. Depois as suas notas: **Adicionar nota** e **Adicionar arquivo** (veja [[my-notes-and-files]]).",
           ],
         },
-        {
-          type: "p",
-          text: "Se a música estiver tocando no mini player, o player dela aparece embaixo no leitor. Os admins também veem **Editar acordes** no cabeçalho. A tela fica ligada enquanto você lê.",
-        },
+        { type: "p", text: "De **Para praticar**, a página da música abre na hora. Sem internet, ela mostra a cópia guardada neste aparelho; se a música não estiver lá, ela avisa, com **Tentar de novo**." },
         {
           type: "devices",
           rows: [
-            { devices: ["duoLaptop"], text: "A música ocupa a metade de cima (o Display) e os controles do leitor vão para a metade de baixo (o Deck). Ali o topo nunca se recolhe." },
-            { devices: ["tablet", "duoBook", "duoLand"], text: "O leitor abre no segundo painel, ao lado do Repertório." },
+            { devices: ["duoLaptop"], text: "A música ocupa a metade de cima (o Display) e o menu fica na de baixo (o Deck)." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "A página abre no segundo painel, ao lado do repertório." },
           ],
         },
-        { type: "shot", id: "music-reader", caption: "O leitor da música com as abas Letra, Letra e acordes e Grade de acordes." },
+        { type: "shot", id: "music-reader", caption: "A página de uma música na letra, com os acordes em cima." },
       ],
     },
     {
@@ -973,7 +979,7 @@ const music: AreaText = {
     {
       id: "play-a-song-recording",
       title: "Tocar uma gravação, abrir uma partitura ou um link",
-      summary: "Ouça a gravação da banda no mini player e abra partituras e links.",
+      summary: "Tocar uma música na página dela, com contagem e um destaque que avança, e abrir os arquivos.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["tocar", "áudio", "mini player", "gravação", "spotify", "youtube", "cifra em pdf"],
@@ -982,17 +988,24 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, toque no botão redondo **Tocar** numa linha de música, ou toque na música e depois em **Tocar** na linha da gravação, em **Arquivos**.",
-            "Uma gravação (um arquivo enviado, um link do Google Drive ou qualquer link de áudio) toca no mini player. Use **Pausar**, **Tocar** e **Parar** ali, e **Letra** para abrir o leitor da música. No app, uma gravação do Google Drive primeiro é baixada e depois toca. No navegador, o Google Drive não deixa tocar: abra no Drive ou envie o arquivo para a música. Para ouvir sem internet, toque em **Salvar no dispositivo** em **Arquivos**, ou em **Baixar o áudio** num setlist para todas as músicas dele. Parar volta ao início e o player fica; o X o fecha.",
-            "Um link do YouTube toca em um vídeo pequeno acima da letra no leitor da música, e uma faixa do Spotify no seu próprio player (veja [[read-a-song]]). Um link de compartilhamento do Dropbox toca como um arquivo enviado, e um do Google Drive também nos apps de celular e tablet (não no navegador); um link do OneDrive pode não tocar, e o app diz como compartilhá-lo. Em **Arquivos**, **Abrir** em um link do YouTube, Spotify ou de cifras o abre dentro do app no celular ou tablet, e ao fechar você volta à música; no computador, em uma nova aba.",
-            "Para ver a partitura, toque na música e escolha a vista **Arquivo de partitura**: uma foto aparece na página, um PDF mostra o nome com **Abrir a partitura**. **Abrir** na linha da partitura, em **Arquivos**, faz o mesmo. Abre uma partitura enviada ou um link de partitura.",
+            "Abra a música e toque na página: **Reproduzir** fica embaixo. No celular, o botão redondo na linha de uma música a toca direto da lista.",
+            "A contagem mostra como se conta e a música começa: a linha e o acorde que tocam acendem e a página rola com eles. **Destaque em movimento** em **Meus ajustes** desliga isso.",
+            "Para começar de outro ponto, segure uma linha ou um compasso, ou toque em **Opções**, **Mais**, **Tocar de um ponto**.",
+            "Toque na página para **Pausar**; **Parar** volta ao começo.",
           ],
         },
         {
-          type: "note",
-          tone: "tip",
-          text: "Se nada abrir, o app diz “Não foi possível abrir a música. Confira a gravação ou os links.” Se um link falhar no player, **Abrir o link** o abre em outro lugar.",
+          type: "list",
+          title: "O que você ouve",
+          items: [
+            "Com mais de uma fonte, **Ouvir** no menu alterna entre elas: **Gravação**, **Playback**, **YouTube**, **Spotify** ou **Sem som**.",
+            "**Sem som** segue o BPM, com a contagem. O vídeo do YouTube e o Spotify tocam no player deles; o destaque não os acompanha.",
+            "Um link de compartilhamento do Dropbox toca como um arquivo enviado, e um do Google Drive também nos apps de celular e tablet, não no navegador. Um link do OneDrive pode não tocar, e o app diz como compartilhá-lo.",
+            "Para ouvir a gravação sem internet, toque em **Salvar no dispositivo** em **Opções**, **Arquivos**, ou em **Baixar o áudio** em um setlist para todas as músicas.",
+          ],
         },
+        { type: "p", text: "Em **Opções**, **Arquivos**, um link do YouTube, do Spotify ou dos acordes abre dentro do app no celular ou tablet, e em outra aba no computador. A música fica com a página dela: se você vai para outro lugar do app ela para, e por alguns segundos aparece **Retomar**. Ela continua com o celular bloqueado ou com outro app na frente." },
+        { type: "note", tone: "tip", text: "Se nada abrir, o app avisa que não conseguiu abrir a música e pede para conferir a gravação ou os links. Se um link falhar no player, **Abrir o link** o abre fora." },
       ],
     },
     {
@@ -1217,7 +1230,7 @@ const music: AreaText = {
       roles: ["admin"],
       kind: "task",
       keywords: ["nova setlist", "criar setlist", "set list", "ordem do show", "playlist"],
-      related: ["setlists-and-sets", "attach-a-setlist-to-a-gig", "edit-a-gig-setlist", "music-notifications"],
+      related: ["setlists-and-sets", "setlist-key", "attach-a-setlist-to-a-gig", "edit-a-gig-setlist", "music-notifications"],
       body: [
         {
           type: "steps",
@@ -1246,7 +1259,7 @@ const music: AreaText = {
           type: "p",
           text: "Depois que você salva, os membros ativos da banda recebem um único push com o que mudou, por exemplo “Setlist atualizada · Rooftop set” e “Leo M.: 2 músicas movidas, 1 adicionada.” Uma mudança de nome só é mencionada quando nenhuma música mudou.",
         },
-        { type: "p", text: "Para passar tudo, abra a setlist e toque em **Ensaiar a setlist**: as músicas abrem no leitor na ordem da setlist (veja [[read-a-song]]). Qualquer pessoa da banda pode fazer isso." },
+        { type: "p", text: "Para tocar inteiro, abra o setlist e toque em **Tocar a setlist**: a página de cada música abre em sequência, e a próxima começa sozinha. **Meus ajustes** desliga isso, com **A próxima música começa sozinha**. Ou toque em uma música: a página dela abre com a anterior e a próxima embaixo, e deslizar muda de música. Todos na banda podem fazer isso (veja [[read-a-song]])." },
         { type: "p", text: "Você também pode começar no bandwith.fun, com o criador de setlists gratuito: toque lá em **Bring it to BandWith**. Com conta nova, as músicas ficam no seu repertório e a setlist fica pronta quando a banda é criada. Com uma conta que você já tem, o app mostra **Sua setlist está aqui**: adicione ali à sua banda (você precisa ser admin), ou em **Agora não** e encontre depois em Músicas e setlists." },
         {
           type: "note",
@@ -1257,7 +1270,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Cria, edita, renomeia e exclui setlists." },
-            { role: "member", text: "Abre as setlists só para leitura: a ordem, os sets e a duração, **Ensaiar a setlist** e, em **Opções**, **Exportar setlist em PDF**. Sem Editar, sem Salvar." },
+            { role: "member", text: "Abre os setlists só para leitura: a ordem, os sets, os tons e a duração, **Tocar a setlist** e, em **Opções**, **Exportar setlist em PDF**. Sem Editar nem Salvar." },
           ],
         },
         {
@@ -1269,14 +1282,38 @@ const music: AreaText = {
     },
     {
       id: "setlist-key",
-      title: "x",
-      summary: "x",
+      title: "Tocar uma música em outro tom em um setlist",
+      summary: "Um setlist pode ter o seu próprio tom para uma música. A música e os outros setlists ficam como estão.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["tom do setlist", "outro tom", "tom só aqui"],
-      related: ["build-a-setlist"],
+      related: ["build-a-setlist", "transpose-and-tempo", "setlists-and-sets"],
       body: [
-        { type: "p", text: "x" },
+        {
+          type: "steps",
+          items: [
+            "No repertório, abra o setlist. O tom de cada música fica no fim da linha dela.",
+            "Toque no tom. Abre **Tom nesta setlist**: − e + o mudam de semitom em semitom.",
+            "Toque em **Pronto**. O novo tom fica salvo para a banda toda, só neste setlist.",
+          ],
+        },
+        {
+          type: "list",
+          items: [
+            "A linha mostra o novo tom e quanto ele mudou. Aberta a partir deste setlist e no Live, a música mostra os acordes nesse tom.",
+            "Para voltar ao tom da própria música, abra o painel de novo: um botão embaixo do tom faz isso com um toque.",
+            "O seu tom (**Meu tom**) conta a partir do tom do setlist e continua sendo só seu.",
+            "Uma gravação, uma base e uma partitura enviada não mudam de tom: ficam como estão, e o painel avisa.",
+          ],
+        },
+        { type: "note", tone: "warning", text: "**Os membros precisam do BandWith 2.0 ou mais recente para ver este tom.** Um app mais antigo ainda mostra o tom da própria música." },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Muda o tom de qualquer música nos setlists da banda." },
+            { role: "member", text: "Vê em que tom cada música é tocada. Não pode mudar." },
+          ],
+        },
       ],
     },
     {

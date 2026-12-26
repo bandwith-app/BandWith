@@ -198,67 +198,53 @@ const music: AreaText = {
     {
       id: "song-menu-actions",
       title: "Die Song-Seite: alle Aktionen",
-      summary: "Was die Seite eines Songs zeigt, was jeder Eintrag unter Optionen macht und wer ihn sieht.",
+      summary: "Was die Seite eines Songs zeigt, wo Play und das Menü sind und was in Options steht.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["Song-Seite", "Song-Aktionen", "Song-Optionen", "Optionen", "üben", "Ultimate Guitar", "als bereit markieren"],
       related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording", "chord-editor"],
       body: [
+        { type: "p", text: "Tippe im Repertoire auf einen Song: Seine Seite öffnet sich mit der Musik. Oben stehen Titel, Tonart und BPM, dann Text, Chart oder Noten. Der Bildschirm bleibt an, solange die Seite offen ist." },
         {
-          type: "p",
-          text: "Tippe im Repertoire auf einen Song, um seine Seite zu öffnen: das Zuhause des Songs, gemacht zum Spielen. Sie zeigt den Song mit den Notizen der Band oben, seine Dateien und deine eigenen Notizen. Admins ändern den Song im **Editor**, der sich in der Seite öffnet (siehe [[edit-or-delete-a-song]]). Solange die Seite offen ist, bleibt der Bildschirm an, so kannst du üben, ohne ihn zu berühren.",
-        },
-        {
-          type: "list",
-          title: "Oben",
+          type: "steps",
+          title: "Das Menü öffnen",
           items: [
-            "**Zurück** führt zur Liste. Die Zeile über dem Titel nennt den Interpreten und in wie vielen Setlists der Song steht, zum Beispiel „In 3 Setlists“.",
-            "Unter dem Titel zeigen Chips Tonart, BPM, Taktart, Dauer und Status: **Bereit** (mit Häkchen), **Wird geübt** oder **Vorschlag**. Ein Chip erscheint nur, wenn der Song diese Angabe hat. Mit dem neuen Live steht darunter die Zeile **Bereit für Live**: Für einen Admin öffnet jede Lösung den **Editor** bei diesem Schritt.",
-            "Dann die Ansichten: **Songtext**, **Akkorde**, **Noten** und **Notenblatt**, nur die, die der Song hat. **Noten** ist das Akkordchart. **Notenblatt** ist das hochgeladene PDF oder Foto oder ein Noten-Link: Ein Foto erscheint in der Seite, ein PDF zeigt seinen Namen mit **Notenblatt öffnen**. Bei **Akkorde** und **Noten** transponieren − und +, was du siehst, nur auf deinem Bildschirm.",
-          ],
-        },
-        {
-          type: "table",
-          head: ["Teil", "Was er zeigt", "Wann"],
-          rows: [
-            ["**Band-Notizen**", "Über dem Song: die Notiz der Band als Karte und was bei Proben notiert wurde (**Aus den Proben**). Admins ohne Notiz sehen **Bandnotiz hinzufügen**, das den **Editor** bei den Notizen öffnet.", "Wenn es Notizen gibt. Für Admins immer"],
-            ["Der Song", "Die Ansicht, die du gewählt hast. Ohne Text bisher sehen Admins **Text und Akkorde hinzufügen**, das den **Editor** beim Songtext öffnet, und Mitglieder **Text vorschlagen**.", "Immer"],
-            ["**Dateien**", "Eine Zeile pro Datei, mit Namen, was sie ist und wo sie genutzt wird, und ihrem Button: die Aufnahme („Aufnahme · Üben, Live, Proben“) mit **Abspielen** und **Pause**, das Notenblatt („Notenblatt · Üben, Live, Proben“) mit **Öffnen**, das YouTube-Video, Spotify und der Link zu den Akkorden („Link · Öffnet sich in der App“, auf einem Computer „Öffnet sich in einem neuen Tab“) mit **Öffnen**. **Auf dem Gerät speichern** behält eine hochgeladene Aufnahme, um sie ohne Internet zu hören. Admins haben **Datei hinzufügen**, das den **Editor** bei seinen Dateien öffnet.", "Wenn der Song Dateien hat. Für Admins immer"],
-            ["**Nur für dich**", "Markiert mit **Nur du siehst das**: deine eigenen Notizen zum Song (siehe [[my-notes-and-files]]).", "Immer"],
+            "Tippe auf die Seite oder oben rechts auf **Tippen: Play und Bearbeiten** (Mitglieder lesen **Tippen: Play und mehr**). Das Menü erscheint oben und unten über dem Text. Tippe noch einmal auf die Seite, um es auszublenden.",
+            "Oben: **Zurück**, **Song ändern** (Admins), **Meine Ansicht** und **Optionen** (•••).",
+            "Unten: **Meine Tonart**, **Größe** und **Einzählen**, dann **Songtext**, **Noten** und **Notenblatt** (nur was der Song hat), **Akkorde** zum Ein- und Ausblenden der Akkorde über dem Text und **Abspielen**.",
+            "Tippe auf **Abspielen**: Erst wird eingezählt, dann läuft der Song mit seiner Aufnahme oder seinem BPM-Wert (siehe [[play-a-song-recording]]). Währenddessen verschwindet das Menü; für **Pause** tippe auf die Seite.",
           ],
         },
         {
           type: "list",
-          title: "Unten",
+          title: "Auf der Seite",
           items: [
-            "**Üben** öffnet den Song im Vollbild im Song-Reader (siehe [[read-a-song]]). Hat der Song eine Aufnahme, startet sie. Die Zeile darunter sagt **Vollbild**, mit dem BPM, wenn der Song eines hat.",
-            "**Editor** öffnet den Song-Editor in der Seite, für Admins: siehe [[edit-or-delete-a-song]]. Mitglieder haben stattdessen **Änderung vorschlagen**, um dem Admin eine Korrektur, eine neue Tonart, ein neues Tempo oder eine neue Länge oder eine Notiz zu schicken (siehe [[suggest-a-change-to-a-song]]).",
-            "**Optionen** (•••) öffnet den Status des Songs und weitere Aktionen. Einträge erscheinen nur, wenn sie für diesen Song gelten. Bearbeiten steht nie in **Optionen**: Es ist im **Editor**.",
+            "Die Bandnotiz steht vollständig über der Musik, ebenso deine Notizen zum ganzen Song. Auch was bei Proben notiert wurde, steht dort.",
+            "**Wer singt was** steht unter der letzten Zeile (siehe [[who-sings-what]]).",
+            "Halte eine Zeile oder einen Takt, um von dort zu spielen; halte eine Zeile, um eine Notiz dazu zu schreiben.",
+            "Noch nichts zu lesen? Die Seite sagt **Noch kein Songtext und kein Chart**, mit **Songtext hinzufügen** und **Datei hinzufügen** für Admins und **Text vorschlagen** für Mitglieder.",
           ],
         },
         {
           type: "table",
-          head: ["Eintrag", "Was er macht", "Wer"],
+          head: ["In Options", "Was es macht", "Wer"],
           rows: [
-            ["**Als bereit markieren**", "Setzt den Status auf Bereit.", "Admins, wenn der Song nicht Bereit ist"],
-            ["**Annehmen · üben**", "Nimmt einen vorgeschlagenen Song an und setzt ihn auf Wird geübt.", "Admins, bei einem Song mit Vorschlag"],
-            ["**Wieder üben**", "Setzt einen bereiten Song zurück auf Wird geübt.", "Admins, bei einem bereiten Song"],
-            ["**In Ultimate Guitar öffnen**", "Öffnet eine Suche nach dem Song auf Ultimate Guitar: in der App auf einem Telefon oder Tablet, in einem neuen Tab auf einem Computer.", "Alle"],
-            ["**In meine Bands kopieren**", "Listet die anderen Bands, in denen du Admin bist; eine Band, die den Song schon hat, zeigt **Hat diesen Song schon** und lässt sich nicht wählen. Hak die Bands an und tippe auf **In 2 Bands kopieren**. Text, Akkorde, Struktur, Dateien, die Notizen der Band und wer was singt (bei den Sängern, die auch in der anderen Band sind) werden kopiert; deine eigenen Notizen bleiben bei dir, am ursprünglichen Song. Klappt es bei einer Band nicht, nennt das Fenster sie mit **Erneut versuchen**, und die schon erledigten Bands zeigen **Kopiert**. **Erneut versuchen** legt nie eine zweite Kopie an.", "Admins, die auch Admin einer anderen Band sind"],
-            ["**Löschen**", "Löscht den Song; **Rückgängig** holt ihn 10 Sekunden lang zurück.", "Admins"],
+            ["Der Status, mit **Ändern**", "Wähle **Wird geübt** oder **Bereit**. Bei einem vorgeschlagenen Song nimmt die Wahl ihn für die Band an.", "Admins"],
+            ["**Song ändern**", "Öffnet den Editor, für die ganze Band: siehe [[edit-or-delete-a-song]].", "Admins"],
+            ["**Änderung vorschlagen**", "Schickt den Admins eine Korrektur, eine neue Tonart, ein neues Tempo oder eine neue Länge oder eine Notiz: siehe [[suggest-a-change-to-a-song]].", "Mitglieder"],
+            ["**Zu meinen Songs hinzufügen**", "Deine eigene Version, nur du siehst sie. Ist sie schon da, steht dort **In meinen Songs öffnen** (siehe [[my-songs]]).", "Alle"],
+            ["**Notizen**", "Die Bandnotiz (**Die ganze Band**) und deine (**Nur du**), jede mit eigenem Button zum Schreiben. Die Bandnotiz ändern nur Admins.", "Alle"],
+            ["**Dateien**", "Die Aufnahme, die Noten, das YouTube-Video, Spotify und der Akkord-Link, jeweils mit Button. **Auf dem Gerät speichern** behält die Aufnahme für den Fall ohne Internet. Admins haben auch **Datei hinzufügen**.", "Alle, wenn es Dateien gibt"],
+            ["**Mehr**", "**Ab einer Stelle spielen**, **Bereit für Live**, **In Ultimate Guitar öffnen** und für Admins **In meine Bands kopieren** und **Löschen** (10 Sekunden zum Rückgängigmachen). Fehlt etwas für die Bühne, steht **Bereit für Live** in den ersten Zeilen.", "Alle"],
           ],
         },
-        {
-          type: "note",
-          tone: "tip",
-          text: "Setzt du einen vorgeschlagenen Song über **Optionen** auf Wird geübt oder Bereit, nimmst du den Vorschlag des Mitglieds an; löschst du ihn, lehnst du ihn ab. In beiden Fällen wird das Mitglied, das ihn vorgeschlagen hat, informiert.",
-        },
+        { type: "p", text: "**In meine Bands kopieren** zeigt die anderen Bands, in denen du Admin bist. Kopiert werden Text, Akkorde, Struktur, Dateien, Bandnotizen und wer was singt; deine eigenen Notizen bleiben beim Original. Eine Band, die den Song schon hat, sagt das und lässt sich nicht wählen." },
         {
           type: "devices",
           rows: [
-            { devices: ["phone", "duoClosed"], text: "Die Seite füllt den Bildschirm. Der runde Button **Abspielen** in der Songzeile spielt den Song weiterhin ab, ohne die Seite zu öffnen." },
-            { devices: ["tablet"], text: "Im Querformat öffnet sich die Seite neben der Liste, und die Zeile des Songs ist mit einem Häkchen markiert. Im Hochformat schiebt sie sich von rechts über die Liste." },
-            { devices: ["duoBook", "duoLand"], text: "Die Seite öffnet sich auf der rechten Seite neben der Liste, und die Zeile des Songs ist mit einem Häkchen markiert. **Zurück** ist der Pfeil in der Leiste." },
+            { devices: ["phone", "duoClosed"], text: "Die Seite füllt den Bildschirm, das Menü kommt mit einem Tippen." },
+            { devices: ["tablet"], text: "Im Querformat öffnet sich die Seite neben der Liste, das Menü ist immer da und die Zeile des Songs hat ein Häkchen. Im Hochformat schiebt sie sich von rechts über die Liste." },
+            { devices: ["duoBook", "duoLand"], text: "Die Seite öffnet sich rechts neben der Liste, das Menü ist immer da. **Zurück** ist der Pfeil in der Seitenleiste." },
           ],
         },
       ],
@@ -329,14 +315,61 @@ const music: AreaText = {
     },
     {
       id: "my-songs",
-      title: "x",
-      summary: "x",
+      title: "Meine Songs: dein eigenes Repertoire",
+      summary: "Songs und Setlists, die nur du siehst, die dir in jede Band folgen, und wie du einen einer Band vorschlägst.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["meine songs", "private songs", "eigenes repertoire", "songs mitnehmen", "song vorschlagen"],
-      related: ["edit-or-delete-a-song"],
+      related: ["repertoire-overview", "edit-or-delete-a-song", "suggest-a-change-to-a-song", "build-a-setlist"],
       body: [
-        { type: "p", text: "x" },
+        { type: "p", text: "**Meine Songs** gehört dir, nicht einer Band. Niemand sonst sieht es, auch keine Admins, und es bleibt gleich, wenn du die Band wechselst. Dort machst du alles, was ein Admin macht: hinzufügen, bearbeiten, spielen, Notizen schreiben, Dateien anhängen und Setlists bauen." },
+        {
+          type: "steps",
+          title: "Öffnen und füllen",
+          items: [
+            "Tippe im Repertoire oben neben dem Bandnamen auf **Meine Songs**. Es steht auch unter **Nur du** auf der Seite **Band**.",
+            "Tippe auf **Song hinzufügen** (**Zu meinen Songs hinzufügen**, sobald die Liste Songs hat), um einen neuen zu schreiben: siehe [[add-a-song]].",
+            "Um Songs aus einer Band zu holen, tippe auf **Von einer Band übernehmen** (später in **Optionen**). Wähle die Band, hake die Songs an oder nimm eine ganze Setlist, dann hol sie. Ein Song, den du schon hast, sagt es und bleibt, wie er ist.",
+            "Tippe bei einem Song einer Band auf **Optionen**, dann auf **Zu meinen Songs hinzufügen**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Einen Song an eine Band geben",
+          items: [
+            "Öffne deinen Song. Die Zeile unter dem Titel sagt, wie es steht, zum Beispiel **Nur du siehst diesen Song**. Tippe darauf.",
+            "Wähle die Band, füge bei Bedarf eine Nachricht hinzu und schlage ihn vor. Die Admins finden ihn unter **Vorschläge der Mitglieder**. In einer Band, in der du Admin bist, musst du niemanden fragen: Du fügst ihn selbst hinzu.",
+            "Du kannst deinen weiter ändern, während sie entscheiden, oder auf **Vorschlag zurückziehen** tippen.",
+          ],
+        },
+        {
+          type: "table",
+          head: ["Was die Zeile sagt", "Bedeutung"],
+          rows: [
+            ["**Nur du siehst diesen Song**", "Keine Band hat ihn von dir."],
+            ["„Von dir geändert“, mit dem Namen der Band", "Deiner weicht von dem der Band ab. Schlage deine Änderungen vor oder behalte sie für dich."],
+            ["„Wartet auf“, mit dem Namen der Band", "Du hast ihn vorgeschlagen; die Admins haben noch nicht geantwortet."],
+            ["„Hat deine Version“, mit dem Namen der Band", "Ein Admin hat ihn angenommen: Die ganze Band spielt ihn jetzt so wie du."],
+            ["„Hat ihn geändert“, mit dem Namen der Band", "Der Song der Band hat sich geändert, seit du ihn geholt hast. Tippe auf die Zeile, um zu sehen, was, und nimm dann ihre Änderungen oder behalte deine, Teil für Teil, wo beide etwas geändert haben."],
+          ],
+        },
+        {
+          type: "list",
+          title: "Gut zu wissen",
+          items: [
+            "Die Suche schaut in den Songs der Band und in deinen und zeigt sie in zwei Gruppen, damit du immer weißt, wem ein Song gehört.",
+            "In mehreren Bands? Tippe auf den Bandnamen, um zu wählen, wessen Songs du siehst, oder auf **Alle meine Bands** für alle zusammen. Der Rest der App bleibt bei der aktuellen Band.",
+            "Eine Aufnahme oder Noten der Band öffnen sich aus der Kopie der Band. Verlässt du die Band, sind sie weg; dein Text, deine Akkorde und Notizen bleiben.",
+          ],
+        },
+        { type: "note", tone: "privacy", text: "Eine Band sieht nie, was in **Meine Songs** steht. Sie sieht einen Song erst, wenn du ihn vorschlägst oder hinzufügst." },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Hat dasselbe **Meine Songs** wie alle. Fügt der eigenen Band einen Song hinzu, ohne zu fragen." },
+            { role: "member", text: "Bearbeitet in **Meine Songs** frei und schlägt den Admins der Band einen Song vor." },
+          ],
+        },
       ],
     },
     {
@@ -386,7 +419,7 @@ const music: AreaText = {
     {
       id: "read-a-song",
       title: "Songtexte und Akkorde lesen",
-      summary: "Öffne einen Song im Vollbild-Reader, wechsle die Ansicht, ändere die Schriftgröße und transponiere für dich.",
+      summary: "Auf der Songseite lesen: Text, Chart oder Noten, die Größe und deine eigene Tonart.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["Songtext", "Akkorde", "Struktur", "Reader", "Schriftgröße", "Songansicht", "Chart", "Text & Akkorde", "Akkordchart"],
@@ -395,66 +428,39 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire auf den Song: Seine Seite zeigt den Songtext. Tippe auf **Üben**, um ihn im Vollbild im Song-Reader zu lesen. Im Mini-Player tippst du auf **Songtext**.",
-            "Wechsle mit den Tabs unter dem Titel zwischen **Songtext**, **Text & Akkorde** und **Akkordchart**. Es erscheinen nur die Ansichten, die der Song hat.",
-            "Tippe oben auf die Buttons − und + (**Kleinere Schrift**, **Größere Schrift**), um die Schriftgröße zu ändern.",
-            "Um in einer anderen Tonart zu lesen, nutze − und + neben der Tonart unter den Tabs. Tippe auf die Tonart, um zum Original zurückzukehren.",
-            "Tippe auf X (**Songtext schließen**), um den Reader zu schließen.",
-          ],
-        },
-        {
-          type: "list",
-          title: "Der obere Bereich klappt beim Lesen weg",
-          items: [
-            "Scrolle im Song nach unten, und der obere Bereich des Readers (der Titel, die Tabs der Ansichten, die Tonart und **Meine Notizen**) klappt zu einer Zeile zusammen, die den Titel, die Buttons für die Schriftgröße und das X behält, damit der Text mehr Platz hat.",
-            "Scrolle wieder nach oben, geh an den Anfang des Songs oder tippe auf den Titel oder :down: (**Steuerung anzeigen**), um alles zurückzuholen.",
-          ],
-        },
-        {
-          type: "list",
-          title: "Der Song läuft beim Üben mit",
-          items: [
-            "Mit **Üben** geöffnet, folgt der Leser dem Song, während seine Aufnahme läuft: Die gesungene Zeile und der gespielte Akkord leuchten auf, und der Song scrollt mit, in allen drei Ansichten. Der Player der Aufnahme sitzt unten im Leser, mit Pause und Wiedergabe, der Position und **Stopp**. Stopp geht zurück auf 0:00, der Player bleibt; das X (**Player schließen**) schließt ihn. Verschiebe die Aufnahme dort, und die Hervorhebung geht mit. Ein anderer Song im Player beendet sie.",
-            "Der nächste Akkord wird kurz vor seinem Einsatz umrandet, wie in Live.",
-            "Ein Song mit BPM und ohne Aufnahme: Tippe oben auf **Mit … BPM spielen, nach dem Einzählen**. Ein Streifen oben zählt dich im Tempo ein, in dem der Song beginnt; der Song bleibt darunter lesbar, seine erste Zeile leuchtet schon. Wähle im Streifen **Ohne Einzähler**, **1 Takt** oder **2 Takte** (der Streifen bleibt, solange er aus ist, damit du ihn wieder einschalten kannst) sowie **Ton** und **Vibration** auf diesem Gerät; deine Wahl bleibt gespeichert. Dann folgt der Song seinem Tempo, mit dem Taktlicht rund um den Bildschirm. **Pause** merkt sich die Stelle: Die Zeile bleibt beleuchtet, und der Streifen zeigt, wo du bist (**Refrain · Takt 3**). **Fortsetzen** zählt dich wieder ein und beginnt am Anfang dieses Takts; **Von vorn** startet den Song neu.",
-            "**Mitlaufende Markierung** unter dem Titel schaltet es aus und ein, dieselbe Wahl wie in Live. Ein Song ohne BPM kann nicht mitlaufen: Der Schalter sagt es. An die Band geht nichts.",
-            "Übst du eine Setlist, sagt die Kopfzeile, wo du bist, zum Beispiel „2 von 3 · Rooftop set“, mit **Vorheriger Song** und **Nächster Song**. Endet die Aufnahme eines Songs, startet der nächste von selbst. Schließt du den Text, während eine Aufnahme spielt, geht die Setlist im Mini-Player weiter, mit denselben zwei Tasten; Songs ohne Aufnahme werden dort übersprungen. Auch die Medientasten und -steuerung deines Computers wechseln den Song.",
-            "Die Musik gehört zu der Seite, auf der du sie gestartet hast. Gehst du woandershin, während sie spielt, stoppt sie, und ein Hinweis bietet ein paar Sekunden lang **Fortsetzen** an: Das bringt dich zur selben Seite, zum selben Song und zur selben Stelle zurück. Bei gesperrtem Telefon oder mit einer anderen App im Vordergrund spielt sie weiter. Bei zwei Spalten nebeneinander läuft sie weiter, solange ihre Liste zu sehen ist.",
-            "Ein Song mit hochgeladenen Noten (PDF oder Foto) hat die Ansicht **Notenblatt** neben den anderen. Kann dein Gerät das PDF nicht in der Seite zeigen, tippe auf **Notenblatt öffnen**.",
-            "Ein Song nur mit YouTube-Link zeigt das Video klein über dem Text (darunter steht **In YouTube öffnen**, falls es nicht spielt); ein Spotify-Track läuft im Player von Spotify, und der Text folgt ihm nicht.",
-            "Aus **Zum Üben** öffnet sich der Leser sofort. Ohne Internet zeigt er die auf diesem Gerät gespeicherte Kopie, markiert als **Offline-Kopie**; ist der Song dort nicht gespeichert, sagt er das, mit **Erneut versuchen**.",
+            "Tippe im Repertoire auf den Song: Seine Seite öffnet sich mit Text, Chart oder Noten.",
+            "Tippe für das Menü auf die Seite, dann auf **Songtext**, **Noten** oder **Notenblatt** für eine andere Ansicht und auf **Akkorde**, um die Akkorde über dem Text ein- oder auszublenden.",
+            "**Größe** ändert die Textgröße. **Ganz** macht einen kurzen Song so groß, wie der Bildschirm es erlaubt; ein langer scrollt in deiner Größe.",
+            "**Meine Tonart** verschiebt die Akkorde nur für dich, auf diesem Gerät. Der Song der Band bleibt in seiner Tonart.",
           ],
         },
         {
           type: "table",
           head: ["Ansicht", "Was sie zeigt"],
           rows: [
-            ["**Songtext**", "Nur die Wörter, Akkorde ausgeblendet."],
-            ["**Text & Akkorde**", "Die Wörter mit ihren Akkorden darüber oder das iReal-Chart, wenn der Songtext keine Akkorde hat."],
-            ["**Akkordchart**", "Nur die Akkorde: das iReal-Chart Takt für Takt oder die Akkordfolge jedes Teils in Kästchen."],
+            ["**Songtext**", "Der Text, mit den Akkorden darüber, wenn **Akkorde** an ist."],
+            ["**Noten**", "Die Akkorde Takt für Takt oder die Akkorde jedes Abschnitts in Kästen."],
+            ["**Notenblatt**", "Das hochgeladene Foto oder PDF. Zeigt dein Gerät ein PDF nicht auf der Seite an, tippe auf **Notenblatt öffnen**."],
           ],
         },
         {
           type: "list",
-          title: "Deine Ansicht wird gemerkt",
+          title: "My setup",
           items: [
-            "Beim ersten Mal öffnet der Reader die Ansicht für dein Instrument in der Band: Gesang bei Songtext; Gitarre, Keys und Bass bei Text & Akkorde; Schlagzeug, Percussion und Bläser bei Akkordchart.",
-            "Danach öffnet er die Ansicht, die du zuletzt auf diesem Gerät gewählt hast. Dieselbe Wahl gilt in Live.",
-            "Die Schriftgröße bleibt auf diesem Gerät gespeichert und gilt auch in Live.",
+            "Tippe im Menü auf **Meine Ansicht**: wie du liest und hörst, nur für dich. Dort sind **An den Bildschirm anpassen**, **Textgröße**, **Meine Tonart**, **Akkorde**, **Wiederholungszeichen** bei einem Chart und **Songs öffnen mit**.",
+            "**Songs öffnen mit** richtet sich nach deinem Instrument: der Text, wenn du singst, das Chart für Schlagzeug und Percussion, sonst der Text. Wählst du bei einigen Songs dieselbe andere Ansicht, startet die Seite dort und sagt es dir, mit **Rückgängig**.",
+            "Darunter, was du beim Abspielen hörst und siehst: **Mitlaufende Markierung**, **Einzählen**, **Ton beim Einzählen** und **Vibration beim Einzählen**. Dann deine Notizen: **Notiz hinzufügen** und **Datei hinzufügen** (siehe [[my-notes-and-files]]).",
           ],
         },
-        {
-          type: "p",
-          text: "Läuft der Song im Mini-Player, erscheint sein Player unten im Reader. Admins sehen außerdem **Akkorde bearbeiten** in der Kopfzeile. Der Bildschirm bleibt beim Lesen an.",
-        },
+        { type: "p", text: "Aus **Zum Üben** öffnet sich die Songseite sofort. Ohne Internet zeigt sie die Kopie auf diesem Gerät; ist der Song nicht da, sagt sie es, mit **Erneut versuchen**." },
         {
           type: "devices",
           rows: [
-            { devices: ["duoLaptop"], text: "Der Song füllt die obere Hälfte (das Display), die Bedienelemente des Readers wandern in die untere Hälfte (das Deck). Dort klappt der obere Bereich nie weg." },
-            { devices: ["tablet", "duoBook", "duoLand"], text: "Der Reader öffnet sich im zweiten Bereich, neben dem Repertoire." },
+            { devices: ["duoLaptop"], text: "Der Song füllt die obere Hälfte (das Display), das Menü bleibt auf der unteren (dem Deck)." },
+            { devices: ["tablet", "duoBook", "duoLand"], text: "Die Seite öffnet sich im zweiten Bereich neben dem Repertoire." },
           ],
         },
-        { type: "shot", id: "music-reader", caption: "Der Song-Reader mit den Tabs Songtext, Text & Akkorde und Akkordchart." },
+        { type: "shot", id: "music-reader", caption: "Die Seite eines Songs mit dem Text und den Akkorden darüber." },
       ],
     },
     {
@@ -973,7 +979,7 @@ const music: AreaText = {
     {
       id: "play-a-song-recording",
       title: "Eine Aufnahme abspielen, ein Notenblatt oder einen Link öffnen",
-      summary: "Hör die Aufnahme der Band im Mini-Player und öffne Notenblätter und Links.",
+      summary: "Einen Song auf seiner Seite abspielen, mit Einzähler und mitlaufender Markierung, und seine Dateien öffnen.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["abspielen", "Audio", "Mini-Player", "Aufnahme", "Spotify", "YouTube", "PDF-Chart"],
@@ -982,17 +988,24 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Repertoire in einer Songzeile auf den runden Button **Abspielen** oder tippe auf den Song und dann unter **Dateien** in der Zeile der Aufnahme auf **Abspielen**.",
-            "Eine Aufnahme (eine hochgeladene Datei, ein Google-Drive-Link oder ein beliebiger Audio-Link) läuft im Mini-Player. Nutze dort **Pause**, **Abspielen** und **Stopp** und **Songtext**, um den Song-Reader zu öffnen. In der App wird eine Aufnahme aus Google Drive erst geladen und dann abgespielt. Im Browser lässt Google Drive sie nicht abspielen: Öffne sie in Drive oder lade die Datei zum Song hoch. Um sie ohne Internet zu hören, tippe unter **Dateien** auf **Auf dem Gerät speichern** oder bei einer Setlist auf **Audio laden** für alle ihre Songs. Stopp geht zurück zum Anfang, der Player bleibt; das X schließt ihn.",
-            "Ein YouTube-Link spielt in einem kleinen Video über dem Text im Song-Leser, ein Spotify-Track in seinem eigenen Player (siehe [[read-a-song]]). Ein Dropbox-Freigabelink spielt wie eine hochgeladene Datei, ein Google-Drive-Link ebenso in den Apps für Telefon und Tablet (nicht im Browser); ein OneDrive-Link spielt womöglich nicht, und die App sagt, wie man ihn freigibt. Unter **Dateien** öffnet **Öffnen** bei einem YouTube-, Spotify- oder Akkord-Link ihn auf einem Telefon oder Tablet in der App, und schließt du die Seite, bist du wieder beim Song; auf einem Computer in einem neuen Tab.",
-            "Um das Notenblatt zu sehen, tippe auf den Song und wähle die Ansicht **Notenblatt**: Ein Foto erscheint in der Seite, ein PDF zeigt seinen Namen mit **Notenblatt öffnen**. **Öffnen** in der Zeile des Notenblatts unter **Dateien** macht dasselbe. Es öffnet ein hochgeladenes Notenblatt oder einen Noten-Link.",
+            "Öffne den Song und tippe auf die Seite: **Abspielen** ist unten. Auf dem Telefon startet der runde Button in der Songzeile ihn aus der Liste.",
+            "Der Einzähler zeigt, wie gezählt wird, dann startet der Song: Zeile und Akkord leuchten auf und die Seite läuft mit. **Mitlaufende Markierung** in **Meine Ansicht** schaltet das aus.",
+            "Um woanders zu starten, halte eine Zeile oder einen Takt oder tippe auf **Optionen**, **Mehr**, **Ab einer Stelle spielen**.",
+            "Tippe für **Pause** auf die Seite; **Stopp** geht zurück zum Anfang.",
           ],
         },
         {
-          type: "note",
-          tone: "tip",
-          text: "Öffnet sich nichts, sagt die App „Song konnte nicht geöffnet werden. Prüf die Aufnahme oder die Links.“ Scheitert ein Link im Player, öffnet **Link öffnen** ihn woanders.",
+          type: "list",
+          title: "Was du hörst",
+          items: [
+            "Bei mehreren Quellen wechselt **Hören** im Menü zwischen ihnen: **Aufnahme**, **Playback**, **YouTube**, **Spotify** oder **Ohne Ton**.",
+            "**Ohne Ton** folgt dem BPM-Wert, mit Einzähler. Das YouTube-Video und Spotify laufen in ihrem eigenen Player; die Markierung folgt ihnen nicht.",
+            "Ein Dropbox-Freigabelink läuft wie eine hochgeladene Datei, ein Google-Drive-Link in den Apps für Telefon und Tablet ebenso, im Browser nicht. Ein OneDrive-Link läuft vielleicht nicht, und die App sagt, wie du ihn freigibst.",
+            "Um die Aufnahme ohne Internet zu hören, tippe unter **Optionen**, **Dateien** auf **Auf dem Gerät speichern** oder bei einer Setlist auf **Audio laden** für alle ihre Songs.",
+          ],
         },
+        { type: "p", text: "Unter **Optionen**, **Dateien** öffnet sich ein YouTube-, Spotify- oder Akkord-Link auf Telefon oder Tablet in der App, am Computer in einem neuen Tab. Die Musik bleibt bei ihrer Seite: Gehst du in der App woanders hin, stoppt sie und bietet ein paar Sekunden **Fortsetzen** an. Bei gesperrtem Telefon oder mit einer anderen App im Vordergrund läuft sie weiter." },
+        { type: "note", tone: "tip", text: "Öffnet sich nichts, sagt die App, dass sie den Song nicht öffnen konnte und du Aufnahme oder Links prüfen sollst. Klappt ein Link im Player nicht, öffnet ihn **Link öffnen** woanders." },
       ],
     },
     {
@@ -1217,7 +1230,7 @@ const music: AreaText = {
       roles: ["admin"],
       kind: "task",
       keywords: ["neue Setlist", "Setlist erstellen", "Setliste", "Reihenfolge", "Playlist"],
-      related: ["setlists-and-sets", "attach-a-setlist-to-a-gig", "edit-a-gig-setlist", "music-notifications"],
+      related: ["setlists-and-sets", "setlist-key", "attach-a-setlist-to-a-gig", "edit-a-gig-setlist", "music-notifications"],
       body: [
         {
           type: "steps",
@@ -1246,7 +1259,7 @@ const music: AreaText = {
           type: "p",
           text: "Nach dem Speichern bekommen die aktiven Mitglieder der Band eine Push-Mitteilung mit den Änderungen, zum Beispiel „Setlist aktualisiert · Rooftop set“ und „Leo M.: 2 Songs verschoben, 1 hinzugefügt.“ Eine Umbenennung wird nur erwähnt, wenn sich kein Song geändert hat.",
         },
-        { type: "p", text: "Um sie durchzuspielen, öffne die Setlist und tippe auf **Setlist üben**: Die Songs öffnen sich im Leser in der Reihenfolge der Setlist (siehe [[read-a-song]]). Das kann jeder in der Band." },
+        { type: "p", text: "Um sie durchzuspielen, öffne die Setlist und tippe auf **Setlist spielen**: Die Seite jedes Songs öffnet sich der Reihe nach, und der nächste startet von selbst. **Meine Ansicht** schaltet das aus, mit **Nächster Song startet von selbst**. Oder tippe auf einen Song: Seine Seite öffnet sich mit dem vorigen und dem nächsten Song unten, und ein Wischen wechselt den Song. Das kann jeder in der Band (siehe [[read-a-song]])." },
         { type: "p", text: "Du kannst auch auf bandwith.fun beginnen, mit dem kostenlosen Setlist-Tool: Tippe dort auf **Bring it to BandWith**. Mit neuem Konto sind die Songs in deinem Repertoire, und die Setlist ist fertig, sobald die Band angelegt ist. Mit vorhandenem Konto zeigt die App **Deine Setlist ist da**: Füge sie dort zu deiner Band hinzu (du musst Admin sein), oder tippe auf **Nicht jetzt** und finde sie später unter Songs & Setlists." },
         {
           type: "note",
@@ -1257,7 +1270,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Erstellt, bearbeitet, benennt um und löscht Setlists." },
-            { role: "member", text: "Öffnet Setlists nur zum Lesen: Reihenfolge, Sets und Spielzeit, **Setlist üben** und unter **Optionen** **Setlist als PDF exportieren**. Kein Bearbeiten, kein Speichern." },
+            { role: "member", text: "Öffnet Setlists nur zum Lesen: Reihenfolge, Sets, Tonarten und Spielzeit, **Setlist spielen** und unter **Optionen** **Setlist als PDF exportieren**. Kein Bearbeiten, kein Speichern." },
           ],
         },
         {
@@ -1269,14 +1282,38 @@ const music: AreaText = {
     },
     {
       id: "setlist-key",
-      title: "x",
-      summary: "x",
+      title: "Einen Song in einer Setlist in anderer Tonart spielen",
+      summary: "Eine Setlist kann für einen Song eine eigene Tonart haben. Der Song und die anderen Setlists bleiben, wie sie sind.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["tonart der setlist", "andere tonart", "tonart nur hier"],
-      related: ["build-a-setlist"],
+      related: ["build-a-setlist", "transpose-and-tempo", "setlists-and-sets"],
       body: [
-        { type: "p", text: "x" },
+        {
+          type: "steps",
+          items: [
+            "Öffne im Repertoire die Setlist. Die Tonart jedes Songs steht am Ende seiner Zeile.",
+            "Tippe auf die Tonart. **Tonart in dieser Setlist** öffnet sich: − und + verschieben sie jeweils um einen Halbton.",
+            "Tippe auf **Fertig**. Die neue Tonart ist für die ganze Band gespeichert, nur in dieser Setlist.",
+          ],
+        },
+        {
+          type: "list",
+          items: [
+            "Die Zeile zeigt die neue Tonart und um wie viel sie verschoben ist. Aus dieser Setlist geöffnet und in Live zeigt der Song seine Akkorde in dieser Tonart.",
+            "Zurück zur eigenen Tonart des Songs: Öffne das Fenster noch einmal, ein Button unter der Tonart macht es mit einem Tippen.",
+            "Deine eigene Tonart (**Meine Tonart**) zählt ab der Tonart der Setlist und bleibt nur deine.",
+            "Eine Aufnahme, ein Backing-Track und hochgeladene Noten können die Tonart nicht wechseln: Sie bleiben, wie sie sind, und das Fenster sagt es.",
+          ],
+        },
+        { type: "note", tone: "warning", text: "**Mitglieder brauchen BandWith 2.0 oder neuer, um diese Tonart zu sehen.** Eine ältere App zeigt weiter die eigene Tonart des Songs." },
+        {
+          type: "roles",
+          rows: [
+            { role: "admin", text: "Ändert die Tonart jedes Songs in den Setlists der Band." },
+            { role: "member", text: "Sieht, in welcher Tonart jeder Song gespielt wird. Kann sie nicht ändern." },
+          ],
+        },
       ],
     },
     {
