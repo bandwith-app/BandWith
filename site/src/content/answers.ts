@@ -12,6 +12,8 @@
  * facts the channel page and the Academy already state. No plan prices.
  * Every string needs its IT and ES key (src/i18n/dict), like the rest of the copy.
  */
+import { SCORES_LIVE } from './site';
+
 /** `aLive`: the answer once the Apple app is in the App Store; until then `a` is shown (content/store.ts). */
 export type QA = { q: string; a: string; aLive?: string };
 
@@ -151,6 +153,10 @@ export const ANSWERS: Record<string, QA[]> = {
       q: 'Can I add PDF sheet music to a song?',
       a: 'Yes. A song in BandWith can hold PDFs or photos, up to 40 pages in the order you choose. Show once where each part starts, and the pages follow the song when you tap Play, at home and in Live. You can write on them, and only you see what you wrote.',
     },
+    ...(SCORES_LIVE ? [{
+      q: 'Can each player have their own part of a score?',
+      a: 'Yes. An admin adds a MusicXML file to the song in BandWith and says who plays what, and each player opens the song on their own part. In Live the bar being played lights up, and whoever leads can take everyone to a letter or a bar number.',
+    }] : []),
     {
       q: 'Can I import chord charts from iReal Pro?',
       a: 'Yes. Tap a song or a playlist on the iReal Pro forum and BandWith imports the chords, form, key, style and tempo. iReal Pro charts carry no lyrics or melody. ChordPro and MusicXML files work too, and those bring their lyrics.',

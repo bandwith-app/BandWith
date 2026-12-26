@@ -54,7 +54,10 @@ export const GUIDES_PUBLISHED = '2026-12-23';
 /** The ones that came after the first five. */
 /** The day the pages of this round go online: change it here. */
 export const ROUND_PUBLISHED = '2026-12-24';
+/** The day 2.0 and its site go online: write the real one that evening if it isn't this. */
+export const V2_PUBLISHED = '2027-01-01';
 export const PUBLISHED: Record<string, string> = {
+  'sheet-music-app/index.html': V2_PUBLISHED, 'guides/transpose-a-song/index.html': V2_PUBLISHED,
   'stage-plot-maker/index.html': '2026-12-24',
   ...Object.fromEntries(['setlist-maker', 'templates', 'templates/tech-rider', 'templates/band-contract', 'templates/band-invoice', 'guides/how-to-start-a-band', 'compare/onsong', 'bring-your-band'].map((p) => [`${p}/index.html`, ROUND_PUBLISHED])),
 };
@@ -62,6 +65,7 @@ export const PUBLISHED: Record<string, string> = {
 export const TOOLS: Record<string, { name: string; category: string }> = {
   'stage-plot-maker/index.html': { name: 'Stage plot maker', category: 'MusicApplication' }, 'setlist-maker/index.html': { name: 'Setlist maker', category: 'MusicApplication' },
   'templates/tech-rider/index.html': { name: 'Tech rider template', category: 'MusicApplication' },
+  'guides/transpose-a-song/index.html': { name: 'Chord transposer', category: 'MusicApplication' },
   'templates/band-contract/index.html': { name: 'Band contract template', category: 'BusinessApplication' }, 'templates/band-invoice/index.html': { name: 'Band invoice template', category: 'BusinessApplication' },
 };
 
@@ -206,11 +210,13 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
   }
   // The pages that answer a search: who wrote them and when.
   if (GUIDE_FILES[enRel] && !SERVICES[enRel]) {
+    // Never changed before it was published: a page is written some days before it goes online.
+    const published = PUBLISHED[enRel] ?? GUIDES_PUBLISHED, touched = gitLastmod(enRel, lang);
     if (shown.length) throw new Error(`${enRel}: one main entity per page, the article or the questions`);
     page.mainEntity = { '@id': `${url}#article` };
     nodes.push({
       '@type': 'Article', '@id': `${url}#article`, headline: norm(doc.querySelector('h1')?.textContent),
-      description, inLanguage: lang, image, datePublished: PUBLISHED[enRel] ?? GUIDES_PUBLISHED, dateModified: gitLastmod(enRel, lang),
+      description, inLanguage: lang, image, datePublished: published, dateModified: touched > published ? touched : published,
       author: { '@id': ORG }, publisher: { '@id': ORG }, mainEntityOfPage: { '@id': `${url}#webpage` },
       ...(enRel === 'compare/index.html' ? { mainEntity: { '@id': `${url}#apps` } } : {}),
       ...(TOOLS[enRel] ? { mainEntity: { '@id': `${url}#tool` } } : {}),
@@ -282,13 +288,15 @@ function paidOffers(url: string) {
  * Short names of the pages that are not channels (breadcrumbs, llms.txt): their
  * <title> is written for search results, too long for a breadcrumb.
  */
-const PAGE_NAMES: Record<string, string> = { 'app/index.html': 'The app', 'community/index.html': 'Community', 'agencies/index.html': 'Agencies', 'get/index.html': 'Get the app', 'faq/index.html': 'Questions & answers', 'pricing/index.html': 'Pricing',
+const PAGE_NAMES: Record<string, string> = { ...Object.fromEntries(Object.entries(TOOLS).map(([page, t]) => [page, t.name])),
+  'app/index.html': 'The app', 'community/index.html': 'Community', 'agencies/index.html': 'Agencies', 'get/index.html': 'Get the app', 'faq/index.html': 'Questions & answers', 'pricing/index.html': 'Pricing',
   // The pages that answer a search (content/guides/).
   'band-management-app/index.html': 'Band management app', 'compare/index.html': 'Compare apps', 'compare/bandhelper/index.html': 'BandWith vs BandHelper',
   'guides/split-band-pay/index.html': 'How to split band pay', 'guides/how-many-songs-in-a-setlist/index.html': 'How many songs in a setlist',
   'templates/index.html': 'Free templates',
-  'guides/how-to-start-a-band/index.html': 'How to start a band', 'compare/onsong/index.html': 'An alternative to OnSong', 'bring-your-band/index.html': 'Bring your band',
-  ...Object.fromEntries(Object.entries(TOOLS).map(([page, t]) => [page, t.name])) };
+  'guides/how-to-start-a-band/index.html': 'How to start a band', 'sheet-music-app/index.html': 'Sheet music app', 'guides/transpose-a-song/index.html': 'How to transpose a song',
+  'compare/onsong/index.html': 'An alternative to OnSong', 'bring-your-band/index.html': 'Bring your band',
+ };
 
 /** The second breadcrumb step: the channel's name, or the page's short name (Get, FAQ). Home has none. */
 function crumbName(enRel: string, title: string, tr: (s: string) => string): string | null {
@@ -318,6 +326,7 @@ const GUIDE_FILES: Record<string, string[]> = {
   'templates/index.html': ['templates'], 'templates/tech-rider/index.html': ['techRider', 'templateParts'], 'templates/band-contract/index.html': ['bandContract', 'templateParts'], 'templates/band-invoice/index.html': ['bandInvoice', 'templateParts'],
   'guides/how-to-start-a-band/index.html': ['startABand', 'startABandList'], 'compare/onsong/index.html': ['compareOnsong'],
   'bring-your-band/index.html': ['bringYourBand', 'templateParts'],
+  'sheet-music-app/index.html': ['sheetMusicApp'], 'guides/transpose-a-song/index.html': ['transposeASong'],
 };
 
 /** The last commit that touched a page's sources (YYYY-MM-DD), or today outside git. */

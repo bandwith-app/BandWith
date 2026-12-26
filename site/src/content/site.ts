@@ -30,6 +30,13 @@ export type Tool = 'setlist' | 'stage-plot' | 'rider' | 'contract' | 'invoice';
  */
 export const SETLIST_HANDOFF_LIVE: boolean = false;
 
+/**
+ * The parts of a MusicXML score (a part for each player, the bar that lights up). OFF until the app shows them to
+ * everybody: the same evening as the Academy's switch `scores` (academy/content/switches.json), and
+ * test/sheet-music.test.ts refuses one without the other. Off, no page says it.
+ */
+export const SCORES_LIVE: boolean = false;
+
 /** "Try it first, no account": the Live demo, landing on "You lead. They follow." with the demo under it (content/pageRender.ts, id="try"). */
 export const STAGE_DEMO_URL = '/features/stage/#try';
 
