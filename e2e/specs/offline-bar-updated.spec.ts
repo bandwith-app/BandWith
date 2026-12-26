@@ -45,7 +45,8 @@ const places = (app: App) =>
   app.page.evaluate(() =>
     [...document.querySelectorAll('button, a, h1, h2, [data-inbox-row]')]
       .filter((e) => e.checkVisibility() && !e.closest('.bw-offline-bar, [data-bw-toast-live]'))
-      .map((e) => `${(e.getAttribute('aria-label') ?? e.textContent ?? '').slice(0, 30)} ${Math.round(e.getBoundingClientRect().y)}`),
+      // "Back, offline": the mark is in the name, the button is where it was.
+      .map((e) => `${(e.getAttribute('aria-label') ?? e.textContent ?? '').split(',')[0].slice(0, 30)} ${Math.round(e.getBoundingClientRect().y)}`),
   );
 
 test('@smoke the signal goes and comes back: no row moves on the page that is open', async ({ app, context }) => {
