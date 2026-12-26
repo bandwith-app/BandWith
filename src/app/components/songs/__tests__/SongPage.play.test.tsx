@@ -56,6 +56,8 @@ const audio = vi.hoisted(() => {
     ended,
   };
 });
+const playPracticeSong = vi.hoisted(() => vi.fn(() => true));
+vi.mock('@/lib/practiceSession', async (orig) => ({ ...(await orig<typeof import('@/lib/practiceSession')>()), playPracticeSong }));
 vi.mock('@/lib/audioPlayer', async () => {
   const { useSyncExternalStore } = await import('react');
   const sub = (l: () => void) => {
@@ -725,6 +727,87 @@ describe('opened from a setlist', () => {
     expect(away()).toBe(false);
   });
 
+  it('the phone locked before a song with no recording: it waits, and is counted in once unlocked', () => {
+    show({ setlist: set({ start: { n: 1, wait: true } }) });
+    wait(1000);
+    hide('hidden');
+    wait(60_000);
+    expect(soon()).toBeTruthy();
+    hide('visible');
+    wait(3100);
+    expect(state()).toBe('counting');
+    wait(COUNTED);
+    expect(state()).toBe('playing');
+  });
+
+  it('locked while it plays without a recording: counted in again from that bar once unlocked, never hours later', () => {
+    show({ setlist: set() });
+    press();
+    wait(COUNTED + 4100);
+    expect(state()).toBe('playing');
+    hide('hidden');
+    wait(30_000);
+    hide('visible');
+    wait(10);
+    expect(state()).toBe('counting');
+    wait(COUNTED);
+    expect(state()).toBe('playing');
+    hide('hidden');
+    wait(20 * 60_000);
+    hide('visible');
+    wait(5000);
+    expect(state()).toBe('paused');
+  });
+
+  it('paused by hand, then locked: it stays paused; a song on its own does too', () => {
+    show({ setlist: set() });
+    press();
+    wait(COUNTED + 100);
+    press();
+    hide('hidden');
+    hide('visible');
+    wait(5000);
+    expect(state()).toBe('paused');
+    cleanup();
+    show();
+    press();
+    wait(COUNTED + 100);
+    hide('hidden');
+    hide('visible');
+    wait(5000);
+    expect(state()).toBe('paused');
+  });
+
+  it('the recording before ended with the phone locked: this one starts at once, no clock to wait for', () => {
+    playPracticeSong.mockClear();
+    hide('hidden');
+    show({ song: withFile, setlist: set({ start: { n: 1, wait: true } }) });
+    expect(playPracticeSong).toHaveBeenCalledTimes(1);
+    expect(soon()).toBeNull();
+  });
+
+  it('nothing to play in it and the phone locked: on to the next at once', () => {
+    const empty = { ...song, lyrics: '', chord_chart: null } as unknown as Song;
+    const setlist = set({ start: { n: 1, wait: true } });
+    show({ song: empty, setlist });
+    hide('hidden');
+    expect(setlist.go).toHaveBeenCalledWith(1, true);
+  });
+
+  it('locked during the count of a recording: the recording starts at once, nobody sees the count', async () => {
+    show({ song: withFile, setlist: set() });
+    press();
+    await flush();
+    wait(800);
+    expect(state()).toBe('counting');
+    hide('hidden');
+    await flush();
+    expect(audio.log.filter((l) => l.startsWith('play') || l.startsWith('toggle')).length).toBeGreaterThan(0);
+    hide('visible');
+    wait(100);
+    expect(state()).toBe('playing');
+  });
+
   it('Play setlist: the first song is counted in at once', () => {
     show({ setlist: set({ index: 0, prev: null, start: { n: 7, wait: false } }) });
     wait(10);
@@ -750,6 +833,15 @@ describe('opened from a setlist', () => {
     audio.next = { duration: 0, error: 'Couldn’t load' };
     show({ song: withFile, setlist: set({ start: { n: 1, wait: true } }) });
     wait(3100);
+    await flush();
+    wait(COUNTED + 100);
+    expect(state()).toBe('playing');
+    expect(page().querySelector('[data-song-error]')).toBeNull();
+    cleanup();
+    audio.reset();
+    // The first one (Play setlist), or after one with nothing to play: it starts at once, and nobody chose it either.
+    audio.next = { duration: 0, error: 'Couldn’t load' };
+    show({ song: withFile, setlist: set({ start: { n: 2, wait: false } }) });
     await flush();
     wait(COUNTED + 100);
     expect(state()).toBe('playing');
