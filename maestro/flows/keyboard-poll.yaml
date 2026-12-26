@@ -2,7 +2,7 @@
 # the keyboard probe (setup/bw-maestro-setup.js, subflows/type-and-check.yaml)
 # checks the keyboard came up, the field is in sight above it, not covered,
 # and got there in one move (no jump).
-# Phones: the BACK / PUBLISH POLL bar steps aside for the keyboard and comes
+# Phones: the PUBLISH POLL bar steps aside for the keyboard and comes
 # back with it closed.
 appId: ${APP_ID}
 # Android: read the WebView through Chrome DevTools (the accessibility tree
@@ -16,7 +16,7 @@ tags: [ios, android, keyboard]
 - runFlow:
     file: ../subflows/type-and-check.yaml
     env:
-      FIELD: "e.g. Blackbox Studios · room 2|Location / studio"
+      FIELD: "Studio or address|Place"
       TEXT: "Room 2"
       SHOT: keyboard-poll-01-location
 - runFlow:

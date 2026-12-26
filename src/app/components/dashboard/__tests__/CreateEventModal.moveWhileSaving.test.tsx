@@ -82,13 +82,14 @@ const members = [
 const place = carryDraft({ title: 'Run-through', location: 'Brooklyn Rehearsal Lab', date: '2099-11-27', audienceNone: true }, { userId: 'me', bandId: 'band-1' });
 const kinds = [
   { kind: 'gig', field: 'e.g. Sarah Miller or Brooklyn Bowl', create: /^create gig$/i, question: 'Save this gig as a draft?' },
-  { kind: 'rehearsal', field: 'e.g. New setlist run-through', create: /^create rehearsal$/i, question: 'Save this rehearsal as a draft?' },
+  { kind: 'rehearsal', field: 'Name', create: /^create rehearsal$/i, question: 'Save this rehearsal as a draft?' },
 ] as const;
 
 /** The gig's Client is a row that opens on a tap; the rehearsal's field is there at once. */
 async function typeIn(k: (typeof kinds)[number], value: string) {
   if (k.kind === 'gig') fireEvent.click(await screen.findByRole('button', { name: /^Client/ }));
-  fireEvent.change((await screen.findAllByPlaceholderText(k.field))[0], { target: { value } });
+  const field = k.kind === 'gig' ? (await screen.findAllByPlaceholderText(k.field))[0] : await screen.findByLabelText(k.field);
+  fireEvent.change(field, { target: { value } });
 }
 
 /** The app closes the wizard in the middle of the save, and it fades out. */

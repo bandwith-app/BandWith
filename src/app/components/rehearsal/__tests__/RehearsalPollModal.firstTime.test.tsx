@@ -52,15 +52,11 @@ const open = async () => {
 };
 
 describe('the poll builder, first time', () => {
-  it('publishes the days picked without "Add selected days", with the suggested title', async () => {
+  it('the days tapped are what the band votes on, and what Publish sends, with the suggested title', async () => {
     vi.setSystemTime(new Date('2026-12-15T10:00:00')); // a Tuesday
     await open();
-    // One line per day, so a day and its time never wrap apart on a narrow screen.
-    const pending = screen.getByRole('list', { name: 'Publish offers the days picked above:' });
-    expect(within(pending).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-      'Wed, Dec 16 · 8 PM–10 PM',
-      'Thu, Dec 17 · 8 PM–10 PM',
-    ]);
+    const list = screen.getByRole('list', { name: 'The band votes on' });
+    expect(within(list).getAllByRole('listitem').map((li) => (li.textContent ?? '').replace(/\s/g, ' '))).toEqual(['Wed, Dec 168 PM–10 PM', 'Thu, Dec 178 PM–10 PM']);
     expect(publishBtn().disabled).toBe(false);
     await act(async () => { fireEvent.click(publishBtn()); });
     expect(publish).toHaveBeenCalledTimes(1);
@@ -81,10 +77,22 @@ describe('the poll builder, first time', () => {
     await open();
     const text = document.body.textContent || '';
     expect(text).not.toMatch(/Admin tool|Whole week preset|Custom date \/ time/);
-    expect(screen.getByText('Members vote on dates')).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Days of a week' })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'One date' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Ask the band' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Which days?' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Another day or other hours/ })).toBeTruthy();
     expect(screen.getByText('2 members get a notification to vote.')).toBeTruthy();
+  });
+});
+
+describe('a usual day already taken', () => {
+  it('is not offered: a free day of the same week is, and there is one way out of the page', async () => {
+    vi.setSystemTime(new Date('2026-11-13T10:00:00')); // a Friday: next week's days
+    const gig = { id: 1, eventId: 'e1', title: 'Rooftop party', status: 'CONFIRMED', eventType: 'gig', date: '2026-11-18', time: '20:00' };
+    render(<RehearsalPollModal isOpen onClose={() => {}} bandId="b1" adminId="admin" onScheduleDirectly={() => {}} existingEvents={[gig] as never} />);
+    await act(async () => {});
+    await act(async () => { fireEvent.click(publishBtn()); });
+    expect(sent().timeSlots.map((s) => s.proposed_date)).toEqual(['2026-11-16', '2026-11-17', '2026-11-19', '2026-11-20']);
+    expect(screen.getAllByRole('button', { name: /^(Back|Close|Cancel)$/ })).toHaveLength(1);
   });
 });
 

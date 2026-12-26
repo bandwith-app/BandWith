@@ -344,7 +344,7 @@ export const RehearsalExpanded: React.FC<RehearsalExpandedProps> = ({
                         <span className="bw-label-sm text-muted-foreground w-6 shrink-0 tabular-nums">{String(i + 1).padStart(2, '0')}</span>
                         <span className="flex-1 min-w-0 flex flex-col gap-1">
                           <span className="bw-body-lg truncate">{song.title}</span>
-                          {meta && <span className="bw-label-xs text-muted-foreground">{meta}</span>}
+                          {meta && <span className="bw-label-xs text-muted-foreground normal-case">{meta}</span>}
                         </span>
                         {song.duration && <span className="bw-label-md shrink-0">{song.duration}</span>}
                       </div>

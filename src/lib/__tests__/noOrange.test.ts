@@ -24,7 +24,6 @@ const NOT_THE_APPS: Record<string, string> = {
   'src/app/components/quotes/BrandColorPicker.tsx': 'the color of the band’s own quotes',
   'src/app/components/icons/brand-icons.tsx': 'Google’s logo',
   'src/lib/songPage/paperMarks.tsx': 'the highlighter on a chart',
-  'src/styles/singers.css': 'who sings each line, with their name',
 };
 
 const hue = (r: number, g: number, b: number) => {

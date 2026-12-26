@@ -156,6 +156,14 @@ describe('Fee & payouts: an admin closes a payout nobody confirmed', () => {
     expect(screen.queryByRole('button', { name: /Close the payout/ })).toBeNull();
   });
 
+  // Gig evening 2.0: under "All sent" it read "0 sent · 1 confirmed of 1".
+  it('every share confirmed: nothing waits, so no "0 sent" beside "All sent"', () => {
+    render(<FeePayoutsContent {...base} isAdmin members={[member({ ...sent, receivedAt: '2026-11-29T15:00:00Z' })]} onSetPaid={() => {}} />);
+    expect(screen.getByTestId('shares-all-sent')).toBeTruthy();
+    expect(screen.getByText('MUSICIANS · 1 CONFIRMED OF 1')).toBeTruthy();
+    expect(screen.queryByText(/0 SENT/)).toBeNull();
+  });
+
   // 254 + hub rule 12-15: the musician said it hasn't arrived: the admin sees it, and gets no Close.
   it('a musician who said it hasn’t arrived: the admin sees it and cannot close the payout', () => {
     render(

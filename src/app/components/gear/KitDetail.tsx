@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import { motion } from 'motion/react';
-import { AlertTriangle, ArrowUpRight, Calendar, Pencil } from '@/app/components/icons';
+import { AlertCircle, ArrowUpRight, Calendar, Pencil } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { DotText, PillButton, ScreenHeader } from '@/app/components/bw';
 import type { InventoryItem } from '@/lib/services/inventory';
@@ -81,8 +81,8 @@ export const KitDetail: React.FC<{
           </div>
 
           {needsLook > 0 && (
-            <div className="flex gap-3 p-4 rounded-[20px] bg-destructive/15 text-destructive" role="status">
-              <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
+            <div className="flex gap-3 p-4 rounded-[20px] bg-card text-card-foreground" role="status">
+              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
               <div className="flex flex-col gap-1 min-w-0">
                 <span className="bw-label-sm">{alertTitle}</span>
                 <span className="bw-body-md [overflow-wrap:anywhere]">{alertBody}</span>
@@ -95,11 +95,14 @@ export const KitDetail: React.FC<{
               type="button"
               onClick={onOpenGig ? () => onOpenGig(next.id) : undefined}
               disabled={!onOpenGig}
-              className="flex items-center gap-3 p-4 rounded-[20px] bg-accent text-accent-foreground text-left active:scale-[var(--press-scale,0.98)] transition-transform"
+              className="flex items-center gap-3 p-4 rounded-[20px] bg-card text-card-foreground text-left active:scale-[var(--press-scale,0.98)] transition-transform"
             >
               <Calendar className="w-5 h-5 shrink-0" />
               <span className="flex-1 min-w-0 flex flex-col gap-1">
-                <span className="bw-label-xs">{t('Next gig with this kit')}</span>
+                <span className="flex items-center gap-2 bw-label-xs text-muted-foreground">
+                  <span aria-hidden className="w-2 h-2 rounded-full bg-accent-gig shrink-0" />
+                  {t('Next gig with this kit')}
+                </span>
                 <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">{kitGigLine(next)}</span>
               </span>
               {onOpenGig && <ArrowUpRight className="w-5 h-5 shrink-0" />}

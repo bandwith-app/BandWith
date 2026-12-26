@@ -1,5 +1,5 @@
 import { LearningCard, SetlistDisplay, SongFacts } from '@/app/components/strong/SongRows';
-import { songShape } from '@/lib/songShape';
+import { canDraw, songShape } from '@/lib/songShape';
 import { useStrongLook } from '@/lib/strongLook';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
@@ -69,7 +69,7 @@ import { useConfirm } from '@/app/components/bw/Sheets';
 import type { Song, Setlist, SetlistSong, SetlistState } from '@/lib/services/songs';
 import { diffSetlist, entriesFromRows } from '@/lib/setlistChanges';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
-import { ScreenHeader, IconButton, SearchField, Card, Tag, BwSheet, ListRow } from '@/app/components/bw/Screen';
+import { ScreenHeader, IconButton, SearchField, Card, BwSheet, ListRow } from '@/app/components/bw/Screen';
 import { ToPractiseRow } from '@/app/components/songs/ToPractiseRow';
 import { SiteSetlistCard } from '@/app/components/setlists/SiteSetlistSheet';
 import { SITE_SETLIST_EVENT, siteAbout, siteAboutText } from '@/lib/siteSetlist';
@@ -86,7 +86,7 @@ import { useSongPageV2 } from '@/lib/songPageV2';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
 import { ownKeyOf, setShift } from '@/lib/songPage/setKeys';
 import { useSetKeySaver } from '@/app/components/songs/reading/useSetKeySaver';
-import { KeyTag, SetKeySheet, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
+import { KeyTag, DotLine, SetKeySheet, SongLine, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
 import { closeLyricsByHand, playsFrom, stopMusicForGood, useMusicBack, useMusicList, useMusicPage } from '@/lib/musicPlace';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useToPractisePage } from '@/lib/toPractisePage';
@@ -1955,7 +1955,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         setPickBandOpen(true);
       }}
       tabs={[
-        { value: 'band', label: places.band?.name ?? t('All my bands'), menu: severalBands },
+        { value: 'band', label: places.band?.name ?? t('All my bands'), name: true, menu: severalBands },
         { value: 'mine', label: t('My songs') },
       ]}
     />
@@ -1988,7 +1988,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             ? pendingSuggestions === 1 ? t('1 waiting for the admin') : t('{count} waiting for the admin', { count: pendingSuggestions })
             : t('Corrections to lyrics or chords, notes for the band')
       }
-      trailing={isAdmin ? <Tag variant="accent">{pendingSuggestions}</Tag> : undefined}
       onClick={() => openSongSuggestions({ bandId: selectedBand?.id })}
     />
   ) : null;
@@ -2201,10 +2200,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             )}
                           >
                             <span className="flex-1 min-w-0 flex flex-col gap-1">
-                              <span className="[font-family:var(--font-display)] font-bold text-[17px] leading-[1.15] tracking-[-0.02em] truncate">{song.title}</span>
-                              <span className={cn('bw-label-xs truncate', open ? 'opacity-70' : 'text-muted-foreground')}>
+                              <span className="[font-family:var(--font-display)] font-bold text-[17px] leading-[1.15] tracking-[-0.02em] line-clamp-2">{song.title}</span>
+                              <span className={cn('bw-label-xs', open ? 'opacity-70' : 'text-muted-foreground')}>
                                 {hubShell !== 'top'
-                                  ? [song.artist || t('Unknown artist'), song.key, song.bpm ? String(song.bpm) : null].filter(Boolean).join(' · ')
+                                  ? <DotLine facts={[song.artist || t('Unknown artist'), song.key || song.bpm ? <SongLine songKey={song.key} more={[song.bpm ? String(song.bpm) : null]} /> : null]} />
                                   : song.artist || t('Unknown artist')}
                               </span>
                               {mine && <SongStateLine links={linksOf(song.id)} song={song} on={open} />}
@@ -2212,7 +2211,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             </span>
                             {hubShell === 'top' ? (
                               <>
-                                <span className="w-14 shrink-0 text-center bw-label-sm">{song.key || '—'}</span>
+                                <span className="w-14 shrink-0 text-center bw-label-sm">{song.key ? <KeyTag own={song.key} /> : '—'}</span>
                                 <span className="w-16 shrink-0 text-center bw-label-sm">{song.bpm || '—'}</span>
                                 <span className={cn('w-24 shrink-0 text-right bw-label-xs', open ? '' : 'text-muted-foreground')}>{songStatusLabel(song.status)}</span>
                               </>
@@ -2229,7 +2228,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                                 <span className="line-clamp-2 [overflow-wrap:anywhere] [font-family:var(--font-display)] font-bold text-[20px] leading-[1.15] tracking-[-0.02em]">{song.title}</span>
                                 <span className="flex items-center gap-1.5 min-w-0 bw-label-xs text-muted-foreground">
                                   {(song.status === 'suggested' || song.status === 'learning') && <span className="shrink-0 text-foreground">{song.status === 'suggested' ? t('Suggested') : t('Learning')} ·</span>}
-                                  <span className="truncate"><SongFacts artist={song.artist} songKey={song.key} bpm={song.bpm} /></span>
+                                  <SongFacts row artist={song.artist} songKey={song.key} bpm={song.bpm} />
                                 </span>
                                 {mine && <SongStateLine links={linksOf(song.id)} song={song} />}
                                 <RowState state={rowState(song.id)} />
@@ -2254,13 +2253,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                               className="flex-1 min-w-0 flex items-center gap-3 text-left"
                             >
                               <span className="flex-1 min-w-0 flex flex-col gap-1">
-                                <span className="flex items-center gap-2 min-w-0">
-                                  <span className="bw-label-md truncate">{song.title}</span>
-                                  {song.status === 'suggested' && <Tag variant="outline">{t('Suggested')}</Tag>}
-                                  {song.status === 'learning' && <Tag>{t('Learning')}</Tag>}
-                                </span>
-                                <span className="bw-body-sm text-muted-foreground truncate">
-                                  {[song.artist, song.key].filter(Boolean).join(' · ') || t('Unknown artist')}
+                                <span className="bw-label-md line-clamp-2">{song.title}</span>
+                                <span className="bw-body-sm text-muted-foreground line-clamp-2">
+                                  {/* Ready is the rule: only what isn't is said. */}
+                                  <SongLine artist={song.artist || (song.key ? null : t('Unknown artist'))} songKey={song.key} more={song.status === 'suggested' || song.status === 'learning' ? [songStatusLabel(song.status)] : []} />
                                 </span>
                                 {mine && <SongStateLine links={linksOf(song.id)} song={song} />}
                                 <RowState state={rowState(song.id)} />
@@ -2323,18 +2319,16 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         hubShell && setlist.id === editingSetlistId ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground',
                       )}
                     >
-                      <span className={cn('w-11 h-11 rounded-full flex items-center justify-center shrink-0', hubShell && setlist.id === editingSetlistId ? 'bg-white/15 dark:bg-black/10' : 'bg-foreground/[0.08]')}>
-                        <ListMusic className="w-5 h-5" />
-                      </span>
-                      <span className="flex-1 min-w-0 flex flex-col gap-1">
-                        <span className="flex items-center gap-2 min-w-0">
-                          <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{setlist.name}</span>
+                      {/* Beside a page the column is narrow: the room goes to the names. */}
+                      {hubShell !== 'rail' && (
+                        <span className={cn('w-11 h-11 rounded-full flex items-center justify-center shrink-0', hubShell && setlist.id === editingSetlistId ? 'bg-white/15 dark:bg-black/10' : 'bg-foreground/[0.08]')}>
+                          <ListMusic className="w-5 h-5" />
                         </span>
-                        <span className={cn('bw-body-sm', hubShell && setlist.id === editingSetlistId ? 'opacity-70' : 'text-muted-foreground')}>{(setlist.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: setlist.song_count || 0 })}</span>
+                      )}
+                      <span className="flex-1 min-w-0 flex flex-col gap-1">
+                        <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{setlist.name}</span>
+                        <span className={cn('bw-body-sm', hubShell && setlist.id === editingSetlistId ? 'opacity-70' : 'text-muted-foreground')}>{(setlist.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: setlist.song_count || 0 })}{setlist.total_duration_seconds ? ` · ${formatHoursMinutes(setlist.total_duration_seconds)}` : ''}</span>
                         <RowState state={rowState(setlist.id)} />
-                      </span>
-                      <span className="bw-label-md shrink-0 text-right">
-                        {setlist.total_duration_seconds ? formatHoursMinutes(setlist.total_duration_seconds) : '—'}
                       </span>
                       {hubShell && setlist.id === editingSetlistId
                         ? <Check className="w-5 h-5 shrink-0" aria-hidden />
@@ -2377,7 +2371,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     void fetchData();
   };
 
-  const openSong = openSongId ? songs.find((x) => x.id === openSongId) ?? null : null;
+  // (Of the place on screen: gone to My songs, or to another band, the page left behind never speaks for the new one.)
+  const openSong = openSongId ? songs.find((x) => x.id === openSongId && (!x.band_id || !selectedBand?.id || x.band_id === selectedBand.id)) ?? null : null;
   // The bands this song of mine can go to now: not there yet, or there in another version than mine.
   const pageSong = setPage ? setSong : openSong;
   // A band's song and mine: the one I have of it, or the way to take it.
@@ -2845,7 +2840,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           ? editorItems.length === 1
                             ? t('Setlist · {count} song', { count: 1 })
                             : t('Setlist · {count} songs', { count: editorItems.length })
-                          : [notOpenBand, editorSetMeta(editorItems)].filter(Boolean).join(' · ')
+                          : [notOpenBand, strongSet ? t('Setlist') : editorSetMeta(editorItems)].filter(Boolean).join(' · ')
                     }
                     title={editingSetlistName.trim() || t('Setlist')}
                     titleSize="h1"
@@ -2912,7 +2907,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           </span>
                         )}
                       </div>
-                      {editorTotals.missing > 0 && (
+                      {editorTotals.missing > 0 && !(strongSet && !canDraw(editorDrawn)) && (
                         <p className="bw-body-sm text-muted-foreground">
                           {editorTotals.missing === 1
                             ? t('{count} song without a duration: add it with Edit for an exact total.', { count: 1 })
@@ -2964,7 +2959,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                               onClick={() => setKeyRow({ rowId: item.rowId!, songId: item.songId, setlistId: editingSetlistId, name: editingSetlistName.trim() || t('Setlist') })}
                               className="min-w-11 min-h-11 px-1 shrink-0 flex items-center justify-end bw-label-sm"
                             >
-                              {strongSet ? <span className="h-7 min-w-10 px-2 rounded-full border border-foreground inline-flex items-center justify-center">{tag}</span> : tag}
+                              {tag}
                             </button>
                           ) : (
                             <span className="min-w-11 px-1 shrink-0 flex items-center justify-end bw-label-sm">{tag}</span>
@@ -3230,7 +3225,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-      className="bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
+      className="bw-rep-page bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto"
       style={{
         overscrollBehaviorX: 'none',
         touchAction: 'pan-y',
@@ -3249,7 +3244,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         {laptop && repertoireCard && <div className="bw-hub-fold">{repertoireCard}</div>}
       </ScreenHeader>
 
-      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: repCta ? 24 : 'calc(var(--safe-bottom) + 40px)' }}>
+      <div className="bw-rep-body flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: repCta ? 24 : 'calc(var(--safe-bottom) + 40px)' }}>
         {repBody}
       </div>
 

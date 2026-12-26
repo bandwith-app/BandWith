@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { actionError, expectNoRawServerText, setWriteFaults, shot, toast } from '../support/b2';
-import { escapeRe, eventDetail, openCreate, openEvent, pickGigDate, SEED } from '../support/flows';
+import { createRehearsal, eventDetail, openCreate, openEvent, SEED } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
 import { itemForm, openDetails } from '../support/gear';
 
@@ -15,30 +15,9 @@ const visible = (app: App, name: string | RegExp, exact = true) =>
 
 test('@smoke 113: a new rehearsal says "Rehearsal created" with Open, and Open shows it', async ({ app }) => {
   await openCreate(app, 'New rehearsal');
-  const notBooked = app.page.getByText(app.t('Not booked yet'), { exact: true }).filter({ visible: true }).first();
-  const next = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Next'))}$`, 'i') }).filter({ visible: true });
-  // The phone's wizard starts on the roster; a tablet's composer has everything in one screen.
-  await expect(notBooked.or(next.last())).toBeVisible();
-  if (!(await notBooked.count())) {
-    await next.last().click();
-    await app.settle();
-  }
-  await notBooked.click();
-  // A new rehearsal starts on tomorrow: a date is picked only when none is set.
-  const pickDate = app.page.getByRole('button', { name: app.t('Select rehearsal date…') }).filter({ visible: true });
-  if (await pickDate.count()) {
-    await pickDate.first().click();
-    await pickGigDate(app);
-    const select = app.t('Select {date}', { date: '@@' }).split('@@');
-    await visible(app, new RegExp(`^${escapeRe(select[0])}.+${escapeRe(select[1] ?? '')}$`), false).last().click();
-    await app.settle();
-  }
-  const create = visible(app, app.t('Create rehearsal')).or(visible(app, app.t('Schedule rehearsal')));
-  for (let i = 0; i < 3 && !(await create.count()) && (await next.count()); i++) {
-    await next.last().click();
-    await app.settle();
-  }
-  await create.last().click();
+  // A day is proposed already: only the place is missing, and it can stay so.
+  await app.page.getByText(app.t('Not booked yet'), { exact: true }).filter({ visible: true }).first().click();
+  await createRehearsal(app).click();
 
   const created = toast(app, 'Rehearsal created');
   await expect(created).toBeVisible();

@@ -17,6 +17,7 @@ import { MetaLine } from '@/app/components/ui/MetaLine';
 import { ROW_TITLE } from './HomeLabel';
 import { eventKindOf, type EventKind } from '@/app/components/bw/EventMark';
 import { BandDot } from '@/app/components/bw/BandDot';
+import { Facts } from '@/app/components/strong/Facts';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 import type { BandMark } from '@/lib/bandColor';
 import { leaveCard } from '@/app/components/strong/CardGrow';
@@ -165,16 +166,16 @@ export const NextUpCard: React.FC<{
         <div className="flex-1 min-w-0 flex flex-col gap-3" data-day-head={day ? '' : undefined}>
           {strong ? (
             // Facts, not buttons: words on one line.
-            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 bw-label-sm [&>span:not(:last-child)]:after:content-['·'] [&>span:not(:last-child)]:after:pl-1.5">
+            <Facts className="bw-label-sm">
               <span>{typeLabel}</span>
               {until ? <span>{t('Until {time}', { time: until })}</span> : isToday ? <span>{t('Today')}</span> : statusLabel && <span>{statusLabel}</span>}
               {band && (
                 <span data-band-chip className="inline-flex items-center gap-1.5 min-w-0 max-w-full">
                   <BandDot color={band.color} />
-                  <span className="min-w-0 truncate">{band.name}</span>
+                  <span className="min-w-0 line-clamp-2">{band.name}</span>
                 </span>
               )}
-            </div>
+            </Facts>
           ) : (
           <div className="flex flex-wrap gap-2">
             <Tag solid>{typeLabel}</Tag>
