@@ -46,7 +46,7 @@ const people: AreaText = {
             { role: "member", text: "Voit tout le monde et leurs coordonnées, et peut leur écrire un e-mail. Pas de bouton d’invitation, pas de changement de rôle, pas de liste de remplaçants." },
           ],
         },
-        { type: "shot", id: "people-band-members", caption: "Membres du groupe vu par un admin : la taille du groupe, le line-up et le bouton Inviter un membre." },
+        { type: "shot", id: "people-band-members", caption: "Membres du groupe vu par un admin : la taille du groupe, la formation et le bouton Inviter un membre." },
         {
           type: "devices",
           rows: [
@@ -95,7 +95,7 @@ const people: AreaText = {
           type: "list",
           title: "Voir qui n’a pas encore rejoint",
           items: [
-            "Les admins voient les invitations ouvertes dans **Membres du groupe**, sous **Invités** : le nom de la personne avec un e-mail en partie masqué quand elle utilise déjà BandWith (l’e-mail complet pour quelqu’un de nouveau), le rôle et **En attente**, **Expiré** ou **Refusé**. Une invitation dont l’e-mail n’est jamais parti indique **E-mail non envoyé**.",
+            "Les admins voient les invitations ouvertes dans **Membres du groupe**, sous **Invités** : le nom de la personne avec un e-mail en partie masqué quand elle utilise déjà BandWith (l’e-mail complet pour quelqu’un de nouveau), le rôle et **En attente**, **Expirée** ou **Refusée**. Une invitation dont l’e-mail n’est jamais parti indique **E-mail non envoyé**.",
             "Touche ⋯ à côté d’une invitation, puis **Renvoyer** : l’invitation dure 7 jours de plus et repart. Pour une invitation expirée ou refusée, le bouton est **Inviter à nouveau**. Si l’e-mail ne peut pas partir, une carte indique « E-mail non envoyé à {name} » avec **Partager le lien** et **Réessayer**.",
             "**Copier le lien** copie le lien d’invitation pour que tu l’envoies toi-même à quelqu’un de nouveau sur BandWith.",
             "**Annuler l’invitation**, puis **Oui, l’annuler** : le lien et le code ne marchent plus.",
@@ -350,10 +350,10 @@ const people: AreaText = {
           title: "Comment ça marche",
           items: [
             "Un admin ajoute des remplaçants sur **Membres du groupe**, sous **Remplaçants** ([[add-a-deputy]]).",
-            "Quand un membre refuse un concert, l’admin touche **Trouver un remplaçant** dans le line-up du concert et envoie une demande par WhatsApp, SMS ou e-mail ([[ask-a-deputy]]).",
+            "Quand un membre refuse un concert, l’admin touche **Trouver un remplaçant** dans la formation du concert et envoie une demande par WhatsApp, SMS ou e-mail ([[ask-a-deputy]]).",
             "Le message contient un lien privé vers une page de réponse. Le remplaçant y répond d’un toucher, sans compte ([[deputy-reply-page]]).",
             "Les admins reçoivent une notification avec la réponse.",
-            "Si le remplaçant ouvre BandWith depuis ce lien et se connecte, son compte est relié à sa fiche dans le groupe. Dès lors, le groupe peut **Demander dans l'app** et le remplaçant répond dans **Dates de remplaçant** ([[deputy-gigs]]).",
+            "Si le remplaçant ouvre BandWith depuis ce lien et se connecte, son compte est relié à sa fiche dans le groupe. Dès lors, le groupe peut **Demander dans l'app** et le remplaçant répond dans **Remplacements** ([[deputy-gigs]]).",
           ],
         },
         {
@@ -365,7 +365,7 @@ const people: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Un remplaçant ne voit jamais le client, le prix du concert, les cachets des autres musiciens, le chat ni quoi que ce soit d’autre dans le groupe. Exceptions : une fois engagé, il voit la setlist de ce concert et les répétitions prévues pour lui." },
-        { type: "note", tone: "tip", text: "Un remplaçant qui dit oui n’est pas ajouté au line-up du concert. Les admins le suivent sous **Remplaçants contactés** dans la feuille du line-up." },
+        { type: "note", tone: "tip", text: "Un remplaçant qui dit oui n’est pas ajouté à la formation du concert. Les admins le suivent sous **Remplaçants contactés** dans la feuille de la formation." },
       ],
     },
     {
@@ -412,7 +412,7 @@ const people: AreaText = {
     {
       id: "ask-a-deputy",
       title: "Demander à un remplaçant d’assurer un concert",
-      summary: "Depuis le line-up du concert, envoie une demande par message ou dans l’app et suis la réponse.",
+      summary: "Depuis la formation du concert, envoie une demande par message ou dans l’app et suis la réponse.",
       roles: ["admin"],
       kind: "task",
       keywords: ["trouver un remplaçant", "demander à un remplaçant", "remplacer un membre", "assurer un concert", "remplacement", "WhatsApp"],
@@ -422,7 +422,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre le concert et, dans la section **LINE-UP**, touche la liste des noms (pas **MODIFIER**) pour ouvrir la feuille **Line-up**.",
+            "Ouvre le concert et, dans la section **FORMATION**, touche la liste des noms (pas **MODIFIER**) pour ouvrir la feuille **Formation**.",
             "À côté du membre qui a refusé, touche **Trouver un remplaçant**. La feuille affiche « À la place de {name} » et les remplaçants du groupe, ceux qui jouent le même instrument en premier. Saisis le **Cachet proposé**, ou laisse-le vide pour proposer à chaque remplaçant son cachet habituel.",
             "Pour un remplaçant sur BandWith, touche **Demander dans l'app**. Il reçoit une notification.",
             "Sinon, touche **WhatsApp**, **SMS** ou **E-mail**. Ton app de messagerie s’ouvre avec les détails du concert et le lien de réponse déjà remplis. Envoie-le depuis ton téléphone.",
@@ -435,10 +435,10 @@ const people: AreaText = {
           items: [
             "Le premier remplaçant qui dit oui est engagé. Les autres sollicités pour la même place lisent « C’est déjà couvert, merci. » et affichent ici **Couvert par un autre remplaçant**.",
             "Après un oui, les boutons envoient plutôt le récapitulatif (**Envoyer le récapitulatif**, **Récap dans l'app**) avec l’adresse complète et le lien d’agenda.",
-            "Si tu changes la date, les horaires ou la salle après sa réponse, le remplaçant est signalé « La date a changé après sa réponse : envoie-lui la mise à jour. » Les boutons envoient la mise à jour (**Envoyer la mise à jour**, **Mise à jour dans l'app**).",
+            "Si tu changes la date, les horaires ou la salle après sa réponse, le remplaçant est signalé « Le concert a changé après sa réponse : envoie-lui la mise à jour. » Les boutons envoient la mise à jour (**Envoyer la mise à jour**, **Mise à jour dans l'app**).",
             "BandWith prévient aussi les remplaçants tout seul. Un remplaçant sur BandWith reçoit un push quand la date, les horaires ou la salle changent, même avant de répondre. Un remplaçant sans compte reçoit un email, à l’adresse enregistrée pour lui, quand la date, les horaires ou la salle changent, quand le concert est annulé, et la veille du concert s’il a dit oui. Après un oui ou un « pas encore sûr », son lien affiche aussi les notes du groupe.",
             "**Copier le lien** copie le lien de réponse. **Annuler la demande** la retire : un remplaçant relié reçoit une notification, et celui qui n’a qu’un e-mail et a répondu reçoit notre e-mail. Pour un remplaçant qui a dit oui ou confirmera plus tard, BandWith demande d’abord (**Annuler la réservation de … ?**) ; pour celui qui n’a qu’un téléphone, le message est ensuite prêt. Le cachet convenu reste tel quel tant que tu n’annules pas. Si cet e-mail ne peut pas partir, BandWith le dit et prépare le message.",
-            "La feuille du line-up liste toutes les demandes en cours sous **Remplaçants contactés**.",
+            "La feuille de la formation liste toutes les demandes en cours sous **Remplaçants contactés**.",
             "Tu as demandé à un remplaçant la mauvaise place ? Ouvre **Trouver un remplaçant** sur la bonne et touche **Proposer cette place à la place** : la demande change de place en une étape. S’il a déjà dit oui, annule d’abord cette demande.",
           ],
         },
@@ -470,7 +470,7 @@ const people: AreaText = {
           type: "list",
           title: "Ce que voit le remplaçant",
           items: [
-            "« {band} cherche un remplaçant pour cette date. » avec la date, les horaires d’installation, de balance et de concert, la salle, la ville, le rôle et le cachet proposé, et « La date revient au premier remplaçant qui dit oui. »",
+            "« {band} cherche un remplaçant pour cette date. » avec la date, les horaires d’installation, de balance et de concert, la salle, la ville, le rôle et le cachet proposé, et « Le concert revient au premier remplaçant qui dit oui. »",
             "Trois réponses : **J'y suis**, **Pas encore sûr**, **Je ne peux pas**, et **Message au groupe (facultatif)**.",
             "Après un oui : « La place est à toi. », la setlist de ce concert, l’adresse, **Ouvrir dans Plans** et **Ajouter à ton agenda** (**Calendrier Apple · Outlook**, **Google Agenda**, ou **S'abonner · se met à jour tout seul**).",
             "**Modifier ta réponse** reste disponible jusqu’au concert.",
@@ -496,7 +496,7 @@ const people: AreaText = {
     {
       id: "deputy-in-the-app",
       title: "Répondre aux demandes de remplacement dans l’app",
-      summary: "Relie ton compte BandWith à la liste des remplaçants d’un groupe depuis le lien de réponse, puis réponds dans Dates de remplaçant.",
+      summary: "Relie ton compte BandWith à la liste des remplaçants d’un groupe depuis le lien de réponse, puis réponds dans Remplacements.",
       roles: ["deputy"],
       kind: "task",
       keywords: ["compte remplaçant", "relier", "lier le compte", "télécharger BandWith", "app remplaçant"],
@@ -508,7 +508,7 @@ const people: AreaText = {
             "Ouvre le lien de réponse qu’un groupe t’a envoyé et touche **Télécharger BandWith**.",
             "Dans l’app, crée un compte ou connecte-toi. L’écran d’accueil indique « {band} t'appelle comme remplaçant. »",
             "Attends « Liaison de ton compte au groupe… ». Tu vois ensuite « Tu es sur la liste des remplaçants de {band} ».",
-            "Touche **OK**. Les demandes de ce groupe sont listées dans **Dates de remplaçant**.",
+            "Touche **OK**. Les demandes de ce groupe sont listées dans **Remplacements**.",
           ],
         },
         {
@@ -526,7 +526,7 @@ const people: AreaText = {
     },
     {
       id: "deputy-gigs",
-      title: "Dates de remplaçant",
+      title: "Remplacements",
       summary: "Toutes les demandes que des groupes t’ont envoyées comme remplaçant, avec tes réponses, l’adresse après un oui et les liens d’agenda.",
       roles: ["deputy"],
       kind: "reference",
@@ -537,9 +537,9 @@ const people: AreaText = {
           type: "list",
           title: "Où les trouver",
           items: [
-            "Sans groupe, et encore sans morceaux ni dates à toi : **Dates de remplaçant** est ton écran d’accueil. **Tu joues aussi dans un groupe ?** propose **Crée ton groupe** et **Se déconnecter**.",
-            "Sur ton propre accueil, une demande est la première ligne de **À vous** : **Répondre** l’ouvre ici. Un concert auquel tu as dit oui est dans **À suivre** et **À venir**. Ton **Calendrier** les montre aussi, avec le nom du groupe et ton cachet : un concert ou une répétition auxquels tu as dit oui, et une demande à laquelle tu n’as pas encore répondu, avec **Répondre**. Un jour auquel tu as dit oui compte comme pris quand tu regardes d’autres dates ; toi seul le vois.",
-            "Avec un groupe : dans la page **Groupe**, **Dates de remplaçant** se trouve sous **Toi seulement**, avec le nombre de groupes qui t’ont demandé (« Demandes de {count} groupes »).",
+            "Sans groupe, et encore sans morceaux ni dates à toi : **Remplacements** est ton écran d’accueil. **Tu joues aussi dans un groupe ?** propose **Crée ton groupe** et **Se déconnecter**.",
+            "Sur ton propre accueil, une demande est la première ligne de **À toi** : **Répondre** l’ouvre ici. Un concert auquel tu as dit oui est dans **À suivre** et **À venir**. Ton **Calendrier** les montre aussi, avec le nom du groupe et ton cachet : un concert ou une répétition auxquels tu as dit oui, et une demande à laquelle tu n’as pas encore répondu, avec **Répondre**. Un jour auquel tu as dit oui compte comme pris quand tu regardes d’autres dates ; toi seul le vois.",
+            "Avec un groupe : dans la page **Groupe**, **Remplacements** se trouve sous **Toi seulement**, avec le nombre de groupes qui t’ont demandé (« Demandes de {count} groupes »).",
             "Toucher une notification de remplacement l’ouvre sur cette demande.",
           ],
         },
@@ -547,16 +547,16 @@ const people: AreaText = {
           type: "list",
           title: "Chaque demande",
           items: [
-            "Le titre du concert et le groupe, avec un statut : **En attente de ta réponse**, **La place est à toi**, **Tu confirmeras plus tard**, **Tu as dit que tu ne pouvais pas**, **Déjà couvert**, **Demande retirée**, **Concert annulé** ou **Date passée**.",
+            "Le titre du concert et le groupe, avec un statut : **En attente de ta réponse**, **La place est à toi**, **Tu confirmeras plus tard**, **Tu as dit que tu ne pouvais pas**, **Déjà couvert**, **Demande retirée**, **Concert annulé** ou **Concert terminé**.",
             "Date, installation, balance, concert, salle, ville, rôle et **Cachet proposé**. L’adresse apparaît après un oui.",
             "Pour répondre : **J'y suis**, **Pas encore sûr** ou **Je ne peux pas**, avec un message facultatif. Plus tard, **Modifier ta réponse**.",
             "Si le concert a changé : **Quelque chose a changé**, puis **Toujours OK** ou **Je ne peux plus**.",
-            "Après un oui : **Ouvrir dans Plans**, **Ajouter au calendrier**, **Google Agenda** et **M'abonner à mes dates**.",
+            "Après un oui : **Ouvrir dans Plans**, **Ajouter au calendrier**, **Google Agenda** et **M'abonner à mes concerts**.",
           ],
         },
         { type: "p", text: "Les demandes en cours passent en premier ; les autres sont sous **Passées et clôturées**. Les demandes s’affichent à partir d’il y a 30 jours. La ligne du haut liste les « Groupes qui t'appellent comme remplaçant »." },
-        { type: "p", text: "**M'abonner à mes dates** ajoute un flux d’agenda de tes concerts confirmés avec ce groupe. Il suit chaque changement et signale les concerts annulés : ton agenda reste juste sans ouvrir BandWith." },
-        { type: "shot", id: "people-deputy-gigs", caption: "Dates de remplaçant : une demande d’un autre groupe en attente de réponse." },
+        { type: "p", text: "**M'abonner à mes concerts** ajoute un flux d’agenda de tes concerts confirmés avec ce groupe. Il suit chaque changement et signale les concerts annulés : ton agenda reste juste sans ouvrir BandWith." },
+        { type: "shot", id: "people-deputy-gigs", caption: "Remplacements : une demande d’un autre groupe en attente de réponse." },
         {
           type: "devices",
           rows: [
@@ -587,7 +587,7 @@ const people: AreaText = {
           type: "list",
           title: "Ce qui se passe",
           items: [
-            "Ce compte ne reçoit plus de demandes dans l’app et ne voit plus les concerts de ce groupe dans **Dates de remplaçant**.",
+            "Ce compte ne reçoit plus de demandes dans l’app et ne voit plus les concerts de ce groupe dans **Remplacements**.",
             "Tous les liens déjà envoyés à ce remplaçant sont remplacés. Les anciennes pages de réponse, flux d’agenda et liens vers l’app cessent de fonctionner.",
             "Ses réponses restent telles quelles.",
             "Envoie la prochaine demande par message. Ouvrir son nouveau lien depuis l’app relie de nouveau le bon compte.",
@@ -625,7 +625,7 @@ const people: AreaText = {
             ["Notre e-mail à un remplaçant ne part pas", "Tous les admins actifs", "« Nous n’avons pas pu envoyer d’e-mail à {name} », avec le message prêt à envoyer"],
           ],
         },
-        { type: "p", text: "Les notifications des admins ouvrent le concert. Celles des remplaçants ouvrent **Dates de remplaçant** sur la demande concernée. Les emails à un remplaçant sans compte ouvrent sa page de réponse. Pour tout le reste, envoie-le toi-même depuis **Trouver un remplaçant**." },
+        { type: "p", text: "Les notifications des admins ouvrent le concert. Celles des remplaçants ouvrent **Remplacements** sur la demande concernée. Les emails à un remplaçant sans compte ouvrent sa page de réponse. Pour tout le reste, envoie-le toi-même depuis **Trouver un remplaçant**." },
         { type: "note", tone: "tip", text: "Les rafales sont regroupées : une même demande, un même récap ou un même avis de changement atteint un remplaçant au plus une fois toutes les 2 minutes." },
       ],
     },
@@ -732,7 +732,7 @@ const people: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Peut modifier chaque élément, changer à qui il appartient et tout supprimer." },
-            { role: "member", text: "Ne peut modifier et supprimer que les éléments marqués comme les siens. La feuille indique « Matériel perso : le groupe le voit, seuls toi et les admins pouvez le modifier. » Les autres éléments affichent un cadenas et s’ouvrent en lecture seule." },
+            { role: "member", text: "Ne peut modifier et supprimer que les éléments marqués comme les siens. La feuille indique « Matériel perso : le groupe le voit, toi et les admins pouvez le modifier. » Les autres éléments affichent un cadenas et s’ouvrent en lecture seule." },
           ],
         },
         { type: "note", tone: "warning", text: "L’élément quitte la liste tout de suite, avec **Annuler** en bas pendant 10 secondes. Supprimer un élément le retire aussi de tous les kits. Un élément dans un kit pour un concert à venir demande d’abord, en citant les concerts, et cette suppression est irréversible." },
@@ -877,7 +877,7 @@ const people: AreaText = {
           head: ["Données", "Admin", "Membre"],
           rows: [
             ["Détails du concert (date, horaires, salle, adresse, tenue, notes, fiche technique et plan de scène)", "Tout, plus le client, le prix du concert, l’acompte, le statut de paiement, les notes internes et le contrat", "La logistique des concerts qu’il joue et n’a pas refusés. Jamais le client, le prix, l’acompte, les notes internes ni le contrat"],
-            ["Line-up du concert et réponses", "Tout le monde, avec les cachets et les paiements", "Qui joue et leurs réponses, sans les cachets"],
+            ["Formation du concert et réponses", "Tout le monde, avec les cachets et les paiements", "Qui joue et leurs réponses, sans les cachets"],
             ["Son propre cachet", "Oui", "Oui : son cachet par concert, payé ou non, son cachet habituel, et son propre **Payé · …**"],
             ["Les cachets des autres", "Oui, pour chaque membre et remplaçant", "Non"],
             ["Devis et totaux des devis", "Oui : créer, envoyer et tout voir", "Non. Un devis leur demande seulement de garder la date libre, en affichant le jour, l’heure et le lieu"],
@@ -900,7 +900,7 @@ const people: AreaText = {
             ["Détails du concert", "Seulement pour les concerts qu’on lui a demandé de jouer : nom du groupe, titre, date, horaires d’installation, de balance et de concert, salle et ville. L’adresse seulement après un oui"],
             ["Son propre cachet", "Le cachet proposé dans chaque demande"],
             ["Autres cachets, devis, finances, tarifs", "Non"],
-            ["Line-up, autres setlists, répertoire, contrats, chat, matériel", "Non. Une fois engagé : la setlist de ce concert et les répétitions prévues pour lui"],
+            ["Formation, autres setlists, répertoire, contrats, chat, matériel", "Non. Une fois engagé : la setlist de ce concert et les répétitions prévues pour lui"],
             ["Coordonnées des membres", "Non"],
             ["Infos de remplaçant", "Ses propres demandes et le nom que le groupe a enregistré pour lui"],
           ],
@@ -917,7 +917,7 @@ const people: AreaText = {
     { q: "Pourquoi je ne peux pas retirer le dernier admin ?", a: "Chaque groupe a besoin d’au moins un admin. Nomme d’abord quelqu’un d’autre admin, puis change ou retire le premier.", roles: ["admin"] },
     { q: "Combien de temps une invitation est-elle valable ?", a: "7 jours. Au 7e jour, elle se renouvelle une fois toute seule pour 7 jours de plus, avec un rappel à l’adresse invitée. Inviter de nouveau la même adresse la renouvelle aussi.", roles: ["admin"] },
     { q: "La personne que j’ai invitée dit que l’invitation ne marche pas.", a: "Elle doit se connecter avec exactement l’adresse e-mail que tu as invitée. Si l’invitation a expiré, invite-la de nouveau.", roles: ["admin"] },
-    { q: "Un remplaçant a-t-il besoin de l’app ?", a: "Non. Le lien de la demande ouvre une page web où il répond d’un toucher. Avec l’app, il reçoit des notifications et voit toutes ses demandes dans Dates de remplaçant. Sans l’app, BandWith lui envoie un email quand la date, les horaires ou la salle changent ou que le concert est annulé, et la veille s’il a dit oui." },
+    { q: "Un remplaçant a-t-il besoin de l’app ?", a: "Non. Le lien de la demande ouvre une page web où il répond d’un toucher. Avec l’app, il reçoit des notifications et voit toutes ses demandes dans Remplacements. Sans l’app, BandWith lui envoie un email quand la date, les horaires ou la salle changent ou que le concert est annulé, et la veille s’il a dit oui." },
     { q: "Un remplaçant peut-il voir le prix du concert ou le client ?", a: "Non. Un remplaçant ne voit que la logistique, son rôle et le cachet qu’on lui propose. L’adresse apparaît après son oui." },
     { q: "La mauvaise personne a ouvert un lien de remplaçant. Que faire ?", a: "Ouvre le remplaçant sur Membres du groupe, touche Dissocier le compte et confirme (pour un remplaçant sans compte, Révoquer les liens envoyés). Tous les anciens liens cessent de fonctionner ; envoie la prochaine demande par message.", roles: ["admin"] },
     { q: "Les membres peuvent-ils ajouter du matériel ?", a: "Oui, leur propre matériel perso avec Ajouter mon matériel. Ils ne peuvent modifier ou supprimer que celui-là. Le matériel du groupe est géré par les admins.", roles: ["member"] },
@@ -931,10 +931,10 @@ const people: AreaText = {
     { term: "Admin", definition: "Une personne qui gère le groupe : concerts, argent, setlists, membres et réglages. Un groupe peut en avoir plusieurs et en a besoin d’au moins un.", see: "member-roles" },
     { term: "Membre", definition: "Une personne du groupe qui voit ses concerts, sa logistique et son propre cachet, mais ne le gère pas.", see: "member-roles" },
     { term: "Code d’invitation", definition: "Le code d’une invitation de groupe. Colle-le, ou ouvre le lien d’invitation, pour rejoindre le groupe.", see: "accept-an-invite" },
-    { term: "Remplaçant", definition: "Un musicien hors du groupe qui joue à la place d’un membre indisponible. On dit aussi « dep » ou « sub ».", see: "deputies" },
+    { term: "Remplaçant", definition: "Un musicien hors du groupe qui joue à la place d’un membre indisponible. ", see: "deputies" },
     { term: "Lien de réponse", definition: "Le lien privé d’une demande de remplacement. Il ouvre une page web où le remplaçant répond sans compte.", see: "deputy-reply-page" },
     { term: "Sur BandWith", definition: "Un remplaçant dont le compte BandWith est relié à sa fiche dans le groupe. Le groupe peut le solliciter dans l’app.", see: "deputy-in-the-app" },
-    { term: "Dates de remplaçant", definition: "L’écran où un remplaçant voit toutes les demandes des groupes qui l’appellent, et y répond.", see: "deputy-gigs" },
+    { term: "Remplacements", definition: "L’écran où un remplaçant voit toutes les demandes des groupes qui l’appellent, et y répond.", see: "deputy-gigs" },
     { term: "Dissocier", definition: "Retirer le compte relié d’un remplaçant. Tous ses anciens liens cessent de fonctionner.", see: "unlink-a-deputy" },
     { term: "Qui remplace qui", definition: "La carte de la liste des remplaçants qui affiche, pour chaque instrument, les membres et les remplaçants qui le jouent.", see: "add-a-deputy" },
     { term: "Matériel perso", definition: "Du matériel qu’un membre ajoute à son nom. Tout le groupe le voit ; seuls le propriétaire et les admins le modifient.", see: "add-gear" },

@@ -533,7 +533,7 @@ const business: AreaText = {
           title: "Enviar um pedido numerado",
           items: [
             "Abra o show criado a partir do orçamento aceito e toque em **SALDO FINAL** no cartão do cachê.",
-            "Confira o valor, a data limite e as formas de pagamento ([[final-balance]]). Antes do primeiro envio, a folha diz **Ao enviar, torna-se um pedido de saldo com o próximo número da série da tua banda.**",
+            "Confira o valor, a data limite e as formas de pagamento ([[final-balance]]). Antes do primeiro envio, a folha diz **Ao enviar, vira um pedido de saldo com o próximo número da série da sua banda.**",
             "Toque em **Enviar por e-mail**, **WhatsApp** ou **Copiar link**. O número é dado nesse momento.",
             "A folha passa a mostrar o número e o dia da emissão, por exemplo Pedido de saldo n.º 2026-014.",
             "Toque em **PDF do pedido** para baixar o documento, ou para enviar o arquivo você mesmo.",
@@ -710,7 +710,7 @@ const business: AreaText = {
           items: [
             "**Buscar documentos** por título, cliente ou evento.",
             "Abas **Tudo**, **Contratos** e **Riders**, cada uma com a sua contagem.",
-            "**Total docs**, **Assinado** e **Pendentes** (rascunho, enviado ou visualizado).",
+            "**Total docs**, **Assinado** e **Pendente** (rascunho, enviado ou visualizado).",
             "Um cartão por documento diz em palavras em que pé ele está, com o cliente, a data do evento e o show vinculado. Abra para ver as datas de envio, visualização e assinatura, o que fazer agora, o documento e um botão lima para esse passo; **⋯** tem as ações.",
             "**Novo contrato** embaixo; na aba Riders ele vira **Novo rider**.",
           ],
@@ -786,7 +786,7 @@ const business: AreaText = {
           type: "steps",
           title: "Enviar ao cliente",
           items: [
-            "Toque no contrato e depois em **Enviar** (ou em **⋯** > **Enviar ao cliente**). **Enviar para {client}** abre nas formas de envio: **E-mail**, **Copiar link** e **WhatsApp**. Acima ficam o cachê, a data e o local do contrato, e o endereço para onde vai o e-mail. **Pré-visualizar o PDF** mostra o documento inteiro.",
+            "Toque no contrato e depois em **Enviar** (ou em **⋯** > **Enviar ao cliente**). **Enviar para {client}** abre nas formas de envio: **E-mail**, **Copiar link** e **WhatsApp**. Acima ficam o cachê, a data e o local do contrato, e o endereço para onde vai o e-mail. **Ver a prévia do PDF** mostra o documento inteiro.",
             "Escolha o **Idioma do cliente**: a página do contrato, o PDF e a mensagem ficam nesse idioma. Só o **E-mail** precisa do **E-mail do cliente**.",
             "**E-mail**: o BandWith envia ao cliente um e-mail com o link para o contrato, igual no celular, no tablet e no computador. Nada para anexar: o cliente abre a página do contrato e baixa o PDF ali. A resposta dele chega ao seu e-mail, então ele pode devolver a cópia assinada. “E-mail enviado para {email}”.",
             "**Copiar link** copia a mensagem com o link (“Link copiado”); o **WhatsApp** abre com a mesma mensagem. O contrato fica **Enviado** assim que sai: “Marcado como enviado”.",
@@ -856,7 +856,7 @@ const business: AreaText = {
             ["**Rascunho**", "Salvo, não enviado. O cartão diz “Ainda não enviado”."],
             ["**Enviado**", "Compartilhado com o cliente. O cartão diz, por exemplo, “Enviado em 10 de nov · ainda não aberto”. Até o cliente abrir, o botão principal é **Reenviar**; depois, **Marcar como assinado**."],
             ["**Visualizado**", "O cliente abriu o link do contrato. Só em contratos: um rider continua em **Enviado**. O cartão diz “Visualizado em 14 de nov · ainda não assinado”."],
-            ["**Marcado como assinado**", "Você tocou em **Marcar como assinado**: é uma nota da banda, não uma assinatura feita pelo cliente no BandWith. Definitivo: pode ser visto, baixado ou excluído, não editado. O cartão diz “Marcado como assinado em 20 de nov · falta a cópia assinada”, ou “cópia assinada guardada”."],
+            ["**Marcado como assinado**", "Você tocou em **Marcar como assinado**: é uma nota da banda, não uma assinatura feita pelo cliente no BandWith. Definitivo: pode ser visto, baixado ou excluído, não editado. O cartão diz “Marcado como assinado em 20 de nov · falta a cópia assinada”, ou “cópia assinada salva”."],
             ["**Expirado**", "Aparece quando a data de **Válido até** já passou, ou quando a data do evento passou com o documento ainda sem assinatura. Nada muda no documento; é só como ele aparece. O cartão diz “Expirado · nunca assinado”."],
           ],
         },
@@ -1217,7 +1217,7 @@ const business: AreaText = {
           title: "Bandas dos EUA: W-9 em arquivo e a checagem do 1099-NEC",
           items: [
             "Na lista de fim de ano, ligue **W-9 em arquivo** ao lado de um músico ou de um substituto quando você tiver o W-9 dele nos seus próprios arquivos.",
-            "Quem está no limite do 1099-NEC do ano ou acima dele recebe uma etiqueta **1099-NEC**, e **W-9 em falta** enquanto a chave estiver desligada.",
+            "Quem está no limite do 1099-NEC do ano ou acima dele recebe uma etiqueta **1099-NEC**, e **W-9 faltando** enquanto a chave estiver desligada.",
             "Para a checagem do 1099-NEC só conta o dinheiro na moeda da banda: pagamentos de shows em outra moeda nunca contam.",
             "O limite que o BandWith usa está escrito abaixo da lista, com o ano a que se aplica.",
           ],

@@ -291,7 +291,7 @@ const basics: AreaText = {
             "**Quem deve o quê, uma linha cada**: Para admins: Dinheiro lista os clientes que devem e os músicos a pagar. Um pagamento vira Recebido só quando o músico confirma (veja [[analytics]]).",
             "**Orçamentos, por de quem é a vez**: Para admins: sua vez, vez do cliente ou concluído, cada um com o botão do próximo passo (veja [[quotes-overview]]).",
             "**Ache um substituto direto no show**: Para admins: quando alguém não pode, os substitutos da banda ficam a um toque do nome, primeiro os do mesmo instrumento (veja [[find-a-deputy]]).",
-            "**Traga seu setlist do nosso site**: Fez uma com o criador de setlists gratuito do bandwith.fun? Toque lá em Bring it to BandWith: as músicas e o setlist podem ir direto para a sua banda (veja [[build-a-setlist]]).",
+            "**Traga sua setlist do nosso site**: Fez uma com o criador de setlists gratuito do bandwith.fun? Toque lá em Bring it to BandWith: as músicas e a setlist podem ir direto para a sua banda (veja [[build-a-setlist]]).",
             "**Entrar ficou mais rápido**: Quem entra na banda confirma o e-mail com um código de 6 dígitos, e Colar código preenche com um toque (veja [[confirm-your-email]]).",
           ],
         },
@@ -758,7 +758,7 @@ const basics: AreaText = {
       keywords: ["offline", "sem conexão", "sem internet", "sincronizar", "modo avião", "cache"],
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
-        { type: "p", text: "Suas bandas, shows, músicas e setlists continuam disponíveis sem conexão: o app mostra o que carregou por último neste dispositivo. Uma faixa abaixo da barra de status diz **Offline · dados salvos**. Depois que o app carregou com conexão, ela diz de quando: **Offline · atualizado 19:05** (ou **ontem 19:05**, ou a data). Numa rede sem internet por trás, diz **Sem internet · atualizado 19:05**. Quando o sinal volta, tudo se atualiza sozinho." },
+        { type: "p", text: "Suas bandas, shows, músicas e setlists continuam disponíveis sem conexão: o app mostra o que carregou por último neste dispositivo. Uma faixa abaixo da barra de status diz **Offline · você vê a cópia salva**. Depois que o app carregou com conexão, ela diz de quando: **Offline · atualizado 19:05** (ou **ontem 19:05**, ou a data). Numa rede sem internet por trás, diz **Sem internet · atualizado 19:05**. Quando o sinal volta, tudo se atualiza sozinho." },
         { type: "p", text: "Páginas que você já abriu podem ser lidas de novo: a formação, o rider, o palco, as tarefas, os ensaios e as despesas de um show, as últimas mensagens de uma conversa, suas notificações, os membros da banda, os substitutos, o equipamento, as listas de tarefas, os contratos e as enquetes de ensaio, e para substitutos os shows deles. Uma página guardada diz de quando é, por exemplo **Cópia salva: 19:05**. Uma página que você não abre há 60 dias não é mantida. Nos apps de celular e tablet, músicas e setlists ficam guardadas mesmo que você nunca as tenha aberto; na web, abra o Repertório uma vez com conexão. Início, Calendário, fluxo de dinheiro e a lista de arquivos da banda também mostram a última cópia; abrir um arquivo da banda precisa de conexão." },
         { type: "list", title: "Espera no seu aparelho e depois é enviado", items: [
             "Um show ou ensaio novo, e as mudanças neles. O app diz **Salvo offline · Sincroniza quando conectar**.",

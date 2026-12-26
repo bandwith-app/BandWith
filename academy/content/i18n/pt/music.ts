@@ -167,7 +167,7 @@ const music: AreaText = {
       keywords: ["página da música", "ações da música", "opções da música", "opções", "praticar", "ultimate guitar", "marcar como pronta"],
       related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording", "chord-editor"],
       body: [
-        { type: "p", text: "Toque em uma música no repertório: a página abre direto na música. No alto ficam o título, o tom e o BPM; depois a letra, a cifra por compassos ou a partitura. A tela fica acesa enquanto a página está aberta." },
+        { type: "p", text: "Toque em uma música no repertório: a página abre direto na música. No alto ficam o título, o tom e o BPM; depois a letra, a grade por compassos ou a partitura. A tela fica acesa enquanto a página está aberta." },
         {
           type: "steps",
           title: "Abrir o menu",
@@ -265,7 +265,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Excluir uma música a tira de todas as setlists em que ela está, e a gravação e a cifra enviadas são apagadas de vez passados os 10 segundos. Se a exclusão não der certo (sem sinal), a música volta e o app avisa. Uma música tocada num show futuro pergunta antes, citando as setlists e os shows que a perdem, e essa exclusão não dá para desfazer.",
+          text: "Excluir uma música a tira de todas as setlists em que ela está, e a gravação e a grade enviadas são apagadas de vez passados os 10 segundos. Se a exclusão não der certo (sem sinal), a música volta e o app avisa. Uma música tocada num show futuro pergunta antes, citando as setlists e os shows que a perdem, e essa exclusão não dá para desfazer.",
         },
         {
           type: "roles",
@@ -292,7 +292,7 @@ const music: AreaText = {
           items: [
             "No repertório, toque em **Minhas músicas** ao lado do nome da banda, no alto. Também fica em **Só você**, na página **Banda**.",
             "Toque em **Adicionar música** (**Adicionar às minhas músicas** quando a lista já tem músicas) para escrever uma nova: veja [[add-a-song]].",
-            "Para trazer músicas de uma banda, toque em **Trazer de uma banda** (depois fica em **Opções**). Escolha a banda, marque as músicas ou um setlist inteiro e traga. Uma música que você já tem avisa e fica como está.",
+            "Para trazer músicas de uma banda, toque em **Trazer de uma banda** (depois fica em **Opções**). Escolha a banda, marque as músicas ou uma setlist inteiro e traga. Uma música que você já tem avisa e fica como está.",
             "Em uma música de uma banda, toque em **Opções** e depois em **Criar minha versão**.",
           ],
         },
@@ -403,7 +403,7 @@ const music: AreaText = {
     {
       id: "read-a-song",
       title: "Ler letras e acordes",
-      summary: "Ler na página da música: letra, cifra por compassos ou partitura, o tamanho e o seu tom.",
+      summary: "Ler na página da música: letra, grade por compassos ou partitura, o tamanho e o seu tom.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["letra", "acordes", "estrutura", "leitor", "tamanho do texto", "visualização", "cifra", "letra e acordes", "grade de acordes"],
@@ -412,7 +412,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No repertório, toque na música: a página abre na letra, na cifra por compassos ou na partitura.",
+            "No repertório, toque na música: a página abre na letra, na grade por compassos ou na partitura.",
             "Toque na página para abrir o menu, depois em **Letra**, **Grade** ou **Partitura** para mudar a vista, e em **Acordes** para mostrar ou esconder os acordes sobre a letra.",
             "**Tamanho** muda o tamanho do texto. **Ajustado** deixa uma música curta tão grande quanto a tela permite; uma longa rola no seu tamanho. Toque em um acorde, sobre a letra ou na grade, para ver a posição no violão.",
             "**Meu tom** muda os acordes só para você, neste aparelho. A música da banda continua no tom dela.",
@@ -432,7 +432,7 @@ const music: AreaText = {
           title: "My setup",
           items: [
             "No menu, toque em **Meus ajustes**: como você lê e ouve, só para você. Tem **Ajustar à tela**, **Tamanho do texto**, **Meu tom**, **Acordes**, **Acordes de guitarra**, **Marcas da banda**, **Frases e ritmo**, **Sinais de repetição** em uma grade e **As músicas abrem em**. Você só vê o que a música tem.",
-            "**As músicas abrem em** parte do que você toca: a letra se você canta, a cifra por compassos para bateria e percussão, senão a letra. Se você escolhe a mesma outra vista em algumas músicas, a página passa a começar por ela e avisa, com **Desfazer**.",
+            "**As músicas abrem em** parte do que você toca: a letra se você canta, a grade por compassos para bateria e percussão, senão a letra. Se você escolhe a mesma outra vista em algumas músicas, a página passa a começar por ela e avisa, com **Desfazer**.",
             "Abaixo, o que você ouve e vê enquanto a música toca: **Destaque em movimento**, **Contagem**, **Som da contagem** e **Vibração da contagem**. Depois as suas notas: **Adicionar nota** e **Adicionar arquivo** (veja [[my-notes-and-files]]).",
           ],
         },
@@ -519,7 +519,7 @@ const music: AreaText = {
           items: [
             "Os leitores de tela dizem o nome de cada sinal no seu idioma (por exemplo “Repete o compasso anterior”).",
             "As palavras escritas em um compasso que não são um sinal (“Solo on AABA”) ficam como foram escritas.",
-            "As cifras importadas antes desta atualização também mostram os sinais. Uma fermata, uma barra ou uma repetição de dois compassos que faltava volta quando você importa a cifra de novo.",
+            "As grades importadas antes desta atualização também mostram os sinais. Uma fermata, uma barra ou uma repetição de dois compassos que faltava volta quando você importa a grade de novo.",
           ],
         },
       ],
@@ -891,7 +891,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Em outro app (por exemplo o iReal Pro ou o Arquivos), compartilhe ou abra um arquivo MusicXML com o BandWith.",
-            "O BandWith abre uma janela **Arquivo recebido**. Os admins veem **Associar a cifra**; os membros veem **Sugerir a grade de acordes**.",
+            "O BandWith abre uma janela **Arquivo recebido**. Os admins veem **Associar a grade de acordes**; os membros veem **Sugerir a grade de acordes**.",
             "Escolha a música a que ele pertence. Use **Buscar uma música** para procurar. Uma música que já tem grade avisa que ela será substituída.",
             "Toque em **Abrir acordes** para conferir, ou em **Pronto**.",
           ],
@@ -901,7 +901,7 @@ const music: AreaText = {
           items: [
             "Para uma música nova, adicione a música primeiro: o arquivo espera em **Importar acordes e letras** › **De um arquivo** › **Arquivo recebido**, onde **Usar** o anexa.",
             "Toque em **Descartar o arquivo** se não quiser usá-lo.",
-            "Uma partitura com letra mas sem cifra não gera grade; para usar a letra, importe o arquivo em **Letra e acordes** (veja [[import-chords-and-lyrics]]).",
+            "Uma partitura com letra mas sem acordes não gera grade; para usar a letra, importe o arquivo em **Letra e acordes** (veja [[import-chords-and-lyrics]]).",
             "Se as suas músicas não carregarem, a janela diz “Não foi possível carregar suas músicas” com **Tentar de novo**. Ela nunca diz que o repertório está vazio quando só não conseguiu lê-lo.",
           ],
         },
@@ -1006,7 +1006,7 @@ const music: AreaText = {
             "Com mais de uma fonte, **Ouvir** no menu alterna entre elas: **Gravação**, **Playback**, **YouTube**, **Spotify** ou **Sem som**.",
             "**Sem som** segue o BPM, com a contagem. O vídeo do YouTube e o Spotify tocam no player deles; o destaque não os acompanha.",
             "Um link de compartilhamento do Dropbox toca como um arquivo enviado, e um do Google Drive também nos apps de celular e tablet, não no navegador. Um link do OneDrive pode não tocar, e o app diz como compartilhá-lo.",
-            "Para ouvir a gravação sem internet, toque em **Salvar no dispositivo** em **Opções**, **Arquivos**, ou em **Baixar o áudio** em um setlist para todas as músicas.",
+            "Para ouvir a gravação sem internet, toque em **Salvar no dispositivo** em **Opções**, **Arquivos**, ou em **Baixar o áudio** em uma setlist para todas as músicas.",
           ],
         },
         { type: "p", text: "Em **Opções**, **Arquivos**, um link do YouTube, do Spotify ou dos acordes abre dentro do app no celular ou tablet, e em outra aba no computador. A música fica com a página dela: se você vai para outro lugar do app ela para, e por alguns segundos aparece **Retomar**. Ela continua com o celular bloqueado ou com outro app na frente." },
@@ -1340,7 +1340,7 @@ const music: AreaText = {
           type: "p",
           text: "Depois que você salva, os membros ativos da banda recebem um único push com o que mudou, por exemplo “Setlist atualizada · Rooftop set” e “Leo M.: 2 músicas movidas, 1 adicionada.” Uma mudança de nome só é mencionada quando nenhuma música mudou.",
         },
-        { type: "p", text: "Para tocar inteiro, abra o setlist e toque em **Tocar a setlist**: a página de cada música abre em sequência, e a próxima começa sozinha. **Meus ajustes** desliga isso, com **A próxima música começa sozinha**. Ou toque em uma música: a página dela abre com a anterior e a próxima embaixo, e deslizar muda de música. Todos na banda podem fazer isso (veja [[read-a-song]])." },
+        { type: "p", text: "Para tocar inteiro, abra a setlist e toque em **Tocar a setlist**: a página de cada música abre em sequência, e a próxima começa sozinha. **Meus ajustes** desliga isso, com **A próxima música começa sozinha**. Ou toque em uma música: a página dela abre com a anterior e a próxima embaixo, e deslizar muda de música. Todos na banda podem fazer isso (veja [[read-a-song]])." },
         { type: "p", text: "Você também pode começar no bandwith.fun, com o criador de setlists gratuito: toque lá em **Bring it to BandWith**. Com conta nova, as músicas ficam no seu repertório e a setlist fica pronta quando a banda é criada. Com uma conta que você já tem, o app mostra **Sua setlist está aqui**: adicione ali à sua banda (você precisa ser admin), ou em **Agora não** e encontre depois em Músicas e setlists." },
         {
           type: "note",
@@ -1351,7 +1351,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Cria, edita, renomeia e exclui setlists." },
-            { role: "member", text: "Abre os setlists só para leitura: a ordem, os sets, os tons e a duração, **Tocar a setlist** e, em **Opções**, **Exportar setlist em PDF**. Sem Editar nem Salvar." },
+            { role: "member", text: "Abre as setlists só para leitura: a ordem, os sets, os tons e a duração, **Tocar a setlist** e, em **Opções**, **Exportar setlist em PDF**. Sem Editar nem Salvar." },
           ],
         },
         {
@@ -1363,8 +1363,8 @@ const music: AreaText = {
     },
     {
       id: "setlist-key",
-      title: "Tocar uma música em outro tom em um setlist",
-      summary: "Um setlist pode ter o seu próprio tom para uma música. A música e os outros setlists ficam como estão.",
+      title: "Tocar uma música em outro tom em uma setlist",
+      summary: "Uma setlist pode ter o seu próprio tom para uma música. A música e as outras setlists ficam como estão.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["tom do setlist", "outro tom", "tom só aqui"],
@@ -1373,17 +1373,17 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No repertório, abra o setlist. O tom de cada música fica no fim da linha dela.",
+            "No repertório, abra a setlist. O tom de cada música fica no fim da linha dela.",
             "Toque no tom. Abre **Tom nesta setlist**: − e + o mudam de semitom em semitom.",
-            "Toque em **Pronto**. O novo tom fica salvo para a banda toda, só neste setlist.",
+            "Toque em **Pronto**. O novo tom fica salvo para a banda toda, só nesta setlist.",
           ],
         },
         {
           type: "list",
           items: [
-            "A linha mostra o novo tom e, logo depois, a quantos semitons está do tom da música: **D +2**. O mesmo na página da música, no Live, nos ensaios e no PDF do setlist. Aberta a partir deste setlist e no Live, a música mostra os acordes nesse tom.",
+            "A linha mostra o novo tom e, logo depois, a quantos semitons está do tom da música: **D +2**. O mesmo na página da música, no Live, nos ensaios e no PDF da setlist. Aberta a partir desta setlist e no Live, a música mostra os acordes nesse tom.",
             "Para voltar ao tom da própria música, abra o painel de novo: um botão embaixo do tom faz isso com um toque.",
-            "O seu tom (**Meu tom**) conta a partir do tom do setlist e continua sendo só seu.",
+            "O seu tom (**Meu tom**) conta a partir do tom da setlist e continua sendo só seu.",
             "Uma gravação, uma base e uma partitura enviada não mudam de tom: ficam como estão, e o painel avisa.",
           ],
         },
@@ -1413,7 +1413,7 @@ const music: AreaText = {
             "Os sets funcionam do mesmo jeito no Repertório, no formulário do show e na visão geral do show: cada set é um bloco com o seu próprio **Adicionar músicas ao Set …**, e **Novo set** embaixo do último cria o set seguinte.",
             "Para mover uma música para outro set, toque em :move: na linha dela e escolha o set, ou **Novo set** para dar a ela um set próprio no final. Adicioná-la por **Adicionar músicas ao Set …** de outro set também a move: as músicas de outro set mostram **No Set …** e, depois de marcadas, **Sai do Set …**.",
             "O botão ••• de um set o move para cima ou para baixo ou o remove. Os sets são numerados em ordem; um set sem músicas não é salvo.",
-            "Toda setlist do Repertório é uma setlist salva. Um show as oferece em **Começar de um setlist salvo** (**Substituir por um setlist salvo** quando o show já tem músicas): primeiro as criadas no Repertório, depois **De outros shows**.",
+            "Toda setlist do Repertório é uma setlist salva. Um show as oferece em **Começar de uma setlist salva** (**Substituir por uma setlist salva** quando o show já tem músicas): primeiro as criadas no Repertório, depois **De outros shows**.",
             "Quando você carrega uma setlist salva num show, o show ganha uma cópia própria, com o nome do show (por exemplo “Setlist de Rooftop Session”). Mudar depois a setlist do show não muda a setlist de origem.",
             "Toda setlist de show também aparece no Repertório, em **Setlists**.",
           ],
@@ -1441,7 +1441,7 @@ const music: AreaText = {
           items: [
             "Crie um show (veja [[create-a-gig]]). Para um show que você já tem, abra-o e use a seção **SETLIST** dele, que funciona do mesmo jeito.",
             "Abra a seção **Setlist e músicas**.",
-            "Para começar de uma setlist salva, toque em **Começar de um setlist salvo** e escolha uma. Quando já há músicas, o mesmo botão vira **Substituir por um setlist salvo**.",
+            "Para começar de uma setlist salva, toque em **Começar de uma setlist salva** e escolha uma. Quando já há músicas, o mesmo botão vira **Substituir por uma setlist salva**.",
             "Para adicionar músicas, toque em **Adicionar músicas**, marque-as e toque em **Adicionar … músicas**. Uma música que ainda não está na biblioteca: digite o título e toque em **+ Adicionar … como nova música**.",
             "Para mais um set, toque em **Novo set**: **Adicionar músicas** abre para ele. Cada set tem o seu próprio **Adicionar músicas ao Set …**; o botão ••• dele o move ou o remove.",
             "Salve o show.",
@@ -1640,7 +1640,7 @@ const music: AreaText = {
           type: "list",
           title: "O que tem na tela",
           items: [
-            "O Live abre na música atual. Uma faixa no alto mostra quem conduz, a posição da música no setlist e o título, o tom e o BPM, depois **Próximo** com o título da próxima, ou **Última música**.",
+            "O Live abre na música atual. Uma faixa no alto mostra quem conduz, a posição da música na setlist e o título, o tom e o BPM, depois **Próximo** com o título da próxima, ou **Última música**.",
             "A música ocupa o centro, na visualização que você escolheu. Ela acompanha a banda quando a música muda.",
             "Três botões ficam embaixo: **Anterior**, **Próximo** e, entre eles, um que muda conforme a sua função. O admin que conduz vê **Play**, **Parar** (no ensaio, **Pausar**), ou **Você conduz** numa música sem BPM. Um membro vê **Seguindo**, **Voltar já** ou **Seguir**.",
             "O botão redondo da faixa é **Opções**. Tudo o que você não precisa a cada tempo está ali.",
@@ -1739,7 +1739,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Conduz: começa cada música com **Reproduzir**, muda a música atual da banda, reordena o setlist segurando e arrastando uma música, pula uma música hoje e liga a luz do tempo da banda. Veja [[lead-stage-mode]]." },
+            { role: "admin", text: "Conduz: começa cada música com **Reproduzir**, muda a música atual da banda, reordena a setlist segurando e arrastando uma música, pula uma música hoje e liga a luz do tempo da banda. Veja [[lead-stage-mode]]." },
             { role: "member", text: "Segue o líder, espia outra música por um momento ou fica por conta própria. Veja [[follow-in-stage-mode]]." },
             { role: "deputy", text: "Sem o Live para os substitutos: depois de reservados, eles só leem a setlist desse show e as músicas dos ensaios dele." },
           ],
@@ -1765,7 +1765,7 @@ const music: AreaText = {
             "No ensaio o botão vira **Pausar**. Ele para a música para todos, o áudio da cabine também, e deixa a linha acesa: os membros leem **Em pausa**. **Retomar** faz a contagem para a banda e continua do início desse compasso, escrito embaixo do botão (“Refrão · Compasso 2”); **Do início** recomeça do compasso 1. Para retomar de outro ponto, segure essa linha e toque em **Sim, daqui**. Uma seção em **Repetir** continua se repetindo depois de **Retomar**. Outra música, ou fechar o Live, esquece a pausa. No show só existe **Parar**.",
             "Para pular para qualquer música, toque na faixa no alto para abrir a setlist e toque na música (**Ir para …**).",
             "Para mudar a ordem, segure uma música na setlist até ela levantar, arraste-a para o novo lugar e solte. Um deslize rápido continua rolando a lista, e um toque continua tornando a música atual.",
-            "Para pular uma música hoje, toque em **Pular uma música** acima do setlist e depois em **Pular** ao lado da música. O título fica riscado e **Anterior** / **Próximo** passam por cima dela. **Trazer de volta** ao lado a traz de volta.",
+            "Para pular uma música hoje, toque em **Pular uma música** acima da setlist e depois em **Pular** ao lado da música. O título fica riscado e **Anterior** / **Próximo** passam por cima dela. **Trazer de volta** ao lado a traz de volta.",
           ],
         },
         {
@@ -1787,7 +1787,7 @@ const music: AreaText = {
             "Fechar o Live salva um movimento que ainda esperava para ser salvo.",
             "Fechar o Live também encerra a contagem, a luz do tempo e a música que você começou com **Play**, em todos os celulares, pela internet e por Bluetooth.",
             "Se vários admins conduzem ao mesmo tempo, vale o movimento mais recente.",
-            "Pular uma música vale só para hoje: o setlist do show a mantém. Os membros que seguem você a veem riscada e também a pulam, pela internet ou por Bluetooth. O seu celular se lembra disso para aquele show se você fechar o Live e abrir de novo.",
+            "Pular uma música vale só para hoje: a setlist do show a mantém. Os membros que seguem você a veem riscada e também a pulam, pela internet ou por Bluetooth. O seu celular se lembra disso para aquele show se você fechar o Live e abrir de novo.",
           ],
         },
         { type: "note", tone: "tip", text: "Mantenha o celular desbloqueado: o Live deixa a tela acesa, e um celular de líder bloqueado para a sincronização da banda." },
@@ -1894,7 +1894,7 @@ const music: AreaText = {
           type: "list",
           title: "Bom saber",
           items: [
-            "Sem compasso escolhido, a música usa o da grade de acordes (o editor diz **Da cifra de acordes.**); se não houver, 4/4.",
+            "Sem compasso escolhido, a música usa o da grade de acordes (o editor diz **Da grade de acordes.**); se não houver, 4/4.",
             "A luz do tempo e a contagem seguem o compasso: 6/8, 9/8 e 12/8 são contados em tempos pontuados, como os músicos contam.",
             "O **BPM** é o tempo que você conta: semínimas em 4/4, 3/4, 5/8 ou 7/8, os tempos pontuados em 6/8, 9/8 e 12/8. Nos compassos em /8 o editor diz isso embaixo do compasso. Uma música que pega o 6/8 da grade de acordes, sem compasso escolhido aqui, mantém o BPM em cada colcheia.",
           ],
@@ -1957,7 +1957,7 @@ const music: AreaText = {
           items: [
             "No Live, toque em **Opções** e depois em **Contagem**, em **Para ensaios**, para abrir as opções. Na setlist (toque na faixa), **Contagem** fica na mesma linha de **Setlist**. As opções ficam guardadas neste dispositivo.",
             "**Vibrar em cada tempo**: mais forte no primeiro tempo do compasso, para quem não pode olhar para a tela.",
-            "**Som nos fones de ouvido**: **Desativada** ou **Clique**. O clique só toca em fones ou in-ears. Para ouvi-lo em voz alta, ative **Também pelo alto-falante do celular**; num navegador é preciso ligar esse botão para ouvi-lo.",
+            "**Som nos fones de ouvido**: **Não** ou **Clique**. O clique só toca em fones ou in-ears. Para ouvi-lo em voz alta, ative **Também pelo alto-falante do celular**; num navegador é preciso ligar esse botão para ouvi-lo.",
           ],
         },
         {
@@ -2067,11 +2067,11 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "O notebook ou o tablet de um admin, ligado na mesa de som, é a cabine: o único aparelho que toca o áudio das músicas. Quando ele toca uma música, todas as telas no Live passam para essa música, mesmo fora da ordem do setlist. Os celulares dos membros nunca tocam som.",
+          text: "O notebook ou o tablet de um admin, ligado na mesa de som, é a cabine: o único aparelho que toca o áudio das músicas. Quando ele toca uma música, todas as telas no Live passam para essa música, mesmo fora da ordem da setlist. Os celulares dos membros nunca tocam som.",
         },
         {
           type: "p",
-          text: "Um admin pode passar a cabine a um membro em um único show ou ensaio: abra o evento, toque em **Cabine** embaixo do setlist (no tablet ela também fica na primeira aba) e depois no nome do membro: ele recebe uma notificação no celular. Esse membro liga a cabine no Live como um admin, só naquele evento, e sai da tela dela com **Voltar ao Live**. Ele toca o áudio e move as telas de todos; tocar uma música fora do setlist e salvar uma nova ordem continuam com os admins. **Só os admins** pega de volta; ela também volta para os admins se esse membro sair da banda. Para mudar precisa de internet.",
+          text: "Um admin pode passar a cabine a um membro em um único show ou ensaio: abra o evento, toque em **Cabine** embaixo da setlist (no tablet ela também fica na primeira aba) e depois no nome do membro: ele recebe uma notificação no celular. Esse membro liga a cabine no Live como um admin, só naquele evento, e sai da tela dela com **Voltar ao Live**. Ele toca o áudio e move as telas de todos; tocar uma música fora da setlist e salvar uma nova ordem continuam com os admins. **Só os admins** pega de volta; ela também volta para os admins se esse membro sair da banda. Para mudar precisa de internet.",
         },
         {
           type: "steps",
@@ -2079,7 +2079,7 @@ const music: AreaText = {
           items: [
             "Dê a cada música uma **Gravação** (um arquivo de áudio) no editor dela, em **Detalhes** › **Arquivos**. As que não têm ainda movem a banda, mas nada toca.",
             "Ligue o aparelho na mesa (veja as dicas de cabo abaixo) e ative o Não perturbe, para as notificações não saírem no PA.",
-            "Nos dias antes, com internet, abra o show ou o ensaio: embaixo do setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/11). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado ou de um ensaio. Com **Só com Wi-Fi** ativado, espera o Wi-Fi. Os arquivos ficam no aparelho e não vão para o backup do celular.",
+            "Nos dias antes, com internet, abra o show ou o ensaio: embaixo da setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/11). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado ou de um ensaio. Com **Só com Wi-Fi** ativado, espera o Wi-Fi. Os arquivos ficam no aparelho e não vão para o backup do celular.",
             "Abra o show com internet, abra o Live e toque em **Opções** › **Cabine: áudio daqui** (com uma setlist sem letras nem grades, o mesmo botão é uma barra na tela do Live). O aparelho baixa o áudio da noite: uma barra mostra o andamento, e o anel em volta do :play: de cada música se enche enquanto baixa.",
             "Espere até **Áudio pronto** contar todas as músicas (por exemplo 11/11): a partir daí ele toca sem internet. Se uma música não baixar, a cabine avisa (veja abaixo).",
           ],
@@ -2089,14 +2089,14 @@ const music: AreaText = {
           title: "No palco",
           items: [
             "Toque em :play: numa música para tocá-la. A tela de todos passa para essa música e mostra **Tocando agora** com o tempo.",
-            "A cabine tem sua própria tela: o setlist à esquerda e a música à direita na visualização que você escolher (**Letra**, **Letra e acordes**, **Grade de acordes**, **Acordes grandes**; no celular, **Setlist** abre a lista). Toque numa música da lista, deslize a música ou use as setas para prepará-la: só a sua tela muda, a banda e o áudio continuam onde estão até **Tocar em sincronia** levar todos para lá. Quando uma música acaba, a próxima já fica preparada. **Pausar** pausa; **Parar** precisa ser mantido pressionado, assim um toque sem querer não corta a música. **Voltar ao admin** pergunta antes e deixa o áudio tocando; o botão de tela cheia na barra da cabine reabre a tela. Enquanto uma música está preparada, aparece **Preparado · não enviado** sobre ela e o botão grande diz para qual música todos vão pular.",
+            "A cabine tem sua própria tela: a setlist à esquerda e a música à direita na visualização que você escolher (**Letra**, **Letra e acordes**, **Grade de acordes**, **Acordes grandes**; no celular, **Setlist** abre a lista). Toque numa música da lista, deslize a música ou use as setas para prepará-la: só a sua tela muda, a banda e o áudio continuam onde estão até **Tocar em sincronia** levar todos para lá. Quando uma música acaba, a próxima já fica preparada. **Pausar** pausa; **Parar** precisa ser mantido pressionado, assim um toque sem querer não corta a música. **Voltar ao admin** pergunta antes e deixa o áudio tocando; o botão de tela cheia na barra da cabine reabre a tela. Enquanto uma música está preparada, aparece **Preparado · não enviado** sobre ela e o botão grande diz para qual música todos vão pular.",
             "**Tocar em sincronia** funciona como **Play** no Live: a banda recebe a contagem, depois o áudio e todas as telas começam juntos no compasso 1, com os acordes e a linha cantada acesos no tempo. O botão grande vira **Parar** e para a música para a banda toda; no ensaio ele diz **Pausar**, depois **Retomar** e **Do início**, como no Live. Uma música sem BPM não pode ter contagem: o áudio dela toca sozinho.",
             "Uma música sem áudio, ou que não dá para tocar aqui, avisa no player, e **Tocar** vira **Tocar a próxima** com a primeira música que dá para tocar. Enquanto isso, a banda toca ao vivo.",
-            "Para uma música que não está no setlist, toque em + (**Tocar uma música fora do setlist**) e escolha no repertório. Ela entra no setlist logo depois da música atual, para todos.",
+            "Para uma música que não está na setlist, toque em + (**Tocar uma música fora da setlist**) e escolha no repertório. Ela entra na setlist logo depois da música atual, para todos.",
             "Para passar a cabine, o outro admin toca em **Cabine: áudio daqui** no próprio aparelho e depois em **Assumir**: o seu áudio para. **Desativar** encerra a cabine no seu aparelho. Enquanto uma música toca, é preciso segurar **Desativar** (**Segure para desativar**), como **Parar**. Sair do Live enquanto o áudio toca (**Sair do Live**, Voltar ou outra aba) pergunta antes **Parar o áudio da banda?**: **Ficar no Live** deixa tocando, **Parar e sair** para.",
           ],
         },
-        { type: "shot", id: "stage-manager", caption: "A tela cheia da cabine: o setlist à esquerda, Paper Boats preparada à direita, e Tocar em sincronia." },
+        { type: "shot", id: "stage-manager", caption: "A tela cheia da cabine: a setlist à esquerda, Paper Boats preparada à direita, e Tocar em sincronia." },
         {
           type: "table",
           head: ["Quem", "O que vê"],
@@ -2225,8 +2225,8 @@ const music: AreaText = {
           type: "steps",
           title: "Na primeira vez, diga sim uma vez",
           items: [
-            "Cerca de uma semana antes do show, você recebe um push, por exemplo “O setlist de sábado, pronto sem sinal · Baixe letras, acordes e estruturas para The Loft, Brooklyn (11 músicas). Toque para ver o que inclui.”",
-            "Toque nele. O show abre com uma janela: **Tenha o setlist com você, mesmo sem sinal.** Ela diz o que é guardado, onde e mais ou menos quanto espaço ocupa.",
+            "Cerca de uma semana antes do show, você recebe um push, por exemplo “A setlist de sábado, pronta sem sinal · Baixe letras, acordes e estruturas para The Loft, Brooklyn (11 músicas). Toque para ver o que inclui.”",
+            "Toque nele. O show abre com uma janela: **Tenha a setlist com você, mesmo sem sinal.** Ela diz o que é guardado, onde e mais ou menos quanto espaço ocupa.",
             "Toque em **Baixar e deixar automático**. Esta setlist e as próximas são baixadas sozinhas, sem mais perguntas.",
             "Ou toque em **Só este show** (num ensaio, **Só este ensaio**) para guardar só esta.",
             "Ou toque em **Agora não**. Você recebe a pergunta mais uma vez, na véspera.",
@@ -2325,7 +2325,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Abra o show ou o ensaio. Embaixo da setlist, procure **Offline: … de … membros prontos**.",
-            "Se todos estiverem prontos, aparece “Todos têm o setlist no celular.” Não há mais nada a fazer.",
+            "Se todos estiverem prontos, aparece “Todos têm a setlist no celular.” Não há mais nada a fazer.",
             "Se não, toque na linha. Ela mostra quem ainda não está pronto.",
             "Toque em **Lembrar** ao lado de um nome. A pessoa recebe um push pedindo para baixar, e a linha diz quando, por exemplo **Lembrete enviado: 15:10**.",
           ],
@@ -2375,7 +2375,7 @@ const music: AreaText = {
           type: "list",
           title: "O que você vê",
           items: [
-            "Uma barra no alto conta tudo o que espera neste dispositivo, por exemplo **Você está offline · 2 alterações aguardando sinal** (com uma só, **Você está offline · 1 alteração aguardando sinal**). Sem nada esperando, ela diz quando o app foi atualizado pela última vez, por exemplo “Offline · atualizado 19:05”, ou **Offline · dados salvos** quando não dá para saber. Ela aparece também por cima do Live.",
+            "Uma barra no alto conta tudo o que espera neste dispositivo, por exemplo **Você está offline · 2 alterações aguardando sinal** (com uma só, **Você está offline · 1 alteração aguardando sinal**). Sem nada esperando, ela diz quando o app foi atualizado pela última vez, por exemplo “Offline · atualizado 19:05”, ou **Offline · você vê a cópia salva** quando não dá para saber. Ela aparece também por cima do Live.",
             "A barra conta essas mudanças junto com shows e ensaios criados ou alterados sem sinal (veja [[offline-mode]]). As mensagens de chat não entram no número: cada mensagem diz **Aguardando conexão** ou **Não enviada** no seu chat.",
             "Uma etiqueta conta só a parte do Live e dos ensaios, por exemplo **2 alterações aguardando sinal**: se uma alteração de show também espera, o número da barra é maior. No Live a etiqueta fica na setlist (toque na faixa), abaixo do título; a própria faixa diz “Offline · conteúdo de …” com a hora em que as músicas foram salvas no dispositivo. Na página do show ou do ensaio ela fica abaixo da setlist, na linha do offline.",
             "Depois que o líder arrasta uma música sem sinal, o status diz **Salvo neste dispositivo** e depois **Salvo** quando chega à setlist da banda.",
@@ -2468,7 +2468,7 @@ const music: AreaText = {
     },
     {
       q: "As setlists no meu celular incluem cachês ou contratos?",
-      a: "Não. Só letras, acordes, estruturas, partes vocais, as cifras em PDF da banda e as suas próprias notas e arquivos. Cachês, contratos, orçamentos e as notas dos outros membros nunca vão para o seu celular.",
+      a: "Não. Só letras, acordes, estruturas, partes vocais, as partituras em PDF da banda e as suas próprias notas e arquivos. Cachês, contratos, orçamentos e as notas dos outros membros nunca vão para o seu celular.",
     },
     {
       q: "Por que algumas linhas da letra estão esmaecidas?",

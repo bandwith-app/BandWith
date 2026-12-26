@@ -257,12 +257,12 @@ const basics: AreaText = {
           rows: [
             { role: "admin", text: "Cinque passi: la Home, il calendario, la chat, la tua band e le tue tariffe, e **+**. L’ultimo ha **Crea il tuo primo gig**." },
             { role: "member", text: "Quattro passi: il prossimo gig in Home, la chat, proporre una prova o registrare un tuo gig con **+**, e rispondere a un gig. L’ultimo ha **Vedi i miei gig**." },
-            { role: "deputy", text: "Tre passi su **Date da sostituto**: le tue richieste, fondare una band tua e rispondere alla prima richiesta (**Vai alle mie richieste**)." },
+            { role: "deputy", text: "Tre passi su **Gig da sostituto**: le tue richieste, fondare una band tua e rispondere alla prima richiesta (**Vai alle mie richieste**)." },
           ],
         },
         { type: "p", text: "Senza band (agenda solista) il tour mostra la tua Home, le tue date, come entrare in una band o fondarne una, e finisce con **Aggiungi il primo gig**." },
         { type: "p", text: "**Più tardi** o la X mettono via il tour: torna allo stesso passo la prossima volta che apri l’app, finché non l’hai visto fino in fondo. Dopo tre salti resta via finché non lo chiedi tu. Se è aperto un pannello o un’altra schermata, il tour aspetta e torna quando si chiude. Ogni passo ha **Scopri di più nell’Academy**, che apre la guida corrispondente." },
-        { type: "note", tone: "tip", text: "Per rivederlo: Impostazioni, **Aiuto e assistenza**, **Rivedi il tour**. Senza band, un sostituto riceve il tour da sostituto, sopra **Date da sostituto**." },
+        { type: "note", tone: "tip", text: "Per rivederlo: Impostazioni, **Aiuto e assistenza**, **Rivedi il tour**. Senza band, un sostituto riceve il tour da sostituto, sopra **Gig da sostituto**." },
         { type: "devices", rows: [{ devices: ["duoBook", "duoLaptop"], text: "Su un telefono a doppio schermo aperto la scheda resta sulla pagina del comando che indica. In posizione laptop sta nella metà bassa, mai a cavallo della piega." }] },
       ],
     },
@@ -284,7 +284,7 @@ const basics: AreaText = {
             "**I miei brani, un repertorio tutto tuo**: I tuoi brani e le tue scalette: li vedi solo tu, e restano gli stessi quando cambi band. Porta i brani dalle tue band, e suggerisci i tuoi a una band quando sono pronti (vedi [[my-songs]]).",
             "**Apri un brano e suona**: Il testo, la griglia o lo spartito, nella tua dimensione e nella tua tonalità. Suona fa il conteggio e la pagina segue il brano. Quello che scrivi con La mia matita lo vedi solo tu (vedi [[read-a-song]]).",
             "**Scrivi il brano come lo suonate**: Per gli admin: segni come Stop o Cresci, ritmi e brevi frasi sopra le battute, e i colori su uno schermo più grande. Uno spartito può essere fatto di pagine PDF e foto, nell’ordine che scegli (vedi [[chord-editor]]).",
-            "**Un solo Play, e tutti seguono**: In Live l’admin tocca Play: ogni schermo fa il conteggio e segue il brano. Una scaletta può avere la sua tonalità per un brano, e Suona la setlist la ripassa prima del gig (vedi [[stage-mode]]).",
+            "**Un solo Play, e tutti seguono**: In Live l’admin tocca Play: ogni schermo fa il conteggio e segue il brano. Una scaletta può avere la sua tonalità per un brano, e Suona la scaletta la ripassa prima del gig (vedi [[stage-mode]]).",
             "**La tua band, anche senza rete**: Gig, brani, scalette e le pagine che hai già visto si aprono lo stesso. Quello che cambi aspetta sul dispositivo finché torni online. Offline e live dice se i tuoi prossimi 7 giorni sono pronti (vedi [[offline-mode]]).",
             // Digital scores: listed while the docs switch is on.
             ...(DOCS_SWITCHES.scores ? ["**Spartiti, una parte per ognuno**: Ognuno legge la sua parte di uno spartito MusicXML, e in Live può seguire il brano (vedi [[read-a-digital-score]])."] : []),
@@ -605,7 +605,7 @@ const basics: AreaText = {
           items: [
             "La scheda del tuo profilo: nome, email e strumento. **Modifica** apre [[edit-your-profile]]. Se non hai ancora un nome, **Aggiungi il tuo nome** ti ricorda che la band vede la tua email finché non ne aggiungi uno.",
             "**Il piano della tua band**: una scheda con il nome della band e il suo piano, per gli admin e per un membro il cui piano paga la band. Toccala per aprire **Piano** nelle Impostazioni. Gli altri membri vedono il piano come una riga sotto **Impostazioni**. Solo quando sei in una band.",
-            "**Date da sostituto**: solo se delle band ti chiedono di suonare come sostituto ([[deputy-gigs]]).",
+            "**Gig da sostituto**: solo se delle band ti chiedono di suonare come sostituto ([[deputy-gigs]]).",
             "La band attuale: nome, numero di musicisti e il tuo ruolo (**Admin della band** o **Membro della band**). Gli admin vedono **Modifica** e **Impostazioni band**. **Membri** apre la formazione.",
             "**Le tue band**, con **Passa** su ogni altra band, e **Nuova band**.",
             "**Strumenti della band**: **Repertorio**, **Attrezzatura**, **Contratti & doc** (solo admin) e **Cose da fare**, ciascuno con un conteggio e una riga di stato come **3 in studio** o **Tutto in ordine**.",
@@ -758,7 +758,7 @@ const basics: AreaText = {
       keywords: ["offline", "senza connessione", "sincronizzazione", "modalità aereo", "cache", "senza rete"],
       related: ["drafts", "sign-in", "sign-out", "live-mode-offline", "changes-without-signal"],
       body: [
-        { type: "p", text: "Band, gig, brani e scalette restano disponibili senza connessione: l’app mostra ciò che ha caricato l’ultima volta su questo dispositivo. Una striscia sotto la barra di stato dice **Sei offline · dati salvati**. Dopo che l’app ha caricato con la connessione, dice invece quando: **Offline · aggiornato 19:05** (o **ieri 19:05**, o la data). Su una rete senza Internet dice **Senza Internet · aggiornato 19:05**. Quando torna il segnale, tutto si aggiorna da solo." },
+        { type: "p", text: "Band, gig, brani e scalette restano disponibili senza connessione: l’app mostra ciò che ha caricato l’ultima volta su questo dispositivo. Una striscia sotto la barra di stato dice **Sei offline · vedi la copia salvata**. Dopo che l’app ha caricato con la connessione, dice invece quando: **Offline · aggiornato 19:05** (o **ieri 19:05**, o la data). Su una rete senza Internet dice **Senza Internet · aggiornato 19:05**. Quando torna il segnale, tutto si aggiorna da solo." },
         { type: "p", text: "Le pagine che hai già aperto si possono rileggere: formazione, rider, stage plot, cose da fare, prove e spese di un gig, gli ultimi messaggi di una chat, le notifiche, i membri della band, i sostituti, l’attrezzatura, le liste di cose da fare, i contratti e i sondaggi delle prove, e per i sostituti le loro date. Una pagina salvata dice a quando risale, per esempio **Copia salvata: 19:05**. Una pagina che non apri da 60 giorni non viene conservata. Nelle app per telefono e tablet brani e scalette restano anche se non li hai mai aperti; sul web apri il Repertorio una volta con la connessione. Anche Home, Calendario, flusso di cassa ed elenco dei file della band mostrano l’ultima copia; per aprire un file della band serve la connessione." },
         { type: "list", title: "Aspetta sul dispositivo, poi parte", items: [
             "Un nuovo gig o una nuova prova, e le loro modifiche. L’app dice **Salvato offline · Si sincronizza appena connesso**.",
@@ -773,7 +773,7 @@ const basics: AreaText = {
             "Salvare un preventivo (offline resta sul dispositivo come bozza) e inviare preventivi, contratti e richieste di saldo.",
             "Pagamenti: segnare un compenso pagato o ricevuto. Modificare o togliere una spesa già salvata, e aggiungerne una a un gig creato offline.",
             "Invitare persone, creare un sondaggio o un ingaggio ricorrente, fissare la data di una prova, segnarti occupato.",
-            "Aggiungere un brano nel mezzo di un concerto, spuntare una cosa da fare dalla scheda della prova, eliminare una sola data di una prova che si ripete.",
+            "Aggiungere un brano nel mezzo di un gig, spuntare una cosa da fare dalla scheda della prova, eliminare una sola data di una prova che si ripete.",
             "Aggiungere un file a un brano.",
             "Creare un account o una band, accettare o rifiutare un invito, accedere per la prima volta su un dispositivo.",
           ] },
@@ -1104,7 +1104,7 @@ const basics: AreaText = {
         { type: "roles", rows: [
           { role: "admin", text: "Diventa admin creando una band, con un invito con permesso **Admin**, oppure quando un altro admin tocca **Rendi admin**. Una band può avere più admin." },
           { role: "member", text: "Entra con un invito ([[join-with-an-invite]]). I membri possono proporre cose (prove, correzioni ai brani) che un admin approva." },
-          { role: "deputy", text: "Viene chiamato da un admin della band per un gig. Con un link di collegamento risponde nell’app in **Date da sostituto**; se non ha una band sua, **Date da sostituto** è la sua schermata principale." },
+          { role: "deputy", text: "Viene chiamato da un admin della band per un gig. Con un link di collegamento risponde nell’app in **Gig da sostituto**; se non ha una band sua, **Gig da sostituto** è la sua schermata principale." },
         ] },
         { type: "note", tone: "privacy", text: "Membri e sostituti vedono solo il proprio compenso e la logistica. Non vedono mai i compensi degli altri, i totali dei preventivi o le finanze della band. I dettagli schermata per schermata: [[who-sees-what]]." },
       ],
@@ -1150,7 +1150,7 @@ const basics: AreaText = {
             "Controlla che ogni musicista abbia ricevuto un **Invito al gig**. Sul gig, **FORMAZIONE** mostra chi ha risposto; **INVITO IN ATTESA** significa non ancora ([[answer-a-gig-invitation]]).",
             "Apri **CHAT EVENTO** sul gig per parlare di logistica con la formazione ([[event-and-rehearsal-chats]]).",
             "Apri **RIDER & PALCO** per preparare il PDF del rider e condividerlo con il locale ([[rider-and-stage]]).",
-            "Il giorno del concerto, tocca **Live** nella scheda **A seguire** della Home, oppure apri il gig e tocca **Apri Live** ([[stage-mode]]).",
+            "Il giorno del gig, tocca **Live** nella scheda **A seguire** della Home, oppure apri il gig e tocca **Apri Live** ([[stage-mode]]).",
           ],
         },
         { type: "note", tone: "privacy", text: "Ogni musicista vede solo il proprio compenso, nell’invito e sul gig. Nessuno, tranne gli admin, vede gli altri compensi o quanto paga il cliente." },
@@ -1319,7 +1319,7 @@ const basics: AreaText = {
         { type: "shot", id: "music-stage", device: "duoLaptop", caption: "Spia da palco: brano, tonalità, BPM e brano successivo su sfondo nero, grandi tasti Prev / Next in basso." },
         { type: "shot", id: "quote-wizard-review", device: "duoLaptop", caption: "Banco preventivi: il preventivo come lo legge il cliente in alto, il modulo del preventivo in basso." },
         { type: "p", text: "Fogli, menu e tastiera si aprono sul Deck; i messaggi brevi (toast) compaiono sul Display. La barra laterale si trova lungo il bordo inferiore del Deck." },
-        { type: "p", text: "I moduli tengono l’intestazione sul Display e tutti i campi sul Deck: **Accedi**, la creazione dell’account, **Come inizi?**, **Date da sostituto**, i moduli di gig, prove e sondaggi, **Nuovo contratto** e le notifiche. Mentre scrivi, il campo in cui sei resta in vista: subito sopra la tastiera oppure, quando la tastiera copre tutto il Deck, intero sul Display appena sopra la piega." },
+        { type: "p", text: "I moduli tengono l’intestazione sul Display e tutti i campi sul Deck: **Accedi**, la creazione dell’account, **Come inizi?**, **Gig da sostituto**, i moduli di gig, prove e sondaggi, **Nuovo contratto** e le notifiche. Mentre scrivi, il campo in cui sei resta in vista: subito sopra la tastiera oppure, quando la tastiera copre tutto il Deck, intero sul Display appena sopra la piega." },
         { type: "p", text: "La scheda del tour guidato sta nella metà bassa, mai a cavallo della piega ([[welcome-tour]])." },
         {
           type: "steps",

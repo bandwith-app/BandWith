@@ -20,7 +20,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "La franja de arriba",
         items: [
-          "Arriba, en pequeño, quién guía: **Diriges tú** para el admin, **Siguiendo** y el nombre del líder para un miembro. Debajo, el lugar de la canción en el setlist y su título, por ejemplo 04/12 Superstition. Una canción saltada esta noche aparece tachada.",
+          "Arriba, en pequeño, quién guía: **Diriges tú** para el admin, **Siguiendo** y el nombre del líder para un miembro. Debajo, el lugar de la canción en la setlist y su título, por ejemplo 04/12 Superstition. Una canción saltada esta noche aparece tachada.",
           "Bajo el título, la tonalidad y los BPM, luego **Siguiente** y el título de la siguiente canción, o **Última canción**. Las canciones saltadas esta noche no cuentan.",
           "Una barra fina con un tramo por cada sección de la canción. Mientras la banda toca, la sección que suena está encendida.",
           "Toca la franja para abrir la setlist. Mientras la lees sigues al líder.",
@@ -43,7 +43,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**A continuación**, hacia el final de la canción (ver [[live-v2-up-next]]).",
           "Tus notas sobre la canción, cuando están activadas (ver [[my-notes-and-files]]).",
-          "Cuando la última canción de la setlist ha terminado, **Fin del setlist** con el número de canciones tocadas y **Salir de Live**.",
+          "Cuando la última canción de la setlist ha terminado, **Fin de la setlist** con el número de canciones tocadas y **Salir de Live**.",
         ],
       },
       {
@@ -98,7 +98,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**Mi tonalidad**", "− y + bajan o suben los acordes un semitono, solo para ti. Aparece cuando la canción tiene acordes."],
           ["**Arreglo**", "Solo admins: el orden en que se tocan las secciones de la canción (ver [[live-v2-arrangement]])."],
           ["**Resaltado en movimiento**", "Activado, el acorde que toca ahora se enciende mientras la banda toca. Desactivado, lo oculta en este dispositivo (ver [[live-v2-chords-on-the-beat]])."],
-          ["**Mostrar el siguiente acorde**", "**Desactivada**, **½ tiempo** o **1 tiempo**: con cuánta antelación se marca el contorno del siguiente acorde, en este dispositivo."],
+          ["**Mostrar el siguiente acorde**", "**No**, **½ tiempo** o **1 tiempo**: con cuánta antelación se marca el contorno del siguiente acorde, en este dispositivo."],
           ["**Acordes simplificados**", "Activada, los acordes de paso (un tiempo o menos) desaparecen del cuadro de acordes y de la letra en este dispositivo; el acorde anterior sigue sonando. Empieza desactivada."],
           ["**Conexión**", "**Internet** y **Bluetooth**: un punto encendido significa que ese enlace con la banda funciona ahora."],
           ["**Para ensayos**", "**Luz del pulso** inicia o detiene la luz del pulso. **Cuenta** abre las opciones de la cuenta (ver [[stage-click]] y [[count-in]])."],
@@ -239,7 +239,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Una fila sin nada cantado después, como una intro o un solo, toca sus compases tantas veces como dice su “x2”, “(x3)” o “repeat”. Palabras como “to top” o “D.C.” se muestran, no se tocan.",
           "Una sección escrita sin acordes propios, como una segunda estrofa, toca la fila de la última sección del mismo tipo. Su acorde aparece en **Acordes grandes** y junto a la canción en pantallas anchas; en la otra sección no se ilumina nada.",
           "El siguiente acorde se marca con un contorno un poco antes, para que veas venir el cambio. Una repetición del acorde que suena no se marca.",
-          "Elige la antelación en **Opciones**, en **Mostrar el siguiente acorde**: **Desactivada**, **½ tiempo** o **1 tiempo**. Empieza en **½ tiempo**.",
+          "Elige la antelación en **Opciones**, en **Mostrar el siguiente acorde**: **No**, **½ tiempo** o **1 tiempo**. Empieza en **½ tiempo**.",
           "**Acordes simplificados** en **Opciones** oculta los acordes de paso, de un tiempo o menos, en el cuadro de acordes y en la letra en este dispositivo. El acorde anterior sigue siendo el que se toca. Empieza desactivada.",
           "**Resaltado en movimiento** en **Opciones** oculta el resaltado en este dispositivo. Empieza activado.",
           "Las dos elecciones se guardan en el dispositivo, no en tu cuenta.",
@@ -319,7 +319,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "La setlist de un concierto puede llevar su propia entrada para una canción. Gana a la de la canción, detalle por detalle.",
           "En el último tiempo de la cuenta, **Primer acorde** muestra el acorde de la entrada, o si no el primer acorde de la canción.",
           "Las canciones saltadas esta noche no cuentan: la tarjeta habla de la próxima canción que tocará la banda.",
-          "La última canción no tiene tarjeta. Cuando ha terminado, la pantalla dice **Fin del setlist**.",
+          "La última canción no tiene tarjeta. Cuando ha terminado, la pantalla dice **Fin de la setlist**.",
         ],
       },
       {
@@ -448,8 +448,8 @@ export const liveV2Texts: AreaText['articles'] = [
   },
   {
     id: "live-v2-ready-for-live",
-    title: "Lista para Live: lo que una canción necesita antes del bolo",
-    summary: "En una canción y en un setlist, mira lo que Live necesita para seguir cada canción con la banda y, como admin, cómo arreglarlo.",
+    title: "Lista para Live: lo que una canción necesita antes del concierto",
+    summary: "En una canción y en una setlist, mira lo que Live necesita para seguir cada canción con la banda y, como admin, cómo arreglarlo.",
     roles: ["admin", "member"],
     kind: "reference",
     keywords: ["lista para live", "compás 1", "tempo", "filas de acordes", "duración de la pista", "cosas por arreglar", "setlist", "popurrí"],
@@ -457,7 +457,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Antes del bolo, BandWith comprueba lo que Live necesita para seguir cada canción con la banda. En el menú de la canción, la fila **Lista para Live** muestra una marca, o cuántas cosas hay por arreglar. Tócala para ver la lista. Para un admin, cada arreglo es un botón que abre el editor de la canción en ese paso.",
+        text: "Antes del concierto, BandWith comprueba lo que Live necesita para seguir cada canción con la banda. En el menú de la canción, la fila **Lista para Live** muestra una marca, o cuántas cosas hay por arreglar. Tócala para ver la lista. Para un admin, cada arreglo es un botón que abre el editor de la canción en ese paso.",
       },
       {
         type: "table",
@@ -473,17 +473,17 @@ export const liveV2Texts: AreaText['articles'] = [
       { type: "shot", id: "live-v2-ready-song", caption: "Lista para Live en una canción cuya pista aún no tiene compás 1: cada comprobación, y cómo la arregla un admin." },
       {
         type: "list",
-        title: "En un setlist",
+        title: "En una setlist",
         items: [
-          "El setlist de un bolo o de un ensayo muestra una línea como “3 canciones no están listas para Live”. Tócala para ver esas canciones y lo que le falta a cada una.",
+          "La setlist de un concierto o de un ensayo muestra una línea como “3 canciones no están listas para Live”. Tócala para ver esas canciones y lo que le falta a cada una.",
           "Cuando todas las canciones están listas, la línea dice **Todas las canciones están listas para Live**.",
         ],
       },
-      { type: "shot", id: "live-v2-ready-setlist", caption: "El setlist de esta noche: la línea bajo las canciones dice que una canción no está lista para Live." },
+      { type: "shot", id: "live-v2-ready-setlist", caption: "La setlist de esta noche: la línea bajo las canciones dice que una canción no está lista para Live." },
       {
         type: "note",
         tone: "tip",
-        text: "Los admins ven cómo arreglar cada punto, y cada arreglo abre el editor de la canción en ese paso. Los miembros solo ven el estado, con **Avisar al administrador** para enviar al admin lo que falta. En una setlist leen «Tus admins pueden arreglarlos antes del bolo.»",
+        text: "Los admins ven cómo arreglar cada punto, y cada arreglo abre el editor de la canción en ese paso. Los miembros solo ven el estado, con **Avisar al administrador** para enviar al admin lo que falta. En una setlist leen «Tus admins pueden arreglarlos antes del concierto.»",
       },
     ],
   },

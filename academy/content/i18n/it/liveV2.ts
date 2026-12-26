@@ -98,7 +98,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["**La mia tonalità**", "− e + abbassano o alzano gli accordi di un semitono, solo per te. C’è quando il brano ha accordi."],
           ["**Arrangiamento**", "Solo admin: l’ordine in cui si suonano le sezioni del brano (vedi [[live-v2-arrangement]])."],
           ["**Evidenziazione mobile**", "Attiva, l’accordo da suonare ora si accende mentre la band suona. Disattivata, lo nasconde su questo dispositivo (vedi [[live-v2-chords-on-the-beat]])."],
-          ["**Mostra l’accordo successivo**", "**Disattivata**, **½ movimento** o **1 movimento**: con quanto anticipo viene contornato l’accordo successivo, su questo dispositivo."],
+          ["**Mostra l’accordo successivo**", "**No**, **½ movimento** o **1 movimento**: con quanto anticipo viene contornato l’accordo successivo, su questo dispositivo."],
           ["**Accordi semplificati**", "Attiva, gli accordi di passaggio (un movimento o meno) spariscono dalla griglia accordi e dal testo su questo dispositivo; l’accordo prima continua. All’inizio è disattivata."],
           ["**Connessione**", "**Internet** e **Bluetooth**: un punto acceso vuol dire che quel collegamento con la band funziona adesso."],
           ["**Per le prove**", "**Luce del tempo** avvia o ferma la luce del tempo. **Conteggio** apre le opzioni del conteggio (vedi [[stage-click]] e [[count-in]])."],
@@ -239,7 +239,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Una riga senza nulla da cantare dopo, come un intro o un assolo, suona le sue battute tante volte quante dice il suo “x2”, “(x3)” o “repeat”. Parole come “to top” o “D.C.” si vedono ma non si suonano.",
           "Una sezione scritta senza accordi propri, come una seconda strofa, suona la riga dell’ultima sezione dello stesso tipo. L’accordo compare in **Accordi grandi** e accanto al brano sugli schermi larghi; nell’altra sezione non si accende nulla.",
           "L’accordo successivo viene contornato un po’ prima, così vedi arrivare il cambio. La ripetizione dell’accordo in corso non viene contornata.",
-          "Scegli l’anticipo in **Opzioni**, sotto **Mostra l’accordo successivo**: **Disattivata**, **½ movimento** o **1 movimento**. All’inizio è **½ movimento**.",
+          "Scegli l’anticipo in **Opzioni**, sotto **Mostra l’accordo successivo**: **No**, **½ movimento** o **1 movimento**. All’inizio è **½ movimento**.",
           "**Accordi semplificati** in **Opzioni** nasconde gli accordi di passaggio, da un movimento o meno, nella griglia accordi e nel testo su questo dispositivo. L’accordo prima resta quello da suonare. All’inizio è disattivata.",
           "**Evidenziazione mobile** in **Opzioni** nasconde l’evidenziazione su questo dispositivo. All’inizio è attiva.",
           "Entrambe le scelte restano sul dispositivo, non sul tuo account.",
@@ -457,7 +457,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Prima del concerto, BandWith controlla ciò che serve a Live per seguire ogni brano con la band. Nel menu del brano, la riga **Pronto per Live** mostra una spunta, o quante cose ci sono da sistemare. Toccala per vedere l’elenco. Per un admin, ogni cosa da sistemare è un pulsante che apre l’editor del brano in quel punto.",
+        text: "Prima del gig, BandWith controlla ciò che serve a Live per seguire ogni brano con la band. Nel menu del brano, la riga **Pronto per Live** mostra una spunta, o quante cose ci sono da sistemare. Toccala per vedere l’elenco. Per un admin, ogni cosa da sistemare è un pulsante che apre l’editor del brano in quel punto.",
       },
       {
         type: "table",
@@ -483,7 +483,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Gli admin vedono come sistemare ogni controllo, e ogni pulsante apre l’editor del brano in quel punto. I membri vedono solo lo stato, con **Avvisa l’admin** per mandare all’admin ciò che manca. In una scaletta leggono “I tuoi admin possono sistemarli prima della data.”",
+        text: "Gli admin vedono come sistemare ogni controllo, e ogni pulsante apre l’editor del brano in quel punto. I membri vedono solo lo stato, con **Avvisa l’admin** per mandare all’admin ciò che manca. In una scaletta leggono “I tuoi admin possono sistemarli prima del gig.”",
       },
     ],
   },
