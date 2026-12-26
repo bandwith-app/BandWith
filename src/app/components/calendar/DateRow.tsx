@@ -89,12 +89,14 @@ export interface DateRowProps {
   /** At the end of the facts: the fee. */
   value?: { label: string; text: string };
   selected?: boolean;
+  /** A list is open under this card: it lies over the cards below, also while a finger is down. */
+  raised?: boolean;
   /** Read instead of the card's text. */
   label?: string;
   onOpen: () => void;
 }
 
-export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, draft, typeLabel, title, date, meta, answer, onAnswer, action, facts, value, selected, label, onOpen }) => {
+export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, draft, typeLabel, title, date, meta, answer, onAnswer, action, facts, value, selected, raised, label, onOpen }) => {
   const t = useT();
   const bg = neutral ? 'var(--muted)' : `var(--accent-${kind})`;
   const fg = neutral ? 'var(--fg)' : `var(--accent-${kind}-fg)`;
@@ -103,7 +105,7 @@ export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, 
       id={domId}
       data-testid={series ? 'series-card' : 'date-row'}
       data-date={date ? date.slice(0, 10) : undefined}
-      className="relative rounded-[24px] px-4 py-3 flex items-start gap-3 cursor-pointer active:scale-[0.99] transition-transform"
+      className={cn('relative rounded-[24px] px-4 py-3 flex items-start gap-3 cursor-pointer active:scale-[0.99] transition-transform', raised && 'z-10')}
       style={{
         backgroundColor: bg,
         color: fg,
