@@ -5,6 +5,7 @@
  *
  * Pure: no React, no network.
  */
+import type { TranslateVars } from '@/lib/i18n';
 import type { ArrangementEntry } from './arrangement';
 import { asLineTiming, type LineTiming } from './lineTiming';
 import type { ClockRow } from './lrc';
@@ -158,7 +159,10 @@ export function withChange(segments: readonly TempoSegment[], songBpm: number, a
 /** 83,400 → "1:23". */
 export const minutes = (ms: number): string => `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')}`;
 
-type T = (key: string, vars?: Record<string, string | number>) => string;
+/** 83,412 → "1:23.4". */
+export const moment = (ms: number) => `${Math.floor(ms / 60000)}:${((Math.floor(ms / 100) % 600) / 10).toFixed(1).padStart(4, '0')}`;
+
+type T = (key: string, vars?: TranslateVars) => string;
 
 /** "Steady, 118 BPM", "1 tempo change"… */
 export const changesText = (lines: readonly TempoLine[], t: T): string =>

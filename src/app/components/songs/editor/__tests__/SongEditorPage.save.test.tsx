@@ -348,16 +348,15 @@ describe('the backing track beside the recording (335)', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(db.writes[0]).toMatchObject({ backing_track: false, audio_url: TAKE, other_audio_url: TRACK });
   });
-  it('a track just picked has no BPM tool yet: no empty heading either', async () => {
+  it('a track just picked: its tempo can be found at once, before it is saved', async () => {
     open({ audio_url: TAKE, other_audio_url: null, backing_track: true });
     const part = tempo();
-    expect(part.getByText('BPM')).toBeTruthy();
     fireEvent.click(part.getByRole('button', { name: 'Add a backing track' }));
     await act(async () => {
       fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [new File([new Uint8Array(64)], 'track.mp3', { type: 'audio/mpeg' })] } });
     });
     expect((await part.findByTestId('slot-track')).textContent).toContain('track.mp3');
-    expect(part.queryByText('BPM')).toBeNull();
+    expect(part.getByRole('button', { name: 'Find the tempo' })).toBeTruthy();
   });
   it('the track removed: the recording is played again', async () => {
     open({ audio_url: TRACK, other_audio_url: TAKE, backing_track: true });
@@ -449,7 +448,7 @@ describe('every entry of Expert is here', () => {
     fireEvent.click(screen.getByRole('button', { name: /^More tools/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Tempo & track/ }));
     for (const l of ['Title', 'Artist', 'BPM', 'Length', 'Band note']) expect(screen.getAllByLabelText(l).length, l).toBeGreaterThan(0);
-    for (const b of ['Paste lyrics', 'Import chords', 'YouTube', 'Spotify', 'Score link', 'Ready', 'Learning', 'New genre', 'Transpose the band up', 'Transpose the band down', 'Time signature 4/4', 'One beat earlier', 'Replace the recording', 'Remove the chords link'])
+    for (const b of ['Paste lyrics', 'Import chords', 'YouTube', 'Spotify', 'Score link', 'Ready', 'Learning', 'New genre', 'Transpose the band up', 'Transpose the band down', 'Time signature 4/4', 'Listen to the recording with a click', 'Tap the tempo', 'Find the tempo', 'Replace the recording', 'Remove the chords link'])
       expect(screen.getAllByRole('button', { name: b }).length, b).toBeGreaterThan(0);
     expect(screen.getByRole('region', { name: 'Tempo & track' })).toBeTruthy();
   });

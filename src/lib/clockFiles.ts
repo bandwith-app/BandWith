@@ -2,6 +2,7 @@
  * The tempo of a song read from a file made with it: its click track, or a MIDI file of its tempo. More exact than
  * what is heard in the recording. Read on the device, never uploaded.
  */
+import type { TranslateVars } from '@/lib/i18n';
 import { decodeMono } from './audioDecode';
 import type { Meter } from './meter';
 import type { RecordingTime } from './songClock';
@@ -45,7 +46,7 @@ export async function clockFromMidi(file: File, meter: Meter): Promise<ClockFile
   }
 }
 
-export const clockFileText = (problem: ClockFileProblem, t: (key: string) => string): string =>
+export const clockFileText = (problem: ClockFileProblem, t: (key: string, vars?: TranslateVars) => string): string =>
   ({
     none: t('No clicks found in that file. Pick the click track on its own.'),
     notMidi: t('That is not a MIDI file we can read. Export it as a standard MIDI file.'),

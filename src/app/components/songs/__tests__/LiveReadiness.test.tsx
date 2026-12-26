@@ -27,7 +27,7 @@ describe('Ready for Live, on the song page', () => {
     // No BPM (the length can't be checked without one) and no bar 1: two things to fix.
     expect(screen.getByRole('button', { name: /Ready for Live/ }).textContent).toContain('2 things to fix');
     expect(within(sheet).queryByRole('button', { name: 'Edit the song' })).toBeNull();
-    fireEvent.click(within(sheet).getByRole('button', { name: 'Set where bar 1 is, under Tempo changes.' }));
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Set where bar 1 is, under Where the song starts.' }));
     expect(onFix).toHaveBeenLastCalledWith('bar1');
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /Ready for Live/ })).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: /Ready for Live/ }));
@@ -50,7 +50,7 @@ describe('Ready for Live, on the song page', () => {
     fireEvent.click(screen.getByRole('button', { name: /Ready for Live/ }));
     const sheet = screen.getByRole('dialog', { name: /Ready for Live/ });
     expect(within(sheet).getByText('Not set: the track and the screen can be off by the count-in.')).toBeTruthy();
-    expect(within(sheet).queryByText('Set where bar 1 is, under Tempo changes.')).toBeNull();
+    expect(within(sheet).queryByText('Set where bar 1 is, under Where the song starts.')).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Tell the admin' }));
     expect(onTellAdmin).toHaveBeenCalledWith(expect.stringContaining('Bar 1'));
   });

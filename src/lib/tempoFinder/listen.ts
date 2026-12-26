@@ -3,6 +3,7 @@
  * the band's), decoded once at a low rate, and its tempo found without stopping the screen. Nothing is
  * uploaded and the file is never changed. When it can't, it says why.
  */
+import type { TranslateVars } from '@/lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { decodeMono, type MonoSound } from '../audioDecode';
 import { savedAudioUrl } from '../regiaAudio';
@@ -146,7 +147,7 @@ export async function findTempoOf(source: File | string, opts: FindOpts = {}): P
 }
 
 /** What to tell the musician, and what they can do instead. */
-export const notHeardText = (why: NotHeard, t: (key: string) => string): string =>
+export const notHeardText = (why: NotHeard, t: (key: string, vars?: TranslateVars) => string): string =>
   ({
     link: t('The app can’t listen to a link. Tap the tempo, or add the recording as a file.'),
     offline: t('You’re offline and this recording isn’t on this device yet. Tap the tempo, or try again with a connection.'),

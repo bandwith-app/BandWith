@@ -107,9 +107,11 @@ export function placeOf(step: SongStep | null | undefined): Place {
     case 'count':
       return { tab: 'details', focus: 'tempo', tempo: true };
     case 'changes':
+      // Asked for where bar 1 is not set (LiveReadiness): it is seen on the recording, above the changes.
+      return { tab: 'details', focus: 'start', tempo: true };
     case 'parts':
     case 'timing':
-      return { tab: 'details', focus: step, tempo: true, more: true };
+      return { tab: 'details', focus: step, tempo: true };
     default:
       return { tab: 'details' };
   }
@@ -122,7 +124,7 @@ export interface EditorScreenProps {
   stepRev?: number;
   /** Closes the editor, once nothing would be lost. */
   onClose: () => void;
-  /** The song on the page follows what its own windows save (tempo changes, parts, timing). */
+  /** The song on the page follows what a window of its own saved (the digital score). */
   onSaved: (song: Song) => void;
   liveV2: boolean;
   isNew?: NewSongParts;
@@ -567,7 +569,6 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                 onImport={setImporting}
                 onPaste={paste}
                 onAnalyze={analyze}
-                onSaved={onSaved}
                 liveV2={liveV2}
                 isNew={isNew}
                 scoreParts={scoreParts?.row}

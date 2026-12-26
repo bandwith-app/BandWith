@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLiveV2 } from '@/lib/liveV2';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { CatalogSuggestions, useCatalogSearch } from '../CatalogSuggestions';
@@ -76,6 +77,7 @@ const AddBody: React.FC<SongAddPageProps> = ({ onClose, bandId, pane, songs, onO
   // The twin is known only once there is a title, which the hook below holds: read back from it.
   const [named, setNamed] = React.useState({ title: initialTitle, artist: '' });
   const twin = React.useMemo(() => songTwin(songs.filter((s) => !s.band_id || s.band_id === bandId), named.title, named.artist), [songs, named, bandId]);
+  const liveV2 = useLiveV2(bandId);
   const { edit, leaveForTwin, duplicateOf, withoutFiles, picked, setPicked, parts, setParts } = useSongAdd({ bandId, initialTitle, duplicate: !!twin, onSaved, onKept });
   const { title, artist } = edit.draft;
   if (named.title !== title || named.artist !== artist) setNamed({ title, artist });
@@ -102,7 +104,7 @@ const AddBody: React.FC<SongAddPageProps> = ({ onClose, bandId, pane, songs, onO
         pane={pane}
         onClose={onClose}
         onSaved={() => {}}
-        liveV2={false}
+        liveV2={liveV2}
         isNew={{
           twin: twin
             ? { title: twin.title, artist: twin.artist, ...(onOpenSong ? { open: () => leaveForTwin(() => onOpenSong(twin)) } : {}) }

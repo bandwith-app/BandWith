@@ -1,8 +1,7 @@
 import React from 'react';
-import { ChevronDown, FileMusic, Link as LinkIcon, Mic, Minus, Music2, Plus, StickyNote, Youtube } from '@/app/components/icons';
+import { Activity, ChevronDown, FileMusic, Link as LinkIcon, Mic, Minus, Music2, Plus, StickyNote, Youtube } from '@/app/components/icons';
 import { PillButton, PillField, Selector } from '@/app/components/bw';
 import { ActionError } from '@/app/components/bw/SaveStatus';
-import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
 import { useFlag } from '@/lib/appFlags';
 import { useOnlyMine } from '@/lib/songBand';
 import { useT } from '@/lib/i18n';
@@ -22,6 +21,7 @@ import { KeyField } from '../KeyField';
 import { drawnKey, KeyTag } from '../reading/SetKey';
 import { fileNameOf, type SongEdit } from '../useSongEdit';
 import { EditorTempo } from './EditorTempo';
+import { useSongClock } from './useSongClock';
 import { PagesBox } from './PagesBox';
 import { FindChords, FindPaste } from './FindPaste';
 import { Group, HasRow, OpenRow } from './parts';
@@ -57,7 +57,6 @@ export interface EditorDetailsProps {
   onImport: (what: 'all' | 'chords') => void;
   onPaste: (song: ImportedSong) => void;
   onAnalyze?: () => void;
-  onSaved: (song: Song) => void;
   liveV2: boolean;
   isNew?: NewSongParts;
   /** The digital score, where the band has it. */
@@ -68,9 +67,12 @@ const hasFile = (s: FileSlot) => !!s.file || !!s.ref;
 const ROUND = 'w-11 h-11 flex items-center justify-center rounded-full border shrink-0 border-border text-foreground active:scale-[var(--press-scale,0.97)] transition-transform';
 
 /** The song's facts, its files, how it is counted. Short on a phone, whole on a big screen. */
-export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, tempoOpen, onTempoOpen, asksTitle, onImport, onPaste, onAnalyze, onSaved, liveV2, isNew, scoreParts }) => {
+export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, tempoOpen, onTempoOpen, asksTitle, onImport, onPaste, onAnalyze, liveV2, isNew, scoreParts }) => {
   const t = useT();
   const { draft, set, loaded } = edit;
+  const clock = useSongClock(edit, !!isNew);
+  /** Asked from up here: the section opens and looks for it. */
+  const [findAsked, setFindAsked] = React.useState(0);
   const [titleSeen, setTitleSeen] = React.useState(false);
   const [ways, setWays] = React.useState<{ youtube?: boolean; spotify?: boolean; recordingLink?: boolean; scoreLink?: boolean }>({});
   const [newGenre, setNewGenre] = React.useState<string | null>(null);
@@ -154,7 +156,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
         <KeyField label={t('Key')} value={draft.key} onChange={(v) => set('key', v)} />
         {/* Where "Set the tempo" opens. */}
         <div data-editor-step="bpm" className="contents">
-          <BpmField className="contents [&>*:last-child]:order-last [&>*:last-child]:col-start-2 [&>*:last-child]:col-span-2" value={draft.bpm} onChange={(v) => set('bpm', v)} />
+          <BpmField className="contents [&>*:last-child]:order-last [&>*:last-child]:col-start-2 [&>*:last-child]:col-span-2" value={draft.bpm} onChange={clock.setBpm} />
         </div>
         <DurationField label={t('Length')} seconds={draft.durationSeconds || undefined} onChange={(v) => set('durationSeconds', v ?? 0)} />
         {keyWas && (
@@ -165,8 +167,20 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
           </p>
         )}
       </div>
-      {draft.audio.file && !loaded.bpm && (
-        <TempoKeyTools tapless bpm={draft.bpm} onBpm={(v) => set('bpm', v.slice(0, 3))} audioFile={draft.audio.file} canTranspose={false} moved={0} onTranspose={() => {}} />
+      {clock.hearable && clock.bpm == null && (
+        <PillButton
+          size="md"
+          variant="outline"
+          fullWidth={false}
+          className="self-start"
+          icon={<Activity className="w-4 h-4" />}
+          onClick={() => {
+            onTempoOpen(true);
+            setFindAsked((n) => n + 1);
+          }}
+        >
+          {t('Find the tempo')}
+        </PillButton>
       )}
     </div>
   );
@@ -377,7 +391,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
     </Group>
   );
 
-  const tempo = <EditorTempo edit={edit} open={tempoOpen} onOpen={onTempoOpen} more={more} liveV2={liveV2} isNew={!!isNew} onSaved={onSaved} />;
+  const tempo = <EditorTempo edit={edit} open={tempoOpen} onOpen={onTempoOpen} liveV2={liveV2} clock={clock} findAsked={findAsked} />;
   const many = isNew?.onMany && <OpenRow icon={<Music2 />} label={t('Several songs from iReal Pro')} hint={t('A whole playlist, with chords, key and tempo')} onClick={isNew.onMany} />;
 
   if (wide)
@@ -409,9 +423,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
           <span className="flex-1 min-w-0 flex flex-col gap-0.5">
             <span className="bw-body-lg">{t('More tools')}</span>
             <span className="bw-body-sm text-muted-foreground">
-              {liveV2 && !isNew
-                ? t('Status, genre, transpose, links, tempo changes, lyrics timing')
-                : t('Status, genre, transpose, links')}
+              {t('Status, genre, transpose, links')}
             </span>
           </span>
           <ChevronDown className="w-5 h-5 shrink-0" aria-hidden />
