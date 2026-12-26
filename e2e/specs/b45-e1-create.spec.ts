@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, eventDetail, isWide, openCreate, openEvent, openEventOptions, pickGigDate, openMonth } from '../support/flows';
+import { escapeRe, eventDetail, isWide, openCreate, openEvent, openEventOptions, pickGigDate, openMonth, SEED } from '../support/flows';
 import { EVENT_IDS, editSheet, sectionEdit } from '../support/event';
 
 /**
@@ -158,7 +158,7 @@ test('@smoke 78 79 a new gig whose lineup and to-dos do not save: nobody invited
   expectOneInviteEach(after, before, fresh.id);
   if (typedTask) expect(after.rehearsal_tasks.filter((r) => r.event_id === fresh.id).map((r) => r.title)).toContain('Print the setlists');
   // The page has the lineup it just saved.
-  await expect(eventDetail(app)).toContainText(/Lineup · \d+ of \d+ confirmed/);
+  await expect(eventDetail(app)).toContainText(/LINEUP · \d+\/\d+/);
   await expect(eventDetail(app)).not.toContainText('No musicians on the lineup yet');
   // The message slides in from below: at rest it is over the bar.
   await app.settle();
@@ -310,7 +310,8 @@ test('@smoke 92 Indoor only when chosen', async ({ app }) => {
   await app.settle();
   const main = await app.page.locator('main, body').first().innerText();
   expect(main, 'no gig card says INDOOR by itself').not.toMatch(/\bINDOOR\b/);
-  await openEvent(app, 'Rooftop Session');
+  // A gig still to come: on its own day the page is about getting there, and Edit venue has the choice.
+  await openEvent(app, SEED.wedding);
   const ask = eventDetail(app).getByTestId('ed-setting-ask');
   await expect(ask).toBeVisible();
   await shot(app, '92-gig');

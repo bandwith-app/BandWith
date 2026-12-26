@@ -33,6 +33,7 @@ import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { StageSongOnly } from './StageSongOnly';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import '@/styles/stage.css';
+import { useHeldForSong, useShowsStageSong } from '@/lib/stageSong';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
 import { timelineDates } from '@/lib/gigTiming';
@@ -554,6 +555,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     return () => window.clearTimeout(id);
   }, [swipeUndo]);
   // With no signal and nobody on Bluetooth, only this screen moved (offline study, Dec 24). The channel may still say connected for a while.
+  const leadsBand = !!live && ((live.connected && !appOffline) || live.bluetooth === 'leading');
   const bandFollows = !!live && ((live.connected && !appOffline) || live.bluetooth === 'connected' || (live.bluetooth === 'leading' && live.bluetoothFollowers !== 0));
   /**
    * Skipping a song tonight reaches everyone following, so it is asked for first ("Skip a song"):
@@ -773,6 +775,10 @@ export const StageMode: React.FC<StageModeProps> = ({
   const laptop = useLaptopPose();
   // Live v2 has no Song only layer (its Full screen keeps the live screen).
   const songOnly = songOnlyOn && showLyrics && !!lyricsSong && !live?.v2;
+  // The offline bar pushes the page down: it waits for the next song or screen, and until then the top line says it.
+  useShowsStageSong(`${currentSong?.id ?? ''}|${showLyrics}|${songOnly}`);
+  const barUp = useHeldForSong(appOffline);
+  const packTag = useHeldForSong(!!offlineFrom && !appOffline);
   // Live v2 (plan part D): with a song open, the strip, the transport and one Options sheet.
   const v2Song = !!live?.v2 && showLyrics && !!lyricsSong;
   // The Duo folded like a laptop: the song is on the upright half, over the page.
@@ -1312,7 +1318,9 @@ export const StageMode: React.FC<StageModeProps> = ({
             <span className="flex items-center gap-2 bw-label-sm text-white min-w-0">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: accentColor }} />
               <span className={cn('min-w-0', compactHead && 'truncate')}>
-              {setUnderWay && showTime && !split
+              {appOffline && !barUp
+                ? `${t('Offline')} · ${dateLabel}`
+                : setUnderWay && showTime && !split
                 ? t('Live · {date} · Show {time}', { date: dateLabel, time: showTime })
                 : [t('Live · {date}', { date: dateLabel }), compactHead && (venue || city)].filter(Boolean).join(' · ')}
               </span>
@@ -1323,7 +1331,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 {[venue, city && city !== venue ? city : ''].filter(Boolean).join(' · ')}
               </span>
             )}
-            {offlineFrom && !appOffline && (
+            {offlineFrom && packTag && !barUp && (
               <span
                 role="status"
                 className="self-start inline-flex items-center gap-1.5 min-h-6 max-w-full px-2.5 rounded-full border border-white/40 bw-label-xs text-white/80 whitespace-nowrap overflow-hidden text-ellipsis"
@@ -1558,11 +1566,12 @@ export const StageMode: React.FC<StageModeProps> = ({
               <span className="flex items-center justify-end gap-2 min-w-0 max-w-full ml-auto">
                 {live.isLeader ? (
                   <LiveStatus
-                    on={live.connected || live.bluetooth === 'leading'}
+                    // Without signal nobody follows, whatever the channel still believes for a while.
+                    on={leadsBand}
                     label={
                       showSave
                         ? saveLabel(live.saveState, t)
-                        : live.connected || live.bluetooth === 'leading'
+                        : leadsBand
                           ? phone && skipOffered ? t('Leading') : t('Leading · the band follows you')
                           : t('Offline')
                     }
@@ -1650,27 +1659,32 @@ export const StageMode: React.FC<StageModeProps> = ({
                 <span className="bw-num text-[16px] font-medium shrink-0" style={{ ...MONO, color: accentColor }}>
                   {String(Math.max(0, current) + 1).padStart(2, '0')}
                 </span>
-                <span className="flex-1 min-w-0 bw-h2 normal-case leading-[1.15] truncate" style={{ color: accentColor }} aria-live="polite">
+                <span className="flex-1 min-w-0 bw-h2 normal-case leading-[1.15] line-clamp-2 [overflow-wrap:anywhere]" style={{ color: accentColor }} aria-live="polite">
                   {lyricsSong.title}
                 </span>
-                <button
-                  type="button"
-                  disabled={lyricsSize.min}
-                  onClick={() => lyricsSize.step(-1)}
-                  aria-label={t('Smaller text')}
-                  className="w-11 h-11 flex items-center justify-center rounded-full border border-white/30 shrink-0 disabled:opacity-30"
-                >
-                  <Minus className="w-5 h-5" />
-                </button>
-                <button
-                  type="button"
-                  disabled={lyricsSize.max}
-                  onClick={() => lyricsSize.step(1)}
-                  aria-label={t('Bigger text')}
-                  className="w-11 h-11 flex items-center justify-center rounded-full border border-white/30 shrink-0 disabled:opacity-30"
-                >
-                  <Plus className="w-5 h-5" />
-                </button>
+                {/* Text size, where there is text. */}
+                {shownView && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={lyricsSize.min}
+                      onClick={() => lyricsSize.step(-1)}
+                      aria-label={t('Smaller text')}
+                      className="w-11 h-11 flex items-center justify-center rounded-full border border-white/30 shrink-0 disabled:opacity-30"
+                    >
+                      <Minus className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={lyricsSize.max}
+                      onClick={() => lyricsSize.step(1)}
+                      aria-label={t('Bigger text')}
+                      className="w-11 h-11 flex items-center justify-center rounded-full border border-white/30 shrink-0 disabled:opacity-30"
+                    >
+                      <Plus className="w-5 h-5" />
+                    </button>
+                  </>
+                )}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 shrink-0 pb-2">
                 <SongViewTabs

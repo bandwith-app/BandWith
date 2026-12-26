@@ -568,6 +568,8 @@ async function transfersEnded(a: FileAccess, ms: number) {
 /**
  * Packs that must go: expired (24 h after the event) and those of bands the
  * person is no longer in. Role changes are handled by syncCachedRoles.
+ * No bands at all may be a list that didn't load: then only the expired ones go
+ * (having left the last band is for offline/leftBands.ts, which asks the server).
  */
 export async function sweepPacks(userId: string, bandIds: string[], now: Date = new Date()): Promise<number> {
   const keep = new Set(bandIds);
@@ -577,15 +579,23 @@ export async function sweepPacks(userId: string, bandIds: string[], now: Date = 
     if (p == null) continue; // gone meanwhile (maybe saved again under the lock: left alone)
     if (!valid(p) || p.userId !== userId) {
       if (await dropInvalid(userId, k)) removed++;
-    } else if (!keep.has(p.bandId)) {
+    } else if (keep.size && !keep.has(p.bandId)) {
       // Out of the band: a refresh still running never brings it back.
       if (await dropPack(k, { userId, eventId: p.eventId })) removed++;
     } else if (isPackExpired(p, now)) {
       if (await dropPack(k, { userId, eventId: p.eventId }, { expired: p })) removed++;
     }
   }
-  await dropScores(userId, bandIds);
+  if (keep.size) await dropScores(userId, bandIds);
   return removed;
+}
+
+/** The packs of these bands (left), with their files. */
+export async function dropPacksOf(userId: string, bands: readonly string[]): Promise<void> {
+  for (const k of (await listOfflineKeys(`bw:${userId}:`)).filter(isPackKey)) {
+    const p = await getOfflineItem<LivePack>(k);
+    if (valid(p) && p.userId === userId && bands.includes(p.bandId)) await dropPack(k, { userId, eventId: p.eventId });
+  }
 }
 
 /** A stored entry that isn't a pack of this user: removed only if it still isn't one. */

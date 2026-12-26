@@ -59,6 +59,8 @@ const setlist = {
 
 beforeEach(async () => {
   localStorage.clear();
+  // The pages from before 2.0, still shipped behind the server's switch (app_flags song_page_v2).
+  localStorage.setItem('bw-song-page-v2', 'off');
   net.calls.length = 0;
   setOnline(false);
   setOfflineQueueUser('me');

@@ -6,10 +6,11 @@ import type { ChartPick, ChordChartProps } from '@/app/components/ui/ChordChart'
 import { ChordToken, MusicSymbol, useMusicSymbolName } from '@/app/components/ui/MusicSymbol';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
-import { chordLabel, type ChartBar, type SongChart } from '@/lib/ireal';
+import { asSongChart, chordLabel, type ChartBar, type SongChart } from '@/lib/ireal';
 import { chordTokenSymbol } from '@/lib/musicSymbols';
 import { chartChords, sectionLabel, songChords } from '@/lib/songFormat';
 import { addBar, asTyped, copySection, dropBar, dropSection, editBar, EMPTY, MAX_CHORDS, moveSection, nameSection, nextBar, setBarChords, typedChords } from '@/lib/songPage/build';
+import { SideRow } from './parts';
 import { barText, toToken } from '@/lib/songPage/charts';
 import { counts, JUMPS, marksOf, onBar, orderOf, playOut, roadIssue, sectionPlays, setPlays, setTimes, timesOn, toggleRoad, type RoadKey } from '@/lib/songPage/play';
 
@@ -25,13 +26,15 @@ type At = [section: number, bar: number];
 
 const CHIP = 'h-11 min-w-11 px-3 rounded-full shrink-0 border-[1.5px] border-foreground bw-label-md normal-case inline-flex items-center justify-center gap-2 whitespace-nowrap';
 const ON = 'bg-foreground text-background';
+/** Many of them at once: quiet, until the bar has one. */
+const SIGN = 'px-2.5';
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
-  <div role="group" aria-label={label} className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4">
+  <SideRow role="group" aria-label={label} className="-mx-4 px-4">
     {children}
-  </div>
+  </SideRow>
 );
-const Chip: React.FC<{ on: boolean; onClick: () => void; label?: string; children: React.ReactNode }> = ({ on, onClick, label, children }) => (
-  <button type="button" aria-pressed={on} aria-label={label} onClick={onClick} className={cn(CHIP, on && ON)}>
+const Chip: React.FC<{ on: boolean; onClick: () => void; label?: string; className?: string; children: React.ReactNode }> = ({ on, onClick, label, className, children }) => (
+  <button type="button" aria-pressed={on} aria-label={label} onClick={onClick} className={cn(CHIP, on && ON, className)}>
     {children}
   </button>
 );
@@ -46,16 +49,26 @@ export interface BarsBox {
   /** Picks a bar (a new section's first one). */
   open: (at: At) => void;
   stop: () => void;
+  remove: () => void;
+  /** The chart taken away and not saved yet: it can come back. */
+  removed: SongChart | null;
 }
 
-export function useBars({ chart, words, songKey, shown, wide, onChange }: { chart: SongChart | null; words: string; songKey: string | null; shown: boolean; wide: boolean; /** `typing`: letters typed in one go are one step ('first': the first in this place). */ onChange: (next: SongChart | null, typing?: boolean | 'first') => void }): BarsBox {
+export function useBars({ chart, stored: saved, words, songKey, shown, wide, onChange }: { chart: SongChart | null; /** The song's saved chart. */ stored: SongChart | null; words: string; songKey: string | null; shown: boolean; wide: boolean; /** `typing`: letters typed in one go are one step ('first': the first in this place). */ onChange: (next: SongChart | null, typing?: boolean | 'first') => void }): BarsBox {
   const t = useT();
   const nameOf = useMusicSymbolName();
   const [at, setAt] = React.useState<At | null>(null);
   const [mode, setMode] = React.useState<Mode>('chords');
   const [typed, setTyped] = React.useState('');
   const [bad, setBad] = React.useState(false);
+  /** On a narrow pane the four D.S. and D.C. are behind one button. */
+  const [back, setBack] = React.useState(false);
   const field = React.useRef<HTMLInputElement>(null);
+  // Taken away by hand: it can come back also when Undo's steps are gone (another tab).
+  const [gone, setGone] = React.useState<SongChart | null>(null);
+  React.useEffect(() => {
+    if (chart) setGone(null);
+  }, [chart]);
 
   const sec = shown && at ? chart?.sections[at[0]] : undefined;
   const whole = !!sec && at![1] < 0;
@@ -81,11 +94,13 @@ export function useBars({ chart, words, songKey, shown, wide, onChange }: { char
   }, [shown]);
 
   const pickAt = (to: At | null) => {
+    setBack(false);
     setAt(to);
     if (to && mode === 'bar' && to[1] >= 0) setMode('chords');
   };
   const put = (next: SongChart | null, to: At | null = here, typing: boolean | 'first' = false) => {
     // No sections left: the song has no chart, not an empty one.
+    if (!next?.sections.length) setGone(chart);
     onChange(next?.sections.length ? next : null, typing);
     setAt(next?.sections.length ? to : null);
   };
@@ -102,17 +117,24 @@ export function useBars({ chart, words, songKey, shown, wide, onChange }: { char
     ro.observe(body);
     return () => ro.disconnect();
   }, [key, mode]);
-  // With a keyboard on the desk each bar opens ready to be written over.
+  // Its chords ready to be written over: selected once they are in the field (the value comes a moment after the bar).
+  const over = React.useRef(false);
+  // With a keyboard on the desk each bar opens so.
   React.useEffect(() => {
     if (!bar || mode !== 'chords' || !wide || !window.matchMedia?.('(hover: hover) and (pointer: fine)').matches) return;
     field.current?.focus({ preventScroll: true });
-    field.current?.select();
+    over.current = true;
   }, [key, mode, wide]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Enter goes on to the next bar, its chords ready to be written over.
+  // Enter goes on to the next bar.
   const [went, goOn] = React.useReducer((n: number) => n + 1, 0);
   React.useEffect(() => {
-    if (went) field.current?.select();
+    if (went) over.current = true;
   }, [went]);
+  React.useEffect(() => {
+    if (!over.current || typed !== stored) return;
+    over.current = false;
+    field.current?.select();
+  }, [key, mode, wide, went, typed, stored]);
 
   // ── Names, for the page and for who hears it ──
   const secName = (i: number) => {
@@ -130,12 +152,12 @@ export function useBars({ chart, words, songKey, shown, wide, onChange }: { char
     ['segno', t('Segno'), sign('segno')],
     ['coda', t('Coda'), sign('coda')],
     ['fine', 'Fine', null],
-    ...(['ds-al-coda', 'ds-al-fine', 'dc-al-coda', 'dc-al-fine'] as const).map((k): [RoadKey, string, React.ReactNode] => [k, JUMPS[k]!, null]),
   ];
+  const backs = (['ds-al-coda', 'ds-al-fine', 'dc-al-coda', 'dc-al-fine'] as const).map((k): [RoadKey, string, React.ReactNode] => [k, JUMPS[k]!, null]);
   const spoken = (b: ChartBar) =>
     [
       b.chords.map((c) => (chordTokenSymbol(c) ? nameOf(chordTokenSymbol(c)!) : chordLabel(c))).join(' '),
-      ...[...roads, ...jumps].filter(([k]) => onBar(b, k)).map(([, l]) => l),
+      ...[...roads, ...jumps, ...backs].filter(([k]) => onBar(b, k)).map(([, l]) => l),
       ...marksOf(b).flatMap((m) => (m.id === 'comment' ? [m.text ?? ''] : m.id === 'repeat-times' ? [`${m.n}×`] : [])),
       ...(b.fermata ? [nameOf('fermata')] : []),
       ...(b.cue ? [b.cue] : []),
@@ -259,17 +281,49 @@ export function useBars({ chart, words, songKey, shown, wide, onChange }: { char
         const bars = playOut(chart).reduce((n, p) => n + p.bars.length, 0);
         // Older jumps with no button of their own ("D.C.", "D.S. al 2nd ending"): here only to be taken off.
         const other = marksOf(bar).find((m) => ['dc', 'ds', 'dc-al-ending', 'ds-al-ending'].includes(m.id));
+        const goesBack = backs.find(([k]) => onBar(bar, k));
+        const road = ([k, l, i]: [RoadKey, string, React.ReactNode], place = '') => (
+          <Chip
+            key={k}
+            on={onBar(bar, k)}
+            className={cn(SIGN, !onBar(bar, k) && 'border-border', place)}
+            onClick={() => {
+              setBack(false);
+              change((x) => toggleRoad(x, k));
+            }}
+          >
+            {i}
+            {l}
+          </Chip>
+        );
         pad = (
           <div data-bars-pad="road" className="flex flex-col gap-3">
             {head}
-            <Row label={t('Repeats', { context: 'bars' })}>
-              {roads.map(([k, l, i]) => (
-                <Chip key={k} on={onBar(bar, k)} onClick={() => change((x) => toggleRoad(x, k))}>
-                  {i}
-                  {l}
-                </Chip>
-              ))}
-            </Row>
+            {/* All of them in view: they go to the next line, never off the edge. */}
+            <div className="flex flex-wrap gap-2">
+              <div role="group" aria-label={t('Repeats', { context: 'bars' })} className="contents">
+                {roads.map((x) => road(x))}
+              </div>
+              <div role="group" aria-label={t('Jumps')} className="contents">
+                {other && (
+                  <Chip on label={nameOf(other.id, { n: other.n })} onClick={() => change((x) => toggleRoad(x, other.id as RoadKey))}>
+                    <MusicSymbol id={other.id} n={other.n} decorative />
+                  </Chip>
+                )}
+                {jumps.map((x) => road(x))}
+                <button
+                  type="button"
+                  aria-expanded={back}
+                  aria-label={goesBack ? `${t('Go back in the song')}: ${goesBack[1]}` : t('Go back in the song')}
+                  onClick={() => setBack(!back)}
+                  className={cn(CHIP, SIGN, goesBack ? ON : 'border-border', '@min-[720px]:hidden')}
+                >
+                  {goesBack?.[1] ?? 'D.S. / D.C.'}
+                  <ChevronDown className={cn('w-4 h-4 transition-transform', back && 'rotate-180')} aria-hidden />
+                </button>
+                {backs.map((x) => road(x, back ? '' : 'hidden @min-[720px]:inline-flex'))}
+              </div>
+            </div>
             {counts(chart, s, b) && (
               <Row label={t('How many times')}>
                 {[...new Set([2, 3, 4, 5, timesOn(bar)])].map((n) => (
@@ -279,19 +333,6 @@ export function useBars({ chart, words, songKey, shown, wide, onChange }: { char
                 ))}
               </Row>
             )}
-            <Row label={t('Jumps')}>
-              {other && (
-                <Chip on label={nameOf(other.id, { n: other.n })} onClick={() => change((x) => toggleRoad(x, other.id as RoadKey))}>
-                  <MusicSymbol id={other.id} n={other.n} decorative />
-                </Chip>
-              )}
-              {jumps.map(([k, l, i]) => (
-                <Chip key={k} on={onBar(bar, k)} onClick={() => change((x) => toggleRoad(x, k))}>
-                  {i}
-                  {l}
-                </Chip>
-              ))}
-            </Row>
             <div className="flex items-center gap-3">
               <p role="status" className="flex-1 min-w-0 bw-body-sm text-muted-foreground line-clamp-3">
                 {issue ?? t('Plays {count} bars: {order}', { count: bars, order: orderOf(chart, (l) => (l ? (l.length > 2 ? sectionLabel(l, t) : l) : t('Start', { context: 'song' }))) })}
@@ -373,7 +414,7 @@ export function useBars({ chart, words, songKey, shown, wide, onChange }: { char
       }
     }
   }
-  return { pick, pad, picked: !!here, open: pickAt, stop };
+  return { pick, pad, picked: !!here, open: pickAt, stop, removed: chart ? null : (gone ?? asSongChart(saved)), remove: () => put(null, null) };
 }
 
 /** The chords to tap: the chart's own as they are stored, then those over the words. */

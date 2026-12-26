@@ -62,6 +62,7 @@ import { daysFromToday, relativeDays } from '@/app/components/duo/modes/shared';
 import { askSpot, type SpotFocus } from '@/lib/spotlight';
 import { askKeysOf, publishHomeAsks } from '@/lib/homeAsks';
 import { useUntoldAnswers } from '@/app/hooks/useUntoldAnswers';
+import { personName } from '@/lib/personName';
 import { clockLabel } from '@/lib/clock';
 import { endsAfterMidnightNow, onePerEvent, stillOn } from '@/lib/upcomingList';
 import { collapseResidencyNights } from '@/lib/residency';
@@ -600,7 +601,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   // Payouts due after a show: admins see every musician, members only their own fee.
   // To practice (plan A3): open rehearsal notes for me or the band, by song.
-  const songPages = useSongPageV2(isSolo ? null : contextBand?.id);
+  const songPages = useSongPageV2();
   const notesOn = useBandFlag(isSolo ? null : contextBand?.id, 'rehearsal_notes');
   const bandNotes = useBandNotes(isSolo ? null : contextBand?.id, currentUserId, notesOn);
   // Practised is ticked on the song page (Your turn → Open); the row leaves
@@ -640,6 +641,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const payoutsDueRaw = payoutsStatus.due;
   const payoutGigs = useMemo(() => payoutsDueRaw ?? [], [payoutsDueRaw]);
   const payoutsAwaitingReceipt = payoutsStatus.awaiting;
+  // Who waits for it, by the name the lineup shows; a member who has left the lineup by the band's.
+  const payoutName = (a: { eventId: string; userId: string }) =>
+    eventMembersMap?.[a.eventId]?.find((m) => m.userId === a.userId)?.name ||
+    personName((contextBand?.members as { user_id?: string; profile?: Parameters<typeof personName>[0] }[] | undefined)?.find((m) => m.user_id === a.userId)?.profile, '');
 
   // ── iPhone Duo · Laptop pose: Band desk (renders nothing in other postures) ──
   const deskNextGig = useMemo<DeskGig | null>(() => {
@@ -728,7 +733,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           time: holdTime(h),
         })),
         payouts: payoutGigs,
-        awaiting: payoutsAwaitingReceipt,
+        awaiting: payoutsAwaitingReceipt.map((a) => (a.flaggedAt ? { ...a, name: payoutName(a) } : a)),
         polls: activePolls,
         voting,
         canVote: (p) => canVoteInPoll(p as RehearsalPoll, currentUserId),
@@ -745,7 +750,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           .map((r) => ({ quoteId: r.quoteId, date: r.date as string, place: holdPlace(r), time: holdTime(r), bandName: r.bandName, eventId: r.eventId })),
         confirmedEventIds: confirmedIds,
       }),
-    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, dashboardData?.recentQuotes, eventMembersMap, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, questions, suggestions],
+    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, dashboardData?.recentQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, questions, suggestions],
   );
   // Sent: off the list at once, whatever is still being read again.
   const turnItems = useMemo(

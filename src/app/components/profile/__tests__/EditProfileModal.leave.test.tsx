@@ -66,6 +66,16 @@ describe('Edit profile: leaving (21)', () => {
   });
 });
 
+describe('Edit profile: Save is the main button only with something to save', () => {
+  it('quiet as it opens, lime after a change', () => {
+    render(<EditProfileModal isOpen onClose={vi.fn()} />);
+    const save = () => screen.getByRole('button', { name: 'Save changes' }).getAttribute('data-variant');
+    expect(save()).toBe('outline');
+    typeName();
+    expect(save()).toBe('primary');
+  });
+});
+
 describe('Edit profile: Saved only when saved (270)', () => {
   it('a refused update (no row changed) is not "Saved": the error stays by the button, with Try again', async () => {
     answer.mockResolvedValueOnce({ data: [], error: null });

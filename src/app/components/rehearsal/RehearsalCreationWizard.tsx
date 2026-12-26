@@ -304,7 +304,7 @@ const RehearsalAccordionCard: React.FC<{
           <span className="bw-h3">{title}</span>
           {optional && <Tag variant="outline">{t('Optional')}</Tag>}
           {hasWarning && (
-            <Tag className="bg-warning text-warning-foreground" icon={<AlertCircle />}>
+            <Tag className="bg-foreground text-background" icon={<AlertCircle />}>
               {warningLabel}
             </Tag>
           )}
@@ -1787,10 +1787,10 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       <div className="flex flex-col gap-4">
         {/* Warnings */}
         {editingWarnings.length > 0 && (
-          <div role="alert" className="flex items-start gap-3 p-4 rounded-[20px] border-2 border-warning">
-            <AlertCircle className="w-5 h-5 text-warning shrink-0" />
+          <div role="alert" className="flex items-start gap-3 p-4 rounded-[20px] border-2 border-foreground">
+            <AlertCircle className="w-5 h-5 text-foreground shrink-0" />
             <div className="flex flex-col gap-1">
-              <span className="bw-label-sm text-warning">
+              <span className="bw-label-sm text-foreground">
                 {editingWarnings.length === 1
                   ? t('{count} field needs attention', { count: editingWarnings.length })
                   : t('{count} fields need attention', { count: editingWarnings.length })}
@@ -2424,8 +2424,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         {/* The two answers the band really gets (EventRSVPSheet, RsvpChoiceCard): no Maybe (case 310). */}
         <div className="grid grid-cols-2 gap-2" data-testid="rehearsal-preview-answers">
           {[
-            { icon: <Check className="w-4 h-4" aria-hidden />, label: t('Going') },
-            { icon: <X className="w-4 h-4" aria-hidden />, label: t("Can't make it") },
+            { icon: <Check className="w-4 h-4" aria-hidden />, label: t("I'm in") },
+            { icon: <X className="w-4 h-4" aria-hidden />, label: t("I can't") },
           ].map(x => (
             <span key={x.label} className="h-10 rounded-full bg-foreground/[0.06] flex items-center justify-center gap-1.5 bw-label-sm truncate px-2">
               {x.icon}

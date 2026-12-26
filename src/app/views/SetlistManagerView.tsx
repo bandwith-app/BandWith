@@ -319,7 +319,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [showAddSetlist, setShowAddSetlist] = useState(false);
   const [openSongId, setOpenSongId] = useState<string | null>(null);
   // Repertoire 2.0 (song_page_v2): an admin adds a song on the editor's own screen.
-  const songPageV2 = useSongPageV2(selectedBand?.id);
+  const songPageV2 = useSongPageV2();
   const addOnPage = songPageV2 && isAdmin;
   /** Just added there: the list goes to it. */
   const [addedSongId, setAddedSongId] = useState<string | null>(null);
@@ -334,7 +334,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     // Another song opened in the list beside it: that one's Back is the list.
     if (cameFor && !cameFor.setlistId && openSongId && openSongId !== cameFor.id) setCameFor(null);
   }, [openSongId, cameFor]);
-  const songPages = useSongPageV2(selectedBand?.id);
+  const songPages = useSongPageV2();
   const practice = usePracticeSession();
   const [setPageOpen, setSetPageOpen] = useState(false);
   const [goesOn, setGoesOn] = useState(setlistGoesOn);
@@ -2230,14 +2230,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         hubShell && setlist.id === editingSetlistId ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground',
                       )}
                     >
-                      <span className="w-11 h-11 rounded-full bg-foreground/[0.08] flex items-center justify-center shrink-0">
+                      <span className={cn('w-11 h-11 rounded-full flex items-center justify-center shrink-0', hubShell && setlist.id === editingSetlistId ? 'bg-white/15 dark:bg-black/10' : 'bg-foreground/[0.08]')}>
                         <ListMusic className="w-5 h-5" />
                       </span>
                       <span className="flex-1 min-w-0 flex flex-col gap-1">
                         <span className="flex items-center gap-2 min-w-0">
-                          <span className="bw-h3 truncate">{setlist.name}</span>
+                          <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{setlist.name}</span>
                         </span>
-                        <span className="bw-body-sm text-muted-foreground">{(setlist.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: setlist.song_count || 0 })}</span>
+                        <span className={cn('bw-body-sm', hubShell && setlist.id === editingSetlistId ? 'opacity-70' : 'text-muted-foreground')}>{(setlist.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: setlist.song_count || 0 })}</span>
                         <RowState state={rowState(setlist.id)} />
                       </span>
                       <span className="bw-label-md shrink-0 text-right">
@@ -2805,7 +2805,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
                     {/* Setlist order: nothing to say about one that couldn't be loaded. */}
                     {!editorLoadFailed && <section className="flex flex-col gap-3">
-                      <div className="flex items-baseline justify-between gap-3">
+                      {/* The page's own line already says how many songs and how long: said once. */}
+                      <div className={songPages && !editMode && editorItems.length > 0 ? 'sr-only' : 'flex items-baseline justify-between gap-3'}>
                         <h2 className="bw-label-sm text-muted-foreground">{editorItems.length === 1 ? t('Setlist order ({count} song)', { count: 1 }) : t('Setlist order ({count} songs)', { count: editorItems.length })}</h2>
                         {editorSongs.length > 0 && (
                           <span className="bw-label-md shrink-0 text-right" aria-label={t('Total running time {duration}', { duration: formatHoursMinutes(editorTotals.seconds) })}>
@@ -2855,7 +2856,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           const song = songsById.get(item.songId);
                           const own = song && ownKeyOf(song);
                           if (!song || (!own && !canEditThis)) return null;
-                          const tag = own ? <KeyTag own={own} inSet={item.key} /> : <span aria-hidden>–</span>;
+                          const tag = own ? <KeyTag own={own} inSet={item.key} framed={canEditThis && !!item.rowId} /> : <span aria-hidden>–</span>;
                           return canEditThis && item.rowId ? (
                             <button
                               type="button"

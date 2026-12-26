@@ -42,7 +42,9 @@ export async function tapPush(app: App, n: Notice) {
 /** From the Inbox: the bell, then its row. A quote accepted or a payment pops up as it arrives: Later first. */
 export async function tapInbox(app: App, n: Notice) {
   const later = app.page.getByRole('button', { name: app.t('Later'), exact: true }).filter({ visible: true });
-  if (await later.waitFor({ timeout: 2000 }).then(() => true, () => false)) await later.click();
+  // It comes once Home has settled: on the big layouts that is after more than 2 seconds.
+  const popsUp = n.type === 'quote_accepted' || n.type === 'payment_received';
+  if (await later.waitFor({ timeout: popsUp ? 8000 : 2000 }).then(() => true, () => false)) await later.click();
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Notifications'))}(,|$)`) }).filter({ visible: true }).first().click();
   await app.settle();
   await app.page.getByRole('button').filter({ hasText: n.title ?? TITLE, visible: true }).first().click();

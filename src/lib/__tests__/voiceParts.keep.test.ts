@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { keepVoiceParts, stripVoiceMarkers } from '../voiceParts';
+import { keepVoiceParts, stripVoiceMarkers, voicesLost } from '../voiceParts';
 
 // Plain text boxes (song form, a member's correction, the review) show the
 // lyrics without the {bv}…{/bv} markers; the parts stay with their lines.
 // Made-up lyrics (New York).
+// The server keeps the band's voices by the same rule (327): one list of cases for both. (Read through a variable: the app has no Node types.)
+const NODE_FS = 'node:fs';
+const { readFileSync } = (await import(/* @vite-ignore */ NODE_FS)) as { readFileSync: (path: string, encoding: string) => string };
+const shared = JSON.parse(readFileSync('supabase/tests/fixtures/voice-lines.json', 'utf8')) as { cases: { name: string; band: string; text: string; kept: string }[] };
+
 const SONG = ['# Chorus', '[C]Paper boats on the [G]river', '{bv}(ooh, [Am]yeah){/bv}', 'Lead and {v2}high{/v2}', '{all}All the way home{/all}', '# Verse 2', '{bv}(ooh, [Am]yeah){/bv}'].join('\n');
 const shown = stripVoiceMarkers(SONG);
 
@@ -57,4 +62,19 @@ describe('keepVoiceParts', () => {
     expect(keepVoiceParts(null, 'Just words')).toBe('Just words');
     expect(keepVoiceParts(SONG, '')).toBe('');
   });
+
+  it.each(shared.cases)('as the server: $name', ({ band, text, kept }) => expect(keepVoiceParts(band, text)).toBe(kept));
+  it('as the server: 300 random texts, repeated and moved lines, voices left open', () => {
+    const random = JSON.parse(readFileSync('supabase/tests/fixtures/voice-lines-random.json', 'utf8')) as [string, string, string][];
+    expect(random).toHaveLength(300);
+    for (const [band, text, kept] of random) expect(keepVoiceParts(band, text)).toBe(kept);
+  });
+
+  it.each([
+    ['a few words marked on a line that changed', 'One\nPaper {bv}(ooh){/bv} boats\n{v2}Hey{/v2}', 'One\nPaper (ooh) ships\nHo', 1],
+    ['a whole line changed keeps its voice', '{bv}Ooh{/bv}\nTwo', 'Aah\nTwo', 0],
+    ['moved, or taken away: nothing changes', 'One\nPaper {bv}(ooh){/bv} boats\n{v2}Hey{/v2}\nFour', 'Paper (ooh) boats\nOne\nFour', 0],
+    ['lines changed and one more: no place to tell by', '{bv}Ooh{/bv}\n{v2}Hey{/v2}', 'Aah\nHo\nNew', 2],
+    ['nobody marked', 'One', 'Two', 0],
+  ])('who sings changes on: %s', (_n, band, text, lines) => expect(voicesLost(band, text)).toBe(lines));
 });

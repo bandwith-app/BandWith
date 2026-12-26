@@ -61,6 +61,9 @@ globalThis.ResizeObserver = class {
 import { SetlistManagerView } from '../SetlistManagerView';
 import { askSpot, clearSpot, onSpotGone } from '@/lib/spotlight';
 
+// The pages from before 2.0, still shipped behind the server's switch (app_flags song_page_v2).
+beforeEach(() => localStorage.setItem('bw-song-page-v2', 'off'));
+
 const setlist = { id: 'sl-a', band_id: 'band-1', name: 'Rooftop Session', song_count: 2 };
 beforeEach(() => {
   svc.getSongs.mockResolvedValue({ data: [ferry, canal], error: null });

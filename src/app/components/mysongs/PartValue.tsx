@@ -4,13 +4,14 @@ import { useT } from '@/lib/i18n';
 import { formatDuration } from '@/lib/songFields';
 import { diffLines } from '@/lib/songSuggestions';
 import { stripVoiceMarkers } from '@/lib/voiceParts';
+import { chartChanges } from '@/lib/mySongs/chartChanges';
 import type { SongFields, SongPart } from '@/lib/mySongs/versions';
 
 type T = ReturnType<typeof useT>;
 const NONE = '–';
 
 export const partLabel = (part: SongPart, t: T): string =>
-  ({ name: t('Title'), words: t('Lyrics & chords'), chart: t('Chart'), key: t('Key'), tempo: t('Tempo'), length: t('Duration'), note: t('Note') })[part];
+  ({ name: t('Title'), words: t('Lyrics & chords'), chart: t('Chord chart'), key: t('Key'), tempo: t('Tempo'), length: t('Duration'), note: t('Note') })[part];
 
 /** A part in a few characters, for the ones that fit on a line. */
 export const shortValue = (s: SongFields, part: SongPart): string => {
@@ -22,12 +23,16 @@ export const shortValue = (s: SongFields, part: SongPart): string => {
 };
 export const isLong = (part: SongPart) => part === 'words' || part === 'chart' || part === 'note' || part === 'name';
 
-/** "2 lines changed", "New", "Removed". */
+/** "2 lines changed", "1 bar changed", "New", "Removed". */
 export const longSummary = (from: SongFields, to: SongFields, part: SongPart, t: T): string => {
   const pick = (s: SongFields) => (part === 'words' ? stripVoiceMarkers(s.lyrics ?? '') : part === 'chart' ? (s.chord_chart ? 'x' : '') : shortValue(s, part).replace(NONE, ''));
   const [a, b] = [pick(from).trim(), pick(to).trim()];
   if (!a) return t('New');
   if (!b) return t('Removed');
+  if (part === 'chart') {
+    const { bars } = chartChanges(from.chord_chart, to.chord_chart);
+    if (bars) return bars === 1 ? t('1 bar changed') : t('{count} bars changed', { count: bars });
+  }
   if (part !== 'words') return t('Changed');
   const d = diffLines(a, b);
   const n = Math.max(d.filter((x) => x.op === 'add').length, d.filter((x) => x.op === 'del').length);

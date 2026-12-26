@@ -148,7 +148,7 @@ export const buildSeed = (): DemoDB => {
     sections: [
       // Repeats, segno / coda and a D.S.: the chart's symbols (src/lib/musicSymbols.ts) in the demo.
       { label: 'A', bars: [{ chords: ['G'], repeatStart: true, segno: true }, { chords: ['D'] }, { chords: ['E-'] }, { chords: ['C'], repeatEnd: true, text: '2x' }] },
-      { label: 'B', bars: [{ chords: ['C'] }, { chords: ['D'], fermata: true }, { chords: ['G'], text: 'D.S. al Coda' }, { chords: ['%'], coda: true, final: true }] },
+      { label: 'B', bars: [{ chords: ['C'] }, { chords: ['%'], coda: true }, { chords: ['D'], fermata: true, text: 'D.S. al Coda' }, { chords: ['G'], coda: true, final: true }] },
     ],
   };
   const PAPER_BOATS = [

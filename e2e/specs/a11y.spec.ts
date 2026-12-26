@@ -113,10 +113,10 @@ test.describe('axe: no critical or serious violations', () => {
     await app.page.keyboard.press('Escape');
     await expect(venue).toBeHidden();
     for (const [row, title] of [
-      [/Lineup · \d+ of \d+ confirmed/, 'Lineup'],
-      [/Setlist · \d+ songs/, 'Setlist'],
+      ['tile-lineup', 'Lineup'],
+      ['tile-setlist', 'Setlist'],
     ] as const) {
-      await eventDetail(app).getByRole('button', { name: row }).click();
+      await eventDetail(app).getByTestId(row).click();
       const sheet = app.page.getByRole('dialog').last();
       await expect(sheet).toBeVisible();
       await scan(app, title, sheet);
@@ -165,10 +165,10 @@ test.describe('axe: Duo Laptop pose', () => {
   test('@laptop a gig\'s Lineup and Setlist sheets (they scroll here)', async ({ app }) => {
     await openEvent(app, SEED.gigToday);
     for (const [row, title] of [
-      [/Lineup · \d+ of \d+ confirmed/, 'Lineup'],
-      [/Setlist · \d+ songs/, 'Setlist'],
+      ['tile-lineup', 'Lineup'],
+      ['tile-setlist', 'Setlist'],
     ] as const) {
-      await eventDetail(app).getByRole('button', { name: row }).click();
+      await eventDetail(app).getByTestId(row).click();
       const sheet = app.page.getByRole('dialog').last();
       await expect(sheet).toBeVisible();
       await scan(app, title, sheet);

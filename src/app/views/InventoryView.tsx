@@ -34,6 +34,7 @@ import { BUILT_IN_CATEGORIES, GearFields, GearStatusField, type SetGearField } f
 import { generateClientId } from '@/lib/offline/syncQueue';
 import { EMPTY_GEAR, useAddGear, useGearForKit } from '@/app/components/gear/useAddGear';
 import { HubLayout, useHubShell } from '@/app/components/bw/HubLayout';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { NextGigGear } from '@/app/components/gear/NextGigGear';
 import { KitDetail } from '@/app/components/gear/KitDetail';
 import { KitEditorSheet, UseKitSheet, type KitEditorValue } from '@/app/components/gear/KitSheets';
@@ -164,6 +165,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const showPrivate = !!editing && editing !== 'new' && editing.private_loaded !== false;
   const showKits = tab === 'kits';
   const showNext = tab === 'next';
+  const laptop = useLaptopPose();
+  /** iPhone Duo as a laptop: where the next gig's name goes, on the Display. */
+  const [display, setDisplay] = useState<HTMLElement | null>(null);
   // Part U · U1.1: the one primary (New kit / Add gear) is pinned at the bottom.
   // Dec 20 feedback 313: no New kit while the gear itself didn't load.
   const gearCta = showKits ? canEdit && !kitsError && !loadError : !loading && !loadError;
@@ -757,8 +761,14 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
               ownerName={ownerName}
               onOpenItem={(i) => guard.leave(() => (mayEdit(i) ? openEdit(i) : setViewing(i)))}
               onOpenGig={onOpenEvent}
+              display={laptop ? display : null}
             />
-            {addGear}
+            {/* Here the kit comes first: adding a piece of gear is at the end, and quiet. */}
+            {addGear && (
+              <PillButton variant="outline" size="md" className={cn(PILL_WRAPS, 'shrink-0')} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => guard.leave(openAdd)}>
+                {addTitle}
+              </PillButton>
+            )}
           </>
         ) : showKits ? (
           <>
@@ -1172,7 +1182,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                   {t('New kit')}
                 </PillButton>
               ) : (
-                <PillButton className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => guard.leave(openAdd)}>
+                <PillButton variant={showNext ? 'outline' : 'primary'} className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => guard.leave(openAdd)}>
                   {addTitle}
                 </PillButton>
               )
@@ -1236,7 +1246,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         }
       >
         {/* Figma "Items 32 | Kits 3" segment. */}
-        <div role="tablist" aria-label={t('Gear')} className="flex p-1 gap-1 rounded-full bg-card">
+        <div role="tablist" aria-label={t('Gear')} className="flex flex-wrap p-1 gap-1 rounded-[26px] bg-card">
           {(['next', 'items', 'kits'] as const).map((id) => (
             <button
               key={id}
@@ -1258,9 +1268,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             </button>
           ))}
         </div>
+        {laptop && showNext && <div ref={setDisplay} className="bw-hub-fold" />}
       </ScreenHeader>
 
-      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: gearCta ? 0 : 'calc(var(--safe-bottom) + 40px)' }}>
+      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: gearCta && !showNext ? 0 : 'calc(var(--safe-bottom) + 40px)' }}>
         {gearBody}
       </div>
 

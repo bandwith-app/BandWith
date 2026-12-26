@@ -1,17 +1,17 @@
 import React from 'react';
-import { AlertTriangle, Copy, Music2, Upload } from '@/app/components/icons';
+import { Copy, Upload } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { VoiceLegend } from '@/app/components/ui/VoiceParts';
 import { useFlag } from '@/lib/appFlags';
 import { useT } from '@/lib/i18n';
-import { chordLabel, keyLabel } from '@/lib/ireal';
-import { applyKeyFix, checkKey, chordsMissingFromChart, normalizeLyrics } from '@/lib/songFormat';
+import { normalizeLyrics } from '@/lib/songFormat';
 import { applyVoiceSuggestions, songVoiceParts } from '@/lib/voiceParts';
 import type { ImportedSong } from '@/lib/songImport';
 import { useOnlyMine } from '@/lib/songBand';
 import type { SongEdit } from '../useSongEdit';
 import { useVoiceSuggestions } from '../useVoiceSuggestions';
 import { VoiceAssignmentScope } from '../WhoSingsWhat';
+import { ChordsCheck } from './ChordsCheck';
 import { FindPaste } from './FindPaste';
 import { EditorNote, OpenRow } from './parts';
 import type { WordsBox } from './useWordsBox';
@@ -22,12 +22,16 @@ const letters = (s: string) => s.replace(/\s+/g, '');
 export const EditorWords: React.FC<{
   edit: SongEdit;
   words: WordsBox;
+  /** The tools are over the page, not over the keys. */
+  wide: boolean;
   onChange: (lyrics: string) => void;
+  /** The words, or the chart, moved to the song's key. */
+  onFix: (to: Partial<SongEdit['draft']>) => void;
   onPaste: (song: ImportedSong) => void;
   onImport: () => void;
   /** The song has no chart: one can be added from here. */
   onChart?: () => void;
-}> = ({ edit, words, onChange, onPaste, onImport, onChart }) => {
+}> = ({ edit, words, wide, onChange, onFix, onPaste, onImport, onChart }) => {
   const t = useT();
   const mine = useOnlyMine();
   const voicesOn = useFlag('voice_parts');
@@ -40,14 +44,15 @@ export const EditorWords: React.FC<{
   const text = still.current;
   const hints = useVoiceSuggestions(text, hintOff);
   const parts = React.useMemo(() => songVoiceParts(normalizeLyrics(text)), [text]);
-  const missing = React.useMemo(() => chordsMissingFromChart(text, draft.chart), [text, draft.chart]);
-  const keyFix = React.useMemo(() => checkKey(text, draft.key || null, draft.chart?.key), [text, draft.key, draft.chart?.key]);
   const untidy = React.useMemo(() => letters(normalizeLyrics(text)) !== letters(text), [text]);
   const help = !has
     ? [t('Chords in the text go on their words.')]
     : words.placing
       ? [words.head ? null : t('Tap another word to put a chord there. Done goes back to writing.')]
-      : [voicesOn && (mine ? t('Select words to mark who sings them.') : t('Select words to mark them for the band.')), words.hasChords ? t('Tap a chord to change it.') : t('Chord puts one on a word.')];
+      : wide
+        ? [words.hasChords ? t('Tap a chord to change it.') : t('Chord puts one on a word.'), voicesOn && (mine ? t('Select words to mark who sings them.') : t('Select words to mark them for the band.'))]
+        : // On a phone Chord comes with the keys: how to get there is said, marking has its button there.
+          [words.hasChords ? t('Tap a chord to change it. To add one, tap a word, then Chord.') : t('To add a chord, tap a word, then Chord.')];
   return (
     <VoiceAssignmentScope songId={loaded.id || undefined} songTitle={draft.title} lyrics={draft.lyrics} savedLyrics={loaded.lyrics}>
       <div data-editor-step="words" className="flex flex-col gap-4 max-w-3xl">
@@ -85,21 +90,7 @@ export const EditorWords: React.FC<{
             {hints.length === 1 ? t('1 line looks like backing vocals or all together.') : t('{n} lines look like backing vocals or all together.', { n: hints.length })}
           </EditorNote>
         )}
-        {keyFix && (
-          <EditorNote
-            icon={<Music2 aria-hidden />}
-            action={
-              <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => onChange(applyKeyFix(draft.lyrics, keyFix))}>
-                {t('Transpose {n}', { n: `${keyFix.semitones > 0 ? '+' : '−'}${Math.abs(keyFix.semitones)}` })}
-              </PillButton>
-            }
-          >
-            {t('The chords sound in {found}, the song is in {expected}.', { found: keyFix.found, expected: draft.key || keyLabel(draft.chart?.key) || keyFix.expected })}
-          </EditorNote>
-        )}
-        {missing.length > 0 && !keyFix && (
-          <EditorNote icon={<AlertTriangle aria-hidden />}>{t('On the words but not in the chart: {chords}', { chords: missing.map(chordLabel).join(', ') })}</EditorNote>
-        )}
+        <ChordsCheck draft={draft} text={text} onChange={onFix} />
         {words.bareStart && !words.placing && (
           <EditorNote
             action={

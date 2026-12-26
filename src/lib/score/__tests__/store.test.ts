@@ -37,6 +37,7 @@ vi.mock('@/lib/supabase', () => ({
 }));
 vi.mock('@/lib/flags', () => ({ fetchBandFlags: async () => null, resolveFlag: () => h.on, useBandFlag: () => h.on }));
 vi.mock('@/lib/offline/storage', () => ({
+  MY_SPACE_KEY: 'my_space',
   getCacheKey: (u: string, b: string, k: string) => `bw:${u}:${b}:${k}`,
   getOfflineItem: async (k: string) => h.device.get(k) ?? null,
   setOfflineItem: async (k: string, v: unknown, ok: () => boolean = () => true) => ok() && !!h.device.set(k, v),
@@ -119,6 +120,14 @@ describe('the scores of a gig on the device', () => {
     await keepScores('u', 'b', ['s1']);
     await dropScores('u');
     expect(h.device.size).toBe(0);
+  });
+  it('my own songs\' scores are no band\'s: they stay when the bands are looked over', async () => {
+    h.device.set('bw:u:global:my_space', 'b');
+    await keepScores('u', 'b', ['s1']);
+    await dropScores('u', ['other']);
+    expect(files()).toHaveLength(1);
+    await dropScores('u'); // "Delete all"
+    expect(files()).toHaveLength(0);
   });
   it('count in the space used, for this person only', async () => {
     expect(await scoresSpace('u')).toBe(0);

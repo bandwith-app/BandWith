@@ -9,7 +9,7 @@ const none = { audio_url: null as string | null, chart_url: null as string | nul
 describe('the bands’ files on a song of mine', () => {
   it('each from the first band that has it, with whose it is', () => {
     const got = bandFilesOf([link('Velvet Static', { files: files(null, 'chart.pdf') }), link('Night Owls', { files: files('take.mp3', 'other.pdf', true) })]);
-    expect(got).toEqual({ audio_url: 'take.mp3', recordingFrom: 'Night Owls', chart_url: 'chart.pdf', chartFrom: 'Velvet Static', score: { bandId: 'Night Owls', songId: 'Night Owls-song' } });
+    expect(got).toEqual({ audio_url: 'take.mp3', recordingFrom: 'Night Owls', recordingBandId: 'Night Owls', chart_url: 'chart.pdf', chartFrom: 'Velvet Static', score: { bandId: 'Night Owls', songId: 'Night Owls-song' } });
     expect(bandFilesOf([link('Velvet Static', {})])).toBeNull();
   });
   it('mine first; the song itself is never changed', () => {

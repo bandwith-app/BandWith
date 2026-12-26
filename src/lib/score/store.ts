@@ -14,7 +14,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { fetchBandFlags, resolveFlag, useBandFlag } from '@/lib/flags';
-import { getCacheKey, getOfflineItem, listOfflineKeys, removeOfflineItem, setOfflineItem } from '@/lib/offline/storage';
+import { getCacheKey, getOfflineItem, listOfflineKeys, MY_SPACE_KEY, removeOfflineItem, setOfflineItem } from '@/lib/offline/storage';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { patience, READ_SLOW_MS, serverReachable } from '@/lib/readDeadline';
 import { useOptionalAuth } from '@/lib/AuthContext';
@@ -161,14 +161,23 @@ export async function scoresSpace(userId: string): Promise<number> {
   return bytes;
 }
 
-/** The copies kept on this device go: those of the bands not in `keepBands` (left), or all of them. */
+/** The copies kept on this device go: those of the bands not in `keepBands` (left; My songs is no band to leave), or all of them. */
 export async function dropScores(userId: string, keepBands: string[] = []): Promise<void> {
-  const keep = keepBands.map((b) => getCacheKey(userId, b, ''));
+  const mine = keepBands.length ? await getOfflineItem<string>(getCacheKey(userId, 'global', MY_SPACE_KEY)).catch(() => null) : null;
+  const keep = [...keepBands, ...(mine ? [mine] : [])].map((b) => getCacheKey(userId, b, ''));
   const drop = (what: string) => drops.set(`${userId}:${what}`, (drops.get(`${userId}:${what}`) ?? 0) + 1);
   if (!keepBands.length) drop('*');
   const going = (await listOfflineKeys(`bw:${userId}:`)).filter((k) => isScoreKey(k) && !keep.some((b) => k.startsWith(b)));
   if (keepBands.length) new Set(going.map((k) => k.split(':')[2])).forEach(drop);
   for (const k of going) await removeOfflineItem(k);
+}
+
+/** Those of these bands, left: a download still on its way keeps nothing either. */
+export async function dropScoresOf(userId: string, bands: readonly string[]): Promise<void> {
+  for (const b of bands) {
+    drops.set(`${userId}:${b}`, (drops.get(`${userId}:${b}`) ?? 0) + 1);
+    for (const k of (await listOfflineKeys(getCacheKey(userId, b, ''))).filter(isScoreKey)) await removeOfflineItem(k);
+  }
 }
 
 /** The song has no score any more: its copies go. */

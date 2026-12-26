@@ -1,8 +1,23 @@
 import React from 'react';
 import { cn } from '@/app/components/ui/utils';
 
-/** Between two facts of a mono line: " · " is three characters (and their 0.02em each). */
-const GAP = 'calc(3ch + 0.06em)';
+/**
+ * The room of " · " between two facts. Not in characters: a phone's large text
+ * grows the words and not the box they are in, and half of a dot that should be
+ * out of the line came into view (2.0 browser tests, 200% text).
+ */
+export const DOT_GAP = 'calc(22px * var(--bw-text-scale, 1))';
+
+/** The dot before a fact: drawn, and " · " for who reads or copies the line. */
+export const GapDot: React.FC = () => (
+  <>
+    <span className="sr-only">{' · '}</span>
+    {/* The empty character makes it one line high, whatever the size of the words. */}
+    <span aria-hidden className="absolute left-0 top-0 flex items-center justify-center before:content-['\200b']" style={{ width: DOT_GAP }}>
+      <span className="w-[0.2em] h-[0.2em] min-w-[2px] min-h-[2px] rounded-full bg-current" />
+    </span>
+  </>
+);
 
 /**
  * "Mon, Nov 30 · 10 PM–1 AM · Blue Lantern", on as many lines as it takes.
@@ -12,10 +27,10 @@ const GAP = 'calc(3ch + 0.06em)';
  */
 export const MetaLine: React.FC<{ text: string; className?: string } & React.HTMLAttributes<HTMLSpanElement>> = ({ text, className, ...rest }) => (
   <span {...rest} className={cn('block min-w-0 overflow-hidden', className)}>
-    <span className="flex flex-wrap" style={{ marginLeft: `calc(-1 * ${GAP})` }}>
+    <span className="flex flex-wrap" style={{ marginLeft: `calc(-1 * ${DOT_GAP})` }}>
       {text.split(' · ').map((fact, i) => (
-        <span key={i} className="relative min-w-0 max-w-full [overflow-wrap:anywhere]" style={{ paddingLeft: GAP }}>
-          {i > 0 && <span className="absolute left-0 top-0 whitespace-pre">{' · '}</span>}
+        <span key={i} className="relative min-w-0 max-w-full [overflow-wrap:anywhere]" style={{ paddingLeft: DOT_GAP }}>
+          {i > 0 && <GapDot />}
           {fact}
         </span>
       ))}

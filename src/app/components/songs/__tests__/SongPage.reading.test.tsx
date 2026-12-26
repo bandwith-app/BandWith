@@ -73,8 +73,14 @@ afterEach(() => {
 });
 
 describe('the flag', () => {
-  it('off (also without a word about it): today’s page', () => {
+  it('without a word about it (2.0): the new page', () => {
     localStorage.removeItem('bw-song-page-v2');
+    render(<SongPage {...props()} />);
+    expect(screen.getByTestId('song-reading')).toBeTruthy();
+  });
+
+  it('switched off: the page from before', () => {
+    localStorage.setItem('bw-song-page-v2', 'off');
     render(<SongPage {...props()} />);
     expect(screen.queryByTestId('song-reading')).toBeNull();
     expect(screen.getByRole('button', { name: /^Practice/ })).toBeTruthy();
@@ -375,7 +381,7 @@ describe('Options', () => {
   it('a song of My songs plays its band’s recording, says whose it is, and never saves it as its own', async () => {
     known();
     const onSuggestChange = vi.fn();
-    const files = { audio_url: 'https://example.com/velvet-take.mp3', recordingFrom: 'Velvet Static', chart_url: null, chartFrom: '', score: null };
+    const files = { audio_url: 'https://example.com/velvet-take.mp3', recordingFrom: 'Velvet Static', recordingBandId: 'velvet', chart_url: null, chartFrom: '', score: null };
     render(<SongPage {...props({ song: { ...song, audio_url: null } as unknown as Song, onSuggestChange, mySongs: { own: true, files } })} />);
     const sheet = await options();
     fireEvent.click(within(sheet).getByRole('button', { name: /^Files/ }));

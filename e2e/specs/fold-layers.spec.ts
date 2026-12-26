@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
+import { openReadiness } from '../support/event';
 import { escapeRe, eventDetail, isWide, leaveBand, openCreate, openEvent, openPollBuilder, quoteMore, quotePage, rehearsalPlace, SEED } from '../support/flows';
 import { hubRow, openHub, openHubPage } from '../support/hub';
 import { DUO_KEYBOARD_DECK_H, focusedField, showKeyboard } from '../support/keyboard';
@@ -232,6 +233,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
   /** A new contract's text, with Details open under it. */
   async function openContractText(app: App) {
     await openEvent(app, SEED.gigToday);
+    await openReadiness(app);
     const row = eventDetail(app).getByRole('button', { name: new RegExp(app.t('No contract yet')) });
     await row.scrollIntoViewIfNeeded();
     await row.click();
@@ -400,6 +402,11 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
     ] as const) {
       test(`@laptop ${page}: the search field rests on the Display`, async ({ app, duo }) => {
         await openLowerHubPage(app, page, duo!.foldBand!.bottom);
+        // Gear opens on what goes to the next gig; its list, with the search, is the second tab.
+        if (page === 'Gear & inventory') {
+          await app.page.getByRole('tab', { name: new RegExp(`^${escapeRe(app.t('Items'))}`, 'i') }).first().click();
+          await app.settle();
+        }
         await app.page.getByRole('button', { name: app.t(label), exact: true }).filter({ visible: true }).first().click();
         const search = app.page.getByPlaceholder(app.t(placeholder)).filter({ visible: true }).first();
         await expect(search).toBeVisible();

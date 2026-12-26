@@ -18,7 +18,7 @@ import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { PILL_WRAPS, kitCountsLine } from '@/app/components/gear/KitParts';
 import { generateClientId } from '@/lib/offline/syncQueue';
 import { useGearForKit } from '@/app/components/gear/useAddGear';
-import { countItems, summarizeKit, type KitSummary } from '@/lib/gearKits';
+import { countItems, isItemReady, summarizeKit, type KitSummary } from '@/lib/gearKits';
 import type { InventoryItem } from '@/lib/services/inventory';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { isTransientSyncError } from '@/lib/offline/syncQueue';
@@ -307,9 +307,13 @@ export const GigKitSection: React.FC<{
     const name = gigKits.length === 0 ? t('Gear kit') : iBring ? t('You bring') : t('The band brings');
     const counted = iBring ? mine : [...new Map(gigKits.flatMap((k) => summaries.get(k.id)?.items ?? []).map((i) => [i.id, i])).values()];
     const done = counted.filter((i) => packing.markOf(i.id).packed).length;
+    // What needs a look comes first, as in the list it opens; taken anyway, it is packed like the rest.
+    const look = over ? 0 : counted.filter((i) => !isItemReady(i.status) && !packing.markOf(i.id).packed).length;
     const value =
       gigKits.length === 0
         ? t('None yet')
+        : look > 0
+          ? look === 1 ? t('1 needs a look') : t('{count} need a look', { count: look })
         : packing.may && !over
           ? t('{done} of {total} packed', { done, total: counted.length })
           : counted.length === 1 ? t('1 item') : t('{count} items', { count: counted.length });
@@ -319,6 +323,7 @@ export const GigKitSection: React.FC<{
           testId="tile-kit"
           label={name}
           value={value}
+          warn={look > 0}
           onOpen={() => (gigKits.length > 0 ? setOpen(true) : data.kits.length > 0 ? setPicking(true) : setMaking(true))}
         />
         <BwSheet
@@ -327,7 +332,7 @@ export const GigKitSection: React.FC<{
           onClose={() => setOpen(false)}
           title={name}
           zIndex={110}
-          footer={canEdit ? <PillButton variant="white" onClick={() => setPicking(true)}>{t('Change the kit')}</PillButton> : undefined}
+          footer={canEdit ? <PillButton variant="outline" onClick={() => setPicking(true)}>{t('Change the kit')}</PillButton> : undefined}
         >
           <div className="dark flex flex-col gap-4">{gigKits.length > 0 ? lists : <p className="bw-body-md text-muted-foreground">{t('No gear kit on this gig')}</p>}</div>
         </BwSheet>
@@ -388,7 +393,8 @@ export const GigKitSection: React.FC<{
       {gigKits.length === 0 ? (
         <div className="rounded-[24px] bg-card p-5 flex flex-col gap-4">
           <p className="bw-body-md text-muted-foreground">{t('No gear chosen for this gig yet. Its kit is the list to pack.')}</p>
-          <PillButton size="md" variant="dark" onClick={() => setPicking(true)}>
+          {/* On the Gear page picking the kit is the one thing to do; on the gig's page it is one of many. */}
+          <PillButton size={small ? 'lg' : 'md'} variant={small ? 'primary' : 'dark'} onClick={() => setPicking(true)}>
             {t('Pick a kit')}
           </PillButton>
         </div>

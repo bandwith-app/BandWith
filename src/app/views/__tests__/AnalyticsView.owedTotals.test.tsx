@@ -26,7 +26,7 @@ vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: { id: 'ban
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'leo' } }) }));
 vi.mock('@/lib/usePlan', () => ({ usePlan: () => null }));
 vi.mock('@/app/hooks/useData', () => ({ useDashboardData: () => ({ data: null, loading: false }) }));
-vi.mock('@/app/hooks/usePayoutsDue', () => ({ usePayoutsDue: () => [] }));
+vi.mock('@/app/hooks/usePayoutsDue', () => ({ usePayoutsStatus: () => ({ due: [], awaiting: [] }) }));
 vi.mock('@/lib/services/memberStats', () => ({ getMemberStats: async () => ({ data: [], error: null }) }));
 vi.mock('@/lib/services/bands', async (orig) => ({ ...(await orig<typeof import('@/lib/services/bands')>()), getBandMembers: async () => ({ data: [], error: null }) }));
 vi.mock('@/app/components/dashboard/MemberStatsCard', async (orig) => {

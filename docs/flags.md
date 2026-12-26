@@ -43,6 +43,8 @@ All are **ON** by default (built into the app). The table can only turn things o
 | `follow_tempo` | Follow the tempo on Stage and on the floor wedge: the "Follow the tempo" switch, the strip above the song ("Next: Chorus in 3 bars"), the lit bar / line / section, the wedge's big countdown, the leader's Start / Hold / Let go / Go on / Stop and its tap-to-move. No playhead is sent or taken, on the Realtime channel or over Bluetooth. **Switched off mid-song**: the leader's phone sends a normal Stop on both paths (phones that have not read the switch yet stop following too), then every phone forgets the playhead | The song stays on screen as it is; the click and the count-in go on (the count-in just doesn't start Follow the tempo at bar 1). Each device's own "Follow the tempo" choice is kept for when it is back on | yes (#311) |
 | `count_in` | The count-in before a song: the leader's Count in button (Stage and floor wedge), the Count-in options button and its sheet (so "Count in anyway" and this phone's vibration / sound choices too), and the countdown itself. No count-in is sent or taken, on the Realtime channel or over Bluetooth. **Switched off mid-count**: it ends like "Stop the count-in": the leader's phone sends a normal Stop on both paths (phones that have not read the switch yet stop too), then every phone forgets the count | The click and Follow the tempo; the band's count direction and each phone's count-in choices stay saved | yes (#311) |
 | `ble_live` | Leader: the clock and live characteristics over Bluetooth (read when Stage starts). Members: the clock reads over Bluetooth, a read in flight brings no clock back | The song and order over Bluetooth (#93); the click uses the Realtime clock. **Turned off mid-show the leader's Bluetooth is not restarted** (that would drop every member's link): it stops recalibrating, members stop reading the clock. Turned on mid-show: from the next time the leader opens Stage. A restarted leader serves the last song again at once. **The click and playhead over Bluetooth follow the switch as it is now**: turned off mid-show, the leader sends one last frame saying they stopped and then serves no more, and a member reads none. A phone with no internet stops; a phone online keeps the beat (the leader sends what runs again on the Realtime channel). Back on mid-show, what runs is served again | clock: yes (#265 #268). click / playhead on the live characteristic: yes (#274, `release-fix/ble-live-flag`) |
+| `song_page_v2` | The song page that opens on the music, the one editor, Add song on that screen and a setlist on the song page: the pages from before come back (the section below) | What a person chose on the new page stays on their device and account and does nothing; setlist keys are still read by Live | yes (2.0) |
+| `my_songs` | My songs: its place in the Repertoire, on Home with no band and on the Band page, and bringing or proposing songs | What was saved stays on the server and comes back with the switch | yes (2.0) |
 
 ## How it works
 
@@ -164,7 +166,7 @@ UPDATE public.platform_switches SET enabled = false, note = 'why, who, when', up
 
 The phones read it with the band's other flags (memory, then the device, refreshed every 10 minutes). Mixing phones with and without it in one band is safe: the peek only changes what *this* phone shows.
 
-**Test devices** (emulator gate, two-phone checks) can force it whatever the band says: in the web inspector, `localStorage.setItem('bw-live-v2', 'on')` (or `'off'`; remove the key to follow the band again), then reopen Stage.
+**Test devices** (emulator gate, two-phone checks) can force it whatever the band says: in the web inspector, `localStorage.setItem('bw-live-v2', 'on')` (or `'off'`; remove the key to follow the switch again), then reopen Stage.
 
 ## Rollout flag: `digital_scores` (per band, OFF by default)
 
@@ -180,9 +182,9 @@ Off: nothing is asked, nothing shows, and a song that had only its score has not
 
 To see it in a development build: the demo with `?demo-fixture=scores`.
 
-## Rollout flag: `song_page_v2` (per band, OFF by default)
+## `song_page_v2`: on for everybody (kill switch)
 
-The song page that opens on the music, plays there, and goes through a setlist (Repertoire 2.0, blocks 1, 2, 5, 6 and 7), in the same flag system as `live_v2`: switched on for one band or for everyone, and off for good, with the same three statements and the key `song_page_v2`. Two migrations, both additive and in any order with the app: 330 (a setlist's own keys) and 331 (how a person reads, on every device). Turn it on for a band once its people have the new app: an app from before reads the song's own key while the band plays the setlist's.
+The song page that opens on the music, plays there, and goes through a setlist (Repertoire 2.0, blocks 1, 2, 5, 6 and 7), on for every band, and for people with no band, from the first opening and offline. It is a kill switch (`app_flags`, the table at the top, key `song_page_v2`; 332 adds its row): `UPDATE public.app_flags SET enabled = false, updated_at = now() WHERE key = 'song_page_v2';`. Two migrations, both additive and in any order with the app: 330 (a setlist's own keys) and 331 (how a person reads, on every device). An app from before 2.0 reads the song's own key while the band plays the setlist's.
 
 On:
 
@@ -204,11 +206,11 @@ On:
 
 Off: today's page and today's editor, unchanged. What a person chose with the flag on stays on their device and does nothing.
 
-**Test devices** can force it whatever the band says: in the web inspector, `localStorage.setItem('bw-song-page-v2', 'on')` (or `'off'`; remove the key to follow the band again), then open the song again.
+**Test devices** can force it whatever the switch says: in the web inspector, `localStorage.setItem('bw-song-page-v2', 'on')` (or `'off'`; remove the key to follow the switch again), then open the song again.
 
-## Rollout flag: `my_songs` (per band, OFF by default)
+## `my_songs`: on for everybody (kill switch)
 
-My songs (Repertoire 2.0): each musician's own songs and setlists beside the band's, in the same Repertoire. Same system and statements as `song_page_v2`, key `my_songs`. It needs the migrations from 325 on: don't switch it on before they are applied.
+My songs (Repertoire 2.0): each musician's own songs and setlists beside the band's, in the same Repertoire. On for everybody, with a band or without; switched off like `song_page_v2`, key `my_songs`. It needs the migrations from 325 on: apply them before the 2.0 builds go out, or switch it off first.
 
 On: the Repertoire has two places, the band's and My songs; a search looks in both; songs and setlists can be brought from a band and proposed back; admins review a member's version part by part. Off: the Repertoire as before; what was saved stays.
 

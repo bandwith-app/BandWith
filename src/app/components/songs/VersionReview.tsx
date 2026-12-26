@@ -12,11 +12,15 @@ import { type SongSuggestion } from '@/lib/songSuggestions';
 import { reviewSongVersion } from '@/lib/services/mySongs';
 import { PART_FIELDS, SONG_PARTS, samePart, type SongFields, type SongPart } from '@/lib/mySongs/versions';
 import { SongDiff } from './SongDiff';
+import { ChartPair, canDraw } from './ChartPair';
+import { stripVoiceMarkers, voicesLost } from '@/lib/voiceParts';
 
 /**
  * A member's own version of a band's song, for the admins: only the parts that
  * differ, each to take or leave. A part the band changed meanwhile has no
  * answer until the admin gives one, so nothing newer is ever written over.
+ * Nothing is taken unseen: words and charts are drawn, and a chart that can't
+ * be is left out unless the admin says so.
  */
 export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBack: () => void; onDone: () => void }> = ({ s, song: loaded, onBack, onDone }) => {
   const t = useT();
@@ -29,7 +33,11 @@ export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBa
   // What needs an answer comes first.
   const parts = [...differ.filter(clash), ...differ.filter((p) => !clash(p))];
   const [take, setTake] = React.useState<Partial<Record<SongPart, boolean>>>({});
-  const answer = (p: SongPart): boolean | undefined => take[p] ?? (clash(p) ? undefined : true);
+  const [undrawn, setUndrawn] = React.useState(false);
+  const chartSeen = !undrawn && canDraw(theirs.chord_chart) && canDraw(now.chord_chart);
+  const answer = (p: SongPart): boolean | undefined => take[p] ?? (clash(p) ? undefined : p !== 'chart' || chartSeen);
+  // Who sings what stays the band's (327): where a changed line can't keep it, the admin knows before saying yes.
+  const unsung = React.useMemo(() => voicesLost(now.lyrics, stripVoiceMarkers(theirs.lyrics)), [now, theirs]);
   const open = parts.filter((p) => answer(p) === undefined);
   const taken = parts.filter((p) => answer(p));
   const [declining, setDeclining] = React.useState(false);
@@ -91,10 +99,19 @@ export const VersionReview: React.FC<{ s: SongSuggestion; song: SongFields; onBa
                 </>
               )}
               {p === 'words' && answer(p) !== false && (
-                <div className="-mx-1">
-                  <SongDiff from={now.lyrics} to={theirs.lyrics} />
-                </div>
+                <>
+                  <div className="-mx-1">
+                    <SongDiff from={now.lyrics} to={theirs.lyrics} />
+                  </div>
+                  {unsung > 0 && (
+                    <p className="flex items-start gap-2 bw-body-sm">
+                      <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />
+                      {unsung === 1 ? t('Who sings what changes on 1 line. Mark it again after you accept.') : t('Who sings what changes on {count} lines. Mark it again after you accept.', { count: unsung })}
+                    </p>
+                  )}
+                </>
               )}
+              {p === 'chart' && <ChartPair band={now.chord_chart} theirs={theirs.chord_chart} name={name} drawn={chartSeen} onFail={() => setUndrawn(true)} />}
               {(p === 'note' || p === 'name') && <p className="bw-body-md whitespace-pre-wrap [overflow-wrap:anywhere]">{shortValue(theirs, p)}</p>}
             </Card>
           );

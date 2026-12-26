@@ -254,6 +254,8 @@ export interface SuggestionsScreen {
   suggestionId?: string;
   /** Its band, when the Repertoire shows another one than the open band. */
   bandId?: string;
+  /** Opened straight on this suggestion (a notification): its Back leaves the pages that came with it too. */
+  leave?: () => void;
 }
 
 let screen: SuggestionsScreen | null = null;

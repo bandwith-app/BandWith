@@ -5,6 +5,7 @@ import { cn } from './utils';
 import { useT } from '@/lib/i18n';
 import { sendWaitingNow, useWaitingChanges } from '@/app/hooks/useLiveOutbox';
 import { updatedWhen, useLastSynced } from '@/lib/lastSynced';
+import { useHeldForSong } from '@/lib/stageSong';
 import { WaitingOnPhoneSheet } from './WaitingOnPhoneSheet';
 
 interface OfflineBannerProps {
@@ -66,7 +67,8 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   }, [held, went]);
   const notLeaving = held && stuck && !showReconnected;
 
-  const visible = !isOnline || showReconnected || notLeaving;
+  // In Live it comes and goes with the next song: the page never moves under who is playing.
+  const visible = useHeldForSong(!isOnline || showReconnected || notLeaving);
   const bannerRef = useRef<HTMLDivElement>(null);
 
   // While the banner shows, publish the height of its strip below the status

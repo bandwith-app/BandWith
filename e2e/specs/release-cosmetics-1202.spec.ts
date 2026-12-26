@@ -61,13 +61,15 @@ test('@smoke Live: every run-of-show time fits its tile', async ({ app }) => {
     const bounds = list.getBoundingClientRect();
     return Array.from(list.querySelectorAll('li')).flatMap((tile) => {
       const t = tile.getBoundingClientRect();
+      // 2.0: a step is a column under a line; the edge to keep away from is only there on a tile with a border.
+      const edge = parseFloat(getComputedStyle(tile).borderLeftWidth) > 0 ? 1 : -0.5;
       const out: string[] = [];
       if (t.right > bounds.right + 0.5) out.push(`tile "${tile.textContent}" past the row`);
       for (const line of Array.from(tile.querySelectorAll('span'))) {
         const range = document.createRange();
         range.selectNodeContents(line);
         const r = range.getBoundingClientRect();
-        if (r.right > t.right - 1 || r.left < t.left + 1) out.push(`"${line.textContent}" past its tile`);
+        if (r.right > t.right - edge || r.left < t.left + edge) out.push(`"${line.textContent}" past its tile`);
       }
       return out;
     });

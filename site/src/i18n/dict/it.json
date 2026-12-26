@@ -7,6 +7,7 @@
  "<em>Fee</em>{usd}": "<em>Compenso</em>{usd}",
  "<em>Fee</em>To be discussed": "<em>Compenso</em>Da definire",
  "<b>Schedule conflict</b>{x}": "<b>Conflitto di calendario</b>{x}",
+ "No schedule conflicts in your calendar": "Nessun conflitto nel tuo calendario",
  "You’re confirmed": "Sei confermato",
  "Extra band fee / services": "Extra band / servizi",
  "Starts": "Inizia",

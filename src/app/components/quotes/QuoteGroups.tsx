@@ -45,8 +45,9 @@ const QuoteRow = <Q extends Quote>({ quote, turn, first, signals, money, busy, o
   const title = quote.eventTitle || quote.eventName || t('Untitled quote');
   const action = quoteStepLabel(turn, t);
   const meta = [
-    quote.clientName,
-    sent && !isNaN(sent.getTime()) ? t('sent {date}', { date: sent.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }) }) : null,
+    // Said once: a quote with no title of its own has the client's name as its title, and "Sent today" is the state.
+    quote.clientName !== title && quote.clientName,
+    turn.state !== 'sent_today' && sent && !isNaN(sent.getTime()) ? t('sent {date}', { date: sent.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }) }) : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -79,7 +80,7 @@ const QuoteRow = <Q extends Quote>({ quote, turn, first, signals, money, busy, o
         </span>
         <span className="shrink-0 flex items-center gap-1 pt-4">
           <span className="bw-label-md whitespace-nowrap">{money(quote)}</span>
-          {!action && <ChevronRight className="w-5 h-5 text-muted-foreground" aria-hidden />}
+          <ChevronRight className="w-5 h-5 text-muted-foreground" aria-hidden />
         </span>
       </button>
       {turn.state === 'question' && signals?.question && (
@@ -94,7 +95,7 @@ const QuoteRow = <Q extends Quote>({ quote, turn, first, signals, money, busy, o
           className={cn(
             'self-end mt-2 min-h-11 px-4 rounded-full bw-label-sm transition-transform active:scale-[var(--press-scale,0.97)] disabled:opacity-60',
             'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',
-            first ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border-[1.5px] border-foreground/40 text-foreground',
+            first ? 'bg-accent text-accent-foreground' : 'border-[1.5px] border-foreground/40 text-foreground',
           )}
         >
           {action}

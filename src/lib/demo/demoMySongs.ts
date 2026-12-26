@@ -5,6 +5,7 @@
  * review writes nothing when what the admin saw changed meanwhile.
  */
 import { changesFor, pickParts, PART_FIELDS, SONG_PARTS, type SongFields, type SongPart } from '@/lib/mySongs/versions';
+import { keepVoiceParts, stripVoiceMarkers } from '@/lib/voiceParts';
 import type { Row } from './seed';
 
 export interface DemoMySongsCtx {
@@ -19,6 +20,8 @@ const refused = (message: string, code = '42501'): Out => ({ data: null, error: 
 const ok = (data: unknown): Out => ({ data, error: null });
 
 const fieldsOf = (s: Row): SongFields => pickParts(s as SongFields, SONG_PARTS);
+/** Who sings what stays the band's (327 bw_keep_voice_parts). */
+const voicesKept = (band: unknown, words: unknown) => keepVoiceParts(String(band ?? ''), stripVoiceMarkers(String(words)));
 const nameKey = (s: Row) => `${String(s.title ?? '').trim().toLowerCase()}|${String(s.artist ?? '').trim().toLowerCase()}`;
 
 export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out | null {
@@ -150,7 +153,8 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
       // An admin's own goes straight in, unless the band's song isn't the one they were looking at.
       if (admin) {
         if (!asSeen(args.p_seen, there, ALL)) return ok({ status: 'conflict' });
-        Object.assign(there, pickParts(mine as SongFields, parts), { updated_at: now });
+        const mineNow: Row = pickParts(mine as SongFields, parts);
+        Object.assign(there, mineNow, mineNow.lyrics ? { lyrics: voicesKept(there.lyrics, mineNow.lyrics) } : {}, { updated_at: now });
         relink({ base: { ...base, ...pickParts(mine as SongFields, parts) }, suggestion_id: null });
         ctx.persist();
         return ok({ status: 'added' });
@@ -189,7 +193,7 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
       if (!parts.length) return refused('Nothing chosen', '22023');
       if (!asSeen(args.p_seen, song, parts.flatMap((x) => PART_FIELDS[x]))) return ok({ conflict: true, current: fieldsOf(song) });
       const apply = Object.fromEntries(parts.flatMap((x) => PART_FIELDS[x]).filter((f) => f in g.proposed).map((f) => [f, g.proposed[f]]));
-      Object.assign(song, apply, { updated_at: now });
+      Object.assign(song, apply, apply.lyrics ? { lyrics: voicesKept(song.lyrics, apply.lyrics) } : {}, { updated_at: now });
       const link = table('song_links').find((l) => l.owner_id === g.created_by && l.source_song_id === song.id);
       // Those parts are the same on both sides now; the rest keeps its story.
       if (link) link.base = { ...link.base, ...apply };

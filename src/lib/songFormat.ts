@@ -6,9 +6,9 @@
  * song's iReal chart and key. Pure: no React, no network.
  */
 import type { SongScore } from './score/parts';
-import { chordLabel, type ChartSection, type SongChart } from './ireal';
+import { chordLabel, keyLabel, type ChartSection, type SongChart } from './ireal';
 import { chordRow, chordRowText, isChordToken, parseJsonLyrics, parseLyrics, sungVowels, withRowChords, type ChordRowPart, type LyricsSection } from './lyrics';
-import { foldSemitones, parseKey, pitchClass, transposeLyrics, prefersFlats } from './transpose';
+import { foldSemitones, parseKey, pitchClass, transposeChart, transposeLyrics, prefersFlats } from './transpose';
 import { instrumentKeys } from './instruments';
 import { lyricHeading } from './lyricHeading';
 import { chordTokenSymbol } from './musicSymbols';
@@ -390,6 +390,21 @@ export function checkKey(lyrics: string | null | undefined, songKey: string | nu
   const minor = expectedKey.minor;
   const foundPc = minor ? (majorTonic(guess) + 9) % 12 : majorTonic(guess);
   return { found: keyName(foundPc, minor), expected: keyName(expectedKey.pc, minor), semitones: shift };
+}
+
+/**
+ * The words are in the song's key and the chart isn't: how far to move the
+ * chart. Only when moving it brings its chords closer to those on the words:
+ * a chart may say a key and be written in another.
+ */
+export function checkChartKey(lyrics: string | null | undefined, songKey: string | null | undefined, chart: SongChart | null | undefined): KeyCheck | null {
+  const song = parseKey(songKey);
+  const own = parseKey(chart?.key?.replace(/-$/, 'm'));
+  if (!chart || !song || !own) return null;
+  const semitones = foldSemitones(majorTonic(song) - majorTonic(own));
+  const off = chordsMissingFromChart(lyrics, chart).length;
+  if (!semitones || !off || chordsMissingFromChart(lyrics, transposeChart(chart, semitones)).length >= off) return null;
+  return { found: keyLabel(chart.key) ?? keyName(own.pc, own.minor), expected: keyName(song.pc, song.minor), semitones };
 }
 
 /** The lyrics' chords moved to the song's key (the KeyCheck proposal). */

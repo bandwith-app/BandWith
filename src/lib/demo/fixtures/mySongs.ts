@@ -92,10 +92,13 @@ export function addMySongs(db: DemoDB, empty = false): boolean {
   // Marta's version of a Velvet Static song, waiting for me. The band changed the tempo meanwhile.
   const harbor = db.songs.find((s) => s.title === 'Harbor Lights' && s.band_id === IDS.band)!;
   const was = fields(harbor);
+  // The last bar of the first section goes to the relative minor.
+  const herChart = JSON.parse(JSON.stringify(was.chord_chart));
+  if (herChart) herChart.sections[0].bars[3].chords = ['C', 'A-7'];
   db.song_suggestions.unshift({
     id: id(501), band_id: IDS.band, song_id: harbor.id, song_title: 'Harbor Lights', kind: 'version',
-    proposed: { lyrics: String(was.lyrics ?? '').split('\n').map((l, i) => (i === 4 ? 'I can hear the engines slow' : l)).join('\n'), key: 'A', bpm: 94 },
-    original: { lyrics: was.lyrics, key: was.key, bpm: 84 }, message: 'Higher for my voice. The second line is new.', status: 'pending', reason: null, applied: null,
+    proposed: { lyrics: String(was.lyrics ?? '').split('\n').map((l, i) => (i === 4 ? 'I can hear the engines slow' : l)).join('\n'), key: 'A', bpm: 94, chord_chart: herChart },
+    original: { lyrics: was.lyrics, key: was.key, bpm: 84, chord_chart: was.chord_chart }, message: 'Higher for my voice. The second line is new, and the last bar of A.', status: 'pending', reason: null, applied: null,
     created_by: IDS.marta, created_at: at(0.1), reviewed_by: null, reviewed_at: null,
   });
   if (empty) {
