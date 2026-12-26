@@ -136,7 +136,6 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/event/rider/RiderStage.tsx': 'modal',
   '/src/app/components/notifications/EventRSVPSheet.tsx': 'modal',
   '/src/app/components/onboarding/WelcomeScreen.tsx': 'modal',
-  '/src/app/views/SettingsView.tsx': 'modal',
   '/src/app/components/profile/CreateBandModal.tsx': 'modal',
   '/src/app/components/notifications/NotificationDetailModal.tsx': 'modal',
   '/src/app/components/gear/KitDetail.tsx': { pane: 'kit page: covers the gear hub on one page, beside the kit list on two' },

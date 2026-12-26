@@ -105,7 +105,7 @@ import { useRehearsalNotes } from '@/app/components/event/useRehearsalNotes';
 import { useBandNotes } from '@/app/components/event/useBandNotes';
 import type { EarlierNotes } from './FromLastTime';
 import { rehearsalSongsTitle } from '@/lib/rehearsalSongsTitle';
-import { GigTabs } from './GigTabs';
+import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { fromLastTime } from '@/lib/toPractise';
 import { useBandFlag } from '@/lib/flags';
 import { useLiveV2 } from '@/lib/liveV2';
@@ -4472,16 +4472,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {/* ─── iPad: gig workspace tabs ─── */}
               {tab && (
-                <GigTabs
+                <SegmentedTabs
+                  variant="fit"
                   label={t('Gig workspace')}
                   value={tab}
                   onChange={setGigTab}
-                  className={cn(spanAll, tab === 'overview' && 'w-fit')}
+                  className={spanAll}
                   tabs={[
-                    ['overview', t('OVERVIEW')],
-                    ['setlist', t('SETLIST')],
-                    ...(riderHidden ? [] : ([['rider', t('RIDER & STAGE')]] as [typeof gigTab, string][])),
-                    ...(isAdmin ? ([['money', t('MONEY')]] as [typeof gigTab, string][]) : []),
+                    { value: 'overview' as typeof gigTab, label: t('OVERVIEW') },
+                    { value: 'setlist' as typeof gigTab, label: t('SETLIST') },
+                    ...(riderHidden ? [] : [{ value: 'rider' as typeof gigTab, label: t('RIDER & STAGE') }]),
+                    ...(isAdmin ? [{ value: 'money' as typeof gigTab, label: t('MONEY') }] : []),
                   ]}
                 />
               )}
@@ -4681,7 +4682,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             ) : undefined
           }
         >
-          <div className="dark flex flex-col gap-3" {...spotScope(event.eventId)}>
+          <div className="flex flex-col gap-3" {...spotScope(event.eventId)}>
             {activeSheet === 'fee' && (
               <FeePayoutsContent
                 isAdmin={isAdmin}
@@ -4785,7 +4786,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         data-testid={isQuote ? 'date-lineup-row' : undefined}
                         key={m.userId || i}
                         {...(m.userId ? { ...spot('lineup', m.userId), role: 'group', 'aria-label': m.name } : {})}
-                        className="flex items-center justify-between gap-3 rounded-[16px] bg-foreground/[0.08] px-3 py-3"
+                        className="flex items-center justify-between gap-3 rounded-[16px] bg-card px-3 py-3"
                       >
                         <MemberRow member={m} availability={isQuote} noWord={m.unread} detail={m.offLineup ? t('Not on the lineup') : undefined} />
                         {(isAdmin || m.userId === currentUserId) && m.fee > 0 && m.status !== 'declined' && (
@@ -4793,7 +4794,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         )}
                         {/* Subs are asked once the gig is confirmed: the server refuses before (178). */}
                         {canFindDeputy && !isQuote && m.status === 'declined' && !coverOf(m) && (
-                          <PillButton size="sm" variant="white" fullWidth={false} className="shrink-0" onClick={() => setDeputyFor(m)}>
+                          <PillButton size="sm" variant="dark" fullWidth={false} className="shrink-0" onClick={() => setDeputyFor(m)}>
                             {t('Find a sub', { context: 'button' })}
                           </PillButton>
                         )}
@@ -4811,7 +4812,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                                 key={r.id}
                                 type="button"
                                 {...spot('sub', r.id)}
-                                className="text-left flex items-center justify-between gap-3 rounded-[16px] bg-foreground/[0.08] px-3 py-3"
+                                className="text-left flex items-center justify-between gap-3 rounded-[16px] bg-card px-3 py-3"
                                 onClick={() => setDeputyFor(replaced || resolvedMembers.find((m) => m.status === 'declined') || null)}
                               >
                                 <span className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -4852,7 +4853,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {activeSheet === 'notes' && (
               <div className="flex flex-col gap-3">
                 {/* Venue & address */}
-                <div className="rounded-[16px] bg-foreground/[0.08] p-4 flex flex-col gap-3">
+                <div className="rounded-[16px] bg-card p-4 flex flex-col gap-3">
                   <div className="min-w-0 flex flex-col gap-1">
                     <span className="bw-label-sm text-muted-foreground">{t('Venue & location')}</span>
                     {personalNoPlace ? (
@@ -4886,7 +4887,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 {/* Client & event metadata: only what was entered */}
                 {!isPersonalGig &&
                   (clientName || clientPhone || clientEmail || event.dressCode || event.guests || event.performanceMinutes != null || event.indoorOutdoor) && (
-                    <div className="rounded-[16px] bg-foreground/[0.08] p-4 flex flex-col gap-3">
+                    <div className="rounded-[16px] bg-card p-4 flex flex-col gap-3">
                       {clientName && <KeyValueRow label={t('Client')} value={clientName} muted />}
                       {clientPhone && (
                         <KeyValueRow
@@ -4922,7 +4923,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   )}
 
                 {/* Notes */}
-                <div className="rounded-[16px] bg-foreground/[0.08] p-4 flex flex-col gap-2">
+                <div className="rounded-[16px] bg-card p-4 flex flex-col gap-2">
                   <span className="bw-label-sm text-muted-foreground">{t('Notes')}</span>
                   <p className="bw-body-md whitespace-pre-wrap select-text">
                     {event.notes || t('No additional notes recorded for this event.')}

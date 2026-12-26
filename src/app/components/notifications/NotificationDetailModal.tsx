@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { EmptyPane } from '@/app/components/bw/EmptyPane';
 import { askSpot, spot, spotScope } from '@/lib/spotlight';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -20,7 +22,6 @@ import {
   CheckCircle2,
   Poll,
   FileText,
-  Loader2,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { durations, easings } from '@/styles/motion';
@@ -608,7 +609,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
               <div className="max-w-xl mx-auto w-full flex items-end gap-3">
                 <div className="flex-1 min-w-0 flex flex-col gap-1">
                   <p className="bw-label-sm text-muted-foreground">{t('Activity & updates')}</p>
-                  <h1 className="bw-display-lg text-foreground truncate">{t('Inbox')}</h1>
+                  <h1 className="bw-display-lg text-foreground [overflow-wrap:anywhere]">{t('Inbox')}</h1>
                 </div>
                 {split ? (
                   // One way out, not two with the same name: the rail's Back on
@@ -821,9 +822,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
         <LoadFailed message={t('Couldn’t load your notifications')} onRetry={onRetry} retrying={retrying} />
       ) : retrying && allNotifications.length === 0 ? (
         // Still being read: not "No notifications yet" (a Wi-Fi that hangs).
-        <div role="status" aria-label={t('Loading…')} className="flex justify-center py-16">
-          <Loader2 className="w-6 h-6 animate-spin motion-reduce:animate-none text-muted-foreground" aria-hidden />
-        </div>
+        <SkeletonRows lead="circle" count={5} />
       ) : displayedRows.length === 0 ? (
         /* Figma: Inbox empty — centred icon tile, no card */
         <div className="flex flex-col items-center text-center gap-4 py-16">
@@ -1365,13 +1364,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
         <AnimatePresence>
       {!detailNotif && !behind && (
         // Nothing picked yet: what is picked opens here, the real page.
-        <div key="notifications-none" className="bw-pane-detail pointer-events-auto fixed inset-0 z-[101] flex flex-col items-center justify-center gap-4 px-8 text-center bg-background text-foreground">
-          <span className="w-14 h-14 rounded-[16px] bg-card flex items-center justify-center">
-            {pinned.length > 0 ? <Bell className="w-6 h-6" aria-hidden /> : <Check className="w-6 h-6" aria-hidden />}
-          </span>
-          {/* What waits says so on the list, with its answers: not again here. */}
-          {pinned.length === 0 && <p className="bw-h3">{t('All caught up')}</p>}
-          <p className="bw-body-sm text-muted-foreground max-w-xs">{t('Tap a notification to open it here.')}</p>
+        <div key="notifications-none" className="bw-pane-detail pointer-events-auto fixed inset-0 z-[101] flex flex-col bg-background text-foreground">
+          <EmptyPane>{t('Tap a notification to open it here.')}</EmptyPane>
         </div>
       )}
       {detailNotif && !behind && (

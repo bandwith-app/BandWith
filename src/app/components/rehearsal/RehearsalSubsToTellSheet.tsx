@@ -47,7 +47,7 @@ export const RehearsalSubsToTellSheet: React.FC<RehearsalTell & { onClose: () =>
       title={toTell.length === 1 ? t('Tell {name}', { name: toTell[0].name }) : t('Tell the booked subs')}
       zIndex={120}
       footer={
-        <PillButton variant="white" onClick={onClose}>
+        <PillButton variant="dark" onClick={onClose}>
           {t('Done')}
         </PillButton>
       }
@@ -55,7 +55,7 @@ export const RehearsalSubsToTellSheet: React.FC<RehearsalTell & { onClose: () =>
       {failed ? (
         <div className="flex items-center gap-2 flex-wrap">
           <p className="bw-body-md text-sheet-foreground">{t('Couldn’t load the gig’s subs.')}</p>
-          <PillButton variant="white" size="sm" fullWidth={false} onClick={() => setTick((n) => n + 1)}>
+          <PillButton variant="dark" size="sm" fullWidth={false} onClick={() => setTick((n) => n + 1)}>
             {t('Try again')}
           </PillButton>
         </div>

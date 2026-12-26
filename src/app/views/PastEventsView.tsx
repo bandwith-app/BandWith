@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { motion } from 'motion/react';
 import { StatusDot } from '@/app/components/bw/StatusDot';
+import { BarTitle } from '@/app/components/bw/BarTitle';
 import { cn } from '@/app/components/ui/utils';
 import { EventData } from '@/app/components/dashboard/EventCard';
 import { useT, dateName, intlLocale, localDecimal } from '@/lib/i18n';
@@ -226,15 +227,15 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
     >
       {/* Figma "Top Bar": back + H2 title on one 56pt row */}
       <header className="sticky top-0 z-30 bg-background px-4" style={{ paddingTop: 'var(--safe-top)' }}>
-        <div className="h-14 flex items-center gap-3">
+        <div className="max-w-[700px] w-full mx-auto min-h-14 py-1 flex items-center gap-3">
           <BackButton onClick={onClose} />
-          <h1 className="bw-h2 flex-1 min-w-0 truncate">{t('Past Events')}</h1>
+          <BarTitle>{t('Past Events')}</BarTitle>
           <AcademyHelpButton article="past-events" />
         </div>
       </header>
 
       <div
-        className="flex-1 flex flex-col gap-4 px-4 pt-2 max-w-[700px] w-full mx-auto"
+        className="flex-1 flex flex-col gap-4 px-4 pt-2 max-w-[732px] w-full mx-auto"
         style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}
       >
         {/* Metrics (Figma Metric: label, dot value, 4×12 meter) */}

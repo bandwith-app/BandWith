@@ -876,7 +876,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
           ) : (
             <>
               {/* The amount */}
-              <section className="rounded-[20px] bg-foreground/[0.06] p-4 flex flex-col gap-3">
+              <section className="rounded-[20px] bg-card p-4 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-3">
                   <span className="bw-label-sm text-muted-foreground">{t('Balance due')}</span>
                   {plan.mode === 'paid' ? <span className="bw-label-sm">{t('Paid')}</span> : link?.balance_sent_at ? <span className="bw-label-sm">{t('Asked')}</span> : null}
@@ -910,7 +910,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
 
               {/* 211: the balance as a numbered invoice, its receipt once paid */}
               {prev ? (
-                <section className="rounded-[20px] bg-foreground/[0.06] p-4 flex flex-wrap items-center justify-between gap-3" data-testid="balance-invoice">
+                <section className="rounded-[20px] bg-card p-4 flex flex-wrap items-center justify-between gap-3" data-testid="balance-invoice">
                   <div className="min-w-0 flex flex-col gap-1">
                     <span className="bw-body-sm font-semibold break-words">
                       {docNumber
@@ -1203,7 +1203,7 @@ const WayRow: React.FC<{
 }> = ({ label, detail, checked, disabled, onChange }) => {
   const id = React.useId();
   return (
-    <div className={cn('flex items-center justify-between gap-3 rounded-[16px] bg-foreground/[0.06] px-4 py-3', disabled && 'opacity-60')}>
+    <div className={cn('flex items-center justify-between gap-3 rounded-[16px] bg-card px-4 py-3', disabled && 'opacity-60')}>
       <label htmlFor={id} className="flex flex-col min-w-0 cursor-pointer">
         <span className="bw-label-sm">{label}</span>
         {detail && <span className="bw-body-sm text-muted-foreground truncate">{detail}</span>}

@@ -130,7 +130,7 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
   const sheetTitle = initialTemplate ? t('Edit setlist') : t('New setlist');
 
   const footer = (
-    <div className="dark">
+    <div>
       {hasChanges ? (
         <PillButton onClick={() => handleSaveAction(false)} disabled={!name} icon={<Save className="w-[18px] h-[18px]" />}>
           {initialTemplate ? t('Update setlist') : t('Create setlist')}
@@ -154,10 +154,9 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
       footer={footer}
       zIndex={110}
     >
-      <div className="dark flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
         {/* Name + meta */}
         <PillField
-          tone="sheet"
           label={t('Setlist name')}
           value={name}
           onChange={(e) => setName(e.target.value)}

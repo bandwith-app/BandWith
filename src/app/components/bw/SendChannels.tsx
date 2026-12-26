@@ -1,6 +1,5 @@
 import React from 'react';
 import { PillButton } from '@/app/components/bw/Form';
-import { cn } from '@/app/components/ui/utils';
 
 /**
  * The ways to send a document to a client, on top of its send screen (12-20
@@ -20,13 +19,10 @@ export interface SendChannel {
 
 export const SendChannels: React.FC<{
   channels: SendChannel[];
-  /** On the dark sheet (default) or a light page. */
-  tone?: 'sheet' | 'light';
   label: string;
-}> = ({ channels, tone = 'sheet', label }) => {
+}> = ({ channels, label }) => {
   const [first, ...rest] = channels;
   if (!first) return null;
-  const outline = tone === 'sheet' ? 'border-sheet-foreground text-sheet-foreground' : undefined;
   return (
     <div role="group" aria-label={label} className="flex flex-col gap-2">
       <PillButton icon={first.icon} loading={first.loading} disabled={first.disabled} onClick={first.onClick}>
@@ -36,7 +32,7 @@ export const SendChannels: React.FC<{
         // Two to a row where their words fit; with large text, one under the other.
         <div className="flex flex-wrap gap-2">
           {rest.map((c) => (
-            <PillButton key={c.id} variant="outline" fullWidth={false} className={cn('flex-[1_1_130px] min-w-fit', outline)} icon={c.icon} loading={c.loading} disabled={c.disabled} onClick={c.onClick}>
+            <PillButton key={c.id} variant="outline" fullWidth={false} className="flex-[1_1_130px] min-w-fit" icon={c.icon} loading={c.loading} disabled={c.disabled} onClick={c.onClick}>
               {c.label}
             </PillButton>
           ))}

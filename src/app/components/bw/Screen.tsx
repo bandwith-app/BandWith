@@ -13,6 +13,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { presets } from '@/styles/motion';
 import { useLeaveGuard, type LeaveGuardOptions } from '@/app/components/bw/LeaveGuard';
+import { useSheetTone } from '@/lib/onStage';
 import { watchSize } from '@/lib/watchSize';
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -588,12 +589,14 @@ export interface BwSheetProps {
   onClose: () => void;
   title: React.ReactNode;
   overline?: React.ReactNode;
-  /** Dark (default, Figma Sheet Header Style=Dark) or Light. */
+  /** Left out, the sheet is as light or dark as the page it opens from, and black in Live. `dark`: always black. */
   tone?: 'dark' | 'light';
   /** Pinned bottom area (primary action). */
   footer?: React.ReactNode;
   children?: React.ReactNode;
   closeLabel?: string;
+  /** Ids of what is read out with the title when it opens (a question's consequences). */
+  describedBy?: string;
   zIndex?: number;
   /**
    * iPhone Duo open: the sheet belongs to the leading page instead of the
@@ -639,17 +642,19 @@ export interface BwSheetProps {
 
 /**
  * Bottom sheet with the Figma "Sheet Header" (grabber, overline, H1 title,
- * Outline SM close). Dark tone uses bg/sheet; content inherits the sheet colours.
+ * Outline SM close). What is inside uses the page's own colors (bg-card, text-muted-foreground…): on a
+ * black sheet they are the dark theme's by themselves.
  */
 export const BwSheet: React.FC<BwSheetProps> = ({
   open,
   onClose: close,
   title,
   overline,
-  tone = 'dark',
+  tone,
   footer,
   children,
   closeLabel = t('Close'),
+  describedBy,
   zIndex: ownZ = 90,
   leading = false,
   portal = true,
@@ -661,7 +666,9 @@ export const BwSheet: React.FC<BwSheetProps> = ({
   appear = true,
 }) => {
   const titleId = React.useId();
-  const dark = tone === 'dark';
+  const live = useSheetTone();
+  const [onDark, setOnDark] = React.useState(false);
+  const dark = (tone ?? (onDark ? 'dark' : live)) === 'dark';
   // On <body> the sheet no longer sits inside the stacking context of the
   // layer that opened it (a hub at z 70, a detail at z 120…): an anchor left
   // in place reads that layer's z-index so the scrim and the sheet stay above
@@ -670,6 +677,9 @@ export const BwSheet: React.FC<BwSheetProps> = ({
   const [hostZ, setHostZ] = React.useState(0);
   React.useLayoutEffect(() => {
     if (!open || !portal) return;
+    // Opened from something always dark (not from the dark theme, which is on <html>).
+    const around = anchorRef.current?.closest('.dark');
+    setOnDark(!!around && around !== document.documentElement);
     let z = 0;
     for (let el = anchorRef.current?.parentElement ?? null; el && el !== document.body; el = el.parentElement) {
       const v = Number.parseInt(getComputedStyle(el).zIndex, 10);
@@ -732,6 +742,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
+            aria-describedby={describedBy}
             tabIndex={-1}
             initial={enter}
             animate={card ? { opacity: 1, y: 0, scale: 1 } : { y: 0 }}
@@ -742,7 +753,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
               leading && 'bw-leading-sheet',
               picker && 'bw-picker',
               navAnchor && 'bw-nav-popover',
-              dark ? 'bg-sheet text-sheet-foreground' : 'bg-background text-foreground',
+              dark ? 'dark bg-sheet text-sheet-foreground' : 'bw-sheet-page bg-background text-foreground',
               className,
             )}
             data-state="open"
@@ -751,15 +762,15 @@ export const BwSheet: React.FC<BwSheetProps> = ({
           >
             <div className="shrink-0 px-5 pt-3 pb-2 flex flex-col gap-3" {...drag.handle}>
               {!card && (
-                <span className={cn('mx-auto w-10 h-[5px] rounded-full', dark ? 'bg-sheet-foreground/85' : 'bg-muted-foreground/55')} />
+                <span className={cn('mx-auto w-10 h-[5px] rounded-full', dark ? 'bg-foreground/85' : 'bg-muted-foreground/55')} />
               )}
               <div className="flex items-start gap-3">
                 <div className="flex-1 min-w-0 flex flex-col gap-1">
-                  {overline && <p className={cn('bw-label-sm', dark ? 'text-sheet-foreground/85' : 'text-muted-foreground')}>{overline}</p>}
+                  {overline && <p className="bw-label-sm text-muted-foreground">{overline}</p>}
                   <h2 id={titleId} className="bw-h1 [overflow-wrap:anywhere]">{keepHyphenatedWhole(title)}</h2>
                 </div>
                 {headerAction}
-                <IconButton label={closeLabel} icon={<X />} size="sm" variant={dark ? 'sheet' : 'outline'} onClick={onClose} />
+                <IconButton label={closeLabel} icon={<X />} size="sm" onClick={onClose} />
               </div>
             </div>
             {/* A tab stop, so a long list without buttons scrolls by keyboard too. */}

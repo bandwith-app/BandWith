@@ -6,6 +6,8 @@ import { cn } from '@/app/components/ui/utils';
 export const Toggle: React.FC<React.ComponentProps<typeof SwitchPrimitive.Root>> = ({ className, ...props }) => (
   <SwitchPrimitive.Root
     className={cn(
+      // 44 px to touch, 32 to see.
+      "relative after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']",
       'inline-flex h-8 w-[52px] shrink-0 items-center rounded-full p-1 transition-colors outline-none cursor-pointer',
       'data-[state=checked]:bg-surface-inverse data-[state=unchecked]:bg-foreground/15',
       'focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card',

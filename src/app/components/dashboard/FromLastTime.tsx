@@ -23,7 +23,7 @@ export interface EarlierNotes {
 export const EarlierRow: React.FC<{ note: RehearsalNote; earlier: EarlierNotes; dark?: boolean }> = ({ note, earlier, dark }) => {
   const t = useT();
   const done = note.status === 'ok';
-  const pill = cn('flex items-center gap-1.5 min-h-11 px-3 rounded-full bw-label-sm whitespace-nowrap border shrink-0', dark ? 'border-white/40 text-white' : 'border-border');
+  const pill = cn('flex items-center gap-1.5 min-h-11 px-3 rounded-full bw-label-sm whitespace-nowrap border shrink-0', dark ? 'border-foreground/40 text-foreground' : 'border-border');
   return (
     <div className="flex items-center gap-2 min-w-0">
       <div className="flex-1 min-w-0">
@@ -64,7 +64,7 @@ export const EarlierNotesSheet: React.FC<{
   const list = songId ? earlier.notes.filter((n) => n.songId === songId) : [];
   return (
     <BwSheet open={!!songId} onClose={onClose} closeLabel={t('Close sheet')} overline={t('From last time')} title={title}>
-      <div className="dark flex flex-col divide-y divide-border">
+      <div className="flex flex-col divide-y divide-border">
         {list.map((n) => (
           <EarlierRow key={n.id} note={n} earlier={earlier} />
         ))}

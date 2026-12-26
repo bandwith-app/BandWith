@@ -234,11 +234,11 @@ export const GigKitSection: React.FC<{
       overline={t('Gear kit')}
       title={t('Kit for this gig')}
       zIndex={120}
-      footer={<PillButton variant="white" onClick={() => setPicking(false)}>{t('Done')}</PillButton>}
+      footer={<PillButton variant="dark" onClick={() => setPicking(false)}>{t('Done')}</PillButton>}
     >
       <div className="flex flex-col gap-4">
         {pickError && <FormError>{pickError}</FormError>}
-        <ul className="flex flex-col rounded-[24px] bg-sheet-foreground/[0.08] px-4 divide-y divide-white/10">
+        <ul className="flex flex-col rounded-[24px] bg-sheet-foreground/[0.08] px-4 divide-y divide-border">
           {(data?.kits ?? []).map((kit) => {
             const on = linkedIds.has(kit.id);
             const s = summaries.get(kit.id)!;
@@ -259,7 +259,7 @@ export const GigKitSection: React.FC<{
                   {busyId === kit.id ? (
                     <Loader2 className="w-5 h-5 animate-spin" />
                   ) : (
-                    <span className={cn('min-h-8 px-3 py-1 rounded-full inline-flex items-center gap-1.5 bw-label-xs shrink-0', on ? 'bg-white text-black' : 'border border-white/40')}>
+                    <span className={cn('min-h-8 px-3 py-1 rounded-full inline-flex items-center gap-1.5 bw-label-xs shrink-0', on ? 'bg-foreground text-background' : 'border border-foreground/40')}>
                       {on && <Check className="w-3.5 h-3.5" />}
                       {on ? t('Kit added') : t('Add kit')}
                     </span>
@@ -340,7 +340,7 @@ export const GigKitSection: React.FC<{
           zIndex={110}
           footer={canEdit ? <PillButton variant="outline" onClick={() => setPicking(true)}>{t('Change the kit')}</PillButton> : undefined}
         >
-          <div className="dark flex flex-col gap-4">{gigKits.length > 0 ? lists : <p className="bw-body-md text-muted-foreground">{t('No gear kit on this gig')}</p>}</div>
+          <div className="flex flex-col gap-4">{gigKits.length > 0 ? lists : <p className="bw-body-md text-muted-foreground">{t('No gear kit on this gig')}</p>}</div>
         </BwSheet>
         {pickSheet}
         {editor}

@@ -78,8 +78,7 @@ describe('Your turn', () => {
 const home = (extra: Record<string, unknown> = {}) => {
   const View = any(HomeView);
   return render(
-    <View selectedBand={{ id: 'b1', name: 'Velvet Static' }} expandedCard={null} setExpandedCard={() => {}} upcomingRehearsals={[]} currentRehearsal={null}
-      onRehearsalClick={() => {}} isHidden={false} currentUserId="u1" eventMembersMap={{}} isAdmin dashboardData={{ upcomingEvents: [], recentQuotes: [] }} {...extra} />,
+    <View selectedBand={{ id: 'b1', name: 'Velvet Static' }} expandedCard={null} setExpandedCard={() => {}} upcomingRehearsals={[]} isHidden={false} currentUserId="u1" eventMembersMap={{}} isAdmin dashboardData={{ upcomingEvents: [], recentQuotes: [] }} {...extra} />,
   ).container;
 };
 /** One of Home's numbers, by its accessible name ("Label: value"). */

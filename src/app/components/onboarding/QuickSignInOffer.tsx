@@ -92,22 +92,22 @@ export const QuickSignInOffer: React.FC = () => {
             aria-labelledby="quick-offer-title"
             {...drag.sheet}
             onPointerDown={drag.handle.onPointerDown}
-            className="bw-sheet-card touch-none fixed inset-x-0 bottom-0 z-[301] bg-sheet text-sheet-foreground rounded-t-[24px] px-5 pt-2 sm:max-w-lg sm:mx-auto sm:bottom-6 sm:rounded-[24px]"
+            className="bw-sheet-card touch-none fixed inset-x-0 bottom-0 z-[301] bw-sheet-page bg-background text-foreground rounded-t-[24px] px-5 pt-2 sm:max-w-lg sm:mx-auto sm:bottom-6 sm:rounded-[24px]"
             style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}
             initial={{ y: '100%' }}
             animate={{ y: 0 }}
             exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 32, stiffness: 320 }}
           >
-            <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-white/40" aria-hidden />
+            <div className="mx-auto mb-5 h-1 w-10 rounded-full bg-muted-foreground/55" aria-hidden />
             <div className="w-16 h-16 rounded-[20px] bg-accent text-accent-foreground flex items-center justify-center mb-5">
               <Icon className="w-8 h-8" strokeWidth={1.75} />
             </div>
-            <p className="bw-label-sm text-white/70 mb-1">{t('Faster sign-in')}</p>
+            <p className="bw-label-sm text-muted-foreground mb-1">{t('Faster sign-in')}</p>
             <h2 id="quick-offer-title" className="bw-h2 text-[28px] mb-3">
               {replacing ? t('Use {name} for this account?', { name }) : t('Enable {name}?', { name })}
             </h2>
-            <p className="text-[16px] leading-[1.4] text-white/70 mb-6 break-words">
+            <p className="text-[16px] leading-[1.4] text-muted-foreground mb-6 break-words">
               {replacing
                 ? t('{name} now signs in {email}. Switch it to {newEmail}?', { name, email: replacing, newEmail: note.email })
                 : t('Sign in faster next time using {name}.', { name })}
@@ -116,7 +116,7 @@ export const QuickSignInOffer: React.FC = () => {
               <PillButton onClick={() => void enable()} loading={saving}>
                 {replacing ? t('Switch {name}', { name }) : t('Enable {name}', { name })}
               </PillButton>
-              <PillButton variant="ghost" size="md" className="text-white" onClick={decline}>
+              <PillButton variant="ghost" size="md" onClick={decline}>
                 {t('Not now')}
               </PillButton>
             </div>

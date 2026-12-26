@@ -30,8 +30,8 @@ const show = (isAdmin: boolean, datesUnread?: 'waiting' | 'failed', onRetryLineu
   const host = document.createElement('div');
   document.body.replaceChildren(host);
   const props = {
-    selectedBand: { id: 'b1', name: 'Velvet Static' }, expandedCard: null, setExpandedCard: () => {}, upcomingRehearsals: [], currentRehearsal: null,
-    onRehearsalClick: () => {}, isHidden: false, currentUserId: 'u1', eventMembersMap: {}, onSelectEvent: () => {}, isAdmin,
+    selectedBand: { id: 'b1', name: 'Velvet Static' }, expandedCard: null, setExpandedCard: () => {}, upcomingRehearsals: [],
+    isHidden: false, currentUserId: 'u1', eventMembersMap: {}, onSelectEvent: () => {}, isAdmin,
     dashboardData: { upcomingEvents: [], recentQuotes: [] },
     day: { host, changes: { list: () => [], unread: false, onOpen: () => {}, onRetry: () => {} }, lineups: () => 'read', datesUnread, nameOf: (m: { name: string }) => m.name, onRetryLineups, onPersonalGig: () => {}, inView: true },
   };
