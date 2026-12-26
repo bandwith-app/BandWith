@@ -160,17 +160,22 @@ DROP TRIGGER IF EXISTS songs_news_update ON public.songs;
 CREATE TRIGGER songs_news_update AFTER UPDATE OF status ON public.songs
   FOR EACH ROW WHEN (OLD.status = 'suggested' AND coalesce(NEW.status, '') NOT IN ('suggested', 'archived')) EXECUTE FUNCTION public.bw_trg_song_news();
 
--- An app from before 2.0 writes its own row a song: the one above says it.
+-- An app from before 2.0 writes its own row a song: the one above says it. What a person's
+-- app writes never says it comes from the server, so it never rings a phone. SECURITY INVOKER: it tells who writes.
 CREATE OR REPLACE FUNCTION public.bw_trg_song_added_once()
 RETURNS trigger LANGUAGE plpgsql SET search_path TO 'public'
 AS $$
 BEGIN
-  RETURN NULL;
+  IF current_user IN ('authenticated', 'anon') THEN
+    IF coalesce(NEW.data ->> 'suggested', '') <> 'true' THEN RETURN NULL; END IF;
+    NEW.data := NEW.data - 'kind' - 'server';
+  END IF;
+  RETURN NEW;
 END;
 $$;
 DROP TRIGGER IF EXISTS bw_notifications_song_added_once ON public.notifications;
 CREATE TRIGGER bw_notifications_song_added_once BEFORE INSERT ON public.notifications
-  FOR EACH ROW WHEN (NEW.type = 'song_added' AND coalesce(NEW.data ->> 'server', '') <> 'true' AND coalesce(NEW.data ->> 'suggested', '') <> 'true')
+  FOR EACH ROW WHEN (NEW.type = 'song_added')
   EXECUTE FUNCTION public.bw_trg_song_added_once();
 
 -- ── The words ───────────────────────────────────────────────────────────────
@@ -207,6 +212,8 @@ AS $$
 DECLARE
   v_was record;
   v_ids uuid[];
+  v_old uuid[];
+  v_kept uuid[];
   v_titles text[];
   v_by uuid[];
   v_count integer;
@@ -229,8 +236,12 @@ BEGIN
      AND NOT coalesce(n.read, false) AND n.created_at > now() - interval '3 hours'
    ORDER BY n.created_at DESC LIMIT 1 FOR UPDATE;
   IF v_was.id IS NOT NULL THEN
-    v_count := v_count + (v_was.data ->> 'count')::integer;
-    v_ids := ARRAY(SELECT x::uuid FROM jsonb_array_elements_text(v_was.data -> 'song_ids') x) || v_ids;
+    -- Those taken out since are no longer news.
+    v_old := ARRAY(SELECT x::uuid FROM jsonb_array_elements_text(v_was.data -> 'song_ids') WITH ORDINALITY y(x, o) ORDER BY o);
+    v_kept := ARRAY(SELECT u.id FROM unnest(v_old) WITH ORDINALITY u(id, o) JOIN songs s ON s.id = u.id AND s.band_id = p_band AND coalesce(s.status, '') NOT IN ('suggested', 'archived')
+                     WHERE u.id <> ALL (v_ids) ORDER BY o);
+    v_count := v_count + (v_was.data ->> 'count')::integer - (cardinality(v_old) - cardinality(v_kept));
+    v_ids := v_kept || v_ids;
   END IF;
   -- A push has little room: twenty say "several".
   v_ids := v_ids[1:20];
