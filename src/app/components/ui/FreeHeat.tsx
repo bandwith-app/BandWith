@@ -68,7 +68,7 @@ export const FreeHeatLegend: React.FC<{ className?: string; total?: number }> = 
   const t = useT();
   return (
     <div className={cn('flex items-center gap-2 min-w-0', className)}>
-      <span className="bw-label-xs text-muted-foreground truncate flex-1 min-w-0">
+      <span className="bw-label-xs text-muted-foreground flex-1 min-w-0">
         {total ? t('Free in band calendars · {n} members', { n: total }) : t('Free in band calendars')}
       </span>
       <span aria-hidden className="flex items-center gap-[3px] shrink-0">

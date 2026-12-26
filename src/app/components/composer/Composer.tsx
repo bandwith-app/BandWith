@@ -11,6 +11,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Check, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { IconButton, PillButton } from '@/app/components/bw';
+import { StatusDot } from '@/app/components/bw/StatusDot';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useT } from '@/lib/i18n';
 import { useFocusTrap } from '@/lib/focusTrap';
@@ -191,10 +192,14 @@ export const ComposerPreview: React.FC<{
 /** ✓ Event & client — one line of the preview checklist. */
 export const ComposerCheck: React.FC<{ done: boolean; children: React.ReactNode }> = ({ done, children }) => (
   <li className={cn('flex items-start gap-2 bw-body-sm', done ? 'text-foreground' : 'text-muted-foreground')}>
-    <Check
-      aria-hidden
-      className={cn('w-4 h-4 shrink-0 mt-[2px]', done ? 'text-success' : 'text-muted-foreground/40')}
-    />
+    {/* Only what is there has the check; what is still missing has an empty ring. */}
+    {done ? (
+      <Check aria-hidden className="w-4 h-4 shrink-0 mt-[2px] text-success" />
+    ) : (
+      <span aria-hidden className="w-4 h-4 shrink-0 mt-[2px] grid place-items-center">
+        <StatusDot tone="wait" />
+      </span>
+    )}
     <span className="min-w-0 [overflow-wrap:anywhere]">{children}</span>
   </li>
 );
