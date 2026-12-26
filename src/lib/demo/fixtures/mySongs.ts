@@ -68,7 +68,7 @@ export function addMySongs(db: DemoDB, empty = false): boolean {
   db.setlists.push({ id: id(210), band_id: MY_SPACE, name: 'Solo at the Lantern', description: null, is_template: false, song_count: 4, total_duration_seconds: 760, created_by: IDS.me, created_at: old, updated_at: old });
   [myTide, myLate, myBoats, myFerry].forEach((s, i) => db.setlist_songs.push({ id: id(240 + i), setlist_id: id(210), song_id: s.id, position: i + 1, set_number: 1, notes: null, created_at: old }));
 
-  const fields = (s: Row) => ({ title: s.title, artist: s.artist, lyrics: s.lyrics ?? null, key: s.key, bpm: s.bpm, time_signature: s.time_signature ?? null, duration_seconds: s.duration_seconds, notes: s.notes ?? null, chord_chart: s.chord_chart ?? null });
+  const fields = (s: Row) => ({ title: s.title, artist: s.artist, lyrics: s.lyrics ?? null, key: s.key, bpm: s.bpm, time_signature: s.time_signature ?? null, duration_seconds: s.duration_seconds, notes: s.notes ?? null, chord_chart: s.chord_chart ?? null, band_marks: s.band_marks ?? null });
   const link = (n: number, mine: Row, of: Row, base: Row = fields(of)): Row => ({ id: id(n), song_id: mine.id, owner_id: IDS.me, band_id: of.band_id, band_name: of.band_id === NIGHT_OWLS ? 'Night Owls' : 'Velvet Static', source_song_id: of.id, base, recording: !!of.audio_url, created_at: old });
   db.song_links = [
     link(400, myLate, late),

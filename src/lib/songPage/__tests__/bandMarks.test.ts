@@ -1,13 +1,31 @@
 import { describe, expect, it } from 'vitest';
 import type { SongChart } from '@/lib/ireal';
-import { asBandMarks, barsOf, marksToStore, mergeMarks, moveChart, openMarks, sameMarks, signsNow, withSigns, type BandMarks } from '../bandMarks';
+import { asBandMarks, barsOf, marksToStore, mergeMarks, moveChart, openMarks, sameMarks, signsNow, takeMarks, touchedMarks, withSigns, type BandMarks } from '../bandMarks';
 import type { Sign } from '../bandSigns';
+import takeCases from '../../../../supabase/tests/fixtures/marks-take.json?raw';
 
 const WORDS = '# Verse 1\n[C]Paper lamps on [G]Lantern Street\n[C]Playing half of [D]every song\n\n# Chorus\n[F]Hold on [G]to me\n\n# Verse 2\nRain along the platform';
 const bars = (n: number, on: Record<number, object> = {}) => Array.from({ length: n }, (_, i) => ({ chords: ['C'], ...on[i] }));
 const chart = (sections: unknown[]) => ({ v: 1, source: 'ireal', title: 'x', sections }) as SongChart;
 const SIGNS: Sign[] = [{ l: 0, w: -1, t: 'Guitar only' }, { l: 1, w: 1, t: 'Stop' }, { l: 2, w: 3, t: 'Build', hold: true }, { l: 6, w: 3, t: 'Soft' }];
 const marks = (signs = SIGNS, more: BandMarks = {}) => withSigns(more, WORDS, signs)!;
+
+describe('taking the band’s words (333: the same cases run in song_band_marks_take.pglite.mjs)', () => {
+  const cases = JSON.parse(takeCases) as { name: string; sameWords: boolean; touched: boolean; base: BandMarks | null; mine: BandMarks | null; band: BandMarks | null; out: BandMarks | null }[];
+  it.each(cases)('$name', ({ base, mine, band, out, sameWords, touched }) => {
+    expect(takeMarks(base, mine, band, sameWords)).toEqual(out);
+    expect(touchedMarks(base, mine, sameWords)).toBe(touched);
+    // Taken again, nothing changes.
+    expect(takeMarks(band, out, band, true)).toEqual(out);
+  });
+  it('mine is still on its word when the band wrote one more in that line', () => {
+    const was = withSigns(null, 'Harbor lights on the water', [{ l: 0, w: 1, t: 'Stop' }]);
+    const mine = withSigns(null, 'Harbor lights on the water', [{ l: 0, w: 1, t: 'My own' }]);
+    const words = 'Before it all\nHarbor lights shine on the water';
+    const band = withSigns(null, words, [{ l: 1, w: 1, t: 'Stop' }]);
+    expect(signsNow(takeMarks(was, mine, band, true), words)).toEqual({ signs: [{ l: 1, w: 1, t: 'My own' }], lost: [] });
+  });
+});
 
 describe('the signs on the words', () => {
   it('saved with their anchors, read back where they were', () => {

@@ -29,6 +29,8 @@ export interface BarMusicProps {
   song?: { id?: string | null; band_id?: string | null; bpm?: number | string | null };
   /** "Make it a phrase": the tools show Phrase. */
   onPhrase?: () => void;
+  /** Phrase: where its line goes when it isn't over the keys. */
+  lineAt?: HTMLElement | null;
 }
 
 /** `bar` with a field set, or taken out. */
@@ -80,7 +82,7 @@ const lastPlayer = () => { try { return localStorage.getItem(PLAYER_KEY) || 'Gui
 /** Any bar of a phrase opens it, and the panel stays on the bar that carries it while its bars change. */
 export const PhrasePad: React.FC<BarMusicProps> = (props) => <Carried key={props.at.join(':')} {...props} />;
 
-const Carried: React.FC<BarMusicProps> = ({ chart: draft, at: [s, b], change, wide, song }) => {
+const Carried: React.FC<BarMusicProps> = ({ chart: draft, at: [s, b], change, wide, song, lineAt }) => {
   const chart = phrasesInKey(draft);
   const [player, setPlayer] = React.useState(lastPlayer);
   const userId = useOptionalAuth()?.user?.id;
@@ -99,6 +101,7 @@ const Carried: React.FC<BarMusicProps> = ({ chart: draft, at: [s, b], change, wi
       chart={chart}
       at={[s, j]}
       wide={wide}
+      lineAt={lineAt}
       bpm={tempo(chart, song)}
       score={digital ? () => scoreText(userId, digital.path) : undefined}
       measure={digital?.form ? (scoreBarIndex(chart, digital.form)?.(s, j) ?? undefined) : undefined}

@@ -322,7 +322,7 @@ const music: AreaText = {
           items: [
             "La recherche regarde dans les morceaux du groupe et dans les tiens, et les montre en deux groupes, pour que tu saches toujours à qui est un morceau.",
             "Tu joues dans plusieurs groupes ? Touche le nom du groupe pour choisir de qui voir les morceaux, ou **Tous mes groupes** pour tous ensemble. Le reste de l’app reste sur le groupe actuel.",
-            "Un enregistrement ou une partition du groupe s’ouvre depuis la copie du groupe. Si tu quittes le groupe, il n’y est plus ; tes paroles, accords et notes restent.",
+            "Un enregistrement ou une partition du groupe s’ouvre depuis la copie du groupe. Si tu quittes le groupe, il n’est plus là ; tes paroles, tes accords et tes notes restent. Quand tu prends les modifications du groupe, ses indications arrivent avec ses paroles ; quand tu proposes ta version, tes indications restent dans ta chanson.",
           ],
         },
         { type: "note", tone: "privacy", text: "Un groupe ne voit jamais ce qu’il y a dans **Mes morceaux**. Il voit un morceau seulement quand tu le proposes ou l’ajoutes." },
@@ -393,7 +393,7 @@ const music: AreaText = {
           items: [
             "Dans le répertoire, touche le morceau : sa page s’ouvre sur les paroles, la grille ou la partition.",
             "Touche la page pour le menu, puis **Paroles**, **Partition** ou **Fichier de partition** pour changer de vue, et **Accords** pour montrer ou cacher les accords sur les paroles.",
-            "**Taille** change la taille du texte. **Ajusté** agrandit un morceau court autant que l’écran le permet ; un long défile à ta taille.",
+            "**Taille** change la taille du texte. **Ajusté** agrandit un morceau court autant que l’écran le permet ; un long défile à ta taille. Touche un accord, au-dessus des paroles ou dans la grille, pour voir sa position à la guitare.",
             "**Ma tonalité** décale les accords pour toi seul, sur cet appareil. Le morceau du groupe reste dans sa tonalité.",
           ],
         },
@@ -410,7 +410,7 @@ const music: AreaText = {
           type: "list",
           title: "My setup",
           items: [
-            "Dans le menu, touche **Mes réglages** : comment tu lis et écoutes, seulement pour toi. Il y a **Adapter à l’écran**, **Taille du texte**, **Ma tonalité**, **Accords**, **Signes de reprise** sur une grille, et **Les morceaux s’ouvrent sur**.",
+            "Dans le menu, touche **Mes réglages** : ta façon de lire et d’écouter, rien que pour toi. On y trouve **Adapter à l’écran**, **Taille du texte**, **Ma tonalité**, **Accords**, **Accords de guitare**, **Repères du groupe**, **Phrases et rythme**, **Signes de reprise** sur une grille et **Les morceaux s’ouvrent sur**. Tu ne vois que ce que le morceau contient.",
             "**Les morceaux s’ouvrent sur** part de ce que tu joues : les paroles si tu chantes, la grille pour la batterie et les percussions, sinon les paroles. Si tu choisis la même autre vue sur quelques morceaux, la page commence par elle et te le dit, avec **Annuler**.",
             "Dessous, ce que tu entends et vois pendant la lecture : **Surlignage mobile**, **Décompte**, **Son du décompte** et **Vibration du décompte**. Puis tes notes : **Ajouter une note** et **Ajouter un fichier** (voir [[my-notes-and-files]]).",
           ],
@@ -536,10 +536,28 @@ const music: AreaText = {
         },
         {
           type: "steps",
+          title: "Indications pour le groupe",
+          items: [
+            "Dans **Paroles et accords**, touche un mot, ou le nom d’une section, puis **Indications**.",
+            "Choisis **Stop**, **Tenir**, **Monter** ou **Doux**, ou écris tes propres mots, comme « batterie seule ».",
+            "Un morceau avec une grille a ses indications sur les mesures : touche une mesure, puis **Indications**. Si une partie revient, choisis si l’indication vaut à chaque fois ou seulement la 1re, la 2e fois, etc.",
+            "Le groupe les lit au-dessus des paroles, sur la grille et sur les cases d’accords, pas sur une partition. Chacun peut les masquer dans **Mes réglages**, avec **Repères du groupe**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Positions d’accords pour guitare",
+          items: [
+            "Touche **Positions** : il y a une carte par accord du morceau. Les flèches passent par les positions que l’appli connaît ; **Dessiner** crée la tienne.",
+            "Active **Les montrer dans le morceau** et tout le groupe les voit avec les accords. Sinon, chacun peut quand même toucher un accord, au-dessus des paroles ou dans la grille, pour voir sa position.",
+          ],
+        },
+        {
+          type: "steps",
           title: "Mesure par mesure",
           items: [
             "Touche **Grille**. S’il n’y a pas encore de grille, pars de **Depuis les accords des paroles**, **L’écrire à la main** ou **Importer une grille**.",
-            "Touche une mesure pour changer ses accords, ses reprises et ce qui la suit. Touche le nom d’une section pour la renommer, la déplacer, la copier ou la supprimer.",
+            "Touche une mesure pour changer ses accords, ses reprises et ce qui suit, pour y mettre une indication, ou pour écrire au-dessus un rythme ou une courte phrase. Touche le nom d’une section pour la renommer, la déplacer, la copier ou la supprimer.",
             "**Avec reprises** montre la grille courte, avec ses signes ; **Chaque mesure** la montre dans l’ordre où on la joue.",
           ],
         },
@@ -551,7 +569,7 @@ const music: AreaText = {
             "L’éditeur signale quand les accords sonnent dans une autre tonalité que celle du morceau, avec un bouton pour les transposer, et quels accords sont sur les paroles mais pas dans la grille.",
           ],
         },
-        { type: "p", text: "Quand tu as fini, touche **Enregistrer**. Le groupe reçoit une push qui dit que les accords ont changé. La flèche du haut annule la dernière étape." },
+        { type: "p", text: "Sur une tablette ou un ordinateur, **Aperçu** montre comment le morceau se lira pendant que tu écris, à côté de l’éditeur ou à sa place. Touche **Enregistrer** quand tu as fini : le groupe reçoit une notification push indiquant que les accords ont changé. La flèche en haut annule la dernière étape." },
         {
           type: "roles",
           rows: [
@@ -629,6 +647,14 @@ const music: AreaText = {
           ],
         },
         { type: "p", text: "Dans les paroles, une ligne entière entre parenthèses, comme « (ooh, yeah) », ressemble à des chœurs, et une ligne qui commence par « Tous : » ressemble à tout le monde ensemble. L’éditeur dit combien il en a trouvé : **Marquer les parties vocales** les marque, **Pas maintenant** laisse les paroles telles quelles." },
+        {
+          type: "list",
+          title: "Noms et couleurs",
+          items: [
+            "**Nommer les styles** donne à **Seconde voix**, **Chœurs**, **Tout** et **Parlé** les noms que tu veux pour ce morceau, par exemple « Theo et Sam ». Tout le monde les voit.",
+            "Sur une tablette ou un ordinateur, tu peux aussi donner une couleur aux mots sélectionnés, à un accord ou à tous, et à chaque style.",
+          ],
+        },
         {
           type: "roles",
           rows: [

@@ -121,7 +121,7 @@ export const EditorChart: React.FC<{
         <PillButton size="sm" variant="outline" fullWidth={false} aria-label={t('Replace the chart')} onClick={onImport}>
           {t('Replace')}
         </PillButton>
-        <IconButton label={t('Remove the chart')} icon={<Trash2 />} variant="ghost" size="sm" onClick={bars.remove} />
+        <IconButton label={t('Remove the chart', { context: 'song' })} icon={<Trash2 />} variant="ghost" size="sm" onClick={bars.remove} />
       </div>
       {chart.source === 'audio-analysis' && beforeAnalysis && (
         <EditorNote

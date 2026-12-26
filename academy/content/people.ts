@@ -327,15 +327,15 @@ const people: AreaModule = {
         {
           type: 'steps',
           items: [
-            'Tap your avatar at the top right to open the Account Hub.',
-            'In the current band card, tap **Edit**.',
+            'Open the **Band** page.',
+            'In the band’s card, tap **Band details**.',
             'Under **Band logo**, tap **Upload** (or **Change**) and pick an image. Tap the bin (**Remove logo**) to take it off.',
             'Change **Band name**, **Home base city** (pick one of the **Suggested places** so travel fees can use its location) and **Band bio / tagline (optional)**.',
             'Tap **Save details**. If you tap **Cancel** or **Close** with changes not saved, **Save your changes?** asks first.',
           ],
         },
         { type: 'p', text: 'The logo shows on the band card, in the band switcher and on quote PDFs. The home base city also becomes the starting point for travel fees in your pricing. If another admin changes the same details while you edit, the form tells you.' },
-        { type: 'p', text: '**Band settings** under the band card opens the band’s branding and pricing (bank account, musician rates, quote services). See [[pricing-sheet]]. It shows the band’s name, tagline and logo with **Edit band details**, which brings you back here: this card is the one place to change them.' },
+        { type: 'p', text: '**Prices & quotes**, on the same page, holds the band’s rates, bank account and quote style: see [[pricing-sheet]]. Its **Edit band details** brings you back here: this is the one place to change the name, the tagline and the logo.' },
         { type: 'note', tone: 'privacy', text: 'Members see the band’s name, logo, city and bio, never its bank, tax or pricing details.' },
       ],
     },
