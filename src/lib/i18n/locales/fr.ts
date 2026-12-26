@@ -9041,7 +9041,6 @@ const dict: Dictionary = {
   "For that, use the buttons above.": "Pour ça, utilise les boutons au-dessus.",
   "That’s a repeat: it’s under Repeats.": "C’est une reprise : elle est dans Reprises.",
   "Sign: {sign}": "Indication : {sign}",
-  "Change it on the chart": "Change-la sur la grille",
   "Sign: {sign}. Change it on the chart": "Indication : {sign}. Change-la sur la grille",
   "Your signs stay in your song": "Tes indications restent dans ta chanson",
   "Chords and signs of {name}": "Accords et indications de {name}",

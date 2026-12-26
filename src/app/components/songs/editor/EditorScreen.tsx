@@ -226,8 +226,8 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   const used = React.useMemo(() => (shaping ? chordsUsed({ lyrics: draft.lyrics, chart: draft.chart }) : []), [shaping, draft.lyrics, draft.chart]);
   openBar.current = ([s, b, time]) => {
     go('chart');
+    // It is there, picked, with its signs open: a word over them would only cover them.
     bars.open([s, b], 'signs', time);
-    showAppToast(t('Change it on the chart'), 'info');
   };
   openSigns.current = () => {
     const { sign } = words;
