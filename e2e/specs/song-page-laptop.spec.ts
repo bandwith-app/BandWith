@@ -25,12 +25,18 @@ const onFold = (app: App, fold: Band) =>
       if (!n.textContent?.trim() || n.parentElement?.closest('.sr-only')) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
-      // What the music's own scroller cuts away isn't drawn either (that it ends above the fold is asked apart).
-      const cut = n.parentElement?.closest('[data-song-body]')?.getBoundingClientRect();
-      for (const box of range.getClientRects()) {
-        const r = cut
-          ? { left: box.left, right: box.right, width: box.width, top: Math.max(box.top, cut.top), bottom: Math.min(box.bottom, cut.bottom), height: Math.min(box.bottom, cut.bottom) - Math.max(box.top, cut.top) }
-          : box;
+      // What a scroller cuts at its own edge isn't drawn past it: each half of the editor ends where its screen does.
+      let over = -Infinity;
+      let under = Infinity;
+      for (let e = n.parentElement; e && e !== page; e = e.parentElement) {
+        if (getComputedStyle(e).overflowY === 'visible') continue;
+        const box = e.getBoundingClientRect();
+        over = Math.max(over, box.top);
+        under = Math.min(under, box.bottom);
+      }
+      for (const all of range.getClientRects()) {
+        const r = { left: all.left, right: all.right, width: all.width, top: Math.max(all.top, over), bottom: Math.min(all.bottom, under), height: 0 };
+        r.height = r.bottom - r.top;
         if (r.width < 1 || r.height < 1) continue;
         if (r.bottom <= f.top + 0.5 || r.top >= f.bottom - 0.5) continue;
         const x = Math.min(Math.max((r.left + r.right) / 2, 0), W - 1);

@@ -93,7 +93,7 @@ test.describe('Block 3 · song page and editor', () => {
     // "Save your changes?" is gone: nothing is lost by closing, so nothing is asked. The changes wait on
     // the device, that is said, and they are there at the next opening.
     await closeEditor(app);
-    await expect(app.page.getByText(app.t('Not saved for the band yet. Your changes are kept on this device: open the editor again to go on.'))).toBeVisible();
+    await expect(app.page.getByText(app.t('Draft kept. Not saved for the band yet.'))).toBeVisible();
     await expect(songEditor(app)).toHaveCount(0);
     await expect(songPage(app).getByRole('heading', { level: 1 })).toHaveText('Paper Boats');
     await editOpenSong(app);

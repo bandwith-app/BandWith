@@ -276,3 +276,41 @@ describe('a line of chords only', () => {
     expect([signs('data-quiet'), signs('data-unseen')]).toEqual(['', '♪[][][][]']);
   });
 });
+
+describe('the song’s chords, over the keys', () => {
+  const key = (name: string) => within(foot().getByRole('group', { name: 'Chords of the song' })).getByRole('button', { name });
+
+  it('one tap puts it on the word being written: the keys stay, the caret too, and it takes the place of the one there', () => {
+    const box = open();
+    caret(box, 'Salt and sil');
+    const at = box.selectionStart;
+    fireEvent.click(key('Am'));
+    expect(now).toContain('Salt and [Am]silver shore');
+    expect(key('Am').getAttribute('aria-pressed')).toBe('true');
+    expect(box.readOnly).toBe(false);
+    expect(document.activeElement).toBe(box);
+    expect(box.selectionStart).toBe(at);
+    fireEvent.click(key('F'));
+    expect(now).toBe(SONG.replace('silver', '[F]silver'));
+    // The same one again changes nothing.
+    const n = changes.length;
+    fireEvent.click(key('F'));
+    expect(changes.length).toBe(n);
+  });
+
+  it('nothing to put it on, a name or an empty line: it is off, and no other word takes it', () => {
+    const box = open();
+    for (const where of ['Verse 2', 'across the water\n']) {
+      caret(box, where);
+      expect(key('C').getAttribute('aria-disabled')).toBe('true');
+      fireEvent.click(key('C'));
+      expect(changes).toEqual([]);
+    }
+  });
+
+  it('a song with no chords yet has only Chord', () => {
+    open('# Verse\nSalt and silver');
+    expect(foot().queryByRole('group', { name: 'Chords of the song' })).toBeNull();
+    expect(foot().getByRole('button', { name: 'Chord' })).toBeTruthy();
+  });
+});

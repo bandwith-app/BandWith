@@ -17,6 +17,9 @@ async function openEditor(app: App) {
   await options.click();
   await app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: new RegExp(`^${app.t('Edit song')}`) }).first().click();
   await expect(songEditor(app)).toBeVisible();
+  // On what was being read; these tests start from Details.
+  await expect(songEditor(app)).toHaveAttribute('data-editor', 'words');
+  await songEditor(app).locator('[data-tab="details"]').click();
   await app.settle();
   return songEditor(app);
 }
@@ -45,6 +48,7 @@ test('a change closed without saving is back at the next opening, and Save gives
   await editor.locator('[data-editor-title]').fill('Paper Boats (slow)');
   await editor.getByRole('button', { name: app.t('Close the editor'), exact: true }).click();
   await expect(songEditor(app)).toHaveCount(0);
+  await expect(songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Draft kept')}`) })).toBeVisible();
   editor = await openEditor(app);
   await expect(editor.locator('[data-kept-edit]')).toBeVisible();
   await expect(editor.locator('[data-editor-title]')).toHaveValue('Paper Boats (slow)');

@@ -3,16 +3,17 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { BookOpen, Loader2, Music, Pause, Play, SkipBack, SkipForward, Square, X } from '@/app/components/icons';
 import { openLyrics, useLyricsDoc } from '@/lib/lyrics';
+import { PillButton } from '@/app/components/bw/Form';
 import { IconButton } from '@/app/components/bw/Screen';
+import { PreviousRecording } from '@/app/components/ui/PreviousRecording';
 import { openSongResource } from '@/lib/services/songFiles';
-import { rewindPlayer, seekTo, stopPlayer, togglePlay, usePlayer } from '@/lib/audioPlayer';
+import { retryPlayer, rewindPlayer, seekTo, stopPlayer, togglePlay, usePlayer } from '@/lib/audioPlayer';
 import { usePlayerFromSongs, usePlayerSide } from '@/lib/musicPlace';
 import { useOptionalBand } from '@/lib/BandContext';
 import { openSongAt } from '@/lib/songEdit';
 import { useSongOnScreen } from '@/lib/songPage/onScreen';
 import { useSongPageV2 } from '@/lib/songPageV2';
 import { usePlayerDock } from '@/lib/playerDock';
-import { PillButton } from '@/app/components/bw/Form';
 import { startMediaControls } from '@/lib/mediaControls';
 import { endPractice, openPracticeReader, practiceSides, practiceStep, readerOnSession, resumePractice, usePracticeSession } from '@/lib/practiceSession';
 import { haptic } from '@/lib/haptics';
@@ -135,8 +136,9 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
     haptic.tap();
     practiceStep(delta);
   };
+  const again = p.status === 'error' && !!p.retry;
   const playButton =
-    p.status === 'error' && p.sourceUrl ? (
+    again ? null : p.status === 'error' && p.sourceUrl ? (
       <IconButton label={tr('Open the link')} variant="sheet" size="sm" icon={<Play />} onClick={() => void openSongResource(p.sourceUrl)} />
     ) : (
       <IconButton
@@ -250,6 +252,13 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
               </div>
             )}
           </div>
+          {/* In the setlist's bar its main button is this one already. */}
+          {again && !docked && (
+            <PillButton size="md" variant="white" fullWidth={false} className="self-start" onClick={retryPlayer}>
+              {tr('Try again')}
+            </PillButton>
+          )}
+          <PreviousRecording why={p.previous} song={p.track} className="text-sheet-foreground/80" />
           {docked && silent && !silent.audio_url && <span className="bw-body-sm text-sheet-foreground/70">{tr('No recording')}</span>}
           {time && (
             <div className="flex items-center gap-3">

@@ -234,6 +234,24 @@ describe('Live: the Regia (stage manager mode)', () => {
     expect(screen.getByRole('region', { name: 'Stage manager' })).toHaveTextContent('“Volare” can’t be played. It’s still downloading: wait a moment, then press Play again.');
   });
 
+  it('its link doesn’t answer: says so, with Try again', () => {
+    const r = regia({ on: true, loadedId: 'r1', status: 'idle', error: { kind: 'load', title: 'Volare', reason: 'slow' }, tryAgain: vi.fn(async () => {}) });
+    renderStage(r);
+    expect(screen.getByRole('region', { name: 'Stage manager' })).toHaveTextContent('“Volare” can’t be played. The recording isn’t loading. The connection may be too weak.');
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(r.tryAgain).toHaveBeenCalledOnce();
+  });
+
+  it('the previous recording plays, the new one doesn’t come: said beside the progress line, in room it always has', () => {
+    renderStage(regia({ on: true, loadedId: 'r1', status: 'playing', previous: 'refused' }));
+    expect(screen.getByRole('region', { name: 'Stage manager' })).toHaveTextContent('Playing the previous recording. The new one can’t be opened.');
+    // Not among the messages, which push what is under the card down.
+    expect(screen.queryByTestId('regia-messages')).toBeNull();
+    cleanup();
+    renderStage(regia({ on: true, loadedId: 'r2', status: 'playing', previous: null }));
+    expect(screen.getByRole('region', { name: 'Stage manager' })).not.toHaveTextContent('previous recording');
+  });
+
   it('no song after it can play: the card says the band plays it live', () => {
     renderStage(regia({ on: true, nextPlayable: null }), live({ index: 2 }));
     expect(screen.getByRole('region', { name: 'Stage manager' })).toHaveTextContent('“Senza audio” has no audio: the band plays it live.');

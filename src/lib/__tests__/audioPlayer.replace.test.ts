@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // still in the player, and the new one can't be loaded. Play must not bring
 // the old file back (Practice would follow it as the new one).
 const m = vi.hoisted(() => ({ resolve: vi.fn(async (_ref: string) => 'https://files.example/old.mp3' as string | null) }));
-vi.mock('../regiaAudio', () => ({ savedAudioUrl: async () => null }));
+vi.mock('../regiaAudio', () => ({ savedAudioUrl: async () => null, standInAudio: async () => null }));
 vi.mock('../services/songFiles', () => ({ resolveSongFileUrl: m.resolve, playableAudioUrl: (u: string) => u, googleDriveFileId: () => null }));
 
 import { renderHook } from '@testing-library/react';
