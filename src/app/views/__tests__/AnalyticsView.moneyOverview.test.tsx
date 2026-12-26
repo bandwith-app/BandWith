@@ -108,7 +108,7 @@ const unfold = async (id: string) => {
 };
 
 describe('Analytics: money overview (plan F6)', () => {
-  it('an admin sees the six numbers of the module, with two decimals, instead of Total revenue', async () => {
+  it('an admin sees the six numbers of the module, cents only when there are some, instead of Total revenue', async () => {
     open(true);
     // One row on a phone: what is booked and collected, the six numbers a tap away.
     expect((await screen.findByTestId('money-overview')).textContent).toContain('$7,300.50 booked · $3,160 collected');
@@ -119,6 +119,7 @@ describe('Analytics: money overview (plan F6)', () => {
     expect(expected.totals).toMatchObject({ booked: 7300.5, collected: 3160, toCollect: 4140.5, musicians: 850.25, expenses: 500.33, net: 5949.92 });
     for (const id of ['booked', 'collected', 'toCollect', 'musicians', 'expenses', 'net'] as const) {
       expect(tile(id).textContent).toContain(usd(expected.totals[id]));
+      expect(tile(id).textContent).not.toContain('.00');
     }
     expect(tile('booked').textContent).toContain('$7,300.50');
     expect(tile('net').textContent).toContain('$5,949.92');

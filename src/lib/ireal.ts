@@ -69,6 +69,8 @@ export interface SongChart {
    */
   source: 'ireal' | 'musicxml' | 'audio-analysis';
   file?: string;
+  /** Written by hand in the app (older versions read its `source`). */
+  made?: true;
   title: string;
   composer?: string;
   style?: string;

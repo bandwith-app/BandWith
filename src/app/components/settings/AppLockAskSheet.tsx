@@ -8,6 +8,7 @@ import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
+import { placeOf } from '@/lib/bandTab';
 
 /**
  * UX audit 12-15, E-12: the one-time question after the first sign-in on a
@@ -79,7 +80,7 @@ export const AppLockAskSheet: React.FC<{
                   {title}
                 </span>
                 <span id="app-lock-ask-body" className="bw-body-sm text-sheet-foreground/70">
-                  {t('It asks when the app starts again after being closed, not when you switch back to it. You can change this anytime in Settings › Privacy & account.')}
+                  {t('It asks when the app starts again after being closed, not when you switch back to it. You can change this anytime in {place}.', { place: placeOf('privacy', t) })}
                 </span>
               </div>
             </div>

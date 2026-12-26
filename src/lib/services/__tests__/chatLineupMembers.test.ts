@@ -123,6 +123,15 @@ describe('sendMessage keeps the gig chat to the current lineup', () => {
     expect(added.sort()).toEqual(['line-1', 'me', 'new-1']);
   });
 
+  // Put on the lineup later, they saw every earlier message as unread.
+  it('each with read up to when they were put on the lineup', async () => {
+    const lineup = [{ user_id: 'me', status: 'confirmed', created_at: '2026-12-01T10:00:00Z' }, { user_id: 'new-1', status: null, created_at: '2026-12-20T18:00:00Z' }];
+    h.resolve = (table, calls) => (table === 'event_members' ? { data: lineup, error: null } : resolver()(table, calls));
+    await sendMessage('ev-chat', 'Load-in at 6');
+    const rows = writes('chat_participants', 'upsert').find((r) => r.length > 1) as { user_id: string; last_read_at?: string | null }[];
+    expect(rows.map((r) => [r.user_id, r.last_read_at])).toEqual(lineup.map((r) => [r.user_id, r.created_at]));
+  });
+
   // Round 9 (main, option b): the restore path fails closed. Membership
   // that can't be read, or a gig whose band can't be read, restores nobody.
   const restored = () =>

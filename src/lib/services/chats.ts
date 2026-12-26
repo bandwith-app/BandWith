@@ -326,7 +326,7 @@ export const getChats = async (
     // list (it must not drop band chats, Claude #291 CR6 M3).
     const { data: myBandMemberships, error: myBandsError } = await supabase
       .from('band_members')
-      .select('band_id, role')
+      .select('band_id, role, joined_at')
       .eq('user_id', user.id)
       .or(ACTIVE_MEMBER);
     if (myBandsError) throw myBandsError;
@@ -334,10 +334,11 @@ export const getChats = async (
     const myBandIds = (myBandMemberships || []).map((b: any) => b.band_id);
     const myAdminBandIds = new Set((myBandMemberships || []).filter((b: any) => b.role === 'admin').map((b: any) => b.band_id));
     const allMyBandIds = new Set(myBandIds);
+    const bandSince = new Map<string, string>((myBandMemberships || []).map((b: any) => [b.band_id, b.joined_at]));
 
     const { data: myEventMemberships, error: myEventsError } = await supabase
       .from('event_members')
-      .select('event_id, status')
+      .select('event_id, status, created_at')
       .eq('user_id', user.id);
     if (myEventsError) throw myEventsError;
     const myEventIds = new Set(
@@ -345,6 +346,8 @@ export const getChats = async (
         .filter((m: any) => !isOffTheGig(m.status))
         .map((m: any) => m.event_id)
     );
+
+    const lineupSince = new Map<string, string>((myEventMemberships || []).map((m: any) => [m.event_id, m.created_at]));
 
     const directOtherUserIds = Array.from(new Set(
       (chats || [])
@@ -450,7 +453,11 @@ export const getChats = async (
         }
 
         // Get unread count (respecting both last_read_at and cleared_at)
-        const lastReadAt = userParticipant?.last_read_at;
+        // Nothing read yet (a row made for them by someone's message): from the day
+        // they were put on the gig's lineup, or joined the band.
+        const lastReadAt = userParticipant?.last_read_at
+          || (chat.event_id ? lineupSince.get(chat.event_id) : undefined)
+          || (chat.band_id ? bandSince.get(chat.band_id) : undefined);
         const clearedAt = userParticipant?.cleared_at;
 
         let unreadQuery = supabase
@@ -1184,12 +1191,12 @@ export const sendMessage = async (
       // 193). Lineup, membership or the gig's band unknown: nobody is restored.
       const { data: eMembers, error: lineupError } = await supabase
         .from('event_members')
-        .select('user_id, status')
+        .select('user_id, status, created_at')
         .eq('event_id', chat.event_id);
       if (lineupError) console.warn('[sendMessage] Could not read the lineup:', lineupError.message);
       const onGig = lineupError
         ? []
-        : ((eMembers || []) as { user_id: string | null; status: string | null }[])
+        : ((eMembers || []) as { user_id: string | null; status: string | null; created_at?: string | null }[])
             .filter((em) => !!em.user_id && !isOffTheGig(em.status))
             .map((em) => em.user_id as string);
       // Membership or the gig's band unknown: nobody is restored (round 9).
@@ -1198,7 +1205,8 @@ export const sendMessage = async (
         const { error: addError } = await supabase
           .from('chat_participants')
           .upsert(
-            lineup.map((userId) => ({ chat_id: chatId, user_id: userId })),
+            // Read up to when they were put on the lineup, as for the band above.
+            lineup.map((userId) => ({ chat_id: chatId, user_id: userId, last_read_at: eMembers?.find((em: any) => em.user_id === userId)?.created_at ?? null })),
             { onConflict: 'chat_id,user_id', ignoreDuplicates: true }
           );
         if (addError) console.warn('[sendMessage] Could not add the lineup to the gig chat:', addError.message);

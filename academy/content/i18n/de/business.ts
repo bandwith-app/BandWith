@@ -1047,15 +1047,15 @@ const business: AreaText = {
     // ─────────────────────────── ANALYTICS ───────────────────────────
     {
       id: "analytics",
-      title: "Statistiken (Daten im Blick)",
+      title: "Geld (Statistiken)",
       summary: "Das Jahr der Band in Zahlen: die Geldübersicht, Termine, Einnahmen und Ausgaben, Gig-Arten, Auszahlungen, Exporte und Statistiken pro Mitglied.",
       roles: ["admin"],
       kind: "reference",
       keywords: ["Statistiken", "Analysen", "Auswertung", "Kennzahlen", "Umsatz nach Eventtyp", "Geldübersicht", "Einnahmen und Ausgaben", "Berichte"],
       related: ["money-overview", "exports-and-year-end", "money-on-home", "payouts-due", "member-stats"],
       body: [
-        { type: "p", text: "Tippe auf Start unter **Band-Werkzeuge** auf **Statistiken**. Der Bildschirm heißt **Daten im Blick**, mit Bandname und Jahr darüber. Er umfasst das laufende Kalenderjahr." },
-        { type: "shot", id: "analytics", caption: "Daten im Blick: die Geldübersicht, die Termin-Summen und die Veränderung der Einnahmen." },
+        { type: "p", text: "Tippe auf Start unter **Band-Werkzeuge** auf **Statistiken**. Der Bildschirm heißt **Geld**, mit Bandname und Jahr darüber. Er umfasst das laufende Kalenderjahr." },
+        { type: "shot", id: "analytics", caption: "Geld: die Geldübersicht, die Termin-Summen und die Veränderung der Einnahmen." },
         {
           type: "table",
           head: ["Karte", "Was sie zeigt"],
@@ -1068,9 +1068,8 @@ const business: AreaText = {
             ["**Gewinn pro Gig**", "Die Gage jedes Gigs minus seine Musiker und seine Ausgaben."],
             ["**Umsatz nach Eventtyp**", "Die gebuchten Gigs dieses Jahres nach Typ gruppiert (Hochzeit, Firmenevent, Privatfeier, Festival, Club, Kneipe, Gig, Sonstiges), der höchste zuerst, mit Zahl der Gigs, Betrag und Anteil. Proben und private Gigs zählen nicht mit."],
             ["**Offene Auszahlungen**", "Eine Karte pro Gig, der vorbei ist und Musikern noch etwas schuldet: wem wie viel zusteht, die Summe und **Alle als gesendet markieren**."],
-            ["**Musiker**", "Die Gigs jedes Musikers, Summe, bezahlt, gesendet und nicht bestätigt, und noch offen."],
+            ["**Musiker**", "Die Gigs jedes Musikers, Summe, bezahlt, gesendet und nicht bestätigt, und noch offen. Eine Liste, auch mit dem Gespielten: siehe [[member-stats]]."],
             ["**Exporte & Jahresabschluss**", "CSV-Dateien nach Zahlungsdatum und die Jahressummen pro Musiker, siehe [[exports-and-year-end]]."],
-            ["**Mitglieder**", "Statistiken pro Mitglied für das Jahr, siehe [[member-stats]]."],
           ],
         },
         { type: "note", tone: "privacy", text: "Die Statistiken öffnest du über einen Button nur für Admins. Die Geldübersicht, Gagen nach Typ, Auszahlungen und Exporte stammen aus Daten, die nur Admins lesen können." },
@@ -1093,7 +1092,7 @@ const business: AreaText = {
       keywords: ["geldübersicht", "gebucht", "eingenommen", "offen", "netto", "gewinn", "erwarteter gewinn", "gewinn pro gig", "zahlungsdatum", "einnahmen", "ausgaben", "kunden mit offenen beträgen", "überfällig", "zahlungsverzug", "jahressummen"],
       related: ["analytics", "exports-and-year-end", "invoice-and-receipt", "final-balance", "gig-expenses-and-mileage", "payouts-due", "what-members-see-of-money"],
       body: [
-        { type: "p", text: "Tippe auf Start unter **Band-Werkzeuge** auf **Statistiken**. Der Bildschirm beginnt mit der **Geldübersicht** für das laufende Jahr. Sie ist nur für Admins, und jeder Betrag hat zwei Nachkommastellen." },
+        { type: "p", text: "Tippe auf Start unter **Band-Werkzeuge** auf **Statistiken**. Der Bildschirm beginnt mit der **Geldübersicht** für das laufende Jahr. Sie ist nur für Admins, und Cent stehen nur da, wenn es welche gibt." },
         {
           type: "table",
           head: ["Kachel", "Was sie zählt"],

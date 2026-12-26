@@ -38,7 +38,7 @@ interface Box extends Spot {
   h: number;
 }
 const LINE = 42;
-const NAMES = ['Verse', 'Chorus', 'Pre-chorus', 'Bridge', 'Intro', 'Solo', 'Outro'] as const;
+export const NAMES = ['Verse', 'Chorus', 'Pre-chorus', 'Bridge', 'Intro', 'Solo', 'Outro'] as const;
 /** The chords copied or cut here with their words, for the paste that brings the same words back. */
 let clip: { plain: string; text: string } | null = null;
 /** How far down the screen this letter is drawn. */

@@ -200,6 +200,7 @@ On:
 - **Add song** (admins, from Repertoire): the same screen. A title is enough; a song the band already has is said while the title is typed (`src/lib/songPage/twin.ts`), with Open it. Waiting songs, members' suggestions and the setlist's song picker keep today's sheet.
 - **Whose song**: `SongEditorPage` and `SongAddPage` take `mine` (a private song: "Only you", no sentence names a band) and work with the song's own band (`src/lib/songBand.tsx`), never the one open in the app.
 - **Lyrics & chords** (`useWordsBox.tsx`, `src/lib/songPage/words.ts`): one text box with the chords and the voices drawn over it. Each edit is matched word by word, so a chord goes with its word; a line nobody touched is saved byte for byte. A tap on a chord changes it, a drag moves it, Chord puts one on the word at the caret. A section's chords are copied from its own menu.
+- **Chart** (`useBars.tsx`, `EditorChart.tsx`; `src/lib/songPage/build.ts` and `play.ts`): a tap on a bar opens its chords and its repeats at the foot of the page, a tap on a section's name the whole section. Bars that move keep the chord and the meter they had, even when they say "same as before"; a chart only opened is saved byte for byte. "Use repeats" is offered only when the repeats play exactly the same bars. With repeats, Every bar shows them written out. No chart: one bar for each chord on the words, by hand, imported, or from the audio.
 
 Off: today's page and today's editor, unchanged. What a person chose with the flag on stays on their device and does nothing.
 

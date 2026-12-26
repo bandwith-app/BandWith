@@ -76,6 +76,7 @@ import { HubLayout, useHubShell, type HubTab } from '@/app/components/bw/HubLayo
 import { useAlive } from '@/lib/useAlive';
 import { listMemberGigsToCome, type MemberGig } from '@/lib/services/lineupSpots';
 import { must, useLoad } from '@/lib/loadState';
+import { placeOf } from '@/lib/bandTab';
 
 /** Small stat card (Figma: label + 24pt dot value). */
 const StatCard: React.FC<{ label: string; value: number; delay: number }> = ({ label, value, delay }) => (
@@ -1089,7 +1090,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         <div className="flex flex-col gap-4">
           {paidPlan ? (
             <p className="bw-body-md text-sheet-foreground/80">
-              {t('{band} has a paid plan. End the plan in Settings first, then you can delete the band.', { band: selectedBand?.name || t('the band') })}
+              {t('{band} has a paid plan. End the plan in {place} first, then you can delete the band.', { place: placeOf('plan', t), band: selectedBand?.name || t('the band') })}
             </p>
           ) : (
             <>

@@ -89,6 +89,7 @@ import { calculateTravelDistance, venueFields } from '@/lib/services/location';
 import { lazyLayer } from '@/app/components/ui/lazyLayer';
 import { getRecentVenues, hqPlaceLabel, venueRouteQuery, type RecentVenue } from '@/lib/recentVenues';
 import { formatDistance, fromUnit, ratePerUnit, toUnit, useDistanceUnit } from '@/lib/units';
+import { useTitleBelow } from '@/app/components/bw/useTitleBelow';
 import { QuoteDeskMode, quoteDeskLinesFromQuote, useLaptopPose, useLeadingCompanion, type QuoteDeskLine } from '@/app/components/duo';
 import { LiveQuotePreview } from '@/app/components/duo/previews/LiveQuotePreview';
 import { personName } from '@/lib/personName';
@@ -3226,7 +3227,8 @@ const QuoteWizardForm: React.FC<
           />
       );
   const setsFields = (
-      <div className="grid grid-cols-2 gap-3">
+      // One under the other in the narrow columns of a tablet on its side: side by side, "120 +" ran out of the card.
+      <div className="grid grid-cols-2 lg:max-xl:grid-cols-1 gap-3">
         <StepperCard
           label={t('Number of sets')}
           value={numberOfSets}
@@ -3324,8 +3326,8 @@ const QuoteWizardForm: React.FC<
         {dateNotes}
       </div>
 
-      {/* Start / end */}
-      <div className="grid grid-cols-2 gap-3">
+      {/* Start / end (no clock in the narrow columns of a tablet on its side: "11:30 PM" was cut) */}
+      <div className="grid grid-cols-2 gap-3 lg:max-xl:[&_button_svg]:hidden">
         <div className="flex flex-col gap-2 min-w-0">
           <FieldLabel>{t('Start')}</FieldLabel>
           <TimePicker
@@ -4397,6 +4399,7 @@ const QuoteWizardForm: React.FC<
   // quote as the client will read it, in the client's language. Phones and
   // the iPhone Duo keep the steps. Same state, totals and save as the steps.
   const composerLayout = useComposerLayout();
+  const titleBar = useTitleBelow();
   // Laptop pose: the quote preview covers the wizard, whose form moves to the Deck.
   const laptopPose = useLaptopPose();
   const composerOn = composerLayout.composer && !isEditing;
@@ -5217,7 +5220,7 @@ const QuoteWizardForm: React.FC<
           onClick={() => {
             if (eventDate) return openSendPreview();
             setDateNudge(true);
-            document.querySelector('[data-testid="quote-row-date"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            document.querySelector('[data-testid="quote-row-date"]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
           }}
         >
           {t('Preview & send')}
@@ -5249,16 +5252,18 @@ const QuoteWizardForm: React.FC<
       {/* Header: back · title · Save draft */}
       <header className="shrink-0 px-4 pb-3 bg-background" style={headerPadTop}>
         <div className="max-w-xl mx-auto w-full flex flex-col gap-3">
-          {/* Review L3: on a 320px phone, in German or French, Save draft leaves the title no room: it goes on its own line. */}
-          <div className="flex items-center gap-3 min-h-11 max-[359px]:flex-wrap">
+          {/* Review L3: when Save draft leaves the title no room (a small phone, a longer language), it goes on its own line. */}
+          <div ref={titleBar.row} className={cn('flex items-center gap-3 min-h-11', titleBar.below && 'flex-wrap justify-between')}>
             <NavBackButton
               pane
               label={t('Close quote wizard')}
               onClick={requestClose}
             />
-            <h1 data-testid="quote-wizard-title" className="flex-1 min-w-0 bw-h2 truncate max-[359px]:order-last max-[359px]:basis-full">{t('New quote')}</h1>
+            <h1 data-testid="quote-wizard-title" className={cn('min-w-0 bw-h2', titleBar.below ? 'order-last basis-full' : 'flex-1 truncate')}>
+              <span ref={titleBar.text} className="whitespace-nowrap">{t('New quote')}</span>
+            </h1>
             {/* 157: Save draft on every step and screen, as on the tablet and computer. */}
-            <PillButton variant="outline" size="sm" fullWidth={false} className="shrink-0 max-[359px]:ml-auto" loading={busy} onClick={() => handleCreate(false)}>
+            <PillButton variant="outline" size="sm" fullWidth={false} className="shrink-0" loading={busy} onClick={() => handleCreate(false)}>
               {t('Save draft')}
             </PillButton>
           </div>

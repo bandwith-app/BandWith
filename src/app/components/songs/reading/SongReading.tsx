@@ -589,7 +589,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
               </div>
             )}
           </div>
-          {set && !live && <NextCard set={set} onTurn={turn} />}
+          {/* Where the menu is always there (computer, two panes, a song with nothing to read) its row is enough. */}
+          {set && !live && over && <NextCard set={set} onTurn={turn} inMenu={menus.shown} />}
         </div>
       </div>
 

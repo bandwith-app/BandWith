@@ -1048,15 +1048,15 @@ const business: AreaText = {
     // ─────────────────────────── ANALYTICS ───────────────────────────
     {
       id: "analytics",
-      title: "Statistiques (Analyse des données)",
+      title: "Argent (Statistiques)",
       summary: "L’année du groupe en chiffres : la vue d’ensemble de l’argent, les événements, les entrées et sorties, les types de concerts, les paiements, les exports et les statistiques par membre.",
       roles: ["admin"],
       kind: "reference",
       keywords: ["statistiques", "stats", "analyse", "chiffres", "recettes par type", "vue d’ensemble de l’argent", "entrées et sorties", "rapports"],
       related: ["money-overview", "exports-and-year-end", "money-on-home", "payouts-due", "member-stats"],
       body: [
-        { type: "p", text: "Sur l’accueil, dans **Outils du groupe**, touche **Statistiques**. L’écran s’appelle **Analyse des données**, avec le nom du groupe et l’année au-dessus. Il couvre l’année civile en cours." },
-        { type: "shot", id: "analytics", caption: "Analyse des données : la vue d’ensemble de l’argent, les totaux des événements et l’évolution des recettes." },
+        { type: "p", text: "Sur l’accueil, dans **Outils du groupe**, touche **Statistiques**. L’écran s’appelle **Argent**, avec le nom du groupe et l’année au-dessus. Il couvre l’année civile en cours." },
+        { type: "shot", id: "analytics", caption: "Argent : la vue d’ensemble de l’argent, les totaux des événements et l’évolution des recettes." },
         {
           type: "table",
           head: ["Carte", "Ce qu’elle montre"],
@@ -1069,9 +1069,8 @@ const business: AreaText = {
             ["**Bénéfice par concert**", "Le cachet de chaque concert moins ses musiciens et ses dépenses."],
             ["**Revenus par type d'événement**", "Les concerts réservés de l’année regroupés par type (mariage, entreprise, soirée privée, festival, club, bar, concert, autre), du plus élevé au plus bas, avec le nombre de concerts, le montant et sa part. Les répétitions et les concerts perso ne sont pas comptés."],
             ["**Paiements à faire**", "Une carte par concert terminé qui doit encore de l’argent à des musiciens : qui doit recevoir quoi, le total, et **Tout marquer comme envoyé**."],
-            ["**Musiciens**", "Les concerts de chaque musicien, son total, le payé, l’envoyé non confirmé et ce qui reste à payer."],
+            ["**Musiciens**", "Les concerts de chaque musicien, son total, le payé, l’envoyé non confirmé et ce qui reste à payer. Une seule liste, avec ce qu’ils ont joué : voir [[member-stats]]."],
             ["**Exports et fin d’année**", "Des fichiers CSV par date de paiement et les totaux de l’année par musicien, voir [[exports-and-year-end]]."],
-            ["**Membres**", "Les statistiques de l’année par membre, voir [[member-stats]]."],
           ],
         },
         { type: "note", tone: "privacy", text: "Les statistiques s’ouvrent depuis un bouton réservé aux admins. La vue d’ensemble de l’argent, les cachets par type, les paiements et les exports viennent de données que seuls les admins peuvent lire." },
@@ -1094,7 +1093,7 @@ const business: AreaText = {
       keywords: ["vue d’ensemble de l’argent", "confirmé", "bénéfice prévu", "encaissé", "à encaisser", "net", "bénéfice", "bénéfice par concert", "comptabilité de caisse", "entrées", "sorties", "clients qui doivent payer", "impayé", "retard de paiement", "totaux de l’année"],
       related: ["analytics", "exports-and-year-end", "invoice-and-receipt", "final-balance", "gig-expenses-and-mileage", "payouts-due", "what-members-see-of-money"],
       body: [
-        { type: "p", text: "Sur l’accueil, sous **Outils du groupe**, touche **Statistiques**. L’écran s’ouvre sur **Vue d’ensemble de l’argent**, pour l’année en cours. Elle est réservée aux admins, et chaque montant a deux décimales." },
+        { type: "p", text: "Sur l’accueil, sous **Outils du groupe**, touche **Statistiques**. L’écran s’ouvre sur **Vue d’ensemble de l’argent**, pour l’année en cours. Elle est réservée aux admins, et les centimes n’apparaissent que lorsqu’il y en a." },
         {
           type: "table",
           head: ["Tuile", "Ce qu’elle compte"],

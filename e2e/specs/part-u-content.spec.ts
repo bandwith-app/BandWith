@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openHub, openHubPage } from '../support/hub';
+import { hubRow, openHub, openHubPage } from '../support/hub';
 import { isWide } from '../support/flows';
 import { isLaptop } from '../support/live';
 
@@ -21,7 +21,7 @@ const scrollPane = (app: App, by: number) =>
 
 test('@smoke Repertoire: one line of numbers, the songs above the fold', async ({ app }) => {
   await openHub(app);
-  await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).filter({ visible: true }).first().click();
+  await hubRow(app, 'Repertoire').click();
   await app.settle();
   const line = app.page.getByText(/\d+ songs · \d+ setlists/i).filter({ visible: true }).first();
   await expect(line).toBeVisible();

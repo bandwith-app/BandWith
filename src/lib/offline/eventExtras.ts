@@ -29,6 +29,7 @@ import { openRehearsalTell, rehearsalWhen } from '@/lib/rehearsalTell';
 import { sendQueuedRemoval, type QueuedRemoval } from './queuedRemoval';
 import { t } from '@/lib/i18n';
 import { showAppToast } from '@/lib/appToast';
+import { placeOf } from '@/lib/bandTab';
 
 export interface QueuedSetlist {
   bandId: string;
@@ -432,7 +433,7 @@ const saveLineup = async (eventId: string, { lineup = [], lineupBase: base, line
     feeRequest: `lineup:${eventId}:${typed.map((r) => `${r.user_id}=${r.fee}`).join(',')}`,
   }, 'refused', 'changed');
   showAppToast(kept
-    ? t('Someone else changed the fees of {title} meanwhile, so yours weren’t saved. They’re kept in {place}.', { title, place: `${t('Settings & account')} › ${t('Offline & live')}` })
+    ? t('Someone else changed the fees of {title} meanwhile, so yours weren’t saved. They’re kept in {place}.', { title, place: placeOf('offline', t) })
     : t('Saved. Someone else added {names} meanwhile with another fee: theirs stays.', { names: theirs.map(nameOf).join(', ') }), 'error');
 };
 

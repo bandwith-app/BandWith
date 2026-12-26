@@ -1048,15 +1048,15 @@ const business: AreaText = {
     // ─────────────────────────── ESTATÍSTICAS ───────────────────────────
     {
       id: "analytics",
-      title: "Estatísticas (Análise de dados)",
+      title: "Dinheiro (Estatísticas)",
       summary: "O ano da banda em números: o resumo do dinheiro, eventos, entradas e saídas, tipos de show, pagamentos, exportações e estatísticas por membro.",
       roles: ["admin"],
       kind: "reference",
       keywords: ["estatísticas", "análise", "números", "dados", "receita por tipo", "resumo do dinheiro", "entradas e saídas", "relatórios"],
       related: ["money-overview", "exports-and-year-end", "money-on-home", "payouts-due", "member-stats"],
       body: [
-        { type: "p", text: "Na tela Início, em **Ferramentas da banda**, toque em **Estatísticas**. A tela se chama **Análise de dados**, com o nome da banda e o ano acima. Ela cobre o ano civil atual." },
-        { type: "shot", id: "analytics", caption: "Análise de dados: o resumo do dinheiro, os totais de eventos e a variação da receita." },
+        { type: "p", text: "Na tela Início, em **Ferramentas da banda**, toque em **Estatísticas**. A tela se chama **Dinheiro**, com o nome da banda e o ano acima. Ela cobre o ano civil atual." },
+        { type: "shot", id: "analytics", caption: "Dinheiro: o resumo do dinheiro, os totais de eventos e a variação da receita." },
         {
           type: "table",
           head: ["Cartão", "O que mostra"],
@@ -1069,9 +1069,8 @@ const business: AreaText = {
             ["**Lucro por show**", "O cachê de cada show menos os músicos e as despesas dele."],
             ["**Receita por tipo de evento**", "Os shows fechados deste ano agrupados por tipo (casamento, corporativo, festa particular, festival, clube, bar, show, outro), do maior para o menor, com o número de shows, o valor e a participação. Ensaios e shows pessoais ficam de fora."],
             ["**Pagamentos pendentes**", "Um cartão por show que já terminou e ainda deve aos músicos: quem tem quanto a receber, o total e **Marcar todos como enviados**."],
-            ["**Músicos**", "Os shows de cada músico, o total, o pago, o enviado sem confirmação e o que falta pagar."],
+            ["**Músicos**", "Os shows de cada músico, o total, o pago, o enviado sem confirmação e o que falta pagar. Uma só lista, com o que tocaram: veja [[member-stats]]."],
             ["**Exportações e fim de ano**", "Arquivos CSV por data de pagamento e os totais do ano por músico; veja [[exports-and-year-end]]."],
-            ["**Membros**", "Estatísticas do ano por membro; veja [[member-stats]]."],
           ],
         },
         { type: "note", tone: "privacy", text: "As estatísticas abrem por um botão só para admins. O resumo do dinheiro, os cachês por tipo, os pagamentos e as exportações vêm de dados que só os admins podem ler." },
@@ -1094,7 +1093,7 @@ const business: AreaText = {
       keywords: ["resumo do dinheiro", "fechado", "recebido", "a receber", "líquido", "lucro", "lucro previsto", "lucro por show", "regime de caixa", "entradas", "saídas", "clientes em dívida", "atrasado", "pagamento em atraso", "totais do ano"],
       related: ["analytics", "exports-and-year-end", "invoice-and-receipt", "final-balance", "gig-expenses-and-mileage", "payouts-due", "what-members-see-of-money"],
       body: [
-        { type: "p", text: "Na tela Início, em **Ferramentas da banda**, toque em **Estatísticas**. A tela abre em **Resumo do dinheiro**, para o ano atual. É só para admins, e todo valor tem duas casas decimais." },
+        { type: "p", text: "Na tela Início, em **Ferramentas da banda**, toque em **Estatísticas**. A tela abre em **Resumo do dinheiro**, para o ano atual. É só para admins, e os centavos aparecem só quando existem." },
         {
           type: "table",
           head: ["Bloco", "O que conta"],

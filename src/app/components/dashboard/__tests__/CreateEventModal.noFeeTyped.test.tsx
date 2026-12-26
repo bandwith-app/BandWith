@@ -95,7 +95,7 @@ describe('a gig with no money typed, in a band that never set its rates', () => 
   it('Who plays says so, and a fee typed there is saved', async () => {
     const onCreate = await open(2);
     fireEvent.click(screen.getByRole('button', { name: /^Who plays/ }));
-    expect(screen.getByText('No fees yet. Type them here, or set your usual rates in Settings.')).toBeTruthy();
+    expect(screen.getByText('No fees yet. Type them here, or set your usual rates in Band › Prices & quotes.')).toBeTruthy();
     const fee = screen.getByRole('spinbutton', { name: 'Fee for Nina O.' });
     expect(fee).toHaveProperty('value', '');
     expect(fee.getAttribute('placeholder')).toBe('0');
