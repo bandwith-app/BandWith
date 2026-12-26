@@ -200,6 +200,8 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
       note(`  - ${p.who}: ${all.map((n) => `${n.type} "${n.title}" "${n.body}"`).join(' // ') || 'nothing'}`);
       const lines = all.map((n) => `${n.type} ${n.title} ${n.body}`);
       expect(new Set(lines).size, lines.join('\n')).toBe(lines.length);
+      // Off the song's page: the Inbox opens from Home.
+      await p.reopen();
       await openInbox(p);
       await p.shot(`${p.who}-inbox-after-the-song`);
       await closeInbox(p);

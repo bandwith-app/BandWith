@@ -181,7 +181,8 @@ export async function putSign(app: App, at: string, sign: string) {
   await app.settle();
 }
 export const songState = (app: App) => songPage(app).getByTestId('my-song-state');
-export const bandsSheet = (app: App) => app.page.getByTestId('song-bands-sheet');
+/** Its buttons are at its foot, outside its list: the whole sheet. */
+export const bandsSheet = (app: App) => app.page.getByRole('dialog').filter({ has: app.page.getByTestId('song-bands-sheet') });
 /** The list of songs, from wherever the app is: a song's page goes back to it, else from the tabs. */
 export async function toRepertoire(app: App) {
   const row = app.page.getByTestId('rep-song-row').filter({ visible: true }).first();
