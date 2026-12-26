@@ -1,6 +1,6 @@
 /**
  * What is done with no signal and sent later, besides gigs, songs and answers: votes on rehearsal
- * dates, a gig's new expense, a gig cancelled or deleted, its stage. Each can be sent twice and
+ * dates, a gig's new expense, a gig cancelled or deleted, its stage, my version of a song to a band. Each can be sent twice and
  * counts once. What someone else changed meanwhile is never written over: it goes to "Not saved"
  * with why, to decide (keptActions.ts sends or keeps; syncQueue.ts sends what was kept).
  */
@@ -24,6 +24,7 @@ import type { VoteOverlay } from '@/lib/pollVoteSync';
 import type { RefusedAction } from '@/lib/liveOutbox';
 import { EXPENSE_LABELS } from '@/lib/gigExpenses';
 import { shortDay } from '@/lib/pollDay';
+import { shareKeptVersion, type KeptVersion } from '@/lib/mySongs/shareVersion';
 import { beforeCutoff } from './cutoff';
 import type { KeptLineupNotice } from './lineupNotice';
 import { saveQueuedLineup, sendQueuedInvite } from './queuedInvite';
@@ -31,7 +32,7 @@ import { sendQueuedRemoval } from './queuedRemoval';
 import { invitesSent } from '@/lib/eventInvites';
 import { realGigId } from './realGigIds';
 
-export const KEPT_ACTIONS = ['poll_vote', 'add_expense', 'cancel_gig', 'save_stage', 'tell_locked_in', 'tell_lineup', 'tell_poll'] as const;
+export const KEPT_ACTIONS = ['poll_vote', 'add_expense', 'cancel_gig', 'save_stage', 'tell_locked_in', 'tell_lineup', 'tell_poll', 'share_version'] as const;
 export type KeptActionType = (typeof KEPT_ACTIONS)[number];
 /** What someone is to be told of a save already made (lockedInNotice.ts, lineupNotice.ts, pollNotice.ts): nothing to keep in "Not saved". */
 export type KeptNoticeType = 'tell_locked_in' | 'tell_lineup' | 'tell_poll';
@@ -88,10 +89,11 @@ export interface KeptStage {
 
 /** The same thing done again before it was sent: only the last one goes. */
 export const actionKey = (type: string, payload: unknown): string | null => {
-  const p = (payload ?? {}) as { pollId?: string; eventId?: string; requestId?: string; row?: { id?: string } };
+  const p = (payload ?? {}) as { pollId?: string; eventId?: string; requestId?: string; row?: { id?: string }; songId?: string; bandId?: string };
   if (type === 'poll_vote' || type === 'tell_locked_in' || type === 'tell_poll') return `${type}:${p.pollId}`;
   if (type === 'tell_lineup') return p.requestId ?? null;
   if (type === 'add_expense') return `${type}:${p.row?.id}`;
+  if (type === 'share_version') return `${type}:${p.songId}:${p.bandId}`;
   if (type === 'cancel_gig' || type === 'save_stage' || type === 'delete_event') return `${type}:${p.eventId && realGigId(p.eventId)}`;
   return null;
 };
@@ -314,6 +316,8 @@ export async function replayKeptAction(type: KeptActionType, payload: unknown): 
       return replayCancel(payload as KeptGigOff);
     case 'save_stage':
       return replayStage(payload as KeptStage);
+    case 'share_version':
+      return (await shareKeptVersion(payload as KeptVersion)) === 'sent' ? { ok: true } : { ok: false, error: coded(CHANGED_SINCE), refused: true };
     case 'tell_locked_in': {
       const { error } = await tellLockedInNow(payload as KeptLockedIn);
       return error ? { ok: false, error } : { ok: true };
@@ -344,6 +348,10 @@ export async function replayKeptAction(type: KeptActionType, payload: unknown): 
 export function refusedAction(mutation: { id: string; type: string; payload: unknown }, titleOf: (eventId: string) => string | undefined): RefusedAction | null {
   const { type } = mutation;
   const p = mutation.payload as KeptDelete & KeptExpense;
+  if (type === 'share_version') {
+    const v = mutation.payload as KeptVersion;
+    return { kind: 'action', what: 'version', title: v.title, words: v.band, entry: mutation.id, mutation: { type, payload: mutation.payload } };
+  }
   const title = p.title?.trim() || (p.eventId ? titleOf(p.eventId) : undefined) || t('A gig or rehearsal');
   const what = type === 'delete_event' ? 'delete' : type === 'cancel_gig' ? 'cancel' : type === 'add_expense' ? 'expense' : type === 'save_stage' ? 'stage' : null;
   if (!what) return null;

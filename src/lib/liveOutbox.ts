@@ -195,11 +195,11 @@ export type RefusedRepertoireChange = {
 /**
  * A gig cancelled or deleted, an expense or a stage made with no signal, that the server did not
  * take: no longer admin, or (`reason` changed) someone changed the same gig meanwhile, so it is
- * asked again. `words`: an expense, to copy. `mutation`: as it was queued, to send it again.
+ * asked again. `words`: an expense, to copy; the band a version was for. `mutation`: as it was queued, to send it again.
  */
 export type RefusedAction = {
   kind: 'action';
-  what: 'delete' | 'cancel' | 'expense' | 'stage';
+  what: 'delete' | 'cancel' | 'expense' | 'stage' | 'version';
   eventId?: string;
   title: string;
   words?: string;

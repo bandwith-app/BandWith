@@ -971,6 +971,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           ? t('{title} was changed by someone else meanwhile, so it wasn’t canceled. Decide in {place}.', { title: askedTitle, place })
           : asked.type === 'add_expense'
           ? t('{title} was corrected by someone else too, so yours wasn’t saved. Pick the one to keep in {place}.', { title: asked.payload?.words || askedTitle, place })
+          : asked.type === 'share_version'
+          ? t('{title} was changed meanwhile, so {band} doesn’t have your version. Open yours to check it again.', { title: asked.payload.title, band: asked.payload.band })
           : t('Someone else changed the stage of {title} meanwhile. Open it to pick what to keep.', { title: askedTitle })
         : cancelledOf
         ? t('{title} was canceled meanwhile, so your changes weren’t saved. They’re kept in {place}.', { title: cancelledOf, place })

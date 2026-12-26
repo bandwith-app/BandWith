@@ -8,11 +8,14 @@ import { cn } from '@/app/components/ui/utils';
 import { showAppToast } from '@/lib/appToast';
 import { t, useT } from '@/lib/i18n';
 import { bandAsk, clashOf, type BandAsk } from '@/lib/mySongs/bandAsk';
+import { shareVersion } from '@/lib/mySongs/shareVersion';
+import { dropSharing, sendOrKeep } from '@/lib/offline/keptActions';
+import { useOnline } from '@/lib/offline/useOnline';
 import { keepOnlyMine, mayAskAgain } from '@/lib/mySongs/onlyMine';
-import { changedParts, type SongFields } from '@/lib/mySongs/versions';
+import { sharedFields, type SongFields } from '@/lib/mySongs/versions';
 import { readRepertoire } from '@/lib/offline/repertoire';
 import type { BandWithMembers } from '@/lib/services/bands';
-import { bringSongs, getSongLinks, proposeSong, type SongLink } from '@/lib/services/mySongs';
+import { bringSongs, type SongLink } from '@/lib/services/mySongs';
 import { getSong, type Song } from '@/lib/services/songs';
 import { readLayerAhead } from '@/lib/services/personalLayer';
 import { userMessage } from '@/lib/userError';
@@ -61,12 +64,16 @@ export const makeMyVersion = async (song: Song): Promise<{ song: Song | null; er
   return { song: mine, error: null };
 };
 
+/** `theirId`: the band's song it was compared with. */
+export type VersionAsk = BandAsk & { theirId: string };
+
 /** What mine could change in each band that has this song: what's different, and who decides. */
-export const asksOf = (mine: Song, theirs: { song: Song; whole: SongFields | null }[], links: SongLink[], bands: BandWithMembers[]): BandAsk[] =>
+export const asksOf = (mine: Song, theirs: { song: Song; whole: SongFields | null }[], links: SongLink[], bands: BandWithMembers[]): VersionAsk[] =>
   theirs.flatMap(({ song, whole }) => {
     const band = bands.find((b) => b.id === song.band_id);
     const link = links.find((l) => l.song_id === mine.id && l.band_id === song.band_id) ?? null;
-    return (band && song.status !== 'suggested' && bandAsk(mine, link, whole, band)) || [];
+    const ask = band && song.status !== 'suggested' && bandAsk(mine, link, whole, band);
+    return ask ? { ...ask, theirId: song.id } : [];
   });
 
 /** The song's versions: mine and each band's own. A tap opens one; at most one thing to do with them. */
@@ -81,7 +88,7 @@ export const VersionsSheet: React.FC<{
   links: SongLink[];
   userId?: string | null;
   onPick: (song: Song) => void;
-  onUpdate: (asks: BandAsk[]) => void;
+  onUpdate: (asks: VersionAsk[]) => void;
   /** We both changed the same thing: to the page of that band where one is picked. */
   onClash: (bandId: string) => void;
 }> = ({ open, onClose, versions, mine, shown, bands, links, userId, onPick, onUpdate, onClash }) => {
@@ -182,11 +189,13 @@ export const VersionsSheet: React.FC<{
 /**
  * Mine changed: does the band that plays this song get it too? One band: the button is about it. More: a switch
  * each, all off. Closing it leaves them as they are; "Only my version" also stops asking for this song.
- * Where I'm an admin it goes straight in, elsewhere the admins are asked.
+ * Where I'm an admin it goes straight in, elsewhere the admins are asked. With no signal the answer stays on
+ * this device and goes once after it, if the band's song is still the one compared here (shareVersion.ts).
  */
-export const UpdateBandsSheet: React.FC<{ mine: Song | null; asks: BandAsk[]; /** Right after Save: it says that too. */ saved?: boolean; onClose: () => void }> = ({ mine, asks, saved = false, onClose }) => {
+export const UpdateBandsSheet: React.FC<{ mine: Song | null; asks: VersionAsk[]; /** Right after Save: it says that too. */ saved?: boolean; onClose: () => void }> = ({ mine, asks, saved = false, onClose }) => {
   const t = useT();
   const open = !!mine && asks.length > 0;
+  const online = useOnline();
   const [on, setOn] = React.useState<Set<string>>(new Set());
   const [done, setDone] = React.useState<Set<string>>(new Set());
   const [busy, setBusy] = React.useState(false);
@@ -205,32 +214,34 @@ export const UpdateBandsSheet: React.FC<{ mine: Song | null; asks: BandAsk[]; /*
   /** The same everywhere: said once, before the bands. */
   const same = words.every((w) => w === words[0]) ? words[0] : null;
 
-  const sendOne = async (a: BandAsk): Promise<string | null> => {
-    let res = await proposeSong(mine!.id, a.bandId, '', a.now);
-    if (res.data?.status === 'linked') {
-      // The band had it by this name: tied now. It goes, if it is still the song that was looked at.
-      const link = (await getSongLinks(mine!.id)).data?.find((l) => l.band_id === a.bandId);
-      res = link?.song && !changedParts(a.now, link.song).length ? await proposeSong(mine!.id, a.bandId, '', link.song) : { data: { status: 'conflict' }, error: null };
+  const sendOne = async (a: VersionAsk): Promise<'sent' | 'kept' | { wrong: string }> => {
+    const what = { songId: mine!.id, theirId: a.theirId, bandId: a.bandId, band: a.name, title: mine!.title, admin: a.admin, seen: a.now, mine: sharedFields(mine!), ...(a.proposal ? { proposal: a.proposal } : {}) };
+    try {
+      const out = await sendOrKeep('share_version', what, () => shareVersion(what), undefined, { landed: (x) => x === 'sent' });
+      if ('kept' in out) return 'kept';
+      return out.sent === 'sent' ? 'sent' : { wrong: t('The song changed while you were looking. Check it again.') };
+    } catch (e) {
+      return { wrong: userMessage(e, t('Couldn’t send it. Try again.')) };
     }
-    if (res.error || !res.data) return userMessage(res.error, t('Couldn’t send it. Try again.'));
-    return res.data.status === 'conflict' || res.data.status === 'linked' ? t('The song changed while you were looking. Check it again.') : null;
   };
   const send = async () => {
     if (busy || !picked.length) return;
     setBusy(true);
     setError(null);
+    let waits = false;
     for (const a of picked) {
-      const wrong = await sendOne(a);
-      if (wrong) {
+      const out = await sendOne(a);
+      if (typeof out === 'object') {
         setBusy(false);
-        return setError(`${a.name}: ${wrong}`);
+        return setError(`${a.name}: ${out.wrong}`);
       }
+      waits ||= out === 'kept';
       setDone((d) => new Set(d).add(a.bandId));
       mayAskAgain(mine!.id);
     }
     setBusy(false);
     const [a] = picked;
-    showAppToast(picked.length > 1 ? t('Done for {count} bands.', { count: picked.length }) : a.admin ? t('{band} has your version now.', { band: a.name }) : t('Sent to {band}’s admins.', { band: a.name }), 'success');
+    showAppToast(waits ? t('Saved on this device, sent when you’re back online.') : picked.length > 1 ? t('Done for {count} bands.', { count: picked.length }) : a.admin ? t('{band} has your version now.', { band: a.name }) : t('Sent to {band}’s admins.', { band: a.name }), 'success');
     onClose();
   };
   const updates = picked.filter((a) => a.admin);
@@ -243,7 +254,11 @@ export const UpdateBandsSheet: React.FC<{ mine: Song | null; asks: BandAsk[]; /*
     : t('Suggest');
   const title = rows.some((a) => a.admin) ? (single ? t('Update the band too?') : t('Update the bands too?')) : single ? t('Suggest it to the band too?') : t('Suggest it to the bands too?');
   const onlyMine = () => {
-    if (mine) keepOnlyMine(mine.id);
+    if (mine) {
+      keepOnlyMine(mine.id);
+      // Not a band's either, if it was said before and hasn't gone.
+      void dropSharing(mine.id);
+    }
     onClose();
   };
   return (
@@ -305,6 +320,7 @@ export const UpdateBandsSheet: React.FC<{ mine: Song | null; asks: BandAsk[]; /*
             </li>
           ))}
         </ul>}
+        {!online && <p className="bw-body-sm text-muted-foreground">{t('No connection. It’s sent when you’re back online.')}</p>}
         {error && <FormError>{error}</FormError>}
       </div>
     </BwSheet>

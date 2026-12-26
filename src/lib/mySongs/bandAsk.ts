@@ -16,6 +16,8 @@ export interface BandAsk {
   parts: SongPart[];
   /** One of mine is waiting for their answer: this one takes its place. */
   waiting: boolean;
+  /** The last one of mine they had. */
+  proposal?: string;
 }
 
 export function bandAsk(mine: SongFields, link: SongLink | null, now: SongFields | null, band: { id: string; name: string; user_role?: string | null }): BandAsk | null {
@@ -23,7 +25,7 @@ export function bandAsk(mine: SongFields, link: SongLink | null, now: SongFields
   if (!theirs || (link && !link.member)) return null;
   const parts = link ? changesFor(link.base, mine, theirs) : changedParts(theirs, mine).map((part) => ({ part, clash: false }));
   if (!parts.length || parts.some((p) => p.clash)) return null;
-  return { bandId: band.id, name: band.name, admin: band.user_role === 'admin', now: theirs, parts: parts.map((p) => p.part), waiting: link?.proposal?.status === 'pending' };
+  return { bandId: band.id, name: band.name, admin: band.user_role === 'admin', now: theirs, parts: parts.map((p) => p.part), waiting: link?.proposal?.status === 'pending', ...(link?.proposal ? { proposal: link.proposal.id } : {}) };
 }
 
 /** What we both changed since I took the band's song: someone picks one of the two before mine can go there. Not while they decide on mine. */

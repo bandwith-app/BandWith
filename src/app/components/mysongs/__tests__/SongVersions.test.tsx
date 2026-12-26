@@ -2,9 +2,10 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SongLink } from '@/lib/services/mySongs';
-import type { BandAsk } from '@/lib/mySongs/bandAsk';
 import { isOnlyMine, keepOnlyMine } from '@/lib/mySongs/onlyMine';
-import { asksOf, UpdateBandsSheet, VersionsSheet } from '../SongVersions';
+import { asksOf, UpdateBandsSheet, VersionsSheet, type VersionAsk } from '../SongVersions';
+import { reportNetworkStatus } from '@/lib/offline/networkState';
+import { getPendingMutations, setOfflineQueueUser } from '@/lib/offline/syncQueue';
 
 const calls = vi.hoisted(() => ({ propose: vi.fn(), bring: vi.fn(), links: vi.fn(), song: vi.fn(), toast: vi.fn() }));
 vi.mock('@/lib/appToast', () => ({ showAppToast: calls.toast }));
@@ -101,7 +102,7 @@ describe('the versions of a song', () => {
 describe('after my version is saved', () => {
   const ASKS = asksOf(MINE, [{ song: NO, whole: null }, { song: VS, whole: null }], [link('vs'), link('no')], BANDS);
   const [NIGHT, VELVET] = ASKS;
-  const show = (asks: BandAsk[] = ASKS) => {
+  const show = (asks: VersionAsk[] = ASKS) => {
     const onClose = vi.fn();
     render(<UpdateBandsSheet mine={MINE} asks={asks} saved onClose={onClose} />);
     return onClose;
@@ -118,6 +119,26 @@ describe('after my version is saved', () => {
     fireEvent.click(button('Update Velvet Static'));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
     expect(calls.propose.mock.calls).toEqual([['m', 'vs', '', words]]);
+  });
+
+  it('no signal: it says so before the tap, keeps the answer here, and "Only my version" takes it back', async () => {
+    setOfflineQueueUser('me');
+    reportNetworkStatus(false);
+    try {
+      const onClose = show([VELVET]);
+      expect(screen.getByText('No connection. It’s sent when you’re back online.')).toBeTruthy();
+      fireEvent.click(button('Update Velvet Static'));
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(calls.propose).not.toHaveBeenCalled();
+      expect(calls.toast).toHaveBeenCalledWith('Saved on this device, sent when you’re back online.', 'success');
+      expect((await getPendingMutations()).map((m) => [m.type, m.payload.songId, m.payload.theirId, m.payload.band, m.payload.seen.bpm, m.payload.mine.bpm])).toEqual([['share_version', 'm', 'v', 'Velvet Static', 96, 104]]);
+      cleanup();
+      show([VELVET]);
+      fireEvent.click(button('Only my version'));
+      await waitFor(async () => expect(await getPendingMutations()).toEqual([]));
+    } finally {
+      reportNetworkStatus(true);
+    }
   });
 
   it('one band where I am a member: suggested, and its admin decides', () => {

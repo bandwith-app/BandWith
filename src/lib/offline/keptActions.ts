@@ -4,11 +4,12 @@ import { PACK_EVENT_FIELDS } from '@/lib/livePack';
 import { refusedId, removeRefusedLiveOp, type RefusedLiveOp } from '@/lib/liveOutbox';
 import { deviceAccount, sameAccount } from '@/lib/deviceAccount';
 import { isNoAnswer, isOfflineError } from './networkErrors';
+import type { KeptVersion } from '@/lib/mySongs/shareVersion';
 import { getIsNetworkOnline } from './networkState';
 import { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
 import { requestSync } from './syncNow';
 import { actionKey, gigStanding, PRIVATE, sendsSettled, trackSend, type KeptActionType, type KeptDelete, type KeptExpense, type KeptGigOff, type KeptNoticeType, type KeptPollVote, type KeptStage } from './keptActionReplay';
-import { enqueueMutation, getPendingMutations, isOfflineEventId, isTransientSyncError, realEventId, removeQueuedMutations, waitingFees, wasSent, type OfflineMutation } from './syncQueue';
+import { enqueueMutation, getPendingMutations, isOfflineEventId, isSongSave, isTransientSyncError, realEventId, removeQueuedMutations, waitingFees, wasSent, type OfflineMutation } from './syncQueue';
 
 interface Payloads {
   poll_vote: KeptPollVote;
@@ -16,6 +17,7 @@ interface Payloads {
   cancel_gig: KeptGigOff;
   save_stage: KeptStage;
   delete_event: KeptDelete;
+  share_version: KeptVersion;
 }
 /** The notices (`tell_…`) are kept where the save is made (their own payload), never taken back here. */
 type Type = Exclude<KeptActionType, KeptNoticeType> | 'delete_event';
@@ -33,6 +35,12 @@ export async function waitingAction<K extends Type>(type: K, like: Partial<Paylo
 /** What waits of a kind. */
 export const waitingActions = async <K extends Type>(type: K): Promise<Payloads[K][]> =>
   (await getPendingMutations().catch(() => [] as OfflineMutation[])).filter((m) => m.type === type).map((m) => m.payload as Payloads[K]);
+
+/** My song's own changes still here: what goes to a band goes after them. */
+const songWaits = async (songId: string): Promise<boolean> => (await getPendingMutations().catch(() => [] as OfflineMutation[])).some((m) => isSongSave(m, songId));
+
+/** My yes for a song, not sent yet: no longer. The song was changed again, or it is only for me. */
+export const dropSharing = (songId: string): Promise<void> => removeQueuedMutations((m) => m.type === 'share_version' && m.payload?.songId === songId);
 
 /** Taken back before it was sent. */
 export const dropAction = <K extends Type>(type: K, like: Partial<Payloads[K]>): Promise<void> => {
@@ -141,7 +149,7 @@ export async function sendOrKeep<K extends Type, R>(type: K, payload: Payloads[K
   };
   // A gig made with no signal and not sent yet: after it.
   const madeHere = isOfflineEventId((payload as { eventId?: string }).eventId);
-  if (madeHere || !getIsNetworkOnline() || (await waitingAction(type, payload))) return keep();
+  if (madeHere || !getIsNetworkOnline() || (await waitingAction(type, payload)) || (type === 'share_version' && (await songWaits((payload as KeptVersion).songId)))) return keep();
   // Late, it may still land: sent again, it counts once.
   const going = Promise.resolve().then(send).then((value) => ({ ok: true as const, value }), (error: unknown) => ({ ok: false as const, error }));
   let kept: Promise<{ kept: true }> | null = null;
