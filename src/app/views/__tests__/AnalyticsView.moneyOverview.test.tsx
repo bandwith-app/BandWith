@@ -57,8 +57,7 @@ vi.setConfig({ testTimeout: 30_000 });
 import { AnalyticsView } from '../AnalyticsView';
 import { moneyOverview, parseOverviewRows } from '@/lib/moneyOverview';
 import { moneyFlow } from '@/lib/moneyFlow';
-import { gigBandFund } from '@/lib/gigExpenses';
-import { formatMoneyExact } from '@/lib/services/quoteMath';
+import { gigBandFund, moneyWithCents } from '@/lib/gigExpenses';
 import { setActiveCurrency } from '@/lib/currency';
 
 const NOW = new Date(2026, 11, 1, 12, 0);
@@ -80,7 +79,7 @@ const rows = parseOverviewRows({
   ],
 });
 const expected = moneyOverview(rows, { year: 2026, today: '2026-12-01' });
-const usd = (v: number) => formatMoneyExact(v, '$', 'en-US');
+const usd = (v: number) => moneyWithCents(v, '$', 'en-US');
 const tile = (id: string) => screen.getByTestId(`money-tile-${id}`);
 
 beforeEach(() => {

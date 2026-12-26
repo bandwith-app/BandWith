@@ -1077,7 +1077,7 @@ const business: AreaModule = {
             ['**Profit per gig**', 'Each gig’s fee minus its musicians and its expenses.'],
             ['**Revenue by event type**', 'This year\'s booked gigs grouped by type (Wedding, Corporate, Private party, Festival, Club, Pub, Gig, Other), highest first, with the number of gigs, the amount and its share. Rehearsals and personal gigs are left out.'],
             ['**Payouts due**', 'One card per gig that is over and still owes musicians: who is owed what, the total, and **Mark all as sent**.'],
-            ['**Musicians · year totals**', 'Each musician’s gigs, total, paid, sent and not confirmed, and still to pay.'],
+            ['**Musicians**', 'Each musician’s gigs, total, paid, sent and not confirmed, and still to pay.'],
             ['**Exports & year-end**', 'CSV files by payment date and the year’s totals per musician, see [[exports-and-year-end]].'],
             ['**Members**', 'Per-member stats for the year, see [[member-stats]].'],
           ],
@@ -1087,7 +1087,7 @@ const business: AreaModule = {
           type: 'devices',
           rows: [
             { devices: ['tablet'], text: 'On a tablet the screen is in two columns: the client’s side on the left, the band’s side on the right.' },
-            { devices: ['duoBook', 'duoLand'], text: 'With a dual-screen phone open, **Profit per gig**, **Revenue by event type**, **Payouts due**, **Musicians · year totals** and **Exports & year-end** move to the second screen, titled **Where it comes from**.' },
+            { devices: ['duoBook', 'duoLand'], text: 'With a dual-screen phone open, **Profit per gig**, **Revenue by event type**, **Payouts due**, **Musicians** and **Exports & year-end** move to the second screen, titled **Where it comes from**.' },
             { devices: ['duoLaptop'], text: 'In laptop posture the money overview and the event totals sit on the top half.' },
           ],
         },
@@ -1133,7 +1133,7 @@ const business: AreaModule = {
           title: 'Gig by gig, musician by musician',
           items: [
             '**Profit per gig**: each gig’s fee minus its musicians minus its expenses. It is the same number as the band fund on the gig’s fee card. A musician’s pay you also typed as an expense of the gig is counted once, and its row on the gig says so.',
-            '**Musicians · year totals**: each musician’s gigs, their total for the year, what was paid, what you sent and they haven’t confirmed yet, and what is still to pay.',
+            '**Musicians**: each musician’s gigs, their total for the year, what was paid, what you sent and they haven’t confirmed yet, and what is still to pay.',
           ],
         },
         {

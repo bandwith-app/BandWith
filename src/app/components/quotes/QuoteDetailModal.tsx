@@ -151,6 +151,8 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   // from (12-20 case 8), not the whole Quotes page. Its own sheets, opened
   // later, take Back first.
   useSystemBack(true, onClose);
+  // The open menu first: Back and Escape close it, not the quote under it.
+  useSystemBack(!!menuAnchor, () => setMenuAnchor(null));
   // Editable until the client accepts or declines; a sent quote's edit is a new version of the client's page.
   const canEdit = ['DRAFT', 'SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status);
   // 12-20 #144: why Edit is off, and the way to change it.
