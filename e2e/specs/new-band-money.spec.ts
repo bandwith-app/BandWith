@@ -2,7 +2,8 @@ import type { Locator } from '@playwright/test';
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
 import { escapeRe, eventDetail, gigTitle, openCreate, openEvent, openRow, pickGigDate, pickQuoteDate, quoteMore } from '../support/flows';
 import { makeBand, toYourBand as openYourBand } from '../support/arrival';
-import { openHub, analyticsName } from '../support/hub';
+import { openHub } from '../support/hub';
+import { openMoneyPage, openPayoutsDue } from '../support/money';
 import { cutText, largeText } from '../support/largeText';
 
 /**
@@ -235,9 +236,8 @@ test.describe('one new band in New York, on every page', () => {
         e.event_date = new Date(new Date(`${gig.event_date}T12:00:00Z`).getTime() - 40 * 86_400_000).toISOString().slice(0, 10);
         for (const m of db.event_members as Row[]) if (m.event_id === e.id) m.status = 'confirmed';
       });
-      await app.page.getByRole('button', { name: analyticsName(app) }).filter({ visible: true }).first().click();
-      const due = app.page.getByRole('listitem', { name: app.t('Payouts due · {title}', { title: GIG }) }).filter({ visible: true }).first();
-      await due.scrollIntoViewIfNeeded();
+      await openMoneyPage(app);
+      const due = await openPayoutsDue(app, GIG);
       await expect(due).toContainText(`$${MARTA}`);
       await onlyDollars(app, 'payouts');
       await shot(app, 'm11-payouts');

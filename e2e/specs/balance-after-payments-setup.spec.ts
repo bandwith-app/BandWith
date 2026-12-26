@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, eventDetail, openEvent, SEED, systemBack } from '../support/flows';
+import { escapeRe, eventDetail, openEvent, quoteStep, SEED, systemBack } from '../support/flows';
 
 /**
  * Case 183 (Dec 20 feedback): Hudson Valley Wedding > Final balance, with no
@@ -18,8 +18,8 @@ const noBank = (app: App) =>
     band.pricing_settings = { currency: 'USD', country: 'US', default_vat_rate: 0 };
   });
 
-/** The quote's own way to the balance: the main button of its "Next steps" (142). */
-const askBalance = (app: App) => app.page.getByTestId('quote-next-steps').getByRole('button', { name: app.t('Ask for the balance'), exact: true }).filter({ visible: true }).first();
+/** The quote's own way to the balance: on its Balance step (the quote's main button once the gig has been played). */
+const askBalance = (app: App) => quoteStep(app, 'Balance').getByRole('button', { name: app.t('Open', { context: 'verb' }), exact: true });
 const balanceSheet = (app: App) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Final balance'))) }).last();
 const pricing = (app: App) =>
   app.page.locator('.bw-pane-detail').filter({ has: app.page.getByRole('heading', { name: new RegExp(`^${escapeRe(app.t('Pricing & services'))}$`, 'i') }) });

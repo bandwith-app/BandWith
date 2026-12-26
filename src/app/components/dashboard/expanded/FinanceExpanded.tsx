@@ -16,7 +16,7 @@ import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
 import { createTransaction, deleteTransaction, getTransaction, updateTransaction } from '@/lib/services/transactions';
 import type { Transaction } from '@/lib/services/transactions';
 import { FIRST_EXPENSE_CATEGORY, onceWords, type MoneyFlow } from '@/lib/moneyFlow';
-import { formatMoneyExact } from '@/lib/services/quoteMath';
+import { moneyWithCents } from '@/lib/gigExpenses';
 import { todayLocal } from '../../../../lib/dates';
 import { parseLocalDate } from '@/lib/dates';
 import { currencySymbol, getActiveSymbol as sym, useCurrency } from '@/lib/currency';
@@ -44,8 +44,8 @@ interface FinanceExpandedProps {
   onTransactionAdded?: () => void;
 }
 
-/** Two decimals, as Analytics prints it; in the band's currency unless given another. */
-const exactMoney = (v: number, currency?: string | null): string => formatMoneyExact(v, currency ? currencySymbol(currency) : sym(), intlLocale());
+/** Cents only when there are some, as Money prints it; in the band's currency unless given another. */
+const exactMoney = (v: number, currency?: string | null): string => (v < 0 ? '−' : '') + moneyWithCents(Math.abs(v), currency ? currencySymbol(currency) : sym(), intlLocale());
 
 /** A row's words on as many lines as they need: with the phone's large text a title was cut to a few letters. */
 const Whole: React.FC<{ children: React.ReactNode }> = ({ children }) => <span className="block whitespace-normal [overflow-wrap:anywhere]">{children}</span>;
