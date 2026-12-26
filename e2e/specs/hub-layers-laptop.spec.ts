@@ -147,6 +147,7 @@ test.describe('Duo Laptop pose: Account hub layers on top', () => {
     ['Gear & inventory', null],
     ['Contracts & docs', null],
     ['To-do lists', null],
+    ['Riders & stage', null],
   ] as const) {
     test(`@laptop ${row} opened from Home sits on top`, async ({ app, duo }) => {
       await app.tab('Home');
@@ -156,6 +157,22 @@ test.describe('Duo Laptop pose: Account hub layers on top', () => {
       if (title) await expectOnTop(app.page.getByRole('heading', { name: app.t(title), exact: true }).filter({ visible: true }).first(), `the ${title} title`);
       await expectPageCovered(app, `${row} from Home`);
       await app.check(`${row} from Home`);
+    });
+  }
+
+  // The page's last button used to rest behind the Deck's bar (Gear's Add gear, the band rider).
+  for (const row of ['Gear & inventory', 'To-do lists', 'Riders & stage'] as const) {
+    test(`@laptop ${row}: scrolled to its end, the last button is above the bar`, async ({ app, duo }) => {
+      await openHub(app);
+      await tapHubRow(app, hubRow(app, row), duo!.foldBand!.bottom);
+      const last = () =>
+        app.page.evaluate(() => {
+          const page = [...document.querySelectorAll('.bw-pane-hub')].filter((e) => e.checkVisibility()).at(-1)!;
+          page.scrollTop = page.scrollHeight;
+          const bottoms = [...page.querySelectorAll('button')].filter((b) => b.checkVisibility()).map((b) => b.getBoundingClientRect().bottom);
+          return Math.max(...bottoms) - document.querySelector('.bw-duo-rail')!.getBoundingClientRect().top;
+        });
+      await expect.poll(last, { message: 'the last button ends above the bar' }).toBeLessThanOrEqual(0);
     });
   }
 

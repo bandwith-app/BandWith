@@ -7952,7 +7952,6 @@ const dict: Dictionary = {
   "Invite the people you play with": "Invita a la gente con la que tocas",
   "The songs you play, with keys and lyrics": "Las canciones que tocáis, con tonos y letras",
   "What you bring to every gig": "Lo que lleváis a cada concierto",
-  "Checklists to reuse for every gig": "Listas para reutilizar en cada concierto",
   "Contracts and riders, ready to sign": "Contratos y riders, listos para firmar",
   "{done} of {total} set up": "{done} de {total} listos",
   "Set these up once. Every gig and rehearsal uses them.": "Prepáralos una sola vez. Cada concierto y cada ensayo los usa.",
