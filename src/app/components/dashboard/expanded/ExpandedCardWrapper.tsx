@@ -134,8 +134,13 @@ export const ExpandedTopBar: React.FC<{
   meta?: React.ReactNode;
   /** Right-hand IconButtons. */
   actions?: React.ReactNode;
+  /**
+   * Duo in Laptop pose: the bar holds the Display, with this above the hinge (null: nothing to add),
+   * and the page scrolls on the Deck under it. Left out: the page lays itself out.
+   */
+  display?: React.ReactNode;
   className?: string;
-}> = ({ title, onBack, backLabel = t('Back'), meta, actions, className }) => {
+}> = ({ title, onBack, backLabel = t('Back'), meta, actions, display, className }) => {
   const { row, text, below } = useTitleBelow();
   return (
   <header
@@ -155,6 +160,7 @@ export const ExpandedTopBar: React.FC<{
         {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
       </RailHeaderActions>
     </div>
+    {display}
   </header>
   );
 };

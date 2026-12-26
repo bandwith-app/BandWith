@@ -104,16 +104,17 @@ export const StatementGigList: React.FC<{
                   </>
                 )}
                 {canFlag && !flaggedAt && (
-                  <button
-                    type="button"
+                  <PillButton
+                    size="sm"
+                    variant="outline"
+                    fullWidth={false}
                     onClick={() => onFlag!(r.eventId)}
                     disabled={!!flagging}
                     // Nobody said an owed fee was sent: a reminder, not "I haven't received this".
                     aria-label={status === 'sent' ? t('I haven’t received this: {title}', { title: r.title }) : t('Remind the admins: {title}', { title: r.title })}
-                    className="min-h-11 px-1 bw-label-sm underline underline-offset-4 cursor-pointer disabled:opacity-50"
                   >
                     {flagging === r.eventId ? t('Sending…') : status === 'sent' ? t('I haven’t received this') : t('Remind the admins')}
-                  </button>
+                  </PillButton>
                 )}
               </span>
             )}

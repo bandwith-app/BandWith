@@ -75,7 +75,7 @@ const QuoteRow = <Q extends Quote>({ quote, turn, first, signals, money, busy, o
             <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0', TONE[turn.group])} />
             <span className="min-w-0 [overflow-wrap:break-word]" data-part="kind">{quoteStateText(turn.state, t)}</span>
           </span>
-          <span className={cn(ROW_TITLE, '[overflow-wrap:break-word]')} data-part="title">{title}</span>
+          <span className={cn(ROW_TITLE, 'line-clamp-2 [overflow-wrap:break-word]')} data-part="title">{title}</span>
           {meta && <MetaLine text={meta} className="bw-label-sm text-muted-foreground" />}
         </span>
         <span className="shrink-0 flex items-center gap-1 pt-4">

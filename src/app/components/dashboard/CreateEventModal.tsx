@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { MetaLine } from '@/app/components/ui/MetaLine';
 import { lineupWords } from '@/lib/lineupWords';
 import { useBusyDaysOn, whoIsBusy } from '@/lib/whoIsBusy';
 import type { Quote } from '@/app/data/quotes';
@@ -29,7 +30,7 @@ import { ResidencyEntry } from '@/app/components/residency/ResidencyEntry';
 import type { ResidencyFormValue, ResidencyPreview } from '@/app/components/residency/ResidencyForm';
 import type { StageData } from '@/lib/stagePlot';
 import type { CreatedResidency } from '@/lib/services/residency';
-import { HeaderAction, NavBackButton, Tag } from '@/app/components/bw/Screen';
+import { HeaderAction, NavBackButton } from '@/app/components/bw/Screen';
 import { RailCover } from '@/lib/railActions';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
@@ -236,9 +237,10 @@ const EditAccordionCard: React.FC<{
             {stepNumber && <span className="bw-label-sm text-muted-foreground">{stepNumber}</span>}
             <span className="bw-label-md text-foreground">{title}</span>
             {hasWarning && (
-              <Tag variant="outline" icon={<AlertCircle />} className="border-foreground text-foreground">
+              <span className="inline-flex items-center gap-1.5 bw-label-sm text-foreground">
+                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden />
                 {warningLabel ?? t('Needs attention')}
-              </Tag>
+              </span>
             )}
           </div>
           <span className="bw-body-sm text-muted-foreground truncate">{summary}</span>
@@ -2764,11 +2766,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           {/* Header */}
           <div className="bw-edit-head shrink-0 px-4 pb-3 flex flex-col gap-2" style={headerPadTop}>
             <div className="h-11 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 flex-wrap min-w-0">
-                <Tag variant="solid">{t('Editing')}</Tag>
-                <Tag variant="subtle">{rawWord(modalCategory)}</Tag>
-                {eventType && eventType !== modalCategory && <Tag variant="subtle">{rawWord(eventType)}</Tag>}
-              </div>
+              <MetaLine className="bw-label-sm text-muted-foreground" text={[t('Editing'), rawWord(modalCategory), eventType && eventType !== modalCategory ? rawWord(eventType) : null].filter(Boolean).join(' · ')} />
               <RailCover pane />
               <HeaderAction
                 pane
@@ -3143,8 +3141,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       >
         <div className="flex items-center gap-2 min-w-0">
           <Calendar aria-hidden className="w-4 h-4 shrink-0" />
-          <span className="bw-label-xs">{t('Gig')}</span>
-          <span className="bw-label-xs rounded-full px-2 py-0.5 bg-black/10">{feeTbd ? t('TBD') : t('Confirmed')}</span>
+          <MetaLine className="bw-label-xs" text={`${t('Gig')} · ${feeTbd ? t('TBD') : t('Confirmed')}`} />
         </div>
         <h3 className="bw-display-lg text-[clamp(26px,11cqw,44px)] [overflow-wrap:anywhere]">{getEffectiveTitle()}</h3>
         <p className="bw-label-xs [overflow-wrap:anywhere]">
