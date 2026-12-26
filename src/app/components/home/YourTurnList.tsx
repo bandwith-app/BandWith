@@ -298,7 +298,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
     case 'proposal':
       return {
         icon: <Poll />,
-        kind: t('Rehearsal proposal'),
+        kind: [t('Rehearsal proposal'), item.bandName].filter(Boolean).join(' · '),
         title: item.title || t('Rehearsal proposal'),
         meta: '',
         tone: 'rehearsal',

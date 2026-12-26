@@ -140,6 +140,7 @@ import { syncOpenEvent } from '@/lib/openEventSync';
 import { whatChanged, type ChangesAbove, type Present } from "@/lib/whatChanged";
 import { isGigOver } from "@/lib/gigTiming";
 import { HeaderAction, NavBackButton } from "@/app/components/bw/Screen";
+import { SMALL_TOAST } from "@/app/components/bw/smallToast";
 import { UnsavedChangesSheet } from "@/app/components/bw/UnsavedChanges";
 import { IdentityHub } from "@/app/components/layout/IdentityHub";
 import { PendingInvitesPrompt, openInviteNotice } from "@/app/components/notifications/PendingInvitesPrompt";
@@ -268,6 +269,7 @@ import { whoPlaysForMe } from "@/lib/services/deputies";
 import { missingEventWords, missingWhy } from "@/lib/missingEvent";
 import { DATE_HOLDS_CHANGED, fetchMyDateHolds, holdPlace, isDateHoldType, isQuoteStageEvent, type DateHold } from "@/lib/dateHolds";
 import { possibleGigs } from "@/lib/yourTurn";
+import { useQuotesOf } from "@/app/hooks/useQuotesOf";
 
 import { ChatDetailModal, NewChatModal } from "@/app/components/chat";
 import { EditProfileModal, CreateBandModal } from "@/app/components/profile";
@@ -280,7 +282,7 @@ import { useBandFeatures } from "@/lib/bandFeatures";
 import { ChooseBandProposalModal, type BandOption } from "@/app/components/modals/ChooseBandProposalModal";
 import { giveAnswer, givenAnswers as givenNow, sendAnswerNow, undoAnswer, useGivenAnswers, type RowAnswer } from "@/lib/rowAnswer";
 import { useLaunchAsk, useOffHome } from "@/lib/homeAsks";
-import { otherBandEvents, otherBandPolls, type OtherBands } from "@/lib/otherBands";
+import { otherBandEvents, otherBandPolls, otherBandPossible, type OtherBands } from "@/lib/otherBands";
 import { useInboxPolls } from "@/app/hooks/useInboxPolls";
 import { toLocalDateString } from "@/lib/dates";
 import { usePageLayers } from "@/lib/pageLayers";
@@ -3745,9 +3747,20 @@ export default function AuthenticatedApp() {
   };
   // 190: "Add a rehearsal" on a gig's page: the wizard opens filled in from that gig.
   const [createRehearsalForGig, setCreateRehearsalForGig] = useState<RehearsalGigSeed | null>(null);
+  // "New rehearsal" in a setlist's options: the same page, with that setlist's songs in it.
+  const [createRehearsalSongs, setCreateRehearsalSongs] = useState<string[] | null>(null);
+  const handleNewRehearsalWith = (bandId: string, songIds: string[]) =>
+    void inItemBand(bandId, 'add a rehearsal', () => {
+      setCreateRehearsalSongs(songIds);
+      setEditingEventData(null);
+      setCreateEventType('rehearsal');
+      setIsCreateEventOpen(true);
+    });
   // Closed any way (saved, a notification, a tab): the next New rehearsal starts empty.
   useEffect(() => {
-    if (!isCreateEventOpen) setCreateRehearsalForGig(null);
+    if (isCreateEventOpen) return;
+    setCreateRehearsalForGig(null);
+    setCreateRehearsalSongs(null);
   }, [isCreateEventOpen]);
   const handleAddRehearsalForGig = async (gigEventId: string) => {
     const gig = calendarEvents.find((e: any) => e.eventId === gigEventId);
@@ -6780,12 +6793,19 @@ export default function AuthenticatedApp() {
   }, [masterEventsList, optimisticallyHiddenEventIds, eventMembersMap, user?.id, isAdmin, isSolo, realBand, inboxNotifications, realNotifications, notificationsLoading, notificationsError, dayShown, dayNameOf, lineupsOf]);
 
   // 2.0: what the other bands ask has its row on Home too, under their name.
-  const otherPollBands = useMemo(() => otherBandPolls(inboxNotifications, realBand?.id), [inboxNotifications, realBand?.id]);
+  const otherPollBands = useMemo(() => otherBandPolls(inboxNotifications, realBand?.id, isAdminOfNoticeBand), [inboxNotifications, realBand?.id, isAdminOfNoticeBand]);
   const { polls: otherPolls, reload: reloadOtherPoll } = useInboxPolls(Object.keys(otherPollBands), user?.id, false);
+  // Their gigs not confirmed yet, where I'm an admin: not one whose quote is over, and not before that is known.
+  const possibleElsewhere = useMemo(
+    () => otherBandPossible((masterEventsList || []).filter((e) => !optimisticallyHiddenEventIds.includes(e.id)), realBand?.id, bandLookup, isAdminOfNoticeBand),
+    [masterEventsList, optimisticallyHiddenEventIds, realBand?.id, bandLookup, isAdminOfNoticeBand],
+  );
+  const quotesElsewhere = useQuotesOf(possibleElsewhere.map((e) => e.quote_id));
   const askedElsewhere = useMemo<OtherBands>(() => ({
     events: otherBandEvents((masterEventsList || []).filter((e) => !optimisticallyHiddenEventIds.includes(e.id)), realBand?.id, bandLookup, toLocalDateString(new Date())),
-    polls: Object.entries(otherPollBands).flatMap(([id, band]) => (otherPolls[id] && bandLookup[band] ? [{ ...otherPolls[id]!, bandName: bandLookup[band] }] : [])),
-  }), [masterEventsList, optimisticallyHiddenEventIds, realBand?.id, bandLookup, otherPollBands, otherPolls]);
+    polls: Object.entries(otherPollBands).flatMap(([id, band]) => (otherPolls[id] && bandLookup[band] ? [{ ...otherPolls[id]!, bandName: bandLookup[band], admin: isAdminOfNoticeBand(band) }] : [])),
+    possible: quotesElsewhere ? possibleGigs(possibleElsewhere, quotesElsewhere, toLocalDateString(new Date())) : [],
+  }), [possibleElsewhere, quotesElsewhere, isAdminOfNoticeBand, masterEventsList, optimisticallyHiddenEventIds, realBand?.id, bandLookup, otherPollBands, otherPolls]);
   const computedDashboardData = useMemo(() => {
     const now = new Date();
     const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -7315,7 +7335,7 @@ export default function AuthenticatedApp() {
       <React.Suspense fallback={null}>
         <AnimatePresence>
           {showBandMembers && <BandMembersView key="band-members" onClose={() => setShowBandMembers(false)} onCreateBand={handleRequestCreateBand} onOpenEvent={(eventId) => void navigateToEvent(eventId)} />}
-          {showSetlistManager && <RepertoirePlaces key="setlist-manager" askedMine={askedMine}><SetlistManagerView onClose={() => setShowSetlistManager(false)} onCreateBand={handleRequestCreateBand} soonSetlists={prefetchSetlistIds(events, () => true, localToday())} /></RepertoirePlaces>}
+          {showSetlistManager && <RepertoirePlaces key="setlist-manager" askedMine={askedMine}><SetlistManagerView onClose={() => setShowSetlistManager(false)} onCreateBand={handleRequestCreateBand} onNewRehearsal={handleNewRehearsalWith} soonSetlists={prefetchSetlistIds(events, () => true, localToday())} /></RepertoirePlaces>}
           {showSettings && (
             <SettingsView
               key="settings"
@@ -7561,6 +7581,7 @@ export default function AuthenticatedApp() {
                 existingEvents={events}
                 initialTasks={createEventInitialTasks}
                 forGig={createRehearsalForGig}
+                startSongIds={createRehearsalSongs}
                 currentUserId={user?.id}
                 bandMembers={memoizedBandMembers}
                 editingEvent={editingEventData}
@@ -8253,7 +8274,7 @@ export default function AuthenticatedApp() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12 * toastRise, scale: 0.95 }}
               transition={{ duration: 0.18, ease: "easeOut" }}
-              className="bw-toast fixed -translate-x-1/2 z-[250] px-4 py-2 rounded-full bw-label-sm text-white/95 bg-black/65 dark:bg-zinc-900/75 backdrop-blur-md border border-white/10 shadow-lg text-center whitespace-nowrap pointer-events-none select-none max-w-[85vw]"
+              className={cn("bw-toast fixed -translate-x-1/2", SMALL_TOAST)}
               style={{ bottom: 'var(--bw-toast-bottom)', left: 'var(--bw-toast-center, calc((100vw - var(--bw-rail-w, 0px)) / 2))' }}
             >
               <ToastText toast={saveToast} />

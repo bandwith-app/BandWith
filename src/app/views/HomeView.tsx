@@ -831,7 +831,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       if (poll) onOpenPoll?.(poll);
     },
     onBuildPoll: (pollId) => {
-      const poll = activePolls.find((p) => p.id === pollId);
+      const poll = pollOf(pollId);
       if (poll) onConvertProposal?.(poll);
     },
     // A-11: the quote itself, not the list.

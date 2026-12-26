@@ -22,6 +22,7 @@ import {
   Save,
   AlertTriangle,
   ChevronRight,
+  Calendar,
   FileText,
   Upload,
   MessageSquare,
@@ -206,6 +207,8 @@ interface SetlistManagerViewProps {
   onCreateBand?: () => void;
   /** Setlists of a gig or a rehearsal in the next days: having their audio on the device comes first. */
   soonSetlists?: readonly string[];
+  /** "New rehearsal" in a setlist's options (admins): the page that makes one, with these songs. */
+  onNewRehearsal?: (bandId: string, songIds: string[]) => void;
 }
 
 type ViewMode = 'songs' | 'setlists';
@@ -258,7 +261,7 @@ let openedAsk = 0;
 
 const SET_KEY_DONE = 'bw-set-key-changed';
 
-export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose, onCreateBand, soonSetlists }) => {
+export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose, onCreateBand, soonSetlists, onNewRehearsal }) => {
   const t = useT();
   const { selectedBand, bands, isAdmin, refreshBands, loading: bandsLoading } = useBand();
   const strongOn = useStrongLook(selectedBand?.id);
@@ -2678,6 +2681,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         overline={editingSetlistName.trim() || t('Setlist')}
         zIndex={120}
         actions={[
+          // Not while the setlist is being changed: the rehearsal takes the saved one.
+          ...(onNewRehearsal && canEditThis && !editMode && !mine && editorBandRef.current.id && editorRows.length > 0
+            ? [{ key: 'rehearsal', label: t('New rehearsal'), icon: <Calendar />, onSelect: () => onNewRehearsal(editorBandRef.current.id!, editorRows.map((r) => r.item.songId)) }]
+            : []),
           {
             key: 'export',
             label: t('Export setlist as PDF'),

@@ -156,6 +156,16 @@ describe('190: a rehearsal started from the gig is already filled in', () => {
 });
 
 describe('231: start from a saved setlist', () => {
+  it('from the setlist’s own options (2.0): its songs are there already, in their order', async () => {
+    const onCreate = vi.fn(async () => true);
+    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} startSongIds={['s3', 's1']} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /^What to practice/ }).textContent).toContain('2 songs'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create rehearsal' }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(sent(onCreate).setlist.map((x: { id: string }) => x.id)).toEqual(['s3', 's1']);
+  });
+
+
   it('phone: the saved setlist’s songs enter the rehearsal', async () => {
     const onCreate = vi.fn(async () => true);
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} />);

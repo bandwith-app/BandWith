@@ -173,6 +173,8 @@ interface Props {
   initialDate?: string;
   /** "Add a rehearsal" on a gig (190): the gig, its lineup and songs to start from. */
   forGig?: { id: string; title: string; date: string; memberIds?: string[]; songIds?: string[] } | null;
+  /** Started from a setlist: its songs, in its order. */
+  startSongIds?: string[] | null;
 }
 
 type PickerSourceEvents = Parameters<typeof toDatePickerEvents>[0];
@@ -337,7 +339,7 @@ const RehearsalAccordionCard: React.FC<{
   </div>
 );
 
-export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, onCreate, editingEvent, onOpenPollBuilder, existingEvents, draft, initialTasks, initialDate, forGig }) => {
+export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, onCreate, editingEvent, onOpenPollBuilder, existingEvents, draft, initialTasks, initialDate, forGig, startSongIds }) => {
   const t = useT();
   // A message ("Practice stopped · Resume") shows above its buttons.
   const barRef = useToastClear();
@@ -912,14 +914,15 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     applySavedSetlist(newTemplate);
   };
 
-  // 190: started from a gig, its songs come in once the catalog is loaded.
+  // 190: started from a gig (or a setlist, 2.0), its songs come in once the catalog is loaded.
+  const songsToStart = forGig?.songIds ?? startSongIds;
   const gigSongsApplied = useRef(false);
   useEffect(() => {
-    if (gigSongsApplied.current || !forGig?.songIds?.length || library.length === 0) return;
+    if (gigSongsApplied.current || !songsToStart?.length || library.length === 0) return;
     gigSongsApplied.current = true;
-    const songs = forGig.songIds.map((id) => library.find((s) => s.id === id)).filter((s): s is RehearsalSong => !!s);
+    const songs = songsToStart.map((id) => library.find((s) => s.id === id)).filter((s): s is RehearsalSong => !!s);
     setData(prev => (prev.setlist.length > 0 ? prev : { ...prev, setlist: songs }));
-  }, [forGig, library]);
+  }, [songsToStart, library]);
 
   // 189: the gig this rehearsal is for, and the subs asked (new rehearsals, admins).
   const subsCard = !isEditing && isAdmin ? (
