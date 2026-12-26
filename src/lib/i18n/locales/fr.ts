@@ -2191,7 +2191,7 @@ const dict: Dictionary = {
   "Try again: {text}": "Réessayer : {text}",
   "Delete unsent message: {text}": "Supprimer le message non envoyé : {text}",
   "Someone": "Quelqu’un",
-  "{count}m": "{count} min",
+  "{count} min": "{count} min",
   "Band Chat": "Discussion du groupe",
   "Event Chat": "Discussion de l’événement",
   "Direct messaging is only available with band admins.": "Les messages directs ne sont possibles qu’avec les admins du groupe.",
@@ -2286,8 +2286,6 @@ const dict: Dictionary = {
   "NO EVENTS FOUND": "AUCUN ÉVÉNEMENT TROUVÉ",
   "You can only chat in events you are participating in.": "Tu ne peux discuter que dans les événements auxquels tu participes.",
   "Message {name}": "Écrire à {name}",
-  "Open {name} chat": "Ouvrir la discussion {name}",
-  "Select to continue": "Sélectionne pour continuer",
 
   // Notifications & toasts
   "This rehearsal": "Cette répétition",

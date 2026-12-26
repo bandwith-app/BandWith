@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { 
   Search, 
   User, 
+  ChevronRight,
   Music,
   Music2, 
   Mic,
@@ -19,7 +20,12 @@ import { ReceiptTicks } from '@/app/components/chat/ReceiptTicks';
 import { cn } from '@/app/components/ui/utils';
 import { EmptyState } from '@/app/components/ui/EmptyState';
 import { eventKindOf, type EventKind } from '@/app/components/bw';
-import { ChatItem, ChatFilterType, toTitleCase } from '@/app/data/chats';
+import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
+import { UnreadBadge } from '@/app/components/chat/UnreadBadge';
+import { Facts } from '@/app/components/strong/Facts';
+import { LIST_TITLE } from '@/app/components/home/HomeLabel';
+import { parseLocalDate, showsYear } from '@/lib/dates';
+import { ChatItem, ChatFilterType } from '@/app/data/chats';
 import { eventTileStyle, type ChatEventKind } from '@/lib/chatEventLook';
 import { searchChatsAndMessages, SearchResult } from '@/lib/services/chats';
 import { useBlockedIds } from '@/lib/blockedPeople';
@@ -49,11 +55,14 @@ interface ChatViewProps {
 }
 
 const FILTERS = [
-  { key: 'all' as const, label: 'ALL' },
-  { key: 'direct' as const, label: 'DIRECT' },
-  { key: 'band' as const, label: 'BANDS' },
-  { key: 'event' as const, label: 'EVENTS' },
+  { key: 'all' as const },
+  { key: 'direct' as const },
+  { key: 'band' as const },
+  { key: 'event' as const },
 ];
+
+/** A row reaches 12 px past the column on both sides, so the open chat's row has room around its words. */
+const ROW_ROOM = '-mx-3';
 
 /** Icon shown on an event chat tile, per event kind (Figma: music / mic / file). */
 const EVENT_ICON: Record<EventKind, React.ComponentType<{ className?: string }>> = {
@@ -244,6 +253,20 @@ export const ChatView: React.FC<ChatViewProps> = ({
     event: t('EVENTS'),
   };
 
+  /** What the chat is about, in words: a band's chat, or an event's kind and day; then whose band, with more than one. */
+  const chatFacts = (chat: ChatItem): string[] => {
+    const kindName: Record<EventKind, string> = { gig: t('Gig'), rehearsal: t('Rehearsal'), quote: t('Quote'), personal: t('Personal'), past: t('Canceled') };
+    const of = chat.type === 'band'
+      ? [t('Band')]
+      : chat.type === 'event'
+        ? [
+            kindName[eventKindOf({ eventType: chat.eventType })],
+            chat.eventDate && parseLocalDate(chat.eventDate).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric', year: showsYear(parseLocalDate(chat.eventDate)) ? 'numeric' : undefined }),
+          ]
+        : [];
+    return [...of, chat.bandLabel].filter((x): x is string => !!x);
+  };
+
   const formatResultDate = (dateString?: string) => {
     if (!dateString) return '';
     const date = new Date(dateString);
@@ -266,33 +289,23 @@ export const ChatView: React.FC<ChatViewProps> = ({
       transition={{ duration: 0.25, ease: "easeInOut" }}
       className="flex flex-col gap-3 relative z-10 min-h-[50vh]"
     >
-      {/* ═══ FILTER SELECTORS ═══ */}
-      <div className="flex gap-1.5 items-center shrink-0 overflow-x-auto scrollbar-hide -mx-4 px-4" role="tablist" aria-label={t('Chat filters')}>
-        {FILTERS.map(({ key, label }) => {
-          const count = unreadCounts[key];
-          const isActive = chatFilter === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => setChatFilter(key)}
-              className={cn(
-                "min-h-11 px-4 rounded-full bw-label-sm whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors cursor-pointer active:scale-[var(--press-scale,0.97)]",
-                isActive
-                  ? "bg-surface-inverse text-surface-inverse-foreground"
-                  : "border border-foreground/25 text-foreground"
-              )}
-            >
-              <span>{filterLabels[key] ?? label}</span>
-              {count > 0 && (
-                <span className="opacity-60">{count > 99 ? '99+' : count}</span>
-              )}
-            </button>
-          );
+      {/* ═══ FILTERS ═══ (the picked one has the check; a filter with something new has the red count, as the tab has) */}
+      <SegmentedTabs
+        variant="chips"
+        label={t('Chat filters')}
+        value={chatFilter}
+        onChange={setChatFilter}
+        className="shrink-0 gap-1.5 [&>button]:px-3"
+        tabs={FILTERS.map(({ key }) => {
+          // The picked filter's list says which chats are unread: no second count over it.
+          const count = key === chatFilter ? 0 : unreadCounts[key];
+          return {
+            value: key,
+            label: count > 0 ? <span className="flex items-center gap-1.5">{filterLabels[key]}<UnreadBadge count={count} /></span> : filterLabels[key],
+            ariaLabel: count > 0 ? t('{name}, {count} unread', { name: filterLabels[key], count }) : undefined,
+          };
         })}
-      </div>
+      />
 
       {/* ═══ SEARCH + NEW CHAT ═══ (on iPhone Duo only the results remain: the field is in the rail) */}
       <div className={cn('relative', searchInRail && !(showSearchResults && searchResults.length > 0) && 'hidden')}>
@@ -373,7 +386,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
                         
                         <div className="flex-1 min-w-0 flex flex-col gap-1">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="bw-label-md text-foreground truncate">
+                            <span className={cn(LIST_TITLE, 'text-foreground min-w-0')}>
                               {result.type === 'participant' ? result.participant_name : result.chat_name}
                             </span>
                             {result.message_date && (
@@ -409,8 +422,9 @@ export const ChatView: React.FC<ChatViewProps> = ({
           filteredChats.map((chat, i) => {
             const hasUnread = chat.unread > 0;
             const selected = !!selectedChatUuid && chat.uuid === selectedChatUuid;
-            const displayName = toTitleCase(chat.name);
+            const displayName = chat.name;
             const draft = chat.uuid ? drafts.get(chat.uuid) : undefined;
+            const facts = chatFacts(chat);
             const row = (
               <motion.div 
                 key={chat.id}
@@ -429,49 +443,35 @@ export const ChatView: React.FC<ChatViewProps> = ({
                 aria-label={hasUnread ? t('{name}, {count} unread', { name: displayName, count: chat.unread }) : displayName}
                 aria-current={selected ? 'true' : undefined}
                 className={cn(
-                  'py-3 cursor-pointer active:scale-[0.99] transition-transform flex items-center gap-3',
-                  selected && '-mx-3 px-3 rounded-[16px] bg-foreground/[0.06]',
+                  'relative px-3 py-3.5 cursor-pointer active:scale-[0.99] transition-transform flex items-center gap-3',
+                  !(onDeleteChat && chat.uuid) && ROW_ROOM,
+                  selected
+                    ? 'rounded-[16px] bg-foreground/[0.08]'
+                    : i < filteredChats.length - 1 && "after:absolute after:inset-x-3 after:bottom-0 after:h-px after:bg-border after:content-['']",
                 )}
               >
                 <ChatAvatar chat={chat} />
 
                 <div className="flex-1 min-w-0 flex flex-col gap-1">
-                  {/* Top row: name + time */}
-                  <div className="flex items-center justify-between gap-2">
-                    <h3 className="bw-label-md text-foreground truncate">
-                      {displayName}
-                      {chat.type === 'band' && <span> · {t('Band')}</span>}
-                      {chat.bandLabel && (
-                        <span className="text-muted-foreground"> · {chat.bandLabel}</span>
-                      )}
-                    </h3>
-                    <span className={cn(
-                      "bw-label-sm whitespace-nowrap shrink-0",
-                      hasUnread ? "text-foreground" : "text-muted-foreground"
-                    )}>
-                      {chat.time || t('now')}
+                  {/* First the name, then the last message, then what the chat is about. */}
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className={cn(LIST_TITLE, 'min-w-0 text-foreground')}>{displayName}</h3>
+                    <span className={cn('shrink-0 pt-1 bw-label-sm whitespace-nowrap', hasUnread ? 'text-foreground' : 'text-muted-foreground')}>
+                      {chat.time}
                     </span>
                   </div>
-
-                  {/* Bottom row: last message + unread badge / read state */}
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center justify-between gap-3">
                     {draft ? (
-                      <p className="bw-body-sm flex-1 min-w-0 truncate text-foreground font-medium">
+                      <p className="bw-body-sm min-w-0 truncate text-foreground font-medium">
                         {t('Draft: {text}', { text: draft })}
                       </p>
                     ) : (
-                      <p className={cn(
-                        "bw-body-sm flex-1 min-w-0",
-                        hasUnread ? "text-foreground line-clamp-2" : "text-muted-foreground truncate"
-                      )}>
+                      <p className={cn('bw-body-sm min-w-0', hasUnread ? 'text-foreground line-clamp-2' : 'text-muted-foreground truncate')}>
                         {chat.lastMessage || t('No messages yet')}
                       </p>
                     )}
-
                     {hasUnread ? (
-                      <span className="bg-accent text-accent-foreground bw-label-xs h-5 min-w-5 px-1.5 rounded-full inline-flex items-center justify-center shrink-0">
-                        {chat.unread > 99 ? '99+' : chat.unread}
-                      </span>
+                      <UnreadBadge count={chat.unread} large />
                     ) : chat.isLastMessageMine ? (
                       <ReceiptTicks
                         status={chat.lastMessageStatus ?? (chat.isLastMessageRead ? 'read' : 'sent')}
@@ -479,7 +479,13 @@ export const ChatView: React.FC<ChatViewProps> = ({
                       />
                     ) : null}
                   </div>
+                  {facts.length > 0 && (
+                    <Facts className="bw-label-sm text-muted-foreground">
+                      {facts.map((x) => <span key={x}>{x}</span>)}
+                    </Facts>
+                  )}
                 </div>
+                <ChevronRight className="w-5 h-5 shrink-0 text-foreground" aria-hidden />
               </motion.div>
             );
             // A band chat not opened yet (B-1) has nothing to remove.
@@ -487,6 +493,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
             return (
               <SwipeRow
                 key={chat.id}
+                className={ROW_ROOM}
                 deleteLabel={t('Remove {name} from your list', { name: displayName })}
                 actionText={t('Remove')}
                 actionIcon={<EyeOff className="w-5 h-5" aria-hidden />}
@@ -508,14 +515,13 @@ export const ChatView: React.FC<ChatViewProps> = ({
             icon={<MessageSquare className="w-8 h-8" />}
             title={loadFailed ? t('Could not load your chats') : chatSearch.trim() ? t('No chats or messages match.') : t('No chats yet')}
             description={loadFailed ? t('Check your connection and try again.') : chatSearch.trim() ? t('Try another name or word.') : t('Your band chat is where everyone on the roster talks. Gig chats show up here when you join a gig.')}
-            action={!loadFailed && !chatSearch.trim() && onStartChat ? { label: t('New chat'), onClick: onStartChat } : undefined}
           />
         )}
       </div>
 
       <RemoveChatSheet
         open={!!pendingDelete}
-        chatName={pendingDelete ? toTitleCase(pendingDelete.name) : undefined}
+        chatName={pendingDelete?.name}
         removing={deleting}
         onCancel={() => setPendingDelete(null)}
         onConfirm={confirmDelete}

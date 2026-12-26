@@ -7,6 +7,7 @@ import {
   Edit,
 } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
+import { PillButton } from '@/app/components/bw/Form';
 import { MARK_AT_THE_EDGE, OfflineDot, useOfflineNamed } from '@/app/components/bw/OfflineDot';
 import { cn } from '@/app/components/ui/utils';
 import { Band } from '@/app/data/bands';
@@ -56,6 +57,25 @@ interface HeaderProps {
   isSolo?: boolean;
 }
 
+
+/** The Chat page's one action, with its words; a long one (French) goes on two lines. Its icon is not a "+": that one is the menu's. */
+const NewChatButton: React.FC = () => {
+  const t = useT();
+  const { name, off } = useOfflineNamed(t('New chat'), true);
+  return (
+    <PillButton
+      size="md"
+      fullWidth={false}
+      icon={<Edit className="w-[18px] h-[18px] shrink-0" />}
+      aria-label={name}
+      onClick={() => window.dispatchEvent(new CustomEvent('bw:new-chat'))}
+      className="min-w-0 whitespace-normal text-left leading-none"
+    >
+      {t('New chat')}
+      {off && <OfflineDot className={MARK_AT_THE_EDGE} />}
+    </PillButton>
+  );
+};
 
 export const Header: React.FC<HeaderProps> = ({
   activeTab,
@@ -341,14 +361,7 @@ export const Header: React.FC<HeaderProps> = ({
               <AcademyHelpButton
                 article={activeTab === 'Chat' ? 'the-chat-inbox' : activeTab === 'Events' ? 'calendar-overview' : 'home-screen'}
               />
-              {activeTab === 'Chat' ? (
-                <IconButton
-                  label={t('New chat')}
-                  variant="filled"
-                  icon={<Edit />}
-                  onClick={() => window.dispatchEvent(new CustomEvent('bw:new-chat'))}
-                />
-              ) : activeTab === 'Events' ? null : (
+              {activeTab === 'Chat' || activeTab === 'Events' ? null : (
                 <IconButton
                   // The rail adds the badge's count to the name itself
                   // ("Notifications, 3 unread"): with it here too it was read twice.
@@ -363,21 +376,17 @@ export const Header: React.FC<HeaderProps> = ({
           )}
 
           {/* ═══ RIGHT: Stationary Bell & Identity Actions (Pinned at top-right, 0px vertical shift) ═══ */}
-          {!railOwnsChrome && <div className="absolute top-[3px] right-0 flex items-center gap-2 z-20">
+          {/* The Duo's rail holds icons only: this one keeps its words, in the page. */}
+          {railOwnsChrome && activeTab === 'Chat' && (
+            <div className="absolute top-[3px] right-0 left-[124px] flex justify-end z-20"><NewChatButton /></div>
+          )}
+          {!railOwnsChrome && <div className={cn('absolute top-[3px] right-0 flex items-center gap-2 z-20', activeTab === 'Chat' && 'left-[124px] justify-end')}>
             {/* "?" opens the Academy guide for the tab; Home too, as on the Duo rail (UX audit A-14). */}
             {(activeTab === 'Chat' || activeTab === 'Events' || activeTab === 'Home') && (
               <AcademyHelpButton article={activeTab === 'Chat' ? 'the-chat-inbox' : activeTab === 'Events' ? 'calendar-overview' : 'home-screen'} />
             )}
             {activeTab === 'Chat' ? (
-              /* Figma "Chat / Inbox": one filled button starts a new conversation.
-                 Part U · U1.1: the compose icon, so the nav's "+" is the only "+". */
-              <IconButton
-                label={t('New chat')}
-                variant="filled"
-                icon={<Edit />}
-                onClick={() => window.dispatchEvent(new CustomEvent('bw:new-chat'))}
-                offlineMark="edge"
-              />
+              <NewChatButton />
             ) : activeTab === 'Events' ? (
               /* Figma "Calendar": a single Outline search button opens "Search events" */
               railOwnsChrome ? null : <IconButton
