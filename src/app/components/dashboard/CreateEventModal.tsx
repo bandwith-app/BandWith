@@ -1681,6 +1681,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       uid: newRowKey('song'),
       title: p.title,
       artist: p.artist,
+      songKey: p.key,
       songId: p.id,
     }));
   const handlePickedSong = (picked: PickedSong) => {

@@ -1,4 +1,4 @@
-import { LearningCard, SetlistDisplay, SONG_TITLE, songRow, SongWords } from '@/app/components/strong/SongRows';
+import { LearningCard, SetlistDisplay, songRow, SongWords } from '@/app/components/strong/SongRows';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { Toggle } from '@/app/components/bw/Toggle';
 import { canDraw, songShape } from '@/lib/songShape';
@@ -2661,7 +2661,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         }}
         title={t('Import song list')}
         overline={importPreview?.fileName}
-        rows={(importPreview?.list.songs ?? []).map((p, i) => ({ id: String(i), title: p.title, detail: [p.artist, p.key].filter(Boolean).join(' · ') || null }))}
+        rows={(importPreview?.list.songs ?? []).map((p, i) => ({ id: String(i), title: p.title, artist: p.artist, songKey: p.key }))}
         initiallyChecked
         summary={
           importPreview && (
@@ -2703,7 +2703,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         onClose={() => !bulkBusy && setBulkDeleteOpen(false)}
         title={t('Delete songs')}
         overline={t('Repertoire')}
-        rows={songs.map((x) => ({ id: x.id, title: x.title, detail: [x.artist, x.key].filter(Boolean).join(' · ') || null }))}
+        rows={songs.map((x) => ({ id: x.id, title: x.title, artist: x.artist, songKey: x.key }))}
         initiallyChecked={false}
         searchable
         danger
@@ -3099,12 +3099,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                               ) : (
                                 <span className="bw-label-sm text-muted-foreground min-w-5 shrink-0 tabular-nums">{number}</span>
                               )}
-                              <span data-setlist-row={item.rowId} className="flex-1 min-w-0 flex flex-col">
-                                <span className={strongSet || songPages ? SONG_TITLE : cn('bw-body-md text-foreground truncate', item.uid === practicedRow && 'font-semibold')}>{song?.title || t('Untitled song')}</span>
-                                <span className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere] mt-1">{song?.artist || t('Unknown artist')}</span>
+                              <span data-setlist-row={item.rowId} className="flex-1 min-w-0 flex">
+                              {/* Reading, the key is at the end of the row (songEnd), where a tap changes it. */}
+                              <SongWords title={song?.title || t('Untitled song')} artist={song?.artist} {...(songPages && !editMode ? {} : { songKey: item.key || (song && ownKeyOf(song)), own: song && ownKeyOf(song) })}>
                                 {fromSite?.id === editingSetlistId && item.rowId && fromSite.notes.has(item.rowId) && (
                                   <span className="bw-body-sm text-muted-foreground mt-1 [overflow-wrap:anywhere]">{fromSite.notes.get(item.rowId)}</span>
                                 )}
+                              </SongWords>
                               </span>
                               <span className="bw-label-sm shrink-0 tabular-nums">{formatClock(song?.duration_seconds)}</span>
                             </>
