@@ -331,11 +331,12 @@ describe('EventDetail opened from a notification', () => {
     expect(within(await lit()).getByRole('button', { name: 'Find a sub' })).toBeInTheDocument();
   });
 
-  it('a quote: who said no is lit in the sheet, not on the page behind it', async () => {
+  it('a possible gig: who said no is lit on the page, with no sub to ask yet (the server refuses it, 178)', async () => {
     ask({ kind: 'lineup', id: 'u-3' });
     const quote = page();
     render(React.cloneElement(quote, { event: { ...quote.props.event, eventType: 'quote', status: 'QUOTE' } }));
-    expect(within(await lit()).getByRole('button', { name: 'Find a sub' })).toBeInTheDocument();
+    expect(await lit()).toHaveTextContent(/Player 3/);
+    expect(screen.queryByRole('button', { name: 'Find a sub' })).toBeNull();
   });
 
   it("a sub's answer: their row in the sheet", async () => {

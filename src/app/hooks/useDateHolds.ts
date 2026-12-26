@@ -62,9 +62,14 @@ export function useMyDateHolds(enabled = true) {
 
 /** Admin: the answers for one quote event. Null until loaded. */
 export function useDateHoldAnswers(eventId: string | null | undefined, enabled = true) {
+  return useDateHoldAnswersRead(eventId, enabled).rows;
+}
+
+/** The same, and whether they were never read because the read failed. */
+export function useDateHoldAnswersRead(eventId: string | null | undefined, enabled = true) {
   const load = useCallback(() => fetchDateHoldAnswers(eventId || ''), [eventId]);
-  const [data] = useReloading(load, enabled && !!eventId, NO_ANSWERS);
-  return data;
+  const [rows, , failed] = useReloading(load, enabled && !!eventId, NO_ANSWERS);
+  return { rows, failed };
 }
 
 const NO_REMINDERS: QuoteReminder[] = [];

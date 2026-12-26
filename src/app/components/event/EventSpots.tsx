@@ -18,6 +18,8 @@ export interface EventSpotState {
   members: { userId?: string; status: string }[] | null;
   /** "Find a sub" and the subs asked are in the lineup sheet. */
   canFindSub: boolean;
+  /** The subs asked are listed in the lineup sheet; as canFindSub, unless told (a possible gig: asked before, no new one). */
+  subsListed?: boolean;
   /** The reader's own payout was sent and waits for their "Received", in Fee & payouts. */
   confirmPayout: boolean;
   /** The lineup is one line on the page (a rehearsal, the day of the gig): names only for who is missing. */
@@ -48,7 +50,7 @@ export function eventSpotPlace(ask: Pick<SpotAsk, 'kind' | 'id' | 'parts'>, s: E
     case 'payout':
       return payouts;
     case 'sub':
-      return s.canFindSub ? { ...overview, sheet: 'lineup' } : overview;
+      return (s.subsListed ?? s.canFindSub) ? { ...overview, sheet: 'lineup' } : overview;
     case 'lineup': {
       if (!ask.id) return overview;
       if (!s.members) return null;
@@ -185,7 +187,7 @@ export function EventSpots({ eventId, ready, read, failed, state, loaded, shown,
   useSpotLoaded('payout', says(loaded.lineup), eventId);
   useSpotLoaded('fee', says(loaded.lineup), eventId);
   // Their rows are only where a sub can still be asked.
-  useSpotLoaded('sub', state.canFindSub && says(loaded.subs), eventId);
+  useSpotLoaded('sub', (state.subsListed ?? state.canFindSub) && says(loaded.subs), eventId);
   useSpotLoaded('todo', says(loaded.todos), eventId);
   // Never gone: a night I said yes to, a gig that is over or cancelled has nothing to answer (its date is lit).
   useSpotLoaded('answer', false, eventId);
@@ -256,7 +258,7 @@ export function EventSpots({ eventId, ready, read, failed, state, loaded, shown,
       ? '[data-spot="rider"]'
       : ask.kind === 'fee' && state.confirmPayout && state.me
         ? `[data-spot="payout"][data-spot-id="${state.me}"]`
-        : ask.kind === 'sub' && !state.canFindSub
+        : ask.kind === 'sub' && !(state.subsListed ?? state.canFindSub)
           ? `[data-spot-scope="${eventId}"] [data-spot="lineup"]:not([data-spot-id])`
           : ask.kind === 'answer' && (sure || (ready && failed)) && loaded.answer
             ? `[data-spot-scope="${eventId}"] [data-spot="details"][data-spot-part="date"]`

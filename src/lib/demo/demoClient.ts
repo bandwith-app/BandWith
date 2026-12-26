@@ -2041,7 +2041,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         error = { code: '42501', message: 'Only band admins see the answers' };
         break;
       }
-      const people = table('band_members').filter((m) => m.band_id === ev.band_id && m.is_active !== false && m.role !== 'admin');
+      // Every active member who is not an admin, and anyone else who answered (178).
+      const asked = table('band_members').filter((m) => m.band_id === ev.band_id && m.is_active !== false && m.role !== 'admin').map((m) => String(m.user_id));
+      const answered = table('event_hold_answers').filter((x) => x.event_id === ev.id).map((x) => String(x.user_id));
+      const people = [...new Set([...asked, ...answered])].map((user_id) => ({ user_id }));
       data = people.map((m) => {
         const a = table('event_hold_answers').find((x) => x.event_id === ev.id && x.user_id === m.user_id);
         const p = table('profiles').find((x) => x.id === m.user_id);
