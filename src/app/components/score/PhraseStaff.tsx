@@ -2,6 +2,7 @@ import React from 'react';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { cutBars, type Phrase } from '@/lib/phrase';
+import { playerName } from '@/lib/songPage/barMusic';
 import { inkOptions, loadEngraver, measureBoxes, measureNotes, type Box, type NoteBox, type Osmd } from './ScoreSheet';
 
 export interface Drawn { boxes: Box[]; notes: NoteBox[]; width: number; /** px between two lines. */ gap: number }
@@ -66,12 +67,13 @@ export const PhraseStrip: React.FC<{ phrase: Phrase; from: number; bars: number;
   const xml = React.useMemo(() => cutBars(phrase.xml, from, bars), [phrase.xml, from, bars]), [full, setFull] = React.useState(false), box = React.useRef<HTMLDivElement>(null), wide = full || bars === 4;
   React.useEffect(() => setFull(false), [xml, size, phrase.up]);
   React.useEffect(() => { const el = box.current; if (!el || typeof ResizeObserver === 'undefined') return; let w = el.clientWidth; const o = new ResizeObserver(() => { if (Math.abs(el.clientWidth - w) > 1) { w = el.clientWidth; setFull(false); } }); o.observe(el); return () => o.disconnect(); }, []);
-  const where = bars > 1 ? `bars ${first + 1}–${first + bars}` : `bar ${first + 1}`;
+  const t = useT(), who = playerName(phrase.name, t);
+  const where = bars > 1 ? t('bars {from}–{to}', { from: first + 1, to: first + bars }) : t('bar {bar}', { bar: first + 1 });
   return (
     <div ref={box} data-phrase={cell} className="min-w-0 pb-1" style={{ gridColumn: '1 / -1' }}>
       <div className="min-w-0" style={wide ? undefined : { marginLeft: `${col * 25}%`, width: `${bars * 25}%` }}>
-        <p className={cn('bw-label-xs normal-case truncate', muted)}>{phrase.name}{full && bars < 4 && ` · ${where}`}</p>
-        <PhraseStaff key={String(full)} xml={xml} semitones={phrase.up ?? 0} zoom={Math.max(0.6, Math.min(1.1, size / 30))} min={0.56} label={`${phrase.name}, notes for ${where}`} onTight={wide ? undefined : () => setFull(true)} />
+        <p className={cn('bw-label-xs normal-case truncate', muted)}>{who}{full && bars < 4 && ` · ${where}`}</p>
+        <PhraseStaff key={String(full)} xml={xml} semitones={phrase.up ?? 0} zoom={Math.max(0.6, Math.min(1.1, size / 30))} min={0.56} label={t('{name}, notes for {where}', { name: who, where })} onTight={wide ? undefined : () => setFull(true)} />
       </div>
     </div>
   );

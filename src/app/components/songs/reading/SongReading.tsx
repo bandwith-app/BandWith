@@ -26,7 +26,8 @@ import type { LineTiming } from '@/lib/lineTiming';
 import { semitoneLabel, transposeKey } from '@/lib/transpose';
 import { useFit } from '@/lib/songPage/useFit';
 import { hasRoad } from '@/lib/songPage/play';
-import { keepRepeatSigns, useRepeatSigns } from '@/lib/songPage/prefs';
+import { hasPhrases } from '@/lib/songPage/charts';
+import { keepPhrases, keepRepeatSigns, usePhrases, useRepeatSigns } from '@/lib/songPage/prefs';
 import { SongMainRow, SongMenuBar, QuickRow, useTabLabel, type QuickItem } from './SongMenus';
 import { SizeControl, SongSetupSheet } from './SongSetupSheet';
 import { byAssist, useSongMenus } from './useSongMenus';
@@ -182,8 +183,9 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     }
   };
   const signs = useRepeatSigns();
+  const notesOn = usePhrases();
   // Lyrics never get smaller than the size this person reads at, and nothing changes size while the song plays.
-  const fit = useFit(body, fitOn && fits, `${song.id}|${read.view}|${signs}|${p.written.semitones}|${song.updated_at ?? ''}|${wordsHere ? size : ''}`, live || phase === 'paused', over, wordsHere ? { from: size, max: WORDS_MAX } : undefined);
+  const fit = useFit(body, fitOn && fits, `${song.id}|${read.view}|${signs}|${notesOn}|${p.written.semitones}|${song.updated_at ?? ''}|${wordsHere ? size : ''}`, live || phase === 'paused', over, wordsHere ? { from: size, max: WORDS_MAX } : undefined);
   const shownSize = fits && fit != null ? fit : size;
   /** Larger (or a chart smaller) than the size this person keeps: the page found it. */
   const fitted = fit != null && (chartHere || fit !== size);
@@ -678,6 +680,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         size={paper ? null : { value: sizeValue, step: resize, min, max: max || full }}
         fit={fits ? { on: fitOn, tooLong: fit == null, words: wordsHere, set: keepFit } : null}
         repeats={(chartHere && hasRoad(content.chart)) || (read.tab === 'score' && !!digital && hasRoad(content.chart ?? digital.form?.chart)) ? { on: signs, set: keepRepeatSigns } : null}
+        phrases={chartHere && hasPhrases(content.chart) ? { on: notesOn, set: keepPhrases } : null}
         songKey={canKey ? { key: songKey, semitones, set: p.onSemitones, own: moved ? p.written.key : null } : null}
         play={p.canPlay ? play : null}
         isAdmin={isAdmin}

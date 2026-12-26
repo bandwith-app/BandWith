@@ -89,6 +89,15 @@ const here = (): SongPrefs => {
   return { ...plain, habit: readHabit(get(HABIT_KEY)), opened: openedByHand(), at: Number(get(AT_KEY)) || old };
 };
 
+// What is written on the bars in notes and figures (3.27, 3.28). This device only.
+const PHRASES_KEY = 'bw-song-phrases';
+const phrases = () => get(PHRASES_KEY) !== 'off';
+export const usePhrases = (): boolean => React.useSyncExternalStore(onPrefs, phrases, () => true);
+export const keepPhrases = (on: boolean) => {
+  put(PHRASES_KEY, on ? null : 'off');
+  window.dispatchEvent(new Event(SONG_PREFS));
+};
+
 /** What the account answered, whatever wrote it. */
 const asPrefs = (x: unknown): SongPrefs => {
   const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
