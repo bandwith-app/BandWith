@@ -1236,7 +1236,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         }
       >
         {/* Figma "Items 32 | Kits 3" segment. */}
-        <div role="tablist" aria-label={t('Gear')} className="flex p-1 gap-1 rounded-full bg-card">
+        <div role="tablist" aria-label={t('Gear')} className="flex flex-wrap p-1 gap-1 rounded-[26px] bg-card">
           {(['next', 'items', 'kits'] as const).map((id) => (
             <button
               key={id}
