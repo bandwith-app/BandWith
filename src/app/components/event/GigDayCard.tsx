@@ -9,7 +9,7 @@ import { durationLabel } from '@/lib/gigDuration';
 import { useT } from '@/lib/i18n';
 import { spot } from '@/lib/spotlight';
 
-const EDIT = 'w-11 h-11 rounded-full inline-flex items-center justify-center cursor-pointer text-muted-foreground active:opacity-70';
+const EDIT = 'w-11 h-11 rounded-full inline-flex items-center justify-center cursor-pointer active:opacity-70';
 const TITLE_SIZES = [36, 30, 24] as const;
 
 /**
@@ -81,7 +81,7 @@ export const GigDayCard: React.FC<{
       aria-label={t('Today')}
       className={cn('flex flex-col', !bare && 'bg-card text-card-foreground rounded-[16px]')}
     >
-      <div className={cn('pb-3 flex flex-col gap-3', !bare && 'px-4 pt-4')}>
+      <div className={cn('pb-2.5 flex flex-col gap-3', !bare && 'px-4 pt-3.5')}>
         {head ? (
           <div className="relative">
             {/* Heard once, as words. */}
@@ -127,7 +127,7 @@ export const GigDayCard: React.FC<{
           </ol>
         )}
       </div>
-      <div {...spot('details', null, 'venue')} data-spot-around className={cn('border-t border-border py-3 flex items-center gap-3', long && 'flex-wrap', !bare && 'mx-4')}>
+      <div {...spot('details', null, 'venue')} data-spot-around className={cn('border-t border-border py-2.5 flex items-center gap-3', long && 'flex-wrap', !bare && 'mx-4')}>
         <span className="flex-1 min-w-0 flex flex-col gap-1">
           <span className="[font-family:var(--font-display)] font-bold text-[19px] leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere]">{venue ? venue.name : t('No venue yet')}</span>
           {venue?.address && (

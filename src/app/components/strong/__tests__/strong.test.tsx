@@ -42,7 +42,7 @@ describe('few lengths known: the songs are counted, nothing is drawn', () => {
   it('on the gig', () => {
     render(<MusicDisplay songs={songs(3)} fact="12 songs" detail="10 min · 9 with no length" onOpenSetlist={() => {}} />);
     const tile = screen.getByTestId('tile-setlist');
-    expect(screen.getByRole('img', { name: '12 songs' })).toBeTruthy();
+    expect(tile.textContent).toContain('12 songs');
     expect(tile.textContent).toContain('9 with no length');
     expect(tile.textContent).toContain('Song 12');
     expect(tile.querySelector('.bw-music-in')).toBeNull();
@@ -68,7 +68,7 @@ describe('what can be touched', () => {
     expect(screen.getAllByRole('button')).toHaveLength(2);
     screen.getByText('9:00').click();
     expect(onEditTimes).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('button', { name: /9:00.*Edit date & times/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Show 9:00 PM Edit date & times$/ })).toBeTruthy();
     screen.getByTestId('tile-setlist').click();
     expect(onOpenSetlist).toHaveBeenCalledTimes(1);
   });

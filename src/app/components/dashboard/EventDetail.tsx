@@ -152,7 +152,7 @@ import type { ReadinessKey } from '@/lib/readiness';
 import { DetailTile, DetailTiles } from '@/app/components/event/DetailTiles';
 import { CardGrow, cardLeft } from '@/app/components/strong/CardGrow';
 import { BigDate } from '@/app/components/strong/BigDate';
-import { MusicDisplay } from '@/app/components/strong/MusicDisplay';
+import { MusicDisplay, TimesRow, type DisplayTime } from '@/app/components/strong/MusicDisplay';
 import { GigKitSection } from '@/app/components/event/GigKitSection';
 import {
   dayBefore,
@@ -2806,6 +2806,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               ].filter(Boolean).join(' · ');
   // Black is where music is: with no songs yet, the times and the setlist stay in their tiles.
   const showMusic = strongGig && previewSongs.length > 0 && !setlistUnloaded;
+  // The night's times, all with one pencil. After the gig only the ones that were set.
+  const nightTimes: DisplayTime[] = [
+    ...(!isPast || event.loadInTime ? [{ key: 'loadIn', label: t('LOAD-IN'), value: loadInTime, spot: spot('details', null, 'load-in / soundcheck') }] : []),
+    ...(!isPast || event.soundcheckTime ? [{ key: 'soundcheck', label: t('SOUNDCHECK'), value: soundCheckTime, spot: spot('details', null, 'load-in / soundcheck') }] : []),
+    { key: 'show', label: t('SHOW'), value: showTimeShown, spot: spot('details', null, 'time') },
+    ...(endTimeFormatted ? [{ key: 'end', label: t('END'), value: endTimeFormatted }] : []),
+  ];
   const musicDisplay = showMusic ? (
     <div {...spot('details')} data-spot-around className={cn(dayView && '-mt-4')}>
       <MusicDisplay
@@ -2815,12 +2822,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         songs={displaySongs}
         onEditTimes={editTimes}
         // The day of the gig has its own card for them, with what comes next.
-        times={dayView ? [] : [
-          { key: 'loadIn', label: t('LOAD-IN'), value: loadInTime, spot: spot('details', null, 'load-in / soundcheck') },
-          { key: 'soundcheck', label: t('SOUNDCHECK'), value: soundCheckTime, spot: spot('details', null, 'load-in / soundcheck') },
-          { key: 'show', label: t('SHOW'), value: showTimeShown, spot: spot('details', null, 'time') },
-          ...(endTimeFormatted ? [{ key: 'end', label: t('END'), value: endTimeFormatted }] : []),
-        ]}
+        times={dayView ? [] : nightTimes}
       />
     </div>
   ) : null;
@@ -4143,7 +4145,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
 
               {/* ─── TIME TILES (a rehearsal's are the hero's one line, the day of a gig its card) ─── */}
-              {timeTiles && !dayView && !isRehearsal && !showMusic && <div className="bw-ed-times-sheet">{timeTiles}</div>}
+              {timeTiles && !dayView && !isRehearsal && !showMusic && (strongGig ? (
+                <div {...spot('details')} data-spot-around>
+                  <TimesRow times={nightTimes} onEdit={editTimes} className="rounded-[16px] bg-card text-card-foreground" />
+                </div>
+              ) : <div className="bw-ed-times-sheet">{timeTiles}</div>)}
               {/* No start time yet: one tap to the time (Dec 20 feedback 72). */}
               {!isQuote && !isPast && !event.time && editTimes && !dayView && (
                 <PillButton

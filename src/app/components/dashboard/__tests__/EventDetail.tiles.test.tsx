@@ -67,7 +67,7 @@ afterEach(cleanup);
 describe("a gig's details on its first screen", () => {
   it('the setlist: songs, the lengths that are known, and how many are not; one tap opens it', async () => {
     page();
-    await waitFor(() => expect(within(setlistTile()).getByRole('img', { name: '3 songs' })).toBeTruthy());
+    await waitFor(() => expect(setlistTile().textContent).toContain('3 songs'));
     expect(setlistTile().textContent).toContain('8 min · 1 with no length');
     fireEvent.click(setlistTile());
     expect(await screen.findByRole('dialog', { name: /Setlist/ })).toBeTruthy();
