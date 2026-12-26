@@ -534,7 +534,7 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
   // Large only when it has a day or an amount to be large with.
   const lead = strong ? leadOf(item) : null;
   const large = !!strong && !calm && first && (!!lead || !!amountOf(item));
-  // The payout's button has three words: beside the amount, under the name.
+  // The payout's button has three words: beside the amount, under the name; under the amount too where that has no room (German at 360).
   const under = strong && !large && item.kind === 'payout' && isAdmin;
   const meta = withoutDay(row.meta, lead);
   const head = large ? <FirstHead item={item} row={row} lead={lead} /> : <RowHead row={strong ? { ...row, meta: under ? '' : meta } : row} lead={lead} />;
@@ -569,13 +569,13 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
     );
   }
   return (
-    <li {...card} className={cn('flex flex-wrap items-center gap-x-3 min-h-[72px]', strong ? 'px-5' : 'px-4', large ? 'py-5' : 'py-3', under && 'pb-2.5', under ? 'gap-y-1' : large ? 'gap-y-4' : 'gap-y-3')} data-turn={item.kind}>
+    <li {...card} className={cn('flex flex-wrap items-center gap-x-3 min-h-[72px]', strong ? 'px-5' : 'px-4', large ? 'py-5' : 'py-3', under && 'pb-2.5', under ? 'gap-y-2' : large ? 'gap-y-4' : 'gap-y-3')} data-turn={item.kind}>
       {/* As wide as the longest word at least: with large text the button goes under, instead of splitting it. */}
       {/* The payout's button has three words: on a phone it goes under the amount, not beside a name cut in two. */}
       <span className={cn('grow shrink min-w-0 max-w-full flex items-center gap-3', item.kind === 'payout' && isAdmin && !strong ? 'basis-[17rem]' : large || under ? 'basis-full' : 'basis-[min-content]')}>
         {head}
       </span>
-      {under && <MetaLine text={meta} className="flex-1 min-w-0 ml-14 bw-label-sm text-muted-foreground" />}
+      {under && <MetaLine text={meta} className="flex-[1_1_calc(7rem*var(--bw-text-scale,1))] min-w-0 ml-14 bw-label-sm text-muted-foreground" />}
       <button
         type="button"
         data-card-primary

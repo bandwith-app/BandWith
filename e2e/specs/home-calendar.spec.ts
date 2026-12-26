@@ -1,3 +1,4 @@
+import { brokenWords, cutText } from '../support/largeText';
 import { test, expect, type App } from '../fixtures';
 import { checkWholeScreen, eventDetail, back, openEventHere, SEED, systemBack, openMonth, pickType } from '../support/flows';
 
@@ -186,5 +187,16 @@ test.describe('Calendar', () => {
     await expect(agendaCard(app, SEED.tentativeGig)).toBeVisible();
     await expect(app.page.getByRole('button', { name: new RegExp(SEED.gigToday, 'i') })).toHaveCount(0);
     await app.check('calendar, quotes');
+  });
+});
+
+test.describe('Home in German on a narrow phone', () => {
+  test.use({ lang: 'de', viewport: { width: 360, height: 780 } });
+  test('@smoke @phone-portrait-only the payouts row: its button goes under the amount, no word is split', async ({ app }) => {
+    const row = app.page.getByTestId('your-turn').filter({ visible: true }).last().locator('[data-turn="payout"]').first();
+    await row.scrollIntoViewIfNeeded();
+    await expect(row.getByRole('button')).toBeVisible();
+    expect(await brokenWords(row)).toEqual([]);
+    expect(await cutText(row)).toEqual([]);
   });
 });
