@@ -538,7 +538,7 @@ export const AskDeputySheet: React.FC<{
           <LoadFailed message={t('Could not load the subs.')} onRetry={() => setTries((n) => n + 1)} />
         ) : ranked.length === 0 ? (
           <div className="flex flex-col gap-3 py-4">
-            <p className="bw-body-sm text-muted-foreground">{t('No subs yet. Add them in Band members, under Subs.')}</p>
+            <p className="bw-body-sm text-muted-foreground">{t('No subs yet. Add them in Members, under Subs.')}</p>
             {onManage && (
               <PillButton variant="outline" size="md" onClick={onManage}>
                 {t('Add subs')}

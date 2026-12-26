@@ -94,15 +94,16 @@ export const BackButton: React.FC<{ onClick: () => void; label?: string; classNa
     type="button"
     onClick={onClick}
     aria-label={label}
-    className={cn('-m-1 p-1 rounded-full active:scale-[var(--press-scale,0.97)] transition-transform', className)}
+    className={cn('rounded-full active:scale-[var(--press-scale,0.97)] transition-transform', className)}
   >
+    {/* As NavBackButton: one round button everywhere. */}
     <span
       className={cn(
-        'flex items-center justify-center w-9 h-9 rounded-full border-[1.5px]',
+        'flex items-center justify-center w-11 h-11 rounded-full border-[1.5px]',
         tone === 'inverse' ? 'border-current' : 'border-foreground text-foreground',
       )}
     >
-      <ArrowLeft className="w-4 h-4" strokeWidth={2} />
+      <ArrowLeft className="w-5 h-5" strokeWidth={2} />
     </span>
   </button>
   );

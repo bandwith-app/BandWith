@@ -65,6 +65,18 @@ describe('Band Service', () => {
   });
 
   describe('createBand', () => {
+    it('what the creator plays goes on their own row; a failure there leaves the band made', async () => {
+      const band = { id: 'b9', name: 'Brass Tacks' };
+      const upsert = vi.fn().mockResolvedValue({ error: new Error('offline') });
+      mockFrom.mockImplementation((table: string) =>
+        table === 'band_members' ? { upsert } : { insert: vi.fn().mockReturnValue({ select: vi.fn().mockReturnValue({ single: vi.fn().mockResolvedValue({ data: band, error: null }) }) }) },
+      );
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      const result = await createBand({ name: 'Brass Tacks', instrument: 'guitar, Banjo' });
+      expect(upsert).toHaveBeenCalledWith({ band_id: 'b9', user_id: 'test-user-id', role: 'admin', instrument: 'guitar, Banjo' }, { onConflict: 'band_id,user_id' });
+      expect(result).toEqual({ data: band, error: null });
+    });
+
     it('should create a band with required fields', async () => {
       const mockBand = {
         id: 'new-band-id',

@@ -265,3 +265,16 @@ describe('Academy: quotes as they are in 2.0', () => {
     for (const way of WAYS) expect(labelsOf(follow)).toContain(say(way));
   });
 });
+
+// 2.0: New band asks its name and what you play; the photo and the currency are folded, the city and the bio are on the band's page.
+describe('Academy: making a band is as it is in 2.0', () => {
+  it.each(['en', ...Object.keys(ACADEMY)])('%s', (lang) => {
+    const by = lang === 'en' ? english : translated(lang);
+    const say = (s: string) => (lang === 'en' ? s : DICTS[lang][s]);
+    for (const id of ['create-your-band', 'several-bands']) {
+      const labels = labelsOf(bodyOf(by.get(id)!));
+      for (const asked of ['Band name', 'Photo and currency', 'Create the band']) expect(labels).toContain(say(asked));
+      for (const gone of ['Home base city', 'Band bio / tagline (optional)', '1 member']) expect(labels).not.toContain(say(gone));
+    }
+  });
+});

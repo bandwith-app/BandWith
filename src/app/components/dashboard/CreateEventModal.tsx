@@ -18,10 +18,6 @@ import {
   Calendar,
   Layers,
   User,
-  ListChecks,
-  ListMusic,
-  ScrollText,
-  Truck,
 } from '@/app/components/icons';
 import { useDraftStage } from '@/app/components/event/rider/useEventStage';
 import { gigNextStepText } from '@/lib/gigNextStep';
@@ -80,12 +76,12 @@ import { useLaptopPose, useLeadingCompanion } from '@/app/components/duo';
 import { LiveGigPreview } from '@/app/components/duo/previews/LiveGigPreview';
 import { useT, intlLocale, getLocale } from '@/lib/i18n';
 import { useToastClear } from '@/app/hooks/useToastClear';
-import { ComposerCard, ComposerCheck, ComposerPreview, ComposerShell, Segmented, useComposerLayout } from '@/app/components/composer/Composer';
+import { ComposerPreview, ComposerShell, useComposerLayout } from '@/app/components/composer/Composer';
 import { DayConflictHint, InlineMonthCalendar } from '@/app/components/ui/DatePicker';
 import { useBandFreeDays } from '@/lib/bandAvailability';
 import { heatLevel } from '@/lib/freeSlots';
 import { freeTone } from '@/app/components/ui/FreeHeat';
-import { BwSheet, DotText } from '@/app/components/bw';
+import { BwSheet } from '@/app/components/bw';
 import { builtinText } from '@/lib/i18n/builtins';
 import { instrumentText } from '@/lib/instruments';
 import { lineupPresetMembers, selectedLineupPreset } from '@/lib/lineupPresets';
@@ -1574,14 +1570,14 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   };
 
   // Android Back: the leave sheet first, then the song picker, then close.
-  // Tablet composer: the sheet open over it (setlist, tasks, logistics).
-  const [composerSheet, setComposerSheet] = useState<null | 'setlist' | 'rider' | 'tasks' | 'logistics'>(null);
+  // On a tablet and a computer: the rider & stage sheet over the page.
+  const [riderOpen, setRiderOpen] = useState(false);
   useSystemBack(!isEditing && eventType !== 'rehearsal', () => {
     if (leaveOpen) keepEditing();
     else if (songPickerOpen) {
       setSongPickerOpen(false);
       setSongPickerTargetSet(null);
-    } else if (composerSheet) setComposerSheet(null);
+    } else if (riderOpen) setRiderOpen(false);
     else requestClose();
     return true;
   });
@@ -1912,10 +1908,10 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     </div>
   );
 
-  const renderExtraFee = (withTbd = true) =>
+  const renderExtraFee = () =>
     isAdmin && (
       <div className="flex flex-col gap-3">
-        {modalCategory === 'gig' && withTbd && (
+        {modalCategory === 'gig' && (
           <Selector
             selected={feeTbd}
             onClick={() => setFeeTbd(v => !v)}
@@ -2436,9 +2432,9 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       zip: '',
       ...(v.country ? { country: v.country } : {}),
     }));
-  const renderPhonePage = () => (
-    <div className="flex flex-col gap-6 pt-1" data-testid="gig-one-page">
-      <FormCard>
+  // The gig in one card of rows, the same on a phone and in the columns of a tablet and a computer.
+  const renderRows = () => (
+      <FormCard testId="gig-rows">
         <FormRow label={t('Date')} testId="gig-row-date" cue={details.date ? 'pick' : undefined}>
           {!details.date ? (
             // No date yet: the calendar is open, one tap picks the day.
@@ -2552,7 +2548,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         </FoldCard>
         {possibleDateRow}
       </FormCard>
-
+  );
+  const renderExtras = () => (
       <section className="flex flex-col gap-3">
         <HomeLabel>{t('Add only if you need it')}</HomeLabel>
         <FormCard testId="gig-extras">
@@ -2595,6 +2592,22 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           >
             {renderSetlistEditor()}
           </FoldCard>
+          {composerOn && riderAllowed && !riderOff && (
+            // Its stage plot needs the room: a sheet over the page, not a fold in a column.
+            <div>
+            <button
+              type="button"
+              onClick={() => setRiderOpen(true)}
+              className="w-full min-h-[64px] px-4 py-3 flex items-center gap-3 text-left cursor-pointer rounded-[24px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+            >
+              <span className="flex-1 min-w-0 flex flex-col gap-1">
+                <span className={ROW_TITLE}>{t('Rider & stage')}</span>
+                <span className="bw-body-sm text-muted-foreground">{draftStage.edited || draftStage.riderWanted ? t('Ready') : t('None')}</span>
+              </span>
+              <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
+            </button>
+            </div>
+          )}
           <FoldCard
             bare
             testId="gig-todos"
@@ -2615,8 +2628,50 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           {residencyEntry && React.cloneElement(residencyEntry, { asRow: true })}
         </FormCard>
       </section>
+  );
+  const renderPhonePage = () => (
+    <div className="flex flex-col gap-6 pt-1" data-testid="gig-one-page">
+      {renderRows()}
+      {renderExtras()}
       {renderNextStep()}
     </div>
+  );
+  /** Under the page, or under the preview beside it: what is still missing, never in the way (only the day is needed), then Create. */
+  const renderCreate = () => (
+    <>
+      {!details.date ? (
+        <p
+          role={dateNudge ? 'alert' : undefined}
+          data-testid="gig-date-needed"
+          className={cn('bw-body-sm mb-3 flex items-center gap-2', dateNudge ? 'text-foreground' : 'text-muted-foreground')}
+        >
+          <Calendar className={cn('w-4 h-4 shrink-0', dateNudge && 'text-foreground')} aria-hidden />
+          {t('Pick the day to create the gig. The rest can wait.')}
+        </p>
+      ) : !placeSet || selectedMembers.length === 0 ? (
+        <p data-testid="gig-still-missing" className="bw-body-sm text-muted-foreground mb-3">
+          {!placeSet && selectedMembers.length === 0
+            ? t('Still missing: the place and who plays. You can add them later.')
+            : !placeSet
+              ? t('Still missing: the place. You can add it later.')
+              : t('Still missing: who plays. You can add them later.')}
+        </p>
+      ) : null}
+      <PillButton
+        variant="primary"
+        size="lg"
+        onClick={() => {
+          if (details.date) return void handleCreate();
+          setDateNudge(true);
+          document.querySelector('[data-testid="gig-row-date"]')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+        }}
+        disabled={!eventType}
+        loading={isSaving}
+        icon={<Check className="w-5 h-5" />}
+      >
+        {t('Create gig')}
+      </PillButton>
+    </>
   );
 
   // ── ACCORDION EDIT VIEW (FOR isEditing === true) ─────────────
@@ -2859,313 +2914,22 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
     );
   }
 
-  // ── TABLET COMPOSER (Figma iPad · 04 "New gig") ─────────────
-  // Every step on one screen in numbered cards, and the gig as the band will
-  // see it beside them. Fields, drafts and save are the wizard's own.
+  // ── TABLET AND COMPUTER ─────────────────────────────────────
+  // The phone's page in columns: the gig's rows, what to add only if needed, and the gig as the
+  // band will see it. Same rows, state and save.
   const renderComposer = () => {
     const landscape = composerLayout.landscape;
-    const money = (n: number) => `${currencySymbol}${n.toLocaleString(intlLocale())}`;
-    const compactMoney = (n: number) =>
-      n >= 1000 ? `${currencySymbol}${(Math.round(n / 100) / 10).toString()}K` : `${currencySymbol}${Math.round(n)}`;
-    const venueSet = !!details.venue.trim() && details.venue !== 'TBD';
-    const feeSet = feeTbd || grandTotalFee > 0;
-    const doneEvent = !!eventType;
-    const doneDate = !!details.date;
-    const doneLineup = selectedMembers.length > 0;
-    const ready = [doneEvent, doneDate, venueSet, doneLineup, feeSet].filter(Boolean).length;
-    // Without a date, Create gig says one is needed (dateNudge).
-    const canCreate = !!eventType;
-    const dateShort = details.date
-      ? new Date(details.date + 'T00:00:00').toLocaleDateString(intlLocale(), {
-          weekday: 'short',
-          day: 'numeric',
-          month: 'short',
-        })
-      : null;
-    const whenLine = [dateShort, clockLabel(details.startTime)].filter(Boolean).join(', ');
-    const addressLine = [addressWithoutCity(details.address, details.city), details.city].filter(Boolean).join(', ');
-    const feeLabel = feeTbd ? t('TBD') : grandTotalFee > 0 ? money(grandTotalFee) : null;
-
-    const typeChips = (
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('Event type')}>
-        {EVENT_TYPE_OPTIONS.map(opt => (
-          <Selector
-            key={opt.value}
-            size="md"
-            selected={eventType === opt.value}
-            onClick={() => selectEventType(opt.value)}
-          >
-            {eventTypeLabels[opt.value]?.label ?? opt.label}
-          </Selector>
-        ))}
-      </div>
-    );
-
-    const eventCard = (
-      <ComposerCard n={1} title={t('Event')} done={doneEvent}>
-        {residencyEntry}
-        {typeChips}
-        {renderTitleField()}
-        {renderClientField()}
-        {renderNeeds()}
-      </ComposerCard>
-    );
-
-    const dateCard = (
-      <ComposerCard n={2} title={t('Date & time')} done={doneDate}>
-        <InlineMonthCalendar
-          availability={{ bandId: selectedBand?.id, start: details.startTime, end: details.endTime }}
-          value={details.date}
-          onChange={d => {
-            setDateNudge(false);
-            setDetails(prev => ({ ...prev, date: d }));
-          }}
-          events={pickerEvents}
-          accent={activeAccentColor}
-          accentFg={activeAccentFg}
-        />
-        {/* No clock in the narrow columns of a tablet on its side: "11:30 PM" was cut. */}
-        <div className="grid grid-cols-2 gap-3 lg:max-xl:[&_button_svg]:hidden">
-          <div className="flex flex-col gap-2 min-w-0">
-            <FieldLabel htmlFor="cmp-start-time">{t('Starts')}</FieldLabel>
-            <TimePicker
-              id="cmp-start-time"
-              value={details.startTime}
-              allowEmpty={startTimeOptional}
-              emptyLabel={t('Add')}
-              onChange={val => setDetails(prev => ({ ...prev, startTime: val }))}
-              accentColor={activeAccentColor}
-              textSize="text-lg"
-              className={PICKER_FIELD}
-              overline={timeOverline}
-            />
-          </div>
-          <div className="flex flex-col gap-2 min-w-0">
-            <FieldLabel
-              htmlFor="cmp-end-time"
-              trailing={<span className="bw-label-sm text-foreground">{calculatedDurationBadge}</span>}
-            >
-              {t('Ends')}
-            </FieldLabel>
-            <TimePicker
-              id="cmp-end-time"
-              value={details.endTime}
-              allowEmpty={endTimeOptional}
-              emptyLabel={t('Add')}
-              onChange={val => setDetails(prev => ({ ...prev, endTime: val }))}
-              accentColor={activeAccentColor}
-              align="end"
-              textSize="text-lg"
-              className={PICKER_FIELD}
-              overline={timeOverline}
-            />
-          </div>
-        </div>
-        {reaskNote}
-        {freeNote}
-        {possibleDateRow && <div className="rounded-[24px] bg-foreground/[0.06]">{possibleDateRow}</div>}
-        {forecast && (
-          <p className="bw-label-xs text-muted-foreground" aria-live="polite">
-            {t('Forecast: {temp}° {sky}', { temp: toTemperature(forecast.temp), sky: skyLabel(forecast.sky) })}
-            {forecast.sunset ? ` · ${t('sunset {time}', { time: clockLabel(forecast.sunset) || forecast.sunset })}` : ''}
-          </p>
-        )}
-      </ComposerCard>
-    );
-
-    const venueCard = (
-      <ComposerCard n={3} title={t('Venue')} done={venueSet}>
-        {renderVenueField(t('Search venue or location...'))}
-        {addressLine && <p className="bw-label-xs text-muted-foreground px-1 [overflow-wrap:anywhere]">{addressLine}</p>}
-      </ComposerCard>
-    );
-
-    const lineupCard = (
-      <ComposerCard n={4} title={t('Lineup')} done={doneLineup}>
-        <div className="flex flex-wrap gap-2">
-          {lineupPresets.map(preset => (
-            <Selector
-              key={preset.label}
-              size="md"
-              selected={selectedPreset === preset.type}
-              onClick={() => applyPerformancePreset(preset)}
-            >
-              {preset.label}
-            </Selector>
-          ))}
-        </div>
-        {renderRosterRows()}
-      </ComposerCard>
-    );
-
-    const feeCard = isAdmin ? (
-      <ComposerCard n={5} title={t('Fee')} done={feeSet}>
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="flex-1 min-w-0 h-[52px] rounded-full bg-field border border-border px-5 flex items-center">
-            <span className="bw-h2 tabular-nums truncate" aria-live="polite">
-              {feeTbd ? t('TBD') : money(grandTotalFee)}
-            </span>
-          </div>
-          <Segmented
-            label={t('Fee')}
-            value={feeTbd ? 'tbd' : 'fixed'}
-            onChange={v => setFeeTbd(v === 'tbd')}
-            options={[
-              { value: 'fixed', label: t('Fixed') },
-              { value: 'tbd', label: t('TBD') },
-            ]}
-            className="shrink-0 w-[150px]"
-          />
-        </div>
-        {feeTbd ? (
-          <p className="bw-body-sm text-muted-foreground">
-            {t('The gig is confirmed on the calendar; set the fees once the deal is closed.')}
-          </p>
-        ) : (
-          <>
-            <p className="bw-label-xs text-muted-foreground px-1">
-              {t('Musicians {amount}', { amount: money(totalPayout) })}
-              {parseFloat(extraBandFee) > 0 ? ` · ${t('Band {amount}', { amount: money(parseFloat(extraBandFee)) })}` : ''}
-            </p>
-            {renderExtraFee(false)}
-          </>
-        )}
-      </ComposerCard>
-    ) : null;
-
-    const riderSet = draftStage.edited || draftStage.riderWanted;
-    const extras: { key: 'setlist' | 'rider' | 'tasks' | 'logistics'; label: string; icon: React.ReactNode; count?: number }[] = [
-      { key: 'setlist', label: t('Setlist'), icon: <ListMusic className="w-4 h-4" />, count: totalSongCount },
-      ...(riderAllowed && !riderOff
-        ? [{
-            key: 'rider' as const,
-            label: t('Rider & stage'),
-            icon: riderSet ? <Check className="w-4 h-4" /> : <ScrollText className="w-4 h-4" />,
-          }]
-        : []),
-      { key: 'logistics', label: t('Logistics'), icon: <Truck className="w-4 h-4" /> },
-      { key: 'tasks', label: t('To-dos'), icon: <ListChecks className="w-4 h-4" />, count: tasks.length },
-    ];
-    const extraButtons = (
-      <div className={cn('gap-3', landscape ? 'flex flex-wrap' : extras.length > 3 ? 'grid grid-cols-4' : 'grid grid-cols-3')}>
-        {extras.map(x => (
-          <PillButton
-            key={x.key}
-            variant="outline"
-            size="md"
-            fullWidth={!landscape}
-            icon={x.icon}
-            onClick={() => setComposerSheet(x.key)}
-          >
-            {x.label}
-            {x.count ? ` · ${x.count}` : ''}
-          </PillButton>
-        ))}
-      </div>
-    );
-
-    const createButton = (
-      <div className="flex flex-col gap-2 min-w-0">
-        {dateNudge && !details.date && (
-          <p role="alert" data-testid="gig-date-needed" className="bw-body-sm text-foreground flex items-center gap-2">
-            <Calendar className="w-4 h-4 shrink-0 text-foreground" aria-hidden />
-            {t('Pick the gig’s date to go on. You can change it later.')}
-          </p>
-        )}
-        <PillButton
-          variant="primary"
-          size="lg"
-          icon={<Check className="w-5 h-5" />}
-          onClick={() => (details.date ? handleCreate() : setDateNudge(true))}
-          disabled={!canCreate}
-          loading={isSaving}
-          style={{ backgroundColor: activeAccentColor, color: activeAccentFg }}
-        >
-          {t('Create gig')}
-        </PillButton>
-      </div>
-    );
-
-    const lineupDots = (
-      <span aria-hidden className="flex flex-wrap gap-[5px] max-w-[96px]">
-        {MEMBERS.slice(0, 10).map((m, i) => (
-          <span
-            key={m.id}
-            className="w-2.5 h-2.5 rounded-full"
-            style={{ backgroundColor: i < selectedMembers.length ? 'currentColor' : 'color-mix(in srgb, currentColor 25%, transparent)' }}
-          />
-        ))}
-      </span>
-    );
-
-    const previewMetrics = (size: number) => (
-      <div className="flex items-end gap-6 flex-wrap">
-        <div className="flex flex-col gap-1.5">
-          {landscape && lineupDots}
-          <span className="bw-label-xs">{t('Lineup')}</span>
-          <DotText
-            text={`${selectedMembers.length}/${MEMBERS.length || selectedMembers.length}`}
-            size={size}
-            label={t('{count} of {total}', { count: selectedMembers.length, total: MEMBERS.length })}
-          />
-        </div>
-        {isAdmin && (
-          <div className="flex flex-col gap-1.5">
-            <span className="bw-label-xs">{t('Fee')}</span>
-            {feeTbd ? (
-              <DotText text="TBD" size={size} label={t('TBD')} />
-            ) : (
-              <DotText text={compactMoney(grandTotalFee)} size={size} label={money(grandTotalFee)} />
-            )}
-          </div>
-        )}
-      </div>
-    );
-
-    const checklist = (
-      <ul className="flex flex-col gap-2">
-        <ComposerCheck done={doneEvent}>
-          {t('Event & client')}
-          {details.clientName.trim() ? ` · ${details.clientName.trim()}` : ''}
-        </ComposerCheck>
-        <ComposerCheck done={doneDate}>
-          {doneDate ? `${t('Date')} · ${whenLine}` : t('Date TBD')}
-        </ComposerCheck>
-        <ComposerCheck done={venueSet}>{venueSet ? `${t('Venue')} · ${details.venue}` : t('Venue TBD')}</ComposerCheck>
-        <ComposerCheck done={doneLineup}>
-          {t('Lineup')} · {musiciansText(selectedMembers.length)}
-        </ComposerCheck>
-        {isAdmin && <ComposerCheck done={feeSet}>{`${t('Fee')} · ${feeLabel ?? '—'}`}</ComposerCheck>}
-      </ul>
-    );
-
-    const previewCard = (
-      <div
-        className="rounded-[28px] p-5 flex flex-col gap-4 min-w-0"
-        style={{ backgroundColor: activeAccentColor, color: activeAccentFg }}
+    const preview = (
+      <ComposerPreview
+        label={t('Live preview')}
+        caption={t('As the band sees it')}
+        className={cn('sticky top-0', landscape && 'min-h-[min(560px,calc(100dvh-140px))]')}
+        footer={<div className="flex flex-col">{renderCreate()}</div>}
       >
-        <div className="flex items-center gap-2 min-w-0">
-          <Calendar aria-hidden className="w-4 h-4 shrink-0" />
-          <MetaLine className="bw-label-xs" text={`${t('Gig')} · ${feeTbd ? t('TBD') : t('Confirmed')}`} />
-        </div>
-        <h3 className="bw-display-lg text-[clamp(26px,11cqw,44px)] [overflow-wrap:anywhere]">{getEffectiveTitle()}</h3>
-        <p className="bw-label-xs [overflow-wrap:anywhere]">
-          {venueSet ? details.venue : t('Venue TBD')}
-          {addressLine ? <><br />{addressLine}</> : null}
-        </p>
-        {previewMetrics(30)}
-      </div>
+        {React.cloneElement(gigPreview, { bare: true })}
+        {renderNextStep()}
+      </ComposerPreview>
     );
-
-    const sheetTitle =
-      composerSheet === 'setlist'
-        ? t('Setlist & songs')
-        : composerSheet === 'rider'
-          ? t('Rider & stage')
-          : composerSheet === 'tasks'
-            ? t('To-dos & band notes')
-            : t('Logistics, guests & setting');
-
     return (
       <>
         <ComposerShell
@@ -3174,117 +2938,49 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           subline={[draft ? t('Draft') : null, selectedBand?.name].filter(Boolean).join(' · ')}
           closeLabel={t('Close')}
           onClose={requestClose}
-          ready={{ done: ready, total: 5 }}
-          onSaveDraft={landscape && draftsEnabled ? handleSaveDraft : undefined}
+          onSaveDraft={draftsEnabled ? handleSaveDraft : undefined}
           accent={activeAccentColor}
           accentFg={activeAccentFg}
         >
           {landscape ? (
-            <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.05fr)] gap-4 items-start">
-              <div className="flex flex-col gap-4 min-w-0">
-                {eventCard}
-                {venueCard}
-                {feeCard}
-              </div>
-              <div className="flex flex-col gap-4 min-w-0">
-                {dateCard}
-                {lineupCard}
-              </div>
-              <ComposerPreview
-                label={t('Live preview')}
-                caption={t('As the band sees it')}
-                className="sticky top-0 min-h-[min(720px,calc(100dvh-140px))]"
-                footer={createButton}
-              >
-                {previewCard}
-                {checklist}
-                {renderLeftOut()}
-                {renderNextStep()}
-                <div className="flex flex-col gap-3">
-                  <span className="bw-label-xs text-muted-foreground">{t('Add now or later')}</span>
-                  {extraButtons}
-                </div>
-              </ComposerPreview>
+            <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-6 items-start">
+              {renderRows()}
+              {renderExtras()}
+              {preview}
             </div>
           ) : (
-            <>
-              <div
-                className="rounded-[28px] p-6 flex items-end gap-6 min-w-0"
-                style={{ backgroundColor: activeAccentColor, color: activeAccentFg }}
-                aria-live="polite"
-              >
-                <div className="flex flex-col gap-2 min-w-0 flex-1">
-                  <span className="bw-label-xs flex items-center gap-2">
-                    <Calendar aria-hidden className="w-4 h-4" />
-                    {t('Live preview')} · {t('Gig')}
-                  </span>
-                  <h3 className="bw-display-lg [overflow-wrap:anywhere]">{getEffectiveTitle()}</h3>
-                  <span className="bw-label-xs [overflow-wrap:anywhere]">
-                    {[whenLine || t('Date TBD'), venueSet ? details.venue : t('Venue TBD')].join(' · ')}
-                  </span>
-                </div>
-                <div className="shrink-0">{previewMetrics(26)}</div>
+            <div className="grid grid-cols-2 gap-6 items-start">
+              <div className="flex flex-col gap-6 min-w-0">
+                {renderRows()}
+                {renderExtras()}
               </div>
-              <div className="grid grid-cols-2 gap-4 items-start">
-                <div className="flex flex-col gap-4 min-w-0">
-                  {eventCard}
-                  {venueCard}
-                  {feeCard}
-                </div>
-                <div className="flex flex-col gap-4 min-w-0">
-                  {dateCard}
-                  {lineupCard}
-                </div>
-              </div>
-              {extraButtons}
-              {renderLeftOut()}
-              {renderNextStep()}
-              <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] gap-3 pt-4">
-                <PillButton variant="outline" size="lg" onClick={draftsEnabled ? handleSaveDraft : requestClose}>
-                  {draftsEnabled ? t('Save draft') : t('Cancel')}
-                </PillButton>
-                {createButton}
-              </div>
-            </>
+              {preview}
+            </div>
           )}
         </ComposerShell>
 
         <BwSheet
-          open={composerSheet !== null}
-          onClose={() => setComposerSheet(null)}
-          title={sheetTitle}
+          open={riderOpen}
+          onClose={() => setRiderOpen(false)}
+          title={t('Rider & stage')}
           overline={getEffectiveTitle()}
           tone="light"
           zIndex={106}
           footer={
-            <PillButton variant="primary" size="lg" onClick={() => setComposerSheet(null)}>
+            <PillButton variant="primary" size="lg" onClick={() => setRiderOpen(false)}>
               {t('Done')}
             </PillButton>
           }
         >
-          <div className="flex flex-col gap-4">
-            {composerSheet === 'setlist' && renderSetlistEditor()}
-            {composerSheet === 'rider' && (
-              <RiderStageContent
-                state={draftStage.state}
-                isAdmin={riderAllowed}
-                eventTitle={getEffectiveTitle()}
-                people={riderLineup.map(p => p.name.trim().split(/\s+/)[0] || p.name)}
-                canEditPlot
-                layout="board"
-                draft={{ riderWanted: draftStage.riderWanted }}
-              />
-            )}
-            {composerSheet === 'tasks' && renderTasksEditor()}
-            {composerSheet === 'logistics' && (
-              <>
-                {renderCallTimes()}
-                {renderSettingField()}
-                {renderGuestsField(t('Estimated guests'))}
-                {renderDurationField(t('Performance duration'))}
-              </>
-            )}
-          </div>
+          <RiderStageContent
+            state={draftStage.state}
+            isAdmin={riderAllowed}
+            eventTitle={getEffectiveTitle()}
+            people={riderLineup.map(p => p.name.trim().split(/\s+/)[0] || p.name)}
+            canEditPlot
+            layout="board"
+            draft={{ riderWanted: draftStage.riderWanted }}
+          />
         </BwSheet>
       </>
     );
@@ -3311,7 +3007,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         >
           <div className="h-14 px-4 flex items-center gap-3 bw-status-clear">
             {/* One way back at a time: with the residency form open on the Deck, only its own arrow (to one night). */}
-            {!residencyPreview && <NavBackButton pane size="sm" onClick={requestClose} />}
+            {!residencyPreview && <NavBackButton pane onClick={requestClose} />}
             <h2 className="bw-h2 flex-1 min-w-0 truncate">{t('New gig')}</h2>
             {draft && <span className="shrink-0 bw-label-sm text-muted-foreground">{t('Draft')}</span>}
           </div>
@@ -3330,39 +3026,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
         {/* CTA bar */}
         <div ref={barRef} className="shrink-0 px-4 pt-3 bg-background" style={ctaPadBottom}>
-          {/* What is still missing, never in the way: only the day is needed. */}
-          {!details.date ? (
-            <p
-              role={dateNudge ? 'alert' : undefined}
-              data-testid="gig-date-needed"
-              className={cn('bw-body-sm mb-3 flex items-center gap-2', dateNudge ? 'text-foreground' : 'text-muted-foreground')}
-            >
-              <Calendar className={cn('w-4 h-4 shrink-0', dateNudge && 'text-foreground')} aria-hidden />
-              {t('Pick the day to create the gig. The rest can wait.')}
-            </p>
-          ) : !placeSet || selectedMembers.length === 0 ? (
-            <p data-testid="gig-still-missing" className="bw-body-sm text-muted-foreground mb-3">
-              {!placeSet && selectedMembers.length === 0
-                ? t('Still missing: the place and who plays. You can add them later.')
-                : !placeSet
-                  ? t('Still missing: the place. You can add it later.')
-                  : t('Still missing: who plays. You can add them later.')}
-            </p>
-          ) : null}
-          <PillButton
-            variant="primary"
-            size="lg"
-            onClick={() => {
-              if (details.date) return void handleCreate();
-              setDateNudge(true);
-              document.querySelector('[data-testid="gig-row-date"]')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
-            }}
-            disabled={!eventType}
-            loading={isSaving}
-            icon={<Check className="w-5 h-5" />}
-          >
-            {t('Create gig')}
-          </PillButton>
+          {renderCreate()}
         </div>
       </motion.div>
       )}

@@ -203,25 +203,15 @@ export const PagesView: React.FC<{
   const quiet = !!still && canPlace && run.names.length > 0 && !(!!starts && startsOn(pages, starts).length > 0);
   return (
     <div ref={root} data-pages data-dark-pages={dark || undefined} data-testid="score-pages" className={cn('w-full flex flex-col gap-3', className)}>
-      {(quiet || outside) && (
+      {quiet && (
         <div className="-my-2 bw-body-sm flex flex-wrap items-center gap-x-4">
-          {quiet && <span className="text-muted-foreground">{t('These pages stay still while it plays.')}</span>}
-          {quiet && still?.onPlace && (
+          <span className="text-muted-foreground">{t('These pages stay still while it plays.')}</span>
+          {still?.onPlace && (
             <button type="button" onClick={still.onPlace} className={LINK}>
               {t('Show where each part starts')}
             </button>
           )}
-          {outside && (
-            <button type="button" onClick={outside.open} className={LINK}>
-              {t('Open PDF')}
-            </button>
-          )}
         </div>
-      )}
-      {outside?.problem && (
-        <p role="alert" className="bw-body-sm text-destructive">
-          {outside.problem}
-        </p>
       )}
       <div ref={side} className="w-full overflow-x-auto overflow-y-hidden scrollbar-hide" style={{ overscrollBehaviorX: 'contain' }}>
         <div className="flex flex-col" style={{ gap: GAP, width: `${zoom * 100}%` }}>
@@ -236,6 +226,17 @@ export const PagesView: React.FC<{
           })}
         </div>
       </div>
+      {/* At the foot: the music starts at the top, right under the song's name. In the ink of the page it is on (Live is white on black). */}
+      {outside && (
+        <button type="button" onClick={outside.open} className="self-start min-h-11 bw-label-md normal-case underline underline-offset-4">
+          {t('Open PDF')}
+        </button>
+      )}
+      {outside?.problem && (
+        <p role="alert" className="bw-body-sm text-destructive">
+          {outside.problem}
+        </p>
+      )}
     </div>
   );
 };

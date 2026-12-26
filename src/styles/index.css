@@ -683,6 +683,9 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
    across the fold (five chats put the fifth on it, emulator pass 11-28). */
 :root[data-bw-posture="tabletop"] .bw-pane-main[data-bw-main-tab="Chat"] > header:first-child {
   min-height: var(--bw-deck-top);
+  /* The first chat rests large just above the fold (FirstChat). */
+  display: flex;
+  flex-direction: column;
   background: var(--color-background);
 }
 :root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-pane-main[data-bw-main-tab="Chat"] {

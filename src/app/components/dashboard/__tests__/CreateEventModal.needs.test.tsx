@@ -201,7 +201,7 @@ describe('What does this gig need?', () => {
     const onCreate = vi.fn(async (_data: Record<string, unknown>) => true);
     open({ onCreate, draft: draftOf({ step: 0, riderStage: { dayOfShowContact: 'Dana Stage' } }) });
     await act(async () => void (await Promise.resolve()));
-    fireEvent.click(screen.getAllByRole('radio', { name: 'Residency' })[0]);
+    fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('button', { name: /^Repeats every week/ }));
     fireEvent.click(within(screen.getByTestId('nights-need')).getByRole('button', { name: 'Contract' }));
     expect(screen.getByText('The nights go without: rider, contract')).toBeTruthy();
     fireEvent.click(within(screen.getByTestId('residency-layer')).getByRole('button', { name: 'Back' }));

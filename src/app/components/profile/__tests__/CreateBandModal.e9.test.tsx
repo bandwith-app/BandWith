@@ -1,24 +1,19 @@
 /**
- * UX audit 12-15 E-9: the New band form speaks plainly and asks for the same
- * things, with the same names, as the band editor in the hub (name, home base
- * city, bio). No genre nobody sees again, no website (it lives under Pricing).
+ * New band is the form of first arrival ("Your band"), with the same words: the name, what you play,
+ * the photo and the currency folded (Dec 26). The city and the bio are on the band's page, once it exists.
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react';
 
-const h = vi.hoisted(() => ({ createBand: vi.fn() }));
+const h = vi.hoisted(() => ({ createBand: vi.fn(), profile: null as { instrument: string } | null }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
 vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ refreshBands: vi.fn(async () => {}) }) }));
-vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ refreshProfile: vi.fn(async () => {}) }) }));
+vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ profile: h.profile, refreshProfile: vi.fn(async () => {}) }) }));
 vi.mock('@/lib/services/bands', () => ({ createBand: h.createBand }));
-vi.mock('@/app/components/ui/VenueAutocomplete', () => ({
-  VenueAutocomplete: ({ inputId, value, onChange, placeholder }: { inputId?: string; value: string; onChange: (v: string) => void; placeholder?: string }) => (
-    <input id={inputId} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-  ),
-}));
+vi.mock('@/lib/onboardingBandLogo', () => ({ storeOnboardingBandLogo: vi.fn(async () => {}) }));
 globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
@@ -31,9 +26,10 @@ import { placeCurrency } from '@/lib/currency';
 afterEach(() => {
   cleanup();
   h.createBand.mockReset();
+  h.profile = null;
 });
 
-describe('New band (E-9)', () => {
+describe('New band', () => {
   it('says "New band" beside the arrow, as New gig and New rehearsal', () => {
     render(<CreateBandModal isOpen onClose={() => {}} />);
     expect(screen.getByRole('dialog', { name: 'New band' })).toBeTruthy();
@@ -42,25 +38,34 @@ describe('New band (E-9)', () => {
     expect(screen.queryByText(/New entity/)).toBeNull();
   });
 
-  it('the hub editor fields and names: band name, home base city, bio; no genre, no website', () => {
+  it('the same form as first arrival: name, what you play, photo and currency folded; no step, no other field', () => {
     render(<CreateBandModal isOpen onClose={() => {}} />);
-    expect(screen.getByLabelText(/^Band name/)).toBeTruthy();
-    expect(screen.getByLabelText('Home base city')).toBeTruthy();
-    expect(screen.getByLabelText('Band bio / tagline (optional)')).toBeTruthy();
-    expect(screen.queryByText('Genre')).toBeNull();
-    expect(screen.queryByText('Website (optional)')).toBeNull();
-    expect(screen.queryByText('Description')).toBeNull();
+    expect(screen.getByLabelText('Band name')).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'What do you play?' })).toBeTruthy();
+    expect(screen.queryByRole('radio')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /^Photo and currency/ }));
+    expect(screen.getAllByRole('radio').length).toBeGreaterThan(1);
+    expect(screen.getAllByRole('textbox')).toHaveLength(1);
+    expect(screen.queryByText(/^Step /)).toBeNull();
   });
 
-  it('saves the name, the home base and the bio', async () => {
+  it('the button always answers: it says what is missing', () => {
+    render(<CreateBandModal isOpen onClose={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Create the band' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Give your band a name');
+    fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Brass Tacks' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create the band' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Pick at least one');
+    expect(h.createBand).not.toHaveBeenCalled();
+  });
+
+  it('starts from what my profile says I play, and saves it with the band', async () => {
+    h.profile = { instrument: 'Guitar, Banjo' };
     h.createBand.mockResolvedValue({ data: { id: 'b1' }, error: null });
     render(<CreateBandModal isOpen onClose={() => {}} />);
-    fireEvent.change(screen.getByLabelText(/^Band name/), { target: { value: '  Brass Tacks ' } });
-    fireEvent.change(screen.getByLabelText('Home base city'), { target: { value: 'Brooklyn, United States' } });
-    fireEvent.change(screen.getByLabelText('Band bio / tagline (optional)'), { target: { value: 'Second-line brass' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Create band' }));
-    await waitFor(() =>
-      expect(h.createBand).toHaveBeenCalledWith({ name: 'Brass Tacks', currency: placeCurrency(), home_base_address: 'Brooklyn, United States', description: 'Second-line brass' }),
-    );
+    expect(screen.getByRole('button', { name: 'Remove Banjo' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Band name'), { target: { value: '  Brass Tacks ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create the band' }));
+    await waitFor(() => expect(h.createBand).toHaveBeenCalledWith({ name: 'Brass Tacks', currency: placeCurrency(), logo_url: undefined, instrument: 'guitar, Banjo' }));
   });
 });

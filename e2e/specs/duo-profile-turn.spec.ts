@@ -47,7 +47,7 @@ test('@duo-book closed → book → Laptop with Band members open: the hub stays
   await toLaptop(app);
 
   await expect(editor(app)).toHaveCount(0);
-  await expect(app.page.getByRole('heading', { name: app.t('Band members') }).filter({ visible: true }).first()).toBeInViewport();
+  await expect(app.page.getByRole('heading', { name: app.t('Members') }).filter({ visible: true }).first()).toBeInViewport();
   // Back walks the pages on screen, never one hidden under the editor.
   const back = app.page
     .getByRole('button', { name: new RegExp(`^(${escapeRe(app.t('Go back'))}|${escapeRe(app.t('Back'))})$`) })

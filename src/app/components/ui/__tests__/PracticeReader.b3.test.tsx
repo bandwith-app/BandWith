@@ -278,7 +278,7 @@ beforeEach(() => void vi.stubGlobal('IntersectionObserver', undefined));
 afterEach(() => void vi.unstubAllGlobals());
 
 describe('46 (review M3) a PDF score always has the phone’s own viewer one tap away', () => {
-  it('its pages, and Open PDF above them', async () => {
+  it('its pages, and Open PDF at their foot', async () => {
     render(<LyricsViewer />);
     act(() => openLyrics(doc({}, { score: 'sb://song-files/band-1/chart/ferry-chart.pdf' })));
     fireEvent.click(within(reader()).getByRole('tab', { name: 'Score' }));

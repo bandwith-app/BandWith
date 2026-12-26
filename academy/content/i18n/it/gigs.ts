@@ -1497,7 +1497,7 @@ const gigs: AreaText = {
             "**Annulla richiesta** ritira una richiesta (per un sostituto che ha detto sì o confermerà dopo BandWith chiede prima). Se cambi data, orari o luogo, BandWith scrive per email ai sostituti senza account e te lo dice. Per chi non riceve l’email, prepara un messaggio da mandare tu (**Avvisa …**). Il salvataggio dice quante persone sono state avvisate nell’app. Prima di eliminare un concerto con sostituti confermati senza account né email, BandWith ti chiede di avvisarli.",
           ],
         },
-        { type: "p", text: "**Trova un sostituto** è disponibile solo sui gig della band in arrivo, quando sono confermati. Se non ci sono ancora sostituti, il foglio dice **Ancora nessun sostituto. Aggiungili in Membri della band, sotto Sostituti.** Vedi [[deputies]]." },
+        { type: "p", text: "**Trova un sostituto** è disponibile solo sui gig della band in arrivo, quando sono confermati. Se non ci sono ancora sostituti, il foglio dice **Ancora nessun sostituto. Aggiungili in Membri, sotto Sostituti.** Vedi [[deputies]]." },
       ],
     },
     {
