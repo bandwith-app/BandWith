@@ -975,7 +975,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Eine neue Band startet mit der Währung, die beim Erstellen gewählt wurde. Jede Geldangabe in der App folgt der Währung der Band. Jedes Angebot behält die Währung, mit der es erstellt wurde." },
-        { type: "note", tone: "tip", text: "Kilometer oder Meilen ist eine persönliche Einstellung, keine der Band: Einstellungen > **Entfernung**. Sie ändert nur, wie Strecken und Preise auf deinem Gerät angezeigt werden; gespeicherte Angebote und Preise bleiben gleich." },
+        { type: "note", tone: "tip", text: "Kilometer oder Meilen ist eine persönliche Einstellung, keine der Band: **Band › Einstellungen › Einheiten**. Sie ändert nur, wie Strecken und Preise auf deinem Gerät angezeigt werden; gespeicherte Angebote und Preise bleiben gleich." },
       ],
     },
     {

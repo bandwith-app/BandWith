@@ -54,7 +54,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Su Android tocca **Consenti** accanto a **Silenzia chiamate e notifiche durante il Live**, una volta sola, e attiva l’accesso per BandWith. Da lì in poi Non disturbare si attiva con il Live e si disattiva dopo: chiamate e altre app restano mute. Su un telefono meno recente una chiamata può comunque comparire sullo schermo e, se il tuo Non disturbare è già attivo, decide lui chi può suonare. Le sveglie suonano comunque.",
           "Su iPhone e iPad un’app non può attivare Non disturbare. Tocca **Come** accanto a **Silenzia le chiamate durante il Live**: con quei passaggi si attiva da solo ogni volta che BandWith è aperto. Su iPad disattiva anche le chiamate che arrivano dal tuo iPhone.",
           "Su un computer attiva tu Non disturbare: una pagina web non può zittire gli altri programmi.",
-          "La riga compare prima del primo brano, mai sopra uno già iniziato. Se la chiudi, la ritrovi in **Impostazioni** › **Notifiche**.",
+          "La riga compare prima del primo brano, mai sopra uno già iniziato. Se la chiudi, la ritrovi in **Band** › **Notifiche**.",
         ],
       },
       {

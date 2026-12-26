@@ -60,7 +60,7 @@ export const plansTexts: AreaText['articles'] = [
   {
     id: "plan-screen",
     title: "Voir la formule de ton groupe",
-    summary: "La carte de la formule en haut du menu montre aux admins la formule du groupe ; touche-la pour voir ce que le groupe utilise et ce que tu peux faire ensuite. Les membres la voient sur une ligne.",
+    summary: "La carte de la formule dans la page Groupe montre aux admins la formule du groupe ; touche-la pour voir ce que le groupe utilise et ce que tu peux faire ensuite. Les membres la voient sur une ligne.",
     roles: ["admin", "member"],
     kind: "task",
     keywords: ["formule", "forfait", "réglages", "utilisation", "jauge", "stockage utilisé", "événements clients", "admins", "abonnement"],
@@ -69,7 +69,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Ouvre le menu (le dernier onglet). Les admins voient la carte sombre **La formule de ton groupe** juste sous le profil, avec la formule du groupe où ils se trouvent. Les membres voient à la place une ligne sous **Réglages** : la formule du groupe, et que c’est l’admin qui la gère.",
+          "Ouvre **Groupe** (le dernier onglet). Les admins voient la carte sombre **La formule de ton groupe** après leurs affaires, avec la formule du groupe où ils se trouvent. Les membres voient à la place une ligne après leurs affaires : la formule du groupe, et que c’est l’admin qui la gère.",
           "Touche la carte. Pour un admin d’un groupe en Free, elle affiche **Passer à Pro**.",
         ],
       },
@@ -144,7 +144,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Ouvre **Réglages et compte › Formule**.",
+          "Ouvre **Groupe › Formule**.",
           "Sous **Essaie Pro gratuitement pendant … jours**, touche **Démarrer l’essai**. Le groupe passe aussitôt en Pro.",
         ],
       },
@@ -172,7 +172,7 @@ export const plansTexts: AreaText['articles'] = [
       {
         type: "steps",
         items: [
-          "Ouvre **Réglages et compte › Formule** dans le groupe qui a besoin de la formule.",
+          "Ouvre **Groupe › Formule** dans le groupe qui a besoin de la formule.",
           "Sous **Choisir Pro pour ce groupe** (ou **Choisir Bandleader**), touche le bouton mensuel ou annuel. Chacun affiche son prix ; sur le web, l’annuel indique aussi l’économie. Les éventuelles taxes s’affichent avant de payer. Pendant le chargement du prix, les boutons indiquent **Mensuel** et **Annuel**.",
           "Paie dans la fenêtre qui s’ouvre. Le prix et les taxes éventuelles s’y affichent avant de payer.",
           "De retour dans l’app, la formule change en quelques instants.",

@@ -1725,7 +1725,7 @@ const gigs: AreaText = {
             "Gig-Entwürfe bleiben auf dem Gerät und funktionieren offline.",
             "In einer Location ohne Empfang hat Live die Songs: in den Apps für Handy und Tablet auch für einen Gig, den du nie geöffnet hast. Schon geöffnete Besetzung, Rider, Bühnenplan und Aufgaben kannst du wieder lesen.",
             "Setlist-Änderungen auf der Seite des Gigs, Änderungen am Bühnenplan, eine neue Ausgabe, **Gig absagen** und das Löschen eines Gigs warten ebenfalls auf dem Gerät und werden einmal gesendet, sobald der Empfang zurück ist.",
-            "Hat inzwischen jemand anders Gagen, Setlist, Bühne oder dasselbe Feld des Gigs geändert oder einen Gig bearbeitet, den du offline gelöscht oder abgesagt hast, wird deine Änderung nicht darüber gespeichert. Du findest sie unter **Einstellungen & Konto** › **Offline & live** und entscheidest dort.",
+            "Hat inzwischen jemand anders Gagen, Setlist, Bühne oder dasselbe Feld des Gigs geändert oder einen Gig bearbeitet, den du offline gelöscht oder abgesagt hast, wird deine Änderung nicht darüber gespeichert. Du findest sie unter **Band** › **Einstellungen** › **Offline & live** und entscheidest dort.",
           ],
         },
       ],

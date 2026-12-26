@@ -243,7 +243,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Quando esci, gli altri ricevono “{name} ha lasciato {band}”. L’app ti porta nell’altra tua band, oppure nella tua Home se non ne hai. Una riga dice che cosa è rimasto: i tuoi brani sono ancora tuoi, i brani, i gig, le registrazioni e gli spartiti della band non ci sono più. Puoi rientrare solo con un nuovo invito. I tuoi posti nei gig ancora da fare diventano rifiutati, e gli admin sanno quali gig hanno bisogno di qualcuno." },
-        { type: "note", tone: "warning", text: "Eliminare il tuo account (Impostazioni, **Elimina account**) ti fa uscire anche da tutte le band. Se sei l’unico admin di una band, prima passala a qualcun altro: l’app te lo propone." },
+        { type: "note", tone: "warning", text: "Eliminare il tuo account (**Band › Privacy e account › Elimina account**) ti fa uscire anche da tutte le band. Se sei l’unico admin di una band, prima passala a qualcun altro: l’app te lo propone." },
       ],
     },
     {

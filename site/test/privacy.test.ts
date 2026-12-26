@@ -170,7 +170,7 @@ describe('Privacy Policy covers Google Analytics on the website (consent only)',
 });
 
 /**
- * The app sends error reports by default (Settings › Privacy & account ›
+ * The app sends error reports by default (Band › Privacy & account ›
  * Send crash reports) and, with consent, native crashes to Firebase
  * Crashlytics. The policy said nothing about either until 11-23.
  */

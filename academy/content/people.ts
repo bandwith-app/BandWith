@@ -249,7 +249,7 @@ const people: AreaModule = {
           ],
         },
         { type: 'p', text: 'When you leave, the others get “{name} left {band}”. The app moves you to your other band, or to your own Home if you have none. One line there says what stayed: your own songs are still yours, the band’s songs, gigs, recordings and scores are gone. You can join again only with a new invite. Your spots on gigs still to come are marked as declined, and the admins are told which gigs need someone.' },
-        { type: 'note', tone: 'warning', text: 'Deleting your account (Settings, **Delete account**) also takes you out of every band. If you are the only admin of a band, hand it over first: the app offers it.' },
+        { type: 'note', tone: 'warning', text: 'Deleting your account (**Band › Privacy & account › Delete account**) also takes you out of every band. If you are the only admin of a band, hand it over first: the app offers it.' },
       ],
     },
     {

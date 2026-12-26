@@ -72,7 +72,7 @@ export function detailHtml(id: string | null): string {
 export function screenHtml(): string {
   const nav = [
     ['back', ico('arrow-left'), 'Back'], ['home', HOME, 'Home'], ['cal', ico('calendar'), 'Calendar'], ['plus', ico('plus'), ''],
-    ['chat', ico('message-circle'), 'Chat'], ['menu', MENU, 'Settings'], ['help', '<b>?</b>', ''], ['search', SEARCH, ''], ['me', '<b>LM</b>', ''],
+    ['chat', ico('message-circle'), 'Chat'], ['menu', MENU, 'Band'], ['help', '<b>?</b>', ''], ['search', SEARCH, ''], ['me', '<b>LM</b>', ''],
   ].map(([k, i, l]) => k === 'back'
     ? `<button type="button" class="ddn__i ddn__i--back" data-dd-back aria-label="Back to the calendar">${i}</button>`
     : `<span class="ddn__i ddn__i--${k}" aria-hidden="true">${i}${l ? `<em>${l}</em>` : ''}</span>`).join('');

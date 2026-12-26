@@ -975,7 +975,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Uma banda nova começa com a moeda escolhida na criação. Todos os valores em dinheiro no app seguem a moeda da banda. Cada orçamento mantém a moeda com que foi criado." },
-        { type: "note", tone: "tip", text: "Quilômetros ou milhas é um ajuste pessoal, não da banda: Ajustes > **Distância**. Ele só muda como as distâncias e as tarifas aparecem no seu dispositivo; orçamentos e preços salvos continuam iguais." },
+        { type: "note", tone: "tip", text: "Quilômetros ou milhas é um ajuste pessoal, não da banda: **Banda › Configurações › Unidades**. Ele só muda como as distâncias e as tarifas aparecem no seu dispositivo; orçamentos e preços salvos continuam iguais." },
       ],
     },
     {

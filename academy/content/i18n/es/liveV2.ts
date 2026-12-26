@@ -54,7 +54,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "En Android, toca **Permitir** junto a **Silencia llamadas y notificaciones durante Live**, una sola vez, y activa el acceso para BandWith. Desde entonces No molestar se activa con Live y se desactiva después: las llamadas y las otras apps quedan en silencio. En un teléfono más antiguo una llamada puede aparecer igual en la pantalla y, si tu propio No molestar ya está activado, es él quien decide quién puede sonar. Las alarmas siguen sonando.",
           "En iPhone y iPad una app no puede activar No molestar. Toca **Cómo** junto a **Silencia las llamadas durante Live**: con esos pasos se activa solo cada vez que BandWith está abierto. En un iPad, desactiva también las llamadas que llegan de tu iPhone.",
           "En un ordenador, activa tú No molestar: una página web no puede silenciar otros programas.",
-          "La línea aparece antes de la primera canción, nunca sobre una que ya empezó. Si la cierras, la tienes en **Ajustes** › **Notificaciones**.",
+          "La línea aparece antes de la primera canción, nunca sobre una que ya empezó. Si la cierras, la tienes en **Banda** › **Notificaciones**.",
         ],
       },
       {

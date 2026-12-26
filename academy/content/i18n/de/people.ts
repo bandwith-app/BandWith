@@ -243,7 +243,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Wenn du gehst, bekommen die anderen „{name} hat {band} verlassen“. Die App wechselt zu deiner anderen Band oder, wenn du keine hast, zu deinem eigenen Start. Eine Zeile sagt dort, was geblieben ist: Deine Songs gehören weiter dir, die Songs, Gigs, Aufnahmen und Noten der Band sind weg. Wieder beitreten kannst du nur mit einer neuen Einladung. Deine Plätze bei kommenden Gigs gelten als abgesagt, und die Admins erfahren, welche Gigs jemanden brauchen." },
-        { type: "note", tone: "warning", text: "Wenn du dein Konto löschst (Einstellungen, **Konto löschen**), verlässt du auch jede Band. Bist du der einzige Admin einer Band, übergib sie zuerst: Die App bietet es dir an." },
+        { type: "note", tone: "warning", text: "Wenn du dein Konto löschst (**Band › Datenschutz & Konto › Konto löschen**), verlässt du auch jede Band. Bist du der einzige Admin einer Band, übergib sie zuerst: Die App bietet es dir an." },
       ],
     },
     {

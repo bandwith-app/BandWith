@@ -1722,7 +1722,7 @@ const gigs: AreaText = {
             "Los borradores de conciertos se quedan en el dispositivo y funcionan sin conexión.",
             "En una sala sin señal el Live tiene las canciones: en las apps de móvil y tablet, incluso de un concierto que nunca abriste. La formación, el rider, el plano de escenario y las tareas ya abiertos se pueden volver a leer.",
             "Los cambios de setlist hechos en la página del concierto, los del plano de escenario, un gasto nuevo, **Cancelar concierto** y eliminar un concierto también esperan en el dispositivo y se envían una sola vez cuando vuelve la señal.",
-            "Si mientras tanto alguien cambió el caché, la setlist, el escenario o el mismo campo del concierto, o modificó un concierto que eliminaste o cancelaste sin conexión, tu cambio no se guarda encima del suyo. Lo encuentras en **Ajustes y cuenta** › **Sin conexión y en vivo** y decides ahí.",
+            "Si mientras tanto alguien cambió el caché, la setlist, el escenario o el mismo campo del concierto, o modificó un concierto que eliminaste o cancelaste sin conexión, tu cambio no se guarda encima del suyo. Lo encuentras en **Banda** › **Ajustes** › **Sin conexión y en vivo** y decides ahí.",
           ],
         },
       ],

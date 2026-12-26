@@ -1659,7 +1659,7 @@ const music: AreaText = {
             "La página de la canción muestra **De los ensayos** encima de la canción, debajo de la nota de la banda. Una nota de **Tempo** o **Tono** que indica el valor (por ejemplo “Tempo: 96” o “Tono: Bb”) tiene un botón: los admins **Poner en la canción: …** (dice **Guardada: …** y la canción muestra el nuevo valor al momento), los miembros **Sugerir a la banda**.",
             "La página del próximo ensayo muestra **DE LA ÚLTIMA VEZ**: las notas abiertas de ensayos anteriores sobre sus canciones. Los admins tocan **OK** cuando la banda ya lo tiene. En el Live una insignia en cada canción abre sus notas de la última vez.",
             "Cuando un admin crea un ensayo, **De las notas de ensayo abiertas** ofrece las canciones con notas abiertas: un toque en cada una para añadirla. Una nueva encuesta de ensayo ya las elige; quita las que no necesites.",
-            "Cuando termina un ensayo, quien tenga canciones para practicar recibe una sola push con ellas (“Para practicar: …”), en su idioma; quien lo terminó ve el resumen. **Notificaciones push** en Ajustes la desactiva.",
+            "Cuando termina un ensayo, quien tenga canciones para practicar recibe una sola push con ellas (“Para practicar: …”), en su idioma; quien lo terminó ve el resumen. **Notificaciones push**, en **Banda** › **Notificaciones**, la desactiva.",
           ],
         },
         {
@@ -2215,7 +2215,7 @@ const music: AreaText = {
     },
     {
       id: "offline-and-live-settings",
-      title: "Cambia tu elección sin conexión en Ajustes",
+      title: "Cambia tu elección sin conexión",
       summary: "Activa o desactiva las descargas automáticas, espera al Wi-Fi, mira el espacio usado y borra lo que se guarda.",
       roles: ["admin", "member"],
       kind: "task",
@@ -2225,7 +2225,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre el menú, toca **Ajustes y cuenta** y luego **Sin conexión y en vivo**.",
+            "Abre **Banda**, toca **Ajustes** y luego **Sin conexión y en vivo**.",
             "Activa **Descarga automática** para recibir solas todas las setlists de tus próximos 7 días, con sus archivos. Desactívala para que se te pregunte en cada concierto.",
             "Activa **Solo con Wi-Fi** si lo que se descarga solo debe esperar al Wi-Fi: las setlists con sus archivos, las grabaciones, las canciones y los archivos y grabaciones que bajan al abrir un concierto. Los datos móviles, un punto de acceso personal y un Wi-Fi que el dispositivo marca como de uso medido no cuentan como Wi-Fi. Al abrir un concierto con datos móviles se guardan igualmente la letra, los acordes y las notas (unos pocos KB). Lo que pides a mano llega siempre. En el navegador no se descarga ningún archivo por adelantado; cuando no sabe si estás en Wi-Fi, **Descargar lo que falta** pregunta antes.",
             "Para liberar el espacio, toca **Borrar todo** y luego otra vez **Borrar todo** para confirmar. Las setlists vuelven cuando abres el concierto con señal. **Grabaciones** muestra el audio de las canciones guardado en este dispositivo; **Borrar grabaciones** lo quita solo de aquí.",
@@ -2241,7 +2241,7 @@ const music: AreaText = {
             "Los admins pueden cambiar una canción o una setlist sin señal: se queda en el dispositivo y llega a la banda cuando vuelve la señal.",
           ],
         },
-        { type: "shot", id: "settings-offline-live", caption: "Ajustes › Sin conexión y en vivo: Descarga automática, Solo con Wi-Fi y Espacio usado." },
+        { type: "shot", id: "settings-offline-live", caption: "Banda › Ajustes › Sin conexión y en vivo: Descarga automática, Solo con Wi-Fi y Espacio usado." },
       ],
     },
     {
@@ -2325,7 +2325,7 @@ const music: AreaText = {
             "En cuanto vuelve la señal, cuando vuelves a abrir la app y cada 30 segundos mientras haya algo pendiente.",
             "Cerrar la app conserva lo pendiente. Se envía la próxima vez que abras la app con señal.",
             "Si cierras sesión mientras algo sigue pendiente, la app pregunta antes: **Enviar ahora** lo envía. Consulta [[sign-out]].",
-            "Una nota de ensayo que el servidor rechaza no se tira. El Live dice **Una nota no se guardó**, y el texto de la nota aparece en las notas del ensayo y en Ajustes › Sin conexión y en vivo, con **Copiar** y **Quitar**.",
+            "Una nota de ensayo que el servidor rechaza no se tira. El Live dice **Una nota no se guardó**, y el texto de la nota aparece en las notas del ensayo y en Banda › Ajustes › Sin conexión y en vivo, con **Copiar** y **Quitar**.",
           ],
         },
         {
@@ -2396,7 +2396,7 @@ const music: AreaText = {
     },
     {
       q: "¿Mi teléfono descarga las setlists sin preguntar?",
-      a: "No. La primera vez te lo pregunta una hoja. Elige Descargar y dejarlo automático y las siguientes setlists se descargan solas. Puedes cambiarlo cuando quieras en Ajustes › Sin conexión y en vivo.",
+      a: "No. La primera vez te lo pregunta una hoja. Elige Descargar y dejarlo automático y las siguientes setlists se descargan solas. Puedes cambiarlo cuando quieras en Banda › Ajustes › Sin conexión y en vivo.",
     },
     {
       q: "¿Las setlists de mi teléfono incluyen cachés o contratos?",

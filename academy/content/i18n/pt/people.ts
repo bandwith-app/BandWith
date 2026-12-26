@@ -243,7 +243,7 @@ const people: AreaText = {
           ],
         },
         { type: 'p', text: 'Quando você sai, os outros recebem “{name} saiu de {band}”. O app leva você para a sua outra banda, ou para o seu próprio Início se você não tiver nenhuma. Uma linha ali diz o que ficou: suas músicas continuam suas; as músicas, os shows, as gravações e as partituras da banda não estão mais lá. Você só pode voltar com um novo convite. Seus lugares nos shows que ainda vão acontecer passam a recusados, e os admins ficam sabendo quais shows precisam de alguém.' },
-        { type: 'note', tone: 'warning', text: 'Excluir a sua conta (Ajustes, **Excluir conta**) também tira você de todas as bandas. Se você for o único admin de uma banda, passe-a para outra pessoa antes: o app oferece isso.' },
+        { type: 'note', tone: 'warning', text: 'Excluir a sua conta (**Banda › Privacidade e conta › Excluir conta**) também tira você de todas as bandas. Se você for o único admin de uma banda, passe-a para outra pessoa antes: o app oferece isso.' },
       ],
     },
     {
