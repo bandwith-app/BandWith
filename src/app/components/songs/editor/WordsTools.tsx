@@ -75,12 +75,15 @@ const Sections: React.FC<{ words: WordsBox; onDone?: () => void; className?: str
 };
 
 /** What a chord that lost its word says: near the caret, wherever the page is. */
+export const lostText = (t: ReturnType<typeof useT>, lost: string[]) =>
+  lost.length === 1 ? t('{chord} went with its word. Undo brings it back.', { chord: lost[0] }) : t('{chords} went with their words. Undo brings them back.', { chords: lost.join(', ') });
+
 export const LostChords: React.FC<{ lost: string[] }> = ({ lost }) => {
   const t = useT();
   if (!lost.length) return null;
   return (
     <p role="status" className="bw-body-sm" data-lost>
-      {lost.length === 1 ? t('{chord} went with its word. Undo brings it back.', { chord: lost[0] }) : t('{chords} went with their words. Undo brings them back.', { chords: lost.join(', ') })}
+      {lostText(t, lost)}
     </p>
   );
 };
