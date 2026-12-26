@@ -76,6 +76,9 @@ export interface QuoteLinkRow {
   recipient_email?: string | null;
   /** 185: the balance the client was sent (what their page shows). */
   balance_sent?: ClientBalance | null;
+  /** The version their page shows, and (187) the one they accepted. */
+  snapshot?: ClientQuoteSnapshot | null;
+  accepted_snapshot?: ClientQuoteSnapshot | null;
 }
 
 export type QuoteActivityKind =
@@ -617,7 +620,7 @@ export async function revokeQuoteLink(quoteId: string): Promise<Result<boolean>>
 }
 
 const LINK_COLUMNS =
-  'id, quote_id, token, lang, status, version, version_at, pdf_url, pdf_version, sent_at, first_viewed_at, responded_at, accepted_name, accepted_version, decline_reason, revoked_at';
+  'id, quote_id, token, lang, status, version, version_at, pdf_url, pdf_version, sent_at, first_viewed_at, responded_at, accepted_name, accepted_version, decline_reason, revoked_at, snapshot, accepted_snapshot';
 // 168: read separately, so the quote detail keeps working before 168 is applied.
 const BALANCE_COLUMNS = 'balance, balance_version, balance_at, balance_sent_at, balance_paid_at';
 // 183 round 5: who the link was published for (the conversation's client).
@@ -1028,6 +1031,8 @@ export interface BalanceGigRow {
   deposit_amount: number | null;
   deposit_paid: boolean;
   payment_status: string | null;
+  venue_name?: string | null;
+  venue_city?: string | null;
 }
 
 export async function getBalanceGig(quoteId: string, eventId?: string | null): Promise<Result<BalanceGigRow | null>> {
@@ -1045,7 +1050,7 @@ export async function getBalanceGig(quoteId: string, eventId?: string | null): P
   }
   if (!id) return { data: null, error: null };
   const [{ data: ev, error }, { getEventPrivate }] = await Promise.all([
-    supabase.from('events').select('id, status, currency, event_date').eq('id', id).maybeSingle(),
+    supabase.from('events').select('id, status, currency, event_date, venue_name, venue, venue_city').eq('id', id).maybeSingle(),
     import('@/lib/services/eventPrivate'),
   ]);
   if (error) return { data: null, error: asError(error) };
@@ -1054,13 +1059,15 @@ export async function getBalanceGig(quoteId: string, eventId?: string | null): P
   if (money.error) return { data: null, error: asError(money.error) };
   const priv = money.data[0]?.private ?? {};
   const num = (v: unknown) => (v == null || v === '' ? null : Number(v));
-  const e = ev as { id: string; status?: string | null; currency?: string | null; event_date?: string | null };
+  const e = ev as { id: string; status?: string | null; currency?: string | null; event_date?: string | null; venue_name?: string | null; venue?: string | null; venue_city?: string | null };
   return {
     data: {
       id: e.id,
       status: e.status ?? null,
       currency: e.currency ?? null,
       event_date: e.event_date ?? null,
+      venue_name: e.venue_name || e.venue || null,
+      venue_city: e.venue_city ?? null,
       fee: num(priv.fee ?? priv.price),
       deposit_amount: num(priv.deposit_amount),
       deposit_paid: !!priv.deposit_paid,
@@ -1214,7 +1221,7 @@ export function withAcceptedSchedule<T extends Partial<Quote>>(quote: T, accepte
 
 /**
  * A sent quote was edited: publish the new version on the client's page,
- * with its PDF, in the language the client already got. Returns the new
+ * then its PDF, in the language the client already got. Returns the new
  * version, or null when the quote has no sent link (nothing to do) or the
  * client already answered. `newRecipient`: the client changed (183), the
  * quote waits to be sent to the new one.
@@ -1245,21 +1252,23 @@ export async function republishClientQuote(
     if (gigScheduleConflict(quote, gig)) return { data: null, error: gigMismatchError(), previous: link.version };
     // The client's language (the snapshot below), maybe not the app's.
     await loadLocale(link.lang);
-    let pdfUrl: string | null = null;
+    // 2.0 (the quote journey, Q5): the new version leaves at once, before its PDF. The PDF takes
+    // seconds on a phone, and an app closed in between left the client on the old day for good.
+    // The link and the version read above (round 5): replaced meanwhile (new client), or a newer
+    // version published since, nothing is published.
+    const snapshot = buildClientQuoteSnapshot(quote, link.lang, settings);
+    const pub = await publishQuoteLink(quote.id, snapshot, link.lang, null, link.token, link.version);
+    if (pub.error) return { data: null, error: pub.error, previous: link.version };
     try {
       const plan = await fetchBandPlan(bandId).catch(() => null);
       const pdf = await generateQuotePdf(quote, bandName, settings, link.lang, { madeWith: madeWithMark(plan) });
-      pdfUrl = await uploadQuotePdfForSharing(bandId, quote.quoteNumber || 'DRAFT', pdf.pdfBlob, pdf.fileName);
+      const pdfUrl = await uploadQuotePdfForSharing(bandId, quote.quoteNumber || 'DRAFT', pdf.pdfBlob, pdf.fileName);
+      // The same summary, with its PDF: the same version. Another one out by now keeps its own.
+      if (pdfUrl) await publishQuoteLink(quote.id, snapshot, link.lang, pdfUrl, link.token, pub.data?.version ?? link.version);
     } catch (e) {
       console.warn('[quoteLinks] PDF of the new version not created:', e);
     }
-    // The link and the version read above (round 5): replaced meanwhile (new
-    // client), or a newer version published while the PDF was made, nothing
-    // is published (a late PDF never overwrites newer terms).
-    const pub = await publishQuoteLink(quote.id, buildClientQuoteSnapshot(quote, link.lang, settings), link.lang, pdfUrl, link.token, link.version);
-    return pub.error
-      ? { data: null, error: pub.error, previous: link.version }
-      : { data: pub.data?.version ?? null, error: null, previous: link.version };
+    return { data: pub.data?.version ?? null, error: null, previous: link.version };
   } catch (e) {
     return { data: null, error: asError(e), previous: link.version };
   }

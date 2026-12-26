@@ -1,0 +1,167 @@
+/**
+ * 2.0: the quote as it is saved against the version the client has.
+ *
+ * The published summary is made on the admin's phone, after the save: an app closed in
+ * between leaves the client with the old version, and nothing in the history says so. So
+ * "Changed, client not told" is worked out from the two themselves, on any device.
+ *
+ * A quote nobody touched must never read "Changed": the same content key is the same quote
+ * (buildClientQuoteSnapshot keeps it stable), what the summary took from the price list (a
+ * tax rate, a deposit, a band size the quote doesn't say) is not compared, and neither is
+ * what an older summary didn't have.
+ */
+import { clockRange } from '@/lib/clock';
+import { currencySymbol } from '@/lib/currency';
+import { parseLocalDate } from '@/lib/dates';
+import { intlLocale, loadLocale, type Locale } from '@/lib/i18n';
+import { chosenOption } from '@/lib/quoteFacts';
+import { formatQuoteMoney } from '@/lib/services/quoteMath';
+import { buildClientQuoteSnapshot, type ClientQuoteSnapshot } from '@/lib/services/quoteLinks';
+import { isTbdVenue } from '@/lib/venueTbd';
+import type { Quote } from '@/app/data/quotes';
+
+export type QuoteFact = 'day' | 'hours' | 'place' | 'city' | 'lineup' | 'sets' | 'price' | 'included' | 'deposit' | 'validUntil' | 'guests' | 'title' | 'terms' | 'notes';
+
+/** One fact that is not the same: what the client has, what the quote says. Null: that side has none. Dates and hours are raw. */
+export interface QuoteDifference {
+  fact: QuoteFact;
+  client: string | null;
+  quote: string | null;
+}
+
+/** The client's side, as it was published (or accepted). */
+export interface ClientVersion {
+  snapshot: Partial<ClientQuoteSnapshot> | null | undefined;
+  lang?: string | null;
+}
+
+const text = (v: unknown): string | null => {
+  const s = String(v ?? '').replace(/\s+/g, ' ').trim();
+  return s || null;
+};
+const place = (v: unknown): string | null => (isTbdVenue(text(v)) ? null : text(v));
+const same = (a: string | null, b: string | null) => (a ?? '').toLowerCase() === (b ?? '').toLowerCase();
+const cents = (v: unknown) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Math.round(Number(v) * 100));
+const sizeSaid = (q: Partial<Quote>) =>
+  !!Number(chosenOption(q)?.musiciansCount) || !!q.musicians?.length || typeof q.musicianCount === 'number';
+
+/** Same key, or the older key of a quote whose conditions are the same (keyAgainstPublished). */
+const sameKey = (had: Partial<ClientQuoteSnapshot>, now: ClientQuoteSnapshot) =>
+  !!had.contentKey &&
+  (had.contentKey === now.contentKey || (had.contentKey === now.keyBase && (had.conditionsSig == null || had.conditionsSig === now.conditionsSig)));
+
+/**
+ * What differs, in the order the client reads it. The words of the client's language must be
+ * loaded (clientVersionDifferences does).
+ */
+export function quoteDifferences(quote: Partial<Quote>, version: ClientVersion): QuoteDifference[] {
+  const had = version.snapshot;
+  if (!had || typeof had !== 'object') return [];
+  const lang = (version.lang || 'en') as Locale;
+  // What the quote leaves to the price list is taken from what the client has: never a change.
+  const now = buildClientQuoteSnapshot(
+    {
+      ...quote,
+      vatRate: quote.vatRate ?? had.vatRate,
+      ...(quote.depositPercentage == null && had.deposit ? { depositPercentage: had.deposit.percent } : {}),
+    } as Partial<Quote>,
+    lang,
+  );
+  if (sameKey(had, now)) return [];
+  const out: QuoteDifference[] = [];
+  const has = (k: keyof ClientQuoteSnapshot) => had[k] !== undefined;
+  const add = (fact: QuoteFact, client: string | null, mine: string | null) => {
+    if (!same(client, mine)) out.push({ fact, client, quote: mine });
+  };
+  if (has('date')) add('day', text(had.date), text(now.date));
+  if (has('start') || has('end')) {
+    const hours = (s: Partial<ClientQuoteSnapshot>) => (s.start || s.end ? `${s.start ?? ''}-${s.end ?? ''}` : null);
+    add('hours', hours(had), hours(now));
+  }
+  if (has('venue')) add('place', place(had.venue), place(quote.venueName));
+  if (has('city')) add('city', text(had.city), text(now.city));
+  // The option the client picked made its own lineup, sets and rows.
+  const picked = !!had.chosenOption;
+  const size = sizeSaid(quote);
+  if (!picked && size && has('lineup')) add('lineup', text(had.lineup), text(now.lineup));
+  if (!picked && quote.numberOfSets && quote.setDuration && has('sets')) add('sets', text(had.sets), text(now.sets));
+  if (has('total')) {
+    const money = (s: Partial<ClientQuoteSnapshot>) => formatQuoteMoney(Number(s.total) || 0, currencySymbol(s.currency || now.currency), intlLocale());
+    const currency = (s: Partial<ClientQuoteSnapshot>) => String(s.currency || now.currency).toUpperCase();
+    if (cents(had.total) !== cents(now.total) || currency(had) !== currency(now)) out.push({ fact: 'price', client: money(had), quote: money(now) });
+  }
+  if (!picked && Array.isArray(had.items)) {
+    // The rows' own words: a detail that names the band's size only when the quote says it.
+    const rows = (s: Partial<ClientQuoteSnapshot>) =>
+      JSON.stringify([
+        (s.items ?? []).map((i) => [text(i.label)?.toLowerCase(), cents(i.amount)]),
+        cents(s.discount),
+        (s.options ?? []).map((o) => [text(o.label)?.toLowerCase(), cents(o.total)]),
+        (s.conditions ?? []).map((c) => [text(c.label), text(c.value)]),
+      ]);
+    if (rows(had) !== rows(now)) out.push({ fact: 'included', client: null, quote: null });
+  }
+  if (has('deposit')) {
+    const deposit = (s: Partial<ClientQuoteSnapshot>) =>
+      s.deposit && s.deposit.amount > 0 ? formatQuoteMoney(s.deposit.amount, currencySymbol(s.currency || now.currency), intlLocale()) : null;
+    const due = (s: Partial<ClientQuoteSnapshot>) => (s.deposit?.dueDate ? String(s.deposit.dueDate) : null);
+    // A deposit that only follows the new total is said with the price.
+    const followsPrice = out.some((d) => d.fact === 'price') && had.deposit?.percent === now.deposit?.percent;
+    if (!same(due(had), due(now)) || (!same(deposit(had), deposit(now)) && !followsPrice)) out.push({ fact: 'deposit', client: deposit(had), quote: deposit(now) });
+  }
+  if (has('validUntil')) add('validUntil', text(had.validUntil)?.slice(0, 10) ?? null, text(now.validUntil)?.slice(0, 10) ?? null);
+  if (has('guests')) add('guests', text(had.guests), text(now.guests));
+  if (has('title') && text(quote.eventName)) add('title', text(had.title), text(quote.eventName)?.slice(0, 160) ?? null);
+  if (has('terms')) add('terms', text(had.terms), text(now.terms));
+  if (has('notes')) add('notes', text(had.notes), text(now.notes));
+  return out;
+}
+
+/** quoteDifferences once the client's language is in (the summary's rows are written in it). */
+export async function clientVersionDifferences(quote: Partial<Quote>, version: ClientVersion): Promise<QuoteDifference[]> {
+  if (!version.snapshot) return [];
+  await loadLocale((version.lang || 'en') as Locale).catch(() => undefined);
+  return quoteDifferences(quote, version);
+}
+
+/** A page the client can still answer: only there is a change news to them. */
+export const LIVE_LINKS = ['sent', 'viewed', 'discussing'];
+
+/** What the client has not been given yet: nothing for a draft, an answered quote or a page turned off. */
+export async function untoldDifferences(
+  quote: Partial<Quote>,
+  link: (ClientVersion & { status?: string | null; revoked_at?: string | null }) | null | undefined,
+): Promise<QuoteDifference[]> {
+  if (!link || link.revoked_at || !LIVE_LINKS.includes(String(link.status))) return [];
+  return clientVersionDifferences(quote, link);
+}
+
+type T = (s: string, vars?: Record<string, string | number>) => string;
+
+/** The value as a person reads it. */
+const said = (fact: QuoteFact, v: string | null, t: T): string => {
+  if (!v) return fact === 'place' || fact === 'day' ? t('TBD') : t('none');
+  if (fact === 'day' || fact === 'validUntil') {
+    const d = parseLocalDate(v);
+    if (isNaN(d.getTime())) return v;
+    const day = d.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
+    return fact === 'day' ? day : t('valid until {date}', { date: d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }) });
+  }
+  if (fact === 'hours') {
+    const [a, b] = v.split('-');
+    return clockRange(a || null, b || null);
+  }
+  if (fact === 'guests') return t('{count} guests', { count: v });
+  if (fact === 'deposit') return t('{amount} deposit', { amount: v });
+  return v;
+};
+
+/** One line per fact: "The client has Sat, Jan 16. Your quote says Sat, Jan 23." (or "Accepted: …" once accepted). */
+export function differenceText(d: QuoteDifference, t: T, accepted = false): string {
+  // Long words are named, not quoted.
+  if (d.fact === 'included') return accepted ? t('What’s included is not the same as when it was accepted.') : t('What’s included changed.');
+  if (d.fact === 'terms') return accepted ? t('Accepted with the terms the client read. Your quote has other terms.') : t('The terms changed.');
+  if (d.fact === 'notes') return accepted ? t('Accepted with the notes the client read. Your quote has other notes.') : t('The notes changed.');
+  const vars = { client: said(d.fact, d.client, t), quote: said(d.fact, d.quote, t) };
+  return accepted ? t('Accepted: {client}. Your quote says {quote}.', vars) : t('The client has: {client}. Your quote says {quote}.', vars);
+}

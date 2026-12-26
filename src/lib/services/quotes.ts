@@ -10,6 +10,7 @@ import { normalizedQuoteOption, quoteMusicianFee, roundCents, roundPercent, tota
 import { saveEventLineup, type LineupRow } from './eventMemberMoney';
 import type { Event } from './events';
 import { notifyEventMembersCreated } from './notifications';
+import { acceptedPlaceBehind, giveGigAcceptedPlace } from './acceptedQuote';
 import { personName } from '@/lib/personName';
 import { t } from '@/lib/i18n';
 import { acceptedQuoteTotals, pipelineCount, pipelineIn, quotePipeline, type PipelineTotal } from '@/lib/quotePipeline';
@@ -1301,6 +1302,8 @@ export const convertQuoteToEvent = async (quoteId: string): Promise<{ data: Quot
       // The gig is the current user's (round 8, Claude): the quote's author
       // may have left, or be deleting their account.
       const { data: { user } } = await getSafeUser();
+      // 2.0: where the client accepted it, when the quote says another place now.
+      const at = await acceptedPlaceBehind(quoteId, quote);
       const { data: event, error: createError } = await supabase
         .from('events')
         .insert({
@@ -1311,9 +1314,9 @@ export const convertQuoteToEvent = async (quoteId: string): Promise<{ data: Quot
           event_date: quote.event_date,
           start_time: quote.event_time_start,
           end_time: quote.event_time_end,
-          venue_name: quote.venue_name,
-          venue_address: quote.venue_address,
-          venue_city: quote.venue_city,
+          venue_name: at ? at.venue : quote.venue_name,
+          venue_address: at ? null : quote.venue_address,
+          venue_city: at ? at.city : quote.venue_city,
           venue_country: quote.venue_country ?? null,
           indoor_outdoor: quote.indoor_outdoor,
           fee: quote.total,
@@ -1362,7 +1365,7 @@ export const convertQuoteToEvent = async (quoteId: string): Promise<{ data: Quot
               personName({ full_name: (me as { full_name?: string } | null)?.full_name || user.user_metadata?.full_name, email: user.email }, 'Someone'),
               invited.map((r) => r.user_id),
               // Each musician's notification carries only their own fee.
-              { venue: quote.venue_name ?? undefined, memberFees: fees },
+              { venue: (at ? at.venue : quote.venue_name) ?? undefined, memberFees: fees },
             );
             if (notifyError) console.warn('[quotes] lineup saved, but not notified:', notifyError);
           }
@@ -1415,6 +1418,7 @@ export const gigFromAcceptedQuote = (quoteId: string): Promise<{ data: QuoteGigR
       // 168: the shared step (also behind "Deposit received"): the quote's
       // gig, tentative → confirmed. No gig yet: made here with its lineup.
       const owed = await payOwedLineup(quoteId);
+      await giveGigAcceptedPlace(quoteId);
       const { data: confirmed, error } = await supabase.rpc('bw_quote_confirm_gig', { p_quote_id: quoteId });
       if (error) throw error;
       const res = (confirmed || {}) as { event_id?: string | null; confirmed?: boolean };
@@ -1467,6 +1471,10 @@ export const confirmQuoteEventAsGig = async (
     const quoteId = Array.isArray(ours) ? (ours[0] as { id?: string } | undefined)?.id : undefined;
     if (quoteId) owed = await payOwedLineup(quoteId);
   }
+  // The quote the client accepted for this date: the gig is where they accepted it.
+  const { data: yes } = await supabase.from('quotes').select('id').eq('converted_to_event_id', ev.eventId).eq('status', 'accepted').limit(1);
+  const yesId = Array.isArray(yes) ? (yes[0] as { id?: string } | undefined)?.id : undefined;
+  if (yesId) await giveGigAcceptedPlace(yesId);
   const { data, error } = await supabase.rpc('bw_event_confirm_as_gig', { p_event_id: ev.eventId });
   if (error) throw error;
   const res = (data || {}) as { event_id?: string; confirmed?: boolean; event_type?: string; changed?: boolean; undo?: GigConfirmUndo };
@@ -1520,6 +1528,7 @@ export const recordQuoteDeposit = async (
   type Row = { event_id?: string | null; received?: boolean; confirmed?: boolean; needs_gig?: boolean };
   try {
     let lineupError = opts.received !== false && (await payOwedLineup(quoteId));
+    if (opts.received !== false) await giveGigAcceptedPlace(quoteId);
     let { data, error } = await call();
     if (error) throw error;
     let created = false;
