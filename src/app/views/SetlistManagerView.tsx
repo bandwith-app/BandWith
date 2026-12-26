@@ -3074,7 +3074,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       <>
         <HubLayout
           data-testid="repertoire-hub"
-          title={t('Repertoire')}
+          title={mine ? t('My songs') : t('Repertoire')}
           overline={t('Songs & setlists')}
           context={repertoireLine}
           onBack={onClose}
@@ -3141,7 +3141,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         onBack={onClose}
         backLabel={t('Go back')}
         overline={t('Songs & setlists')}
-        title={t('Repertoire')}
+        title={mine ? t('My songs') : t('Repertoire')}
         // Part U · U1.3: the numbers are one line under the title, so the
         // songs start above the fold (the full card stays on iPad and the Duo Display).
         context={repertoireLine}

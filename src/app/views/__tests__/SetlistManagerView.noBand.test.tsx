@@ -41,6 +41,9 @@ vi.mock('@/lib/services/songs', () => ({
   replaceSetlistSongs: vi.fn(), bulkCreateSongs: vi.fn(),
 }));
 
+const places = vi.hoisted(() => ({ value: null as unknown }));
+vi.mock('@/app/components/mysongs/RepertoirePlaces', async (o) => ({ ...(await o<object>()), useRepertoirePlace: () => places.value }));
+
 globalThis.ResizeObserver = class {
   observe() {}
   unobserve() {}
@@ -52,6 +55,7 @@ import { SetlistManagerView } from '../SetlistManagerView';
 const loader = () => document.querySelector('.animate-spin');
 
 beforeEach(() => {
+  places.value = null;
   band.selectedBand = null;
   band.loading = false;
   band.error = null;
@@ -107,5 +111,17 @@ describe('Repertoire with no band', () => {
     await screen.findByRole('button', { name: /^setlists/i });
     expect(songsApi.getSongs).toHaveBeenCalledWith('band-1');
     expect(screen.queryByRole('heading', { name: /band required/i })).toBeNull();
+  });
+
+  it('My songs, asked for with no band, is titled My songs; a band’s list Repertoire', async () => {
+    band.selectedBand = { id: 'space', name: 'My songs' };
+    places.value = { place: 'mine', band: undefined, bands: [], openBand: null, go: vi.fn(), open: null, links: [], lists: {}, others: [], nameOf: () => '', refresh: vi.fn(), failed: false, retry: vi.fn() };
+    render(<SetlistManagerView onClose={() => {}} />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'My songs' })).toBeTruthy();
+    cleanup();
+    places.value = null;
+    band.selectedBand = { id: 'band-1', name: 'Velvet Static' };
+    render(<SetlistManagerView onClose={() => {}} />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Repertoire' })).toBeTruthy();
   });
 });
