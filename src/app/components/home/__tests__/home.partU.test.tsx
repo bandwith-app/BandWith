@@ -132,6 +132,15 @@ const lineup = [
 ];
 
 describe('Next up', () => {
+  it('on the day three share the line: Directions is its icon, said aloud', () => {
+    render(<NextUpCard event={gig} isAdmin isToday lineup={lineup} onOpen={vi.fn()} onLive={vi.fn()} />);
+    const card = screen.getByTestId('next-up');
+    const way = within(card).getByRole('button', { name: 'Directions' });
+    expect(within(way).getByText('Directions')).toHaveClass('@max-[380px]:hidden');
+    // Nothing that takes a line for itself.
+    expect(within(card).getByRole('button', { name: 'Live' }).className).not.toMatch(/7rem/);
+  });
+
   it('admin: gig card in the gig colour, Open is the filled action, Directions beside it, the line-up and readiness', () => {
     const onOpen = vi.fn();
     const onReady = vi.fn();
@@ -173,7 +182,7 @@ describe('Next up', () => {
     render(<NextUpCard event={gig} isAdmin isToday lineup={lineup} onOpen={vi.fn()} onLive={onLive} />);
     const card = screen.getByTestId('next-up');
     const live = within(card).getByRole('button', { name: 'Live' });
-    expect(live.className).toMatch(/flex-1|flex-\[/);
+    expect(live.className).toMatch(/\bgrow\b/);
     expect(within(card).getByRole('button', { name: 'Open' }).className).not.toMatch(/bg-\[var\(--nu-fg\)\]/);
     expect(within(card).getByText('Today')).toBeTruthy();
     fireEvent.click(live);

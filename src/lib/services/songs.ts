@@ -7,6 +7,8 @@ import type { SongChart } from '../ireal';
 import { voicesKey } from '@/lib/voicesKey';
 import { withMyKeys } from '@/lib/songPage/setKeyOutbox';
 import { withoutGone } from '@/lib/heldDeletes';
+import { isCancelledStatus } from '@/lib/eventStatus';
+import { byNextNight, NIGHT_COLUMNS, toCome, type NightRow } from '@/lib/nextNight';
 
 /**
  * RLS refused the write (0 rows): an error the UI maps to a translated
@@ -417,12 +419,6 @@ export const deleteSongs = async (ids: string[]): Promise<{ deleted: number; err
   }
 };
 
-/** Today as "YYYY-MM-DD" on this device. */
-const localToday = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-
 /** Upcoming gigs that use any of these setlists (for delete confirmations). */
 export const getUpcomingGigsForSetlists = async (
   setlistIds: string[],
@@ -431,13 +427,14 @@ export const getUpcomingGigsForSetlists = async (
   try {
     const { data, error } = await supabase
       .from('events')
-      .select('title, event_date')
+      .select(`title, status, ${NIGHT_COLUMNS}`)
       .in('setlist_id', setlistIds)
-      .gte('event_date', localToday())
+      .or(toCome())
       .order('event_date', { ascending: true })
-      .limit(50);
+      .limit(500);
     if (error) throw error;
-    return { data: (data || []).map((e: { title?: string | null; event_date: string }) => ({ title: e.title || '', date: e.event_date })), error: null };
+    const live = ((data || []) as (NightRow & { title?: string | null; status?: string | null })[]).filter((e) => !isCancelledStatus(e.status));
+    return { data: byNextNight(live).slice(0, 50).map((e) => ({ title: e.title || '', date: e.night })), error: null };
   } catch (error: any) {
     return { data: null, error };
   }

@@ -33,6 +33,7 @@ import { EventData } from './EventCard';
 import { insetPx } from '@/app/components/bw/AnchoredMenu';
 import { WeatherWidget } from '@/app/components/ui/WeatherWidget';
 import { isOwedPayout } from '@/lib/payoutsDue';
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { supabase } from '@/lib/supabase';
 import { useBand } from '@/lib/BandContext';
 import { isStageManager, stageManagerChoices } from '@/lib/stageManager';
@@ -494,6 +495,10 @@ const SetFlow: React.FC<{ seconds: number[]; max: number }> = ({ seconds, max })
 /** The whole live pack (my notes and files, band notes) is fetched again at most this often per event. */
 const FULL_PACK_MS = 5 * 60 * 1000;
 const fullPackAt = new Map<string, number>();
+// Mine have come down: the next account's have not.
+onDeviceAccountLeaves(() => {
+  fullPackAt.clear();
+});
 const fullPackDue = (eventId: string) => {
   const last = fullPackAt.get(eventId) ?? 0;
   if (Date.now() - last < FULL_PACK_MS) return false;

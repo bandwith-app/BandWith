@@ -57,6 +57,8 @@ globalThis.ResizeObserver = class {
 
 import { InventoryView } from '../InventoryView';
 import { flushDeletes, pendingDeletes, resetDeferredDeletes } from '@/lib/deferredDelete';
+import { kept } from '@/lib/heldWrites';
+import { setDeviceAccount } from '@/lib/deviceAccount';
 import { APP_TOAST_EVENT, type AppToast } from '@/lib/appToast';
 
 const created = '2026-11-01T10:00:00Z';
@@ -172,11 +174,14 @@ describe('268 · deleting a kit names the gigs that use it first', { timeout: 30
   });
 
   it('Delete: the kit goes, with Undo for a while; the real delete runs after', async () => {
+    setDeviceAccount('me');
     await openKitEditor();
     const ask = await screen.findByRole('alertdialog', { name: 'Delete Club kit?' });
     fireEvent.click(within(ask).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(pendingDeletes().map((p) => p.key)).toEqual(['kit:k1']));
     expect(svc.deleteKit).not.toHaveBeenCalled();
+    // What had it, for the day it is sent later (review of Dec 26).
+    expect(kept('delete')).toEqual([expect.objectContaining({ what: 'kit', ids: ['k1'], uses: { by: expect.arrayContaining([expect.stringMatching(/^gig:/)]), inside: expect.any(String) } })]);
     await waitFor(() => expect(screen.queryByRole('button', { name: /Club kit/ })).toBeNull());
     await act(() => flushDeletes());
     expect(svc.deleteKit).toHaveBeenCalledWith('k1');

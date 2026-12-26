@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { onDeviceAccountLeaves, sameAccount } from '@/lib/deviceAccount';
 import { getQuoteSignals } from '@/lib/services/quoteSignals';
 import type { QuoteSignals } from '@/lib/quoteTurn';
 
 /** The last answer of each band, so the list opens in its groups at once and is read again behind. */
 const last = new Map<string, Record<string, QuoteSignals>>();
+onDeviceAccountLeaves(() => {
+  last.clear();
+});
 
 type Ref = Parameters<typeof getQuoteSignals>[1][number];
 /** What a client reads first: a quote saved with another of these is asked about again at once. */
@@ -26,8 +30,9 @@ export function useQuoteSignals(bandId: string | null, quotes: readonly Ref[], r
   const read = useCallback(async () => {
     if (!bandId || !quotesRef.current.length) return;
     const mine = ++seq.current;
+    const same = sameAccount();
     const got = await getQuoteSignals(bandId, quotesRef.current);
-    if (mine !== seq.current) return;
+    if (mine !== seq.current || !same()) return;
     if (got) last.set(bandId, got);
     setState({ bandId, signals: got ?? last.get(bandId) ?? null, failed: !got });
   }, [bandId]);

@@ -36,6 +36,12 @@ describe('memberNext', () => {
     expect(r[2]).toMatchObject({ answer: 'pending', eventStatus: 'tentative' });
   });
 
+  it('a weekly rehearsal begun in November is on its next day', () => {
+    const weekly = ev('weekly', '2026-11-03', { event_type: 'rehearsal', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } });
+    const r = memberNext([{ event_id: 'weekly', status: 'confirmed' }, ...rows], [weekly, ...events], { bandId: 'b1', today });
+    expect(r.map((x) => `${x.eventId} ${x.day}`)).toEqual(['rehearsal 2026-12-11', 'wedding 2026-12-12', 'weekly 2026-12-15']);
+  });
+
   it('skips events the member is not on, and honours the limit', () => {
     expect(memberNext([], events, { bandId: 'b1', today })).toEqual([]);
     expect(memberNext(rows, events, { bandId: 'b1', today, limit: 5 })).toHaveLength(4);

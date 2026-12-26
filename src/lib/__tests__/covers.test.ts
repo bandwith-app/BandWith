@@ -15,6 +15,11 @@ describe('who plays for whom', () => {
     expect(datesWithANo(events, { coming: no, 'old-row': no, past: no, 'all-in': [{ userId: 'g', status: 'confirmed' }] }, '2026-12-26')).toEqual(['coming', 'old-row']);
   });
 
+  it('one that repeats, begun weeks ago, still asks', () => {
+    const weekly = { id: 'fridays', event_date: '2026-11-06', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } };
+    expect(datesWithANo([weekly, { ...weekly, id: 'ended', recurrence_rule: { frequency: 'weekly', until: '2026-12-18' } }], { fridays: no, ended: no }, '2026-12-26')).toEqual(['fridays']);
+  });
+
   it('a sub called off since is gone from the lineup', () => {
     const was = withCovers(no, [{ userId: 'g', name: 'Sam Oduya', role: null }]);
     expect(was[0].coveredBy?.name).toBe('Sam Oduya');

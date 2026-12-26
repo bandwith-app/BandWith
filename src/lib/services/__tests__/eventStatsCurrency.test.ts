@@ -23,7 +23,7 @@ const ownFees: Record<string, number> = { 'g-usd': 300, 'g-eur': 250, 'g-none': 
 
 function chain(data: unknown) {
   const q: any = {
-    select: () => q, eq: () => q, gte: () => q, lte: () => q,
+    select: () => q, eq: () => q, gte: () => q, lte: () => q, or: () => q,
     maybeSingle: () => Promise.resolve({ data, error: null }),
     then: (res: (v: unknown) => unknown) => Promise.resolve({ data, error: null }).then(res),
   };

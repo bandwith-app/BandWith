@@ -19,7 +19,9 @@
  * the old EUR default).
  */
 
-export interface MoneyEvent {
+import { nextNight, type NightRow } from './nextNight';
+
+export interface MoneyEvent extends NightRow {
   id?: string | null;
   band_id?: string | null;
   status?: string | null;
@@ -128,7 +130,7 @@ export function bandMoneyStats(
       continue;
     }
     if (opts.bandId && e.band_id !== opts.bandId) continue;
-    if (d && d >= opts.today) confirmedGigs++;
+    if (d && nextNight(e, opts.today)) confirmedGigs++;
     if (!thisYear) continue;
     const cur = otherCurrency(e, opts.currency);
     if (cur) addTo(other, cur, cents(e.fee));
@@ -181,10 +183,11 @@ export function memberPayStats(
       fee = Number(e.fee) || 0;
       status = 'confirmed';
     }
+    // One that repeats is still to come; its fee is the row's, on its own day.
+    if (status === 'confirmed' && nextNight(e, opts.today)) comingUpCount++;
     const cur = e.band_id ? otherCurrency(e, opts.currency) : null;
     if (cur) {
       // Its money apart, the gig itself still counted (Codex rev 2 #9).
-      if (status === 'confirmed' && d >= opts.today) comingUpCount++;
       if (status === 'confirmed' && (d >= opts.today || d.slice(0, 4) === year)) addTo(other, cur, cents(fee));
       if (status === 'confirmed' && d < opts.today && d.slice(0, 4) === year) addTo(otherPlayed, cur, cents(fee));
     } else if (status === 'pending') {
@@ -192,7 +195,6 @@ export function memberPayStats(
     } else if (status === 'confirmed') {
       if (d >= opts.today) {
         comingUp += cents(fee);
-        comingUpCount++;
       } else if (d.slice(0, 4) === year) {
         played += cents(fee);
       }

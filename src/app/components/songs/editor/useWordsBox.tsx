@@ -5,6 +5,7 @@ import { ChordToken } from '@/app/components/ui/MusicSymbol';
 import { voiceClass } from '@/app/components/ui/VoiceParts';
 import { useFlag } from '@/lib/appFlags';
 import { boxInset } from '@/lib/boxInset';
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { useT } from '@/lib/i18n';
 import type { SongChart } from '@/lib/ireal';
 import { chartSectionChords, copySectionChords, matchChartSection, normalizeLyrics, parseLine, proposeChordsFromChart, textSections, type TextSection } from '@/lib/songFormat';
@@ -51,6 +52,9 @@ const LINE = 42;
 export const NAMES = ['Verse', 'Chorus', 'Pre-chorus', 'Bridge', 'Intro', 'Solo', 'Outro'] as const;
 /** The chords copied or cut here with their words, for the paste that brings the same words back. */
 let clip: { plain: string; text: string; over: Tok[] } | null = null;
+onDeviceAccountLeaves(() => {
+  clip = null;
+});
 /** How far down the screen this letter is drawn. */
 const letterTop = (el: HTMLElement | null, at: number): number | null => {
   if (!el) return null;

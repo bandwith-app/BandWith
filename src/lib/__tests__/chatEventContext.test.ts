@@ -31,6 +31,18 @@ describe('chatEventContext', () => {
     expect(c.when).toBe('tomorrow');
   });
 
+  it('one that repeats is on its next day, not on its first', () => {
+    const weekly = { ...base, event_date: '2026-11-03', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } };
+    expect(chatEventContext(weekly, '2026-12-07')).toMatchObject({ day: '2026-12-08', when: 'tomorrow' });
+    expect(chatEventContext({ ...weekly, recurrence_rule: { frequency: 'weekly', until: '2026-11-24' } }, '2026-12-07')).toMatchObject({ day: '2026-11-03', when: 'past' });
+  });
+
+  it('a show still on past midnight is tonight’s, until it ends', () => {
+    const late = { ...base, event_date: '2026-12-11', start_time: '22:00', end_time: '01:30' };
+    expect(chatEventContext(late, new Date('2026-12-12T00:30:00'))).toMatchObject({ day: '2026-12-11', when: 'today' });
+    expect(chatEventContext(late, new Date('2026-12-12T02:00:00')).when).toBe('past');
+  });
+
   it('knows today, past and cancelled, across months', () => {
     expect(chatEventContext({ ...base, event_date: '2026-12-31' }, '2026-12-31').when).toBe('today');
     expect(chatEventContext({ ...base, event_date: '2027-01-01' }, '2026-12-31').when).toBe('tomorrow');

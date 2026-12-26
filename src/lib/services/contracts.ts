@@ -1,6 +1,8 @@
 import { changeCopy } from '@/lib/offline/keptCopy';
 import { splitPlace } from '@/lib/contractPlace';
 import { supabase } from '../supabase';
+import { byNextNight, nextNight, NIGHT_COLUMNS, toCome, type NightRow } from '../nextNight';
+import type { GigDate } from '../contractForm';
 import { attachEventPrivate } from './eventPrivate';
 import { parseLocalDate, toLocalDateString, todayLocal } from '../dates';
 import { t, translate, intlLocale, loadLocale, LANGUAGES, type Locale } from '@/lib/i18n';
@@ -321,13 +323,13 @@ export async function saveContractEdits(id: string, input: ContractEdits, prev?:
  * 12-20 #170: the dates of the gigs these documents are linked to (id →
  * date), to tell when a gig moved. Empty on any failure: no warning then.
  */
-export async function linkedGigDates(eventIds: string[]): Promise<Record<string, string | null>> {
+export async function linkedGigDates(eventIds: string[]): Promise<Record<string, GigDate>> {
   const ids = [...new Set(eventIds.filter(Boolean))];
   if (!ids.length) return {};
   try {
-    const { data, error } = await supabase.from('events').select('id, event_date').in('id', ids);
+    const { data, error } = await supabase.from('events').select(`id, ${NIGHT_COLUMNS}`).in('id', ids);
     if (error || !data) return {};
-    return Object.fromEntries((data as { id: string; event_date: string | null }[]).map((e) => [e.id, e.event_date ?? null]));
+    return Object.fromEntries((data as (NightRow & { id: string })[]).map((e) => [e.id, e.is_recurring ? e : e.event_date ?? null]));
   } catch {
     return {};
   }
@@ -337,10 +339,10 @@ export async function linkedGigDates(eventIds: string[]): Promise<Record<string,
 /** Dec 22: the gig a contract is for, as it is now (admins only: its client is private). Null: not read, or gone. */
 export async function linkedGig(eventId: string): Promise<Omit<LinkableEvent, 'id'> | null> {
   try {
-    const { data, error } = await supabase.from('events').select('id, title, event_date, venue_name').eq('id', eventId).maybeSingle();
+    const { data, error } = await supabase.from('events').select(`id, title, venue_name, ${NIGHT_COLUMNS}`).eq('id', eventId).maybeSingle();
     if (error || !data) return null;
     const [row] = (await attachEventPrivate([data as any])) as any[];
-    return { title: row.title || t('Untitled event'), event_date: row.event_date ?? null, client_name: row.client_name ?? null, client_company: row.client_company ?? null, client_email: row.client_email ?? null, venue_name: row.venue_name ?? null };
+    return { title: row.title || t('Untitled event'), event_date: nextNight(row) || (row.event_date ?? null), ...(row.is_recurring ? { series: nightsOf(row) } : {}), client_name: row.client_name ?? null, client_company: row.client_company ?? null, client_email: row.client_email ?? null, venue_name: row.venue_name ?? null };
   } catch {
     return null;
   }
@@ -354,30 +356,33 @@ export interface LinkableEvent {
   client_company?: string | null;
   client_email: string | null;
   venue_name: string | null;
+  /** It repeats: which nights it is on. */
+  series?: NightRow;
 }
+const nightsOf = (e: NightRow): NightRow => ({ event_date: e.event_date, is_recurring: true, recurrence_rule: e.recurrence_rule });
 
 /**
  * Throws when the gigs could not be read (Dec 20 feedback 172): an empty
  * list means there are none, not that they failed to load.
  */
-export async function listLinkableEvents(bandId: string, fromDate = todayLocal()): Promise<LinkableEvent[]> {
+export async function listLinkableEvents(bandId: string): Promise<LinkableEvent[]> {
   const { data, error } = await supabase
     .from('events')
-    .select('id, title, event_date, venue_name, event_type, status')
+    .select(`id, title, venue_name, event_type, status, ${NIGHT_COLUMNS}`)
     .eq('band_id', bandId)
-    .gte('event_date', fromDate)
+    .or(toCome())
     .order('event_date', { ascending: true })
-    .limit(300);
+    .limit(500);
   if (error) throw error;
   if (!data) return [];
   // Client details from bw_event_private (078); contracts are admin-only.
-  const withClient = await attachEventPrivate(data as any[]);
-  return (withClient as any[])
-    .filter((e) => e.event_type !== 'rehearsal' && e.status !== 'cancelled')
+  const withClient = (await attachEventPrivate(byNextNight((data as any[]).filter((e) => e.event_type !== 'rehearsal' && e.status !== 'cancelled')).slice(0, 300) as any[])) as any[];
+  return withClient
     .map((e) => ({
       id: e.id,
       title: e.title || t('Untitled event'),
-      event_date: e.event_date ?? null,
+      event_date: e.night || null,
+      ...(e.is_recurring ? { series: nightsOf(e) } : {}),
       client_name: e.client_name ?? null,
       client_company: e.client_company ?? null,
       client_email: e.client_email ?? null,

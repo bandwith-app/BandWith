@@ -197,9 +197,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
   // B-4: upcoming first (soonest on top), the past behind "Past events".
   const [showPastEvents, setShowPastEvents] = useState(false);
   const eventGroups = useMemo(() => {
-    const d = new Date();
-    const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    return chatEventGroups(filteredEvents, today);
+    return chatEventGroups(filteredEvents, new Date());
   }, [filteredEvents]);
 
   const initialsOf = (name?: string, none = '??') => (name || '').split(' ').filter(Boolean).map((n) => n[0]).join('').slice(0, 2).toUpperCase() || none;

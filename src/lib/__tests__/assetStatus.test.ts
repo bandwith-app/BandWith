@@ -47,6 +47,11 @@ describe('countDueTasks', () => {
       ),
     ).toEqual({ due: 2, overdue: 1 });
   });
+
+  it('the to-dos of a weekly rehearsal begun in November count too', () => {
+    const weekly = { event_date: '2026-11-03', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } };
+    expect(countDueTasks([{ due_date: '2026-12-28', ...weekly }, { due_date: '2026-12-31', ...weekly }, { due_date: '2026-12-31', ...weekly, recurrence_rule: { frequency: 'weekly', until: '2026-12-22' } }], '2026-12-30')).toEqual({ due: 1, overdue: 1 });
+  });
 });
 
 describe('mergeAssetCounts: a count that was not read is not zero', () => {

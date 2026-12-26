@@ -71,6 +71,7 @@ import { personName } from '@/lib/personName';
 import { clockLabel } from '@/lib/clock';
 import { subAsks, subEvents, subRequestOf } from '@/lib/subHome';
 import type { DeputyGig } from '@/lib/services/deputies';
+import { dayBefore, nextNight } from '@/lib/nextNight';
 import { endsAfterMidnightNow, onePerEvent, stillOn } from '@/lib/upcomingList';
 import { collapseResidencyNights } from '@/lib/residency';
 import { useResidencyProblems } from '@/app/components/residency/useResidencyProblems';
@@ -528,7 +529,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       const isConfirmedGig = (s === 'confirmed' || s === 'completed');
       const isQuoteOrDraft = s === 'quoted' || s === 'quote' || s === 'tentative' || s === 'draft' || s === 'pending';
       // 85: until it ends (a show past midnight stays), not until its day ends.
-      return isConfirmedGig && !isQuoteOrDraft && (!d || d >= todayStr || stillOn(e, now));
+      return isConfirmedGig && !isQuoteOrDraft && (!d || d >= todayStr || stillOn(e, now) || nextNight(e, now) !== null);
     });
 
     // 1. The same event read twice (its row and the app's rehearsal item) once.
@@ -550,19 +551,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
         expandedList.push(e);
       }
 
-      // If recurring rehearsal, generate its future weekly occurrences. Only
+      // One that repeats: its dates to come. Only
       // from the series row: a date already expanded is not a new series
       // start (Codex #285 M1: Jan 31 monthly showed a phantom Mar 28).
       // AuthenticatedApp marks its dates with `occurrence_of`; the id check
       // stays for dates built without the mark (EventsView's `<id>-occ-<date>`).
-      if (isRehearsal && isRecurring && d && !e.occurrence_of && !String(e.id ?? '').includes('-occ-')) {
+      if ((isRehearsal ? isRecurring : e.is_recurring && e.recurrence_rule) && d && !e.occurrence_of && !String(e.id ?? '').includes('-occ-')) {
         const rule = e.recurrence_rule || {};
         const freq = (rule.freq || rule.frequency || e.recurrence || 'weekly').toLowerCase();
         const until = rule.until ? new Date(rule.until) : new Date(now.getFullYear(), now.getMonth() + 4, 0);
         const maxCount = rule.count || 24;
-        for (const cursor of repeatDates(d, { ...rule, frequency: freq }, until, maxCount, todayStr)) {
+        for (const cursor of repeatDates(d, { ...rule, frequency: freq }, until, maxCount, dayBefore(now))) {
           const occDate = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-${String(cursor.getDate()).padStart(2, '0')}`;
-          if (occDate >= todayStr && occDate !== d && !isSkippedOccurrence(e, occDate)) {
+          if ((occDate >= todayStr || stillOn({ ...e, event_date: occDate, date: occDate }, now)) && occDate !== d && !isSkippedOccurrence(e, occDate)) {
             expandedList.push({
               ...e,
               id: `${e.id || e.eventId}-occ-${occDate}`,

@@ -13,6 +13,8 @@ import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { asBandRider, cleanTerms, gigFromBandRider, riderChanges, riderNewVersion, toBandStageRow, type BandRider, type RiderSection } from '@/lib/bandRider';
 import type { StageData } from '@/lib/stagePlot';
+import { byNextNight, NIGHT_COLUMNS, toCome } from '@/lib/nextNight';
+import { isCancelledStatus } from '@/lib/eventStatus';
 import { listEventStages, saveEventStage } from './eventStage';
 
 /** Database before 208: the band rider stays hidden instead of failing. */
@@ -88,22 +90,17 @@ export interface GigToUpdate {
   rider: { id: string; version: number; status: string; sent: boolean } | null;
 }
 
-const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-
 /** Admins: the gigs from today on whose saved rider differs from the band rider, soonest first. */
-export async function listGigsToUpdate(bandId: string, band: BandRider, fromDate = today()): Promise<{ data: GigToUpdate[]; error: Error | null }> {
+export async function listGigsToUpdate(bandId: string, band: BandRider): Promise<{ data: GigToUpdate[]; error: Error | null }> {
   const { data: events, error } = await supabase
     .from('events')
-    .select('id, title, event_date, venue_name, event_type')
+    .select(`id, title, venue_name, event_type, status, ${NIGHT_COLUMNS}`)
     .eq('band_id', bandId)
-    .gte('event_date', fromDate)
+    .or(toCome())
     .order('event_date', { ascending: true })
-    .limit(200);
+    .limit(500);
   if (error) return { data: [], error: new Error(error.message) };
-  const gigs = ((events ?? []) as any[]).filter((e) => e.event_type !== 'rehearsal');
+  const gigs = byNextNight(((events ?? []) as any[]).filter((e) => e.event_type !== 'rehearsal' && !isCancelledStatus(e.status)));
   const ids = gigs.map((e) => String(e.id));
   const stages = await listEventStages(bandId, ids);
   if (stages.error) return { data: [], error: stages.error };
@@ -128,7 +125,7 @@ export async function listGigsToUpdate(bandId: string, band: BandRider, fromDate
       return {
         eventId: String(e.id),
         title: e.title || t('Untitled event'),
-        date: e.event_date ?? null,
+        date: e.night || null,
         venue: e.venue_name ?? null,
         stage,
         changes,

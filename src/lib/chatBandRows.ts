@@ -1,4 +1,5 @@
 import type { ChatItem } from '@/app/data/chats';
+import { nextNight, type NightRow } from './nextNight';
 
 type BandLike = { id: string; name?: string | null; logo_url?: string | null };
 type ChatLike = { type?: string | null; band_id?: string | null };
@@ -34,18 +35,19 @@ export function bandChatRows(bands: BandLike[], chats: ChatLike[], t: (s: string
     });
 }
 
-type EventLike = { id: string; event_date: string; start_time?: string | null };
+type EventLike = NightRow & { id: string; event_date: string };
 
 /**
  * New chat → EVENT (UX audit 12-15 · B-4): each event once (it was listed
  * once per band), upcoming ones first with the soonest on top, then the past
- * ones, the latest first. `today` is the local calendar day, YYYY-MM-DD.
+ * ones, the latest first. One that repeats is on its next night.
  */
-export function chatEventGroups<E extends EventLike>(events: E[], today: string): { upcoming: E[]; past: E[] } {
+export function chatEventGroups<E extends EventLike>(events: E[], now: Date | string): { upcoming: E[]; past: E[] } {
   const seen = new Set<string>();
   const once = events.filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true)));
   const key = (e: E) => `${(e.event_date || '').slice(0, 10)} ${e.start_time ?? ''}`;
-  const upcoming = once.filter((e) => (e.event_date || '').slice(0, 10) >= today).sort((a, b) => key(a).localeCompare(key(b)));
-  const past = once.filter((e) => (e.event_date || '').slice(0, 10) < today).sort((a, b) => key(b).localeCompare(key(a)));
+  const nights = new Map(once.map((e) => [e.id, nextNight(e, now)]));
+  const upcoming = once.filter((e) => nights.get(e.id)).map((e) => ({ ...e, event_date: nights.get(e.id) as string })).sort((a, b) => key(a).localeCompare(key(b)));
+  const past = once.filter((e) => !nights.get(e.id)).sort((a, b) => key(b).localeCompare(key(a)));
   return { upcoming, past };
 }

@@ -9,8 +9,8 @@ vi.mock('@/lib/supabase', () => {
       select: () => q,
       order: () => q,
       eq: (k: string, v: unknown) => ((rows = rows.filter((r) => k === 'band_id' || !!r[k] === v)), q),
-      gte: (k: string, v: string) => ((rows = rows.filter((r) => String(r[k]) >= v)), q),
-      lt: (k: string, v: string) => ((rows = rows.filter((r) => String(r[k]) < v)), q),
+      // The filter itself: nextNightLists.test.ts.
+      or: () => q,
       limit: async () => ({ data: rows, error: null }),
     };
     return q;

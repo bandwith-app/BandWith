@@ -9,6 +9,7 @@
  */
 import { docLanguageFor } from '@/lib/i18n/docLanguage';
 import { todayLocal } from '@/lib/dates';
+import { onDeviceAccountLeaves, sameAccount } from '@/lib/deviceAccount';
 import { isQuoteExpired } from '@/lib/quoteExpiry';
 import { outdatedProposalOption, unpricedProposalOption } from '@/lib/quoteOptionFloor';
 import { signalsOf } from '@/lib/quoteTurn';
@@ -96,18 +97,26 @@ async function finish(send: UnfinishedSend, bandName: string): Promise<FinishedS
 }
 
 let running: Promise<FinishedSend[]> | null = null;
+// The next account finishes its own, and is told nothing of this one's.
+onDeviceAccountLeaves(() => {
+  running = null;
+});
 /** Every send an earlier opening left, one after the other. A call while it runs gets the same answer. */
 export function finishQuoteSends(bandNames: Record<string, string>): Promise<FinishedSend[]> {
-  running ??= (async () => {
+  if (running) return running;
+  const same = sameAccount();
+  const run = (async () => {
     const out: FinishedSend[] = [];
     for (const send of unfinishedSends()) {
+      if (!same()) break;
       // Only for the bands this account runs.
       if (!bandNames[send.bandId]) continue;
       out.push(await finish(send, bandNames[send.bandId]).catch((): FinishedSend => ({ result: 'later', quoteId: send.quoteId })));
     }
     return out;
   })().finally(() => {
-    running = null;
+    if (running === run) running = null;
   });
-  return running;
+  running = run;
+  return run;
 }

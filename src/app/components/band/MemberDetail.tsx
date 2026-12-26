@@ -13,6 +13,7 @@ import { useSaveAction } from '@/lib/saveAction';
 import { LineupStatusTag } from '@/app/components/event/LineupSoFar';
 import { supabase } from '@/lib/supabase';
 import { getMemberStats } from '@/lib/services/memberStats';
+import { NIGHT_COLUMNS, toCome } from '@/lib/nextNight';
 import { stillOwed, type MemberStats } from '@/lib/memberStats';
 import { statementTotals } from '@/lib/payouts';
 import { getMemberStatement } from '@/lib/services/payouts';
@@ -170,7 +171,6 @@ export const MemberDetail: React.FC<{
     let cancelled = false;
     setNext(null);
     (async () => {
-      const today = toLocalDateString(new Date());
       const { data: rows, error } = await supabase
         .from('event_members')
         .select('event_id, status, role')
@@ -183,14 +183,14 @@ export const MemberDetail: React.FC<{
       }
       const { data: events } = await supabase
         .from('events')
-        .select('id, band_id, title, event_type, status, event_date, start_time')
+        .select(`id, band_id, title, event_type, status, ${NIGHT_COLUMNS}`)
         .in('id', ids)
         .eq('band_id', bandId)
-        .gte('event_date', today)
+        .or(toCome())
         .order('event_date', { ascending: true })
-        .limit(20);
+        .limit(200);
       if (cancelled) return;
-      setNext(memberNext(rows || [], events || [], { bandId, today }));
+      setNext(memberNext(rows || [], events || [], { bandId, today: new Date() }));
     })();
     return () => {
       cancelled = true;
