@@ -303,3 +303,33 @@ describe('from somewhere else', () => {
     expect(back).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('the screen changes size (a tablet turned, a foldable opened)', () => {
+  const root = document.documentElement;
+  const size = (wide: boolean) =>
+    act(() => {
+      for (const a of ['data-bw-two-pane', 'data-bw-wide']) root.toggleAttribute(a, wide);
+      window.dispatchEvent(new Event('bwlayout'));
+    });
+  afterEach(() => size(false));
+
+  it('the open editor stays, with what was typed and the cursor', async () => {
+    render(<SetlistManagerView onClose={() => {}} />);
+    fireEvent.click((await screen.findAllByText('Valerie'))[0]);
+    fireEvent.click(within(await page()).getByRole('button', { name: 'Edit song', hidden: true }));
+    const title = () => document.querySelector<HTMLInputElement>('[data-editor-title]')!;
+    await waitFor(() => expect(title()).toBeTruthy());
+    title().focus();
+    fireEvent.change(title(), { target: { value: 'Valerie (take two)' } });
+    title().setSelectionRange(3, 3);
+    fireEvent.keyUp(title());
+    for (const wide of [true, false]) {
+      size(wide);
+      expect(!!screen.queryByTestId('repertoire-hub')).toBe(wide);
+      await waitFor(() => expect(title()?.value).toBe('Valerie (take two)'));
+      await waitFor(() => expect(document.activeElement).toBe(title()));
+      expect(title().selectionStart).toBe(3);
+      expect(screen.queryByText(/Your unsaved changes are back/)).toBeNull();
+    }
+  });
+});
