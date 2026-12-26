@@ -4,7 +4,6 @@ import { FormError, PillButton } from '@/app/components/bw/Form';
 import { Toggle } from '@/app/components/bw/Toggle';
 import { Check, ChevronDown, ChevronRight, Clock, Lock, Users } from '@/app/components/icons';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
-import { copyTranspose } from '@/app/components/ui/Transpose';
 import { cn } from '@/app/components/ui/utils';
 import { showAppToast } from '@/lib/appToast';
 import { t, useT } from '@/lib/i18n';
@@ -16,7 +15,6 @@ import type { BandWithMembers } from '@/lib/services/bands';
 import { bringSongs, getSongLinks, proposeSong, type SongLink } from '@/lib/services/mySongs';
 import { getSong, type Song } from '@/lib/services/songs';
 import { readLayerAhead } from '@/lib/services/personalLayer';
-import { copiedMarksHere } from '@/lib/songPage/myMarks';
 import { userMessage } from '@/lib/userError';
 import { bothChanged, versionWords } from './PartValue';
 
@@ -47,16 +45,20 @@ export const readWhole = async (song: Song, userId: string | null | undefined): 
   return kept?.songs.find((s) => s.id === song.id) ?? null;
 };
 
-/** Mine, made from a band's song: private, whole, ready to open. It opens in place, so what I wrote on it and my key are read before, not after. */
+/**
+ * Mine, made from a band's song: private, whole, ready to open. It opens in place, so what I wrote on it and my key
+ * are read before, not after. No `song` and no `error`: it is made, and couldn't be read now; My songs has it.
+ */
 export const makeMyVersion = async (song: Song): Promise<{ song: Song | null; error: string | null }> => {
   const made = await bringSongs(song.band_id, { songIds: [song.id] });
-  const link = made.data && (await getSongLinks()).data?.find((l) => l.source_song_id === song.id);
-  const [whole] = link ? await Promise.all([getSong(link.song_id), copiedMarksHere(), readLayerAhead(link.song_id)]) : [];
-  const mine = whole?.data ?? null;
-  // One I had already keeps its own key.
-  if (mine && made.data?.added) copyTranspose(song.id, mine.id);
-  if (mine) showAppToast(t('Your version is in My songs'), 'success');
-  return { song: mine, error: mine ? null : userMessage(made.error, t('Couldn’t make your version. Try again.')) };
+  if (!made.data) return { song: null, error: userMessage(made.error, t('Couldn’t make your version. Try again.')) };
+  const link = made.links?.find((l) => l.source_song_id === song.id);
+  // The server leaves out one that was just taken off the band.
+  if (made.links && !link) return { song: null, error: t('Couldn’t make your version. Try again.') };
+  const read = () => getSong(link!.song_id).catch(() => ({ data: null }));
+  const [mine] = link ? await Promise.all([read().then(async (r) => r.data ?? (await read()).data), readLayerAhead(link.song_id)]) : [null];
+  showAppToast(t('Your version is in My songs'), 'success');
+  return { song: mine, error: null };
 };
 
 /** What mine could change in each band that has this song: what's different, and who decides. */
@@ -108,14 +110,19 @@ export const VersionsSheet: React.FC<{
   // One that waits for their answer isn't sent again from here: its row says it waits.
   const asks = mine ? asksOf(from, versions.filter((s) => !isMine(s)).map((s) => ({ song: s, whole: full(s) ?? null })), links, bands).filter((a) => !a.waiting) : [];
   const waits = (s: Song) => links.some((l) => l.song_id === mine?.id && l.band_id === s.band_id && l.proposal?.status === 'pending');
+  /** Before the button is drawn busy, a second tap is already nothing. */
+  const making = React.useRef(false);
   const make = async () => {
-    if (busy) return;
+    if (making.current) return;
+    making.current = true;
     setBusy(true);
     setError(null);
     const made = await makeMyVersion(shown);
+    making.current = false;
     setBusy(false);
     if (made.song) onPick(made.song);
-    else setError(made.error);
+    else if (made.error) setError(made.error);
+    else onClose();
   };
   const one = asks.length === 1 ? asks[0] : null;
   const footer = !mine ? (

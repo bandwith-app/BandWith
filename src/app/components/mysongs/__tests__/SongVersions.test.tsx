@@ -64,11 +64,18 @@ describe('the versions of a song', () => {
   });
 
   it('none of mine yet: mine is made from the one on screen, and opened', async () => {
-    calls.bring.mockResolvedValue({ data: { added: 1 }, error: null });
-    calls.links.mockResolvedValue({ data: [link('vs', { source_song_id: 'v' })], error: null });
+    let made = (_: unknown) => {};
+    calls.bring.mockReturnValue(new Promise((go) => (made = go)));
     const on = show({ versions: [NO, VS], mine: null, shown: VS, links: [] });
     await waitFor(() => expect(rows()[0]).toContain('Key: A instead of G'));
-    fireEvent.click(screen.getByRole('button', { name: 'Make my version' }));
+    const make = screen.getByRole('button', { name: 'Make my version' }) as HTMLButtonElement;
+    React.act(() => {
+      make.click();
+      make.click();
+    });
+    expect(make.disabled).toBe(true);
+    expect(calls.bring).toHaveBeenCalledTimes(1);
+    made({ data: { added: 1 }, error: null, links: [link('vs', { source_song_id: 'v' })] });
     await waitFor(() => expect(on.onPick).toHaveBeenCalledWith(MINE));
     expect(calls.bring).toHaveBeenCalledWith('vs', { songIds: ['v'] });
     expect(calls.propose).not.toHaveBeenCalled();
