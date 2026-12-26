@@ -80,9 +80,11 @@ describe('the calm sections of the gig and rehearsal pages', () => {
       return said;
     };
     for (const page of [<SetlistPreviewCard songs={songs} onMore={() => {}} />, <SetlistReadOnly songs={songs} />, <RehearsalSongs songs={songs as never} onOpenSong={() => {}} onMore={() => {}} />]) {
-      const [title, artist, key] = lines(page);
-      expect([title, artist]).toEqual(['AvenueC', 'JuneCalloway']);
-      expect(key).toMatch(/^B♭\+2/);
+      // Nothing else to say: the key is by the artist, never alone on a line.
+      const [title, facts, ...more] = lines(page);
+      expect(title).toBe('AvenueC');
+      expect(facts).toMatch(/^JuneCalloway·B♭\+2/);
+      expect(more).toEqual([]);
     }
   });
 });
