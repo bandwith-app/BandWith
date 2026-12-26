@@ -293,6 +293,21 @@
   }
 }
 
+/* The shorter phones on their side, at the largest text: the three parts have the room of the word Save, its check stays. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) and (max-width: 799px) {
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-save-word] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-editor-head] button:has([data-save-word]) {
+    min-width: 44px;
+  }
+}
+
 /* A phone on its side with the phone's largest text (textScale.ts): one row of head, and the tools
    scroll in themselves, the row with Done always in sight. The picked word keeps its place over them.
    The same screens as LOW in EditorScreen.tsx. */
@@ -308,7 +323,7 @@
   }
   /* The name has its room first; the parts go on at the side. */
   .bw-large-text .bw-song-editing:not([data-wide]) [data-head-name] {
-    flex: 1 0 180px;
+    flex: 1 0 160px !important;
   }
   .bw-large-text .bw-song-editing:not([data-wide]) [data-head-tabs] {
     flex: 0 1 auto;
@@ -316,13 +331,16 @@
   .bw-large-text .bw-song-editing[data-tools-open]:not([data-wide]) :is([data-head-tabs], [data-find-paste]) {
     display: none;
   }
-  .bw-large-text .bw-song-editing:not([data-wide]) :is([data-editor-head] h1 + span, [data-save-word], [data-bar-name]) {
+  .bw-large-text .bw-song-editing:not([data-wide]) :is([data-editor-head] h1 + span, [data-bar-name]) {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-save-word] {
+    font-size: calc(12px / var(--bw-text-scale));
   }
   .bw-large-text .bw-song-editing[data-tools-open]:not([data-wide]) > [data-editor-body] {
     min-height: 104px;

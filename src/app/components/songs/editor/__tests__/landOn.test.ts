@@ -50,6 +50,46 @@ describe('landOn', () => {
     expect(document.activeElement).toBe(row());
   });
 
+  describe('what is above the row grows after it has landed (the recording’s picture, its tempo)', () => {
+    let above = 0;
+    const land = async () => {
+      above = 400;
+      const step = body.querySelector<HTMLElement>('[data-editor-step]')!;
+      // As a page: the row's place is what is above it less how far the page is scrolled.
+      step.getBoundingClientRect = () => ({ top: above - body.scrollTop }) as DOMRect;
+      step.scrollIntoView = () => void (body.scrollTop = above);
+      row().disabled = false;
+      stop = landOn(() => body, 'timing');
+      await tick(100);
+      expect(step.getBoundingClientRect().top).toBe(0);
+      return () => step.getBoundingClientRect().top;
+    };
+    it('it stays in view, also when it grows more than once', async () => {
+      const top = await land();
+      above = 1400;
+      await tick(100);
+      expect(top()).toBe(0);
+      above = 1600;
+      await tick(100);
+      expect(top()).toBe(0);
+      expect(document.activeElement).toBe(row());
+    });
+    it('someone who has touched or scrolled the page is left where they are', async () => {
+      const top = await land();
+      window.dispatchEvent(new Event('pointerdown'));
+      above = 1400;
+      await tick(200);
+      expect(top()).toBe(1000);
+      stop();
+      const again = await land();
+      body.scrollTop = 100;
+      await tick(100);
+      above = 1400;
+      await tick(200);
+      expect(again()).toBe(1300);
+    });
+  });
+
   it('never takes the focus from someone who has gone on', async () => {
     stop = landOn(() => body, 'timing');
     await tick(100);

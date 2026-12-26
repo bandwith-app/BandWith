@@ -62,6 +62,22 @@ describe('the only row at the bottom', () => {
   });
 });
 
+describe('a phone on its side with its largest text: the quick settings leave, they never make a second line', () => {
+  it('also after a value in them has changed ("Size: Fit", then "Size: 24")', () => {
+    // The names don't fit beside Chords and Play at any level; the quick settings never do.
+    vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+      if (this.getAttribute('role') === 'tablist') return 310;
+      return this.querySelector('[data-w]') && !this.className.includes('flex-wrap') ? 1200 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.getAttribute('role') === 'tablist' ? 180 : 800; });
+    const quick = (size: string): RowMiddle => ({ key: `quick ${size}`, node: () => <span data-w="1">Size {size}</span> });
+    const { rerender } = render(row([quick('Fit'), { key: '' }]));
+    expect(screen.queryByText('Size Fit')).toBeNull();
+    rerender(row([quick('24'), { key: '' }]));
+    expect(screen.queryByText('Size 24')).toBeNull();
+  });
+});
+
 describe('names too long for the row (German at the phone’s largest text)', () => {
   const draw = (names: number) => {
     // The names take `names`; side by side with Chords and Play they have 180.
@@ -80,5 +96,7 @@ describe('names too long for the row (German at the phone’s largest text)', ()
   });
   it('with room they stay beside them', () => {
     expect(draw(170).getAttribute('data-level')).toBe('0');
+    // With Reduce Motion a width measured at once is still the old one, unless it says so (index.css): the names went on two lines with half the row free.
+    expect(document.querySelector('[data-main-row]')!.hasAttribute('data-measured')).toBe(true);
   });
 });

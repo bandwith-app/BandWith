@@ -133,12 +133,13 @@ export const SongMainRow: React.FC<{
   const words = tabs.map(label).join('  ') + (chords === undefined ? '' : `  ${t('Chords')}`);
   const [room, setRoom] = React.useState('');
   const [fit, setFit] = React.useState({ room: '', level: 0 });
-  const level = fit.room === room ? fit.level : 0;
   const midRoom = `${room}|${middle?.map((m) => m.key).join('|') ?? ''}|${play?.is ?? ''}`;
   const [mid, setMid] = React.useState({ room: '', at: 0 });
   const last = Math.max(0, (middle?.length ?? 0) - 1);
   const at = Math.min(mid.room === midRoom ? mid.at : 0, last);
   const chosen = middle?.[at];
+  // Something else to try first: on one line, or a value that changes (Size: 24) would bring the quick settings back on two.
+  const level = at === last && fit.room === room ? fit.level : 0;
   const [alone, setAlone] = React.useState(false);
   const only = alone && !!chosen?.node;
   React.useLayoutEffect(() => {
@@ -170,7 +171,7 @@ export const SongMainRow: React.FC<{
   return (
     <>
       {chosen?.above && <div className="pb-1.5">{chosen.above}</div>}
-      <div ref={row} data-main-row data-level={level} data-middle={middle ? at : undefined} className={cn('relative flex items-center gap-2 min-h-11', level >= 3 && 'flex-wrap gap-y-1')}>
+      <div ref={row} data-main-row data-measured data-level={level} data-middle={middle ? at : undefined} className={cn('relative flex items-center gap-2 min-h-11', level >= 3 && 'flex-wrap gap-y-1')}>
         <span ref={ruler} aria-hidden className="absolute invisible whitespace-pre bw-label-sm pointer-events-none">
           {words}
         </span>

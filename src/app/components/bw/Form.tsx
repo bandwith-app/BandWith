@@ -31,8 +31,8 @@ const VARIANT: Record<PillVariant, string> = {
 const SIZE: Record<PillSize, string> = {
   lg: 'h-14 px-5 text-[14px] gap-2',
   md: 'h-11 px-4 text-[14px] gap-2',
-  // 36 px to see, 44 px to tap (U1.6): the hit area reaches 4 px above and below.
-  sm: "h-9 px-3 text-[12px] tracking-[0.02em] gap-2 after:absolute after:-inset-y-1 after:inset-x-0 after:content-['']",
+  // 36 px to see, 44 px to tap (U1.6): the hit area reaches 6 px above and below (it starts inside the border; 4 px gave 41).
+  sm: "h-9 px-3 text-[12px] tracking-[0.02em] gap-2 after:absolute after:-inset-y-1.5 after:inset-x-0 after:content-['']",
 };
 
 export interface PillButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
@@ -292,9 +292,9 @@ export const Selector: React.FC<{
     size === 'sm' ? 'h-7 px-3' : 'h-9 px-4',
     selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border border-foreground/25 text-foreground',
     onClick && 'active:scale-[var(--press-scale,0.97)] transition-transform',
-    // A 44 px tap on a 28/36 px chip (U1.6): the hit area grows above and below.
+    // A 44 px tap on a 28/36 px chip (U1.6): the hit area grows above and below (from inside its border).
     onClick && "relative after:absolute after:inset-x-0 after:content-['']",
-    onClick && (size === 'sm' ? 'after:-inset-y-2' : 'after:-inset-y-1'),
+    onClick && (size === 'sm' ? 'after:-inset-y-2.5' : 'after:-inset-y-1.5'),
     className,
   );
   // The full text on hover when a long label is cut (the accessible name already has it).

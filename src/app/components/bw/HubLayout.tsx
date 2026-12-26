@@ -212,7 +212,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
             {lead}
             {(searchField || primary) && (
               // Search with the one primary beside it (a/19 a/23).
-              <div className="flex items-center gap-3">
+              <div data-hub-find className="flex items-center gap-3">
                 {searchField && <div className="flex-1 min-w-0">{searchField}</div>}
                 {primary && <div className={cn('bw-hub-book-primary', searchField ? 'shrink-0' : 'flex-1')}>{primary}</div>}
               </div>
