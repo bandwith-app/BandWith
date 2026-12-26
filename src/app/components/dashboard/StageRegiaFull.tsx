@@ -212,7 +212,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
 
   // Every view stays on screen (the owner: choose the view at once, full screen);
   // the ones this song lacks are greyed out. Big chords when the band follows. Keys 1–4.
-  const content = useMemo(() => ({ lyrics: normalizeLyrics(shown?.lyrics), chart: shown?.chart }), [shown?.lyrics, shown?.chart]);
+  const content = useMemo(() => ({ lyrics: normalizeLyrics(shown?.lyrics), chart: shown?.chart, marks: shown?.bandMarks }), [shown?.lyrics, shown?.chart, shown?.bandMarks]);
   const views = availableViews(content);
   const tabs: (SongView | 'big')[] = [...SONG_VIEWS, ...(bigAvailable ? (['big'] as const) : [])];
   const tabOn = (v: SongView | 'big') => v === 'big' || views.includes(v);

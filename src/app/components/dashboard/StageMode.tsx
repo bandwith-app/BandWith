@@ -453,8 +453,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   };
   // The score uploaded to the song is a view like the others (case 46).
   const lyricsContent = useMemo(
-    () => ({ lyrics: normalizeLyrics(lyricsSong?.lyrics), chart: lyricsSong?.chart, score: lyricsSong?.score ?? null, digital: lyricsSong?.digital }),
-    [lyricsSong?.lyrics, lyricsSong?.chart, lyricsSong?.score, lyricsSong?.digital],
+    () => ({ lyrics: normalizeLyrics(lyricsSong?.lyrics), chart: lyricsSong?.chart, score: lyricsSong?.score ?? null, digital: lyricsSong?.digital, marks: lyricsSong?.bandMarks }),
+    [lyricsSong?.lyrics, lyricsSong?.chart, lyricsSong?.score, lyricsSong?.digital, lyricsSong?.bandMarks],
   );
   const shownView = resolveView(songView, lyricsContent);
   const showChords = showLyrics && shownView !== 'lyrics';
@@ -1142,7 +1142,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   // The stage manager's screen: any song in the view picked; the band's song with its
   // transpose, voice parts and Follow (Big chords while the band plays it).
   const renderRegiaSong = (song: StageSong, i: number) => {
-    const content = song === lyricsSong ? lyricsContent : { lyrics: normalizeLyrics(song.lyrics), chart: song.chart, digital: song.digital };
+    const content = song === lyricsSong ? lyricsContent : { lyrics: normalizeLyrics(song.lyrics), chart: song.chart, digital: song.digital, marks: song.bandMarks };
     const key = wordsKey(song, i);
     const body = (
       <SongBody

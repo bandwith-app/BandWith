@@ -111,6 +111,15 @@ describe('saveSongDraft', () => {
     expect((await saveSongDraft(loaded, { ...draftOf(loaded), status: 'learning' })).saved?.id).toBe('s1');
   });
 
+  it('opened from a copy without the band’s signs: they are read before one is written over them', async () => {
+    const loaded = song();
+    const theirs = { signs: [{ a: 'ferry lights on the hudson|0|0', w: 'ferry', l: 1, t: 'Soft' }] };
+    db.row = { ...loaded, band_marks: theirs };
+    const res = await saveSongDraft(loaded, { ...draftOf(loaded), marks: { names: { bv: 'Theo' } } });
+    expect(res.conflict).toBeUndefined();
+    expect(db.row?.band_marks).toEqual({ ...theirs, names: { bv: 'Theo' } });
+  });
+
   it('writes nothing when nothing changed', async () => {
     const loaded = song();
     db.row = { ...loaded };

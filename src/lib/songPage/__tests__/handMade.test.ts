@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addBar, addSection, blankChart, copySection, dropBar, dropSection, fromWords, moveSection, nextBar } from '../build';
 import { playOut, setPlays } from '../play';
 import { chordOf, drawing, shapesFor, sounds } from '../shapes';
-import { tintsOf, tintsOnWords, tintToks, withTint, type Tint } from '../inks';
+import { tintsOf, inksOnLines, inWords, LINE_START, tintToks, withTint, type Tint } from '../inks';
 import { change, placed, read, write } from '../words';
 import { songOf } from './fixtures';
 
@@ -21,7 +21,13 @@ describe('colours on the words', () => {
   it('stay on a word that is corrected', () => { const { t } = typed((p) => p.replace('across', 'along'), (p) => p.indexOf('across') + 5); expect(t[0]).toEqual({ l: 1, w: 2, c: 'blue', k: 'green' }); });
   it('go with a word that is deleted, and nothing else goes', () => { const { t, r } = typed((p) => p.replace('Island ', ''), (p) => p.indexOf('Island')); expect(t).toEqual([{ l: 1, w: 2, c: 'blue', k: 'green' }]); expect(write(r)).toContain('[F]fading'); });
   it('one at a time, on the word or on its chord', () => { const a = withTint(tints, [{ l: 1, w: 2 }], 'c'); expect(a[0]).toEqual({ l: 1, w: 2, k: 'green' }); expect(withTint(a, [{ l: 1, w: 2 }], 'k')).toEqual([tints[1]]); });
-  it('fall on the right line, word and chord', () => expect(tintsOnWords(tints, text)).toEqual([{ line: '0:0', word: 2, chord: 1, c: 'blue', k: 'green' }, { line: '0:1', word: 1, chord: -1, c: 'violet', k: undefined }]));
+  it('fall on the right line, word and chord', () => expect([...inksOnLines(tints, text)]).toEqual([['0:0', { words: new Map([[2, 'blue']]), chords: new Map([[1, 'green']]) }], ['0:1', { words: new Map([[1, 'violet']]), chords: new Map() }]]));
+  it('both chords of a word take its color', () => expect(inksOnLines([{ l: 0, w: 0, k: 'wine' }], '[C]Ham[G]let sleeps').get('0:0')!.chords).toEqual(new Map([[0, 'wine'], [1, 'wine']])));
+  it('a word cut in two by a chord is still one word', () => {
+    const a = inWords('Ferry li', LINE_START);
+    expect(a.pieces.map((p) => p.word)).toEqual([0, -1, 1]);
+    expect(inWords('ghts across', a.to).pieces.map((p) => p.word)).toEqual([1, -1, 2]);
+  });
 });
 
 describe('a chart made by hand', () => {

@@ -42,7 +42,8 @@ describe('215 the sections on the track (D4)', () => {
     const after = watched(sql);
     for (const c of [...before, 'track_arrangement']) expect(after).toContain(c);
     expect(cols(EXTRA_SONG_COLUMNS)).toContain('track_arrangement');
-    for (const c of cols(EXTRA_SONG_COLUMNS)) expect(after).toContain(c);
+    // What a band writes on a song came later, with its own trigger (333).
+    for (const c of cols(EXTRA_SONG_COLUMNS).filter((c) => c !== 'band_marks')) expect(after).toContain(c);
     expect(sql.indexOf('DROP TRIGGER IF EXISTS bw_live_pack_song ON public.songs')).toBeGreaterThan(sql.indexOf('ADD COLUMN IF NOT EXISTS track_arrangement'));
     expect(sql.indexOf('CREATE TRIGGER bw_live_pack_song')).toBeLessThan(sql.lastIndexOf('COMMIT;'));
   });

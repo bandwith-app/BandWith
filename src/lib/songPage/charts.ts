@@ -34,5 +34,7 @@ export const hasSigns = (c?: SongChart | null) => !!c?.sections.some((s) => s.cu
 export const hasPhrases = (c?: SongChart | null) => !!c?.sections.some((s) => s.bars.some((b) => b.phrase || b.rhythm));
 export const withoutPhrases = (c: SongChart): SongChart => ({ ...c, sections: c.sections.map((s) => ({ ...s, bars: s.bars.map(({ phrase, rhythm, ...b }) => b) })) });
 export const withoutSigns = (c: SongChart): SongChart => ({ ...c, sections: c.sections.map((s) => ({ ...s, cue: undefined, times: undefined, bars: s.bars.map((b) => ({ ...b, cue: undefined, times: undefined })) })) });
+/** For the words: a fermata is the chart's own mark, over them it reads as the band's "Hold". */
+export const withoutHolds = (c: SongChart): SongChart => ({ ...c, sections: c.sections.map((s) => ({ ...s, bars: s.bars.map((b) => ({ ...b, fermata: undefined })) })) });
 /** Words that change the order played ("3x", "D.S. al Coda"): never a sign. */
 export const isRoadMap = (t: string) => textSymbols(t).some((m) => !['comment', 'break', 'on-cue'].includes(m.id));
