@@ -128,6 +128,11 @@ function harmony(tok: string): string {
 const strip = (m: string) => withoutRoad(without(m, 'harmony', 'barline', 'print'));
 
 const attributesOf = (bar: string) => tagsOf(bar, 'attributes').map((a) => a.text);
+/** What a bar says before its first note, and the rest of it: a clef, a key or an instrument in the middle stays where it is. */
+const headOf = (bar: string) => {
+  const first = tagsOf(bar, 'note', 'backup', 'forward')[0], sounds = /<(?:pitch|unpitched)>/.test(bar), mine = tagsOf(bar, 'attributes').filter((a) => !sounds || !first || a.from < first.from);
+  return { attrs: mine.map((a) => a.text).join(''), rest: putFor(bar, mine, () => '') };
+};
 
 const bracket = (bs: ChartBar[], i: number) => {
   let s = i; while (s > 0 && !bs[s].ending && !bs[s - 1].repeatEnd && !bs[s - 1].final) s--;
@@ -144,27 +149,26 @@ export function dress(xml: string, l: Linked, part: string, o: { full: boolean; 
   const starts = base.sections.map((_, i) => base.sections.slice(0, i).reduce((n, s) => n + s.bars.length, 0));
   const shown = o.full ? writtenOut(base) : { chart: base, cells: base.sections.map((s, i) => s.bars.map((_, j) => `${i}:${j}`)) };
   const P = o.full ? flat(base) : null, times = timesPlayed(base), bs = shown.chart.sections.flatMap((s) => s.bars), named = songNames(l), cells = shown.cells.flat().map((c) => (o.full && l.names ? named(`=${c}`) : named(c)));
-  // A trumpet reads a tone up: its chords are written where its notes are, bar by bar if the player changes instrument.
-  const key = base.key ?? readXml(xml)?.form.chart.key, ups = instrumentsOf(all).map((x) => -(x?.chromatic ?? 0) % 12);
-  const read = (c: string, m: number) => (ups[m] ? transposeChord(c, ups[m], prefersFlats(key, ups[m])) : c);
+  // A trumpet reads a tone up: its chords are written where its notes are, also from where the player takes another instrument.
+  const key = base.key ?? readXml(xml)?.form.chart.key, hands = instrumentsOf(all), read = (c: string, up: number) => (up ? transposeChord(c, up, prefersFlats(key, up)) : c);
   const codas = bs.flatMap((b, i) => (b.coda ? [i] : [])), over = new Map<number, Over>(), out: string[] = [];
   // The chord that holds, and for whom it was written: an instrument that changes under it needs its name again.
   let was = '', held: string[] = [], heldUp = 0;
   const silent = new Set<number>();
   shown.chart.sections.forEach((s, si) => s.bars.forEach((b, bi) => {
-    const i = out.length, p = P?.[i], m = l.measures[p ? starts[p.s] + p.b : i], inner = strip(all[m] ?? '');
-    let attrs = attributesOf(inner).join(''), rest = without(inner, 'attributes');
+    const i = out.length, p = P?.[i], m = l.measures[p ? starts[p.s] + p.b : i], inner = strip(all[m] ?? ''), ups = notesOf(all[m] ?? '').map((n) => -(hands[m]?.(n.from)?.chromatic ?? 0) % 12);
+    let { attrs, rest } = headOf(inner);
     if (!i && m !== l.measures[0] && !attrs) attrs = attributesOf(strip(all[l.measures[0]] ?? ''))[0] ?? '';
     if (i && o.full && m === l.measures[0]) attrs = '';
     // The words of this time round only; written short, each verse's line starts with its number.
     if (p) rest = verse(rest, p.n);
     const plays = o.full ? 1 : times.get(`${si}:${bi}`) ?? 1;
     // Chords: not for drums, and not again while they stay the same.
-    const now = b.chords.join(' '), same = now === '%' || (now === was && bi > 0), turned = !!was && ups[m] !== heldUp; if (now !== '%') { was = now; held = b.chords; } heldUp = ups[m];
+    const now = b.chords.join(' '), same = now === '%' ? !!was || !held.length : now === was && bi > 0, from = was ? heldUp : ups[0]; if (now !== '%') held = b.chords; was = held.join(' '); heldUp = ups[ups.length - 1] ?? heldUp;
     // Resting, a player counts bars: the engraver makes one long rest of them.
     const rests = !/<(?:pitch|unpitched)>/.test(rest);
     if (rests) was = '';
-    if (pitched && (!same || turned) && !rests) rest = withChords(rest, held.map((c) => read(c, m)));
+    if (pitched && !rests) rest = withChords(rest, held, { all: !same, from, ups, read });
     const ends = marksOf(b), end = ends.filter((t) => /^(d[cs]|fine|repeat-times|comment)/.test(t.id)).map((t) => (t.id === 'repeat-times' ? `${t.n}×` : t.text ?? ROAD[t.id] ?? '')).filter(Boolean);
     const leaves = (codas.includes(i) && codas.indexOf(i) < codas.length - 1) || hasMark(b, /^to-coda$/);
     const v: Over = { label: bi ? undefined : s.label ?? undefined, symbols: [...(b.segno ? ['segno' as const] : []), ...(b.coda && !leaves ? ['coda' as const] : [])], cues: o.signs ? [...(bi ? [] : cuesOf(s, o.full ? 1 : times.get(`${si}`) ?? 1)), ...cuesOf(b, plays)] : [], end, toCoda: leaves || undefined };
@@ -197,12 +201,24 @@ const timeOf = (n: string) => (/<chord\s*\/>|<grace/.test(n) ? 0 : Number(n.matc
 /** The marks that close a bar wait for its last note. */
 const beforeLast = (rest: string, tail: string) => { if (!tail) return rest; const ns = tagsOf(rest, 'note').filter((n) => !/<chord\s*\/>/.test(n.text)), at = ns[ns.length - 1]?.from ?? 0; return rest.slice(0, at) + tail + rest.slice(at); };
 const hold = (rest: string) => { const ns = tagsOf(rest, 'note'), n = ns[ns.length - 1]; return !n || /<fermata/.test(rest) ? rest : rest.slice(0, n.from) + n.text.replace(/<lyric|<\/note/, (t) => `<notations><fermata type="upright"/></notations>${t}`) + rest.slice(n.to); };
-/** Each chord at its share of the bar: on the note that sounds there, or the next one. */
-function withChords(rest: string, chords: string[]): string {
-  const voice = rest.search(/<backup/), ns = tagsOf(rest.slice(0, voice < 0 ? undefined : voice), 'note').filter((n) => !/<chord\s*\/>/.test(n.text)), total = ns.reduce((n, x) => n + timeOf(x.text), 0);
-  if (!ns.length) return rest;
-  const at: [number, string][] = []; let t = 0, k = 0;
-  for (const n of ns) { let h = ''; while (k < chords.length && (k * total) / chords.length <= t + 1e-6) h += harmony(chords[k++]); if (h) at.push([n.from, h]); t += timeOf(n.text); }
+/** The notes of the first voice, one for each moment. */
+const notesOf = (bar: string) => { const voice = bar.search(/<backup/); return tagsOf(bar.slice(0, voice < 0 ? undefined : voice), 'note').filter((n) => !/<chord\s*\/>/.test(n.text)); };
+/**
+ * Each chord at its share of the bar: on the note that sounds there, or the next one, written for the instrument that
+ * plays that note (`ups`). `all` false: the chords of the bar before go on, and only an instrument taken in the
+ * meantime (`from`: the one before) has the chord named again.
+ */
+function withChords(rest: string, chords: string[], o: { all: boolean; from: number; ups: number[]; read: (chord: string, up: number) => string }): string {
+  const ns = notesOf(rest), total = ns.reduce((n, x) => n + timeOf(x.text), 0);
+  const at: [number, string][] = []; let t = 0, k = 0, on = o.all, now = '', last = o.from;
+  ns.forEach((n, i) => {
+    const up = o.ups[i] ?? last, here: string[] = [], turned = up !== last; last = up;
+    while (k < chords.length && (k * total) / chords.length <= t + 1e-6) here.push(chords[k++]);
+    const said = here.filter((c) => harmony(c)); now = said[said.length - 1] ?? now; on ||= turned;
+    const h = (said.length ? (on ? said : []) : turned && now ? [now] : []).map((c) => harmony(o.read(c, up))).join('');
+    if (h) at.push([n.from, h]);
+    t += timeOf(n.text);
+  });
   return at.reverse().reduce((s, [i, h]) => s.slice(0, i) + h + s.slice(i), rest);
 }
 const numOf = (l: string) => l.match(/number="(\d+)"/)?.[1] ?? '1';

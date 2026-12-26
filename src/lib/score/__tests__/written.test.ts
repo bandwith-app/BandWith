@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { SongChart } from '@/lib/ireal';
-import { musicXmlForm } from '../../musicxml';
+import { musicXmlForm, parseMusicXmlSong } from '../../musicxml';
 import { takeFrom } from '../../songPage/barMusic';
 import { dress, link } from '../../songPage/score';
 import { partXml } from '../parts';
@@ -90,6 +90,85 @@ describe('a trumpet’s own page out of a score saved at concert pitch', () => {
     expect([fifths(x), pitches(x), chordsIn(x)]).toEqual([[3], ['A4', 'C#5'], ['A']]);
     expect(x).toContain('<sign>G</sign>');
     expect(chordsIn(page(file([head(key(0), F, its) + chord('C') + notes('C4 E4')], true)))).toEqual(['A']);
+  });
+});
+
+/** Clarinet in B♭, then the alto saxophone, over one C that holds: what each reads where it plays. */
+describe('an instrument taken inside a bar', () => {
+  const quarters = (s: string) => notes(s).replace(/<duration>2<\/duration><type>half/g, '<duration>1</duration><type>quarter');
+  const alto = (k: string) => `<attributes>${k}${tr(-9, -5)}</attributes>`;
+  const clarinet = (k: string) => head(k, G, tr(-2, -1));
+  const back = (n: number) => `<backup><duration>${n}</duration></backup>`;
+  /** The four quarters of bar 2, two for each, with what the file writes there; bar 3 is the alto's. */
+  const score = (concert: boolean, two: (c: { chord: (s: string) => string; one: string; two: string; turn: string }) => string) => {
+    const [c, cl, al] = concert ? [(s: string) => s, 'C5', 'C5'] : [(s: string) => s, 'D5', 'A5'];
+    return file([clarinet(key(concert ? 0 : 2)) + chord(concert ? 'C' : 'D') + notes(`${cl} ${cl}`), two({ chord: (s) => chord(c(s)), one: quarters(`${cl} ${cl}`), two: quarters(`${al} ${al}`), turn: alto(concert ? '' : key(3)) }), notes(`${al} ${al}`)], concert);
+  };
+  const form = (xml: string) => musicXmlForm(xml).chart.sections.flatMap((s) => s.bars.map((b) => b.chords.join(' ')));
+  const eachBar = (x: string) => x.split('<measure ').slice(1);
+
+  for (const concert of [true, false]) {
+    const [D, A] = concert ? ['C', 'C'] : ['D', 'A'];
+    describe(concert ? 'saved at concert pitch' : 'saved as each reads it', () => {
+      const middle = score(concert, (x) => x.chord(D) + x.one + x.turn + x.chord(A) + x.two);
+      it('in the middle: before it the clarinet’s, after it the alto’s, and the band’s chart is in C', () => {
+        const x = partXml(middle, 'P1')!;
+        expect(eachBar(x).map(pitches)).toEqual([['D5', 'D5'], ['D5', 'D5', 'A5', 'A5'], ['A5', 'A5']]);
+        expect(eachBar(x).map(chordsIn)).toEqual([['D'], ['D', 'A'], []]);
+        expect(eachBar(x).map(fifths)).toEqual([[2], [3], []]);
+        expect(form(middle)).toEqual(['C', 'C C', '%']);
+      });
+      it('on the song’s page a chord that holds is named again right there', () => {
+        const own: SongChart = { ...musicXmlForm(middle).chart, key: 'C', sections: [{ label: null, bars: [{ chords: ['C'] }, { chords: ['%'] }, { chords: ['%'] }] }] };
+        const x = page(middle, own);
+        expect(eachBar(x).map(chordsIn)).toEqual([['D'], ['A'], []]);
+        expect(eachBar(x)[1].replace(/<harmony>.*?<\/harmony>/, '|').split('|').map(pitches)).toEqual([['D5', 'D5'], ['A5', 'A5']]);
+        // A new chord on each half: each one for who plays it.
+        expect(eachBar(page(middle, { ...own, sections: [{ label: null, bars: [{ chords: ['C'] }, { chords: ['F', 'G'] }, { chords: ['C'] }] }] })).map(chordsIn)).toEqual([['D'], ['G', 'E'], ['A']]);
+      });
+      it('at the end of the bar: the bar is still the clarinet’s', () => {
+        const last = score(concert, (x) => x.chord(D) + x.one + x.chord(D) + x.one + x.turn);
+        const x = partXml(last, 'P1')!;
+        expect(eachBar(x).map(pitches)).toEqual([['D5', 'D5'], ['D5', 'D5', 'D5', 'D5'], ['A5', 'A5']]);
+        expect(eachBar(x).map(chordsIn)).toEqual([['D'], ['D', 'D'], []]);
+        expect(form(last)).toEqual(['C', 'C C', '%']);
+        const own: SongChart = { ...musicXmlForm(last).chart, key: 'C', sections: [{ label: null, bars: [{ chords: ['C'] }, { chords: ['%'] }, { chords: ['%'] }] }] };
+        expect(eachBar(page(last, own)).map(chordsIn)).toEqual([['D'], [], ['A']]);
+      });
+      it('a second voice, written after it from the start of the bar, changes at the same moment', () => {
+        const two = score(concert, (x) => x.chord(D) + x.one + x.turn + x.two + back(4) + x.one + x.chord(A) + x.two);
+        expect(pitches(eachBar(partXml(two, 'P1')!)[1])).toEqual(['D5', 'D5', 'A5', 'A5', 'D5', 'D5', 'A5', 'A5']);
+        expect(chordsIn(eachBar(partXml(two, 'P1')!)[1])).toEqual(['D', 'A']);
+        expect(form(two)[1]).toBe('C C');
+        // Said only in the second voice, it is the first one's too.
+        const late = score(concert, (x) => x.chord(D) + x.one + x.chord(A) + x.two + back(4) + '<forward><duration>2</duration></forward>' + x.turn + x.two);
+        expect(pitches(eachBar(partXml(late, 'P1')!)[1])).toEqual(['D5', 'D5', 'A5', 'A5', 'A5', 'A5']);
+        expect(form(late)[1]).toBe('C C');
+      });
+      it('a chord put later than its place in the file is of who plays then', () => {
+        const x = score(concert, (y) => y.chord(D) + y.chord(A).replace('</harmony>', '<offset>2</offset></harmony>') + y.one + y.turn + y.two);
+        expect(chordsIn(eachBar(partXml(x, 'P1')!)[1])).toEqual(['D', 'A']);
+        expect(form(x)[1]).toBe('C C');
+      });
+    });
+  }
+
+  it('the words of the song get the same chords', async () => {
+    const said = (n: string, w: string) => n.replace('</note>', `<lyric><syllabic>single</syllabic><text>${w}</text></lyric></note>`);
+    const x = file([clarinet(key(2)) + chord('D') + said(notes('D5'), 'Slow') + alto(key(3)) + chord('A') + said(notes('A5'), 'tide')]);
+    const { lyrics } = await parseMusicXmlSong(new TextEncoder().encode(x), 'tide.xml', { verse: 'Verse' });
+    expect(lyrics).toBe('[C]Slow [C]tide');
+  });
+
+  it('the engraver draws the new key and the new notes from there on', async () => {
+    await drawnChords(READS);
+    const lib = await import('opensheetmusicdisplay');
+    const o = new lib.OpenSheetMusicDisplay(document.createElement('div'), { backend: 'svg', autoResize: false });
+    await o.load(partXml(score(true, (x) => x.chord('C') + x.one + x.turn + x.chord('C') + x.two), 'P1')!);
+    const heard = o.Sheet.SourceMeasures.map((m) => m.VerticalSourceStaffEntryContainers.map((c) => c.StaffEntries[0]?.VoiceEntries[0].Notes[0].Pitch.getHalfTone() % 12));
+    expect(heard).toEqual([[2, 2], [2, 2, 9, 9], [9, 9]]);
+    const at = o.Sheet.SourceMeasures.map((m) => m.VerticalSourceStaffEntryContainers.map((c) => c.StaffEntries[0]?.Instructions.map((x) => (x as unknown as { Key?: number }).Key)));
+    expect(at).toEqual([[[], []], [[], [], [3], []], [[], []]]);
   });
 });
 
