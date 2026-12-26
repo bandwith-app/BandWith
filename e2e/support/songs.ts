@@ -128,8 +128,24 @@ export async function openLiveSteps(app: App, title: string) {
   return (step: 'tempo' | 'count' | 'changes' | 'parts' | 'timing') => (step === 'tempo' || step === 'count' ? editor : editor.locator(`[data-editor-step="${step}"]`));
 }
 
-/** Plays the song's recording from the page's Files (block 3: the Audio & files tab before). */
+/** Plays the song's recording from its row in Files (Options → Files): the sheet closes and it plays on the page. */
 export async function playRecording(app: App) {
+  const options = await openSongOptions(app);
+  await options.getByRole('button', { name: starts(app.t('Files')) }).first().click();
+  await app.settle();
   const play = new RegExp(`^${app.t('Play').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} · `);
-  await songPage(app).getByRole('list', { name: app.t('Files'), exact: true }).getByRole('button', { name: play }).first().click();
+  await app.page.getByRole('list', { name: app.t('Files'), exact: true }).filter({ visible: true }).getByRole('button', { name: play }).first().click();
+}
+
+/** The page's own player: its one Play button (`data-play` says what it is doing) and, while it plays, Stop and the position. */
+export const pagePlay = (app: App) => songPage(app).locator('[data-main-row] [data-play]');
+export const transport = (app: App) => songPage(app).locator('[data-song-transport]');
+
+/** Play, from the menu; the count-in over, it is playing. */
+export async function playOnPage(app: App) {
+  await openSongMenus(app);
+  await pagePlay(app).click();
+  await expect(songPage(app).locator('[data-song-count]')).toHaveCount(0, { timeout: 20_000 });
+  await openSongMenus(app);
+  await expect(pagePlay(app)).toHaveAttribute('data-play', 'playing', { timeout: 20_000 });
 }

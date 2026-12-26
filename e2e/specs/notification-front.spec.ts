@@ -5,7 +5,8 @@ import { keepEditing, question, setReadFaults, setWriteFaults } from '../support
 import { escapeRe, eventDetail, openCreate, openEvent, openEventOptions, pickGigDate, SEED, systemBack } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
 import { FOCUS, liveDialog, openLive, openWithFocusSongs, type SeedNote } from '../support/live';
-import { openRepertoire, openSong, songPage } from '../support/songs';
+import { openRepertoire, openSong, openSongEditor, playOnPage } from '../support/songs';
+import { serveTrack } from '../support/practice';
 
 /**
  * A page opened by a notification is in front of whatever is on screen: every
@@ -112,23 +113,20 @@ const SCREENS: Record<string, Open> = {
   'the Create menu': (app) => app.tab('Create'),
   'a gig’s Options': async (app) => { await openEvent(app, SEED.wedding); await openEventOptions(app); },
   'a song': async (app) => { await openRepertoire(app); await openSong(app, 'Ferry Lights'); },
-  'Practice': async (app) => {
+  // The song plays on its page (Practice, the reader over it, before 2.0).
+  'a song playing': async (app) => {
+    await serveTrack(app);
     await openRepertoire(app);
     await openSong(app, 'Ferry Lights');
-    await songPage(app).getByRole('button', { name: new RegExp(app.t('Practice')) }).filter({ visible: true }).first().click();
+    await playOnPage(app);
     await app.settle();
   },
   'the song editor': async (app) => {
-    await openRepertoire(app);
-    await openSong(app, 'Paper Boats');
-    await songPage(app).getByRole('button', { name: app.t('Editor'), exact: true }).click();
-    await app.settle();
+    await openSongEditor(app, 'Paper Boats');
   },
   Live: async (app) => { await openEvent(app, SEED.gigToday); await openLive(app, SEED.gigToday); },
-  'the chord editor': async (app, i, dest) => {
-    await SCREENS['Practice'](app, i, dest);
-    await app.page.getByRole('button', { name: app.t('Edit chords'), exact: true }).filter({ visible: true }).first().click();
-    await app.settle();
+  'the chord editor': async (app) => {
+    await openSongEditor(app, 'Ferry Lights', 'Chords');
   },
   'a quote': async (app, i) => { await push(app, { screen: 'quotes', quoteId: i.quote }); await app.settle(); },
   'Band files': (app) => openHubPage(app, 'Band files'),
