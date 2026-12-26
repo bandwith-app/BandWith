@@ -1102,7 +1102,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   // shrinks to one line, "Live · Fri · Show 9:00 PM", and the setlist gets the room (W-13).
   const showStep = shownSteps.findIndex((s) => s.kind === 'show');
   const setUnderWay = shownSteps.length > 0 && (current > 0 || (showStep >= 0 && isDone(showStep)));
-  const showTime = showStep >= 0 ? clockLabel(shownSteps[showStep].time) : '';
+  const showTime = showStep >= 0 ? clockLabel(shownSteps[showStep].time).replace(/ /g, '\u00a0') : ''; // "9 PM" stays on one line.
   // 2.0: one line always, the screen belongs to the setlist; only the two-pane split has a column for a big title.
   // The Duo folded like a laptop, the setlist open: what is read (the gig, its times) on the upright half,
   // what is tapped (the songs, Play) on the flat one, so no row lies across the fold.
@@ -1336,6 +1336,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         >
         {/* Header (live v2, a song open: the one-line strip instead; in Laptop pose the two halves carry it) */}
         {laptopSong ? null : v2Layout === 'topDeck' ? (
+          <TransposeProvider semitones={semitones} songKey={lyricsKey}>
           <StageV2TopDeck
             songs={songs}
             index={Math.max(0, current)}
@@ -1354,12 +1355,14 @@ export const StageMode: React.FC<StageModeProps> = ({
             onSetlist={() => setView('setlist')}
             className="bw-status-clear-shift"
           />
+          </TransposeProvider>
         ) : v2Layout === 'rail' ? (
           <>
             <div style={{ gridColumn: 2, gridRow: 1 }} className="bw-status-clear-shift">
               <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live?.isLeader} onStay={live?.stayHere} accent={accentColor} offline={v2Offline} facts={v2Facts} onSetlist={() => setView('setlist')} skipped={live?.skipped} />
             </div>
             <div style={{ gridColumn: 1, gridRow: '1 / span 3' }} className="min-h-0 flex flex-col">
+              <TransposeProvider semitones={semitones} songKey={lyricsKey}>
               <StageV2Rail
                 songs={songs}
                 index={Math.max(0, current)}
@@ -1373,6 +1376,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 chordSource={chordSource}
                 className="flex-1"
               />
+              </TransposeProvider>
             </div>
           </>
         ) : v2Song ? (
@@ -1964,6 +1968,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                     </div>
                   }
                   deck={
+                    <TransposeProvider semitones={semitones} songKey={lyricsKey}>
                     <StageV2LaptopDeck songs={songs} index={Math.max(0, current)} skipped={live.skipped} follow={follow} me={v2Me} crew={crew} accent={accentColor} chordSource={chordSource} regia={regiaInDeck ? regiaBar : null}>
                       {resumeLine}
                       {/* The rehearsal's Pause, End and Summary (case 245): Live's timer bar is under the fold split. */}
@@ -1979,6 +1984,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                       )}
                       {renderV2Transport({ onOptions: () => setOptionsOpen(true) })}
                     </StageV2LaptopDeck>
+                    </TransposeProvider>
                   }
                 />
               )}
@@ -2268,7 +2274,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           onStop={countUi.stop}
           // No lyrics or chart to read, or the floor wedge showing "Chorus in 4" instead of them.
           roomy={(!!countSong && !hasText(countSong)) || (laptop && !live.v2 && !regiaFull && (follow.active || !showLyrics))}
-          over={songOnly && !laptop && !regiaFull ? '.bw-song-only > div' : live.v2 && sideways && !laptop && !regiaFull ? '[data-v2-strip]' : undefined}
+          over={songOnly && !laptop && !regiaFull ? '.bw-song-only > div' : live.v2 && sideways && !laptop && !regiaFull ? '[data-v2-strip]' : v2Layout === 'rail' && !regiaFull ? '[data-v2-title-row]' : undefined}
           aside={!songOnly}
           firstChord={countFirst}
         />

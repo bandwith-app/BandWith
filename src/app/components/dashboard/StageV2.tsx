@@ -215,7 +215,7 @@ export const StageV2Strip: React.FC<{
                   </span>
                 )}
                 <span data-v2-strip-next className="flex items-center gap-1 min-w-0 max-w-full">
-                  <span className="truncate">{line.next ? `${t('Next')} · ${line.next.title}` : t('Last song')}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{line.next ? `${t('Next')} · ${line.next.title}` : t('Last song')}</span>
                   <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />
                 </span>
               </span>

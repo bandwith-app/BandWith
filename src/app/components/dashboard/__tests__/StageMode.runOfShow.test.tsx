@@ -104,7 +104,7 @@ describe('Live header once the set is under way, audit 12-15 W-13', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 10, 27, 21, 30));
     stage(live({ isLeader: false }));
-    expect(document.body.textContent).toMatch(/Live · Fri 27 Nov · Show 9(:00)? ?PM/);
+    expect(document.body.textContent).toMatch(/Live · Fri 27 Nov · Show 9(:00)?\s?PM/);
     expect(document.body.textContent).not.toContain('The Loft');
     expect(screen.getByRole('list', { name: 'Run of show' }).closest('.hidden')).not.toBeNull();
     vi.useRealTimers();
