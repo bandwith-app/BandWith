@@ -321,15 +321,15 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Touche ton avatar en haut à droite pour ouvrir ton espace compte.",
-            "Dans la carte du groupe actuel, touche **Modifier**.",
+            "Ouvre la page **Groupe**.",
+            "Dans la carte du groupe, touche **Infos du groupe**.",
             "Sous **Logo du groupe**, touche **Importer** (ou **Changer**) et choisis une image. Touche la corbeille (**Retirer le logo**) pour l’enlever.",
             "Change le **Nom du groupe**, la **Ville d’attache** (choisis l’un des **Lieux suggérés** pour que les frais de déplacement puissent utiliser sa position) et la **Bio / slogan du groupe (facultatif)**.",
             "Touche **Enregistrer**. Si tu touches **Annuler** ou **Fermer** sans avoir enregistré, **Enregistrer les modifications ?** demande d’abord.",
           ],
         },
         { type: "p", text: "Le logo s’affiche sur la carte du groupe, dans le sélecteur de groupe et sur les PDF de devis. La ville d’attache devient aussi le point de départ des frais de déplacement dans tes tarifs. Si un autre admin change les mêmes infos pendant que tu les modifies, le formulaire te le dit." },
-        { type: "p", text: "**Réglages du groupe** sous la carte du groupe ouvre l’identité visuelle et les tarifs du groupe (compte bancaire, tarifs des musiciens, prestations des devis). Voir [[pricing-sheet]]. Il montre le nom, la description et le logo du groupe avec **Modifier les infos du groupe**, qui te ramène ici : cette carte est le seul endroit pour les changer." },
+        { type: "p", text: "**Tarifs et devis**, sur la même page, contient les tarifs, le compte bancaire et le style des devis : voir [[pricing-sheet]]. Son **Modifier les infos du groupe** te ramène ici : le nom, la description et le logo se changent à ce seul endroit." },
         { type: "note", tone: "privacy", text: "Les membres voient le nom, le logo, la ville et la bio du groupe, jamais ses infos bancaires, fiscales ou tarifaires." },
       ],
     },

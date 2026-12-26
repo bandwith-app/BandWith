@@ -844,7 +844,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Selbst wählen (Admins)",
           items: [
-            "Tippe oben auf Start auf deinen Avatar und dann auf **Band-Einstellungen**.",
+            "Tippe auf der Seite **Band** auf **Preise & Angebote**.",
             "Tippe auf **Anfahrt & Ton**.",
             "Wähle unter **Rider & Bühne** bei **Bühneneinheiten** **Fuß · 120 V** oder **Meter · 230 V**.",
             "Tippe auf **Änderungen sichern**.",
@@ -1016,7 +1016,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Einrichten (Admins)",
           items: [
-            "Tippe oben auf Start auf deinen Avatar und dann auf **Band-Einstellungen**.",
+            "Tippe auf der Seite **Band** auf **Preise & Angebote**.",
             "Tippe auf **Anfahrt & Ton**.",
             "Tippe unter **Rider & Bühne** bei **Band-Rider** auf **BAND-RIDER ÖFFNEN**.",
             "Bau ihn wie den Rider eines Gigs: Bühnenplan, Kanalliste, Monitor-Mixe und „Wer bringt was“ ([[rider-and-stage]], [[monitor-mixes]]). Ist noch nichts gesichert, schlägt BandWith eine Bühne aus den Mitgliedern der Band vor: Prüfe sie und sichere sie.",
@@ -1767,7 +1767,7 @@ const gigs: AreaText = {
     { q: "Wer sieht meine Gig-Entwürfe?", a: "Nur du. Entwürfe folgen dir auf deine anderen Geräte, aber niemand sonst bekommt sie, bis du den Gig erstellst.", roles: ["admin"] },
     { q: "Ein Musiker hat abgesagt. Wie ersetze ich ihn?", a: "Öffne **BESETZUNG**, tippe neben ihm auf **Vertretung finden** und frag eine der Vertretungen der Band an.", roles: ["admin"] },
     { q: "Kann ich meine Band-Gigs in den Kalender meines Handys holen?", a: "Öffne den Gig, tippe auf **Optionen** und auf **Zum Kalender hinzufügen**. In einer Gig-Einladung kannst du auch auf **Zum Kalender hinzufügen** tippen. Vertretungen können außerdem **Meine Gigs abonnieren** für einen Live-Kalender-Feed." },
-    { q: "Muss ich den Bühnenplan für jeden Gig neu zeichnen?", a: "Nein. Richte den Band-Rider einmal in den **Band-Einstellungen** unter **Anfahrt & Ton** ein: Jeder neue Gig startet mit einer Kopie davon.", roles: ["admin"] },
+    { q: "Muss ich den Bühnenplan für jeden Gig neu zeichnen?", a: "Nein. Richte den Band-Rider einmal ein, unter Preise & Angebote auf der Seite Band, bei Anfahrt & Ton: Jeder neue Gig startet mit einer Kopie davon.", roles: ["admin"] },
     { q: "Ich habe den Band-Rider geändert. Hat sich der Rider, den ich schon gesendet habe, auch geändert?", a: "Nein. Jeder Gig behält seine eigene Kopie. **ANSTEHENDE GIGS AKTUALISIEREN** fragt Gig für Gig, und ein schon gesendeter Rider wird zu einer neuen Version, die du erneut teilst.", roles: ["admin"] },
     { q: "Kann ich den Bühnenplan auf dem Handy bearbeiten?", a: "Ja, auf jedem Gerät: Halte ein Element gedrückt, um es zu verschieben, oder halte eine freie Stelle gedrückt, um dort eines hinzuzufügen. Der Plan eines vergangenen Gigs ist nur lesbar.", roles: ["admin"] },
   ],

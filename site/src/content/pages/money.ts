@@ -20,7 +20,7 @@ export const page: ChannelPage = {
     heading: { lines: ['From the fee', 'to paid.'] },
     steps: [
       { title: 'Set each fee', body: 'On a new gig, under Who plays, each musician’s fee comes from their own default or the rates the band has saved; with neither, it stays empty. Type any amount, or tap Fee to be discussed (TBD): the date is confirmed now, the money later.', shot: 'gig-wizard-step1', region: [0.46, 0.89], badge: 'Musicians · 5 of 5' },
-      { title: 'Pay after the show', body: 'Once the gig is over and the client has paid in full, Your turn on Home shows Payouts due. Tap it, then Mark as sent next to each musician. The payout reads Sent until the musician taps Received, then Paid.', shot: 'basics-home-admin', region: [0.64, 0.88], badge: '5 musicians due' },
+      { title: 'Pay after the show', body: 'Until the client has paid, Home says Still to collect. Then Your turn on Home shows Payouts due: tap it, then Mark as sent next to each musician. The payout reads Sent until the musician taps Received, then Paid.', shot: 'basics-home-admin', region: [0.64, 0.88], badge: '5 musicians due' },
       { title: 'Follow the money', body: 'BOOKED on Home adds up this year’s gig fees, paid or not. Tap it for Analytics, then open Money flow: money in, money out and what is left, by the day it moved.', shot: 'basics-home-admin', region: [0.14, 0.5], badge: 'Admins only' },
       { title: 'See the year', body: 'Analytics, at the bottom of Home, opens Data insights: the Money overview with Booked, Collected and Expected profit, the change on the previous period, the months, revenue by event type and each member’s year.', shot: 'analytics', region: [0.07, 0.49], badge: 'Data insights' },
     ],

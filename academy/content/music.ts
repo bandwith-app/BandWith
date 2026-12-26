@@ -332,7 +332,7 @@ const music: AreaModule = {
           items: [
             "The search looks in the band's songs and in yours, and shows them in two groups, so you always know whose song it is.",
             "In more than one band? Tap the band's name to pick whose songs to see, or **All my bands** for all of them together. The rest of the app stays on your current band.",
-            "A recording or a score that belongs to the band plays from the band's own copy. If you leave the band, it is no longer there; your words, chords and notes stay.",
+            "A recording or a score that belongs to the band plays from the band's own copy. If you leave the band, it is no longer there; your words, chords and notes stay. When you take the band's changes, its signs come with its words; when you propose your version, your own signs stay in your song.",
           ],
         },
         { type: "note", tone: "privacy", text: "A band never sees what is in **My songs**. It sees a song only when you propose it or add it." },
@@ -403,7 +403,7 @@ const music: AreaModule = {
           items: [
             "In the Repertoire, tap the song: its page opens on the words, the chart or the score.",
             "Tap the page for the menu, then **Lyrics**, **Chart** or **Score** to change view, and **Chords** to show or hide the chords over the words.",
-            "**Size** changes the size of the text. **Fit** makes a short song as big as the screen allows; a long one scrolls at your size.",
+            "**Size** changes the size of the text. **Fit** makes a short song as big as the screen allows; a long one scrolls at your size. Tap a chord, over the words or in the chart, to see its shape on the guitar.",
             "**My key** moves the chords for you only, on this device. The band's song stays in its key.",
           ],
         },
@@ -420,7 +420,7 @@ const music: AreaModule = {
           type: "list",
           title: "My setup",
           items: [
-            "In the menu, tap **My setup**: how you read and listen, only for you. It has **Fit the screen**, **Text size**, **My key**, **Chords**, **Repeat signs** on a chart, and **Songs open on**.",
+            "In the menu, tap **My setup**: how you read and listen, only for you. It has **Fit the screen**, **Text size**, **My key**, **Chords**, **Guitar chords**, **Band marks**, **Phrases and rhythm**, **Repeat signs** on a chart, and **Songs open on**. You see only what the song has.",
             "**Songs open on** starts from what you play: the lyrics if you sing, the chart for drums and percussion, else the lyrics. Pick the same other view on a few songs and the page starts there: “Songs now open on Chart”, with **Undo**.",
             "Under it, what you hear and see while the song plays: **Moving highlight**, **Count-in**, **Count-in sound** and **Count-in vibration**. Then your notes: **Add note** and **Add file** (see [[my-notes-and-files]]).",
           ],
@@ -546,10 +546,28 @@ const music: AreaModule = {
         },
         {
           type: "steps",
+          title: "Signs for the band",
+          items: [
+            "In **Lyrics & chords**, tap a word, or a section’s name, then **Signs**.",
+            "Pick **Stop**, **Hold**, **Build** or **Soft**, or write your own words, such as “drums only”.",
+            "A song with a chart has its signs on the bars: tap a bar, then **Signs**. If a part comes back, choose whether the sign is for every time or only the 1st, the 2nd and so on.",
+            "The band reads them over the words, on the chart and on the chord boxes, not on a score. Each person can turn them off in **My setup**, with **Band marks**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Chord shapes for guitar",
+          items: [
+            "Tap **Shapes**: there is one card for each chord of the song. The arrows go through the shapes the app knows; **Draw** makes your own.",
+            "Turn on **Show them in the song** and the whole band sees them with the chords. Off, anyone can still tap a chord, over the words or in the chart, to see its shape.",
+          ],
+        },
+        {
+          type: "steps",
           title: "Bar by bar",
           items: [
             "Tap **Chart**. With no chart yet, start **From the chords on the words**, **Write it by hand** or **Import a chart**.",
-            "Tap a bar to change its chords, its repeats and what comes after it. Tap a section's name to rename it, move it, copy it or delete it.",
+            "Tap a bar to change its chords, its repeats and what comes after it, to put a sign on it, or to write a rhythm or a short phrase over it. Tap a section's name to rename it, move it, copy it or delete it.",
             "**With repeats** shows the chart short, with its signs; **Every bar** shows it in the order you play it.",
           ],
         },
@@ -561,7 +579,7 @@ const music: AreaModule = {
             "The editor says when the chords sound in another key than the song's, with a button to transpose them, and which chords are on the words but not in the chart.",
           ],
         },
-        { type: "p", text: "Tap **Save** when you are done. The band gets a push that the chords changed. The arrow at the top undoes the last step." },
+        { type: "p", text: "On a tablet or a computer, **Preview** shows how the song will read while you write, beside the editor or in its place. Tap **Save** when you are done: the band gets a push that the chords changed. The arrow at the top undoes the last step." },
         {
           type: "roles",
           rows: [
@@ -639,6 +657,14 @@ const music: AreaModule = {
           ],
         },
         { type: "p", text: "In the lyrics, a line all in brackets, like “(ooh, yeah)”, looks like backing vocals, and one that starts with “All:” looks like everyone together. The editor says how many it found: **Mark the voice parts** marks them, **Not now** leaves the lyrics as they are." },
+        {
+          type: "list",
+          title: "Names and colors",
+          items: [
+            "**Name the styles** gives **2nd voice**, **Backing**, **All** and **Spoken** the names you want for this song, for example “Theo and Sam”. Everyone sees them.",
+            "On a tablet or a computer you can also give a color to the words you select, to one chord or to all the chords, and to each style.",
+          ],
+        },
         {
           type: "roles",
           rows: [

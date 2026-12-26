@@ -201,21 +201,21 @@ const business: AreaText = {
     },
     {
       id: "pricing-sheet",
-      title: "A tabela de preços (Preços e serviços)",
+      title: "A tabela de preços (Preços e orçamentos)",
       summary: "As tarifas, pacotes, extras, viagem, som, impostos e marca da sua banda: os padrões de que todo orçamento novo parte.",
       roles: ["admin"],
       kind: "reference",
       keywords: ["tarifas", "preços", "motor universal de orçamentos", "ajustes da banda", "pacotes", "catálogo", "quilometragem", "preços sazonais", "acréscimo", "caixa da banda"],
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
-        { type: "p", text: "Abra pelo seu perfil e conta: toque no seu avatar no alto da tela Início e depois em **Ajustes da banda** (abre em **Marca e pagamento**; toque em **Formação e preços** para ver as tarifas). Na tela de compartilhamento de um orçamento, **Marca e pagamento** também a abre. A tabela se chama **Preços e serviços**, abaixo de “Ajustes da banda”." },
-        { type: "p", text: "A faixa escura no alto, **Orçamento de exemplo ao vivo**, calcula um show de exemplo com os ajustes atuais enquanto você os muda. Toque em **Salvar alterações** no final para salvar as mudanças. Fechar com alterações não salvas pergunta antes **Salvar as alterações?**. Se outra pessoa salvar os preços enquanto você edita, **Os preços mudaram em outro lugar.** avisa quando você volta ao app e mantém as suas alterações; **Comparar** mostra o que mudou." },
+        { type: "p", text: "Na página **Banda**, toque em **Preços e orçamentos**: são cinco partes, e um toque abre cada uma. Pela tela de compartilhamento de um orçamento, **Marca e pagamento** também abre a tabela. Se ainda faltam dados bancários ou assinatura nos seus orçamentos, uma linha no alto avisa, e **Adicionar** leva você até lá." },
+        { type: "p", text: "Embaixo, **Orçamento de exemplo** calcula um show de exemplo com os seus valores enquanto você os muda. Toque em **Salvar alterações** para mantê-los. Se você fechar com alterações não salvas, o app pergunta antes. Se outra pessoa salvar os preços enquanto você edita, **Os preços mudaram em outro lugar.** avisa e mantém as suas alterações; **Comparar** mostra o que mudou." },
         {
           type: "table",
           head: ["Aba", "O que você define"],
           rows: [
             ["**Formação e preços**", "**Modelo de preço base**: **Valor por músico** (um **Cachê padrão por músico**, opcionalmente **Usar o cachê de cada membro** a partir do perfil de cada um no elenco, um **Tamanho padrão da formação** e um **Valor de músico externo / substituto** separado) ou **Pacotes fixos** (seus **Pacotes de formação**, cada um com um preço; **Adicionar pacote**, ocultar ou remover um). **Extra além dos músicos**: **Nenhum**, um valor **Fixo {symbol}** por show ou uma **Porcentagem dos cachês dos músicos**."],
-            ["**Sets e extras**", "O **Catálogo de sets e extras**: extras que aparecem como atalhos de um toque na etapa 1 do orçamento. **Adicionar extra** com **Nome do serviço**, **Preço**, **Categoria** e **Unidade** (**Valor fixo**, **Por músico**, **Por hora**, por km ou milha). **Presets iniciais rápidos** adiciona sets de **Casamento**, **Clube / Show** ou **Corporativo / AV**. Cada item pode ficar ativo ou oculto no assistente, ou ser excluído. Toque num item para mudar **Nome do serviço**, **Descrição**, **Preço**, **Unidade** e **Categoria**, e depois em **Salvar**."],
+            ["**Sets e extras**", "O **Catálogo de sets e extras**: extras que você adiciona a um orçamento com um toque. **Adicionar extra** com **Nome do serviço**, **Preço**, **Categoria** e **Unidade** (**Valor fixo**, **Por músico**, **Por hora**, por km ou milha). **Presets iniciais rápidos** adiciona sets de **Casamento**, **Clube / Show** ou **Corporativo / AV**. Cada item pode aparecer nos orçamentos, ficar oculto ou ser excluído. Toque num item para mudar **Nome do serviço**, **Descrição**, **Preço**, **Unidade** e **Categoria**, e depois em **Salvar**."],
             ["**Viagem e som**", "**Regras de viagem e quilometragem**: a **Base da banda**, a **Regra de viagem padrão**, o **Cálculo da viagem** (**Por veículo**, **Por músico**, valor fixo por km ou milha), o **Número de veículos**, o **Raio local gratuito** e o valor por km ou milha, com um exemplo calculado. **Pacotes de som e luz**: a **Regra de produção padrão** e os preços dos pacotes padrão e pro e de uma zona de som extra. **Rider e palco**: as **Unidades do palco** da banda ([[stage-units]])."],
             ["**Regras e impostos**", "**País e moeda**, **Preços sazonais** (acréscimo na alta temporada e desconto na baixa), **Impostos, sinal e validade** (IVA padrão, **Sinal da reserva**, **Validade padrão** em dias). **Restaurar padrões recomendados** pede confirmação antes de redefinir todas as tarifas e serviços; moeda, impostos, pagamento e dados da banda continuam iguais."],
             ["**Marca e pagamento**", "Logo, signatário e assinatura, conta bancária, condições de pagamento, contato e dados legais, e o aviso do PDF. Veja [[branding-and-payment]]."],
@@ -243,8 +243,8 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra a tabela de preços em **Marca e pagamento** (perfil e conta > **Ajustes da banda**, ou **Marca e pagamento** na tela de compartilhamento de um orçamento).",
-            "Em **Identidade, logo e assinatura da banda**, confira o nome, a descrição e o logo da banda. Para mudá-los, toque em **Editar os dados da banda**: eles mudam em um só lugar, o cartão da banda no hub da conta ([[band-details]]).",
+            "Na página **Banda**, toque em **Preços e orçamentos** e depois em **Marca e pagamento**. Na tela de compartilhamento de um orçamento, toque em **Marca e pagamento**.",
+            "Em **Identidade, logo e assinatura da banda**, confira o nome, a descrição e o logo da banda. Para mudá-los, toque em **Editar os dados da banda**: eles mudam em um só lugar, **Dados da banda** na página **Banda** ([[band-details]]).",
             "Digite o **Nome completo do signatário** e, se quiser, a **Função / cargo do signatário (opcional)**. Para a **Assinatura autorizada (opcional)**, toque em **Enviar imagem** ou em **Desenhar assinatura** e assine acima da linha (**Limpar** recomeça).",
             "Em **Pagamento e conta bancária**, escolha o **Formato da conta** (**Europa · IBAN**, **EUA · ABA routing**, **Outro · SWIFT**) e depois o **Titular da conta** e os dados da conta.",
             "Digite as suas **Condições de pagamento padrão**, por exemplo “Sinal na reserva, restante no dia do evento”.",
@@ -953,7 +953,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra a tabela de preços e toque em **Regras e impostos**.",
+            "Na página **Banda**, toque em **Preços e orçamentos** e depois em **Regras e impostos**.",
             "Em **País e moeda**, toque no seu **País**. Ele define a moeda e a alíquota padrão de IVA (por exemplo Estados Unidos, USD, 0%: o imposto sobre vendas depende do estado). Escolha **Outro** se o seu não estiver na lista.",
             "Mude a **Moeda** se precisar: EUR €, USD $, GBP £ ou CHF.",
             "Em **Impostos, sinal e validade**, ajuste a **Alíquota padrão de IVA**. Shows ao vivo podem ter direito a uma alíquota reduzida.",
@@ -1421,7 +1421,7 @@ const business: AreaText = {
     { term: "Link do cliente", definition: "O link web pessoal onde o cliente aceita, recusa ou escreve sobre um orçamento, sem conta.", see: "client-quote-page" },
     { term: "Versão", definition: "Cada edição de um orçamento enviado publica uma nova versão na página do cliente; um aceite fica ligado à versão que o cliente viu.", see: "client-confirmation" },
     { term: "Data reservada", definition: "Uma data que os membros são chamados a deixar livre enquanto um show ainda é um orçamento. Eles veem o dia, a hora e o local, e respondem Estou livre ou Não posso.", see: "ask-lineup-availability" },
-    { term: "Tabela de preços", definition: "Preços e serviços: as tarifas, pacotes, extras, viagem, som, impostos e marca da banda de que partem os novos orçamentos.", see: "pricing-sheet" },
+    { term: "Tabela de preços", definition: "Preços e orçamentos na página Banda: tarifas, pacotes, extras, viagem, som, impostos e marca da banda, de que partem os orçamentos novos.", see: "pricing-sheet" },
     { term: "Extra além dos músicos", definition: "Um valor fixo ou porcentagem opcional somado aos cachês dos músicos para a poupança da banda, equipamento ou comissão de agência.", see: "pricing-sheet" },
     { term: "Pacotes fixos", definition: "Modelo de preço com um valor fixo por formação (solo, duo, trio, banda completa…), em vez de um cachê por músico.", see: "pricing-sheet" },
     { term: "Sinal", definition: "A parte do total que o cliente paga para garantir a data.", see: "quote-billing-and-terms" },
