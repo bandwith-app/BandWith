@@ -9193,6 +9193,8 @@ const dict: Dictionary = {
   "1 more client hasn’t paid": "Otro cliente no ha pagado",
   "{count} more clients haven’t paid": "Otros {count} clientes no han pagado",
   "The client hasn’t paid yet": "El cliente aún no ha pagado",
+  "Tell the band: {title}": "Avisar a la banda: {title}",
+  "Tell the band about a rehearsal": "Avisar a la banda de un ensayo",
 };
 
 export default dict;

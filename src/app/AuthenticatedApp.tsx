@@ -916,6 +916,11 @@ export default function AuthenticatedApp() {
       setSaveToast({ message: t('Your votes weren’t sent: the vote on those rehearsal dates is closed.'), type: 'error', duration: 8000 });
       return;
     }
+    // The notice of a rehearsal locked in (the app closed before it left): the server would not take it.
+    if (dropped.every((d) => d.mutation.type === 'tell_locked_in')) {
+      setSaveToast({ message: t('Rehearsal scheduled. The band wasn’t told.'), type: 'error', duration: 8000 });
+      return;
+    }
     // Gear ticked with no signal (310): off the lineup since, or the gig or the item is gone.
     if (dropped.every((d) => d.mutation.type === 'pack_gear')) {
       setSaveToast({ message: t('Your gear ticks weren’t saved: the gig or its gear changed meanwhile.'), type: 'error', duration: 8000 });
