@@ -19,6 +19,8 @@ export interface SegmentedTab<V extends string> {
   ariaLabel?: string;
   /** Selected, a tap opens a list to choose from (`onChange` with the same value): an arrow after the label says so. */
   menu?: boolean;
+  /** A band's or a person's name: it has the room the others leave, and goes on two lines rather than be cut. */
+  name?: boolean;
 }
 
 export interface SegmentedTabsProps<V extends string> {
@@ -51,6 +53,7 @@ export function SegmentedTabs<V extends string>({
     refs.current[to]?.focus();
   };
   const chips = variant === 'chips';
+  const named = tabs.some((x) => x.name);
   return (
     <div
       role="tablist"
@@ -90,7 +93,7 @@ export function SegmentedTabs<V extends string>({
               'min-h-11 inline-flex items-center justify-center gap-1.5 rounded-full bw-label-sm whitespace-nowrap',
               'transition-[background-color,color,transform] active:scale-[var(--press-scale,0.97)]',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',
-              chips ? 'shrink-0 px-4' : 'flex-1 min-w-0 px-3',
+              chips ? 'shrink-0 px-4' : !named ? 'flex-1 min-w-0 px-3' : tab.name ? 'flex-auto min-w-0 px-3' : 'flex-auto shrink-0 px-3',
               selected
                 ? 'bg-surface-inverse text-surface-inverse-foreground'
                 : chips
@@ -99,7 +102,7 @@ export function SegmentedTabs<V extends string>({
             )}
           >
             {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
-            <span className="truncate">{tab.label}</span>
+            <span className={tab.name ? 'whitespace-normal line-clamp-2 [overflow-wrap:anywhere] text-left leading-[1.15]' : 'truncate'}>{tab.label}</span>
             {selected && tab.menu && <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />}
             {tab.count != null && (
               <span className="opacity-70" aria-hidden={false}>

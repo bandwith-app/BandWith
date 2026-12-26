@@ -43,6 +43,18 @@ export const KeyTag: React.FC<{ own: string; inSet?: string | null; /** It can b
   );
 };
 
+/** A song's line in a list: "Hudson Line · E♭m · 100", the key as it is written also where the line is in capitals. */
+export const SongLine: React.FC<{ artist?: string | null; songKey?: string | null; more?: React.ReactNode[] }> = ({ artist, songKey, more = [] }) => (
+  <>
+    {[artist || null, songKey ? <KeyTag key="key" own={songKey} /> : null, ...more].filter(Boolean).map((x, i) => (
+      <React.Fragment key={i}>
+        {i > 0 && ' · '}
+        {x}
+      </React.Fragment>
+    ))}
+  </>
+);
+
 export interface SetKeySong {
   title: string;
   key?: string | null;

@@ -39,6 +39,7 @@ import { PlayPointSheet } from './PlayPointSheet';
 import { CountCard, OutsideFrame, PlayError, SongTransport, usePlayButton, useSourceName } from './SongPlayParts';
 import { NextCard, SetRow, SoonCard, SwipeName, usePlaceInSet } from './SetlistParts';
 import { KeyTag, drawnKey } from './SetKey';
+import { useMenuRoom } from './useMenuRoom';
 import type { SetlistStart } from './useSetlistStart';
 import { useSwipe } from '@/lib/songPage/useSwipe';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
@@ -219,6 +220,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       r.style.removeProperty('--song-head');
     };
   }, [laptop]);
+  const room = useMenuRoom(root, body, over, away);
   // Picking a line for a note: the song is all there.
   const hideMenus = menus.hide;
   React.useEffect(() => {
@@ -602,6 +604,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           {/* Where the menu is always there (computer, two panes, a song with nothing to read) its row is enough. */}
           {set && !live && over && <NextCard set={set} onTurn={turn} inMenu={menus.shown} />}
         </div>
+        <div ref={room} aria-hidden data-menu-room />
       </div>
 
       {over && !menus.shown && (
