@@ -118,7 +118,8 @@ export const GigDayCard: React.FC<{
                   aria-current={s.key === nextKey ? 'step' : undefined}
                   className={cn('relative flex flex-col gap-1 pt-2 border-t-2 min-w-0', s.key === nextKey ? 'border-foreground' : 'border-border', past && 'text-muted-foreground')}
                 >
-                  <span className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere]">{label[s.key]}</span>
+                  {/* Four hours on a 320 phone leave 61 px each: "SOUNDCHECK" is 62 at the usual spacing, and broke as "SOUNDCHEC / K". */}
+                  <span className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere] max-[359px]:!tracking-[-0.02em]">{label[s.key]}</span>
                   <span className="bw-label-md whitespace-nowrap">{formatTime(s.time)}</span>
                   {/* On the line, where it takes no room from the time. */}
                   {past && <Check className={cn('absolute -top-[7px] right-0 w-3 h-3', !bare && 'bg-card')} aria-label={t('Done')} />}
