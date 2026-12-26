@@ -6,6 +6,8 @@
 //   const db = await fullSchema({ PGlite, pgcrypto, uuid_ossp }, REPO, { until: '324' });
 //
 // until: the last migration to run (its three digits); the suite runs the rest itself.
+//
+// The columns take production's types after 322, the level production was read at (prod-columns.sql).
 import { readFileSync, readdirSync } from 'node:fs';
 
 export async function fullSchema({ PGlite, pgcrypto, uuid_ossp }, repo, { until = '999' } = {}) {
@@ -26,7 +28,14 @@ export async function fullSchema({ PGlite, pgcrypto, uuid_ossp }, repo, { until 
     .concat(files.filter((f) => !skip.has(f) && f > released.at(-1)));
   const db = new PGlite({ extensions: { pgcrypto, uuid_ossp } });
   await db.exec(stubs);
+  let shaped = false;
+  const shape = async () => {
+    if (shaped) return;
+    shaped = true;
+    await db.exec(read('supabase/tests/fixtures/prod-columns.sql'));
+  };
   for (const f of sequence) {
+    if (f.slice(0, 3) > '322') await shape();
     let text = read(`supabase/migrations/${f}`).replace(/^\s*CREATE EXTENSION[^;]*\b(pg_net|pg_cron|pg_graphql|pg_stat_statements|supabase_vault|pgjwt)\b[^;]*;/gim, '-- (stubbed)');
     for (const s of subs.filter((x) => x.file === f)) text = text.replace(s.from, s.to);
     try {
@@ -36,5 +45,6 @@ export async function fullSchema({ PGlite, pgcrypto, uuid_ossp }, repo, { until 
       throw new Error(`applying ${f}: ${e.message}`);
     }
   }
+  if (until >= '322') await shape();
   return db;
 }
