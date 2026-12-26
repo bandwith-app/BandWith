@@ -774,7 +774,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
   // not ticked like a yes), with Find a sub next to who can't make it.
   const answerOf = (userId: string) => lineup.find((m) => m.userId === userId)?.status;
   const answerWord = (status: ResolvedMember['status'] | undefined) =>
-    status === 'confirmed' ? t('Going') : status === 'declined' ? t("Can't make it") : status === 'maybe' ? t('Maybe') : status === 'pending' ? t('Not answered') : null;
+    status === 'confirmed' ? t('Going', { context: 'member' }) : status === 'declined' ? t("Can't make it", { context: 'member' }) : status === 'maybe' ? t('Maybe') : status === 'pending' ? t('Not answered') : null;
   const feesUnknown = lineup.some((m) => m.feeUnknown);
   const feesNotRead = lineup.some((m) => m.feeNotRead);
   // 05 #5: the real fees came in while the sheet was open (back online): who is already on the

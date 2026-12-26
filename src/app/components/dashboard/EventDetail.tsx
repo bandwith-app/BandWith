@@ -4908,7 +4908,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                                 </span>
                                 <span className="flex items-center gap-1.5 bw-label-sm shrink-0">
                                   <StatusDot tone={r.status === 'available' ? 'yes' : r.status === 'unavailable' ? 'no' : 'wait'} />
-                                  {t(deputyStatusLabel(r))}
+                                  {t(deputyStatusLabel(r), { context: 'member' })}
                                 </span>
                               </button>
                             );

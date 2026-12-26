@@ -102,6 +102,26 @@ describe('one word per thing (locales/WORDS.md)', () => {
     expect(off).toEqual([]);
   });
 
+  // 12-26: the French buttons said "Je viens", the states "Présent" and "ABSENT", the notices "Tu participes à".
+  // One verb asks, answers and tells: venir.
+  it('French asks, answers and tells who comes with one verb', () => {
+    const d = DICTIONARIES.fr;
+    const comes = ["I'm in", 'Going', 'Going|member', 'In|rsvp', 'Declined|rsvp', "Can't make it|member", "You're going", "You'll be there", 'Can you make it?', 'Are you coming?', "You're going to {title}", '{count} in', '1 in', '{count} out', 'In: {names}', 'Everyone is in', 'Split between {count} going'];
+    expect(comes.filter((k) => !/\bv(ien[st]|iennent)\b/i.test(d[k] ?? '')).map((k) => `${k} → ${d[k]}`)).toEqual([]);
+    const old = /\bprésente?s?\b|\babsente?s?\b|tu y vas|participes à|tu seras là/i;
+    const other = /present(s|ed)?\b|on a computer|absen|\bnot (in|on|here)\b/i;
+    expect(entries('fr').filter(([k, v]) => old.test(v) && !other.test(k)).map(([, v, key]) => `${key} → ${v}`)).toEqual([]);
+    expect(Object.values(DEPUTY_STRINGS.fr).filter((v) => typeof v === 'string' && (old.test(v) || /tu es dispo/i.test(v)))).toEqual([]);
+  });
+
+  // "Je viens" beside another person's name: what somebody else answered is told about them, in every language.
+  it.each(LANGS)('another person’s answer is not said in the first person in %s', (l) => {
+    const d = DICTIONARIES[l];
+    const mine = { it: /^(ci sono|non posso)/i, de: /^ich\b/i, es: /^(voy|no puedo|me apunto)/i, fr: /^je\b/i, pt: /^(eu\b|vou|não posso)/i }[l];
+    const theirs = ['Going|member', "Can't make it|member", 'In|rsvp', 'Declined|rsvp', "CAN'T"];
+    expect(theirs.filter((k) => !d[k] || mine.test(d[k])).map((k) => `${k} → ${d[k]}`)).toEqual([]);
+  });
+
   it.each(LANGS)('the sub’s reply page speaks the same %s', (l) => {
     const { word } = LEFT_BEHIND[l];
     const texts = Object.values(DEPUTY_STRINGS[l]).filter((v): v is string => typeof v === 'string').map(bare);

@@ -18,7 +18,8 @@ type T = ReturnType<typeof useT>;
 export function lineupNo(item: ReadinessItem, t: T): string {
   if (!item.cannot?.length) return '';
   const names = item.cannot.filter(Boolean).join(', ');
-  return names ? t('{names} can’t be there', { names }) : t('{count} can’t be there', { count: item.cannot.length });
+  if (names && item.cannot.length > 1) return t('{names} can’t be there', { names, context: 'many' });
+  return names ? t('{names} can’t be there', { names }) : t('{count} can’t be there', { count: item.cannot.length, ...(item.cannot.length === 1 && { context: 'one' }) });
 }
 
 export function readinessItemLabel(item: ReadinessItem, t: T): string {

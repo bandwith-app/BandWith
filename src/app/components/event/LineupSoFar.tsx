@@ -64,10 +64,10 @@ export const LineupSoFar: React.FC<{
   // is on it, you included, who plays for whom, and whose place is empty.
   const { counts, people } = lineup;
   const summary = [
-    counts.in > 0 && t('{count} in', { count: counts.in }),
+    counts.in > 0 && (counts.in === 1 ? t('1 in') : t('{count} in', { count: counts.in })),
     counts.maybe > 0 && t('{count} maybe', { count: counts.maybe }),
     counts.pending > 0 && t('{count} pending', { count: counts.pending }),
-    counts.out > 0 && t('{count} out', { count: counts.out }),
+    counts.out > 0 && (counts.out === 1 ? t('1 out') : t('{count} out', { count: counts.out })),
   ]
     .filter(Boolean)
     .join(' · ');
