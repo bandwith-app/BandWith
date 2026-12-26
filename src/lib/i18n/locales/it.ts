@@ -9147,6 +9147,7 @@ const dict: Dictionary = {
   "Shape before, {chord}": "Posizione precedente, {chord}",
   "Next shape, {chord}": "Posizione successiva, {chord}",
   "Draw {chord} by hand": "Disegna {chord} a mano",
+  "Draw its shape": "Disegna la posizione",
   "Yours|shape": "Tua",
   "Draw": "Disegna",
   "Draw|verb": "Disegna",

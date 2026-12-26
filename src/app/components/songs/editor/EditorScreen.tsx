@@ -24,6 +24,8 @@ import { moveChart, signsNow, tidy, tintsNow, withSigns, withTints, type BandMar
 import { barOf } from '@/lib/songPage/bandSigns';
 import type { Role } from '@/lib/songPage/opening';
 import { chordsUsed } from '@/lib/songPage/shapes';
+import { chordTokenSymbol } from '@/lib/musicSymbols';
+import { chordLabel } from '@/lib/ireal';
 import { replaceWords } from '@/lib/songPage/words';
 import { AnalyzeAudioSheet } from '../AnalyzeAudio';
 import { useChordPlacer } from '../ChordEditor';
@@ -36,7 +38,7 @@ import { landOn } from './landOn';
 import { EditorNote } from './parts';
 import { Preview, type PreviewSong } from './Preview';
 import { useSteadyTaps } from './steadyTaps';
-import { ShapesBox } from './ShapesBox';
+import { ShapeButton, ShapesBox } from './ShapesBox';
 import { useBars } from './useBars';
 import { useDraftSteps } from './useDraftSteps';
 import { useKeptFocus } from './useKeptFocus';
@@ -195,6 +197,17 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   };
   /** The chord shapes are open, in the place of the words or of the chart. */
   const [shaping, setShaping] = React.useState(false);
+  /** The chord they were opened from. */
+  const [shapeAt, setShapeAt] = React.useState<string | null>(null);
+  const openShapes = (chord: string | null = null) => {
+    words.stop(false);
+    bars.stop();
+    setShapeAt(chord);
+    setShaping(true);
+    body.current?.scrollTo?.(0, 0);
+  };
+  // A phone has no room for the tools over the page: each chord has its own way in.
+  const ofChord = wide ? undefined : (c: string) => (chordTokenSymbol(c) ? null : <ShapeButton chord={chordLabel(c)} own={draft.marks?.shapes} onDraw={openShapes} className="self-start shrink-0" />);
   /** Signs, for the word or the section picked: with a chart they are on its bars. */
   const openSigns = React.useRef(() => {});
   const openBar = React.useRef((_at: [number, number, number]) => {});
@@ -207,10 +220,11 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     // Who sings is marked on the words selected.
     voices: false,
     fade: true,
+    ofChord,
     side: <ChordsOrSigns signs={false} onChange={(on) => on && openSigns.current()} />,
   });
   const words = useWordsBox({ text: draft.lyrics, marks, onChange: (lyrics, typing, wrote) => steps.change({ lyrics, ...(wrote !== undefined ? { marks: wrote } : {}) }, typing), placer, chart: draft.chart, shown: tab === 'words' && !shaping, onUndo: steps.undo, onChartSign: (at) => openBar.current(at) });
-  const bars = useBars({ chart: draft.chart, stored: loaded.chord_chart as typeof draft.chart, song: { id: loaded.id, band_id: loaded.band_id, bpm: draft.bpm }, words: draft.lyrics, songKey: draft.key || null, shown: tab === 'chart' && !shaping, wide, onChange: (chart, typing) => (chart ? steps.change({ chart }, typing) : setChart(null)) });
+  const bars = useBars({ chart: draft.chart, stored: loaded.chord_chart as typeof draft.chart, song: { id: loaded.id, band_id: loaded.band_id, bpm: draft.bpm }, words: draft.lyrics, songKey: draft.key || null, shown: tab === 'chart' && !shaping, wide, ofChord, onChange: (chart, typing) => (chart ? steps.change({ chart }, typing) : setChart(null)) });
 
   const go = (to: EditorTab, first?: Parameters<typeof steps.reset>[0]) => {
     words.stop(false);
@@ -220,13 +234,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     setPeek(false);
     if (to !== tab) body.current?.scrollTo?.(0, 0);
   };
-  const openShapes = () => {
-    words.stop(false);
-    bars.stop();
-    setShaping(true);
-    body.current?.scrollTo?.(0, 0);
-  };
-  const used = React.useMemo(() => (shaping ? chordsUsed({ lyrics: draft.lyrics, chart: draft.chart }) : []), [shaping, draft.lyrics, draft.chart]);
+  const used = React.useMemo(() => (shaping ? [...new Set([...chordsUsed({ lyrics: draft.lyrics, chart: draft.chart }), ...(shapeAt ? [shapeAt] : [])])] : []), [shaping, shapeAt, draft.lyrics, draft.chart]);
   openBar.current = ([s, b, time]) => {
     go('chart');
     // It is there, picked, with its signs open: a word over them would only cover them.
@@ -444,7 +452,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   const seen = React.useMemo((): PreviewSong => ({ lyrics: draft.lyrics, chart: draft.chart, marks: draft.marks, note: draft.bandNotes, onPaper }), [draft.lyrics, draft.chart, draft.marks, draft.bandNotes, onPaper]);
   const tools = wide && tab === 'words' && !shaping && (
     <div data-editor-tools className="shrink-0 px-4 @min-[760px]:px-6 py-3 border-t border-border">
-      <WordsTools words={words} onNames={() => setNaming(true)} onShapes={openShapes} />
+      <WordsTools words={words} onNames={() => setNaming(true)} onShapes={() => openShapes()} />
     </div>
   );
   return (
@@ -543,6 +551,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                 </PillButton>
                 <ShapesBox
                   chords={used}
+                  first={shapeAt}
                   own={marks?.shapes ?? {}}
                   shown={!!marks?.showShapes}
                   onShown={(on) => steps.change({ marks: tidy({ ...marks, showShapes: on || undefined }) })}
@@ -565,7 +574,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                 onMarks={(to) => steps.change({ marks: to })}
               />
             )}
-            {tab === 'chart' && !shaping && <EditorChart edit={edit} bars={bars} onChange={setChart} onFix={(to) => steps.change(to)} onImport={() => setImporting('chords')} onAnalyze={analyze} onShapes={wide ? openShapes : undefined} />}
+            {tab === 'chart' && !shaping && <EditorChart edit={edit} bars={bars} onChange={setChart} onFix={(to) => steps.change(to)} onImport={() => setImporting('chords')} onAnalyze={analyze} onShapes={wide ? () => openShapes() : undefined} />}
           </fieldset>
         </div>
         {edit.fileInputEl}

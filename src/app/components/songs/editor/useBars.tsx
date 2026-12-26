@@ -62,7 +62,7 @@ export interface BarsBox {
   removed: SongChart | null;
 }
 
-export function useBars({ chart, stored: saved, song, words, songKey, shown, wide, onChange }: { chart: SongChart | null; /** The song's saved chart. */ stored: SongChart | null; /** For the rhythm and the phrases: the tempo to play at, the score to take bars from. */ song?: BarMusicProps['song']; words: string; songKey: string | null; shown: boolean; wide: boolean; /** `typing`: letters typed in one go are one step ('first': the first in this place). */ onChange: (next: SongChart | null, typing?: boolean | 'first') => void }): BarsBox {
+export function useBars({ chart, stored: saved, song, words, songKey, shown, wide, ofChord, onChange }: { chart: SongChart | null; /** The song's saved chart. */ stored: SongChart | null; /** For the rhythm and the phrases: the tempo to play at, the score to take bars from. */ song?: BarMusicProps['song']; words: string; songKey: string | null; shown: boolean; wide: boolean; /** Under the bar's chords: what each of them can take. */ ofChord?: (chord: string) => React.ReactNode; /** `typing`: letters typed in one go are one step ('first': the first in this place). */ onChange: (next: SongChart | null, typing?: boolean | 'first') => void }): BarsBox {
   const t = useT();
   const nameOf = useMusicSymbolName();
   const [at, setAt] = React.useState<At | null>(null);
@@ -433,6 +433,7 @@ export function useBars({ chart, stored: saved, song, words, songKey, shown, wid
         );
       } else {
         const before = s > 0 || b > 0;
+        const shapes = ofChord ? [...new Set(bar.chords)].filter((c) => !chordTokenSymbol(c)) : [];
         const chips = tokensOf(chart, words, songKey);
         const set = (chords: string[]) => {
           wrote.current = null;
@@ -467,6 +468,7 @@ export function useBars({ chart, stored: saved, song, words, songKey, shown, wid
                 </Chip>
               )}
             </Row>
+            {shapes.length > 0 && <SideRow className="-mx-4 px-4">{shapes.map((c) => <React.Fragment key={c}>{ofChord!(c)}</React.Fragment>)}</SideRow>}
             <form
               className="flex items-start gap-2"
               onSubmit={(e) => {
