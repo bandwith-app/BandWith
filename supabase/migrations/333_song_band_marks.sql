@@ -97,7 +97,9 @@
 --     ('public.bw_take_band_song(uuid, uuid, text[], jsonb)', $o$  PERFORM public.bw_write_song_parts(p_song_id, v_now,$o$, $n$  v_now := public.bw_take_band_marks(p_song_id, k.base, v_now, p_parts); PERFORM public.bw_write_song_parts(p_song_id, v_now,$n$),
 --     ('public.bw_bring_songs(uuid, uuid[], uuid)', $o$v_id, public.bw_song_fields(src), src.$o$, $n$v_id, public.bw_link_base(src, v_mine), src.$n$),
 --     ('public.bw_bring_songs(uuid, uuid[], uuid)', $o$base = public.bw_song_fields(src), recording$o$, $n$base = public.bw_link_base(src, v_mine), recording$n$),
---     ('public.bw_propose_song(uuid, uuid, text, jsonb)', $o$s.id, public.bw_song_fields(s))$o$, $n$s.id, public.bw_link_base(s, m.id))$n$)
+--     ('public.bw_propose_song(uuid, uuid, text, jsonb)', $o$s.id, public.bw_song_fields(s))$o$, $n$s.id, public.bw_link_base(s, m.id))$n$),
+--     ('public.bw_accept_song_parts(uuid, jsonb, text[])', $o$  PERFORM public.bw_write_song_parts(p_song_id, p_from, p_parts);$o$, $n$  PERFORM public.bw_write_song_parts(p_song_id, p_from, p_parts); IF 'chart' = ANY (p_parts) THEN PERFORM public.bw_keep_bar_marks(p_song_id, true); END IF;$n$),
+--     ('public.bw_review_song_suggestion(uuid, text, text, jsonb, boolean)', $o$      v_fields := array_remove(ARRAY[$o$, $n$      IF v_apply ? 'chord_chart' THEN PERFORM public.bw_keep_bar_marks(s.id, false); END IF; v_fields := array_remove(ARRAY[$n$)
 --   ) v(fn, old, new) LOOP
 --     v_def := pg_get_functiondef(to_regprocedure(r.fn));
 --     CONTINUE WHEN strpos(v_def, r.new) = 0 AND strpos(v_def, r.old) > 0;
@@ -107,7 +109,7 @@
 -- END
 -- $u$;
 -- DROP FUNCTION IF EXISTS public.bw_take_band_marks(uuid, jsonb, jsonb, text[]), public.bw_link_base(public.songs, uuid),
---   public.bw_said_marks(jsonb, boolean);
+--   public.bw_said_marks(jsonb, boolean), public.bw_keep_bar_marks(uuid, boolean), public.bw_bars_of(jsonb);
 -- UPDATE public.song_links SET base = base - 'band_marks' WHERE base ? 'band_marks';
 -- ALTER TABLE public.songs DROP COLUMN IF EXISTS band_marks;
 -- COMMIT;
@@ -126,8 +128,10 @@ BEGIN
      OR to_regprocedure('public.bw_copy_song_to_band(uuid, uuid, text, text, text, text, uuid)') IS NULL
      OR to_regprocedure('public.bw_copy_song_row(public.songs, uuid, uuid, text, boolean)') IS NULL
      OR to_regprocedure('public.bw_take_band_song(uuid, uuid, text[], jsonb)') IS NULL
-     OR to_regprocedure('public.bw_propose_song(uuid, uuid, text, jsonb)') IS NULL THEN
-    RAISE EXCEPTION '333 needs 215, 235, 284, 326 and 327 first';
+     OR to_regprocedure('public.bw_propose_song(uuid, uuid, text, jsonb)') IS NULL
+     OR to_regprocedure('public.bw_accept_song_parts(uuid, jsonb, text[])') IS NULL
+     OR to_regprocedure('public.bw_review_song_suggestion(uuid, text, text, jsonb, boolean)') IS NULL THEN
+    RAISE EXCEPTION '333 needs 215, 235, 267, 284, 326 and 327 first';
   END IF;
 END
 $$;
@@ -233,7 +237,52 @@ AS $$
     FROM songs m WHERE m.id = p_mine;
 $$;
 
-REVOKE ALL ON FUNCTION public.bw_said_marks(jsonb, boolean), public.bw_take_band_marks(uuid, jsonb, jsonb, text[]), public.bw_link_base(public.songs, uuid) FROM PUBLIC, anon, authenticated;
+-- ── A chart accepted (267, 327) ─────────────────────────────────────────────
+/** The signs on a chart's bars, as the app copies them (barsOf in src/lib/songPage/bandMarks.ts; one list of cases runs in both). */
+CREATE OR REPLACE FUNCTION public.bw_bars_of(p_chart jsonb)
+RETURNS jsonb LANGUAGE sql IMMUTABLE SET search_path TO 'public'
+AS $$
+  SELECT coalesce(jsonb_agg(jsonb_build_object('s', s.name, 'o', s.o, 'b', x.b)
+           || CASE WHEN jsonb_typeof(x.v -> 'cue') = 'string' AND x.v ->> 'cue' <> '' THEN jsonb_build_object('cue', x.v -> 'cue') ELSE '{}' END
+           || CASE WHEN jsonb_typeof(x.v -> 'times') = 'object' THEN jsonb_build_object('times', x.v -> 'times') ELSE '{}' END
+           || CASE WHEN x.v -> 'fermata' = 'true' THEN '{"hold": true}' ELSE '{}' END::jsonb ORDER BY s.i, x.b), '[]')
+    FROM (SELECT n.*, row_number() OVER (PARTITION BY n.name ORDER BY n.i) - 1 AS o
+            FROM (SELECT e.v, e.i, lower(btrim(coalesce(e.v ->> 'label', ''), E' \t\n\r\u00a0')) AS name
+                    FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p_chart -> 'sections') = 'array' THEN p_chart -> 'sections' ELSE '[]' END) WITH ORDINALITY e(v, i)) n) s
+   CROSS JOIN LATERAL (SELECT s.v, -1 AS b
+                       UNION ALL
+                       SELECT y.v, (y.i - 1)::integer
+                         FROM jsonb_array_elements(CASE WHEN jsonb_typeof(s.v -> 'bars') = 'array' THEN s.v -> 'bars' ELSE '[]' END) WITH ORDINALITY y(v, i)) x
+   WHERE jsonb_typeof(x.v) = 'object' AND ((jsonb_typeof(x.v -> 'cue') = 'string' AND x.v ->> 'cue' <> '') OR jsonb_typeof(x.v -> 'times') = 'object');
+$$;
+
+/** The copy of the signs follows the chart just written, or an older app's next save would bring the old ones back.
+    p_all: that chart says it all, so none on it is none. If not (it may come from an app that drops them), a chart with
+    none leaves the copy: the signs come back on it. No chart: the copy stays, for the admin to put them back by hand. */
+CREATE OR REPLACE FUNCTION public.bw_keep_bar_marks(p_song_id uuid, p_all boolean)
+RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO 'public'
+AS $$
+DECLARE
+  v_chart jsonb;
+  v_was jsonb;
+  v_marks jsonb;
+  v_bars jsonb;
+BEGIN
+  SELECT s.chord_chart, s.band_marks INTO v_chart, v_was FROM songs s WHERE s.id = p_song_id;
+  IF jsonb_typeof(v_chart) IS DISTINCT FROM 'object' THEN RETURN; END IF;
+  v_bars := public.bw_bars_of(v_chart);
+  IF v_bars = '[]' AND NOT p_all THEN RETURN; END IF;
+  v_marks := CASE WHEN jsonb_typeof(v_was) = 'object' THEN v_was - 'bars' ELSE '{}' END;
+  -- No room for the copy: the rest stays, and the chart is accepted all the same.
+  IF v_bars <> '[]' AND octet_length((v_marks || jsonb_build_object('bars', v_bars))::text) <= 65536 THEN
+    v_marks := v_marks || jsonb_build_object('bars', v_bars);
+  END IF;
+  UPDATE songs SET band_marks = nullif(v_marks, '{}') WHERE id = p_song_id AND band_marks IS DISTINCT FROM nullif(v_marks, '{}');
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.bw_said_marks(jsonb, boolean), public.bw_take_band_marks(uuid, jsonb, jsonb, text[]), public.bw_link_base(public.songs, uuid),
+  public.bw_bars_of(jsonb), public.bw_keep_bar_marks(uuid, boolean) FROM PUBLIC, anon, authenticated;
 
 -- The two copies of a song and 235's "not ready any more": one name more in each list, in the live bodies.
 -- 326's compared song and its "take": the marks too; the links it and 327 write: their base.
@@ -257,7 +306,9 @@ $n$),
     ('public.bw_take_band_song(uuid, uuid, text[], jsonb)', $o$  PERFORM public.bw_write_song_parts(p_song_id, v_now,$o$, $n$  v_now := public.bw_take_band_marks(p_song_id, k.base, v_now, p_parts); PERFORM public.bw_write_song_parts(p_song_id, v_now,$n$),
     ('public.bw_bring_songs(uuid, uuid[], uuid)', $o$v_id, public.bw_song_fields(src), src.$o$, $n$v_id, public.bw_link_base(src, v_mine), src.$n$),
     ('public.bw_bring_songs(uuid, uuid[], uuid)', $o$base = public.bw_song_fields(src), recording$o$, $n$base = public.bw_link_base(src, v_mine), recording$n$),
-    ('public.bw_propose_song(uuid, uuid, text, jsonb)', $o$s.id, public.bw_song_fields(s))$o$, $n$s.id, public.bw_link_base(s, m.id))$n$)
+    ('public.bw_propose_song(uuid, uuid, text, jsonb)', $o$s.id, public.bw_song_fields(s))$o$, $n$s.id, public.bw_link_base(s, m.id))$n$),
+    ('public.bw_accept_song_parts(uuid, jsonb, text[])', $o$  PERFORM public.bw_write_song_parts(p_song_id, p_from, p_parts);$o$, $n$  PERFORM public.bw_write_song_parts(p_song_id, p_from, p_parts); IF 'chart' = ANY (p_parts) THEN PERFORM public.bw_keep_bar_marks(p_song_id, true); END IF;$n$),
+    ('public.bw_review_song_suggestion(uuid, text, text, jsonb, boolean)', $o$      v_fields := array_remove(ARRAY[$o$, $n$      IF v_apply ? 'chord_chart' THEN PERFORM public.bw_keep_bar_marks(s.id, false); END IF; v_fields := array_remove(ARRAY[$n$)
   ) v(fn, old, new) LOOP
     v_def := pg_get_functiondef(to_regprocedure(r.fn));
     CONTINUE WHEN strpos(v_def, r.new) > 0;

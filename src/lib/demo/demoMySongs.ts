@@ -6,7 +6,8 @@
  */
 import { changesFor, pickParts, PART_FIELDS, samePart, SONG_PARTS, type SongFields, type SongPart } from '@/lib/mySongs/versions';
 import { keepVoiceParts, stripVoiceMarkers } from '@/lib/voiceParts';
-import { asBandMarks, sameMarks, takeMarks, tidy } from '@/lib/songPage/bandMarks';
+import { asSongChart } from '@/lib/ireal';
+import { asBandMarks, keepBars, sameMarks, takeMarks, tidy } from '@/lib/songPage/bandMarks';
 import type { Row } from './seed';
 
 export interface DemoMySongsCtx {
@@ -34,6 +35,8 @@ function takeSigns(mine: Row, base: Row, song: Row, parts: SongPart[]): Row {
   mine.band_marks = tidy({ ...(words ? takeMarks(b, m, t, same(base, mine, 'words')) : m), bars });
   return words ? now : kept;
 }
+/** The copy of the signs on a chart just accepted (333 bw_keep_bar_marks). `all`: from the 2.0 app, no sign on it is none. */
+export const keepBarSigns = (song: Row, all: boolean) => Object.assign(song, { band_marks: keepBars(asBandMarks(song.band_marks), asSongChart(song.chord_chart), all) });
 /** The base of a link (333 bw_link_base): the band's signs are in it only if my song has them. */
 const linkBase = (song: Row, mine: Row): SongFields => ({ ...fieldsOf(song), ...(sameMarks(asBandMarks(mine.band_marks), asBandMarks(song.band_marks)) ? {} : { band_marks: null }) });
 /** Who sings what stays the band's (327 bw_keep_voice_parts). */
@@ -171,6 +174,7 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
         if (!asSeen(args.p_seen, there, ALL)) return ok({ status: 'conflict' });
         const mineNow: Row = pickParts(mine as SongFields, parts);
         Object.assign(there, mineNow, mineNow.lyrics ? { lyrics: voicesKept(there.lyrics, mineNow.lyrics) } : {}, { updated_at: now });
+        if ('chord_chart' in mineNow) keepBarSigns(there, true);
         relink({ base: { ...base, ...pickParts(mine as SongFields, parts) }, suggestion_id: null });
         ctx.persist();
         return ok({ status: 'added' });
@@ -211,6 +215,7 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
       if (!asSeen(args.p_seen, song, parts.flatMap((x) => PART_FIELDS[x]))) return ok({ conflict: true, current: fieldsOf(song) });
       const apply = Object.fromEntries(parts.flatMap((x) => PART_FIELDS[x]).filter((f) => f in g.proposed).map((f) => [f, g.proposed[f]]));
       Object.assign(song, apply, apply.lyrics ? { lyrics: voicesKept(song.lyrics, apply.lyrics) } : {}, { updated_at: now });
+      if ('chord_chart' in apply) keepBarSigns(song, true);
       const link = table('song_links').find((l) => l.owner_id === g.created_by && l.source_song_id === song.id);
       // Those parts are the same on both sides now; the rest keeps its story.
       if (link) link.base = { ...link.base, ...apply };

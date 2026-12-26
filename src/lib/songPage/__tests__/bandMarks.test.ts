@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { SongChart } from '@/lib/ireal';
-import { asBandMarks, barsOf, marksToStore, mergeMarks, moveChart, openMarks, sameMarks, signsNow, takeMarks, touchedMarks, withSigns, type BandMarks } from '../bandMarks';
+import { asBandMarks, barsOf, keepBars, marksToStore, mergeMarks, moveChart, openMarks, sameMarks, signsNow, takeMarks, touchedMarks, withSigns, type BandMarks } from '../bandMarks';
 import type { Sign } from '../bandSigns';
+import barCases from '../../../../supabase/tests/fixtures/marks-bars.json?raw';
 import takeCases from '../../../../supabase/tests/fixtures/marks-take.json?raw';
 
 const WORDS = '# Verse 1\n[C]Paper lamps on [G]Lantern Street\n[C]Playing half of [D]every song\n\n# Chorus\n[F]Hold on [G]to me\n\n# Verse 2\nRain along the platform';
@@ -113,6 +114,25 @@ describe('a chart comes, changes and goes', () => {
     const own = chart([{ label: 'Verse 1', bars: bars(4, { 2: { cue: 'Soft' } }) }]);
     expect(barsOf(moveChart(null, WORDS, verse, own).chart)).toEqual(barsOf(own));
   });
+});
+
+describe('the copy of the chart’s signs (333: the same cases run in song_band_marks_take.pglite.mjs)', () => {
+  const cases = JSON.parse(barCases) as { name: string; chart: SongChart; bars: unknown[] }[];
+  it.each(cases)('$name', ({ chart: c, bars: b }) => expect(barsOf(c)).toEqual(b));
+
+  const with_ = (cue?: string) => chart([{ label: 'Chorus', bars: bars(1, cue ? { 0: { cue } } : {}) }]);
+  const old: BandMarks = { names: { v2: 'Theo' }, bars: barsOf(with_('Build')) };
+  it('a chart accepted: the copy is of its signs, so an older app can’t bring the old ones back', () => {
+    const now = keepBars(old, with_('Soft'), true);
+    expect(now).toEqual({ names: { v2: 'Theo' }, bars: [{ s: 'chorus', o: 0, b: 0, cue: 'Soft' }] });
+    expect(barsOf(openMarks({ chord_chart: with_(), band_marks: now }).chart)).toEqual(now!.bars);
+  });
+  it('accepted with none: none come back; from an app that may have dropped them, they stay', () => {
+    expect(keepBars(old, with_(), true)).toEqual({ names: { v2: 'Theo' } });
+    expect(keepBars(old, with_(), false)).toEqual(old);
+    expect(keepBars({ bars: old.bars }, with_(), true)).toBeNull();
+  });
+  it('the chart taken away: they stay, to be put back by hand', () => expect(keepBars(old, null, true)).toEqual(old));
 });
 
 describe('two lines that read alike', () => {

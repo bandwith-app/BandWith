@@ -10,9 +10,11 @@
 //   7. a song of mine linked by its name (brought, proposed) gets them at the first take;
 //   8. a column written by hand, not as the app writes it: never a failed take;
 //   9. a proposal doesn't carry them, and they are not a change to propose;
+//   9b. a chart accepted (a proposal, an admin's own version, a member's suggestion): the copy of its signs is of that
+//      chart, so a save by an older app doesn't bring the old ones back; the copy is the app's, case by case (fixtures/marks-bars.json);
 //  10. 326 and 327 again, then 333, 334, 335: every check true;
 //  11. 333's own undo on the real schema: what it was, the links still there.
-// Failing first: with 333 as it was in d80703d51 parts 0, 2, 7 and 8 FAIL, in 33adedeb7 parts 0 and 2.
+// Failing first: with 333 as it was in a03c27cd2 part 9b FAILS, in d80703d51 parts 0, 2, 7 and 8 FAIL, in 33adedeb7 parts 0 and 2.
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node song_band_marks_take.pglite.mjs <repo>
 import { PGlite } from '@electric-sql/pglite';
@@ -205,6 +207,80 @@ const sent = await as(LEO, 'SELECT bw_propose_song($1, $2, NULL, $3) AS r', [MIN
 ok(sent.status === 'pending', `a tempo is (${JSON.stringify(sent)})`);
 const { proposed, original } = await one('SELECT proposed, original FROM song_suggestions WHERE song_id = $1', [HARBOR]);
 ok(!('band_marks' in proposed) && !('band_marks' in original), 'the proposal has no signs in it');
+
+// ── 9b. A chart accepted ────────────────────────────────────────────────────
+const barsIn = (sql, args) => one(sql, args).then((r) => r.r, (e) => `error: ${e.message}`);
+for (const c of JSON.parse(readFileSync(`${REPO}/supabase/tests/fixtures/marks-bars.json`, 'utf8'))) is(await barsIn('SELECT bw_bars_of($1) AS r', [JSON.stringify(c.chart)]), c.bars, `the copy: ${c.name}`);
+for (const odd of ['null', '3', '{"sections": 4}', '{"sections": [null, 1, {"bars": "x"}, {"label": 7, "bars": [null, [1]]}]}']) is(await barsIn('SELECT bw_bars_of($1) AS r', [odd]), [], `   of ${odd}: nothing`);
+await q(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, 'admin') ON CONFLICT (band_id, user_id) DO UPDATE SET role = 'admin'`, [VELVET, PRIYA]);
+const [FERRIES, OURS] = [id(30), id(31)];
+const two = (cue) => ({ v: 1, source: 'ireal', title: 'x', sections: [{ label: 'Verse 1', bars: [{ chords: ['C'], cue: 'Stop' }] }, { label: 'Chorus', bars: [{ chords: ['G'], ...(cue ? { cue } : {}) }] }] });
+const none2 = { ...two(), sections: two().sections.map((x) => ({ ...x, bars: [{ chords: x.bars[0].chords }] })) };
+const copy = (cue) => [{ s: 'verse 1', o: 0, b: 0, cue: 'Stop' }, { s: 'chorus', o: 0, b: 0, cue }];
+const band = { signs: [HORN], names: { bv: 'Theo' } };
+const ferry = async () => (await as(LEO, 'SELECT bw_my_song_links($1) AS r', [OURS]))[0];
+const fresh = async () => {
+  await set(FERRIES, { chord_chart: two('Build'), band_marks: { ...band, bars: copy('Build') } });
+  const l = await ferry();
+  await as(LEO, 'SELECT bw_take_band_song($1, $2, $3, $4) AS r', [OURS, VELVET, ['chart', 'words'], { ...l.base, ...l.song }]);
+};
+const send = async (chart) => {
+  await set(OURS, { chord_chart: chart });
+  const l = await ferry();
+  return as(LEO, 'SELECT bw_propose_song($1, $2, NULL, $3) AS r', [OURS, VELVET, { ...l.base, ...l.song }]);
+};
+const answer = async (parts = ['chart']) => {
+  const g = await one(`SELECT id FROM song_suggestions WHERE song_id = $1 AND kind = 'version' AND status = 'pending'`, [FERRIES]);
+  const go = (seen) => as(PRIYA, `SELECT bw_review_song_version($1, 'accept', $2, NULL, $3) AS r`, [g?.id, parts, seen]);
+  const r = await go(null);
+  return r.current ? go(r.current) : r;
+};
+const oldSave = () => as(PRIYA, 'UPDATE songs SET chord_chart = $2 WHERE id = $1 RETURNING id', [FERRIES, JSON.stringify(none2)]);
+await fresh();
+await send(two('Soft'));
+const a1 = await answer();
+ok(/^accepted/.test(a1.status ?? ''), `a proposed chart is accepted (${JSON.stringify(a1)})`);
+is(await marks(FERRIES), { ...band, bars: copy('Soft') }, '   the copy has its signs, the rest of the band’s is as it was');
+await oldSave();
+is((await marks(FERRIES)).bars, copy('Soft'), '   and still after an older app saves the chart: Soft comes back, not Build');
+await fresh();
+await send(none2);
+await answer();
+is(await marks(FERRIES), band, 'accepted with no sign left: none comes back');
+await fresh();
+await send(null);
+await answer();
+is((await marks(FERRIES)).bars, copy('Build'), 'accepted without a chart: its signs stay, to be put back by hand');
+await fresh();
+await set(OURS, { bpm: 101 });
+await send(two('Soft'));
+await answer(['tempo']);
+is((await marks(FERRIES)).bars, copy('Build'), 'only the tempo accepted: the copy is of the chart that is there');
+await q(`UPDATE song_suggestions SET status = 'withdrawn' WHERE status = 'pending' AND song_id = $1`, [FERRIES]);
+await fresh();
+await q(`UPDATE band_members SET role = 'admin' WHERE band_id = $1 AND user_id = $2`, [VELVET, LEO]);
+const own = await send(two('Soft'));
+ok(own.status === 'added', `an admin’s own version goes straight in (${JSON.stringify(own)})`);
+is((await marks(FERRIES)).bars, copy('Soft'), '   with the copy of its signs');
+await q(`UPDATE band_members SET role = 'member' WHERE band_id = $1 AND user_id = $2`, [VELVET, LEO]);
+// A member's suggestion on the band's song (108): it may come from an app that drops the signs.
+const suggest = async (chart, applied = null, m = { ...band, bars: copy('Build') }) => {
+  await set(FERRIES, { chord_chart: two('Build'), band_marks: m });
+  const s = await one(`INSERT INTO song_suggestions (band_id, song_id, kind, proposed, original, created_by) VALUES ($1, $2, 'chords', $3, '{}', $4) RETURNING id`, [VELVET, FERRIES, JSON.stringify({ chord_chart: chart }), LEO]);
+  return as(PRIYA, `SELECT bw_review_song_suggestion($1, 'accept', NULL, $2, false) AS r`, [s.id, applied && JSON.stringify(applied)]);
+};
+const s1 = await suggest(two('Soft'));
+is([s1.status ?? s1, (await marks(FERRIES)).bars], ['accepted', copy('Soft')], 'a suggested chart accepted: the copy of its signs');
+await suggest(two('Soft'), { chord_chart: two('Hold back') });
+is((await marks(FERRIES)).bars, copy('Hold back'), '   as the admin corrected it');
+await suggest(none2);
+is(await marks(FERRIES), { ...band, bars: copy('Build') }, '   one with no signs, as an older app sends it: the band’s stay');
+// Nearly all a song can hold: the copy has no room.
+const size = async (m) => (await one('SELECT octet_length($1::jsonb::text) AS n', [JSON.stringify(m)])).n;
+const big = { shapes: { ...full.shapes, Z: '' } };
+big.shapes.Z = 'x'.repeat(65500 - (await size(big)));
+const s2 = await suggest(two('Soft'), null, big);
+is([s2.status ?? s2, await marks(FERRIES)], ['accepted', big], 'more than a song can hold: the chart is accepted all the same, the rest as it was');
 
 // ── 10. Run again ───────────────────────────────────────────────────────────
 for (const f of ['326_my_songs_links', '327_my_songs_proposals', '333_song_band_marks', '334_song_personal_marks', '335_song_two_files']) await db.exec(readFileSync(`${REPO}/supabase/migrations/${f}.sql`, 'utf8'));

@@ -151,6 +151,16 @@ export function barsOf(chart: SongChart | null | undefined, holds = false): BarS
   });
 }
 
+/**
+ * A chart was accepted: the copy of its signs follows it (333's
+ * bw_keep_bar_marks). `all`: that chart says it all, so none on it is none; if
+ * not, it may come from an app that drops them, and the copy stays.
+ */
+export function keepBars(marks: BandMarks | null, chart: SongChart | null, all: boolean): BandMarks | null {
+  const bars = barsOf(chart);
+  return !chart || (!bars.length && !all) ? marks : tidy({ ...marks, bars });
+}
+
 /** Signs put back on a chart that has none of them. `lost`: no such section, or not as many bars. */
 export function onBars(chart: SongChart, all: BarSign[]): { chart: SongChart; lost: BarSign[] } {
   const seen = new Map<string, number>();

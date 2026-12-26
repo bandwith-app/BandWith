@@ -27,7 +27,7 @@ import { demoModerationRpc, isDemoBlocked, demoWordsRefusal } from './demoModera
 import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
 import { demoCopySong } from './demoCopySong';
 import { demoTwoFiles } from './demoSongFiles';
-import { demoMySongsRpc } from './demoMySongs';
+import { demoMySongsRpc, keepBarSigns } from './demoMySongs';
 import { demoQuoteAnswersRpc } from './demoQuoteAnswers';
 
 // v5: song suggestions (108) refer to seed songs added with them.
@@ -1428,6 +1428,7 @@ function reviewSuggestion(args: Row): { data: any; error: any } {
       }
       g.applied = apply;
       Object.assign(song, apply, { updated_at: now });
+      if ('chord_chart' in apply) keepBarSigns(song, false);
     }
   }
   if (g.created_by !== g.reviewed_by) {
