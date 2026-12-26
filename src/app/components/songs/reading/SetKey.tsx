@@ -37,7 +37,7 @@ export const KeyTag: React.FC<{ own: string; inSet?: string | null; /** It can b
     <span data-moved={n} className={cn('inline-flex items-center shrink-0 normal-case whitespace-nowrap text-[1.2em] leading-none font-bold', framed && 'rounded-full border-[1.5px] border-current px-2 min-h-6', className)}>
       <span aria-hidden>
         <AccText text={drawnKey(inSet!)} />
-        <span data-by className="text-[0.75em] font-medium"> {semitoneLabel(n)}</span>
+        <span data-by className="inline-block ml-[0.45em] text-[0.75em] font-medium"> {semitoneLabel(n)}</span>
       </span>
       <span className="sr-only">{spoken(own, inSet)}</span>
     </span>

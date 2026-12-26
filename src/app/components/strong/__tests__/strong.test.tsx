@@ -123,9 +123,11 @@ describe('a date far away says its year', () => {
 
 describe('a song in a list', () => {
   it('its key is written as a musician writes it, on every list', () => {
-    render(<><SongKey songKey="Ebm" /><SongKey songKey="F#" /></>);
-    expect(screen.getByText('E♭m').className).toContain('normal-case');
-    expect(screen.getByText('F♯')).toBeTruthy();
+    const { container } = render(<><SongKey songKey="Ebm" /><SongKey songKey="F#" /></>);
+    expect([...container.children].map((e) => e.textContent)).toEqual(['E♭m', 'F♯']);
+    expect(container.firstElementChild!.className).toContain('normal-case');
+    // The app's own flat and sharp, as beside a moved key.
+    expect(container.querySelectorAll('[data-acc-glyph]')).toHaveLength(2);
   });
   it('its artist is never cut, and its key and tempo, together, are on the next line', () => {
     const { container } = render(<SongFactsRow artist="Marvin Gaye & Tammi Terrell" songKey="Eb" bpm={130} state="Learning" />);

@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowUpRight } from '@/app/components/icons';
 import { DotText } from '@/app/components/bw/DotText';
 import { FitText } from '@/app/components/bw/FitText';
+import { AccText } from '@/app/components/ui/Accidentals';
 import { cn } from '@/app/components/ui/utils';
 import { KeyTag } from '@/app/components/songs/reading/SetKey';
 import { keyText } from '@/lib/ireal';
@@ -46,14 +47,14 @@ export const LearningCard: React.FC<{ title: string; artist?: string | null; son
 
 const keyAndTempo = (songKey?: string | null, bpm?: number | null) => {
   const key = keyText(songKey ?? undefined);
-  return key || bpm ? <span className="whitespace-nowrap">{key && <span className="normal-case">{key}</span>}{key && bpm ? ' · ' : ''}{!!bpm && `${bpm} BPM`}</span> : null;
+  return key || bpm ? <span className="whitespace-nowrap">{key && <span className="normal-case"><AccText text={key} /></span>}{key && bpm ? ' · ' : ''}{!!bpm && `${bpm} BPM`}</span> : null;
 };
 
 /** A song's key at the end of its row: "E♭m", never "Ebm" or "EBM". `own`: the song's, when this setlist may play it in another. */
 export const SongKey: React.FC<{ songKey?: string | null; own?: string | null }> = ({ songKey, own }) => {
   const key = keyText(songKey ?? undefined);
   if (setShift(songKey, own)) return <KeyTag own={own!} inSet={songKey} className="text-[15px]" />;
-  return key ? <span className="bw-label-md normal-case shrink-0">{key}</span> : null;
+  return key ? <span className="bw-label-md normal-case shrink-0"><AccText text={key} /></span> : null;
 };
 
 /**
@@ -71,7 +72,7 @@ export const SongPlace: React.FC<{ name: string; icon?: React.ReactNode; songKey
         {name.slice(0, cut)}
         <span className="inline-block max-w-full">
           {name.slice(cut)}
-          {key && <> · {setShift(songKey, own) ? <KeyTag own={own!} inSet={songKey} /> : <span className="normal-case">{key}</span>}</>}
+          {key && <> · {setShift(songKey, own) ? <KeyTag own={own!} inSet={songKey} /> : <span className="normal-case"><AccText text={key} /></span>}</>}
           {after && ` · ${after}`}
         </span>
       </span>
