@@ -153,6 +153,7 @@ import { SwitchBandPopup } from "@/app/components/layout/SwitchBandPopup";
 
 import { HomeView } from "@/app/views/HomeView";
 import { ChatView } from "@/app/views/ChatView";
+import { FirstChat } from "@/app/components/chat/FirstChat";
 import { EventsView } from "@/app/views/EventsView";
 import { EmptyPane } from "@/app/components/bw/EmptyPane";
 import { PastEventsView } from "@/app/views/PastEventsView";
@@ -7182,6 +7183,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           onOpenIdentity={openIdentity} onOpenNotifications={handleOpenNotifications} unreadCount={isNotificationsOpen ? 0 : unreadCount} isHidden={isHeaderHidden}
           isScrolled={isHeaderScrolled}
           isSolo={isSolo}
+          display={activeTab === 'Chat' && chatTabShown ? <FirstChat chats={filteredChats} /> : undefined}
         />
 
         {/* The home keeps one key across band switches: keyed by band, a switch

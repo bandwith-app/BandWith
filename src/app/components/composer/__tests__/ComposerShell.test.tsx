@@ -5,7 +5,7 @@ import { ComposerShell } from '../Composer';
 describe('New gig, rehearsal and quote on wide screens', () => {
   it('the title, the way out and Save draft stay in view: only the columns scroll', () => {
     render(
-      <ComposerShell title="New gig" closeLabel="Close" onClose={vi.fn()} onSaveDraft={vi.fn()} accent="#d5ff40">
+      <ComposerShell kind="gig" title="New gig" closeLabel="Close" onClose={vi.fn()} onSaveDraft={vi.fn()} accent="#d5ff40">
         <p>The rows</p>
       </ComposerShell>,
     );

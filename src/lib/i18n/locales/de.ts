@@ -2206,6 +2206,7 @@ const dict: Dictionary = {
   "{count}d ago": "vor {count} T.",
   "Band": "Band",
   "{name}, {count} unread": "{name}, {count} ungelesen",
+  "{count} unread": "{count} ungelesen",
   "Delete chat with {name}": "Chat mit {name} löschen",
   "Failed to load data": "Daten konnten nicht geladen werden",
   "Failed to create chat": "Chat konnte nicht erstellt werden",
