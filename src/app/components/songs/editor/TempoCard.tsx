@@ -134,7 +134,7 @@ export const TempoCard: React.FC<{
         state.is !== 'choose' && (
           <div className="flex flex-col items-start gap-3">
             {hearable && shown && !placed && <Small>{t('The app finds where its beats and bar 1 fall in the recording.')}</Small>}
-            {hearable && (shown && placed ? <ListenButton sound={sound} name="song" variant="dark" label={t('Listen')} spoken={t('Listen to the recording with a click')} plan={(d) => listen(time, shown, d)} /> : findButton('dark'))}
+            {hearable && (shown && placed ? <ListenButton sound={sound} name="song" variant={why ? 'outline' : 'dark'} label={t('Listen')} spoken={t('Listen to the recording with a click')} plan={(d) => listen(time, shown, d)} /> : findButton('dark'))}
             {/* Tap stays where it is while it is tapped: what comes with the first number comes after it. */}
             <div className="flex flex-wrap items-center gap-2">
               {tapButton}
