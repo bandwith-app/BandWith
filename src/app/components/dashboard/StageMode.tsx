@@ -3,7 +3,7 @@ import { StageSetEnd, StageUpNext, type CrewMember } from './StageSetlist';
 import { StageV2LaptopDeck, StageV2Rail, StageV2TitleRow, StageV2TopDeck, useLiveLayout } from './StageV2Wide';
 import { lyricColumns } from '@/lib/liveLayout';
 import { CloseWhenPicking, OptionsGlyph, V2LeaderTools, StageV2Options, StageV2Strip, StageV2Transport, useBigChords, useSideways, type V2Facts, type V2View } from './StageV2';
-import { KeyTag, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
+import { DotLine, KeyTag, drawnKey, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
 import { transportState } from '@/lib/liveTransport';
 import { usePedals, useSwipeNav } from './useSwipeNav';
 import { startUndo, undoLive, type Step, type SwipeUndo } from '@/lib/swipeNav';
@@ -46,6 +46,7 @@ import { SortableSongList } from '@/app/components/ui/SortableSongList';
 import { transposeKey } from '@/lib/transpose';
 import { TransposeControl, TransposeProvider, useKeyInSet } from '@/app/components/ui/Transpose';
 import { setShift } from '@/lib/songPage/setKeys';
+import { usePagesShown } from '@/lib/songPage/pagesShown';
 import { AccText } from '@/app/components/ui/Accidentals';
 import { accidentals, chordLabel, keyLabel, keyText } from '@/lib/ireal';
 import { firstChordOf, resolveStartCue } from '@/lib/setlistAware';
@@ -833,16 +834,23 @@ export const StageMode: React.FC<StageModeProps> = ({
   const spokenKey = useSetKeySpoken();
   const setKey = lyricsSong?.ownKey && lyricsSong.key ? spokenKey(lyricsSong.ownKey, lyricsSong.key) : null;
   const v2Bpm = lyricsSong?.bpm ? t('{bpm} BPM', { bpm: lyricsSong.bpm }) : null;
+  // An uploaded page can't follow another key: which one it is printed in, right after the one being played.
+  const printedKey = lyricsSong?.ownKey ?? keyHere;
+  const pagesShown = usePagesShown(lyricsSong?.score);
+  const v2Pages = pagesShown && printedKey && v2Key && setShift(v2Key, printedKey) ? t('Pages in {key}', { key: drawnKey(printedKey) }) : null;
   const v2KeySaid = !v2Key ? null : myShift ? `${t('My key')} ${accidentals(v2Key)}` : (setKey ?? accidentals(v2Key));
   const v2Facts: V2Facts | null = v2KeySaid || v2Bpm ? {
-    said: [v2KeySaid, v2Bpm].filter(Boolean).join(' · '),
+    said: [v2KeySaid, v2Pages, v2Bpm].filter(Boolean).join(' · '),
     setKey,
+    // Each whole, on a second line when one isn't enough (German on a small phone).
     shown: (
-      <>
-        {setKey && !myShift ? <KeyTag own={lyricsSong!.ownKey!} inSet={lyricsSong!.key} /> : v2KeySaid && <AccText text={v2KeySaid} />}
-        {v2KeySaid && v2Bpm ? ' · ' : null}
-        {v2Bpm}
-      </>
+      <DotLine
+        facts={[
+          setKey && !myShift ? <KeyTag key="key" own={lyricsSong!.ownKey!} inSet={lyricsSong!.key} /> : v2KeySaid && <AccText key="key" text={v2KeySaid} />,
+          v2Pages && <AccText key="pages" text={v2Pages} />,
+          v2Bpm,
+        ]}
+      />
     ),
   } : null;
   // Live v2: the first chord on the count-in's last beat (the start cue's, else the song's; transposed for me).
