@@ -151,6 +151,15 @@ describe('stage manager full screen, Live v2: Play in sync is Live\'s Play', () 
     expect(r.toggle).not.toHaveBeenCalled();
   });
 
+  it('one Stop at a time: the one to hold goes while the big button is Stop, and stays while it says "Loading…"', () => {
+    const head = { on: true, songId: 'r1', from: 'me', seq: 3, bpm: 96, startAt: Date.now() - 2000, beat0: 0 } as unknown as PlayheadState;
+    stage(regia({ status: 'playing', loadedId: 'r1' }), live(head).controls);
+    expect(within(layer()).getAllByRole('button', { name: /^Stop/ })).toHaveLength(1);
+    cleanup();
+    stage(regia({ status: 'loading', loadedId: 'r1' }), live(head).controls);
+    expect(within(layer()).getByRole('button', { name: /^Stop · / })).toBeTruthy();
+  });
+
   // The count-in strip has no Stop of its own while this one is on screen (StageCountIn).
   it('its Stop counts as the band\'s Stop, but not while it says "Loading…" and does nothing', () => {
     const head = { on: true, songId: 'r1', from: 'me', seq: 3, bpm: 96, startAt: Date.now() - 2000, beat0: 0 } as unknown as PlayheadState;

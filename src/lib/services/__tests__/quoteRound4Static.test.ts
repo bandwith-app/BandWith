@@ -31,7 +31,7 @@ describe('accepted quote: the client stays', () => {
   });
   it('the Academy explains it', () => {
     // 2.0: the button that copies a quote is "Make a copy" (QuoteDetailModal), no longer "Duplicate".
-    expect(academyEn).toMatch(/An accepted quote keeps its client[^']*\*\*More\*\* › \*\*Make a copy\*\*\./);
+    expect(academyEn).toMatch(/An accepted quote keeps its client[^']*\*\*Options\*\* › \*\*Make a copy\*\*\./);
   });
   it.each([['it', it_], ['es', es], ['fr', fr], ['de', de], ['pt', pt]])('%s has the round 4 texts', (_l, src) => {
     for (const k of KEYS) expect(src).toContain(`${JSON.stringify(k)}:`);

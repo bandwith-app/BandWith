@@ -19,7 +19,7 @@ import { useMyMarks } from '@/lib/songPage/myMarks';
 import { SongOverScope } from '@/app/components/ui/SongOver';
 import { ScoreWordsContext } from '@/app/components/score/ScoreJump';
 import { useWordsOnce } from '@/app/components/dashboard/useWordsOnce';
-import { SongBody, SongViewTabs, bodyChordSource, songViewLabel, useSongViewPreference } from '@/app/components/ui/SongViews';
+import { SongBody, SongViewTabs, bodyChordSource, songViewLabel, useSongViewsPreference } from '@/app/components/ui/SongViews';
 import { availableViews, normalizeLyrics, resolveView } from '@/lib/songFormat';
 import type { SongChart } from '@/lib/ireal';
 import { durations, easings } from '@/styles/motion';
@@ -454,14 +454,16 @@ export const StageMode: React.FC<StageModeProps> = ({
   };
   const showLyrics = view === 'song' && hasSong;
   const lyricsSong = songs[Math.max(0, current)];
-  const [savedView, setSavedView] = useSongViewPreference(lyricsSong?.digital, lyricsSong?.score ?? null);
+  const { viewFor, pick: pickView } = useSongViewsPreference();
+  const savedViewOf = (song: StageSong | undefined) => viewFor(song?.digital, song?.score ?? null);
+  const savedView = savedViewOf(lyricsSong);
   // A score that can't follow: its words for this song, the saved view untouched.
   const wordsKey = (song: StageSong | undefined, i: number) => song?.id ?? i;
   const wordsOnce = useWordsOnce(wordsKey(lyricsSong, current));
   const songView = wordsOnce.words ? 'lyrics' : savedView;
   const setSongView = (v: typeof savedView) => {
     wordsOnce.end();
-    setSavedView(v);
+    pickView(v, lyricsSong?.digital, lyricsSong?.score ?? null);
   };
   // The score uploaded to the song is a view like the others (case 46).
   const lyricsContent = useMemo(
@@ -1194,7 +1196,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     const body = (
       <SongBody
         song={content}
-        view={wordsOnce.has(key) ? 'lyrics' : savedBig ? 'chords' : savedView}
+        view={wordsOnce.has(key) ? 'lyrics' : savedBig ? 'chords' : savedViewOf(song)}
         songId={song.songId}
         title={song.title}
         size={lyricsSize.size}
@@ -2448,8 +2450,11 @@ export const StageMode: React.FC<StageModeProps> = ({
           skipped={live.skipped}
           place={place}
           offline={v2Offline ?? (live.connected ? null : t('Offline'))}
-          view={songView}
-          onView={setSongView}
+          viewOf={savedViewOf}
+          onView={(v, song) => {
+            wordsOnce.end();
+            pickView(v, song.digital, song.score ?? null);
+          }}
           bigAvailable={!!live.v2 && follow.chords && follow.canFollow && lyricsHasChordsAny}
           big={bigChords}
           onBig={setBigChords}

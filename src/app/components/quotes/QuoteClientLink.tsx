@@ -90,6 +90,8 @@ export interface QuoteClientLinkProps {
   onCopy?: () => void;
   /** 2.0: the bar fixed at the bottom of the quote: its one button, the next step, goes there. */
   bar?: HTMLElement | null;
+  /** The Duo as a laptop: where it stands and what the client said are read here, on the upright half; every button stays below. */
+  top?: HTMLElement | null;
   /** 2.0: opened from the list to answer the client: the reply is ready to type. */
   startReply?: boolean;
   /** 2.0: the band's own record of an answer given by phone, under where it stands. */
@@ -157,6 +159,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   onRenew,
   onCopy,
   bar,
+  top,
   startReply,
   answeredElsewhere,
   onGigStatus,
@@ -729,6 +732,15 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     );
     return bar ? createPortal(button, bar) : button;
   };
+  /** Read from a distance, in the quote's own colour (duo-panes.css). */
+  const upThere = (body: React.ReactNode, mark: object = {}) =>
+    top &&
+    createPortal(
+      <div className="rounded-[24px]" data-spot-around="" {...mark}>
+        <div className="rounded-[24px] p-4 flex flex-col gap-2">{body}</div>
+      </div>,
+      top,
+    );
   const openReply = () => {
     focusReply.current = true;
     setReplyOpen(true);
@@ -775,7 +787,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const tone = turn.group === 'turn' ? 'bg-accent' : turn.group === 'booked' ? 'bg-foreground' : turn.group === 'waiting' ? 'bg-accent-quote' : 'bg-muted-foreground/60';
   const stateLabel = (
     <h2 className="flex items-baseline gap-2 bw-label-sm text-muted-foreground" data-testid="quote-state">
-      <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0', tone)} />
+      <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0', top && tone === 'bg-accent-quote' ? 'bg-current' : tone)} />
       {quoteStateText(turn.state, t)}
     </h2>
   );
@@ -789,26 +801,32 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       return (
         <>
           <section className="@container flex flex-col gap-3" aria-label={t('Next steps')}>
-            <Card className="gap-3" {...spotAt('steps', { accepted: false, declined: false })}>
-              {stateLabel}
-              {steps?.body}
-            </Card>
+            {upThere(stateLabel, steps ? {} : spotAt('steps', { accepted: false, declined: false }))}
+            {(!top || steps) && (
+              <Card className="gap-3" {...spotAt('steps', { accepted: false, declined: false })}>
+                {!top && stateLabel}
+                {steps?.body}
+              </Card>
+            )}
             {mainButton(steps?.act ?? again)}
           </section>
           {children}
         </>
       );
     }
+    const notSent = (
+      <>
+        {stateLabel}
+        <p className="bw-body-md">
+          {t('The client gets a personal link: they accept it, decline it or ask you a question without an account, and you see it here.')}
+        </p>
+      </>
+    );
     return (
       <>
         <section className="flex flex-col gap-3" aria-label={t('Client confirmation')}>
           {orphanNotice}
-          <Card className="gap-2">
-            {stateLabel}
-            <p className="bw-body-md">
-              {t('The client gets a personal link: they accept it, decline it or ask you a question without an account, and you see it here.')}
-            </p>
-          </Card>
+          {top ? upThere(notSent) : <Card className="gap-2">{notSent}</Card>}
           {mainButton(
             turn.step === 'renew' && onRenew
               ? { label: t('Send with a new date'), icon: <Send className="w-4 h-4" />, onClick: onRenew }
@@ -969,6 +987,28 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const spokenSince = messages.some((m) => !!link.responded_at && m.created_at > link.responded_at);
 
   const dayText = (iso: string | null | undefined) => (iso ? dayOf(iso) : '');
+  /** An earlier version accepted: what can be done about it. */
+  const settle = status === 'accepted' && acceptedOther.length > 0 && (
+    <>
+      {elsewhere && !gigConfirmed && <p className="bw-body-sm text-muted-foreground">{t('The gig takes the place they accepted.')}</p>}
+      {/* The bar has it when nothing else is due on the quote. */}
+      {keepable && !keepInBar && (
+        <PillButton size="md" variant="outline" fullWidth={false} className={WRAPS} loading={keeping} disabled={keeping || movingGig} onClick={() => void keepTheirs()}>
+          {t('Keep what the client accepted')}
+        </PillButton>
+      )}
+      {!spokenSince && !revoked && (
+        <PillButton size="md" variant={keepInBar ? 'outline' : 'ghost'} fullWidth={false} className={WRAPS} onClick={askClient}>
+          {t('Ask the client about the change')}
+        </PillButton>
+      )}
+      {spokenSince && elsewhere && gigConfirmed && (
+        <PillButton size="md" variant="ghost" fullWidth={false} className={WRAPS} loading={movingGig} disabled={movingGig || keeping} onClick={() => void moveGig()}>
+          {t('Move the gig to {place}', { place: elsewhere })}
+        </PillButton>
+      )}
+    </>
+  );
   const stateLine = (): React.ReactNode => {
     if (status === 'accepted') {
       return (
@@ -989,25 +1029,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
             </p>
           )}
           {acceptedOther.length > 0 && (
-            <Differences lines={acceptedOther.map((d) => differenceText(d, t, true))}>
-              {elsewhere && !gigConfirmed && <p className="bw-body-sm text-muted-foreground">{t('The gig takes the place they accepted.')}</p>}
-              {/* The bar has it when nothing else is due on the quote. */}
-              {keepable && !keepInBar && (
-                <PillButton size="md" variant="outline" fullWidth={false} className={WRAPS} loading={keeping} disabled={keeping || movingGig} onClick={() => void keepTheirs()}>
-                  {t('Keep what the client accepted')}
-                </PillButton>
-              )}
-              {!spokenSince && !revoked && (
-                <PillButton size="md" variant={keepInBar ? 'outline' : 'ghost'} fullWidth={false} className={WRAPS} onClick={askClient}>
-                  {t('Ask the client about the change')}
-                </PillButton>
-              )}
-              {spokenSince && elsewhere && gigConfirmed && (
-                <PillButton size="md" variant="ghost" fullWidth={false} className={WRAPS} loading={movingGig} disabled={movingGig || keeping} onClick={() => void moveGig()}>
-                  {t('Move the gig to {place}', { place: elsewhere })}
-                </PillButton>
-              )}
-            </Differences>
+            <Differences lines={acceptedOther.map((d) => differenceText(d, t, true))}>{!top && settle}</Differences>
           )}
         </>
       );
@@ -1054,6 +1076,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     </Card>
   );
 
+  const stands = { ...(answer.accepted ? spotAt('accepted', answer) : answer.declined ? spotAt('declined', answer) : {}), ...spotAt('steps', answer) };
   // The question is in the card above: the rest of the conversation under it, whole.
   const others = asking ? messages.filter((m) => m !== lastFromClient) : messages;
   const shownHistory = allHistory ? timeline : timeline.slice(0, HISTORY_ROWS);
@@ -1062,18 +1085,34 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     <>
       <section className="@container flex flex-col gap-3" aria-label={t('Client confirmation')}>
         {/* The outline of a notification's spot goes around the card, in the page's ink. */}
-        <div className="rounded-[24px]" data-spot-around="" {...(answer.accepted ? spotAt('accepted', answer) : answer.declined ? spotAt('declined', answer) : {})} {...spotAt('steps', answer)}>
-          <Card className="gap-3">
+        {upThere(
+          <>
             {stateLabel}
             {stateLine()}
-            {asking && lastFromClient && <ol className="flex flex-col" aria-live="polite">{said(lastFromClient)}</ol>}
-            {steps?.body}
-            {status === 'accepted' && !answeredInApp && (
-              <p className="bw-body-sm text-muted-foreground">{t('A recorded acceptance, not a signature: formal signing stays in Contracts.')}</p>
+            {asking && lastFromClient && (
+              <div {...spotAt('message', answer)} className="flex flex-col gap-1" aria-live="polite">
+                <p className="bw-body-lg whitespace-pre-wrap [overflow-wrap:anywhere]">{lastFromClient.body}</p>
+                <p className="bw-label-xs">{`${fromPrevious(lastFromClient) ? t('Previous client') : recipientName} · ${when(lastFromClient.created_at)}`}</p>
+              </div>
             )}
-            {asking && replyForm}
-          </Card>
-        </div>
+          </>,
+          stands,
+        )}
+        {(!top || steps || (asking && writing && !revoked)) && (
+          <div className="rounded-[24px]" data-spot-around="" {...(top ? {} : stands)}>
+            <Card className="gap-3">
+              {!top && stateLabel}
+              {!top && stateLine()}
+              {!top && asking && lastFromClient && <ol className="flex flex-col" aria-live="polite">{said(lastFromClient)}</ol>}
+              {top && settle && <div className="flex flex-col gap-1.5">{settle}</div>}
+              {steps?.body}
+              {status === 'accepted' && !answeredInApp && (
+                <p className="bw-body-sm text-muted-foreground">{t('A recorded acceptance, not a signature: formal signing stays in Contracts.')}</p>
+              )}
+              {asking && replyForm}
+            </Card>
+          </div>
+        )}
         {/* While a reply is being written, Send reply is the button. */}
         {!(writing && asking) && mainButton(act)}
       </section>

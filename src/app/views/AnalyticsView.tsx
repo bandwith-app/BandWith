@@ -499,12 +499,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       {overview && changeCard}
     </>
   );
+  /** The Duo as a laptop: the year's six numbers fill the upright half, under what clients owe. */
+  const tilesUp = laptop && !!overview && !!bandId;
   const headline = overview || moFailed ? (
     <div className="flex flex-col gap-2">
       {/* Three across only on the Duo as a laptop (full width); a column of the iPad layout fits two. */}
       {overview ? (
         <div className={fold ? 'rounded-[24px] bg-card text-card-foreground' : 'contents'}>
-          <MoneyTilesCard overview={overview} threeAcross={laptop && !twoColumns} fold={fold}>{yearFacts}</MoneyTilesCard>
+          {tilesUp ? <Card className="p-5 gap-4">{yearFacts}</Card> : <MoneyTilesCard overview={overview} threeAcross={laptop && !twoColumns} fold={fold}>{yearFacts}</MoneyTilesCard>}
         </div>
       ) : (
         <>
@@ -714,7 +716,12 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   // list never fits there whole: its name and its total do, and its rows open the flat half.
   const mineFirst = !isAdmin && !!mineCard;
   const upright = overview && bandId
-    ? overview.owing.length > 0 ? <MoneyHead title={t('Clients owe you')} total={owingTotal(overview.owing)} /> : owingCard
+    ? (
+        <div className="flex flex-col gap-6">
+          {overview.owing.length > 0 ? <MoneyHead title={t('Clients owe you')} total={owingTotal(overview.owing)} /> : owingCard}
+          <MoneyTilesCard overview={overview} threeAcross />
+        </div>
+      )
     : mineFirst ? mineCard : headline;
 
   // Per member this year (admins: whole band; members: themselves). With the overview, one card:
@@ -771,7 +778,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
     >
       <ScreenHeader sticky collapseTitle={t('Money')} onBack={onClose} overline={overline} actions={<AcademyHelpButton article="analytics" />} title={t('Money')}>
-        {laptop && !loading && <div className="bw-hub-fold">{upright}</div>}
+        {laptop && !loading && <div className="bw-hub-fold" data-full="">{upright}</div>}
       </ScreenHeader>
 
       <div ref={pageRef} className="w-full" aria-hidden />
@@ -783,7 +790,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
             // iPad: what is owed and the year on the left, the details on the right.
             <div className="grid grid-cols-2 gap-4 items-start" data-testid="analytics-columns">
               <div className="flex flex-col gap-6 min-w-0">
-                {upright !== owingCard || !laptop ? owingCard : null}
+                {laptop && overview && overview.owing.length === 0 ? null : owingCard}
                 {payoutsCard}
                 {mineCard}
                 {headline}
@@ -799,7 +806,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
           ) : overview ? (
             <>
               <div className="flex flex-col gap-8">
-                {upright !== owingCard || !laptop ? owingCard : null}
+                {laptop && overview && overview.owing.length === 0 ? null : owingCard}
                 {payoutsCard}
                 {mineCard}
                 {headline}

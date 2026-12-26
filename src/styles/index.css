@@ -653,6 +653,13 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   /* The header runs to the Deck: the summary ends 12px above the hinge band. */
   padding-bottom: calc(var(--bw-deck-top) - var(--bw-display-h) + 12px);
 }
+/* Money's six numbers are as wide as the cards under them: only the title steps aside for the clock. */
+:root[data-bw-rail-host][data-bw-posture="tabletop"]:not([data-bw-status-edge="left"]) .bw-pane-hub > header:first-child > .bw-hub-fold[data-full] {
+  margin-inline-end: calc(1rem - max(1rem, var(--bw-status-clear-x, 0px)));
+}
+:root[data-bw-rail-host][data-bw-posture="tabletop"][data-bw-status-edge="left"] .bw-pane-hub > header:first-child > .bw-hub-fold[data-full] {
+  margin-inline-start: calc(1rem - max(1rem, var(--bw-status-clear-left, 0px)));
+}
 /* Quotes and Home's other full lists, like the hubs: the title holds the Display and
    the rows scroll on the Deck under it, so no row or button lies across the fold. */
 :root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page .bw-expanded-bar {
@@ -666,9 +673,27 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   justify-content: flex-end;
   padding-bottom: calc(var(--bw-deck-top) - var(--bw-display-h) + 12px);
 }
+/* With something to say (what the open quotes are worth) the title is at the top and that rests above the hinge,
+   as wide as the page: only the title steps aside for the clock. */
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page .bw-expanded-bar:has(> [data-bw-display]) {
+  justify-content: flex-start;
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page .bw-expanded-bar > [data-bw-display] {
+  margin-top: auto;
+}
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-expanded-page .bw-expanded-bar:has(> [data-bw-display]) {
+  padding-inline: 1rem;
+}
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-expanded-page .bw-expanded-bar:has(> [data-bw-display]) > :first-child {
+  padding-inline-end: max(0px, calc(var(--bw-status-clear-x, 0px) - 1rem));
+}
+:root[data-bw-rail-host][data-bw-posture="tabletop"][data-bw-status-edge="left"] .bw-expanded-page .bw-expanded-bar:has(> [data-bw-display]) > :first-child {
+  padding-inline: max(0px, calc(var(--bw-status-clear-left, 0px) - 1rem)) 0;
+}
 /* Read from a distance: the title is what the upright half says. */
 :root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page .bw-expanded-bar h1 {
-  font-size: 64px;
+  /* With large text 76 px seen at most: "Preventivi" ran off the screen at 128. */
+  font-size: min(64px, calc(76px / var(--bw-text-scale, 1)));
   line-height: 1;
 }
 :root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page .bw-expanded-bar > .h-14 {

@@ -146,3 +146,32 @@ describe('an old version accepted', () => {
     expect(screen.queryByTestId('quote-differences')).toBeNull();
   });
 });
+
+// Dec 26, board 5: on the Duo as a laptop the upright half was empty over the date.
+describe('on the Duo as a laptop: read on the upright half, acted on below', () => {
+  const upright = () => document.body.appendChild(document.createElement('div'));
+
+  it('a question: the words up there, once; the reply below', async () => {
+    mocks.state.mockResolvedValue({ data: { ...state().data, activity: state().data.activity.slice(0, 2) }, error: null });
+    const top = upright();
+    render(<QuoteClientLink quote={{ ...quote, status: 'NEGOTIATING' }} onSend={() => {}} top={top} />);
+    await waitFor(() => expect(top.textContent).toContain('Could we do the 23rd?'));
+    expect(top.querySelector('[data-testid="quote-state"]')!.textContent).toBe('Asked you a question');
+    expect(top.textContent).toContain('Nora Patel');
+    expect(document.body.textContent!.match(/Could we do the 23rd/g)).toHaveLength(1);
+    expect(top.querySelector('button, textarea')).toBeNull();
+    fireEvent.click(screen.getByTestId('quote-main-action'));
+    expect(top.contains(await screen.findByRole('textbox', { name: 'Reply to the client' }))).toBe(false);
+  });
+
+  it('an older version accepted: what differs up there, the choices below', async () => {
+    mocks.state.mockResolvedValue(state({ status: 'accepted', accepted_version: 1, accepted_name: 'Nora Patel', responded_at: at(20), accepted_snapshot: buildClientQuoteSnapshot(quote, 'en') }));
+    const top = upright();
+    render(<QuoteClientLink quote={{ ...quote, status: 'ACCEPTED', venueName: 'Harbor Hall' }} onSend={() => {}} onBalance={() => {}} top={top} />);
+    await waitFor(() => expect(top.textContent).toContain('Accepted: Old Mill. Your quote says Harbor Hall.'));
+    expect(top.textContent).toContain('Accepted by Nora Patel');
+    expect(top.querySelector('button')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Keep what the client accepted' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ask the client about the change' })).toBeTruthy();
+  });
+});

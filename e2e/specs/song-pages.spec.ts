@@ -1,6 +1,7 @@
 import { test, expect } from '../fixtures';
 import { caseShot, pressPlay } from '../support/practice';
-import { openRepertoire, openSongEditor, openSongMenus, openSongOptions, saveSongSection, songPage } from '../support/songs';
+import { cutText, largeText } from '../support/largeText';
+import { openRepertoire, openSong, openSongEditor, openSongMenus, openSongOptions, saveSongSection, songPage } from '../support/songs';
 
 /**
  * A score on paper (336): a PDF and a photo are the pages of a song. Shown once where each part starts,
@@ -102,4 +103,16 @@ test('@smoke @duo-book a PDF and a photo become the song’s pages, and follow P
   await pressPlay(app);
   await expect(read.locator('[data-lit]').first()).toBeInViewport();
   await caseShot(app, info.project.name, 'pages-play');
+});
+
+test('my pencil with the phone’s text at 200%: every tool with its whole name', async ({ app }) => {
+  await openRepertoire(app);
+  await openSong(app, 'Paper Boats');
+  await (await openSongOptions(app)).locator('[data-action="pencil"]').click();
+  const bar = app.page.locator('[data-pencil-bar]');
+  await expect(bar).toBeVisible();
+  await largeText(app);
+  await expect(app.page.locator('body')).toHaveClass(/bw-large-text/);
+  await app.settle();
+  expect(await cutText(bar)).toEqual([]);
 });
