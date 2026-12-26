@@ -22,7 +22,8 @@ test('@smoke offline, the bar says when the app was last updated, on one line th
   await context.setOffline(true);
   const prefix = app.t('Offline · updated {when}', { when: '§' }).split('§')[0];
   // Said at once over the page; the bar comes with the next one (2.0: nothing moves under a finger).
-  await expect(app.page.getByRole('status').filter({ hasText: prefix }).first()).toBeVisible();
+  // (The region that speaks has no box of its own: the words in it are what is seen.)
+  await expect(app.page.getByRole('status').getByText(prefix).first()).toBeVisible();
   await openInbox(app);
   const bar = app.page.locator('.bw-offline-bar').filter({ hasText: prefix });
   await expect(bar).toBeVisible();
@@ -49,7 +50,7 @@ const places = (app: App) =>
   );
 
 test('@smoke the signal goes and comes back: no row moves on the page that is open', async ({ app, context }) => {
-  const word = (source: string) => app.page.getByRole('status').filter({ hasText: app.t(source).split('·')[0].trim() }).first();
+  const word = (source: string) => app.page.getByRole('status').getByText(app.t(source).split('·')[0].trim()).first();
   await app.settle();
   // Home, opened with signal: the words come over the page.
   const home = await places(app);

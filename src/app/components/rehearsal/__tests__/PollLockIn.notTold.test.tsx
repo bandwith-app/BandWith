@@ -79,6 +79,21 @@ describe('lock in in the poll sheet', () => {
   });
 });
 
+describe('lock in with songs not saved', () => {
+  it('the notice opens the rehearsal just made', async () => {
+    finalize.mockResolvedValue({ data: { id: 'e1' }, error: null, unsaved: { songs: 6, link: false } });
+    fetched.poll = poll('Studio');
+    const open = vi.fn();
+    render(<RehearsalPollVoteSheet pollId="p1" currentUserId="admin" isAdmin onClose={() => {}} onShowToast={shown} onOpenRehearsal={open} />);
+    await act(async () => {});
+    await lockIn();
+    const action = shown.mock.lastCall![2];
+    expect(action.label).toBe('Open');
+    action.onClick();
+    expect(open).toHaveBeenCalledWith('e1');
+  });
+});
+
 describe('lock in refused in the poll sheet', () => {
   it('in words, not the server text', async () => {
     finalize.mockResolvedValue({ data: null, error: { message: 'new row violates row-level security policy', code: '42501' } });

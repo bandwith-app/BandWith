@@ -312,7 +312,11 @@ const formatEventLocation = (event: any): string | null => {
   return null;
 };
 
-/** Width of an element, followed as it changes (Home's one/two columns). */
+/**
+ * Width of an element, followed as it changes (Home's one/two columns). Give it a line with no
+ * height: the columns themselves grow as their rows arrive, and each time the browser said
+ * "ResizeObserver loop completed with undelivered notifications" for a width that is the same.
+ */
 function useElementWidth(): [(el: HTMLElement | null) => void, number] {
   const [width, setWidth] = useState(0);
   const ro = React.useRef<ResizeObserver | null>(null);
@@ -1390,7 +1394,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* ═══ PART U · HOME A REV 2 ═══
           Your turn → Next up → Coming up → (drafts) → dot cards → Quick actions.
           Wide (iPad, Duo open): two columns, Your turn + Coming up | Next up + dot cards. */}
-      <motion.div variants={dashboardItemVariants} ref={columnsRef} className="flex gap-8 items-start" data-home-columns={twoCol ? 2 : 1}>
+      <motion.div variants={dashboardItemVariants} className="relative flex gap-8 items-start" data-home-columns={twoCol ? 2 : 1}>
+        <span ref={columnsRef} aria-hidden="true" data-testid="home-columns-width" className="absolute inset-x-0 top-0 h-0 pointer-events-none" />
         <div className="flex-1 flex flex-col gap-8 min-w-0">
           {getStartedList}
           {/* A-9: on the day of the next gig, it comes first on one column (its Live button in sight). */}

@@ -8163,7 +8163,8 @@ export default function AuthenticatedApp() {
               refetchRehearsalPolls?.();
               refetchEvents();
             }}
-            onShowToast={(msg, type) => setSaveToast({ message: msg, type })}
+            onShowToast={(msg, type, action) => setSaveToast({ message: msg, type, ...(action ? { action } : {}) })}
+            onOpenRehearsal={(id) => void navigateToEvent(id)}
             onOpenAdminWizard={(proposal) => {
               setPollNotification(null);
               handleConvertProposal(proposal);
@@ -8183,7 +8184,8 @@ export default function AuthenticatedApp() {
               refetchRehearsalPolls?.();
               refetchEvents();
             }}
-            onShowToast={(msg, type) => setSaveToast({ message: msg, type })}
+            onShowToast={(msg, type, action) => setSaveToast({ message: msg, type, ...(action ? { action } : {}) })}
+            onOpenRehearsal={(id) => void navigateToEvent(id)}
             onOpenAdminWizard={(proposal) => {
               setVotePollId(null);
               handleConvertProposal(proposal);
@@ -8325,7 +8327,7 @@ export default function AuthenticatedApp() {
                     setSaveToast(null);
                   }}
                   aria-label={t("Dismiss notification")}
-                  className="text-white/70 hover:text-white shrink-0 ml-1"
+                  className="relative after:absolute after:-inset-3.5 after:content-[''] text-white/70 hover:text-white shrink-0 ml-2"
                 >
                   <X className="w-4 h-4" />
                 </button>
