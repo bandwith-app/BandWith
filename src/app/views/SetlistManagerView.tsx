@@ -997,16 +997,25 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     else setOpenSongId(open ? null : song.id);
   };
 
-  // Added on the new page: the list goes to the new song, whatever was searched before.
+  // Added on the new page: the list goes to the new song, whatever was searched before. It looks
+  // again a moment later, when the page has closed and the list has been read: until a tap or a scroll.
   useEffect(() => {
     if (!addedSongId || !shownSongs.some((s) => s.id === addedSongId)) return;
-    const id = window.setTimeout(() => {
+    const show = () => {
       const row = document.querySelector<HTMLElement>(`[data-song-row="${CSS.escape(addedSongId)}"]`);
-      row?.scrollIntoView({ block: 'center' });
-      row?.querySelector<HTMLElement>('[data-testid="rep-song-row"]')?.focus({ preventScroll: true });
-      setAddedSongId(null);
-    }, 80);
-    return () => window.clearTimeout(id);
+      if (!row) return;
+      const { top, bottom } = row.getBoundingClientRect();
+      if (!row.contains(document.activeElement) || top < 0 || bottom > window.innerHeight) row.scrollIntoView({ block: 'center' });
+      row.querySelector<HTMLElement>('[data-testid="rep-song-row"]')?.focus({ preventScroll: true });
+    };
+    const done = () => setAddedSongId(null);
+    const ids = [window.setTimeout(show, 80), window.setTimeout(show, 700), window.setTimeout(done, 1500)];
+    const hands = ['pointerdown', 'wheel', 'keydown'] as const;
+    hands.forEach((h) => window.addEventListener(h, done, { passive: true, once: true }));
+    return () => {
+      ids.forEach((id) => window.clearTimeout(id));
+      hands.forEach((h) => window.removeEventListener(h, done));
+    };
   }, [addedSongId, shownSongs]);
 
   // Part U · U1.1: the one add action, pinned at the bottom once there is a list (empty: the card's button).
