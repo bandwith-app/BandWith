@@ -127,6 +127,28 @@ test.describe('No signal in Stage mode: the offline bar', () => {
     await context.setOffline(false);
   });
 
+  test('@smoke signal lost in the middle of a song: nothing moves until the next one', async ({ app, context }) => {
+    test.skip(isLaptop(), 'the song is on the other screen in laptop posture');
+    test.slow();
+    await openWith(app, (db) => {
+      db.songs.find((s) => s.title === 'Superstition')!.lyrics = '[Verse]\n[Ebm]Neon on the corner, [Ab7]shoes across the floor';
+    });
+    await openEvent(app, SEED.gigToday);
+    await app.button('Open Live', { exact: true }).first().click();
+    await app.settle();
+    await openFirstSong(app);
+    const line = stageDialog(app).getByText('Neon on the corner', { exact: false }).first();
+    const before = (await line.boundingBox())!.y;
+    await context.setOffline(true);
+    await expect(stageDialog(app).getByText(new RegExp(`^${app.t('Offline')} · `)).first(), 'Live says it in its own top line').toBeVisible();
+    await app.settle();
+    await expect(bar(app, app.t('You’re offline · showing cached info').split('·')[0].trim())).toHaveCount(0);
+    expect((await line.boundingBox())!.y, 'the words stay where they were').toBe(before);
+    await stageDialog(app).getByRole('button', { name: app.t('Next song') }).or(stageDialog(app).getByRole('button', { name: app.t('Next'), exact: true })).first().click();
+    await expect(app.page.getByRole('status').filter({ hasText: /offline|internet/i }).first(), 'with the next song, the bar').toBeVisible();
+    await context.setOffline(false);
+  });
+
   test.describe('as member', () => {
     test.use({ role: 'member' });
 

@@ -58,6 +58,13 @@ test.describe('a read fails from the first load', () => {
     await openEvent(app, SEED.wedding);
     // Tablets: the gear is in the Rider & stage tab, in the gig's own pane.
     if (await isWide(app)) await app.page.getByRole('tab', { name: app.t('RIDER & STAGE') }).click();
+    // Phones and the Duo: the tile keeps its place and says so; what failed, and Try again, are behind it.
+    else {
+      const tile = app.page.getByTestId('tile-kit').filter({ visible: true }).last();
+      await expect(tile).toContainText(app.t('Not loaded'));
+      await tile.click();
+      await app.settle();
+    }
     const box = loadFailed(app, 'Couldn’t load the gear');
     await box.scrollIntoViewIfNeeded();
     await expect(box).toBeVisible();
