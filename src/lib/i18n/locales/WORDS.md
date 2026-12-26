@@ -18,6 +18,8 @@ every screen, in the messages the band gets and in the Academy.
 | lineup | formazione | Besetzung | formación | formation | formação |
 | band leader | Leader | Bandleader | Líder | Leader | Líder |
 | fee | compenso | Gage | caché | cachet | cachê |
+| input, channel (stage) | canale | Kanal | canal | voie | canal |
+| notification | notifica | Mitteilung | notificación | notification | notificação |
 
 ## How we write
 
@@ -27,6 +29,7 @@ every screen, in the messages the band gets and in the Academy.
 - Portuguese is Brazilian: "arquivo", "salvar", "compartilhar", "você".
 - For the client a gig is their event: "evento", "concerto", "Veranstaltung".
   In a residency Italian says "serata" for one night.
+- Italian: how many of a group is "su" ("3 su 5 ci sono"), where you are is "di" ("Pagina 1 di 3").
 - "sub" for a subwoofer (the PA package) is not a musician: leave it.
 
 ## One English word, two meanings
@@ -42,6 +45,7 @@ When a word means two things, give each its own key with a context,
 | COMING UP, payouts | money the band still pays out | DA PAGARE |
 | None yet, kit | a gear kit | Ancora nessuno |
 | Confirmed, count | several gigs | Confermati |
+| My key, pill | the short label where three share a row | Tonalità |
 
 The same goes for gender and number: "None", "Ready" or "Declined" next to
 a feminine or a plural thing need their own key.

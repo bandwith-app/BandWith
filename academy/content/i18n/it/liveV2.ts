@@ -52,7 +52,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Mentre il Live è aperto, le notifiche di BandWith non compaiono e non suonano: aspettano in In arrivo con il numero rosso, e una riga dice quante ne sono arrivate quando chiudi il Live. Lo stesso vale fuori dal Live mentre suona un brano, un click o un conteggio.",
           "Su Android tocca **Consenti** accanto a **Silenzia chiamate e notifiche durante il Live**, una volta sola, e attiva l’accesso per BandWith. Da lì in poi Non disturbare si attiva con il Live e si disattiva dopo: chiamate e altre app restano mute e fuori dallo schermo. Le sveglie suonano comunque.",
-          "Su iPhone e iPad un’app non può attivare Non disturbare. Tocca **Come** accanto a **Silenzia le chiamate durante il Live**: con quei passaggi si attiva da solo ogni volta che BandWith è aperta. Su iPad disattiva anche le chiamate che arrivano dal tuo iPhone.",
+          "Su iPhone e iPad un’app non può attivare Non disturbare. Tocca **Come** accanto a **Silenzia le chiamate durante il Live**: con quei passaggi si attiva da solo ogni volta che BandWith è aperto. Su iPad disattiva anche le chiamate che arrivano dal tuo iPhone.",
           "Su un computer attiva tu Non disturbare: una pagina web non può zittire gli altri programmi.",
           "La riga compare prima del primo brano, mai sopra uno già iniziato. Se la chiudi, la ritrovi in **Impostazioni** › **Notifiche**.",
         ],

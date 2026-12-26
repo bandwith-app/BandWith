@@ -595,16 +595,19 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           {rows.map((r, i) => (
             <li key={r.key} className={cn('flex items-center gap-3 py-2 min-h-11 flex-wrap', i > 0 && `border-t ${line}`)}>
               <span className={cn('bw-body-sm flex-1 min-w-[96px]', muted)}>{r.label}</span>
-              <span data-warn={r.warn || undefined} className="bw-label-md inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">
-                {r.warn && <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden />}
-                {r.done && <Check className="w-4 h-4 shrink-0" />}
-                {r.value}
+              {/* The state and its button go to a second row together: a button alone there belongs to nothing. */}
+              <span className="ml-auto max-w-full flex items-center gap-3">
+                <span data-warn={r.warn || undefined} className="bw-label-md min-w-0 inline-flex items-center gap-1.5 [overflow-wrap:anywhere]">
+                  {r.warn && <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden />}
+                  {r.done && <Check className="w-4 h-4 shrink-0" />}
+                  {r.value}
+                </span>
+                {r.action && (
+                  <PillButton size="sm" variant="outline" fullWidth={false} className="shrink-0" loading={r.action.loading} onClick={r.action.onClick}>
+                    {r.action.label}
+                  </PillButton>
+                )}
               </span>
-              {r.action && (
-                <PillButton size="sm" variant="outline" fullWidth={false} className="shrink-0" loading={r.action.loading} onClick={r.action.onClick}>
-                  {r.action.label}
-                </PillButton>
-              )}
             </li>
           ))}
         </ul>
@@ -1123,7 +1126,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
                   name: link.accepted_name || t('the client'),
                   date: link.responded_at ? when(link.responded_at) : '',
                   n: link.accepted_version ?? link.version,
-                })}
+                  // "version 1" stays together: the number alone on a line says nothing.
+                }).replace(/ (?=\S+$)/, '\u00a0')}
           </p>
           {/* 245 (point 8): the option the client chose on the page; the quote is that option now. */}
           {chosenOption && (
