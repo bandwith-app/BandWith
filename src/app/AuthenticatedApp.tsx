@@ -90,6 +90,7 @@ import { readSongCount, createSetlist, deleteSetlist } from "@/lib/services/song
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
 import { readRefusedLiveOps, LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
+import { keyWhy } from "@/app/components/settings/RefusedLiveChanges";
 import { changedMeanwhile, eventChangeText, notSavedOnGig, refusedEventChange, setEventTitles, setlistNotSavedOnGig } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
@@ -763,6 +764,13 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       // Fees or a lineup the server refused, with no room to keep them there: they wait on this device.
       if (d?.kind === 'eventChange' && d.full) {
         setSaveToast({ message: t('Too many unsaved changes: review them in {place}. Your gig change waits on this device until there’s room.', { place }), type: 'error', action: review });
+        return;
+      }
+      // A setlist's key (330) the server didn't take: the setlist shows the one it has.
+      if (d?.kind === 'setKey') {
+        const key = readRefusedLiveOps(user?.id).filter((o) => o.kind === 'setKey').pop();
+        const why = key && keyWhy(key, t);
+        if (why) setSaveToast({ message: why, type: 'error' });
         return;
       }
       if (d?.kind !== 'gigSetlist') return;

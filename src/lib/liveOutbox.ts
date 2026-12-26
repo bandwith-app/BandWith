@@ -42,6 +42,12 @@ export type LiveOp = (
    * band's summary push, and saved only over it: with `id`, row by row, 188).
    */
   | { kind: 'order'; setlistId: string; eventId?: string; rows: OrderRow[]; before: { songId: string; setNumber?: number; id?: string }[] }
+  /**
+   * The key a song is played in, in one setlist only (330): by its row. `was`: the key it had when it was
+   * changed; it is written over that one only, or over one of mine that may have landed (`tried`).
+   * `sent`: on its way once. `own`, `title`, `set`: to say it in words.
+   */
+  | { kind: 'setKey'; rowId: string; bandId?: string; title?: string; set?: string; own?: string | null; was: string | null; key: string | null; tried?: (string | null)[]; sent?: boolean }
 ) &
   LiveOpTries;
 
@@ -62,6 +68,8 @@ const keyOfOp = (op: LiveOp): string => {
       return `suggestion:${op.id}`;
     case 'order':
       return `order:${op.setlistId}`;
+    case 'setKey':
+      return `setKey:${op.rowId}`;
   }
 };
 
@@ -77,6 +85,14 @@ export function addLiveOp(ops: LiveOp[], next: LiveOp): LiveOp[] {
   if (op.kind === 'note' && prev?.kind === 'note' && prev.isNew) return [...kept, { ...op, isNew: true }];
   if (op.kind === 'marks' && prev?.kind === 'marks') return [...kept, { ...op, set: { ...prev.set, ...op.set } }];
   if (op.kind === 'order' && prev?.kind === 'order') return [...kept, { ...op, before: prev.before }];
+  if (op.kind === 'setKey') {
+    const before = prev?.kind === 'setKey' ? prev : null;
+    // One already on its way may have landed: this one goes over it too.
+    const tried = before?.sent ? [...new Set([...(before.tried ?? []), before.key])] : before?.tried;
+    const now = { ...op, was: before ? before.was : op.was, ...(tried ? { tried } : {}) };
+    // Back to the key it had, and nothing sent: nothing to say to the server.
+    return now.key === now.was && !tried ? kept : [...kept, now];
+  }
   return [...kept, op];
 }
 
@@ -220,6 +236,8 @@ export type RefusedLiveOp = (LiveOp | RefusedGigSetlist | RefusedEventChange | R
    * Keep theirs), a setlist (317), a song (Dec 23: Use mine / Keep theirs), a gig's fees (282). cancelled: the gig was cancelled while it was edited.
    */
   reason?: 'changed' | 'cancelled';
+  /** A setlist's key somebody else changed: the one it has now. Absent: the song is no longer in that setlist. */
+  theirs?: string | null;
 };
 /** The id a refused change is removed by (never its position: another tab may have changed the list). */
 export const refusedId = (op: RefusedLiveOp): string => op.rid ?? JSON.stringify(op);
@@ -280,8 +298,9 @@ export function discardRefusedChanges(userId: string | null | undefined): void {
 function writeRefused(userId: string, ops: RefusedLiveOp[], kind?: RefusedLiveOp['kind']): boolean {
   let ok = true;
   try {
-    const actions = ops.filter((o) => o.kind === 'action');
-    for (const [key, list] of [[refusedKey(userId), ops.filter((o) => o.kind !== 'action')], [refusedActionsKey(userId), actions]] as const) {
+    const apart = (o: RefusedLiveOp) => o.kind === 'action' || o.kind === 'setKey';
+    const actions = ops.filter(apart);
+    for (const [key, list] of [[refusedKey(userId), ops.filter((o) => !apart(o))], [refusedActionsKey(userId), actions]] as const) {
       if (!list.length) localStorage.removeItem(key);
       else if (localStorage.getItem(key) !== JSON.stringify(list)) localStorage.setItem(key, JSON.stringify(list));
     }
@@ -298,6 +317,7 @@ export function keepRefused(
   op: LiveOp | RefusedGigSetlist | RefusedEventChange | RefusedRepertoireChange | RefusedAction,
   why?: 'refused' | 'stuck',
   reason?: 'changed' | 'cancelled',
+  theirs?: string | null,
 ): boolean {
   const list = readRefusedLiveOps(userId);
   if (op.kind === 'eventChange' && op.clash && list.some((o) => o.kind === 'eventChange' && o.clash?.id === op.clash!.id)) return true;
@@ -305,9 +325,14 @@ export function keepRefused(
   // The same song or setlist filed by two tabs (one took the other's pass over): once.
   if (op.kind === 'repertoire' && list.some((o) => o.kind === 'repertoire' && o.what === op.what && o.itemId === op.itemId && JSON.stringify(o.mutation) === JSON.stringify(op.mutation))) return true;
   // Filed before the app was closed: the newer one takes its place (it has the edits made since).
-  const again = (op.kind === 'eventChange' || op.kind === 'repertoire' || op.kind === 'action') && op.entry ? list.findIndex((o) => o.kind === op.kind && (o as { entry?: string }).entry === op.entry) : -1;
+  const again =
+    op.kind === 'setKey'
+      ? list.findIndex((o) => o.kind === 'setKey' && o.rowId === op.rowId)
+      : (op.kind === 'eventChange' || op.kind === 'repertoire' || op.kind === 'action') && op.entry
+        ? list.findIndex((o) => o.kind === op.kind && (o as { entry?: string }).entry === op.entry)
+        : -1;
   if (again < 0 && list.length >= REFUSED_LIMIT) return false;
-  const kept = { ...withoutTries(op as LiveOpTries & typeof op), rid: newRid(), ...(why ? { why } : {}), ...(reason ? { reason } : {}) } as RefusedLiveOp;
+  const kept = { ...withoutTries(op as LiveOpTries & typeof op), rid: newRid(), ...(why ? { why } : {}), ...(reason ? { reason } : {}), ...(theirs !== undefined ? { theirs } : {}) } as RefusedLiveOp;
   if (again >= 0) return writeRefused(userId, list.map((o, i) => (i === again ? { ...kept, rid: refusedId(o) } : o)), op.kind);
   return writeRefused(userId, [...list, kept], op.kind) && readRefusedLiveOps(userId).length === list.length + 1;
 }
@@ -372,6 +397,13 @@ export function queueLiveOp(userId: string, op: LiveOp): boolean {
   return writeLiveOutbox(userId, addLiveOp(readLiveOutbox(userId), op));
 }
 
+/** This Live order got there by itself: its copy here isn't sent after a newer one. */
+export function dropLiveOrder(userId: string, op: Extract<LiveOp, { kind: 'order' }>): void {
+  const ops = readLiveOutbox(userId);
+  const left = ops.filter((o) => o.kind !== 'order' || o.setlistId !== op.setlistId || JSON.stringify(o.rows) !== JSON.stringify(op.rows));
+  if (left.length < ops.length) writeLiveOutbox(userId, left);
+}
+
 /** Every change waiting on this phone for this person (rehearsal notes too). */
 export const waitingChanges = (userId: string | null | undefined): number =>
   userId ? readLiveOutbox(userId).length + readOutbox(userId).length : 0;
@@ -389,6 +421,7 @@ export interface LiveOutboxApi {
   marks: (op: Extract<LiveOp, { kind: 'marks' }>, userId: string) => Res;
   suggestion: (op: Extract<LiveOp, { kind: 'suggestion' }>, userId: string) => Res;
   order: (op: Extract<LiveOp, { kind: 'order' }>, userId: string) => Res;
+  setKey: (op: Extract<LiveOp, { kind: 'setKey' }>, userId: string) => Res;
   /** Is `userId` the account signed in now? Not: the flush stops, the change waits. */
   isSessionUser?: (userId: string) => Promise<boolean>;
 }
@@ -405,6 +438,8 @@ const send = (api: LiveOutboxApi, op: LiveOp, userId: string): Res => {
       return api.suggestion(op, userId);
     case 'order':
       return api.order(op, userId);
+    case 'setKey':
+      return api.setKey(op, userId);
   }
 };
 
@@ -518,6 +553,12 @@ export function flushLiveOutbox(userId: string, api: LiveOutboxApi, opts?: { for
       const notMine = async () => !!api.isSessionUser && !(await api.isSessionUser(userId));
       for (let op = readLiveOutbox(userId)[0], n = 0; op && n < 500; op = readLiveOutbox(userId)[0], n++) {
         if (await notMine()) break;
+        // Written down before it goes: closed in between, the next change knows this one may have landed.
+        if (op.kind === 'setKey' && !op.sent) {
+          const was = JSON.stringify(op);
+          const out: LiveOp = { ...op, sent: true };
+          if (writeLiveOutbox(userId, readLiveOutbox(userId).map((o) => (JSON.stringify(o) === was ? out : o)))) op = out;
+        }
         const { error } = await send(api, op, userId);
         if (error && (isOfflineError(error) || isNoAnswer(error))) break;
         // The server can't reach its database (every change would fail): waits,
@@ -543,8 +584,8 @@ export function flushLiveOutbox(userId: string, api: LiveOutboxApi, opts?: { for
         }
         // Refused: its copy is written first; no room (list full, storage) → it stays queued.
         // A Live order met someone else's newer setlist: kept to choose (Use my order / Keep theirs, case 244).
-        const changed = op.kind === 'order' && why === 'refused' && isSetlistConflict(error) ? 'changed' : undefined;
-        if (error && !keepRefused(userId, op, why, changed)) break;
+        const changed = (op.kind === 'order' || op.kind === 'setKey') && why === 'refused' && isSetlistConflict(error) ? 'changed' : undefined;
+        if (error && !keepRefused(userId, op, why, changed, op.kind === 'setKey' ? (error as { theirs?: string | null }).theirs : undefined)) break;
         if (error) dropped++;
         else sent++;
         retryAfter.delete(userId);

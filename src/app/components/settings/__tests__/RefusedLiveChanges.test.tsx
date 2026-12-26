@@ -32,6 +32,28 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe('Settings › Offline & live: a setlist’s key (330)', () => {
+  const key = { kind: 'setKey', rowId: 'r1', title: 'Ferry Lights', set: 'Rooftop set', own: 'C', was: null, key: 'Eb', why: 'refused', reason: 'changed' };
+  const show = (ops: unknown[]) => {
+    localStorage.setItem('bw:live_refused:actions:u-1', JSON.stringify(ops));
+    render(<OfflineLiveSection userId="u-1" />);
+    return within(screen.getByRole('region', { name: 'Changes not sent' }));
+  };
+  it('somebody else’s is said, with Use mine or Keep theirs', () => {
+    const list = show([{ ...key, theirs: null }]);
+    expect(list.getByText(/^Key in this setlist: E♭, Ferry Lights/)).toBeTruthy();
+    expect(list.getByText('This was changed elsewhere too, so yours wasn’t saved. Now it’s: Ferry Lights · C')).toBeTruthy();
+    expect(list.getByRole('button', { name: /^Use mine/ })).toBeTruthy();
+    expect(list.getByRole('button', { name: /^Keep theirs/ })).toBeTruthy();
+  });
+  it('no longer in that setlist: only Remove', () => {
+    const list = show([key]);
+    expect(list.getByText('Someone changed this setlist meanwhile, so yours wasn’t saved.')).toBeTruthy();
+    expect(list.queryByRole('button', { name: /Use mine|Try again/ })).toBeNull();
+    expect(list.getByRole('button', { name: /^Remove/ })).toBeTruthy();
+  });
+});
+
 describe('Settings › Offline & live: changes the band refused', () => {
   it('lists each refused change, read as a status', () => {
     refuse([note, suggestion]);

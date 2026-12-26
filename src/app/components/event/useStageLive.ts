@@ -4,7 +4,8 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
 import { saveStageOrder } from '@/lib/services/songs';
 import { keepOrderOffline } from '@/lib/services/liveOutboxApi';
-import { isSetlistConflict, keepRefused } from '@/lib/liveOutbox';
+import { deviceAccount } from '@/lib/deviceAccount';
+import { dropLiveOrder, isSetlistConflict, keepRefused, queueLiveOp, type LiveOp } from '@/lib/liveOutbox';
 import { showAppToast } from '@/lib/appToast';
 import { t } from '@/lib/i18n';
 import { sessionUserId } from '@/lib/sessionUser';
@@ -1308,6 +1309,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
    * Save the pending order now. `closing`: Stage mode is closing, so only the
    * save itself runs (no status, nothing sent).
    */
+  /** Being saved, no answer yet: put on this device if the app goes away meanwhile. */
+  const orderOut = useRef<{ op: Extract<LiveOp, { kind: 'order' }>; onDevice: boolean } | null>(null);
   const flushSave = useCallback(
     async (closing: boolean) => {
       clearTimeout(saveTimer.current);
@@ -1330,8 +1333,18 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         return;
       }
       const rows = reorderRows(list, saved, inOrder);
+      const before = saved.map((s) => ({ id: s.id, songId: s.songId, setNumber: s.setNumber }));
+      const out: NonNullable<typeof orderOut.current> = { op: { kind: 'order', setlistId: list, eventId: saveCtx.current.eventId, rows, before }, onDevice: false };
+      orderOut.current = out;
       const owner = await sessionUserId(); // queued offline only for this account
       const { error } = await saveStageOrder(list, rows, saved);
+      if (orderOut.current === out) orderOut.current = null;
+      // The app went away and came back meanwhile: it is on this device, and goes from there (sent twice is once).
+      if (out.onDevice && !error && owner) dropLiveOrder(owner, out.op);
+      if (out.onDevice && error) {
+        if (!closing) setSaveState('waiting');
+        return;
+      }
       // The gig open behind Stage mode reloads its setlist in the new order.
       if (!error) {
         // The same one summary push as a save in the gig overview (107), to
@@ -1352,7 +1365,6 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       }
       let listed = false;
       if (error) {
-        const before = saved.map((s) => ({ id: s.id, songId: s.songId, setNumber: s.setNumber }));
         const eventIdNow = saveCtx.current.eventId;
         // No signal at the venue, or the server busy for a moment: the new
         // order stands (on screen, over Bluetooth) and is saved as soon as
@@ -1384,6 +1396,23 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   );
   const flushRef = useRef(flushSave);
   flushRef.current = flushSave;
+  // The app goes away a moment after a move: the band already has the new order on its phones, so it is
+  // kept on this device before it is sent, and goes when the app opens again if this doesn't get there.
+  useEffect(() => {
+    const leaving = () => {
+      if (pendingOrder.current) void flushRef.current(false);
+      const out = orderOut.current;
+      const me = deviceAccount();
+      if (out && !out.onDevice && me) out.onDevice = queueLiveOp(me, out.op);
+    };
+    const hidden = () => document.visibilityState === 'hidden' && leaving();
+    window.addEventListener('pagehide', leaving);
+    document.addEventListener('visibilitychange', hidden);
+    return () => {
+      window.removeEventListener('pagehide', leaving);
+      document.removeEventListener('visibilitychange', hidden);
+    };
+  }, []);
 
   // An order kept on this phone (no signal) was sent once back online
   // (liveOutboxApi): "Saved on this device" becomes "Saved".

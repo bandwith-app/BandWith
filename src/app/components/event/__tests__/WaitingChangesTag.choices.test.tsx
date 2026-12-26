@@ -14,14 +14,16 @@ const api = vi.hoisted(() => ({
   noteDelete: vi.fn(async () => ({ error: null as unknown })),
   suggestion: vi.fn(async () => ({ error: null as unknown })),
   order: vi.fn(async () => ({ error: null as unknown })),
+  setKey: vi.fn(async (_op: unknown, _user: string) => ({ error: null as unknown })),
   applyMyOrder: vi.fn(async (_u: string, _op: unknown, onQueued?: () => void) => {
     onQueued?.();
     return { error: null as unknown };
   }),
 }));
 vi.mock('@/lib/services/liveOutboxApi', () => ({
-  liveOutboxApi: { note: api.note, noteDelete: api.noteDelete, suggestion: api.suggestion, order: api.order },
+  liveOutboxApi: { note: api.note, noteDelete: api.noteDelete, suggestion: api.suggestion, order: api.order, setKey: api.setKey },
   applyMyOrder: api.applyMyOrder,
+  keyAgain: (o: { theirs?: string | null }) => ({ kind: 'setKey', rowId: 'r1', was: o.theirs ?? null, key: 'D' }),
 }));
 
 import { WaitingChangesTag } from '../WaitingChangesTag';
@@ -54,6 +56,19 @@ const openSheet = () => {
   fireEvent.click(screen.getByRole('button', { name: /wasn’t saved|weren’t saved/ }));
   return screen.getByRole('dialog');
 };
+
+describe('a setlist’s key somebody else changed meanwhile (330)', () => {
+  it('says the one it has now; Use mine goes over it', async () => {
+    keepRefused('u-1', { kind: 'setKey', rowId: 'r1', title: 'Ferry Lights', set: 'Rooftop set', own: 'C', was: null, key: 'D' }, 'refused', 'changed', 'A');
+    const sheet = openSheet();
+    expect(within(sheet).getByText('This was changed elsewhere too, so yours wasn’t saved. Now it’s: Ferry Lights · A')).toBeTruthy();
+    expect(within(sheet).getByRole('button', { name: 'Keep theirs' })).toBeTruthy();
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Use mine' }));
+    await waitFor(() => expect(api.setKey).toHaveBeenCalledTimes(1));
+    expect(api.setKey.mock.calls[0][0]).toMatchObject({ was: 'A', key: 'D' });
+    expect(readRefusedLiveOps('u-1')).toEqual([]);
+  });
+});
 
 describe('"1 change wasn’t saved": each button says what it did (case 256)', () => {
   it('Copy: "Copied"', async () => {
