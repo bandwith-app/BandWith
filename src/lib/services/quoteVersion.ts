@@ -140,7 +140,7 @@ type T = (s: string, vars?: Record<string, string | number>) => string;
 
 /** The value as a person reads it. */
 const said = (fact: QuoteFact, v: string | null, t: T): string => {
-  if (!v) return fact === 'place' || fact === 'day' ? t('TBD') : t('none');
+  if (!v) return ['place', 'day', 'hours'].includes(fact) ? t('TBD') : t('none');
   if (fact === 'day' || fact === 'validUntil') {
     const d = parseLocalDate(v);
     if (isNaN(d.getTime())) return v;

@@ -29,6 +29,9 @@ export const setUnfinishedSendsOwner = (userId: string): void => {
 };
 const key = () => `${UNFINISHED_SENDS_PREFIX}${owner}`;
 
+/** On window, once an earlier opening's sends are over: what waits on Home is read again. */
+export const QUOTE_SENDS_FINISHED = 'bw:quote-sends-finished';
+
 const read = (): Record<string, UnfinishedSend> => {
   try {
     const kept = JSON.parse(localStorage.getItem(key()) || '{}') as unknown;

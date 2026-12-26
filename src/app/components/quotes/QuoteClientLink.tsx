@@ -938,7 +938,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           {acceptedOther.length > 0 && (
             <Differences lines={acceptedOther.map((d) => differenceText(d, t, true))}>
               {elsewhere && (gigConfirmed ? (
-                <PillButton size="md" variant="outline" fullWidth={false} className="self-start mt-1" loading={movingGig} disabled={movingGig} onClick={() => void moveGig()}>
+                <PillButton size="md" variant="outline" fullWidth={false} className="self-start mt-1 max-w-full h-auto min-h-11 py-3 whitespace-normal [overflow-wrap:anywhere] leading-tight" loading={movingGig} disabled={movingGig} onClick={() => void moveGig()}>
                   {t('Move the gig to {place}', { place: elsewhere })}
                 </PillButton>
               ) : (

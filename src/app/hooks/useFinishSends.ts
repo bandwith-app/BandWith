@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { setUnfinishedSendsOwner, unfinishedSends } from '@/lib/unfinishedSends';
+import { QUOTE_SENDS_FINISHED, setUnfinishedSendsOwner, unfinishedSends } from '@/lib/unfinishedSends';
 import type { FinishedSend } from '@/lib/services/finishQuoteSend';
 
 /**
@@ -20,7 +20,11 @@ export function useFinishSends(userId: string | null | undefined, bands: Record<
       if (!unfinishedSends().length || navigator.onLine === false) return;
       void import('@/lib/services/finishQuoteSend')
         .then(({ finishQuoteSends }) => finishQuoteSends(names.current ?? {}))
-        .then((all) => alive && all.forEach((r) => say.current(r)))
+        .then((all) => {
+          if (!alive) return;
+          all.forEach((r) => say.current(r));
+          if (all.some((r) => r.result === 'sent' || r.result === 'failed')) window.dispatchEvent(new Event(QUOTE_SENDS_FINISHED));
+        })
         .catch(() => undefined);
     };
     go();
