@@ -680,4 +680,43 @@
     font-size: calc(12px * min(1, 1.6 / var(--bw-text-scale)));
     line-height: 1.15;
   }
+
+  /* ── A band to choose: its name whole ── */
+  .bw-large-text [data-band-name] {
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: break-word;
+  }
+  /* "Active" under it: beside it the name had 95 px. */
+  .bw-large-text button:has(> span > [data-band-name]) {
+    flex-wrap: wrap;
+  }
+  .bw-large-text button > span:has(> [data-band-name]) {
+    flex-basis: calc(100% - 56px);
+  }
+  .bw-large-text button > span:has(> [data-band-name]) + * {
+    margin-left: 56px;
+  }
+
+  /* ── The day picker: "November 2026" whole ── */
+  .bw-large-text .bw-picker .bw-h3.truncate[aria-live] {
+    white-space: normal;
+    overflow: visible;
+  }
+
+  /* ── Welcome: Get started, Sign in and Join right under the title. They were under a whole screen of text,
+     with no button in sight (320 px: the first at 831 of 640). The closed Duo and the Duo as a book too;
+     turned, the closed Duo has its own arrangement (welcome-short.css). ── */
+  @media (max-width: 640px), (min-height: 501px) and (max-height: 800px) {
+    .bw-large-text .bw-welcome-text {
+      display: contents;
+    }
+    .bw-large-text .bw-welcome-cta {
+      order: 1;
+      margin-top: 0;
+    }
+    .bw-large-text :is(.bw-welcome-lede, .bw-welcome-features) {
+      order: 2;
+    }
+  }
 }

@@ -33,6 +33,10 @@
     font-size: clamp(34px, 6.8dvh, 56px) !important;
     max-width: 7.5em;
   }
+  /* With the phone's text enlarged, that size and no larger: "SCHEDULE," broke in two at 200%. */
+  :root[data-bw-rail] .bw-large-text .bw-welcome .bw-welcome-title {
+    font-size: calc(clamp(34px, 6.8dvh, 56px) / var(--bw-text-scale)) !important;
+  }
   :root[data-bw-rail] .bw-welcome .bw-welcome-lede {
     font-size: 16px;
   }
