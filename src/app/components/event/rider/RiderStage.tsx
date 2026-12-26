@@ -5,7 +5,7 @@ import { EditAction, SectionTitle, TAP_44 } from '@/app/components/event/parts';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { BwSheet, Card, IconButton, NavBackButton, useCollapsingHeader } from '@/app/components/bw/Screen';
-import { PillButton } from '@/app/components/bw/Form';
+import { FormError, PillButton } from '@/app/components/bw/Form';
 import { showAppToast } from '@/lib/appToast';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
@@ -332,12 +332,15 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   };
   // Not read (no signal): never "create" one next to the gig's own.
   const riderUnread = !template && !draft && !!state.settled && !state.riderRead;
+  const stageUnread = !!state.settled && state.stageRead === false;
+  const couldNotLoad = t('Could not load the rider & stage.');
+  const readAgain = state.reload ? () => void state.reload?.() : undefined;
   const nothing = !isAdmin && !rider && !has.plot && !has.inputs && !has.brings && !base.monitorMixes?.length && !hasShowInfo(base.showInfo);
   if (nothing) {
-    const line = state.loading ? (
+    const line = state.loading && !state.settled ? (
       <SkeletonRows />
-    ) : riderUnread ? (
-      <LoadFailed message={t('Could not load the rider & stage.')} onRetry={state.reload ? () => void state.reload?.() : undefined} />
+    ) : riderUnread || stageUnread ? (
+      <LoadFailed message={couldNotLoad} onRetry={readAgain} retrying={state.loading} />
     ) : (
       <Card className="items-center text-center py-10 gap-3">
         <ScrollText className="w-9 h-9 text-muted-foreground" aria-hidden />
@@ -401,7 +404,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   );
   const riderCard = template ? (
     template.top ?? null
-  ) : layout === 'board' ? (
+  ) : layout === 'board' && (rider || !riderUnread) ? (
       <section className="bg-card rounded-[24px] p-4 flex items-center gap-4 flex-wrap" aria-label={t('Technical rider')}>
         <span className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0" aria-hidden>
           <ScrollText className="w-5 h-5" />
@@ -411,7 +414,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             {rider ? t('Technical rider · v{version}', { version: rider.version }) : t('Technical rider')}
           </span>
           <span className="bw-label-xs text-muted-foreground">
-            {draft ? (draft.riderWanted ? t('CREATED WITH THE GIG') : t('NO RIDER YET')) : changed ? t('NOT CONFIRMED') : riderUnread && !rider ? t('Couldn’t read the rider. Try again when you’re back online.') : riderMeta(rider, t)}
+            {draft ? (draft.riderWanted ? t('CREATED WITH THE GIG') : t('NO RIDER YET')) : changed ? t('NOT CONFIRMED') : riderMeta(rider, t)}
           </span>
           {/* The venue's note with its answer on the rider page (plan R8). */}
           {!draft && riderAnswerNote(rider) && <span className="bw-body-sm text-muted-foreground break-words">{riderAnswerNote(rider)}</span>}
@@ -432,12 +435,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             )
           ) : (
           <>
-          {riderUnread && !rider && state.reload && (
-            <PillButton size="sm" fullWidth={false} variant="outline" loading={state.loading} onClick={() => void state.reload?.()}>
-              {t('Try again')}
-            </PillButton>
-          )}
-          {isAdmin && !rider && !riderUnread && (
+          {isAdmin && !rider && (
             // Black: lime is the page's own button, at its bottom (ASPETTO, "What to do").
             <PillButton size="sm" fullWidth={false} variant="dark" disabled={!!busy} loading={busy === 'create'} onClick={() => run('create', state.createRider)}>
               <Plus className="w-4 h-4" />
@@ -450,7 +448,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
               {t('SHARE')}
             </PillButton>
           )}
-          {(rider || riderUnread) && (
+          {rider && (
             <PillButton size="sm" fullWidth={false} variant="outline" loading={busy === 'pdf'} onClick={() => run('pdf', state.shareRiderPdf)}>
               <Download className="w-4 h-4" />
               {t('PDF')}
@@ -467,21 +465,18 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         rider={rider}
         changed={changed}
         unread={riderUnread}
+        // The stage not read either: its line above has the one Try again.
+        onRetry={stageUnread ? undefined : readAgain}
+        retrying={state.loading}
         why={isAdmin && stage ? t('Create it to send the stage to the venue.') : null}
         action={
           <div className="flex flex-col gap-2">
-            {isAdmin &&
+            {isAdmin && (rider || !riderUnread) &&
               (rider ? (
                 <PillButton variant={midway || rider.sentAt || rider.answer || changed ? 'dark' : 'primary'} size="md" loading={busy === 'link'} onClick={() => run('link', shareLinkNow)}>
                   <Link className="w-4 h-4" />
                   {t('SHARE LINK WITH THE VENUE')}
                 </PillButton>
-              ) : riderUnread ? (
-                state.reload && (
-                  <PillButton variant="outline" size="md" loading={state.loading} onClick={() => void state.reload?.()}>
-                    {t('Try again')}
-                  </PillButton>
-                )
               ) : (
                 // First the rider, then its link: one next step at a time.
                 <PillButton variant={midway ? 'dark' : 'primary'} size="md" loading={busy === 'create'} disabled={!!busy} onClick={() => run('create', state.createRider)}>
@@ -747,17 +742,17 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   );
 
   const suggestionNote = isAdmin && isSuggestion && (
-    <section className="rounded-[20px] border-[1.5px] border-dashed border-foreground/30 p-4 flex items-center gap-3 flex-wrap">
-      <span className="flex-1 min-w-[180px] bw-body-sm text-muted-foreground">
+    <section className="flex items-center gap-x-3 gap-y-2 flex-wrap">
+      <span className="flex-1 min-w-[180px] bw-body-md text-foreground">
         {template
-          ? t("Suggested from your band's lineup. Check it and save it as the band rider.")
+          ? t('A suggestion from your lineup, not saved yet.')
           : state.suggestionFrom === 'band'
             ? draft
               ? t('From the band rider. Change what this gig needs: it is added when you create the gig.')
-              : t('From the band rider. Check it and save it, then the band sees it.')
+              : t('Your band rider, not saved for this gig yet.')
             : draft
               ? t('Suggested from the lineup. Save it and it is added when you create the gig.')
-              : t('Suggested from the lineup. Check it and save it, then the band sees it.')}
+              : t('A suggestion from your lineup, not saved yet.')}
       </span>
       <PillButton size="sm" variant={template && !editingPlot ? 'primary' : draft ? 'dark' : 'outline'} fullWidth={false} loading={busy === 'save'} onClick={() => stage && run('save', () => save(stage))}>
         {t('SAVE')}
@@ -772,10 +767,10 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
           {t('Saved on this device, sent when you’re back online.')}
         </p>
       )}
-      {state.error && (
-        <p role="alert" className="bw-body-sm text-destructive">
-          {state.error}
-        </p>
+      {stageUnread && state.error === couldNotLoad ? (
+        <LoadFailed message={couldNotLoad} onRetry={readAgain} retrying={state.loading} />
+      ) : (
+        state.error && <FormError>{state.error}</FormError>
       )}
       {state.riderNotMarked && (
         <div role="alert" data-testid="rider-not-marked" className="flex flex-col gap-3 p-4 rounded-[16px] bg-card">
@@ -1339,8 +1334,8 @@ export const RiderStageScreen: React.FC<
   const smallTitle = !useRailOwnsChrome() && !foldLayout;
   const { rowRef, titleRef, collapsed } = useCollapsingHeader(smallTitle);
   const controls = (
-    <div className="flex items-center gap-3 h-11 -mt-1 empty:hidden">
-      <NavBackButton pane size="sm" onClick={onClose} />
+    <div className="flex items-center gap-3 min-h-11 empty:hidden">
+      <NavBackButton pane onClick={onClose} />
       {smallTitle && (
         <span aria-hidden className={cn('flex-1 min-w-0 truncate bw-h3 transition-opacity duration-150', collapsed ? 'opacity-100' : 'opacity-0')}>
           {pageName}
@@ -1350,7 +1345,6 @@ export const RiderStageScreen: React.FC<
       {!props.template && state.rider && <IconButton
         label={isAdmin && state.rider ? t('Share rider link') : t('Share rider PDF')}
         icon={<Share2 />}
-        size="sm"
         variant="outline"
         className="ml-auto"
         disabled={busy}
@@ -1359,7 +1353,7 @@ export const RiderStageScreen: React.FC<
     </div>
   );
   const head = (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-1">
       <span className="bw-label-sm text-muted-foreground truncate">
         {[eventTitle.toUpperCase(), dateLabel].filter(Boolean).join(' · ')}
       </span>
@@ -1391,8 +1385,8 @@ export const RiderStageScreen: React.FC<
           <div
             ref={rowRef}
             data-collapsed={collapsed}
-            className="bw-rider-top sticky top-0 z-10 -mx-4 px-4 pb-1 bg-background"
-            style={{ paddingTop: 'calc(max(var(--safe-top), 44px) + 4px)' }}
+            className="bw-rider-top sticky top-0 z-10 -mx-4 -mb-3 px-4 pb-2 bg-background"
+            style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}
           >
             {controls}
           </div>

@@ -4241,7 +4241,7 @@ const dict: Dictionary = {
   "The channels of the current lineup replace this list, and your changes to it are lost.": "Die Kanäle der aktuellen Besetzung ersetzen diese Liste, deine Änderungen gehen verloren.",
   "Who brings what": "Wer bringt was",
   "WHO BRINGS WHAT": "WER BRINGT WAS",
-  "Suggested from the lineup. Check it and save it, then the band sees it.": "Aus dem Line-up vorgeschlagen. Prüfen und sichern, dann sieht es die Band.",
+  "A suggestion from your lineup, not saved yet.": "Ein Vorschlag aus deiner Besetzung, noch nicht gespeichert.",
   "SAVE": "SICHERN",
   "Edit who brings what": "Wer bringt was bearbeiten",
   "SHARE RIDER PDF": "RIDER-PDF TEILEN",
@@ -6105,9 +6105,8 @@ const dict: Dictionary = {
   "REPLACE": "ERSETZEN",
   "New gigs will start from this gig's rider. Gigs you already created keep theirs until you update them.": "Neue Gigs starten mit dem Rider dieses Gigs. Bereits angelegte Gigs behalten ihren, bis du sie aktualisierst.",
   "Band rider saved. New gigs start from it.": "Band-Rider gesichert. Neue Gigs starten damit.",
-  "Suggested from your band's lineup. Check it and save it as the band rider.": "Aus dem Line-up der Band vorgeschlagen. Prüfen und als Band-Rider sichern.",
   "From the band rider. Change what this gig needs: it is added when you create the gig.": "Aus dem Band-Rider. Ändere, was dieser Gig braucht: Er wird beim Anlegen des Gigs hinzugefügt.",
-  "From the band rider. Check it and save it, then the band sees it.": "Aus dem Band-Rider. Prüfen und sichern, dann sieht es die Band.",
+  "Your band rider, not saved for this gig yet.": "Der Rider deiner Band, für diesen Gig noch nicht gespeichert.",
   "Mixer": "Mischpult",
   "Band brings": "Band bringt",
   "Venue provides": "Location stellt",
@@ -9288,6 +9287,10 @@ const dict: Dictionary = {
   "Only you see them, and they follow you in every band. When one is ready, suggest it.": "Nur du siehst sie, und sie begleiten dich in jeder Band. Wenn einer fertig ist, schlag ihn vor.",
   "Chart symbols": "Symbole im Chart",
   "What each sign asks you to play": "Was jedes Zeichen von dir will",
+  "No rider yet. Your admins prepare it here.": "Noch kein Rider. Deine Admins bereiten ihn hier vor.",
+  "Couldn’t read the rider": "Der Rider konnte nicht gelesen werden",
+  "Couldn’t load your sub gigs": "Deine Vertretungs-Gigs konnten nicht geladen werden",
+  "Couldn’t load the residency": "Die Residency konnte nicht geladen werden",
 };
 
 export default dict;

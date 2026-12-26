@@ -4241,7 +4241,7 @@ const dict: Dictionary = {
   "The channels of the current lineup replace this list, and your changes to it are lost.": "I canali della formazione attuale sostituiscono questa lista e le tue modifiche vanno perse.",
   "Who brings what": "Chi porta cosa",
   "WHO BRINGS WHAT": "CHI PORTA COSA",
-  "Suggested from the lineup. Check it and save it, then the band sees it.": "Proposta dalla formazione. Controllala e salvala, poi la band la vede.",
+  "A suggestion from your lineup, not saved yet.": "Una proposta dalla tua formazione, non ancora salvata.",
   "SAVE": "SALVA",
   "Edit who brings what": "Modifica chi porta cosa",
   "SHARE RIDER PDF": "CONDIVIDI PDF DEL RIDER",
@@ -6105,9 +6105,8 @@ const dict: Dictionary = {
   "REPLACE": "SOSTITUISCI",
   "New gigs will start from this gig's rider. Gigs you already created keep theirs until you update them.": "I nuovi gig partiranno dal rider di questo gig. I gig già creati tengono il loro finché non li aggiorni.",
   "Band rider saved. New gigs start from it.": "Rider della band salvato. I nuovi gig partono da lì.",
-  "Suggested from your band's lineup. Check it and save it as the band rider.": "Proposta dalla formazione della band. Controllala e salvala come rider della band.",
   "From the band rider. Change what this gig needs: it is added when you create the gig.": "Dal rider della band. Cambia ciò che serve a questo gig: viene aggiunto quando crei il gig.",
-  "From the band rider. Check it and save it, then the band sees it.": "Dal rider della band. Controllala e salvala, poi la band la vede.",
+  "Your band rider, not saved for this gig yet.": "Il rider della band, non ancora salvato per questo gig.",
   "Mixer": "Mixer",
   "Band brings": "La band porta",
   "Venue provides": "Il locale fornisce",
@@ -9288,6 +9287,10 @@ const dict: Dictionary = {
   "Only you see them, and they follow you in every band. When one is ready, suggest it.": "Li vedi solo tu e ti seguono in ogni band. Quando uno è pronto, suggeriscilo.",
   "Chart symbols": "Simboli della griglia",
   "What each sign asks you to play": "Cosa ti chiede di suonare ogni segno",
+  "No rider yet. Your admins prepare it here.": "Ancora nessun rider. Lo preparano qui gli admin.",
+  "Couldn’t read the rider": "Impossibile leggere il rider",
+  "Couldn’t load your sub gigs": "Impossibile caricare le tue date da sostituto",
+  "Couldn’t load the residency": "Impossibile caricare le serate fisse",
 };
 
 export default dict;

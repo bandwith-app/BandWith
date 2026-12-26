@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { AlertCircle, ArrowUpRight, Check, ChevronDown, ChevronRight, ScrollText } from '@/app/components/icons';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { cn } from '@/app/components/ui/utils';
 import { intlLocale, useT } from '@/lib/i18n';
@@ -219,9 +220,11 @@ export const RiderStatusCard: React.FC<{
   changed?: boolean;
   /** The rider could not be read (no signal). */
   unread?: boolean;
+  onRetry?: () => void;
+  retrying?: boolean;
   /** No rider yet: what making it is for. */
   why?: string | null;
-}> = ({ rider, action, changed, unread, why }) => {
+}> = ({ rider, action, changed, unread, onRetry, retrying, why }) => {
   const t = useT();
   const answerNote = riderAnswerNote(rider);
   /** Something to fix, not only to wait for. */
@@ -238,7 +241,8 @@ export const RiderStatusCard: React.FC<{
             <span className="min-w-0">{facts}</span>
           </p>
         )}
-        {!rider && <p className="bw-body-sm text-muted-foreground">{[riderStatusLine(null, t, false, unread), unread ? null : why].filter(Boolean).join('. ')}</p>}
+        {!rider && !unread && <p className="bw-body-sm text-muted-foreground">{[riderStatusLine(null, t), why].filter(Boolean).join('. ')}</p>}
+        {!rider && unread && <LoadFailed compact message={t('Couldn’t read the rider')} onRetry={onRetry} retrying={retrying} />}
       </div>
       {rider && (rider.answer || rider.sentAt) && (
         <div role="group" aria-label={t("The venue's answer")} {...spot('rider')} className="flex flex-col gap-1 min-w-0">
@@ -271,7 +275,7 @@ export const RiderStageCard: React.FC<{
   const t = useT();
   const plot = stage?.plots[0];
   const inputs = stage?.inputs.length ?? 0;
-  const line = suggested && !rider && !unread ? t('Suggested from the lineup. Check it and save it, then the band sees it.') : riderStatusLine(rider, t, changed, unread);
+  const line = suggested && !rider && !unread ? t('A suggestion from your lineup, not saved yet.') : riderStatusLine(rider, t, changed, unread);
   const title = rider ? t('TECHNICAL RIDER · V{version}', { version: rider.version }) : t('RIDER & STAGE');
   if (thumb) {
     return (

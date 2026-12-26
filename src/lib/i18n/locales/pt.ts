@@ -4241,7 +4241,7 @@ const dict: Dictionary = {
   "The channels of the current lineup replace this list, and your changes to it are lost.": "Os canais da formação atual substituem esta lista e as suas alterações se perdem.",
   "Who brings what": "Quem leva o quê",
   "WHO BRINGS WHAT": "QUEM LEVA O QUÊ",
-  "Suggested from the lineup. Check it and save it, then the band sees it.": "Sugerido a partir da formação. Confira e salve; depois a banda vê.",
+  "A suggestion from your lineup, not saved yet.": "Uma sugestão a partir da sua formação, ainda não salva.",
   "SAVE": "SALVAR",
   "Edit who brings what": "Editar quem leva o quê",
   "SHARE RIDER PDF": "COMPARTILHAR PDF DO RIDER",
@@ -6105,9 +6105,8 @@ const dict: Dictionary = {
   "REPLACE": "SUBSTITUIR",
   "New gigs will start from this gig's rider. Gigs you already created keep theirs until you update them.": "Os shows novos partirão do rider deste show. Os já criados mantêm o deles até você atualizá-los.",
   "Band rider saved. New gigs start from it.": "Rider da banda salvo. Os shows novos partem dele.",
-  "Suggested from your band's lineup. Check it and save it as the band rider.": "Sugerido a partir da formação da banda. Confira e salve como rider da banda.",
   "From the band rider. Change what this gig needs: it is added when you create the gig.": "Do rider da banda. Mude o que este show precisa: é adicionado quando você cria o show.",
-  "From the band rider. Check it and save it, then the band sees it.": "Do rider da banda. Confira e salve; depois a banda vê.",
+  "Your band rider, not saved for this gig yet.": "O rider da sua banda, ainda não salvo para este show.",
   "Mixer": "Mesa",
   "Band brings": "A banda leva",
   "Venue provides": "O local fornece",
@@ -9288,6 +9287,10 @@ const dict: Dictionary = {
   "Only you see them, and they follow you in every band. When one is ready, suggest it.": "Só você vê, e elas acompanham você em todas as bandas. Quando uma estiver pronta, sugira.",
   "Chart symbols": "Símbolos da grade",
   "What each sign asks you to play": "O que cada sinal pede para tocar",
+  "No rider yet. Your admins prepare it here.": "Ainda não há rider. Seus admins preparam aqui.",
+  "Couldn’t read the rider": "Não foi possível ler o rider",
+  "Couldn’t load your sub gigs": "Não foi possível carregar seus shows como substituto",
+  "Couldn’t load the residency": "Não foi possível carregar a residência",
 };
 
 export default dict;
