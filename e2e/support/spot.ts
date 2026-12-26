@@ -47,7 +47,10 @@ export async function tapInbox(app: App, n: Notice) {
   if (await later.waitFor({ timeout: popsUp ? 8000 : 2000 }).then(() => true, () => false)) await later.click();
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Notifications'))}(,|$)`) }).filter({ visible: true }).first().click();
   await app.settle();
-  await app.page.getByRole('button').filter({ hasText: n.title ?? TITLE, visible: true }).first().click();
+  // A question's row says the gig or the dates it is about, not the notice's title (2.0): it is the only row there.
+  const asks = n.type === 'event_invite' || n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal';
+  const row = asks ? app.page.locator('[data-inbox-row] [data-card-primary]').filter({ visible: true }) : app.page.getByRole('button').filter({ hasText: n.title ?? TITLE, visible: true });
+  await row.first().click();
 }
 
 /** What the person meets once the page has landed, read in one go: all of it must hold at the same moment. */

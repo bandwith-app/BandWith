@@ -69,7 +69,8 @@ test('@smoke 72 a gig with no start time says Time TBD: page, sub request, invit
   }
   await openEvent(app, 'Tech Summit Afterparty');
   const detail = eventDetail(app);
-  await expect(detail).toContainText(app.t('Time TBD'));
+  // The words with the date, or on the row of the night's times: Show, TBD (2.0).
+  await expect(detail).toContainText(/Time TBD|Show\s*TBD/i);
   const text = (await detail.innerText()).replace(/\s+/g, ' ');
   expect(text, 'no start time made up on the page').not.toMatch(/\b7(:00)?\s?PM\b|19:00/);
   await expect(detail.getByTestId('ed-set-time')).toBeVisible();

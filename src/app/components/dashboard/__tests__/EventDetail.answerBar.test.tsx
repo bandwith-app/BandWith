@@ -47,6 +47,7 @@ globalThis.ResizeObserver = class {
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { EventDetail } from '../EventDetail';
 import type { EventData } from '../EventCard';
+import * as posture from '@/lib/posture';
 
 const ev = (over: Partial<EventData> = {}): EventData => ({
   id: 1,
@@ -76,12 +77,21 @@ describe('EventDetail answer bar', () => {
     expect(b).not.toBeNull();
     expect(b!.className).toMatch(/\bsticky\b/);
     expect(b!.className).toMatch(/\bbottom-0\b/);
-    // Outside the content columns (two columns on a wide window).
-    expect(b!.parentElement?.classList.contains('bw-ed-sheet')).toBe(true);
+    // Beside the sheet, not in it: on a phone on its side the sheet begins too low, and its own
+    // bottom edge held the bar under the screen's (only 69% of "I'm in" was there).
+    expect(b!.parentElement?.classList.contains('bw-ed-scroll')).toBe(true);
     expect(within(b!).getByRole('button', { name: "I'm in" })).toBeTruthy();
     expect(within(b!).getByRole('button', { name: "I can't" })).toBeTruthy();
     // Only once: no second card in the page.
     expect(screen.getAllByRole('button', { name: "I'm in" })).toHaveLength(1);
+  });
+
+  it('on the Deck of the Duo in laptop pose the sheet is what scrolls: the bar is in it', () => {
+    const real = posture.getPosture();
+    const pose = vi.spyOn(posture, 'usePosture').mockReturnValue({ ...real, posture: 'tabletop', detected: true });
+    render(<EventDetail {...base} event={ev()} userResponse="pending" />);
+    expect(bar()!.parentElement?.classList.contains('bw-ed-sheet')).toBe(true);
+    pose.mockRestore();
   });
 
   it.each([['a gig', ev()], ['a rehearsal', ev({ eventType: 'rehearsal', status: 'REHEARSAL' })]])('%s: what else that day has is said beside the answers', (_, event) => {

@@ -107,6 +107,8 @@ test('a list asked for before the tap, and answered after it, does not bring the
   // Back online: everything on screen is asked for again, slowly.
   await app.page.evaluate(() => window.dispatchEvent(new Event('online')));
   await setReadFaults(app, {});
+  // "Back online" comes in over the list and pushes it down once: the tap is after that, before the answer.
+  await expect(app.page.getByText(new RegExp(`^${app.t('Back online · up to date')}`)).filter({ visible: true }).first()).toBeVisible();
   await row(app, NEWS).click();
   await app.settle();
   await backToTheBell(app);

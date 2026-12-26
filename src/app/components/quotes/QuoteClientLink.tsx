@@ -638,7 +638,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
 
   // Where that spot is: the accepted card or the reason, the client's latest message, else the row that says how far the quote is.
   const lastFromClient = messages.filter((m) => m.kind === 'client_message').slice(-1)[0];
-  const spotAt = (here: 'accepted' | 'declined' | 'message' | 'steps', shown: { accepted: boolean; declined: boolean }) => {
+  /** With a question on top the card is about that: that they opened it is its row in "What happened". */
+  let openedRow: string | null = null;
+  const spotAt = (here: 'accepted' | 'declined' | 'message' | 'opened' | 'steps', shown: { accepted: boolean; declined: boolean }) => {
     if (!wanted?.id || !upToDate) return {};
     const place =
       wanted.id === 'message' && lastFromClient
@@ -647,7 +649,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           ? 'accepted'
           : wanted.id === 'answer' && shown.declined
             ? 'declined'
-            : 'steps';
+            : wanted.id === 'viewed' && openedRow
+              ? 'opened'
+              : 'steps';
     return place === here ? spot('quote', wanted.id) : {};
   };
 
@@ -766,6 +770,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const declineReason = status === 'declined' ? link.decline_reason : null;
   const answer = { accepted: status === 'accepted', declined: !!declineReason };
   const asking = turn.state === 'question' && !!lastFromClient;
+  if (asking) openedRow = (allHistory ? timeline : timeline.slice(0, HISTORY_ROWS)).find((a) => a.kind === 'viewed')?.id ?? null;
   const lastSent = activity.filter((a) => a.kind === 'sent' || a.kind === 'resent').slice(-1)[0]?.created_at ?? link.sent_at;
   const lastReplyAt = messages.filter((m) => m.kind === 'band_reply').slice(-1)[0]?.created_at ?? null;
   const steps = status === 'accepted' ? nextSteps() : null;
@@ -973,7 +978,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           <h3 className={ROW_TITLE}>{t('What happened')}</h3>
           <ol className="flex flex-col">
             {shownHistory.map((a, i) => (
-              <li key={a.id} className={cn('flex items-baseline justify-between gap-3 py-2', i > 0 && 'border-t border-border')}>
+              <li key={a.id} data-spot-around="" {...(a.id === openedRow ? spotAt('opened', answer) : {})} className={cn('flex items-baseline justify-between gap-3 py-2', i > 0 && 'border-t border-border')}>
                 <span className="bw-body-sm min-w-0 [overflow-wrap:anywhere]">{activityText(a)}</span>
                 <span className="bw-label-xs text-muted-foreground shrink-0">{when(a.created_at)}</span>
               </li>
