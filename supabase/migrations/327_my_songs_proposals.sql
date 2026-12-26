@@ -29,14 +29,48 @@
 --   bw_review_song_suggestion      refuses a 'version'
 --
 -- Additive: no row is changed. Needs 326. Run twice: same result.
--- Undo (first answer or take back the versions waiting):
---   DROP POLICY songs_proposed_admins_only ON public.songs; DROP FUNCTION public.bw_song_proposed_quietly(uuid);
---   DROP TRIGGER bw_my_songs_going ON public.bands; DROP FUNCTION public.bw_trg_my_songs_going();
---   DROP FUNCTION public.bw_propose_song(uuid, uuid, text, jsonb), public.bw_review_song_version(uuid, text, text[], text, jsonb),
---     public.bw_suggest_my_song(public.songs, uuid, uuid, text), public.bw_accept_song_parts(uuid, jsonb, text[]), public.bw_pick_song_parts(jsonb, text[]);
---   the four functions from 108 and 267 (or without the lines marked 327);
---   ALTER TABLE public.song_suggestions DROP COLUMN from_my_songs;
---   DELETE FROM public.song_suggestions WHERE kind = 'version'; and the kind check from 108.
+-- Undo. What still waits for an answer goes, or the whole band would see it; so do the versions, which
+-- nothing before this can read. What a band accepted stays the band's.
+-- @undo
+-- BEGIN;
+-- DO $u$
+-- DECLARE
+--   g record;
+--   r record;
+--   v_def text;
+-- BEGIN
+--   FOR g IN SELECT id, kind, status, song_id FROM public.song_suggestions WHERE from_my_songs AND (status = 'pending' OR kind = 'version') LOOP
+--     DELETE FROM public.notifications WHERE reference_id = g.id;
+--     DELETE FROM public.song_suggestions WHERE id = g.id;
+--     IF g.kind = 'new_song' THEN
+--       DELETE FROM public.songs WHERE id = g.song_id AND status = 'suggested';
+--     END IF;
+--   END LOOP;
+--   -- The four functions without what 327 put in them.
+--   FOR r IN SELECT * FROM (VALUES
+--     ('public.bw_trg_song_suggestion_fill()', $a$  ELSIF NEW\.kind = 'version' THEN\n    NULL; -- 327[^\n]*\n$a$, ''),
+--     ('public.bw_song_suggestion_text(text, text, jsonb)', $a$    WHEN 'version\.title' THEN [^\n]*\n    WHEN 'version\.body' THEN [^\n]*\n$a$, ''),
+--     ('public.bw_trg_song_suggested()', $a$    -- 327[^\n]*\n([^\n]*created_by), message, from_my_songs\)\n([^\n]*v_by), nullif[^\n]*\n[^\n]*\);$a$, E'\\1)\n\\2);'),
+--     ('public.bw_review_song_suggestion(uuid, text, text, jsonb, boolean)', $a$  -- 327[^\n]*\n  IF g\.kind = 'version' THEN\n[^\n]*\n  END IF;\n$a$, '')
+--   ) x(fn, added, was) LOOP
+--     v_def := pg_get_functiondef(r.fn::regprocedure);
+--     IF v_def !~ r.added THEN
+--       RAISE EXCEPTION '% is not as 327 left it', r.fn;
+--     END IF;
+--     EXECUTE regexp_replace(v_def, r.added, r.was);
+--   END LOOP;
+-- END
+-- $u$;
+-- DROP POLICY songs_proposed_admins_only ON public.songs;
+-- DROP TRIGGER bw_my_songs_going ON public.bands;
+-- DROP FUNCTION public.bw_song_proposed_quietly(uuid), public.bw_trg_my_songs_going(), public.bw_propose_song(uuid, uuid, text, jsonb),
+--   public.bw_review_song_version(uuid, text, text[], text, jsonb), public.bw_suggest_my_song(public.songs, uuid, uuid, text),
+--   public.bw_accept_song_parts(uuid, jsonb, text[]), public.bw_pick_song_parts(jsonb, text[]);
+-- ALTER TABLE public.song_suggestions DROP COLUMN from_my_songs;
+-- ALTER TABLE public.song_suggestions DROP CONSTRAINT song_suggestions_kind_check;
+-- ALTER TABLE public.song_suggestions ADD CONSTRAINT song_suggestions_kind_check CHECK (kind IN ('new_song', 'lyrics', 'chords', 'note'));
+-- COMMIT;
+-- @end
 -- Check: supabase/checks/327_my_songs_proposals.sql. Test: supabase/tests/my_songs_proposals.pglite.mjs
 
 BEGIN;

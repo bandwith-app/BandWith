@@ -1623,7 +1623,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   ) : (
     <LiveGigPreview
       kindLabel={modalCategory === 'quote' ? t('Quote') : t('Gig')}
-      typeLabel={eventType ? eventTypeLabels[eventType]?.label ?? eventType : null}
+      typeLabel={(eventType && eventTypeLabels[eventType]?.label) || null}
       settingLabel={setting}
       title={getEffectiveTitle()}
       dateLabel={details.date ? formattedDateStr : null}
