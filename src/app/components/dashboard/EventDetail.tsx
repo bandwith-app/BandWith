@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
+import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import {
   ArrowUpRight,
@@ -4019,7 +4020,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <div role="group" aria-label={isQuote ? t('Are you free?') : isRehearsal ? t('Are you coming?') : t('Are you in?')} {...spot('answer')} data-spot-inset className="rounded-[24px] p-4">
           <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
             {/* A residency checks each of its nights itself. */}
-            {!event.seriesId && <AlsoThatDay what={alsoOn(allEvents, { eventId: event.eventId, date: event.date }, t('Event'))} className="pb-2.5" />}
+            {!event.seriesId && <AboveButton><AlsoThatDay what={alsoOn(allEvents, { eventId: event.eventId, date: event.date }, t('Event'))} className="pb-2.5" /></AboveButton>}
             {showRsvpCard && event.seriesId ? (
               <ResidencyAnswerBar
                 seriesId={event.seriesId}
@@ -4034,6 +4035,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               />
             ) : showRsvpCard ? (
               <div className="flex flex-col gap-2.5">
+                <AboveButton>
                 <div className="flex flex-col gap-1">
                   <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
                   {/* With no tile above to say it, the fee was far down the page: it is part of the question. */}
@@ -4043,6 +4045,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     </span>
                   )}
                 </div>
+                </AboveButton>
                 <div className="grid grid-cols-2 gap-2">
                   {/* The same two answers as on Home and in the inbox (2.0). No check: that says an answer is given. */}
                   <PillButton variant="primary" size="md" onClick={handleAccept} disabled={isSubmitting}>
@@ -4327,9 +4330,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             }}
           />
 
+          <AboveButtonHome>
           {/* ═══ CONTENT SHEET ═══ */}
           {/* A short page (a personal gig, 111) still reaches the bottom of the screen. */}
           <div className={cn('bw-ed-sheet @container relative -mt-8 grow shrink-0 flex flex-col rounded-t-[32px] bg-background', !tabletop && (showAnswerBar || (primary && primaryText)) && 'pb-6')}>
+            {/* With large text the question is the first thing under the date, its two answers alone at the bottom. */}
+            {showAnswerBar && <AboveButtonSlot className={cn('mx-auto w-full px-4 pt-5', tab ? 'max-w-[1120px]' : 'max-w-[640px]')} />}
             <div
               className={cn(
                 // Grows on a short page: the bar under it is at the bottom of the window, not in the middle.
@@ -4592,6 +4598,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {tabletop && bottomBars}
           </div>
           {!tabletop && bottomBars}
+          </AboveButtonHome>
         </div>
 
         <UnsavedChangesSheet

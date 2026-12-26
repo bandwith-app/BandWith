@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { motion, AnimatePresence } from 'motion/react';
 import { CurrencyIcon, Users, Check } from '@/app/components/icons';
 import { BarTitle } from '@/app/components/bw/BarTitle';
@@ -429,6 +430,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
         className="bw-pane-detail fixed inset-0 z-[110] flex flex-col bg-background text-foreground"
       >
         <form onSubmit={handleSubmit} className="flex-1 min-h-0 flex flex-col">
+          <AboveButtonHome>
           {/* Laptop pose: the header holds the Display, the form starts on the Deck. */}
           <div className="bw-fold-form flex-1 overflow-y-auto">
             {/* Header block */}
@@ -559,6 +561,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
                   </button>
                 </span>
               </p>
+              <AboveButtonSlot className="" />
             </div>
           </div>
 
@@ -566,9 +569,11 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
           <div ref={barRef} className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
             {/* min-w-min: with large text the two go one under the other when a word has no room. */}
             <div className="max-w-xl mx-auto w-full flex items-center gap-3">
+              <AboveButton>
               <PillButton variant="outline" className="flex-[2_2_0%] min-w-min" onClick={close}>
                 {t('Cancel')}
               </PillButton>
+              </AboveButton>
               <PillButton
                 type="submit"
                 className="flex-[3_3_0%] min-w-min px-4 whitespace-normal leading-tight"
@@ -581,6 +586,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
               </PillButton>
             </div>
           </div>
+          </AboveButtonHome>
         </form>
       </motion.div>
     </AnimatePresence>

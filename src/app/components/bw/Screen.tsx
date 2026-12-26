@@ -1,4 +1,5 @@
 import React from 'react';
+import { AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { ArrowLeft, ChevronRight, Search, X } from '@/app/components/icons';
@@ -761,6 +762,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
             style={{ zIndex }}
             {...drag.sheet}
           >
+            <AboveButtonHome>
             <div className="shrink-0 px-5 pt-3 pb-2 flex flex-col gap-3" {...drag.handle}>
               {!card && (
                 <span className={cn('mx-auto w-10 h-[5px] rounded-full', dark ? 'bg-foreground/85' : 'bg-muted-foreground/55')} />
@@ -777,6 +779,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
             {/* A tab stop, so a long list without buttons scrolls by keyboard too. */}
             <div className="flex-1 overflow-y-auto px-5 pt-3 pb-4" tabIndex={0}>
               {children}
+              <AboveButtonSlot />
             </div>
             {footer && (
               <div className="shrink-0 px-5 pt-2" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
@@ -784,6 +787,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
               </div>
             )}
             {!footer && <div style={{ height: 'var(--safe-bottom)' }} />}
+            </AboveButtonHome>
           </motion.div>
         </>
       )}
