@@ -702,8 +702,8 @@ const releaseOrder = () => sourceParts.flat();
 
 describe('every proof takes a marker from the final body (Codex, review #278)', () => {
   it('each migration with a function is proven by at least one body marker, not by its objects alone', () => {
-    // 172: already live. 173 and 170 (frozen on main): one version only, their tables. 177: no function (a bucket flag). 171: its trigger (below). 262: no function, 090's trigger re-created (its WHEN, read with pg_get_triggerdef). 330 (a line in two live bodies, read in its row), 331 and 332: no function of their own.
-    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210', '215', '221', '247', '262', '307', '330', '331', '332']);
+    // 172: already live. 173 and 170 (frozen on main): one version only, their tables. 177: no function (a bucket flag). 171: its trigger (below). 262: no function, 090's trigger re-created (its WHEN, read with pg_get_triggerdef). 330 (a line in two live bodies, read in its row) and 340 (lines in 188's live body, read in its row), 331 and 332: no function of their own.
+    const objectsOnly = new Set(['170', '171', '172', '173', '177', '199', '200', '201', '202', '203', '204', '205', '206', '207', '208', '210', '215', '221', '247', '262', '307', '330', '331', '332', '340']);
     for (const n of releaseOrder().filter((x) => !objectsOnly.has(x))) {
       expect(markers.filter((k) => k.m === n).length, `${n} has a body marker`).toBeGreaterThan(0);
     }

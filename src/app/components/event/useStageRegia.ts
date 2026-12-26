@@ -689,7 +689,11 @@ export function useStageRegia({
   /** The song after the one loaded (or the current one), struck-off songs skipped. */
   const nextIndex = useMemo(() => {
     const at = songs.findIndex((s) => s.id === (loadedId ?? currentId));
-    if (at < 0) return null;
+    // The song played was removed from the setlist: next is the one the band is on now.
+    if (at < 0) {
+      const now = songs.findIndex((s) => s.id === currentId);
+      return now < 0 ? null : now;
+    }
     const n = stepOver(songs, at, 1, skipped ?? new Set());
     return n === at ? null : n;
   }, [songs, loadedId, currentId, skipped]);
@@ -719,9 +723,13 @@ export function useStageRegia({
       const asStored = stored
         .filter((s) => s.id && s.songId)
         .map((s) => ({ id: s.id!, song_id: s.songId!, set_number: s.setNumber ?? 1 }));
-      const saved = ordered.filter((s) => s.id && s.songId).map((s) => ({ id: s.id!, songId: s.songId!, setNumber: s.setNumber ?? 1 }));
-      const at = saved.findIndex((s) => s.id === cur);
-      const insertAt = at >= 0 ? at + 1 : saved.length;
+      // The song playing may have been removed meanwhile (still shown until it ends): never saved back, its place counts.
+      const inStore = new Set(asStored.map((s) => s.id));
+      const shown = ordered.filter((s) => s.id && s.songId).map((s) => ({ id: s.id!, songId: s.songId!, setNumber: s.setNumber ?? 1 }));
+      const saved = shown.filter((s) => inStore.has(s.id));
+      const curAt = shown.findIndex((s) => s.id === cur);
+      const insertAt = curAt >= 0 ? shown.slice(0, curAt + 1).filter((s) => inStore.has(s.id)).length : saved.length;
+      const at = curAt >= 0 ? Math.max(0, insertAt - 1) : -1;
       const setNumber = saved[at >= 0 ? at : saved.length - 1]?.setNumber ?? 1;
       const entries = [
         ...saved.slice(0, insertAt).map((s) => ({ id: s.id, song_id: s.songId, set_number: s.setNumber })),
@@ -802,7 +810,8 @@ export function useStageRegia({
    */
   const nextPlayable = useMemo(() => {
     const at = songs.findIndex((s) => s.id === (loadedId ?? currentId));
-    for (let i = Math.max(0, at) + (at < 0 ? 0 : 1); i < songs.length; i++) {
+    const from = at < 0 ? Math.max(0, songs.findIndex((s) => s.id === currentId)) : at + 1;
+    for (let i = from; i < songs.length; i++) {
       const s = songs[i];
       if (!s.audio || !s.id || skipped?.has(s.id)) continue;
       const a = audio[s.audio];

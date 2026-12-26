@@ -258,12 +258,14 @@ export const StageV2TitleRow: React.FC<{
   accent: string;
   /** Not connected: its words, in place of who leads (null online). */
   offline?: string | null;
+  /** The song on screen was removed from the setlist: said in place of who leads (as StageV2Strip). */
+  removed?: boolean;
   facts?: V2Facts | null;
   /** The setlist's own view (skip, order, add a song), as from the strip on a phone. */
   onSetlist?: () => void;
   skipped?: ReadonlySet<string>;
   className?: string;
-}> = ({ songs, index, mode, leader, onStay, accent, offline, facts, onSetlist, skipped, className }) => {
+}> = ({ songs, index, mode, leader, onStay, accent, offline, removed, facts, onSetlist, skipped, className }) => {
   const t = useT();
   const song = songs[index];
   if (!song) return null;
@@ -306,7 +308,7 @@ export const StageV2TitleRow: React.FC<{
             {facts.shown}
           </span>
         )}
-        <LiveStatus text={offline ?? roleChip(mode, leader, t)} offline={!!offline} lit={lit} accent={accent} room={t('Offline · band via Bluetooth')} start className="min-h-9" />
+        <LiveStatus text={offline ?? (removed && mode !== 'peeking' ? t('Removed from the setlist') : roleChip(mode, leader, t))} offline={!!offline} lit={lit} accent={accent} room={t('Offline · band via Bluetooth')} start className="min-h-9" />
         <span role="status" className="sr-only">{offline ?? ''}</span>
         {mode === 'peeking' && onStay && (
           <button
@@ -429,10 +431,12 @@ export const StageV2TopDeck: React.FC<{
   accent: string;
   chordSource?: ChordSource;
   offline?: string | null;
+  /** The song on screen was removed from the setlist: said in place of who leads (as StageV2Strip). */
+  removed?: boolean;
   facts?: V2Facts | null;
   onSetlist?: () => void;
   className?: string;
-}> = ({ songs, index, skipped, place, mode, leader, onStay, follow, me, crew, onSelect, accent, chordSource = null, offline, facts, onSetlist, className }) => {
+}> = ({ songs, index, skipped, place, mode, leader, onStay, follow, me, crew, onSelect, accent, chordSource = null, offline, removed, facts, onSetlist, className }) => {
   const t = useT();
   const where = useWhere(follow, t);
   const line = setlistLine(songs, index, skipped);
@@ -479,7 +483,7 @@ export const StageV2TopDeck: React.FC<{
           );
         })}
       </ol>
-      <StageV2TitleRow songs={songs} index={index} mode={mode} leader={leader} onStay={onStay} accent={accent} offline={offline} facts={facts} onSetlist={onSetlist} skipped={skipped} />
+      <StageV2TitleRow songs={songs} index={index} mode={mode} leader={leader} onStay={onStay} accent={accent} offline={offline} removed={removed} facts={facts} onSetlist={onSetlist} skipped={skipped} />
       <div className="flex items-end justify-between gap-4 min-h-0">
         <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} always />
         {where && (

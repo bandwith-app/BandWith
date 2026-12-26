@@ -3807,7 +3807,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = true;
       break;
     }
-    // A setlist saved in one go (188): rows of songs still there keep their id, notes and voice parts.
+    // A setlist saved in one go (188): rows of songs still there keep their id, notes, voice parts and key (340).
     case 'bw_save_setlist_songs': {
       const id = args.p_setlist_id;
       const all = table('setlist_songs');
@@ -3848,8 +3848,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
           position: i + 1,
           set_number: typeof e.set_number === 'number' && e.set_number >= 1 ? Math.floor(e.set_number) : 1,
           notes: 'notes' in e ? (e.notes ?? null) : (old?.notes ?? null),
+          key: 'key' in e ? e.key || null : (old?.key ?? null),
         };
       });
+      const keysSent = list.some((e) => 'key' in e);
       for (let i = all.length - 1; i >= 0; i--) if (all[i].setlist_id === id) all.splice(i, 1);
       all.push(...next);
       const s = table('setlists').find((r) => r.id === id);
@@ -3864,7 +3866,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         saved: true,
         song_count: next.length,
         previous: before.map((r) => ({ song_id: r.song_id, set_number: r.set_number ?? 1, position: r.position })),
-        rows: next.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number, position: r.position })),
+        rows: next.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number, position: r.position, ...(keysSent ? { key: r.key } : {}) })),
       };
       break;
     }
