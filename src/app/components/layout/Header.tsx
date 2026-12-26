@@ -7,6 +7,7 @@ import {
   Edit,
 } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
+import { MARK_AT_THE_EDGE, OfflineDot, useOfflineNamed } from '@/app/components/bw/OfflineDot';
 import { cn } from '@/app/components/ui/utils';
 import { Band } from '@/app/data/bands';
 import { TabName } from '@/app/types';
@@ -90,6 +91,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   const initials = getInitials();
+  const identity = useOfflineNamed(withVisibleText(initials, t('Open Identity and Account Hub')));
 
   // Long band names step down 36 → 30 → 24 → 20 (Figma: Fit Text / Header)
   // to fit beside the bell and avatar; only past 20px do they truncate.
@@ -374,6 +376,7 @@ export const Header: React.FC<HeaderProps> = ({
                 variant="filled"
                 icon={<Edit />}
                 onClick={() => window.dispatchEvent(new CustomEvent('bw:new-chat'))}
+                offlineMark="edge"
               />
             ) : activeTab === 'Events' ? (
               /* Figma "Calendar": a single Outline search button opens "Search events" */
@@ -384,6 +387,7 @@ export const Header: React.FC<HeaderProps> = ({
                   primeKeyboard(); // keyboard up with the tap; the search field takes the focus
                   window.dispatchEvent(new CustomEvent('bw:open-event-search'));
                 }}
+                offlineMark="edge"
               />
             ) : (
             <>
@@ -423,14 +427,14 @@ export const Header: React.FC<HeaderProps> = ({
               onMouseLeave={() => setIsHovered(false)}
               // The initials show on its face (a second on Home, and on hover): they
               // are part of its name.
-              aria-label={withVisibleText(initials, t('Open Identity and Account Hub'))}
+              aria-label={identity.name}
               data-held-size
               style={{ '--held-size': '18px' } as React.CSSProperties}
-              className="relative shrink-0 w-11 h-11 rounded-full bg-white border-[1.5px] border-border text-black flex items-center justify-center bw-h3 transition-colors focus:outline-none overflow-hidden cursor-pointer"
+              className="relative shrink-0 w-11 h-11 rounded-full bg-white border-[1.5px] border-border text-black flex items-center justify-center bw-h3 transition-colors focus:outline-none cursor-pointer"
             >
               {profile?.avatar_url ? (
                 <div 
-                  className="w-full h-full relative" 
+                  className="w-full h-full relative rounded-full overflow-hidden" 
                   style={{ perspective: 600 }}
                 >
                   <motion.div
@@ -468,6 +472,7 @@ export const Header: React.FC<HeaderProps> = ({
               ) : (
                 initials
               )}
+              {identity.off && <OfflineDot className={MARK_AT_THE_EDGE} />}
             </motion.button>}
             </>
             )}

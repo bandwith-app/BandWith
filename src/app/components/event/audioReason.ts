@@ -5,6 +5,8 @@ import type { PlayFailure } from './useStageRegia';
 export const audioReasonText = (reason: PlayFailure, t: ReturnType<typeof useT>) =>
   reason === 'pending'
     ? t('It’s still downloading: wait a moment, then press Play again.')
+    : reason === 'slow'
+    ? t('The recording isn’t loading. The connection may be too weak.')
     : reason === 'link'
     ? t('The link doesn’t give an audio file. On Google Drive, share it as “Anyone with the link”, or upload the file to the song.')
     : reason === 'offline'

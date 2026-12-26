@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 
 const cachedMock = vi.fn();
@@ -315,6 +315,83 @@ describe('useStageRegia (stage manager mode)', () => {
     expect(result.current.loadedId).toBe('r2');
   });
 
+  describe('a recording the band replaced, and the new one doesn’t come', () => {
+    const OLD = { url: 'local:before', local: true, previous: true };
+    const link = (ref: string) => ({ url: `https://x/${ref}`, local: false });
+    const start = async (over: Parameters<typeof setup>[0] = {}) => {
+      const all = setup(over);
+      act(() => all.result.current.turnOn());
+      await waitFor(() => expect(all.result.current.checking).toBe(false));
+      return all;
+    };
+    beforeEach(() => void downloadMock.mockResolvedValue({ ok: false, reason: 'link' }));
+    afterEach(() => void vi.useRealTimers());
+
+    it('the server refuses it: the one before plays, and the card knows why', async () => {
+      playableMock.mockImplementation(async (ref: string, _song: string, noAnswer?: boolean) => (noAnswer ? OLD : link(ref)));
+      const { result, players } = await start();
+      players[0].load = vi.fn(async (url: string) => (url === OLD.url ? (players[0].set({ status: 'ready' }), true) : false));
+      await act(async () => void (await result.current.play(0)));
+      expect(result.current.error).toBeNull();
+      expect(result.current.previous).toBe('refused');
+      expect(result.current.status).toBe('playing');
+      // The next song has its own: nothing to say about it.
+      playableMock.mockImplementation(async (ref: string) => ({ url: `local:${ref}`, local: true }));
+      players[0].load = vi.fn(async () => (players[0].set({ status: 'ready' }), true));
+      await act(async () => void (await result.current.play(1)));
+      expect(result.current.previous).toBeNull();
+    });
+
+    it('it hangs: 4 seconds in all, then the one before; the late answer never takes over', async () => {
+      let answer!: (v: unknown) => void;
+      playableMock.mockImplementation((_ref: string, _song: string, noAnswer?: boolean) => (noAnswer ? Promise.resolve(OLD) : new Promise((r) => (answer = r))));
+      const { result, players } = await start();
+      vi.useFakeTimers();
+      let playing!: Promise<void>;
+      act(() => void (playing = result.current.play(0)));
+      await act(async () => void (await vi.advanceTimersByTimeAsync(3900)));
+      expect(players[0].loaded).toEqual([]);
+      await act(async () => void (await vi.advanceTimersByTimeAsync(200)));
+      await act(async () => void (await playing));
+      expect(players[0].loaded).toEqual([OLD.url]);
+      expect(result.current.previous).toBe('slow');
+      await act(async () => {
+        answer(link('late'));
+        await vi.advanceTimersByTimeAsync(20_000);
+      });
+      expect(players[0].loaded).toEqual([OLD.url]);
+      expect(result.current).toMatchObject({ status: 'playing', previous: 'slow', error: null });
+    });
+
+    it('it hangs and there is none before it: after 10 seconds it says so, and Try again asks again', async () => {
+      playableMock.mockImplementation((_ref: string, _song: string, noAnswer?: boolean) => (noAnswer ? Promise.resolve(null) : Promise.resolve(link('hangs'))));
+      const { result, players } = await start();
+      const real = players[0].load;
+      players[0].load = vi.fn(() => (players[0].set({ status: 'loading' }), new Promise<boolean>(() => {})));
+      vi.useFakeTimers();
+      let playing!: Promise<void>;
+      act(() => void (playing = result.current.play(0)));
+      await act(async () => void (await vi.advanceTimersByTimeAsync(9900)));
+      expect(result.current).toMatchObject({ error: null, status: 'loading' });
+      await act(async () => void (await vi.advanceTimersByTimeAsync(200)));
+      await act(async () => void (await playing));
+      expect(result.current.error).toEqual({ kind: 'load', title: 'Volare', reason: 'slow' });
+      expect(result.current.status).toBe('idle');
+      players[0].load = real;
+      await act(async () => void (await result.current.tryAgain()));
+      expect(result.current).toMatchObject({ error: null, status: 'playing', loadedId: 'r1' });
+    });
+
+    it('no internet: the one before plays, and it says that', async () => {
+      const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      playableMock.mockResolvedValue(OLD);
+      const { result } = await start();
+      await act(async () => void (await result.current.play(0)));
+      expect(result.current.previous).toBe('offline');
+      online.mockRestore();
+    });
+  });
+
   it('Play on a song still downloading (no copy yet, streaming refused): says to wait, not that the link is wrong', async () => {
     let finish!: () => void;
     downloadMock.mockImplementation(async () => {
@@ -411,6 +488,8 @@ describe('useStageRegia (stage manager mode)', () => {
     // The new row's id comes back from the save, then everyone jumps.
     expect(jumpTo).toHaveBeenCalledWith('r9', ['r1', 'r9', 'r2', 'r3'], expect.any(Array));
     expect(players[0].loaded).toEqual(['local:sb://song-files/b/audio/9.mp3']);
+    // Asked for by the song, not by its new row: its previous recording is known by song.
+    expect(playableMock).toHaveBeenLastCalledWith('sb://song-files/b/audio/9.mp3', 's9');
   });
 
   it('a song off the setlist: the save fails, nothing jumps or plays', async () => {

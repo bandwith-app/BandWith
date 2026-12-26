@@ -157,6 +157,8 @@ interface CreateEventModalProps {
   initialDate?: string;
   /** A rehearsal started from a gig's page (190). */
   forGig?: { id: string; title: string; date: string; memberIds?: string[]; songIds?: string[] } | null;
+  /** A rehearsal started from a setlist: its songs. */
+  startSongIds?: string[] | null;
   layoutId?: string;
   bandMembers?: BandMember[];
   currentUserId?: string;
@@ -399,6 +401,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   initialType,
   initialDate,
   forGig,
+  startSongIds,
   bandMembers = [],
   currentUserId,
   editingEvent,
@@ -1665,6 +1668,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         initialTasks={initialTasks}
         initialDate={initialDate}
         forGig={forGig}
+        startSongIds={startSongIds}
       />
     );
   }

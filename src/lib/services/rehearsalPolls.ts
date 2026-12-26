@@ -13,7 +13,7 @@ import { builtinText } from '@/lib/i18n/builtins';
 import { pollNotifyTargets } from '@/lib/pollPermissions';
 import { isProposalExpired } from '@/lib/proposalExpiry';
 import { newUuid } from '@/lib/uuid';
-import { showAppToast } from '@/lib/appToast';
+import { showAppToast, type AppToast } from '@/lib/appToast';
 import { mergeRecurrenceRule } from '@/lib/recurrenceSkips';
 import { withSeriesEnd, type SeriesEnd } from '@/lib/seriesEnds';
 import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from './eventTasks';
@@ -339,18 +339,24 @@ export const offerToTellAgain = (unsent: UnsentNotices, message: string): void =
 /**
  * After a lock-in, one toast that says all of it: what was not saved (119:
  * the songs, the poll's link), nobody told, with Send it again (272), or both.
- * `done` only when everything went.
+ * `done` only when everything went. `open`: the rehearsal's page, where what was not saved
+ * is tried again: the toast that says "Open it" has the button that does.
  */
 export const sayLockedIn = (
   { unsaved, unsent }: { unsaved?: { songs: number; link: boolean; tasks?: number; subs?: boolean }; unsent?: UnsentNotices | null },
   done: string,
-  onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void,
+  onShowToast?: (message: string, type: 'success' | 'error' | 'info', action?: AppToast['action']) => void,
+  open?: () => void,
 ): void => {
   const missing = !!unsaved && (unsaved.songs > 0 || unsaved.link || !!unsaved.tasks || !!unsaved.subs);
   const said = lockedInMessage(unsaved);
   if (unsent) {
     offerToTellAgain(unsent, missing ? `${said.text} ${t('The band wasn’t told.')}` : t('Rehearsal scheduled. The band wasn’t told.'));
-  } else if (missing) onShowToast?.(said.text, said.type);
+  } else if (missing) {
+    const again = !!unsaved && (unsaved.songs > 0 || !!unsaved.tasks || !!unsaved.subs);
+    if (open && again) onShowToast?.(said.text, said.type, { label: t('Open', { context: 'verb' }), onClick: open });
+    else onShowToast?.(said.text, said.type);
+  }
   else onShowToast?.(done, 'success');
 };
 

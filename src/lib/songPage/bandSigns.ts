@@ -3,6 +3,7 @@ import { parseLyrics, splitChords } from '@/lib/lyrics';
 import { normalizeLyrics, parseSectionName } from '@/lib/songFormat';
 import { stripVoiceMarkers } from '@/lib/voiceParts';
 import { cueAt, playOut, type PlayedBar } from './play';
+import { isName } from './shownWords';
 import type { Model, Tok } from './words';
 
 /** A band sign on a song with no chart: which written line (blank ones not counted), which word of it; w -1 on a section's name = the whole section. */
@@ -36,7 +37,7 @@ export function signsOf(m: Model, toks: Tok[]): Sign[] {
     if (!k.sign) continue;
     const a = m.plain.lastIndexOf('\n', k.o - 1) + 1, b = m.plain.indexOf('\n', k.o), line = m.plain.slice(a, b < 0 ? undefined : b);
     if (!line.trim()) continue;
-    const l = m.plain.slice(0, a).split('\n').filter((x) => x.trim()).length, w = line.startsWith('# ') ? -1 : Math.min((line.slice(0, k.o - a).match(/\S+(?=\s)/g) || []).length, line.trim().split(/\s+/).length - 1);
+    const l = m.plain.slice(0, a).split('\n').filter((x) => x.trim()).length, w = isName(line) ? -1 : Math.min((line.slice(0, k.o - a).match(/\S+(?=\s)/g) || []).length, line.trim().split(/\s+/).length - 1);
     if (!signAt(out, l, w)) out.push({ l, w, ...k.sign });
   }
   return sorted(out);
@@ -186,3 +187,9 @@ export function fromBars(chart: SongChart, lyrics: string): Sign[] {
   });
   return out;
 }
+/** How many times a bar (or a whole section, bar -1) is played in the song. */
+export function timesPlayed(chart: SongChart, [s, b]: readonly [number, number]): number {
+  return playOut(chart).reduce((n, p) => Math.max(n, b < 0 ? (p.s === s ? p.n : 0) : p.bars.reduce((m, x) => (x.s === s && x.b === b ? Math.max(m, x.n) : m), 0)), 0);
+}
+/** What is written for every time (0), or for one time only. */
+export const signAtTime = (x: Cued, n: number): string | undefined => (n ? x.times?.[n] : x.cue);

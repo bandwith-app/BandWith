@@ -22,6 +22,7 @@ import {
   Save,
   AlertTriangle,
   ChevronRight,
+  Calendar,
   FileText,
   Upload,
   MessageSquare,
@@ -207,6 +208,8 @@ interface SetlistManagerViewProps {
   onCreateBand?: () => void;
   /** Setlists of a gig or a rehearsal in the next days: having their audio on the device comes first. */
   soonSetlists?: readonly string[];
+  /** "New rehearsal" in a setlist's options (admins): the page that makes one, with these songs. */
+  onNewRehearsal?: (bandId: string, songIds: string[]) => void;
 }
 
 type ViewMode = 'songs' | 'setlists';
@@ -241,7 +244,7 @@ let openedAsk = 0;
 
 const SET_KEY_DONE = 'bw-set-key-changed';
 
-export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose, onCreateBand, soonSetlists }) => {
+export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose, onCreateBand, soonSetlists, onNewRehearsal }) => {
   const t = useT();
   const { selectedBand, bands, isAdmin, refreshBands, loading: bandsLoading } = useBand();
   // No real band (src/lib/bandFeatures.ts): there is no band library to load,
@@ -2628,6 +2631,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           ...(running && songPages && !editMode && canEditThis && !editorLoadFailed
             ? [{ key: 'edit', label: t('Edit setlist'), icon: <Pencil />, onSelect: () => setSetlistEditing(true) }]
             : []),
+          // Not while the setlist is being changed: the rehearsal takes the saved one.
+          ...(onNewRehearsal && canEditThis && !editMode && !mine && editorBandRef.current.id && editorRows.length > 0
+            ? [{ key: 'rehearsal', label: t('New rehearsal'), icon: <Calendar />, onSelect: () => onNewRehearsal(editorBandRef.current.id!, editorRows.map((r) => r.item.songId)) }]
+            : []),
           {
             key: 'export',
             label: t('Export setlist as PDF'),
@@ -3102,6 +3109,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     </>
   );
 
+  // The same place in both layouts: a tablet turned or a foldable opened keeps
+  // the open song, its editor and what is being typed (they were closed).
+  const overlays = <React.Fragment key="over">{repOverlays}</React.Fragment>;
+
   if (hubShell) {
     const repTabs: HubTab[] = [
       { key: 'songs', label: t('Songs'), icon: <Music2 className="w-5 h-5" />, count: all ? allSongs(places.lists, places.bands).length : songsNotRead ? undefined : shownSongs.length },
@@ -3195,13 +3206,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         >
           <div className={cn('flex flex-col gap-4 pt-2 pb-6', hubShell === 'rail' && 'px-1')}>{repBody}</div>
         </HubLayout>
-        {repOverlays}
+        {overlays}
       </>
     );
   }
 
   return (
+    <>
     <motion.div
+      key="phone"
       initial={{ x: '100%' }}
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
@@ -3241,8 +3254,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         </div>
       )}
 
-      {repOverlays}
     </motion.div>
+    {overlays}
+    </>
   );
 };
 

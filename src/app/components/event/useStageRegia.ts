@@ -13,10 +13,12 @@ import {
   audioFailureFor,
   createRegiaPlayer,
   type AudioFailure,
+  type PlayableAudio,
   playableUrl,
   type RegiaPlayer,
   type RegiaPlayerSnapshot,
 } from '@/lib/regiaAudio';
+import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from '@/lib/previousRecording';
 import { audioStart } from '@/lib/playSequence';
 import { stopPlayer } from '@/lib/audioPlayer';
 import { currentAudioOutput, onAudioOutputChange, outputWarning, setPlaybackSession, type AudioOutput } from '@/lib/audioOutput';
@@ -137,8 +139,8 @@ export interface RegiaCue {
 /** A file this far off the shared playhead is moved back to it (after a Sync here, a slow start). */
 export const CUE_DRIFT_MS = 80;
 
-/** Why Play didn't work: a download reason, or the song is still coming down (no copy to play yet). */
-export type PlayFailure = AudioFailure | 'pending';
+/** Why Play didn't work: a download reason, the song is still coming down (no copy to play yet), or its link doesn't answer. */
+export type PlayFailure = AudioFailure | 'pending' | 'slow';
 
 /** What the Regia card says after Play (or adding a song) didn't work. */
 export type RegiaError =
@@ -149,6 +151,71 @@ export type RegiaError =
   | { kind: 'changed' };
 
 const online = () => (typeof navigator === 'undefined' ? true : navigator.onLine !== false);
+
+/** What Play is asked for: `id` is the setlist's row, `songId` the song itself. */
+interface StartSong {
+  id: string;
+  songId?: string;
+  title: string;
+  audio?: string | null;
+}
+
+/** `p`, or null once `ms` have gone by. */
+const within = <T,>(p: Promise<T>, ms: number): Promise<T | null> => {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((r) => {
+    timer = setTimeout(() => r(null), Math.max(0, ms));
+  });
+  return Promise.race([p, late]).finally(() => clearTimeout(timer));
+};
+/** Nobody takes the copy kept in memory: let it go (a whole recording). */
+const letGo = (src: PlayableAudio | null) => {
+  if (src?.url.startsWith('blob:')) URL.revokeObjectURL(src.url);
+};
+
+/**
+ * A song's recording into the player: the copy here, or its link; nothing coming from that in LINK_MS (address and
+ * sound together), or refused, the previous recording saved here (`why`). With none, the link has GIVE_UP_MS (`slow`).
+ * A link that answers later changes nothing. Null: nobody waits for it any more (`current`).
+ */
+async function loadRecording(player: RegiaPlayer, ref: string, songId: string, current: () => boolean): Promise<{ ok: boolean; local: boolean; why?: PreviousWhy; slow?: boolean } | null> {
+  const asked = Date.now();
+  const link = { src: null as PlayableAudio | null, ok: false, live: true };
+  const coming = (async () => {
+    const src = await playableUrl(ref, songId).catch(() => null);
+    if (!link.live || !current()) {
+      letGo(src);
+      return true;
+    }
+    link.src = src;
+    const ok = !!src && (await player.load(src.url));
+    if (link.live) link.ok = ok;
+    return true;
+  })();
+  let answered = !!(await within(coming, LINK_MS));
+  // A copy on the device only takes the time to open it.
+  if (!answered && link.src?.local) answered = await coming;
+  if (!current()) return null;
+  const why = (): PreviousWhy => (!online() ? 'offline' : answered ? 'refused' : 'slow');
+  if (!link.ok && !link.src?.local) {
+    const other = await playableUrl(ref, songId, true).catch(() => null);
+    if (!current() || link.ok) letGo(other);
+    if (!current()) return null;
+    if (!link.ok && other?.local) {
+      link.live = false;
+      const ok = await player.load(other.url);
+      return current() ? { ok, local: true, why: other.previous ? why() : undefined } : null;
+    }
+    if (!link.ok && !answered) answered = !!(await within(coming, asked + GIVE_UP_MS - Date.now()));
+    if (!current()) return null;
+  }
+  if (!link.ok && !answered) {
+    link.live = false;
+    player.unload();
+    return { ok: false, local: false, slow: true };
+  }
+  return { ok: link.ok, local: !!link.src?.local, why: link.src?.previous ? why() : undefined };
+}
 
 const IDLE: RegiaPlayerSnapshot = { status: 'idle', positionMs: 0, durationMs: null };
 
@@ -228,6 +295,12 @@ export function useStageRegia({
    */
   const fileRef = useRef<string | null>(null);
   const [error, setError] = useState<RegiaError | null>(null);
+  /** A song's recording is on its way into the player: its link asked for, or its file. */
+  const [opening, setOpening] = useState(false);
+  /** The song's previous recording is in the player (row id), and why the new one isn't. */
+  const [standIn, setStandIn] = useState<{ id: string; why: PreviousWhy } | null>(null);
+  /** The last song asked for, as it was asked: Try again. */
+  const askedRef = useRef<[song: StartSong, at?: number, from?: number] | null>(null);
   /** Live v2: the cue the file plays on, while it does (sent with the state: the band reads it on the shared clock). */
   const cueRef = useRef<RegiaCue | null>(null);
 
@@ -284,6 +357,7 @@ export function useStageRegia({
     // Its cue goes with it: turned on again mid-song, the file comes back in at its place.
     cueRef.current = null;
     setLoadedId(null);
+    setOpening(false);
     setSnap(IDLE);
   }, []);
 
@@ -429,17 +503,20 @@ export function useStageRegia({
   // ── Playing ──────────────────────────────────────────────────────────
   const start = useCallback(
     /** `at`: live v2, when position 0 of the file plays (this device's clock); absent: now, from where it is. `from`: not before then. */
-    async (song: { id: string; title: string; audio?: string | null }, at?: number, from?: number) => {
+    async (song: StartSong, at?: number, from?: number) => {
       const player = playerRef.current;
       if (!player) return false;
       const op = ++playOp.current;
       const current = () => playOp.current === op && playerRef.current === player;
+      askedRef.current = [song, at, from];
       setError(null);
+      setOpening(false);
       if (fileRef.current !== song.id || ['idle', 'error'].includes(player.snapshot().status)) {
         // The card shows this song from now on (also when it can't play: the message is about it).
         loadedRef.current = { id: song.id, title: song.title };
         fileRef.current = null;
         setLoadedId(song.id);
+        setStandIn(null);
         if (!song.audio) {
           // No audio: the band still moves to it; nothing plays, and the card says so.
           // The previous song's file goes too, so Play can't send it to the mixer again (audit 06 #8).
@@ -450,38 +527,24 @@ export function useStageRegia({
           publish({ on: true, playing: false, positionMs: 0, durationMs: null });
           return false;
         }
-        // The row says which song it is; one off the setlist is the song itself.
-        const songId = ctx.current.songs.find((s) => s.id === song.id)?.songId ?? song.id;
-        let src = await playableUrl(song.audio, songId);
-        if (!current()) {
-          // Nobody takes the copy kept in memory: let it go (a whole recording).
-          if (src?.url.startsWith('blob:')) URL.revokeObjectURL(src.url);
-          return false;
-        }
-        let ok = !!src && (await player.load(src.url));
-        if (!current()) return false;
-        // Nothing came from the link: the song's other recording saved here, if its band replaced it.
-        const other = !ok && src && !src.local ? await playableUrl(song.audio, songId, true) : null;
-        if (!current()) {
-          if (other?.url.startsWith('blob:')) URL.revokeObjectURL(other.url);
-          return false;
-        }
-        if (other?.local) {
-          src = other;
-          ok = await player.load(other.url);
-          if (!current()) return false;
-        }
-        if (ok) fileRef.current = song.id;
-        if (!ok) {
+        setOpening(true);
+        const got = await loadRecording(player, song.audio, song.songId ?? song.id, current);
+        if (!got || !current()) return false;
+        setOpening(false);
+        if (got.why && got.ok) setStandIn({ id: song.id, why: got.why });
+        if (got.ok) fileRef.current = song.id;
+        else {
           const known = audioRef.current[song.audio];
           // Not on the device yet and the link can't stream (Drive on iOS): it's coming, wait.
-          const pending = !src?.local && online() && (known?.state === 'queued' || known?.state === 'downloading');
+          const pending = !got.local && online() && (known?.state === 'queued' || known?.state === 'downloading');
           setError({
             kind: 'load',
             title: song.title,
             reason: pending
               ? 'pending'
-              : audioFailureFor({ online: online(), downloadReason: known?.state === 'failed' ? known.reason : undefined, local: !!src?.local }),
+              : got.slow && online()
+                ? 'slow'
+                : audioFailureFor({ online: online(), downloadReason: known?.state === 'failed' ? known.reason : undefined, local: got.local }),
           });
           publish({ on: true, playing: false, positionMs: 0, durationMs: null });
           return false;
@@ -513,10 +576,19 @@ export function useStageRegia({
       }
       cueRef.current = null;
       ctx.current.select(i);
-      await start({ id: song.id, title: song.title, audio: song.audio });
+      await start({ id: song.id, songId: song.songId, title: song.title, audio: song.audio });
     },
     [on, start, askLead],
   );
+
+  /** The song that didn't load, asked for again: at its place when it follows the band's playhead. */
+  const tryAgain = useCallback(async () => {
+    const asked = askedRef.current;
+    if (!on || !asked) return;
+    const i = ctx.current.songs.findIndex((s) => s.id === asked[0].id);
+    if (i < 0 || (asked[1] != null && cueRef.current?.songId === asked[0].id)) await start(...asked);
+    else await play(i);
+  }, [on, play, start]);
 
   /** Play / pause the song in the player (or play the current song when none is loaded). */
   const toggle = useCallback(async () => {
@@ -545,6 +617,7 @@ export function useStageRegia({
   const stop = useCallback(async () => {
     // A song still loading doesn't start after Stop either.
     playOp.current += 1;
+    setOpening(false);
     cueRef.current = null;
     await playerRef.current?.stop();
   }, []);
@@ -580,7 +653,7 @@ export function useStageRegia({
       cueRef.current = next;
       // Resume, its count-in heard after it (this device just opened Live): silent until its bar.
       if (next.startAt != null && next.startAt > clockNow()) {
-        const file = { id: song.id, title: song.title, audio: song.audio };
+        const file = { id: song.id, songId: song.songId, title: song.title, audio: song.audio };
         void player!.stop(0).then(() => {
           if (cueRef.current === next) void start(file, next.zeroAt, next.startAt);
         });
@@ -592,7 +665,7 @@ export function useStageRegia({
       return;
     }
     cueRef.current = next;
-    void start({ id: song.id, title: song.title, audio: song.audio }, next.zeroAt, next.startAt);
+    void start({ id: song.id, songId: song.songId, title: song.title, audio: song.audio }, next.zeroAt, next.startAt);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [on, cueKey, start, stop, publish]);
 
@@ -701,7 +774,7 @@ export function useStageRegia({
       jump(added.id, order, rowsAfter);
       if (moved) ctx.current.rebasePendingOrder!(order, rowsAfter);
       done();
-      return start({ id: added.id, title: song.title, audio: song.audio });
+      return start({ id: added.id, songId: song.id, title: song.title, audio: song.audio });
     },
     [on, start, askLead],
   );
@@ -781,13 +854,16 @@ export function useStageRegia({
     /** Index of the next song that can play here (null: none). */
     nextPlayable,
     error,
+    tryAgain,
+    /** The song loaded plays its previous recording: why the new one doesn't. */
+    previous: standIn && standIn.id === loadedId ? standIn.why : null,
     dismissError: () => setError(null),
     /** Where this device's sound comes out (native apps; null in a browser). */
     output,
     /** The output isn't fit for a gig: the device's speaker, or Bluetooth. */
     outputWarning: outputWarning(output),
     /** The player on this device. */
-    status: snap.status,
+    status: opening ? ('loading' as const) : snap.status,
     positionMs: snap.positionMs,
     durationMs: snap.durationMs,
     loadedId,

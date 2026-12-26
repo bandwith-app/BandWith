@@ -2,6 +2,7 @@ import React from 'react';
 import { Music2, Plus } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
+import { ChordToken } from '@/app/components/ui/MusicSymbol';
 import { cn } from '@/app/components/ui/utils';
 import { voiceClass, voicePartLabel } from '@/app/components/ui/VoiceParts';
 import { useFlag } from '@/lib/appFlags';
@@ -101,6 +102,22 @@ export const WordsBar: React.FC<{ words: WordsBox }> = ({ words }) => {
           <Voices words={words} line className="flex-1 min-w-0" />
         ) : (
           <SideRow className="flex-1 min-w-0">
+            {words.chords.list.length > 0 && (
+              <span role="group" aria-label={t('Chords of the song')} data-bar-chords className="contents">
+                {words.chords.list.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={words.chords.on === c}
+                    aria-disabled={!words.chords.put || undefined}
+                    onClick={() => words.chords.put?.(c)}
+                    className={cn('h-11 min-w-11 px-3 rounded-full bw-label-md normal-case shrink-0 border-[1.5px] border-foreground aria-disabled:opacity-40', words.chords.on === c && 'bg-foreground text-background')}
+                  >
+                    <ChordToken token={c} />
+                  </button>
+                ))}
+              </span>
+            )}
             {voicesOn && words.hasWords && (
               <button type="button" onClick={words.selectHere} className={cn(CHIP, 'border-foreground border-[1.5px]')}>
                 <span aria-hidden className="text-[16px] font-semibold underline decoration-2 underline-offset-2">

@@ -1,0 +1,66 @@
+# The checks without a browser (types, lint, unit tests, database suites) for a piece of work before
+# it is joined, on a branch of its own: check/<name>. It takes minutes, and leaves the computer free.
+name: Quick check
+on:
+  workflow_dispatch:
+  push:
+    branches: ['check/**']
+permissions:
+  contents: read
+concurrency:
+  group: quick-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  static:
+    name: Types and lint (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [typecheck, lint, 'e2e:typecheck', 'e2e:models:docs --check']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm ${{ matrix.part }}
+  unit:
+    name: Unit tests (${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:run --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+  pglite:
+    name: PGlite suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: supabase/tests/pglite-runner/package-lock.json
+      - run: npm ci --prefix supabase/tests/pglite-runner --ignore-scripts
+      - run: node supabase/tests/pglite-runner/run.mjs
