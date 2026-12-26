@@ -373,7 +373,7 @@ export const RELEASES: WhatsNewRelease[] = [
       {
         id: 'tour',
         title: 'A short tour of the app',
-        body: 'Settings › Help & support › Show the tour again: a few steps that point at the main controls.',
+        body: 'Help & support › Show the tour again: a few steps that point at the main controls.',
         feature: 'guided-tour',
         article: 'welcome-tour',
         place: 'tour',

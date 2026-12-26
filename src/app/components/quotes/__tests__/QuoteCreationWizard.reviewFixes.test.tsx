@@ -175,12 +175,21 @@ describe('L5: the leave question promises a hold only for a quote with a date', 
 });
 
 describe('L3: the title has room at 320px', () => {
-  it('on a narrow phone the title goes on its own line under Save draft', async () => {
-    await openNew();
-    const cls = screen.getByTestId('quote-wizard-title').className;
-    expect(cls).toContain('max-[359px]:basis-full');
-    expect(cls).toContain('max-[359px]:order-last');
-    expect(screen.getByRole('button', { name: 'Save draft' }).className).toContain('max-[359px]:ml-auto');
+  it('when Save draft leaves the title no room, it goes whole on its own line', async () => {
+    const wide = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(200);
+    const row = vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(328);
+    const seen = vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([{}] as unknown as DOMRectList);
+    try {
+      await openNew();
+      const cls = screen.getByTestId('quote-wizard-title').className;
+      expect(cls).toContain('basis-full');
+      expect(cls).toContain('order-last');
+      expect(cls).not.toContain('truncate');
+    } finally {
+      wide.mockRestore();
+      row.mockRestore();
+      seen.mockRestore();
+    }
   });
 });
 

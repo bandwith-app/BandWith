@@ -32,10 +32,10 @@ vi.mock('@/lib/services/pricing', async (orig) => ({
 // The shared setup mocks ResizeObserver with an arrow function, which
 // vitest 4 cannot call with `new`.
 // Overwritten per test: the server's count of a day, and the days marked busy.
-const free = vi.hoisted(() => ({ day: null as null | { free: number; total: number }, busy: [] as { userId: string; day: string }[] }));
+const free = vi.hoisted(() => ({ day: null as null | { free: number; total: number }, busy: [] as { userId: string; day: string }[], today: new Date().toLocaleDateString('en-CA') }));
 vi.mock('@/lib/bandAvailability', async (orig) => ({
   ...(await orig<typeof import('@/lib/bandAvailability')>()),
-  useBandFreeDays: () => (free.day ? new Map([['2099-12-01', free.day]]) : null),
+  useBandFreeDays: () => (free.day ? new Map([['2099-12-01', free.day], [free.today, free.day]]) : null),
 }));
 vi.mock('@/lib/services/busyDays', () => ({ listBusyDays: async () => free.busy }));
 
@@ -162,6 +162,27 @@ describe('a day not everybody is free', () => {
     free.day = { free: 1, total: 2 };
     open(draftAt(0, 4));
     expect(await screen.findByText('1 of 2 free · 1 busy in another calendar')).toBeTruthy();
+  });
+});
+
+describe('the open calendar helps choose the day', () => {
+  afterEach(() => { free.day = null; });
+
+  it('before a day is picked, each day says how many are free, and the colors are explained', () => {
+    free.day = { free: 1, total: 2 };
+    open();
+    expect(screen.getByRole('button', { name: /, 1 of 2 free$/ }).getAttribute('aria-current')).toBe('date');
+    expect(screen.getByText('Free in band calendars · 2 members')).toBeTruthy();
+  });
+
+  it('a day with something on it says what, and the next free day is one tap away', () => {
+    const gig = { id: 'evt-9', type: 'gig', title: 'Pier 40 Party', date: '2099-12-01', band_id: 'band-1' };
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draftAt(0, 4) as any} currentUserId="me" bandMembers={roster} existingEvents={[gig] as any} />);
+    const row = screen.getByTestId('gig-row-date');
+    expect(row.textContent).toContain('Dec 1 has a gig — Dec 2 is free.');
+    fireEvent.click(within(row).getByRole('button', { name: 'Dec 2' }));
+    expect(row.textContent).toContain('Dec 2');
+    expect(row.textContent).not.toContain('has a gig');
   });
 });
 

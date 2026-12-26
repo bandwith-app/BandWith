@@ -645,7 +645,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
 
   // ── 2.0: where it stands, then its one next step ──────────────────────────
   const clientName = (quote.clientCompany || quote.clientName || '').trim();
-  const toClient = (named: string, plain: string) => (clientName ? t(named, { name: clientName }) : t(plain));
+  // Each text is written out where it is used, so the check of the translations sees it.
+  const toClient = (named: (name: string) => string, plain: string) => (clientName ? named(clientName) : plain);
 
   /** The page's main button: in the bar at the bottom of the quote, or here when it has none (a test, an embed). */
   const mainButton = (act: PageAct | null) => {
@@ -738,7 +739,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
               {t('The client gets a personal link: they accept it, decline it or ask you a question without an account, and you see it here.')}
             </p>
           </Card>
-          {mainButton({ label: toClient('Send to {name}', 'Send to client'), icon: <Send className="w-4 h-4" />, onClick: () => onSend('sent') })}
+          {mainButton({ label: toClient((name) => t('Send to {name}', { name }), t('Send to client')), icon: <Send className="w-4 h-4" />, onClick: () => onSend('sent') })}
         </section>
         {answeredElsewhere}
         {children}
@@ -764,12 +765,12 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       : status === 'declined'
         ? onCopy ? { label: t('Make a copy'), icon: <Copy className="w-4 h-4" />, onClick: onCopy } : null
         : asking
-          ? { label: toClient('Reply to {name}', 'Reply to the client'), icon: <MessageSquare className="w-4 h-4" />, onClick: openReply }
+          ? { label: toClient((name) => t('Reply to {name}', { name }), t('Reply to the client')), icon: <MessageSquare className="w-4 h-4" />, onClick: openReply }
           : expired
             ? onRenew ? { label: t('Send with a new date'), icon: <Send className="w-4 h-4" />, onClick: onRenew } : null
             : unannounced
               ? { label: t('Send the update'), icon: <Send className="w-4 h-4" />, onClick: () => onSend('updated') }
-              : { label: toClient('Remind {name}', 'Remind client'), icon: <Bell className="w-4 h-4" />, onClick: () => onSend('reminder') };
+              : { label: toClient((name) => t('Remind {name}', { name }), t('Remind client')), icon: <Bell className="w-4 h-4" />, onClick: () => onSend('reminder') };
 
   const said = (m: QuoteActivity) => (
     <li
@@ -944,7 +945,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           {!asking && replyForm}
           {!asking && !revoked && !writing && (
             <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<MessageSquare className="w-4 h-4" />} onClick={openReply}>
-              {toClient('Write to {name}', 'Write to the client')}
+              {toClient((name) => t('Write to {name}', { name }), t('Write to the client'))}
             </PillButton>
           )}
         </Card>

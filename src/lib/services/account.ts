@@ -1,6 +1,7 @@
 import { supabase } from '../supabase';
 import { t } from '@/lib/i18n';
 import { holdDeletionSignOut } from '@/lib/deletionSignOut';
+import { placeOf } from '@/lib/bandTab';
 
 /** Whether the server took BandWith off the person's Apple Account (missing: it didn't try). */
 type AppleOutcome = { apple?: 'revoked' | 'not_revoked' };
@@ -75,6 +76,6 @@ async function deleteMyAccountNow(appleCode?: string): Promise<DeleteAccountResu
   return {
     ok: false,
     reason: 'error',
-    message: t('We couldn’t delete your account. Check your connection and try again. If it keeps failing, see Help & support in Settings.'),
+    message: t('We couldn’t delete your account. Check your connection and try again. If it keeps failing, see {place}.', { place: placeOf('help', t) }),
   };
 }
