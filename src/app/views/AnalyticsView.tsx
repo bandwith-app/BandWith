@@ -383,7 +383,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
       testId="money-by-type"
     >
       {feesFailed ? (
-        <LoadFailed compact message={t('Couldn’t load your numbers')} onRetry={retryFees} />
+        <LoadFailed compact message={t('Couldn’t load your numbers')} noSignal={t('Not loaded')} onRetry={retryFees} />
       ) : yearGigs === null && bandId ? (
         <div className="flex justify-center py-4">
           <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
@@ -473,7 +473,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   // Nothing of the band's money loaded: said once, and one Try again reads it all.
   const allFailed = moFailed && !overview && dashFailed && feesFailed;
   // 179 review M2: the dashboard's figures (gigs counted, revenue) that did not load.
-  const dashFailedNote = dashFailed && dash ? <LoadFailed compact message={t('Couldn’t load your numbers')} onRetry={dash.retry} /> : null;
+  const dashFailedNote = dashFailed && dash ? <LoadFailed compact message={t('Couldn’t load your numbers')} noSignal={t('Not loaded')} onRetry={dash.retry} /> : null;
   const dashStaleNote = dashStale && dash ? <StaleCopyNote savedAt={lastSyncedAt()} onRetry={dash.retry} /> : null;
   // Revenue change (Figma: inverse card, 32pt dot value, lime chart icon); not a "--" for a read that failed.
   const changeCard = dashFailed ? null : (
@@ -548,7 +548,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
     <Card className="p-5 gap-4">
       <h2 className="bw-label-md">{t('Monthly breakdown')}</h2>
       {feesFailed ? (
-        <LoadFailed compact message={t('Couldn’t load your numbers')} onRetry={retryFees} />
+        <LoadFailed compact message={t('Couldn’t load your numbers')} noSignal={t('Not loaded')} onRetry={retryFees} />
       ) : monthlyFees === null && bandId ? (
         // Review L7: the months still loading are not $0 bars. No band: nothing
         // will load, so the empty chart shows (it spun forever).

@@ -271,16 +271,14 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     if (picking) hideMenus();
   }, [picking]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // My pencil: the song stops, the menus go, and every tap on the page writes. An uploaded page can't be written on yet.
-  const writable = read.tabs.filter((x) => x !== 'score' || !!digital);
-  const canPencil = !empty && writable.length > 0;
+  // My pencil: the song stops, the menus go, and every tap on the page writes. The pages of a file can't be written on yet.
+  const canPencil = !empty && !paper;
   const takePencil = () => {
     // Options was opened from a menu that is about to go: the sheet would give the focus to the first button of the page, and bring it into view.
     root.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
     setSheet(null);
     if (live || phase === 'paused') play.stop();
     soon?.stop();
-    if (paper) read.show(writable.includes('structure') ? 'structure' : 'chords');
     mineHere?.setShow(true);
     menus.hide();
     pencil.start();
@@ -590,11 +588,20 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const onScore = read.tab === 'score' && !!digital && !content.chart;
   const ctx = play.follow.ctx;
   const scoreChords = React.useMemo(() => (onScore ? wordChords(ctx, content.lyrics) : null), [onScore, ctx, content.lyrics]);
+  /** Pages that don't move yet: the way to show where the parts start (admins). */
+  const edit = React.useRef(p.onEdit);
+  edit.current = p.onEdit;
+  // A band's file lent to a song of mine: the band shows where its parts start.
+  const canPlace = isAdmin && song.chart_url === content.score;
+  const still = React.useMemo(() => ({ onPlace: canPlace ? () => edit.current('files') : undefined }), [canPlace]);
   // The words, the chart or the score: drawn again when they change, not at every bar that lights in them.
   const music = React.useMemo(
     () =>
       read.tab === 'score' && digital ? (
         <ScorePane page={{ bars: scoreBars, full: !signs, chords: scoreChords }} song={{ ...content, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={song.title} />
+      ) : read.tab === 'score' && content.score ? (
+        // The score on paper: its pages move with the song too.
+        <ScoreView score={content.score} songId={song.id} title={song.title} song={content} still={still} />
       ) : read.view ? (
         <VoiceAssignmentScope songId={song.id} songTitle={song.title} lyrics={content.lyrics}>
           <div data-fit={fits || undefined}>
@@ -611,7 +618,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           </div>
         </VoiceAssignmentScope>
       ) : null,
-    [read.tab, read.view, digital, scoreBars, scoreChords, signs, content, size, shownSize, chartHere, fits, live, song.id, song.title],
+    [read.tab, read.view, digital, scoreBars, scoreChords, signs, content, size, shownSize, chartHere, fits, live, song.id, song.title, still],
   );
   const followed = (
     <TransposeProvider semitones={p.written.semitones} songKey={p.written.key}>
@@ -638,7 +645,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           {!empty && (
             <span data-item style={{ ['--i' as string]: 2 }} className="shrink-0 flex gap-3">
               {/* A band's admin edits here, and has the pencil first in Options. */}
-              {isAdmin ? <IconButton label={t('Edit song')} size="sm" icon={<Pencil />} onClick={() => p.onEdit(null)} /> : canPencil && !paper && !pencil.on && <IconButton label={t('My pencil')} size="sm" icon={<MyPencilIcon />} onClick={takePencil} />}
+              {isAdmin ? <IconButton label={t('Edit song')} size="sm" icon={<Pencil />} onClick={() => p.onEdit(null)} /> : canPencil && !pencil.on && <IconButton label={t('My pencil')} size="sm" icon={<MyPencilIcon />} onClick={takePencil} />}
               <IconButton label={t('My setup')} size="sm" icon={<Sliders />} onClick={() => setSheet('setup')} aria-haspopup="dialog" />
             </span>
           )}
@@ -683,7 +690,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
             ) : read.tab === 'score' && content.score ? (
               <>
                 {moved && <p className="bw-body-sm text-muted-foreground py-2">{t('Printed in {own}, the setlist plays it in {key}.', { own: drawnKey(p.written.key!), key: drawnKey(moved) })}</p>}
-                <ScoreView score={content.score} songId={song.id} title={song.title} />
+                {followed}
               </>
             ) : read.view ? (
               followed

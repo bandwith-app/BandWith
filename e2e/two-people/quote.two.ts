@@ -228,8 +228,11 @@ test('from a quote to the stage', async () => {
     await onServer('accepted', () => [link().status, link().accepted_name], ['accepted', CLIENT]);
   });
   await step('Q7 Toni is told, the quote leads to the gig, and the two members are asked', async () => {
-    await sees(toni, { inbox: [/accepted/i], bell: 'some' }, note);
-    await openNotice(toni, /accepted/i);
+    // It comes over the page he is on, and leads to the quote.
+    const card = toni.page.getByTestId('finance-attention').filter({ visible: true }).last();
+    await expect(card).toContainText(toni.t('{name} accepted the quote', { name: CLIENT }), { ignoreCase: true });
+    await toni.shot('accepted-card');
+    await card.getByRole('button', { name: new RegExp(escapeRe(toni.t('Open the quote')), 'i') }).click();
     await expect(quotePage(toni)).toBeVisible();
     await expect(toni.page.getByText(new RegExp(escapeRe(toni.t('Accepted by {name}', { name: CLIENT })))).filter({ visible: true }).first()).toBeVisible();
     await toni.shot('accepted-quote');
@@ -238,6 +241,9 @@ test('from a quote to the stage', async () => {
     await toni.settle();
     await expect(eventDetail(toni)).toContainText(new RegExp(TITLE, 'i'));
     await onServer('one gig, on the 23rd, confirmed', () => gigs().map((g) => [g.status, g.event_date.slice(8, 10)]), [['confirmed', '23']]);
+    // Opened once, the card does not come again; the notice stays in the Inbox.
+    await toni.reopen();
+    await sees(toni, { inbox: [/accepted/i], calendar: [TITLE] }, note);
     for (const p of [gian, marta]) await sees(p, { home: [new RegExp(`^rsvp:.*${TITLE}`, 'i')], calendar: [TITLE], bell: 'some' }, note);
   });
   await step('Q8 Marta can, Gian can’t, each from Home; Toni sees that somebody is missing', async () => {

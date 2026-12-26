@@ -23,6 +23,15 @@ vi.mock('@/lib/supabase', () => ({
 }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ selectedBand: { id: 'band-1', members: [] }, isAdmin: true }), useBand: () => ({}) }));
+// jsdom draws nothing: a PDF of two pages.
+vi.mock('@/lib/pages/store', async (orig) => ({ ...(await orig<object>()), useSongPaper: () => ({ paper: null, ready: true }), pageFile: async (_: unknown, ref: string) => new File(['x'], ref) }));
+const opened = vi.hoisted(() => ({ outside: vi.fn(async () => 'opened') }));
+vi.mock('@/lib/bandChartOpen', async (orig) => ({ ...(await orig<object>()), openBandChart: opened.outside }));
+vi.mock('@/lib/pages/draw', async (orig) => ({
+  ...(await orig<object>()),
+  openPages: async () => ({ kind: 'picture', url: '', count: 2, w: 100, h: 140, close: () => {} }),
+  drawPage: () => ({ canvas: Promise.resolve(null), cancel: () => {} }),
+}));
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
 vi.mock('@/lib/services/personalLayer', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/personalLayer')>()),
@@ -248,7 +257,7 @@ describe('46 the score is a view like the others', () => {
     act(() => openLyrics(doc({}, { score: 'sb://song-files/band-1/chart/ferry-chart.pdf' })));
     fireEvent.click(within(reader()).getByRole('tab', { name: 'Score' }));
     const view = await within(reader()).findByTestId('score-view');
-    await waitFor(() => expect(view.querySelector('iframe, img, object')?.getAttribute('src') ?? view.querySelector('object')?.getAttribute('data')).toContain('ferry-chart.pdf'));
+    expect(await within(view).findAllByRole('group', { name: /^Page \d of 2$/ })).toHaveLength(2);
   });
 });
 
@@ -264,14 +273,19 @@ describe('a score that is a link to another site (audit of #725, L2)', () => {
   });
 });
 
+// The setup's stand-in can't be made with `new`: every page is near here.
+beforeEach(() => void vi.stubGlobal('IntersectionObserver', undefined));
+afterEach(() => void vi.unstubAllGlobals());
+
 describe('46 (review M3) a PDF score always has the phone’s own viewer one tap away', () => {
-  it('the file in the page, and Open the score under it', async () => {
+  it('its pages, and Open the score above them', async () => {
     render(<LyricsViewer />);
     act(() => openLyrics(doc({}, { score: 'sb://song-files/band-1/chart/ferry-chart.pdf' })));
     fireEvent.click(within(reader()).getByRole('tab', { name: 'Score' }));
     const view = await within(reader()).findByTestId('score-view');
-    await waitFor(() => expect(view.querySelector('iframe')).not.toBeNull());
-    expect(within(view).getByRole('button', { name: 'Open the score' })).toBeTruthy();
+    expect(await within(view).findAllByRole('group', { name: /^Page \d of 2$/ })).toHaveLength(2);
+    fireEvent.click(within(view).getByRole('button', { name: 'Open the score' }));
+    await waitFor(() => expect(opened.outside).toHaveBeenCalledWith('me', expect.objectContaining({ chart_url: 'sb://song-files/band-1/chart/ferry-chart.pdf' })));
   });
 });
 

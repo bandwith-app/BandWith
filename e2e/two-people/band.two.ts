@@ -161,12 +161,12 @@ test('a new band: made, joined, and its first rehearsal agreed', async () => {
     await ada.shot('lock-in');
     await btn(ada, 'Confirm rehearsal').click();
     await onServer('the rehearsal, on that day', () => sql<{ d: string }>(`select extract(day from event_date)::int::text as d from events where title = '${REHEARSAL}'`), [{ d: two }]);
-    // Said when everything is done, the notices too: before that the page must not go.
-    await expect(ada.page.getByText(ada.t('Rehearsal scheduled and confirmed!')).first()).toBeVisible();
     expect(answers(), 'who voted for the day is in, and is not asked twice').toEqual({ ada: 'confirmed', ben: 'confirmed', cleo: 'confirmed' });
+    // Closed at once, maybe before the others are told: the app tells them when it opens again.
     await ada.reopen();
-    const told = sql<{ body: string }>(`select body from notifications where type = 'rehearsal_poll_finalized'`).map((r) => r.body);
-    expect(told.length, 'the two others are told').toBe(2);
+    const said = () => sql<{ body: string }>(`select body from notifications where type = 'rehearsal_poll_finalized'`).map((r) => r.body);
+    await onServer('the two others are told, once each', () => said().length, 2);
+    const told = said();
     for (const words of told) expect(words, 'the day in the notice').toMatch(new RegExp(`(^|\\D)${two}(\\D|$)`));
     const day = sql<{ d: string }>(`select event_date::text as d from events where title = '${REHEARSAL}'`)[0].d;
     for (const p of people) await sees(p, { calendar: [new RegExp(`${day} .*${REHEARSAL}`, 'i')], noHome: [new RegExp(`^(vote|lock|rsvp)`)] }, note);

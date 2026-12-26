@@ -701,6 +701,8 @@ export const buildSeed = (): DemoDB => {
 
   return {
     // Paid plans (L8): the public limits, plans off (./planRows.ts).
+    // What a server with 336 answers: the pages of a score can be added and ordered.
+    app_flags: [{ key: 'song_pages', enabled: true, min_app_version: null }],
     plan_limits: demoPlanLimits(), plan_settings: demoPlanSettings(),
     band_deputies, deputy_requests, event_drafts: [], demo_deputy_gigs, demo_member_busy, member_busy_days,
     profiles, bands, band_members, songs, song_suggestions, song_folders: [], setlists, setlist_songs, events, event_members,
