@@ -352,7 +352,9 @@ import { findPack } from "@/lib/livePackStore";
 import { isFlagOn, startAppFlags } from "@/lib/appFlags";
 import { useLiveOutboxFlush } from "@/app/hooks/useLiveOutbox";
 import { useLayerOpen } from "@/app/hooks/useLayerOpen";
-import { SoloStart } from "@/app/components/home/SoloStart";
+import { SoloStart, SoloWays } from "@/app/components/home/SoloStart";
+import { LeftBandLine } from "@/app/components/home/LeftBandLine";
+import type { LeftBand } from "@/lib/useOwnPlace";
 import { useSiteSetlistFirst } from "@/app/hooks/useWaitingSiteSetlist";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
@@ -435,7 +437,7 @@ const eventToEventItem = (event: Event): EventItem => {
   };
 };
 
-export default function AuthenticatedApp() {
+export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   const { isAuthenticated, user, profile } = useAuth();
   // Chat list labels below are built with t(); rebuild them when the language changes.
   const locale = useLocale();
@@ -577,7 +579,7 @@ export default function AuthenticatedApp() {
   }, []);
 
   // Data hooks
-  const { data: dashboardData, loading: dashboardLoading, refetch: refetchDashboard, membersNews } = useDashboardData(realBand?.id || null, !isAdmin ? user?.id : null);
+  const { data: dashboardData, loading: dashboardLoading, refetch: refetchDashboard, membersNews } = useDashboardData(realBand?.id || null, !isAdmin ? user?.id : null, isSolo);
   const { data: financeData, loading: financeLoading, error: financeError, savedAt: financeSavedAt, refetch: refetchFinance } = useExpandedFinanceData((isAdmin && realBand?.id) || null);
   const { quotes: realQuotes, stats: quotesStats, loading: quotesLoading, error: quotesError, refetch: refetchExpandedQuotes } = useExpandedQuotesData(realBand?.id || null);
 
@@ -6763,6 +6765,7 @@ export default function AuthenticatedApp() {
   const isHeaderHidden = !!expandedCard || isMenuOpen;
   const userRole: UserRole = isAdmin ? "admin" : "member";
   const permissions = getPermissions(userRole);
+  const soloWays = { onOpenMySongs: mySongs ? openMySongs : undefined, onJoinBand: () => setIsBandSwitcherOpen(true), onCreateBand: handleRequestCreateBand };
 
   // Home's money tiles (lib/homeMoney, UX audit 12-15 A-1 · A-7 · D-2): the
   // member's own pay in this band this year; the band's money without the
@@ -7137,14 +7140,15 @@ export default function AuthenticatedApp() {
             with slow answers that exit never finished ("wait" then never
             mounted the new band's home: an empty screen). HomeView re-keys its
             own content per band, so the new band still animates in. */}
+        {left && isSolo && !isMenuOpen && (activeTab === "Home" || activeTab === "More") && <LeftBandLine band={left.band} songs={left.songs && mySongs} />}
         {startHere && !isMenuOpen && (activeTab === "Home" || activeTab === "More") && (
           <div className="pb-8">
-            <SoloStart onOpenMySongs={mySongs ? openMySongs : undefined} onAddDate={() => { setEditingPersonalGig(null); setShowPersonalGigModal(true); }} onJoinBand={() => setIsBandSwitcherOpen(true)} onCreateBand={handleRequestCreateBand} />
+            <SoloStart {...soloWays} onAddDate={() => { setEditingPersonalGig(null); setShowPersonalGigModal(true); }} />
           </div>
         )}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} startHere={startHere} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={datesUnread === 'waiting' && !eventsError} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} startHere={startHere} ways={isSolo && !startHere && !eventsLoading ? <SoloWays {...soloWays} /> : undefined} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={datesUnread === 'waiting' && !eventsError} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
               if (action === "View Calendar") {
                 setEventFilter("ALL");
                 setActiveTab("Events");

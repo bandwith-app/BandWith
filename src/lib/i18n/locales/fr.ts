@@ -9271,6 +9271,8 @@ const dict: Dictionary = {
   "No signal. The other to-dos load by themselves when it’s back.": "Pas de réseau. Les autres tâches se chargent d’elles-mêmes à son retour.",
   "{name} can't make it": "{name} ne peut pas venir",
   "{count} can't make it": "{count} ne peuvent pas venir",
+  "You’re no longer in {band}. Your own songs are still here; the band’s recordings and scores aren’t.": "Tu n’es plus dans {band}. Tes morceaux sont toujours ici ; les enregistrements et partitions du groupe, non.",
+  "You’re no longer in {band}. Its songs and gigs aren’t here anymore.": "Tu n’es plus dans {band}. Ses morceaux et ses concerts ne sont plus ici.",
 };
 
 export default dict;

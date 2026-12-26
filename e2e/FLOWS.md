@@ -198,6 +198,7 @@ check (`app.check`) on each screen it reaches.
 | Onboarding in a computer window (1440×900, 1920×1080, 2560×1180, a mouse): every step fills the window beside the brand page; the brand page's named steps and the header's "STEP 2 OF 2" are one count; Go to Home is in the window without scrolling | `onboarding-desktop` | ipad-landscape (as a computer) |
 | Onboarding in a computer window: a main button that can't be pressed yet is neutral, not dimmed lime; the chosen path is marked on its card; Check your email reads field → Verify → two quiet links on one measure | `onboarding-desktop` | ipad-landscape (as a computer) |
 | Solo account (How do you start? → No band yet): Home is the personal calendar; Create offers the personal gig only, which lands on the calendar with its fee; Chat answers "Band required" with Create a band; Settings shows no members, band assets, band settings or plan; no loader left spinning | `solo-account` | all |
+| The only band is gone (left, removed, deleted) with songs of their own: their own Home, never "How do you start?", also on a device with nothing kept; right after, one line says what stayed and what didn't; My songs, Join a band and Create a band are there, and nothing of the band's | `solo-account` | all |
 | Expired reset link (query or fragment): says so, offers a new link | `auth-callback` | all / full |
 | Sign-in server error: explains, Back to sign in, Back doesn't return to the dead link | `auth-callback` | all |
 | Already signed in: Back to sign in lands in the app | `auth-callback` | full |
