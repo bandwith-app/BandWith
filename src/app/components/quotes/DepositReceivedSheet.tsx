@@ -258,7 +258,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
   );
 
   return (
-    <BwSheet open={open} onClose={onClose} closeLabel={t('Close sheet')} zIndex={zIndex} overline={t('Admin only')} title={t('Deposit received')} footer={footer}>
+    <BwSheet open={open} onClose={onClose} closeLabel={t('Close sheet')} zIndex={zIndex} overline={t('Admin only')} title={received ? t('Deposit received') : t('Deposit')} footer={footer}>
       <div className="dark flex flex-col gap-4" aria-busy={!loaded}>
         {load.status === 'error' ? (
           <LoadFailed message={t('Couldn’t check the deposit')} onRetry={load.retry} />

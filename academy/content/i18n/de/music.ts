@@ -548,7 +548,7 @@ const music: AreaText = {
           type: "steps",
           title: "Griffe für Gitarre",
           items: [
-            "Tippe auf **Griffe**: Es gibt eine Karte für jeden Akkord des Songs. Die Pfeile gehen durch die Griffe, die die App kennt; mit **Zeichnen** zeichnest du einen eigenen.",
+            "Tippe auf einem größeren Bildschirm, etwa einem Tablet, unter **Text & Akkorde** oder **Chart** auf **Griffe**: Es gibt eine Karte für jeden Akkord des Songs. Die Pfeile gehen durch die Griffe, die die App kennt; mit **Zeichnen** zeichnest du einen eigenen.",
             "Schalte **Im Song zeigen** ein, und die ganze Band sieht sie bei den Akkorden. Ist es aus, kann trotzdem jeder auf einen Akkord tippen, über dem Text oder im Chart, um den Griff zu sehen.",
             "**Zeichnen** steht auf jeder Karte: Tippe dorthin, wo die Finger liegen, und über eine Saite für leer oder nicht gespielt. **Ab Bund** geht den Hals hinauf. **Diesen nehmen** behält deinen Griff.",
           ],

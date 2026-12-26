@@ -548,7 +548,7 @@ const music: AreaText = {
           type: "steps",
           title: "Positions d’accords pour guitare",
           items: [
-            "Touche **Positions** : il y a une carte par accord du morceau. Les flèches passent par les positions que l’appli connaît ; **Dessiner** crée la tienne.",
+            "Sur un plus grand écran, comme une tablette, touche **Positions** dans **Paroles et accords** ou dans **Grille** : il y a une carte par accord du morceau. Les flèches passent par les positions que l’appli connaît ; **Dessiner** crée la tienne.",
             "Active **Les montrer dans le morceau** et tout le groupe les voit avec les accords. Sinon, chacun peut quand même toucher un accord, au-dessus des paroles ou dans la grille, pour voir sa position.",
             "**Dessiner** est sur chaque carte : touche là où vont les doigts, et au-dessus d’une corde pour dire si elle est à vide ou non jouée. **À partir de la case** monte le long du manche. **Utiliser** garde ta position.",
           ],

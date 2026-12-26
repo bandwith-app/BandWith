@@ -536,7 +536,7 @@ const music: AreaText = {
           type: "steps",
           title: "Posiciones de acordes para guitarra",
           items: [
-            "Toca **Posiciones**: hay una tarjeta por cada acorde de la canción. Las flechas pasan por las posiciones que la app conoce; **Dibujar** crea la tuya.",
+            "En una pantalla más grande, como una tableta, toca **Posiciones** en **Letra y acordes** o en **Cuadro**: hay una tarjeta por cada acorde de la canción. Las flechas pasan por las posiciones que la app conoce; **Dibujar** crea la tuya.",
             "Activa **Mostrarlas en la canción** y toda la banda las ve con los acordes. Si está apagado, cualquiera puede tocar un acorde, sobre la letra o en el cuadro, para ver su posición.",
             "**Dibujar** está en cada tarjeta: toca donde van los dedos, y encima de una cuerda para decir si va al aire o no se toca. **Desde el traste** sube por el mástil. **Usar esta** guarda tu posición.",
           ],

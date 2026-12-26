@@ -224,6 +224,26 @@ describe('a recording and a backing track (335)', () => {
     await flush();
     expect(audio.get().ref).toBe(TAKE);
   });
+  // Run 12, iPad on its side: 4, 3, 2, 1 and nothing. The count's own end came a millisecond before the file's start, and took it away.
+  it('the count’s end comes a moment before the file’s start: the song starts all the same, once', async () => {
+    show({ song: two });
+    wait(450);
+    // Between one look at the clock and the next a moment goes by, as on a device.
+    const now = performance.now.bind(performance);
+    let looks = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now() + looks++);
+    tap(page().querySelector('[data-play]')!);
+    await flush();
+    clock.mockRestore();
+    expect(state()).toBe('counting');
+    wait(1000);
+    for (let i = 0; i < 3000 && state() === 'counting'; i++) wait(1);
+    expect(state()).toBe('playing');
+    wait(500);
+    expect(state()).toBe('playing');
+    expect(audio.log.filter((x) => x === 'play')).toHaveLength(1);
+    expect(audio.log).not.toContain('pause');
+  });
   it('Files has both, each with its own Play', async () => {
     show({ song: two });
     tap(within(music()).getByRole('tabpanel'));
@@ -948,19 +968,45 @@ describe('opened from a setlist', () => {
     expect(chords()).not.toBe(moved);
   });
 
-  it('the band’s pages stay in the key they are printed in: over them my key isn’t said, over the words it is', () => {
-    localStorage.setItem(`bw-transpose:${song.id}`, '2');
-    show({ song: { ...song, chart_url: 'https://files.example/harbor-lights.png' } as Song });
+  it('over the band’s pages: the key being played first, then the one they are printed in; nothing more when they are the same', () => {
+    const own = song.key!;
+    const paper = { ...song, chart_url: 'https://files.example/harbor-lights.png' } as Song;
     const said = () => page().querySelector('[data-song-head]')!.textContent!;
     const view = (name: string) => {
       if (away()) tap(music());
       tap(within(page()).getByRole('tab', { name }));
     };
+    const order = (...parts: string[]) => {
+      const at = parts.map((x) => said().indexOf(x));
+      expect(at.every((n) => n >= 0), said()).toBe(true);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+    };
+    // Mine.
+    localStorage.setItem(`bw-transpose:${song.id}`, '2');
+    show({ song: paper });
     view('Lyrics');
-    expect(said()).toContain('(+2)');
+    expect(said()).not.toContain('Pages in');
     view('Score');
-    expect(said()).not.toContain('(+2)');
-    expect(said()).toMatch(new RegExp(`^.*${song.key}`));
+    order('(+2)', `Pages in ${own}`, 'BPM');
+    cleanup();
+    // The setlist's, and mine on top.
+    show({ song: paper, setlist: set({ key: setKeyAt(own, 2) }) });
+    view('Score');
+    order('2 semitones up from', 'My key', `Pages in ${own}`, 'Rooftop set');
+    // Said once, where it stays in sight: not again over the page.
+    expect(music().textContent).not.toContain('Printed in');
+    expect(page().querySelectorAll('[data-menu="top"] header[data-keys] [data-printed-key]')).toHaveLength(1);
+    cleanup();
+    localStorage.removeItem(`bw-transpose:${song.id}`);
+    show({ song: paper, setlist: set({ key: setKeyAt(own, 2) }) });
+    view('Score');
+    order('2 semitones up from', `Pages in ${own}`, 'Rooftop set');
+    expect(said()).not.toContain('My key');
+    cleanup();
+    // The same key: it isn't said twice.
+    show({ song: paper });
+    view('Score');
+    expect(said()).not.toContain('Pages in');
   });
 
   it('with my own key on top: the key, mine, the place in the setlist, its name; mine is bold, not in another color', () => {

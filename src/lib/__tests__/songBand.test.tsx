@@ -11,8 +11,10 @@ const open = vi.hoisted(() => ({
   selectedBand: { id: 'a', user_role: 'member', members: [{ user_id: 'me', instrument: 'Bass' }] },
   isAdmin: false,
 }));
+const me = vi.hoisted(() => ({ user: { id: 'me' }, profile: { instrument: null as string | null } }));
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => open }));
-import { SongBandScope, useBandOf, useOnlyMine, useSongBand } from '../songBand';
+vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => me }));
+import { SongBandScope, useBandOf, useMyInstrument, useOnlyMine, useSongBand } from '../songBand';
 
 const Seen: React.FC = () => {
   const b = useSongBand();
@@ -46,5 +48,34 @@ describe('the band of the song on screen', () => {
     );
     expect(render(<Private mine />).container.textContent).toBe('true 0 true');
     expect(render(<Private />).container.textContent).toBe('false 1 false');
+  });
+});
+
+describe('what I play in the song on screen (it opens on my view, and my pencil has my signs)', () => {
+  const Plays: React.FC = () => <p>{useMyInstrument() ?? 'nobody knows'}</p>;
+  const Song: React.FC<{ band?: string; mine?: boolean }> = ({ band, mine }) => (
+    <SongBandScope band={useBandOf(band, false, mine)}>
+      <Plays />
+    </SongBandScope>
+  );
+  const plays = (ui: React.ReactElement) => render(ui).container.textContent;
+  afterEach(() => {
+    me.profile.instrument = null;
+    open.selectedBand.members[0].instrument = 'Bass';
+  });
+  it('my instrument in its band, whatever my profile says', () => {
+    me.profile.instrument = 'Drums';
+    expect(plays(<Song band="b" />)).toBe('Vocals');
+  });
+  it('joined by invitation, with no instrument in the band: my profile’s, as my page there shows', () => {
+    open.selectedBand.members[0].instrument = '';
+    expect(plays(<Song band="a" />)).toBe('nobody knows');
+    me.profile.instrument = 'Vocals';
+    expect(plays(<Song band="a" key="p" />)).toBe('Vocals');
+  });
+  it('in My songs: my profile’s, else the open band’s', () => {
+    expect(plays(<Song mine />)).toBe('Bass');
+    me.profile.instrument = 'Vocals';
+    expect(plays(<Song mine key="p" />)).toBe('Vocals');
   });
 });

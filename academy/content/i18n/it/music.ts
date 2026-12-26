@@ -548,7 +548,7 @@ const music: AreaText = {
           type: "steps",
           title: "Posizioni degli accordi per chitarra",
           items: [
-            "Tocca **Posizioni**: c’è una scheda per ogni accordo del brano. Le frecce scorrono le posizioni che l’app conosce; **Disegna** ne crea una tua.",
+            "Su uno schermo più grande, come un tablet, tocca **Posizioni** in **Testo e accordi** o in **Griglia**: c’è una scheda per ogni accordo del brano. Le frecce scorrono le posizioni che l’app conosce; **Disegna** ne crea una tua.",
             "Accendi **Mostrale nel brano** e tutta la band le vede con gli accordi. Se è spento, chiunque può comunque toccare un accordo, sopra le parole o nella griglia, per vederne la posizione.",
             "**Disegna** è su ogni scheda: tocca dove vanno le dita, e sopra una corda per dire se è a vuoto o non suona. **Dal tasto** sale lungo il manico. **Usa questa** tiene la tua posizione.",
           ],

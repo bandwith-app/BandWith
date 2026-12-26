@@ -5,7 +5,7 @@ import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { intlLocale, useT } from '@/lib/i18n';
-import { moneyByCurrency, statementTotalsByCurrency, type StatementRow } from '@/lib/payouts';
+import { moneyByCurrency, playedTotal, statementTotalsByCurrency, type StatementRow } from '@/lib/payouts';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { getMemberStatement } from '@/lib/services/payouts';
 import { MoneyHead } from './MoneyOverviewCards';
@@ -58,7 +58,7 @@ export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null
         <LoadFailed compact message={t('Couldn’t load your numbers')} noSignal={t('Not loaded')} onRetry={reload} />
       </section>
     );
-  const earned = moneyByCurrency(sums, (x) => Math.round((x.paid + x.sent + x.due) * 100) / 100, format);
+  const earned = moneyByCurrency(sums, playedTotal, format);
   const sent = sums.some((g) => g.totals.sent > 0);
 
   return (

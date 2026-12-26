@@ -1,6 +1,6 @@
 import React from 'react';
 import { useOptionalAuth } from '@/lib/AuthContext';
-import { useSongBand } from '@/lib/songBand';
+import { useMyInstrument } from '@/lib/songBand';
 import { hasInlineChords, type SongContent, type SongView } from '@/lib/songFormat';
 import { chose, NONE, readHabit } from '@/lib/songPage/habit';
 import { CHORDS_KEY, HABIT_KEY, OPENS_KEY, SONG_PREFS, songPrefsChanged } from '@/lib/songPage/prefs';
@@ -65,8 +65,7 @@ export function useReadingView(songId: string, song: SongContent): ReadingView {
   const digital = song.digital ?? null;
   const [preferred, setPreferred] = useSongViewPreference(digital);
   const uid = useOptionalAuth()?.user?.id;
-  const instrument = useSongBand()?.selectedBand?.members?.find((m) => m.user_id === uid)?.instrument ?? null;
-  const role = roleOf(instrument);
+  const role = roleOf(useMyInstrument());
   const [opens, setOpens] = React.useState(storedTab);
   const [chordsKept, setChordsKept] = React.useState(() => get(CHORDS_KEY));
   const [habit, setHabit] = React.useState(() => readHabit(get(HABIT_KEY)));

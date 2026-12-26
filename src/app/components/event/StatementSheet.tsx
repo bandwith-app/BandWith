@@ -286,6 +286,12 @@ export const StatementSheet: React.FC<{
                 <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.due, formatMoney)}</span>
               </div>
             </div>
+            {totals.closed > 0 && (
+              // "Received" is only what the musician confirmed.
+              <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="statement-closed">
+                {t('{amount} closed by the admin', { amount: moneyByCurrency(byCurrency, (x) => x.closed, formatMoney) })}
+              </p>
+            )}
             {rows.length === 0 ? (
               <p className="bw-body-sm text-muted-foreground">{t('No gigs in this period.')}</p>
             ) : (

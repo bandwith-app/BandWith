@@ -171,7 +171,10 @@ export const statementStatus = (r: Pick<StatementRow, 'paidAt' | 'date' | 'recei
 
 export interface StatementTotals {
   gigs: number;
+  /** "Received": only what the musician confirmed. */
   paid: number;
+  /** Closed by an admin, never confirmed by the musician: neither received nor owed. */
+  closed: number;
   /** Sent by the band, not confirmed by the musician yet. */
   sent: number;
   due: number;
@@ -181,17 +184,25 @@ export interface StatementTotals {
 
 /** Sums in cents, so 250.10 + 250.20 is 500.30. */
 export function statementTotals(rows: StatementRow[], today: string): StatementTotals {
-  const cents: Record<StatementStatus, number> = { paid: 0, sent: 0, due: 0, upcoming: 0 };
-  for (const r of rows) cents[statementStatus(r, today)] += Math.round((Number(r.fee) || 0) * 100);
+  const cents = { paid: 0, closed: 0, sent: 0, due: 0, upcoming: 0 };
+  for (const r of rows) {
+    const status = statementStatus(r, today);
+    cents[status === 'paid' && r.closedByAdmin ? 'closed' : status] += Math.round((Number(r.fee) || 0) * 100);
+  }
   return {
     gigs: rows.length,
     paid: cents.paid / 100,
+    closed: cents.closed / 100,
     sent: cents.sent / 100,
     due: cents.due / 100,
     upcoming: cents.upcoming / 100,
-    total: (cents.paid + cents.sent + cents.due + cents.upcoming) / 100,
+    total: (cents.paid + cents.closed + cents.sent + cents.due + cents.upcoming) / 100,
   };
 }
+
+/** What the gigs already played are worth, whatever step each payout is at. */
+export const playedTotal = (t: Pick<StatementTotals, 'paid' | 'closed' | 'sent' | 'due'>): number =>
+  Math.round((t.paid + t.closed + t.sent + t.due) * 100) / 100;
 
 export type StatementPeriod = 'this_year' | 'last_year' | 'custom';
 
