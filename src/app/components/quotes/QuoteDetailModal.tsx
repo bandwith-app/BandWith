@@ -53,7 +53,9 @@ interface QuoteDetailModalProps {
   /** Opens Pricing; `afterClose` runs when it closes (183: back to the balance sheet). */
   onOpenBandSettings?: (afterClose?: () => void) => void;
   /** The client answered on the quote page (migration 099): refresh the list. */
-  onClientStatus?: (quote: Quote, status: string) => void;
+  onClientStatus?: (quote: Quote, status: string, how?: { opening: boolean; byClient: boolean }) => void;
+  /** Changes when a notice about a quote comes in: the client's page is read again at once. */
+  newsKey?: string | null;
   /** After acceptance: confirm the quote's gig (or create it) and open it. */
   onCreateGig?: (quote: Quote) => void;
   /** Opens the quote's gig as it is, or the given one (a deposit retry may have made a new gig). */
@@ -113,6 +115,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   onSent,
   onOpenBandSettings,
   onClientStatus,
+  newsKey,
   onCreateGig,
   onOpenGig,
   creatingGig,
@@ -134,6 +137,12 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [shareKind, setShareKind] = useState<QuoteMessageKind>('sent');
   const [linkRefresh, setLinkRefresh] = useState(0);
+  const newsSeen = useRef(newsKey);
+  useEffect(() => {
+    if (newsSeen.current === newsKey) return;
+    newsSeen.current = newsKey;
+    setLinkRefresh((n) => n + 1);
+  }, [newsKey]);
   // An answer or a "Try again" just ended: the gig is read again, so its row says what the answer's card says.
   const working = !!answering || !!retryingGig;
   const wasWorking = useRef(working);
@@ -502,7 +511,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 startReply={start === 'reply'}
                 onSend={openShare}
                 refreshKey={linkRefresh}
-                onStatusSeen={(status) => onClientStatus?.(quote, status)}
+                onStatusSeen={(status, how) => onClientStatus?.(quote, status, how)}
                 onCreateGig={onCreateGig ? () => onCreateGig(quote) : undefined}
                 onOpenGig={onOpenGig ? () => onOpenGig(quote) : undefined}
                 creatingGig={creatingGig}
