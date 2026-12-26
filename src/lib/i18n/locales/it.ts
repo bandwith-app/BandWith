@@ -6639,6 +6639,7 @@ const dict: Dictionary = {
   "Another admin leads now. They will be told, and the band follows you from this song.": "Ora guida un altro admin. Glielo diremo, e la band seguirà te da questo brano.",
   "{name} took the lead": "{name} ha preso la guida",
   "Another admin took the lead": "Un altro admin ha preso la guida",
+  "{title} was removed from the setlist": "{title} è stata tolta dalla scaletta",
   "Back at {title}": "Di nuovo su {title}",
   "Start from the top": "Ricomincia dall’inizio",
   "Pause the song for everyone": "Metti in pausa il brano per tutti",

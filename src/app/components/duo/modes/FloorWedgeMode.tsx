@@ -26,6 +26,7 @@ import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickCont
 import { CountInRoomArea } from '@/app/components/dashboard/countInRoom';
 import { FollowCountdown, FollowLeaderButtons, FollowTempoSwitch, useFollowTempo, type StageFollowPlayhead } from '@/app/components/dashboard/StageFollow';
 import { CountInButton, CountInSheetButton } from '@/app/components/dashboard/StageCountIn';
+import { StageRemovedLine, useRemovedLine } from '@/app/components/dashboard/StageResumeLine';
 import { RehearsalDeckControls, useSessionSeconds } from '@/app/components/dashboard/RehearsalSession';
 import type { RehearsalSessionControls } from '@/app/components/event/useRehearsalSession';
 import { formatClock } from '@/lib/rehearsalSession';
@@ -123,6 +124,8 @@ export interface FloorWedgeModeProps {
     startOver?: () => void;
     /** …to the leader's song. */
     leaderElsewhere?: boolean;
+    /** The song on screen was removed from the setlist by someone (useStageLive). */
+    removed?: { title: string; at: number } | null;
   };
   /** Visual metronome (useStageLive().click): the button on the Deck, the glow above the wedge. */
   click?: StageClickControls;
@@ -201,6 +204,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
   const [barHidden, setBarHidden] = useStageBarHidden();
   // One leader at a time (C-3): Take the lead asks first while someone leads.
   const [takeAsk, setTakeAsk] = useState(false);
+  const removedLine = useRemovedLine(follow?.removed);
   const ownChrome = !!onClose && barHidden;
   useKeepAwake(true);
   const count = songs.length;
@@ -571,6 +575,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
               {follow.leaderElsewhere ? t('Follow leader') : t('Start from the top')}
             </button>
           )}
+          {removedLine && !follow?.startOver && <StageRemovedLine text={removedLine} />}
           {countInOptions && <CountInSheetButton onPress={countInOptions} />}
           {ownChrome && (
             <span className="flex items-center gap-2 shrink-0">

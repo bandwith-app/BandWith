@@ -113,6 +113,20 @@ export function applyOrder<T extends { id?: string }>(songs: T[], order: string[
   return out;
 }
 
+/**
+ * `now`, with the songs of `before` it no longer has still in their place (after the song they
+ * followed): the setlist as it was seen, for the song that comes after one just removed.
+ */
+export function keepPlaces<T extends { id?: string }>(before: readonly T[], now: readonly T[]): T[] {
+  const out = now.slice();
+  before.forEach((s, i) => {
+    if (!s.id || out.some((o) => o.id === s.id)) return;
+    const prev = i > 0 ? out.findIndex((o) => o.id === before[i - 1].id) : -1;
+    out.splice(prev + 1, 0, s);
+  });
+  return out;
+}
+
 /** Same ids in the same order. */
 export const sameOrder = (a: string[], b: string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
 

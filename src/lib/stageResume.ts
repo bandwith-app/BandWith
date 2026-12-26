@@ -81,7 +81,7 @@ export function writePlace(ref: ResumeRef, place: StagePlace | null, now = Date.
  * taken out and put back; removed: the next one still there and not struck
  * off, else the last one before it. Null: nothing left to go by.
  */
-export function findPlace(songs: readonly PlaceRow[], place: StagePlace, skipped: ReadonlySet<string>): string | null {
+export function findPlace(songs: readonly PlaceRow[], place: Pick<StagePlace, 'row' | 'order'>, skipped: ReadonlySet<string>): string | null {
   const here = new Set(songs.map((s) => s.id));
   if (here.has(place.row)) return place.row;
   const known = new Set(place.order.map(([row]) => row));

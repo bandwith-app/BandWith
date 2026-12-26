@@ -16,6 +16,7 @@ import {
   applyOrder,
   indexOf,
   isNewer,
+  keepPlaces,
   moveItem,
   nextSeq,
   parseStageState,
@@ -54,6 +55,7 @@ import { inPlace, parsePlayheadState, PLAYHEAD_EVENT, stopPlayhead, type Playhea
 import type { LiveEvent, LiveEvents } from '@/lib/stageBleSync';
 import { STAGE_KEY_EVENT } from '@/lib/stageBleNative';
 import { useFlag } from '@/lib/appFlags';
+import { lengthOver, songOver, type CueSong } from './useRegiaCue';
 import { FOLLOWING, PEEK_MS, expirePeek, followAgain, isFollowing, peek, stayHere as stayHereState, touchPeek as touchPeekState, type FollowPeek } from '@/lib/followPeek';
 
 /** The broadcast 191's bw_stage_new_band_key sends on the stage topic. */
@@ -95,6 +97,10 @@ export interface LiveSongRef {
   id?: string;
   songId?: string;
   setNumber?: number;
+  /** Named when the song is removed while it is the current one. */
+  title?: string;
+  /** songs.duration_seconds: when a song with no bars to follow is over. */
+  durationSeconds?: number | null;
 }
 
 /** Channel event carrying the rehearsal session (useRehearsalSession). */
@@ -171,6 +177,8 @@ interface Options<T extends LiveSongRef> {
   v2?: boolean;
   /** Live v2: how long a peek lasts after the last touch (default 8 s). */
   peekMs?: number;
+  /** The row whose track the stage manager's device plays now: removed meanwhile, it plays to its end first. */
+  track?: string | null;
   /** Open on the song where this event's Live was tonight on this device (personal gigs too). */
   resume?: ResumeRef;
 }
@@ -238,7 +246,7 @@ const newerThan = <S extends { seq: number }>(next: S, held: { seq: number } | n
  */
 const recent = (s: StageLiveState | null): StageLiveState | null => (s && seqPlausible(s.seq) ? s : null);
 
-export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs, open, isLeader, canEdit: canEditOpt, session, regia, v2 = false, peekMs = PEEK_MS, resume }: Options<T>) {
+export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs, open, isLeader, canEdit: canEditOpt, session, regia, v2 = false, peekMs = PEEK_MS, resume, track = null }: Options<T>) {
   /**
    * One leader at a time (audit 12-15 C-3, owner's decision): an admin who
    * opens Live while another one leads follows like a member ("standby")
@@ -435,7 +443,41 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   useEffect(() => {
     if (live) openedAtRef.current = Date.now();
   }, [live]);
-  const ordered = useMemo(() => applyOrder(songs, order), [songs, order]);
+  const inSetlist = useMemo(() => applyOrder(songs, order), [songs, order]);
+  /**
+   * The setlist as this phone has seen it since Live opened: its rows, the removed ones still in
+   * their place, how many it had last, and the row on screen. Written after each render, below.
+   */
+  const seenRef = useRef<{ rows: T[]; count: number; shown: string | null }>({ rows: [], count: 0, shown: null });
+  const shownId = songId ?? seenRef.current.shown;
+  /** The current song, just removed from the setlist by someone (a row never seen here is one still on its way). */
+  const gone = open && shownId && !inSetlist.some((s) => s.id === shownId) ? seenRef.current.rows.find((s) => s.id === shownId) ?? null : null;
+  /** It is still playing (counted in, clicked, or its track): it finishes first, in its place, on every phone. */
+  const stillPlays = (row: T): boolean => {
+    if (track === row.id || (click?.on && click.songId === row.id)) return true;
+    const clockOf = (from: string) => (from === clientId ? 0 : pickClock(from, rtClock, null)?.offset ?? 0);
+    const head = playhead?.songId === row.id ? playhead : null;
+    if (head?.paused) return true;
+    if (head?.on) return !songOver(row as CueSong, head, nowMs(), clockOf(head.from));
+    if (!countIn?.on || countIn.songId !== row.id) return false;
+    const now = nowMs() + clockOf(countIn.from);
+    if (countInWindow(countIn, now) !== 'over') return true;
+    // Counted in with nothing to follow: nobody says when it ends, its length does. Stopped: it is over.
+    return !head && !lengthOver(row, countIn.startAt, now);
+  };
+  const held = gone && stillPlays(gone) ? gone : null;
+  const [, lookAgain] = useState(0);
+  const ordered = useMemo(
+    () => (held ? keepPlaces(seenRef.current.rows, inSetlist).filter((s) => s === held || inSetlist.includes(s)) : inSetlist),
+    [inSetlist, held],
+  );
+  /** Not playing any more: the song that takes its place (the same one if it was put back, else the next). */
+  const goneTo = gone && !held ? findPlace(ordered, { row: gone.id!, order: seenRef.current.rows.map((s) => [s.id ?? '', s.songId ?? '']) }, new Set(skipped)) ?? ordered[0]?.id ?? null : null;
+  const cameBack = !!goneTo && !!gone?.songId && ordered.some((s) => s.id === goneTo && s.songId === gone.songId) && !seenRef.current.rows.some((s) => s.id === goneTo);
+  /** The last one removed that way, for the line that says so. */
+  const [removed, setRemoved] = useState<{ title: string; at: number } | null>(null);
+  /** The song of the first state heard, when it came as Live opened here. */
+  const joinedOnRef = useRef<string | null | undefined>(undefined);
   const savedIds = useMemo(() => songs.map((s) => s.id).filter((id): id is string => !!id), [songs]);
 
   /**
@@ -555,6 +597,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       }
       ledRef.current = false;
       setLeaderId(state.from);
+      if (joinedOnRef.current === undefined) joinedOnRef.current = at - openedAtRef.current < JOIN_SETTLE_MS ? state.songId : null;
       lastRef.current = state;
       lastFromBluetoothRef.current = bluetooth;
       if (!bluetooth) trustedRef.current = state;
@@ -695,20 +738,28 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   // A song the setlist hasn't caught up with yet (played off the setlist on
   // stage, its row still on its way): stay on the last song found meanwhile.
   const lastIndexRef = useRef(0);
-  const found = !songId || ordered.some((s) => s.id === songId);
+  // Just joined, on a song removed before this phone had the setlist: the one after it in the leader's order.
+  const joinedTo =
+    songId && !gone && joinedOnRef.current === songId && order?.includes(songId) && !ordered.some((s) => s.id === songId)
+      ? findPlace(ordered, { row: songId, order: order.map((id) => [id, '']) }, new Set(skipped))
+      : null;
+  const wanted = goneTo ?? joinedTo ?? (gone && !songId ? gone.id! : songId);
+  const found = !wanted || ordered.some((s) => s.id === wanted);
   const index = hasIds
     ? found
-      ? indexOf(ordered, songId)
+      ? indexOf(ordered, wanted)
       : Math.min(lastIndexRef.current, ordered.length - 1)
     : Math.min(fallbackIndex, Math.max(0, ordered.length - 1));
   if (hasIds && found) lastIndexRef.current = index;
 
   // The saved order caught up with the live one: drop the override.
   useEffect(() => {
-    if (!order) return;
+    if (!order || held) return;
     const saved = songs.map((s) => s.id ?? '');
-    if (sameOrder(saved, order)) setOrder(null);
-  }, [songs, order]);
+    // The songs of it removed meanwhile are not waited for.
+    const removedIds = new Set(seenRef.current.rows.map((s) => s.id).filter((id) => !saved.includes(id ?? '')));
+    if (sameOrder(saved, order.filter((id) => !removedIds.has(id)))) setOrder(null);
+  }, [songs, order, held]);
 
   const send = useCallback(
     (next: { songId: string | null; order: string[] | null }) => {
@@ -1466,6 +1517,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     placeRef.current = null;
     placeRead.current = false;
     keptRef.current = null;
+    joinedOnRef.current = undefined;
+    setRemoved(null);
     setBandSong(null);
     setBandSongFrom(null);
     setResumedId(null);
@@ -1715,6 +1768,54 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     },
     [ordered, index, leads, send, order, setPlayhead, setCountIn, clientId, peekMs, setPeekState],
   );
+
+  // The current song removed by someone: the one shown in its place is the current one, here and
+  // (from the leader) for the band, so nobody stays on a row that is gone.
+  const goneId = gone?.id ?? null;
+  const heldId = held?.id ?? null;
+  useLayoutEffect(() => {
+    if (!gone || !goneId || heldId) return;
+    // Nothing at all where there were several: a reload that failed, not a setlist emptied. It waits.
+    if (!ordered.length && seenRef.current.count > 1) return;
+    if (!cameBack) setRemoved({ title: gone.title ?? '', at: Date.now() });
+    // Live just opened on it, nothing sent since: the kept place finds the next one itself (above).
+    if (resumedId === goneId && !lastRef.current && keptRef.current) return;
+    if (!songId && lastRef.current?.songId !== goneId) return;
+    setSongId(goneTo);
+    if (resumedId === goneId) setResumedId(null);
+    if (!leads) return;
+    const head = playheadRef.current;
+    if (head && inPlace(head) && head.songId === goneId) setPlayhead(stopPlayhead(head));
+    const count = countInRef.current;
+    if (count?.on && count.songId === goneId) setCountIn(stopCountIn(count));
+    const ids = (order ?? ordered.map((s) => s.id!)).filter((id) => id !== goneId);
+    setOrder(ids);
+    send({ songId: goneTo, order: ids });
+    // Once, as it stops being there: the rest is read as it is then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [goneId, heldId, goneTo, ordered.length]);
+  // It still plays: who joins now doesn't have its row, and finds the place from the order.
+  useEffect(() => {
+    if (!heldId) return;
+    if (leads) {
+      const ids = order?.includes(heldId) ? order : ordered.map((s) => s.id!);
+      setOrder(ids);
+      send({ songId: heldId, order: ids });
+    }
+    // Its end is read off the clock.
+    const timer = setInterval(() => lookAgain((n) => n + 1), 1_000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [heldId, leads]);
+  // What this phone has seen, for the next change. After the two above: they read what was there before.
+  const screenId = ordered[index]?.id ?? null;
+  const seenOf = useRef(setlistId);
+  useLayoutEffect(() => {
+    if (!open || seenOf.current !== setlistId) seenRef.current = { rows: [], count: 0, shown: null };
+    seenOf.current = setlistId;
+    if (!open || !inSetlist.length) return;
+    seenRef.current = { rows: keepPlaces(seenRef.current.rows, inSetlist), count: inSetlist.length, shown: screenId };
+  }, [open, setlistId, inSetlist, screenId]);
 
   const skippedSet = useMemo(() => new Set(skipped), [skipped]);
   // Prev / Next step over the songs struck off.
@@ -2050,6 +2151,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     resumed: !!resumedId && ordered[index]?.id === resumedId && (leaderElsewhere || (index > 0 && (leads || !songSaid))),
     leaderElsewhere,
     startOver,
+    /** The song on screen was removed from the setlist by someone: which, and when the band left it (Date.now ms). */
+    removed,
     following,
     setFollowing,
     /** Live v2 is on for this band on this phone (band flag live_v2). */

@@ -160,6 +160,18 @@ describe('Regia: a song off the setlist added on stage', () => {
     expect(jumpTo).toHaveBeenCalledWith('new-1', ['r1', 'new-1', 'r2', 'r3'], expect.any(Array));
   });
 
+  it('the song playing was removed from the setlist and still shows: it is not saved back, the new one takes its place', async () => {
+    db.rows = db.rows.filter((r) => r.id !== 'r1');
+    const { result } = setup(SONGS, SONGS.slice(1));
+    act(() => result.current.turnOn());
+    let out: unknown;
+    await act(async () => {
+      out = await result.current.playExtra({ id: 'd', title: 'Juicy', audio: 'sb://song-files/b/audio/d.mp3' });
+    });
+    expect(out).not.toBe('changed');
+    expect(db.rows.map((r) => r.id)).toEqual(['new-1', 'r2', 'r3']);
+  });
+
   it('the same song twice, swapped meanwhile by another admin, is a change (row ids are checked)', async () => {
     const { result } = setup();
     act(() => result.current.turnOn());

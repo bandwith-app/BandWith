@@ -1471,6 +1471,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     () => (event.eventId ? { id: `${event.eventId}:${event.date}`, start: startOf(event.date, event.timeSet === false ? undefined : event.time) } : undefined),
     [event.eventId, event.date, event.timeSet, event.time],
   );
+  /** The song the stage manager's device plays now (a removed one plays to its end first). */
+  const [regiaTrack, setRegiaTrack] = useState<string | null>(null);
   const stageLive = useStageLive({
     eventId: isPersonalGig ? undefined : event.eventId,
     setlistId: event.setlistId,
@@ -1482,6 +1484,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     regia: regiaBridge,
     v2: liveV2,
     resume: liveResume,
+    track: regiaTrack,
   });
   // Stage manager mode: a device wired to the mixer (an admin's, or the
   // member's named for this event) plays the songs' audio; Play moves the
@@ -1516,6 +1519,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // On standby (another admin leads) Play asks for the lead first (Codex audit 12-17, 03 #1).
     leads: stageLive.isLeader,
   });
+  const heardRegia = stageRegia.nowPlaying?.state;
+  const trackNow = stageRegia.on
+    ? ['loading', 'playing', 'paused'].includes(stageRegia.status) ? stageRegia.loadedId : null
+    : heardRegia?.playing ? heardRegia.songId : null;
+  useEffect(() => setRegiaTrack(trackNow), [trackNow]);
   const liveSong = stageLive.songs[stageLive.index];
   // The floor wedge's Count in (the countdown itself is Stage mode's).
   const [countStyle, setCountStyle, countStyleFailed] = useBandCountInStyle(isStageOpen ? event.band_id ?? undefined : undefined);
@@ -5300,6 +5308,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             takeLead: stageLive.takeLead,
             startOver: stageLive.resumed ? stageLive.startOver : undefined,
             leaderElsewhere: stageLive.leaderElsewhere,
+            removed: stageLive.removed,
           }}
           // Stage mode's Exit: it asks first while the band's audio, beat light or Play run (case 241).
           onClose={() => (stageExitRef.current ? stageExitRef.current() : setIsStageOpen(false))}

@@ -22,6 +22,7 @@ import type { Step } from '@/lib/swipeNav';
 import { DotLine, KeyTag } from '@/app/components/songs/reading/SetKey';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { FIT, FitText } from '@/app/components/bw/FitText';
+import { StageRemovedLine } from './StageResumeLine';
 import { ArtistKey } from './StageSetlist';
 import { LiveStatus } from './StageV2';
 import type { StageSong } from './StageMode';
@@ -95,6 +96,8 @@ export interface StageRegiaFullProps {
   /** The band's song (live.index). */
   current: number;
   skipped?: ReadonlySet<string>;
+  /** "… was removed from the setlist", while it is said. */
+  removedLine?: string | null;
   /** "Venue · City" and the set, under "Stage manager". */
   place: string | null;
   offline: string | null;
@@ -138,6 +141,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   songs,
   current,
   skipped,
+  removedLine,
   place,
   offline,
   viewOf,
@@ -591,6 +595,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       </p>
       {regia.previousHeld && <RegiaPlayPrevious regia={regia} />}
     </div>
+  ) : removedLine ? (
+    <StageRemovedLine text={removedLine} />
   ) : null;
 
   const body = (ref: React.RefObject<HTMLDivElement | null>) => (
