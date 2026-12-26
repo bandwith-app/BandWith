@@ -328,6 +328,8 @@ export interface FollowTempo {
   tap: (target: EventTarget | null) => boolean;
   /** Live v2: chord-level sync is on (the chord now and the next one light, not just the bar). */
   chords: boolean;
+  /** Live v2: the first chord of the chart and of the lyrics, before anything plays. */
+  firstChord?: { chart?: string; lyric?: string };
   /** Live v2: one Follow (no "Follow the tempo" switch); the switch hides the moving highlight. */
   v2: boolean;
   /** Live v2, leader: "Sync here" on a long-pressed bar, line or section (on the beat). */
@@ -621,6 +623,7 @@ export function useFollowTempo(opts: {
     fromBpm: state?.bpm,
     tap,
     chords: !!chordSync,
+    firstChord: chordSync ? { chart: chordSync.chart[0]?.chord, lyric: chordSync.lyric[0]?.chord } : undefined,
     v2,
     syncAt,
     syncPoint,
