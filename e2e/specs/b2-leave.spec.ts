@@ -50,9 +50,9 @@ test.describe('leaving a form asks', () => {
     await app.settle();
     await name.fill('Leo Marino');
     await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('My money'))}`) }).filter({ visible: true }).first().click();
-    const money = app.page.getByRole('dialog', { name: app.t('My money') });
+    const money = app.page.getByTestId('my-money');
     await expect(money).toBeVisible();
-    await money.getByRole('button', { name: app.t('Close'), exact: true }).first().click();
+    await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click();
     await expect(money).toHaveCount(0);
     await expect(name).toHaveValue('Leo Marino');
     // Rates and band settings open in front of the hub: the profile is there as typed after them.

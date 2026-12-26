@@ -76,7 +76,7 @@ test('@smoke the song page: its menus settle whatever the song length (nothing m
 
 test('@smoke Contracts: every item of a card\'s "…" menu can be tapped, even when it opens upward', async ({ app }) => {
   await openHubPage(app, 'Contracts & docs');
-  const list = app.page.getByRole('list', { name: new RegExp(`^${app.t('Documents ({count})', { count: 0 }).replace(/\s*\(0\)$/, '')}`) }).filter({ visible: true });
+  const list = app.page.getByTestId('docs-list').filter({ visible: true });
   await expect(list).toBeVisible();
   const buttons = list.getByRole('button', { name: new RegExp(`^${app.t('Actions for {title}', { title: '' })}`) });
   const count = await buttons.count();
@@ -123,7 +123,7 @@ test('@smoke Contracts: a second tap on "…" closes its menu, and a tap outside
   // followed landed on whatever was under the finger: "…" again reopened the menu, another
   // card's "…" opened that one.
   await openHubPage(app, 'Contracts & docs');
-  const list = app.page.getByRole('list', { name: new RegExp(`^${app.t('Documents ({count})', { count: 0 }).replace(/\s*\(0\)$/, '')}`) }).filter({ visible: true });
+  const list = app.page.getByTestId('docs-list').filter({ visible: true });
   await expect(list).toBeVisible();
   const buttons = list.getByRole('button', { name: new RegExp(`^${app.t('Actions for {title}', { title: '' })}`) });
   expect(await buttons.count()).toBeGreaterThan(1);
@@ -186,12 +186,12 @@ test('@smoke Contracts on the Duo in Laptop pose: summary and filters above the 
   await openHubPage(app, 'Contracts & docs');
   const fold = { top: 455, bottom: 495 };
   const allTab = app.page.getByRole('button', { name: new RegExp(`^${app.t('All')}`) }).filter({ visible: true }).first();
-  const list = app.page.getByRole('list', { name: new RegExp(`^${app.t('Documents ({count})', { count: 0 }).replace(/\s*\(0\)$/, '')}`) }).filter({ visible: true });
+  const list = app.page.getByTestId('docs-list').filter({ visible: true });
   await expect(list).toBeVisible();
   // (The search is in the Duo's rail.)
   const tabs = (await allTab.boundingBox())!;
   expect(tabs.y + tabs.height, 'filters above the fold').toBeLessThanOrEqual(fold.top);
-  const first = (await list.locator('li').first().boundingBox())!;
+  const first = (await list.boundingBox())!;
   expect(first.y, 'the list starts on the Deck').toBeGreaterThanOrEqual(fold.bottom);
   expect(first.y, 'right at the top of the Deck').toBeLessThanOrEqual(fold.bottom + 48);
   await app.check('Contracts, Duo laptop');
@@ -251,7 +251,7 @@ test('@smoke Contracts after a song: its player is gone, nothing of it over the 
   }
   await expect(player).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.hasAttribute('data-bw-mini-player'))).toBe(false);
-  const list = page.getByRole('list', { name: new RegExp(`^${app.t('Documents ({count})', { count: 0 }).replace(/\s*\(0\)$/, '')}`) }).filter({ visible: true });
+  const list = page.getByTestId('docs-list').filter({ visible: true });
   await expect(list).toBeVisible();
   const last = list.locator('li').last();
   // To the very end of the hub.
@@ -268,7 +268,7 @@ test('@smoke Contracts: a card\'s "…" menu never opens over its own button, no
   // Release gate 2: on the Duo in Laptop pose the second card's menu fit neither under nor over
   // its "…" on the Deck, so it rested over the button: a second tap on "…" hit one of its items.
   await openHubPage(app, 'Contracts & docs');
-  const list = app.page.getByRole('list', { name: new RegExp(`^${app.t('Documents ({count})', { count: 0 }).replace(/\s*\(0\)$/, '')}`) }).filter({ visible: true });
+  const list = app.page.getByTestId('docs-list').filter({ visible: true });
   await expect(list).toBeVisible();
   const buttons = list.getByRole('button', { name: new RegExp(`^${app.t('Actions for {title}', { title: '' })}`) });
   const count = await buttons.count();

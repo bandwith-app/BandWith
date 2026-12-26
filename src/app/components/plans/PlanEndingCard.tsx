@@ -40,7 +40,7 @@ export const PlanEndingCard: React.FC<{ bandId: string; onOpenPlan?: () => void 
   };
 
   return (
-    <div {...card} role="note" className="bg-accent text-accent-foreground rounded-[24px] p-4 flex items-start gap-3" data-testid="plan-ending">
+    <div {...card} role="note" className="bg-card text-card-foreground rounded-[24px] p-4 flex items-start gap-3" data-testid="plan-ending">
       <Crown aria-hidden className="w-[22px] h-[22px] shrink-0 mt-0.5" />
       <button type="button" data-card-primary onClick={onOpenPlan} className="flex flex-col gap-1 min-w-0 flex-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[12px]">
         <span className="bw-label-md">

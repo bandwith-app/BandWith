@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
+import { GIG_PAID_CHANGED } from '@/lib/services/gigPayment';
 import { Capacitor } from '@capacitor/core';
 import { AlertTriangle, Check, Copy, Download, Eye, Info, Mail, MessageCircle, RotateCcw, Wallet } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
@@ -699,6 +700,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     onChanged?.();
     // Home's late client and the shares it locks: read again wherever they show.
     window.dispatchEvent(new Event(PAYOUTS_CHANGED));
+    window.dispatchEvent(new Event(GIG_PAID_CHANGED));
     say(paid ? t('Balance marked as received') : t('Balance open again'));
   };
 

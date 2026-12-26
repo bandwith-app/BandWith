@@ -25,11 +25,15 @@ const opened = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/nativeFiles', async (orig) => ({ ...(await orig<typeof import('@/lib/nativeFiles')>()), openExternal: opened }));
 vi.setConfig({ testTimeout: 60_000 });
 
+const paid = vi.hoisted(() => ({ set: vi.fn(async (_id: string, _paid: boolean): Promise<{ error: unknown }> => ({ error: null })), toast: vi.fn() }));
+vi.mock('@/lib/services/gigPayment', async (orig) => ({ ...(await orig<typeof import('@/lib/services/gigPayment')>()), setGigPaid: paid.set }));
+vi.mock('@/lib/appToast', () => ({ showAppToast: (...a: unknown[]) => paid.toast(...a) }));
+
 import { ClientsOweCard } from '../MoneyOverviewCards';
 
 const owing = [{
   eventId: 'evt-1', currency: null, quoteId: 'q-1', client: 'Jordan Lee', title: 'Rooftop wedding', gigDate: '2027-06-12',
-  due: 2100, dueDate: '2027-06-01', late: false, daysLate: 0, asked: false, invoice: null,
+  due: 2100, dueDate: null, since: '2027-06-12', state: 'notYet', late: false, daysLate: 0, asked: false, invoice: null,
 }] as any;
 
 afterEach(cleanup);
@@ -53,7 +57,7 @@ describe('ClientsOweCard: the balance sheet opens a gig', () => {
 
 // Owner's review of 2.0: the late client had no action, and the one not due yet had the filled button.
 describe('a late client with no quote can be reminded, and stands out', () => {
-  const late = { eventId: 'evt-2', currency: null, quoteId: null, client: 'Alex Rivera', title: 'Private party', gigDate: '2026-10-28', due: 1500, dueDate: '2026-10-28', late: true, daysLate: 19, asked: false, invoice: null };
+  const late = { eventId: 'evt-2', currency: null, quoteId: null, client: 'Alex Rivera', title: 'Private party', gigDate: '2026-10-28', due: 1500, dueDate: '2026-10-28', since: '2026-10-28', state: 'late', late: true, daysLate: 19, asked: false, invoice: null };
   const list = [late, ...owing] as any;
   afterEach(() => localStorage.clear());
 
@@ -92,5 +96,51 @@ describe('a late client with no quote can be reminded, and stands out', () => {
     render(<ClientsOweCard owing={list} bandId="band-1" bandName="Velvet Static" onChanged={vi.fn()} onOpenEvent={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Remind: Alex Rivera' }));
     expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe('Hi Alex, quick one');
+  });
+});
+
+// Dec 26: a bar gig, a fee and no quote. Nothing in the app could say the client had paid.
+describe('a gig with no quote: the money still to collect, and Mark as paid', () => {
+  const bar = { eventId: 'evt-3', currency: null, quoteId: null, client: 'The Rusty Anchor', title: 'Friday late set', gigDate: '2026-11-14', due: 600, dueDate: null, since: '2026-11-14', state: 'collect', late: false, daysLate: 0, asked: false, invoice: null };
+  const show = (onChanged = vi.fn()) => {
+    render(<ClientsOweCard owing={[bar] as any} bandId="band-1" bandName="Velvet Static" onChanged={onChanged} onOpenEvent={vi.fn()} />);
+    return onChanged;
+  };
+
+  it('says it is still to collect, never late, and can be reminded', () => {
+    show();
+    const row = screen.getByTestId('money-owing-row');
+    expect(row.textContent).toContain('Still to collect');
+    expect(row.textContent).not.toMatch(/\d+ days? late/i);
+    expect(screen.getByRole('button', { name: 'Remind: The Rusty Anchor' })).toBeTruthy();
+  });
+
+  it('Mark as paid records it, and the toast takes it back', async () => {
+    const onChanged = show();
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as paid: The Rusty Anchor' }));
+    await vi.waitFor(() => expect(paid.set).toHaveBeenCalledWith('evt-3', true));
+    await vi.waitFor(() => expect(paid.toast).toHaveBeenCalledWith('Balance marked as received', 'success', expect.objectContaining({ label: 'Undo' })));
+    expect(onChanged).toHaveBeenCalled();
+    await paid.toast.mock.calls[0][2].onClick();
+    expect(paid.set).toHaveBeenLastCalledWith('evt-3', false);
+  });
+
+  it('not saved: it says so and nothing changes', async () => {
+    paid.set.mockResolvedValueOnce({ error: new Error('no') });
+    paid.toast.mockClear();
+    const onChanged = show();
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as paid: The Rusty Anchor' }));
+    await vi.waitFor(() => expect(paid.toast).toHaveBeenCalledWith('Could not save. Try again.', 'error'));
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+
+  it('the reminder has it too: no more “mark it on the gig” with nothing to mark', async () => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Remind: The Rusty Anchor' }));
+    const sheet = await screen.findByTestId('remind-client');
+    expect(sheet.textContent).not.toContain('mark it on the gig');
+    paid.set.mockClear();
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as paid' }));
+    await vi.waitFor(() => expect(paid.set).toHaveBeenCalledWith('evt-3', true));
   });
 });

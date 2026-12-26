@@ -136,6 +136,7 @@ import {
   findBandConflict,
 } from '@/app/components/event/PersonalGigParts';
 import { FeePayoutsContent } from '@/app/components/event/FeePayoutsContent';
+import { useMarkPaid } from '@/app/components/money/useMarkPaid';
 import { useGigTodos } from '@/lib/services/gigTodos';
 import { GigTodos } from '@/app/components/tasks/GigTodos';
 import { useGigRehearsals } from '@/lib/services/rehearsalSubs';
@@ -645,6 +646,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Not on a gig called off with "Cancel gig" (Dec 20 feedback #75): its money is kept, nothing is asked.
   const canAskBalance =
     isAdmin && eventType === 'gig' && !gigCancelled && !isPersonalGig && !!event.band_id && linkedQuote?.status === 'ACCEPTED';
+  // Dec 26: with no accepted quote (most bar gigs) the client's payment is marked in Fee & payouts.
+  const payment = useMarkPaid(onEventUpdated);
+  const clientPaid = String(event.paymentStatus ?? '').toLowerCase() === 'paid';
+  const canMarkPaid =
+    isAdmin && eventType === 'gig' && !gigCancelled && !isPersonalGig && !!event.band_id && !!event.eventId && !canAskBalance && !quoteLoading && !quoteError;
 
   // Setlist state
   const laptopPose = useLaptopPose();
@@ -2374,6 +2380,19 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         onStatements: canStatements ? () => setStatementsOpen(true) : undefined,
         receiptsOn,
         locked: payoutsLocked,
+        client: !feeSet
+          ? null
+          : canAskBalance
+          ? { paid: clientPaid, onBalance: () => setIsBalanceOpen(true) }
+          : canMarkPaid
+          ? {
+              paid: clientPaid,
+              onMarkPaid: () => void payment.mark(event.eventId!, true),
+              onUndo: () => void payment.mark(event.eventId!, false),
+              busy: payment.busy === event.eventId,
+              offline: !payment.online,
+            }
+          : null,
         viewerId: currentUserId,
         onConfirmReceived: receiptsOn && confirmReceived ? () => void confirmReceived() : undefined,
         confirming: confirmingReceived,
@@ -3057,7 +3076,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-col gap-1 min-w-0">
                 <span className="bw-label-sm">{feeCardLabel}</span>
-                <span role={myFeeNotRead ? 'img' : undefined} aria-label={myFeeNotRead ? t("Couldn't load this") : undefined} className="bw-h1 tabular-nums">{feeExactValue}</span>
+                <span role={myFeeNotRead ? 'img' : undefined} aria-label={myFeeNotRead ? t("Couldn't load this") : undefined} className={cn('tabular-nums', noFeeSet ? 'bw-h3' : 'bw-h1')}>{feeExactValue}</span>
               </div>
               {isAdmin && depositDue && (
                 <span className="bw-label-sm inline-flex items-center gap-1.5 pt-0.5">
@@ -4435,6 +4454,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     isAdmin
                     feeLabel={t('Band fee')}
                     feeValue={feeShownValue}
+                    feeState={feeSet ? 'set' : feeTbd ? 'tbd' : noFeeSet ? 'none' : 'set'}
                     members={activeMembers}
                     gigAhead={gigAhead}
                     bandFund={bandFund}
@@ -4462,12 +4482,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       icon={<Check className="w-[18px] h-[18px]" />}
                     >
                       {t('Mark all as sent')}
-                    </PillButton>
-                  )}
-                  {canAskBalance && (
-                    <PillButton variant="outline" type="button" onClick={() => setIsBalanceOpen(true)}>
-                      {event.paymentStatus === 'paid' ? t('BALANCE · PAID') : t('FINAL BALANCE')}
-                      <ArrowUpRight className="w-4 h-4" />
                     </PillButton>
                   )}
                 </section>
@@ -4583,6 +4597,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 isAdmin={isAdmin}
                 feeLabel={isAdmin ? t('Band fee') : t('Your fee')}
                 feeValue={feeShownValue}
+                    feeState={feeSet ? 'set' : feeTbd ? 'tbd' : noFeeSet ? 'none' : 'set'}
                 members={activeMembers}
                 gigAhead={gigAhead}
                 bandFund={bandFund}

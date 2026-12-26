@@ -26,11 +26,11 @@ beforeAll(() => {
 });
 afterEach(cleanup);
 
-describe('Pricing & services header and branding hints', () => {
-  it('sits under "Band settings", the button that opens it, with no A4 and US spelling', async () => {
+describe('Prices & quotes header and branding hints', () => {
+  it('has the name of the row that opens it, with no A4 and US spelling', async () => {
     render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" />);
-    const title = await screen.findByRole('heading', { name: 'Pricing & services' });
-    expect(title.previousElementSibling?.textContent).toBe('Band settings');
+    const title = await screen.findByRole('heading', { name: 'Prices & quotes' });
+    expect(title.tagName).toBe('H1');
     expect(screen.queryByText(/universal quote engine/i)).toBeNull();
     const text = document.body.textContent || '';
     expect(text).not.toMatch(/A4/);

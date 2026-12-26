@@ -287,6 +287,7 @@ import { usePageLayers } from "@/lib/pageLayers";
 import { eventTypeOf, rowInviteOf } from "@/lib/rowInvite";
 import { HoldNoteSheet } from "@/app/components/answers/HoldNoteSheet";
 import { sendHoldAnswer } from "@/lib/sendHoldAnswer";
+import { GIG_PAID_CHANGED } from "@/lib/services/gigPayment";
 import { UNDO_MS, scheduleDelete } from "@/lib/deferredDelete";
 import { clockRange } from "@/lib/clock";
 import type { AnswerSeen } from "@/lib/inboxAnswerSeen";
@@ -1017,6 +1018,12 @@ export default function AuthenticatedApp() {
   // Dec 20 feedback 87/303: a failed read says so (Calendar, Home), never "Nothing scheduled".
   // No band and no dates yet: Home starts with "Start here", and asks for the first date only there.
   const startHere = isSolo && !eventsLoading && !eventsError && !masterEventsList?.length;
+  // A gig marked paid (or not) from Money, its own page or the balance: its page says so too.
+  useEffect(() => {
+    const again = () => void refetchEvents();
+    window.addEventListener(GIG_PAID_CHANGED, again);
+    return () => window.removeEventListener(GIG_PAID_CHANGED, again);
+  }, [refetchEvents]);
   const eventsLoadProps = { loadFailed: !!eventsError, staleSince: eventsStaleSince, onRetryLoad: () => void refetchEvents() };
   // Back online: the dashboard reads the server again instead of the copy
   // saved on this phone (its own catch-up can run before the state flips).
@@ -7302,7 +7309,7 @@ export default function AuthenticatedApp() {
                 // layers hide it. The quote editor opened from a gig's options
                 // is one: in portrait the tab bar covered its Save (urgent 12-20).
                 !!expandedCard || isBandSwitcherOpen || isDayPickerOpen || !!rsvpNotification || !!pollNotification || !!votePollId || isCreateEventOpen || !!editingLinkedQuote || showNewChat || showCreateBand || showPersonalGigModal || showProposeRehearsalModal
-              : !!expandedCard || (!twoPane && (!!selectedChat || !!selectedEvent || !!selectedNotification)) || isBandSwitcherOpen || isDayPickerOpen || !!rsvpNotification || !!pollNotification || !!votePollId || showSettings || showBandMembers || showSetlistManager || showAnalytics || showInventory || showContracts || showTaskTemplates || showTodos || showRiders || showPricingModal || showPastEvents || showDeputyGigs || isCreateEventOpen || !!editingLinkedQuote || showEditProfile || showNewChat
+              : !!expandedCard || (!twoPane && (!!selectedChat || !!selectedEvent || !!selectedNotification)) || isBandSwitcherOpen || isDayPickerOpen || bandFilesOpen || !!rsvpNotification || !!pollNotification || !!votePollId || showSettings || showBandMembers || showSetlistManager || showAnalytics || showInventory || showContracts || showTaskTemplates || showTodos || showRiders || showPricingModal || showPastEvents || showDeputyGigs || isCreateEventOpen || !!editingLinkedQuote || showEditProfile || showNewChat
         }
         isAdmin={isAdmin}
         isSolo={isSolo}

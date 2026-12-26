@@ -1,4 +1,4 @@
-// Pricing › the "Live sample quote" strip (12-15): it read "Incl. 0% VAT $1,050"
+// Pricing › the sample quote in the page's foot (12-15): it read "Incl. 0% VAT $1,050"
 // for a Brooklyn band. The tax word follows the band's country (sales tax in the
 // US, VAT elsewhere), a neutral "Tax" when no country is known, and a band
 // charging no tax just shows its total.
@@ -32,15 +32,14 @@ afterEach(cleanup);
 const strip = async (settings: Record<string, unknown>, expected: RegExp) => {
   answer.settings = settings;
   render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" />);
-  const label = await screen.findByText('Live sample quote');
-  const box = label.closest('.bg-surface-inverse') as HTMLElement;
+  const box = await screen.findByTestId('pricing-sample');
   await waitFor(() => expect(box.textContent).toMatch(expected));
   return box.textContent || '';
 };
 
 describe('Pricing › live sample quote: the tax word', () => {
-  it('a US band charging no tax shows its total, no VAT', async () => {
-    const text = await strip({ country: 'US', currency: 'USD', default_vat_rate: 0 }, /Total \$/);
+  it('a US band charging no tax shows its net, no tax words', async () => {
+    const text = await strip({ country: 'US', currency: 'USD', default_vat_rate: 0 }, /Travel (\$|incl)/);
     expect(text).not.toMatch(/VAT/);
   });
 

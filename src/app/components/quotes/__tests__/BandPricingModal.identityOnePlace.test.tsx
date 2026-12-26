@@ -85,7 +85,7 @@ describe('Band settings › Branding: name, tagline and logo in one place', () =
 describe('Band settings › plain words', () => {
   it('rates: lineups and the extra on top of the musicians, no "Formation" or "markup"', async () => {
     render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" initialTab="rates" />);
-    await screen.findByText('2. Extra on top of the musicians');
+    await screen.findByText('Extra on top of the musicians');
     const text = document.body.textContent || '';
     expect(text).not.toMatch(/formation/i);
     expect(text).not.toMatch(/band fund|agency markup|markup on lineup/i);

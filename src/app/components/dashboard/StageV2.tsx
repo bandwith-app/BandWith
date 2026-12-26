@@ -332,11 +332,13 @@ export const StageV2Transport: React.FC<{
   playHint?: string;
   /** Under Stop / Following: "Band follows", "Track + band". */
   hint?: React.ReactNode;
+  /** The leader's first name, as in the strip: "Leo leads" under Following. */
+  leaderName?: string | null;
   onOptions?: () => void;
   accent: string;
   className?: string;
   style?: React.CSSProperties;
-}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, hint, onOptions, accent, className, style }) => {
+}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, hint, leaderName, onOptions, accent, className, style }) => {
   const t = useT();
   const side = 'min-h-16 min-w-0 px-3 rounded-[28px] bg-white/10 text-white flex items-center justify-center gap-2 bw-button-sm disabled:opacity-40';
   // Sized by its own width (a pane, a page of the Duo, the Deck), not the window's: under
@@ -370,7 +372,7 @@ export const StageV2Transport: React.FC<{
           {t('Prev')}
         </span>
       </button>
-      <StateButton state={state} onPlay={onPlay} onStop={onStop} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} playHint={playHint} hint={hint} accent={accent} />
+      <StateButton state={state} onPlay={onPlay} onStop={onStop} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} playHint={playHint} hint={hint} leaderName={leaderName} accent={accent} />
       <button
         type="button"
         disabled={!canNext}
@@ -414,8 +416,9 @@ const StateButton: React.FC<{
   onStayOwn: () => void;
   playHint?: string;
   hint?: React.ReactNode;
+  leaderName?: string | null;
   accent: string;
-}> = ({ state, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, hint, accent }) => {
+}> = ({ state, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, hint, leaderName, accent }) => {
   const t = useT();
   const base = 'min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 @max-[560px]:gap-2 px-3 @max-[300px]:px-2 text-left';
   // `wrap`: the main words wrap between words instead of being cut ("WAITIN…" on the closed Duo on
@@ -503,7 +506,7 @@ const StateButton: React.FC<{
           style={{ borderColor: `${accent}99` }}
         >
           <Toggle on accent={accent} className="@max-[560px]:hidden" />
-          {words(t('Following'), hint ?? t('The leader leads'), accent)}
+          {words(t('Following'), hint ?? (leaderName ? t('{name} leads', { name: leaderName }) : t('The leader leads')), accent)}
         </button>
       );
     case 'alone':

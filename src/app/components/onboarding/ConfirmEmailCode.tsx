@@ -365,8 +365,10 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
   const busy = verifying || resend === 'sending';
   /** What shares the field's line: a column each, none left empty. */
   const beside = [canPaste, laptopKeyboard && mail, laptopKeyboard].filter(Boolean);
+  // One lime: the way to the email until a digit is in, then Verify.
+  const toMail = !!mail && !code;
   const openMailButton = mail && (
-    <PillButton variant="outline" fullWidth={false} onClick={openMail} className={laptopKeyboard ? 'shrink-0 h-[52px]' : 'grow'}>
+    <PillButton variant={toMail ? 'primary' : 'outline'} fullWidth={false} onClick={openMail} className={laptopKeyboard ? 'shrink-0 h-[52px]' : 'grow'}>
       {t('Open mail')}
     </PillButton>
   );
@@ -452,6 +454,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
         {laptopKeyboard && (
           <PillButton
             type="submit"
+            variant={toMail ? 'outline' : 'primary'}
             fullWidth={false}
             loading={verifying}
             disabled={code.length !== SIGNUP_CODE_LENGTH || resend === 'sending'}
@@ -487,6 +490,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
           {openMailButton}
           <PillButton
             type="submit"
+            variant={toMail ? 'outline' : 'primary'}
             fullWidth={false}
             className="grow"
             form="confirm-email-code-form"

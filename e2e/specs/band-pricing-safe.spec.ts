@@ -52,7 +52,7 @@ const setPriceListRead = (app: App, fault: 'fail' | number | null, opts: { keepC
 const sheet = (app: App) =>
   app.page
     .locator('.bw-pane-detail')
-    .filter({ has: app.page.getByRole('heading', { name: new RegExp(`^${escapeRe(app.t('Pricing & services'))}$`, 'i') }) });
+    .filter({ has: app.page.getByRole('heading', { name: new RegExp(`^${escapeRe(app.t('Prices & quotes'))}$`, 'i') }) });
 const saveChanges = (app: App) =>
   sheet(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Save changes'))}$`, 'i') });
 const savedButton = (app: App) => sheet(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Saved'))}$`, 'i') });
@@ -270,7 +270,6 @@ test('@smoke 131 Reset to recommended defaults resets rates and services only', 
     });
   });
   await openPricing(app);
-  await sheet(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Rules & tax'))}(\\s+\\d+)?$`, 'i') }).click();
   await sheet(app).getByRole('button', { name: app.t('Reset to recommended defaults') }).click();
   const question = sheet(app).getByText(app.t(RESET_QUESTION));
   await expect(question).toBeVisible();
@@ -307,7 +306,7 @@ test('@smoke a saved price list with no home base shows the band\'s as a hint an
     Object.assign((d.bands[0] as { pricing_settings: Pricing }).pricing_settings, { band_origin_address: '', base_musician_rate: 333 });
   });
   await openPricing(app);
-  await sheet(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Travel & sound'))}(\\s+\\d+)?$`, 'i') }).click();
+  await sheet(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Travel & sound'))}`, 'i') }).click();
   const field = sheet(app).getByPlaceholder(app.t('City or rehearsal studio'));
   const hint = sheet(app).getByText(app.t("Band's home base: {address}", { address: '48 Ingraham St, Brooklyn, NY' }));
   await expect(hint).toBeVisible();
