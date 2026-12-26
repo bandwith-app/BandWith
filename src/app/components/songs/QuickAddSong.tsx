@@ -6,7 +6,6 @@ import { FormError, IconButton, PillButton, PillField, Selector } from '@/app/co
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { useAuth } from '@/lib/AuthContext';
-import { personName } from '@/lib/personName';
 import { userMessage } from '@/lib/userError';
 import type { Song } from '@/lib/services/songs';
 import { classifySongFile, prepareSongFile, songFileAccept } from '@/lib/services/songFiles';
@@ -120,7 +119,7 @@ type Step = 'choose' | 'write' | 'ireal';
 
 export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany, initialTitle = '', zIndex = 120, active = false, only }: QuickAddOptions) {
   const t = useT();
-  const { user, profile } = useAuth();
+  const { user } = useAuth();
   const online = useOnline();
   /**
    * 317: each opening of the sheet, counted. A save that ends in a later one (the
@@ -321,7 +320,6 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       const res = await quickAddSong({
         ...into,
         userId: user?.id,
-        byName: personName(profile ? { ...profile, email: profile.email ?? user?.email } : { email: user?.email }, ''),
         title: c.title,
         artist: c.composer || '',
         key: keyLabel(c.key) || '',
@@ -450,7 +448,6 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       bandId,
       isAdmin,
       userId: user?.id,
-      byName: personName(profile ? { ...profile, email: profile.email ?? user?.email } : { email: user?.email }, ''),
       title,
       artist,
       ...(isAdmin
