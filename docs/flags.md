@@ -218,7 +218,7 @@ On: the Repertoire has two places, the band's and My songs; a search looks in bo
 
 ## Rollout flag: `strong_look` (per band, OFF by default)
 
-The stronger look (2.0): on phones, Home, a band's gig and the Repertoire have one large thing each (the date, what comes next, the song being learned), and the setlist is drawn as a line of dots, each song as wide as it lasts with its number under it. Same functions and same ways in; tablets and the open Duo keep their layout. Same system and statements as `song_page_v2`, key `strong_look`; no migration. On a test device: localStorage `bw-strong-look` = `on` or `off`.
+The stronger look (2.0): on phones, Home and the Repertoire have one large thing each (what comes next, the song being learned), and a setlist is drawn as a line of dots, each song as wide as it lasts with its number under it. A band's gig has this look for everyone: it is not under the flag. Same functions and same ways in; tablets and the open Duo keep their layout. Same system and statements as `song_page_v2`, key `strong_look`; no migration. On a test device: localStorage `bw-strong-look` = `on` or `off`.
 
 - What can be touched: a filled or outlined button does something; an arrow opens a page; a pencil changes that thing; everything else is words to read.
 - Bands are told apart only where they are mixed (Home, "All my bands"), by a small mark beside the name, from a calm set (`CALM_COLORS` in `src/lib/strongLook.ts`) drawn in place of the saved color. The saved color is not changed.

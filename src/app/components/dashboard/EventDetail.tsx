@@ -153,6 +153,7 @@ import type { ReadinessKey } from '@/lib/readiness';
 import { DetailTile, DetailTiles } from '@/app/components/event/DetailTiles';
 import { CardGrow, cardLeft } from '@/app/components/strong/CardGrow';
 import { BigDate } from '@/app/components/strong/BigDate';
+import { Facts } from '@/app/components/strong/Facts';
 import { MusicDisplay, TimesRow, type DisplayTime } from '@/app/components/strong/MusicDisplay';
 import { GigKitSection } from '@/app/components/event/GigKitSection';
 import {
@@ -418,8 +419,6 @@ const TimeTile: React.FC<{ label: string; value: string; text?: boolean; onEdit?
 };
 
 /** The date and hours in the hero; with onEdit (a rehearsal's admins) a tap changes them. */
-/** What is only to read, one line of words with a dot between them. */
-const FACTS = "flex items-center gap-x-1.5 gap-y-1 flex-wrap [&>span:not(:last-child)]:after:content-['·'] [&>span:not(:last-child)]:after:pl-0.5";
 
 const HeroWhen: React.FC<React.HTMLAttributes<HTMLElement> & { onEdit?: () => void }> = ({ onEdit, children, ...rest }) => {
   const t = useT();
@@ -3717,7 +3716,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // ─── The hero's pieces, each written once (the stronger look places them its own way) ───
   const heroChips = (
     <>
-      {!isPersonalGig && event.band_name && chip(<span className="truncate">{event.band_name}</span>, 'band', 'min-w-0 max-w-full')}
+      {!isPersonalGig && event.band_name && chip(<span className="line-clamp-2">{event.band_name}</span>, 'band', 'min-w-0 max-w-full whitespace-normal')}
       {chip(primaryChip)}
       {/* On the day "You're in" says it: a gig still open to be called off has its own chip. */}
       {statusChips.filter((tag) => !(dayView && answerInHero && tag === t('CONFIRMED'))).map((tag, i) => chip(tag, `s-${i}`))}
@@ -3929,7 +3928,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     <BigDate date={hasHeroDate ? event.date : null} label={hasHeroDate ? formatEventDateFull(event.date) : t('Date TBD')} size={100} />
                   </div>
                   <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={[28, 24, 21]} maxLines={2} wholeWords expandable className="bw-display" />
-                  <div className={cn('-mt-1', FACTS)}>{heroChips}</div>
+                  <Facts className="-mt-1">{heroChips}</Facts>
                   <div className="flex flex-col gap-1.5">
                     {heroPlace}
                     <div className="flex items-end justify-between gap-3">
@@ -3943,9 +3942,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {/* Chips + title | dot-matrix date */}
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0 flex flex-col gap-2">
-                  <div className={FACTS}>
-                    {heroChips}
-                  </div>
+                  <Facts>{heroChips}</Facts>
 
                   <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongGig ? [28, 24, 21] : FIT.stage} maxLines={3} wholeWords expandable className={strongGig ? 'bw-display' : 'bw-display-lg'} />
                 </div>
