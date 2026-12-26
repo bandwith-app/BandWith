@@ -8,6 +8,7 @@ import { KIND, musicXmlForm } from '@/lib/musicxml';
 import { OWN_KIND, ownDegree } from '@/lib/score/labels';
 import { partXml, scoreParts, type ScorePart } from '@/lib/score/parts';
 import { putFor, tagsOf, without, withoutRoad } from '@/lib/score/tags';
+import { instrumentsOf } from '@/lib/score/written';
 import { withCue } from './bandSigns';
 import { toToken } from './chordToken';
 import { prefersFlats, transposeChord } from '@/lib/transpose';
@@ -139,10 +140,12 @@ export function dress(xml: string, l: Linked, part: string, o: { full: boolean; 
   const starts = base.sections.map((_, i) => base.sections.slice(0, i).reduce((n, s) => n + s.bars.length, 0));
   const shown = o.full ? writtenOut(base) : { chart: base, cells: base.sections.map((s, i) => s.bars.map((_, j) => `${i}:${j}`)) };
   const P = o.full ? flat(base) : null, times = timesPlayed(base), bs = shown.chart.sections.flatMap((s) => s.bars), named = songNames(l), cells = shown.cells.flat().map((c) => (o.full && l.names ? named(`=${c}`) : named(c)));
-  // A trumpet reads a tone up: its chords are written where its notes are.
-  const up = -(l.parts.find((x) => x.id === part)?.transpose ?? 0) % 12, flats = prefersFlats(base.key ?? readXml(xml)?.form.chart.key, up), read = (c: string) => (up ? transposeChord(c, up, flats) : c);
+  // A trumpet reads a tone up: its chords are written where its notes are, bar by bar if the player changes instrument.
+  const key = base.key ?? readXml(xml)?.form.chart.key, ups = instrumentsOf(all).map((x) => -(x?.chromatic ?? 0) % 12);
+  const read = (c: string, m: number) => (ups[m] ? transposeChord(c, ups[m], prefersFlats(key, ups[m])) : c);
   const codas = bs.flatMap((b, i) => (b.coda ? [i] : [])), over = new Map<number, Over>(), out: string[] = [];
-  let was = '';
+  // The chord that holds, and for whom it was written: an instrument that changes under it needs its name again.
+  let was = '', held: string[] = [], heldUp = 0;
   const silent = new Set<number>();
   shown.chart.sections.forEach((s, si) => s.bars.forEach((b, bi) => {
     const i = out.length, p = P?.[i], m = l.measures[p ? starts[p.s] + p.b : i], inner = strip(all[m] ?? '');
@@ -153,11 +156,11 @@ export function dress(xml: string, l: Linked, part: string, o: { full: boolean; 
     if (p) rest = verse(rest, p.n);
     const plays = o.full ? 1 : times.get(`${si}:${bi}`) ?? 1;
     // Chords: not for drums, and not again while they stay the same.
-    const now = b.chords.join(' '), same = now === '%' || (now === was && bi > 0); if (now !== '%') was = now;
+    const now = b.chords.join(' '), same = now === '%' || (now === was && bi > 0), turned = !!was && ups[m] !== heldUp; if (now !== '%') { was = now; held = b.chords; } heldUp = ups[m];
     // Resting, a player counts bars: the engraver makes one long rest of them.
     const rests = !/<(?:pitch|unpitched)>/.test(rest);
     if (rests) was = '';
-    if (pitched && !same && !rests) rest = withChords(rest, b.chords.map(read));
+    if (pitched && (!same || turned) && !rests) rest = withChords(rest, held.map((c) => read(c, m)));
     const ends = marksOf(b), end = ends.filter((t) => /^(d[cs]|fine|repeat-times|comment)/.test(t.id)).map((t) => (t.id === 'repeat-times' ? `${t.n}×` : t.text ?? ROAD[t.id] ?? '')).filter(Boolean);
     const leaves = (codas.includes(i) && codas.indexOf(i) < codas.length - 1) || hasMark(b, /^to-coda$/);
     const v: Over = { label: bi ? undefined : s.label ?? undefined, symbols: [...(b.segno ? ['segno' as const] : []), ...(b.coda && !leaves ? ['coda' as const] : [])], cues: o.signs ? [...(bi ? [] : cuesOf(s, o.full ? 1 : times.get(`${si}`) ?? 1)), ...cuesOf(b, plays)] : [], end, toCoda: leaves || undefined };
