@@ -29,6 +29,7 @@ import { EditorNote } from './parts';
 import { useSteadyTaps } from './steadyTaps';
 import { useBars } from './useBars';
 import { useDraftSteps } from './useDraftSteps';
+import { useKeptFocus } from './useKeptFocus';
 import { useWordsBox } from './useWordsBox';
 import { LostChords, lostText, SectionChords, WordsBar, WordsTools } from './WordsTools';
 
@@ -147,6 +148,10 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   }, [laptop]);
   const panelId = React.useId();
   const more = wide || opened;
+  useKeptFocus(root, wide, () => {
+    setOpened(true);
+    setTempoOpen(true);
+  });
 
   const steps = useDraftSteps(draft, edit.setDraft);
   const placer = useChordPlacer({
