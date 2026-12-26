@@ -266,6 +266,15 @@
     transition-property: none;
   }
 
+  /* ── The page's small name beside Back, once the big one has scrolled away ── */
+  .bw-large-text .bw-head-name {
+    font-size: min(18px, calc(23px / var(--bw-text-scale)));
+    line-height: 1.05;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+  }
+
   /* ── Forms, sheets and lists (12-26) ── a button's words on more lines instead of out of it, and the
      parts of a row one under the other. */
   .bw-large-text button[data-variant] {

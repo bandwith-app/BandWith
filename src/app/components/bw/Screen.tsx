@@ -307,6 +307,23 @@ export function useCollapsingHeader(on: boolean) {
 }
 
 /**
+ * The page's small name in the pinned row, once the big one has gone under it. Until then it is not there for
+ * anybody (`invisible`), only its place. With the phone's text enlarged it goes on more lines, every word whole
+ * (src/styles/large-text.css, lib/wholeWords.ts): "Vertr…" said nothing (12-26).
+ */
+export const HeadName: React.FC<{ shown: boolean; children: React.ReactNode }> = ({ shown, children }) => (
+  <span
+    aria-hidden
+    className={cn(
+      'bw-head-name bw-whole-words flex-1 min-w-0 truncate bw-h3 transition-[opacity,visibility] duration-150',
+      shown ? 'opacity-100' : 'opacity-0 invisible',
+    )}
+  >
+    {children}
+  </span>
+);
+
+/**
  * A pinned header that takes more than half the screen (a phone on its side with larger text) would
  * leave the page no room: then it scrolls away with the page.
  */
@@ -402,15 +419,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
       >
         {showBack && <IconButton label={backLabel} icon={<ArrowLeft />} onClick={onBack} offlineMark />}
         {collapse ? (
-          <span
-            aria-hidden
-            className={cn(
-              'flex-1 min-w-0 truncate bw-h3 transition-opacity duration-150',
-              collapsed ? 'opacity-100' : 'opacity-0',
-            )}
-          >
-            {collapseTitle}
-          </span>
+          <HeadName shown={collapsed}>{collapseTitle}</HeadName>
         ) : (
           <div className="flex-1" />
         )}
