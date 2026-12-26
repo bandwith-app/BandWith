@@ -59,18 +59,40 @@ export const SongFacts: React.FC<{ artist?: string | null; songKey?: string | nu
   return <>{artist || (rest ? '' : t('Unknown artist'))}{artist && rest ? ' · ' : ''}{rest}</>;
 };
 
-/** The same facts under a song in a list, whole: what doesn't fit goes to a second line, never cut. `before`: its state, or its band. */
+/**
+ * The same facts under a song in a list, whole: what doesn't fit goes to a second line, never cut.
+ * `before`, its state or its band, breaks off first: the artist, the key and the tempo stay together,
+ * and a key is never alone on its line.
+ */
 export const SongFactsRow: React.FC<{ artist?: string | null; songKey?: string | null; bpm?: number | null; before?: React.ReactNode; /** On the lit row of the song that is open. */ on?: boolean }> = ({ artist, songKey, bpm, before, on }) => {
   const t = useT();
   const rest = keyAndTempo(songKey, bpm);
+  const name = artist || (rest ? '' : t('Unknown artist'));
+  const cut = name.lastIndexOf(' ') + 1;
   return (
     <Facts className={cn('bw-label-xs', !on && 'text-muted-foreground')}>
       {before && <span className={cn(!on && 'text-foreground', 'inline-flex items-center gap-1.5 max-w-full')}>{before}</span>}
-      {(artist || !rest) && <span className="max-w-full [overflow-wrap:anywhere]">{artist || t('Unknown artist')}</span>}
-      {rest && <span className="whitespace-nowrap">{rest}</span>}
+      {!name ? <span className="whitespace-nowrap">{rest}</span> : (
+        <span className="max-w-full min-w-0">
+          {rest && !bpm ? (
+            <span className="[overflow-wrap:anywhere]">{name.slice(0, cut)}<span className="inline-block max-w-full">{name.slice(cut)} · {rest}</span></span>
+          ) : (
+            <Facts>
+              <span className="max-w-full [overflow-wrap:anywhere]">{name}</span>
+              {rest && <span className="whitespace-nowrap">{rest}</span>}
+            </Facts>
+          )}
+        </span>
+      )}
     </Facts>
   );
 };
+
+/** A row of a list of songs: flat between two lines; the one that is open beside the list is lit, a little past the text's edges. */
+export const songRow = (open: boolean) => cn(
+  'w-[calc(100%+1.5rem)] -mx-3 px-3 min-h-16 flex items-center gap-4 py-2.5 rounded-[16px] text-left transition-colors',
+  open ? 'bg-surface-inverse text-surface-inverse-foreground' : 'active:bg-foreground/[0.06]',
+);
 
 /** A song's name in a list, the same everywhere: the app's row title, on two lines when it is long. */
 export const SONG_TITLE = `${ROW_TITLE} line-clamp-2`;

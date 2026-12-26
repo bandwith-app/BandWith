@@ -1,6 +1,6 @@
-import { LearningCard, SetlistDisplay, SONG_TITLE, SongFacts, SongFactsRow } from '@/app/components/strong/SongRows';
+import { LearningCard, SetlistDisplay, SONG_TITLE, songRow, SongFacts, SongFactsRow } from '@/app/components/strong/SongRows';
 import { canDraw, songShape } from '@/lib/songShape';
-import { useStrongLook } from '@/lib/strongLook';
+import { useBandMarks } from '@/lib/strongLook';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { raiseAboveOpenPanes, revealMenu, MENU_SCROLL_MARGIN } from '@/lib/raiseLayer';
@@ -243,7 +243,6 @@ const SET_KEY_DONE = 'bw-set-key-changed';
 export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose, onCreateBand, soonSetlists }) => {
   const t = useT();
   const { selectedBand, bands, isAdmin, refreshBands, loading: bandsLoading } = useBand();
-  const strongOn = useStrongLook(selectedBand?.id);
   // No real band (src/lib/bandFeatures.ts): there is no band library to load,
   // ever. Songs only need a place to be kept: when the personal band exists,
   // this is one of the gates to lift.
@@ -337,6 +336,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (cameFor && !cameFor.setlistId && openSongId && openSongId !== cameFor.id) setCameFor(null);
   }, [openSongId, cameFor]);
   const songPages = useSongPageV2();
+  const laptop = useLaptopPose();
+  const marks = useBandMarks();
   const practice = usePracticeSession();
   const [setPageOpen, setSetPageOpen] = useState(false);
   const [goesOn, setGoesOn] = useState(setlistGoesOn);
@@ -1806,7 +1807,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
   const formatClock = (seconds?: number) => (seconds ? formatDuration(seconds) : '—');
 
-  const laptop = useLaptopPose();
   // One band's numbers (or mine): none for all my bands together, the line under the title has theirs.
   const repertoireCard = !all && !loading && !songsNotRead && !setlistsNotRead && (songs.length > 0 || setlists.length > 0) ? (
     <motion.section
@@ -2017,12 +2017,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const elsewhereList = elsewhere.length > 0 && (
     <section className="flex flex-col gap-4">
       <h2 className="bw-label-sm text-muted-foreground">{otherPlace}</h2>
-      <ul className="flex flex-col gap-4" aria-label={otherPlace}>
+      <ul className="flex flex-col divide-y divide-border" aria-label={otherPlace}>
         {elsewhere.map((song) => (
           <li key={song.id}>
             <PlaceSongRow
               song={song}
               band={mine && !places?.band ? places?.nameOf(song.band_id) : undefined}
+              mark={marks[song.band_id]}
               state={mine ? undefined : <SongStateLine links={linksOf(song.id)} song={song} />}
               onOpen={() => (mine ? openIn({ kind: 'song', id: song.id }, song.band_id) : guardEditor(() => places?.go('mine', { open: { kind: 'song', id: song.id } })))}
             />
@@ -2079,7 +2080,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         {all ? (
           <>
             {elsewhere.length > 0 && <h2 className="bw-label-sm text-muted-foreground">{t('All my bands')}</h2>}
-            <AllBandsList places={places} view={viewMode} query={query} openId={viewMode === 'songs' ? openSongId : editingSetlistId} found={elsewhere.length > 0} strong={strongOn && !hubShell} onOpen={openIn} />
+            <AllBandsList places={places} view={viewMode} query={query} openId={viewMode === 'songs' ? openSongId : editingSetlistId} found={elsewhere.length > 0} onOpen={openIn} />
             {elsewhereList}
           </>
         ) : mine && places.failed ? (
@@ -2194,10 +2195,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             aria-current={open ? 'true' : undefined}
                             data-testid="rep-song-row"
                             data-repertoire-row={rowState(song.id) ?? ''}
-                            className={cn(
-                              'w-[calc(100%+1.5rem)] -mx-3 px-3 min-h-[64px] flex items-center gap-4 py-3 rounded-[16px] text-left transition-colors',
-                              open ? 'bg-surface-inverse text-surface-inverse-foreground' : 'active:bg-foreground/[0.06]',
-                            )}
+                            className={songRow(open)}
                           >
                             <span className="flex-1 min-w-0 flex flex-col gap-1.5">
                               <span className={SONG_TITLE}>{song.title}</span>
