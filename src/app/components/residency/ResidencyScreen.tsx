@@ -17,6 +17,8 @@ import { TimePicker } from '@/app/components/ui/TimePicker';
 import { cn } from '@/app/components/ui/utils';
 import { clockLabel } from '@/lib/clock';
 import { currencySymbol } from '@/lib/currency';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { dateName, intlLocale, useT } from '@/lib/i18n';
 import {
   bandToday,
@@ -89,7 +91,7 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
   const [data, setData] = useState<LoadedResidency | null>(null);
   // Codex round 4 (#701): the band's today (as 263 counts), not the phone's.
   const today = todayProp ?? (data ? bandToday(data.time_zone) : todayLocal());
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [sheet, setSheet] = useState<null | 'edit' | 'end' | 'extend' | { cancel: ResidencyNightRow }>(null);
   const [busy, setBusy] = useState(false);
   const [showPast, setShowPast] = useState(false);
@@ -109,9 +111,9 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
     const mine = ++loadSeq.current;
     const r = await loadResidency(seriesId, { admin: isAdmin, userId: currentUserId });
     if (mine !== loadSeq.current) return null;
-    if (r.error || !r.data) setLoadError(residencyErrorText(r.error?.message));
+    if (r.error || !r.data) setLoadFailed(true);
     else {
-      setLoadError(null);
+      setLoadFailed(false);
       setData(r.data);
     }
     return r.error ? null : r.data;
@@ -181,13 +183,8 @@ export const ResidencyScreen: React.FC<ResidencyScreenProps> = ({ seriesId, fron
   if (!data || !s) {
     return (
       <Shell front={front} onClose={onClose} title={t('Residency')}>
-        <p className="bw-body-md text-muted-foreground px-1">{loadError ?? t('Loading…')}</p>
         {/* Codex 12-18 F6: a failed read (the lineup's included) is retried from here. */}
-        {loadError && (
-          <PillButton variant="dark" size="sm" fullWidth={false} onClick={() => void reload()}>
-            {t('Try again')}
-          </PillButton>
-        )}
+        {loadFailed ? <LoadFailed message={t('Couldn’t load the residency')} onRetry={() => void reload()} /> : <SkeletonRows lead="date" />}
       </Shell>
     );
   }
