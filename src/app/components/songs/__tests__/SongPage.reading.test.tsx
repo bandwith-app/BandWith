@@ -21,6 +21,7 @@ const lyricsSpy = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/lyrics', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/lyrics')>()), openLyrics: lyricsSpy }));
 
 import { SongPage, type SongPageProps } from '../SongPage';
+import { BROKEN_CHARTS } from '@/lib/__fixtures__/brokenCharts';
 import type { Song } from '@/lib/services/songs';
 
 const song = {
@@ -70,6 +71,15 @@ afterEach(() => {
   vi.useRealTimers();
   lyricsSpy.mockClear();
   localStorage.clear();
+});
+
+describe('a chart saved with holes', () => {
+  it.each(BROKEN_CHARTS)('%s: the song opens, on its words and on its chart', (_n, chord_chart) => {
+    render(<SongPage {...props({ song: { ...song, chord_chart } as unknown as Song })} />);
+    expect(music().querySelector('[data-line]')).not.toBeNull();
+    fireEvent.click(within(page()).getByRole('tab', { name: 'Chart', hidden: true }));
+    expect(music().querySelector('[data-chart-section], [data-cell]')).not.toBeNull();
+  });
 });
 
 describe('the end of the song', () => {

@@ -1,5 +1,5 @@
 import type { SongChart } from '@/lib/ireal';
-import { asSongChart } from '@/lib/ireal';
+import { asSongChart, keepHoles } from '@/lib/ireal';
 import { VOICE_TAGS, type VoiceTag } from '@/lib/voiceParts';
 import { barOf, fromBars, signAt, toBars, type Sign } from './bandSigns';
 import { hasSigns } from './charts';
@@ -183,7 +183,7 @@ export function openMarks(song: { chord_chart?: unknown; band_marks?: unknown })
   const { bars, ...rest } = marks;
   if (!chart) return { chart, marks: tidy({ ...rest, signs: [...(rest.signs ?? []), ...bars.map(astray)] }) };
   const back = onBars(chart, bars);
-  return { chart: back.chart, marks: tidy({ ...marks, signs: [...(marks.signs ?? []), ...back.lost.map(astray)] }) };
+  return { chart: keepHoles(chart, back.chart), marks: tidy({ ...marks, signs: [...(marks.signs ?? []), ...back.lost.map(astray)] }) };
 }
 
 /**
