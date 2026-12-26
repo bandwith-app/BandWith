@@ -95,26 +95,29 @@ export const PlaceStarts: React.FC<{
       title={t('Where each part starts')}
       overline={title}
       zIndex={170}
+      top={
+        // A phone on its side: one row, the pages need the height.
+        <div className="flex flex-col gap-2 pb-3 [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:items-center">
+          <div ref={chips} role="group" aria-label={t('Parts of the song')} className="min-w-0 [@media(max-height:500px)]:flex-1 flex gap-2 px-4 py-1 overflow-x-auto scrollbar-hide">
+            {run.names.map((_, s) => (
+              <span key={s} data-on={on === s} className="shrink-0">
+                <PartChip on={on === s} placed={!!startOf(run, starts, s)} onClick={() => setOn(s)}>
+                  {name(s)}
+                </PartChip>
+              </span>
+            ))}
+          </div>
+          <p role="status" className="px-4 min-h-[2lh] bw-body-lg [@media(max-height:500px)]:w-2/5 [@media(max-height:500px)]:flex [@media(max-height:500px)]:items-center">
+            {on === null
+              ? t('All set: the pages follow Play. Tap a part to move it.')
+              : same
+                ? t('{part} is read in the same place. Tap the page if it’s written again.', { part: name(on) })
+                : t('Tap where {part} begins.', { part: name(on) })}
+          </p>
+        </div>
+      }
       footer={<PillButton onClick={onClose}>{t('Done')}</PillButton>}
     >
-      <div className="sticky top-0 z-10 -mx-4 bg-background flex flex-col gap-2 pb-3">
-        <div ref={chips} role="group" aria-label={t('Parts of the song')} className="flex gap-2 px-4 py-1 overflow-x-auto scrollbar-hide">
-          {run.names.map((_, s) => (
-            <span key={s} data-on={on === s} className="shrink-0">
-              <PartChip on={on === s} placed={!!startOf(run, starts, s)} onClick={() => setOn(s)}>
-                {name(s)}
-              </PartChip>
-            </span>
-          ))}
-        </div>
-        <p role="status" className="px-4 min-h-[2lh] bw-body-lg">
-          {on === null
-            ? t('All set: the pages follow Play. Tap a part to move it.')
-            : same
-              ? t('{part} is read in the same place. Tap the page if it’s written again.', { part: name(on) })
-              : t('Tap where {part} begins.', { part: name(on) })}
-        </p>
-      </div>
       <div ref={list} className="flex flex-col gap-2 w-full max-w-[760px] mx-auto pb-6">
         {width > 0 &&
           pages.map((p, i) => {
