@@ -116,6 +116,16 @@ describe('which day is locked in', () => {
   });
 });
 
+describe('one lime at a time', () => {
+  it('Lock in on the best day, then Confirm; Done is outlined', async () => {
+    await show();
+    const lime = () => screen.getAllByRole('button').filter((b) => /(^| )bg-accent( |$)/.test(b.className)).map((b) => b.textContent);
+    expect(lime()).toEqual(['Lock in']);
+    fireEvent.click(screen.getByRole('button', { name: 'Lock in' }));
+    expect(lime()).toEqual(['Confirm rehearsal']);
+  });
+});
+
 describe('as many people on two days', () => {
   it('no day is said to be better', async () => {
     const two = poll('Studio');
