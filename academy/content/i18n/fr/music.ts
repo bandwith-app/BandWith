@@ -556,10 +556,10 @@ const music: AreaText = {
           title: "Trouver le BPM",
           items: [
             "Dans **Détails**, dans l’éditeur, touche **Tap** en rythme avec le morceau. Après deux touches, le BPM se remplit.",
-            "Si le nombre est la moitié ou le double du vrai tempo, touche ÷2 ou ×2.",
+            "Si le nombre est la moitié ou le double du vrai tempo, touche **Moitié** ou **Double**.",
           ],
         },
-        { type: "p", text: "Le morceau accélère ou ralentit ? Ses changements de tempo sont sous **Tempo et bande-son** : voir [[song-live-settings]]." },
+        { type: "p", text: "Le morceau a un enregistrement ? **Trouver le tempo**, dans **Tempo et bande-son**, en tire le BPM, avec chaque accélération et ralentissement : voir [[song-live-settings]]." },
       ],
     },
     {
@@ -1882,12 +1882,12 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans la page du morceau, touche **Modifier**, puis **Tempo et bande-son** dans **Détails**. Le BPM est juste au-dessus.",
-            "Choisis la **Mesure** : 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8.",
+            "Dans la page du morceau, touche **Modifier**, puis **Tempo et bande-son** dans **Détails**. **Trouver le tempo** prend le BPM de l’enregistrement ; **Tap** le prend de toi.",
+            "Choisis la **Mesure** : 4/4, 3/4, 6/8, ou une des autres : 2/4, 5/4, 9/8, 12/8, 5/8 et 7/8.",
             "Sous **Décompte**, choisis **1 mesure** ou **2 mesures**. Deux mesures conviennent aux morceaux lents : la première compte à demi-tempo.",
-            "**Où commence le morceau** dit où le groupe entre. **Première note sur le temps 1** est le premier temps de la mesure. Si le morceau commence plus tôt, touche **Un temps plus tôt** : en 4/4, **Première note sur le temps 4** est un temps avant la mesure.",
+            "**Où commence le morceau** dit où le groupe entre. Sous **La première note est sur le temps**, touche un temps de la mesure : 1 pour la plupart des morceaux ; en 4/4, 4 est un temps avant la mesure 1.",
             "Sous **Comment vous le jouez**, choisis **Avec une bande-son** si une bande-son vous accompagne, puis **Ajouter une bande-son** : elle se place à côté de l’enregistrement du morceau, qui reste pour travailler. Sur scène, le groupe suit l’ordre de la bande-son, qui démarre calée sur la mesure 1 après le décompte.",
-            "**Suivre l’enregistrement** (ou **Suivre la bande-son**) contient les changements de tempo, les parties du morceau et le calage des paroles (sur téléphone, touche d’abord **Plus d’outils**, à la fin de **Détails**). Chacun a sa fenêtre et s’enregistre aussitôt. Pour le reste, touche **Enregistrer** en haut.",
+            "Avec un enregistrement, il y a aussi sa mesure 1, ses changements de tempo, les parties du morceau et le calage des paroles. Touche **Enregistrer** en haut : tout ce qui est ici s’enregistre avec le morceau.",
           ],
         },
         {
@@ -1906,7 +1906,7 @@ const music: AreaText = {
             { role: "member", text: "Voit le résultat dans le Live. Ne peut pas le changer." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "Tempo et bande-son dans l’éditeur : la mesure, comment vous le jouez, le décompte et où commence le morceau." },
+        { type: "shot", id: "song-live-fields", caption: "Tempo et bande-son dans l’éditeur : le tempo, la mesure, où commence le morceau, comment vous le jouez et le décompte." },
       ],
     },
     {

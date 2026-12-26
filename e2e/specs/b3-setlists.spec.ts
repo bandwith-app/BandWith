@@ -76,7 +76,7 @@ async function seek(app: App, s: number) {
     .toBeCloseTo(s, 1);
 }
 
-const syncRow = (app: App) => app.page.locator('[data-sync-lines-row]').filter({ visible: true });
+const syncRow = (app: App) => app.page.locator('[data-editor-step="timing"] button').filter({ visible: true });
 const syncSheet = (app: App) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Lyrics timing'))) }).filter({ visible: true });
 const lineCount = (app: App, done: number, total: number) =>
   app.page.getByText(app.t('{done} of {total} lines', { done, total })).filter({ visible: true });
@@ -122,7 +122,7 @@ test('@smoke 38 closing Lyrics timing with lines tapped asks first, and opening 
   await expect(lineCount(app, 3, 8)).toBeVisible();
 });
 
-test('@smoke 39 a saved Lyrics timing shows its step Done at once', async ({ app }) => {
+test('@smoke 39 a Lyrics timing done shows its step Done at once, and is saved with the song', async ({ app }) => {
   test.slow();
   const tap = await openLyricsTiming(app);
   const beat92 = 60 / 92;
@@ -131,7 +131,7 @@ test('@smoke 39 a saved Lyrics timing shows its step Done at once', async ({ app
     await tap.click();
   }
   await expect(lineCount(app, 8, 8)).toBeVisible();
-  await syncSheet(app).getByRole('button', { name: app.t('Save'), exact: true }).click();
+  await syncSheet(app).getByRole('button', { name: app.t('Done'), exact: true }).click();
   await app.settle();
   // The step's own row says it is done, and how (the list of steps with their checks is gone with Expert).
   const row = syncRow(app);
@@ -139,6 +139,8 @@ test('@smoke 39 a saved Lyrics timing shows its step Done at once', async ({ app
   await row.scrollIntoViewIfNeeded();
   await app.check('Tempo & track: lyrics timing done');
   await shot(app, '39');
+  await saveSongSection(app);
+  await expect.poll(async () => ((await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.line_timing as { mode?: string } | null)?.mode).toBe('tap');
 });
 
 test('@smoke 40 one word changed in the lyrics: the line timing stays', async ({ app }) => {

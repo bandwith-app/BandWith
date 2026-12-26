@@ -83,7 +83,7 @@ const checkFix = (t: Translate, c: ReadinessCheck): string | null => {
     case 'tempo':
       return t('Set the tempo: tap it or take it from the recording.');
     case 'bar1':
-      return t('Set where bar 1 is, under Tempo changes.');
+      return t('Set where bar 1 is, under Where the song starts.');
     case 'chords':
       return t('Add the lyrics, or import a chord chart.');
     case 'lines':

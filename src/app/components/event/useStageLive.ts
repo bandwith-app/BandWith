@@ -58,7 +58,7 @@ import { FOLLOWING, PEEK_MS, expirePeek, followAgain, isFollowing, peek, stayHer
 
 /** The broadcast 191's bw_stage_new_band_key sends on the stage topic. */
 const STAGE_KEY_BROADCAST = 'stage-key';
-import { COUNTIN_EVENT, countInBleWire, countInWindow, parseCountInBle, parseCountInState, stopCountIn, type CountInState } from '@/lib/countIn';
+import { COUNTIN_EVENT, COUNTIN_LEAD_MS, countInBleWire, countInWindow, parseCountInBle, parseCountInState, stopCountIn, type CountInState } from '@/lib/countIn';
 
 /** Round trips measured when a click starts; the fastest sets the offset. */
 const PINGS = 6;
@@ -82,6 +82,8 @@ const RESYNC_MS = 60_000;
  * dropout keeps the beat going on the shared clock.
  */
 export const BLE_LEADER_GONE_MS = 10_000;
+/** The longest a count can wait for the start of its recording (bar 1 is within the first ten minutes). */
+const AHEAD_MAX_MS = 10 * 60_000;
 /** The leader answers at most this many pings per phone per window (a burst is 6). */
 const PONGS_PER_WINDOW = 12;
 /** And in all, whatever names the pings carry (any member may write the clock topic). */
@@ -953,7 +955,18 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         bleBurst();
         return;
       }
-      if (countInWindow(state, nowMs() + clock.offset) !== 'live') return;
+      const at = countInWindow(state, nowMs() + clock.offset);
+      if (at === 'ahead') {
+        // The recording plays first (planPlay's fileFromTop): shown when its time comes, checked again then.
+        const wait = state.startAt - COUNTIN_LEAD_MS - nowMs() - clock.offset;
+        if (wait > AHEAD_MAX_MS) return;
+        heldCountInRef.current = state;
+        window.setTimeout(() => {
+          if (heldCountInRef.current === state) retryHeldCountInRef.current();
+        }, wait);
+        return;
+      }
+      if (at !== 'live') return;
       const led = remoteRef.current;
       if (led && led.from === state.from && led.songId && state.songId && led.songId !== state.songId) {
         heldCountInRef.current = state;

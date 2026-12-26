@@ -1,14 +1,14 @@
 import { test, expect, type App } from '../fixtures';
 import type { Locator } from '@playwright/test';
 import { escapeRe } from '../support/flows';
-import { openLiveSteps, openReadyRow, openRepertoire, openSong, openSongEditor, saveSongSection, songPage } from '../support/songs';
+import { openLiveSteps, openReadyRow, openRepertoire, openSong, openSongEditor, saveSongSection, songEditor, songPage } from '../support/songs';
 
 /**
  * Live-ready songs, part 4 (docs/plans/live-ready-songs.md §6): suggestions
  * when a track is attached, all worked out on the device.
- * - Bar 1: the Tempo map screen finds a count-in and proposes bar 1 where
+ * - Find the tempo: it hears a count-in and puts bar 1 where
  *   the band comes in; the admin uses it, checks it and saves it.
- * - BPM: a recording picked for a song with no BPM proposes one ("estimated").
+ * - BPM: a recording just picked for a song with no BPM gives it, before it is saved.
  * - Sections on this track (D4, migration 215): a cut track's sections are
  *   marked in the song form; Ready for Live then checks their length.
  * The demo's "Ferry Lights" plays the tempo test's track.
@@ -88,6 +88,8 @@ async function editDetails(app: App, title: string) {
   await openLiveSteps(app, title);
 }
 
+/** Named for the file they are on: the recording, or the track the band plays over. */
+const partsSheet = (app: App) => app.page.getByRole('dialog', { name: new RegExp(`${escapeRe(app.t('Song parts on the recording'))}|${escapeRe(app.t('Song parts on the track'))}`) }).filter({ visible: true });
 const dialog = (app: App, name: string) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t(name))) }).filter({ visible: true });
 
 test('@smoke bar 1 found in the track: the count-in is heard, bar 1 proposed where the band comes in, used and saved', async ({ app }) => {
@@ -97,40 +99,47 @@ test('@smoke bar 1 found in the track: the count-in is heard, bar 1 proposed whe
     Object.assign(db.songs.find((s) => s.title === 'Ferry Lights')!, { first_downbeat_ms: null, tempo_map: null });
   });
   await editDetails(app, 'Ferry Lights');
-  const row = app.page.locator('[data-tempo-map-row]').filter({ visible: true });
-  await expect(row).toContainText(app.t('None'));
-  await row.click();
-  await app.settle();
-  const sheet = dialog(app, 'Tempo changes');
-  const found = sheet.locator('[data-bar1-guess="count-in"]');
-  await expect(found).toContainText(app.t('Count-in found: {n} hits. Bar 1 at {time}, where the band comes in.', { n: 4, time: '0:02.500' }), { timeout: 20_000 });
-  await expect(found).not.toContainText(app.t('Check it by ear.'));
-  await fitsScreen(app, found, 'Bar 1 found');
-  await found.getByRole('button', { name: app.t('Use it'), exact: true }).click();
-  await expect(found).toContainText(app.t('Listen with the click to check it, then Save.'));
-  await app.check('Tempo changes: bar 1 found in the track');
-  await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
-  await expect.poll(async () => (await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.first_downbeat_ms as number | null).toBe(2500);
-  await expect(app.page.locator('[data-tempo-map-row]').filter({ visible: true })).toContainText(app.t('Bar 1 at {time}', { time: '0:02.500' }));
+  const editor = songEditor(app);
+  const card = editor.locator('[data-tempo-card]');
+  await card.getByRole('button', { name: app.t('Find the tempo'), exact: true }).click();
+  // The song has its BPM: what was heard is offered beside it, never written over it.
+  const heard = card.locator('[data-choice="120"]');
+  await expect(heard).toBeVisible({ timeout: 20_000 });
+  await expect(card.locator('[data-choice="now"]')).toBeVisible();
+  await fitsScreen(app, heard, 'The tempo heard');
+  await app.check('Tempo & track: two ways to choose from');
+  await heard.getByRole('button', { name: app.t('Use {bpm} BPM', { bpm: 120 }) }).click();
+  await expect(card.locator('[data-found]')).toBeVisible();
+  const one = editor.getByRole('slider', { name: app.t('Bar 1 in the recording') });
+  await one.scrollIntoViewIfNeeded();
+  const bar1 = async () => Number(await one.getAttribute('aria-valuenow'));
+  expect(Math.abs((await bar1()) - 2500), 'bar 1 where the band comes in').toBeLessThanOrEqual(70);
+  await app.check('Tempo & track: bar 1 found in the track');
+  const at = await bar1();
+  // Nothing is written before the song's Save.
+  expect((await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.first_downbeat_ms).toBeNull();
+  await saveSongSection(app);
+  await expect.poll(async () => (await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.first_downbeat_ms as number | null).toBe(at);
 });
 
-test('a recording picked for a song with no BPM: one is proposed, marked estimated; Use it saves it', async ({ app }) => {
+test('a recording just picked for a song with no BPM: Find the tempo listens to it, Save keeps it', async ({ app }) => {
   await liveV2(app);
   await app.editDb((db) => {
     Object.assign(db.songs.find((s) => s.title === 'Paper Boats')!, { bpm: null });
   });
   await openRepertoire(app);
-  // Block 3: the recording is picked in the editor (Easy has it, and proposes the tempo).
   const sheet = await openSongEditor(app, 'Paper Boats', 'Easy');
   await sheet.locator('input[data-files-input]').setInputFiles({ name: 'paper-boats-take.wav', mimeType: 'audio/wav', buffer: clickTrack() });
   await app.settle();
-  const proposal = app.page.locator('[data-bpm-proposal]').filter({ visible: true });
-  await expect(proposal).toContainText(/\d+ BPM/, { timeout: 20_000 });
-  const found = Number(/(\d+) BPM/.exec((await proposal.textContent()) ?? '')![1]);
-  expect(found).toBe(120);
-  await app.check('Editor: BPM from the recording proposed');
-  await proposal.getByRole('button', { name: app.t('Use {bpm} BPM', { bpm: found }) }).click();
-  await expect(app.page.getByText(app.t('Estimated from the recording: check it by tapping along.'))).toBeVisible();
+  // Offered right by the BPM: it opens Tempo & track and listens.
+  await sheet.getByRole('button', { name: app.t('Find the tempo'), exact: true }).first().click();
+  const card = sheet.locator('[data-tempo-card]');
+  // A bare click can be counted in more than one way: then the likely one comes first.
+  const first = card.locator('[data-choose] [data-choice="120"]');
+  await expect(card.locator('[data-found]').or(first)).toBeVisible({ timeout: 20_000 });
+  if (await first.count()) await first.getByRole('button', { name: app.t('Use {bpm} BPM', { bpm: 120 }) }).click();
+  await expect(card.locator('[data-found]')).toBeVisible();
+  await app.check('Editor: BPM from the recording');
   await saveSongSection(app);
   await expect.poll(async () => (await app.readDb()).songs.find((s) => s.title === 'Paper Boats')!.bpm).toBe(120);
 });
@@ -152,28 +161,29 @@ test('@smoke a cut track: its parts marked on the song page, Ready for Live chec
   // The fix opens its exact step in the song's editor.
   await before.getByRole('button', { name: app.t('Mark the song parts this track plays, under Song parts on the recording.') }).click();
   await app.settle();
-  const row = songPage(app).locator('[data-editor-step="parts"] [data-track-sections-row]');
+  const row = songPage(app).locator('[data-editor-step="parts"] button');
   await expect(row).toBeFocused();
   await expect(row).toBeInViewport({ ratio: 0.99 });
   await expect(row).toContainText(app.t('As written'));
   await fitsScreen(app, row, 'Song parts on the recording row');
   await row.click();
   await app.settle();
-  const sheet = dialog(app, 'Song parts on the recording');
+  const sheet = partsSheet(app);
   await expect(sheet).toContainText(app.t('The sections this track plays, in its order. Live follows them and still plays the track.'));
   const order = sheet.getByRole('list', { name: app.t('Order') });
   await order.getByRole('button', { name: app.t('Remove {name}', { name: 'Chorus' }) }).click();
   await app.check('Song parts on the recording: the verse only');
-  await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
+  await sheet.getByRole('button', { name: app.t('Done'), exact: true }).click();
+  await expect(row).toContainText('Verse');
+  // Ferry Lights was tapped along the whole track: a cut needs bars per line.
+  await expect(songPage(app).locator('[data-editor-step="timing"]')).toContainText(app.t('Tapped along the whole track: it now plays only some sections.'));
+  await saveSongSection(app);
   await expect
     .poll(async () => {
       const a = (await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.track_arrangement as { audio?: string; order?: { label: string }[] } | null;
       return a ? [typeof a.audio, ...(a.order ?? []).map((e) => e.label)] : null;
     })
     .toEqual(['string', 'Verse']);
-  await expect(row).toContainText('Verse');
-  // Ferry Lights was tapped along the whole track: a cut needs bars per line.
-  await expect(app.page.locator('[data-sync-lines-row]').filter({ visible: true })).toContainText(app.t('Tapped along the whole track: it now plays only some sections.'));
 });
 
 test('Ready for Live on a cut track with its sections marked: the length is checked on them', async ({ app }) => {
@@ -184,11 +194,12 @@ test('Ready for Live on a cut track with its sections marked: the length is chec
   });
   // Mark the verse on the song page, so the stored value is the app's own.
   await editDetails(app, 'Ferry Lights');
-  await app.page.locator('[data-track-sections-row]').filter({ visible: true }).click();
+  await songEditor(app).locator('[data-editor-step="parts"] button').click();
   await app.settle();
-  const sheet = dialog(app, 'Song parts on the recording');
+  const sheet = partsSheet(app);
   await sheet.getByRole('list', { name: app.t('Order') }).getByRole('button', { name: app.t('Remove {name}', { name: 'Chorus' }) }).click();
-  await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
+  await sheet.getByRole('button', { name: app.t('Done'), exact: true }).click();
+  await saveSongSection(app);
   await expect.poll(async () => !!(await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.track_arrangement).toBe(true);
   await home(app);
   await openRepertoire(app);
@@ -209,6 +220,6 @@ test.describe('as a member', () => {
     await liveV2(app);
     await openRepertoire(app);
     await openSong(app, 'Ferry Lights');
-    await expect(app.page.locator('[data-track-sections-row]')).toHaveCount(0);
+    await expect(app.page.locator('[data-editor-step="parts"]')).toHaveCount(0);
   });
 });

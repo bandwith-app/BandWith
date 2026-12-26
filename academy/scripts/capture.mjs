@@ -212,7 +212,7 @@ const SEEDS = {
     Object.assign(song('Paper Boats'), { audio_url: '${AUDIO}paper-boats.wav', first_downbeat_ms: null });
   }`),
   // Ferry Lights' bar 1 and tempo map taken away: the tempo map sheet finds bar 1 in the track.
-  nobar1: dbSeed(`(db) => { Object.assign(db.songs.find((x) => x.title === 'Ferry Lights'), { first_downbeat_ms: null, tempo_map: null, line_timing: null }); }`),
+  nobar1: dbSeed(`(db) => { Object.assign(db.songs.find((x) => x.title === 'Ferry Lights'), { bpm: null, first_downbeat_ms: null, tempo_map: null, line_timing: null }); }`),
   // Every song with an audio file, for the stage manager (the e2e serves a silent WAV instead).
   audio: dbSeed(`(db) => { db.songs.forEach((s, i) => { s.audio_url = '${AUDIO}' + i + '.wav'; }); }`),
   // Open notes from the Weekly rehearsal a week back (as e2e/specs/to-practise.spec.ts):
@@ -268,8 +268,8 @@ const SONG_MORE = [SONG_MENU, 'wait:600', 'clickin:[data-testid=song-reading]|Op
 /** Details' Tempo & track, open, with what a phone keeps under More tools (already open on a big screen). */
 const TEMPO = [`js:(() => { const e = document.querySelector('[data-testid="song-editor"]'), of = (w) => [...e.querySelectorAll('button')].find((b) => b.innerText.trim().toLowerCase().startsWith(w));
   const tempo = of('tempo & track'); if (tempo?.getAttribute('aria-expanded') !== 'true') tempo?.click(); of('more tools')?.click(); return !!tempo; })()`, 'wait:800'];
-/** A row of Following the recording (Tempo changes, Song parts on the recording, Lyrics timing), by its data attribute. */
-const TIMING_ROW = (attr) => `js:(() => { const b = document.querySelector('[data-testid="song-editor"] [${attr}]'); b.scrollIntoView({ block: 'center' }); b.click(); return true; })()`;
+/** A row at the end of Tempo & track: Song parts on the recording (parts), Lyrics timing (timing). */
+const TIMING_ROW = (step) => `js:(() => { const b = document.querySelector('[data-testid="song-editor"] [data-editor-step=${step}] button'); b.scrollIntoView({ block: 'center' }); b.click(); return true; })()`;
 /** A word of the lyrics, selected as a finger would: the voices go on it. */
 const SELECT_WORDS = (text) => `js:(() => { const a = document.querySelector('[data-testid="song-editor"] textarea[aria-label="Lyrics"]'), i = a.value.indexOf(${JSON.stringify(text)});
   a.scrollIntoView({ block: 'center' }); a.focus(); a.setSelectionRange(i, i + ${text.length}); document.dispatchEvent(new Event('selectionchange')); return i >= 0; })()`;
@@ -297,7 +297,7 @@ const offlineNotes = (openStage) => ['seed:v2', 'seed:live', 'member', 'push:eve
   TOP_CLICK('Options'), 'wait:800', 'click:Add note', 'wait:800', 'click:Whole song', 'wait:800', 'fill:[role=dialog] textarea|Count in 4 before the bridge', 'click:Suggest to the band', 'wait:1000', 'click:Send suggestion', 'wait:2500'];
 // Harbor Lights' editor, Tempo & track: 6/8, a 2-bar count-in, the band in one beat early.
 const SONG_FORM = [...SONG_EDITOR('Harbor Lights', 'Details'), ...TEMPO,
-  'click:Time signature 6/8', 'click:2 bars', 'click:One beat earlier', 'wait:500'];
+  'click:Time signature 6/8', 'click:2 bars', `js:(() => { document.querySelector('[data-editor-step=start] [role=group] button:nth-of-type(2)').click(); return true; })()`, 'wait:500'];
 // Tablet and web keep the song list beside the song: clicking a row lower down leaves the list scrolled
 // to it, its header cut. This puts the list back at its top (its title folds away while a song is open, so no label to look for).
 const LIST_TOP = `js:(() => { const h = document.querySelector('[data-testid=repertoire-hub]') || document.querySelector('.bw-pane-hub'); if (!h) return false;
@@ -492,9 +492,9 @@ const RECIPES = {
   'live-v2-ready-setlist': ['seed:v2', 'seed:ferry', 'click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', CENTER('[data-testid=setlist-live-readiness]'), 'wait:600'],
   'live-v2-ready-setlist@wide': ['seed:v2', 'seed:ferry', 'click:Calendar', 'wait:800', 'click:Rooftop Session', 'wait:1500', 'click:Setlist', 'wait:1200', CENTER('[data-testid=setlist-live-readiness]'), 'wait:600'],
   // Three lines tapped along with Ferry Lights' track, a bar apart from its bar 1.
-  'live-v2-sync-lines': [...FERRY_FORM, TIMING_ROW('data-sync-lines-row'), 'wait:1500', 'click:Play', 'wait:1000', TAP_LINE, 'wait:4000', TAP_LINE, 'wait:3000', TAP_LINE, 'wait:1200'],
-  'live-v2-track-sections': [...FERRY_FORM, TIMING_ROW('data-track-sections-row'), 'wait:1500'],
-  'live-v2-bar1-found': ['seed:nobar1', ...FERRY_FORM, TIMING_ROW('data-tempo-map-row'), `until:!!document.querySelector('[data-bar1-guess]')`, 'wait:600'],
+  'live-v2-sync-lines': [...FERRY_FORM, TIMING_ROW('timing'), 'wait:1500', 'click:Play', 'wait:1000', TAP_LINE, 'wait:4000', TAP_LINE, 'wait:3000', TAP_LINE, 'wait:1200'],
+  'live-v2-track-sections': [...FERRY_FORM, TIMING_ROW('parts'), 'wait:1500'],
+  'live-v2-bar1-found': ['seed:nobar1', ...FERRY_FORM, 'click:Find the tempo', `until:!!document.querySelector('[data-found], [data-choose]')`, 'wait:900'],
 };
 
 // Under "Wi-Fi only" the phone and tablet apps say one thing and a browser another (OfflineLiveSection):

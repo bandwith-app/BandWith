@@ -23,5 +23,5 @@ export const SongEditorPage: React.FC<SongEditorPageProps> = ({ mine = false, ..
 const Body: React.FC<SongEditorPageProps> = ({ song, pane, step, stepRev, onDone, onSaved, onSetStatus, liveV2, mine }) => {
   const t = useT();
   const edit = useSongEdit({ song, onDone, onSaved, onSetStatus, savedText: mine ? t('Saved') : t('Saved for the band'), keeps: true });
-  return <EditorScreen edit={edit} pane={pane} step={step} stepRev={stepRev} onClose={onDone} onSaved={onSaved} liveV2={liveV2} />;
+  return <EditorScreen edit={edit} pane={pane} step={step} stepRev={stepRev} onClose={onDone} liveV2={liveV2} />;
 };
