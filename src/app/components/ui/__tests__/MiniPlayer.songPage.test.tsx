@@ -12,8 +12,8 @@ vi.mock('@/lib/audioPlayer', () => ({
   togglePlay: vi.fn(),
 }));
 vi.mock('@/lib/services/songFiles', () => ({ openSongResource: vi.fn() }));
-const from = vi.hoisted(() => ({ songs: true, openLyrics: vi.fn(), openSongAt: vi.fn() }));
-vi.mock('@/lib/musicPlace', () => ({ usePlayerSide: () => null, usePlayerFromSongs: () => from.songs }));
+const from = vi.hoisted(() => ({ songs: true, side: null as 'lead' | null, openLyrics: vi.fn(), openSongAt: vi.fn() }));
+vi.mock('@/lib/musicPlace', () => ({ usePlayerSide: () => from.side, usePlayerFromSongs: () => from.songs }));
 vi.mock('@/lib/lyrics', () => ({ openLyrics: from.openLyrics, useLyricsDoc: () => null }));
 vi.mock('@/lib/songEdit', () => ({ openSongAt: from.openSongAt }));
 vi.mock('@/lib/BandContext', () => ({ useOptionalBand: () => ({ selectedBand: { id: 'band-1' } }) }));
@@ -31,6 +31,7 @@ const Page: React.FC<{ id: string; as?: 'page' | 'editor' }> = ({ id, as = 'page
 const shown = () => !!document.querySelector('.bw-mini-player');
 beforeEach(() => {
   from.songs = true;
+  from.side = null;
   from.openLyrics.mockClear();
   from.openSongAt.mockClear();
 });
@@ -46,6 +47,14 @@ describe('the mini player and the song’s own page', () => {
     expect(shown()).toBe(true);
     // Its words are under the editor already: nothing to open.
     expect(screen.queryByRole('button', { name: 'Open the song' })).toBeNull();
+  });
+
+  it('two columns, a gig over its page: the music goes on, so the player is there, with the way back to the song', () => {
+    from.side = 'lead';
+    render(<><MiniPlayer /><Page id="s1" /></>);
+    expect(shown()).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the song' }));
+    expect(from.openSongAt).toHaveBeenCalledWith({ id: 's1', bandId: 'band-2', page: true });
   });
 
   it('its book opens the page, never the reader, with the song’s own band', () => {

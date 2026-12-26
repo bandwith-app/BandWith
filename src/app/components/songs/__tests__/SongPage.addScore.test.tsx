@@ -13,6 +13,10 @@ vi.mock('@/lib/services/songs', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/services/songs')>()),
   getSongUsage: vi.fn(async () => ({ setlists: [], gigs: [] })),
 }));
+vi.mock('@/lib/services/personalLayer', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/personalLayer')>()),
+  usePersonalLayer: () => ({ notes: [], files: [] }),
+}));
 // The sheet where the parts are given out, standing in: its one button shares them.
 vi.mock('@/app/components/score/ScorePartsSheet', () => ({
   ScorePartsSheet: ({ open, onClose, onAdded }: { open: boolean; onClose: () => void; onAdded?: () => void }) =>

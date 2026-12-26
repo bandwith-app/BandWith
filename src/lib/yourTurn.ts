@@ -13,10 +13,10 @@ import { isQuoteExpired } from './quoteExpiry';
 import { occurrenceOn } from './recurrenceSkips';
 import { seriesEndingSoon } from './seriesEnds';
 
-export type TurnKind = 'untold' | 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'question' | 'received' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'suggestions' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
+export type TurnKind = 'untold' | 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'question' | 'received' | 'notArrived' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'suggestions' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
 
 /** Order of the kinds: answers others wait on first, then money, then the rest. */
-export const TURN_ORDER: TurnKind[] = ['untold', 'accepted', 'confirmed', 'rsvp', 'hold', 'question', 'received', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'suggestions', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
+export const TURN_ORDER: TurnKind[] = ['untold', 'accepted', 'confirmed', 'rsvp', 'hold', 'question', 'received', 'notArrived', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'suggestions', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
 
 export interface TurnEvent {
   id: string;
@@ -45,6 +45,8 @@ export type TurnItem =
   | { kind: 'payout'; id: string; eventId: string; title: string; date: string | null; total: number; people: number; locked?: boolean; sortKey: string; currency?: string }
   // M1: a payout sent to me, to confirm ("Received"); `reminder` once it has waited 3 days.
   | { kind: 'received'; id: string; eventId: string; title: string; date: string | null; amount: number; reminder: boolean; sortKey: string; currency?: string }
+  // 254, admins: a musician says the pay we marked as sent hasn't arrived. One row each: it is a person waiting.
+  | { kind: 'notArrived'; id: string; eventId: string; userId: string; name: string; title: string; date: string | null; amount: number; since: string; sortKey: string; currency?: string }
   // M1, admins: payouts sent 3 days ago or more that the musicians have not confirmed.
   | { kind: 'unconfirmed'; id: string; eventId: string; title: string; date: string | null; total: number; userIds: string[]; sortKey: string; currency?: string }
   | { kind: 'vote'; id: string; pollId: string; title: string; voted: number; invited: number; closesAt: string | null; sortKey: string }
@@ -107,7 +109,7 @@ export interface YourTurnInput {
   holds?: Array<{ eventId: string; date: string; myAnswer: string | null; bandName?: string; place?: string; time?: string }>;
   payouts?: Array<{ eventId: string; title?: string | null; date?: string | null; total: number; payouts: unknown[]; locked?: boolean; currency?: string }>;
   /** Payouts sent and not confirmed (payoutsAwaiting): a member's own; for an admin, the musicians'. */
-  awaiting?: Array<{ eventId: string; title?: string | null; date?: string | null; userId: string; fee: number; paidAt: string; overdue: boolean; currency?: string }>;
+  awaiting?: Array<{ eventId: string; title?: string | null; date?: string | null; userId: string; fee: number; paidAt: string; overdue: boolean; currency?: string; flaggedAt?: string; name?: string }>;
   polls?: Array<{
     id: string;
     title?: string | null;
@@ -315,7 +317,12 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
   if (isAdmin) {
     const late = new Map<string, Extract<TurnItem, { kind: 'unconfirmed' }>>();
     for (const a of input.awaiting ?? []) {
-      if (!a.overdue || a.userId === userId) continue;
+      if (a.userId === userId) continue;
+      if (a.flaggedAt) {
+        items.push({ kind: 'notArrived', id: `not-arrived-${a.eventId}-${a.userId}`, eventId: a.eventId, userId: a.userId, name: a.name || '', title: a.title || '', date: day(a.date) || null, amount: a.fee, since: a.flaggedAt, sortKey: a.flaggedAt, ...(a.currency ? { currency: a.currency } : {}) });
+        continue;
+      }
+      if (!a.overdue) continue;
       let item = late.get(a.eventId);
       if (!item) {
         item = { kind: 'unconfirmed', id: `unconfirmed-${a.eventId}`, eventId: a.eventId, title: a.title || '', date: day(a.date) || null, total: 0, userIds: [], sortKey: a.paidAt, ...(a.currency ? { currency: a.currency } : {}) };

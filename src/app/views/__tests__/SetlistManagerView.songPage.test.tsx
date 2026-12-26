@@ -12,12 +12,25 @@ vi.mock('@/lib/BandContext', () => {
   return { useBand: ctx, useOptionalBand: ctx };
 });
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
+// A gig in the right column, opened from a notification: its key, higher than what was open (null: none).
+const gig = vi.hoisted(() => ({ key: null as number | null }));
+vi.mock('@/app/nav/useNav', async (orig) => ({
+  ...(await orig<object>()),
+  useNavOptional: () => (gig.key == null ? null : { top: { hub: { id: 'repertoire' }, detail: { id: 'event', key: gig.key } }, twoPane: { current: true } }),
+}));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn(), light: vi.fn() } }));
 vi.mock('@/lib/services/personalLayer', async (orig) => ({ ...(await orig<typeof import('@/lib/services/personalLayer')>()), usePersonalLayer: () => ({ notes: [], files: [] }) }));
 vi.mock('@/lib/services/practiceTiming', () => ({ loadPracticeTiming: vi.fn(async () => null) }));
 vi.mock('@/lib/offline/networkStatus', async (orig) => ({ ...(await orig<object>()), getIsNetworkOnline: () => online.is }));
 
+// One thing said about Valerie at a rehearsal.
+vi.mock('@/app/components/event/useBandNotes', () => ({
+  useBandNotes: () => ({
+    notes: [{ id: 'n1', bandId: 'band-1', eventId: 'e', date: '2026-11-12', sessionId: null, songId: 's3', songTitle: 'Valerie', preset: 'ending', section: null, body: null, scope: 'band', status: 'open', markedAtS: null, createdBy: 'u', okBy: null, okAt: null, createdAt: '2026-11-12T20:00:00.000Z', assignees: [] }],
+    hidden: new Set(), hide: vi.fn(), loaded: true, practised: vi.fn(), ok: vi.fn(),
+  }),
+}));
 const song = (id: string, title: string) => ({ id, band_id: 'band-1', title, artist: 'Hudson Line', key: 'G', bpm: 100, duration_seconds: 200, status: 'ready', genre: null, lyrics: `## Verse\n[G]${title} words` });
 const songs = [song('s1', 'Superstition'), song('s2', 'Ferry Lights'), song('s3', 'Valerie')];
 const saveSetlistKey = vi.hoisted(() => vi.fn());
@@ -106,6 +119,15 @@ describe('from the setlist', () => {
     await waitFor(async () => expect((await page()).querySelector('[data-song-count]')).toBeTruthy());
   });
 
+  it('two columns: the setlist tapped in the list while one of its songs is open shows the setlist, the song goes', async () => {
+    await openSet();
+    fireEvent.click(screen.getByRole('button', { name: /^\d+\s*Superstition/ }));
+    await page();
+    fireEvent.click(document.querySelector<HTMLElement>('[data-repertoire-row]')!);
+    await waitFor(() => expect(screen.queryByTestId('song-reading')).toBeNull());
+    expect(screen.getAllByText(/^3 songs/).length).toBeGreaterThan(0);
+  });
+
   it('editing it, a tap on a song opens nothing', async () => {
     await openSet();
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
@@ -117,6 +139,57 @@ describe('from the setlist', () => {
     await openSet();
     expect(screen.queryByRole('button', { name: /Superstition/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Practice setlist' })).toBeTruthy();
+  });
+});
+
+describe('two columns, a gig opened over the page', () => {
+  const rects = Element.prototype.getClientRects;
+  afterEach(() => {
+    gig.key = null;
+    Element.prototype.getClientRects = rects;
+    document.querySelector('[data-the-gig]')?.remove();
+  });
+  /** The gig's pane over what is open, as the app draws it, and the view told about it. */
+  const gigOver = (view: ReturnType<typeof render>) => {
+    // jsdom draws nothing: every pane counts as on screen.
+    Element.prototype.getClientRects = () => [{}] as unknown as DOMRectList;
+    const pane = document.body.appendChild(document.createElement('div'));
+    pane.className = 'bw-pane-detail';
+    pane.dataset.theGig = '';
+    pane.style.zIndex = '90';
+    gig.key = 7;
+    view.rerender(<SetlistManagerView onClose={() => {}} />);
+  };
+  const z = (el: HTMLElement) => Number(el.closest<HTMLElement>('.bw-pane-detail')!.style.zIndex);
+
+  it('its song tapped in the list, or asked for by the small player, comes back in front; so does another one', async () => {
+    const view = render(<SetlistManagerView onClose={() => {}} />);
+    const row = async (title: string) => (await screen.findAllByTestId('rep-song-row')).find((b) => b.textContent!.includes(title))!;
+    fireEvent.click(await row('Superstition'));
+    await page();
+    gigOver(view);
+    expect(z(await page())).toBe(0);
+    act(() => openSongAt({ id: 's1', page: true }));
+    await waitFor(async () => expect(z(await page())).toBeGreaterThan(90));
+    expect((await page()).textContent).toContain('Superstition words');
+
+    document.querySelector('[data-the-gig]')!.remove();
+    gigOver(view);
+    gig.key = 9;
+    view.rerender(<SetlistManagerView onClose={() => {}} />);
+    fireEvent.click(await row('Ferry Lights'));
+    await waitFor(() => expect(screen.getAllByTestId('song-page').some((p) => p.getAttribute('aria-label') === 'Ferry Lights' && z(p) > 90)).toBe(true));
+  });
+
+  it('its setlist tapped in the list comes back in front', async () => {
+    const view = render(<SetlistManagerView onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByText('Rooftop set'));
+    const total = async () => (await screen.findAllByText(/^3 songs/)).map((x) => x.closest<HTMLElement>('.bw-pane-detail')).filter((x): x is HTMLElement => !!x);
+    await total();
+    gigOver(view);
+    fireEvent.click(document.querySelector<HTMLElement>('[data-repertoire-row]')!);
+    await waitFor(async () => expect((await total()).some((p) => Number(p.style.zIndex) > 90)).toBe(true));
   });
 });
 
@@ -183,6 +256,17 @@ describe('from somewhere else', () => {
     await act(async () => answer({ data: songs, error: null }));
     fireEvent.click(within(await page()).getByRole('button', { name: 'Back', hidden: true }));
     expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('To practice: what was said at the rehearsals is already open; from the list it is one line', async () => {
+    openSongAt({ id: 's3', page: true, title: 'Valerie', practise: true, back: vi.fn() });
+    render(<SetlistManagerView onClose={() => {}} />);
+    expect((await screen.findByRole('group', { name: 'From rehearsals' }) as HTMLDetailsElement).open).toBe(true);
+    fireEvent.click(within(await page()).getByRole('button', { name: 'Back', hidden: true }));
+    cleanup();
+    openSongAt({ id: 's3', page: true });
+    render(<SetlistManagerView onClose={() => {}} />);
+    expect((await screen.findByRole('group', { name: 'From rehearsals' }) as HTMLDetailsElement).open).toBe(false);
   });
 
   it('not in the band any more: it says so, with the way back', async () => {

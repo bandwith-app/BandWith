@@ -326,6 +326,11 @@ describe('every entry of Expert is here', () => {
     expect(screen.getByTestId('song-editor').getAttribute('data-editor')).toBe(part);
   });
 
+  it('opened to set the tempo: the BPM is ready to type in', async () => {
+    open({}, 'tempo');
+    await waitFor(() => expect(document.activeElement).toBe(screen.getAllByLabelText('BPM')[0]));
+  });
+
   it('the lines about lyrics and chords open them', () => {
     open();
     fireEvent.click(screen.getByRole('button', { name: /^Edit the chords/ }));

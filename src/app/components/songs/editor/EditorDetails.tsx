@@ -136,7 +136,10 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
       {/* The three numbers of a song on one line; Tap and ÷2 ×2 sit under the BPM. */}
       <div data-numbers className="grid grid-cols-3 gap-x-2 gap-y-2 items-start">
         <KeyField label={t('Key')} value={draft.key} onChange={(v) => set('key', v)} />
-        <BpmField className="contents [&>*:last-child]:order-last [&>*:last-child]:col-start-2 [&>*:last-child]:col-span-2" value={draft.bpm} onChange={(v) => set('bpm', v)} />
+        {/* Where "Set the tempo" opens. */}
+        <div data-editor-step="bpm" className="contents">
+          <BpmField className="contents [&>*:last-child]:order-last [&>*:last-child]:col-start-2 [&>*:last-child]:col-span-2" value={draft.bpm} onChange={(v) => set('bpm', v)} />
+        </div>
         <DurationField label={t('Length')} seconds={draft.durationSeconds || undefined} onChange={(v) => set('durationSeconds', v ?? 0)} />
       </div>
       {draft.audio.file && !loaded.bpm && (

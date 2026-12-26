@@ -282,7 +282,7 @@ test.describe('288: a member drops out, and the admins are told, or the member k
     await app.page.reload();
     await app.settle();
     await bell(app).click();
-    await expect(app.page.getByRole('button', { name: `${app.t("I'm in")}: ${TITLE}` }).filter({ visible: true }).first()).toBeVisible();
+    await expect(app.page.locator('[data-inbox-row]').getByRole('button', { name: `${app.t("I'm in")}: ${TITLE}` }).filter({ visible: true }).first()).toBeVisible();
     await app.settle();
   }
 
@@ -325,7 +325,8 @@ test.describe('288: a member drops out, and the admins are told, or the member k
     await invite(app);
     await openInviteInInbox(app);
     await writesFail(app, true);
-    await app.page.getByRole('button', { name: `${app.t("I'm in")}: ${TITLE}` }).filter({ visible: true }).first().click();
+    // The inbox's row: Home behind it asks the same.
+    await app.page.locator('[data-inbox-row]').getByRole('button', { name: `${app.t("I'm in")}: ${TITLE}` }).filter({ visible: true }).first().click();
     await expect(sheetOf(app)).toHaveCount(0);
 
     await expect(app.page.getByText(app.t("Your answer is saved. {name} wasn't told yet.", { name: 'Marta' }), { exact: true }).filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
