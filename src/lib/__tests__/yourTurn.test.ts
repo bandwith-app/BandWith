@@ -97,6 +97,25 @@ describe('yourTurn', () => {
     expect(items.find((i) => i.kind === 'quote')).toMatchObject({ days: 4, client: 'Sarah & Ben' });
   });
 
+  it('a client’s question is the admins’ turn, on any open quote, instead of "no reply"', () => {
+    const quotes = [
+      { id: 'q1', status: 'negotiating', client_name: 'Northwind', event_name: 'Year-end gala', event_date: '2027-01-07' },
+      { id: 'q2', status: 'sent', client_name: 'Dana', event_name: 'Wedding', event_date: '2027-06-01', sent_at: '2026-11-01T10:00:00Z' },
+      { id: 'q3', status: 'negotiating', client_name: 'Late', event_name: 'Gone by', event_date: '2026-01-01' },
+      { id: 'q4', status: 'accepted', client_name: 'Emma', event_name: 'Booked', event_date: '2027-06-01' },
+    ];
+    const questions = new Set(['q1', 'q2', 'q3', 'q4']);
+    expect(yourTurn(base({ quotes, questions })).map((i) => i.id)).toEqual(['question-q1', 'question-q2']);
+    expect(yourTurn(base({ quotes })).map((i) => i.id)).toEqual(['quote-q2']);
+    expect(yourTurn(base({ quotes, questions, isAdmin: false }))).toEqual([]);
+  });
+
+  it('songs members suggested are one row, for admins only', () => {
+    expect(yourTurn(base({ suggestions: 3 }))).toMatchObject([{ kind: 'suggestions', count: 3 }]);
+    expect(yourTurn(base({ suggestions: 0 }))).toEqual([]);
+    expect(yourTurn(base({ suggestions: 3, isAdmin: false }))).toEqual([]);
+  });
+
   it('within a kind, the sooner date first', () => {
     const items = yourTurn(
       base({
