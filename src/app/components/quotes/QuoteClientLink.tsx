@@ -68,7 +68,7 @@ export interface QuoteClientLinkProps {
   /** Bumped by the parent after the send sheet changed the link. */
   refreshKey?: number;
   /** The quote's status changed on the client's side (refresh the list). */
-  onStatusSeen?: (status: string) => void;
+  onStatusSeen?: (status: string, how: { opening: boolean; byClient: boolean }) => void;
   onCreateGig?: () => void;
   /** Opens the quote's gig as it is (a gig that cannot be confirmed: a retry would not help). */
   onOpenGig?: () => void;
@@ -110,6 +110,10 @@ interface PageAct {
   onClick: () => void;
   loading?: boolean;
 }
+
+/** How far the client's page is, and the quote as it was read. A draft, or one settled in the app, follows nothing. */
+const LINK_STEP: Record<string, number> = { sent: 1, viewed: 2, discussing: 3, accepted: 4, declined: 4 };
+const QUOTE_STEP: Record<string, number> = { SENT: 1, VIEWED: 2, NEGOTIATING: 3 };
 
 /** Not a fact of the gig: the title is the band's own, the guests are the client's. */
 const UNSAID = new Set<QuoteDifference['fact']>(['title', 'guests']);
@@ -209,6 +213,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   // Kept in a ref so a new callback from the parent doesn't reload the state.
   const onStatusSeenRef = useRef(onStatusSeen);
   onStatusSeenRef.current = onStatusSeen;
+  const quoteStatusRef = useRef<string>(quote.status);
+  quoteStatusRef.current = quote.status;
 
   const alive = useAlive();
   // The spot a notification asked for here: the client's answer, their message, or that they opened it.
@@ -249,7 +255,13 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     setLink(data.link);
     setActivity(data.activity);
     const status = data.link?.status ?? null;
-    if (status && lastStatus.current && status !== lastStatus.current) onStatusSeenRef.current?.(status);
+    // The first look too: the quote may have been read before the client opened it, wrote or answered (Q7).
+    const opening = !lastStatus.current;
+    const news = opening ? (LINK_STEP[status ?? ''] ?? 0) > (QUOTE_STEP[quoteStatusRef.current] ?? 9) : status !== lastStatus.current;
+    if (status && news) {
+      const answer = data.activity.filter((a) => a.kind === status).slice(-1)[0];
+      onStatusSeenRef.current?.(status, { opening, byClient: !!answer && !answer.actor_id });
+    }
     lastStatus.current = status;
     setReadFor((n) => Math.max(n, forAsk));
   }, [quote.id]);

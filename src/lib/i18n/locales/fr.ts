@@ -519,7 +519,7 @@ const dict: Dictionary = {
   "DRAFT": "BROUILLON",
   "SENT": "ENVOYÉ",
   "VIEWED": "VU",
-  "NEGOTIATING": "EN NÉGOCIATION",
+  "DISCUSSING": "EN DISCUSSION",
   "ARCHIVED": "ARCHIVÉ",
   "ACCEPTED": "ACCEPTÉ",
   "DECLINED": "REFUSÉ",

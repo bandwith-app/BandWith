@@ -1543,9 +1543,11 @@ export const useExpandedQuotesData = (bandId: string | null) => {
     return () => { isMounted = false; };
   }, [bandId, cacheKey]);
 
+  // Asked again while a read was on its way: the older answer never lands on the newer one.
+  const readRef = useRef(0);
   const fetchData = useCallback(async () => {
     if (!isAuthenticated || !bandId) { setLoading(false); return; }
-    
+    const mine = ++readRef.current;
     setLoading(true);
     
     try {
@@ -1553,7 +1555,7 @@ export const useExpandedQuotesData = (bandId: string | null) => {
         quotesService.getQuotes(bandId),
         quotesService.getQuoteStats(bandId),
       ]);
-      if (bandRef.current !== bandId) return;
+      if (bandRef.current !== bandId || mine !== readRef.current) return;
 
       if (quotesRes.error) {
         setError(quotesRes.error);
@@ -1569,9 +1571,9 @@ export const useExpandedQuotesData = (bandId: string | null) => {
         setOfflineItem(cacheKey, fresh).catch(() => {});
       }
     } catch (err: any) {
-      if (bandRef.current === bandId) setError(err);
+      if (bandRef.current === bandId && mine === readRef.current) setError(err);
     } finally {
-      if (bandRef.current === bandId) setLoading(false);
+      if (bandRef.current === bandId && mine === readRef.current) setLoading(false);
     }
   }, [isAuthenticated, bandId, cacheKey]);
 

@@ -141,6 +141,8 @@ interface QuotesExpandedProps {
    * the calendar and an open gig page follow at once, no reload.
    */
   onGigChanged?: (eventId: string) => void;
+  /** The newest notice about a quote: a new one has the open quote and the list read again. */
+  newsKey?: string | null;
 }
 
 /** 12-20 #150: the list's filters (All · Sent · Accepted). */
@@ -206,6 +208,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   onFocusConsumed,
   onCreateNew,
   onGigChanged,
+  newsKey,
 }) => {
   const t = useT();
   const laptop = useLaptopPose();
@@ -240,10 +243,21 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // until the delete is confirmed, retried when the device is back online.
   const failedCopyDeletesRef = useRef<Set<string>>(new Set());
 
+  // Q7: what the client answered on their page, until the quote read says it too: a list read just
+  // before the answer (or one that can't be read now) never takes the answer back.
+  const clientAnswers = useRef(new Map<string, QuoteStatus>());
+  const asAnswered = <Q extends Quote>(q: Q): Q => {
+    const said = clientAnswers.current.get(q.id);
+    if (!said) return q;
+    if (['SENT', 'VIEWED', 'NEGOTIATING'].includes(q.status)) return { ...q, status: said };
+    clientAnswers.current.delete(q.id);
+    return q;
+  };
+
   // Convert real quotes to display format (real quote number, VAT, discount etc. from the DB)
   const convertRealQuotes = (rq: RealQuote[]): MockQuote[] => rq
     .filter((q) => !failedCopyDeletesRef.current.has(q.id))
-    .map((q) => dbQuoteToAppQuote(q, services));
+    .map((q) => asAnswered(dbQuoteToAppQuote(q, services)));
 
   // Quote data state - use real quotes only
   const [quotes, setQuotes] = useState<MockQuote[]>(
@@ -253,7 +267,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // Update quotes when realQuotes changes (including when it becomes empty)
   useEffect(() => {
     if (realQuotes) {
-      setQuotes(convertRealQuotes(realQuotes));
+      const now = convertRealQuotes(realQuotes);
+      setQuotes(now);
+      // The open quote follows, unless what is on screen is newer (just saved or answered here).
+      setSelectedQuote((open) => {
+        const row = open && now.find((q) => q.id === open.id);
+        return row && Date.parse(row.updatedAt ?? '') > Date.parse(open.updatedAt ?? '') ? row : open;
+      });
     } else if (realQuotes === null) {
       // Another band whose quotes aren't here yet (or didn't load): never the old band's,
       // nor one of them open (its contract would be made in this band).
@@ -474,7 +494,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const [searching, setSearching] = useState(false);
   const [chartOpen, setChartOpen] = useState(false);
   // 2.0: whose turn it is, read for the whole list; again once an open quote or a sheet is closed.
-  const { signals } = useQuoteSignals(currentBandId, quotes, `${!!selectedQuote}:${!!sharingQuote}`);
+  const { signals } = useQuoteSignals(currentBandId, quotes, `${!!selectedQuote}:${!!sharingQuote}:${newsKey ?? ''}`);
   // What the row's button asked the quote to open on (the reply, the deposit, the balance).
   const [start, setStart] = useState<{ quoteId: string; what: 'reply' | 'deposit' | 'balance' } | null>(null);
   useEffect(() => {
@@ -987,19 +1007,22 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // 12-20 #145: the client answered on their page while the quote is open
   // here: the status at once, then the quote as stored (an option they chose
   // changes its total and deposit). Open in the editor: the app says so.
-  const handleClientStatus = async (q: Quote, status: string) => {
+  const handleClientStatus = async (q: Quote, status: string, how?: { opening: boolean; byClient: boolean }) => {
     const next = (status === 'discussing' ? 'NEGOTIATING' : status.toUpperCase()) as QuoteStatus;
     if (!['SENT', 'VIEWED', 'NEGOTIATING', 'ACCEPTED', 'DECLINED'].includes(next)) return;
+    if (how?.byClient && (next === 'ACCEPTED' || next === 'DECLINED')) clientAnswers.current.set(q.id, next);
+    else clientAnswers.current.delete(q.id);
     if (next === q.status) return;
     dropUndo(q.id);
     replaceQuote(q.id, x => ({ ...x, status: next }));
     const fresh = await getQuote(q.id);
     if (fresh.data) {
-      const now = dbQuoteToAppQuote(fresh.data) as MockQuote;
+      const now = asAnswered(dbQuoteToAppQuote(fresh.data) as MockQuote);
       replaceQuote(q.id, () => now);
       // In the editor too: its own banner says it, with "Reload the quote" (useClientAnswerWatch).
       const editing = isCreating && editingQuote?.id === q.id;
-      const msg = editing ? null : clientAnswerNotice(q, now, t, (n) => quoteMoney({ total: n, currency: now.currency }));
+      // Just opened: the page says it.
+      const msg = editing || how?.opening ? null : clientAnswerNotice(q, now, t, (n) => quoteMoney({ total: n, currency: now.currency }));
       if (msg) notify(msg, 'success');
     }
     onQuotesChanged?.();
@@ -1507,7 +1530,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 }
                 onOpenBandSettings={onOpenBandSettings ? (then) => onOpenBandSettings(() => returnToQuote({ quote: selectedQuote, then })) : undefined}
                 // The client opened, answered or wrote: the list and this quote follow.
-                onClientStatus={(q, status) => void handleClientStatus(q, status)}
+                onClientStatus={(q, status, how) => void handleClientStatus(q, status, how)}
+                newsKey={newsKey}
                 onCreateGig={handleCreateGig}
                 onOpenGig={(q, eventId) => {
                   const id = eventId || q.convertedToEventId || q.eventId;
