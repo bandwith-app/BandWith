@@ -921,7 +921,11 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     if (gigSongsApplied.current || !songsToStart?.length || library.length === 0) return;
     gigSongsApplied.current = true;
     const songs = songsToStart.map((id) => library.find((s) => s.id === id)).filter((s): s is RehearsalSong => !!s);
-    setData(prev => (prev.setlist.length > 0 ? prev : { ...prev, setlist: songs }));
+    if (data.setlist.length > 0) return;
+    // They come with the page, nobody typed them: leaving at once doesn't ask about a draft.
+    if (!isDirty) baselineRef.current = snapshotOf({ ...data, setlist: songs }, endTime);
+    setData(prev => ({ ...prev, setlist: songs }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [songsToStart, library]);
 
   // 189: the gig this rehearsal is for, and the subs asked (new rehearsals, admins).
