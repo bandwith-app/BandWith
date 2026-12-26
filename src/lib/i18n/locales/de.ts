@@ -9200,6 +9200,7 @@ const dict: Dictionary = {
   "No signal. Open this setlist once with signal and it stays on this device.": "Kein Netz. Öffne diese Setlist einmal mit Netz, dann bleibt sie auf diesem Gerät.",
   "No signal. You can bring songs when it’s back.": "Kein Netz. Du kannst Songs übernehmen, sobald es wieder da ist.",
   "No signal. Anything else waiting for you shows when it’s back.": "Kein Netz. Was sonst noch auf dich wartet, erscheint, sobald es wieder da ist.",
+  "No signal. This page loads by itself when it’s back.": "Kein Netz. Diese Seite lädt von selbst, sobald es wieder da ist.",
 };
 
 export default dict;

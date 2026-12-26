@@ -1766,16 +1766,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             <Loader2 className="w-8 h-8 animate-spin motion-reduce:animate-none text-muted-foreground" aria-hidden />
           </div>
         ) : loadError ? (
-          <Card className="items-center text-center py-10 gap-4" role="alert">
-            <FileText className="w-10 h-10 text-muted-foreground" />
-            <div className="flex flex-col gap-1">
-              <h2 className="bw-h3">{t('Couldn\'t load documents')}</h2>
-              <p className="bw-body-sm text-muted-foreground max-w-xs [overflow-wrap:anywhere]">{loadError}</p>
-            </div>
-            <PillButton size="md" fullWidth={false} icon={<RefreshCw className="w-4 h-4" />} onClick={loadContracts}>
-              {t('Try again')}
-            </PillButton>
-          </Card>
+          <LoadFailed message={t('Couldn\'t load documents')} onRetry={loadContracts} />
         ) : contracts.length === 0 ? (
           <Card className="items-center text-center py-10 gap-4">
             <FileText className="w-10 h-10 text-muted-foreground" />

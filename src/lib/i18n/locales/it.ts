@@ -9200,6 +9200,7 @@ const dict: Dictionary = {
   "No signal. Open this setlist once with signal and it stays on this device.": "Nessun segnale. Apri questa scaletta una volta con il segnale e resta su questo dispositivo.",
   "No signal. You can bring songs when it’s back.": "Nessun segnale. Potrai portare le canzoni quando torna.",
   "No signal. Anything else waiting for you shows when it’s back.": "Nessun segnale. Se c’è altro per te, compare quando torna.",
+  "No signal. This page loads by itself when it’s back.": "Nessun segnale. Questa pagina si carica da sola quando torna.",
 };
 
 export default dict;

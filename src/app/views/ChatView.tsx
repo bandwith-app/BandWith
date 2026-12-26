@@ -34,6 +34,7 @@ import { SwipeRow } from '@/app/components/bw/SwipeRow';
 import { useT, intlLocale } from '@/lib/i18n';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { FORM_DRAFTS_CHANGED, formDraftKey, readFormDraft } from '@/lib/formDraft';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
 
 interface ChatViewProps {
   chatFilter: ChatFilterType;
@@ -52,6 +53,7 @@ interface ChatViewProps {
   loading?: boolean;
   /** The last fetch failed (offline): the empty state says so. */
   loadFailed?: boolean;
+  onRetryLoad?: () => void;
 }
 
 const FILTERS = [
@@ -139,6 +141,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
   selectedChatUuid = null,
   loading = false,
   loadFailed = false,
+  onRetryLoad,
 }) => {
   const t = useT();
   const [openRowId, setOpenRowId] = useState<ChatItem['id'] | null>(null);
@@ -510,11 +513,13 @@ export const ChatView: React.FC<ChatViewProps> = ({
           <div className="flex items-center justify-center py-16" role="status" aria-label={t('Loading chats')}>
             <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
           </div>
+        ) : loadFailed ? (
+          <LoadFailed message={t('Could not load your chats')} onRetry={onRetryLoad} />
         ) : (
           <EmptyState
             icon={<MessageSquare className="w-8 h-8" />}
-            title={loadFailed ? t('Could not load your chats') : chatSearch.trim() ? t('No chats or messages match.') : t('No chats yet')}
-            description={loadFailed ? t('Check your connection and try again.') : chatSearch.trim() ? t('Try another name or word.') : t('Your band chat is where everyone on the roster talks. Gig chats show up here when you join a gig.')}
+            title={chatSearch.trim() ? t('No chats or messages match.') : t('No chats yet')}
+            description={chatSearch.trim() ? t('Try another name or word.') : t('Your band chat is where everyone on the roster talks. Gig chats show up here when you join a gig.')}
           />
         )}
       </div>

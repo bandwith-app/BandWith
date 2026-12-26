@@ -1,6 +1,6 @@
 import { changeCopy, keptRead } from '@/lib/offline/keptCopy';
 import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
-import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useSystemBack } from '@/lib/backStack';
@@ -17,7 +17,6 @@ import {
   Trash2,
   Loader2,
   Calendar,
-  RefreshCw,
   Sparkles,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -481,16 +480,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
             <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
           </div>
         ) : loadError ? (
-          <Card className="items-center text-center py-10 gap-4" role="alert">
-            <LayoutTemplate className="w-10 h-10 text-muted-foreground" />
-            <div className="flex flex-col gap-1">
-              <h2 className="bw-h3">{t("Couldn't load the to-do lists")}</h2>
-              <p className="bw-body-sm text-muted-foreground max-w-xs [overflow-wrap:anywhere]">{loadError}</p>
-            </div>
-            <PillButton size="md" fullWidth={false} icon={<RefreshCw className="w-4 h-4" />} onClick={loadTemplates}>
-              {t('Try again')}
-            </PillButton>
-          </Card>
+          <LoadFailed message={t("Couldn't load the to-do lists")} onRetry={loadTemplates} />
         ) : filteredTemplates.length === 0 ? (
           <Card className="items-center text-center py-10 gap-4">
             <LayoutTemplate className="w-10 h-10 text-muted-foreground" />
