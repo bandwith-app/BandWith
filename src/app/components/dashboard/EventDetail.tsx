@@ -1626,7 +1626,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   }, [startOnFee]);
   // Back from a song's page: the setlist it was opened from, at that song.
   const [setlistAt, setSetlistAt] = useState<string | null>(null);
-  useLayoutEffect(() => {
+  // (After the effect that forgets "read only" with the sheet closed, or it would open to be edited.)
+  useEffect(() => {
     if (!startOnSetlist) return;
     if (startOnSetlist.on === 'tab') setGigTab('setlist');
     else {
