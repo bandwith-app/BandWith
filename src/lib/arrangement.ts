@@ -120,13 +120,14 @@ export function liveArrangement(song: {
 /**
  * The arrangement on the sections as the chart is now: each entry by its
  * index while the label still matches, else the section with that label
- * nearest its old place, else left out. Null when nothing is left, or when
+ * nearest its old place, else the same place if only its number changed, else left out. Null when nothing is left, or when
  * it is just the order as written.
  */
 export function arrangementOrder(raw: unknown, sections: Section[]): number[] | null {
   const a = parseArrangement(raw);
   if (!a || 'full' in a || !sections.length) return null;
   const same = (x: string | null, y: string | null) => (x ?? '').trim().toLowerCase() === (y ?? '').trim().toLowerCase();
+  const kind = (l: string | null) => (l ?? '').replace(/\s*\d+$/, '');
   const order: number[] = [];
   for (const e of a.order) {
     if (e.at < sections.length && (e.label == null || same(sections[e.at].label, e.label))) {
@@ -137,6 +138,8 @@ export function arrangementOrder(raw: unknown, sections: Section[]): number[] | 
     sections.forEach((s, i) => {
       if (e.label != null && same(s.label, e.label) && (best < 0 || Math.abs(i - e.at) < Math.abs(best - e.at))) best = i;
     });
+    // "Verse 1" and "Verse 2" written once, as "Verse" with a repeat: the same place still plays it.
+    if (best < 0 && e.at < sections.length && same(kind(sections[e.at].label), kind(e.label))) best = e.at;
     if (best >= 0) order.push(best);
   }
   if (!order.length) return null;
