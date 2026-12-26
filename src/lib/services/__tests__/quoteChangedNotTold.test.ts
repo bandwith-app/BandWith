@@ -40,11 +40,12 @@ vi.mock('@/lib/services/pricing', async (orig) => ({ ...(await orig<typeof impor
 vi.mock('@/lib/services/quotePdf', () => ({ generateQuotePdf: tables.pdf, uploadQuotePdfForSharing: async () => 'https://x.supabase.co/q.pdf' }));
 vi.mock('@/lib/usePlan', () => ({ fetchBandPlan: async () => null }));
 
-import { getQuoteSignals, getClientAsks } from '../quoteSignals';
+import { getQuoteSignals } from '../quoteSignals';
 import { buildClientQuoteSnapshot, republishClientQuote } from '../quoteLinks';
 import { differenceText, quoteDifferences } from '../quoteVersion';
 import { confirmQuoteEventAsGig, dbQuoteToAppQuote, gigFromAcceptedQuote, recordQuoteDeposit } from '../quotes';
 import { quoteTurn, quoteStateText } from '@/lib/quoteTurn';
+import { yourTurn } from '@/lib/yourTurn';
 
 const Q = '22222222-2222-4222-8222-222222222222';
 const BAND = '33333333-3333-4333-8333-333333333333';
@@ -129,14 +130,23 @@ describe('what is saved against what the client has', () => {
     expect(d.map((x) => differenceText(x, t))).toEqual(['The client has: Sat, Jan 16. Your quote says Sat, Jan 23.']);
   });
 
-  it('Home asks for the same: the quote is read as saved', async () => {
+  it('Home has it from the same read, the quote as it is saved', async () => {
+    const home = async () => {
+      const q = dbQuoteToAppQuote(tables.rows.quotes[0]);
+      return yourTurn({ today: '2026-11-13', isAdmin: true, events: [], quotes: [q], quoteSignals: await getQuoteSignals(BAND, [q]) }).map((i) => (i.kind === 'quote' ? i.turn.state : i.kind));
+    };
     tables.rows.quote_links = [linkRow({ snapshot: buildClientQuoteSnapshot(dbQuoteToAppQuote(row), 'en') })];
-    expect([...((await getClientAsks(BAND))?.toTell ?? ['unread'])]).toEqual([]);
+    expect(await home()).toEqual([]);
     Object.assign(tables.rows.quotes[0], { event_date: '2027-01-23' });
-    expect([...((await getClientAsks(BAND))?.toTell ?? ['unread'])]).toEqual([Q]);
+    expect(await home()).toEqual(['changed']);
     // Answered, or its page turned off: nothing to send.
     Object.assign(tables.rows.quote_links[0], { status: 'accepted' });
-    expect([...((await getClientAsks(BAND))?.toTell ?? ['unread'])]).toEqual([]);
+    expect(await home()).toEqual([]);
+    Object.assign(tables.rows.quote_links[0], { status: 'discussing' });
+    // The gig moved instead, and the client has what is saved: Home was silent (Dec 26).
+    Object.assign(tables.rows.quotes[0], { event_date: '2027-01-16' });
+    tables.rows.events = [{ id: GIG, quote_id: Q, band_id: BAND, status: 'pending', event_date: '2027-01-23', start_time: '20:00:00', end_time: '23:00:00', created_at: '2026-11-01T10:00:00Z' }];
+    expect(await home()).toEqual(['gig_apart']);
   });
 });
 

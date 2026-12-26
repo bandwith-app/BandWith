@@ -459,7 +459,7 @@ const business: AreaText = {
           type: "steps",
           title: "Aus dem Angebot",
           items: [
-            "Nimmt der Kunde auf der Seite an, bekommt jeder Admin eine Push-Nachricht, und auf der Startseite zeigt **Du bist dran** **Angebot angenommen – Gig erstellen**, bis der Gig erstellt ist. Tippe darauf (oder auf **Gig erstellen**), um das Angebot zu öffnen.",
+            "Nimmt der Kunde auf der Seite an, bekommt jeder Admin eine Push-Nachricht, und auf der Startseite zeigt **Du bist dran** **Angenommen, noch kein Gig** oder **Angenommen, Gig nicht bestätigt**, wenn der Gig nur vorgemerkt ist. Tippe darauf (oder auf den Button), um das Angebot zu öffnen.",
             "Im angenommenen Angebot zeigt **Nächste Schritte**, wo Anzahlung, Gig und Restbetrag stehen. Tippe auf **Gig aus dem Angebot erstellen**, oder in der Gig-Zeile auf **Gig erstellen**, wenn zuerst die Anzahlung kommt. Ein noch nicht bestätigter Gig zeigt **Noch nicht bestätigt**, und **Bestätigen und Gig öffnen** bestätigt und öffnet ihn; schlägt das Bestätigen fehl, wird er rot mit **Erneut versuchen**; lässt sich der Gig nicht bestätigen (etwa weil er abgesagt wurde), bietet die Zeile stattdessen **Gig öffnen** an.",
             "Der Gig öffnet sich. Tippe im Angebot auf **Vertrag vorbereiten**, wenn du auch einen Vertrag willst: siehe [[create-a-contract]].",
           ],
@@ -647,7 +647,7 @@ const business: AreaText = {
           type: "list",
           title: "Die Gruppen, von oben",
           items: [
-            "**Du bist dran**: eine offene Frage, eine Änderung, von der der Kunde nichts weiß, ein abgelaufenes Angebot, ein deaktivierter Link, eine Zusage noch ohne Gig, ein Restbetrag, den du anfordern kannst.",
+            "**Du bist dran**: eine offene Frage, eine Änderung, von der der Kunde nichts weiß, ein Gig mit anderem Datum oder anderer Uhrzeit, ein abgelaufenes Angebot, ein deaktivierter Link, eine Zusage noch ohne Gig, ein Restbetrag, den du anfordern kannst. Die Startseite zeigt dieselben unter ihrem **Du bist dran**.",
             "**Warten auf den Kunden**: verschickt, geöffnet oder von dir beantwortet, noch ohne Ja oder Nein. Auch eine angeforderte Anzahlung oder ein Restbetrag wartet hier.",
             "**Entwürfe**: noch nicht verschickt. Alle Admins der Band sehen sie, Mitglieder nie.",
             "**Gebucht**: angenommen, im Moment nichts zu tun.",

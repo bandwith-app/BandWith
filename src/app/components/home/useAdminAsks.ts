@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getClientAsks, type ClientAsks } from '@/lib/services/quoteSignals';
 import { listCoveredPlaces } from '@/lib/services/deputies';
 import { countSongSuggestions, SUGGESTIONS_CHANGED } from '@/lib/services/songSuggestions';
-import { QUOTE_SENDS_FINISHED } from '@/lib/unfinishedSends';
 
 /** Asks again when `key` changes and when the app comes back in front. A failed read keeps what was known. */
 function useAsked<T>(owner: string | null, key: string, ask: () => Promise<T | null>, onEvent?: string): T | null {
@@ -28,11 +26,6 @@ function useAsked<T>(owner: string | null, key: string, ask: () => Promise<T | n
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` says when what is asked changes
   }, [owner, key, onEvent]);
   return owner && state?.owner === owner ? state.value : null;
-}
-
-/** The quotes whose client asked something nobody answered yet, or doesn't have what was changed (admins). `refresh`: ask again. */
-export function useClientAsks(bandId: string | null, refresh: unknown): ClientAsks | undefined {
-  return useAsked(bandId, String(refresh), () => getClientAsks(bandId!), QUOTE_SENDS_FINISHED) ?? undefined;
 }
 
 /** Which of the gigs somebody can't make have a sub for them (admins). Undefined: not known yet. `gigs`: their ids. */

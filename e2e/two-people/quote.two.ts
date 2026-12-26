@@ -165,7 +165,7 @@ test('from a quote to the stage', async () => {
     await openQuote(toni);
     await expect(state(toni)).toContainText(new RegExp(escapeRe(toni.t('Sent today, not opened yet')), 'i'));
     await toni.reopen();
-    await sees(toni, { noHome: [/^(quote|question)/] }, note);
+    await sees(toni, { noHome: [/^quote/] }, note);
   });
   await step('Q4 Rachel reads it on her phone and asks for another day: Toni has it on Home, the two members don’t', async () => {
     ({ p: client } = await visitor('rachel', `/quote.html?t=${link().token}`));
@@ -176,8 +176,8 @@ test('from a quote to the stage', async () => {
     await client.page.locator('#message').fill('Could we do the 23rd instead? The room is taken on the 16th.');
     await client.page.getByRole('button', { name: /^Send/ }).last().click();
     await expect(client.page.locator('.thread')).toContainText('the 23rd');
-    await sees(toni, { home: [/^question:.*(Rachel|Harborview)/i], bell: 'some' }, note);
-    for (const p of [gian, marta]) await sees(p, { noHome: [/^(question|quote)/] }, note);
+    await sees(toni, { home: [/^quote: asked you a question.*(Rachel|Harborview)/i], bell: 'some' }, note);
+    for (const p of [gian, marta]) await sees(p, { noHome: [/^quote/] }, note);
   });
   await step('Q5 the notice opens the quote on her words; Toni moves the day, answers and sends the update', async () => {
     await openNotice(toni, /23rd/);
@@ -205,7 +205,7 @@ test('from a quote to the stage', async () => {
     await onServer('her page has the new version, once', () => Number(link().version), 2);
     await toni.shot('told');
     await toni.reopen();
-    await sees(toni, { noHome: [/^question/] }, note);
+    await sees(toni, { noHome: [/^quote: asked/i] }, note);
   });
   await step('Q6 Rachel accepts: not without her name, not without the tick, and only once', async () => {
     const page = client.page;

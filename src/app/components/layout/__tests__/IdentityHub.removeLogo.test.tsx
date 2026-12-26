@@ -59,6 +59,8 @@ const updateBand = vi.hoisted(() =>
   }),
 );
 
+const pose = vi.hoisted(() => ({ laptop: false }));
+vi.mock('@/app/components/duo/FoldSplit', async (orig) => ({ ...(await orig<typeof import('@/app/components/duo/FoldSplit')>()), useLaptopPose: () => pose.laptop }));
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
@@ -408,7 +410,7 @@ describe('the menu stays while the band is edited (12-20 case 27)', () => {
   it('Laptop pose: the title holds the Display and the fields start on the Deck', () => {
     renderHub();
     openEdit();
-    expect(document.querySelector('form.bw-pane-detail.bw-fold-form > header:first-child')).not.toBeNull();
+    expect(document.querySelector('form.bw-pane-detail.bw-fold-form > :first-child > header:first-child')).not.toBeNull();
   });
 });
 
@@ -722,5 +724,35 @@ describe('Band details: a retyped home base (re-review)', () => {
     save();
     await waitFor(() => expect(updateBand).toHaveBeenCalled());
     expect(updateBand.mock.calls[0][1]).toMatchObject({ home_base_address: 'Hoboken, NJ', home_base_latitude: null, home_base_longitude: null });
+  });
+});
+
+describe('Band details on the Duo as a laptop', () => {
+  afterEach(() => {
+    pose.laptop = false;
+  });
+
+  it('logo and color are on the upright half with the title, the fields on the Deck: none waits under the dock', () => {
+    pose.laptop = true;
+    renderHub();
+    openEdit();
+    const [display, deck] = [...screen.getByRole('form', { name: 'Edit band details' }).children] as HTMLElement[];
+    expect(within(display).getByRole('heading', { name: 'Edit band details' })).toBeTruthy();
+    expect(within(display).getByRole('button', { name: /Upload|Change/ })).toBeTruthy();
+    expect(within(display).getAllByRole('radio').length).toBeGreaterThan(1);
+    expect(within(deck).queryAllByRole('radio')).toEqual([]);
+    expect([...deck.querySelectorAll('input:not([type="file"])')].map((i) => i.id)).toEqual(['hub-band-name', 'hub-band-city', 'hub-band-bio']);
+  });
+
+  it('folded while a picture is being chosen, the picture still arrives: its input stays the same', () => {
+    renderHub();
+    openEdit();
+    const form = screen.getByRole('form', { name: 'Edit band details' });
+    const before = form.querySelector('input[type="file"]');
+    expect(within(form.children[0] as HTMLElement).queryAllByRole('radio')).toEqual([]);
+    pose.laptop = true;
+    fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Hudson Line NYC' } });
+    expect(within(form.children[0] as HTMLElement).getAllByRole('radio').length).toBeGreaterThan(1);
+    expect(form.querySelector('input[type="file"]')).toBe(before);
   });
 });

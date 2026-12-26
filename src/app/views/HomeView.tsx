@@ -53,7 +53,9 @@ import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpL
 import { GetStarted, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
 import { feeCurrency } from '@/lib/homeMoney';
 import { HomeLabel } from '@/app/components/home/HomeLabel';
-import { useClientAsks, useCoveredPlaces, useSuggestionsToReview } from '@/app/components/home/useAdminAsks';
+import { useCoveredPlaces, useSuggestionsToReview } from '@/app/components/home/useAdminAsks';
+import { useQuoteSignals } from '@/app/components/quotes/useQuoteSignals';
+import { dbQuoteToAppQuote } from '@/lib/services/quotes';
 import { openSongSuggestions } from '@/lib/services/songSuggestions';
 import { NumbersLine, type HomeNumber } from '@/app/components/home/NumbersLine';
 import { PollPads } from '@/app/components/answers/PollPads';
@@ -734,25 +736,28 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // To-dos given to me: read again whenever Home is.
   const myTodos = useMyTodos(currentUserId, isSolo ? null : contextBand?.id, dashboardData?.upcomingEvents);
   const todosUnread = useMyTodosUnread(currentUserId, isSolo ? null : contextBand?.id);
-  const turnUnread = !!(unread?.turn || (payoutsStatus.failed && !payoutsDueRaw) || holdsUnread || remindersUnread || todosUnread);
+  // 2.0: answered on the row. A poll stays while its dates are tapped, until Done.
+  const [voting, setVoting] = useState<ReadonlySet<string>>(() => new Set());
+  const given = useGivenAnswers();
+  const untold = useUntoldAnswers(currentUserId);
+  // Admins: what a client or a member asked.
+  const asksOf = isAdmin && !isSolo ? contextBand?.id ?? null : null;
+  // The quotes as the Quotes list has them, and where each stands, by the same read. Again when a notice comes in,
+  // when Quotes closes, and when a gig's day, hours or state change (a quote can be of another day than its gig).
+  const turnQuotes = useMemo(() => (asksOf ? (dashboardData?.recentQuotes ?? []).map((q) => dbQuoteToAppQuote(q)) : []), [asksOf, dashboardData?.recentQuotes]);
+  const gigDays = useMemo(
+    () => [...(dashboardData?.upcomingEvents ?? []), ...(dashboardData?.possibleEvents ?? [])].map((e) => [e.eventId || e.id, e.event_date || e.date, e.start_time || e.time, e.end_time, e.status].join()).join('|'),
+    [dashboardData?.upcomingEvents, dashboardData?.possibleEvents],
+  );
+  const { signals: quoteSignals, failed: quotesUnread } = useQuoteSignals(asksOf, turnQuotes, `${_expandedCard ?? ''}:${newsKey ?? ''}:${gigDays}`);
+  // Anything of these not read: never "all caught up". Try again reads them all (the quotes with the dates).
+  const turnUnread = !!(unread?.turn || (payoutsStatus.failed && !payoutsDueRaw) || holdsUnread || remindersUnread || todosUnread || (quotesUnread && !quoteSignals));
   const retryTurn = () => {
     onRetryUnread?.();
     window.dispatchEvent(new CustomEvent(PAYOUTS_CHANGED));
     window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED));
     todosChanged();
   };
-  // 2.0: answered on the row. A poll stays while its dates are tapped, until Done.
-  const [voting, setVoting] = useState<ReadonlySet<string>>(() => new Set());
-  const given = useGivenAnswers();
-  const untold = useUntoldAnswers(currentUserId);
-  // Admins: what a client or a member asked. Read again when a notice comes in and when Quotes closes.
-  const asksOf = isAdmin && !isSolo ? contextBand?.id ?? null : null;
-  const clientAsks = useClientAsks(asksOf, `${_expandedCard ?? ''}:${newsKey ?? ''}:${(dashboardData?.recentQuotes ?? []).map((q) => `${q.id}${q.status}`).join()}`);
-  // Home's own list has the last few quotes only: one that waits for an answer is here whatever its age.
-  const turnQuotes = useMemo(() => {
-    const recent = dashboardData?.recentQuotes ?? [];
-    return [...recent, ...(clientAsks?.quotes ?? []).filter((q) => !recent.some((r) => r.id === q.id))];
-  }, [dashboardData?.recentQuotes, clientAsks]);
   const suggestions = useSuggestionsToReview(asksOf, newsKey);
   // The gigs somebody can't make: a sub's yes comes in with a notice, or by the admin's hand on the gig's page.
   const shortGigs = useMemo(
@@ -803,22 +808,21 @@ export const HomeView: React.FC<HomeViewProps> = ({
         subs: subAsks(subGigs),
         voting,
         canVote: (p) => canVoteInPoll(p as RehearsalPoll, currentUserId),
-        quotes: isAdmin ? turnQuotes : [],
-        questions: clientAsks?.questions,
-        toTell: clientAsks?.toTell,
+        quotes: turnQuotes,
+        quoteSignals,
         suggestions,
         owing,
         practise: practiseGroups,
         todos: myTodos,
         accepted: dueReminders
           .filter((r) => r.kind === 'create_gig')
-          .map((r) => ({ quoteId: r.quoteId, client: r.clientName, title: r.title, date: r.date })),
+          .map((r) => ({ quoteId: r.quoteId, eventId: r.eventId, client: r.clientName, title: r.title, date: r.date })),
         confirmed: dueReminders
           .filter((r) => r.kind === 'date_confirmed' && r.date)
           .map((r) => ({ quoteId: r.quoteId, date: r.date as string, place: holdPlace(r), time: holdTime(r), bandName: r.bandName, eventId: r.eventId })),
         confirmedEventIds: confirmedIds,
       }),
-    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, turnQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, clientAsks, suggestions, owing, elsewhere, subGigs, covered],
+    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, turnQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, quoteSignals, suggestions, owing, elsewhere, subGigs, covered],
   );
   // Sent: off the list at once, whatever is still being read again.
   const turnItems = useMemo(
@@ -874,7 +878,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
       if (poll) onConvertProposal?.(poll);
     },
     // A-11: the quote itself, not the list.
-    onFollowUp: (quoteId) => (onOpenQuote ? onOpenQuote(quoteId) : setExpandedCard('quotes')),
     onReviewSuggestions: () => {
       onQuickAction?.('Setlist & Repertoire');
       openSongSuggestions({});

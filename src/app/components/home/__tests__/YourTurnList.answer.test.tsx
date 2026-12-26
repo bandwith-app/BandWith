@@ -18,7 +18,7 @@ const rsvp = { kind: 'rsvp', id: 'r1', event, possible: true, sortKey: 'a' } as 
 const setup = () => {
   const sent = vi.fn(async (_id: string, _a: RowAnswer) => {});
   const handlers = {
-    onOpenEvent: vi.fn(), onOpenHold: vi.fn(), onPay: vi.fn(), onVote: vi.fn(), onBuildPoll: vi.fn(), onFollowUp: vi.fn(), onPractise: vi.fn(),
+    onOpenEvent: vi.fn(), onOpenHold: vi.fn(), onPay: vi.fn(), onVote: vi.fn(), onBuildPoll: vi.fn(), onPractise: vi.fn(),
     onAnswer: vi.fn((item: { kind: string; event?: { id: string } }, answer: RowAnswer) => giveAnswer(item.event!.id, answer, () => sent(item.event!.id, answer))),
     onAnswerNote: vi.fn(),
   } as unknown as YourTurnHandlers;

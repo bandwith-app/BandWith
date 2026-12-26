@@ -522,7 +522,7 @@ const basics: AreaText = {
           type: "table",
           head: ["Seção", "Admin", "Membro"],
           rows: [
-            ["**Sua vez**", "O que espera por você: suas respostas a shows e ensaios, os possíveis shows, os pagamentos pendentes depois de um show, as enquetes e propostas de ensaio, os músicos que não responderam, os orçamentos sem resposta, as tarefas para você e as músicas para praticar", "Suas respostas a shows e ensaios, os possíveis shows, o que você tem a receber, as enquetes de ensaio para votar, as tarefas para você e as músicas para praticar"],
+            ["**Sua vez**", "O que espera por você: suas respostas a shows e ensaios, os possíveis shows, os pagamentos pendentes depois de um show, as enquetes e propostas de ensaio, os músicos que não responderam, os orçamentos que esperam por você ou por um lembrete, as tarefas para você e as músicas para praticar", "Suas respostas a shows e ensaios, os possíveis shows, o que você tem a receber, as enquetes de ensaio para votar, as tarefas para você e as músicas para praticar"],
             ["**A seguir**", "O próximo show ou ensaio: data, horários, local, montagem e passagem de som. Em um show, também quem confirmou e como está a preparação do show", "O próximo show ou ensaio: data, horários, local, montagem e passagem de som, com o seu próprio cachê"],
             ["**Em breve**", "Até 3 eventos depois desse; os shows mostram o cachê da banda", "Até 3 eventos depois desse; os shows mostram o seu próprio cachê"],
             ["**Rascunhos**", "Seus shows, ensaios e orçamentos inacabados ([[drafts]])", "Não aparece"],
@@ -535,7 +535,7 @@ const basics: AreaText = {
           type: "table",
           head: ["Linha", "Quem vê", "O botão"],
           rows: [
-            ["**Orçamento aceito – crie o show**", "Os admins, quando um cliente aceita um orçamento, até o show ser criado", "**Criar show** abre o orçamento"],
+            ["**Aceito, ainda sem show**, **Aceito, show não confirmado**", "Os admins, quando um cliente aceita um orçamento, até o show ser confirmado", "**Criar show** ou **Confirmar show** abre o orçamento"],
             ["**Data confirmada**", "Os membros fora da formação dele, quando o show de um orçamento é confirmado: a banda, o dia, o horário e o local", "**Entendi** tira a linha, em todos os seus dispositivos"],
             ["**Você topa?**", "Quem está na formação e ainda não respondeu", "**Responder** abre o show ou o ensaio"],
             ["**Possível show**", "Os músicos a quem pediram para deixar uma data livre e que não responderam", "**Responder** abre o cartão com **Estou livre** e **Não posso**"],
@@ -549,7 +549,8 @@ const basics: AreaText = {
             ["**Proposta de ensaio**", "Admins", "**Criar enquete** abre o criador de enquetes"],
             ["**{count} tarefas**", "Quem recebeu tarefas num show ou ensaio: uma linha por evento, com a própria tarefa quando é uma só, e o prazo", "**Abrir** abre o evento na tarefa"],
             ["**{name} não respondeu**", "Admins, para os eventos da banda nos próximos 14 dias", "**Abrir** abre o evento"],
-            ["**Orçamento: sem resposta**", "Admins, 3 dias depois de o orçamento ser enviado ou visto", "**Acompanhar** abre os orçamentos"],
+            ["Qualquer outro orçamento em **Sua vez** de Orçamentos: uma pergunta, uma mudança que o cliente não sabe, um show com outra data ou hora, um orçamento expirado, um link desativado, um saldo para pedir", "Admins, com as mesmas palavras e o mesmo botão de Orçamentos ([[quotes-overview]])", "Abre o orçamento"],
+            ["**Enviado, ainda não aberto**, **Aberto, ainda sem resposta**", "Admins, quando um cliente está há 3 dias sem dizer nada", "**Lembrar** abre o orçamento"],
             ["**Para praticar: …**", "Quem tem notas de ensaio abertas", "**Abrir** abre a página da música"],
           ],
         },

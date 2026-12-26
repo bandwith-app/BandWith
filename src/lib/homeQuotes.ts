@@ -1,5 +1,5 @@
 /**
- * 2.0: the quotes Home speaks of (drafts, a client's question, no reply). The band's whole list,
+ * 2.0: the quotes Home speaks of (drafts, and what is the band's turn). The band's whole list,
  * not its last five: a question on an older quote waits just as much. Each quote as it was read
  * last, here or by Home's own read, so one just sent is not still a draft.
  */

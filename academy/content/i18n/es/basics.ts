@@ -519,7 +519,7 @@ const basics: AreaText = {
           type: "table",
           head: ["Sección", "Admin", "Miembro"],
           rows: [
-            ["**Te toca**", "Lo que te espera: tus respuestas a conciertos y ensayos, los posibles conciertos, los pagos pendientes después de un show, las encuestas y propuestas de ensayo, los músicos que no han respondido, los presupuestos sin respuesta, las tareas para ti y las canciones para practicar", "Tus respuestas a conciertos y ensayos, los posibles conciertos, lo que te deben, las encuestas de ensayo por votar, las tareas para ti y las canciones para practicar"],
+            ["**Te toca**", "Lo que te espera: tus respuestas a conciertos y ensayos, los posibles conciertos, los pagos pendientes después de un show, las encuestas y propuestas de ensayo, los músicos que no han respondido, los presupuestos que te esperan a ti o un recordatorio, las tareas para ti y las canciones para practicar", "Tus respuestas a conciertos y ensayos, los posibles conciertos, lo que te deben, las encuestas de ensayo por votar, las tareas para ti y las canciones para practicar"],
             ["**Siguiente**", "El próximo concierto o ensayo: fecha, horas, lugar, montaje y prueba de sonido. En un concierto, también quién se apunta y cómo va la preparación del show", "El próximo concierto o ensayo: fecha, horas, lugar, montaje y prueba de sonido, con tu propio caché"],
             ["**Próximamente**", "Hasta 3 eventos después de ese; los conciertos muestran el caché de la banda", "Hasta 3 eventos después de ese; los conciertos muestran tu propio caché"],
             ["**Borradores**", "Tus conciertos, ensayos y presupuestos sin terminar ([[drafts]])", "No se muestra"],
@@ -532,7 +532,7 @@ const basics: AreaText = {
           type: "table",
           head: ["Línea", "Quién la ve", "Su botón"],
           rows: [
-            ["**Presupuesto aceptado – crea el concierto**", "Los admins, cuando un cliente acepta un presupuesto, hasta que se crea el concierto", "**Crear concierto** abre el presupuesto"],
+            ["**Aceptado, aún sin concierto**, **Aceptado, concierto sin confirmar**", "Los admins, cuando un cliente acepta un presupuesto, hasta que se confirma el concierto", "**Crear concierto** o **Confirmar concierto** abre el presupuesto"],
             ["**Fecha confirmada**", "Los miembros que no están en su formación, cuando se confirma el concierto de un presupuesto: la banda, el día, la hora y el lugar", "**Entendido** quita la línea, en todos tus dispositivos"],
             ["**¿Te apuntas?**", "Quien está en la formación y aún no ha respondido", "**Responder** abre el concierto o el ensayo"],
             ["**Posible concierto**", "Los músicos a los que se pidió reservar una fecha y que no han respondido", "**Responder** abre la tarjeta con **Estoy libre** y **No puedo**"],
@@ -546,7 +546,8 @@ const basics: AreaText = {
             ["**Propuesta de ensayo**", "Admins", "**Crear encuesta** abre el creador de encuestas"],
             ["**{count} tareas**", "Quien recibió tareas en un concierto o un ensayo: una línea por evento, con la tarea misma cuando es una sola, y cuándo vence", "**Abrir** abre el evento en la tarea"],
             ["**{name} no ha respondido**", "Admins, para los eventos de la banda de los próximos 14 días", "**Abrir** abre el evento"],
-            ["**Presupuesto: sin respuesta**", "Admins, 3 días después de enviar el presupuesto o de que el cliente lo viera", "**Dar seguimiento** abre los presupuestos"],
+            ["Cualquier otro presupuesto en **Te toca** de Presupuestos: una pregunta, un cambio que el cliente no sabe, un concierto con otra fecha u hora, un presupuesto caducado, un enlace desactivado, un saldo por pedir", "Admins, con las mismas palabras y el mismo botón que en Presupuestos ([[quotes-overview]])", "Abre el presupuesto"],
+            ["**Enviado, aún sin abrir**, **Abierto, aún sin respuesta**", "Admins, cuando un cliente lleva 3 días sin decir nada", "**Recordar** abre el presupuesto"],
             ["**Para practicar: …**", "Quien tiene notas de ensayo abiertas", "**Abrir** abre la página de la canción"],
           ],
         },

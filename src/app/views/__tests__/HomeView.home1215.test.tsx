@@ -4,7 +4,7 @@
  * Before: a new band read "Get started · 0 of 3" right above "You're all
  * caught up" and four zero tiles; "Invite the band" kept its lime Invite after
  * the invites went out; on gig day Your turn pushed Next up below the fold;
- * Follow up on a quiet quote opened the quotes list; the band tiles were grey
+ * Remind on a quiet quote opened the quotes list; the band tiles were grey
  * placeholder bars named differently from the menu.
  */
 import React from 'react';
@@ -153,7 +153,7 @@ describe('Home, 12-15', () => {
     expect(within(screen.getByTestId('band-tools')).getByRole('button', { name: /^To-dos$/ })).toBeTruthy();
   });
 
-  it('Follow up on a quiet quote opens that quote', () => {
+  it('Remind on a quiet quote opens that quote', () => {
     role.members = 4;
     const onOpenQuote = vi.fn();
     renderHome({
@@ -165,7 +165,7 @@ describe('Home, 12-15', () => {
         recentQuotes: [{ id: 'q-kessler', status: 'sent', client_name: 'Kessler', event_name: 'Kessler wedding', sent_at: daysAgo(9) }],
       },
     });
-    fireEvent.click(screen.getByRole('button', { name: /^Follow up:/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Remind:/ }));
     expect(onOpenQuote).toHaveBeenCalledWith('q-kessler');
   });
 

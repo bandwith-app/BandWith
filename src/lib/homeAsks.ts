@@ -56,7 +56,7 @@ export function askKeysOf(items: readonly TurnItem[]): Set<string> {
       if (i.event.seriesId) keys.add(`series:${i.event.seriesId}`);
     } else if (i.kind === 'hold') keys.add(`event:${i.eventId}`);
     else if (i.kind === 'vote' || i.kind === 'proposal') keys.add(`poll:${i.pollId}`);
-    else if (i.kind === 'accepted') keys.add(`quote:${i.quoteId}`);
+    else if (i.kind === 'quote' && i.turn.step === 'gig') keys.add(`quote:${i.quoteId}`);
   }
   return keys;
 }

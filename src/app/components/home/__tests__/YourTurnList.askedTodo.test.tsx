@@ -10,7 +10,7 @@ import { notificationTarget } from '@/lib/notificationRouting';
 globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver;
 Element.prototype.scrollIntoView ??= () => {};
 const handlers = {} as YourTurnHandlers;
-const ask = (n: number): TurnItem => ({ kind: 'question', id: `q${n}`, quoteId: `q${n}`, title: `Wedding ${n}`, client: '', sortKey: String(n) } as unknown as TurnItem);
+const ask = (n: number): TurnItem => ({ kind: 'quote', id: `q${n}`, quoteId: `q${n}`, title: `Wedding ${n}`, client: '', turn: { group: 'turn', state: 'question', step: 'reply' }, date: null, sentAt: null, owed: null, sortKey: String(n) } as unknown as TurnItem);
 const todo = (id: string, title: string, ids = [id]): TurnItem => ({
   kind: 'todo', id: `todo-${id}`, event: { id: `e-${id}`, title: 'Rooftop Session', date: '2099-01-15', type: 'gig' }, count: ids.length, ids, first: { id, title, due: null }, late: null, sortKey: id,
 });

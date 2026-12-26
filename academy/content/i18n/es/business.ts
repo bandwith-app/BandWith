@@ -458,7 +458,7 @@ const business: AreaText = {
           type: "steps",
           title: "Desde el presupuesto",
           items: [
-            "Cuando el cliente acepta en la página, cada admin recibe una push y, en Inicio, **Te toca** muestra **Presupuesto aceptado – crea el concierto** hasta que se crea el concierto. Tócalo (o **Crear concierto**) para abrir el presupuesto.",
+            "Cuando el cliente acepta en la página, cada admin recibe una push y, en Inicio, **Te toca** muestra **Aceptado, aún sin concierto**, o **Aceptado, concierto sin confirmar** cuando el concierto solo está reservado. Tócalo (o su botón) para abrir el presupuesto.",
             "En el presupuesto aceptado, **Próximos pasos** muestra en qué punto están el anticipo, el concierto y el saldo. Toca **Crear concierto del presupuesto**, o **Crear concierto** en la fila del concierto cuando primero va el anticipo. Un concierto aún sin confirmar muestra **Aún sin confirmar**, y **Confirmar y abrir el concierto** lo confirma y lo abre; si la confirmación falla, se pone en rojo con **Reintentar**; si el concierto no se puede confirmar (por ejemplo, porque está cancelado), la fila ofrece **Abrir el concierto** en su lugar.",
             "Se abre el concierto. Toca **Preparar contrato** en el presupuesto si también quieres un contrato: consulta [[create-a-contract]].",
           ],
@@ -646,7 +646,7 @@ const business: AreaText = {
           type: "list",
           title: "Los grupos, desde arriba",
           items: [
-            "**Te toca**: una pregunta por responder, un cambio que el cliente no sabe, un presupuesto caducado, un enlace desactivado, un sí todavía sin concierto, un saldo por pedir.",
+            "**Te toca**: una pregunta por responder, un cambio que el cliente no sabe, un concierto con otra fecha u hora, un presupuesto caducado, un enlace desactivado, un sí todavía sin concierto, un saldo por pedir. Inicio muestra los mismos en su propio **Te toca**.",
             "**Esperando al cliente**: enviados, abiertos o respondidos por ti, todavía sin un sí ni un no. Aquí espera también el anticipo o el saldo que has pedido.",
             "**Borradores**: aún sin enviar. Los ven todos los admins de la banda; los miembros, nunca.",
             "**Contratado**: aceptados, sin nada que hacer por ahora.",

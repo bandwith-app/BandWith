@@ -1,13 +1,16 @@
 import { describe, it, expect } from 'vitest';
 import { coveredKey, possibleGigs, yourTurn, type YourTurnInput } from '../yourTurn';
+import { groupQuotes, quoteTurn, type QuoteSignals } from '../quoteTurn';
+import type { OwingClient } from '../moneyOverview';
 
 /**
  * Part U (U2.1): Home's "Your turn" merges what waits on the person into one
  * list, answers others wait on first, each with one action.
  */
 const ME = 'u-me';
+const TODAY = '2026-11-28';
 const base = (over: Partial<YourTurnInput> = {}): YourTurnInput => ({
-  today: '2026-11-28',
+  today: TODAY,
   now: new Date('2026-11-28T12:00:00Z'),
   userId: ME,
   isAdmin: true,
@@ -23,6 +26,12 @@ const gig = (id: string, date: string, extra: Record<string, unknown> = {}) => (
   status: 'confirmed',
   band_id: 'b1',
   ...extra,
+});
+
+/** A quote as the Quotes list has it: sent a while ago, for a day to come. */
+type TurnQuote = NonNullable<YourTurnInput['quotes']>[number];
+const quote = (id: string, extra: Partial<TurnQuote> = {}): TurnQuote => ({
+  id, status: 'SENT', clientName: 'Dana Reed', eventName: 'Wedding', eventDate: '2027-06-01', validUntil: '', sentAt: '2026-11-01T10:00:00Z', depositRequired: true, depositPercentage: 30, ...extra,
 });
 
 describe('yourTurn', () => {
@@ -97,7 +106,7 @@ describe('yourTurn', () => {
           { id: 'poll1', title: 'Pick a date', status: 'polling', options: [{ has_voted: false, votes: [{ user_id: 'u2' }] }], total_members_count: 5 },
           { id: 'poll2', title: 'Idea', status: 'proposed', created_by: 'u3' },
         ],
-        quotes: [{ id: 'q1', status: 'sent', client_name: 'Sarah & Ben', event_name: 'Wedding', event_date: '2027-06-01', sent_at: '2026-11-24T10:00:00Z' }],
+        quotes: [quote('q1', { clientName: 'Sarah & Ben', sentAt: '2026-11-24T10:00:00Z' })],
         practise: [{ songId: 's1', title: 'Valerie', notes: [1, 2], lastDate: '2026-11-24' }],
       }),
     );
@@ -108,31 +117,7 @@ describe('yourTurn', () => {
     expect(lineup).toMatchObject({ pending: ['Marcus'] });
     const vote = items.find((i) => i.kind === 'vote');
     expect(vote).toMatchObject({ voted: 1, invited: 5 });
-    expect(items.find((i) => i.kind === 'quote')).toMatchObject({ days: 4, client: 'Sarah & Ben' });
-  });
-
-  it('a client’s question is the admins’ turn, on any open quote, instead of "no reply"', () => {
-    const quotes = [
-      { id: 'q1', status: 'negotiating', client_name: 'Northwind', event_name: 'Year-end gala', event_date: '2027-01-07' },
-      { id: 'q2', status: 'sent', client_name: 'Dana', event_name: 'Wedding', event_date: '2027-06-01', sent_at: '2026-11-01T10:00:00Z' },
-      { id: 'q3', status: 'negotiating', client_name: 'Late', event_name: 'Gone by', event_date: '2026-01-01' },
-      { id: 'q4', status: 'accepted', client_name: 'Emma', event_name: 'Booked', event_date: '2027-06-01' },
-    ];
-    const questions = new Set(['q1', 'q2', 'q3', 'q4']);
-    expect(yourTurn(base({ quotes, questions })).map((i) => i.id)).toEqual(['question-q1', 'question-q2']);
-    expect(yourTurn(base({ quotes })).map((i) => i.id)).toEqual(['quote-q2']);
-    expect(yourTurn(base({ quotes, questions, isAdmin: false }))).toEqual([]);
-  });
-
-  it('a quote changed and its client not told is the admins’ turn, after a question', () => {
-    const quotes = [
-      { id: 'q1', status: 'negotiating', client_name: 'Northwind', event_name: 'Year-end gala', event_date: '2027-01-07' },
-      { id: 'q2', status: 'sent', client_name: 'Dana', event_name: 'Wedding', event_date: '2027-06-01', sent_at: '2026-11-01T10:00:00Z' },
-      { id: 'q3', status: 'sent', client_name: 'Late', event_name: 'Out of date', event_date: '2027-06-01', valid_until: '2026-01-01' },
-      { id: 'q4', status: 'accepted', client_name: 'Emma', event_name: 'Booked', event_date: '2027-06-01' },
-    ];
-    const toTell = new Set(['q1', 'q2', 'q3', 'q4']);
-    expect(yourTurn(base({ quotes, toTell, questions: new Set(['q1']) })).filter((i) => i.kind !== 'quote').map((i) => i.id)).toEqual(['question-q1', 'changed-q2']);
+    expect(items.find((i) => i.kind === 'quote')).toMatchObject({ turn: { step: 'remind' }, client: 'Sarah & Ben' });
   });
 
   it('songs members suggested are one row, for admins only', () => {
@@ -183,7 +168,7 @@ describe('yourTurn', () => {
         events: [gig('e2', '2026-12-01')],
         lineups: { e2: [{ name: 'Marcus', userId: 'u2', status: 'pending' }] },
         polls: [{ id: 'poll2', status: 'proposed', created_by: 'u3' }],
-        quotes: [{ id: 'q1', status: 'sent', sent_at: '2026-11-01T10:00:00Z' }],
+        quotes: [quote('q1')],
       }),
     );
     expect(items).toEqual([]);
@@ -226,12 +211,81 @@ describe('yourTurn', () => {
     expect(items).toEqual([]);
   });
 
-  it('a quote is "no reply" only after 3 quiet days and before its date', () => {
-    const q = (id: string, sent: string, date = '2027-01-01') => ({ id, status: 'sent', sent_at: sent, event_date: date });
-    const items = yourTurn(
-      base({ quotes: [q('fresh', '2026-11-27T10:00:00Z'), q('old', '2026-11-20T10:00:00Z'), q('gone', '2026-11-01T10:00:00Z', '2026-11-10'), { id: 'ok', status: 'accepted', sent_at: '2026-11-01T10:00:00Z' }] }),
-    );
-    expect(items.map((i) => i.id)).toEqual(['quote-old']);
+  // Dec 26: a quote whose gig has another day was "Your turn" in Quotes and nowhere on Home. One rule for both now.
+  describe('quotes: the Quotes list and Home agree', () => {
+    const s0: QuoteSignals = { question: null, replied: false, viewedAt: null, changed: false, newClient: false, linkOff: false, toldAt: '2026-11-27T10:00:00Z', gig: 'none', gigDate: null, depositReceived: null, balanceAsked: false, paid: false };
+    const list = [
+      quote('no_gig', { status: 'ACCEPTED' }),
+      quote('gig_waiting', { status: 'ACCEPTED' }),
+      quote('question', { status: 'NEGOTIATING' }),
+      quote('expired', { validUntil: '2026-11-01' }),
+      quote('new_client'),
+      quote('link_off'),
+      quote('gig_apart'),
+      quote('changed'),
+      quote('balance_due', { status: 'ACCEPTED', eventDate: '2026-11-20' }),
+      // Not the band's turn.
+      quote('draft', { status: 'DRAFT' }),
+      quote('sent'),
+      quote('booked', { status: 'ACCEPTED' }),
+      quote('balance_asked', { status: 'ACCEPTED', eventDate: '2026-11-20' }),
+      quote('past', { eventDate: '2026-01-01' }),
+      quote('declined', { status: 'DECLINED' }),
+    ];
+    const signals: Record<string, QuoteSignals> = {
+      no_gig: s0,
+      gig_waiting: { ...s0, gig: 'pending' },
+      question: { ...s0, question: 'Can you play until midnight?' },
+      expired: s0,
+      new_client: { ...s0, newClient: true },
+      link_off: { ...s0, linkOff: true },
+      gig_apart: { ...s0, gigApart: true },
+      changed: { ...s0, changed: true },
+      balance_due: { ...s0, gig: 'confirmed' },
+      sent: s0,
+      booked: { ...s0, gig: 'confirmed', depositReceived: true },
+      balance_asked: { ...s0, gig: 'confirmed', balanceAsked: true },
+      past: { ...s0, question: 'Hello?' },
+    };
+    const rows = (over: Partial<YourTurnInput> = {}) => yourTurn(base({ quotes: list, quoteSignals: signals, ...over })).filter((i) => i.kind === 'quote');
+
+    it('every state that is the band’s turn there has its row here, and no other', () => {
+      const there = groupQuotes(list, signals, TODAY).find((g) => g.group === 'turn')!.rows.map((r) => r.turn.state).sort();
+      expect(there).toEqual(['balance_due', 'changed', 'expired', 'gig_apart', 'gig_waiting', 'link_off', 'new_client', 'no_gig', 'question']);
+      expect(rows().map((i) => i.turn.state).sort()).toEqual(there);
+      expect(rows().map((i) => i.quoteId).sort()).toEqual(there);
+    });
+
+    it('the same step as its button there; members see none', () => {
+      for (const i of rows()) expect(i.turn).toEqual(quoteTurn(list.find((q) => q.id === i.quoteId)!, signals[i.quoteId], TODAY));
+      expect(rows({ isAdmin: false })).toEqual([]);
+    });
+
+    it('the gig to make first, then the client who asked, what a client can’t answer, the balance', () => {
+expect(rows().map((i) => i.turn.state)).toEqual(['no_gig', 'gig_waiting', 'question', 'expired', 'new_client', 'link_off', 'gig_apart', 'changed', 'balance_due']);
+    });
+
+    it('a client who said nothing for 3 days: the list’s reminder, last; not before, nor once the date is gone', () => {
+      const quiet = [quote('fresh', { sentAt: '2026-11-27T10:00:00Z' }), quote('old', { sentAt: '2026-11-20T10:00:00Z' }), quote('gone', { eventDate: '2026-11-10' })];
+      const got = yourTurn(base({ quotes: quiet }));
+      expect(got).toMatchObject([{ id: 'quote-old', turn: { state: 'sent', step: 'remind' } }]);
+    });
+
+    it('a balance is said once: its quote’s row has the amount, the other clients stay in theirs', () => {
+      const owes = (eventId: string, quoteId: string | null) => ({ eventId, quoteId, client: eventId, title: '', gigDate: '2026-11-20', due: 900, currency: null, dueDate: null, state: 'collect', late: false, since: '2026-11-20', daysLate: 0, asked: false, invoice: null }) as OwingClient;
+      const got = yourTurn(base({ quotes: list, quoteSignals: signals, owing: [owes('g1', 'balance_due'), owes('g2', null)] }));
+      expect(got.find((i) => i.kind === 'quote' && i.quoteId === 'balance_due')).toMatchObject({ owed: { eventId: 'g1', due: 900 } });
+      expect(got.filter((i) => i.kind === 'owing')).toMatchObject([{ client: { eventId: 'g2' }, more: 0 }]);
+    });
+
+    it('an acceptance told by the server before the list knows: one row, with the same words, and none once the gig is made', () => {
+      const accepted = [{ quoteId: 'q9', eventId: 'e9', client: 'Emma', title: 'Wedding', date: '2027-06-01' }];
+      const stillSent = [quote('q9')];
+      expect(yourTurn(base({ quotes: stillSent, accepted }))).toMatchObject([{ kind: 'quote', quoteId: 'q9', turn: { state: 'gig_waiting', step: 'gig' } }]);
+      expect(yourTurn(base({ quotes: [], accepted }))).toHaveLength(1);
+      // Read since: the list decides.
+      expect(yourTurn(base({ quotes: [quote('q9', { status: 'ACCEPTED' })], quoteSignals: { q9: signals.booked }, accepted }))).toEqual([]);
+    });
   });
 
   describe('residencies (250)', () => {

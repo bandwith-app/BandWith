@@ -26,6 +26,8 @@ const RETIRED: Record<string, string> = {
   'MARK ALL AS PAID': 'Mark all as sent',
   'Log personal gig': 'Add personal gig',
   DUE: 'OWED',
+  'Quote: no reply': 'Sent, not opened yet',
+  'Quote accepted – create the gig': 'Accepted, no gig yet',
 };
 
 /** Places where a label that still exists elsewhere was the wrong one. */

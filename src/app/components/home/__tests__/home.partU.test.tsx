@@ -34,8 +34,8 @@ const handlers = (): YourTurnHandlers => ({
   onPay: vi.fn(),
   onVote: vi.fn(),
   onBuildPoll: vi.fn(),
-  onFollowUp: vi.fn(),
   onPractise: vi.fn(),
+  onOpenQuote: vi.fn(),
 });
 
 const items: TurnItem[] = [
@@ -43,7 +43,7 @@ const items: TurnItem[] = [
   { kind: 'vote', id: 'v1', pollId: 'poll1', title: 'Horns', voted: 2, invited: 5, closesAt: null, sortKey: 'b' },
   { kind: 'hold', id: 'h1', eventId: 'e2', date: '2026-11-30', place: 'Blue Note', time: '22:00', bandName: 'B', sortKey: 'c' },
   { kind: 'proposal', id: 'pr1', pollId: 'poll2', title: 'Tighten the horns', sortKey: 'd' },
-  { kind: 'quote', id: 'q1', quoteId: 'quote1', title: 'Wedding', client: 'Sarah & Ben', days: 3, sortKey: 'e' },
+  { kind: 'quote', id: 'q1', quoteId: 'quote1', turn: { group: 'waiting', state: 'opened', step: 'remind' }, title: 'Wedding', client: 'Sarah & Ben', date: '2027-06-05', sentAt: '2026-11-24T10:00:00Z', owed: null, sortKey: 'e' },
   { kind: 'practise', id: 's1', songId: 'song1', title: 'So What', notes: 2, lastDate: '2026-11-21', sortKey: 'f' },
 ];
 
@@ -67,8 +67,8 @@ describe('Your turn', () => {
     expect(h.onOpenHold).toHaveBeenCalledWith('e2');
     fireEvent.click(within(list).getByRole('button', { name: /^Build poll: .*, Rehearsal proposal$/ }));
     expect(h.onBuildPoll).toHaveBeenCalledWith('poll2');
-    fireEvent.click(within(list).getByRole('button', { name: /^Follow up: .*, Quote: no reply$/ }));
-    expect(h.onFollowUp).toHaveBeenCalledWith('quote1');
+    fireEvent.click(within(list).getByRole('button', { name: /^Remind: .*, Opened, no answer yet$/ }));
+    expect(h.onOpenQuote).toHaveBeenCalledWith('quote1');
     fireEvent.click(within(list).getByRole('button', { name: 'Open: So What, To practice' }));
     expect(h.onPractise).toHaveBeenCalledWith('song1', 'So What');
   });

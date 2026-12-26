@@ -459,7 +459,7 @@ const business: AreaText = {
           type: "steps",
           title: "Depuis le devis",
           items: [
-            "Quand le client accepte sur la page, chaque admin reçoit une notification push et, sur l’Accueil, **À toi** affiche **Devis accepté – crée le concert** jusqu’à ce que le concert soit créé. Touche-la (ou **Créer le concert**) pour ouvrir le devis.",
+            "Quand le client accepte sur la page, chaque admin reçoit une notification push et, sur l’Accueil, **À toi** affiche **Accepté, pas encore de concert**, ou **Accepté, concert pas confirmé** quand le concert est seulement en option. Touche la ligne (ou son bouton) pour ouvrir le devis.",
             "Sur le devis accepté, **Prochaines étapes** montre où en sont l’acompte, le concert et le solde. Touche **Créer le concert depuis le devis**, ou **Créer le concert** sur la ligne du concert quand l’acompte vient d’abord. Un concert pas encore confirmé affiche **Pas encore confirmé**, et **Confirmer et ouvrir le concert** le confirme et l’ouvre ; si la confirmation échoue, il passe en rouge avec **Réessayer** ; si le concert ne peut pas être confirmé (par exemple parce qu’il est annulé), la ligne propose **Ouvrir le concert** à la place.",
             "Le concert s’ouvre. Touche **Préparer le contrat** sur le devis si tu veux aussi un contrat : voir [[create-a-contract]].",
           ],
@@ -647,7 +647,7 @@ const business: AreaText = {
           type: "list",
           title: "Les groupes, de haut en bas",
           items: [
-            "**À toi** : une question en attente de réponse, un changement que le client ignore, un devis expiré, un lien désactivé, un oui encore sans concert, un solde à demander.",
+            "**À toi** : une question en attente de réponse, un changement que le client ignore, un concert à une autre date ou heure, un devis expiré, un lien désactivé, un oui encore sans concert, un solde à demander. L’Accueil montre les mêmes sous son propre **À toi**.",
             "**En attente du client** : envoyés, ouverts ou avec ta réponse, encore sans oui ni non. Un acompte ou un solde demandé attend ici aussi.",
             "**Brouillons** : pas encore envoyés. Tous les admins du groupe les voient ; les membres, jamais.",
             "**Réservé** : acceptés, rien à faire pour l’instant.",
