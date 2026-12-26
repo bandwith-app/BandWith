@@ -210,7 +210,7 @@ export const StageV2Strip: React.FC<{
             {!peeking && (
               <span className="flex flex-wrap items-center gap-x-3 min-w-0 bw-label-xs text-white/60" style={MONO}>
                 {facts && (
-                  <span data-v2-strip-facts data-v2-facts className="normal-case text-white shrink-0">
+                  <span data-v2-strip-facts data-v2-facts className="normal-case text-white min-w-0 max-w-full">
                     {facts.shown}
                   </span>
                 )}

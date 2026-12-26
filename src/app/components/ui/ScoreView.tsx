@@ -8,6 +8,7 @@ import { resolveSongFileUrl } from '@/lib/services/songFiles';
 import { openBandChart, CHART_OFFLINE_MISSING } from '@/lib/bandChartOpen';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { useSongPageV2 } from '@/lib/songPageV2';
+import { useDrawsPages } from '@/lib/songPage/pagesShown';
 import type { SongContent } from '@/lib/songFormat';
 import { PagesView } from '@/app/components/pages/PagesView';
 import type { FileTrouble } from '@/app/components/pages/usePageFiles';
@@ -94,7 +95,9 @@ export const ScoreView: React.FC<ScoreViewProps> = (p) => {
     window.addEventListener('online', on);
     return () => window.removeEventListener('online', on);
   }, [why]);
-  if (!v2 || why || !isOwnFile(score)) return <ScoreFile {...p} />;
+  const inPage = v2 && !why && isOwnFile(score);
+  useDrawsPages(score, inPage);
+  if (!inPage) return <ScoreFile {...p} />;
   return (
     <div data-testid="score-view" className={cn('w-full pt-4', p.className)}>
       <PagesView score={score} songId={p.songId} title={p.title} song={p.song} still={p.still} outside={scoreKind(score) === 'pdf' ? outside : undefined} onFail={(w) => setFailed({ score, why: w })} />
@@ -117,6 +120,7 @@ const ScoreFile: React.FC<ScoreViewProps> = ({ score, songId, title, className }
   const kind = scoreKind(score);
   const ownFile = isOwnFile(score);
   const url = state?.ref === score ? state.url : undefined;
+  useDrawsPages(score, url !== null && (kind === 'image' || (ownFile && inlinePdf())));
   const label = title ? t('Score · {title}', { title }) : t('Score');
   return (
     <div data-testid="score-view" className={cn('w-full flex flex-col gap-3 pt-4', className)}>

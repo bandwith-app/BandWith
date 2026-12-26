@@ -314,6 +314,47 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(facts().querySelector('[data-moved]')).toBeNull();
   });
 
+  it.each([['a phone', 360, 740], ['iPad landscape', 1194, 834], ['iPad portrait', 834, 1194]])('%s: over uploaded pages, the key they are printed in comes after the one being played', (_, w, h) => {
+    size(w, h);
+    const facts = () => document.querySelector('[data-v2-facts]')!;
+    const show = (more: object) => {
+      cleanup();
+      localStorage.clear();
+      const paper = { ...songs[0], score: 'https://files.example/canal-street.png', key: 'C', ...more };
+      render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={[paper, ...songs.slice(1)]} bandId="band-1" live={live().controls} onClose={onClose} />);
+    };
+    const options = () => {
+      if (!screen.queryByRole('dialog', { name: 'Options' })) fireEvent.click(screen.getAllByRole('button', { name: 'Options' })[0]);
+      return within(screen.getByRole('dialog', { name: 'Options' }));
+    };
+    const view = (name: string) => fireEvent.click(options().getByRole('radio', { name }));
+    const mine = (name: string) => fireEvent.click(options().getByRole('button', { name }));
+    show({});
+    view('Score');
+    // The same key: it isn't said twice.
+    expect(facts()).toHaveTextContent(/^C · 120 BPM$/);
+    mine('Up a semitone');
+    expect(facts()).toHaveTextContent(/^My key (C♯|D♭) · Pages in C · 120 BPM$/);
+    // The words follow the key: nothing over them.
+    view('Lyrics');
+    expect(facts()).toHaveTextContent(/^My key (C♯|D♭) · 120 BPM$/);
+    // The setlist's key, also read aloud.
+    show({ key: 'D', ownKey: 'C' });
+    expect(facts()).not.toHaveTextContent('Pages in');
+    view('Score');
+    expect(facts()).toHaveTextContent(/D \(\+2\).* · Pages in C · 120 BPM$/);
+    if (w < 700) expect(document.querySelector('[data-v2-strip] [aria-description]')).toHaveAttribute('aria-description', 'D, 2 semitones up from C · Pages in C · 120 BPM');
+    mine('Down a semitone');
+    expect(facts()).toHaveTextContent(/^My key (C♯|D♭) · Pages in C · 120 BPM$/);
+    // Mine back on the page's own key: they agree.
+    mine('Down a semitone');
+    expect(facts()).toHaveTextContent(/^My key C · 120 BPM$/);
+    // A link that opens outside puts no page on the screen.
+    show({ key: 'D', ownKey: 'C', score: 'https://files.example/canal-street' });
+    view('Score');
+    expect(facts()).not.toHaveTextContent('Pages in');
+  });
+
   it('a key moved in Options is only mine, and says so there and over the words', () => {
     stage(live().controls);
     fireEvent.click(screen.getByRole('button', { name: 'Options' }));
