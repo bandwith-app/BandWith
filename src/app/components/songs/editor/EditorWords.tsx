@@ -66,8 +66,9 @@ export const EditorWords: React.FC<{
     <VoiceAssignmentScope songId={loaded.id || undefined} songTitle={draft.title} lyrics={draft.lyrics} savedLyrics={loaded.lyrics}>
       <div data-editor-step="words" className="flex flex-col gap-4 max-w-3xl">
         <div className="flex flex-col gap-2">
-          <FindPaste title={draft.title} artist={draft.artist} has={has} onPaste={onPaste} timesFor={edit.timesFor} onImport={onImport} />
-          {has && look}
+          <FindPaste title={draft.title} artist={draft.artist} has={has} onPaste={onPaste} timesFor={edit.timesFor} onImport={onImport}>
+            {has && look}
+          </FindPaste>
           <p role="status" className="bw-body-sm text-muted-foreground min-h-10">
             {help.filter(Boolean).join(' ')}
           </p>

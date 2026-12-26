@@ -44,6 +44,7 @@ import { useDraftSteps } from './useDraftSteps';
 import { useKeptFocus } from './useKeptFocus';
 import { useWordsBox } from './useWordsBox';
 import { keepEngraver } from '@/lib/score/engraver';
+import { useScoreParts } from './ScoreParts';
 import type { Ink } from '@/lib/songPage/inks';
 import { ChordInks, ChordsOrSigns, ColorButton, LookRow, LostChords, lostText, OfChord, PutBack, SectionChords, ShapesButton, WordSigns, WordsBar, WordsTools } from './WordsTools';
 
@@ -224,7 +225,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     voices: false,
     fade: true,
     // With its color: only the words have one for each chord.
-    ofChord: ofChord && ((c, alone) => <OfChord shape={ofChord(c, alone)} color={<ColorButton label={t('Color of the chord')} now={inkNow.current} onClick={() => setInking(true)} />} beside={low} />),
+    ofChord: ofChord && ((c, alone) => <OfChord shape={ofChord(c, alone)} color={<ColorButton label={t('Color of the chord')} now={inkNow.current} tight={!low} onClick={() => setInking(true)} />} beside={low} />),
     beside: low,
     side: <ChordsOrSigns signs={false} onChange={(on) => on && openSigns.current()} />,
   });
@@ -319,8 +320,12 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     return () => window.removeEventListener('keydown', undo);
   });
 
-  const take = ({ song, score, recording }: Taken) => {
+  const scoreParts = useScoreParts({ edit, waiting: isNew?.parts, onSaved });
+  const take = ({ song, score, recording, parts }: Taken) => {
     setImporting(null);
+    // Who plays what is asked at once, over the part of the editor the rest went to.
+    if (parts) scoreParts?.open(parts);
+    if (!score && !recording && !Object.keys(song).length) return go('details');
     // The same words without chords (a page copied, a .txt): the song's chords stay on them.
     const words = song.lyrics ? replaceWords(normalizeLyrics(draft.lyrics), normalizeLyrics(song.lyrics)) : null;
     const lost = words?.lost ?? [];
@@ -565,6 +570,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
                 onSaved={onSaved}
                 liveV2={liveV2}
                 isNew={isNew}
+                scoreParts={scoreParts?.row}
               />
             )}
             {shaping && (
@@ -626,8 +632,10 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
         hasScore={!!draft.score.file || !!draft.score.ref || !!draft.score.link}
         hasRecording={!!draft.audio.file || !!draft.audio.ref || !!draft.audio.link}
         timesFor={edit.timesFor}
+        withParts={scoreParts ? { has: scoreParts.has } : undefined}
         onTake={take}
       />
+      {scoreParts?.sheet}
       {analyze && (
         <AnalyzeAudioSheet
           open={analyzeOpen}

@@ -25,6 +25,7 @@ import { EditorTempo } from './EditorTempo';
 import { PagesBox } from './PagesBox';
 import { FindChords, FindPaste } from './FindPaste';
 import { Group, HasRow, OpenRow } from './parts';
+import type { WaitingParts } from './ScoreParts';
 
 /** What a new song's Details have more than a song's: Add song (SongAddPage). */
 export interface NewSongParts {
@@ -36,6 +37,8 @@ export interface NewSongParts {
   /** Several songs at once, from iReal Pro. */
   onMany?: () => void;
   autoFocus?: boolean;
+  /** A digital score that goes up with the song. */
+  parts?: WaitingParts;
 }
 
 export interface EditorDetailsProps {
@@ -57,13 +60,15 @@ export interface EditorDetailsProps {
   onSaved: (song: Song) => void;
   liveV2: boolean;
   isNew?: NewSongParts;
+  /** The digital score, where the band has it. */
+  scoreParts?: React.ReactNode;
 }
 
 const hasFile = (s: FileSlot) => !!s.file || !!s.ref;
 const ROUND = 'w-11 h-11 flex items-center justify-center rounded-full border shrink-0 border-border text-foreground active:scale-[var(--press-scale,0.97)] transition-transform';
 
 /** The song's facts, its files, how it is counted. Short on a phone, whole on a big screen. */
-export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, tempoOpen, onTempoOpen, asksTitle, onImport, onPaste, onAnalyze, onSaved, liveV2, isNew }) => {
+export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop, more, onMore, tempoOpen, onTempoOpen, asksTitle, onImport, onPaste, onAnalyze, onSaved, liveV2, isNew, scoreParts }) => {
   const t = useT();
   const { draft, set, loaded } = edit;
   const [titleSeen, setTitleSeen] = React.useState(false);
@@ -275,6 +280,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
       {withPages && !draft.score.link.trim() && (hasFile(draft.score) || !scoreLink) ? <PagesBox edit={edit} /> : (slotRow('score') ?? (!scoreLink && <OpenRow icon={<FileMusic />} label={t('Score', { context: 'song' })} hint={t('PDF or photo · max 20 MB')} onClick={() => edit.pick('score')} />))}
       {scoreLink && linkField('score')}
       {replacing(draft.score)}
+      {scoreParts}
       {edit.fileError && (
         <p role="alert" className="bw-body-sm text-destructive">
           {edit.fileError}

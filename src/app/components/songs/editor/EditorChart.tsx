@@ -171,7 +171,7 @@ export const EditorChart: React.FC<{
           </div>
         )}
         <p className="bw-body-sm text-muted-foreground">{t('Tap a bar or a section’s name to change it.')}</p>
-        <span className="@min-[560px]:ml-auto flex">{look}</span>
+        <span className="@min-[560px]:ml-auto flex flex-wrap gap-2">{look}</span>
       </div>
       <div data-bars className="-mt-2">
         <ChordChartView page chart={out?.chart ?? chart} cells={out?.cells} pick={out ? written(bars.pick, out.cells) : bars.pick} size={24} showSummary={false} className="w-full flex flex-col gap-6" />

@@ -12,6 +12,7 @@ import { sectionLabel } from '@/lib/songFormat';
 import { inkVar, type Ink } from '@/lib/songPage/inks';
 import { signText } from '@/lib/songPage/signWords';
 import { VOICE_TAGS } from '@/lib/voiceParts';
+import { QUIET } from './FindPaste';
 import { SideRow } from './parts';
 import { Segments, SignPad } from './SignPad';
 import { Swatches } from './Swatches';
@@ -83,10 +84,10 @@ const Sections: React.FC<{ words: WordsBox; onDone?: () => void; className?: str
 };
 
 /** Opens the colors on a phone: the one in use is seen on it. */
-export const ColorButton: React.FC<{ label: string; now?: Ink; open?: boolean; onClick: () => void }> = ({ label, now, open, onClick }) => {
+export const ColorButton: React.FC<{ label: string; now?: Ink; open?: boolean; /** Beside a chord's shape on a narrow phone: the color alone. */ tight?: boolean; onClick: () => void }> = ({ label, now, open, tight, onClick }) => {
   const t = useT();
   return (
-    <button type="button" data-color-button aria-label={label} aria-expanded={!!open} onClick={onClick} className={cn(CHIP, 'border-foreground border-[1.5px]', open && 'bg-foreground text-background')}>
+    <button type="button" data-color-button aria-label={label} aria-expanded={!!open} onClick={onClick} className={cn(CHIP, 'border-foreground border-[1.5px]', tight && '@max-[340px]:px-3', open && 'bg-foreground text-background')}>
       <span
         aria-hidden
         className={cn('w-5 h-5 rounded-full flex items-center justify-center', now ? open && 'outline-[1.5px] outline-offset-1 outline-background' : 'border-[1.5px] border-current text-[11px] font-semibold')}
@@ -94,7 +95,7 @@ export const ColorButton: React.FC<{ label: string; now?: Ink; open?: boolean; o
       >
         {!now && 'A'}
       </span>
-      {t('Color')}
+      <span className={tight ? '@max-[340px]:hidden' : undefined}>{t('Color')}</span>
     </button>
   );
 };
@@ -137,11 +138,11 @@ export const WordsBar: React.FC<{ words: WordsBox; onNames: () => void; /** A ph
       <LostChords lost={words.lost} />
       {/* Words selected: who sings them, or their color, on a line of their own; what is under it doesn't move. */}
       {!low && marks && <div className="flex">{marks}</div>}
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <ChordButton words={words} />
         {marks && ink && voicesOn && <ColorButton label={t('Color of the words')} now={ink.now} open={coloring} onClick={() => setColoring(!coloring)} />}
         {marks ? (
-          low ? marks : <span className="flex-1" />
+          low ? marks : null
         ) : (
           <SideRow className="flex-1 min-w-0">
             {words.chords.list.length > 0 && (
@@ -171,7 +172,7 @@ export const WordsBar: React.FC<{ words: WordsBox; onNames: () => void; /** A ph
             <Sections words={words} className="contents" />
           </SideRow>
         )}
-        <PillButton size="md" variant="outline" fullWidth={false} className="shrink-0" onClick={words.done}>
+        <PillButton size="md" variant="outline" fullWidth={false} className="shrink-0 ml-auto" onClick={words.done}>
           {t('Done')}
         </PillButton>
       </div>
@@ -231,21 +232,24 @@ export const ShapesButton: React.FC<{ onClick: () => void }> = ({ onClick }) => 
 export const LookRow: React.FC<{ onPreview: () => void; onShapes: () => void }> = ({ onPreview, onShapes }) => {
   const t = useT();
   return (
-    <div className="flex flex-wrap gap-2" data-look>
-      <button type="button" data-peek onClick={onPreview} className={cn(CHIP, 'border-border')}>
-        <Eye className="w-4 h-4" aria-hidden />
+    <>
+      <PillButton size="sm" variant="outline" fullWidth={false} data-peek className={QUIET} icon={<Eye className="w-4 h-4" />} onClick={onPreview}>
         {t('Preview')}
-      </button>
-      <ShapesButton onClick={onShapes} />
-    </div>
+      </PillButton>
+      <PillButton size="sm" variant="outline" fullWidth={false} data-shapes-open className={QUIET} icon={<LayoutGrid className="w-4 h-4" />} onClick={onShapes}>
+        {t('Shapes')}
+      </PillButton>
+    </>
   );
 };
 
 /** On a phone, what the chord picked can take: its shape and its color. */
 export const OfChord: React.FC<{ shape: React.ReactNode; color: React.ReactNode; beside?: boolean }> = ({ shape, color, beside }) => (
-  <div className={cn('flex items-center gap-2', beside ? 'shrink-0' : 'flex-wrap')}>
-    {shape}
-    {color}
+  <div className={beside ? 'shrink-0' : '@container'}>
+    <div className={cn('flex items-center gap-2', !beside && 'flex-wrap')}>
+      {shape}
+      {color}
+    </div>
   </div>
 );
 

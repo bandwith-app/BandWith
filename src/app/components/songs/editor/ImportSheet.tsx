@@ -17,6 +17,8 @@ import { timesFitWords } from '@/lib/lrc';
 import { classifySongFile, prepareSongFile, songFileAccept } from '@/lib/services/songFiles';
 import { normalizeLyrics, songChords } from '@/lib/songFormat';
 import { pastedLyrics, readSongFile, SONG_FILE_ACCEPT, songFileTooLarge, type ImportedSong } from '@/lib/songImport';
+import { followedForm } from '@/lib/score/stage';
+import { readScoreFile, type ScoreFile } from '@/lib/services/songScores';
 import { hasPhrases, hasSigns } from '@/lib/songPage/charts';
 
 /** What the band takes from a file: what the song reads, and what it stores as a file. */
@@ -24,15 +26,18 @@ export interface Taken {
   song: ImportedSong;
   score?: File;
   recording?: File;
+  /** The same MusicXML file as a score with a part for each player. */
+  parts?: ScoreFile;
 }
 interface Found {
   name: string;
   song: ImportedSong;
   score?: File;
   recording?: File;
+  parts?: ScoreFile;
 }
-type PartKey = 'words' | 'times' | 'chart' | 'score' | 'recording';
-const NONE: Record<PartKey, boolean> = { words: false, times: false, chart: false, score: false, recording: false };
+type PartKey = 'words' | 'times' | 'chart' | 'score' | 'recording' | 'parts';
+const NONE: Record<PartKey, boolean> = { words: false, times: false, chart: false, score: false, recording: false, parts: false };
 
 /** Files with words or chords in them; the rest is a page or a recording. */
 const READS = /\.(musicxml|mxl|xml|cho|chordpro|chopro|pro|crd|txt|lrc)$/i;
@@ -50,8 +55,10 @@ export const ImportSheet: React.FC<{
   hasScore: boolean;
   hasRecording: boolean;
   timesFor: TimesFor;
+  /** The band has digital scores; `has`: the song has one. */
+  withParts?: { has: boolean };
   onTake: (taken: Taken) => void;
-}> = ({ open, onClose, what, title, artist, words, chart, hasScore, hasRecording, timesFor, onTake }) => {
+}> = ({ open, onClose, what, title, artist, words, chart, hasScore, hasRecording, timesFor, withParts, onTake }) => {
   const t = useT();
   const mine = useOnlyMine();
   const [found, setFound] = React.useState<Found | null>(null);
@@ -84,7 +91,7 @@ export const ImportSheet: React.FC<{
   const show = (f: Found) => {
     const { lyrics, chart: bars, times } = f.song;
     const there = [lyrics, bars, f.score, f.recording].filter(Boolean).length;
-    if (!there) return setError(t('Nothing the app can use in there.'));
+    if (!there && !f.parts) return setError(t('Nothing the app can use in there.'));
     if (what === 'chords' && lyrics && there === 1 && !songChords(normalizeLyrics(lyrics)).length) return setError(t('No chords in there, only words. Paste lyrics takes those.'));
     // What the song has already is replaced only when asked, or when it is the one thing brought in.
     const only = there === 1;
@@ -99,6 +106,8 @@ export const ImportSheet: React.FC<{
       chart: !!bars && (only || !chart),
       score: !!f.score && (only || !hasScore),
       recording: !!f.recording && (only || !hasRecording),
+      // For chords the parts are only offered.
+      parts: !!f.parts && (!there || (what === 'all' && !withParts?.has)),
     });
   };
 
@@ -112,8 +121,13 @@ export const ImportSheet: React.FC<{
     try {
       if (READS.test(file.name)) {
         if (songFileTooLarge(file.name, file.size)) throw new Error('too-large');
-        const song = await readSongFile(new Uint8Array(await file.arrayBuffer()), file.name, names);
-        if (session.current === mine) show({ name: file.name, song });
+        const asScore = withParts && /\.(musicxml|mxl|xml)$/i.test(file.name) ? (await readScoreFile(file)).file : null;
+        // A score with no words and no chords still has its parts.
+        const song = await readSongFile(new Uint8Array(await file.arrayBuffer()), file.name, names).catch((e) => {
+          if (asScore) return {};
+          throw e;
+        });
+        if (session.current === mine) show({ name: file.name, song, ...(asScore ? { parts: asScore } : {}) });
       } else {
         const p = await prepareSongFile(file);
         if (session.current !== mine) return;
@@ -149,8 +163,10 @@ export const ImportSheet: React.FC<{
   const canTime = !!times && !timesFor.cut && (on.words || fits);
   const takeTimes = canTime && on.times;
   const needsBpm = takeTimes && !timesFor.bpm.trim() && !(Number(bpm) > 0);
-  const some = on.words || takeTimes || on.chart || on.score || on.recording;
+  const some = on.words || takeTimes || on.chart || on.score || on.recording || on.parts;
   const lost = on.chart && !!chart && (hasSigns(chart) || hasPhrases(chart));
+  /** With what is taken, the song's bars are not the score's. */
+  const still = on.parts && !!found?.parts && !followedForm(found.parts, { chart: on.chart && bars ? bars : chart, lyrics: on.words && lyrics ? lyrics : words });
   const lineCount = lyrics ? lyricsSummary(normalizeLyrics(lyrics)).lines : 0;
 
   const row = (k: PartKey, label: string, detail: string, has: boolean) => (
@@ -178,6 +194,7 @@ export const ImportSheet: React.FC<{
       },
       ...(on.score && found.score ? { score: found.score } : {}),
       ...(on.recording && found.recording ? { recording: found.recording } : {}),
+      ...(on.parts && found.parts ? { parts: found.parts } : {}),
     });
   };
 
@@ -221,6 +238,13 @@ export const ImportSheet: React.FC<{
             {timesLost && <p className="bw-body-sm text-muted-foreground">{t('This file’s times can’t be used: only the words come in.')}</p>}
             {bars && row('chart', t('Chart, by bars'), [t('{count} bars', { count: chartBarCount(bars) }), chartSummary(bars)].filter(Boolean).join(' · '), !!chart)}
             {found.score && row('score', t('Score'), mine ? t('A page to read') : t('A page for the whole band'), hasScore)}
+            {found.parts && row('parts', t('Digital score'), [found.parts.parts.length === 1 ? t('1 part') : t('{n} parts', { n: found.parts.parts.length }), t('Next, who plays what')].join(' · '), !!withParts?.has)}
+            {still && (
+              <p role="status" className="bw-body-sm text-muted-foreground">
+                {t('In Live this score stays still: its bars aren’t the ones the song follows.')}
+                {bars && !on.chart && ` ${t('Take its chart too, and they go together.')}`}
+              </p>
+            )}
             {found.recording && row('recording', t('Recording'), t('Play uses this one'), hasRecording)}
             {lost && <p role="status" className="bw-body-md">{t('What’s written on the old chart goes with it.')}</p>}
             {on.words && lyrics && (

@@ -28,6 +28,12 @@ const byPart = (players: Record<string, string>): ScorePlayers => {
   return out;
 };
 
+/** A score read from a file, with who plays what, not saved yet. */
+export interface PartsToAdd {
+  file: ScoreFile;
+  players: ScorePlayers;
+}
+
 /**
  * A song's digital score, for the band's admins: choose the file, check who
  * plays what (filled in from each member's instrument), share. The same sheet
@@ -43,7 +49,11 @@ export const ScorePartsSheet: React.FC<{
   onAdded?: () => void;
   /** Only a PDF or paper: to where the song's own PDF is added. */
   onAddPdf?: () => void;
-}> = ({ open, onClose, song, score, onSongChanged, onAdded, onAddPdf }) => {
+  /** A file read already (Import): who plays what is the first thing seen. */
+  start?: ScoreFile | null;
+  /** A song that isn't added yet: the parts are handed over and go up with it. */
+  waiting?: { value: PartsToAdd | null; set: (parts: PartsToAdd | null) => void };
+}> = ({ open, onClose, song, score, onSongChanged, onAdded, onAddPdf, start, waiting }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id ?? null;
   const members = useSongBand()?.selectedBand?.members;
@@ -64,10 +74,13 @@ export const ScorePartsSheet: React.FC<{
   // Opened: what the song has now, nothing left from last time.
   React.useEffect(() => {
     if (!open) return;
+    const ready = start ?? waiting?.value?.file ?? null;
     setFile(null);
     setPlayers(score?.players ?? {});
     setChoosing(null);
     setProblem(null);
+    if (ready) take({ file: ready, problem: null }, 'file');
+    if (!start && waiting?.value) setPlayers(Object.fromEntries(Object.entries(waiting.value.players).flatMap(([part, users]) => users.map((u) => [u, part]))));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- when it opens
   }, [open]);
 
@@ -114,6 +127,10 @@ export const ScorePartsSheet: React.FC<{
     if (!file && !score) {
       input.current?.click();
       return;
+    }
+    if (waiting) {
+      if (file) waiting.set({ file, players: byPart(players) });
+      return onClose();
     }
     setBusy('saving');
     setProblem(null);
@@ -175,7 +192,7 @@ export const ScorePartsSheet: React.FC<{
         tone="light"
         zIndex={120}
         primary={{
-          label: !parts.length ? t('Choose a file') : file ? t('Share the parts') : t('Save'),
+          label: !parts.length ? t('Choose a file') : file ? (waiting ? t('Add to the song') : t('Share the parts')) : t('Save'),
           icon: !parts.length ? <Upload /> : undefined,
           onClick: () => void save(),
           loading: busy === 'saving' || busy === 'reading',
@@ -280,7 +297,7 @@ export const ScorePartsSheet: React.FC<{
               {without.length > 0 && <p className="bw-body-sm text-muted-foreground">{t('No part yet: {names}', { names: without.map((m) => m.name).join(', ') })}</p>}
               <div className="flex flex-wrap gap-2">
                 <PillButton size="md" variant="outline" fullWidth={false} className="text-foreground border-foreground/40" icon={<Upload className="w-4 h-4" />} loading={busy === 'reading'} onClick={() => input.current?.click()}>
-                  {file && !score ? t('Choose another file') : t('Replace the file')}
+                  {file && !score && !waiting?.value ? t('Choose another file') : t('Replace the file')}
                 </PillButton>
                 {score && !file && (
                   <PillButton size="md" variant="danger" fullWidth={false} icon={<Trash2 className="w-4 h-4" />} loading={busy === 'removing'} onClick={() => void remove()}>
