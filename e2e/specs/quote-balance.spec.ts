@@ -131,7 +131,10 @@ test.describe('Final balance as admin', () => {
       await expect(deposit.getByRole('button', { name: app.t('Mark as not received') })).toBeInViewport({ ratio: 1 });
     } else await checkWholeScreen(app, 'deposit of a cancelled gig');
     await deposit.getByRole('button', { name: app.t('Mark as not received') }).click();
-    await expect(deposit.getByText(app.t('Deposit marked as not received.'))).toBeVisible();
+    // The sheet stays open and says it; its title no longer reads "Deposit received".
+    const after = sheetTitled(app, app.t('Deposit marked as not received.'));
+    await expect(after).toBeVisible();
+    await expect(after.getByText(app.t('Deposit received'), { exact: true })).toHaveCount(0);
     expect(await gig(app)).toMatchObject({ status: 'cancelled', deposit_paid: false, payment_status: 'pending' });
   });
 
