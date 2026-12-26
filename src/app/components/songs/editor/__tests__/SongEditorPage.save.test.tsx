@@ -559,6 +559,18 @@ describe('the Chart, corrected by hand (block 8)', () => {
   });
 });
 
+/** jsdom lays nothing out: each letter 10 px wide, so every word and chord has its place to tap. */
+const laidOut = () => {
+  Range.prototype.getClientRects = function () {
+    const left = this.startOffset * 10;
+    const right = this.endOffset * 10;
+    return [{ left, right, top: 0, bottom: 20, width: right - left, height: 20 }] as unknown as DOMRectList;
+  };
+};
+afterEach(() => {
+  delete (Range.prototype as Partial<Range>).getClientRects;
+});
+
 describe('what the band writes on the song (block 9)', () => {
   const WORDS = '# Verse 1\n[G]Paper lamps on [D]Canal\nSlow, conductor, slow';
   const onBars = { v: 1, source: 'ireal', title: 'Brooklyn Nights', key: 'G', time: '4/4', sections: [{ label: 'Verse 1', bars: [{ chords: ['G'], repeatStart: true }, { chords: ['D'], repeatEnd: true }] }] };
@@ -568,14 +580,14 @@ describe('what the band writes on the song (block 9)', () => {
     act(() => box.focus());
     const i = box.value.indexOf(word) + 1;
     act(() => box.setSelectionRange(i, i));
-    fireEvent.keyUp(box);
+    fireEvent(document, new Event('selectionchange'));
   };
   const select = (word: string) => {
     const box = words();
     act(() => box.focus());
     const i = box.value.indexOf(word);
     act(() => box.setSelectionRange(i, i + word.length));
-    fireEvent.keyUp(box);
+    fireEvent(document, new Event('selectionchange'));
   };
   const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
   const pressed = (name: string) => screen.getByRole('button', { name }).getAttribute('aria-pressed');
@@ -631,7 +643,7 @@ describe('what the band writes on the song (block 9)', () => {
     at('Canal');
     press('Chord');
     press('Signs');
-    expect(screen.getByRole('tab', { name: 'Chart' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByTestId('song-editor').getAttribute('data-editor')).toBe('chart');
     const pad = () => within(document.querySelector('[data-bars-pad="signs"]') as HTMLElement);
     expect(pad().getByText(/^Bar 2/)).toBeInTheDocument();
     fireEvent.click(pad().getByRole('button', { name: 'Every time' }));
@@ -655,16 +667,11 @@ describe('what the band writes on the song (block 9)', () => {
     press('Remove the chart');
     const w = await saved();
     expect(w.chord_chart).toBeNull();
-    expect(w.band_marks.signs).toEqual([{ a: 'paper lamps on canal|0|3', w: 'canal', l: 1, t: 'Soft' }]);
+    expect(w.band_marks.signs).toEqual([{ a: 'paper lamps on canal|0|3', w: 'Canal', l: 1, t: 'Soft' }]);
   });
 
   it('one whose word went away elsewhere: never on another word, put back by hand', async () => {
-    // jsdom lays nothing out: each letter 10 px wide, so every word has its place to tap.
-    Range.prototype.getClientRects = function () {
-      const left = this.startOffset * 10;
-      const right = this.endOffset * 10;
-      return [{ left, right, top: 0, bottom: 20, width: right - left, height: 20 }] as unknown as DOMRectList;
-    };
+    laidOut();
     open({ lyrics: WORDS, band_marks: { signs: [{ a: 'we rode the last train|0|2', w: 'last', l: 40, t: 'Build' }] } }, 'words');
     expect(screen.getByText('1 mark lost its word: the lyrics changed.')).toBeInTheDocument();
     expect(save().getAttribute('aria-disabled')).toBe('true');
@@ -674,7 +681,6 @@ describe('what the band writes on the song (block 9)', () => {
     press('Put it on “lamps”');
     expect(screen.queryByText('1 mark lost its word: the lyrics changed.')).toBeNull();
     expect((await saved()).band_marks).toEqual({ signs: [{ a: 'paper lamps on canal|0|1', w: 'lamps', l: 1, t: 'Build' }] });
-    delete (Range.prototype as Partial<Range>).getClientRects;
   });
 
   it('a style takes the band’s own name for this song; empty, it is the app’s again', async () => {
@@ -705,7 +711,7 @@ describe('the song’s colors and its chord shapes, on a big screen (block 15)',
     act(() => box.focus());
     const i = box.value.indexOf(what);
     act(() => box.setSelectionRange(i, i + what.length));
-    fireEvent.keyUp(box);
+    fireEvent(document, new Event('selectionchange'));
   };
   const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
   const dots = (name: string) => within(screen.getByRole('group', { name }));
@@ -743,6 +749,7 @@ describe('the song’s colors and its chord shapes, on a big screen (block 15)',
   });
 
   it('one chord, or all of them: the one colored alone takes it too', async () => {
+    laidOut();
     open({ lyrics: WORDS, band_marks: null }, 'words');
     fireEvent.click(document.querySelector('[data-chord="1:3:0"]')!);
     fireEvent.click(dots('Color of this chord').getByRole('button', { name: 'Wine' }));
