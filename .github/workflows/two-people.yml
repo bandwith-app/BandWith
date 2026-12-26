@@ -1,0 +1,62 @@
+# Two real accounts on a real Supabase (database, sign-in, realtime, files), each with its own
+# phone: what the demo suite cannot see. By hand, and on the branches that work on it.
+name: Two people
+on:
+  workflow_dispatch:
+  push:
+    branches: ['two-people/**']
+permissions:
+  contents: read
+concurrency:
+  group: two-people-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  two:
+    name: Two people (${{ matrix.part }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # One server each: the parts run side by side.
+        part: [rehearse, stage, newcomer]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/e2e-setup
+      - name: Start Supabase
+        run: |
+          mkdir -p "$RUNNER_TEMP/stack" && cd "$RUNNER_TEMP/stack"
+          npx --yes supabase@2 init --force < /dev/null
+          sed -i 's/^enable_confirmations = true/enable_confirmations = false/; s/^major_version = .*/major_version = 17/' supabase/config.toml
+          sudo sysctl -qw net.ipv4.ip_local_reserved_ports=54320-54329
+          start() { npx --yes supabase@2 start -x studio,imgproxy,logflare,vector,mailpit,postgres-meta,edge-runtime,supavisor; }
+          # 5432x is in the range Linux gives to outgoing connections: one of them could hold the database's port.
+          start || { npx --yes supabase@2 stop --no-backup; sleep 5; start; }
+          npx --yes supabase@2 status -o env > "$RUNNER_TEMP/stack.env"
+          cut -d= -f1 "$RUNNER_TEMP/stack.env"
+      - name: Build the database
+        run: |
+          node e2e/two-people/build-db.mjs "$RUNNER_TEMP/db.sql"
+          DB=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          psql "$DB" -q -f "$RUNNER_TEMP/db.sql" > "$RUNNER_TEMP/db.log" 2>&1 || true
+          grep -n "ERROR" -A3 "$RUNNER_TEMP/db.log" | head -80 || true
+          psql "$DB" -q -f e2e/two-people/seed.sql
+          psql "$DB" -X --csv -c "select c.relname as t, a.attname as c, format_type(a.atttypid,a.atttypmod) as ty from pg_attribute a join pg_class c on c.oid=a.attrelid where c.relnamespace='public'::regnamespace and c.relkind='r' and a.attnum>0 and not a.attisdropped order by 1,2" > "$RUNNER_TEMP/cols.csv"
+      - name: Build the app
+        run: |
+          set -a; . "$RUNNER_TEMP/stack.env"; set +a
+          # Both addresses: .env.production names the real one for the web app.
+          VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_WEB_URL="$API_URL" VITE_SUPABASE_PUBLISHABLE_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" pnpm exec vite build --outDir e2e/.two --emptyOutDir --logLevel warn
+          ! grep -rlE "auth\.bandwith\.fun|elvlzpowkohjbhxjasvd" e2e/.two/assets
+      - name: The two of them
+        run: pnpm exec playwright test -c e2e/two-people/config.ts ${{ matrix.part }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: two-people-${{ matrix.part }}
+          path: |
+            e2e/.two-results/
+            ${{ runner.temp }}/db.log
+            ${{ runner.temp }}/cols.csv
+          include-hidden-files: true
+          retention-days: 7
