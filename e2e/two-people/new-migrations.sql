@@ -19,3 +19,21 @@ BEGIN
   ) v(what, there) WHERE NOT there;
   IF missing IS NOT NULL THEN RAISE EXCEPTION 'Not in the database: %', missing; END IF;
 END $$;
+
+-- A quote's PDF is taken only from Supabase's own address (099, 176, 183, 185). Here that address is
+-- this server's; the band's folder and the file's name are checked as everywhere.
+DO $$
+DECLARE
+  f record;
+  n int := 0;
+BEGIN
+  FOR f IN SELECT p.oid FROM pg_proc p JOIN pg_namespace s ON s.oid = p.pronamespace
+            WHERE s.nspname = 'public' AND p.prokind = 'f' AND strpos(p.prosrc, '^https://[a-z0-9-]+\.supabase\.co/storage/') > 0 LOOP
+    EXECUTE replace(pg_get_functiondef(f.oid), '^https://[a-z0-9-]+\.supabase\.co/storage/', '^http://127\.0\.0\.1:54321/storage/');
+    n := n + 1;
+  END LOOP;
+  IF n = 0 THEN RAISE EXCEPTION 'No check of the PDF address found'; END IF;
+  IF (SELECT data_type FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'quotes' AND column_name = 'status') <> 'text' THEN
+    RAISE EXCEPTION 'quotes.status is not text';
+  END IF;
+END $$;

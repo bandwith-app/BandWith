@@ -9000,6 +9000,10 @@ const dict: Dictionary = {
   "Drums out|sign": "Sin batería",
   "Bass only|sign": "Solo bajo",
   "{date} works for more people: {count} of {total}": "{date} le va bien a más gente: {count} de {total}",
+  "Maybe free": "Quizá libre",
+  "1 person has something else that day.": "1 persona tiene otra cosa ese día.",
+  "{count} people have something else that day.": "{count} personas tienen otra cosa ese día.",
+  "Maybe free: someone has something else that day. It counts in the total, and only they see what it is.": "Quizá libre: alguien tiene otra cosa ese día. Cuenta en el total y solo esa persona ve qué es.",
 };
 
 export default dict;
