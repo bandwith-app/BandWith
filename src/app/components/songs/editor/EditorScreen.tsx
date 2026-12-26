@@ -385,6 +385,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     </div>
   );
 
+  const longFoot = tab === 'chart' && !shaping && bars.long;
   const picker =
     shaping ? null
     : tab === 'chart' ? bars.pad
@@ -505,7 +506,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
           role="tabpanel"
           aria-label={label[tab]}
           data-editor-body
-          className={cn('flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4', wide ? '@container pt-5 border-t border-border @min-[760px]:px-6' : 'pt-3')}
+          className={cn('flex-1 overflow-y-auto overflow-x-hidden px-4', wide ? '@container pt-5 border-t border-border @min-[760px]:px-6' : 'pt-3', longFoot ? 'min-h-20' : 'min-h-0')}
           style={{ overscrollBehavior: 'contain' }}
         >
           {!laptop && notes}
@@ -567,7 +568,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
         {edit.fileInputEl}
 
         {foot && (
-          <div data-editor-foot={foot} className={cn('shrink-0 px-4 pt-3 flex flex-col gap-3 border-t border-border bg-background', wide && '@container @min-[760px]:px-6', picker && 'pt-4')}>
+          <div data-editor-foot={foot} className={cn(longFoot ? 'min-h-0' : 'shrink-0', 'px-4 pt-3 flex flex-col gap-3 border-t border-border bg-background', wide && '@container @min-[760px]:px-6', picker && 'pt-4')}>
             {/* The tools over a big page say it there. */}
             {picker && !wide && tab === 'words' && <LostChords lost={words.lost} />}
             {picker ?? bar ?? tablist}

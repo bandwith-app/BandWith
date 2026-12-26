@@ -71,3 +71,20 @@ test('@smoke @desktop a phrase is written on the staff, saved, and read under it
   await app.page.getByRole('button', { name: app.t('Chart'), exact: true }).first().click();
   await expect(strip.first()).toBeVisible();
 });
+
+test('@smoke the phrase’s tools never push Done or the bar off a short phone', async ({ app, profileId }) => {
+  test.skip(profileId !== 'phone-portrait', 'the sizes are set here');
+  const editor = await editChart(app);
+  await editor.locator('[data-bars-pad]').getByRole('button', { name: app.t('Phrase'), exact: true }).click();
+  await expect(editor.locator('[data-phrasebox]')).toBeVisible();
+  for (const height of [740, 640, 560]) {
+    await app.page.setViewportSize({ width: 360, height });
+    // As in a longer language: the switch on two lines.
+    await editor.locator('[data-bars-pad] [role="group"]').first().evaluate((e) => { (e as HTMLElement).style.minHeight = '92px'; });
+    await expect.poll(() => editor.evaluate((e) => {
+      const done = [...e.querySelectorAll('[data-bars-pad] button')].pop()!.getBoundingClientRect();
+      const body = e.querySelector('[data-editor-body]')!.getBoundingClientRect();
+      return done.bottom <= window.innerHeight && done.top >= body.bottom && body.height >= 80;
+    })).toBe(true);
+  }
+});
