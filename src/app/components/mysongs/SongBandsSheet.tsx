@@ -11,7 +11,7 @@ import type { Song } from '@/lib/services/songs';
 import { withdrawSongSuggestion } from '@/lib/services/songSuggestions';
 import { mySongsChanged, proposeSong, stateOfLink, takeBandSong, type SongLink } from '@/lib/services/mySongs';
 import { recordingStopped } from '@/lib/mySongs/files';
-import { changesFor, newsFrom, samePart, type SongFields, type SongPart } from '@/lib/mySongs/versions';
+import { changesFor, newsFrom, type SongFields, type SongPart } from '@/lib/mySongs/versions';
 import { asBandMarks, sameMarks, tidy, touchedMarks } from '@/lib/songPage/bandMarks';
 import { PartValue, partLabel, isLong, shortValue } from './PartValue';
 import { bandStateText, mainLink, ORDER, StateIcon, stateText } from './state';
@@ -101,8 +101,8 @@ export const SongBandsSheet: React.FC<{
   /** Signs on the words of mine that the band doesn't have: a proposal leaves them here. */
   const signs = asBandMarks(song.band_marks)?.signs;
   const signsStay = !!link?.song && !!signs?.length && !sameMarks({ signs }, { signs: asBandMarks(link.song.band_marks)?.signs });
-  /** I wrote on it since I took it: theirs come beside mine, not in their place. */
-  const mineStay = !!link?.song && !!tidy({ ...asBandMarks(song.band_marks), bars: undefined }) && touchedMarks(asBandMarks((link.base as { band_marks?: unknown }).band_marks), asBandMarks(song.band_marks), samePart(link.base, fields, 'words'));
+  /** I touched them since I took it: mine stay, all of them. */
+  const mineStay = !!link?.song && !!tidy({ ...asBandMarks(song.band_marks), bars: undefined }) && touchedMarks(asBandMarks((link.base as { band_marks?: unknown }).band_marks), asBandMarks(song.band_marks));
   const canSend = !!at && (!state || state === 'mine' || state === 'declined' || state === 'refused' || state === 'gone');
 
   /** One call at a time; what goes wrong is said here. */

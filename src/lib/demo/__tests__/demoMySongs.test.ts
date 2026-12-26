@@ -84,7 +84,7 @@ describe('My songs in the demo', () => {
     song(id).band_marks = { signs: [sign(0, 'Stop'), sign(2, 'Soft')] };
     Object.assign(song('h'), { key: 'A', band_marks: { signs: [sign(1, 'Build')] } });
     const took = rpc('bw_take_band_song', { p_song_id: id, p_band_id: 'v', p_parts: ['key'], p_seen: linkOf('h').song });
-    expect(took.song.band_marks.signs.map((x: { t: string }) => x.t).sort()).toEqual(['Build', 'Soft', 'Stop']);
+    expect(took.song.band_marks.signs.map((x: { t: string }) => x.t).sort()).toEqual(['Soft', 'Stop']);
     song(id).bpm = 92;
     rpc('bw_propose_song', { p_song_id: id, p_band_id: 'v', p_seen: linkOf('h').song });
     expect(JSON.stringify(db.song_suggestions[0].proposed)).not.toContain('Soft');
