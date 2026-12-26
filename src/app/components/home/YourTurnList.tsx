@@ -549,7 +549,7 @@ const RowHead: React.FC<{ row: RowView; lead?: Lead }> = ({ row, lead }) => (
         <span className="min-w-0 [overflow-wrap:break-word]" data-part="kind">{row.kind}</span>
       </span>
       <span className={cn(ROW_TITLE, '[overflow-wrap:break-word]')} data-part="title">{row.title}</span>
-      {row.meta && <MetaLine text={row.meta} className="bw-label-sm text-muted-foreground" />}
+      {row.meta && <MetaLine wholeWords text={row.meta} className="bw-label-sm text-muted-foreground" />}
     </span>
   </>
 );

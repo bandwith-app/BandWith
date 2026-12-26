@@ -1483,7 +1483,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 backgroundColor: isAsked(e) ? HOLD_CELL_BG : e.seriesRepeat ? 'transparent' : `var(--accent-${kind})`,
                 color: plain && isAsked(e) ? 'var(--fg)' : e.seriesRepeat ? 'var(--fg)' : `var(--accent-${kind}-fg)`,
                 ...(e.seriesRepeat ? { boxShadow: `inset 0 0 0 2px var(--accent-${kind})` } : null),
-                ...(isAsked(e) || e.draftOf ? { outline: '1.5px dashed currentColor', outlineOffset: -3 } : null),
+                ...(isAsked(e) || e.draftOf ? { outline: '1.5px dashed currentColor', outlineOffset: -1.5 } : null),
                 ...(e.draftOf ? { filter: 'saturate(0.3)' } : null),
                 ...(isCancelledGig(e) ? { textDecoration: 'line-through' } : null),
               }}
