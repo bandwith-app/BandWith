@@ -34,6 +34,7 @@
 -- names an event only if who writes it is in that band, made that event of their own, or was asked to sub for it
 -- (bw_trg_notice_whose_event, before every other); for anyone else the id is taken out, and the words stay theirs. A row
 -- left on the lineup isn't enough: only the band's members can be put there (231), so it is of someone who left.
+-- The same with a poll's id, which gave its title and who proposed it: only who is in its band names it.
 -- What a function or a trigger writes, and the server, are not looked at.
 --
 -- One way to write a day, the app's (dateName, src/lib/i18n), in the bell and in the push:
@@ -178,13 +179,20 @@ DECLARE
   k text;
   v_id uuid;
 BEGIN
-  FOREACH k IN ARRAY ARRAY['event_id', 'deputy_request_id'] LOOP
+  FOREACH k IN ARRAY ARRAY['event_id', 'deputy_request_id', 'poll_id'] LOOP
     CONTINUE WHEN coalesce(NEW.data ->> k, '') = '';
     BEGIN
       v_id := (NEW.data ->> k)::uuid;
     EXCEPTION WHEN invalid_text_representation THEN
       CONTINUE; -- Not an id: nothing can be read with it.
     END;
+    IF k = 'poll_id' THEN
+      -- A poll of rehearsal dates: its title and who proposed it are the band's.
+      IF EXISTS (SELECT 1 FROM public.rehearsal_polls p WHERE p.id = v_id AND NOT coalesce(public.bw_is_band_member(p.band_id), false)) THEN
+        NEW.data := NEW.data - k;
+      END IF;
+      CONTINUE;
+    END IF;
     IF k = 'deputy_request_id' THEN SELECT r.event_id INTO v_id FROM public.deputy_requests r WHERE r.id = v_id; END IF;
     IF EXISTS (SELECT 1 FROM public.events e
                 WHERE e.id = v_id
