@@ -13,7 +13,8 @@ import { dropUnsavedPart } from '@/lib/unsavedEventParts';
 import { createSetlist, getSetlist, getSetlists, replaceSetlistSongs, type Setlist, type SetlistState } from '@/lib/services/songs';
 import { ownKeyOf, playedKeyOf, setShift } from '@/lib/songPage/setKeys';
 import { diffSetlist, entriesFromRows, type SetlistEntry } from '@/lib/setlistChanges';
-import { addSongsToSet, moveSet as moveSetIn, moveSongToSet, removeSet as removeSetFrom, setNamesBySong } from '@/lib/setBlocks';
+import { addSongsToSet, moveSet as moveSetIn, moveSongToSet, setNamesBySong } from '@/lib/setBlocks';
+import { useSetUndo } from '@/app/components/ui/useSetUndo';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { userMessage } from '@/lib/userError';
 import { showAppToast } from '@/lib/appToast';
@@ -183,14 +184,20 @@ export function useGigSetlistDraft(opts: {
     [saved, songs]
   );
 
+  const { removeSong, removeSet, asBefore, forget, close: closeUndo } = useSetUndo<DraftSong, DraftSet>(sets, update, draft === null);
+  // Saved or dropped: there is nothing left to put a song back into.
+  useEffect(() => {
+    if (draft === null) closeUndo();
+  }, [draft, closeUndo]);
+
   const reorder = useCallback(
     (setUid: string, list: DraftSong[]) => update((prev) => prev.map((s) => (s.uid === setUid ? { ...s, songs: list } : s))),
     [update]
   );
   const remove = useCallback(
     (setUid: string, songUid: string) =>
-      update((prev) => prev.map((s) => (s.uid === setUid ? { ...s, songs: s.songs.filter((sg) => sg.uid !== songUid) } : s))),
-    [update]
+      removeSong(setUid, songUid, sets.flatMap((s) => s.songs).find((sg) => sg.uid === songUid)?.title ?? ''),
+    [removeSong, sets]
   );
   const removeSongs = useCallback(
     (setUid: string | null, songIds: string[]) => {
@@ -210,13 +217,16 @@ export function useGigSetlistDraft(opts: {
         addSongsToSet<DraftSong, DraftSet>(
           prev,
           setUid,
-          picked
-            .filter((p) => p.id)
-            .map((p): DraftSong => ({ uid: newUid('song'), songId: p.id, title: p.title, artist: p.artist || undefined, songKey: p.key })),
+          asBefore(
+            prev,
+            picked
+              .filter((p) => p.id)
+              .map((p): DraftSong => ({ uid: newUid('song'), songId: p.id, title: p.title, artist: p.artist || undefined, songKey: p.key })),
+          ),
           () => ({ uid: newUid('set'), songs: [] }),
         )
       ),
-    [update]
+    [update, asBefore]
   );
   const addSet = useCallback(() => {
     const uid = newUid('set');
@@ -229,8 +239,13 @@ export function useGigSetlistDraft(opts: {
     [update]
   );
   const moveSet = useCallback((setUid: string, delta: -1 | 1) => update((prev) => moveSetIn(prev, setUid, delta)), [update]);
-  const removeSet = useCallback((setUid: string) => update((prev) => removeSetFrom(prev, setUid)), [update]);
-  const load = useCallback((list: GigSetlistSong[]) => update(() => setsFromGigSongs(list)), [update]);
+  const load = useCallback(
+    (list: GigSetlistSong[]) => {
+      forget();
+      update(() => setsFromGigSongs(list));
+    },
+    [update, forget]
+  );
   const discard = useCallback(() => {
     setDraft(null);
     setError(null);
@@ -244,6 +259,7 @@ export function useGigSetlistDraft(opts: {
     }
     setSaving(true);
     setError(null);
+    closeUndo();
     const rows = rowsOf(draft);
     const after: SetlistEntry[] = rows.map((r) => ({ songId: r.song_id, setNumber: r.set_number }));
     const name = eventTitle?.trim() ? t('{title} setlist', { title: eventTitle.trim() }) : t('Event setlist');
@@ -357,7 +373,7 @@ export function useGigSetlistDraft(opts: {
     } finally {
       setSaving(false);
     }
-  }, [draft, saving, dirty, setlistId, bandId, eventId, eventTitle, onSaved, t, songs]);
+  }, [draft, saving, dirty, setlistId, bandId, eventId, eventTitle, onSaved, t, songs, closeUndo]);
 
   return { sets, dirty, saving, error, reorder, remove, removeSongs, add, addSet, moveSong, moveSet, removeSet, load, discard, save, linkPending };
 }

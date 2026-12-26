@@ -163,6 +163,19 @@
     margin-left: 44px;
   }
 
+  /* A toast with something to do (Undo): what it says in whole words, its button under it. */
+  .bw-large-text [data-toast-act] {
+    flex-wrap: wrap;
+  }
+  .bw-large-text [data-toast-act] > span {
+    flex: 1 1 calc(100% - 2.5rem);
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+  .bw-large-text [data-toast-act] > button:first-of-type {
+    margin-inline-start: auto;
+  }
+
   /* ── Repertoire ── the song being learned: its length goes under its name where the two don't fit in a line. */
   .bw-large-text [data-learning-line] {
     flex-wrap: wrap;
@@ -328,8 +341,11 @@
     .bw-large-text .bw-rep-find > [role="tablist"]:not(.bw-rep-kind) {
       flex-grow: 2;
     }
-    .bw-large-text .bw-rep-find input {
-      font-size: calc(16px / var(--bw-text-scale));
+    .bw-large-text .bw-rep-find .rounded-full > input {
+      font-size: calc(17px / var(--bw-text-scale)) !important;
+    }
+    .bw-large-text .bw-rep-find input::placeholder {
+      font-size: 1em;
     }
     :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-large-text .bw-rep-page > .bw-sticky-cta button {
       font-size: calc(18px / var(--bw-text-scale));

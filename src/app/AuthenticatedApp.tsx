@@ -8412,6 +8412,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
                   ? "bg-zinc-900/95 text-white border-white/20"
                   : "bg-success text-success-foreground border-white/10"
               )}
+              data-toast-act={saveToast.action ? '' : undefined}
               style={{ bottom: 'var(--bw-toast-bottom)' }}
               onClick={() => !saveToast.action && setSaveToast(null)}
             >
