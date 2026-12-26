@@ -7,7 +7,7 @@ import { useT } from '@/lib/i18n';
 import { BandDot } from '@/app/components/bw/BandDot';
 import type { BandMark } from '@/lib/bandColor';
 import { SONG_TITLE, SongFactsRow } from '@/app/components/strong/SongRows';
-import { useCalmMarks } from '@/lib/strongLook';
+import { useBandMarks } from '@/lib/strongLook';
 import { formatDuration } from '@/lib/songFields';
 import { listOf } from '@/lib/mySongs/lists';
 import { SongLine } from '@/app/components/songs/reading/SetKey';
@@ -65,7 +65,7 @@ const StrongSongRow: React.FC<{ song: Song; band: string; mark?: BandMark; open:
 
 /** "All my bands": their songs or setlists together, A–Z. The same song in two bands is two rows, each with its band. */
 export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | 'setlists'; query: string; openId: string | null; found: boolean; strong?: boolean; onOpen: (what: PlaceTarget, bandId: string) => void }> = ({ places, view, query, openId, found, strong, onOpen }) => {
-  const marks = useCalmMarks();
+  const marks = useBandMarks();
   const t = useT();
   const { bands, lists, nameOf, refresh } = places;
   const has = (...texts: (string | null | undefined)[]) => !query || texts.some((x) => x?.toLowerCase().includes(query));

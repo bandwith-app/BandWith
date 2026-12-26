@@ -89,7 +89,7 @@ describe('Band details: the calendar color', () => {
     expect(radios).toHaveLength(BAND_COLORS.length + 1);
     expect(within(colors()).getByRole('radio', { name: 'Automatic' }).getAttribute('aria-checked')).toBe('true');
     // Each swatch is named, not a color alone, and big enough to tap.
-    for (const name of ['Violet', 'Tangerine', 'Teal', 'Orchid', 'Amber', 'Cyan', 'Emerald', 'Moss']) {
+    for (const name of ['Violet', 'Light blue', 'Teal', 'Lilac', 'Navy', 'Blue', 'Mint', 'Lavender']) {
       expect(within(colors()).getByRole('radio', { name })).toBeTruthy();
     }
   });
@@ -109,7 +109,7 @@ describe('Band details: the calendar color', () => {
     state.settings = { stage_units: 'imperial', color: 'amber' };
     renderHub();
     openEdit();
-    expect(within(colors()).getByRole('radio', { name: 'Amber' }).getAttribute('aria-checked')).toBe('true');
+    expect(within(colors()).getByRole('radio', { name: 'Navy' }).getAttribute('aria-checked')).toBe('true');
     fireEvent.click(within(colors()).getByRole('radio', { name: 'Automatic' }));
     save();
     await waitFor(() => expect(updateBand).toHaveBeenCalled());

@@ -4,6 +4,7 @@ import { render, screen, cleanup } from '@testing-library/react';
 import { PaidBadge, SectionTitle, StatusWord } from '../parts';
 import { FeePayoutsContent } from '../FeePayoutsContent';
 import { RsvpChoiceCard } from '../RsvpChoiceCard';
+import { SetlistReadOnly } from '../SetlistPreview';
 
 afterEach(cleanup);
 const PILL = /rounded-full|\bh-5\b|\bbg-/;
@@ -30,19 +31,33 @@ describe('the calm sections of the gig and rehearsal pages', () => {
     render(<RsvpChoiceCard title="Are you coming?" current="accepted" onChoose={vi.fn(async () => {})} />);
     expect(screen.getByRole('region', { name: 'Your RSVP' }).className).not.toMatch(/\bdark\b|bg-sheet/);
   });
-  it('beside a title: a pencil changes it, an arrow opens it, a button does something', () => {
+  it('beside a title: a pencil and its word change it, an arrow opens it, a button does something', () => {
     render(<>
       <SectionTitle title="SETLIST" action="edit" actionLabel="EDIT" onAction={() => {}} />
       <SectionTitle title="NOTES" action="open" actionLabel="DETAILS" onAction={() => {}} />
       <SectionTitle title="GEAR" actionLabel="CHANGE" onAction={() => {}} />
     </>);
     const edit = screen.getByRole('button', { name: 'EDIT: SETLIST' });
-    expect(edit.textContent).toBe('');
+    expect(edit.textContent).toBe('EDIT');
+    expect(edit.className).toMatch(/\bmin-h-11\b/);
+    expect(edit.className).not.toMatch(/text-muted-foreground/);
     expect(edit.querySelector('svg')).toBeTruthy();
     const open = screen.getByRole('button', { name: 'DETAILS: NOTES' });
     expect(open.textContent).toBe('DETAILS');
     expect(open.querySelector('svg')).toBeTruthy();
     expect(open.className).not.toMatch(/\bborder/);
     expect(screen.getByRole('button', { name: 'CHANGE: GEAR' }).className).toMatch(/\bborder/);
+  });
+  it('the setlist to read says which songs have their words, as a word beside the artist', () => {
+    render(<SetlistReadOnly songs={[
+      { title: 'Valerie', artist: 'The Zutons', reads: 'lyrics' },
+      { title: 'Night Ferry', reads: 'chart' },
+      { title: 'Sunnyside Jam', artist: 'Velvet Static' },
+    ]} />);
+    const row = (title: string) => screen.getByText(title).closest('.min-h-14')!;
+    expect(row('Valerie').textContent).toContain('The ZutonsLyrics');
+    expect(row('Night Ferry').textContent).toContain('Chart');
+    expect(row('Sunnyside Jam').textContent).not.toMatch(/Lyrics|Chart/);
+    expect(screen.getByText('Lyrics').className).not.toMatch(PILL);
   });
 });

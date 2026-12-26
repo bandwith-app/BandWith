@@ -46,6 +46,12 @@ const keyAndTempo = (songKey?: string | null, bpm?: number | null) => {
   return key || bpm ? <>{key && <span className="normal-case">{key}</span>}{key && bpm ? ' · ' : ''}{!!bpm && `${bpm} BPM`}</> : null;
 };
 
+/** A song's key at the end of its row: "E♭m", never "Ebm" or "EBM". */
+export const SongKey: React.FC<{ songKey?: string | null }> = ({ songKey }) => {
+  const key = keyText(songKey ?? undefined);
+  return key ? <span className="bw-label-md normal-case shrink-0">{key}</span> : null;
+};
+
 /** Artist, key and tempo on one line: the key as it is written ("Dm", never "DM"). */
 export const SongFacts: React.FC<{ artist?: string | null; songKey?: string | null; bpm?: number | null }> = ({ artist, songKey, bpm }) => {
   const t = useT();

@@ -7,10 +7,11 @@
  */
 import React from 'react';
 import { Check, Loader2, X } from '@/app/components/icons';
-import { DOT_GAP, GapDot } from '@/app/components/ui/MetaLine';
 import { cn } from '@/app/components/ui/utils';
-import { EventMark, type EventKind } from '@/app/components/bw';
+import { BandDot, EventMark, type EventKind } from '@/app/components/bw';
+import { Facts } from '@/app/components/strong/Facts';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
+import type { BandColor } from '@/lib/bandColor';
 import { dateName, useT } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
 import { longestWord } from '@/lib/textScale';
@@ -39,33 +40,34 @@ export const DayColumn: React.FC<{ date?: string | null }> = ({ date }) => {
   );
 };
 
-/**
- * "Today · 9 PM–12 AM · Rooftop Bar" on one line, or more: a dot stays between
- * two parts of a line and is never left alone where the line breaks (each part
- * carries its dot at its left, and the left edge hides the first one's).
- */
+/** "Today · 9 PM–12 AM · Rooftop Bar" on one line, or more: each part whole while it fits, on two lines at most. */
 export const DotLine: React.FC<{ parts: (string | null | undefined | false)[]; className?: string }> = ({ parts, className }) => (
   // Words only: a tap on them goes to the card's button under them (its parts are positioned, so they would stand over it).
-  <span className={cn('block overflow-hidden bw-label-sm pointer-events-none', className)}>
-    <span className="flex flex-wrap" style={{ marginLeft: `calc(-1 * ${DOT_GAP})` }}>
-      {parts.filter((p): p is string => !!p).map((p, i) => (
-        <span key={i} className="relative flex min-w-0 max-w-full" style={{ paddingLeft: DOT_GAP }}>
-          {i > 0 && <GapDot />}
-          <span className="min-w-0 line-clamp-2">{p.replace(/(\d) ([AP]M)\b/g, '$1\u00a0$2')}</span>
-        </span>
-      ))}
-    </span>
-  </span>
+  <Facts className={cn('bw-label-sm pointer-events-none', className)}>
+    {parts.filter((p): p is string => !!p).map((p, i) => (
+      <span key={i} className="min-w-0 max-w-full">
+        <span className="line-clamp-2">{p.replace(/(\d) ([AP]M)\b/g, '$1\u00a0$2')}</span>
+      </span>
+    ))}
+  </Facts>
 );
 
-/** A small fact on a colored card ("4 of 5 in"). */
+/** One fact of a card ("4 of 5 in"), a word among `Facts`: never a pill, that is what a button looks like. */
 export const Fact: React.FC<{ children: React.ReactNode; className?: string } & React.HTMLAttributes<HTMLSpanElement>> = ({ children, className, ...rest }) => (
   <span
     {...rest}
-    className={cn('bw-label-xs h-5 px-2 rounded-full inline-flex items-center gap-1 max-w-full whitespace-nowrap bg-[color-mix(in_srgb,currentColor_12%,transparent)]', className)}
+    className={cn('inline-flex items-center gap-1 max-w-full whitespace-nowrap', className)}
   >
     {children}
   </span>
+);
+
+/** Whose date it is, where bands are mixed: its calm mark and its name. */
+export const BandFact: React.FC<{ name: string; color?: BandColor }> = ({ name, color }) => (
+  <Fact data-band-chip className="gap-1.5 whitespace-normal">
+    {color && <BandDot color={color} />}
+    <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]">{name}</span>
+  </Fact>
 );
 
 export interface DateRowProps {
@@ -86,8 +88,10 @@ export interface DateRowProps {
   onAnswer?: () => void;
   /** What a date I said no to offers instead: change my mind, or Undo. `name` is read in place of the label. */
   action?: { label: string; name: string; busy?: boolean; onClick: () => void };
-  /** More facts after the answer (band, who is in, what is missing…). */
+  /** More facts after the answer (who is in, the band…): each one a `Fact`. */
   facts?: React.ReactNode;
+  /** After the facts, the one thing to press there (what is missing). */
+  todo?: React.ReactNode;
   /** At the end of the facts: the fee. */
   value?: { label: string; text: string };
   selected?: boolean;
@@ -98,7 +102,7 @@ export interface DateRowProps {
   onOpen: () => void;
 }
 
-export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, draft, typeLabel, title, date, meta, answer, onAnswer, action, facts, value, selected, raised, label, onOpen }) => {
+export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, draft, typeLabel, title, date, meta, answer, onAnswer, action, facts, todo, value, selected, raised, label, onOpen }) => {
   const t = useT();
   const bg = neutral ? 'var(--muted)' : `var(--accent-${kind})`;
   const fg = neutral ? 'var(--fg)' : `var(--accent-${kind}-fg)`;
@@ -131,30 +135,36 @@ export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, 
       <div id={`${domId}-name`} className="flex-1 min-w-0 flex flex-col gap-1.5">
         <h3 className={cn(ROW_TITLE, 'line-clamp-2')} style={{ '--longest': longestWord(title) } as React.CSSProperties}>{title}</h3>
         <DotLine parts={meta} />
-        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-          <span className="inline-flex items-center gap-1 bw-label-xs whitespace-nowrap">
-            <EventMark kind={kind} size={20} bare />
-            {typeLabel}
-          </span>
-          {answer === 'in' && (
-            <Fact data-testid="my-answer">
-              <Check className="w-3 h-3 shrink-0" aria-hidden />
-              {t("You're in")}
-            </Fact>
-          )}
-          {answer === 'out' && (
-            <Fact data-testid="my-answer">
-              <X className="w-3 h-3 shrink-0" aria-hidden />
-              {t("You can't make it")}
-            </Fact>
-          )}
-          {facts}
-          {value && (
-            <span className="ml-auto bw-label-sm whitespace-nowrap">
-              <span className="sr-only">{value.label} </span>
-              {value.text}
-            </span>
-          )}
+        {/* What is missing stands beside the facts while there is room, else under them. */}
+        <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+          <div className="grow min-w-0 max-w-full flex items-end gap-3">
+            <Facts className="grow min-w-0 bw-label-sm">
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <EventMark kind={kind} size={20} bare />
+                {typeLabel}
+              </span>
+              {answer === 'in' && (
+                <Fact data-testid="my-answer">
+                  <Check className="w-3 h-3 shrink-0" aria-hidden />
+                  {t("You're in")}
+                </Fact>
+              )}
+              {answer === 'out' && (
+                <Fact data-testid="my-answer">
+                  <X className="w-3 h-3 shrink-0" aria-hidden />
+                  {t("You can't make it")}
+                </Fact>
+              )}
+              {facts}
+            </Facts>
+            {value && (
+              <span className="shrink-0 bw-label-md whitespace-nowrap">
+                <span className="sr-only">{value.label} </span>
+                {value.text}
+              </span>
+            )}
+          </div>
+          {todo}
         </div>
         {/* Under the facts, as the possible gig's answers are: beside them it left the title and the chip no room at 360 px. */}
         {action && (
