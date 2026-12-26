@@ -89,7 +89,8 @@ const readWarnings = async (app: App, bar: Locator) => {
     await expect(bar.getByRole('alert').filter({ hasText: /can’t be played/ })).toBeVisible();
     return;
   }
-  const line = bar.getByRole('button', { name: app.t('Sound from this device. Plug in the mixer.') });
+  // What hurts most first, the rest behind the tap (nothing plays: the song that can't; while one plays, where it sounds).
+  const line = bar.getByRole('alert').first().getByRole('button');
   await expect(line).toBeInViewport({ ratio: 1 });
   expect(await line.evaluate((el) => el.scrollWidth <= el.clientWidth), 'the warning is cut').toBe(true);
   await line.click();

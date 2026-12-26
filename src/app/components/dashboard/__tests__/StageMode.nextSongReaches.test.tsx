@@ -118,7 +118,7 @@ const songs: StageSong[] = [
 const regia = {
   available: true, on: true, turnOn: vi.fn(), turnOff: vi.fn(), heldBy: null, lostTo: null, dismissLost: vi.fn(),
   readiness: { withAudio: 2, ready: 2, missing: 0, noAudio: 0 }, downloading: null, cached: new Set(), audio: {}, failed: [], retry: vi.fn(),
-  nextPlayable: 1, checking: false, error: null, dismissError: vi.fn(), output: null, outputWarning: null, status: 'ready',
+  nextPlayable: 1, checking: false, error: null, output: null, outputWarning: null, status: 'ready',
   positionMs: 0, durationMs: null, loadedId: null, nextIndex: 1, play: vi.fn(), toggle: vi.fn(), stop: vi.fn(), playExtra: vi.fn(), nowPlaying: null,
 } as unknown as StageRegia;
 

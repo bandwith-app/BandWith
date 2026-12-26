@@ -218,6 +218,8 @@ const writeSkipped = (eventId: string | undefined, ids: string[]) => {
 
 /** Wait after the last move before saving the order (several taps, one save). */
 const SAVE_DELAY_MS = 700;
+/** A song put back takes its old place in the saved setlist too: later, so whoever put it back can still move it. */
+const PUT_BACK_SAVE_MS = 20_000;
 
 /**
  * Live Stage mode for everyone in the band ("follow the leader").
@@ -444,7 +446,14 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   useEffect(() => {
     if (live) openedAtRef.current = Date.now();
   }, [live]);
-  const inSetlist = useMemo(() => applyOrder(songs, order), [songs, order]);
+  /** The order made here for a song put back (adding puts it last): it, its row and set, and the setlist it was made on. */
+  const placedRef = useRef<{ ids: string[]; row: string; set: number | undefined; on: string[] } | null>(null);
+  const inSetlist = useMemo(() => {
+    const list = applyOrder(songs, order);
+    const back = placedRef.current;
+    // In its old place, and in its old set too.
+    return back && back.ids === order ? list.map((s) => (s.id === back.row && s.setNumber !== back.set ? { ...s, setNumber: back.set } : s)) : list;
+  }, [songs, order]);
   /**
    * The song on screen is removed from the setlist by someone: it stays, in its old place, on every
    * phone, until the leader moves on (nothing that comes or goes moves what is being read). Then it is
@@ -654,7 +663,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       setResumedId(null);
       takeGuest(state);
       // The order and the struck songs are the setlist's: they apply even when not following.
-      if (state.order) setOrder(state.order);
+      if (state.order) setOrder((o) => (o && sameOrder(o, state.order!) ? o : state.order));
       setSkipped(state.skipped ?? []);
       if (followingRef.current) setSongId(state.songId);
       // The band left the song it was paused in (an older app stops only what plays). By arrival,
@@ -798,7 +807,16 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     const saved = songs.map((s) => s.id ?? '');
     // The songs of it removed meanwhile are not waited for.
     const removedIds = new Set(seenRef.current.rows.map((s) => s.id).filter((id) => !saved.includes(id ?? '')));
-    if (sameOrder(saved, order.filter((id) => !removedIds.has(id)))) setOrder(null);
+    if (sameOrder(saved, order.filter((id) => !removedIds.has(id)))) return setOrder(null);
+    // Someone has changed the order since a song put back got its old place here: theirs, for everyone.
+    const placed = placedRef.current;
+    if (!placed || order !== placed.ids || sameOrder(saved.filter((id) => placed.on.includes(id)), placed.on.filter((id) => saved.includes(id)))) return;
+    placedRef.current = null;
+    if (pendingOrder.current === placed.ids) pendingOrder.current = null;
+    setOrder(null);
+    if (leads) send({ songId: songId ?? ordered[index]?.id ?? null, order: saved });
+    // `send` and the song are read as they are then.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [songs, order, goneId]);
 
   const send = useCallback(
@@ -876,7 +894,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   );
 
   const applyRemote = useCallback((state: StageLiveState) => {
-    if (state.order) setOrder(state.order);
+    if (state.order) setOrder((o) => (o && sameOrder(o, state.order!) ? o : state.order));
     if (state.songId !== undefined) setSongId(state.songId);
   }, []);
 
@@ -1451,12 +1469,17 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       const base = baseRows(current);
       const saved = base ?? current.filter((s) => s.id && s.songId).map((s) => ({ id: s.id!, songId: s.songId!, setNumber: s.setNumber }));
       const byId = new Map(saved.map((s) => [s.id, s]));
-      const inOrder = ids.map((id) => byId.get(id)).filter((s): s is NonNullable<typeof s> => !!s);
+      let inOrder = ids.map((id) => byId.get(id)).filter((s): s is NonNullable<typeof s> => !!s);
+      // A song put back in its old place: nobody moved it by hand, so nothing is said, and if it can't be saved Live goes on as it is.
+      const auto = placedRef.current?.ids === ids ? placedRef.current : null;
+      if (auto) inOrder = [...inOrder, ...saved.filter((s) => !ids.includes(s.id))];
       if (inOrder.length !== saved.length) {
         if (!closing) setSaveState('error');
         return;
       }
-      const rows = reorderRows(list, saved, inOrder);
+      const moved = reorderRows(list, saved, inOrder);
+      // Its old set too, and every other song in its own.
+      const rows = auto ? moved.map((r, i) => ({ ...r, set_number: (r.id === auto.row ? auto.set : inOrder[i].setNumber) ?? 1 })) : moved;
       const before = saved.map((s) => ({ id: s.id, songId: s.songId, setNumber: s.setNumber }));
       const out: NonNullable<typeof orderOut.current> = { op: { kind: 'order', setlistId: list, eventId: saveCtx.current.eventId, rows, before }, onDevice: false };
       orderOut.current = out;
@@ -1465,6 +1488,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       if (orderOut.current === out) orderOut.current = null;
       // The app went away and came back meanwhile: it is on this device, and goes from there (sent twice is once).
       if (out.onDevice && !error && owner) dropLiveOrder(owner, out.op);
+      if (auto && error) return;
       if (out.onDevice && error) {
         if (!closing) setSaveState('waiting');
         return;
@@ -1473,7 +1497,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       if (!error) {
         // The same one summary push as a save in the gig overview (107), to
         // the lineup, also for who isn't in Stage mode.
-        void notifySetlistSaved({
+        if (!auto) void notifySetlistSaved({
           setlistId: list,
           eventId: saveCtx.current.eventId,
           change: diffSetlist(
@@ -1514,7 +1538,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
         send({ songId: lastRef.current?.songId ?? null, order: saved.map((s) => s.id) });
         return;
       }
-      setSaveState('saved');
+      if (!auto) setSaveState('saved');
     },
     [send, baseRows],
   );
@@ -1712,7 +1736,8 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
    * stays on their own phone.
    */
   const setPlayhead = useCallback(
-    (next: PlayheadState) => {
+    /** `online`: not over Bluetooth, for a row its phones can't have. */
+    (next: PlayheadState, online = false) => {
       // Switched off (follow_tempo): no playhead, here or sent.
       if (!followTempoOnRef.current) return;
       const state = { ...newerThan(next, playheadRef.current), from: clientId };
@@ -1721,7 +1746,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       if (state.on) setResumedId(null);
       if (leads) {
         void channelRef.current?.send({ type: 'broadcast', event: PLAYHEAD_EVENT, payload: state });
-        blePublishLive(PLAYHEAD_EVENT, state);
+        if (!online) blePublishLive(PLAYHEAD_EVENT, state);
         // Play on a song no state carries yet (the leader opened Live and pressed Play): its song goes
         // out as a state too. Followers come back to a state after a long drop, or over Bluetooth, where
         // a playhead alone is not trusted to pick the song (follow-up 12-14). The song only: on the
@@ -1829,7 +1854,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   );
 
   /** Everything this phone holds of a song's old row, on its new one. */
-  const toRow = (from: string, to: string) => {
+  const toRow = (from: string, to: string): string[] | null => {
     const { now, first } = rowsRef.current;
     now.set(from, to);
     first.set(to, first.get(from) ?? from);
@@ -1838,8 +1863,20 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     const id = (x: string | null) => (x === from ? to : x);
     const ids = (list: string[]) => (list.includes(from) ? (list.includes(to) ? list.filter((x) => x !== from) : list.map((x) => (x === from ? to : x))) : list);
     setSongId((x) => (x === from || (x === null && shownId === from) ? to : x));
-    setOrder((o) => o && ids(o));
     if (pendingOrder.current) pendingOrder.current = ids(pendingOrder.current);
+    let next = order && ids(order);
+    const saved = inSetlist.map((s) => s.id!);
+    // Added again it goes last, with nothing after it: tonight it is where it was, and what came after it still does.
+    if (next && order === placedRef.current?.ids) placedRef.current = { ...placedRef.current, ids: next, row: to, on: saved };
+    else if (!next && saved[saved.length - 1] === to) {
+      const { rows } = seenRef.current;
+      const at = keepPlaces(rows, inSetlist.slice(0, -1)).map((s) => (s.id === from ? to : s.id!)).filter((x) => saved.includes(x));
+      if (at.includes(to) && !sameOrder(at, saved)) {
+        next = at;
+        placedRef.current = { ids: at, row: to, set: rows.find((s) => s.id === from)?.setNumber, on: saved };
+      }
+    }
+    setOrder(next);
     setBandSong(id);
     setResumedId(id);
     setGuest((g) => (g?.id === from ? null : g));
@@ -1850,6 +1887,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     if (playheadRef.current?.songId === from) setPlayheadState((playheadRef.current = on(playheadRef.current)));
     if (countInRef.current?.songId === from) setCountInState((countInRef.current = on(countInRef.current)));
     setPutBack({ from, to });
+    return next;
   };
   const toRowRef = useRef(toRow);
   toRowRef.current = toRow;
@@ -1861,12 +1899,17 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     for (const from of held) {
       const to = newRow(from);
       if (!to) continue;
-      toRow(from, to);
+      const next = toRow(from, to);
       if (!leads || from !== shownId) continue;
       putBackRef.current = { from, to };
-      send({ songId: to, order: order && order.map((x) => (x === from ? to : x)) });
+      send({ songId: to, order: next });
+      if (canEdit && setlistId && next && placedRef.current?.ids === next) {
+        pendingOrder.current = next;
+        clearTimeout(saveTimer.current);
+        saveTimer.current = setTimeout(() => void flushRef.current(false), PUT_BACK_SAVE_MS);
+      }
       const head = playheadRef.current;
-      if (head && inPlace(head) && head.songId === to && head.from === clientId) setPlayhead({ ...head, seq: nextSeq(head.seq) });
+      if (head && inPlace(head) && head.songId === to && head.from === clientId) setPlayhead({ ...head, seq: nextSeq(head.seq) }, true);
     }
     // Only as the setlist changes: the rest is read as it is then.
     // eslint-disable-next-line react-hooks/exhaustive-deps

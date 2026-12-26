@@ -616,6 +616,32 @@ export function useStageRegia({
     else await play(i);
   }, [on, play, start]);
 
+  // What went wrong is said until the band goes on, or until it is no longer so (its audio came, or the signal).
+  const errorOn = useRef<{ error: RegiaError; song: string | null } | null>(null);
+  useEffect(() => {
+    if (!error) {
+      errorOn.current = null;
+      return;
+    }
+    const cur = currentId ?? null;
+    if (errorOn.current?.error !== error) errorOn.current = { error, song: cur };
+    else if (putBack && errorOn.current.song === putBack.from && cur === putBack.to) errorOn.current.song = cur;
+    // Said a moment before the band's song is the one it is about.
+    else if ((error.kind === 'load' || error.kind === 'no-audio') && cur === loadedId) errorOn.current.song = cur;
+    const file = songs.find((s) => s.id === loadedId)?.audio;
+    const over =
+      errorOn.current.song !== cur ||
+      (error.kind === 'no-audio' && !!file) ||
+      (error.kind === 'load' && !!file && cached.has(file));
+    if (over) setError(null);
+  }, [error, currentId, putBack, songs, loadedId, cached]);
+  useEffect(() => {
+    if (error?.kind !== 'load' || error.reason !== 'offline') return;
+    const back = () => setError(null);
+    window.addEventListener('online', back);
+    return () => window.removeEventListener('online', back);
+  }, [error]);
+
   /** Play / pause the song in the player (or play the current song when none is loaded). */
   const toggle = useCallback(async () => {
     const player = playerRef.current;
@@ -914,7 +940,6 @@ export function useStageRegia({
     previous: standIn && standIn.id === loadedId ? standIn.why : null,
     /** …and it is ready but silent: the band's count doesn't start it, `toggle` does. */
     previousHeld: !!standIn?.held && standIn.id === loadedId,
-    dismissError: () => setError(null),
     /** Where this device's sound comes out (native apps; null in a browser). */
     output,
     /** The output isn't fit for a gig: the device's speaker, or Bluetooth. */

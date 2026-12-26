@@ -1239,6 +1239,8 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     const second = heldLine && line ? line : null;
     const target = (second && heldLine) ?? line ?? cell ?? structureChord ?? structure;
     if (!target) return;
+    /** The song starts here (nothing of it followed yet). */
+    const begins = !lastTarget.current?.isConnected;
     const joined = !!second && target === lastTarget.current && pin === placedPin.current && !placedBox.current?.resized;
     if (target !== lastTarget.current) {
       // Its box, watched for a change of height (no layout read on every frame).
@@ -1271,6 +1273,12 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     const pinAbove = !!pin && !!(pin.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING);
     const pinAt = pin && (target === line || (second && pinAbove)) ? flowTop(pin) - boxTop + box.scrollTop : null;
     const pinHeight = pin ? pin.getBoundingClientRect().height : 0;
+    if (begins && !page) {
+      // The count starts: where the first line can be read, with room for the one after it, nothing moves under who reads.
+      const r = target.getBoundingClientRect();
+      const y = r.top - boxTop;
+      if (r.height > 0 && y >= cover + (pinAbove && y < cover + pinHeight ? pinHeight : 0) && y + 2 * r.height <= box.clientHeight) return;
+    }
     // A third of the way down what can be read: what comes next stays readable.
     let top = followScrollTop({
       target: at(target),
