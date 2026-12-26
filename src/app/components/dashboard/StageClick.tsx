@@ -39,12 +39,9 @@ export function edgeMask(radius: number): string {
   ].join(', ');
 }
 
-const prefersReducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
 /**
- * The visual metronome: a glow around the screen's edge that flashes on each
- * beat, brighter on the first beat of the bar, fading in between (like the
- * edge light of a voice assistant). It never takes a tap: the stage stays
+ * The visual metronome: the screen's edge lights up on each beat, brighter on
+ * the first beat of the bar, fading in between. It never takes a tap: the stage stays
  * usable underneath. Drawn with requestAnimationFrame straight on the
  * element, so React doesn't re-render 60 times a second.
  */
@@ -68,7 +65,6 @@ export const StageClickFrame: React.FC<{
   React.useEffect(() => {
     const el = ring.current;
     if (!el) return;
-    const still = prefersReducedMotion();
     let raf = 0;
     const draw = () => {
       const pos = clickBeatAt(state, nowMs(), offset, followRef.current);
@@ -86,7 +82,6 @@ export const StageClickFrame: React.FC<{
         const level = Math.min(1, 0.12 + peak * Math.exp(-pos.phase * 5));
         el.style.opacity = level.toFixed(3);
         el.style.setProperty('--bw-click-width', `${((pos.downbeat ? 20 : pos.onBeat ? 14 : 8) * width) / 20}px`);
-        if (!still) el.style.setProperty('--bw-click-turn', `${((pos.beat + pos.phase) * 45) % 360}deg`);
       }
       raf = requestAnimationFrame(draw);
     };
@@ -103,10 +98,10 @@ export const StageClickFrame: React.FC<{
         style={
           {
             opacity: 0,
-            background: `conic-gradient(from var(--bw-click-turn, 0deg), ${accent}, #7dd3fc, #f0abfc, ${accent})`,
+            // One color, the app's own: what is live (2.0).
+            background: accent,
             WebkitMask: mask,
             mask,
-            filter: 'blur(5px) saturate(1.4)',
             willChange: 'opacity',
           } as React.CSSProperties
         }

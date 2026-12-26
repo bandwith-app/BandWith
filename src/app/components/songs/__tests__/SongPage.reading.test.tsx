@@ -482,7 +482,7 @@ describe('a song with nothing in it yet', () => {
     const { unmount } = render(<SongPage {...props({ song: bare })} />);
     expect(bar('top').hasAttribute('data-away')).toBe(false);
     expect(within(page()).getByRole('button', { name: 'Back' })).toBeTruthy();
-    expect(within(page()).getByRole('button', { name: 'Add lyrics & chords' })).toBeTruthy();
+    expect(within(page()).getByRole('button', { name: 'Add lyrics' })).toBeTruthy();
     expect(within(page()).queryByRole('button', { name: 'Play' })).toBeNull();
     unmount();
     const p = props({ song: bare, isAdmin: false });

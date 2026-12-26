@@ -247,7 +247,9 @@ export const SongBody: React.FC<{
   title?: string;
   /** The new song page: its chart drawing (ChordChartPage). */
   page?: boolean;
-}> = ({ song, view, size, muted = 'text-muted-foreground', line = 'border-border', className, chartClassName, showLegend = true, songId, title, page }) => {
+  /** The way to "Who sings what" on a song where nobody is marked yet (admins). */
+  assign?: boolean;
+}> = ({ song, view, size, muted = 'text-muted-foreground', line = 'border-border', className, chartClassName, showLegend = true, songId, title, page, assign }) => {
   const t = useT();
   const shown = resolveView(view, song);
   const signs = useRepeatSigns();
@@ -268,5 +270,5 @@ export const SongBody: React.FC<{
     // No chords in the lyrics: the chart is what there is to play.
     return <ChordChartView chart={full?.chart ?? song.chart} cells={full?.cells} size={size} muted={muted} line={line} className={chartClassName} showLegend={showLegend} />;
   }
-  return <LyricsText lyrics={song.lyrics} size={size} muted={muted} className={className} hideChords={shown === 'lyrics'} showLegend={showLegend} whole={page} />;
+  return <LyricsText lyrics={song.lyrics} size={size} muted={muted} className={className} hideChords={shown === 'lyrics'} showLegend={showLegend} assign={assign} whole={page} />;
 };

@@ -84,7 +84,13 @@ export interface SetKeySong {
 }
 
 /** The key of a song in this setlist only: it moves at once; the song, and the other setlists, stay as they are. */
-export const SetKeySheet: React.FC<{ song: SetKeySong | null; inSet: string | null; set: string; onChange: (key: string | null) => void; onClose: () => void }> = ({ song, inSet, set, onChange, onClose }) => {
+/**
+ * An app older than 2.0 still shows the song's own key: whoever changes it is told, whatever the
+ * others have. Remove it (with its sentence) a few months after 2.0 is out, around April 2027.
+ */
+const SAY_OLDER_APPS = true;
+
+export const SetKeySheet: React.FC<{ song: SetKeySong | null; inSet: string | null; set: string; /** Somebody else plays in this band. */ others?: boolean; onChange: (key: string | null) => void; onClose: () => void }> = ({ song, inSet, set, others, onChange, onClose }) => {
   const t = useT();
   // The song's name stays there while the sheet goes down.
   const last = React.useRef(song);
@@ -112,6 +118,7 @@ export const SetKeySheet: React.FC<{ song: SetKeySong | null; inSet: string | nu
               </div>
               <p className="bw-body-md">{t('For the whole band, only in {setlist}. The song stays in {key}.', { setlist: set, key: drawnKey(own) })}</p>
               <p role="status" className="bw-body-sm text-muted-foreground empty:hidden">{n ? stays.join(' ') : ''}</p>
+              {SAY_OLDER_APPS && others && n !== 0 && <p className="bw-body-sm text-muted-foreground">{t('Members need BandWith 2.0 or later to see this key.')}</p>}
               {n !== 0 && (
                 <PillButton size="md" variant="outline" fullWidth={false} className="self-start normal-case" onClick={() => onChange(null)}>
                   {t('Back to {key}', { key: drawnKey(own) })}

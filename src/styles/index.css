@@ -86,6 +86,10 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 [data-bw-two-pane] .bw-pane-detail .bw-status-clear {
   padding-inline-end: 1rem;
 }
+/* An event's head has its own margins, the page's: its edges are the ones of what is under it. */
+[data-bw-two-pane] .bw-event-detail header.bw-ed-hero {
+  padding-inline-end: 0;
+}
 /* Full-screen hubs (Identity, band switcher) live on the leading pane in
    book/open layouts (Figma "Duo · Identity"), never across the fold; the
    trailing pane keeps its own content. */

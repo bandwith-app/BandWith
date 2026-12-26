@@ -5,9 +5,11 @@
  * The calendar already speaks in colors (lime gig, blue rehearsal, taupe
  * quote, pink personal, gray past), so the band color is never a fill: it is
  * a small ringed dot next to the band's name (`BandDot`). The ring takes the
- * text color of the surface, black or white, and every color here is at
- * least 3:1 against both, so the dot reads on the light and the dark theme,
- * on the dark sheets and Live, and on each event card color.
+ * text color of the surface, black or white, so the dot reads on every one of
+ * them. The colors are a calm set that sits with lime, black and stone: no
+ * orange, amber, red or green near the lime (owner, Dec 25, 2026). The keys
+ * are what `bands.settings` has always saved, so they keep their old names;
+ * the picker says the color people see.
  *
  * Per band, not per person: an admin picks it in the band's details, kept in
  * `bands.settings.color` as a palette key (readable by every member, no
@@ -17,14 +19,14 @@
  */
 
 export const BAND_COLORS = [
-  { key: 'violet', hex: '#8B5CF6' },
-  { key: 'tangerine', hex: '#E8590C' },
-  { key: 'teal', hex: '#0D9488' },
-  { key: 'orchid', hex: '#C026D3' },
-  { key: 'amber', hex: '#B7791F' },
-  { key: 'cyan', hex: '#0891B2' },
-  { key: 'emerald', hex: '#12A150' },
-  { key: 'moss', hex: '#5C9410' },
+  { key: 'violet', hex: '#6F5FD6' },
+  { key: 'tangerine', hex: '#A9C4DC' },
+  { key: 'teal', hex: '#0F8C88' },
+  { key: 'orchid', hex: '#AD78D4' },
+  { key: 'amber', hex: '#1F3B9B' },
+  { key: 'cyan', hex: '#3E93BD' },
+  { key: 'emerald', hex: '#84D2BD' },
+  { key: 'moss', hex: '#C9BFE8' },
 ] as const;
 
 export type BandColorKey = (typeof BAND_COLORS)[number]['key'];

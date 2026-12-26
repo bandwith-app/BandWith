@@ -24,6 +24,7 @@ import { EditorChart } from './EditorChart';
 import { EditorDetails, type NewSongParts } from './EditorDetails';
 import { EditorWords } from './EditorWords';
 import { ImportSheet, type Taken } from './ImportSheet';
+import { landOn } from './landOn';
 import { EditorNote } from './parts';
 import { useSteadyTaps } from './steadyTaps';
 import { useBars } from './useBars';
@@ -188,14 +189,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     if (at.tempo) setTempoOpen(true);
     if (at.more) setOpened(true);
     if (!at.focus) return;
-    const id = window.setTimeout(() => {
-      const el = body.current?.querySelector<HTMLElement>(`[data-editor-step="${at.focus}"]`);
-      // `contents` boxes have no place of their own: what is in them does.
-      const place = el && getComputedStyle(el).display === 'contents' ? (el.firstElementChild as HTMLElement | null) : el;
-      place?.scrollIntoView?.({ block: 'start' });
-      el?.querySelector<HTMLElement>('textarea, input, button')?.focus?.({ preventScroll: true });
-    }, 60);
-    return () => window.clearTimeout(id);
+    return landOn(() => body.current, at.focus);
   }, [step, stepRev]);
 
   // Discarded, a bandmate's taken, saved: another base, the steps before it are gone.
@@ -449,7 +443,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
         {edit.fileInputEl}
 
         {foot && (
-          <div data-editor-foot={foot} className={cn('shrink-0 px-4 pt-3 flex flex-col gap-3 border-t border-border bg-background', picker && 'pt-4')}>
+          <div data-editor-foot={foot} className={cn('shrink-0 px-4 pt-3 flex flex-col gap-3 border-t border-border bg-background', wide && '@min-[760px]:px-6', picker && 'pt-4')}>
             {/* The tools over a big page say it there. */}
             {picker && !wide && tab === 'words' && <LostChords lost={words.lost} />}
             {picker ?? bar ?? tablist}

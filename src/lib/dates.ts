@@ -30,6 +30,16 @@ export function parseLocalDate(value: string | number | Date): Date {
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
 }
 
+/**
+ * Is the year part of this date's name? Not when it can only be one: a day of the next
+ * 11 months, or one already gone this year. Farther away, or last year or earlier: yes.
+ */
+export function showsYear(date: Date, now: Date = new Date()): boolean {
+  if (isNaN(date.getTime())) return false;
+  if (toLocalDateString(date) < toLocalDateString(now)) return date.getFullYear() < now.getFullYear();
+  return date >= new Date(now.getFullYear(), now.getMonth() + 11, now.getDate() + 1);
+}
+
 /** First and last calendar day (YYYY-MM-DD) of the month containing `date`. */
 export function monthRangeLocal(date: Date = new Date()): { start: string; end: string } {
   const start = new Date(date.getFullYear(), date.getMonth(), 1);
