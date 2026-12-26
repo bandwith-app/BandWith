@@ -9,7 +9,9 @@ import { durationLabel } from '@/lib/gigDuration';
 import { useT } from '@/lib/i18n';
 import { canDraw, type SongShape } from '@/lib/songShape';
 import { DISPLAY, MUSIC, SetLines, SongCount, type DisplaySong } from './MusicDisplay';
+import { Facts } from './Facts';
 import { MusicDots } from './MusicDots';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 
 /**
  * The song being learned, large, on the black display, with its parts in
@@ -39,27 +41,33 @@ export const LearningCard: React.FC<{ title: string; line: React.ReactNode; seco
   );
 };
 
-/** Artist, key and tempo under a song: the key as it is written ("Dm", never "DM"). */
-export const SongFacts: React.FC<{ artist?: string | null; songKey?: string | null; bpm?: number | null; row?: boolean }> = ({ artist, songKey, bpm, row }) => {
-  const t = useT();
+const keyAndTempo = (songKey?: string | null, bpm?: number | null) => {
   const key = keyText(songKey ?? undefined);
-  // In a list a long artist gives way; the key and the tempo stay whole.
-  if (row) {
-    return (
-      <span className="min-w-0 flex gap-[1ch]">
-        {(artist || !(key || bpm)) && <span className="min-w-0 truncate">{artist || t('Unknown artist')}</span>}
-        {(key || !!bpm) && <span className="shrink-0 whitespace-nowrap">{artist ? '· ' : ''}{key && <span className="normal-case">{key}</span>}{key && bpm ? ' · ' : ''}{!!bpm && `${bpm} BPM`}</span>}
-      </span>
-    );
-  }
+  return key || bpm ? <>{key && <span className="normal-case">{key}</span>}{key && bpm ? ' · ' : ''}{!!bpm && `${bpm} BPM`}</> : null;
+};
+
+/** Artist, key and tempo on one line: the key as it is written ("Dm", never "DM"). */
+export const SongFacts: React.FC<{ artist?: string | null; songKey?: string | null; bpm?: number | null }> = ({ artist, songKey, bpm }) => {
+  const t = useT();
+  const rest = keyAndTempo(songKey, bpm);
+  return <>{artist || (rest ? '' : t('Unknown artist'))}{artist && rest ? ' · ' : ''}{rest}</>;
+};
+
+/** The same facts under a song in a list, whole: what doesn't fit goes to a second line, never cut. `before`: its state, or its band. */
+export const SongFactsRow: React.FC<{ artist?: string | null; songKey?: string | null; bpm?: number | null; before?: React.ReactNode }> = ({ artist, songKey, bpm, before }) => {
+  const t = useT();
+  const rest = keyAndTempo(songKey, bpm);
   return (
-    <>
-      {artist || (key || bpm ? '' : t('Unknown artist'))}
-      {key && <span className="normal-case">{artist ? ' · ' : ''}{key}</span>}
-      {!!bpm && `${artist || key ? ' · ' : ''}${bpm} BPM`}
-    </>
+    <Facts className="bw-label-xs text-muted-foreground">
+      {before && <span className="text-foreground inline-flex items-center gap-1.5 max-w-full">{before}</span>}
+      {(artist || !rest) && <span className="max-w-full [overflow-wrap:anywhere]">{artist || t('Unknown artist')}</span>}
+      {rest && <span className="whitespace-nowrap">{rest}</span>}
+    </Facts>
   );
 };
+
+/** A song's name in a list, the same everywhere: the app's row title, on two lines when it is long. */
+export const SONG_TITLE = `${ROW_TITLE} line-clamp-2`;
 
 /** A setlist, large: how long it is in dots and its sets as they will sound. */
 export const SetlistDisplay: React.FC<{ songs: DisplaySong[]; className?: string }> = ({ songs, className }) => {
@@ -77,7 +85,7 @@ export const SetlistDisplay: React.FC<{ songs: DisplaySong[]; className?: string
   const long = minutes >= 60;
   const sets = new Set(songs.map((s) => s.setNumber ?? 1)).size;
   return (
-    <section data-testid="setlist-display" aria-label={t('Setlist')} className={cn(DISPLAY, 'rounded-[24px] p-4 flex flex-col gap-3.5', className)}>
+    <section data-testid="setlist-display" aria-label={t('Setlist')} className={cn(DISPLAY, 'rounded-[24px] px-4 pt-3.5 pb-3 flex flex-col gap-2.5', className)}>
       <span className="flex items-end gap-2">
         <DotText text={long ? `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}` : String(minutes)} size={48} label={t('Total running time {duration}', { duration: long ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes} min` })} />
         <span aria-hidden className="bw-display !text-[20px]">{long ? 'h' : 'min'}</span>

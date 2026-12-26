@@ -49,6 +49,8 @@ export interface HubLayoutProps {
   backLabel?: string;
   /** Header controls (help, Options). */
   actions?: React.ReactNode;
+  /** Whose the page is, over everything it decides (tabs, search, filters). Not in the rail: it folds away. */
+  lead?: React.ReactNode;
   search?: { value: string; onChange: (value: string) => void; placeholder: string; /** What it searches, when the placeholder says less. */ label?: string };
   tabs?: HubTab[];
   tab?: string;
@@ -141,6 +143,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   onBack,
   backLabel,
   actions,
+  lead,
   search,
   tabs,
   tab,
@@ -220,6 +223,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
           <div className="px-4 flex flex-col gap-4" style={{ paddingTop: 'calc(var(--safe-top, 0px) + 12px)' }}>
             {topRow}
             {heading}
+            {lead}
             {(searchField || primary) && (
               // Search with the one primary beside it (a/19 a/23).
               <div className="flex items-center gap-3">
@@ -317,6 +321,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
           <div className="px-4 flex flex-col gap-4" style={{ paddingTop: 'calc(var(--safe-top, 0px) + 12px)' }}>
             {topRow}
             {heading}
+            {lead}
             {tabList}
             {searchField}
             {extra}

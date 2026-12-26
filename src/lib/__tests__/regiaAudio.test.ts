@@ -143,6 +143,11 @@ vi.mock('../offline/storage', () => ({
     return [...offline.keys()].filter((k) => k.startsWith(prefix));
   },
   getOfflineItem: async (k: string) => offline.get(k) ?? null,
+  getOfflineItemStrict: async (k: string) => offline.get(k) ?? null,
+  setOfflineItem: async (k: string, v: unknown) => void offline.set(k, v),
+  getCacheKey: (user: string, scope: string, what: string) => `bw:${user}:${scope}:${what}`,
+  SAVED_AUDIO_BANDS_KEY: 'saved_audio_bands',
+  REPLACED_AUDIO_KEY: 'replaced_audio',
   clearOfflineCache: async () => {},
 }));
 /** A sign-out that ends this device's session (the failed-sign-out wipe calls it first, #296 round 8). */
@@ -155,7 +160,8 @@ vi.mock('../supabase', () => ({ supabase: { auth: { signOut: (o: unknown) => loc
 vi.mock('../appAnalytics', () => ({ ANALYTICS_CONSENT_KEY: 'bw.analytics.consent', ANALYTICS_CONSENT_VERSION_KEY: 'bw.analytics.consent_version' }));
 
 import authContext from '../AuthContext.tsx?raw';
-import { audioBandsNow, audioFailureFor, audioKey, cachedAudio, clearDownloadedAudio, downloadAudio, finishPendingAudioCleanup, legacyAudioSignedIn, looksLikeAudio, playableUrl, stopAudioOf } from '../regiaAudio';
+import { audioBandsNow, audioFailureFor, audioKey, cachedAudio, clearDownloadedAudio, downloadAudio, finishPendingAudioCleanup, legacyAudioSignedIn, looksLikeAudio, playableUrl, savedAudioUrl, stopAudioOf } from '../regiaAudio';
+import { changeReplacedAudio } from '../savedAudioBands';
 
 /** A tiny in-memory IndexedDB (jsdom has none): one database, one store, the calls regiaAudio makes. */
 const idbData = new Map<string, Map<IDBValidKey, unknown>>();
@@ -989,5 +995,32 @@ describe('out of a band while its recordings come down', () => {
     land();
     expect([await a, await b]).toEqual([{ ok: true }, { ok: true }]);
     audioBandsNow(['left']);
+  });
+  it('stopped, and the same recording asked for again: the first one ending later leaves the new file alone', async () => {
+    const land = slow();
+    const coming = downloadAudio(DRIVE, undefined, 'left');
+    await vi.waitFor(() => expect(transfer).toHaveBeenCalledTimes(1));
+    stopAudioOf(['left']);
+    expect(await downloadAudio(DRIVE, undefined, 'mine')).toEqual({ ok: true });
+    land();
+    expect((await coming).ok).toBe(false);
+    expect(await cachedAudio([DRIVE])).toEqual(new Set([DRIVE]));
+    audioBandsNow(['left']);
+  });
+});
+
+describe('a recording its band replaced, the new one not here yet', () => {
+  const NEW = 'sb://song-files/b/audio/new.mp3';
+  it('offline, or with no answer for the link, the one before plays; online the new one does', async () => {
+    expect(await downloadAudio(DRIVE)).toEqual({ ok: true });
+    await changeReplacedAudio('admin-1', (all) => void (all[DRIVE] = NEW));
+    const old = await savedAudioUrl(DRIVE);
+    expect(old).toBeTruthy();
+    expect(await savedAudioUrl(NEW)).toBeNull(); // online: the new one, from the network
+    Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+    expect(await savedAudioUrl(NEW)).toBe(old);
+    expect(await playableUrl(NEW)).toEqual({ url: old, local: true });
+    expect(await cachedAudio([NEW])).toEqual(new Set()); // still to download
+    expect(await savedAudioUrl('sb://song-files/b/audio/other.mp3')).toBeNull();
   });
 });
