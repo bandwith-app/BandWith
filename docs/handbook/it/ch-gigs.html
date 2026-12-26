@@ -5,46 +5,48 @@
   <h2>Il calendario</h2>
 
   <h3 id="art-calendar-overview" data-roles="admin,member">La schermata Calendario</h3>
-  <p>Si apre con <b class="ui">Calendar</b> nella barra in basso. Dall'alto: filtri, sondaggi per le prove aperti, griglia del mese con legenda, elenco <b class="ui">Upcoming</b>.</p>
-  <figure class="shot" data-shot="calendar-month" data-device="phone"><figcaption>La scheda Calendar: filtri per tipo, griglia del mese e prime schede in arrivo.</figcaption></figure>
+  <p>Si apre con <b class="ui">Calendar</b> nella barra in basso. Sul telefono mostra una settimana, con le prossime date subito sotto.</p>
+  <figure class="shot" data-shot="calendar-month" data-device="phone"><figcaption>La scheda Calendario: la settimana, Tutto il mese e Chi è libero, e le prossime date.</figcaption></figure>
+  <p class="steps-title">Cosa c’è sulla schermata</p>
   <ul>
-    <li>Filtro per tipo: <b class="ui">ALL</b>, <b class="ui">GIGS</b>, <b class="ui">REHEARSALS</b>, <b class="ui">QUOTES</b>, <b class="ui">DRAFTS</b>; quello attivo indica quanti eventi contiene (<a data-ref="filter-the-calendar">filtri</a>).</li>
-    <li>Filtro per band, sopra, solo con due o più band: <b class="ui">All bands</b>, una pillola per band, <b class="ui">Personal</b>.</li>
-    <li><b class="ui">Rehearsal scheduling ({count})</b>: sondaggi aperti al voto e proposte in attesa di un admin (<a data-ref="rehearsal-polls-explained">sondaggi per le prove</a>).</li>
-    <li>Griglia: <b class="ui">Previous month</b> / <b class="ui">Next month</b> (frecce in alto a sinistra) o scorrimento laterale; <b class="ui">Today</b> in alto a destra quando si è su un altro mese. Ogni giorno prende il colore del suo evento, un numerino indica più eventi, oggi ha un anello. Con due o più band ogni band ha un suo colore: un pallino con il bordo sul giorno, accanto al nome della band sulle schede e sulle pillole del filtro per band (lo sceglie un admin nei dettagli della band, <a data-ref="band-logo-and-details">Nome, logo e sede della band</a>).</li>
-    <li>Legenda: <b class="ui">gig</b>, <b class="ui">rehearsal</b>, <b class="ui">quote</b> (solo admin), <b class="ui">personal</b>; gli admin con bozze vedono anche <b class="ui">draft · only you</b> (quadrato tratteggiato e sbiadito).</li>
-    <li><b class="ui">Upcoming</b>: una scheda per evento, dal più vicino; le prove ricorrenti hanno una scheda per ognuna delle prossime date.</li>
-    <li>In fondo <b class="ui">{count} past events</b> con il link <b class="ui">Past events archive</b>.</li>
+    <li>I giorni: le frecce (o uno scorrimento laterale) cambiano settimana. <b class="ui">Full month</b> apre tutto il mese e <b class="ui">One week</b> lo chiude; l’app ricorda la scelta. <b class="ui">Today</b> riporta a oggi.</li>
+    <li>Un giorno con qualcosa in programma prende il colore del suo evento, e un numerino indica che sono più di uno. Toccando un giorno lo si vede o si aggiunge qualcosa: <a data-ref="add-from-a-free-day">apri un giorno, o aggiungi qualcosa</a>.</li>
+    <li><b class="ui">Who's free</b>: chi può suonare in quale giorno, nelle band di due o più persone.</li>
+    <li>I sondaggi per le prove aperti, una riga ciascuno: quanti hanno risposto, e <b class="ui">Vote</b>. Qui i membri vedono anche le proprie proposte (<a data-ref="rehearsal-polls-explained">come funzionano proposte e sondaggi</a>).</li>
+    <li><b class="ui">Upcoming</b>: una riga per data, dalla più vicina, con un filtro in alto (<a data-ref="filter-the-calendar">filtrare per tipo o per band</a>).</li>
+    <li>In fondo, <b class="ui">{count} past events</b> e l’archivio <b class="ui">Past events archive</b>.</li>
   </ul>
-  <p class="steps-title">La scheda evento</p>
+  <p class="steps-title">Cosa dice la riga di una data</p>
   <ul>
-    <li>Colore e tipo (<b class="ui">GIG</b>, <b class="ui">REHEARSAL</b>, <b class="ui">QUOTE</b>, <b class="ui">DRAFT</b>, <b class="ui">PERSONAL</b>) e chip di stato, per esempio <b class="ui">CONFIRMED</b>, <b class="ui">WEEKLY</b>, <b class="ui">SENT</b>, <b class="ui">DRAFT · ONLY YOU</b>.</li>
-    <li>Nome della band (se si è in più band); data, ora di inizio, locale e indirizzo.</li>
-    <li>Due indicatori: a sinistra <b class="ui">LINEUP</b> (gig e preventivi) o <b class="ui">GOING</b> (prove: quanti hanno detto sì, su tutti quelli invitati); a destra <b class="ui">FEE</b> (admin), <b class="ui">YOUR FEE</b> (membri), <b class="ui">QUOTE</b> (preventivi) o <b class="ui">LENGTH</b> (prove).</li>
-    <li>Un pulsante di avviso come <b class="ui">2 details missing</b> se mancano locale, data o compenso. Toccarlo mostra l'elenco <b class="ui">Missing info</b>. Gli admin toccano una riga e l'evento si apre con quel campo pronto da compilare (per esempio <b class="ui">Missing venue</b> apre <b class="ui">Venue &amp; location</b>); <b class="ui">Edit</b> apre l'evento. Gli admin vedono anche avvisi come <b class="ui">No start time yet</b>, <b class="ui">No end time</b>, <b class="ui">No client info</b> o <b class="ui">No team assigned</b>.</li>
-    <li><b class="ui">Sync</b> con freccia rotante: evento salvato offline non ancora sul server (<a data-ref="live-updates-and-offline">offline</a>).</li>
+    <li>Il giorno, il titolo, gli orari e il luogo, e che cos’è: <b class="ui">GIG</b>, <b class="ui">REHEARSAL</b>, <b class="ui">QUOTE</b>, <b class="ui">PERSONAL</b>, oppure una bozza visibile solo a chi l’ha scritta.</li>
+    <li>La propria risposta: <b class="ui">You're in</b>, oppure <b class="ui">Answer</b> se la band la aspetta ancora. Poi quanti ci sono, per esempio 5 of 5 in.</li>
+    <li>Una data rifiutata resta nell’elenco, in grigio, con <b class="ui">You can't make it</b> e <b class="ui">I can make it</b> (<a data-ref="drop-out-of-a-gig">ritirarsi da un gig</a>).</li>
+    <li><b class="ui">Missing info</b> quando manca ancora qualcosa, come il locale o il compenso. Un tocco mostra l’elenco; gli admin toccano una riga per completarla.</li>
+    <li>Con due o più band, il nome della band con il suo colore, anche sui giorni. Il colore lo sceglie un admin nei dettagli della band (<a data-ref="band-logo-and-details">nome, logo e sede della band</a>).</li>
+    <li>Una prova che si ripete e una residency sono una riga sola, con la prossima data e quelle dopo. <b class="ui">Sync</b> vuol dire salvato offline e non ancora inviato (<a data-ref="live-updates-and-offline">aggiornamenti in tempo reale e offline</a>).</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Tutti gli eventi delle band che gestisce, tranne i gig che ha rifiutato; preventivi, bozze, filtri <b class="ui">QUOTES</b> e <b class="ui">DRAFTS</b>, compensi della band sulle schede, pulsanti di creazione.</div>
-    <div data-role="member">Solo gig e prove in cui un admin lo ha inserito e che non ha rifiutato, più i propri gig personali. Mai preventivi né bozze degli admin; sulle schede <b class="ui">YOUR FEE</b>, mai il compenso della band.</div>
-    <div data-role="deputy">Non è nel calendario della band: i suoi gig sono in <b class="ui">Sub gigs</b> (<a data-ref="deputies-on-a-gig">cosa vede un sostituto</a>).</div>
+    <div data-role="admin">Tutti gli eventi delle band che gestisce, con preventivi, bozze e i compensi della band.</div>
+    <div data-role="member">I gig e le prove in cui un admin lo ha messo, più i propri gig personali. Solo il proprio compenso, mai i preventivi o le bozze degli admin.</div>
+    <div data-role="deputy">Un sostituto non è nel calendario della band. I suoi gig sono in <b class="ui">Sub gigs</b> (<a data-ref="deputies-on-a-gig">cosa vede un sostituto</a>).</div>
   </div>
-  <p>Senza eventi l'elenco mostra <b class="ui">Nothing scheduled</b>, con <b class="ui">Gig</b>, <b class="ui">Rehearsal</b> e <b class="ui">Quote</b> per gli admin e <b class="ui">Propose rehearsal</b> per i membri. Con un filtro attivo, <b class="ui">Show All Events</b> lo azzera. Se gli eventi non si caricano, la schermata dice <b class="ui">Couldn’t load your calendar</b> con <b class="ui">Try again</b>, così non sembra mai semplicemente vuota.</p>
+  <p>Se le date non si caricano e non ce ne sono di salvate su questo dispositivo, la schermata dice <b class="ui">Couldn’t load your calendar</b> con <b class="ui">Try again</b>, così non sembra mai semplicemente vuota.</p>
 
   <h3 id="art-filter-the-calendar" data-roles="admin,member">Filtrare per tipo o per band</h3>
   <ol class="steps">
-    <li>In <b class="ui">Calendar</b>, toccare una pillola di tipo: <b class="ui">ALL</b>, <b class="ui">GIGS</b>, <b class="ui">REHEARSALS</b>, <b class="ui">QUOTES</b> o <b class="ui">DRAFTS</b>. Griglia, legenda ed elenco si adeguano.</li>
-    <li>Con due o più band, toccare una pillola nella riga sopra: <b class="ui">All bands</b>, una band o <b class="ui">Personal</b>.</li>
-    <li><b class="ui">ALL</b> e <b class="ui">All bands</b> riportano a tutto. Il Calendar si apre ogni volta su <b class="ui">ALL</b>; solo un conteggio nella Home (come <b class="ui">CONFIRMED GIGS</b>) lo apre già filtrato.</li>
+    <li>Aprire <b class="ui">Calendar</b> e andare in cima a <b class="ui">Upcoming</b>.</li>
+    <li>Toccare <b class="ui">All types</b> e scegliere <b class="ui">Gigs</b>, <b class="ui">Rehearsals</b>, <b class="ui">Quotes</b> o <b class="ui">Drafts</b>. I giorni e l’elenco si adeguano, e il pulsante dice cosa si sta guardando e quanti sono.</li>
+    <li>Con due o più band, toccare <b class="ui">All bands</b> lì accanto per vederne una sola, oppure <b class="ui">Personal</b> per i propri gig.</li>
+    <li>Con <b class="ui">All types</b> e <b class="ui">All bands</b> si rivede tutto. Il Calendario si apre ogni volta su tutto; solo un numero nella Home lo apre già filtrato.</li>
   </ol>
-  <p>I filtri si combinano (<b class="ui">GIGS</b> + una band = solo i gig di quella band). Il filtro per band restringe soltanto: non mostra mai più di quanto l'utente già veda.</p>
+  <p>I due filtri si combinano: <b class="ui">Gigs</b> con una band mostra solo i gig di quella band. Scegliere una band non mostra mai più di quanto si veda già.</p>
   <div class="roles">
-    <div data-role="admin"><b class="ui">QUOTES</b> e <b class="ui">DRAFTS</b> compaiono per le band che gestisce. Scegliendo una band in cui è solo membro, quei filtri, i compensi e i pulsanti di creazione spariscono, come per ogni membro.</div>
-    <div data-role="member">Solo <b class="ui">ALL</b>, <b class="ui">GIGS</b> e <b class="ui">REHEARSALS</b>.</div>
+    <div data-role="admin"><b class="ui">Quotes</b> e <b class="ui">Drafts</b> ci sono per le band che gestisce. Per una band in cui è solo membro spariscono, insieme ai compensi e ai pulsanti per creare.</div>
+    <div data-role="member">Trova <b class="ui">All types</b>, <b class="ui">Gigs</b> e <b class="ui">Rehearsals</b>.</div>
   </div>
+  <p class="steps-title">Buono a sapersi</p>
   <ul>
-    <li><b class="ui">Personal</b> compare solo se esistono gig personali; lì non ci sono compensi della band né pulsanti di creazione (i gig personali si aggiungono da <b class="ui">Create</b>).</li>
-    <li>Se si lascia una band o ne resta una sola, un filtro non più valido torna da solo su <b class="ui">All bands</b>.</li>
+    <li><b class="ui">Personal</b> c’è solo quando esistono gig personali.</li>
     <li>Con una band selezionata, un nuovo gig nasce in quella band.</li>
   </ul>
 
@@ -59,20 +61,20 @@
   <div class="devnote" data-devices="tablet">L'evento scelto si apre accanto all'elenco e resta evidenziato nei risultati.</div>
   <div class="devnote" data-devices="android">Indietro nasconde prima la tastiera, poi chiude la ricerca. Un evento aperto dai risultati si chiude per primo, tornando ai risultati.</div>
 
-  <h3 id="art-add-from-a-free-day" data-roles="admin,member">Aprire un giorno o aggiungere un evento dalla griglia</h3>
+  <h3 id="art-add-from-a-free-day" data-roles="admin,member">Apri un giorno, o aggiungi qualcosa</h3>
+  <ol class="steps">
+    <li>In <b class="ui">Calendar</b>, toccare un giorno. Sotto i giorni si apre il suo pannello, con tutto quello che c’è. Toccare un evento per aprirlo.</li>
+    <li>Per aggiungere qualcosa, gli admin toccano <b class="ui">Gig</b>, <b class="ui">Rehearsal</b> o <b class="ui">Quote</b> (dopo <b class="ui">Add an event</b> se il giorno ne ha già uno). I membri toccano <b class="ui">Personal gig</b> o <b class="ui">Propose rehearsal</b>. La data è già compilata.</li>
+    <li>Toccare la X (<b class="ui">Close day</b>) o di nuovo lo stesso giorno per chiudere il pannello.</li>
+  </ol>
+  <p class="steps-title">Chi può suonare quel giorno</p>
   <ul>
-    <li>Un giorno con eventi apre sotto la griglia un pannello con gli eventi in cima (<b class="ui">1 event</b> o <b class="ui">{count} events</b>). Toccare quello voluto, oppure <b class="ui">Close day</b> per chiudere il pannello.</li>
-    <li>Sotto, gli admin toccano <b class="ui">Add an event</b> per i riquadri <b class="ui">Gig</b>, <b class="ui">Rehearsal</b> e <b class="ui">Quote</b>; i membri vedono <b class="ui">Personal gig</b> e <b class="ui">Propose rehearsal</b>. Chiunque può toccare <b class="ui">I can't make this day</b>.</li>
-    <li>Un giorno senza nulla apre il pannello <b class="ui">Free day</b>. Gli admin vedono <b class="ui">Nothing scheduled yet. Add something for the band:</b> e tre riquadri: <b class="ui">Gig</b>, <b class="ui">Rehearsal</b> e <b class="ui">Quote</b>. Toccandone uno si inizia in quella data. I membri vedono invece <b class="ui">Personal gig</b> e <b class="ui">Propose rehearsal</b>: il gig personale si apre su quella data, la proposta con quel giorno della settimana già scelto.</li>
-    <li>Con una sola band mostrata, l'etichetta dice quanti membri sono liberi quel giorno, per esempio 4 of 5 free. Ogni membro può toccare <b class="ui">I can't make this day</b>: l'etichetta diventa <b class="ui">You’re busy</b>, il giorno è barrato per quella persona (legenda <b class="ui">you’re busy</b>) e conta come occupato tutto il giorno nei conteggi dei liberi della band, anche nei selettori di data e nei sondaggi. <b class="ui">I’m free after all</b> lo annulla.</li>
-    <li><b class="ui">Who’s free</b> sotto la legenda apre una settimana di membri × giorni (con <b class="ui">All bands</b> mostrato, i chip in alto cambiano band): un punto quando sono liberi, un cerchio barrato nei giorni segnati come occupati, più i gig e le prove della band. Gli altri calendari non si vedono mai per persona: contano solo nei totali. Toccando un giorno si vede quanti sono liberi (per esempio <b class="ui">Thu, Nov 19 · 5 free</b>); gli admin di quella band vi trovano <b class="ui">New rehearsal</b> e <b class="ui">New gig</b>.</li>
-    <li><b class="ui">Dismiss date selection</b> (la X) o un nuovo tocco sullo stesso giorno chiude il pannello.</li>
+    <li>Con una sola band mostrata, un giorno libero dice quanti sono liberi, per esempio 4 of 5 free.</li>
+    <li>Chi quel giorno non può suonare tocca <b class="ui">I can't make this day</b>. Il giorno viene barrato per quella persona, e la band la vede occupata nei conteggi di chi è libero, nella scelta delle date e nei sondaggi. <b class="ui">I'm free after all</b> lo annulla.</li>
+    <li><b class="ui">Who's free</b> apre una settimana di membri e giorni: un punto quando sono liberi, un cerchio barrato nei giorni segnati come occupati, e le date della band. Toccando un giorno si vede quanti sono liberi; lì gli admin trovano <b class="ui">New rehearsal</b> e <b class="ui">New gig</b>.</li>
   </ul>
-  <div class="roles">
-    <div data-role="admin">I riquadri avviano la procedura del <a data-ref="create-a-gig">gig</a>, della <a data-ref="create-a-rehearsal">prova</a> o del <a data-ref="create-a-quote">preventivo</a> con la data già compilata.</div>
-    <div data-role="member">Un giorno libero mostra <b class="ui">Nothing scheduled on this day.</b>, poi <b class="ui">Personal gig</b> (<a data-ref="personal-gigs">gig personali</a>) e <b class="ui">Propose rehearsal</b>, entrambi su quella data.</div>
-  </div>
-  <aside class="note tip">Un giorno tratteggiato e sbiadito è una bozza salvata: toccandolo si apre la bozza, non un nuovo evento (<a data-ref="gig-drafts">bozze</a>).</aside>
+  <aside class="note privacy">Gli altri calendari non si vedono mai per persona: contano solo nel totale. La band vede che una persona è occupata, mai perché.</aside>
+  <aside class="note tip">Un giorno tratteggiato e sbiadito è una bozza salvata: toccandolo la si vede (<a data-ref="gig-drafts">bozze di gig</a>).</aside>
 
   <h3 id="art-free-slots-and-conflicts" data-roles="admin,member">Disponibilità della band e conflitti</h3>
   <p>Quando l'admin sceglie una data nella procedura del gig, il selettore conta quanti membri attivi non hanno altri impegni quel giorno, in nessuno dei loro calendari. Solo numeri: mai chi è occupato né perché.</p>

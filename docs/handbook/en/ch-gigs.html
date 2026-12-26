@@ -5,47 +5,49 @@
   <h2>The calendar</h2>
 
   <h3 id="art-calendar-overview" data-roles="admin,member">The calendar</h3>
-  <p>Tap <b class="ui">Calendar</b> in the bottom bar. From top to bottom: the filters, open rehearsal polls, the month grid with its legend, and the <b class="ui">Upcoming</b> list.</p>
-  <figure class="shot" data-shot="calendar-month" data-device="phone"><figcaption>The Calendar tab: type filters, the month grid and the first upcoming cards.</figcaption></figure>
+  <p>Tap <b class="ui">Calendar</b> in the bottom bar. On a phone it opens on one week, with your next dates right under it.</p>
+  <figure class="shot" data-shot="calendar-month" data-device="phone"><figcaption>The Calendar tab: the week, Full month and Who’s free, and the dates coming up.</figcaption></figure>
+  <p class="steps-title">What you find on the screen</p>
   <ul>
-    <li>Type filter: <b class="ui">ALL</b>, <b class="ui">GIGS</b>, <b class="ui">REHEARSALS</b>, <b class="ui">QUOTES</b>, <b class="ui">DRAFTS</b>; the selected one shows how many events it holds (<a data-ref="filter-the-calendar">filters</a>).</li>
-    <li>Band filter, above it, only with two or more bands: <b class="ui">All bands</b>, one pill per band, <b class="ui">Personal</b>.</li>
-    <li><b class="ui">Rehearsal scheduling ({count})</b>: polls open for votes and proposals waiting for an admin (<a data-ref="rehearsal-polls-explained">rehearsal polls</a>).</li>
-    <li>Grid: <b class="ui">Previous month</b> / <b class="ui">Next month</b> (the arrows at the top left) or a sideways swipe; <b class="ui">Today</b> at the top right when you are on another month. Each day takes the color of its event, a small number means several events, and today has a ring. With two or more bands, each band has a color of its own: a small ringed dot on the day, next to the band name on the cards and on the band filter pills (an admin picks it in the band details, <a data-ref="band-logo-and-details">Change the band name, logo and home base</a>).</li>
-    <li>Legend: <b class="ui">gig</b>, <b class="ui">rehearsal</b>, <b class="ui">quote</b> (admins only), <b class="ui">personal</b>; admins with drafts also see <b class="ui">draft · only you</b> (a dashed, faded square).</li>
-    <li><b class="ui">Upcoming</b>: one card per event, soonest first; recurring rehearsals get a card for each of their next dates.</li>
-    <li>At the bottom, <b class="ui">{count} past events</b> with the <b class="ui">Past events archive</b> link.</li>
+    <li>The days: the arrows (or a sideways swipe) move by week. <b class="ui">Full month</b> opens the whole month and <b class="ui">One week</b> closes it; the app remembers your choice. <b class="ui">Today</b> brings you back.</li>
+    <li>A day with something on takes the color of its event, and a small number means several. Tap a day to see it, or to add something. See <a data-ref="add-from-a-free-day">open a day, or add something on it</a>.</li>
+    <li><b class="ui">Who's free</b>: who can play on which day, in bands of two or more.</li>
+    <li>Open rehearsal polls, one line each: how many answered, and <b class="ui">Vote</b>. Members also see their own proposals here. See <a data-ref="rehearsal-polls-explained">how proposals and polls work</a>.</li>
+    <li><b class="ui">Upcoming</b>: one row per date, soonest first, with a filter at the top. See <a data-ref="filter-the-calendar">filter the calendar by type or band</a>.</li>
+    <li>At the bottom, <b class="ui">{count} past events</b> and the <b class="ui">Past events archive</b>.</li>
   </ul>
-  <p class="steps-title">The event card</p>
+  <p class="steps-title">What a date’s row says</p>
   <ul>
-    <li>Color and type (<b class="ui">GIG</b>, <b class="ui">REHEARSAL</b>, <b class="ui">QUOTE</b>, <b class="ui">DRAFT</b>, <b class="ui">PERSONAL</b>) and a status chip such as <b class="ui">CONFIRMED</b>, <b class="ui">WEEKLY</b>, <b class="ui">SENT</b> or <b class="ui">DRAFT · ONLY YOU</b>.</li>
-    <li>The band name (if you are in several bands); date, start time, venue and address.</li>
-    <li>Two meters: on the left <b class="ui">LINEUP</b> (gigs and quotes) or <b class="ui">GOING</b> (rehearsals: how many said yes, out of everyone asked); on the right <b class="ui">FEE</b> (admins), <b class="ui">YOUR FEE</b> (members), <b class="ui">QUOTE</b> (quotes) or <b class="ui">LENGTH</b> (rehearsals).</li>
-    <li>A warning button such as <b class="ui">2 details missing</b> when the venue, date or fee is missing. Tap it to see the list under <b class="ui">Missing info</b>. Admins tap a line to open the event with that field ready to fill in (for example <b class="ui">Missing venue</b> opens <b class="ui">Venue &amp; location</b>); <b class="ui">Edit</b> opens the event. Admins also see hints such as <b class="ui">No start time yet</b>, <b class="ui">No end time</b>, <b class="ui">No client info</b> or <b class="ui">No team assigned</b>.</li>
-    <li><b class="ui">Sync</b> with a turning arrow: an event saved offline that has not reached the server yet (<a data-ref="live-updates-and-offline">offline</a>).</li>
+    <li>The day, the title, the times and the place, and what it is: <b class="ui">GIG</b>, <b class="ui">REHEARSAL</b>, <b class="ui">QUOTE</b>, <b class="ui">PERSONAL</b>, or a draft only you can see.</li>
+    <li>Your answer: <b class="ui">You're in</b>, or <b class="ui">Answer</b> when the band is still waiting for you. How many are in follows, for example 5 of 5 in.</li>
+    <li>A date you said no to stays in the list, in gray, with <b class="ui">You can't make it</b> and <b class="ui">I can make it</b>. See <a data-ref="drop-out-of-a-gig">drop out of a gig</a>.</li>
+    <li><b class="ui">Missing info</b> when something isn’t there yet, such as the venue or the fee. Tap it for the list; admins tap a line to fill it in.</li>
+    <li>With two or more bands, the band’s name with its color, on the days too. An admin picks the color in the band details (<a data-ref="band-logo-and-details">change the band name, logo and home base</a>).</li>
+    <li>A repeating rehearsal and a residency are one row, with the next date and the ones after it. <b class="ui">Sync</b> means saved offline and not sent yet. See <a data-ref="live-updates-and-offline">live updates and working offline</a>.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Every event of the bands they manage, except gigs they declined themselves; quotes, drafts, the <b class="ui">QUOTES</b> and <b class="ui">DRAFTS</b> filters, band fees on the cards and the create buttons.</div>
-    <div data-role="member">Only the gigs and rehearsals an admin added them to and they have not declined, plus their own personal gigs. Never the admins’ quotes or drafts; cards show <b class="ui">YOUR FEE</b>, never the band fee.</div>
-    <div data-role="deputy">Not on the band calendar: their gigs are in <b class="ui">Sub gigs</b> (<a data-ref="deputies-on-a-gig">what a sub sees</a>).</div>
+    <div data-role="admin">Every event of the bands you manage, with quotes, drafts and the band’s fees.</div>
+    <div data-role="member">The gigs and rehearsals an admin put you on, plus your own personal gigs. Only your own fee, never quotes or the admins’ drafts.</div>
+    <div data-role="deputy">A sub is not on the band calendar. Their gigs are in <b class="ui">Sub gigs</b>. See <a data-ref="deputies-on-a-gig">what a sub sees</a>.</div>
   </div>
-  <p>With nothing scheduled, the list shows <b class="ui">Nothing scheduled</b>, with <b class="ui">Gig</b>, <b class="ui">Rehearsal</b> and <b class="ui">Quote</b> for admins and <b class="ui">Propose rehearsal</b> for members. With a filter on, <b class="ui">Show All Events</b> clears it. If the events can’t be loaded, the screen says <b class="ui">Couldn’t load your calendar</b> with <b class="ui">Try again</b>, so it never just looks empty.</p>
+  <p>When the dates can’t be loaded and none are saved on this device, the screen says <b class="ui">Couldn’t load your calendar</b> with <b class="ui">Try again</b>, so it never just looks empty.</p>
 
   <h3 id="art-filter-the-calendar" data-roles="admin,member">Filter the calendar by type or band</h3>
   <ol class="steps">
-    <li>On <b class="ui">Calendar</b>, tap a type pill: <b class="ui">ALL</b>, <b class="ui">GIGS</b>, <b class="ui">REHEARSALS</b>, <b class="ui">QUOTES</b> or <b class="ui">DRAFTS</b>. The grid, the legend and the list follow it.</li>
-    <li>With two or more bands, tap a pill in the row above: <b class="ui">All bands</b>, a band or <b class="ui">Personal</b>.</li>
-    <li><b class="ui">ALL</b> and <b class="ui">All bands</b> show everything again. The Calendar opens on <b class="ui">ALL</b> each time; only a count on Home (like <b class="ui">CONFIRMED GIGS</b>) opens it already filtered.</li>
+    <li>Open <b class="ui">Calendar</b> and look at the top of <b class="ui">Upcoming</b>.</li>
+    <li>Tap <b class="ui">All types</b> and pick <b class="ui">Gigs</b>, <b class="ui">Rehearsals</b>, <b class="ui">Quotes</b> or <b class="ui">Drafts</b>. The days and the list follow, and the button says what you are looking at and how many there are.</li>
+    <li>In two or more bands, tap <b class="ui">All bands</b> next to it for one band, or <b class="ui">Personal</b> for your own gigs.</li>
+    <li>Pick <b class="ui">All types</b> and <b class="ui">All bands</b> to see everything again. The Calendar opens on everything each time; only a number on Home opens it already filtered.</li>
   </ol>
-  <p>The filters combine (<b class="ui">GIGS</b> + one band = that band’s gigs only). The band filter only narrows: it never shows you more than you can already see.</p>
+  <p>The two filters combine: <b class="ui">Gigs</b> with one band shows that band’s gigs only. Picking a band never shows you more than you can already see.</p>
   <div class="roles">
-    <div data-role="admin"><b class="ui">QUOTES</b> and <b class="ui">DRAFTS</b> appear for the bands they manage. Picking a band where they are only a member hides those filters, the fees and the create buttons, as for any member.</div>
-    <div data-role="member">Only <b class="ui">ALL</b>, <b class="ui">GIGS</b> and <b class="ui">REHEARSALS</b>.</div>
+    <div data-role="admin"><b class="ui">Quotes</b> and <b class="ui">Drafts</b> are there for the bands you manage. For a band where you are a member they go away, and so do the fees and the create buttons.</div>
+    <div data-role="member">You see <b class="ui">All types</b>, <b class="ui">Gigs</b> and <b class="ui">Rehearsals</b>.</div>
   </div>
+  <p class="steps-title">Good to know</p>
   <ul>
-    <li><b class="ui">Personal</b> appears only when you have personal gigs; it has no band fees and no create buttons (personal gigs are added from <b class="ui">Create</b>).</li>
-    <li>If you leave a band, or are down to one, a band filter that no longer exists goes back to <b class="ui">All bands</b> on its own.</li>
-    <li>With one band selected, a new gig lands in that band.</li>
+    <li><b class="ui">Personal</b> is there only when you have personal gigs.</li>
+    <li>With one band selected, a gig you create lands in that band.</li>
   </ul>
 
   <h3 id="art-search-events" data-roles="admin,member">Search events</h3>
@@ -59,20 +61,20 @@
   <div class="devnote" data-devices="tablet">The event you pick opens beside the list and stays outlined in the results.</div>
   <div class="devnote" data-devices="android">Back first hides the keyboard, then closes the search. An event opened from the results closes first, back to the results.</div>
 
-  <h3 id="art-add-from-a-free-day" data-roles="admin,member">Open a day or add an event from the grid</h3>
+  <h3 id="art-add-from-a-free-day" data-roles="admin,member">Open a day, or add something on it</h3>
+  <ol class="steps">
+    <li>On <b class="ui">Calendar</b>, tap a day. Its panel opens under the days, with everything on it. Tap an event to open it.</li>
+    <li>To add something, admins tap <b class="ui">Gig</b>, <b class="ui">Rehearsal</b> or <b class="ui">Quote</b> (after <b class="ui">Add an event</b> if the day already has one). Members tap <b class="ui">Personal gig</b> or <b class="ui">Propose rehearsal</b>. The date is already filled in.</li>
+    <li>Tap the X (<b class="ui">Close day</b>) or the same day again to close the panel.</li>
+  </ol>
+  <p class="steps-title">Who can play that day</p>
   <ul>
-    <li>A day with events opens a panel under the grid with its events on top (<b class="ui">1 event</b> or <b class="ui">{count} events</b>). Tap the one you want, or <b class="ui">Close day</b> to close the panel.</li>
-    <li>Under them, admins tap <b class="ui">Add an event</b> for the <b class="ui">Gig</b>, <b class="ui">Rehearsal</b> and <b class="ui">Quote</b> tiles; members see <b class="ui">Personal gig</b> and <b class="ui">Propose rehearsal</b>. Anyone can tap <b class="ui">I can't make this day</b>.</li>
-    <li>A day with nothing on it opens a <b class="ui">Free day</b> panel. Admins see <b class="ui">Nothing scheduled yet. Add something for the band:</b> and three tiles: <b class="ui">Gig</b>, <b class="ui">Rehearsal</b> and <b class="ui">Quote</b>. Tap one to start it on that date. Members see <b class="ui">Personal gig</b> and <b class="ui">Propose rehearsal</b> instead: the personal gig opens on that date, the proposal with that weekday picked.</li>
-    <li>With one band shown, the tag reads how many members are free that day, for example 4 of 5 free. Any member can tap <b class="ui">I can't make this day</b>: the tag reads <b class="ui">You’re busy</b>, the day is crossed out for you (legend <b class="ui">you’re busy</b>), and it counts as busy all day in the band’s free counts, in date pickers and polls too. <b class="ui">I’m free after all</b> takes it back.</li>
-    <li><b class="ui">Who’s free</b> under the legend opens one week of members × days (with <b class="ui">All bands</b> shown, chips at the top switch band): a dot when they are free, a crossed circle on a day they marked busy, and the band’s own gigs and rehearsals. Other calendars never show per person; they only count toward the totals. Tap a day there to see how many are free (for example <b class="ui">Thu, Nov 19 · 5 free</b>); admins of that band get <b class="ui">New rehearsal</b> and <b class="ui">New gig</b> on it.</li>
-    <li><b class="ui">Dismiss date selection</b> (the X) or another tap on the same day closes the panel.</li>
+    <li>With one band shown, a free day says how many are free, for example 4 of 5 free.</li>
+    <li>Can’t play that day? Tap <b class="ui">I can't make this day</b>. It is crossed out for you, and the band sees you as busy in the free counts, the date pickers and the polls. <b class="ui">I'm free after all</b> takes it back.</li>
+    <li><b class="ui">Who's free</b> opens one week of members and days: a dot when they are free, a crossed circle on a day they marked busy, and the band’s own dates. Tap a day to see how many are free; admins get <b class="ui">New rehearsal</b> and <b class="ui">New gig</b> on it.</li>
   </ul>
-  <div class="roles">
-    <div data-role="admin">The tiles start the <a data-ref="create-a-gig">gig</a>, <a data-ref="create-a-rehearsal">rehearsal</a> or <a data-ref="create-a-quote">quote</a> wizard with the date already filled in.</div>
-    <div data-role="member">A free day shows <b class="ui">Nothing scheduled on this day.</b>, then <b class="ui">Personal gig</b> (<a data-ref="personal-gigs">personal gigs</a>) and <b class="ui">Propose rehearsal</b>, both on that date.</div>
-  </div>
-  <aside class="note tip">A dashed, faded day is a saved draft: tapping it opens the draft, not a new event (<a data-ref="gig-drafts">drafts</a>).</aside>
+  <aside class="note privacy">Other calendars are never shown per person: they only count toward the total. The band sees that you are busy, never why.</aside>
+  <aside class="note tip">A dashed, faded day is one of your drafts: tapping it shows the draft. See <a data-ref="gig-drafts">save and continue a gig draft</a>.</aside>
 
   <h3 id="art-free-slots-and-conflicts" data-roles="admin,member">Band availability and schedule conflicts</h3>
   <p>When an admin picks a date in the gig wizard, the picker counts how many active members have nothing else on that day, in any of their calendars. Counts only: never who is busy or why.</p>
