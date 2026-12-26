@@ -10,6 +10,9 @@ vi.mock('@/lib/services/countInStyle', () => ({
 }));
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
+import type { RehearsalNotesControls } from '@/app/components/event/useRehearsalNotes';
+import type { RehearsalSessionControls } from '@/app/components/event/useRehearsalSession';
+import { startSession } from '@/lib/rehearsalSession';
 import { __resetCountInStyles } from '../StageCountIn';
 import { nowMs } from '@/lib/stageClick';
 import { startPlayhead, type PlayheadState } from '@/lib/playhead';
@@ -121,6 +124,37 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(playing(2_500))} onClose={vi.fn()} />);
     fireEvent.click(within(deck()!).getByRole('button', { name: 'Options' }));
     expect(screen.getByRole('switch', { name: /^Full screen/ })).toBeTruthy();
+  });
+
+  it('the song\'s name on the upright half opens the setlist, and Back is the song in two halves again', () => {
+    tabletop();
+    const onClose = vi.fn();
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={{ ...controls(playing(2_500)), isLeader: true, canReorder: true, canStrike: true, toggleSkip: vi.fn() }} onClose={onClose} />);
+    // One way in: none left on the page under the two halves.
+    fireEvent.click(screen.getByRole('button', { name: /Open the setlist$/ }));
+    expect(display()).toBeNull();
+    expect(screen.getByRole('button', { name: 'Skip a song' })).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(display()).not.toBeNull();
+  });
+
+  it('a rehearsal: the clock for everyone, Pause for the admin, and Mark in one tap on the flat half', () => {
+    tabletop();
+    const mark = vi.fn(() => undefined);
+    const state = startSession(Date.now() - 47 * 60_000);
+    const session = { enabled: true, ready: true, alreadyEnded: false, state, status: 'live', unsaved: false, justEnded: false, dismissSummary: vi.fn(), canControl: false, start: vi.fn(), pause: vi.fn(), resume: vi.fn(), end: vi.fn() } as RehearsalSessionControls;
+    const notes = { controls: { enabled: true, notes: [], loaded: true, waiting: 0, userId: 'me', isAdmin: false, mark, save: vi.fn(), remove: vi.fn(), practised: vi.fn(), ok: vi.fn(), draft: () => null } as unknown as RehearsalNotesControls, songs: [], members: [], elapsed: () => 2_820 };
+    const ui = (canControl: boolean) => <StageMode kind="rehearsal" title="Weekly rehearsal" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(playing(2_500))} session={{ ...session, canControl }} notes={notes} onClose={vi.fn()} />;
+    const { rerender } = render(ui(false));
+    const d = within(deck()!);
+    expect(d.getByRole('timer')).toHaveTextContent(/^47:0\d$/);
+    expect(d.queryByRole('button', { name: 'Pause timer' })).toBeNull();
+    fireEvent.click(d.getByRole('button', { name: 'Mark' }));
+    expect(mark).toHaveBeenCalledWith({ songId: 's1', songTitle: 'Canal Street', markedAtS: 2_820 });
+    expect(d.getByRole('button', { name: 'Notes · 0' })).toBeTruthy();
+    rerender(ui(true));
+    expect(d.getByRole('button', { name: 'Pause timer' })).toBeTruthy();
   });
 
   it('live v2 off: no deck from Stage mode (the floor wedge handles Laptop pose)', () => {

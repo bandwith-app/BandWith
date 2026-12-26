@@ -8932,6 +8932,11 @@ const dict: Dictionary = {
   "No signal: it’s saved on this device. 1 member gets a notification when you’re back online.": "Pas de réseau : elle est enregistrée sur cet appareil. 1 membre reçoit une notification à ton retour en ligne.",
   "No signal: it’s saved on this device. {count} members get a notification when you’re back online.": "Pas de réseau : elle est enregistrée sur cet appareil. {count} membres reçoivent une notification à ton retour en ligne.",
   "No signal: the poll can’t go out now. Keep this page open and publish it when you’re back online.": "Pas de réseau : le sondage ne peut pas partir maintenant. Garde cette page ouverte et publie-le à ton retour en ligne.",
+  "Pick songs": "Choisir les morceaux",
+  "Not on your calendar": "Pas dans votre calendrier",
+  "{name} on {day} isn't confirmed. If an admin confirms it, it comes back to your calendar by itself.": "{name} du {day} n’est pas confirmé. Si un admin le confirme, il revient tout seul dans votre calendrier.",
+  "{name} isn't confirmed. If an admin confirms it, it comes back to your calendar by itself.": "{name} n’est pas confirmé. Si un admin le confirme, il revient tout seul dans votre calendrier.",
+  "{name} isn't on your calendar now. Ask an admin if you expected it.": "{name} n’est pas dans votre calendrier pour le moment. Si vous l’attendiez, demandez à un admin.",
 };
 
 export default dict;

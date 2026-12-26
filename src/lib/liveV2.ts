@@ -1,6 +1,6 @@
 /**
  * Live mode v2 (plan docs/plans/live-v2-and-feedback.md, part L) is behind
- * the band flag `live_v2` (flags.ts, OFF by default; docs/flags.md). A test
+ * the band flag `live_v2` (flags.ts, ON by default since 2.0; docs/flags.md). A test
  * device can force it with localStorage `bw-live-v2` = 'on' | 'off'
  * (emulator gate, two-phone checks), whatever the band says.
  */
