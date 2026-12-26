@@ -204,6 +204,31 @@ export async function secondsOf(data: ArrayBuffer): Promise<number | null> {
   return mp4Seconds(b) ?? (data.byteLength < 1024 * 1024 ? null : probeDuration(new Blob([data])));
 }
 
+/** The file says it is longer than it is: it was cut (a download that broke off). False too when it says nothing. */
+export function endsEarly(data: ArrayBuffer): boolean {
+  const b = new Uint8Array(data);
+  const v = new DataView(data);
+  // What it says is a little off in files some programs write.
+  const more = (says: number) => says * 0.98 > b.length;
+  if (word(b, 0) === 'RIFF' && b.length > 12) {
+    const size = v.getUint32(4, true);
+    return size < 0xffffff00 && more(size);
+  }
+  if (word(b, 4) === 'ftyp') {
+    for (let at = 0; at + 8 <= b.length; ) {
+      let size = v.getUint32(at);
+      if (size === 1 && at + 16 <= b.length) size = v.getUint32(at + 8) * 2 ** 32 + v.getUint32(at + 12);
+      if (size < 8) return false; // 0: as much as there is
+      at += size;
+      if (more(at)) return true;
+    }
+    return false;
+  }
+  const start = mp3Start(b);
+  const said = start == null ? null : tagAt(b, start)?.bytes;
+  return said != null && said + 4 <= b.length && more(start! + v.getUint32(said));
+}
+
 /** A copy of its first `seconds`, a file of its own. Null: a kind that can't be cut without decoding it (only MP3 and WAV can). */
 export function cutStart(data: ArrayBuffer, seconds: number): ArrayBuffer | null {
   const b = new Uint8Array(data);

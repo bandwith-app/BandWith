@@ -6,6 +6,7 @@
  * sheet. Signed URLs expire after an hour, so the pack never keeps them.
  */
 import { Capacitor } from '@capacitor/core';
+import { downloadWhole, isMissing, sizeOnServer } from './nativeDownload';
 import { resolveSongFileUrl, safeName } from './services/songFiles';
 import type { LivePackFile } from './livePack';
 
@@ -43,7 +44,6 @@ export async function hasPackFile(local: LivePackFile['local']): Promise<boolean
   return (await packFileState(local)) === 'there';
 }
 
-/** Download one of my files onto the device; null when it can't be (offline, link gone). */
 /** A band chart bigger than this doesn't come down with the pack by itself (egress, 12-15). */
 export const PACK_CHART_MAX_BYTES = 5 * 1024 * 1024;
 
@@ -58,41 +58,51 @@ export async function packFileTooBig(file: Pick<LivePackFile, 'ref'>, max = PACK
 /** The size of a stored file, without downloading it. Null: it doesn't say. */
 export async function remoteFileSize(ref: string): Promise<number | null> {
   const url = await resolveSongFileUrl(ref).catch(() => null);
-  if (!url) return null;
+  const size = url ? await sizeOnServer(url) : null;
+  return typeof size === 'number' ? size : null;
+}
+
+/**
+ * Is this copy shorter than the file it is of? Up to 1.1.0 a download that broke off stayed and counted (Android):
+ * each copy of then is looked at once with internet, against what is stored. `whole` on the ones known not to be.
+ */
+export async function packFileCut(file: Pick<LivePackFile, 'ref' | 'size' | 'local'>): Promise<boolean> {
+  const { local } = file;
+  if (!local || local.whole || !packFilesAvailable() || (typeof navigator !== 'undefined' && navigator.onLine === false)) return false;
   try {
-    const res = await fetch(url, { method: 'HEAD' });
-    const n = Number(res.headers.get('content-length'));
-    return res.ok && Number.isFinite(n) && n > 0 ? n : null;
+    const { Filesystem } = await fs();
+    const { size } = await Filesystem.stat(local as never);
+    const stored = file.size && size >= file.size ? file.size : await remoteFileSize(file.ref);
+    if (stored == null) return false; // not said now: asked again at the next refresh
+    if (size < stored) return true;
+    local.whole = true;
+    return false;
   } catch {
-    return null;
+    return false;
   }
 }
 
-/** `mayStart`: asked right before the transfer itself starts (false: none starts, null). */
+/** Download one of my files onto the device; null when it can't be (offline, link gone). `mayStart`: asked right before the transfer itself starts (false: none starts, null). */
 export async function downloadPackFile(userId: string, file: LivePackFile, mayStart: () => boolean = () => true): Promise<LivePackFile['local'] | null> {
   if (!packFilesAvailable()) return null;
   const loc = await locOf(userId, file);
-  if (await hasPackFile(loc)) return loc;
+  // Here already, though no pack knows it: a run that ended before it was saved.
+  const here: NonNullable<LivePackFile['local']> = { ...loc };
+  if ((await hasPackFile(here)) && !(await packFileCut({ ...file, local: here }))) return here;
   const url = await resolveSongFileUrl(file.ref).catch(() => null);
   if (!url) return null;
   try {
     const { Filesystem } = await fs();
-    const { FileTransfer } = await import('@capacitor/file-transfer');
     await Filesystem.mkdir({ path: `${DIR}/${userId}`, directory: loc.directory as never, recursive: true }).catch(() => undefined);
-    const { uri } = await Filesystem.getUri(loc as never);
     if (!mayStart()) return null;
-    await FileTransfer.downloadFile({ url, path: uri });
-    return (await hasPackFile(loc)) ? loc : null;
+    await downloadWhole(url, loc);
+    return { ...loc, whole: true };
   } catch {
     return null;
   }
 }
 
-/** Capacitor's "does not exist" (OS-PLUG-FILE-0008 on iOS and Android; the web build's message). */
-export function isMissing(e: unknown): boolean {
-  const err = e as { code?: unknown; message?: unknown } | null;
-  return err?.code === 'OS-PLUG-FILE-0008' || /does not exist/i.test(String(err?.message ?? ''));
-}
+export { isMissing };
 
 /**
  * Every file in the user's folder on the device (whatever pack, if any,

@@ -37,7 +37,7 @@ import {
   type LiveSong,
 } from './livePack';
 import { anyPackAllowed, packAllowed, readChoice, waitsForWifi } from './livePackConsent';
-import { downloadPackFile, listPackFiles, packFilePath, packFileState, packFilesAvailable, packFileTooBig, removePackFiles, removeUserPackFiles } from './livePackFiles';
+import { downloadPackFile, listPackFiles, packFileCut, packFilePath, packFileState, packFilesAvailable, packFileTooBig, removePackFiles, removeUserPackFiles } from './livePackFiles';
 import { fetchOccurrenceNotes, fetchOpenBandNotes } from './services/rehearsalNotes';
 import type { RehearsalNote } from './rehearsalNotes';
 import { fetchStageKey, forgetStageKeys, stageBleAvailable } from './stageBleNative';
@@ -1035,6 +1035,9 @@ async function refreshOnce(args: RefreshArgs, ticket: Ticket): Promise<LivePack 
       const atItsPath = !bandChart || before?.local?.path === packFilePath(args.userId, f);
       // A copy that couldn't be checked is kept too (the check before saving decides on ready).
       if (same && atItsPath && before?.local && (!packFilesAvailable() || (await packFileState(before.local)) !== 'gone')) f.local = before.local;
+      // One 1.1.0 kept though it had broken off: it comes down again, and stays until the new one is here.
+      const cut = filesWanted && mayDownload() && f.local && (await packFileCut(f)) ? f.local : null;
+      if (cut) delete f.local;
       // Round 7's "given up" is gone: such a file is tried again.
       delete f.unavailable;
       const tries = same ? (before!.tries ?? 0) : 0;
@@ -1079,6 +1082,10 @@ async function refreshOnce(args: RefreshArgs, ticket: Ticket): Promise<LivePack 
           f.tries = tries + 1;
           fileRetryAt.set(rk, Date.now() + retryWait(f.tries));
         }
+      }
+      if (!f.local && cut) {
+        f.local = cut;
+        fileMissing = true;
       }
       if (f.local) kept.add(f.id);
       // On a phone, a file of mine not here (no download yes yet, it failed,

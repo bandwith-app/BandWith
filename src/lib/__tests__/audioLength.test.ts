@@ -1,6 +1,6 @@
 /** How long a recording is, read without decoding it; and its first minutes cut from it (synthetic files only). */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cutStart, decodeWithin, LONG_S, secondsOf, START_S } from '../audioLength';
+import { cutStart, decodeWithin, endsEarly, LONG_S, secondsOf, START_S } from '../audioLength';
 
 const text = (at: Uint8Array, i: number, s: string) => [...s].forEach((c, k) => (at[i + k] = c.charCodeAt(0)));
 
@@ -134,5 +134,19 @@ describe('decoding no more than a phone can hold', () => {
     vi.stubGlobal('URL', { createObjectURL: undefined }); // No player here to ask.
     expect(await decodeWithin(new ArrayBuffer(12 * 1024 * 1024), 22050)).toEqual({ sound: null, long: false, startOnly: false });
     expect(decoded).toEqual([]);
+  });
+});
+
+describe('a file that was cut says more than it holds', () => {
+  const cut = (d: ArrayBuffer) => d.slice(0, d.byteLength / 2);
+  it('a WAV, an MP3 with the encoder’s header, an M4A', () => {
+    for (const whole of [wav(20), mp3(20, { told: 766 }), m4a(20)]) {
+      expect(endsEarly(whole)).toBe(false);
+      expect(endsEarly(cut(whole))).toBe(true);
+    }
+  });
+  it('a file that says nothing of it, or is no recording: not known, so no', () => {
+    expect(endsEarly(new ArrayBuffer(0))).toBe(false);
+    expect(endsEarly(new Uint8Array(500).fill(7).buffer)).toBe(false);
   });
 });

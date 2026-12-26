@@ -258,7 +258,8 @@ export interface LivePackFile {
   ref: string;
   size?: number | null;
   created_at?: string;
-  local?: { path: string; directory: string };
+  /** `whole`: known to be all here (a copy 1.1.0 made may have broken off: livePackFiles packFileCut). */
+  local?: { path: string; directory: string; whole?: boolean };
   /** Downloads that failed in a row while online (the next automatic try waits longer: livePackStore). */
   tries?: number;
   /**
