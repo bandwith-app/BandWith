@@ -28,6 +28,8 @@ export const NumbersLine: React.FC<{ numbers: HomeNumber[]; title: string; child
   <section className="flex flex-col gap-3" aria-label={title} data-testid="home-numbers">
     <ul className="flex flex-wrap rounded-[24px] bg-card text-card-foreground overflow-hidden px-2">
       {numbers.map((n) => {
+        // What is read is in the name, in its order (WCAG 2.5.3): "3 Gigs".
+        const name = `${n.name}: ${n.value} ${n.label}`;
         const body = (
           <>
             <span className="[font-family:var(--font-display)] font-bold text-[19px] leading-[1.1] tracking-[-0.02em] tabular-nums whitespace-nowrap">{n.value}</span>
@@ -44,13 +46,13 @@ export const NumbersLine: React.FC<{ numbers: HomeNumber[]; title: string; child
               <button
                 type="button"
                 onClick={n.onOpen}
-                aria-label={`${n.name}: ${n.value}`}
+                aria-label={name}
                 className={cn(cls, 'transition-colors hover:bg-foreground/[0.04] active:bg-foreground/[0.08] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground')}
               >
                 {body}
               </button>
             ) : (
-              <span className={cls} aria-label={`${n.name}: ${n.value}`}>{body}</span>
+              <span className={cls} aria-label={name}>{body}</span>
             )}
           </li>
         );
