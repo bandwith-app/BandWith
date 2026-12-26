@@ -2371,7 +2371,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
                 type="button"
                 aria-label={t('Remove {title}', { title: song.title })}
                 onClick={() => setData(prev => ({ ...prev, setlist: prev.setlist.filter((_, i) => i !== idx) }))}
-                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-background bw-label-sm cursor-pointer hover:bg-foreground/[0.06]"
+                className="relative inline-flex items-center gap-1.5 min-h-9 px-4 py-1.5 rounded-[20px] bg-background bw-label-sm text-left cursor-pointer hover:bg-foreground/[0.06] after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']"
               >
                 {song.title}
                 <X aria-hidden className="w-3.5 h-3.5 opacity-60" />
