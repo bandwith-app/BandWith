@@ -544,12 +544,12 @@ export const getSetlists = async (
       // Page by page: past 1,000 rows in all, no setlist was kept with its songs, so none opened offline (Dec 23).
       const asked = Date.now();
       const { data: read, error: rowsError } = await readAllPages<{ id: string }>((from, to) =>
-        supabase
+        (supabase
           .from('setlist_songs')
           .select(options?.withRows ? '*, song:songs (duration_seconds)' : 'id, setlist_id, song:songs (duration_seconds)')
           .in('setlist_id', ids)
           .order('id')
-          .range(from, to));
+          .range(from, to)) as unknown as PromiseLike<{ data: { id: string }[] | null; error: unknown }>);
       if (!rowsError && read) {
         const rows = withMyKeys(read, asked);
         const totals = new Map<string, { count: number; seconds: number }>();
@@ -633,7 +633,7 @@ export const getSetlist = async (setlistId: string): Promise<{ data: SetlistWith
       data: {
         ...setlist,
         // A key changed here and not there yet (330): as it will be.
-        songs: withMyKeys(songs || [], asked),
+        songs: withMyKeys((songs || []) as unknown as { id: string }[], asked),
       },
       error: null,
     };
