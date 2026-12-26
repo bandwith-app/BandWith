@@ -387,7 +387,7 @@ const eventToEventItem = (event: Event): EventItem => {
     members: [],
     color:
       (status === "REHEARSAL") ? "bg-accent-rehearsal text-white"
-        : (status === "QUOTE") ? "bg-accent-quote text-white"
+        : (status === "QUOTE") ? "bg-accent-quote text-accent-quote-foreground"
         : (status === "DRAFT") ? "bg-black/20 text-foreground/60"
         : "bg-accent-gig text-accent-gig-foreground",
     notes: event.notes || undefined,
@@ -5028,7 +5028,7 @@ export default function AuthenticatedApp() {
         return {
           ...prev,
           status: 'QUOTE',
-          color: 'bg-accent-quote text-white',
+          color: 'bg-accent-quote text-accent-quote-foreground',
         };
       });
 

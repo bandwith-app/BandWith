@@ -147,6 +147,12 @@ describe('a day in large dots has air', () => {
     const width = (air: number) => Number(render(<DotText text="5:00" size={48} air={air} />).container.querySelector('svg')!.getAttribute('width'));
     expect(width(2)).toBeLessThan(width(1));
   });
+  it('a zero is open inside: with a slash it reads as an 8', () => {
+    const lit = (text: string) => render(<DotText text={text} size={56} />).container.querySelectorAll('circle').length;
+    expect(lit('0')).toBe(16);
+    expect(lit('8')).toBe(17);
+    expect(lit('0')).toBe(lit('O'));
+  });
 });
 
 describe('the facts under a song', () => {
