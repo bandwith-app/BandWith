@@ -2328,7 +2328,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri il gig o la prova. Sotto la scaletta, trova **Offline: … membri pronti su …**.",
+            "Apri il gig o la prova. Sotto la scaletta, trova **Offline: … su … pronti**.",
             "Se sono tutti pronti, dice “Tutti hanno la scaletta sul telefono.” Non devi fare altro.",
             "Altrimenti, tocca la riga. Elenca chi non è ancora pronto.",
             "Tocca **Ricorda** accanto a un nome. Riceve una sola push che gli chiede di scaricarla, e la riga dice quando, per esempio **Promemoria inviato: 15:10**.",

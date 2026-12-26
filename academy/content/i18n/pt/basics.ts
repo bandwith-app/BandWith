@@ -569,7 +569,7 @@ const basics: AreaText = {
           title: "O que dá para tocar",
           items: [
             "**Calendário**, ao lado de **A seguir**, abre o calendário.",
-            "Um toque em qualquer ponto do cartão **A seguir**, ou em **Abrir**, abre o evento; **Rotas** abre o local no seu app de mapas. Um show que passa da meia-noite continua ali, com **Até {time}**, até terminar.",
+            "Um toque em qualquer ponto do cartão **A seguir**, ou em **Abrir**, abre o evento; **Como chegar** abre o local no seu app de mapas. Um show que passa da meia-noite continua ali, com **Até {time}**, até terminar.",
             "No dia do evento o cartão diz **Hoje** e o botão grande dele é **Live**, que abre o evento no Live ([[stage-mode]]).",
             "Uma linha em **Em breve** abre esse evento.",
             "Em **Números**, **Shows** e **Ensaios** abrem o calendário só com eles. Para os admins, **Orçamentos** abre os orçamentos e **Fechado {year}** abre **Estatísticas**. Para os membros, **Em breve** e **Tocado {year}** abrem **Meu dinheiro**.",

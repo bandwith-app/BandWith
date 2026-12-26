@@ -7,7 +7,7 @@ import { useT } from '@/lib/i18n';
 /**
  * What an event holds, seen without scrolling (2.0, asked by the owners): each part by name with its
  * one real fact ("Setlist / 11 songs · 38 min"), and one tap opens the whole of it. An arrow down is
- * a part further down this same page.
+ * a part further down this same page. Three in a row on a small phone: a word ("Aufgaben") is never broken.
  */
 export const DetailTile: React.FC<{
   label: string;
@@ -29,11 +29,11 @@ export const DetailTile: React.FC<{
         haptic.tap();
         onOpen();
       }}
-      className="@container bg-card text-card-foreground rounded-[16px] min-h-[58px] min-w-0 px-3.5 py-2.5 flex flex-col justify-start gap-1.5 text-left cursor-pointer active:scale-[0.99] motion-reduce:active:scale-100 transition-transform"
+      className="@container bg-card text-card-foreground rounded-[16px] min-h-[58px] min-w-0 px-3.5 max-[359px]:px-2.5 py-2.5 flex flex-col justify-start gap-1.5 text-left cursor-pointer active:scale-[0.99] motion-reduce:active:scale-100 transition-transform"
     >
-      <span className="w-full flex items-start justify-between gap-1.5">
-        <span className="bw-label-xs text-muted-foreground min-w-0 [overflow-wrap:anywhere]">{label}</span>
-        <Arrow className="w-3.5 h-3.5 shrink-0 -mt-0.5 text-muted-foreground in-data-strong:w-[18px] in-data-strong:h-[18px] in-data-strong:-mb-1 in-data-strong:text-foreground" aria-hidden />
+      <span className="w-full flex items-start justify-between gap-1.5 @max-[80px]:gap-0.5">
+        <span className="bw-label-xs text-muted-foreground min-w-0 [overflow-wrap:anywhere] @max-[80px]:!tracking-[-0.04em]">{label}</span>
+        <Arrow className="w-3.5 h-3.5 shrink-0 -mt-0.5 text-muted-foreground in-data-strong:w-[18px] in-data-strong:h-[18px] in-data-strong:-mb-1 in-data-strong:text-foreground @max-[80px]:!w-3.5 @max-[80px]:!h-3.5" aria-hidden />
       </span>
       <span className={cn('[font-family:var(--font-display)] font-bold text-[17px] leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere] @max-[80px]:text-[15px]')}>
         {/* What needs a look says so in words, with the mark beside it: no color of its own. */}

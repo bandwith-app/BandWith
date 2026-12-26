@@ -49,7 +49,7 @@ import { cn } from '@/app/components/ui/utils';
 import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { useRailAction, useRailOwnsChrome } from '@/lib/railActions';
 import { DotText } from '@/app/components/bw';
-import { HeadName, IconButton, NavBackButton, BwSheet } from '@/app/components/bw/Screen';
+import { IconButton, NavBackButton, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { PollSongsNotSaved } from '@/app/components/rehearsal/PollSongsNotSaved';
 import { usePollSongsWaiting } from '@/lib/pollSongsRetry';
@@ -2885,12 +2885,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   ) : null;
 
   // The hero top bar's actions, also on the pinned bar.
-  const topBarActions = (
+  const topBarActions = (pinned: boolean) => (
     <>
       <AcademyHelpButton
         article={isPersonalGig ? 'personal-gigs' : isRehearsal ? 'the-rehearsal-page' : isQuote ? 'quotes-overview' : 'gig-workspace'}
         variant="event"
-        className="ml-auto"
+        // Pinned on a phone the room is the gig's name: the help is at the top of the page.
+        className={cn('ml-auto', pinned && 'max-[479px]:hidden')}
       />
       {/* On the day the Stage entry is the bottom primary instead (U2.2). */}
       {canStage && !stageInRail && primary?.kind !== 'live' && (
@@ -3061,7 +3062,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <DetailTiles three>
             <DetailTile
               testId="tile-lineup"
-              label={t('Going')}
+              label={t('Going', { context: 'tile' })}
               value={membersLoading && !dbMembers ? null : membersError && !dbMembers ? t('Not loaded') : memberCount === 0 ? t('Nobody yet') : t('{done} of {total}', { done: confirmedExact, total: memberCount })}
               warn={!!membersError && !dbMembers}
               onOpen={() => setActiveSheet('lineup')}
@@ -3079,7 +3080,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {showTodos && (
               <DetailTile
                 testId="tile-todos"
-                label={t('To-dos')}
+                label={t('To-dos', { context: 'tile' })}
                 value={
                   eventTasksError && eventTasks.length === 0
                     ? t('Not loaded')
@@ -4235,8 +4236,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             >
               <div className="flex items-center justify-between gap-3 h-11 -mt-1">
                 <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" onClick={onClose} offlineMark />
-                {!heroUnderBar && <HeadName shown>{event.title}</HeadName>}
-                {topBarActions}
+                {!heroUnderBar && <FitText as="span" aria-hidden data-testid="ed-pinned-name" text={event.title} sizes={[18, 16, 14]} thenLines={[{ size: 13, lines: 3 }]} wholeWords className="flex-1 bw-h3" />}
+                {topBarActions(true)}
               </div>
               {jumpTargets.length > 0 && (
                 <nav aria-label={t('Gig workspace')} className="flex items-center gap-0.5 -mx-1 overflow-x-auto [scrollbar-width:none]">
@@ -4282,7 +4283,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {/* Top bar: back + stage mode / options (pinned below once scrolled) */}
               <div className={cn('bw-ed-topbar flex items-center justify-between gap-3 h-11 -mt-1 empty:hidden', pinnedBar && 'invisible')}>
                 <NavBackButton pane variant="event" onClick={onClose} />
-                {topBarActions}
+                {topBarActions(false)}
               </div>
 
               {strongHero ? (

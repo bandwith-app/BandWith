@@ -618,7 +618,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   };
 
   const channelName = (c: string | null) =>
-    c === 'whatsapp' ? 'WhatsApp' : c === 'sms' ? t('Text message') : c === 'email' ? t('Email') : c === 'copy' ? t('copied link') : null;
+    c === 'whatsapp' ? 'WhatsApp' : c === 'sms' ? t('Text message') : c === 'email' ? t('Email', { context: 'channel' }) : c === 'copy' ? t('copied link') : null;
 
   const activityText = (a: QuoteActivity): string => {
     const via = channelName(a.channel);
@@ -723,7 +723,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const readdressNotice = draftReaddressed ? (
     <div role="alert" data-testid="quote-reply-readdressed" className="flex flex-col gap-2 rounded-[20px] border border-border p-4">
       <p className="bw-body-sm">{t('This conversation is now with {name}. Check your reply before you send it.', { name: [recipientName, recipientEmail].filter(Boolean).join(' · ') })}</p>
-      <PillButton size="md" variant="outline" onClick={() => setDraftTo(recipientKey)}>
+      <PillButton size="md" variant="outline" className="!whitespace-normal !leading-[1.1]" onClick={() => setDraftTo(recipientKey)}>
         {t('Write to {name}', { name: recipientName })}
       </PillButton>
     </div>
@@ -1251,7 +1251,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           )}
           {!asking && replyForm}
           {!asking && !revoked && !writing && (
-            <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<MessageSquare className="w-4 h-4" />} onClick={openReply}>
+            <PillButton size="md" variant="outline" fullWidth={false} className="self-start max-w-full !whitespace-normal !leading-[1.1] text-left" icon={<MessageSquare className="w-4 h-4 shrink-0" />} onClick={openReply}>
               {toClient((name) => t('Write to {name}', { name }), t('Write to the client'))}
             </PillButton>
           )}

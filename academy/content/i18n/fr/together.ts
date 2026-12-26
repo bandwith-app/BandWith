@@ -116,7 +116,7 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Ouvre la répétition depuis le **Calendrier** ou l’accueil.",
-            "Touche ce que tu veux changer : le jour et les horaires, le crayon à côté du lieu, **Présent**, ou **MODIFIER** à côté des morceaux, de **NOTES POUR LE GROUPE** ou de **COÛT DU STUDIO**. Les tâches s’écrivent sur la page, dans **TÂCHES**.",
+            "Touche ce que tu veux changer : le jour et les horaires, le crayon à côté du lieu, **Qui vient**, ou **MODIFIER** à côté des morceaux, de **NOTES POUR LE GROUPE** ou de **COÛT DU STUDIO**. Les tâches s’écrivent sur la page, dans **TÂCHES**.",
             "Une feuille s’ouvre avec cette partie seulement. **Titre, date et horaires** a aussi **Répétition** ; **Effectif** a **Tout sélectionner**.",
             "Touche **Enregistrer**. Le bouton reste inactif tant que rien n’a changé.",
           ],
@@ -253,7 +253,7 @@ const together: AreaText = {
             "**Live**, en haut à droite : les morceaux avec paroles, accords et lumière du tempo, l’admin aux commandes ([[stage-mode]]). Le jour de la répétition, **Ouvrir Live** est le grand bouton du bas ; sans morceaux, l’admin y voit **Choisir les morceaux**.",
             "Le jour, les horaires et la durée, ensemble. Les admins les touchent pour les changer. Le lieu est sous le titre, avec **CARTE**.",
             "**Régie**, sous les morceaux (admins) : un membre peut lancer l’audio et faire avancer l’écran de tous pour cette répétition seulement ([[stage-manager]]).",
-            "**Présent**, **Notes** et **Tâches** : en un geste, qui vient et les réponses, les notes sur les morceaux, et ce qu’il faut préparer.",
+            "**Qui vient**, **Notes** et **Tâches** : en un geste, qui vient et les réponses, les notes sur les morceaux, et ce qu’il faut préparer.",
             "Les morceaux du jour. Touches-en un pour l’ouvrir et le travailler ; **MODIFIER** (admins) ou **SETLIST** ouvre la liste entière.",
             "**NOTES POUR LE GROUPE** : l’objectif ou la note de la répétition, s’il y en a une (les notes par morceau sont sous **NOTES DE RÉPÉTITION**).",
             "**TÂCHES** : ce qu’il faut préparer, qui s’en charge et combien sont faites. Touche une tâche pour la cocher.",
@@ -266,7 +266,7 @@ const together: AreaText = {
           rows: [
             { role: "admin", text: "Voit tout ce qui précède, y compris **COÛT DU STUDIO**, et peut modifier ou supprimer la répétition." },
             { role: "member", text: "Voit la répétition seulement si l’admin l’y a mis : horaires, lieu, qui vient, morceaux, notes et tâches. Le coût du studio n’est pas montré aux membres. Pour se retirer, c’est dans **Options**." },
-            { role: "deputy", text: "Un remplaçant réservé pour le concert voit les répétitions faites pour lui : l’invitation, une nouvelle date, heure ou lieu et l’annulation, dans l’appli ou par e-mail. Si la répétition se répète, il voit à quel rythme et jusqu’à quand, et toutes les dates vont dans son calendrier. Les morceaux sont sur sa page ; les nouveaux morceaux arrivent aux remplaçants sur BandWith en notification, sans e-mail. Il répond **J'y suis** ou **Je ne peux pas**. S’il a dit non et que la date change, le groupe peut lui redemander. Si le concert est annulé, ses répétitions sont aussi annulées pour lui ; quand le concert est rétabli, on lui redemande pour les répétitions encore à venir avant celui-ci. Les autres répétitions du groupe restent cachées." },
+            { role: "deputy", text: "Un remplaçant réservé pour le concert voit les répétitions faites pour lui : l’invitation, une nouvelle date, heure ou lieu et l’annulation, dans l’appli ou par e-mail. Si la répétition se répète, il voit à quel rythme et jusqu’à quand, et toutes les dates vont dans son calendrier. Les morceaux sont sur sa page ; les nouveaux morceaux arrivent aux remplaçants sur BandWith en notification, sans e-mail. Il répond **Je viens** ou **Je ne peux pas**. S’il a dit non et que la date change, le groupe peut lui redemander. Si le concert est annulé, ses répétitions sont aussi annulées pour lui ; quand le concert est rétabli, on lui redemande pour les répétitions encore à venir avant celui-ci. Les autres répétitions du groupe restent cachées." },
           ],
         },
         {
@@ -289,8 +289,8 @@ const together: AreaText = {
           type: "steps",
           title: "Répondre",
           items: [
-            "Sur l’accueil, dans **À toi**, ou dans les alertes (la cloche), touche **J'y suis** ou **Je ne peux pas** sur la ligne de la répétition. Ou ouvre la répétition depuis **Calendrier**.",
-            "Sur sa page, **Tu viens ?** est dans la barre du bas, avec **J'y suis** et **Je ne peux pas**. Elle dit quand répondre au plus tard, pour que l’admin confirme la salle.",
+            "Sur l’accueil, dans **À toi**, ou dans les alertes (la cloche), touche **Je viens** ou **Je ne peux pas** sur la ligne de la répétition. Ou ouvre la répétition depuis **Calendrier**.",
+            "Sur sa page, **Tu viens ?** est dans la barre du bas, avec **Je viens** et **Je ne peux pas**. Elle dit quand répondre au plus tard, pour que l’admin confirme la salle.",
             "Pour la changer, touche **Changer** à côté de **Ta réponse** et choisis de nouveau. Si l’app dit que les admins ne sont pas encore prévenus, ta réponse est enregistrée : touche **Réessayer** pour envoyer l’avis.",
           ],
         },

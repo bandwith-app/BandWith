@@ -72,7 +72,8 @@ export const PollRow: React.FC<{
 
   return (
     <li {...card} className="flex items-center gap-3 px-4 py-3 min-h-[72px]" data-testid="poll-row" data-poll-step={step}>
-      <span aria-hidden className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5">
+      {/* On a small phone its room is the title's: the dot and the words say what it is. */}
+      <span aria-hidden className="max-[359px]:hidden w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5">
         <Poll />
       </span>
       <span className="flex-1 min-w-0 flex flex-col gap-1">
@@ -80,7 +81,7 @@ export const PollRow: React.FC<{
           <span aria-hidden className="w-2 h-2 rounded-full shrink-0 bg-accent-rehearsal" />
           <span className="min-w-0" data-part="kind">{kind}</span>
         </span>
-        <span className={cn(ROW_TITLE, 'line-clamp-2')} data-part="title">{title}</span>
+        <span className={cn(ROW_TITLE, 'line-clamp-2 max-[359px]:line-clamp-3')} data-part="title">{title}</span>
         {/* A line each: joined, the first line ended on a loose dot. */}
         {meta.filter(Boolean).map((line, i) => (
           <span key={i} className="bw-label-sm text-muted-foreground line-clamp-2">{line}</span>

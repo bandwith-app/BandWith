@@ -38,7 +38,7 @@ const gigs: AreaText = {
           title: "Ce que dit la ligne d’une date",
           items: [
             "Le jour, le titre, les horaires et le lieu, et ce que c’est : **CONCERT**, **RÉPÉTITION**, **DEVIS**, **PERSO**, ou un brouillon que toi seul vois.",
-            "Ta réponse : **Tu en es**, ou **Répondre** quand le groupe attend encore. Puis combien sont là, par exemple 5 sur 5.",
+            "Ta réponse : **Tu viens**, ou **Répondre** quand le groupe attend encore. Puis combien sont là, par exemple 5 sur 5.",
             "Une date à laquelle tu as dit non reste dans la liste, en gris, avec **Tu ne peux pas venir** et **Je peux venir**. Voir [[drop-out-of-a-gig]].",
             "**Infos manquantes** quand il manque encore quelque chose, comme la salle ou le cachet. Touche-le pour voir la liste ; les admins touchent une ligne pour la compléter.",
             "Avec deux groupes ou plus, le nom du groupe avec sa couleur, sur les jours aussi. Un admin choisit la couleur dans les détails du groupe ([[band-logo-and-details]]).",
@@ -243,7 +243,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Ce qui se passe ensuite",
           items: [
-            "Le concert est dans le calendrier de toute la formation. Toi, tu en es ; les autres reçoivent une invitation avec leur propre cachet seulement ([[gig-notifications]]).",
+            "Le concert est dans le calendrier de toute la formation. Toi, tu y es déjà ; les autres reçoivent une invitation avec leur propre cachet seulement ([[gig-notifications]]).",
             "Sans connexion, ou si l’enregistrement échoue, rien n’est perdu : le concert reste sur l’appareil ou dans tes brouillons.",
           ],
         },
@@ -575,7 +575,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Le haut de la page",
           items: [
-            "Le nombre de jours restants, le titre, et **Tu en es** si tu as dit oui.",
+            "Le nombre de jours restants, le titre, et **Tu viens** si tu as dit oui.",
             "La salle et son adresse : touche-les (ou **CARTE**) pour l’itinéraire. La météo apparaît quand le concert approche.",
             "Les horaires ensemble : **Arrivée**, **Balance**, **Concert** et **Fin**. Les admins les touchent pour les changer.",
             "Chaque partie à portée de doigt : **Setlist**, **Kit matériel** (pour un membre, **Tu apportes**), **Formation**, **Fiche technique & scène** et **Argent** (pour un membre, **Ton cachet**).",
@@ -586,7 +586,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Le bouton du bas est la prochaine étape",
           items: [
-            "Pas encore répondu ? Une barre fixe en bas demande **Tu en es ?** avec **J'y suis** et **Je ne peux pas** ([[answer-a-gig-invitation]]).",
+            "Pas encore répondu ? Une barre fixe en bas demande **Tu viens ?** avec **Je viens** et **Je ne peux pas** ([[answer-a-gig-invitation]]).",
             "Avant le concert, les admins : **Voir ce qui manque** liste ce qui manque encore, chaque chose avec son chemin ([[show-readiness]]). S’il ne manque rien, il n’y a pas de bouton.",
             "Avant le concert, les membres : les tâches qu’on t’a confiées, ou **Revoir les morceaux**.",
             "Le jour même : **Ouvrir Live**. La page commence par le prochain horaire, **Itinéraire** et, sur une ligne, ce qui manque encore.",
@@ -1354,7 +1354,7 @@ const gigs: AreaText = {
       summary: "Accepte ou refuse un concert, vois ton cachet et qui d’autre joue, et vérifie les conflits.",
       roles: ["member", "admin"],
       kind: "task",
-      keywords: ["répondre", "rsvp", "accepter un concert", "refuser un concert", "invitation", "tu en es", "disponibilité"],
+      keywords: ["répondre", "rsvp", "accepter un concert", "refuser un concert", "invitation", "tu viens", "disponibilité"],
       related: ["drop-out-of-a-gig", "gig-notifications", "free-slots-and-conflicts", "what-members-see-on-a-gig"],
       body: [
         { type: "p", text: "Quand un admin t’ajoute à un concert, tu reçois une **Invitation concert**. Réponds sur l’accueil, dans les alertes ou sur le concert : c’est la même réponse partout." },
@@ -1362,7 +1362,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Réponds en un geste",
           items: [
-            "Sur l’accueil, dans **À toi**, ou dans les alertes (la cloche), dans **En attente de ta réponse** : touche **J'y suis** ou **Je ne peux pas** sur la ligne du concert.",
+            "Sur l’accueil, dans **À toi**, ou dans les alertes (la cloche), dans **En attente de ta réponse** : touche **Je viens** ou **Je ne peux pas** sur la ligne du concert.",
             "Ta réponse s’affiche à sa place, avec **Annuler** et **Ajouter une note** pour les admins.",
           ],
         },
@@ -1372,7 +1372,7 @@ const gigs: AreaText = {
           items: [
             "Touche la ligne pour ouvrir le concert : quand, où, **Ton cachet**, qui d’autre joue et la setlist.",
             "Si tu as déjà quelque chose ce jour-là, l’app le dit avant que tu répondes.",
-            "Dans la barre du bas, **Tu en es ?**, touche **J'y suis** ou **Je ne peux pas**.",
+            "Dans la barre du bas, **Tu viens ?**, touche **Je viens** ou **Je ne peux pas**.",
           ],
         },
         { type: "p", text: "Pas de connexion ? Ta réponse et ta note restent sur l’appareil et partent quand tu es de nouveau en ligne." },
@@ -1380,7 +1380,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Ce qui se passe",
           items: [
-            "Un oui met le concert dans ton calendrier avec **Tu en es** et prévient les admins du groupe.",
+            "Un oui met le concert dans ton calendrier avec **Tu viens** et prévient les admins du groupe.",
             "Si tu as dit que tu ne pouvais pas et que le concert change de date, sa notification montre le nouveau jour et l’ancien (« Avant : … ») : touche **Je peux jouer** pour dire oui d’une seule touche, ou **Toujours pas**.",
             "Si tu refuses, la date reste dans ton Calendrier, en gris, avec **Tu ne peux pas venir** et **Je peux venir**, au cas où ça change. Si tu ne l’avais pas encore accepté, les admins reçoivent un avis calme **Refusé** disant que tu ne peux pas venir, avec ta note. Si tu avais dit Présent, ils sont prévenus que tu t’es retiré et qu’il faut un remplaçant.",
           ],
@@ -1439,7 +1439,7 @@ const gigs: AreaText = {
           title: "Ce que voit le groupe",
           items: [
             "Chaque musicien de la formation reçoit une seule invitation pour toutes les soirées, avec son propre cachet uniquement.",
-            "Il répond une fois : **J'y suis toutes les soirées**, ou **Certaines soirées, je ne peux pas** pour cocher celles qu’il ne peut pas faire. Sur ces soirées, les admins voient comment trouver un remplaçant, comme pour tout concert ([[find-a-deputy]]).",
+            "Il répond une fois : **Je viens toutes les soirées**, ou **Certaines soirées, je ne peux pas** pour cocher celles qu’il ne peut pas faire. Sur ces soirées, les admins voient comment trouver un remplaçant, comme pour tout concert ([[find-a-deputy]]).",
             "La liste du calendrier montre la résidence en une seule carte : « Résidence », ses jours (ven. et sam.) avec l’icône de répétition, la prochaine soirée et les deux suivantes. L’Accueil ne montre que sa prochaine soirée. Une soirée qui demande de l’attention (quelqu’un absent, pas encore de remplaçant) apparaît à part. Chaque soirée porte l’icône de répétition dans le calendrier.",
           ],
         },
@@ -1522,7 +1522,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Répondre",
           items: [
-            "Dans **Tu seras là ?**, le remplaçant répond **J'y suis**, **Pas encore sûr** ou **Je ne peux pas**, avec un message au groupe facultatif. La page qui s’ouvre depuis le lien a les trois mêmes réponses.",
+            "Dans **Tu seras là ?**, le remplaçant répond **Je viens**, **Pas encore sûr** ou **Je ne peux pas**, avec un message au groupe facultatif. La page qui s’ouvre depuis le lien a les trois mêmes réponses.",
             "L’état indique ensuite **La place est à toi**, **Tu confirmeras plus tard** ou **Tu as dit que tu ne pouvais pas**. **Modifier ta réponse** permet de la changer.",
             "Si le groupe change ensuite la date, les horaires ou la salle, la demande affiche **Quelque chose a changé** avec les anciennes et nouvelles valeurs, et propose **Toujours OK**. Le remplaçant est prévenu aussi : un push dans l’app, ou un email sans compte.",
             "La veille du concert, un remplaçant qui a dit oui reçoit un rappel avec l’installation, l’heure de début et le lieu (par email sans compte).",

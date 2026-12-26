@@ -57,7 +57,7 @@ const LEFT_BEHIND: Record<L, { word: RegExp; fine?: RegExp }> = {
   de: { word: /aushilfe|\bline-?up\b|\bsubs\b|benachrichtigung/i, fine: /High-output PA/ },
   es: { word: /\bbolos?\b|\bgigs?\b|suplente|^Repertorio, tareas|\bvuestr[oa]s?\b/i },
   // "vous" is for the client's texts, and for two people at once.
-  fr: { word: /\bgigs?\b|\brider\b|\bline-?up\b|\b(vous|votre|vos)\b|\b(?!(chez|assez|rendez)\b)\w+ez\b/i, fine: /both|quote|only you and the admins|^(Read it and download the PDF|Is that OK for you|Scan to pay|Please |Open it here to accept it|Save the date$|You accepted: )/ },
+  fr: { word: /tu en es\b|j['’]y suis|\bgigs?\b|\brider\b|\bline-?up\b|\b(vous|votre|vos)\b|\b(?!(chez|assez|rendez)\b)\w+ez\b/i, fine: /both|quote|only you and the admins|^(Read it and download the PDF|Is that OK for you|Scan to pay|Please |Open it here to accept it|Save the date$|You accepted: )/ },
   pt: { word: /\bgigs?\b|\b(teus?|tuas?|tens|estás|ficheiros?|morada|registad[oa]s?|partilh\w+|secç\w+)\b/i },
 };
 
@@ -74,6 +74,13 @@ describe('words that share a line with others', () => {
     const d = DICTIONARIES[l];
     const box = `${d['Rider v{version}|tile'] ?? d['Rider v{version}']} · ${d['{count} inputs']}`.replace('{version}', '3').replace('{count}', '13');
     expect(box.length).toBeLessThanOrEqual(21);
+  });
+
+  // Three boxes in a row on a 320 phone: a word of nine letters is broken ("Présen / t", "2 pendient / es").
+  it.each(LANGS)('the three boxes of a rehearsal break no word in %s', (l) => {
+    const d = DICTIONARIES[l];
+    const words = [d['Going|tile'], d['Notes'], d['To-dos|tile'], d['New note'], d['{count} open'].replace('{count}', '2')].join(' ').split(' ');
+    expect(words.filter((w) => w.length > 8)).toEqual([]);
   });
 
   it.each(LANGS)('the balance on a quote says its state in few words in %s', (l) => {

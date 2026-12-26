@@ -30,6 +30,8 @@ every screen, in the messages the band gets and in the Academy.
 - For the client a gig is their event: "evento", "concerto", "Veranstaltung".
   In a residency Italian says "serata" for one night.
 - Italian: how many of a group is "su" ("3 su 5 ci sono"), where you are is "di" ("Pagina 1 di 3").
+- "Are you in?" and its answer say the same verb: "Ci sei?" "Ci sono", "Bist du dabei?" "Bin dabei",
+  "¿Te apuntas?" "Me apunto", "Tu viens ?" "Je viens". Never "Tu en es".
 - "sub" for a subwoofer (the PA package) is not a musician: leave it.
 
 ## One English word, two meanings
@@ -45,6 +47,9 @@ When a word means two things, give each its own key with a context,
 | COMING UP, payouts | money the band still pays out | DA PAGARE |
 | None yet, kit | a gear kit | Ancora nessuno |
 | Confirmed, count | several gigs | Confermati |
+| Going, tile | the box that opens who comes | Chi c’è |
+| To-dos, tile | the box that opens them | Da fare |
+| Email, channel | "Sent via email", inside a sentence | email |
 | My key, pill | the short label where three share a row | Tonalità |
 
 The same goes for gender and number: "None", "Ready" or "Declined" next to
