@@ -260,3 +260,8 @@ describe('Tempo map › bar 1 from the track (live-ready songs §6)', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(null, null));
   });
 });
+
+it('what can be pressed has an edge: the two ways in, the listening, the next change', () => {
+  sheet();
+  for (const name of ['From a click track', 'From a MIDI file', 'Listen with the click', 'Add a tempo change']) expect(screen.getByRole('button', { name }).className, name).toContain('border-');
+});

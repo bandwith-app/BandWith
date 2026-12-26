@@ -6331,7 +6331,7 @@ const dict: Dictionary = {
   "Together: “{first}” and “{second}”": "Ensemble : « {first} » et « {second} »",
   "Both lines stay lit while they sing together.": "Les deux lignes restent allumées tant qu’elles sont chantées ensemble.",
   "Play the track and tap when each line starts. Live then follows the lines where they’re sung.": "Lancez la piste et tapez quand chaque ligne commence. Live suit ensuite les lignes là où elles sont chantées.",
-  "Bar 1 is at 0:00 in the track. If the track has a count-in, set bar 1 under Tempo map first.": "La mesure 1 est à 0:00 dans la piste. Si la piste a un décompte, réglez d’abord la mesure 1 dans Carte de tempo.",
+  "Bar 1 is at 0:00 in the track. If the track has a count-in, set bar 1 under Tempo changes first.": "La mesure 1 est à 0:00 dans la piste. Si la piste a un décompte, réglez d’abord la mesure 1 dans Changements de tempo.",
   "The track can’t be played here. Use bars per line instead.": "La piste ne peut pas être lue ici. Utilisez plutôt les mesures par ligne.",
   "Every line is tapped.": "Toutes les lignes sont marquées.",
   "Back 5 s": "Retour 5 s",

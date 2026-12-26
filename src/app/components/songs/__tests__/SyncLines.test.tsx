@@ -482,3 +482,13 @@ describe('Sync lines on a cut track (D4)', () => {
     await waitFor(async () => expect(await row()).toHaveTextContent('Tapped along the whole track: it now plays only some sections.'));
   });
 });
+
+it('Lyrics timing: Play looks like a button, and bar 1 is looked for under the name its window has', async () => {
+  svc.load.mockResolvedValue({ source: stored({ firstDownbeatMs: null }), error: null });
+  field();
+  await waitFor(async () => expect(await row()).not.toBeDisabled());
+  fireEvent.click(await row());
+  const dialog = await screen.findByRole('dialog');
+  expect(within(dialog).getByRole('button', { name: 'Play' }).className).toContain('border-');
+  expect(dialog).toHaveTextContent('set bar 1 under Tempo changes first');
+});

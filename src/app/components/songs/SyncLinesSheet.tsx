@@ -463,7 +463,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     <>
       <p className="bw-body-sm text-white/70">{t('Play the track and tap when each line starts. Live then follows the lines where they’re sung.')}</p>
       {firstDownbeatMs == null && !tempo && (
-        <p className="bw-body-sm text-white/60">{t('Bar 1 is at 0:00 in the track. If the track has a count-in, set bar 1 under Tempo map first.')}</p>
+        <p className="bw-body-sm text-white/60">{t('Bar 1 is at 0:00 in the track. If the track has a count-in, set bar 1 under Tempo changes first.')}</p>
       )}
     </>
   );
@@ -501,7 +501,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     >
       <div className="flex items-center gap-2">
         <PillButton
-          variant="ghost"
+          variant="outline"
           size="md"
           fullWidth={false}
           icon={playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}

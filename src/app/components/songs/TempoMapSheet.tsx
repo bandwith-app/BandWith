@@ -297,11 +297,11 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
         {stale && <p className="bw-body-sm text-white">{t('The saved map was made for another track. Make it again for this one.')}</p>}
 
         <div role="group" aria-label={t('Make it from')} className="flex flex-col gap-2">
-          <PillButton variant="ghost" icon={<Upload className="w-4 h-4" />} disabled={!!busy} onClick={() => clickInput.current?.click()}>
+          <PillButton variant="outline" icon={<Upload className="w-4 h-4" />} disabled={!!busy} onClick={() => clickInput.current?.click()}>
             {t('From a click track')}
           </PillButton>
           <input ref={clickInput} type="file" accept="audio/*" hidden aria-label={t('Click track file')} onChange={(e) => onPicked(e, fromClick)} />
-          <PillButton variant="ghost" icon={<FileMusic className="w-4 h-4" />} disabled={!!busy} onClick={() => midiInput.current?.click()}>
+          <PillButton variant="outline" icon={<FileMusic className="w-4 h-4" />} disabled={!!busy} onClick={() => midiInput.current?.click()}>
             {t('From a MIDI file')}
           </PillButton>
           <input ref={midiInput} type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden aria-label={t('MIDI file')} onChange={(e) => onPicked(e, fromMidi)} />
@@ -392,7 +392,7 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
         </fieldset>
 
         <PillButton
-          variant="ghost"
+          variant="outline"
           icon={playing ? <Square className="w-4 h-4" /> : <Play className="w-4 h-4" />}
           disabled={!track || !clickSegs.length}
           onClick={() => (playing ? stopPreview() : startPreview())}
@@ -437,7 +437,7 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
               </li>
             ))}
           </ol>
-          <PillButton variant="ghost" icon={<Plus className="w-4 h-4" />} onClick={addSeg}>
+          <PillButton variant="outline" icon={<Plus className="w-4 h-4" />} onClick={addSeg}>
             {segments.length ? t('Add a tempo change') : t('Add the first tempo')}
           </PillButton>
           {segments.length > 0 && !valid && <p className="bw-body-sm text-white">{t('Each change comes after the one before, between 20 and 400 BPM.')}</p>}
