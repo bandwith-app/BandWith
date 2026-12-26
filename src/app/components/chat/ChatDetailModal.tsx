@@ -1784,7 +1784,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           </div>
 
           <div className="flex-1 min-w-0 flex flex-col">
-            <h3 className="bw-h3 text-foreground line-clamp-3 [overflow-wrap:anywhere]">
+            <h3 data-chat-name className="bw-h3 text-foreground line-clamp-3 [overflow-wrap:anywhere]">
               {displayTitle}
             </h3>
             {/* UX audit B-3: the count opens who is in this chat. Its 44 px reach over the title and the row's padding. */}

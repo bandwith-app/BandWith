@@ -113,7 +113,7 @@ const ChatAvatar: React.FC<{ chat: ChatItem }> = ({ chat }) => {
             }}
           />
         ) : (
-          <span className="bw-h3 tracking-[-0.01em]">{chat.initials}</span>
+          <span data-held-size style={{ '--held-size': '18px' } as React.CSSProperties} className="bw-h3 tracking-[-0.01em]">{chat.initials}</span>
         )}
       </div>
       {chat.isOnline && (

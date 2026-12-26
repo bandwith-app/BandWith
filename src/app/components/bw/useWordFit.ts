@@ -2,6 +2,7 @@ import React from 'react';
 import { onFontsChanged } from '@/lib/fontsChanged';
 import { watchSize } from '@/lib/watchSize';
 import { tryStyles } from '@/lib/tryStyles';
+import { ownSizeFirst } from '@/lib/wholeWords';
 
 /** Smaller sizes (px) a screen title steps down to, after its class size. */
 export const WORD_FIT_STEPS = {
@@ -59,6 +60,7 @@ export function useWordFit(ref: React.RefObject<HTMLElement | null>, steps: read
       lastWidth = width;
       lastText = text;
       let chosen: number | undefined = steps[steps.length - 1];
+      ownSizeFirst(el);
       tryStyles(el, () => {
         // A word too wide for the line now runs out of the box (scrollWidth)
         // instead of wrapping inside itself.

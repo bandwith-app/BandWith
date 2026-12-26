@@ -69,6 +69,7 @@ const NewChatButton: React.FC = () => {
       icon={<Edit className="w-[18px] h-[18px] shrink-0" />}
       aria-label={name}
       onClick={() => window.dispatchEvent(new CustomEvent('bw:new-chat'))}
+      data-new-chat
       className="min-w-0 whitespace-normal text-left leading-none"
     >
       {t('New chat')}
@@ -181,6 +182,7 @@ export const Header: React.FC<HeaderProps> = ({
         transition={HEADER_SPRING}
         // The phone's larger text (src/styles/large-text.css): as tall as its words.
         data-home-head={activeTab === 'Chat' || activeTab === 'Events' ? undefined : ''}
+        data-tab-head={activeTab === 'Chat' || activeTab === 'Events' ? '' : undefined}
         style={{ willChange: 'height' }}
         className="relative w-full overflow-hidden"
       >
@@ -196,7 +198,9 @@ export const Header: React.FC<HeaderProps> = ({
                 }}
                 transition={HEADER_SPRING}
                 style={{ willChange: 'transform, opacity' }}
-                className="bw-label-sm text-muted-foreground leading-none origin-top-left truncate h-[13px]"
+                data-head-part
+                data-held-size
+                className="bw-label-sm [--held-size:11px] text-muted-foreground leading-none origin-top-left truncate h-[13px]"
               >
                 {t('Messages')}
               </motion.span>
@@ -207,7 +211,9 @@ export const Header: React.FC<HeaderProps> = ({
                   y: isScrolled ? -12 : 0,
                 }}
                 transition={HEADER_SPRING}
-                style={{ willChange: 'transform' }}
+                style={{ willChange: 'transform', '--longest': longestWord(t('Chat')) } as React.CSSProperties}
+                data-head-part
+                data-chat-title
                 className="bw-display-lg text-foreground origin-top-left"
               >
                 {t('Chat')}
@@ -224,6 +230,7 @@ export const Header: React.FC<HeaderProps> = ({
                 }}
                 transition={HEADER_SPRING}
                 style={{ willChange: 'transform, opacity' }}
+                data-head-part
                 className="flex items-center gap-1.5 min-w-0 h-[15px] leading-none origin-top-left"
               >
                 {/* Band eyebrow: which band's calendar this is, at a glance. */}
@@ -237,6 +244,7 @@ export const Header: React.FC<HeaderProps> = ({
                   y: isScrolled ? -12 : 0,
                 }}
                 transition={HEADER_SPRING}
+                data-head-part
                 className="origin-top-left"
                 style={{ willChange: 'transform' }}
               >
