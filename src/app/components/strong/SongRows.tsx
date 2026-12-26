@@ -91,9 +91,9 @@ export const SetlistDisplay: React.FC<{ songs: DisplaySong[]; className?: string
   const long = minutes >= 60;
   const sets = new Set(songs.map((s) => s.setNumber ?? 1)).size;
   return (
-    <section data-testid="setlist-display" aria-label={t('Setlist')} className={cn(DISPLAY, 'rounded-[24px] px-4 pt-3.5 pb-3 flex flex-col gap-2.5', className)}>
+    <section data-testid="setlist-display" aria-label={t('Setlist')} className={cn(DISPLAY, 'rounded-[24px] px-5 pt-5 pb-4 flex flex-col gap-3.5', className)}>
       <span className="flex items-end gap-2">
-        <DotText text={long ? `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}` : String(minutes)} size={48} label={t('Total running time {duration}', { duration: long ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes} min` })} />
+        <DotText text={long ? `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}` : String(minutes)} size={48} air={2} label={t('Total running time {duration}', { duration: long ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes} min` })} />
         <span aria-hidden className="bw-display !text-[20px]">{long ? 'h' : 'min'}</span>
         {sets > 1 && <span aria-hidden className="flex-1 text-right bw-label-sm">{t('{count} sets', { count: sets })}</span>}
       </span>

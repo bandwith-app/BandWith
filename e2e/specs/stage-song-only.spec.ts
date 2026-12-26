@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { openEvent, systemBack, SEED, fullScreenOf } from '../support/flows';
 import { openWith } from '../support/rehearsal';
-import { openWithFocusSongs, WEEKLY } from '../support/live';
+import { openWithFocusSongs, turnLiveV2Off, WEEKLY } from '../support/live';
 
 /**
  * "Song only" in gig Stage mode and rehearsal Live mode: the song (lyrics,
@@ -11,6 +11,8 @@ import { openWithFocusSongs, WEEKLY } from '../support/live';
  * bottom. Asked by the band (11-20): reading on stage without the run of
  * show, the tabs and the status lines in the way. One way in (11-20, the
  * band's follow-up): the header's Full screen, from the setlist or the song.
+ * 2.0: this is Live with live_v2 turned off (the switch can still do it); today's Live opens on the song
+ * and keeps its own controls in full screen (stage-fullscreen, live-v2-ui).
  */
 
 const isLaptop = () => test.info().project.name === 'duo-laptop';
@@ -166,6 +168,7 @@ for (const kind of ['gig', 'rehearsal'] as const) {
       } else {
         await openWithFocusSongs(app);
       }
+      await turnLiveV2Off(app);
       await app.page.evaluate(() => localStorage.setItem('bw-song-view', 'chords'));
       await openEvent(app, title);
       await openLiveSong(app, kind, title);
@@ -222,6 +225,7 @@ for (const kind of ['gig', 'rehearsal'] as const) {
       } else {
         await openWithFocusSongs(app);
       }
+      await turnLiveV2Off(app);
       await openEvent(app, title);
       await app.button('Open Live', { exact: true }).first().click();
       await expect(liveDialog(app, kind, title)).toBeAttached();
@@ -254,6 +258,7 @@ test.describe('Song view names', () => {
   test('@smoke the reader says Lyrics, Lyrics & chords and Chord chart', async ({ app }) => {
     test.skip(isLaptop(), 'the floor wedge shows the same tabs; covered in the unit tests');
     await openWithFocusSongs(app);
+    await turnLiveV2Off(app);
     await openEvent(app, WEEKLY);
     await openLiveSong(app, 'rehearsal', WEEKLY);
     // Harbor Lights has lyrics with chords and an iReal chart: all three views.

@@ -1270,7 +1270,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Eine To-do-Liste ist eine Gruppe von Aufgaben mit einem Namen, einmal geschrieben und immer wieder verwendet: was zu tun ist, wer es macht und wann, gezählt vom Tag des Termins. Verwendest du eine Liste für einen Gig, eine Probe oder ein Angebot, werden ihre Aufgaben mit echten Daten in diesen Termin kopiert. Ab dann gehören sie zum Termin: Änderst du sie dort, bleibt die Liste, wie sie ist." },
-        { type: "p", text: "Öffne **To-dos** über Start > **Band-Werkzeuge** > **To-dos** oder über dein Konto. Über dem Titel steht **Bereit für jeden Gig**." },
+        { type: "p", text: "Öffne **To-do-Listen** über Start > **Band-Werkzeuge** > **Aufgaben** > **To-do-Listen** oder über die Seite **Band** > **Aufgaben**. Über dem Titel steht **Bereit für jeden Gig**." },
         {
           type: "list",
           items: [

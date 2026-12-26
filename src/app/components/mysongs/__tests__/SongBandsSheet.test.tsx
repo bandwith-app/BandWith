@@ -66,6 +66,7 @@ describe('the bands of a song', () => {
     calls.take.mockResolvedValue({ data: { status: 'taken', song: { id: 's', bpm: 80 } }, error: null });
     fireEvent.click(screen.getByRole('button', { name: 'All my bands' }));
     fireEvent.click(screen.getByRole('button', { name: 'See · Velvet Static' }));
+    expect(screen.getByRole('button', { name: 'Keep mine' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Take their change' }));
     await waitFor(() => expect(on.onSaved).toHaveBeenCalledWith({ id: 's', bpm: 80 }));
     // What I was looking at goes with it: the server writes nothing if it changed.

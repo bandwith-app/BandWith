@@ -38,13 +38,18 @@ export const HowToStart: React.FC<HowToStartProps> = ({ onBack, onInvite, onCrea
     if (!loading) f();
   };
   return (
-    <AuthScreen top={<BackButton onClick={onBack} />} bodyClassName="pt-2 gap-6">
-      <div className="flex flex-col gap-2">
-        <Kicker overline={t('Your account is ready')} title={t('How do you start?')} className={CLOCK_CLEAR_END} />
-        <p className="bw-auth-lede text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px]">
-          {t('You can do the others later too.')}
-        </p>
-      </div>
+    <AuthScreen
+      top={<BackButton onClick={onBack} />}
+      head={
+        <>
+          <Kicker overline={t('Your account is ready')} title={t('How do you start?')} className={CLOCK_CLEAR_END} />
+          <p className="bw-auth-lede text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px]">
+            {t('You can do the others later too.')}
+          </p>
+        </>
+      }
+      bodyClassName="pt-6 gap-6"
+    >
       <HubGroup title={t('Pick one')}>
         <HubRow icon={<Link />} title={t('I have an invite')} line={t('Paste the link or the code')} onClick={go(onInvite)} />
         <HubRow

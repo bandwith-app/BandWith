@@ -2778,8 +2778,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
                 onClick={requestEditClose}
               />
             </div>
-            <h1 className="bw-h1 truncate">{getEffectiveTitle()}</h1>
-            <span className="bw-edit-sub bw-body-sm text-muted-foreground truncate">
+            <h1 className="bw-h1 [overflow-wrap:break-word]">{getEffectiveTitle()}</h1>
+            <span className="bw-edit-sub bw-body-sm text-muted-foreground [overflow-wrap:break-word]">
               {[formattedDateStr, clockRange(details.startTime, details.endTime), details.venue || t('Venue TBD')].filter(Boolean).join(' · ')}
             </span>
           </div>

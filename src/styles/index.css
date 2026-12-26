@@ -1282,6 +1282,11 @@ html[data-keyboard="open"] .bw-poll-cta {
   .bw-edit-head .bw-h1 {
     font-size: 24px !important;
     line-height: 1.1 !important;
+    /* A long name takes two lines here, not the whole of a low screen. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
   }
   .bw-edit-head .bw-edit-sub {
     display: none !important;
@@ -1316,6 +1321,30 @@ html[data-keyboard="open"] .bw-poll-cta {
     flex: 0 1 auto;
   }
   .bw-rep-find > :last-child {
+    min-width: 130px;
+  }
+}
+
+/* Bring from a band there: the bands, Songs or Setlists and the search share one row too. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bw-bring-find {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  .bw-bring-find > * {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .bw-bring-find > [role="group"] {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .bw-bring-find > .bw-rep-kind {
+    flex: none;
+  }
+  .bw-bring-find > :last-child {
+    flex: 1 1 0;
     min-width: 130px;
   }
 }
@@ -1365,7 +1394,7 @@ html[data-keyboard="open"] .bw-poll-cta {
     max-width: calc(var(--rep-add) - 16px);
     height: auto;
     min-height: 48px;
-    padding-inline: 20px;
+    padding-inline: 16px;
     pointer-events: auto;
   }
 }

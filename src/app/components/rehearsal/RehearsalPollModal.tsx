@@ -1435,7 +1435,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
                   {renderCost('bld', memberTotalOf(), 'bg-background')}
                 </FoldCard>
                 <FoldCard bare testId="poll-name" title={t('Name and notes')} summary={[effectiveTitle, notes.trim()].filter(Boolean).join(' · ')}>
-                  <PillField label={t('Poll title')} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={titleSuggestion} />
+                  <PillField label={t('Poll title')} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={titleSuggestion} trailing={<SuggestionAccept value={title} suggestion={titleSuggestion} onAccept={setTitle} />} />
                   <PillField label={t('Goal / notes (optional)')} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={t('e.g. Focus on ending transitions')} />
                 </FoldCard>
               </FormCard>

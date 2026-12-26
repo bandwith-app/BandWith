@@ -85,8 +85,9 @@ import { SONG_GONE, SONG_NOT_ON_PHONE, SONG_NOT_READ } from '@/lib/practiceOpen'
 import { useSongPageV2 } from '@/lib/songPageV2';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
 import { ownKeyOf, setShift } from '@/lib/songPage/setKeys';
+import { SetGlance } from '@/app/components/songs/reading/SetGlance';
 import { useSetKeySaver } from '@/app/components/songs/reading/useSetKeySaver';
-import { KeyTag, DotLine, SetKeySheet, SongLine, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
+import { KeyTag, SetKeySheet, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
 import { closeLyricsByHand, playsFrom, stopMusicForGood, useMusicBack, useMusicList, useMusicPage } from '@/lib/musicPlace';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useToPractisePage } from '@/lib/toPractisePage';
@@ -223,24 +224,6 @@ const editorSnapshot = (name: string, songIds: string[], sets: number[], rowIds:
   JSON.stringify([name.trim(), songIds, compactSets(sets), rowIds.map((r) => r ?? null)]);
 
 type SongFilter = 'all' | 'ready' | 'learning' | 'suggested';
-
-/** A song's status in the tablet rail list (a/17): ready filled, learning a ring, suggested dashed. */
-const SongStatusDot: React.FC<{ status?: string | null; label: string }> = ({ status, label }) => (
-  <span className="w-5 h-5 shrink-0 flex items-center justify-center" title={label}>
-    <span
-      className={cn(
-        'w-2.5 h-2.5 rounded-full',
-        status === 'ready'
-          ? 'bg-current opacity-40'
-          : status === 'learning'
-            ? 'border-2 border-current opacity-60'
-            : 'border border-dashed border-current opacity-60',
-      )}
-      aria-hidden
-    />
-    <span className="sr-only">{label}</span>
-  </span>
-);
 
 /**
  * Songs of an imported list sent with no answer, by band, title and artist → the id made for each: the
@@ -1738,8 +1721,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // Reading the setlist (everyone) or changing it (admins, after Edit): case 51.
   // One that couldn't be loaded has nothing to change yet: Try again first.
   const editMode = canEditThis && setlistEditing && !editorLoadFailed;
-  // strong_look: the setlist drawn, while reading it on a phone.
-  const strongSet = strongOn && !hubShell && !editMode && editorItems.length > 0;
+  // The setlist drawn, while reading it. Not on the Duo as a laptop: its Display has the song playing (SetGlance).
+  const strongSet = !editMode && editorItems.length > 0 && !(laptop && songPages);
   const editorDrawn = strongSet
     ? editorBlocks.flatMap((b, i) => b.songs.map((it) => {
         const song = songsById.get(it.songId);
@@ -1824,7 +1807,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const formatClock = (seconds?: number) => (seconds ? formatDuration(seconds) : '—');
 
   const laptop = useLaptopPose();
-  const repertoireCard = !loading && !songsNotRead && !setlistsNotRead && (songs.length > 0 || setlists.length > 0) ? (
+  // One band's numbers (or mine): none for all my bands together, the line under the title has theirs.
+  const repertoireCard = !all && !loading && !songsNotRead && !setlistsNotRead && (songs.length > 0 || setlists.length > 0) ? (
     <motion.section
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
@@ -2395,6 +2379,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         song={keyRow ? songsById.get(keyRow.songId) ?? null : null}
         inSet={keyRow ? keyInRow(keyRow.rowId) : null}
         set={keyRow?.name ?? ''}
+        others={((editorBandRef.current.id === selectedBand?.id ? selectedBand : bands?.find((b) => b.id === editorBandRef.current.id))?.members ?? []).filter((m) => m.is_active !== false).length > 1}
         onChange={(key) => {
           if (!keyRow) return;
           noteKeyChanged();
@@ -2837,7 +2822,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         onClick={() => setSetlistOptionsOpen(true)}
                       />
                     }
-                  />
+                  >
+                    {laptop && songPages && !editMode && editorRows.length > 0 && (
+                      <SetGlance
+                        songs={editorRows.map(({ item, song }) => ({ id: song.id, title: song.title, key: ownKeyOf(song), inSet: item.key, bpm: song.bpm, seconds: song.duration_seconds, sounds: !!song.audio_url }))}
+                        index={practicedRow ? editorRows.findIndex((r) => r.item.uid === practicedRow) : null}
+                        playing={practicePlays}
+                      />
+                    )}
+                  </ScreenHeader>
 
                   <div className={cn('px-4 pb-8 flex flex-col gap-6 max-w-2xl mx-auto w-full', strongSet ? 'pt-3' : 'pt-6')}>
                     {editMode && (
@@ -2879,7 +2872,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
                     {/* Its recordings on this device, for every member (nothing without recordings): over the
                         songs only when they are played in the next days, else a line under them. */}
-                    {audioFirst && <OfflineAudioCard personal songs={editorAudio} bandId={editorBandRef.current.id} />}
+                    {/* On the Duo as a laptop, while it plays: the Deck is for the songs and the buttons. */}
+                    {audioFirst && !(laptop && running) && <OfflineAudioCard personal line songs={editorAudio} bandId={editorBandRef.current.id} />}
 
                     {/* Setlist order: nothing to say about one that couldn't be loaded. */}
                     {!editorLoadFailed && <section className="flex flex-col gap-3">
@@ -2909,7 +2903,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           )}
                         </Card>
                       )}
-                      {songPages && canEditThis && !editMode && editorRows.length > 0 && !(strongSet && keyChanged) && (
+                      {songPages && canEditThis && !editMode && editorRows.length > 0 && !(laptop && running) && !(strongSet && keyChanged) && (
                         <p className="bw-body-sm text-muted-foreground">{t('Tap a key to change it only here.')}</p>
                       )}
                       {/* The sets as blocks, the same as in a gig (SetBlocks). */}
@@ -2964,7 +2958,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                                 <span className="bw-label-sm text-muted-foreground min-w-5 shrink-0 tabular-nums">{number}</span>
                               )}
                               <span data-setlist-row={item.rowId} className="flex-1 min-w-0 flex flex-col">
-                                <span className={strongSet ? SONG_TITLE : cn('bw-body-md text-foreground truncate', item.uid === practicedRow && 'font-semibold')}>{song?.title || t('Untitled song')}</span>
+                                <span className={strongSet || songPages ? SONG_TITLE : cn('bw-body-md text-foreground truncate', item.uid === practicedRow && 'font-semibold')}>{song?.title || t('Untitled song')}</span>
                                 <span className="bw-label-xs text-muted-foreground truncate mt-1">{song?.artist || t('Unknown artist')}</span>
                                 {fromSite?.id === editingSetlistId && item.rowId && fromSite.notes.has(item.rowId) && (
                                   <span className="bw-body-sm text-muted-foreground mt-1 [overflow-wrap:anywhere]">{fromSite.notes.get(item.rowId)}</span>
@@ -2976,7 +2970,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         }}
                       />
                     </section>}
-                    {!audioFirst && <OfflineAudioCard personal line songs={editorAudio} bandId={editorBandRef.current.id} />}
+                    {!audioFirst && <OfflineAudioCard personal line className="border-t border-border pt-3" songs={editorAudio} bandId={editorBandRef.current.id} />}
                   </div>
                   {/* Its last songs rest above the mini player. */}
                   <MiniPlayerEndSpacer watch={editMode} />
@@ -3164,9 +3158,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           extra={extra}
           listLabel={viewMode === 'songs' ? t('Songs · A–Z') : t('Setlists')}
           primary={repCta ? (
-    // A long name goes on two lines inside the button, never past its edges (the rail is narrow).
-    <PillButton icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={addHere} className="h-auto min-h-14 py-3 !whitespace-normal !leading-[1.05] text-left">
-      <span className="min-w-0 [overflow-wrap:anywhere]">{addLabel}</span>
+    <PillButton icon={<Plus className="w-[18px] h-[18px] shrink-0" />} className={ADD_WRAPS} onClick={addHere}>
+      {addLabel}
       {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
     </PillButton>
           ) : undefined}
@@ -3223,7 +3216,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       {repCta && (
         <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <div className="max-w-2xl mx-auto w-full">
-            <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={addHere}>
+            <PillButton icon={<Plus className="w-[18px] h-[18px] shrink-0" />} className={ADD_WRAPS} onClick={addHere}>
               {addLabel}
               {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
             </PillButton>
@@ -3237,6 +3230,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 };
 
 export default SetlistManagerView;
+
+/** A band's name, or another language, can be longer than the button: it goes on two lines, never past its edge. */
+const ADD_WRAPS = 'h-auto min-h-14 py-2 whitespace-normal !leading-tight text-balance';
 
 /** Puts a row back where it was (Undo, or its delete failed). */
 function putBack<T extends { id: string }>(list: T[], row: T, index: number): T[] {

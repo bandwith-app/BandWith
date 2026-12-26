@@ -131,9 +131,9 @@ Where each one is wrapped:
 
 Two more rows of `app_flags` work the other way round: `store_banner_ios` and `store_banner_android` (migration 229) turn the "Get the app" smart banner **on** for iPhone / iPad and Android browsers. No row or no answer means no banner. The app doesn't read them through `useFlag`; anyone reads them through the public RPC `bw_store_banner()`, because the site and the signed-out web app have no session. How to flip them, and when: `docs/plans/apk-to-play.md`, "Smart banner".
 
-## Rollout flag: `live_v2` (per band, OFF by default)
+## Rollout flag: `live_v2` (ON by default since 2.0)
 
-Live mode v2 (plan `docs/plans/live-v2-and-feedback.md`, part L) ships piece by piece behind **one band flag**, `live_v2`, in the *other* flag system (`src/lib/flags.ts`, migration 130: `platform_switches` / `band_features`), because it must start **off** and be turned on band by band. It is read by `useLiveV2(bandId)` (`src/lib/liveV2.ts`). Off, the live screen behaves exactly as before.
+Live mode v2 (plan `docs/plans/live-v2-and-feedback.md`, part L) ships piece by piece behind **one band flag**, `live_v2`, in the *other* flag system (`src/lib/flags.ts`, migration 130: `platform_switches` / `band_features`), because it started **off**, band by band. It is on for everyone now (`platform_switches`), and the code's default is on too, so a phone with no answer from the server, the demo and the browser tests show the same Live as everybody. It is read by `useLiveV2(bandId)` (`src/lib/liveV2.ts`). Off, the live screen behaves exactly as before.
 
 What it turns on so far:
 

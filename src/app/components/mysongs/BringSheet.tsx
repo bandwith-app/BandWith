@@ -4,6 +4,7 @@ import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { Check, Loader2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
+import { SongLine } from '@/app/components/songs/reading/SetKey';
 import { useBand } from '@/lib/BandContext';
 import { useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
@@ -60,7 +61,7 @@ export const BringSheet: React.FC<{ open: boolean; onClose: () => void; links: S
     if (e || !data) return setError(userMessage(e, t('Couldn’t bring them. Try again.')));
     onBrought({ added: data.added, there: data.there, setlistId: data.setlist_id });
   };
-  const row = (id: string, on: boolean, title: string, detail: string, had: boolean, kind: 'checkbox' | 'radio', tap: () => void) => (
+  const row = (id: string, on: boolean, title: string, detail: React.ReactNode, had: boolean, kind: 'checkbox' | 'radio', tap: () => void) => (
     <li key={id}>
       <button type="button" role={kind} aria-checked={on} disabled={had || busy} onClick={tap} className={cn('w-full min-h-14 px-3 py-2 rounded-2xl text-left flex items-center gap-3 active:bg-foreground/[0.08]', had && 'opacity-60')}>
         <span aria-hidden className={cn('w-6 h-6 shrink-0 border-2 flex items-center justify-center', kind === 'radio' ? 'rounded-full' : 'rounded-[8px]', on ? 'bg-foreground border-foreground text-background' : 'border-foreground/40')}>
@@ -89,18 +90,21 @@ export const BringSheet: React.FC<{ open: boolean; onClose: () => void; links: S
       }
     >
       <div className="flex flex-col gap-4" data-testid="bring-sheet">
-        {bands.length > 1 && (
-          <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4" role="group" aria-label={t('Your bands')}>
-            {bands.map((b) => (
-              <Selector key={b.id} size="md" selected={b.id === band} onClick={() => setBandId(b.id)}>{b.name}</Selector>
-            ))}
+        {/* On one row on a phone in landscape: the songs stay in sight. */}
+        <div className="bw-bring-find flex flex-col gap-4">
+          {bands.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4" role="group" aria-label={t('Your bands')}>
+              {bands.map((b) => (
+                <Selector key={b.id} size="md" selected={b.id === band} onClick={() => setBandId(b.id)}>{b.name}</Selector>
+              ))}
+            </div>
+          )}
+          <div className="bw-rep-kind flex gap-2">
+            <Selector size="md" selected={what === 'songs'} onClick={() => setWhat('songs')} count={here?.songs.length}>{t('Songs')}</Selector>
+            <Selector size="md" selected={what === 'setlists'} onClick={() => setWhat('setlists')} count={here?.setlists.length}>{t('Setlists')}</Selector>
           </div>
-        )}
-        <div className="flex gap-2">
-          <Selector size="md" selected={what === 'songs'} onClick={() => setWhat('songs')} count={here?.songs.length}>{t('Songs')}</Selector>
-          <Selector size="md" selected={what === 'setlists'} onClick={() => setWhat('setlists')} count={here?.setlists.length}>{t('Setlists')}</Selector>
+          <SearchField value={query} onChange={setQuery} label={what === 'songs' ? t('Search songs') : t('Search setlists')} placeholder={what === 'songs' ? t('Search songs, artists…') : t('Search setlists…')} />
         </div>
-        <SearchField value={query} onChange={setQuery} label={what === 'songs' ? t('Search songs') : t('Search setlists')} placeholder={what === 'songs' ? t('Search songs, artists…') : t('Search setlists…')} />
         {error && <FormError>{error}</FormError>}
         {failed ? (
           <LoadFailed message={t('Could not load your songs and setlists')} onRetry={() => setTries((x) => x + 1)} />
@@ -109,7 +113,7 @@ export const BringSheet: React.FC<{ open: boolean; onClose: () => void; links: S
         ) : what === 'songs' ? (
           <ul className="flex flex-col gap-1 -mx-2" aria-label={t('Songs')}>
             {songs.map((s) =>
-              row(s.id, picked.has(s.id), s.title, have.has(s.id) ? t('You already have it') : [s.artist, s.key].filter(Boolean).join(' · '), have.has(s.id), 'checkbox', () =>
+              row(s.id, picked.has(s.id), s.title, have.has(s.id) ? t('You already have it') : <SongLine artist={s.artist} songKey={s.key} />, have.has(s.id), 'checkbox', () =>
                 setPicked((prev) => {
                   const next = new Set(prev);
                   if (!next.delete(s.id)) next.add(s.id);

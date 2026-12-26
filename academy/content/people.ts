@@ -660,7 +660,7 @@ const people: AreaModule = {
     // ── Gear ─────────────────────────────────────────────────────────────
     {
       id: 'gear-inventory',
-      title: 'Gear & inventory',
+      title: 'Gear',
       summary: 'The band’s equipment list with categories, status, location and who owns each item.',
       roles: ['admin', 'member'],
       kind: 'reference',
@@ -671,8 +671,8 @@ const people: AreaModule = {
           type: 'steps',
           title: 'Open it',
           items: [
-            'On Home, under **Band tools**, tap **Gear & inventory**.',
-            'Or tap your avatar, then the **Gear & inventory** tile under **Band tools**.',
+            'On Home, under **Band tools**, tap **Gear**.',
+            'Or tap your avatar, then **Gear** under **The band**.',
           ],
         },
         {
@@ -715,7 +715,7 @@ const people: AreaModule = {
         {
           type: 'steps',
           items: [
-            'On **Gear & inventory**, tap **Add gear** (admins) or **Add my gear** (members).',
+            'On **Gear**, tap **Add gear** (admins) or **Add my gear** (members).',
             'Under **What is it?**, type the name and press Enter, or tap **Add**. The field is ready for the next item right away.',
             'More than one? Write how many after the name, like “Shure SM58 x4”. A line under the field says how it was read, and **Keep as typed** puts it back.',
             'Have a list already? Paste it, one item per line. Check the lines, leave out what you don’t want, then tap **Add {count} items**.',
@@ -780,7 +780,7 @@ const people: AreaModule = {
         {
           type: 'steps',
           items: [
-            'On **Gear & inventory**, open the **Kits** tab and tap **New kit**.',
+            'On **Gear**, open the **Kits** tab and tap **New kit**.',
             'Type the **Kit name** (up to 80 characters).',
             'Under **What goes in it**, type in **Find or add gear** and tick what the band already has. What it doesn’t have yet you add right there: it goes in the gear list and in the kit together.',
             '**Details** has room for **Notes**, such as how it packs.',
@@ -968,7 +968,7 @@ const people: AreaModule = {
     },
     {
       id: 'people-gear',
-      how: 'Enter demo. On Home, under Band tools, tap Gear & inventory.',
+      how: 'Enter demo. On Home, under Band tools, tap Gear.',
       role: 'admin',
       viewport: 'tablet',
     },

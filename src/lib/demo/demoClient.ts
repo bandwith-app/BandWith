@@ -1850,6 +1850,9 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = `Q-${new Date().getFullYear()}-${String(n).padStart(4, '0')}`;
       break;
     }
+    case 'bw_event_quote_hidden':
+      data = demoQuoteHidden(args.p_event_id);
+      break;
     case 'bw_my_date_holds':
       data = demoDateHolds();
       break;

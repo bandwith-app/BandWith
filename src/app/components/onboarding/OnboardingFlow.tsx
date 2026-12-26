@@ -30,6 +30,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { brandPlan, flowScreen } from './onboardingSteps';
 import { t } from '@/lib/i18n';
 import { onWebBack } from '@/lib/webBack';
+import { clearPendingSignup, loadPendingSignup } from '@/lib/pendingSignup';
 import { AUTH_SCREEN_PARAM, START_PARAM, authScreenFromUrl, dropUrlParams } from '@/lib/authCallback';
 
 interface OnboardingFlowProps {
@@ -70,6 +71,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     bandId: onboardingBandId,
     discardOnboardingBand,
     setProfileData,
+    setInviteToken,
     bandData: onboardingBandData,
     savedSongIds: onboardingSavedSongs = [],
     sentInvites: onboardingSentInvites = {},
@@ -120,8 +122,17 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const [signUpFromLink, setSignUpFromLink] = useState(
     () => urlScreen === 'sign-up' && !isAuthenticated && !inviteToken && !path
   );
+  // Off to the mail app for the sign-up code and closed by the phone meanwhile: "Check your email"
+  // again, on the way it was reached. A link opened now comes first, and once signed in it is over.
+  const [codeAwaited, setCodeAwaited] = useState(() => {
+    const entry = loadPendingSignup();
+    if (!entry || path) return null;
+    if (!isAuthenticated && !inviteToken && !urlScreen) return entry;
+    clearPendingSignup();
+    return null;
+  });
   const [screenMode, setScreenMode] = useState<ScreenMode>(() =>
-    urlScreen && urlScreen !== 'sign-up' ? urlScreen : path || signUpFromLink ? 'flow' : 'welcome'
+    codeAwaited ? (codeAwaited.from === 'sign-in' ? 'sign-in' : 'flow') : urlScreen && urlScreen !== 'sign-up' ? urlScreen : path || signUpFromLink ? 'flow' : 'welcome'
   );
   // Before the first paint, so Welcome never shows on the way to the form.
   useLayoutEffect(() => {
@@ -129,6 +140,20 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     startOnboarding('creator');
     setSignUpFromLink(false);
   }, [signUpFromLink, startOnboarding]);
+  useLayoutEffect(() => {
+    if (!codeAwaited) return;
+    const { from, path: way, invite } = codeAwaited;
+    if (from === 'sign-up' || way) {
+      startOnboarding(way ?? 'creator');
+      if (way === 'joiner') goToAnyStep(1);
+    }
+    if (invite) {
+      // Known at once, so it is joined after the code even if its details can't be read now.
+      setInviteToken(invite);
+      void loadInviteData(invite);
+    }
+    setCodeAwaited(null);
+  }, [codeAwaited, startOnboarding, goToAnyStep, setInviteToken, loadInviteData]);
   useEffect(() => {
     // Drop them from the address bar so a refresh opens the normal start.
     dropUrlParams([AUTH_SCREEN_PARAM, START_PARAM]);
@@ -590,8 +615,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     </DuoAuthLayout>
   );
 
-  // The one render before the sign-up link's form (never painted).
-  if (signUpFromLink) {
+  // The one render before the sign-up link's form, or the code's page (never painted).
+  if (signUpFromLink || codeAwaited) {
     return duo(<div className="min-h-screen bg-background" />);
   }
 
@@ -669,6 +694,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           startOnboarding('creator');
           setScreenMode('flow');
         }}
+        keepWithCode={{ path, invite: linkToken ?? null }}
       />
     );
   }

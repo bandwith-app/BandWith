@@ -241,7 +241,7 @@ const SungLine: React.FC<
  * `muted` is the class for section names and the empty message.
  */
 /** `whole`: every line is a whole number of pixels tall, so the words under a chord and those beside them are drawn on one baseline. */
-type LyricsTextProps = { whole?: boolean; lyrics?: string | null; size: number; muted?: string; className?: string; hideChords?: boolean; showLegend?: boolean };
+type LyricsTextProps = { whole?: boolean; lyrics?: string | null; size: number; muted?: string; className?: string; hideChords?: boolean; showLegend?: boolean; /** The way to "Who sings what" on a song where nobody is marked yet (admins). */ assign?: boolean };
 
 export const LyricsText: React.FC<LyricsTextProps> = (props) => {
   const tr = useT();
@@ -263,6 +263,7 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   className,
   hideChords,
   showLegend = true,
+  assign = true,
   whole,
 }) => {
   const tr = useT();
@@ -292,7 +293,7 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   const legendOnTop = parts.length > 0 || (showLegend && !!whoOf);
   // An admin still reaches "Who sings what" on a song with neither (review H3), under the words:
   // above them it pushed the lines under the pinned buttons of a short screen. Not in Live.
-  const assignBelow = !legendOnTop && showLegend && !!voiceAssignment?.onAssign && !voiceAssignment.live;
+  const assignBelow = assign && !legendOnTop && showLegend && !!voiceAssignment?.onAssign && !voiceAssignment.live;
   return (
     <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-8 pt-4'} style={whole ? { fontSize: size, lineHeight: `${Math.round(size * 1.45)}px`, ['--bw-chord-line' as string]: `${Math.round(size * 0.62 * 1.3)}px` } : { fontSize: size, lineHeight: 1.45 }}>
       {legendOnTop && <VoiceLegend parts={parts} mine={legendMine} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
