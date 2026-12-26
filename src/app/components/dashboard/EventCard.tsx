@@ -105,7 +105,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onClick }) => {
     : status === 'QUOTE' || status === 'QUOTED' ? 'quote'
     : !event.band_id ? 'personal'
     : 'gig';
-  const typeLabel = kind === 'personal' ? t('Personal') : kind === 'rehearsal' ? t('Rehearsal') : kind === 'quote' ? t('Quote') : t('Gig');
+  const typeLabel = kind === 'personal' ? t('Personal') : kind === 'rehearsal' ? t('Rehearsal') : kind === 'quote' ? t('Possible gig') : t('Gig');
   const d = event.date ? parseLocalDate(event.date) : null;
   const valid = !!d && !isNaN(d.getTime());
   const chipBg = `color-mix(in srgb, var(--accent-${kind}-fg) 12%, transparent)`;

@@ -258,7 +258,7 @@ export const ChatView: React.FC<ChatViewProps> = ({
 
   /** What the chat is about, in words: a band's chat, or an event's kind and day; then whose band, with more than one. */
   const chatFacts = (chat: ChatItem): string[] => {
-    const kindName: Record<EventKind, string> = { gig: t('Gig'), rehearsal: t('Rehearsal'), quote: t('Quote'), personal: t('Personal'), past: t('Canceled') };
+    const kindName: Record<EventKind, string> = { gig: t('Gig'), rehearsal: t('Rehearsal'), quote: t('Possible gig'), personal: t('Personal'), past: t('Canceled') };
     const of = chat.type === 'band'
       ? [t('Band')]
       : chat.type === 'event'

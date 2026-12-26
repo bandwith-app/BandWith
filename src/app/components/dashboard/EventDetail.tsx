@@ -181,6 +181,7 @@ import { RiderStageContent, RiderStageScreen } from '@/app/components/event/ride
 import { useRailLayout } from '@/lib/deviceRegions';
 import { waitingGigSetlist, withWaitingSongs } from '@/lib/offline/gigSetlistKept';
 import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
+import { quoteStands } from '@/lib/possibleGig';
 import { GigSetlistEditor, useGigSetlistDraft } from '@/app/components/event/GigSetlistEditor';
 import { GigDayCard } from '@/app/components/event/GigDayCard';
 import { BoardCards } from '@/app/components/event/BoardCards';
@@ -1996,7 +1997,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const typeLabels: Record<EventCategory, string> = {
     rehearsal: t('REHEARSAL'),
     gig: t('GIG'),
-    quote: t('QUOTE'),
+    quote: t('Possible gig'),
     draft: t('DRAFT'),
   };
   const pastTypeLabels: Record<EventCategory, string> = {
@@ -2193,16 +2194,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   else if (isQuote) {
     // Same fallback as the status card below: a quote never shared is a draft.
     const qs = String(linkedQuote?.status || event.quoteStatus || 'draft');
-    const quoteStatusLabels: Record<string, string> = {
-      draft: t('DRAFT'),
-      sent: t('SENT'),
-      viewed: t('VIEWED'),
-      accepted: t('ACCEPTED'),
-      declined: t('DECLINED'),
-      rejected: t('REJECTED'),
-      expired: t('EXPIRED'),
-    };
-    statusChips.push(quoteStatusLabels[qs.toLowerCase()] ?? qs.toUpperCase());
+    const stands = quoteStands(qs);
+    if (stands) statusChips.push(stands);
     // A quote not shared yet: on the admins' calendar only (unless the
     // lineup was asked for availability, then they see the check).
     if (qs.toLowerCase() === 'draft' && !isPast && memberCount === 0) statusChips.push(t('HIDDEN FROM MEMBERS'));
@@ -2227,7 +2220,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (qs === 'draft')
       return {
         icon: <EyeOff className="w-5 h-5" />,
-        title: t('Draft · not sent to the client'),
+        title: t('Quote not sent yet'),
         body: `${t("Only admins see the quote.")} ${t("Share quote sends it to the client (it becomes Sent). When they say yes, Confirm as gig puts it on everyone's calendar.")}${lineup}`,
       };
     if (qs === 'accepted')
@@ -3764,7 +3757,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <Share2 className="w-4 h-4" />
               {t('SHARE QUOTE')}
             </PillButton>
-            <PillButton variant="primary" size="lg" onClick={handleConfirmQuote} disabled={isConfirming}>
+            {/* One lime at a time: my own answer first, while it is missing. */}
+            <PillButton variant={showRsvpCard ? 'outline' : 'primary'} size="lg" onClick={handleConfirmQuote} disabled={isConfirming}>
               <Check className="w-4 h-4" />
               {isConfirming ? '...' : t('CONFIRM AS GIG')}
             </PillButton>

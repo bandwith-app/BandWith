@@ -30,4 +30,11 @@ describe('Chat event pane', () => {
     expect(screen.getAllByText(/9 PM/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/\b(17|18|21|23):\d\d\b/)).toBeNull();
   });
+
+  it('a gig not confirmed yet is a "Possible gig", as on its page', () => {
+    render(<ChatEventContextPane context={{ ...context, details: { status: 'tentative', venue: 'Aurora Rooftop' } } as ChatEventContext} lineup={null} onlineCount={null} />);
+    expect(screen.getByText('Possible gig')).toBeInTheDocument();
+    expect(screen.queryByText('Gig')).toBeNull();
+    expect(screen.queryByText('Tentative')).toBeNull();
+  });
 });

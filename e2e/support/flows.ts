@@ -208,7 +208,7 @@ export async function openMonth(app: App) {
 /** The Calendar's type filter: a pill that names what is shown and opens its choices. */
 export const typeFilter = (app: App) =>
   app.page.getByRole('group', { name: app.t('Filter by type'), exact: true }).filter({ visible: true }).last().getByRole('button').first();
-export async function pickType(app: App, label: 'All types' | 'Gigs' | 'Rehearsals' | 'Quotes' | 'Drafts') {
+export async function pickType(app: App, label: 'All types' | 'Gigs' | 'Rehearsals' | 'Possible gigs' | 'Drafts') {
   await typeFilter(app).click();
   await app.page.getByRole('menuitemradio', { name: app.t(label) }).click();
   await app.settle();

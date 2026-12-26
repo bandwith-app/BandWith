@@ -70,6 +70,8 @@ export function eventKindOf(e: { event_type?: string; eventType?: string; status
   // Calendar items carry a rehearsal in their status only (EventItem 'REHEARSAL').
   if (type === 'rehearsal' || status === 'rehearsal') return 'rehearsal';
   if (type === 'personal') return 'personal';
-  if (status === 'quote' || status === 'pending' || status === 'tentative' || status === 'draft') return 'quote';
+  // The kind itself (a chat's event) is enough, unless the gig is confirmed meanwhile.
+  if (type === 'quote' && status !== 'confirmed' && status !== 'completed') return 'quote';
+  if (status === 'quote' || status === 'quoted' || status === 'pending' || status === 'tentative' || status === 'draft') return 'quote';
   return 'gig';
 }

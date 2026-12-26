@@ -308,7 +308,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
     { value: 'confirmed', label: isQuote ? t("I'm free") : t("I'm in") },
     { value: 'declined', label: t("I can't") },
   ];
-  const label = isRehearsal ? t('Rehearsal') : isQuote ? t('Quote') : t('Gig');
+  const label = isRehearsal ? t('Rehearsal') : isQuote ? t('Possible gig') : t('Gig');
 
   const dayLabel = formatDayShort(eventDate);
   const dateLabel = dayLabel || t('Date TBD');

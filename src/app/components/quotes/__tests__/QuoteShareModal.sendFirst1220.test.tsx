@@ -113,6 +113,45 @@ describe('#138: ways to send first, the PDF below', () => {
   });
 });
 
+describe('one lime at a time (Dec 26)', () => {
+  const lime = () =>
+    [...document.querySelectorAll<HTMLElement>('button[data-variant="primary"], button[data-primary="true"]')].map((b) =>
+      b.hasAttribute('data-primary') ? 'Email' : b.textContent,
+    );
+  const done = () => screen.getByRole('button', { name: 'Done' }).getAttribute('data-variant');
+
+  it('Email first; once it went, Done', async () => {
+    open();
+    await ready();
+    expect(lime()).toEqual(['Email']);
+    expect(done()).toBe('outline');
+    fireEvent.click(button('Email'));
+    await screen.findAllByText('Email sent to jordan@brooklynevents.example');
+    await waitFor(() => expect(lime()).toEqual(['Done']));
+  });
+
+  it('sent by text or with the PDF counts too', async () => {
+    open();
+    await ready();
+    fireEvent.click(button('Text message'));
+    await waitFor(() => expect(lime()).toEqual(['Done']));
+    cleanup();
+    open();
+    await ready();
+    fireEvent.click(button('Share PDF document'));
+    await waitFor(() => expect(lime()).toEqual(['Done']));
+  });
+
+  it('an email that did not go out: Try again is the lime one, Done stays outlined', async () => {
+    mocks.email.mockResolvedValue({ ok: false, code: 'email_refused' });
+    open();
+    await ready();
+    fireEvent.click(button('Email'));
+    await screen.findByTestId('quote-email-failed');
+    expect(lime()).toEqual(['Try again']);
+  });
+});
+
 describe('#139: an email that does not go out', () => {
   it('says so, takes the send back (still a draft) and offers Try again and the mail app', async () => {
     const onSent = vi.fn();

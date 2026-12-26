@@ -92,12 +92,12 @@ test.describe('Home actions (admin)', () => {
   });
 
   test('a quote draft on Home opens the quote', async ({ app }) => {
-    await app.page.getByRole('button', { name: new RegExp(`${SEED.quoteDraft}.*Quote · Draft`, 'i') }).first().click();
+    await app.page.getByRole('button', { name: new RegExp(`${SEED.quoteDraft}.*Possible gig · Quote not sent yet`, 'i') }).first().click();
     await app.settle();
     await expect(app.page.getByText(/Q-2026-0012/).first()).toBeVisible();
     await app.check('quote draft');
     await systemBack(app);
-    await expect(app.page.getByRole('button', { name: new RegExp(`${SEED.quoteDraft}.*Quote · Draft`, 'i') }).first()).toBeVisible();
+    await expect(app.page.getByRole('button', { name: new RegExp(`${SEED.quoteDraft}.*Possible gig · Quote not sent yet`, 'i') }).first()).toBeVisible();
   });
 
   test('Mark as sent (Your turn) opens the payouts of the past gig', async ({ app }) => {
@@ -183,7 +183,7 @@ test.describe('Calendar', () => {
   }
 
   test('Quotes lists only the open quote', async ({ app }) => {
-    await pickType(app, 'Quotes');
+    await pickType(app, 'Possible gigs');
     await expect(agendaCard(app, SEED.tentativeGig)).toBeVisible();
     await expect(app.page.getByRole('button', { name: new RegExp(SEED.gigToday, 'i') })).toHaveCount(0);
     await app.check('calendar, quotes');

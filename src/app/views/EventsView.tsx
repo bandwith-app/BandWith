@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import { quoteStands } from '@/lib/possibleGig';
 import { motion, AnimatePresence } from 'motion/react';
 import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { MonthCarousel, type MonthCarouselHandle } from '@/app/components/ui/MonthCarousel';
@@ -768,7 +769,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
       case 'ALL': return t('ALL');
       case 'GIGS': return t('GIGS');
       case 'REHEARSALS': return t('REHEARSALS');
-      case 'QUOTES': return t('QUOTES');
+      case 'QUOTES': return t('Possible gigs');
       case 'DRAFTS': return t('DRAFTS');
       case 'PAST': return t('PAST');
       default: return f;
@@ -1195,7 +1196,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         domId={domId}
         kind={kind}
         neutral
-        typeLabel={kind === 'rehearsal' ? t('REHEARSAL') : kind === 'quote' ? t('QUOTE') : t('GIG')}
+        typeLabel={kind === 'rehearsal' ? t('REHEARSAL') : kind === 'quote' ? t('Possible gig') : t('GIG')}
         title={event.title}
         date={day}
         meta={[day === todayStr ? t('Today') : null, event.timeSet === false ? t('Time TBD') : clockRange(event.time, event.endTime || ''), placeOf(event)]}
@@ -1262,11 +1263,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
     const meta = [day === todayStr ? t('Today') : null, time || (day ? t('Time TBD') : t('No date yet')), place];
 
     const typeLabel = draftOf
-      ? draftOf === 'quote' ? t('DRAFT · NOT SHARED') : t('DRAFT · ONLY YOU')
+      ? draftOf === 'quote' ? t('Possible gig') : t('DRAFT · ONLY YOU')
       : residency ? t('Residency')
       : cancelled ? t('CANCELED')
       : badge === 'REHEARSAL' ? t('REHEARSAL')
-      : badge === 'QUOTE' ? t('QUOTE')
+      : badge === 'QUOTE' ? t('Possible gig')
       : badge === 'DRAFT' ? t('DRAFT')
       : event.band_id ? t('GIG') : t('PERSONAL');
 
@@ -1309,7 +1310,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         onOpen={() => (residency && onOpenResidency ? onOpenResidency(event.seriesId!) : onEventClick(event))}
         facts={
           <>
-            {badge === 'QUOTE' && !draftOf && event.quoteStatus && <Fact>{tagLabel(event.quoteStatus.toUpperCase())}</Fact>}
+            {(draftOf ? draftOf === 'quote' : badge === 'QUOTE' && event.quoteStatus) && quoteStands(event.quoteStatus) && <Fact>{quoteStands(event.quoteStatus)}</Fact>}
             {cadence ? (
               <Fact>
                 <Repeat className="w-2.5 h-2.5 shrink-0" aria-hidden />
@@ -1615,7 +1616,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   // pose Planner covers the page, so it shows the same two on its Deck.
   const typeNow = visibleFilters.find((f) => eventFilter === f || `${eventFilter}`.toUpperCase() === f || `${eventFilter}S` === f) ?? 'ALL';
   const typeName = (f: string): string =>
-    f === 'ALL' ? t('All types') : f === 'GIGS' ? t('Gigs') : f === 'REHEARSALS' ? t('Rehearsals') : f === 'QUOTES' ? t('Quotes') : t('Drafts');
+    f === 'ALL' ? t('All types') : f === 'GIGS' ? t('Gigs') : f === 'REHEARSALS' ? t('Rehearsals') : f === 'QUOTES' ? t('Possible gigs') : t('Drafts');
   const filters = (
     <div className="flex flex-wrap items-center gap-2 max-w-full" data-testid="calendar-filters">
       {bandFilterOptions.length > 0 && (
@@ -2115,8 +2116,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
                           const d = norm ? parseLocalDate(norm) : null;
                           const valid = d && !isNaN(d.getTime());
                           const badge = getPrimaryBadge(ev);
-                          const typeWord = badge === 'GIG' && !ev.band_id ? t('Personal') : badge === 'GIG' ? t('Gig') : badge === 'REHEARSAL' ? t('Rehearsal') : badge === 'QUOTE' ? t('Quote') : badge === 'CANCELLED' ? t('CANCELED') : t('Draft');
-                          const sub = badge === 'QUOTE' ? ev.quoteStatus : evPast && badge === 'GIG' ? ev.paymentStatus : undefined;
+                          const typeWord = badge === 'GIG' && !ev.band_id ? t('Personal') : badge === 'GIG' ? t('Gig') : badge === 'REHEARSAL' ? t('Rehearsal') : badge === 'QUOTE' ? t('Possible gig') : badge === 'CANCELLED' ? t('CANCELED') : t('Draft');
+                          const sub = badge === 'QUOTE' ? ev.quoteStatus && quoteStands(ev.quoteStatus) : evPast && badge === 'GIG' ? ev.paymentStatus : undefined;
                           const over = [evPast && badge !== 'CANCELLED' ? t('Past') : typeWord, sub ? String(sub).charAt(0).toUpperCase() + String(sub).slice(1) : null, saidNo ? t("You can't make it") : null].filter(Boolean).join(' · ');
                           const meta = [ev.location?.split(',')[0] || ev.clientName, ev.time ? formatEventTime(ev.time) : null].filter(Boolean).join(' · ');
                           const value = feeTextOf(ev);
