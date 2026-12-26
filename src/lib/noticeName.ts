@@ -20,8 +20,8 @@ interface Notice {
   data?: Record<string, unknown> | null;
 }
 
-/** Written "what happened · name" (107, 108, 133/214, 320), also by databases that don't send the name apart. */
-const KIND_FIRST = new Set(['song_suggestion', 'song_suggestion_reviewed', 'song_updated', 'setlist_updated', 'rehearsal_notes_added']);
+/** Written "what happened · name" (107, 108, 133/214, 320, 337), also by databases that don't send the name apart. */
+const KIND_FIRST = new Set(['song_suggestion', 'song_suggestion_reviewed', 'song_added', 'song_updated', 'setlist_updated', 'rehearsal_notes_added']);
 /** Their title is a person, or words about the band or the account: a gig in the data is only where they come from. */
 const OWN_TITLE = (type: string) => type.startsWith('chat') || type === 'direct_message' || type === 'system' || type === 'band_files_added' || type === 'member_joined' || type === 'member_left';
 

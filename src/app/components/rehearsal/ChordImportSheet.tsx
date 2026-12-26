@@ -258,22 +258,22 @@ export const ChordImportSheet: React.FC<{
   ];
 
   return (
-    <BwSheet open={open} onClose={requestClose} overline={title.trim() || undefined} title={start ? t('Paste lyrics') : t('Import chords and lyrics')} zIndex={zIndex} portal>
+    <BwSheet open={open} onClose={requestClose} overline={title.trim() || undefined} title={start ? t('Paste lyrics') : t('Import chords and lyrics')} tone="light" zIndex={zIndex} portal>
       <div className="flex flex-col gap-5 pb-2">
         {leaving ? (
           <div className="flex flex-col gap-4" role="group" aria-label={t('These lyrics are not in the song yet')}>
             <div className="flex flex-col gap-1">
               <span className="bw-label-md">{t('These lyrics are not in the song yet')}</span>
-              <span className="bw-body-md text-sheet-foreground/85">{hasLyrics ? t('These lyrics replace the ones the song has now.') : t('Use them, or close without them.')}</span>
+              <span className="bw-body-md text-muted-foreground">{hasLyrics ? t('These lyrics replace the ones the song has now.') : t('Use them, or close without them.')}</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              <PillButton variant="white" size="md" fullWidth={false} onClick={() => pick(leaving)}>
+              <PillButton variant="dark" size="md" fullWidth={false} onClick={() => pick(leaving)}>
                 {t('Use these lyrics')}
               </PillButton>
-              <PillButton variant="ghost" size="md" fullWidth={false} className="text-sheet-foreground" onClick={() => setLeaving(null)}>
+              <PillButton variant="ghost" size="md" fullWidth={false} className="text-foreground" onClick={() => setLeaving(null)}>
                 {t('Back')}
               </PillButton>
-              <PillButton variant="ghost" size="md" fullWidth={false} className="text-sheet-foreground" onClick={close}>
+              <PillButton variant="ghost" size="md" fullWidth={false} className="text-foreground" onClick={close}>
                 {t('Close without them')}
               </PillButton>
             </div>
@@ -283,16 +283,16 @@ export const ChordImportSheet: React.FC<{
             <div className="flex flex-col gap-1">
               <span className="bw-label-md">{t('Preview')}</span>
               {(preview.title || preview.artist) && (
-                <span className="bw-body-sm text-sheet-foreground/75 [overflow-wrap:anywhere]">{[preview.title, preview.artist].filter(Boolean).join(' · ')}</span>
+                <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{[preview.title, preview.artist].filter(Boolean).join(' · ')}</span>
               )}
               {preview.chart && (
-                <span className="bw-body-sm text-sheet-foreground/75">
+                <span className="bw-body-sm text-muted-foreground">
                   {[t('Chord chart'), chartSummary(preview.chart), t('{count} bars', { count: chartBarCount(preview.chart) })].filter(Boolean).join(' · ')}
                 </span>
               )}
             </div>
-            {times && timesFor && <LineTimesNotes times={times} song={timesFor} fits={fits} bpm={bpm} onBpm={setBpm} />}
-            {timesFor && preview.timesLost && <p className="bw-body-sm text-sheet-foreground/80">{t('This file’s times can’t be used: only the words come in.')}</p>}
+            {times && timesFor && <LineTimesNotes tone="light" times={times} song={timesFor} fits={fits} bpm={bpm} onBpm={setBpm} />}
+            {timesFor && preview.timesLost && <p className="bw-body-sm text-muted-foreground">{t('This file’s times can’t be used: only the words come in.')}</p>}
             {editing ? (
               <textarea
                 value={preview.lyrics ?? ''}
@@ -302,15 +302,15 @@ export const ChordImportSheet: React.FC<{
                 }}
                 aria-label={t('Lyrics')}
                 rows={12}
-                className="w-full rounded-[16px] bg-sheet-foreground/[0.08] px-4 py-3 outline-none focus:ring-2 focus:ring-sheet-foreground/60 text-sheet-foreground font-mono text-[16px] leading-snug min-h-[min(44vh,420px)] resize-y"
+                className="w-full rounded-[16px] bg-card px-4 py-3 outline-none focus:ring-2 focus:ring-foreground/60 text-foreground font-mono text-[16px] leading-snug min-h-[min(44vh,420px)] resize-y"
               />
             ) : (
-              <div className="max-h-[min(44vh,420px)] overflow-y-auto overscroll-contain rounded-[16px] bg-sheet-foreground/[0.08] px-4 py-3" data-lyrics-preview>
-                <LyricsText lyrics={preview.lyrics} size={16} muted="text-sheet-foreground/65" className="flex flex-col gap-5" />
+              <div className="max-h-[min(44vh,420px)] overflow-y-auto overscroll-contain rounded-[16px] bg-card px-4 py-3" data-lyrics-preview>
+                <LyricsText lyrics={preview.lyrics} size={16} muted="text-muted-foreground" className="flex flex-col gap-5" />
               </div>
             )}
             {!!preview.leftOut?.length && (
-              <p className="bw-body-sm text-sheet-foreground/80 [overflow-wrap:anywhere]" data-left-out>
+              <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-left-out>
                 {t('Left out, not part of the words: {lines}', {
                   lines: [
                     ...preview.leftOut.slice(0, LEFT_OUT_SHOWN),
@@ -321,18 +321,18 @@ export const ChordImportSheet: React.FC<{
             )}
             {/* First and alone: this one leaves the words as they are; the ones under the sentence don't. */}
             {fits && (
-              <PillButton variant="white" size="md" fullWidth={false} className="self-start" disabled={noBpm} onClick={() => pick(preview, 'times')}>
+              <PillButton variant="dark" size="md" fullWidth={false} className="self-start" disabled={noBpm} onClick={() => pick(preview, 'times')}>
                 {t('Add only the times')}
               </PillButton>
             )}
-            {hasLyrics && <p className="bw-body-sm text-sheet-foreground/80">{t('These lyrics replace the ones the song has now.')}</p>}
+            {hasLyrics && <p className="bw-body-sm text-muted-foreground">{t('These lyrics replace the ones the song has now.')}</p>}
             <div className="flex flex-wrap gap-2">
               {canTime && (
                 <PillButton
                   variant={fits ? 'outline' : 'white'}
                   size="md"
                   fullWidth={false}
-                  className={fits ? 'text-sheet-foreground border-sheet-foreground/40' : undefined}
+                  className={fits ? 'text-foreground border-foreground/40' : undefined}
                   disabled={noBpm}
                   onClick={() => pick(preview, 'all')}
                 >
@@ -343,7 +343,7 @@ export const ChordImportSheet: React.FC<{
                 variant={canTime ? 'outline' : 'white'}
                 size="md"
                 fullWidth={false}
-                className={canTime ? 'text-sheet-foreground border-sheet-foreground/40' : undefined}
+                className={canTime ? 'text-foreground border-foreground/40' : undefined}
                 disabled={!preview.lyrics?.trim()}
                 onClick={() => pick(preview, 'words')}
               >
@@ -353,20 +353,20 @@ export const ChordImportSheet: React.FC<{
                 variant="ghost"
                 size="md"
                 fullWidth={false}
-                className="text-sheet-foreground"
+                className="text-foreground"
                 icon={editing ? <FileText className="w-4 h-4" /> : <Pencil className="w-4 h-4" />}
                 onClick={() => setEditing((v) => !v)}
               >
                 {editing ? t('Preview') : t('Edit the words')}
               </PillButton>
-              <PillButton variant="ghost" size="md" fullWidth={false} className="text-sheet-foreground" onClick={backFromPreview}>
+              <PillButton variant="ghost" size="md" fullWidth={false} className="text-foreground" onClick={backFromPreview}>
                 {t('Back')}
               </PillButton>
             </div>
           </div>
         ) : (
           <>
-            {!start && <div role="tablist" aria-label={t('Import chords and lyrics')} className="flex items-center gap-1 self-start max-w-full overflow-x-auto p-1 rounded-full bg-sheet-foreground/[0.08]">
+            {!start && <div role="tablist" aria-label={t('Import chords and lyrics')} className="flex items-center gap-1 self-start max-w-full overflow-x-auto p-1 rounded-full bg-card">
               {tabs.map((x) => (
                 <button
                   key={x.id}
@@ -379,7 +379,7 @@ export const ChordImportSheet: React.FC<{
                   }}
                   className={cn(
                     'shrink-0 min-h-9 px-4 rounded-full bw-label-sm whitespace-nowrap transition-colors',
-                    tab === x.id ? 'bg-sheet-foreground text-sheet' : 'text-sheet-foreground/75',
+                    tab === x.id ? 'bg-foreground text-background' : 'text-muted-foreground',
                   )}
                 >
                   {x.label}
@@ -391,6 +391,7 @@ export const ChordImportSheet: React.FC<{
               <div role="tabpanel" className="flex flex-col gap-4">
                 <IrealForumImport
                   key={forumKey}
+                  tone="light"
                   query={query}
                   onQuery={setQuery}
                   editableQuery
@@ -409,18 +410,18 @@ export const ChordImportSheet: React.FC<{
 
             {tab === 'file' && (
               <div role="tabpanel" className="flex flex-col gap-4">
-                <p className="bw-body-md text-sheet-foreground/85">
+                <p className="bw-body-md text-muted-foreground">
                   {t('Choose a MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro), text (.txt) or timed lyrics (.lrc) file. From iReal Pro: Share › Export › MusicXML, then save it to Files.')}
                 </p>
                 {received && (
                   <button
                     type="button"
                     onClick={useReceived}
-                    className="flex items-center gap-3 p-3 rounded-[16px] bg-sheet-foreground/[0.08] text-left hover:bg-sheet-foreground/[0.12]"
+                    className="flex items-center gap-3 p-3 rounded-[16px] bg-card text-left hover:bg-card/70"
                   >
                     <FileMusic className="w-5 h-5 shrink-0" aria-hidden />
                     <span className="flex-1 min-w-0 flex flex-col">
-                      <span className="bw-label-sm text-sheet-foreground/75">{t('Received file')}</span>
+                      <span className="bw-label-sm text-muted-foreground">{t('Received file')}</span>
                       <span className="bw-label-md truncate">{received}</span>
                     </span>
                     <span className="shrink-0 bw-label-sm underline underline-offset-2">{t('Use it')}</span>
@@ -439,7 +440,7 @@ export const ChordImportSheet: React.FC<{
                   }}
                 />
                 <PillButton
-                  variant="white"
+                  variant="dark"
                   size="md"
                   fullWidth={false}
                   className="self-start"
@@ -461,7 +462,7 @@ export const ChordImportSheet: React.FC<{
                       variant="outline"
                       size="md"
                       fullWidth={false}
-                      className="self-start text-sheet-foreground border-sheet-foreground/40"
+                      className="self-start text-foreground border-foreground/40"
                       icon={<Search className="w-4 h-4" />}
                       disabled={!song.title.trim()}
                       onClick={() => {
@@ -472,29 +473,29 @@ export const ChordImportSheet: React.FC<{
                       {t('Find lyrics')}
                     </PillButton>
                     {noSignal && !online && (
-                      <p role="status" className="bw-body-md text-sheet-foreground/85">
+                      <p role="status" className="bw-body-md text-muted-foreground">
                         {t('No signal: the search needs it. You can still paste lyrics you copied.')}
                       </p>
                     )}
                   </>
                 )}
-                <p className="bw-body-md text-sheet-foreground/85">
+                <p className="bw-body-md text-muted-foreground">
                   {t('Copy the lyrics, then paste them here. Empty lines separate the sections; chords above the words or in [brackets] stay with them.')}
                 </p>
                 <PillButton
                   variant={pasted.trim() ? 'outline' : 'white'}
                   size="md"
                   fullWidth={false}
-                  className={cn('self-start', pasted.trim() && 'text-sheet-foreground border-sheet-foreground/40')}
+                  className={cn('self-start', pasted.trim() && 'text-foreground border-foreground/40')}
                   icon={<FileText className="w-4 h-4" />}
                   onClick={() => void pasteFromClipboard()}
                 >
                   {t('Paste from clipboard')}
                 </PillButton>
-                <div role="separator" className="flex items-center gap-3 text-sheet-foreground/60">
-                  <span className="flex-1 h-px bg-sheet-foreground/20" />
+                <div role="separator" className="flex items-center gap-3 text-muted-foreground">
+                  <span className="flex-1 h-px bg-border" />
                   <span className="bw-label-sm">{t('or paste them here')}</span>
-                  <span className="flex-1 h-px bg-sheet-foreground/20" />
+                  <span className="flex-1 h-px bg-border" />
                 </div>
                 <textarea
                   ref={pasteBox}
@@ -506,14 +507,14 @@ export const ChordImportSheet: React.FC<{
                   aria-label={t('Lyrics')}
                   placeholder={[`${t('Verse')} 1`, t('First line…'), '', t('Chorus'), '…'].join('\n')}
                   rows={6}
-                  className="w-full rounded-[16px] bg-sheet-foreground/[0.08] px-4 py-3 outline-none focus:ring-2 focus:ring-sheet-foreground/60 text-sheet-foreground placeholder:text-sheet-foreground/45 font-mono text-[15px] leading-snug min-h-[140px] resize-y"
+                  className="w-full rounded-[16px] bg-card px-4 py-3 outline-none focus:ring-2 focus:ring-foreground/60 text-foreground placeholder:text-muted-foreground/60 font-mono text-[15px] leading-snug min-h-[140px] resize-y"
                 />
                 {/* The next step once there is text: it stands out. */}
                 <PillButton
                   variant={pasted.trim() ? 'white' : 'outline'}
                   size="md"
                   fullWidth={false}
-                  className={cn('self-start', !pasted.trim() && 'text-sheet-foreground border-sheet-foreground/40')}
+                  className={cn('self-start', !pasted.trim() && 'text-foreground border-foreground/40')}
                   disabled={!pasted.trim()}
                   onClick={() => previewPasted(pasted)}
                 >
@@ -530,8 +531,8 @@ export const ChordImportSheet: React.FC<{
           </p>
         )}
 
-        <div className="flex flex-col gap-1 pt-1 border-t border-sheet-foreground/15">
-          <p className="pt-3 bw-body-sm text-sheet-foreground/70">
+        <div className="flex flex-col gap-1 pt-1 border-t border-foreground/15">
+          <p className="pt-3 bw-body-sm text-muted-foreground">
             {tab === 'forum' && !preview
               ? t('Only chords and form are imported: no melody, no lyrics.')
               : mine
@@ -542,7 +543,7 @@ export const ChordImportSheet: React.FC<{
             <button
               type="button"
               onClick={() => void openExternal(IREAL_FORUM_URL)}
-              className="self-start min-h-9 flex items-center gap-1 bw-body-sm text-sheet-foreground/70 underline underline-offset-2"
+              className="self-start min-h-9 flex items-center gap-1 bw-body-sm text-muted-foreground underline underline-offset-2"
             >
               {t('Chord charts from the iReal Pro community')}
               <ArrowUpRight className="w-3.5 h-3.5" aria-hidden />

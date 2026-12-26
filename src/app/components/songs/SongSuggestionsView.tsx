@@ -1,4 +1,6 @@
 import React from 'react';
+import { AccText } from '@/app/components/ui/Accidentals';
+import { drawnKey } from '@/lib/accidentalShapes';
 import { raiseAboveOpenPanes } from '@/lib/raiseLayer';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
@@ -19,6 +21,7 @@ import { personName } from '@/lib/personName';
 import { openReport } from '@/lib/moderation';
 import { authorName } from '@/lib/formerMember';
 import { notifySongUpdated } from '@/lib/services/setlistNotify';
+import { newsBefore } from '@/lib/tellBand';
 import type { SongField } from '@/lib/setlistChanges';
 import { userMessage } from '@/lib/userError';
 import { useAskBeforeUnload, useUnsavedGuard } from '@/lib/unsavedGuard';
@@ -680,12 +683,17 @@ export const SuggestionDetail: React.FC<{
   };
 
   // The band hears of a change made in Song info after the answer: its author has just read "accepted" (327).
-  const news = React.useRef<SongField[] | null>(null);
+  const news = React.useRef<{ fields: SongField[]; held: ReturnType<typeof newsBefore> } | null>(null);
+  // Saved, the answer still to go: kept, should the app close in between.
+  const keepNews = (fields: SongField[]) => {
+    if (s.song_id) news.current = { fields, held: newsBefore({ what: 'song', songId: s.song_id, fields }) };
+  };
   const answerThenTell = async (kind: 'apply' | 'edit') => {
     await run(kind);
-    const fields = news.current;
+    const told = news.current;
     news.current = null;
-    if (fields && s.song_id) void notifySongUpdated(s.song_id, fields);
+    if (told && s.song_id) void notifySongUpdated(s.song_id, told.fields);
+    told?.held?.done();
   };
 
   const withdraw = async () => {
@@ -941,7 +949,7 @@ export const SuggestionDetail: React.FC<{
           song={song as unknown as Song}
           initial={details.proposed}
           overline={t('Suggested by {name}', { name: author })}
-          onTell={(fields) => (news.current = fields)}
+          onTell={keepNews}
           onSaved={() => {
             setApplyOpen(false);
             void answerThenTell('apply');
@@ -955,7 +963,7 @@ export const SuggestionDetail: React.FC<{
           open={editSong}
           onClose={() => setEditSong(false)}
           song={song as unknown as Song}
-          onTell={(fields) => (news.current = fields)}
+          onTell={keepNews}
           onSaved={() => {
             setEditSong(false);
             void answerThenTell('edit');
@@ -1030,7 +1038,7 @@ const NewSongSummary: React.FC<{ song?: SongRow; gone: boolean }> = ({ song, gon
   if (!song) return gone ? <p className="bw-body-sm text-muted-foreground">{t('This song is no longer in the repertoire.')}</p> : null;
   const facts = [
     song.artist,
-    song.key ? t('Key {key}', { key: song.key }) : null,
+    song.key ? t('Key {key}', { key: drawnKey(song.key) }) : null,
     song.bpm ? `${song.bpm} BPM` : null,
     song.duration_seconds ? mmss(song.duration_seconds) : null,
   ].filter(Boolean);
@@ -1065,7 +1073,7 @@ const NewSongSummary: React.FC<{ song?: SongRow; gone: boolean }> = ({ song, gon
   return (
     <Card className="gap-2">
       <span className="bw-h3">{song.title}</span>
-      {facts.length > 0 && <span className="bw-body-sm text-muted-foreground">{facts.join(' · ')}</span>}
+      {facts.length > 0 && <span className="bw-body-sm text-muted-foreground"><AccText text={facts.join(' · ')} /></span>}
       {rows.length > 0 && (
         <ul className="flex flex-col -mx-2" aria-label={t('What the song has')}>
           {rows.map((r) => (

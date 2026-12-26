@@ -30,7 +30,10 @@ const api: LiveOutboxApi = {
   noteDelete: async (op) => (sent.push(`delete:${op.id}`), { error: null }),
   suggestion: async () => ({ error: null }),
   marks: async () => ({ error: null }),
+  setKey: async () => ({ error: null }),
   order: async () => ({ error: null }),
+  delete: async () => ({ error: null }),
+  date: async () => ({ error: null }),
 };
 
 describe('an edit kept on this phone never overwrites a newer one', () => {

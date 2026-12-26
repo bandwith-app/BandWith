@@ -11,7 +11,7 @@ import { SideRow } from './parts';
 export const Segments = <T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: readonly (readonly [T, string])[] }) => {
   const t = useT();
   return (
-    <span role="group" aria-label={t('What to change')} className="flex rounded-full bg-card p-1">
+    <span role="group" aria-label={t('What to change')} className="flex max-w-full overflow-x-auto scrollbar-hide rounded-full bg-card p-1">
       {tabs.map(([v, l]) => (
         <button
           key={v}

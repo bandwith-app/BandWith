@@ -4,12 +4,12 @@ import { PillButton } from '@/app/components/bw/Form';
 import { AccText } from '@/app/components/ui/Accidentals';
 import { TransposeControl } from '@/app/components/ui/Transpose';
 import { cn } from '@/app/components/ui/utils';
+import { drawnKey } from '@/lib/accidentalShapes';
 import { useT } from '@/lib/i18n';
 import { ownKeyOf, setKeyAt, setShift } from '@/lib/songPage/setKeys';
 import { semitoneLabel, transposeKey } from '@/lib/transpose';
 
-/** "Ebm" → "E♭m": drawn with the app's own flat and sharp. */
-export const drawnKey = (key: string) => key.replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯');
+export { drawnKey };
 
 /** "D, 2 semitones up from C": the key a setlist plays, said whole. */
 export const useSetKeySpoken = () => {
@@ -109,9 +109,9 @@ export const SetKeySheet: React.FC<{ song: SetKeySong | null; inSet: string | nu
       ]
     : [];
   return (
-    <BwSheet open={!!song} onClose={onClose} overline={s?.title} title={t('Key in this setlist')} zIndex={110} footer={<PillButton onClick={onClose}>{t('Done')}</PillButton>}>
+    <BwSheet open={!!song} onClose={onClose} overline={s?.title} title={t('Key in this setlist')} tone="light" zIndex={110} footer={<PillButton onClick={onClose}>{t('Done')}</PillButton>}>
       {s && (
-        <div className="dark text-foreground flex flex-col gap-4 pb-2" data-set-key-sheet>
+        <div className="flex flex-col gap-4 pb-2" data-set-key-sheet>
           {own ? (
             <>
               <div className="flex items-center justify-between gap-3 min-h-16 px-4 py-3 rounded-[16px] bg-card text-card-foreground">

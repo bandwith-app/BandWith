@@ -288,6 +288,7 @@ const basics: AreaModule = {
           title: "In this version",
           items: [
             "**A new look, and your next step first**: The whole app is redrawn, with the next thing to do in plain sight. Home starts with what waits on you, then shows your next date (see [[home-screen]]).",
+            "**My songs, a repertoire of your own**: Your own songs and setlists: only you see them, and they stay the same when you switch band. Bring songs from your bands, and suggest yours to a band when they’re ready (see [[my-songs]]).",
             "**Open a song and play**: The words, the chart or the score, at your size and in your key. Play counts you in and the page follows the song. What you write with My pencil, only you see (see [[read-a-song]]).",
             "**Write a song the way you play it**: For admins: signs such as Stop or Build, rhythms and short phrases over the bars, and colors on a bigger screen. A score can be PDF pages and photos, in the order you choose (see [[chord-editor]]).",
             "**One Play, and everybody follows**: In Live, the admin taps Play: every screen counts in and follows the song. A setlist can have its own key for a song, and Play setlist runs through it before the gig (see [[stage-mode]]).",
@@ -774,7 +775,7 @@ const basics: AreaModule = {
             "For admins: a new expense on a gig, canceling or deleting a gig (with **Undo**), and changes to the stage plot and inputs.",
           ] },
         { type: "p", text: "The strip counts what is waiting, for example **You’re offline · 2 changes waiting for signal**: tap it to see the list. When the connection comes back it is all sent, and the strip says **Back online · sending 2 changes**, then **Back online · up to date**. If you are online and something still hasn’t left after half a minute, it says **Not sent yet: 1 change**, with **Send now**." },
-        { type: "p", text: "Nothing is dropped without telling you. If the server refuses a change, or someone else changed the same thing meanwhile, you see **Not saved** and you decide: for example **Delete anyway** or **Cancel it anyway** for a gig somebody else changed, **Use mine** or **Keep theirs** for an expense two admins corrected. You also find these in **Settings & account** › **Offline & live**." },
+        { type: "p", text: "Nothing is dropped without telling you. If the server refuses a change, or someone else changed the same thing meanwhile, you see **Not saved** and you decide: for example **Delete anyway** for a gig, a song, a setlist or a to-do somebody else changed, **Use mine** or **Keep theirs** for an expense two admins corrected, **Try again** for what didn’t go through. You also find these in **Settings & account** › **Offline & live**." },
         { type: "list", title: "Needs a connection", items: [
             "Saving a quote (offline it stays on your device as a draft), and sending quotes, contracts and balance requests.",
             "Payments: marking a payout paid or received. Changing or removing an expense already saved, and adding one to a gig you made offline.",

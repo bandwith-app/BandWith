@@ -108,7 +108,7 @@ const music: AreaText = {
           items: [
             "Schließt du vor dem Speichern, geht nichts Getipptes verloren: Es bleibt auf diesem Gerät, und **Song hinzufügen** holt es zurück, mit **Von vorn** zum Leeren der Seite. Eine gewählte Datei bleibt nicht erhalten, deshalb fragt die App vorher.",
             "Ohne Empfang wird der Song auf diesem Gerät hinzugefügt und später gesendet. Dateien brauchen eine Verbindung: Füge sie hinzu, wenn der Empfang wieder da ist.",
-            "Alle anderen in der Band bekommen eine Nachricht im Posteingang (kein Push).",
+            "Alle anderen in der Band bekommen eine einzige Push. Songs, die zusammen dazukommen, sind eine Nachricht, nicht eine pro Song.",
           ],
         },
         {
@@ -318,14 +318,32 @@ const music: AreaText = {
         },
         {
           type: "list",
+          title: "Ein Song, seine Versionen",
+          items: [
+            "**Alle** zeigt jeden Song einmal, deine und die der Bands zusammen: Titel, Künstler, dann wo er ist mit seiner Tonart. Von dort öffnet sich deine Version, wenn du eine hast. Über den Namen einer Band, eine Setlist oder einen Gig ist es immer die der Band.",
+            "Ein Song mit mehreren Versionen sagt unter dem Titel, welche du gerade liest. Tippe darauf, um die anderen und die Unterschiede zu sehen.",
+            "Deine Version steht in einer anderen Tonart? Die Zahl dahinter sagt, wie viele Halbtöne sie von der der Band entfernt ist: **D +2**.",
+            "Deine Version zu speichern ändert nie den Song einer Band. Ist deine anders, wirst du gefragt, ob die Band sie auch bekommen soll: Ein Admin aktualisiert sie, ein Mitglied schlägt sie den Admins vor. **Nur meine Version** beendet die Frage für diesen Song; unter **Versionen** bleibt der Button.",
+            "Die Frage kommt auch ohne Netz. Deine Antwort bleibt auf dem Gerät und geht raus, sobald du wieder online bist. Wurde der Song der Band inzwischen geändert, wird nichts gesendet, und du erfährst es.",
+            "Habt ihr beide, du und die Band, denselben Teil geändert, sagt **Versionen** es. Tippe auf diese Zeile, um eine der beiden zu wählen.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Was dir bleibt",
+          items: [
+            "Aufnahmen und Noten einer Band werden nicht kopiert: Unter **Meine Songs** laufen und öffnen sie sich, solange du in dieser Band bist.",
+            "Verlässt du eine Band, bleiben dir die übernommenen Songs mit Text, Akkorden und Notizen. Nur die Aufnahmen und Noten der Band fallen weg, und du kannst eigene hinzufügen.",
+            "**Meine Songs** ist für alle da, mit so vielen Songs, wie du willst. Dateien, die du dort hinzufügst, zählen zu deinem Speicher, nicht zu dem einer Band.",
+          ],
+        },
+        {
+          type: "list",
           title: "Gut zu wissen",
           items: [
-            "Die Suche schaut in den Songs der Band und in deinen und zeigt sie in zwei Gruppen, damit du immer weißt, wem ein Song gehört.",
-            "Ein Song mit mehreren Versionen sagt unter dem Titel, welche du gerade liest. Tippe darauf, um die anderen und die Unterschiede zu sehen.",
-            "Deine Version zu speichern ändert nie den Song einer Band. Ist deine anders, wirst du gefragt, ob die Band sie auch bekommen soll: Ein Admin aktualisiert sie, ein Mitglied schlägt sie den Admins vor. **Nur meine Version** beendet die Frage für diesen Song; unter **Versionen** bleibt der Button.",
-            "Habt ihr beide, du und die Band, denselben Teil geändert, sagt **Versionen** es. Tippe auf diese Zeile, um eine der beiden zu wählen.",
+            "Die Suche schaut in den Songs der Band und in deinen und zeigt sie in zwei Gruppen, damit du immer weißt, wem ein Song gehört. Unter **Alle** ist jeder Song eine einzige Zeile.",
             "In mehreren Bands? Tippe oben auf den Namen einer Band für ihre Songs oder auf **Alle** für jeden Song einmal, deine und ihre. Der Rest der App bleibt bei der aktuellen Band.",
-            "Eine Aufnahme oder Noten der Band öffnen sich aus der Kopie der Band. Verlässt du die Band, sind sie nicht mehr da; dein Text, deine Akkorde und deine Notizen bleiben. Übernimmst du die Änderungen der Band, kommen ihre Zeichen mit ihrem Text; schlägst du deine Version vor, bleiben deine Zeichen in deinem Song.",
+            "Übernimmst du die Änderungen der Band, kommen ihre Zeichen mit ihrem Text; schlägst du deine Version vor, bleiben deine Zeichen in deinem Song.",
           ],
         },
         { type: "note", tone: "privacy", text: "Eine Band sieht nie, was in **Meine Songs** steht. Sie sieht einen Song erst, wenn du ihn vorschlägst oder hinzufügst." },
@@ -1546,7 +1564,7 @@ const music: AreaText = {
             ["Setlist eines Gigs gespeichert (Übersicht oder Gig-Formular)", "Die Besetzung des Gigs, außer wer gespeichert hat", "Eine Push-Mitteilung: „Setlist aktualisiert · <Gig>“ mit „2 Songs verschoben, 1 hinzugefügt“"],
             ["Eine Setlist im Repertoire gespeichert", "Die aktiven Mitglieder der Band, außer wer gespeichert hat", "Eine Push-Mitteilung: „Setlist aktualisiert · <Setlist>“ oder dass sie umbenannt wurde"],
             ["Ein Song bearbeitet (Formular oder Akkord-Editor)", "Die aktiven Mitglieder der Band, außer wer gespeichert hat", "Eine Push-Mitteilung: „Song aktualisiert · <Song>“ mit den geänderten Feldern"],
-            ["Ein Song von einem Admin hinzugefügt", "Der Rest der Band", "Hinweis im Posteingang, ohne Push"],
+            ["Neue Songs in der Band: hinzugefügt, importiert oder vorgeschlagen und angenommen", "Die aktiven Mitglieder der Band, außer wer sie hinzugefügt oder vorgeschlagen hat", "Eine Push für alle, die zusammen dazukommen, ein paar Minuten nach dem letzten"],
             ["Ein Song oder eine Änderung vorgeschlagen", "Die aktiven Admins der Band", "Push"],
             ["Ein Vorschlag geprüft", "Das Mitglied, das ihn gemacht hat", "Push, mit der Begründung"],
             ["Setlist in Live umsortiert", "Die Besetzung des Gigs, außer wer die Songs verschoben hat", "Eine Push-Mitteilung: „Setlist aktualisiert · <Gig>“, wie beim Speichern in der Übersicht"],
@@ -1592,7 +1610,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "Eine Vertretung ist kein Bandmitglied: kein Repertoire und kein Live. Ihre Vertretungs-Gigs zeigen Datum, Zeiten, Location, Rolle und die angebotene Gage und, sobald sie gebucht ist, die Setlist des Gigs und die Songs seiner Proben." },
+            { role: "deputy", text: "Eine Vertretung ist kein Bandmitglied: kein Repertoire und kein Live. Ihre Vertretungs-Gigs zeigen Datum, Zeiten, Location, Rolle und die angebotene Gage und, sobald sie gebucht ist, die Setlist des Gigs und die Songs seiner Proben. Neben jeder Tonart steht, wie viele Halbtöne sie von der des Songs entfernt ist, wenn die Band ihn in einer anderen spielt." },
           ],
         },
       ],

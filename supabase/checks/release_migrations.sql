@@ -630,7 +630,10 @@ marker(m, f, txt) AS (VALUES
   ('333', 'bw_keep_bar_marks', 'IF v_bars = ''[]'' AND NOT p_all THEN RETURN; END IF;'),
   ('333', 'bw_take_band_marks', 'v_same := public.bw_same_song_part(p_base, v_mine, ''words'');'),
   ('335', 'bw_trg_song_files_kept', 'RAISE EXCEPTION ''BW_FILE_IN_USE: this song has a recording and a backing track (BW_SONG_TWO_FILES). Update BandWith to change one of them'''),
-  ('336', 'bw_song_pages_unused', 'RAISE EXCEPTION ''Only band admins can tidy the pages'' USING ERRCODE = ''42501'';')
+  ('336', 'bw_song_pages_unused', 'RAISE EXCEPTION ''Only band admins can tidy the pages'' USING ERRCODE = ''42501'';'),
+  ('337', 'bw_trg_song_news', 'WHERE u IS DISTINCT FROM auth.uid() AND u IS DISTINCT FROM NEW.added_by'),
+  ('337', 'bw_song_updated_write', 'AND g.status IN (''accepted'', ''accepted_edited'') AND g.reviewed_at > p_since - interval ''1 minute'')'),
+  ('337', 'bw_song_notice_flush', 'HAVING max(w.queued_at) <= now() - interval ''2 minutes'' OR min(w.first_at) <= now() - interval ''10 minutes''')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -763,7 +766,8 @@ source(m, pr) AS (VALUES
   ('333', '#814'),
   ('334', '#814'),
   ('335', '#814'),
-  ('336', '#814')
+  ('336', '#814'),
+  ('337', '#814')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1595,6 +1599,19 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_personal_band_tables' AND strpos(src, '''song_pages''') > 0)
           AND (SELECT keys @> ARRAY['song_pages'] FROM flag),
           'tables song_pages (read by signed-in users, written by its function) and song_page_files_left (closed); private bucket song-pages with its three policies, counted in the band''s storage; app_flags row song_pages'),
+  -- 337 (2.0): new songs in the band told once, grouped; the author of a correction told once; a sub reads the song's own key.
+  ('337', EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass('public.song_notice_queue') AND c.relrowsecurity)
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.song_notice_queue'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND NOT coalesce(has_table_privilege('anon', to_regclass('public.song_notice_queue'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_song_notice_flush()'), 'EXECUTE'), true)
+          AND (SELECT count(*) = 2 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.songs') AND tg.tgenabled <> 'D' AND tg.tgname IN ('songs_news_insert', 'songs_news_update'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.notifications') AND tg.tgenabled <> 'D' AND tg.tgname = 'bw_notifications_song_added_once')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_dispatch_push' AND strpos(src, '''song_updated'', ''song_added'')') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_notify_song_updated' AND strpos(src, 'song_notice_queue') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_notify_song_suggestion_outcome' AND strpos(src, 'still_mine') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_extras' AND strpos(src, '''own_key''') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_rehearsal' AND strpos(src, '''own_key''') > 0),
+          'table song_notice_queue (closed), emptied every minute by bw_song_notice_flush; two triggers on songs, one on notifications; one line more in five live bodies'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

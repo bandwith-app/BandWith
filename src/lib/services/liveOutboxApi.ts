@@ -7,11 +7,25 @@
  */
 import { supabase } from '../supabase';
 import { diffSetlist } from '../setlistChanges';
-import { flushLiveOutbox, isDefiniteRefusal, queueLiveOp, type LiveOp, type LiveOutboxApi, type OrderRow } from '../liveOutbox';
-import { isOfflineError } from '../offline/networkErrors';
+import { deviceAccount } from '../deviceAccount';
+import { flushLiveOutbox, isDefiniteRefusal, queueLiveOp, readLiveOutbox, readRefusedLiveOps, refusedId, removeRefusedLiveOp, type DeletedWhat, type LiveOp, type LiveOutboxApi, type OrderRow, type RefusedLiveOp } from '../liveOutbox';
+import { causeOf, isOfflineError } from '../offline/networkErrors';
+import { showAppToast } from '../appToast';
+import { answerDateHold, DATE_HOLDS_CHANGED } from '../dateHolds';
+import { t } from '../i18n';
+import { removeQueuedMutations } from '../offline/syncQueue';
+import { isRefusal } from '../saveAction';
+import { refusedDateText } from '../sendHoldAnswer';
+import { keepRepertoire, readRepertoire } from '../offline/repertoire';
 import { sessionUserId } from '../sessionUser';
 import { saveMarks } from '../songPage/myMarks';
-import { replaceSetlistSongs } from './songs';
+import { keySettled, waitingKeys, type SetKeyOp } from '../songPage/setKeyOutbox';
+import { saveSetlistKey } from './setlistKeys';
+import { deleteSetlist, deleteSong, replaceSetlistSongs } from './songs';
+import { deleteKit } from './gearKits';
+import { deleteInventoryItem } from './inventory';
+import { deleteTemplate } from './taskTemplates';
+import { deleteTodo } from './eventTasks';
 import { notifySetlistSaved } from './setlistNotify';
 import { notifyPersonalChanged } from './personalLayer';
 import { notifySuggestionsChanged } from './songSuggestions';
@@ -86,6 +100,12 @@ export const liveOutboxApi: LiveOutboxApi = {
       { expected: { songs: op.before.map((b) => ({ ...(b.id ? { id: b.id } : {}), song_id: b.songId, set_number: b.setNumber ?? 1 })) } },
     );
     if (res.error) return { error: res.error };
+    const tell = () =>
+      void notifySetlistSaved({
+        setlistId: op.setlistId,
+        eventId: op.eventId,
+        change: diffSetlist(op.before, op.rows.map((r) => ({ songId: r.song_id, setNumber: r.set_number }))),
+      });
     // "Changed meanwhile" into exactly this order: sent before, its answer
     // lost. Anything else: refused for good, nothing written.
     const now = res.conflict?.songs;
@@ -93,14 +113,13 @@ export const liveOutboxApi: LiveOutboxApi = {
       now &&
       now.length === inOrder.length &&
       inOrder.every((r, i) => r.song_id === now[i].song_id && (r.set_number ?? 1) === (now[i].set_number ?? 1) && (!now[i].id || now[i].id === r.id))
-    )
+    ) {
+      // Whoever plays it was not told: that goes with the answer that never came.
+      tell();
       return { error: null };
+    }
     if (res.conflict) return { error: Object.assign(new Error('The setlist changed meanwhile.'), { code: 'BW_SETLIST_CONFLICT' }) };
-    void notifySetlistSaved({
-      setlistId: op.setlistId,
-      eventId: op.eventId,
-      change: diffSetlist(op.before, op.rows.map((r) => ({ songId: r.song_id, setNumber: r.set_number }))),
-    });
+    tell();
     try {
       window.dispatchEvent(new CustomEvent(SETLIST_ORDER_SAVED, { detail: { setlistId: op.setlistId } }));
     } catch {
@@ -108,6 +127,106 @@ export const liveOutboxApi: LiveOutboxApi = {
     }
     return { error: null };
   },
+
+  // By its row, which is one band's: over the key it had, never over somebody else's.
+  async setKey(op, userId) {
+    const other = await notOwner(userId);
+    if (other) return { error: other };
+    const { error } = await saveSetlistKey(op.rowId, op.key, [op.was, ...(op.tried ?? [])]);
+    if (error && !isDefiniteRefusal(error)) return { error };
+    if (!error) readRefusedLiveOps(userId).forEach((o) => o.kind === 'setKey' && o.rowId === op.rowId && removeRefusedLiveOp(userId, refusedId(o)));
+    const theirs = (error as { theirs?: string | null } | null)?.theirs;
+    const now = !error ? op.key : theirs !== undefined ? theirs : op.was;
+    keySettled(op, now);
+    // The repertoire kept for no signal says it too: it is what opens first.
+    if (op.bandId) void keepKey(userId, op.bandId, op.rowId, now);
+    return { error };
+  },
+
+  // Deleted with Undo, and the app closed (or no signal) before it was sent. Read first: gone already is
+  // done; changed by somebody else since it was on screen, it is not deleted and asked about.
+  async delete(op, userId) {
+    const other = await notOwner(userId);
+    if (other) return { error: other };
+    if (op.what === 'notices') {
+      const { error } = await supabase.from('notifications').delete().eq('user_id', userId).in('id', op.ids);
+      return { error };
+    }
+    if (op.what === 'todo') {
+      const { error } = await deleteTodo(op.ids[0], op.todo ?? { eventId: '' });
+      return { error: error && !(error as { code?: string }).code ? causeOf(error) : error };
+    }
+    const { table, remove } = DELETES[op.what];
+    const { data, error } = await supabase.from(table).select('id, updated_at').in('id', op.ids);
+    if (error) return { error };
+    const row = ((data ?? []) as { id: string; updated_at?: string | null }[])[0];
+    if (!row) return { error: null };
+    if (op.seen && row.updated_at && Date.parse(row.updated_at) !== Date.parse(op.seen)) return { error: Object.assign(new Error('Changed since.'), { code: 'BW_CHANGED_SINCE' }) };
+    const { error: failed } = await remove(row.id);
+    if (failed) return { error: isRefusal(failed) ? Object.assign(new Error(failed.message), { code: '42501' }) : causeOf(failed) };
+    if (op.what === 'song') await removeQueuedMutations((m) => m.type === 'edit_song' && m.payload?.songId === row.id);
+    return { error: null };
+  },
+
+  // "I'm free / I can't", for the day and time its row showed: moved since, or free again, it is said.
+  async date(op, userId) {
+    const other = await notOwner(userId);
+    if (other) return { error: other };
+    const res = await answerDateHold(op.key, op.answer, op.hold);
+    if (!res.error) return { error: null };
+    if (res.unsent) return { error: causeOf(res.unsent) };
+    showAppToast(refusedDateText(res) ?? t("Couldn't save your answer. Try again."), refusedDateText(res) ? 'info' : 'error');
+    // The lists show it as it is, once it has left here.
+    setTimeout(() => window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED)), 0);
+    return { error: null };
+  },
+};
+
+const DELETES: Record<Exclude<DeletedWhat, 'notices' | 'todo'>, { table: string; remove: (id: string) => Promise<{ error: Error | null }> }> = {
+  song: { table: 'songs', remove: (id) => deleteSong(id) },
+  setlist: { table: 'setlists', remove: (id) => deleteSetlist(id) },
+  gear: { table: 'inventory', remove: (id) => deleteInventoryItem(id) },
+  kit: { table: 'gear_kits', remove: (id) => deleteKit(id) },
+  todoList: { table: 'task_templates', remove: (id) => deleteTemplate(id) },
+};
+
+/** "Delete anyway", "Try again": whatever changed. False: not kept on this device. */
+export async function sendDeleteAgain(userId: string, item: RefusedLiveOp): Promise<boolean> {
+  if (item.kind !== 'delete') return false;
+  const { rid: _rid, why: _why, reason: _reason, seen: _seen, todo, ...op } = item;
+  if (!queueLiveOp(userId, { ...op, ...(todo ? { todo: { eventId: todo.eventId } } : {}) } as LiveOp)) return false;
+  removeRefusedLiveOp(userId, refusedId(item));
+  await flushLiveOutbox(userId, liveOutboxApi, { force: true });
+  return true;
+}
+
+async function keepKey(userId: string, bandId: string, rowId: string, key: string | null): Promise<void> {
+  const kept = await readRepertoire(userId, bandId);
+  if (!kept?.setlists.some((s) => s.rows?.some((r) => r.id === rowId && (r.key ?? null) !== key))) return;
+  await keepRepertoire(userId, bandId, { ...kept, setlists: kept.setlists.map((s) => (s.rows ? { ...s, rows: s.rows.map((r) => (r.id === rowId ? { ...r, key } : r)) } : s)) });
+}
+
+/** The keys changed here, sent now: Done, the sheet closed, the app going away. */
+export async function sendKeys(): Promise<void> {
+  const me = deviceAccount();
+  if (!me || !waitingKeys().length || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+  const sent = await flushLiveOutbox(me, liveOutboxApi, { force: true }).catch(() => null);
+  // It joined a pass already past it.
+  if (sent?.left && !sent.busy && waitingKeys().some((o) => !o.sent)) await flushLiveOutbox(me, liveOutboxApi, { force: true }).catch(() => null);
+}
+
+/** A key not taken, sent again by hand: over the one somebody else gave it. False: not kept on this device. */
+export async function sendKeyAgain(userId: string, item: RefusedLiveOp): Promise<boolean> {
+  if (item.kind !== 'setKey') return false;
+  if (!queueLiveOp(userId, keyAgain(item))) return false;
+  removeRefusedLiveOp(userId, refusedId(item));
+  if (readLiveOutbox(userId).length) await flushLiveOutbox(userId, liveOutboxApi, { force: true });
+  return true;
+}
+/** The change as it goes again. */
+export const keyAgain = (item: RefusedLiveOp & SetKeyOp): SetKeyOp => {
+  const { rid: _rid, why: _why, reason: _reason, theirs, sent: _sent, tried, ...op } = item;
+  return theirs !== undefined ? { ...op, was: theirs } : { ...op, ...(tried ? { tried } : {}) };
 };
 
 /**

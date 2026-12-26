@@ -8,6 +8,7 @@ import { supabase } from '@/lib/supabase';
 import { requireWritten, NotSavedError } from '@/lib/saveAction';
 import { t } from '@/lib/i18n';
 import { notifySongUpdated } from '@/lib/services/setlistNotify';
+import { songNewsBefore } from '@/lib/tellBand';
 import { isStoredSongFile, removeSongFiles } from '@/lib/services/songFiles';
 import { songFieldsChanged } from '@/lib/setlistChanges';
 import { replacedFiles } from '@/lib/songPayload';
@@ -135,14 +136,19 @@ export async function saveSongDraft(
     const others = await otherTimesAfter(base, changes);
     if (others) (changes as Record<string, unknown>).other_audio_timing = others;
     const at = base.updated_at || null;
+    // Closed before its answer: the band still hears of it, if it was saved.
+    const news = songNewsBefore(base, changes as Record<string, unknown>);
     const q = supabase.from('songs').update(changes as Record<string, unknown>).eq('id', base.id);
     const res = await (at ? q.eq('updated_at', at) : q.is('updated_at', null)).select('id, updated_at');
-    if (res.error) throw res.error;
+    if (res.error) {
+      news?.done();
+      throw res.error;
+    }
     const rows = (res.data ?? []) as { id: string; updated_at?: string }[];
     if (rows.length > 0) {
       const files = await filesAsStored(base, changes);
       const saved = { ...base, ...(changes as Partial<Song>), ...files, updated_at: rows[0].updated_at ?? base.updated_at } as Song;
-      await afterSave(base, changes, files);
+      await afterSave(base, changes, files, () => news?.done());
       if (after) {
         const { data, error } = await supabase.from('songs').update(after as Record<string, unknown>).eq('id', base.id).eq('audio_url', frontFile(mine)?.id ?? '').select('id, updated_at');
         const wrote = (data ?? []) as { updated_at?: string }[];
@@ -152,6 +158,7 @@ export async function saveSongDraft(
       // A file's times are new, not kept: only the lines it had no time for are named.
       return carried && (!fromFile || carried.retap.length) ? { saved, timing: { kept: true, retap: carried.retap } } : { saved };
     }
+    news?.done();
     // Nothing written: someone saved meanwhile, or this user may not change it.
     const now = await readSongNow(base.id);
     if (!now || (now.updated_at || null) === at) requireWritten({ data: [], error: null });
@@ -258,9 +265,10 @@ async function tappedOnOldFile(base: Song, changes: SongColumns): Promise<Record
   return { ...timing, audio: audioKey(old) };
 }
 
-async function afterSave(opened: Song, changes: SongColumns, files: Partial<Song>) {
+async function afterSave(opened: Song, changes: SongColumns, files: Partial<Song>, telling: () => void) {
   await removeSongFiles(replacedFiles(formValuesOf(opened), changes).filter((r) => isStoredSongFile(r)));
   void notifySongUpdated(opened.id, songFieldsChanged(changes as Record<string, unknown>));
+  telling();
   try {
     window.dispatchEvent(new CustomEvent(SONG_SAVED, { detail: { id: opened.id, patch: { ...changes, ...files }, ...('lyrics' in changes ? { lyrics: changes.lyrics ?? '' } : {}) } }));
   } catch {

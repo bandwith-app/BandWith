@@ -38,6 +38,7 @@ import { StageSongOnly } from './StageSongOnly';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import '@/styles/stage.css';
 import { useHeldForSong, useShowsStageSong } from '@/lib/stageSong';
+import { useBeOnStage } from '@/lib/onStage';
 import { useT } from '@/lib/i18n';
 import { useSystemBack } from '@/lib/backStack';
 import { timelineDates } from '@/lib/gigTiming';
@@ -330,6 +331,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   exitRef,
   onClose,
 }) => {
+  useBeOnStage();
   const t = useT();
   const rehearsal = kind === 'rehearsal';
   const session = rehearsal && sessionProp?.enabled ? sessionProp : undefined;
@@ -2102,7 +2104,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 renderRow={(row, { index, overlay }) => {
                   const isCurrent = index === current;
                   const struck = isStruck(row.song);
-                  const { key, ownKey, duration } = row.song;
+                  const { artist, key, ownKey, duration } = row.song;
                   return (
                     <>
                       <span
@@ -2120,11 +2122,10 @@ export const StageMode: React.FC<StageModeProps> = ({
                           {struck && <span className="sr-only"> · {t('struck off')}</span>}
                         </span>
                         {/* Under the title: beside it, long titles were cut ("Superstiti…"). */}
-                        {(key || duration) && !overlay && !struck && (
-                          <span className="bw-num text-[14px] font-medium leading-none text-white/70 truncate" style={MONO}>
-                            {key && <KeyTag own={ownKey ?? key} inSet={key} />}
-                            {key && duration ? ' · ' : ''}
-                            {duration}
+                        {/* Title, artist, key: the order of every song row (Dec 26). */}
+                        {(artist || key || duration) && !overlay && !struck && (
+                          <span className="bw-num text-[14px] font-medium leading-[1.25] text-white/70" style={MONO}>
+                            <DotLine facts={[artist, key && <KeyTag key="key" own={ownKey ?? key} inSet={key} />, duration]} />
                           </span>
                         )}
                       </span>

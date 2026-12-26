@@ -345,16 +345,15 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
     .filter(Boolean)
     .join(' · ');
 
-  const body = (light: boolean) => {
-    const sub = light ? 'text-muted-foreground' : 'text-sheet-foreground/70';
-    const box = cn('flex flex-col rounded-[24px] px-4 divide-y', light ? 'bg-card divide-border' : 'bg-sheet-foreground/[0.08] divide-white/10');
+  const body = () => {
+    const box = 'flex flex-col rounded-[24px] px-4 divide-y bg-card divide-border';
     const row = (g: { name: string; quantity: number | string; category: string }, note?: string) => (
       <span className="grow basis-40 min-w-0 flex flex-col gap-0.5">
         <span className="bw-body-md font-semibold leading-tight [overflow-wrap:anywhere]">
           {g.name}
-          {Number(g.quantity) > 1 && <span className={cn('font-normal', sub)}> ×{g.quantity}</span>}
+          {Number(g.quantity) > 1 && <span className="font-normal text-muted-foreground"> ×{g.quantity}</span>}
         </span>
-        <span className={cn('bw-label-xs [overflow-wrap:anywhere]', sub)}>{[gearCategoryLabel(g.category), note].filter(Boolean).join(' · ')}</span>
+        <span className="bw-label-xs [overflow-wrap:anywhere] text-muted-foreground">{[gearCategoryLabel(g.category), note].filter(Boolean).join(' · ')}</span>
       </span>
     );
     return (
@@ -364,7 +363,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
             <h3 id="gear-list-head" ref={listHead} tabIndex={-1} className="bw-label-md outline-none">
               {count === 1 ? t('1 item from your list') : t('{count} items from your list', { count })}
             </h3>
-            {cut && <p className={cn('bw-body-sm', sub)}>{t('These are the first {count}. Add them, then paste the rest.', { count: GEAR_LIST_MAX })}</p>}
+            {cut && <p className="bw-body-sm text-muted-foreground">{t('These are the first {count}. Add them, then paste the rest.', { count: GEAR_LIST_MAX })}</p>}
             <ul className={box}>
               {list.map((g, i) => (
                 <li key={i} className="flex flex-wrap items-center gap-x-2 py-1.5 min-h-14">
@@ -374,7 +373,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
                     {g.typed && (
                       <PillButton
                         size="sm"
-                        variant={light ? 'outline' : 'ghost'}
+                        variant="outline"
                         fullWidth={false}
                         className={cn(PILL_WRAPS, 'min-h-11')}
                         aria-label={t('Keep “{text}” as typed', { text: g.typed })}
@@ -387,7 +386,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
                         {t('Keep as typed')}
                       </PillButton>
                     )}
-                    <IconButton label={t('Leave out {name}', { name: g.name })} variant={light ? 'ghost' : 'sheet'} icon={<X />} onClick={() => without(i)} />
+                    <IconButton label={t('Leave out {name}', { name: g.name })} variant="ghost" icon={<X />} onClick={() => without(i)} />
                   </span>
                 </li>
               ))}
@@ -398,7 +397,6 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
             <QuickAddField
               ref={field}
               autoFocus
-              tone={light ? 'default' : 'sheet'}
               autoCorrect="off" // a phone "corrects" brands and model names
               spellCheck={false}
               label={t('What is it?')}
@@ -413,7 +411,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
               <PillButton
                 data-keep-keyboard="" // the next one is typed right after (iPhone closes it at any tap outside the field)
                 size="sm"
-                variant={light ? 'outline' : 'ghost'}
+                variant="outline"
                 fullWidth={false}
                 className={cn(PILL_WRAPS, 'self-start min-h-11 text-left')}
                 onClick={() => {
@@ -426,9 +424,9 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
             )}
           </div>
         )}
-        <DetailsRow label={t('Details')} summary={summary} open={open} onToggle={() => setOpen((v) => !v)} tone={light ? 'default' : 'sheet'}>
-          <GearFields light={light} form={{ ...form, category: item.category, quantity: item.quantity }} set={set} items={items} canEdit={canEdit} myId={myId} minQuantity={1} showPrivate shared={!!list} />
-          <GearStatusField light={light} value={form.status} onChange={(s) => set('status', s)} />
+        <DetailsRow label={t('Details')} summary={summary} open={open} onToggle={() => setOpen((v) => !v)}>
+          <GearFields form={{ ...form, category: item.category, quantity: item.quantity }} set={set} items={items} canEdit={canEdit} myId={myId} minQuantity={1} showPrivate shared={!!list} />
+          <GearStatusField value={form.status} onChange={(s) => set('status', s)} />
         </DetailsRow>
         {waiting.length > 0 && (
           <ul data-keep-keyboard="" className={box} aria-label={saving ? t('Adding…') : t('Not added yet')}>
@@ -437,7 +435,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
                 <li key={s.ids[i]} className="flex items-center gap-3 py-1.5 min-h-14">
                   {saving && <Loader2 className="w-4 h-4 shrink-0 animate-spin motion-reduce:animate-none" aria-hidden />}
                   {row(x, saving ? t('Adding…') : t('Not added yet'))}
-                  {!saving && <IconButton label={t('Leave out {name}', { name: x.name })} variant={light ? 'ghost' : 'sheet'} icon={<X />} onClick={() => giveUp(s, i)} />}
+                  {!saving && <IconButton label={t('Leave out {name}', { name: x.name })} variant="ghost" icon={<X />} onClick={() => giveUp(s, i)} />}
                 </li>
               )),
             )}
@@ -445,7 +443,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
         )}
         {added.length > 0 && !open && (
           <section className="flex flex-col gap-2" aria-labelledby="gear-added-head">
-            <h3 id="gear-added-head" className={cn('bw-label-sm', sub)}>
+            <h3 id="gear-added-head" className="bw-label-sm text-muted-foreground">
               {t('Added now · {count}', { count: added.length })}
             </h3>
             <ul className={box}>
@@ -453,7 +451,7 @@ export function useAddGear({ bandId, items, canEdit, myId, ownerLabel, onAdded, 
                 <li key={a.id} className="flex items-center gap-3 py-1.5 min-h-14">
                   <Check className="w-4 h-4 shrink-0" aria-hidden />
                   {row(a)}
-                  <PillButton size="sm" variant={light ? 'outline' : 'ghost'} fullWidth={false} className="min-h-11" data-keep-keyboard="" aria-label={t('Undo {name}', { name: a.name })} onClick={() => void undo(a)}>
+                  <PillButton size="sm" variant="outline" fullWidth={false} className="min-h-11" data-keep-keyboard="" aria-label={t('Undo {name}', { name: a.name })} onClick={() => void undo(a)}>
                     {t('Undo')}
                   </PillButton>
                 </li>

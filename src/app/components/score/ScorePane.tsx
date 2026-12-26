@@ -1,10 +1,12 @@
 import React from 'react';
 import { Check, ChevronDown, FileText, FileMusic, Loader2, Users } from '@/app/components/icons';
 import { ActionSheet, PillButton, type SheetAction } from '@/app/components/bw';
+import { PartName } from '@/app/components/ui/Accidentals';
 import { cn } from '@/app/components/ui/utils';
 import { ScoreView } from '@/app/components/ui/ScoreView';
 import { useTranspose } from '@/app/components/ui/Transpose';
 import { useOptionalAuth } from '@/lib/AuthContext';
+import { useSheetTone } from '@/lib/onStage';
 import { useT } from '@/lib/i18n';
 import { followedForm } from '@/lib/score/stage';
 import { partXml } from '@/lib/score/parts';
@@ -52,6 +54,7 @@ export const ScorePane: React.FC<{
   const { digital } = song;
   const { semitones } = useTranspose();
   const [open, setOpen] = React.useState(false);
+  const tone = useSheetTone();
   const jump = React.useContext(ScoreJumpContext);
   const [jumping, setJumping] = React.useState(false);
   const openWords = React.useContext(ScoreWordsContext);
@@ -127,7 +130,7 @@ export const ScorePane: React.FC<{
   const actions: SheetAction[] = [
     ...digital.parts.map((p) => ({
       key: p.id,
-      label: p.name,
+      label: <PartName name={p.name} />,
       hint: p.id === mine ? t('Your part') : undefined,
       icon: check(p.id) ?? <FileMusic />,
       onSelect: () => pick(p.id),
@@ -147,7 +150,7 @@ export const ScorePane: React.FC<{
           aria-label={t('Part: {name}. Change', { name })}
           className="self-start min-h-11 max-w-full inline-flex items-center gap-2 px-4 rounded-full border border-current/30 bw-label-md normal-case"
         >
-          <span className="truncate">{name}</span>
+          <span className="truncate">{part ? <PartName name={name} /> : name}</span>
           {part && part.id === mine && <span className={cn('shrink-0', muted)}>{t('Your part')}</span>}
           <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />
         </button>
@@ -228,7 +231,7 @@ export const ScorePane: React.FC<{
         </div>
       )}
       {form && digital.form && text && <ScoreJumpSheet open={jumping && !!jump} onClose={() => setJumping(false)} title={title} score={digital.form} form={form} xml={text} jump={jump ?? (() => false)} />}
-      <ActionSheet open={open} onClose={() => setOpen(false)} title={t('Parts')} overline={title} actions={actions} zIndex={140} />
+      <ActionSheet open={open} onClose={() => setOpen(false)} title={t('Parts')} overline={title} actions={actions} tone={tone} zIndex={140} />
     </div>
   );
 };
