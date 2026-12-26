@@ -2592,7 +2592,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // A member on the gig: their own to-dos, then the songs to go over.
     mine: !isAdmin && showReadiness && userResponse === 'accepted' ? { todos: myTodos.length, songs: onOpenSong ? numSongs : 0 } : undefined,
     answerPending: showAnswerBar,
-    pickSongs: isRehearsal && noSongsYet && shownSongs === 0 && canEditSetlist && !pollSongsLeft,
+    pickSongs: noSongsYet && shownSongs === 0 && canEditSetlist && !pollSongsLeft,
   });
   // iPhone Duo: Live joins the rail's Side Actions, unless it is the page's own button at the
   // bottom, as on every other device (2.0: on the day a play sign with no words was all there was).
@@ -2795,7 +2795,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           }}
           aria-label={openStageLabel}
           className="relative h-9 pl-2.5 pr-3.5 rounded-full border-[1.5px] border-current flex items-center justify-center gap-1 shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
-          // Quiet beside a rehearsal's Pick songs.
+          // Quiet beside Pick songs.
           style={isGigDay && primary?.kind !== 'pickSongs' ? heroChipStyle : undefined}
         >
           {/* A visible word (audit 12-15 C-9): a bare Play triangle read as "play the audio". */}
