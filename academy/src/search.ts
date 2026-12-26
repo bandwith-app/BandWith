@@ -11,7 +11,9 @@ const norm = (s: string) =>
   s
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
+    .replace(/[̀-ͯ]/g, '')
+    // "D.S.", "N.C.": one word, with or without its dots.
+    .replace(/(^|[^\p{L}\p{N}.])(\p{L})\.(\p{L})\.?(?![\p{L}\p{N}])/gu, '$1$2$3');
 
 const blockText = (b: Block): string[] => {
   switch (b.type) {
@@ -29,7 +31,7 @@ const blockText = (b: Block): string[] => {
     case 'table':
       return [...b.head, ...b.rows.flat()];
     case 'symbols':
-      return [b.title ?? '', ...b.rows.map((r) => r.text)];
+      return [b.title ?? '', ...b.rows.map((r) => `${r.what}. ${r.text}`)];
   }
 };
 
@@ -56,8 +58,8 @@ export const terms = (q: string) =>
 
 const count = (hay: string, t: string) => {
   if (!hay.includes(t)) return 0;
-  // whole-word or prefix matches count more than infix
-  return new RegExp(`(^|[^\\p{L}\\p{N}])${t}`, 'u').test(hay) ? 2 : 1;
+  // whole-word or prefix matches count more than infix; two letters inside a word ("ds" in "chords") are nothing
+  return new RegExp(`(^|[^\\p{L}\\p{N}])${t}`, 'u').test(hay) ? 2 : t.length > 2 ? 1 : 0;
 };
 
 export function search(q: string): Hit[] {

@@ -16,7 +16,7 @@ import {
   type IconComponent,
 } from '@/app/components/icons';
 import { chordLabel } from '@/lib/ireal';
-import { LEGEND_SYMBOLS, chordTokenSymbol, musicSymbol, type MusicSymbolId } from '@/lib/musicSymbols';
+import { chordTokenSymbol, musicSymbol, type MusicSymbolId } from '@/lib/musicSymbols';
 import { useT } from '@/lib/i18n';
 import { cn } from './utils';
 
@@ -138,29 +138,5 @@ export const ChordToken: React.FC<{ token: string; size?: number; className?: st
     <span className={className}>
       <AccText text={chordLabel(token)} />
     </span>
-  );
-};
-
-/** Every symbol a chart can show, with what it means: the chart's legend and the Academy's. */
-export const SymbolLegend: React.FC<{ className?: string; muted?: string }> = ({ className, muted = 'text-muted-foreground' }) => {
-  const nameOf = useMusicSymbolName();
-  const t = useT();
-  const sample: Partial<Record<MusicSymbolId, { n?: number; name?: string }>> = {
-    section: { name: 'A' },
-    'time-signature': { name: '3/4' },
-    ending: { n: 1 },
-    'repeat-times': { n: 3 },
-  };
-  return (
-    <dl className={cn('grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-2 items-center', className)} aria-label={t('Symbols')}>
-      {LEGEND_SYMBOLS.map((id) => (
-        <React.Fragment key={id}>
-          <dt className="flex justify-center min-w-[2.5em] text-[1.1em]">
-            <MusicSymbol id={id} {...sample[id]} size={1.3} decorative />
-          </dt>
-          <dd className={cn('bw-body-sm', muted)}>{nameOf(id, sample[id])}</dd>
-        </React.Fragment>
-      ))}
-    </dl>
   );
 };

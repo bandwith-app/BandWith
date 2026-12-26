@@ -1292,8 +1292,8 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
         return;
       }
     }
-    // The song's page: two buttons lie over its end (`scroll-padding-bottom`). A line on many rows (large text on a
-    // small phone) goes up until its last row is clear of them, never past the top.
+    // The song's page: a line on many rows (large text on a small phone) goes up until its last row is in sight, over
+    // what the edge takes (`scroll-padding-bottom`), never past the top.
     const foot = page ? parseFloat(getComputedStyle(box).scrollPaddingBottom) || 0 : 0;
     if (foot > 0) {
       const lowest = second ?? target;

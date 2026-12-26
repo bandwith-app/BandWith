@@ -37,7 +37,7 @@ function texts(b: Block): string[] {
     case 'table':
       return [...b.head, ...b.rows.flat()];
     case 'symbols':
-      return [b.title ?? '', ...b.rows.map((r) => r.text)];
+      return [b.title ?? '', ...b.rows.flatMap((r) => [r.what, r.text])];
   }
 }
 const bodyOf = (a: Pick<Article, 'body'>): string => a.body.flatMap(texts).join('\n');

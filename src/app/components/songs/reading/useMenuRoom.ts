@@ -32,7 +32,9 @@ export function useMenuRoom(root: React.RefObject<HTMLElement | null>, body: Rea
     const menu = root.current?.querySelector<HTMLElement>('[data-menu="bottom"]');
     if (!menu) return;
     const see = () => {
-      el.style.height = `${Math.max(0, menu.offsetHeight + 12 - (parseFloat(getComputedStyle(page).paddingBottom) || 0))}px`;
+      // What is under the page already (the two buttons' room) is covered by the menu first.
+      const under = Math.max(0, root.current!.getBoundingClientRect().bottom - page.getBoundingClientRect().bottom);
+      el.style.height = `${Math.max(0, menu.offsetHeight + 12 - under - (parseFloat(getComputedStyle(page).paddingBottom) || 0))}px`;
     };
     return watchSize(menu, see);
   }, [root, body, over, away]);

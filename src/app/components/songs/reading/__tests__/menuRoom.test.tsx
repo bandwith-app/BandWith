@@ -54,4 +54,13 @@ describe('the room of the menus', () => {
     act(() => void vi.advanceTimersToNextFrame());
     expect(read()).toEqual(['104px', '152px']);
   });
+  it('the room of the two buttons under the page is under the menu too: only the rest is added', () => {
+    heights.set('HEADER', 60).set('bottom', 150);
+    // The page ends 90 px before the bottom.
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return { bottom: this.dataset.testid === 'root' ? 844 : 754 } as DOMRect;
+    });
+    const { getByTestId } = render(<Page />);
+    expect(getByTestId('room').style.height).toBe('72px');
+  });
 });

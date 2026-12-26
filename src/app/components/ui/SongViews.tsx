@@ -294,7 +294,7 @@ interface SongBodyProps {
   line?: string;
   className?: string;
   chartClassName?: string;
-  /** The chart's "What the symbols mean" legend (off on the floor wedge, read at a glance). */
+  /** The words' own legend, the voices of the song (off on the floor wedge, read at a glance). */
   showLegend?: boolean;
   /** The song (the score's copy kept on this device, offline). */
   songId?: string | null;
@@ -317,14 +317,14 @@ const SongBodyDrawn: React.FC<SongBodyProps & { drawn: boolean }> = ({ drawn, so
   if (shown === 'score' && song.score) return <ScoreView score={song.score} songId={songId} title={title} song={song} />;
   if (shown === 'structure') {
     return song.chart ? (
-      <ChordChartView page={page || drawn} chart={full?.chart ?? song.chart} cells={full?.cells} size={size} muted={muted} line={line} className={chartClassName} showLegend={showLegend} showSummary={!page} />
+      <ChordChartView page={page || drawn} chart={full?.chart ?? song.chart} cells={full?.cells} size={size} muted={muted} line={line} className={chartClassName} showSummary={!page} />
     ) : (
       <LyricsStructure lyrics={song.lyrics || ''} size={size} muted={muted} line={line} className={className} page={page || drawn} />
     );
   }
   if (shown === 'chords' && !/\[[A-G]/.test(song.lyrics || '') && song.chart) {
     // No chords in the lyrics: the chart is what there is to play.
-    return <ChordChartView page={drawn} chart={full?.chart ?? song.chart} cells={full?.cells} size={size} muted={muted} line={line} className={chartClassName} showLegend={showLegend} />;
+    return <ChordChartView page={drawn} chart={full?.chart ?? song.chart} cells={full?.cells} size={size} muted={muted} line={line} className={chartClassName} />;
   }
   return <LyricsText lyrics={song.lyrics} size={size} muted={muted} className={className} hideChords={shown === 'lyrics'} showLegend={showLegend} assign={assign} whole={page} />;
 };

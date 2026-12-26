@@ -117,8 +117,8 @@ describe('Live follow scroll under a pinned title (Duo laptop, N2)', () => {
   });
 });
 
-describe('the song’s own page: two buttons over its end (2.0)', () => {
-  it('a line on many rows goes up until its last row is clear of them; a short one stays where it was', () => {
+describe('the song’s own page: what the edge takes at its end (2.0)', () => {
+  it('a line on many rows goes up until its last row is in sight; a short one stays where it was', () => {
     const real = window.getComputedStyle.bind(window);
     const go = (height: number, foot: string) => {
       vi.spyOn(window, 'getComputedStyle').mockImplementation((el, p) => {

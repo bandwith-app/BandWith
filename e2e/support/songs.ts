@@ -21,7 +21,7 @@ export async function openSong(app: App, title: string) {
 
 const starts = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
 
-/** The song page's menus: always there on two columns and in Laptop pose, else the arrow at the bottom right brings them. */
+/** The song page's menus: always there on two columns and in Laptop pose, else the arrow under the song brings them. */
 export async function openSongMenus(app: App) {
   const options = songPage(app).getByRole('button', { name: app.t('Options'), exact: true });
   // They can come by themselves meanwhile (a recording that won't play): then the way in is under them.

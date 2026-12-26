@@ -31,7 +31,7 @@ export const ChartPair: React.FC<{ band: Chart; theirs: Chart; name: string; dra
         ].map(({ label, chart, changed }) => (
           <div key={label} role="group" aria-label={label} className="flex flex-col gap-2">
             <p className="bw-label-sm text-muted-foreground" aria-hidden>{label}</p>
-            {chart ? <ChordChartView chart={chart} size={18} showLegend={false} changed={changed} className="w-full flex flex-col gap-4" /> : <p className="bw-body-md">{t('No chart')}</p>}
+            {chart ? <ChordChartView chart={chart} size={18} changed={changed} className="w-full flex flex-col gap-4" /> : <p className="bw-body-md">{t('No chart')}</p>}
           </div>
         ))}
       </div>

@@ -1,7 +1,7 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
-import { inkOf, useFit } from '../useFit';
+import { useFit } from '../useFit';
 
 /** A page 600 px tall; each line wraps when its letters, at this size, are wider than 360 px. */
 const PAGE = 600;
@@ -22,9 +22,9 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
-const Song: React.FC<{ id: string; lines: number[]; own?: number; rest?: boolean; /** Two buttons in the corner, 124 px high from the page's end. */ corner?: { width: number; height: number; under: (is: boolean) => void } }> = ({ id, lines, own = 24, rest = false, corner }) => {
+const Song: React.FC<{ id: string; lines: number[]; own?: number; rest?: boolean }> = ({ id, lines, own = 24, rest = false }) => {
   const body = React.useRef<HTMLDivElement | null>(null);
-  const fit = useFit(body, true, `${id}|${own}`, rest, false, { from: own, max: 40 }, corner);
+  const fit = useFit(body, true, `${id}|${own}`, rest, false, { from: own, max: 40 });
   const size = fit ?? own;
   return (
     <div ref={body} data-page>
@@ -113,41 +113,5 @@ describe('a song’s words, fitted to the page', () => {
       start();
     });
     expect(size(container)).toBe(40);
-  });
-
-  describe('two buttons in the corner of the page', () => {
-    const under = vi.fn();
-    const corner = { width: 72, height: 124, under };
-    beforeEach(() => {
-      under.mockClear();
-      // The letters of a line, as wide as they are at this size, on its last row.
-      Range.prototype.getClientRects = function (this: Range) {
-        const l = this.startContainer.parentElement!.closest<HTMLElement>('[data-chars]')!;
-        const w = Math.min(360, Number(l.getAttribute('data-chars')) * Number(l.closest('[data-size]')!.getAttribute('data-size')) * 0.5);
-        return [{ width: w, right: w, bottom: l.getBoundingClientRect().bottom }] as unknown as DOMRectList;
-      };
-    });
-    afterEach(() => {
-      delete (Range.prototype as { getClientRects?: unknown }).getClientRects;
-    });
-    it('what is folded away (the symbols of a chart) is not on the page', () => {
-      const { container } = render(<div data-size="20"><p data-chars="4">words</p><details><summary data-chars="6">more</summary><div><p data-chars="30">folded</p></div></details></div>);
-      expect(inkOf(container).map((r) => r.right)).toEqual([40, 60]);
-      container.querySelector('details')!.open = true;
-      expect(inkOf(container)).toHaveLength(3);
-    });
-    it('short lines beside them: the same size as without', () => {
-      expect(size(render(<Song id="a" lines={Array(12).fill(10)} corner={corner} />).container)).toBe(33);
-      expect(under).toHaveBeenLastCalledWith(false);
-    });
-    it('a long last line goes above them, a little smaller', () => {
-      const got = size(render(<Song id="b" lines={[...Array(11).fill(10), 20]} own={18} corner={corner} />).container);
-      expect(got).toBe(28);
-      expect(under).toHaveBeenLastCalledWith(false);
-    });
-    it('no size does it: whole as before, and it says so', () => {
-      expect(size(render(<Song id="c" lines={[...Array(13).fill(10), 26]} own={24} corner={corner} />).container)).toBe(27);
-      expect(under).toHaveBeenLastCalledWith(true);
-    });
   });
 });

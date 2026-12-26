@@ -71,9 +71,10 @@ export type Block =
   | { type: 'table'; head: string[]; rows: string[][] }
   /**
    * The chord chart legend: each music symbol drawn with the app's own icon
-   * (src/lib/musicSymbols.ts ids, `n` / `name` for the sample) and what it means.
+   * (src/lib/musicSymbols.ts ids, `n` / `name` for the sample), its name (`what`) and what to play.
+   * Signs that change the order of the bars also show it, on numbered bars (./symbolExamples.ts).
    */
-  | { type: 'symbols'; title?: string; rows: { symbol: string; n?: number; name?: string; text: string }[] };
+  | { type: 'symbols'; title?: string; rows: { symbol: string; n?: number; name?: string; what: string; text: string }[] };
 
 export interface Article {
   /** Unique across all areas, kebab-case: 'create-a-gig'. */
