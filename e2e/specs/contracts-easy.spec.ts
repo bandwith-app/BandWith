@@ -380,8 +380,9 @@ for (const lang of ['en', 'de'] as const) {
       await whole('the list', part('contracts-hub'), 'list');
       // The first card's: the helper puts the page back near its top when something new is drawn.
       await app.page.getByRole('button', { name: app.t('Actions for {title}', { title: 'Rooftop agreement' }) }).filter({ visible: true }).last().click();
-      await whole('its menu', app.page.getByRole('menu').filter({ visible: true }).last(), 'menu');
-      await app.page.getByTestId('menu-backdrop').click({ position: { x: 5, y: 5 } });
+      // The "…" opens the Options sheet, as everywhere (2.0).
+      await whole('its options', sheet(), 'menu');
+      await app.page.keyboard.press('Escape');
       await app.settle();
       await btn(app, 'New contract').click();
       await whole('which gig', part('contract-gig-picker'), 'pick');

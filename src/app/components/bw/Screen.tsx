@@ -604,6 +604,8 @@ export interface BwSheetProps {
    * trailing one (Figma "Open · Home / Switch band | Band / Create band").
    */
   leading?: boolean;
+  /** The Duo as a laptop: a tap on the upright half closes it too, and does nothing else (a list of options). */
+  closesAnywhere?: boolean;
   /**
    * Render on <body> (default). iOS WebKit clips a fixed layer to any
    * scrolling ancestor: a sheet declared inside a list-column hub (Members,
@@ -658,6 +660,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
   describedBy,
   zIndex: ownZ = 90,
   leading = false,
+  closesAnywhere = false,
   portal = true,
   picker = false,
   navAnchor = false,
@@ -733,7 +736,7 @@ export const BwSheet: React.FC<BwSheetProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className={cn('bw-rail-sheet fixed inset-0 bg-black/60', leading && 'bw-leading-sheet')}
+            className={cn('bw-rail-sheet fixed inset-0 bg-black/60', leading && 'bw-leading-sheet', closesAnywhere && 'bw-scrim-whole')}
             style={{ zIndex: zIndex - 1 }}
             onClick={onClose}
           />

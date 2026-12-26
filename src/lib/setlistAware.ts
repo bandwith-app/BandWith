@@ -11,7 +11,10 @@
  * Pure: no React, no clock, no words (the screen translates the parts).
  */
 import { sharesInstrument } from './instruments';
+import { isChordToken } from './lyrics';
 import type { PlayheadPosition, Timeline } from './playhead';
+import { setShift } from './songPage/setKeys';
+import { foldSemitones, prefersFlats, transposeChord } from './transpose';
 
 // ── the start cue ─────────────────────────────────────────────────────────
 
@@ -22,7 +25,7 @@ export interface StartCue {
   /** Who starts: a band member (user id) and / or an instrument ("Drums"). */
   who?: { userId?: string; instrument?: string };
   how?: CueHow;
-  /** The first chord or note ("Em7", "E"). */
+  /** The first chord or note ("Em7", "E"), in the song's own key, as its words and chart are written: the setlist's cue too. */
   first?: string;
   /** Bars, then beats, the starter plays before the band joins. */
   bars?: number;
@@ -86,6 +89,20 @@ export function resolveStartCue(song: unknown, override: unknown): StartCue | nu
     else if (parsed[f] !== undefined) (out as Record<string, unknown>)[f] = parsed[f];
   }
   return isEmpty(out) ? null : out;
+}
+
+/**
+ * The cue as it is played in this setlist: its chord follows the setlist's key (330) and `mine`, this reader's own
+ * on top, with the song's chords. Both cues, the song's and the setlist's, are kept in the song's own key, so a
+ * setlist moved to another key later still says the right chord. Every screen that names a cue goes through here.
+ */
+export function playedCue(song: { key?: string | null; ownKey?: string | null; startCue?: unknown; setlistStartCue?: unknown }, mine = 0): StartCue | null {
+  const cue = resolveStartCue(song.startCue, song.setlistStartCue);
+  const own = song.ownKey ?? song.key;
+  const by = foldSemitones(setShift(song.key, own) + mine);
+  if (!cue?.first || !by) return cue;
+  const flats = prefersFlats(own, by);
+  return { ...cue, first: cue.first.replace(/\S+/g, (word) => { const chord = word.replace(/♭/g, 'b').replace(/♯/g, '#'); return isChordToken(chord) ? transposeChord(chord, by, flats) : word; }) };
 }
 
 /** The first chord played (prefills "first chord or note"). */

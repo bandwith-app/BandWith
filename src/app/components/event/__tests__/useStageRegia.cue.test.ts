@@ -285,6 +285,44 @@ describe('useStageRegia v2: the file follows the shared playhead', () => {
     expect(p.play).toHaveBeenCalledTimes(1);
   });
 
+  // Its bar 1 and its tempo are the new recording's: the old file, started with the count, plays off the band.
+  it('only the previous recording is here: it never starts with the count, by hand it plays; once the new one comes, that one follows', async () => {
+    const OLD = { url: 'local:before', local: true, previous: true };
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    playableMock.mockResolvedValue(OLD);
+    const { result, rerender, players } = setup();
+    act(() => result.current.turnOn());
+    const zero = clock() + 500;
+    rerender({ cue: cueAt(zero) });
+    const p = withSeek(players[0]);
+    await advance(6_000);
+    expect(p.play).not.toHaveBeenCalled();
+    expect(result.current).toMatchObject({ previous: 'offline', previousHeld: true, error: null, loadedId: 'r1' });
+    // By hand: from its top, and a Sync here doesn't move it.
+    await act(async () => void (await result.current.toggle()));
+    expect(p.play).toHaveBeenCalledTimes(1);
+    expect(result.current).toMatchObject({ previous: 'offline', previousHeld: false });
+    rerender({ cue: cueAt(zero - 4_000) });
+    await advance(0);
+    expect(seeks(p)).toEqual([]);
+    // Counted in again from the top while it plays: silent once more.
+    rerender({ cue: cueAt(clock() + 500) });
+    await advance(2_000);
+    expect(p.snapshot().status).not.toBe('playing');
+    expect(p.play).toHaveBeenCalledTimes(1);
+    expect(result.current.previousHeld).toBe(true);
+    // Stopped, back online, played again: the new one, on the playhead.
+    rerender({ cue: null });
+    await advance(0);
+    online.mockRestore();
+    playableMock.mockImplementation(async (ref: string) => ({ url: `local:${ref}`, local: true }));
+    rerender({ cue: cueAt(clock() + 100) });
+    await advance(200);
+    expect(p.loaded.slice(-1)[0]).toContain('1.mp3');
+    expect(p.play).toHaveBeenCalledTimes(2);
+    expect(result.current).toMatchObject({ previous: null, previousHeld: false });
+  });
+
   it('the playhead stops: the file stops', async () => {
     const { result, rerender, players } = setup();
     act(() => result.current.turnOn());

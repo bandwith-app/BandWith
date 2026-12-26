@@ -66,7 +66,8 @@ const songs: StageSong[] = [
     bpm: 112,
     lyrics: 'Rain on the rooftop, late',
     startCue: { who: { instrument: 'Drums' }, how: 'drum_fill', bars: 1 },
-    setlistStartCue: { first: 'Eb' },
+    // As the song is written, like its chords: said in the key of this setlist.
+    setlistStartCue: { first: 'E' },
   },
 ];
 

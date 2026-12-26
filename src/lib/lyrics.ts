@@ -285,6 +285,8 @@ export interface LyricsDoc {
   view?: 'lyrics' | 'chords' | 'structure' | 'score';
   /** songs.key: the reader's Transpose control shows the moved key. */
   songKey?: string | null;
+  /** The key the setlist being practiced plays it in, when it has its own (330). */
+  setKey?: string | null;
   /** songs.notes: the band's notes on the song (accepted "Note for the band" suggestions), read-only. */
   notes?: string | null;
   /**

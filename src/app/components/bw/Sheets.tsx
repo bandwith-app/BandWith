@@ -111,7 +111,7 @@ export const ActionSheet: React.FC<ActionSheetProps> = ({ actions, children, onC
   };
   const row = { onDone: onClose, busy, onWork: (a: SheetAction) => void onWork(a) };
   return (
-    <BwSheet {...sheet} onClose={() => !working.current && onClose()}>
+    <BwSheet {...sheet} closesAnywhere onClose={() => !working.current && onClose()}>
       {children}
       {error && <FormError className="mb-3">{error}</FormError>}
       <div className="flex flex-col gap-2" role="group">
