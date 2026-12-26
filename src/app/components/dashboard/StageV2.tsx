@@ -761,7 +761,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
               </span>
               <Toggle on={p.follow.on} accent={p.accent} />
             </button>
-            <div className={row}>
+            <div data-step-row className={row}>
               <span className="bw-body">{t('Show the next chord')}</span>
               <span role="radiogroup" aria-label={t('Show the next chord')} className="flex gap-1 p-1 rounded-full bg-white/5">
                 {(
@@ -796,15 +796,15 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
             </button>
           </>
         )}
-        <div className={row}>
+        <div data-step-row className={row}>
           <span className="bw-body">{t('Connection')}</span>
-          <span className="flex gap-2 bw-label-xs" style={MONO}>
+          <span className="flex flex-wrap justify-end gap-2 bw-label-xs" style={MONO}>
             <Dot on={p.connection.internet} accent={p.accent} label={t('Internet')} />
             <Dot on={p.connection.bluetooth} accent={p.accent} label={t('Bluetooth')} />
           </span>
         </div>
         {(p.onClick || p.onCountIn) && (
-          <div className={row}>
+          <div data-step-row className={row}>
             <span className="bw-label-xs text-white/60" style={MONO}>
               {t('For rehearsals')}
             </span>

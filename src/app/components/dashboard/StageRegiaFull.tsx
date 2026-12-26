@@ -8,6 +8,7 @@ import { formatClock } from '@/lib/stageRegia';
 import { stepOver } from '@/lib/stageLive';
 import { useSystemBack, isEditableTarget } from '@/lib/backStack';
 import { useRailLayout } from '@/lib/deviceRegions';
+import { watchSize } from '@/lib/watchSize';
 import { availableViews, normalizeLyrics, resolveView, SONG_VIEWS, type SongView } from '@/lib/songFormat';
 import { songViewLabel } from '@/app/components/ui/SongViews';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
@@ -233,14 +234,16 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     },
     [onBig, onView, shown],
   );
-  // On a phone the views don't all fit: the one picked is in sight.
+  // On a phone the views don't all fit: the one picked is in sight, also after the words or the window change size.
   const tabsRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const bar = tabsRef.current;
     const tab = bar?.querySelector<HTMLElement>('[aria-selected="true"]');
     if (!bar || !tab) return;
-    const [b, r] = [bar.getBoundingClientRect(), tab.getBoundingClientRect()];
-    if (r.left < b.left || r.right > b.right) bar.scrollLeft += r.left - b.left - (b.width - r.width) / 2;
+    return watchSize([bar, tab], () => {
+      const [b, r] = [bar.getBoundingClientRect(), tab.getBoundingClientRect()];
+      if (r.left < b.left || r.right > b.right) bar.scrollLeft += r.left - b.left - (b.width - r.width) / 2;
+    });
   }, [picked, shownIndex, tabs.length]);
   useEffect(() => {
     if (confirming || listOpen) return;

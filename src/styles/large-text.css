@@ -469,11 +469,19 @@
   .bw-large-text [data-pencil-said] {
     flex-basis: 100%;
   }
+  /* The page keeps the room: what to do now is said a little smaller than the rest. */
+  .bw-large-text [data-pencil-help] {
+    font-size: calc(14px * min(1, 1.4 / var(--bw-text-scale)));
+    line-height: 1.25;
+  }
   .bw-large-text [data-pencil-tools='named'] {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
   .bw-large-text [data-pencil-tools] [data-tool-letter] {
+    display: grid;
+    place-items: center;
     font-size: calc(15px / var(--bw-text-scale));
+    line-height: 1;
   }
   .bw-large-text [data-pencil-tools] [data-tool-name] {
     font-size: calc(10px * min(1, 1.5 / var(--bw-text-scale)));
