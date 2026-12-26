@@ -9294,6 +9294,7 @@ const dict: Dictionary = {
   "Only you see them, and they follow you in every band. When one is ready, suggest it.": "Toi seul les vois, et ils te suivent dans chaque groupe. Quand l’un est prêt, suggère-le.",
   "Chart symbols": "Symboles de la grille",
   "What each sign asks you to play": "Ce que chaque signe te demande de jouer",
+  "Page": "Page",
   "Page|size": "Page",
   "Page size": "Taille de la page",
   "Smaller page": "Page plus petite",

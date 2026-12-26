@@ -41,6 +41,7 @@ const pages = (inside: ParentNode = document) => inside.querySelector<HTMLElemen
 const wide = () => pages()!.querySelector<HTMLElement>('[data-page-box]')!.parentElement!.style.width;
 
 beforeEach(() => {
+  vi.stubGlobal('IntersectionObserver', undefined);
   localStorage.clear();
   localStorage.setItem('bw-song-page-v2', 'on');
   // "Songs open on: Score", from the song's page.
@@ -49,6 +50,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
   act(() => void updatePosture(computePosture({ viewport: { w: 393, h: 852 } })));
 });
 

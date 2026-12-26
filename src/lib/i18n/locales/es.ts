@@ -9294,6 +9294,7 @@ const dict: Dictionary = {
   "Only you see them, and they follow you in every band. When one is ready, suggest it.": "Solo tú las ves y te siguen en todas tus bandas. Cuando una esté lista, sugiérela.",
   "Chart symbols": "Símbolos del cuadro de acordes",
   "What each sign asks you to play": "Lo que te pide tocar cada signo",
+  "Page": "Página",
   "Page|size": "Página",
   "Page size": "Tamaño de la página",
   "Smaller page": "Página más pequeña",

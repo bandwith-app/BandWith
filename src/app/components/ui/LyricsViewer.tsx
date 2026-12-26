@@ -6,6 +6,7 @@ import { PillButton } from '@/app/components/bw/Form';
 import { LineNotes, MyNotesBar, PersonalLayerScope, PickableLine, useLineRefs } from '@/app/components/songs/PersonalLayer';
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
 import { useCloseOnNavigate } from '@/app/nav/useNav';
+import { useReadSize } from '@/lib/songPage/pageLook';
 import { useSongScore } from '@/lib/score/store';
 import { chordRow, closeLyrics, openLyrics, parseInline, parseLyrics, splitChords, useLyricsDoc, type ChordRowPart } from '@/lib/lyrics';
 import { useOptionalBand } from '@/lib/BandContext';
@@ -418,6 +419,8 @@ export const LyricsViewer: React.FC = () => {
   }, [doc]);
   const song = React.useMemo(() => ({ lyrics: normalizeLyrics(doc?.lyrics), chart: doc?.chart && wholeChart(doc.chart), marks: doc?.marks, score: doc?.score ?? null, digital }), [doc, digital]);
   const view = resolveView(opened ?? preferred, song) ?? 'lyrics';
+  // The letters, or a PDF's pages.
+  const read = useReadSize(song, view, { min, max, step });
   const pick = (v: SongView) => {
     setOpened(null);
     setPreferred(v);
@@ -546,8 +549,8 @@ export const LyricsViewer: React.FC = () => {
                 {canEditChords && !collapsed && (
                   <IconButton label={tr('Edit chords')} size="sm" icon={<Music2 />} onClick={() => openChordEditor(doc.songId!, bandId)} />
                 )}
-                <IconButton label={tr('Smaller text')} size="sm" icon={<Minus />} onClick={() => step(-1)} disabled={min} />
-                <IconButton label={tr('Bigger text')} size="sm" icon={<Plus />} onClick={() => step(1)} disabled={max} />
+                <IconButton label={read.paper ? tr('Smaller page') : tr('Smaller text')} size="sm" icon={<Minus />} onClick={() => read.step(-1)} disabled={read.min} />
+                <IconButton label={read.paper ? tr('Bigger page') : tr('Bigger text')} size="sm" icon={<Plus />} onClick={() => read.step(1)} disabled={read.max} />
                 {collapsed && hasMore && (
                   <IconButton label={tr('Show controls')} size="sm" icon={<ChevronDown />} onClick={showControls} />
                 )}
