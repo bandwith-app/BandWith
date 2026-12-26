@@ -566,7 +566,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
         )}
       </div>
 
-      {/* Template details (Figma Sheet, Style=Dark) */}
+      {/* Template details */}
       {/* Portal: inside this screen (its own z-70 layer, a scroller) the sheet
           sat under other layers and iOS gave its X and drag no touches. */}
       <BwSheet

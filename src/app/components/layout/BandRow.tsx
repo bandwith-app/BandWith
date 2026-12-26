@@ -5,7 +5,7 @@ import { Tag } from '@/app/components/bw/Screen';
 import { BandAvatar } from '@/app/components/bw/BandAvatar';
 import { useT } from '@/lib/i18n';
 
-/** A band to pick, on the dark sheets (Select band, Propose rehearsal): the same row in each. */
+/** A band to pick, in the sheets (Select band, Propose rehearsal): the same row in each. */
 export const BandRow: React.FC<{
   name: string;
   logoUrl?: string | null;
