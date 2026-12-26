@@ -153,6 +153,7 @@ import type { ReadinessKey } from '@/lib/readiness';
 import { DetailTile, DetailTiles } from '@/app/components/event/DetailTiles';
 import { CardGrow, cardLeft } from '@/app/components/strong/CardGrow';
 import { BigDate } from '@/app/components/strong/BigDate';
+import { useStrongLook } from '@/lib/strongLook';
 import { Facts } from '@/app/components/strong/Facts';
 import { MusicDisplay, TimesRow, type DisplayTime } from '@/app/components/strong/MusicDisplay';
 import { GigKitSection } from '@/app/components/event/GigKitSection';
@@ -418,11 +419,10 @@ const TimeTile: React.FC<{ label: string; value: string; text?: boolean; onEdit?
   );
 };
 
-/** The date and hours in the hero; with onEdit (a rehearsal's admins) a tap changes them. */
-
+/** The date and hours in the hero, in words; with onEdit (a rehearsal's admins) a pencil, and a tap changes them. */
 const HeroWhen: React.FC<React.HTMLAttributes<HTMLElement> & { onEdit?: () => void }> = ({ onEdit, children, ...rest }) => {
   const t = useT();
-  const look = 'mt-1.5 min-h-5 px-2 py-1 rounded-[4px] bw-label-xs max-w-full text-left';
+  const look = 'min-h-5 bw-label-xs max-w-full text-left';
   if (!onEdit) return <span {...rest} className={cn(look, 'inline-block')}>{children}</span>;
   return (
     <button
@@ -433,7 +433,7 @@ const HeroWhen: React.FC<React.HTMLAttributes<HTMLElement> & { onEdit?: () => vo
       className={cn(look, 'relative inline-flex items-center gap-2 cursor-pointer active:opacity-70 after:absolute after:inset-x-0 after:-inset-y-3 after:content-[""]')}
     >
       <span>{children}</span>
-      <Pencil className="w-3 h-3 shrink-0" aria-hidden />
+      <Pencil className="w-4 h-4 shrink-0" aria-hidden />
       <span className="sr-only">{t('Edit date & times')}</span>
     </button>
   );
@@ -647,6 +647,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // Setlist state
   const laptopPose = useLaptopPose();
+  const strongOn = useStrongLook(event.band_id);
   const [setlistSongs, setSetlistSongs] = useState<LiveSong[]>([]);
   // 119: songs a poll's lock-in could not save, kept for Try again.
   const pollSongsLeft = usePollSongsWaiting(isRehearsal ? event.eventId : null);
@@ -2632,13 +2633,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const lineupInLine = (isRehearsal || dayView) && !isPersonalGig;
 
   // The look of 2.0: a band's gig on a phone. The date is the page's one large thing, the times and the setlist share a display.
-  const strongGig = detailTiles && eventType === 'gig' && !laptopPose;
+  // Tablets and computers: the same, with their tabs (strong_look until the owner has seen it).
+  const strongTabs = !!tab && !isPersonalGig && !isQuote && strongOn;
+  const strongGig = (detailTiles || strongTabs) && eventType === 'gig' && !laptopPose;
   // On its day the large thing is the time that comes next (GigDayCard), not the date.
-  const strongHero = strongGig && !dayView;
+  // A rehearsal's page starts the same way (strong_look until the owner has seen it).
+  const strongHero = (strongGig || (isRehearsal && strongOn && !laptopPose)) && !dayView;
+  const strongTitle = tab ? [40, 34, 28, 24, 21] : [28, 24, 21];
   const heroChipStyle: React.CSSProperties = { backgroundColor: theme.accentFg, color: theme.accentColor };
-  const heroTintStyle: React.CSSProperties = {
-    backgroundColor: 'color-mix(in srgb, currentColor 8%, transparent)',
-  };
 
   // ─── Client & notes (gig / draft): Client, Phone, Dress code, then notes ───
   // The client is the managers' business (078): a member never sees it, even
@@ -2821,7 +2823,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       <MusicDisplay
         fact={setlistFact}
         detail={[totalSongSeconds > 0 ? durationLabel(Math.round(totalSongSeconds / 60), t) : '', noLengthText].filter(Boolean).join(' · ')}
-        onOpenSetlist={() => openSetlistSheet(previewSongs.length > 0 ? 'view' : 'edit')}
+        onOpenSetlist={tab ? (tab === 'setlist' ? undefined : () => setGigTab('setlist')) : () => openSetlistSheet(previewSongs.length > 0 ? 'view' : 'edit')}
         songs={displaySongs}
         onEditTimes={editTimes}
         // The day of the gig has its own card for them, with what comes next.
@@ -2873,7 +2875,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     details: (
       <>
         {/* ─── WHAT THE EVENT HOLDS (phones): each part with its fact, one tap opens it ─── */}
-        {musicDisplay}
+        {!tab && musicDisplay}
         {detailTiles && !isRehearsal && (
           <DetailTiles>
             {!showMusic && (
@@ -3714,6 +3716,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     venueFull: fullLocationQuery || null,
   };
   // ─── The hero's pieces, each written once (the stronger look places them its own way) ───
+  // The date (unless it is the large thing already) and the hours, in words.
+  const heroWhen = (
+    // A rehearsal has no time tiles: its hours are changed here.
+    <HeroWhen {...(strongHero ? {} : spot('details', null, 'date'))} onEdit={isRehearsal ? editTimes : undefined}>
+      <Facts>
+        {!strongHero && <span className="whitespace-nowrap">{heroDatePart}</span>}
+        {/* On the day the card right under it has the times. */}
+        {heroTimePart && !dayView && <span {...(isRehearsal ? spot('details', null, 'time') : {})} className="whitespace-nowrap">{heroTimePart}</span>}
+        {isRehearsal && rehearsalHours != null && <span className="whitespace-nowrap">{formatHours(rehearsalHours)} h</span>}
+      </Facts>
+    </HeroWhen>
+  );
   const heroChips = (
     <>
       {!isPersonalGig && event.band_name && chip(<span className="line-clamp-2">{event.band_name}</span>, 'band', 'min-w-0 max-w-full whitespace-normal')}
@@ -3773,8 +3787,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const editPlace = canEditOverview ? () => openEdit('venue') : hasValidLocation ? undefined : onEdit;
   const heroPlaceDo = dayView || personalNoPlace ? null : (
     <div className="flex flex-col items-start gap-2 empty:hidden">
-      <span className="max-w-full flex items-center gap-2 empty:hidden">
-        {venueAddress && <span {...spot('details', null, 'address')} data-spot-around className="min-w-0 bw-label-xs [overflow-wrap:anywhere]">{venueAddress}</span>}
+      <span className="max-w-full flex flex-wrap items-center gap-x-2 gap-y-1 empty:hidden">
+        {venueAddress && <span {...spot('details', null, 'address')} data-spot-around className="min-w-0 max-w-full bw-label-xs [overflow-wrap:anywhere]">{venueAddress}</span>}
+        {/* The way there and the pencil stay together: under a long address, not beside it in pieces. */}
+        <span className="shrink-0 inline-flex items-center gap-2 empty:hidden">
         {hasValidLocation && (
           <button
             type="button"
@@ -3798,6 +3814,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             <Pencil className="w-4 h-4" aria-hidden />
           </button>
         )}
+        </span>
       </span>
       {heroSettingAsk}
     </div>
@@ -3923,20 +3940,26 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               </div>
 
               {strongHero ? (
-                <>
-                  <div {...spot('details', null, 'date')} data-spot-around>
+                // Wide enough, the day stands beside the name and the place.
+                <div className="flex flex-col gap-3 @min-[640px]:flex-row @min-[640px]:gap-8">
+                  <div {...spot('details', null, 'date')} data-spot-around className="@min-[640px]:w-[270px] @min-[640px]:shrink-0">
                     <BigDate date={hasHeroDate ? event.date : null} label={hasHeroDate ? formatEventDateFull(event.date) : t('Date TBD')} size={100} />
                   </div>
-                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={[28, 24, 21]} maxLines={2} wholeWords expandable className="bw-display" />
-                  <Facts className="-mt-1">{heroChips}</Facts>
-                  <div className="flex flex-col gap-1.5">
-                    {heroPlace}
-                    <div className="flex items-end justify-between gap-3">
-                      <div className="flex-1 min-w-0">{heroPlaceDo}</div>
-                      <div className="shrink-0">{heroAside}</div>
+                  <div className="flex-1 min-w-0 flex flex-col gap-3">
+                    <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongTitle} maxLines={2} wholeWords expandable className="bw-display" />
+                    <div className="-mt-1 flex flex-col items-start gap-1.5">
+                      <Facts>{heroChips}</Facts>
+                      {isRehearsal && heroWhen}
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      {heroPlace}
+                      <div className="flex items-end justify-between gap-3">
+                        <div className="flex-1 min-w-0">{heroPlaceDo}</div>
+                        <div className="shrink-0">{heroAside}</div>
+                      </div>
                     </div>
                   </div>
-                </>
+                </div>
               ) : (
                 <>
               {/* Chips + title | dot-matrix date */}
@@ -3944,7 +3967,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <div className="flex-1 min-w-0 flex flex-col gap-2">
                   <Facts>{heroChips}</Facts>
 
-                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongGig ? [28, 24, 21] : FIT.stage} maxLines={3} wholeWords expandable className={strongGig ? 'bw-display' : 'bw-display-lg'} />
+                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongGig ? strongTitle : FIT.stage} maxLines={3} wholeWords expandable className={strongGig ? 'bw-display' : 'bw-display-lg'} />
                 </div>
 
                 {/* On the day the large thing is the time that comes next: the date is words, under the title. */}
@@ -3973,28 +3996,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <div className="flex-1 min-w-0 flex flex-col items-start gap-1">
                   {heroPlace}
                   {heroPlaceDo}
-                  <HeroWhen
-                    {...spot('details', null, 'date')}
-                    // A rehearsal has no time tiles: its hours are changed here.
-                    onEdit={isRehearsal ? editTimes : undefined}
-                    // Only to read: no pill around it.
-                    style={isRehearsal && editTimes ? heroTintStyle : { padding: 0 }}
-                  >
-                    <span className="whitespace-nowrap">{heroDatePart}</span>
-                    {/* On the day the card right under it has the times. */}
-                    {heroTimePart && !dayView && (
-                      <>
-                        {' · '}
-                        <span {...(isRehearsal ? spot('details', null, 'time') : {})} className="whitespace-nowrap">{heroTimePart}</span>
-                      </>
-                    )}
-                    {isRehearsal && rehearsalHours != null && (
-                      <>
-                        {' · '}
-                        <span className="whitespace-nowrap">{formatHours(rehearsalHours)} h</span>
-                      </>
-                    )}
-                  </HeroWhen>
+                  <span className="mt-1.5">{heroWhen}</span>
                 </div>
 
                 <div className="shrink-0">
@@ -4003,7 +4005,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               </div>
                 </>
               )}
-              {timeTiles && <div className="bw-ed-times-hero">{timeTiles}</div>}
+              {/* The day of the gig has its own card for them (GigDayCard). */}
+              {timeTiles && !dayView && <div className="bw-ed-times-hero">{timeTiles}</div>}
             </div>
           </header>
 
@@ -4148,6 +4151,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </div>
               )}
 
+              {tab && musicDisplay}
               {/* ─── TIME TILES (a rehearsal's are the hero's one line, the day of a gig its card) ─── */}
               {timeTiles && !dayView && !isRehearsal && !showMusic && (strongGig ? (
                 <div {...spot('details')} data-spot-around>
