@@ -8277,7 +8277,7 @@ const dict: Dictionary = {
   "Saved for the band": "Salvato per la band",
   "The band already has “{title}”. Save again to add a second copy.": "La band ha già “{title}”. Salva di nuovo per aggiungerne una seconda copia.",
   "Not added yet. What you typed is kept on this device: Add song brings it back.": "Non ancora aggiunto. Quello che hai scritto resta su questo dispositivo: lo ritrovi in Aggiungi brano.",
-  "Not saved for the band yet. Your changes are kept on this device: open the editor again to go on.": "Non ancora salvato per la band. Le tue modifiche restano su questo dispositivo: riapri l’editor per continuare.",
+  "Draft kept. Not saved for the band yet.": "Bozza conservata. Non ancora salvata per la band.",
   // My songs: a private song in the editor never names a band.
   "Song note": "Nota del brano",
   "Only you read it": "La leggi solo tu",
@@ -8294,7 +8294,7 @@ const dict: Dictionary = {
   "You already have {title}, by {artist}.": "Hai già {title}, di {artist}.",
   "You already have {title}.": "Hai già {title}.",
   "You already have “{title}”. Save again to add a second copy.": "Hai già “{title}”. Salva di nuovo per aggiungerne una seconda copia.",
-  "Not saved yet. Your changes are kept on this device: open the editor again to go on.": "Non ancora salvato. Le tue modifiche restano su questo dispositivo: riapri l’editor per continuare.",
+  "Draft kept. Not saved yet.": "Bozza conservata. Non ancora salvata.",
   "You changed this song on another device": "Hai modificato questo brano su un altro dispositivo",
   "It was saved there while you were editing here. Nothing is lost: choose what to keep.": "È stato salvato lì mentre modificavi qui. Non si perde niente: scegli cosa tenere.",
   "The other device": "L’altro dispositivo",
@@ -8912,7 +8912,7 @@ const dict: Dictionary = {
   "1 bar changed": "1 battuta cambiata",
   "{count} bars changed": "{count} battute cambiate",
   // The editor: how a chord is added, and where the song goes back.
-  "Tap a chord to change it. To add one, tap a word, then Chord.": "Tocca un accordo per cambiarlo. Per aggiungerne uno, tocca una parola, poi Accordo.",
+  "Tap a chord to change it. To add one, tap a word, then the chord.": "Tocca un accordo per cambiarlo. Per aggiungerne uno, tocca una parola, poi l’accordo.",
   "To add a chord, tap a word, then Chord.": "Per aggiungere un accordo, tocca una parola, poi Accordo.",
   "Go back in the song": "Torna indietro nel brano",
   "Travel fee: check it, the place changed": "Costo viaggio: controllalo, il posto è cambiato",
@@ -8922,6 +8922,8 @@ const dict: Dictionary = {
   "No signal: it’s saved on this device. 1 member gets a notification when you’re back online.": "Nessun segnale: si salva su questo dispositivo. 1 membro riceve una notifica quando torni online.",
   "No signal: it’s saved on this device. {count} members get a notification when you’re back online.": "Nessun segnale: si salva su questo dispositivo. {count} membri ricevono una notifica quando torni online.",
   "No signal: the poll can’t go out now. Keep this page open and publish it when you’re back online.": "Nessun segnale: il sondaggio non può partire ora. Tieni aperta questa pagina e pubblicalo quando torni online.",
+  "Draft kept": "Bozza conservata",
+  "Not saved for the band yet": "Non ancora salvata per la band",
 };
 
 export default dict;

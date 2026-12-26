@@ -207,6 +207,33 @@ describe('the song opens on the music', () => {
     expect(within(page()).getByRole('button', { name: 'Open the menu: play, edit, and more' }).textContent).toBe('');
   });
 
+  it('the pencil opens the editor on what is being read; closed with changes, the page says a draft waits and goes back to it', async () => {
+    known();
+    const chart = { v: 1, title: 'Harbor Lights', sections: [{ label: 'A', bars: [{ chords: ['Eb-7'] }, { chords: ['Ab7'] }] }] };
+    const both = { ...song, chord_chart: chart } as unknown as Song;
+    render(<SongPage {...props({ song: both })} />);
+    const editor = () => screen.getByTestId('song-editor');
+    const open = () => fireEvent.click(within(page()).getByRole('button', { name: 'Edit song', hidden: true }));
+    const shut = () => fireEvent.click(within(editor()).getByRole('button', { name: 'Close the editor' }));
+    open();
+    expect(editor().dataset.editor).toBe('words');
+    shut();
+    expect(within(page()).queryByText('Draft kept')).toBeNull();
+    fireEvent.click(within(page()).getByRole('tab', { name: 'Chart', hidden: true }));
+    open();
+    expect(editor().dataset.editor).toBe('chart');
+    fireEvent.click(within(editor()).getByRole('tab', { name: 'Details' }));
+    fireEvent.change(within(editor()).getByLabelText('Artist'), { target: { value: 'June Calloway' } });
+    shut();
+    const row = within(page()).getByRole('button', { name: /^Draft kept/ });
+    expect(row.textContent).toContain('Not saved for the band yet');
+    fireEvent.click(row);
+    expect(within(editor()).getByText('Your unsaved changes are back.')).toBeTruthy();
+    fireEvent.click(within(editor()).getByRole('button', { name: 'Discard' }));
+    shut();
+    await waitFor(() => expect(within(page()).queryByText('Draft kept')).toBeNull());
+  });
+
   it('a member’s way in never promises editing', () => {
     render(<SongPage {...props({ isAdmin: false })} />);
     tap(within(page()).getByRole('button', { name: 'Tap for play and more' }));

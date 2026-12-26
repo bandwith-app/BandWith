@@ -8277,7 +8277,7 @@ const dict: Dictionary = {
   "Saved for the band": "Für die Band gespeichert",
   "The band already has “{title}”. Save again to add a second copy.": "Die Band hat „{title}“ schon. Noch einmal speichern, um eine zweite Kopie hinzuzufügen.",
   "Not added yet. What you typed is kept on this device: Add song brings it back.": "Noch nicht hinzugefügt. Deine Eingaben bleiben auf diesem Gerät: Beim nächsten Hinzufügen sind sie wieder da.",
-  "Not saved for the band yet. Your changes are kept on this device: open the editor again to go on.": "Noch nicht für die Band gespeichert. Deine Änderungen bleiben auf diesem Gerät: Öffne den Editor erneut, um weiterzumachen.",
+  "Draft kept. Not saved for the band yet.": "Entwurf behalten. Noch nicht für die Band gespeichert.",
   // My songs: a private song in the editor never names a band.
   "Song note": "Song-Notiz",
   "Only you read it": "Nur du liest sie",
@@ -8294,7 +8294,7 @@ const dict: Dictionary = {
   "You already have {title}, by {artist}.": "Du hast {title} von {artist} schon.",
   "You already have {title}.": "Du hast {title} schon.",
   "You already have “{title}”. Save again to add a second copy.": "Du hast „{title}“ schon. Noch einmal speichern, um eine zweite Kopie hinzuzufügen.",
-  "Not saved yet. Your changes are kept on this device: open the editor again to go on.": "Noch nicht gespeichert. Deine Änderungen bleiben auf diesem Gerät: Öffne den Editor erneut, um weiterzumachen.",
+  "Draft kept. Not saved yet.": "Entwurf behalten. Noch nicht gespeichert.",
   "You changed this song on another device": "Du hast diesen Song auf einem anderen Gerät geändert",
   "It was saved there while you were editing here. Nothing is lost: choose what to keep.": "Dort wurde gespeichert, während du hier bearbeitet hast. Nichts geht verloren: Wähle, was bleibt.",
   "The other device": "Das andere Gerät",
@@ -8912,7 +8912,7 @@ const dict: Dictionary = {
   "1 bar changed": "1 Takt geändert",
   "{count} bars changed": "{count} Takte geändert",
   // The editor: how a chord is added, and where the song goes back.
-  "Tap a chord to change it. To add one, tap a word, then Chord.": "Tippe auf einen Akkord, um ihn zu ändern. Neuer Akkord: auf ein Wort tippen, dann Akkord.",
+  "Tap a chord to change it. To add one, tap a word, then the chord.": "Tippe auf einen Akkord, um ihn zu ändern. Neuer Akkord: auf ein Wort tippen, dann auf den Akkord.",
   "To add a chord, tap a word, then Chord.": "Neuer Akkord: auf ein Wort tippen, dann Akkord.",
   "Go back in the song": "Im Song zurückspringen",
   "Travel fee: check it, the place changed": "Fahrtkosten bitte prüfen: Der Ort hat sich geändert",
@@ -8922,6 +8922,8 @@ const dict: Dictionary = {
   "No signal: it’s saved on this device. 1 member gets a notification when you’re back online.": "Kein Netz: Sie wird auf diesem Gerät gespeichert. 1 Mitglied bekommt eine Benachrichtigung, sobald du wieder online bist.",
   "No signal: it’s saved on this device. {count} members get a notification when you’re back online.": "Kein Netz: Sie wird auf diesem Gerät gespeichert. {count} Mitglieder bekommen eine Benachrichtigung, sobald du wieder online bist.",
   "No signal: the poll can’t go out now. Keep this page open and publish it when you’re back online.": "Kein Netz: Die Umfrage kann jetzt nicht raus. Lass diese Seite offen und starte sie, sobald du wieder online bist.",
+  "Draft kept": "Entwurf behalten",
+  "Not saved for the band yet": "Noch nicht für die Band gespeichert",
 };
 
 export default dict;

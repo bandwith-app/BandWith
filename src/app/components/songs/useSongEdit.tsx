@@ -418,9 +418,7 @@ export function useSongEdit({
     if (persist.saving) return;
     if (!keeps || !dirty || draft.audio.file || draft.score.file || !keptKey || !kept.store()) return guard.leave(close);
     leftToast = showAppToast(
-      mine
-        ? t('Not saved yet. Your changes are kept on this device: open the editor again to go on.')
-        : t('Not saved for the band yet. Your changes are kept on this device: open the editor again to go on.'),
+      mine ? t('Draft kept. Not saved yet.') : t('Draft kept. Not saved for the band yet.'),
       'info',
     );
     close();
