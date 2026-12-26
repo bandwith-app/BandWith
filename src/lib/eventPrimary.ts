@@ -4,6 +4,7 @@
  *
  * - before the gig, admins: what is still missing ("Complete: setlist, rider"),
  *   opening the first of it;
+ * - before the gig, members on it: their own to-dos, else "Go over the songs" (never what only an admin can do);
  * - on the day: Live (the existing Stage / live-mode entry, same gesture);
  * - after the gig, admins: "Mark as sent" while musicians are still owed.
  *
@@ -16,7 +17,10 @@ export type EventPhase = 'before' | 'day' | 'after';
 export type EventPrimary =
   | { kind: 'complete'; missing: ReadinessKey[]; more: number; open: ReadinessKey }
   | { kind: 'live' }
-  | { kind: 'pay'; amount: number; count: number };
+  | { kind: 'pay'; amount: number; count: number }
+  /** Members, before the gig: what is theirs to do, or the songs to go over. */
+  | { kind: 'todos'; count: number }
+  | { kind: 'songs' };
 
 export interface EventPrimaryInput {
   /** isGigOver wins over the day: once the show has ended it is "after". */
@@ -34,6 +38,8 @@ export interface EventPrimaryInput {
   openable: ReadonlySet<ReadinessKey>;
   /** Confirmed musicians with a fee that is not paid yet. */
   owed: { fee: number }[];
+  /** A member on the gig: their own open to-dos, and the songs of its setlist. */
+  mine?: { todos: number; songs: number };
   /** An answer still to give: the answer bar takes the bottom instead. */
   answerPending: boolean;
 }
@@ -56,7 +62,12 @@ export function eventPrimary(input: EventPrimaryInput): EventPrimary | null {
     return { kind: 'pay', amount: input.owed.reduce((s, m) => s + (Number(m.fee) || 0), 0), count: input.owed.length };
   }
 
-  if (!input.isAdmin || !input.bandGig || !input.readiness) return null;
+  if (!input.isAdmin) {
+    if (!input.bandGig || !input.mine) return null;
+    if (input.mine.todos > 0) return { kind: 'todos', count: input.mine.todos };
+    return input.mine.songs > 0 ? { kind: 'songs' } : null;
+  }
+  if (!input.bandGig || !input.readiness) return null;
   const missing = input.readiness.items.filter((i) => !i.done && input.openable.has(i.key)).map((i) => i.key);
   if (missing.length === 0) return null;
   // Tap opens the most urgent of them (readiness "next"): it is named first,

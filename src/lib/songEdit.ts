@@ -98,6 +98,13 @@ export interface SongTarget {
   back?: () => void;
 }
 
+/** Where in a gig a song was opened from: its setlist's sheet (read or edited) or, on tablets, its tab. */
+export interface SetlistPlace {
+  songId: string;
+  view: boolean;
+  on: 'sheet' | 'tab';
+}
+
 /** Asked to open a song when no page of it answered: the Repertoire takes it (takeSongTarget). */
 export const OPEN_SONG_AT = 'bw:open-song-at';
 /** The Repertoire asked for as a page (a notification): its list, not the song or setlist left open there. */

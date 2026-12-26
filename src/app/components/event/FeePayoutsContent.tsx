@@ -238,8 +238,8 @@ export const FeePayoutsContent: React.FC<{
       )}
 
       {isAdmin && paidSupported && members.length > 0 && dueTotal > 0 && !someNotRead && (
-        <div className="flex items-center justify-between gap-3 rounded-[20px] bg-accent text-accent-foreground px-4 py-3">
-          <span className="bw-label-sm">{t('PAYOUTS DUE · {count}', { count: due.length })}</span>
+        <div className={cn('flex items-center justify-between gap-3 rounded-[20px] px-4 py-3', gigAhead ? 'bg-foreground/[0.08]' : 'bg-accent text-accent-foreground')} data-testid="payouts-total">
+          <span className="bw-label-sm">{gigAhead ? `${t('COMING UP')} · ${due.length}` : t('PAYOUTS DUE · {count}', { count: due.length })}</span>
           <span className="bw-label-md tabular-nums">{formatMoney(dueTotal)}</span>
         </div>
       )}
@@ -255,10 +255,11 @@ export const FeePayoutsContent: React.FC<{
           )}
           {members.map((m, idx) => {
             const paid = !!m.paidAt;
-            const canToggle = paidSupported && !!onSetPaid && !!m.userId && !m.feeNotRead;
+            const canToggle = paidSupported && !!onSetPaid && !!m.userId && !m.feeNotRead && !(gigAhead && lockedNow && !paid);
             const state = payoutState(m);
             // 221: who is still owed gets "Pay" (off while locked); the tick stays to undo a payout.
-            const payButton = receiptsOn && canToggle && !paid;
+            // Until the gig has been played it can be paid ahead (a quieter button); locked too, there is nothing to press.
+            const payButton = receiptsOn && canToggle && !paid && !(gigAhead && lockedNow);
             const ownSent = receiptsOn && state === 'sent' && !!viewerId && m.userId === viewerId && !!onConfirmReceived;
             // 30 days with no "Received": the admin may close it (never their own: they confirm it).
             const flag = receiptsOn && state === 'sent' && m.userId ? flags?.[m.userId] : undefined;
@@ -314,7 +315,7 @@ export const FeePayoutsContent: React.FC<{
                     )}
                     {payButton && (
                       <PillButton
-                        variant="primary"
+                        variant={gigAhead ? 'outline' : 'primary'}
                         size="sm"
                         fullWidth={false}
                         // No money moves in the app: the same words as "Mark all as sent".

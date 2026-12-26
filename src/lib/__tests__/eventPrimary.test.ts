@@ -51,6 +51,14 @@ describe('eventPrimary: the bottom button follows the date', () => {
     expect(eventPrimary({ ...base, openable: new Set() })).toBeNull();
   });
 
+  it('before, a member on the gig: their own to-dos, then the songs; never what only an admin can do', () => {
+    const member = { ...base, isAdmin: false };
+    expect(eventPrimary({ ...member, mine: { todos: 2, songs: 11 } })).toEqual({ kind: 'todos', count: 2 });
+    expect(eventPrimary({ ...member, mine: { todos: 0, songs: 11 } })).toEqual({ kind: 'songs' });
+    expect(eventPrimary({ ...member, mine: { todos: 0, songs: 0 } })).toBeNull();
+    expect(eventPrimary({ ...member, answerPending: true, mine: { todos: 2, songs: 11 } })).toBeNull();
+  });
+
   it('before: nothing for members, nothing once ready, nothing while loading', () => {
     expect(eventPrimary({ ...base, isAdmin: false })).toBeNull();
     expect(eventPrimary({ ...base, readiness: null })).toBeNull();

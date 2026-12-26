@@ -152,6 +152,17 @@ describe('EventDetail: the setlist in the overview is a preview', () => {
     // (Its place in the sheet, not in the preview behind it.)
     const row = await waitFor(() => screen.getAllByText('Hudson Line').map((el) => el.closest('li')?.querySelector('button')).find((b) => b?.closest('ol')?.querySelector('[aria-label^="Reorder"]'))!);
     fireEvent.click(row);
-    expect(onOpenSong).toHaveBeenCalledWith({ id: 's1', page: true });
+    // Back from it is this same list, not the gig's page.
+    expect(onOpenSong).toHaveBeenCalledWith({ id: 's1', page: true }, { songId: 's1', view: false, on: 'sheet' });
+  });
+
+  it('Back from a song: the setlist again, as it was, once', async () => {
+    rows.current = oneSet();
+    const shown = vi.fn();
+    render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="u-1" startOnSetlist={{ songId: 's5', view: true, on: 'sheet' }} onSetlistShown={shown} />);
+    await waitFor(() => expect(within(sheet()).getByText('Coney Night')).toBeTruthy());
+    // Read, not edited: that is how it was left.
+    expect(screen.getByRole('button', { name: 'Edit setlist' })).toBeTruthy();
+    expect(shown).toHaveBeenCalledTimes(1);
   });
 });

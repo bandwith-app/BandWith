@@ -82,6 +82,18 @@ describe('D-6: no one-tap undo', () => {
 });
 
 describe('D-7: one word for not paid yet', () => {
+  it('before the gig, locked: coming up on every row, nothing to press; unlocked, a quieter button', () => {
+    const list = [member({ userId: 'a', name: 'Nora Lane' }), member({ userId: 'b', name: 'Marcus Reed' })];
+    const locked = render(<FeePayoutsContent {...base} isAdmin members={list} receiptsOn locked gigAhead onSetPaid={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /^Mark as sent/ })).toBeNull();
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(screen.getAllByText('COMING UP')).toHaveLength(2);
+    expect(screen.queryByText(/PAYOUTS DUE/)).toBeNull();
+    locked.unmount();
+    render(<FeePayoutsContent {...base} isAdmin members={list} receiptsOn gigAhead onSetPaid={vi.fn()} />);
+    for (const b of screen.getAllByRole('button', { name: /^Mark as sent/ })) expect(b.getAttribute('data-variant')).toBe('outline');
+  });
+
   it('a member’s own unpaid fee reads COMING UP before the gig and OWED after it', () => {
     const own = member({ userId: 'me' });
     const ahead = render(<FeePayoutsContent {...base} isAdmin={false} members={[own]} ownPaidAt={null} gigAhead />);
