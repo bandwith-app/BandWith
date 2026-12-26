@@ -209,13 +209,14 @@ describe('my pencil in hand', () => {
     expect(page().querySelector('[data-pencil-bar]')).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
   });
-  it('an admin has it first in Options: the pencil at the top edits the band’s song', () => {
+  it('an admin has it first in Options: the pencil at the top edits the band’s song; the keyboard goes to the page, which stays where it was', async () => {
     show({ isAdmin: true });
     fireEvent.click(page().querySelector('[data-way-in]')!, { detail: 1 });
     expect(within(page()).queryByRole('button', { name: 'My pencil' })).toBeNull();
     fireEvent.click(within(page()).getByRole('button', { name: 'Options' }), { detail: 1 });
     fireEvent.click(screen.getByText('Write on the song. Only you see it'));
     expect(bar()).toBeTruthy();
+    await waitFor(() => expect(hand()).toHaveFocus());
   });
 });
 

@@ -59,10 +59,10 @@ export const Hand: React.FC<HandProps> = ({ root, page, shown, lyrics, pencil: p
   clearNow.current = clear;
   React.useEffect(() => () => clearNow.current(), []);
 
-  // In hand, or done typing: the keyboard goes on from the page, unless it is on something else.
+  // In hand, or done typing: the keyboard goes on from the page, unless it is on the tools.
   const typing = !!p.ask;
   React.useEffect(() => {
-    if (!typing && (!document.activeElement || document.activeElement === document.body)) self.current?.focus({ preventScroll: true });
+    if (!typing && !document.activeElement?.closest('[data-pencil-bar]')) self.current?.focus({ preventScroll: true });
   }, [typing]);
 
   const at = (e: { clientX: number; clientY: number }): [number, number] => {

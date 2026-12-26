@@ -1,7 +1,7 @@
 import React from 'react';
 import { useT } from '@/lib/i18n';
 import { numbered } from '@/lib/songPage/anchors';
-import { spotsOf, wordsOf } from '@/lib/songPage/drawnWords';
+import { keepScroll, spotsOf, wordsOf } from '@/lib/songPage/drawnWords';
 import { useMyMarks } from '@/lib/songPage/myMarks';
 import { rowsOf, type NoteSpot, type Rect, type Shape } from '@/lib/songPage/noteShapes';
 import { putOn, rowsBetween, type PencilMark, type PencilPage } from '@/lib/songPage/pencil';
@@ -107,13 +107,17 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
     return ask.was ? marks.map((m) => (m.id === ask.was!.id ? { ...m, t: now.t } : m)) : [...marks, now];
   }, [marks, shift, ask, typed]);
 
-  // The lines with words written under one of theirs: they get the room for them, nothing else moves.
+  // The lines with words or a hairpin written under theirs: they get the room for them, nothing else moves.
   const written = React.useMemo(() => {
     if (view !== 'words' || !page) return '';
-    return [...new Set(putOn(live.filter((m) => m.k === 'text' && !m.d), page, lyrics).drawn.map((d) => page.places[d.from].a))].join('\n');
+    const low = live.filter((m) => (m.k === 'text' && !m.d) || m.k === 'louder' || m.k === 'softer');
+    return [...new Set(putOn(low, page, lyrics).drawn.flatMap((d) => (d.k === 'text' ? [d.from] : [d.from, d.to]).map((i) => page.places[i].a)))].join('\n');
   }, [live, page, lyrics, view]);
+  const back = React.useRef<(() => void) | null>(null);
   React.useLayoutEffect(() => {
-    if (!written) return;
+    const held = back.current;
+    back.current = null;
+    if (!written) return held?.();
     const touched: HTMLElement[] = [];
     const under = written.split('\n').map((a) => ({ line: a.slice(0, a.lastIndexOf('|')), word: Number(a.slice(a.lastIndexOf('|') + 1)) }));
     for (const l of songLineRefs(lyrics)) {
@@ -121,21 +125,39 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
       const e = mine.length ? root.querySelector<HTMLElement>(`[data-line="${l.section}:${l.index}"]`) : null;
       if (!e) continue;
       const at = wordsOf(e);
-      const last = Math.max(...at.map((r) => r.bottom));
-      touched.push(e);
-      e.style.marginBottom = `${Math.round(px * 0.9)}px`;
-      // Under a word that isn't on the line's last row: its rows part.
-      if (mine.some(({ word }) => at[word] && at[word].bottom < last - 6)) {
-        e.style.setProperty('--marks-line', `${Math.round((parseFloat(getComputedStyle(e).lineHeight) || fontOf(e) * 1.45) + px * 1.5)}px`);
-        e.dataset.marksRoom = '';
+      // Measured before any of them moves: two marks can stand under the same row.
+      const chords = [...e.querySelectorAll<HTMLElement>('[data-chord]')].map((c) => ({ c, bottom: c.getBoundingClientRect().bottom }));
+      for (const { word } of mine) {
+        if (!at[word]) continue;
+        const next = Math.min(...at.filter((r) => r.bottom > at[word].bottom + 6).map((r) => r.bottom));
+        // Its row is the last one: the line under it steps down.
+        if (next === Infinity) {
+          e.style.marginBottom = `${Math.round(px * 0.9)}px`;
+          touched.push(e);
+          continue;
+        }
+        // The next row has chords: they step down with their words. With none, the rows part.
+        const chord = chords.find((x) => Math.abs(x.bottom - next) < 10)?.c;
+        if (chord) {
+          chord.style.marginTop = `${Math.round(px * 0.9)}px`;
+          touched.push(chord);
+        } else {
+          e.style.setProperty('--marks-line', `${Math.round((parseFloat(getComputedStyle(e).lineHeight) || fontOf(e) * 1.45) + px * 0.9)}px`);
+          e.dataset.marksRoom = '';
+          touched.push(e);
+        }
       }
     }
-    return () =>
+    held?.();
+    return () => {
+      back.current = keepScroll(root);
       touched.forEach((e) => {
         e.style.marginBottom = '';
+        e.style.marginTop = '';
         e.style.removeProperty('--marks-line');
         delete e.dataset.marksRoom;
       });
+    };
   }, [written, root, lyrics, px, rev]);
 
   const needs = on || live.length > 0;

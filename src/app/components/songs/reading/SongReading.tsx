@@ -273,6 +273,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const writable = read.tabs.filter((x) => x !== 'score' || !!digital);
   const canPencil = !empty && writable.length > 0;
   const takePencil = () => {
+    // Options was opened from a menu that is about to go: the sheet would give the focus to the first button of the page, and bring it into view.
+    root.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
     setSheet(null);
     if (live || phase === 'paused') play.stop();
     soon?.stop();

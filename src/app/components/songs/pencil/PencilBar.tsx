@@ -110,7 +110,7 @@ export const PencilBar: React.FC<{
     </div>
   );
   const grid = (
-    <div role="group" aria-label={t('My pencil')} className={cn('grid grid-cols-8 gap-0.5', short && 'flex-1 min-w-[352px]')}>
+    <div role="group" aria-label={t('My pencil')} className={cn('grid grid-cols-8 gap-0.5', short && 'flex-1 min-w-[338px]')}>
       {tools.map((k) => {
         const is = p.tool === k && !p.rub;
         return (
@@ -174,20 +174,19 @@ export const PencilBar: React.FC<{
     </button>
   );
   return (
-    <div data-pencil-bar data-song-foot className={cn('px-4 pt-2 flex flex-col gap-2', !short && 'w-full max-w-3xl')}>
+    <div data-pencil-bar data-song-foot className={cn('px-4 pt-2 flex flex-col gap-2', !short && 'w-full')}>
       {short ? (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            {typing || (
-              <>
-                {grid}
-                {colors}
-                {where}
-              </>
-            )}
+          <div className="flex items-center gap-2">
+            {typing || grid}
             {buttons}
           </div>
-          {said}
+          {/* Under the tools: a phone on its side has no room beside them. */}
+          <div className="flex items-center gap-3">
+            {said}
+            {where && <div className="shrink-0">{where}</div>}
+            {!p.ask && colors}
+          </div>
           {longer}
         </>
       ) : (
@@ -196,11 +195,14 @@ export const PencilBar: React.FC<{
             {where ? <div className="flex-1 min-w-0">{where}</div> : said}
             {buttons}
           </div>
-          {where && said}
-          {typing}
-          {longer}
-          {!p.ask && colors}
-          {!p.ask && grid}
+          {/* As wide as the words are at most; Done stays where Play is. */}
+          <div className="w-full max-w-3xl flex flex-col gap-2 [[data-whole-window]_&]:mx-auto">
+            {where && said}
+            {typing}
+            {longer}
+            {!p.ask && colors}
+            {!p.ask && grid}
+          </div>
         </>
       )}
     </div>

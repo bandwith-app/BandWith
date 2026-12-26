@@ -27,7 +27,7 @@ import { LyricsText } from './LyricsViewer';
 import { useTranspose } from './Transpose';
 import { signsNow, tintsNow } from '@/lib/songPage/bandMarks';
 import { hasPhrases, hasSigns, withoutHolds, withoutSigns } from '@/lib/songPage/charts';
-import { SIGN, SongOverScope, useBandSigns } from './SongOver';
+import { SIGN, SongOverLayer, SongOverScope, useBandSigns } from './SongOver';
 import { signsOnBoxes } from '@/lib/songPage/bandSigns';
 import { signText } from '@/lib/songPage/signWords';
 import { StyleNamesProvider } from './VoiceParts';
@@ -215,7 +215,7 @@ const LyricsStructure: React.FC<{ lyrics: string; size: number; muted: string; l
     return `calc(${n * 100}% - 4px)`;
   };
   return (
-    <div className={className ?? 'w-full flex flex-col gap-6 pt-4'} style={{ fontSize: size, lineHeight: 1.2 }}>
+    <div className={cn('relative', className ?? 'w-full flex flex-col gap-6 pt-4')} style={{ fontSize: size, lineHeight: 1.2 }}>
       {sections.map((s, i) => (
         <section key={i} data-structure-section={s.index} className="flex flex-col gap-2">
           {s.name && (
@@ -242,6 +242,7 @@ const LyricsStructure: React.FC<{ lyrics: string; size: number; muted: string; l
           )}
         </section>
       ))}
+      {page && <SongOverLayer lyrics="" view="chart" size={size} />}
     </div>
   );
 };
