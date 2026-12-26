@@ -641,7 +641,9 @@ marker(m, f, txt) AS (VALUES
   ('339', 'bw_event_night_from', 'p_rule -> ''skip_dates'' ? to_char(p_first, ''YYYY-MM-DD'') THEN p_first + 1 ELSE p_from END'),
   ('339', 'bw_event_nights', 'WHILE v_night <= p_to AND cardinality(v_nights) < 400 LOOP'),
   ('339', 'bw_live_pack_night_passed', '(s.downloaded_at AT TIME ZONE z.zone)::date) < w.event_date'),
-  ('339', 'bw_live_pack_downloaded', 'AND NEW.downloaded_at > o.created_at - interval ''1 hour''')
+  ('339', 'bw_live_pack_downloaded', 'AND NEW.downloaded_at > o.created_at - interval ''1 hour'''),
+  ('341', 'bw_event_notice_day', 'IF v_skip ? to_char(v_cur, ''YYYY-MM-DD'') THEN v_out := v_cur; ELSE v_last := v_cur; END IF;'),
+  ('341', 'bw_trg_app_notice_next_night', 'IF v_day = v_first THEN RETURN NEW; END IF;')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -778,7 +780,8 @@ source(m, pr) AS (VALUES
   ('337', '#814'),
   ('338', '#814'),
   ('339', '#814'),
-  ('340', '#814')
+  ('340', '#814'),
+  ('341', '#814')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1649,6 +1652,15 @@ FROM (VALUES
           AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_save_setlist_songs(uuid,jsonb,text,jsonb)'), 'EXECUTE'), false)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_save_setlist_songs(uuid,jsonb,text,jsonb)'), 'EXECUTE'), true),
           'bw_save_setlist_songs reads and gives back each song''s key, signed-in users only'),
+  -- 341 (2.0): a notice of a repeating rehearsal says its next night, or the last it had (the lines: redefined_functions.sql).
+  ('341', to_regprocedure('public.bw_event_notice_day(date, boolean, jsonb, uuid)') IS NOT NULL
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_event_notice_day(date, boolean, jsonb, uuid)'), 'EXECUTE'), true)
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.notifications') AND tg.tgenabled <> 'D' AND tg.tgname = 'bw_notifications_0_next_night')
+          AND (SELECT count(*) = 11 FROM body WHERE strpos(src, 'public.bw_event_notice_day(') > 0
+                AND n IN ('bw_trg_event_changed', 'bw_trg_server_notification_text', 'bw_trg_app_notification_text', 'bw_trg_event_b8_mark', 'bw_trg_event_details_notice', 'bw_trg_deputy_gig_changed',
+                          'bw_trg_deputy_notification_text', 'bw_deputy_request_reply', 'bw_deputy_notify', 'bw_deputy_covered_notify', 'bw_deputy_booked_notify'))
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_b8_put_back' AND strpos(src, 'm ->> ''next_day''') > 0),
+          'functions bw_event_notice_day and bw_trg_app_notice_next_night (its trigger on notifications), not callable by users; a line or two in thirteen live bodies that write notices'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

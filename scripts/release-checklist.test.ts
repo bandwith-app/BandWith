@@ -829,6 +829,8 @@ END $do$;`;
     expect(final('bw_email_invite_sweep')).toBe('264');
     // 339 (a rehearsal that repeats) changes lines of 178's.
     expect(final('bw_live_pack_window_events')).toBe('339');
+    // 341 (a notice says the next night) changes a line of each function that writes an event's day.
+    for (const fn of ['bw_trg_event_changed', 'bw_trg_server_notification_text', 'bw_trg_stage_manager_notify', 'bw_deputy_request_reply']) expect(final(fn), fn).toBe('341');
     // 301 (b8 12-20 #286 #287) re-creates 178's with the two poll notices pushed; 308 301's with the to-dos.
     // 337 adds the new songs.
     expect(final('bw_trg_dispatch_push')).toBe('337');
