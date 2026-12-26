@@ -8,6 +8,7 @@ import { sendWaitingNow, useWaitingChanges } from '@/app/hooks/useLiveOutbox';
 import { updatedWhen, useLastSynced } from '@/lib/lastSynced';
 import { useHeldForPage } from '@/lib/stageSong';
 import { WaitingOnPhoneSheet } from './WaitingOnPhoneSheet';
+import { watchSize } from '@/lib/watchSize';
 
 interface OfflineBannerProps {
   isOnline: boolean;
@@ -106,20 +107,10 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
       const strip = Math.max(0, Math.round(el.offsetHeight - (pt - 12)));
       root.style.setProperty('--offline-h', `${strip}px`);
     };
-    measure();
-    // The words wrap, so the bar can grow ("1 change" → "2 changes"). Said in the next frame:
-    // said inside the observer's own call, the pages over Live resize in the same frame and the
-    // browser reports "ResizeObserver loop completed with undelivered notifications".
-    let next = 0;
-    const later = () => {
-      cancelAnimationFrame(next);
-      next = requestAnimationFrame(measure);
-    };
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(later) : null;
-    ro?.observe(el);
+    // The words wrap, so the bar can grow ("1 change" → "2 changes").
+    const stop = watchSize(el, measure);
     return () => {
-      cancelAnimationFrame(next);
-      ro?.disconnect();
+      stop();
       root.style.removeProperty('--offline-h');
     };
   }, [visible]);

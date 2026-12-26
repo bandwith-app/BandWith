@@ -1,3 +1,4 @@
+import { watchSize } from '@/lib/watchSize';
 /**
  * The phone's text size (Android's font size setting) enlarges the app's words,
  * not its boxes, and no media query tells. A word of a known size, out of sight,
@@ -22,11 +23,9 @@ export function installTextScale(): () => void {
     else document.body.style.removeProperty('--bw-text-scale');
     if (document.body.classList.contains('bw-large-text') !== large) document.body.classList.toggle('bw-large-text', large);
   };
-  const seen = new ResizeObserver(tell);
-  seen.observe(probe);
-  tell();
+  const stop = watchSize(probe, tell);
   return () => {
-    seen.disconnect();
+    stop();
     probe.remove();
   };
 }

@@ -1,6 +1,7 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import { motion, useMotionValue, animate, type AnimationPlaybackControls, type PanInfo } from 'motion/react';
 import { cn } from './utils';
+import { watchSize } from '@/lib/watchSize';
 
 /**
  * A month grid you swipe sideways, with the month before and after peeking 1:1
@@ -88,11 +89,7 @@ export const MonthCarousel = forwardRef<MonthCarouselHandle, MonthCarouselProps>
         x.set(-offsetRef.current * w);
       }
     };
-    update();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
+    return watchSize(el, update);
   }, [x]);
 
   // A month chosen from outside (a picked date, "Today", the Planner) jumps there.

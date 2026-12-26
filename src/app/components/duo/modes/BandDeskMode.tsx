@@ -10,6 +10,7 @@ import { setStatusBarTone, toneForForeground } from '@/lib/systemBars';
 import type { EventItem } from '@/app/data/events';
 import { FoldSplit } from '../FoldSplit';
 import { DeckButton, DeckHeading, ModeEmpty, dayLabel, clockText, daysFromToday, relativeDays } from './shared';
+import { watchSize } from '@/lib/watchSize';
 
 /**
  * Band desk (Home in Laptop pose). Display: the next gig as a poster (the
@@ -114,11 +115,10 @@ export const GigPoster: React.FC<{ gig: DeskGig | null; isAdmin: boolean; loadin
   const hasGig = !!gig;
   useEffect(() => {
     const el = posterRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const seen = new ResizeObserver(() => setAside(el.getClientRects().length === 0));
-    seen.observe(el);
+    if (!el) return;
+    const stop = watchSize(el, () => setAside(el.getClientRects().length === 0));
     return () => {
-      seen.disconnect();
+      stop();
       setAside(false);
     };
   }, [hasGig]);

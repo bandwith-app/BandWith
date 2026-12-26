@@ -8,6 +8,8 @@ let stop = () => {};
 beforeEach(() => {
   size = 1;
   vi.stubGlobal('ResizeObserver', class { constructor(cb: () => void) { resized = cb; } observe() {} disconnect() {} });
+  // It answers in the coming frame (lib/watchSize): here, at once.
+  vi.stubGlobal('requestAnimationFrame', (f: FrameRequestCallback) => { f(0); return 0; });
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => Math.round(20 * size));
 });
 afterEach(() => {

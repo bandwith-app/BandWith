@@ -14,6 +14,7 @@ import { setWordChordAt } from '@/lib/songFormat';
 import { setLineVoice, type VoicePart, type VoiceTag } from '@/lib/voiceParts';
 import type { ChordPlacer } from '../ChordEditor';
 import { tapRoom } from './tapRoom';
+import { watchSize } from '@/lib/watchSize';
 
 /*
  * Lyrics & chords (Repertoire 2.0, block 4): the words are written in a plain
@@ -379,14 +380,13 @@ export function useWordsBox({
   const [rev, moved] = React.useReducer((n: number) => n + 1, 0);
   React.useEffect(() => {
     const el = drawn.current;
-    if (!shown || !el || typeof ResizeObserver === 'undefined') return;
+    if (!shown || !el) return;
     let live = true;
-    const ro = new ResizeObserver(moved);
-    ro.observe(el);
+    const stop = watchSize(el, moved);
     void document.fonts?.ready.then(() => live && moved());
     return () => {
       live = false;
-      ro.disconnect();
+      stop();
     };
   }, [shown]);
   const chordKey = chords.map((k) => `${k.o}${k.c}`).join();

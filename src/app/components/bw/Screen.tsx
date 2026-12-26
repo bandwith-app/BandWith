@@ -12,6 +12,7 @@ import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { presets } from '@/styles/motion';
 import { useLeaveGuard, type LeaveGuardOptions } from '@/app/components/bw/LeaveGuard';
+import { watchSize } from '@/lib/watchSize';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * Screen building blocks, 1:1 with the Figma components:
@@ -304,14 +305,12 @@ function useRoomToPin(on: boolean) {
   const [room, setRoom] = React.useState(true);
   React.useLayoutEffect(() => {
     const header = headerRef.current;
-    if (!on || !header || typeof ResizeObserver === 'undefined') return;
+    if (!on || !header) return;
     const check = () => setRoom(header.offsetHeight <= window.innerHeight * 0.6);
-    check();
-    const seen = new ResizeObserver(check);
-    seen.observe(header);
+    const stop = watchSize(header, check);
     window.addEventListener('resize', check);
     return () => {
-      seen.disconnect();
+      stop();
       window.removeEventListener('resize', check);
     };
   }, [on]);
