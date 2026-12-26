@@ -18,7 +18,7 @@ import { HomeLabel } from '@/app/components/home/HomeLabel';
 import { PILL_WRAPS, kitCountsLine } from '@/app/components/gear/KitParts';
 import { generateClientId } from '@/lib/offline/syncQueue';
 import { useGearForKit } from '@/app/components/gear/useAddGear';
-import { countItems, summarizeKit, type KitSummary } from '@/lib/gearKits';
+import { countItems, isItemReady, summarizeKit, type KitSummary } from '@/lib/gearKits';
 import type { InventoryItem } from '@/lib/services/inventory';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { isTransientSyncError } from '@/lib/offline/syncQueue';
@@ -307,9 +307,13 @@ export const GigKitSection: React.FC<{
     const name = gigKits.length === 0 ? t('Gear kit') : iBring ? t('You bring') : t('The band brings');
     const counted = iBring ? mine : [...new Map(gigKits.flatMap((k) => summaries.get(k.id)?.items ?? []).map((i) => [i.id, i])).values()];
     const done = counted.filter((i) => packing.markOf(i.id).packed).length;
+    // What needs a look comes first, as in the list it opens; taken anyway, it is packed like the rest.
+    const look = over ? 0 : counted.filter((i) => !isItemReady(i.status) && !packing.markOf(i.id).packed).length;
     const value =
       gigKits.length === 0
         ? t('None yet')
+        : look > 0
+          ? look === 1 ? t('1 needs a look') : t('{count} need a look', { count: look })
         : packing.may && !over
           ? t('{done} of {total} packed', { done, total: counted.length })
           : counted.length === 1 ? t('1 item') : t('{count} items', { count: counted.length });
@@ -319,6 +323,7 @@ export const GigKitSection: React.FC<{
           testId="tile-kit"
           label={name}
           value={value}
+          warn={look > 0}
           onOpen={() => (gigKits.length > 0 ? setOpen(true) : data.kits.length > 0 ? setPicking(true) : setMaking(true))}
         />
         <BwSheet
