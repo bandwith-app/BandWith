@@ -4,8 +4,7 @@ import { cn } from '@/app/components/ui/utils';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { getSongs, type Song } from '@/lib/services/songs';
-import { LIST_TITLE } from '@/app/components/home/HomeLabel';
-import { SongFactsRow } from '@/app/components/strong/SongRows';
+import { SONG_TITLE, SongFactsRow } from '@/app/components/strong/SongRows';
 import { AddSongSheet } from '@/app/components/songs/QuickAddSong';
 import { useBand } from '@/lib/BandContext';
 import { genresOf, parseGenres, songHasGenre } from '@/lib/songGenres';
@@ -22,6 +21,8 @@ export interface PickedSong {
   id: string;
   title: string;
   artist: string;
+  /** The song's own key. */
+  key?: string | null;
   duration_seconds?: number;
   category?: string;
   source_url?: string;
@@ -153,6 +154,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
       id: song.id,
       title: song.title,
       artist: song.artist || '',
+      key: song.key,
       duration_seconds: song.duration_seconds,
       category: song.category,
     };
@@ -181,7 +183,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
     if (onRemoveSelected && unselected.size > 0) onRemoveSelected(Array.from(unselected));
     if (!onSelectMultiple) return;
     const selected = listed.filter(s => multiSelected.has(s.id)).map(s => ({
-      id: s.id, title: s.title, artist: s.artist || '',
+      id: s.id, title: s.title, artist: s.artist || '', key: s.key,
       duration_seconds: s.duration_seconds, category: s.category,
     }));
     onSelectMultiple(selected);
@@ -216,6 +218,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
       id: created.id,
       title: created.title,
       artist: created.artist || '',
+      key: created.key,
       duration_seconds: created.duration_seconds,
       category: created.category,
       source_url: created.youtube_url || created.audio_url || undefined,
@@ -360,7 +363,7 @@ export const SongPicker: React.FC<SongPickerProps> = ({
                       <DotCheck checked={isChecked} />
                       <span className="flex-1 min-w-0 flex flex-col gap-1.5">
                         <span className="flex items-center gap-2 min-w-0">
-                          <span className={cn(LIST_TITLE, 'min-w-0 text-[17px] text-sheet-foreground')}>{song.title}</span>
+                          <span className={cn(SONG_TITLE, 'min-w-0')}>{song.title}</span>
                           {inSet && (
                             <Tag className="bg-sheet-foreground/[0.12] text-sheet-foreground">{t('In set')}</Tag>
                           )}

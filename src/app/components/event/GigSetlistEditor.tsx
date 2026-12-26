@@ -11,6 +11,7 @@ import { useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { dropUnsavedPart } from '@/lib/unsavedEventParts';
 import { createSetlist, getSetlist, getSetlists, replaceSetlistSongs, type Setlist, type SetlistState } from '@/lib/services/songs';
+import { ownKeyOf } from '@/lib/songPage/setKeys';
 import { diffSetlist, entriesFromRows, type SetlistEntry } from '@/lib/setlistChanges';
 import { addSongsToSet, moveSet as moveSetIn, moveSongToSet, removeSet as removeSetFrom, setNamesBySong } from '@/lib/setBlocks';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
@@ -47,6 +48,9 @@ interface DraftSong {
   songId: string;
   title: string;
   artist?: string;
+  /** The key this setlist plays it in, and the song's own: said in the row (never saved from here). */
+  songKey?: string | null;
+  ownKey?: string | null;
   /** The loaded row (key, duration, lyrics…), kept for the optimistic list after Save. */
   source?: GigSetlistSong;
 }
@@ -58,6 +62,11 @@ interface DraftSet {
 let seq = 0;
 const newUid = (p: string) => `${p}-${Date.now().toString(36)}-${(seq += 1)}`;
 
+const keysOf = (s: GigSetlistSong): Pick<DraftSong, 'songKey' | 'ownKey'> => ({
+  ...(typeof s.key === 'string' ? { songKey: s.key } : {}),
+  ...(typeof s.ownKey === 'string' ? { ownKey: s.ownKey } : {}),
+});
+
 /** Loaded songs grouped by set, in play order. */
 export function setsFromGigSongs(songs: GigSetlistSong[]): DraftSet[] {
   const bySet = new Map<number, DraftSong[]>();
@@ -65,7 +74,7 @@ export function setsFromGigSongs(songs: GigSetlistSong[]): DraftSet[] {
     if (!s.songId) return;
     const n = typeof s.setNumber === 'number' && s.setNumber >= 1 ? Math.floor(s.setNumber) : 1;
     if (!bySet.has(n)) bySet.set(n, []);
-    bySet.get(n)!.push({ uid: s.id ? `row-${s.id}` : `song-${s.songId}-${i}`, songId: s.songId, title: s.title, artist: s.artist, source: s });
+    bySet.get(n)!.push({ uid: s.id ? `row-${s.id}` : `song-${s.songId}-${i}`, songId: s.songId, title: s.title, artist: s.artist, ...keysOf(s), source: s });
   });
   return [...bySet.entries()].sort(([a], [b]) => a - b).map(([n, list]) => ({ uid: `set-${n}`, songs: list }));
 }
@@ -197,7 +206,7 @@ export function useGigSetlistDraft(opts: {
           setUid,
           picked
             .filter((p) => p.id)
-            .map((p): DraftSong => ({ uid: newUid('song'), songId: p.id, title: p.title, artist: p.artist || undefined })),
+            .map((p): DraftSong => ({ uid: newUid('song'), songId: p.id, title: p.title, artist: p.artist || undefined, songKey: p.key })),
           () => ({ uid: newUid('set'), songs: [] }),
         )
       ),
@@ -236,7 +245,7 @@ export function useGigSetlistDraft(opts: {
     const next: GigSetlistSong[] = draft
       .filter((s) => s.songs.length > 0)
       .flatMap((s, i) =>
-        s.songs.map((sg) => ({ ...(sg.source ?? {}), id: undefined, songId: sg.songId, setNumber: i + 1, title: sg.title, artist: sg.artist }))
+        s.songs.map((sg) => ({ ...(sg.source ?? (sg.songKey ? { key: sg.songKey } : {})), id: undefined, songId: sg.songId, setNumber: i + 1, title: sg.title, artist: sg.artist }))
       );
     /** Kept on this device, to be sent: the page shows it, and says so. */
     const kept = (id: string, timedOut: boolean): true => {
@@ -392,7 +401,7 @@ export const GigSetlistEditor: React.FC<{
     draft.load(
       [...data.songs]
         .sort((a, b) => (a.set_number || 1) - (b.set_number || 1) || (a.position ?? 0) - (b.position ?? 0))
-        .map((row) => ({ songId: row.song_id, setNumber: row.set_number || 1, title: row.song?.title || t('Untitled'), artist: row.song?.artist || undefined, ...(row.key ? { setKey: row.key } : {}) })),
+        .map((row) => ({ songId: row.song_id, setNumber: row.set_number || 1, title: row.song?.title || t('Untitled'), artist: row.song?.artist || undefined, key: row.key || (row.song && ownKeyOf(row.song)) || undefined, ...(row.key ? { setKey: row.key, ownKey: (row.song && ownKeyOf(row.song)) || undefined } : {}) })),
     );
   };
   const [pickerSet, setPickerSet] = useState<string | null>(null);

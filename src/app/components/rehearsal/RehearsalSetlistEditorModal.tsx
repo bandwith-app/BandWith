@@ -12,6 +12,7 @@ const rehearsalSongOf = (p: PickedSong): RehearsalSong => ({
   id: p.id,
   title: p.title,
   artist: p.artist || '',
+  key: p.key,
   duration: p.duration_seconds ? `${Math.floor(p.duration_seconds / 60)}:${String(p.duration_seconds % 60).padStart(2, '0')}` : '0:00',
   priority: 'medium',
   type: 'song',
@@ -195,7 +196,7 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
 
         {/* The list as a gig's set: long-press to reorder, ✕ to remove, Add songs under it. */}
         <SetBlocks
-          sets={[{ uid: 'list', songs: currentSongs.map((song) => ({ uid: song.id, title: song.title, artist: song.artist })) }]}
+          sets={[{ uid: 'list', songs: currentSongs.map((song) => ({ uid: song.id, title: song.title, artist: song.artist, songKey: song.key })) }]}
           canEdit
           layerZ={130}
           onReorder={(_uid, list) => setCurrentSongIds(list.map((it) => it.uid))}

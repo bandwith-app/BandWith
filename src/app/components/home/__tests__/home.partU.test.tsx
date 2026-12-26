@@ -55,9 +55,8 @@ describe('Your turn', () => {
     expect(within(list).getByRole('heading', { name: 'Your turn · 6' })).toBeTruthy();
     const pay = within(list).getByRole('button', { name: /^Mark as sent: .*, Payouts due$/ });
     expect(pay.className).toMatch(/min-h-11/);
-    expect(pay.className).toMatch(/bg-surface-inverse/);
+    expect(pay.className).toMatch(/bg-accent/);
     const vote = within(list).getByRole('button', { name: 'Vote: Horns, Rehearsal poll' });
-    expect(vote.className).not.toMatch(/bg-surface-inverse/);
     expect(vote.className).not.toMatch(/bg-accent/);
 
     fireEvent.click(pay);
@@ -223,5 +222,26 @@ describe('Section labels', () => {
     expect(link.className).toMatch(/min-h-11/);
     fireEvent.click(link);
     expect(onClick).toHaveBeenCalled();
+  });
+});
+
+describe('Somebody can’t make it', () => {
+  const out: TurnItem[] = [
+    { kind: 'out', id: 'out-e1', event: { id: 'e1', title: 'Rooftop Session', date: '2026-11-20', type: 'gig', start: '21:00', end: '23:30', place: 'Aurora Rooftop' }, people: [{ userId: 'u4', name: 'Lena P.', me: false }], sortKey: 'a' },
+    ...items,
+  ];
+  it('says when and where, and Find a sub is the page’s one lime button, as wide as the card', () => {
+    render(<YourTurnList items={out} isAdmin handlers={handlers()} strong />);
+    const list = screen.getByTestId('your-turn');
+    expect(list.textContent).toMatch(/9 PM.11:30 PM/);
+    expect(list.textContent).toContain('Aurora Rooftop');
+    const find = within(list).getByRole('button', { name: /^Find a sub: Rooftop Session/ });
+    expect(find.className).toMatch(/bg-accent/);
+    expect(find.className).toMatch(/w-full/);
+    expect([...list.querySelectorAll('button[data-card-primary]')].filter((b) => /bg-accent/.test(b.className))).toHaveLength(1);
+  });
+  it('on the day of a gig the lime is Live’s: none here', () => {
+    render(<YourTurnList items={out} isAdmin handlers={handlers()} strong calm />);
+    expect(within(screen.getByTestId('your-turn')).getByRole('button', { name: /^Find a sub: Rooftop Session/ }).className).not.toMatch(/bg-accent|bg-surface-inverse/);
   });
 });

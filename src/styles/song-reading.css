@@ -254,6 +254,13 @@
   padding-left: max(var(--safe-left, 0px), var(--bw-status-clear-left, 0px)) !important;
   padding-right: max(var(--safe-right, 0px), var(--bw-status-clear-x, 0px)) !important;
 }
+/* Upright it slid over its list, 560 px wide (tablet.css): playing, it has the whole window too. */
+:root[data-bw-song-full][data-bw-wide]:not([data-bw-two-pane]) .bw-song-page.bw-song-full.bw-song-full.bw-pane-detail.bw-pane-detail.bw-pane-detail {
+  left: 0 !important;
+  width: auto !important;
+  border-radius: 0;
+  box-shadow: none;
+}
 :root[data-bw-song-full] :is(.bw-duo-rail, .bw-nav-bar) {
   display: none !important;
 }

@@ -76,7 +76,7 @@ it('a song and its artist are written whole in a setlist, never cut', async () =
   svc.about = '';
   await openSetlist();
   for (const name of ['Brooklyn Bridge', 'Trad.']) {
-    const el = [...document.querySelectorAll('[data-setlist-row] > span')].find((x) => x.textContent === name)!;
+    const el = [...document.querySelectorAll('[data-setlist-row] span')].find((x) => x.textContent === name)!;
     expect(el.className, name).not.toMatch(/truncate|line-clamp/);
     expect(el.className, name).toContain('[overflow-wrap:anywhere]');
   }

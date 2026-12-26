@@ -18,6 +18,8 @@ export interface RehearsalSong {
   id: string;
   title: string;
   artist: string;
+  /** The song's key, said in its row. */
+  key?: string | null;
   duration: string; // "MM:SS"
   notes?: string;
   category?: string; // e.g., "Rock 70", "Italian", "Jazz"
@@ -59,6 +61,7 @@ export interface RehearsalSetlistSnapshotFinal {
     songId: string;
     titleAtSnapshot?: string;
     artistAtSnapshot?: string;
+    keyAtSnapshot?: string | null;
     durationAtSnapshot?: string;
     sourceTemplateId: string;
   }>;

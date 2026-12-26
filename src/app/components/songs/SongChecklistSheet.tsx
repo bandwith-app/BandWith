@@ -1,5 +1,5 @@
 import React from 'react';
-import { LIST_TITLE } from '@/app/components/home/HomeLabel';
+import { SongWords } from '@/app/components/strong/SongRows';
 import { FormSheet, SearchField } from '@/app/components/bw';
 import { AlertCircle, AlertTriangle, Check, RefreshCw } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
@@ -9,8 +9,8 @@ import { useT } from '@/lib/i18n';
 export interface ChecklistRow {
   id: string;
   title: string;
-  /** Artist, key… under the title. */
-  detail?: string | null;
+  artist?: string | null;
+  songKey?: string | null;
 }
 
 /**
@@ -62,7 +62,7 @@ export const SongChecklistSheet: React.FC<{
     if (error) errorRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [error]);
   const q = query.trim().toLowerCase();
-  const shown = q ? rows.filter((r) => r.title.toLowerCase().includes(q) || (r.detail || '').toLowerCase().includes(q)) : rows;
+  const shown = q ? rows.filter((r) => r.title.toLowerCase().includes(q) || (r.artist || '').toLowerCase().includes(q)) : rows;
   const allShown = shown.length > 0 && shown.every((r) => checked.has(r.id));
   const toggle = (id: string) =>
     setChecked((prev) => {
@@ -147,10 +147,7 @@ export const SongChecklistSheet: React.FC<{
                   >
                     {on && <Check className="w-4 h-4" />}
                   </span>
-                  <span className="flex-1 min-w-0 flex flex-col">
-                    <span className={LIST_TITLE}>{r.title}</span>
-                    {r.detail && <span className="bw-body-sm text-sheet-foreground/70 truncate">{r.detail}</span>}
-                  </span>
+                  <SongWords on title={r.title} artist={r.artist} songKey={r.songKey} />
                 </button>
               </li>
             );
