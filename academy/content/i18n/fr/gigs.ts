@@ -363,7 +363,7 @@ const gigs: AreaText = {
             "**Date** : touche un jour du mois. Le nombre sur chaque jour dit combien de membres sont libres. Règle ensuite **Début** et **Fin**.",
             "**Lieu** : cherche-le, ou touche l’un des lieux où le groupe a joué récemment. **À déf.** si tu ne le connais pas encore.",
             "**Nom** peut rester vide : l’app en écrit un à partir du client, du type de concert ou du lieu.",
-            "Touche **Qui joue** pour changer le line-up et vérifier les cachets ([[gig-lineup-and-fees]]).",
+            "Touche **Qui joue** pour changer la formation et vérifier les cachets ([[gig-lineup-and-fees]]).",
             "Sous **À ajouter si besoin**, touche ce qu’il faut pour ce concert : **Client**, **Type de concert**, **Arrivée et balance**, **Setlist**, **Fiche technique & scène**, **Tâches et notes du groupe** ou **Ce qu’il faut pour ce concert**. **Fiche technique & scène** ouvre une feuille ; touche **OK** pour la fermer.",
             "Vérifie l’**Aperçu en direct** (**Tel que le groupe le voit**) et la ligne en dessous, qui dit ce qui manque encore.",
             "Touche **Créer le concert**, ou **Enregistrer le brouillon** pour finir plus tard.",
