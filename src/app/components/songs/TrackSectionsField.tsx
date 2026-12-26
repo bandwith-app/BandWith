@@ -92,6 +92,7 @@ export const TrackSectionsField: React.FC<{
           open={open}
           onClose={() => setOpen(false)}
           mode="track"
+          tone="light"
           title={onTrack ? t('Song parts on the track') : undefined}
           songTitle={songTitle ?? ''}
           sections={written}

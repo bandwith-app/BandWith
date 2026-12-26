@@ -259,7 +259,7 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
     if (f) void readFile(f);
   };
 
-  const round = 'w-11 h-11 min-[390px]:w-12 min-[390px]:h-12 shrink-0 flex items-center justify-center rounded-full border border-white/30 text-white disabled:opacity-30';
+  const round = 'w-11 h-11 min-[390px]:w-12 min-[390px]:h-12 shrink-0 flex items-center justify-center rounded-full border border-border text-foreground disabled:opacity-30';
   const dur = track?.durationMs ?? Math.max(downbeat + 10_000, (segments[segments.length - 1]?.at ?? 0) + 10_000);
   const ticks = React.useMemo(
     () => (clickSegs.length ? beatTimes(clickSegs, downbeat, beatsPerBar, dur).filter((b) => b.bar) : []),
@@ -276,10 +276,10 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
       }}
       overline={songTitle}
       title={t('Tempo changes')}
+      tone="light"
       zIndex={165}
       footer={
-        // dark: the ghost button's text on the black sheet (text-foreground is black outside it).
-        <div className="dark flex flex-col gap-2">
+        <div className="flex flex-col gap-2">
           {error && <FormError>{error}</FormError>}
           <PillButton icon={<Check className="w-4 h-4" />} loading={saving} disabled={!valid || !!busy} onClick={() => void save(false)}>
             {t('Save')}
@@ -292,9 +292,9 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
         </div>
       }
     >
-      <div data-tempo-map-sheet className="dark flex flex-col gap-5 text-white">
-        <p className="bw-body-sm text-white/70">{mine ? t('When the track’s tempo changes, the screen follows it bar by bar.') : t('When the track’s tempo changes, the band’s screens follow it bar by bar.')}</p>
-        {stale && <p className="bw-body-sm text-white">{t('The saved map was made for another track. Make it again for this one.')}</p>}
+      <div data-tempo-map-sheet className="flex flex-col gap-5">
+        <p className="bw-body-sm text-muted-foreground">{mine ? t('When the track’s tempo changes, the screen follows it bar by bar.') : t('When the track’s tempo changes, the band’s screens follow it bar by bar.')}</p>
+        {stale && <p className="bw-body-sm">{t('The saved map was made for another track. Make it again for this one.')}</p>}
 
         <div role="group" aria-label={t('Make it from')} className="flex flex-col gap-2">
           <PillButton variant="outline" icon={<Upload className="w-4 h-4" />} disabled={!!busy} onClick={() => clickInput.current?.click()}>
@@ -306,21 +306,21 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
           </PillButton>
           <input ref={midiInput} type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden aria-label={t('MIDI file')} onChange={(e) => onPicked(e, fromMidi)} />
         </div>
-        <p className="bw-body-sm text-white/60 -mt-3">{t('Export it from your DAW from the same start as the track. It stays on this device.')}</p>
+        <p className="bw-body-sm text-muted-foreground -mt-3">{t('Export it from your DAW from the same start as the track. It stays on this device.')}</p>
         {busy && (
-          <p role="status" className="bw-body-sm text-white/80">
+          <p role="status" className="bw-body-sm text-muted-foreground">
             {busy}
           </p>
         )}
         {note && (
-          <p role="status" className="bw-body-sm text-white">
+          <p role="status" className="bw-body-sm">
             {note}
           </p>
         )}
 
         {/* The track, bar 1 and every bar the map plays. */}
         <figure className="flex flex-col gap-2" aria-label={t('The track with its bars')}>
-          <svg viewBox={`0 0 ${BUCKETS} 64`} preserveAspectRatio="none" className="w-full h-16 rounded-[12px] bg-white/5" role="img" aria-hidden={!track}>
+          <svg viewBox={`0 0 ${BUCKETS} 64`} preserveAspectRatio="none" className="w-full h-16 rounded-[12px] bg-card" role="img" aria-hidden={!track}>
             {track &&
               Array.from(track.peaks, (p, i) => <rect key={i} x={i} y={32 - p * 30} width={0.8} height={Math.max(0.5, p * 60)} fill="currentColor" opacity={0.45} />)}
             {ticks.map((b, i) => (
@@ -332,14 +332,14 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
                 <rect x={(s.at / dur) * BUCKETS} y={0} width={8} height={8} />
               </g>
             ))}
-            <rect data-downbeat x={(downbeat / dur) * BUCKETS} y={0} width={2.5} height={64} fill="#fff" />
+            <rect data-downbeat x={(downbeat / dur) * BUCKETS} y={0} width={2.5} height={64} fill="currentColor" />
           </svg>
-          {trackFailed && <figcaption className="bw-body-sm text-white/60">{t('The track can’t be loaded here; the map can still be made and saved.')}</figcaption>}
+          {trackFailed && <figcaption className="bw-body-sm text-muted-foreground">{t('The track can’t be loaded here; the map can still be made and saved.')}</figcaption>}
         </figure>
 
         {guess && (
-          <section data-bar1-guess={guess.kind} className="flex flex-col gap-2 rounded-[16px] bg-sheet-foreground/[0.08] p-4" aria-label={t('Bar 1 found in the track')}>
-            <p className="bw-body-sm text-white">
+          <section data-bar1-guess={guess.kind} className="flex flex-col gap-2 rounded-[16px] bg-card text-card-foreground p-4" aria-label={t('Bar 1 found in the track')}>
+            <p className="bw-body-sm">
               {guess.kind === 'count-in'
                 ? mine
                   ? t('Count-in found: {n} hits. Bar 1 at {time}, where the music comes in.', { n: guess.hits.length, time: clockMs(guess.ms) })
@@ -350,12 +350,12 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
               {guess.confidence !== 'high' && ` ${t('Check it by ear.')}`}
             </p>
             {guessUsed ? (
-              <p role="status" className="bw-body-sm text-white/70">
+              <p role="status" className="bw-body-sm text-muted-foreground">
                 {t('Listen with the click to check it, then Save.')}
               </p>
             ) : (
               <PillButton
-                variant="white"
+                variant="dark"
                 size="md"
                 fullWidth={false}
                 onClick={() => {
@@ -371,7 +371,7 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
         )}
 
         <fieldset className="flex flex-col gap-2">
-          <legend className="bw-label-sm text-white/60 mb-2">{t('Bar 1 starts at')}</legend>
+          <legend className="bw-label-sm text-muted-foreground mb-2">{t('Bar 1 starts at')}</legend>
           <div className="flex items-center gap-1 min-[390px]:gap-2">
             <button type="button" className={round} onClick={() => nudge(-NUDGE_BIG)} disabled={downbeat <= 0} aria-label={t('Earlier by {n} ms', { n: NUDGE_BIG })}>
               <Minus className="w-5 h-5" />
@@ -401,13 +401,13 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
         </PillButton>
 
         <section className="flex flex-col gap-2" aria-label={t('Tempo changes')}>
-          <h3 className="bw-label-sm text-white/60">{t('Tempo changes')}</h3>
-          {!segments.length && <p className="bw-body-sm text-white/60">{t('None yet: make it from a file, or add the first tempo.')}</p>}
+          <h3 className="bw-label-sm text-muted-foreground">{t('Tempo changes')}</h3>
+          {!segments.length && <p className="bw-body-sm text-muted-foreground">{t('None yet: make it from a file, or add the first tempo.')}</p>}
           <ol className="flex flex-col gap-1">
             {segments.map((s, i) => (
-              <li key={i} className="flex items-center gap-2 min-h-14 border-b border-white/10">
+              <li key={i} className="flex items-center gap-2 min-h-14 border-b border-border">
                 <label className="flex flex-col flex-1 min-w-0">
-                  <span className="bw-label-xs text-white/50">{t('From (seconds)')}</span>
+                  <span className="bw-label-xs text-muted-foreground">{t('From (seconds)')}</span>
                   <input
                     type="number"
                     inputMode="decimal"
@@ -415,11 +415,11 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
                     min={0}
                     value={Math.round(s.at / 100) / 10}
                     onChange={(e) => setSeg(i, { at: Math.max(0, Math.round(Number(e.target.value) * 1000)) })}
-                    className="bg-transparent bw-num text-white min-h-11 w-full"
+                    className="bg-transparent bw-num min-h-11 w-full"
                   />
                 </label>
                 <label className="flex flex-col w-24">
-                  <span className="bw-label-xs text-white/50">BPM</span>
+                  <span className="bw-label-xs text-muted-foreground">BPM</span>
                   <input
                     type="number"
                     inputMode="decimal"
@@ -428,7 +428,7 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
                     max={TEMPO_MAX_BPM}
                     value={Math.round(s.bpm * 10) / 10}
                     onChange={(e) => setSeg(i, { bpm: Number(e.target.value) })}
-                    className={cn('bg-transparent bw-num text-white min-h-11 w-full', !(s.bpm >= TEMPO_MIN_BPM && s.bpm <= TEMPO_MAX_BPM) && 'underline decoration-white')}
+                    className={cn('bg-transparent bw-num min-h-11 w-full', !(s.bpm >= TEMPO_MIN_BPM && s.bpm <= TEMPO_MAX_BPM) && 'underline decoration-foreground')}
                   />
                 </label>
                 <button type="button" className={round} onClick={() => removeSeg(i)} aria-label={t('Remove the change at {time}', { time: clockMs(s.at) })}>
@@ -440,7 +440,7 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
           <PillButton variant="outline" icon={<Plus className="w-4 h-4" />} onClick={addSeg}>
             {segments.length ? t('Add a tempo change') : t('Add the first tempo')}
           </PillButton>
-          {segments.length > 0 && !valid && <p className="bw-body-sm text-white">{t('Each change comes after the one before, between 20 and 400 BPM.')}</p>}
+          {segments.length > 0 && !valid && <p className="bw-body-sm">{t('Each change comes after the one before, between 20 and 400 BPM.')}</p>}
         </section>
       </div>
     </BwSheet>
