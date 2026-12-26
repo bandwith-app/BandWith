@@ -8082,12 +8082,6 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             // carry over "Confirm delete", sheets or the previous setlist.
             key={`event-detail-${selectedEvent.eventId ?? selectedEvent.id}`}
             event={selectedEvent}
-            // The gig stays beneath: Back from the quote is this gig again.
-            onOpenQuote={isAdminOfBand(selectedEvent.band_id) ? (quoteId: string) => inItemBand(selectedEvent.band_id, "open it", () => {
-              window.dispatchEvent(new Event('bw:close-event-search'));
-              setQuoteFocus(quoteId);
-              setExpandedCard("quotes");
-            }) : undefined}
             // Over the gig, which stays with its edits beneath (review H2).
             onOpenResidency={(seriesId: string) => nav.openHub('residency', { seriesId, bandId: selectedEvent.band_id }, { over: true })}
             subNews={subNews}
@@ -8101,6 +8095,12 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             onClose={() => { if (layerIn(topOf(nav.now()), 'event')?.key === openEventLayerKey) closeSelectedEventRef.current(); }}
             onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined}
             onOpenEvent={(eventId) => { void navigateToEvent(eventId); }}
+            // The gig stays beneath: Back from the quote is this gig again.
+            onOpenQuote={isAdminOfBand(selectedEvent.band_id) ? (quoteId: string) => inItemBand(selectedEvent.band_id, "open it", () => {
+              window.dispatchEvent(new Event('bw:close-event-search'));
+              setQuoteFocus(quoteId);
+              setExpandedCard("quotes");
+            }) : undefined}
             // Show readiness "No contract yet": Contracts & docs (the hub's
             // DOCUMENTS), with the new contract filled in for this gig.
             onOpenContract={(newForThisGig) => {
