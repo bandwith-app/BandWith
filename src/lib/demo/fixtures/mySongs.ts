@@ -54,6 +54,14 @@ export function addMySongs(db: DemoDB, empty = false): boolean {
   [late, tide, owlFerry, ...more.slice(0, 3)].forEach((s, i) => db.setlist_songs.push({ id: id(220 + i), setlist_id: id(200), song_id: s.id, position: i + 1, set_number: 1, notes: null, created_at: old }));
   [tide, owlFerry, late].forEach((s, i) => db.setlist_songs.push({ id: id(230 + i), setlist_id: id(201), song_id: s.id, position: i + 1, set_number: 1, notes: null, created_at: old }));
 
+  // One both bands play, and I have no version of: Night Owls' is a tone up, a little slower, with a line of their own.
+  const train = db.songs.find((s) => s.title === 'Last Train to Bay Ridge' && s.band_id === IDS.band)!;
+  const up: Record<string, string> = { G: 'A', D: 'E', Em: 'F#m', C: 'D', Am: 'Bm' };
+  song(107, NIGHT_OWLS, train.title, train.artist, 'A', 100, 222, {
+    lyrics: String(train.lyrics).replace(/\[([A-G]m?)\]/g, (_, c: string) => `[${up[c]}]`).replace('Every stop', 'Every light'),
+    time_signature: train.time_signature,
+  });
+
   // Mine: one of my own, two taken from Night Owls, two from Velvet Static.
   song(300, MY_SPACE, 'Kitchen Radio', 'Leo M.', 'C', 102, 168, { lyrics: KITCHEN });
   const myLate = song(301, MY_SPACE, 'Late Bus Home', 'Marlowe & Pine', 'G', 104, 204, { lyrics: LATE.replace('Nobody [Em]else can tell', 'Nobody [Em]here will tell'), notes: 'Hold the last chord, Leo sings alone.' });

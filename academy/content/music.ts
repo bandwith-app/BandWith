@@ -39,7 +39,7 @@ const music: AreaModule = {
           title: "Open the Repertoire",
           items: [
             "On the **Band** page, tap **Repertoire**.",
-            "At the top, pick whose songs you see: the band's or **My songs**, yours alone (see [[my-songs]]). With more than one band, **All my bands** shows every song together.",
+            "At the top, pick whose songs you see: a band's, **My songs**, yours alone (see [[my-songs]]), or **All**, where a song you play in two bands is one row.",
           ],
         },
         {
@@ -331,7 +331,9 @@ const music: AreaModule = {
           title: "Good to know",
           items: [
             "The search looks in the band's songs and in yours, and shows them in two groups, so you always know whose song it is.",
-            "In more than one band? Tap the band's name to pick whose songs to see, or **All my bands** for all of them together. The rest of the app stays on your current band.",
+            "A song with more than one version says which one you are reading, under its title. Tap it to see the others and what differs.",
+            "Saving your version never changes a band's song. When yours is different, you are asked once if a band should have it too: an admin updates it, a member suggests it to the admins.",
+            "In more than one band? Tap a band's name at the top to see its songs, or **All** for every song once, yours and theirs. The rest of the app stays on your current band.",
             "A recording or a score that belongs to the band plays from the band's own copy. If you leave the band, it is no longer there; your words, chords and notes stay. When you take the band's changes, its signs come with its words; when you propose your version, your own signs stay in your song.",
           ],
         },

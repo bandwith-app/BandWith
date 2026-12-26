@@ -53,9 +53,21 @@ export function SegmentedTabs<V extends string>({
     refs.current[to]?.focus();
   };
   const chips = variant === 'chips';
+  // A row that scrolls: the one selected is in sight, however it was picked.
+  const row = React.useRef<HTMLDivElement | null>(null);
+  const at = chips ? tabs.findIndex((x) => x.value === value) : -1;
+  React.useLayoutEffect(() => {
+    const [el, r] = [refs.current[at], row.current];
+    if (!el || !r) return;
+    const edge = 16;
+    const [left, right] = [el.offsetLeft - r.offsetLeft - edge, el.offsetLeft - r.offsetLeft + el.offsetWidth + edge];
+    if (left < r.scrollLeft || el.offsetWidth + 2 * edge > r.clientWidth) r.scrollLeft = left;
+    else if (right > r.scrollLeft + r.clientWidth) r.scrollLeft = right - r.clientWidth;
+  }, [at, tabs.length]);
   const named = tabs.some((x) => x.name);
   return (
     <div
+      ref={row}
       role="tablist"
       aria-label={label}
       className={cn(

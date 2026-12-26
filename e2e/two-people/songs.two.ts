@@ -96,6 +96,10 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
   const { step, failed, note } = diary(() => people);
   const { p: leo } = await person('leo', 'toni@two.test');
   const { p: marta } = await person('marta', 'marta@two.test');
+  // Her own version saved while the band plays the song too: asked once if the band should have it. Here she says no; what goes to the band is proposed below.
+  await marta.page.addLocatorHandler(marta.page.getByTestId('update-bands-sheet').filter({ visible: true }), async () => {
+    await marta.page.getByRole('button', { name: marta.t('Only my version'), exact: true }).click();
+  });
   const { p: gian } = await person('gian', 'gian@two.test');
   people.push(leo, marta, gian);
 

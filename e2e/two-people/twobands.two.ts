@@ -33,7 +33,7 @@ async function toBand(p: Person, name: string) {
   await expect(header(p)).toContainText(new RegExp(escapeRe(name), 'i'), { timeout: 20_000 });
   await p.settle();
 }
-/** Repertoire opens on the band the app is on; My songs is the other half (a tap on the band's half offers the other bands). */
+/** Repertoire opens on the band the app is on; All, My songs and each band are chips in one row. */
 const songsOf = async (p: Person, whose: string) => {
   await openRepertoire(p);
   const half = p.page.getByRole('tablist', { name: p.t('Whose songs') }).filter({ visible: true }).first().getByRole('tab', { name: new RegExp(escapeRe(whose), 'i') });

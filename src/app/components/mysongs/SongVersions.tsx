@@ -1,0 +1,259 @@
+import React from 'react';
+import { BwSheet } from '@/app/components/bw/Screen';
+import { FormError, PillButton } from '@/app/components/bw/Form';
+import { Toggle } from '@/app/components/bw/Toggle';
+import { Check, ChevronDown, ChevronRight, Clock, Lock, Users } from '@/app/components/icons';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { cn } from '@/app/components/ui/utils';
+import { showAppToast } from '@/lib/appToast';
+import { useT } from '@/lib/i18n';
+import { bandAsk, type BandAsk } from '@/lib/mySongs/bandAsk';
+import { changedParts, type SongFields } from '@/lib/mySongs/versions';
+import { readRepertoire } from '@/lib/offline/repertoire';
+import type { BandWithMembers } from '@/lib/services/bands';
+import { bringSongs, getSongLinks, proposeSong, type SongLink } from '@/lib/services/mySongs';
+import { getSong, type Song } from '@/lib/services/songs';
+import { userMessage } from '@/lib/userError';
+import { versionWords } from './PartValue';
+
+/** The version on screen, in the line under its title: a tap shows the others. */
+export const VersionLabel: React.FC<{ name: string; onOpen: () => void; /** Under the menu, which has its own. */ covered?: boolean }> = ({ name, onOpen, covered }) => {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      data-testid="version-label"
+      aria-haspopup="dialog"
+      tabIndex={covered ? -1 : undefined}
+      onClick={onOpen}
+      className="relative inline-flex items-center gap-1 max-w-full text-left text-foreground font-semibold cursor-pointer active:opacity-70 after:absolute after:-inset-x-2 after:top-1/2 after:-translate-y-1/2 after:h-11 after:content-['']"
+    >
+      <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
+      <ChevronDown className="w-3.5 h-3.5 shrink-0" aria-hidden />
+      <span className="sr-only">, {t('Versions')}</span>
+    </button>
+  );
+};
+
+/** A song read whole: from the server, or the copy kept on this device. */
+export const readWhole = async (song: Song, userId: string | null | undefined): Promise<Song | null> => {
+  const { data } = await getSong(song.id).catch(() => ({ data: null }));
+  if (data) return data;
+  const kept = await readRepertoire(userId, song.band_id).catch(() => null);
+  return kept?.songs.find((s) => s.id === song.id) ?? null;
+};
+
+/** What mine could change in each band that has this song: what's different, and who decides. */
+export const asksOf = (mine: Song, theirs: { song: Song; whole: SongFields | null }[], links: SongLink[], bands: BandWithMembers[]): BandAsk[] =>
+  theirs.flatMap(({ song, whole }) => {
+    const band = bands.find((b) => b.id === song.band_id);
+    const link = links.find((l) => l.song_id === mine.id && l.band_id === song.band_id) ?? null;
+    return (band && song.status !== 'suggested' && bandAsk(mine, link, whole, band)) || [];
+  });
+
+/** The song's versions: mine and each band's own. A tap opens one; at most one thing to do with them. */
+export const VersionsSheet: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  /** Mine first, then the bands' by name. `shown`: the one on the page, whole. */
+  versions: Song[];
+  mine: Song | null;
+  shown: Song;
+  bands: BandWithMembers[];
+  links: SongLink[];
+  userId?: string | null;
+  onPick: (song: Song) => void;
+  onUpdate: (asks: BandAsk[]) => void;
+}> = ({ open, onClose, versions, mine, shown, bands, links, userId, onPick, onUpdate }) => {
+  const t = useT();
+  const [whole, setWhole] = React.useState<Record<string, Song | null>>({});
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  const isMine = (s: Song) => s.id === mine?.id;
+  const ids = versions.map((s) => s.id).join();
+  React.useEffect(() => {
+    if (!open) return;
+    setError(null);
+    setWhole({});
+    let alive = true;
+    for (const s of versions)
+      if (s.id !== shown.id && s.id !== mine?.id) void readWhole(s, userId).then((x) => alive && setWhole((w) => ({ ...w, [s.id]: x })));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- read once each time it opens
+  }, [open, ids, shown.id]);
+  const full = (s: Song): Song | null | undefined => (s.id === shown.id ? shown : isMine(s) ? mine : whole[s.id]);
+  const nameOf = (s: Song) => bands.find((b) => b.id === s.band_id)?.name ?? '';
+  // Told from mine; with none of mine, from the one on screen.
+  const from = mine ? (shown.id === mine.id ? shown : mine) : shown;
+  // One that waits for their answer isn't sent again from here: its row says it waits.
+  const asks = mine ? asksOf(from, versions.filter((s) => !isMine(s)).map((s) => ({ song: s, whole: full(s) ?? null })), links, bands).filter((a) => !a.waiting) : [];
+  const waits = (s: Song) => links.some((l) => l.song_id === mine?.id && l.band_id === s.band_id && l.proposal?.status === 'pending');
+  const make = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    const made = await bringSongs(shown.band_id, { songIds: [shown.id] });
+    const link = made.data && (await getSongLinks()).data?.find((l) => l.source_song_id === shown.id);
+    const song = link && (await getSong(link.song_id)).data;
+    setBusy(false);
+    if (song) onPick(song);
+    else setError(userMessage(made.error, t('Couldn’t add it to My songs. Try again.')));
+  };
+  const one = asks.length === 1 ? asks[0] : null;
+  const footer = !mine ? (
+    shown.status === 'suggested' ? undefined : <PillButton onClick={() => void make()} loading={busy}>{t('Make my version')}</PillButton>
+  ) : asks.length ? (
+    <PillButton onClick={() => onUpdate(asks)}>
+      {one ? (one.admin ? t('Update {band}', { band: one.name }) : t('Suggest to {band}', { band: one.name })) : asks.some((a) => a.admin) ? t('Update the bands') : t('Suggest to the bands')}
+    </PillButton>
+  ) : undefined;
+  return (
+    <BwSheet open={open} onClose={() => !busy && onClose()} overline={shown.title} title={t('Versions')} tone="light" zIndex={160} portal footer={footer}>
+      <div className="flex flex-col gap-4 pb-2" data-testid="versions-sheet">
+        <ul className="flex flex-col divide-y divide-border">
+          {versions.map((s) => {
+            const here = s.id === shown.id;
+            const read = full(s);
+            const words = s.id === from.id || !read ? '' : versionWords(read, from, t);
+            return (
+              <li key={s.id}>
+                <button type="button" aria-current={here ? 'true' : undefined} disabled={!read || busy} onClick={() => (here ? onClose() : read && onPick(read))} className="w-full min-h-16 py-3 flex items-center gap-3 text-left active:opacity-70">
+                  {isMine(s) ? <Lock className="w-5 h-5 shrink-0" aria-hidden /> : <Users className="w-5 h-5 shrink-0" aria-hidden />}
+                  <span className="flex-1 min-w-0 flex flex-col gap-1">
+                    <span className={cn(ROW_TITLE, '[overflow-wrap:anywhere]')}>{isMine(s) ? t('My version') : nameOf(s)}</span>
+                    <span className="bw-body-sm text-muted-foreground">{isMine(s) ? t('Only you play this one') : t('Everyone in {band} plays this one', { band: nameOf(s) })}</span>
+                    {s.id !== from.id && (
+                      <span className="bw-body-sm font-semibold">
+                        {read === undefined ? t('Loading…') : read === null ? t('Not on this device. Open it with signal.') : words || (mine ? t('Same as yours') : t('Same as {band}', { band: nameOf(shown) }))}
+                      </span>
+                    )}
+                    {!isMine(s) && waits(s) && (
+                      <span className="flex items-center gap-1.5 bw-body-sm">
+                        <Clock className="w-4 h-4 shrink-0" aria-hidden />
+                        {t('Waiting for an answer')}
+                      </span>
+                    )}
+                  </span>
+                  {here ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {error && <FormError>{error}</FormError>}
+      </div>
+    </BwSheet>
+  );
+};
+
+/**
+ * Mine changed: do the bands that play this song get it too? Nothing is on until I turn it on, and closing it
+ * leaves them as they are. Where I'm an admin it goes straight in, elsewhere the admins are asked.
+ */
+export const UpdateBandsSheet: React.FC<{ mine: Song | null; asks: BandAsk[]; /** Asked for with this band already named. */ first?: string | null; /** Right after Save: it says that too. */ saved?: boolean; onClose: () => void }> = ({ mine, asks, first = null, saved = false, onClose }) => {
+  const t = useT();
+  const open = !!mine && asks.length > 0;
+  const [on, setOn] = React.useState<Set<string>>(new Set());
+  const [done, setDone] = React.useState<Set<string>>(new Set());
+  const [busy, setBusy] = React.useState(false);
+  const [error, setError] = React.useState<string | null>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    setOn(new Set(first ? [first] : []));
+    setDone(new Set());
+    setError(null);
+  }, [open, asks, first]);
+  const rows = asks.filter((a) => !done.has(a.bandId));
+  const picked = rows.filter((a) => on.has(a.bandId));
+  const words = rows.map((a) => (mine ? versionWords(mine, a.now, t, a.parts) : ''));
+  /** The same everywhere: said once, before the bands. */
+  const same = words.every((w) => w === words[0]) ? words[0] : null;
+
+  const sendOne = async (a: BandAsk): Promise<string | null> => {
+    let res = await proposeSong(mine!.id, a.bandId, '', a.now);
+    if (res.data?.status === 'linked') {
+      // The band had it by this name: tied now. It goes, if it is still the song that was looked at.
+      const link = (await getSongLinks(mine!.id)).data?.find((l) => l.band_id === a.bandId);
+      res = link?.song && !changedParts(a.now, link.song).length ? await proposeSong(mine!.id, a.bandId, '', link.song) : { data: { status: 'conflict' }, error: null };
+    }
+    if (res.error || !res.data) return userMessage(res.error, t('Couldn’t send it. Try again.'));
+    return res.data.status === 'conflict' || res.data.status === 'linked' ? t('The song changed while you were looking. Check it again.') : null;
+  };
+  const send = async () => {
+    if (busy || !picked.length) return;
+    setBusy(true);
+    setError(null);
+    for (const a of picked) {
+      const wrong = await sendOne(a);
+      if (wrong) {
+        setBusy(false);
+        return setError(`${a.name}: ${wrong}`);
+      }
+      setDone((d) => new Set(d).add(a.bandId));
+    }
+    setBusy(false);
+    const [a] = picked;
+    showAppToast(picked.length > 1 ? t('Done for {count} bands.', { count: picked.length }) : a.admin ? t('{band} has your version now.', { band: a.name }) : t('Sent to {band}’s admins.', { band: a.name }), 'success');
+    onClose();
+  };
+  const main = !picked.length ? (rows.length === 1 ? t('Turn it on to send it') : t('Choose a band')) : picked.length === 1 && picked[0].admin ? t('Update {band}', { band: picked[0].name }) : picked.every((a) => a.admin) ? t('Update {count} bands', { count: picked.length }) : t('Send');
+  return (
+    <BwSheet
+      open={open}
+      onClose={() => !busy && onClose()}
+      overline={mine?.title}
+      title={rows.length > 1 ? t('Update the bands too?') : t('Update the band too?')}
+      tone="light"
+      zIndex={165}
+      portal
+      footer={
+        <div className="flex flex-wrap items-center gap-2 [&>*]:flex-[1_1_13rem]">
+          <PillButton onClick={() => void send()} loading={busy} disabled={!picked.length} className="!flex-[2_1_13rem]">{main}</PillButton>
+          <PillButton variant="ghost" size="md" onClick={onClose} disabled={busy}>{t('Only my version')}</PillButton>
+        </div>
+      }
+    >
+      <div className="flex flex-col gap-3 pb-2" data-testid="update-bands-sheet">
+        {saved && (
+          <p className="flex items-center gap-2 bw-body-md">
+            <Check className="w-5 h-5 shrink-0" aria-hidden />
+            {t('Your version is saved.')}
+          </p>
+        )}
+        {same && <p className="bw-body-md">{t('In yours: {what}', { what: same })}</p>}
+        <ul className="flex flex-col divide-y divide-border">
+          {rows.map((a, i) => (
+            <li key={a.bandId}>
+              <label className="min-h-16 py-3 flex items-center gap-4 cursor-pointer">
+                <span className="flex-1 min-w-0 flex flex-col gap-1">
+                  <span className={cn(ROW_TITLE, '[overflow-wrap:anywhere]')}>{a.name}</span>
+                  <span className="bw-body-sm text-muted-foreground">
+                    {a.admin ? t('Update now') : t('Suggest it to the admins')}
+                    {a.waiting && ` · ${t('It replaces the one they have')}`}
+                  </span>
+                  {!same && <span className="bw-body-sm">{t('In yours: {what}', { what: words[i] })}</span>}
+                </span>
+                <Toggle
+                  aria-label={a.name}
+                  checked={on.has(a.bandId)}
+                  disabled={busy}
+                  onCheckedChange={(yes) =>
+                    setOn((was) => {
+                      const next = new Set(was);
+                      if (yes) next.add(a.bandId);
+                      else next.delete(a.bandId);
+                      return next;
+                    })
+                  }
+                />
+              </label>
+            </li>
+          ))}
+        </ul>
+        {error && <FormError>{error}</FormError>}
+      </div>
+    </BwSheet>
+  );
+};

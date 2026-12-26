@@ -7,6 +7,7 @@ import type { SheetAction } from '@/app/components/bw/Sheets';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { PreviousRecording } from '@/app/components/ui/PreviousRecording';
 import { cn } from '@/app/components/ui/utils';
+import { VersionLabel } from '@/app/components/mysongs/SongVersions';
 import { AccText } from '@/app/components/ui/Accidentals';
 import { ScoreView } from '@/app/components/ui/ScoreView';
 import { ScorePane } from '@/app/components/score/ScorePane';
@@ -97,6 +98,8 @@ export interface SongReadingProps {
   written: { key: string | null; semitones: number };
   hasChords: boolean;
   statusLabel: string;
+  /** The song has more than one version: whose this one is, and the way to the others (first of the details). */
+  version?: { name: string; onOpen: () => void } | null;
   /** Whose song it is (My songs): a card of its own, first under the title. */
   state?: React.ReactNode;
   bandNote: string | null;
@@ -435,6 +438,17 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   // On more lines rather than cut: a third one when the song has two keys here.
   const line = (more: React.ReactNode[]) => <DotLine facts={more} className={cn('leading-[1.3]', mine || printed ? 'max-h-[3.9em]' : 'max-h-[2.6em]')} />;
 
+  /** Before the facts, on its own line when they don't fit beside it: a band's name is never cut. */
+  const withVersion = (facts: React.ReactNode, covered: boolean) =>
+    p.version ? (
+      <span className="flex flex-wrap items-center gap-x-3">
+        <VersionLabel {...p.version} covered={covered} />
+        {facts}
+      </span>
+    ) : (
+      facts
+    );
+
   const sizeValue = fitted ? t('Fit') : shownSize;
   const barsName = useBarsName();
   const sourceName = useSourceName();
@@ -564,7 +578,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           <h1 tabIndex={-1} className={cn(TITLE, 'outline-none')}>
             {song.title}
           </h1>
-          <span ref={p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground w-full">{/* The menu says it in full; away, the title keeps it. Its row has one height: no word moves. */ line(factsOf(!!play.previous))}</span>
+          <span ref={p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground w-full">{/* The menu says it in full; away, the title keeps it. Its row has one height: no word moves. */ withVersion(line(factsOf(!!play.previous)), menus.shown)}</span>
         </div>
         <button
           type="button"
@@ -649,7 +663,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           </span>
           <div ref={over ? undefined : p.parts.title} data-item data-song-name className="flex-1 min-w-0 flex flex-col gap-0.5">
             {over ? <span className={TITLE}>{song.title}</span> : <h1 className={TITLE}>{song.title}</h1>}
-            <span ref={over ? undefined : p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground min-w-0">{line([...facts, ...(song.status !== 'ready' && !(set && mine) ? [p.statusLabel] : [])])}</span>
+            <span ref={over ? undefined : p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground min-w-0">{withVersion(line([...facts, ...(song.status !== 'ready' && !(set && mine) ? [p.statusLabel] : [])]), away)}</span>
           </div>
           {!empty && (
             <span data-item style={{ ['--i' as string]: 2 }} className="shrink-0 flex gap-3">
