@@ -3045,12 +3045,13 @@ const QuoteWizardForm: React.FC<
               <label className="flex items-center gap-2">
                 <span className="bw-label-sm">{t('Travel')}</span>
                 <input
+                  // No arrows of the browser: a tap in the middle of the box hit one, and 45 became 145.
                   type="number"
                   min="0"
                   {...distanceInput('pill')}
                   placeholder={distanceUnit}
                   aria-label={distanceUnit === 'mi' ? t('One-way travel distance in miles') : t('One-way travel distance in km')}
-                  className={cn('w-20 px-3 rounded-full bw-body-sm font-medium outline-none placeholder:opacity-60', quiet ? 'h-11 bg-field text-foreground' : 'h-7 bg-[var(--wizard-accent-fg)]/10')}
+                  className={cn('w-20 px-3 rounded-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none bw-body-sm font-medium outline-none placeholder:opacity-60', quiet ? 'h-11 bg-field text-foreground' : 'h-7 bg-[var(--wizard-accent-fg)]/10')}
                 />
                 <NumberPickButton
                   size="sm"
