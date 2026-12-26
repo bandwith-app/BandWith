@@ -49,7 +49,7 @@ const business: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: "A tablet opens a one-screen composer instead of the phone’s page: five cards (**Client & event**, **Lineup & rate**, **Date & venue**, **Production & travel**, **Billing & terms**) beside a **Live PDF** preview “As the client sees it”, in the client's language. **Edit** on the last two cards opens their settings in a sheet. The header shows how many of the 5 cards are ready and has **Save draft**. At the bottom of the preview you get **Share** and **Preview & send**." },
+            { devices: ['tablet', 'web'], text: "On a tablet or a computer the same rows, with **More tools**, sit beside the **Live PDF** (“As the client sees it”), in the client's language. **Save draft** is at the top; under the PDF are **Share** and **Preview & send**." },
             { devices: ['duoBook'], text: 'Opened like a book, the other page shows the live quote while you type.' },
             { devices: ['duoLaptop'], text: 'In laptop posture the quote preview fills the top half and the form, with its buttons, moves to the bottom half.' },
             { devices: ['duoClosed'], text: 'On a closed dual-screen phone the close button sits in the side rail, under the clock.' },
@@ -84,7 +84,7 @@ const business: AreaModule = {
             ['Extra sets & add-ons', '**Lineup**, the extras from your catalog, one tap each. Per-person items follow the lineup size; per-km items follow the travel distance.'],
             ['Custom line items', '**Lineup**, **Custom request**: type the **Request name**, **Price** and **Quantity** and tap **Add**; tap the new chip to change it or **Remove** it. Or in **Travel, sound and hotel**, under **Selected sets & custom items**: **Add item** adds an empty line, with a price of 0: type the **Item name**, the **Quantity** and the **Price**. **Remove item** deletes it.'],
             ['Sound & lighting', '**Travel, sound and hotel**, **Sound & lighting production**: **Included in base** or **Separate fee**, tier **Standard PA**, **Pro PA** or **Client PA**, and the **Production fee**.'],
-            ['Travel', 'When you pick a **Place**, the app works out the one-way distance from your home base; the line under it says **From band HQ:** and the place, and **Change** opens **Travel & sound** in your price list to move it. **TBD** clears the distance. In **Travel, sound and hotel**, under **Travel & transport**, choose **Included**, **Separate fee** or **Client arranged**, and adjust the distance or **Travel fee**.'],
+            ['Travel', 'When you pick a **Place**, the app works out the one-way distance from your home base and shows it in the **Travel** row. **TBD** clears the distance. In **Travel, sound and hotel**, under **Travel & transport**, choose **Included**, **Separate fee** or **Client arranged**, and adjust the distance or **Travel fee**. There, **From band HQ:** says where the distance starts, and **Change** opens **Travel & sound** in your price list to move it.'],
             ['Accommodation', '**Hotel & accommodation**: **Included**, **Separate fee**, **Client hotel** or **Not needed**, with **Rooms**, **Nights** and the price **Per room, per night**: the hotel costs rooms × nights × that price (5 rooms × 3 nights × $40 = $600). With **Included** or **Client hotel** the quote says so.'],
           ],
         },
@@ -108,7 +108,7 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Billing',
           items: [
-            'In the new quote, under **More tools**, open **Price and discount**, **Sales tax** or **Deposit**. Outside the US the app says **VAT** instead of sales tax, here and in the fields below. On a tablet or a computer they are together under **Billing & terms**, with **Edit**.',
+            'In the new quote, under **More tools**, open **Price and discount**, **Sales tax** or **Deposit**. Outside the US the app says **VAT** instead of sales tax, here and in the fields below.',
             'Under **Package discount** choose **None**, **% off** or **{currency} off**, then type the **Discount value**.',
             'Change the **Sales tax rate** if this quote needs a different one, or turn on **Sales tax exempt** ("Quote at 0% sales tax"). At 0% without the exemption, the client sees no tax line.',
             'Set the **Deposit** (**Booking deposit**) percentage, or **None**.',
@@ -301,7 +301,7 @@ const business: AreaModule = {
         {
           type: 'steps',
           items: [
-            'Open the send screen (**Send to {name}**): **Other ways** in the preview of a new quote, the big button at the bottom of a saved quote, or **More** › **Share quote**. On its calendar event, tap **SHARE QUOTE**. For a quote already sent, the same screen is **Remind {name}**.',
+            'Open the send screen (**Send to {name}**): **Other ways** in the preview of a new quote, the big button at the bottom of a saved quote, or **Options** › **Share quote**. On its calendar event, tap **SHARE QUOTE**. For a quote already sent, the same screen is **Remind {name}**.',
             'Pick the **Client language**.',
             'Pick how the personal link goes out: **Email** (the main button, with the PDF), **WhatsApp**, **Text message** or **Copy message & link**. Each sends a ready message with the link, the total and your name.',
             'Or, under **PDF only**, tap **Share PDF document** (the system share sheet) to send the file yourself, or **Open PDF** to look at it, save it or print it.',
@@ -430,7 +430,8 @@ const business: AreaModule = {
         },
         { type: 'p', text: 'Admins get a push and an in-app notification when the client opens the quote the first time, accepts, declines or writes. An acceptance also gets a card of its own the next time an admin opens the app, with the amount and **Open the quote** ([[notifications-inbox]]).' },
         { type: 'note', tone: 'warning', text: '**New link** and **Turn off link** ask first, because the client\'s current link stops working right away.' },
-        { type: 'p', text: 'A quote never sent shows **Send to client** here instead. So does a sent quote you give to another client (an email or phone replaced or removed, or a new name with a new contact): the old link stops working, and the new client sees only their own conversation once you send it. An accepted quote keeps its client, because the acceptance, the deposit and the balance are theirs: you can still correct their details (a typo in the name, the phone written with its country code, a typo in the email until you ask for the balance), but to send it to someone else, use **More** › **Make a copy**.' },
+        { type: 'p', text: 'A quote never sent shows **Send to client** here instead. So does a sent quote you give to another client (an email or phone replaced or removed, or a new name with a new contact): the old link stops working, and the new client sees only their own conversation once you send it. An accepted quote keeps its client, because the acceptance, the deposit and the balance are theirs: you can still correct their details (a typo in the name, the phone written with its country code, a typo in the email until you ask for the balance), but to send it to someone else, use **Options** › **Make a copy**.' },
+        { type: 'p', text: 'If the client accepted an earlier version, the quote says what is not the same, for example “Accepted: $6,000. Your quote says $6,200.” **Keep what the client accepted** puts the quote back to it. **Ask the client about the change** opens a reply with the question already written: read it, then send it. The gig says it too (**The client accepted an earlier version**, with **Open the quote**), and the notification names the parts that are not the same. The PDF and the contract carry what the client accepted.' },
       ],
     },
     {
@@ -450,7 +451,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: "**Accepted** also confirms the quote's calendar event as a gig. Each step says its result: \"Quote accepted. The gig is confirmed.\" only when it is; if the gig could not be confirmed (its date was canceled meanwhile, for example), the quote shows **Gig: Not confirmed yet** with **Try again**. The client page then shows the quote as accepted and stops offering accept and decline. No notification is sent to you, since you did it; the other admins get **Quote accepted**, and once the gig is confirmed its lineup gets **Gig confirmed** and the other members **Date confirmed** with the day, the time and the place (never the price or the client): one notice each. Tapped the wrong one? The message has **Undo**, and so does the quote for 10 minutes, until you leave Quotes. An answered quote can't be edited: \"To change it, undo or make a copy.\" **Make a copy** opens a new quote with the same details." },
-        { type: 'p', text: 'These buttons appear on quotes that are **Sent**, **Viewed** or **Discussing**. On a **Draft** you sent outside the app, tap **More**, then **Mark as sent** first: it only changes the status, it sends nothing, and **Undo** on the message that follows puts it back to draft.' },
+        { type: 'p', text: 'These buttons appear on quotes that are **Sent**, **Viewed** or **Discussing**. On a **Draft** you sent outside the app, tap **Options**, then **Mark as sent** first: it only changes the status, it sends nothing, and **Undo** on the message that follows puts it back to draft.' },
       ],
     },
     {
@@ -619,23 +620,23 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Edit',
           items: [
-            'Open the quote and tap **More** › **Edit quote** (or **Options** › **Edit quote** on its calendar event).',
-            'Open the sections you need: **Client & occasion**, **Date & venue**, **Lineup & extra sets**, **Pricing, logistics & billing**, **Proposal options & terms**.',
+            'Open the quote, or its calendar event, and tap **Options** › **Edit quote**.',
+            'It is the same page as a new quote ([[create-a-quote]]), already filled in: change what you need. The **Event title** is in **Kind of event and details**; the **Validity** and the options are in **Terms and options**.',
             'Tap **Save**, or **Save & share** to send it right away.',
           ],
         },
-        { type: 'p', text: 'You can edit quotes that are **Draft**, **Sent**, **Viewed** or **Discussing**. If the client already has the link, their page switches to the new version: "The client\'s page now shows version {n}." Then **Send the update** opens by itself: tap **Email the update to {name}** (the email says the quote was updated), or send it another way. If an email just went to them, it says when this one goes out and sends it by itself. **Send to client** on the edit emails the update straight away.' },
+        { type: 'p', text: 'You can edit quotes that are **Draft**, **Sent**, **Viewed** or **Discussing**. If the client already has the link, their page switches to the new version: "The client\'s page now shows version {n}." Then **Send the update** opens by itself: tap **Email the update to {name}** (the email says the quote was updated), or send it another way. If an email just went to them, it says when this one goes out and sends it by itself.' },
         { type: 'p', text: 'If the client doesn’t know about a change yet, Home says **Changed, client not told** under **Your turn**, and the quote says what the client has and what yours says now. Tap **Send the update** in either place.' },
         { type: 'p', text: 'If the client picks an option, accepts or declines while you are editing, the quote says so, for example “Maya Chen chose Premium while you were editing. The total is now $6,200.” **Reload the quote** opens it as it is now (what you changed is not kept); **Keep editing** goes on with your edit, with a note that saving then keeps your version of the quote over the client’s choice. If someone in your band marked the quote accepted or declined, the notice says that instead of naming the client.' },
         {
           type: 'steps',
           title: 'Make a copy',
-          items: ['Open the quote and tap **More** › **Make a copy** (on a declined quote it is the big button). The copy is a new **Draft** with its own number ("Quote duplicated as {number}"), named "{name} (copy)". It has no client link yet.', 'The copy opens at once in the editor, without a date: pick one in **Date & venue** and **Save** (the band is asked to keep it free). It is valid from today, for the quote\'s validity.'],
+          items: ['Open the quote and tap **Options** › **Make a copy** (on a declined quote it is the big button). The copy is a new **Draft** with its own number ("Quote duplicated as {number}"), named "{name} (copy)". It has no client link yet.', 'The copy opens at once in the editor, without a date: pick one in **Date** and **Save** (the band is asked to keep it free). It is valid from today, for the quote\'s validity.'],
         },
         {
           type: 'steps',
           title: 'Delete',
-          items: ['Open the quote and tap **More** › **Delete this quote**. The question says what goes with it: tap **Delete quote** to confirm.'],
+          items: ['Open the quote and tap **Options** › **Delete this quote**. The question says what goes with it: tap **Delete quote** to confirm.'],
         },
         { type: 'note', tone: 'warning', text: 'Deleting a quote cannot be undone. Its client link stops working and its tentative date leaves the calendar too. A gig already confirmed from it stays.' },
       ],
@@ -671,7 +672,7 @@ const business: AreaModule = {
           ],
         },
         { type: 'p', text: 'Quotes also live in the calendar as tentative events. Use the **Quote** filter there.' },
-        { type: 'p', text: 'An open quote shows the date, the client, its status and the total, then where the client is ([[client-confirmation]]), **Prices** with the items, subtotal, discount, tax and deposit, and **Client and event**. The next step is the one big button at the bottom; the rest is under **More**.' },
+        { type: 'p', text: 'An open quote shows the date, the client, its status and the total, then where the client is ([[client-confirmation]]), **Prices** with the items, subtotal, discount, tax and deposit, and **Client and event**. The next step is the one big button at the bottom; the rest is under **Options**.' },
       ],
     },
     {

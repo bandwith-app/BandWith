@@ -57,7 +57,7 @@ it('Rider & stage: Back and Share as big, and as far from the title, as on the o
 
 it('a stage that is only a suggestion says so in one plain line, not in a dashed box', () => {
   const src = read('components/event/rider/RiderStage.tsx');
-  const note = src.slice(src.indexOf('const suggestionNote'), src.indexOf('const feedback'));
+  const note = src.slice(src.indexOf('const suggestionNote'), src.indexOf('const plotCard'));
   expect(note).not.toContain('border-dashed');
   expect(note).toContain('A suggestion from your lineup, not saved yet.');
 });
