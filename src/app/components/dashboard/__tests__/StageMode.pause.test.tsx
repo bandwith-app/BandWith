@@ -398,6 +398,20 @@ describe('the rehearsal clock has a Pause of its own', () => {
   });
 });
 
+describe('a song with a tempo and nothing to read', () => {
+  const bare: StageSong = { ...songs[0], lyrics: null, chart: null };
+  it.each([
+    ['gig', 'in a setlist with words', [bare, songs[1]]],
+    ['rehearsal', 'in a setlist with words', [bare, songs[1]]],
+    ['gig', 'in a setlist with none', [bare]],
+  ] as ['gig' | 'rehearsal', string, StageSong[]][])('%s, %s: Play, then Stop stops it', (kind, _where, list) => {
+    show({ start: playing(IN_CHORUS_2), kind, list });
+    fireEvent.click(screen.getAllByRole('button', { name: /^Stop/ })[0]);
+    expect(last()).toMatchObject({ on: false, songId: 'r1' });
+    expect(screen.queryByRole('button', { name: /^Stop/ })).toBeNull();
+  });
+});
+
 describe('a gig is unchanged', () => {
   it('Sync here during the count-in, then Stop: stopped, never paused', () => {
     show({ start: null, kind: 'gig' });
@@ -559,6 +573,19 @@ describe('the stage manager’s full screen in a rehearsal', () => {
     fireEvent.click(within(card()).getByRole('button', { name: /^Pause/ }));
     wait(700);
     expect(card()).toHaveTextContent('0:10');
+  });
+
+  it('the song scrolls its small card away: Turn off is whole at every point, on the card or pinned', () => {
+    localStorage.setItem('bw-regia-full-v1', '0');
+    render(<Live start={playing(IN_CHORUS_2)} regia={stopped()} />);
+    const card = document.querySelector('[data-regia-card]') as HTMLElement;
+    const pinnedAt = (top: number) => {
+      card.getBoundingClientRect = () => ({ top, bottom: top + 200, height: 200, left: 0, right: 300, width: 300, x: 0, y: top, toJSON: () => ({}) });
+      act(() => void fireEvent(window, new Event('resize')));
+      return !!document.querySelector('[data-regia-pinned]');
+    };
+    // The card's buttons start 12 px under its top (py-3): cut from there on.
+    expect([0, -12, -13, -30, -55, -120, 0].map(pinnedAt)).toEqual([false, false, true, true, true, true, false]);
   });
 
   it('the same on the other phones', () => {

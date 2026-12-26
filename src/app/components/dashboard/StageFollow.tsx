@@ -485,7 +485,12 @@ export function useFollowTempo(opts: {
   const hold = withState((s, now, c) => holdSection(s, now, c.timeline));
   const release = withState(letGo);
   const goOn = withState((s, now, c) => continuePlayhead(s, now, c.timeline));
-  const stop = withState((s) => stopPlayhead(s));
+  // Stop needs no place in the song: one with a tempo and no words, chart or score has no timeline (`ctx`),
+  // Play starts it all the same, and its Stop did nothing.
+  const stop = () => {
+    const s = mineNow();
+    if (leader && s?.on) send(stopPlayhead(s));
+  };
   const pause = withState((s, now, c) => pausePlayhead(s, now, c.timeline));
   const here = (state?.songId ?? null) === (song?.id ?? null);
   const paused = available && !!ctx && !!state?.paused && here;

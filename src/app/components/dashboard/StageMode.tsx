@@ -1112,8 +1112,9 @@ export const StageMode: React.FC<StageModeProps> = ({
       const card = root.querySelector<HTMLElement>('[data-regia-card]');
       if (!card) return setRegiaCardOut(false);
       const top = root.getBoundingClientRect().top + (parseFloat(getComputedStyle(root).paddingTop) || 0);
-      // Out once its head row (label, full screen, Turn off: 56 px) has gone past the column's top.
-      setRegiaCardOut(card.getBoundingClientRect().top + 56 <= top);
+      // Out once the column's edge starts to cut its buttons (py-3, 12 px under its top): between there and
+      // the whole head row gone, Turn off was half away and the pinned one not up yet.
+      setRegiaCardOut(card.getBoundingClientRect().top + 12 < top);
     };
     measure();
     root.addEventListener('scroll', measure, { passive: true });
