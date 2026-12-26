@@ -3286,6 +3286,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     // without them, so the app writes the quote and its quote_musicians rows
     // directly (services/quotes.ts fallbacks). Without this a lineup edit came
     // back with nothing and the demo said the quote was not updated.
+    case 'bw_quote_save_current':
     case 'bw_quote_save_with_lineup':
     case 'bw_quote_save_lineup':
     case 'bw_quote_save_musicians':

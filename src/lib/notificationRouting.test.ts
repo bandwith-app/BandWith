@@ -248,6 +248,7 @@ describe('the spot a notification lights', () => {
     ['setlist_updated', { setlist_id: 'l1', added: '2' }, { kind: 'setlist', id: 'l1', added: 2 }],
     ['quote_accepted', { quote_id: 'q1' }, { kind: 'quote', id: 'answer' }],
     ['quote_viewed', { quote_id: 'q1' }, { kind: 'quote', id: 'viewed' }],
+    ['quote_message', { quote_id: 'q1', kind: 'gig_apart' }, { kind: 'quote', id: 'match' }],
     ['member_joined', { member_user_id: 'u1' }, { kind: 'member', id: 'u1' }],
     // Nothing to light: the screen itself is the answer, or the id is missing.
     ['song_added', { song_id: 's1', count: 1 }, { kind: 'song', id: 's1' }], // 337: one new song; several open the list

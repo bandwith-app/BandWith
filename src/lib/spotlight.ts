@@ -47,7 +47,7 @@ export type SpotKind =
   | 'payout' // id: the musician's user id
   // Money and quotes (admins).
   | 'transaction'
-  | 'quote' // id: 'answer' | 'message' | 'viewed'
+  | 'quote' // id: 'answer' | 'message' | 'viewed' | 'match'
   // The band.
   | 'files' // parts: the files' ids
   | 'member' // id: the member's user id

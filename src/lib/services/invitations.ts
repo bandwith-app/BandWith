@@ -101,6 +101,8 @@ function toInviteError(error: { message?: string } | null | undefined): InviteEr
   ];
   const knownCode = known.find((c) => msg.includes(c));
   if (knownCode) return new InviteError(knownCode);
+  // The session ended meanwhile: since 342 the server refuses a visitor before the function answers.
+  if (/permission denied for function/i.test(msg)) return new InviteError('not_authenticated');
   // Someone in the band is deleting their account (180): wait a few minutes.
   const deleting = deletionRefusalMessage(error);
   if (deleting) return new InviteError('server', deleting);

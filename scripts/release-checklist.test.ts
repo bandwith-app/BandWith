@@ -820,8 +820,9 @@ END $do$;`;
     expect(final('get_user_chats')).toBe('178');
     for (const fn of ['bw_quote_link_view', 'bw_quote_link_message']) expect(final(fn), fn).toBe('187');
     // 245 (point 8) re-creates 187's respond with the client's option; 261 (Codex audit 12-17) re-creates 245's two; 264 (Codex delta 12-17) 261's;
-    // 266 (final audit #1) 264's, with the page's date checked.
+    // 266 (final audit #1) 264's, with the page's date checked; 342's line is in one of its two forms (its row in release_migrations.sql).
     expect(final('bw_quote_link_respond')).toBe('266');
+    expect(checkSql).toMatch(/\('342', EXISTS \(SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos\(src, 'PERFORM public\.bw_quote_tell_apart/);
     expect(final('bw_close_unconfirmed_payout')).toBe('261');
     // 264 (Codex r3) re-creates 256's join-request decision (the invitation locked first).
     expect(final('bw_decide_join_request')).toBe('264');
