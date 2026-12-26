@@ -73,6 +73,8 @@ interface SortableSongListProps<S extends SortableSong> {
   isCurrent?: (song: S, index: number) => boolean;
   /** Extra classes for every row. */
   rowClassName?: string;
+  /** Another height for the rows with their own content, e.g. tighter on a short screen. */
+  rowPad?: string;
   /** 'stage': white on black, for Stage mode. */
   tone?: 'default' | 'stage';
   /** How to reorder, for screen readers (default: about songs). */
@@ -103,6 +105,7 @@ interface RowView {
   current?: boolean;
   /** Custom content: roomier rows (Stage mode). */
   custom?: boolean;
+  pad?: string;
 }
 
 /** The row's content: a button when the row can be tapped. */
@@ -113,12 +116,12 @@ const RowContent: React.FC<{ view: RowView }> = ({ view }) =>
       onClick={view.onClick}
       aria-label={view.label}
       aria-current={view.current ? 'true' : undefined}
-      className={cn('flex flex-1 min-w-0 items-center text-left', view.custom ? 'gap-4 py-3' : 'gap-3 py-2')}
+      className={cn('flex flex-1 min-w-0 items-center text-left', view.custom ? 'gap-4 py-3' : 'gap-3 py-2', view.pad)}
     >
       {view.body}
     </button>
   ) : (
-    <span className={cn('flex flex-1 min-w-0 items-center', view.custom ? 'gap-4 py-3' : 'gap-3 py-2')}>{view.body}</span>
+    <span className={cn('flex flex-1 min-w-0 items-center', view.custom ? 'gap-4 py-3' : 'gap-3 py-2', view.pad)}>{view.body}</span>
   );
 
 function SortableRow({
@@ -237,6 +240,7 @@ export function SortableSongList<S extends SortableSong>({
   rowExtra,
   isCurrent,
   rowClassName,
+  rowPad,
   tone = 'default',
   instructions,
 }: SortableSongListProps<S>) {
@@ -344,6 +348,7 @@ export function SortableSongList<S extends SortableSong>({
     label: rowLabel?.(song, index),
     current: isCurrent?.(song, index),
     custom: !!renderRow,
+    pad: rowPad,
     onClick:
       onRowClick && !overlay
         ? () => {

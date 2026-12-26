@@ -370,6 +370,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
             ? `${t('“{title}” can’t be played.', { title: shown!.title })} ${audioReasonText(shownFailed, t)}`
             : null;
   const previous = !notice && regia.loadedId === shown?.id ? regia.previous : null;
+  const songSaid = !!notice && cantPlay && regia.status !== 'paused' && regia.error?.kind !== 'insert' && regia.error?.kind !== 'changed';
   const listOpen = showFailed && !downloading && failed.length > 0;
   const playNext = !playing && ((ended && next && regia.nextIndex != null) || (cantPlay && nextOk && regia.nextPlayable != null));
 
@@ -382,7 +383,8 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
         // line scrolls, the status and the Play controls always stay in view. Never below them:
         // no min-h-0 / overflow-hidden here, so its least height is its fixed rows (the messages
         // scroll). With them it could be squeezed to its label alone (release gate 2, D7).
-        className={cn('flex flex-col gap-2 rounded-[16px] border px-4 py-3', className)}
+        // The Duo closed, a phone in landscape: tighter, the setlist's rows need the room.
+        className={cn('flex flex-col gap-2 rounded-[16px] border px-4 py-3 [@media(max-height:740px)]:gap-1.5 [@media(max-height:740px)]:py-2', className)}
         style={{ borderColor: accent }}
       >
         {/* Label and status share the Turn off button's height (the setlist below keeps its room on short screens). */}
@@ -445,9 +447,12 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
         {(regia.outputWarning || regia.output || notice) && (
           // The output line and a song that can't play share one area that scrolls when the screen is
           // short: the status above, Play and Stop below and three setlist rows stay in view (gate 12-03, D5).
-          <div className="flex flex-col gap-2 min-h-0 overflow-y-auto overscroll-contain" data-testid="regia-messages">
+          // Its height has a limit of its own: a scrolling part still counts whole in the card's least height,
+          // so the card never shrank and the setlist's rows lay over Live's Play. 701 and 650: what everything
+          // else on a phone upright takes with three rows, from 741 px of height and under it (tighter).
+          <div className="flex flex-col gap-2 min-h-0 overflow-y-auto overscroll-contain max-h-[max(28px,calc(100dvh-701px-var(--safe-top,0px)-var(--safe-bottom,0px)))] [@media(max-height:740px)]:max-h-[max(28px,calc(100dvh-650px-var(--safe-top,0px)-var(--safe-bottom,0px)))]" data-testid="regia-messages">
             {regia.outputWarning ? (
-              <p className="bw-body-sm text-black shrink-0 rounded-[12px] px-3 py-2" role="alert" style={{ backgroundColor: accent }}>
+              <p className="bw-body-sm text-black shrink-0 rounded-[12px] px-3 py-2 [@media(max-height:740px)]:py-1" role="alert" style={{ backgroundColor: accent }}>
                 {regia.outputWarning === 'speaker'
                   ? t('The sound is coming from this device’s speaker. Plug in the cable to the mixer.')
                   : t('The sound goes over Bluetooth: it arrives late and can drop out. Use a cable to the mixer.')}
@@ -466,7 +471,8 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
             {regia.error?.kind === 'load' && regia.error.reason === 'slow' && <RegiaTryAgain regia={regia} />}
           </div>
         )}
-        <div className="flex items-baseline gap-3 min-w-0 shrink-0">
+        {/* Short, and the message above names the song that can't play: its name and an empty line aren't said again. */}
+        <div className={cn('flex items-baseline gap-3 min-w-0 shrink-0', songSaid && '[@media(max-height:740px)]:hidden')}>
           <span className="flex-1 min-w-0 bw-label-md normal-case text-white truncate">{shown?.title ?? '—'}</span>
           {cantPlay && !shown?.audio ? (
             // No audio: said here (the band plays it live), Play below offers the next song.
@@ -479,7 +485,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
           )}
         </div>
         {/* Beside the line, in room it always has: the setlist and the words under the card don't move when it shows. */}
-        <div className="@container shrink-0 h-4 -my-1.5">
+        <div className={cn('@container shrink-0 h-4 -my-1.5', songSaid && '[@media(max-height:740px)]:hidden')}>
           <div className="h-full flex items-center gap-3">
             {previous && (
               <>
