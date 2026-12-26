@@ -650,6 +650,10 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
       else if (bar == null && at.cell && ctx.timeline.source === 'chart') {
         const [s, b, n] = at.cell.split(':').map(Number);
         bar = barForCell(ctx, s, b, near, n);
+      } else if (bar == null && at.cell?.startsWith('@')) {
+        // A score on a song with no chart: the bar by its place.
+        const i = Number(at.cell.slice(1));
+        bar = i < ctx.timeline.bars.length ? i : null;
       }
       if (bar == null) return null;
       const to = bar;

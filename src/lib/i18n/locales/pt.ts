@@ -8429,6 +8429,7 @@ const dict: Dictionary = {
   "This song is too long: it scrolls, at your size": "Esta música é longa demais: ela rola, no seu tamanho",
   "Bigger words, when the whole song fits": "Letra maior, quando a música inteira cabe",
   "Members need BandWith 2.0 or later to see this key.": "Os membros precisam do BandWith 2.0 ou mais recente para ver este tom.",
+  "{bars} bars, the song plays {song}: this score doesn’t follow Play.": "{bars} compassos, a música toca {song}: esta partitura não segue a reprodução.",
   "Hide the chords": "Ocultar os acordes",
   // A private song that couldn’t be saved
   "Not saved. This song is in another account of yours, or it was deleted.": "Não salvo. Esta música está em outra conta sua ou foi excluída.",
