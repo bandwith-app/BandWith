@@ -110,27 +110,31 @@ export const ComposerShell: React.FC<ComposerShellProps> = ({
           '--wizard-accent': accent,
           '--wizard-accent-fg': accentFg ?? 'var(--accent-gig-fg)',
           paddingTop: 'calc(var(--safe-top, 0px) + 16px)',
-          paddingBottom: 'calc(var(--safe-bottom, 0px) + 24px)',
         } as React.CSSProperties
       }
-      className={cn('fixed inset-0 bg-background text-foreground overflow-y-auto overscroll-contain outline-none animate-in fade-in duration-200', zClassName)}
+      className={cn('fixed inset-0 flex flex-col bg-background text-foreground outline-none animate-in fade-in duration-200', zClassName)}
     >
-      <div className="mx-auto w-full max-w-[1280px] px-8 flex flex-col gap-5">
-        <header className="flex items-center gap-4 min-h-[56px] flex-wrap">
-          <IconButton label={closeLabel} icon={<X />} variant="outline" size="md" onClick={onClose} offlineMark />
-          <div className="flex flex-col gap-1 min-w-0 flex-1">
-            <h1 className="bw-h1 truncate">{title}</h1>
-            {subline && <p className="bw-label-xs text-muted-foreground truncate">{subline}</p>}
-          </div>
-          {headerCenter}
-          {ready && <ReadinessDashes done={ready.done} total={ready.total} color={accent} />}
-          {onSaveDraft && (
-            <PillButton variant="outline" size="md" fullWidth={false} onClick={onSaveDraft}>
-              {t('Save draft')}
-            </PillButton>
-          )}
-        </header>
-        {children}
+      {/* Always in view, as on the phone: the name, the way out and Save draft. Only the columns scroll. */}
+      <header className="shrink-0 mx-auto w-full max-w-[1280px] px-8 pb-4 flex items-center gap-4 min-h-[72px] flex-wrap">
+        <IconButton label={closeLabel} icon={<X />} variant="outline" size="md" onClick={onClose} offlineMark />
+        <div className="flex flex-col gap-1 min-w-0 flex-1">
+          <h1 className="bw-h1 truncate">{title}</h1>
+          {subline && <p className="bw-label-xs text-muted-foreground truncate">{subline}</p>}
+        </div>
+        {headerCenter}
+        {ready && <ReadinessDashes done={ready.done} total={ready.total} color={accent} />}
+        {onSaveDraft && (
+          <PillButton variant="outline" size="md" fullWidth={false} onClick={onSaveDraft}>
+            {t('Save draft')}
+          </PillButton>
+        )}
+      </header>
+      <div
+        data-composer-scroll
+        className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
+        style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 24px)' }}
+      >
+        <div className="mx-auto w-full max-w-[1280px] px-8 flex flex-col gap-5">{children}</div>
       </div>
     </div>
   );
