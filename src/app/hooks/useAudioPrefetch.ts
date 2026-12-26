@@ -23,6 +23,8 @@ export function useAudioPrefetch(events: PrefetchEvent[], isAdmin: (bandId?: str
   const key = ids.join('|');
   const idsRef = useRef(ids);
   idsRef.current = ids;
+  const bandOf = useRef(new Map<string | undefined, string | undefined>());
+  bandOf.current = new Map(events.map((e) => [e.setlistId, e.band_id]));
   const done = useRef<string | null>(null);
   const running = useRef(false);
   /** A pass asked for while one runs (the gigs changed): runs after it. */
@@ -41,20 +43,16 @@ export function useAudioPrefetch(events: PrefetchEvent[], isAdmin: (bandId?: str
       try {
         const { data, error } = await supabase.from('setlist_songs').select('setlist_id, song:songs(audio_url)').in('setlist_id', idsRef.current);
         if (error || !data) return;
-        const refs = [
-          ...new Set(
-            (data as { song?: { audio_url?: string | null } | null }[])
-              .map((r) => r.song?.audio_url)
-              .filter((a): a is string => typeof a === 'string' && !!a),
-          ),
-        ];
+        const bands = new Map<string, string | undefined>();
+        for (const r of data as { setlist_id?: string; song?: { audio_url?: string | null } | null }[]) if (r.song?.audio_url) bands.set(r.song.audio_url, bandOf.current.get(r.setlist_id));
+        const refs = [...bands.keys()];
         const have = await cachedAudio(refs);
         let offline = false;
         for (const ref of refs) {
           if (stopped) return;
           if (have.has(ref)) continue;
           if (waitsForWifi(userId)) return;
-          const result = await downloadAudio(ref);
+          const result = await downloadAudio(ref, undefined, bands.get(ref));
           if (!result.ok && result.reason === 'offline') offline = true;
         }
         // Fetched (or the links are broken: the gig's card says why). Lost

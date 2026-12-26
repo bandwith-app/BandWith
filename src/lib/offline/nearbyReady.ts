@@ -150,6 +150,6 @@ export async function downloadDate(d: NearbyDate, userId: string, unknownTitle: 
     }
   }
   // One at a time, as the phone does by itself.
-  for (const ref of now.missing) await downloadAudio(ref).catch(() => null);
+  for (const ref of now.missing) await downloadAudio(ref, undefined, d.bandId).catch(() => null);
   return nothingMissing(await readinessOf(d, userId));
 }

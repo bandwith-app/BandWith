@@ -381,7 +381,7 @@ describe('Options', () => {
   it('a song of My songs plays its band’s recording, says whose it is, and never saves it as its own', async () => {
     known();
     const onSuggestChange = vi.fn();
-    const files = { audio_url: 'https://example.com/velvet-take.mp3', recordingFrom: 'Velvet Static', chart_url: null, chartFrom: '', score: null };
+    const files = { audio_url: 'https://example.com/velvet-take.mp3', recordingFrom: 'Velvet Static', recordingBandId: 'velvet', chart_url: null, chartFrom: '', score: null };
     render(<SongPage {...props({ song: { ...song, audio_url: null } as unknown as Song, onSuggestChange, mySongs: { own: true, files } })} />);
     const sheet = await options();
     fireEvent.click(within(sheet).getByRole('button', { name: /^Files/ }));
