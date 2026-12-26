@@ -82,6 +82,7 @@ import { noteSeen } from "@/lib/inboxSeen";
 import { respondToOwnInvite, respondToOwnResidencyInvite, InviteResponseError, invitePrompt } from "@/lib/services/inviteResponse";
 import { residencyInviteAnswer, residencyOfflineRefusal } from "@/lib/residency";
 import { bookedUserIds, goingCount } from "@/lib/whoIsFree";
+import { withCovers, type CoveredBy } from "@/lib/covers";
 import { myAnswerOf } from "@/app/components/calendar/DateRow";
 import { DeclinedDateSheet, type DeclinedDate } from "@/app/components/calendar/DeclinedDateSheet";
 import { keptSongCounts } from "@/lib/offline/repertoire";
@@ -265,7 +266,7 @@ import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
 import { quoteMusicianFee } from "@/lib/services/quoteMath";
 import { declinedEventsOf, passesTypeFilter } from "@/lib/declinedDates";
-import { whoPlaysForMe } from "@/lib/services/deputies";
+import { listCoversOf, whoPlaysForMe } from "@/lib/services/deputies";
 import { missingEventWords, missingWhy } from "@/lib/missingEvent";
 import { DATE_HOLDS_CHANGED, fetchMyDateHolds, holdPlace, isDateHoldType, isQuoteStageEvent, type DateHold } from "@/lib/dateHolds";
 import { possibleGigs } from "@/lib/yourTurn";
@@ -1325,7 +1326,7 @@ export default function AuthenticatedApp() {
   useEffect(() => { refreshPresenceBands(); }, [presenceBandsKey]);
 
   // paidAt: the payout stamp when known (null = not paid yet; undefined = unknown).
-  const [eventMembersMap, setEventMembersMap] = useState<Record<string, { name: string; userId: string; fee?: number; status?: string; paidAt?: string | null; memberId?: string; respondedAt?: string | null }[]>>({});
+  const [eventMembersMap, setEventMembersMap] = useState<Record<string, { name: string; userId: string; fee?: number; status?: string; paidAt?: string | null; memberId?: string; respondedAt?: string | null; coveredBy?: CoveredBy | null }[]>>({});
   /** The events whose lineup was read, and whether the last read failed (Home's right side: an event not in it is not "nobody"). */
   const [lineupsRead, setLineupsRead] = useState<{ ids: ReadonlySet<string>; failed: boolean }>({ ids: new Set(), failed: false });
   const eventMembersMapRef = useRef(eventMembersMap);
@@ -1440,17 +1441,31 @@ export default function AuthenticatedApp() {
       // Fees: all rows for events this user manages, only their own otherwise (071).
       const { data: money } = await getEventMemberMoney(dbEventIds);
       const feeOf = moneyLookup(money);
-      const map: Record<string, { name: string; userId: string; fee?: number; status?: string; paidAt?: string | null; memberId?: string; respondedAt?: string | null }[]> = { ...pendingMap };
+      const map: Record<string, { name: string; userId: string; fee?: number; status?: string; paidAt?: string | null; memberId?: string; respondedAt?: string | null; coveredBy?: CoveredBy | null }[]> = { ...pendingMap };
+      const before = eventMembersMapRef.current;
       data?.forEach((em: any) => {
         if (!map[em.event_id]) map[em.event_id] = [];
         const row = feeOf(em.event_id, em.user_id);
-        map[em.event_id].push({ name: bandNameMap[em.user_id] || 'Member', userId: em.user_id, fee: row?.fee ?? undefined, status: em.status, paidAt: row ? row.paid_at : undefined, memberId: em.id, respondedAt: em.responded_at ?? null });
+        map[em.event_id].push({ name: bandNameMap[em.user_id] || 'Member', userId: em.user_id, fee: row?.fee ?? undefined, status: em.status, paidAt: row ? row.paid_at : undefined, memberId: em.id, respondedAt: em.responded_at ?? null, coveredBy: before[em.event_id]?.find((m) => m.userId === em.user_id)?.coveredBy });
       });
       const waiting = await waitingNow();
       if (!waiting || superseded) return;
       setEventMembersMap(withWaitingAnswers(map, waiting, user?.id));
       setLineupsRead({ ids: new Set(masterEventsList.map((e) => String(e.id))), failed: false });
       setOfflineItem(membersMapCacheKey, map).catch(() => {});
+      // Someone can't: a sub may play for them, and then the place is not empty (dates to come).
+      const today = todayLocal();
+      const withANo = masterEventsList.filter((e) => String(e.date || '').slice(0, 10) >= today && map[e.id]?.some((m) => m.status === 'declined')).map((e) => String(e.id));
+      if (withANo.length === 0) return;
+      const covers = await listCoversOf(withANo);
+      if (superseded || covers.size === 0) return;
+      const covered = (of: typeof map) => {
+        const next = { ...of };
+        covers.forEach((list, id) => { if (next[id]) next[id] = withCovers(next[id], list); });
+        return next;
+      };
+      setEventMembersMap(covered);
+      setOfflineItem(membersMapCacheKey, covered(map)).catch(() => {});
     };
     fetchAllMembers();
     return () => { superseded = true; };
@@ -6768,6 +6783,17 @@ export default function AuthenticatedApp() {
   // Someone answers, a fee or a payout changes: useDashboardData hears it live. The lineups
   // follow it here (they are otherwise read when an event changes).
   useRereadOn(membersNews, dayShown, () => setMembersRefreshKey((k) => k + 1));
+  // A sub said yes (or no more) on their own page: only the notice says so, and the counts follow it.
+  const subNews = useMemo(() => {
+    const about = (realNotifications ?? []).filter((n) => String(n.type).startsWith('deputy_') || (n.data as { kind?: string } | null)?.kind === 'sub_booked');
+    return about.reduce((last, n) => Math.max(last, Date.parse(n.created_at ?? '') || 0), 0);
+  }, [realNotifications]);
+  const subNewsSeen = useRef<number | null>(null);
+  useEffect(() => {
+    if (notificationsLoading) return;
+    if (subNewsSeen.current !== null && subNews > subNewsSeen.current) setMembersRefreshKey((k) => k + 1);
+    subNewsSeen.current = subNews;
+  }, [subNews, notificationsLoading]);
   const lineupsOf = useCallback((id?: string): 'read' | 'waiting' | 'failed' => {
     // With no signal the copy is what is known, and the app's own bar says so and from when.
     if (!isOnline && (id ? eventMembersMap[id] : Object.keys(eventMembersMap).length > 0)) return 'read';
@@ -8004,6 +8030,7 @@ export default function AuthenticatedApp() {
             event={selectedEvent}
             // Over the gig, which stays with its edits beneath (review H2).
             onOpenResidency={(seriesId: string) => nav.openHub('residency', { seriesId, bandId: selectedEvent.band_id }, { over: true })}
+            subNews={subNews}
             startInStage={!!stageOnOpen && stageOnOpen === selectedEvent.eventId}
             startOnSetlist={setlistOnOpen?.eventId === selectedEvent.eventId ? setlistOnOpen : null}
             onSetlistShown={() => setSetlistOnOpen(null)}

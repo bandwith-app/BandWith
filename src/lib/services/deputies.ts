@@ -6,6 +6,7 @@ import { requireWritten } from '@/lib/saveAction';
 import { deleteBandRow } from './deleteRow';
 import { nextDayOf } from '@/lib/recurrenceSkips';
 import { APP_URL } from '../appUrl';
+import type { Cover } from '../covers';
 
 /**
  * Deputies: session musicians the band calls when a member can't play
@@ -187,7 +188,6 @@ export async function getDeputyRequestCurrency(requestId: string): Promise<{ dat
   }
 }
 
-/** The gig's requests, newest first, with what changed since each answer. */
 /** Who covers whom on a gig (253, audit 12-15 D-17): name and part, no fee, for the lineup and the admins. */
 export interface BookedSub {
   request_id: string;
@@ -209,6 +209,7 @@ export async function whoPlaysForMe(eventId: string, userId: string): Promise<st
   return data.find((s) => s.replaces_user_id === userId)?.deputy_name ?? null;
 }
 
+/** The gig's requests, newest first, with what changed since each answer. */
 export async function listDeputyRequests(eventId: string) {
   const { data, error } = await supabase
     .from('deputy_requests')
@@ -238,9 +239,22 @@ export async function listDeputyRequestsOf(eventIds: string[]) {
   return { data: (data || []) as DeputyRequest[], error };
 }
 
-/** The members a deputy is free to replace, from the gig's requests. */
-export const coveredByDeputies = (requests: Pick<DeputyRequest, 'status' | 'replaces_user_id'>[]): string[] =>
-  requests.filter((r) => r.status === 'available' && !!r.replaces_user_id).map((r) => r.replaces_user_id as string);
+/** Who plays for whom, from the gig's requests (admins): only a yes covers a place. */
+export const coveredByDeputies = (requests: Pick<DeputyRequest, 'status' | 'replaces_user_id' | 'deputy_name' | 'role'>[]): Cover[] =>
+  requests.filter((r) => r.status === 'available' && !!r.replaces_user_id).map((r) => ({ userId: r.replaces_user_id as string, name: r.deputy_name, role: r.role }));
+
+/** The same for the whole lineup, who may read the names and not the fees (253). Throws when it couldn't be read. */
+export async function listCovers(eventId: string): Promise<Cover[]> {
+  const { data, error } = await listBookedSubs(eventId);
+  if (error) throw error;
+  return data.filter((s) => !!s.replaces_user_id).map((s) => ({ userId: s.replaces_user_id as string, name: s.deputy_name, role: s.role || s.instrument }));
+}
+
+/** Several gigs' (the Calendar's rows, Home): a gig that couldn't be read is left out. */
+export async function listCoversOf(eventIds: string[]): Promise<Map<string, Cover[]>> {
+  const read = await Promise.all(eventIds.map((id) => listCovers(id).then((c) => [id, c] as const, () => null)));
+  return new Map(read.filter((r) => r !== null));
+}
 
 /** A sub booked for the gig, as Fee & payouts lists them (admins only). */
 export interface SubFee {
@@ -259,16 +273,6 @@ export const bookedSubs = (requests: Pick<DeputyRequest, 'id' | 'status' | 'depu
   requests
     .filter((r) => r.status === 'available')
     .map((r) => ({ id: r.id, name: r.deputy_name, role: r.role, fee: Math.max(0, Number(r.fee_offered) || 0) }));
-
-/** The same for Home, without loading the whole requests (admins only, by the table's policy). */
-export async function listCoveredMembers(eventId: string): Promise<string[]> {
-  const { data, error } = await supabase
-    .from('deputy_requests')
-    .select('status, replaces_user_id')
-    .eq('event_id', eventId)
-    .eq('status', 'available');
-  return error ? [] : coveredByDeputies((data || []) as Pick<DeputyRequest, 'status' | 'replaces_user_id'>[]);
-}
 
 /**
  * 292 (case 196): a sub's request moved to another musician's spot of the same

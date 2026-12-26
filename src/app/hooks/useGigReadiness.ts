@@ -4,7 +4,8 @@ import { useEventTasks } from '@/lib/services/eventTasks';
 import { computeReadiness, hasLyricsOrChart, riderReadinessInput, stageChangedAfterAgreed, type Readiness, type ReadinessInput } from '@/lib/readiness';
 import { getEventRider, getEventStage } from '@/lib/services/eventStage';
 import { eventContractState } from '@/lib/services/contracts';
-import { listCoveredMembers } from '@/lib/services/deputies';
+import { listCovers } from '@/lib/services/deputies';
+import { withCovers, type Cover } from '@/lib/covers';
 import { useSongScores } from '@/lib/score/store';
 import { startSafetyNetPoll } from '@/lib/safetyNetPoll';
 import { useEventLiveRefresh } from '@/app/components/event/useEventLiveRefresh';
@@ -29,8 +30,8 @@ export interface GigReadinessState {
   readiness: Readiness | null;
   /** A check could not be read (offline, server error): what is shown may not be all of it. */
   failed: boolean;
-  /** Declined members a sub is free to replace. */
-  coveredIds: readonly string[];
+  /** Who plays for whom, read now; null: not read, the lineup's own say so. */
+  covers: readonly Cover[] | null;
   reread: () => void;
 }
 
@@ -100,7 +101,7 @@ export function useGigReadinessState(
 
   // Admins: a declined member counts as an empty place unless a deputy is free.
   const someoneDeclined = isAdmin && !!lineup?.some((m) => (m.status || '').toLowerCase() === 'declined');
-  const [covered, setCovered] = useState<{ eventId: string; ids: string[] } | null>(null);
+  const [covered, setCovered] = useState<{ eventId: string; list: Cover[] | null } | null>(null);
   useEffect(() => {
     if (!eventId || !someoneDeclined) {
       mark('covered', false);
@@ -108,13 +109,11 @@ export function useGigReadinessState(
     }
     let cancelled = false;
     setCovered((c) => (c?.eventId === eventId ? c : null));
-    void listCoveredMembers(eventId)
-      .then((ids) => ({ ids }), () => ({ ids: null }))
-      .then(({ ids }) => {
-        if (cancelled) return;
-        mark('covered', !ids);
-        setCovered((c) => (ids ? { eventId, ids } : c ?? { eventId, ids: [] }));
-      });
+    void listCovers(eventId).then((list) => list, () => null).then((list) => {
+      if (cancelled) return;
+      mark('covered', !list);
+      setCovered((c) => (list ? { eventId, list } : c ?? { eventId, list: null }));
+    });
     return () => {
       cancelled = true;
     };
@@ -168,8 +167,8 @@ export function useGigReadinessState(
     return computeReadiness({
       timeSet: !!gig.start_time,
       venueSet: !!(gig.venue_name || gig.venue_city),
-      lineup,
-      coveredIds: someoneDeclined ? covered?.ids : undefined,
+      lineup: someoneDeclined && covered?.list ? withCovers(lineup, covered.list) : lineup,
+      subsKnown: someoneDeclined,
       setlistSongs: songs.count,
       lyricsCovered: songs.covered + songs.bare.filter((id) => scores.has(id)).length,
       rider: docs.rider,
@@ -186,12 +185,10 @@ export function useGigReadinessState(
   return {
     readiness: readiness ?? (live && eventId && lineup && last.current?.eventId === eventId ? last.current.readiness : null),
     failed: failed.docs || failed.songs || failed.covered || !!tasksError,
-    coveredIds: covered && covered.eventId === eventId ? covered.ids : NOBODY,
+    covers: covered && covered.eventId === eventId ? covered.list : null,
     reread,
   };
 }
-
-const NOBODY: readonly string[] = [];
 
 /** The same, for a card that says it once. */
 export const useGigReadiness = (...args: [ReadinessGig | null, ReadinessInput['lineup'] | undefined, boolean]): Readiness | null =>

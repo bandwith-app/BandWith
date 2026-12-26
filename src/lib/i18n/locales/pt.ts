@@ -7741,7 +7741,6 @@ const dict: Dictionary = {
   "Can’t be there": "Não pode ir",
   "{names} can’t be there": "Não pode: {names}",
   "{count} can’t be there": "{count} não podem",
-  "Can’t be there · a sub is free": "Não pode ir · há um substituto livre",
   "Everyone is in": "Todos vão",
   "In: {names}": "Vão: {names}",
   "Still missing": "Ainda falta",
@@ -9275,6 +9274,9 @@ const dict: Dictionary = {
   "The lineup of {title} wasn’t told. Write to them.": "A formação de {title} não foi avisada. Escreva para eles.",
   "The lineup wasn’t told. Write to them.": "A formação não foi avisada. Escreva para eles.",
   "The gig is confirmed, but its lineup wasn’t told. Open the gig to try again.": "O show está confirmado, mas a formação não foi avisada. Abra o show para tentar de novo.",
+  "{sub} plays for {name}": "{sub} toca no lugar de {name}",
+  "plays for {name}": "toca no lugar de {name}",
+  "plays for you": "toca no seu lugar",
 };
 
 export default dict;
