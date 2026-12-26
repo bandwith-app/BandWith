@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
@@ -640,7 +639,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                     <HeaderAction pane label={t('Close notifications')} icon={<X />} onClick={handleClose} />
                   </>
                 )}
-                <p className={cn('flex-1 min-w-0 bw-label-sm text-muted-foreground truncate', split ? 'text-left' : 'text-center')}>{t('Notification detail')}</p>
+                <p data-notice-head="" className={cn('flex-1 min-w-0 bw-label-sm text-muted-foreground truncate', split ? 'text-left' : 'text-center')}>{t('Notification detail')}</p>
                 <HeaderAction pane label={t('Delete notification')} variant="ghost" icon={<Trash2 />} onClick={() => handleDelete(detailNotif?.id)} />
               </div>
             </header>
@@ -1197,12 +1196,11 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     ) : reaskWhen && detailNotif && !(answered && onOpenRSVP) ? (
                 // Case 76: the new date of a gig I said no to, answered from the notice.
                 <div className="flex flex-col gap-3" data-testid="reask-answer">
-                  <AboveButton>
+                  {/* What is asked: beside its two answers at every text size. */}
                   <div className="flex items-baseline justify-between gap-3 min-w-0">
                     <span className="bw-label-md text-foreground min-w-0">{reaskWhen.now}</span>
                     {reaskWhen.was && <span className="bw-body-sm text-muted-foreground shrink-0">{t('Was {date}', { date: reaskWhen.was })}</span>}
                   </div>
-                  </AboveButton>
                   <div className="flex items-center gap-3">
                     <PillButton
                       variant="outline"
@@ -1341,11 +1339,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           {isListView ? renderListHeader() : renderDetailHeader()}
           {/* ═══ SCROLLABLE BODY ═══ */}
           {/* A tab stop: a detail with no buttons still scrolls by keyboard. */}
-          <AboveButtonHome>
           <div data-bw-notif-scroll className="flex-1 overflow-y-auto px-4 pt-1 pb-6" style={isListView ? { paddingBottom: 'calc(var(--safe-bottom) + 96px)' } : undefined} tabIndex={0}>
             <div className="max-w-xl mx-auto w-full flex flex-col gap-4">
               {isListView ? renderList() : renderDetail()}
-              {!isListView && <AboveButtonSlot className="pt-2" />}
             </div>
           </div>
 
@@ -1357,7 +1353,6 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
               </div>
             </div>
           )}
-          </AboveButtonHome>
         </motion.div>
       )}
       {isOpen && split && (
@@ -1415,11 +1410,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           {renderDetailHeader()}
           {/* ═══ SCROLLABLE BODY ═══ */}
           {/* A tab stop: a detail with no buttons still scrolls by keyboard. */}
-          <AboveButtonHome>
           <div data-bw-notif-scroll className="flex-1 overflow-y-auto px-4 pt-4 pb-6" tabIndex={0}>
             <div className="max-w-xl mx-auto w-full flex flex-col gap-4">
               {renderDetail()}
-              <AboveButtonSlot className="pt-2" />
             </div>
           </div>
 
@@ -1429,7 +1422,6 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
               <div {...answerSpot}>{renderDetailCta()}</div>
             </div>
           </div>
-          </AboveButtonHome>
         </motion.div>
       )}
         </AnimatePresence>

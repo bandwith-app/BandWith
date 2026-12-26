@@ -59,11 +59,9 @@ export const ChangedMeanwhileSheet: React.FC = () => {
             </PillButton>
           </div>
           {!all && (
-            <AboveButton>
-              <p id={hintId} className="text-sm text-muted-foreground text-center">
-                {t('Pick the one to keep to save.')}
-              </p>
-            </AboveButton>
+            <p id={hintId} className="text-sm text-muted-foreground text-center">
+              {t('Pick the one to keep to save.')}
+            </p>
           )}
         </div>
       }

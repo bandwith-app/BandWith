@@ -82,6 +82,18 @@ describe('76: a new date after a no is answered from the notice', () => {
     expect(onNavigate).not.toHaveBeenCalled();
   });
 
+  it('with the phone’s text enlarged the new date and the old one stay beside the answers', () => {
+    document.body.classList.add('bw-large-text');
+    try {
+      render(<NotificationDetailModal isOpen onClose={() => {}} notification={reask} notifications={[]} calendarEvents={[]} onOpenRSVP={() => {}} onQuickAnswer={async () => true} />);
+      const box = screen.getByTestId('reask-answer');
+      expect(box.textContent).toMatch(/Sat, Jan 23.*Was Fri, Jan 22/);
+      expect(box.contains(screen.getByRole('button', { name: 'I can play' }))).toBe(true);
+    } finally {
+      document.body.classList.remove('bw-large-text');
+    }
+  });
+
   it('in the list, the notice opens here, not the gig I left', () => {
     const onNavigate = vi.fn();
     render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[reask]} calendarEvents={[]} onOpenRSVP={() => {}} onQuickAnswer={async () => true} onNavigate={onNavigate} />);

@@ -4082,17 +4082,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               />
             ) : showRsvpCard ? (
               <div className="flex flex-col gap-2.5">
-                <AboveButton>
-                <div className="flex flex-col gap-1">
-                  <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
-                  {/* With no tile above to say it, the fee was far down the page: it is part of the question. */}
+                <div className="flex flex-col gap-1 empty:hidden">
+                  <AboveButton><h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2></AboveButton>
+                  {/* With no tile above to say it, the fee was far down the page: it is part of the question, read before saying yes. */}
                   {!detailTiles && !isAdmin && !isQuote && !feeTbd && (myResolvedFee ?? 0) > 0 && (
                     <span className="bw-label-sm" data-testid="answer-fee">
                       {t('Your fee')} <span className="bw-label-md tabular-nums">{feeShownValue}</span>
                     </span>
                   )}
                 </div>
-                </AboveButton>
                 <div className="grid grid-cols-2 gap-2">
                   {/* The same two answers as on Home and in the inbox (2.0). No check: that says an answer is given. */}
                   <PillButton variant="primary" size="md" onClick={handleAccept} disabled={isSubmitting}>
