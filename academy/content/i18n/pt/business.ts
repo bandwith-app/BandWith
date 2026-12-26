@@ -179,7 +179,7 @@ const business: AreaText = {
     {
       id: "quote-drafts",
       title: "Salvar um orçamento como rascunho",
-      summary: "Guarde um orçamento inacabado e retome depois; ninguém mais o vê.",
+      summary: "Guarde um orçamento inacabado e retome depois; nem o cliente nem os membros o veem.",
       roles: ["admin"],
       kind: "task",
       keywords: ["rascunho", "salvar para depois", "alterações não salvas", "descartar"],

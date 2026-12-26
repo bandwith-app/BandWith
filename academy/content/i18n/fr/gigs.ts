@@ -196,7 +196,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Dans l’éditeur de la tablette, le mois s’affiche directement dans la carte **Date et heure**, avec les mêmes décomptes en dessous." },
+            { devices: ["tablet"], text: "Dans l’éditeur de la tablette, le mois est ouvert dans la ligne **Date** jusqu’à ce que tu choisisses un jour, avec les mêmes décomptes." },
             { devices: ["duoLaptop"], text: "Le planning affiche les **Week-ends libres** du mois sur la moitié haute. Voir [[calendar-on-tablet-and-duo]]." },
           ],
         },
@@ -251,7 +251,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Sur une tablette ou un ordinateur, un nouveau concert est un écran avec cinq cartes et un aperçu en direct. Voir [[create-a-gig-on-ipad]]." },
+            { devices: ["tablet"], text: "Sur une tablette ou un ordinateur, un nouveau concert est un écran : les mêmes lignes en colonnes, avec un aperçu en direct à côté. Voir [[create-a-gig-on-ipad]]." },
             { devices: ["duoBook", "duoLand"], text: "La page de gauche montre le concert comme le groupe le verra, et se remplit pendant que tu écris." },
           ],
         },
@@ -348,30 +348,28 @@ const gigs: AreaText = {
     {
       id: "create-a-gig-on-ipad",
       title: "Créer un concert sur iPad",
-      summary: "Sur tablette, un nouveau concert tient sur un seul écran avec cinq cartes numérotées, des feuilles en plus et un aperçu en direct.",
+      summary: "Sur tablette, un nouveau concert tient sur un seul écran : les mêmes lignes que sur le téléphone, en colonnes, avec un aperçu en direct à côté.",
       roles: ["admin"],
       kind: "task",
       keywords: ["ipad", "tablette", "éditeur", "aperçu en direct", "nouveau concert ipad"],
       related: ["create-a-gig", "rider-and-stage", "gig-drafts"],
       body: [
         { type: "p", text: "Sur une tablette ou un ordinateur, **Nouveau concert** ouvre l’éditeur. Il a les mêmes champs que sur le téléphone et enregistre le même concert. Ensuite, un concert se modifie directement sur sa page ([[edit-a-gig]])." },
-        { type: "shot", id: "ipad-gig-composer", caption: "L’éditeur de la tablette : cartes numérotées à gauche, aperçu en direct à droite." },
+        { type: "shot", id: "ipad-gig-composer", caption: "L’éditeur de la tablette : les lignes du concert, ce que tu ajoutes si besoin et, à droite, l’aperçu en direct." },
         {
           type: "steps",
           items: [
             "Touche **Créer** et choisis **Nouveau concert**.",
-            "Dans la carte **1 Événement**, choisis le type d’événement et remplis le titre et le client.",
-            "Sous **De quoi ce concert a-t-il besoin ?**, désactive **Fiche technique & scène** ou **Contrat** si ce concert s’en passe. Ce que tu désactives est indiqué au-dessus de **Créer le concert**, et le concert suivant commence de la même façon.",
-            "Dans la carte **2 Date et heure**, touche un jour du mois et règle **Début** et **Fin**. Le nombre de membres libres s’affiche sous le mois.",
-            "Dans la carte **3 Salle**, cherche la salle.",
-            "Dans la carte **4 Line-up**, choisis un line-up type ou coche des musiciens et vérifie leurs cachets.",
-            "Dans la carte **5 Cachet**, choisis **Fixe** ou **À déf.**. La carte affiche **Musiciens {amount}** et **Groupe {amount}**.",
-            "Ajoute des compléments avec les boutons sous les cartes : **Setlist**, **Fiche technique & scène**, **Logistique** (heures de rendez-vous, cadre, invités, durée) et **Tâches**. Chacun ouvre une feuille ; touche **OK** pour la fermer.",
-            "Vérifie l’**Aperçu en direct** (**Tel que le groupe le voit**) et la liste de contrôle en dessous.",
+            "**Date** : touche un jour du mois. Le nombre sur chaque jour dit combien de membres sont libres. Règle ensuite **Début** et **Fin**.",
+            "**Lieu** : cherche-le, ou touche l’un des lieux où le groupe a joué récemment. **À déf.** si tu ne le connais pas encore.",
+            "**Nom** peut rester vide : l’app en écrit un à partir du client, du type de concert ou du lieu.",
+            "Touche **Qui joue** pour changer le line-up et vérifier les cachets ([[gig-lineup-and-fees]]).",
+            "Sous **À ajouter si besoin**, touche ce qu’il faut pour ce concert : **Client**, **Type de concert**, **Arrivée et balance**, **Setlist**, **Fiche technique & scène**, **Tâches et notes du groupe** ou **Ce qu’il faut pour ce concert**. **Fiche technique & scène** ouvre une feuille ; touche **OK** pour la fermer.",
+            "Vérifie l’**Aperçu en direct** (**Tel que le groupe le voit**) et la ligne en dessous, qui dit ce qui manque encore.",
             "Touche **Créer le concert**, ou **Enregistrer le brouillon** pour finir plus tard.",
           ],
         },
-        { type: "p", text: "**Créer le concert** n’a besoin que d’une date ; la liste sous l’aperçu dit ce qui manque encore. En paysage, les cartes et l’aperçu sont côte à côte." },
+        { type: "p", text: "**Créer le concert** n’a besoin que d’une date. En paysage, les lignes, les ajouts et l’aperçu forment trois colonnes ; en portrait, l’aperçu est à côté des lignes." },
         { type: "note", tone: "tip", text: "**Fiche technique & scène** te permet de préparer le plan de scène et la fiche technique avant que le concert existe. Ils sont enregistrés avec le concert quand tu le crées. Voir [[rider-and-stage]]." },
       ],
     },
@@ -1427,7 +1425,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Créer une résidence (admins)",
           items: [
-            "Commence un nouveau concert ([[create-a-gig]]) et touche **Se répète chaque semaine**. Sur une tablette ou un ordinateur, choisis **Résidence** en haut (**Une soirée** est un seul concert).",
+            "Commence un nouveau concert ([[create-a-gig]]) et touche **Se répète chaque semaine**.",
             "Cherche la **Salle**, choisis les jours (par exemple vendredi et samedi) et règle l’heure de début et de fin.",
             "La première soirée part d’aujourd’hui ; change **Du** si besoin. Puis choisis quand elle se termine : **Une dernière date** ou **Un nombre de soirées**.",
             "Sous **De quoi ce concert a-t-il besoin ?**, désactive **Fiche technique & scène** ou **Contrat** si les soirées s’en passent. Cela vaut pour toutes les soirées, y compris celles que tu ajoutes ensuite avec **Prolonger**.",
@@ -1531,7 +1529,7 @@ const gigs: AreaText = {
             "Un concert supprimé affiche **Concert annulé** ; une demande retirée, **Demande retirée** ; un concert terminé, **Date passée**.",
           ],
         },
-        { type: "note", tone: "privacy", text: "Un remplaçant ne voit que son propre cachet et la logistique. Il ne voit jamais le client, le cachet du groupe, les cachets des autres musiciens ni les finances du groupe." },
+        { type: "note", tone: "privacy", text: "Un remplaçant ne voit que son propre cachet et la logistique et, une fois engagé, la setlist de ce concert et les répétitions prévues pour lui. Il ne voit jamais le client, le cachet du groupe, les cachets des autres musiciens ni les finances du groupe." },
       ],
     },
     {

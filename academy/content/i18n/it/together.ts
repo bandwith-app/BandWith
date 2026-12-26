@@ -47,7 +47,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Una schermata con quattro schede: **Sessione**, **Data e ora**, **Luogo e costo** e **Obiettivo, nota e cose da fare**, con accanto **Anteprima live**. **Prossimi 7 giorni** mostra quanti membri sono liberi ogni giorno." },
+            { devices: ["tablet"], text: "Una schermata: le stesse righe del telefono, in colonne, con accanto l’**Anteprima live**." },
             { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "Un telefono a doppio schermo usa la pagina del telefono. Chiudi e Indietro passano nella barra laterale quando c’è." },
           ],
         },

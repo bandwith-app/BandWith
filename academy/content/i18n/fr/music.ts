@@ -1097,7 +1097,7 @@ const music: AreaText = {
             "Quand un admin corrige les paroles, tes marques restent sur leurs mots. Si un mot ou une mesure n’existe plus, le crayon dit combien de marques s’y trouvaient, avec **Effacer**.",
             "Tes marques sont dans ton compte : tu les retrouves sur tes autres appareils, même sans réseau. En Live, tu les lis ; si tu coupes **Mes notes**, elles se cachent.",
             "Plus à dire ? Un texte plus long continue dans une note : voir [[my-notes-and-files]].",
-            "On ne peut pas écrire sur les pages d’un PDF ou d’une photo.",
+            "Le crayon écrit aussi sur les pages d’un PDF ou de photos : touche d’abord **Partition**. Une marque reste sur sa page, même si un admin change l’ordre. Si la page est retirée, le crayon dit combien de marques s’y trouvaient.",
           ],
         },
       ],

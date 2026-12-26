@@ -179,7 +179,7 @@ const business: AreaText = {
     {
       id: "quote-drafts",
       title: "Salva un preventivo come bozza",
-      summary: "Tieni un preventivo non finito e riprendilo più tardi; nessun altro lo vede.",
+      summary: "Tieni un preventivo non finito e riprendilo più tardi; il cliente e i membri non lo vedono.",
       roles: ["admin"],
       kind: "task",
       keywords: ["bozza", "salvare per dopo", "modifiche non salvate", "scartare"],

@@ -47,7 +47,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Uma tela com quatro cartões: **Sessão**, **Data e hora**, **Local e custo** e **Foco, nota e tarefas**, com **Prévia ao vivo** ao lado. **Próximos 7 dias** mostra quantos membros estão livres em cada dia." },
+            { devices: ["tablet"], text: "Uma tela: as mesmas linhas do celular, em colunas, com a **Prévia ao vivo** ao lado." },
             { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "Um celular de tela dupla usa a página do celular. Fechar e Voltar vão para a barra lateral quando ela aparece." },
           ],
         },

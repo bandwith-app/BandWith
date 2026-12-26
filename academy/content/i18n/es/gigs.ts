@@ -195,7 +195,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En el editor de la tablet, el mes aparece dentro de la tarjeta **Fecha y hora**, con los mismos números debajo." },
+            { devices: ["tablet"], text: "En el editor de la tablet, el mes está abierto en la fila **Fecha** hasta que eliges un día, con los mismos números." },
             { devices: ["duoLaptop"], text: "El planificador muestra los **Findes libres** del mes en la mitad de arriba. Consulta [[calendar-on-tablet-and-duo]]." },
           ],
         },
@@ -248,7 +248,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "En una tablet o un ordenador, un concierto nuevo es una pantalla con cinco tarjetas y una vista previa en vivo. Consulta [[create-a-gig-on-ipad]]." },
+            { devices: ["tablet"], text: "En una tablet o un ordenador, un concierto nuevo es una pantalla: las mismas filas en columnas, con una vista previa en vivo al lado. Consulta [[create-a-gig-on-ipad]]." },
             { devices: ["duoBook", "duoLand"], text: "La página izquierda muestra el concierto como lo verá la banda y se completa mientras escribes." },
           ],
         },
@@ -345,30 +345,28 @@ const gigs: AreaText = {
     {
       id: "create-a-gig-on-ipad",
       title: "Crea un concierto en el iPad",
-      summary: "En una tablet, un concierto nuevo es una sola pantalla con cinco tarjetas numeradas, hojas extra y una vista previa en directo.",
+      summary: "En una tablet, un concierto nuevo es una sola pantalla: las mismas filas que en el teléfono, en columnas, con una vista previa en vivo al lado.",
       roles: ["admin"],
       kind: "task",
       keywords: ["ipad", "tablet", "editor", "vista previa", "nuevo concierto en ipad"],
       related: ["create-a-gig", "rider-and-stage", "gig-drafts"],
       body: [
         { type: "p", text: "En una tablet o un ordenador, **Nuevo concierto** abre el editor. Tiene los mismos campos que en el teléfono y guarda el mismo concierto. Después, un concierto se cambia directamente en su página ([[edit-a-gig]])." },
-        { type: "shot", id: "ipad-gig-composer", caption: "El editor de la tablet: tarjetas numeradas a la izquierda, la vista previa en directo a la derecha." },
+        { type: "shot", id: "ipad-gig-composer", caption: "El editor de la tablet: las filas del concierto, lo que añades solo si lo necesitas y, a la derecha, la vista previa en vivo." },
         {
           type: "steps",
           items: [
             "Toca **Crear** y elige **Nuevo concierto**.",
-            "En la tarjeta **1 Evento**, elige el tipo de evento y rellena el título y el cliente.",
-            "En **¿Qué necesita este concierto?**, desactiva **Rider y escenario** o **Contrato** si este concierto no los necesita. Lo que desactivas aparece encima de **Crear concierto**, y el próximo concierto empieza igual.",
-            "En la tarjeta **2 Fecha y hora**, toca un día del mes y fija el **Inicio** y el **Fin**. El número de libres aparece bajo el mes.",
-            "En la tarjeta **3 Sala**, busca el lugar.",
-            "En la tarjeta **4 Formación**, elige una formación tipo o marca los músicos y revisa sus cachés.",
-            "En la tarjeta **5 Caché**, elige **Fijo** o **A def.**. La tarjeta muestra **Músicos {amount}** y **Banda {amount}**.",
-            "Añade extras con los botones bajo las tarjetas: **Setlist**, **Rider y escenario**, **Logística** (horas de llegada, espacio, invitados, duración) y **Tareas**. Cada uno abre una hoja; toca **Listo** para cerrarla.",
-            "Revisa la **Vista previa en vivo** (**Como lo ve la banda**) y la lista de comprobación de debajo.",
+            "**Fecha**: toca un día del mes. El número de cada día dice cuántos miembros están libres. Luego pon **Empieza** y **Termina**.",
+            "**Lugar**: búscalo, o toca uno de los sitios donde la banda ha tocado hace poco. **A def.** si aún no lo sabes.",
+            "**Nombre** puede quedar vacío: la app escribe uno a partir del cliente, el tipo de concierto o el lugar.",
+            "Toca **Quién toca** para cambiar la formación y revisar los cachés ([[gig-lineup-and-fees]]).",
+            "En **Añade solo lo que necesites**, toca lo que pide este concierto: **Cliente**, **Tipo de concierto**, **Montaje y prueba de sonido**, **Setlist**, **Rider y escenario**, **Tareas y notas para la banda** o **Qué necesita este concierto**. **Rider y escenario** abre una hoja; toca **Listo** para cerrarla.",
+            "Revisa la **Vista previa en vivo** (**Como lo ve la banda**) y la línea de debajo, que dice qué falta todavía.",
             "Toca **Crear concierto**, o **Guardar borrador** para terminarlo más tarde.",
           ],
         },
-        { type: "p", text: "**Crear concierto** solo necesita una fecha; la lista bajo la vista previa dice qué más falta. En horizontal, las tarjetas y la vista previa van una al lado de la otra." },
+        { type: "p", text: "**Crear concierto** solo necesita una fecha. En horizontal, las filas, lo que añades y la vista previa son tres columnas; en vertical, la vista previa va al lado de las filas." },
         { type: "note", tone: "tip", text: "**Rider y escenario** te deja preparar el plano del escenario y el rider antes de que exista el concierto. Se guardan con el concierto cuando lo creas. Consulta [[rider-and-stage]]." },
       ],
     },
@@ -1419,7 +1417,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Crea una residencia (admins)",
           items: [
-            "Empieza un concierto nuevo ([[create-a-gig]]) y toca **Se repite cada semana**. En una tablet o un ordenador, elige **Residencia** arriba (**Una noche** es un solo concierto).",
+            "Empieza un concierto nuevo ([[create-a-gig]]) y toca **Se repite cada semana**.",
             "Busca la **Sala**, elige los días (por ejemplo viernes y sábado) y pon la hora de inicio y de fin.",
             "La primera noche empieza hoy; cambia **Desde** si hace falta. Luego elige cuándo termina: **Una última fecha** o **Un número de noches**.",
             "En **¿Qué necesita este concierto?**, desactiva **Rider y escenario** o **Contrato** si las noches no los necesitan. Vale para todas las noches, también para las que añadas después con **Extender**.",
@@ -1523,7 +1521,7 @@ const gigs: AreaText = {
             "Un concierto eliminado muestra **Concierto cancelado**; una petición retirada, **Solicitud retirada**; un concierto que ya ha pasado, **Actuación terminada**.",
           ],
         },
-        { type: "note", tone: "privacy", text: "Un sustituto solo ve su propio caché y la logística. Nunca ve el cliente, el caché de la banda, los cachés de los demás músicos ni las finanzas de la banda." },
+        { type: "note", tone: "privacy", text: "Un sustituto solo ve su propio caché y la logística y, una vez contratado, la setlist de ese concierto y los ensayos creados para él. Nunca ve el cliente, el caché de la banda, los cachés de los demás músicos ni las finanzas de la banda." },
       ],
     },
     {
