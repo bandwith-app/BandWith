@@ -526,6 +526,8 @@ export function useWordsBox({
   };
 
   // ── Drawing ──
+  const caretLine = focused && !placing ? lineAt(sel[0]) : -1;
+  const writingRow = parsed[caretLine]?.row ? caretLine : -1;
   const face = cn(
     'm-0 p-0 text-[20px] font-medium tracking-[-0.005em] whitespace-pre-wrap [overflow-wrap:break-word] [word-break:normal]',
     hasChords || placing ? 'leading-[42px]' : 'leading-[32px]',
@@ -541,8 +543,8 @@ export function useWordsBox({
               {visible.slice(starts[i], starts[i] + l.length)}
             </span>
           );
-        // A line of chords: the chords first, their brackets and the sign of the line quiet.
-        else if (parsed[i]?.row) bits = l.split(/([[\]♪]+)/).map((x, k) => (k % 2 ? <span key={k} data-quiet>{x}</span> : x));
+        // A line of chords reads as on the page, C G Am F: its brackets show only while it is being written.
+        else if (parsed[i]?.row) bits = l.split(/([[\]♪]+)/).map((x, k) => (k % 2 ? <span key={k} data-quiet={i === writingRow || undefined} data-unseen={i !== writingRow || undefined}>{x}</span> : x));
         else if (v) {
           const out: React.ReactNode[] = [];
           let at = 0;
@@ -573,7 +575,7 @@ export function useWordsBox({
           </React.Fragment>
         );
       }),
-    [lines, starts, voices, visible, parsed, t],
+    [lines, starts, voices, visible, parsed, writingRow, t],
   );
   const walkBoxes = (e: React.KeyboardEvent<HTMLButtonElement>, what: string) => {
     const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -591,7 +593,7 @@ export function useWordsBox({
     <div className="bw-words relative min-h-[48vh] flex flex-col" data-words data-placing={placing || undefined}>
       {/* One face for both: the text box takes it from here (index.html gives every field 16 px). */}
       <div className={cn(face, 'w-full')}>
-      <div ref={drawn} aria-hidden className="bw-words-drawn w-full">
+      <div ref={drawn} aria-hidden className="bw-words-drawn relative z-[1] pointer-events-none w-full">
         {m.plain ? (
           <>
             {words}
@@ -672,7 +674,7 @@ export function useWordsBox({
         }}
       />
       </div>
-      <div ref={layer} data-spots tabIndex={-1} className="absolute inset-0 pointer-events-none outline-none">
+      <div ref={layer} data-spots tabIndex={-1} className="absolute inset-0 z-[2] pointer-events-none outline-none">
         {boxes.map((b) => {
           if (b.kind === 'chord')
             return (

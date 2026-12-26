@@ -43,13 +43,10 @@ describe('Poll builder and the keyboard', () => {
     expect(document.querySelector('.bw-fold-form > header:first-child')).not.toBeNull();
   });
 
-  it('venue suggestions open under the whole Location field, as wide as it', () => {
+  it('venue suggestions open under the whole Place row, as wide as it', () => {
     render(<RehearsalPollModal isOpen onClose={() => {}} bandId="b1" adminId="a1" />);
-    const input = screen.getByLabelText('Location / studio');
-    // The search box itself is not a positioning box: the field pill is.
-    const search = input.closest('div.w-full') as HTMLElement;
-    expect(search.className.split(' ')).toContain('static');
-    expect(search.className.split(' ')).not.toContain('relative');
-    expect((search.parentElement as HTMLElement).className.split(' ')).toContain('relative');
+    // The box the list is placed in is as wide as its row, never as the words.
+    const search = screen.getByLabelText('Place').closest('div.w-full') as HTMLElement;
+    expect(search.className.split(' ')).toContain('relative');
   });
 });

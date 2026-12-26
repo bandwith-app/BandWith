@@ -10,6 +10,8 @@ import { SONG_TITLE, SongFactsRow } from '@/app/components/strong/SongRows';
 import { useCalmMarks } from '@/lib/strongLook';
 import { formatDuration } from '@/lib/songFields';
 import { listOf } from '@/lib/mySongs/lists';
+import { SongLine } from '@/app/components/songs/reading/SetKey';
+import { formatHoursMinutes } from '@/lib/songGenres';
 import type { Song } from '@/lib/services/songs';
 import { allSetlists, allSongs, type PlaceTarget, type RepertoirePlace } from './RepertoirePlaces';
 
@@ -17,14 +19,14 @@ import { allSetlists, allSongs, type PlaceTarget, type RepertoirePlace } from '.
 export const BandLine: React.FC<{ name: string }> = ({ name }) => (
   <span className="flex items-center gap-1.5 bw-label-xs text-muted-foreground min-w-0">
     <Users className="w-3.5 h-3.5 shrink-0" aria-hidden />
-    <span className="truncate">{name}</span>
+    <span className="line-clamp-2">{name}</span>
   </span>
 );
 /** The same on a song's page, when the band isn't the one open in the app. */
 export const SongOwnerRow: React.FC<{ name: string }> = ({ name }) => (
   <div className="w-full min-h-11 px-4 py-1 rounded-[20px] bg-card text-card-foreground flex items-center gap-3" data-testid="song-owner">
     <Users className="w-5 h-5 shrink-0" aria-hidden />
-    <span className="flex-1 min-w-0 bw-body-md truncate">{name}</span>
+    <span className="flex-1 min-w-0 bw-body-md">{name}</span>
   </div>
 );
 const row = 'w-full min-h-16 flex items-center gap-3 px-4 py-3 rounded-[24px] text-left active:scale-[0.99] transition-transform';
@@ -36,8 +38,8 @@ export const PlaceSongRow: React.FC<{ song: Song; band?: string; state?: React.R
   return (
     <button type="button" data-testid="rep-other-row" aria-current={open ? 'true' : undefined} onClick={onOpen} className={look(open)}>
       <span className="flex-1 min-w-0 flex flex-col gap-1">
-        <span className="bw-label-md truncate">{song.title}</span>
-        <span className="bw-body-sm text-muted-foreground truncate">{[song.artist, song.key].filter(Boolean).join(' · ') || t('Unknown artist')}</span>
+        <span className="bw-label-md line-clamp-2">{song.title}</span>
+        <span className="bw-body-sm text-muted-foreground truncate">{song.artist || song.key ? <SongLine artist={song.artist} songKey={song.key} /> : t('Unknown artist')}</span>
         {band && <BandLine name={band} />}
         {state}
       </span>
@@ -96,15 +98,15 @@ export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | '
                   <ListMusic className="w-5 h-5" aria-hidden />
                 </span>
                 <span className="flex-1 min-w-0 flex flex-col gap-1">
-                  <span className="bw-h3 truncate">{s.name}</span>
-                  <span className="bw-body-sm text-muted-foreground">{(s.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: s.song_count || 0 })}</span>
+                  <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{s.name}</span>
+                  <span className="bw-body-sm text-muted-foreground">{(s.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: s.song_count || 0 })}{s.total_duration_seconds ? ` · ${formatHoursMinutes(s.total_duration_seconds)}` : ''}</span>
                   {strong ? (
                     <span className="flex items-center gap-1.5 bw-label-xs">
                       {marks[s.band_id!] && <BandDot color={marks[s.band_id!].color} />}
                       {nameOf(s.band_id!)}
                     </span>
                   ) : <BandLine name={nameOf(s.band_id!)} />}
-                </span>
+               </span>
                 <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
               </button>
             </li>

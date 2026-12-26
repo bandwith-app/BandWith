@@ -15,7 +15,7 @@ vi.mock('@/lib/services/songs', () => ({ updateSong: svc.updateSong, saveSongLyr
 vi.mock('@/lib/services/setlistNotify', () => ({ notifySongUpdated: svc.notify }));
 vi.mock('@/lib/services/songFiles', () => ({ removeSongFiles: svc.remove, isStoredSongFile: (r?: string | null) => !!r && r.startsWith('song-files/') }));
 
-import { formValuesOf, splitChordsLink, joinChordsLink, saveSongEdit } from './songEdit';
+import { formValuesOf, splitChordsLink, joinChordsLink, openSongAt, saveSongEdit, takeSongTarget } from './songEdit';
 import type { Song } from './services/songs';
 
 const song = (over: Partial<Song> = {}): Song =>
@@ -98,5 +98,17 @@ describe('saveSongEdit', () => {
   it('the live fields keep their stored values when another section saves', () => {
     const v = formValuesOf(song({ time_signature: '6/8', count_in_bars: 2, pickup_beats: 1, backing_track: true }));
     expect(v).toMatchObject({ timeSignature: '6/8', countInBars: 2, pickupBeats: 1, backingTrack: true });
+  });
+});
+
+describe('openSongAt with no Repertoire on screen', () => {
+  it('asks for the Repertoire with that song: it isn’t sent to its list once it has it (the second time from Home)', () => {
+    const asked: unknown[] = [];
+    const on = (e: Event) => asked.push((e as CustomEvent).detail);
+    window.addEventListener('push-navigate', on);
+    openSongAt({ id: 's9', page: true, back: () => {} });
+    window.removeEventListener('push-navigate', on);
+    expect(asked).toEqual([{ screen: 'repertoire', song: 's9' }]);
+    expect(takeSongTarget()?.id).toBe('s9');
   });
 });

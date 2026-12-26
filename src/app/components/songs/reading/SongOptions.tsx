@@ -31,7 +31,7 @@ const useStatusName = () => {
   return (s: SongStatus) => (s === 'ready' ? t('Ready') : s === 'learning' ? t('Learning') : t('Suggested'));
 };
 
-const CHIP = 'min-h-9 px-3 rounded-full border border-sheet-foreground/20 text-sheet-foreground bw-label-sm normal-case flex items-center gap-1.5';
+const STATUS = 'min-h-9 px-3 rounded-full border-[1.5px] text-sheet-foreground bw-label-sm normal-case flex items-center gap-1.5';
 
 /** One of the two notes: who sees it is its title. */
 const NoteGroup: React.FC<{ icon: React.ReactNode; who: string; what: string; text: string | null; add: string; edit: string; onOpen?: () => void; id: string }> = ({ icon, who, what, text, add, edit, onOpen, id }) => (
@@ -76,13 +76,15 @@ export const SongOptions: React.FC<SongOptionsProps & { page: OptionsPage | null
     <>
       <OptionsSheet open={page === 'options'} onClose={() => go(null)} overline={overline} title={title} actions={rows} zIndex={110}>
         <div className="flex flex-col gap-3 pb-4">
-          <ul className="flex flex-wrap gap-2" aria-label={t('Song details')}>
-            {facts.map((c) => (
-              <li key={c} className={CHIP}>
-                {c}
+          {/* Facts are words on one line; only the status, where it can be changed, is a button. */}
+          <ul className="flex flex-wrap items-center gap-y-2 bw-label-sm normal-case text-sheet-foreground" aria-label={t('Song details')}>
+            {facts.map((c, i) => (
+              <li key={c}>
+                <span>{c}</span>
+                {(i < facts.length - 1 || !status.set) && <span aria-hidden className="px-2 text-sheet-foreground/60">·</span>}
               </li>
             ))}
-            <li className="flex">
+            <li className={cn('flex', status.set && facts.length > 0 && 'ml-3')}>
               {status.set ? (
                 <button
                   type="button"
@@ -91,14 +93,14 @@ export const SongOptions: React.FC<SongOptionsProps & { page: OptionsPage | null
                   aria-expanded={changing}
                   aria-controls={pick}
                   onClick={() => setChanging((x) => !x)}
-                  className={cn(CHIP, "relative border-sheet-foreground/60 after:absolute after:-inset-y-1 after:inset-x-0 after:content-['']")}
+                  className={cn(STATUS, "relative border-sheet-foreground/60 after:absolute after:-inset-y-1 after:inset-x-0 after:content-['']")}
                 >
                   {nameOf(status.now)}
-                  <span className="underline underline-offset-4">{t('Change', { context: 'status' })}</span>
+                  <span className="opacity-70">{t('Change', { context: 'status' })}</span>
                   <ChevronDown aria-hidden className={cn('w-3.5 h-3.5 transition-transform', changing && 'rotate-180')} />
                 </button>
               ) : (
-                <span className={CHIP}>{nameOf(status.now)}</span>
+                <span>{nameOf(status.now)}</span>
               )}
             </li>
           </ul>

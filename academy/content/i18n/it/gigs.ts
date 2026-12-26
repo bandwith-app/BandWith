@@ -1195,7 +1195,7 @@ const gigs: AreaText = {
           title: "Cosa vedi sul gig",
           items: [
             "Gli admin ricevono una notifica, e una push se le push sono attive, appena il locale risponde.",
-            "La scheda del rider mostra **VA BENE** o **SERVONO MODIFICHE**. Sotto **LOCALE**, una riga come Va bene · Jane D., direttrice di produzione · 1 dic, con la nota del locale. Se lo stage cambia dopo la conferma del locale, la scheda dice **NON CONFERMATO** e propone **Invia la nuova versione**.",
+            "La scheda del rider mostra **VA BENE** o **SERVONO MODIFICHE**. Sotto, una riga come Approvato da Jane D., direttrice di produzione, 1 dic, con la nota del locale. Se lo stage cambia dopo la conferma del locale, la scheda dice **NON CONFERMATO** e propone **Invia la nuova versione**.",
             "Un rider inviato, senza risposta sulla versione attuale, dice **In attesa del locale**.",
             "La preparazione dello show dice **Rider v{version} · per il locale va bene** oppure **Rider v{version} · il locale chiede modifiche** ([[show-readiness]]). Dopo una modifica a uno stage che il locale aveva confermato, dice **Rider v{version} · cambiato dopo la conferma del locale** finché il locale non risponde di nuovo.",
           ],

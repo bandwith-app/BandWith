@@ -65,7 +65,7 @@ describe('new rehearsal: the draft can’t be stored', () => {
     drafts.save.mockReturnValue(null);
     const onClose = vi.fn();
     render(<RehearsalCreationWizard onClose={onClose} onCreate={vi.fn()} />);
-    const title = (await screen.findByLabelText('Rehearsal title (optional)')) as HTMLInputElement;
+    const title = (await screen.findByLabelText('Name')) as HTMLInputElement;
     fireEvent.change(title, { target: { value: 'New songs run-through' } });
     const go = vi.fn();
     act(() => runGuarded(go));

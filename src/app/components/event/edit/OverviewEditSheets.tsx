@@ -386,7 +386,7 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
             value={v.recurrence}
             options={repeat}
             // A one-time rehearsal made a series ends after 3 months, as a new one does.
-            onChange={(r) => set({ recurrence: r, ...(v.recurrence === 'once' && r !== 'once' && v.seriesEnd.mode === 'never' && v.date ? { seriesEnd: defaultSeriesEnd(v.date) } : {}) })}
+            onChange={(r) => set({ recurrence: r, ...(v.recurrence === 'once' && r !== 'once' && v.seriesEnd.mode === 'never' && v.date ? { seriesEnd: defaultSeriesEnd(v.date, { frequency: r === 'biweekly' ? 'weekly' : r, interval: r === 'biweekly' ? 2 : 1 }) } : {}) })}
             size="sm"
           />
           {v.recurrence !== 'once' && !!v.date && (() => {
@@ -440,12 +440,12 @@ const EventFieldsSheet: React.FC<SheetBase & { allEvents?: EventData[] }> = ({ o
       )}
       <div className="grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-2 min-w-0">
-          <Label htmlFor="ovw-start">{t('Start time')}</Label>
+          <Label htmlFor="ovw-start">{t('Starts')}</Label>
           {/* No start time yet: it stays empty until one is picked (8 PM too, #73). */}
           <TimePicker id="ovw-start" value={v.startTime} onChange={(x) => set({ startTime: x })} accentColor={accent} textSize="text-lg" showIcon allowEmpty={!initial.startTime} emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
         </div>
         <div className="flex flex-col gap-2 min-w-0">
-          <Label htmlFor="ovw-end">{t('End time')}</Label>
+          <Label htmlFor="ovw-end">{t('Ends')}</Label>
           <TimePicker id="ovw-end" value={v.endTime} onChange={(x) => set({ endTime: x })} accentColor={accent} align="end" textSize="text-lg" showIcon allowEmpty emptyLabel={t('Add')} className={PICKER_FIELD} overline={overline} />
         </div>
       </div>

@@ -29,6 +29,9 @@ export const OpenRow: React.FC<{ icon?: React.ReactNode; label: string; hint: st
   </button>
 );
 
+/** How wide a row of tools goes out at an edge with more behind it. */
+const FADE = 32;
+
 /**
  * Tools on one line, more than fit: the line fades where it goes on, so it is
  * seen that it goes on. `className` gives its place.
@@ -45,13 +48,24 @@ export const SideRow: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({ classN
   }, []);
   // What is in it changes with the song and with what is picked.
   React.useEffect(look);
+  // The one in use comes whole into view, clear of the fades.
+  const [on, setOn] = React.useState('');
+  React.useEffect(() => setOn(row.current?.querySelector('[aria-pressed="true"]')?.textContent ?? ''));
+  React.useEffect(() => {
+    const el = row.current;
+    const chip = on && el?.querySelector('[aria-pressed="true"]');
+    if (!el || !chip || el.scrollWidth <= el.clientWidth) return;
+    const [a, b] = [el.getBoundingClientRect(), chip.getBoundingClientRect()];
+    if (b.left - a.left >= (el.scrollLeft > 4 ? FADE : 0) && a.right - b.right >= FADE) return;
+    el.scrollTo?.({ left: el.scrollLeft + b.left - a.left - (a.width - b.width) / 2 });
+  }, [on]);
   React.useEffect(() => {
     if (!row.current || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(look);
     ro.observe(row.current);
     return () => ro.disconnect();
   }, [look]);
-  const fade = more && `linear-gradient(to right, ${more === 'right' ? '#000' : 'transparent'}, #000 48px, #000 calc(100% - 48px), ${more === 'left' ? '#000' : 'transparent'})`;
+  const fade = more && `linear-gradient(to right, ${more === 'right' ? '#000' : 'transparent'}, #000 ${FADE}px, #000 calc(100% - ${FADE}px), ${more === 'left' ? '#000' : 'transparent'})`;
   return (
     <div {...rest} ref={row} data-more={more || undefined} onScroll={look} className={cn('flex gap-2 overflow-x-auto scrollbar-hide', className)} style={fade ? { WebkitMaskImage: fade, maskImage: fade } : undefined}>
       {children}

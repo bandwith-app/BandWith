@@ -129,6 +129,17 @@ export function occursOn(event: Repeating, date: string | null | undefined): boo
   return repeatDates(base, rule, new Date(y, m - 1, d), after).some((x) => ymd(x) === day);
 }
 
+/** The days it is on from `from` to `to` (both included): its own, and each of its repeats not deleted. */
+export function daysOf(event: Repeating, from: string, to: string): string[] {
+  const base = dayOf(event.date).slice(0, 10);
+  if (!DAY.test(base) || base > to) return [];
+  const rule = event.recurrence_rule as Record<string, any> | null | undefined;
+  const own = base >= from && !(event.is_recurring && skippedDates(rule).has(base)) ? [base] : [];
+  if (!event.is_recurring || !rule) return own;
+  const [y, m, d] = to.split('-').map(Number);
+  return [...own, ...repeatDates(base, rule, new Date(y, m - 1, d), 1100, from).map(ymd).filter((day) => day >= from && day <= to)];
+}
+
 /**
  * A rule rewritten from the cadence (wizard, overview card) on top of the
  * stored one (Codex #297 B2): the cadence keys are replaced, every other key
