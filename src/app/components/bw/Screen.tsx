@@ -5,7 +5,7 @@ import { ArrowLeft, ChevronRight, Search, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { t } from '@/lib/i18n';
 import { RailHeaderActions, useRailAction, useRailBack, useRailHeaderSlot, useRailOwnsChrome, useRailSearch } from '@/lib/railActions';
-import { OfflineDot, useOfflineNamed } from '@/app/components/bw/OfflineDot';
+import { MARK_AT_THE_EDGE, OfflineDot, useOfflineNamed } from '@/app/components/bw/OfflineDot';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import { useWordFit, WORD_FIT_STEPS } from '@/app/components/bw/useWordFit';
 import { useRailLayout } from '@/lib/deviceRegions';
@@ -45,7 +45,7 @@ export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonEl
   /** Unread count shown on the button in the iPhone Duo rail. */
   railBadge?: number;
   /** The page's way back, or the last button of the top bar: with no signal and no bar it says so. */
-  offlineMark?: boolean;
+  offlineMark?: boolean | 'edge';
   /** Filled disc in the rail (defaults to the Filled variant). Closes never are. */
   railProminent?: boolean;
 }
@@ -87,7 +87,7 @@ IconButton.displayName = 'IconButton';
 
 const PlainIconButton = React.forwardRef<HTMLButtonElement, Omit<IconButtonProps, 'railIcon' | 'railBadge' | 'railProminent'>>(
   ({ label, icon, variant = 'outline', size = 'md', className, type = 'button', offlineMark = false, ...rest }, ref) => {
-    const { name, off } = useOfflineNamed(label, offlineMark);
+    const { name, off } = useOfflineNamed(label, !!offlineMark);
     return (
     <button
       ref={ref}
@@ -107,7 +107,7 @@ const PlainIconButton = React.forwardRef<HTMLButtonElement, Omit<IconButtonProps
       {...rest}
     >
       {icon}
-      {off && <OfflineDot />}
+      {off && <OfflineDot className={cn(offlineMark === 'edge' && MARK_AT_THE_EDGE, variant === 'event' && 'bg-black text-white')} />}
     </button>
     );
   },

@@ -4,13 +4,14 @@
  */
 import React from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ profile: { full_name: 'Lea Moretti' } }) }));
 
 import { OfflineBanner } from '../OfflineBanner';
 import { NavBackButton, IconButton, ScreenHeader } from '@/app/components/bw/Screen';
+import { OfflineDot } from '@/app/components/bw/OfflineDot';
 import { Header } from '@/app/components/layout/Header';
 import { DuoRail } from '@/app/components/layout/DuoRail';
 import { useShowsStageSong } from '@/lib/stageSong';
@@ -89,5 +90,31 @@ describe('no signal on a page that is open', () => {
     const { rerender } = render(<Page online>{rail}</Page>);
     rerender(<Page online={false}>{rail}</Page>);
     expect(screen.getByRole('button', { name: 'LM, Open profile, offline' })).toContainElement(marks()[0]);
+  });
+});
+
+describe('two pages side by side', () => {
+  const at = (el: Element, x: number) => vi.spyOn(el, 'getBoundingClientRect').mockReturnValue({ left: x, top: 0, width: 44, height: 44, right: x + 44, bottom: 44, x, y: 0, toJSON: () => ({}) } as DOMRect);
+  const Marked = ({ id }: { id: string }) => <button data-testid={id}><OfflineDot /></button>;
+
+  it('only the first shows the mark; under a page that covers it, the page has it', async () => {
+    let covered = false;
+    const doc = document as Document & { elementFromPoint: (x: number, y: number) => Element | null };
+    const before = doc.elementFromPoint;
+    doc.elementFromPoint = (x) => (x < 100 ? (covered ? document.body : document.querySelector('[data-testid=list]')) : document.querySelector('[data-testid=page]'));
+    try {
+      const view = render(<><Marked id="list" /><Marked id="page" /></>);
+      at(view.getByTestId('list'), 0);
+      at(view.getByTestId('page'), 500);
+      act(() => { window.dispatchEvent(new Event('resize')); });
+      const [first, second] = view.getAllByTestId('offline-mark');
+      expect(first.className).not.toMatch(/invisible/);
+      expect(second.className).toMatch(/invisible/);
+      covered = true;
+      act(() => { window.dispatchEvent(new Event('resize')); });
+      expect(second.className).not.toMatch(/invisible/);
+    } finally {
+      doc.elementFromPoint = before;
+    }
   });
 });

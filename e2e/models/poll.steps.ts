@@ -118,12 +118,11 @@ export const pollSteps = stepsFor(poll, {
       await expect(builderTitle(app)).toHaveValue('');
       await expect(builderTitle(app)).toHaveAttribute('placeholder', app.t('Upcoming Rehearsal Availability'));
       await expect(app.page.getByRole('button', { name: app.t('Use {name}', { name: app.t('Upcoming Rehearsal Availability') }) })).toBeVisible();
-      // Phone and Duo builder: the days picked are offered on Publish (UX review
-      // Dec 15), so it is on and says which; the tablet composer adds a day
-      // only when it is tapped, so it stays off until then.
-      const pending = app.page.getByText(app.t('Publish offers the days picked above:'), { exact: false });
-      if (await pending.count()) await expect(publishBtn(app).filter({ visible: true }).first()).toBeEnabled();
-      else await expect(publishBtn(app)).toBeDisabled();
+      // 2.0: the week's free days are offered already, on every size: they are listed, so Publish is on.
+      expect(await pollDays(app).count(), 'days offered from the start').toBeGreaterThan(1);
+      await expect(publishBtn(app).filter({ visible: true }).first()).toBeEnabled();
+      // Opening it has published nothing.
+      expect((await app.readDb()).rehearsal_polls.filter((p) => p.status === 'polling').map((p) => p.id)).toEqual([SEED_POLL]);
       await app.check('poll builder');
     },
     builderTyped: async ({ app }) => {

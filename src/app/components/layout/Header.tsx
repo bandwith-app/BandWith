@@ -7,7 +7,7 @@ import {
   Edit,
 } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
-import { OfflineDot, useOfflineNamed } from '@/app/components/bw/OfflineDot';
+import { MARK_AT_THE_EDGE, OfflineDot, useOfflineNamed } from '@/app/components/bw/OfflineDot';
 import { cn } from '@/app/components/ui/utils';
 import { Band } from '@/app/data/bands';
 import { TabName } from '@/app/types';
@@ -376,7 +376,7 @@ export const Header: React.FC<HeaderProps> = ({
                 variant="filled"
                 icon={<Edit />}
                 onClick={() => window.dispatchEvent(new CustomEvent('bw:new-chat'))}
-                offlineMark
+                offlineMark="edge"
               />
             ) : activeTab === 'Events' ? (
               /* Figma "Calendar": a single Outline search button opens "Search events" */
@@ -387,7 +387,7 @@ export const Header: React.FC<HeaderProps> = ({
                   primeKeyboard(); // keyboard up with the tap; the search field takes the focus
                   window.dispatchEvent(new CustomEvent('bw:open-event-search'));
                 }}
-                offlineMark
+                offlineMark="edge"
               />
             ) : (
             <>
@@ -472,7 +472,7 @@ export const Header: React.FC<HeaderProps> = ({
               ) : (
                 initials
               )}
-              {identity.off && <OfflineDot />}
+              {identity.off && <OfflineDot className={MARK_AT_THE_EDGE} />}
             </motion.button>}
             </>
             )}
