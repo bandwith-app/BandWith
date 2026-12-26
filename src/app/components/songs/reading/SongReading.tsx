@@ -53,7 +53,7 @@ import { useBarsName } from './ListenSettings';
 import { SongOptions, type OptionsPage, type SongOptionsProps } from './SongOptions';
 import { PlayPointSheet } from './PlayPointSheet';
 import { CountCard, OutsideFrame, PlayError, SongTransport, usePlayButton, useSourceName } from './SongPlayParts';
-import { NextCard, SetRow, SoonCard, SwipeName, TurnButtons, usePlaceInSet } from './SetlistParts';
+import { DeckFoot, NextCard, SetRow, SoonCard, SwipeName, TurnButtons, usePlaceInSet } from './SetlistParts';
 import { DotLine, KeyTag, drawnKey } from './SetKey';
 import { useHeadRoom, useMenuRoom } from './useMenuRoom';
 import type { SetlistStart } from './useSetlistStart';
@@ -580,7 +580,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     </div>
   );
   const going = soon?.state === 'nothing';
-  const countCard = (cls?: string) => (soon && set ? <SoonCard set={set} start={{ ...soon, stop: () => { soon.stop(); menus.bring(); } }} className={cls} /> : <CountCard play={play} className={cls} stays={p.written.semitones && p.written.key && play.source !== 'none' && play.source !== 'track' ? drawnKey(p.written.key) : null} />);
+  const countCard = (cls?: string) => (soon && set ? <SoonCard set={set} start={{ ...soon, stop: () => { soon.stop(); menus.bring(); } }} className={cls} /> : <CountCard play={play} className={cls} bare={laptop} stays={p.written.semitones && p.written.key && play.source !== 'none' && play.source !== 'track' ? drawnKey(p.written.key) : null} />);
   const points: SheetAction | null = p.canPlay && play.timeline
     ? { key: 'points', label: t('Play from a point'), hint: t('A part, a line, or a bar'), icon: <Play />, more: true, onSelect: () => setSheet('points') }
     : null;
@@ -746,7 +746,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       )}
       {footer && !pencil.on && (
         <SongMenuBar ref={away ? undefined : toastClear} side="bottom" away={away} over={over} onTouch={menus.touched}>
-          <div data-song-foot className="px-4 pt-2 flex flex-col gap-1.5">
+          <div data-song-foot className={cn('px-4 pt-2 flex flex-col gap-1.5', laptop && 'flex-1 min-h-0 overflow-y-auto')}>
             {/* Over the words the count has its own place (data-song-dock): one card, never two while this menu goes. */}
             {counting && !(over && away) ? (
               countCard()
@@ -762,7 +762,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                 ) : quick.length > 0 ? <QuickRow items={quick} /> : null}
               </div>
             )}
-            {set && !counting && !middle && <SetRow set={set} onTurn={turn} />}
+            {set && !counting && !middle && !laptop && <SetRow set={set} onTurn={turn} />}
             <div data-item className={cn((counting || (empty && !p.canPlay)) && 'hidden')}>
               <SongMainRow
                 tabs={read.tabs}
@@ -770,11 +770,12 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                 onPick={read.pick}
                 chords={read.tab === 'lyrics' && read.chordsHere ? read.chords : undefined}
                 onChords={read.setChords}
-                play={playButton}
+                play={laptop ? undefined : playButton}
                 panelId={panelId}
                 middle={middle}
               />
             </div>
+            {laptop && (playButton || set) && <DeckFoot set={set} onTurn={turn} play={playButton} waiting={!!soon} />}
           </div>
         </SongMenuBar>
       )}

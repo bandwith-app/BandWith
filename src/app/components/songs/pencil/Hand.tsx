@@ -2,7 +2,7 @@ import React from 'react';
 import { flushSync } from 'react-dom';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
-import { drawOn, lineAt, nearest, RANGE, spotFor, textAt, textUnder, under, use, type Drawn, type OnPage, type PencilMark, type PencilPage, type Spot } from '@/lib/songPage/pencil';
+import { drawOn, lineAt, nearest, RANGE, spotFor, textAt, textUnder, under, applyTool, type Drawn, type OnPage, type PencilMark, type PencilPage, type Spot } from '@/lib/songPage/pencil';
 import { openMyNote, rubMyNote, usePersonalScope } from '@/app/components/songs/PersonalLayer';
 import { useToolName } from './toolName';
 import type { Pencil } from './usePencil';
@@ -218,7 +218,7 @@ export const Hand: React.FC<HandProps> = ({ root, page, shown, lyrics, pencil: p
       else if (now.off.size) done(without(now.off));
     } else if (now.k === 'grab') {
       if (now.to) done(p.marks.map((m) => (m.id === now.to!.id ? now.to! : m)));
-    } else done(use(p.marks, shown, page, tool, now.i, now.j, aimNotes, lyrics, p.color));
+    } else done(applyTool(p.marks, shown, page, tool, now.i, now.j, aimNotes, lyrics, p.color));
   };
   const click = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -245,7 +245,7 @@ export const Hand: React.FC<HandProps> = ({ root, page, shown, lyrics, pencil: p
     else if (tool === 'text') {
       const was = textOn(cursor);
       p.askFor(was ?? textUnder(list[cursor].a, lyrics), was ?? null);
-    } else if (tool !== 'draw') done(use(p.marks, shown, page, tool, cursor, cursor, aimNotes, lyrics, p.color));
+    } else if (tool !== 'draw') done(applyTool(p.marks, shown, page, tool, cursor, cursor, aimNotes, lyrics, p.color));
   };
   const marksHere = (i: number) => shown.drawn.filter((d) => d.on === kindOf && d.from <= i && d.to >= i);
   const texts = tool === 'text' && !rub && !p.ask ? shown.drawn.filter((d) => d.k === 'text') : [];

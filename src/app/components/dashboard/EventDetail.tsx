@@ -148,7 +148,7 @@ import { computeReadiness, hasLyricsOrChart, notNeededOf, riderReadinessInput } 
 import { eventContractState } from '@/lib/services/contracts';
 import { keptRead } from '@/lib/offline/keptCopy';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
-import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { NoSignal, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { READINESS_ROW_ACTION, ReadinessSection } from '@/app/components/event/ReadinessSection';
 import { eventPrimary } from '@/lib/eventPrimary';
 import type { ReadinessKey } from '@/lib/readiness';
@@ -920,10 +920,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     onTasks: reloadTasks,
     onSetlist: () => setSetlistReloadKey((k) => k + 1),
   });
-  // The signal is back while the songs on screen are the saved ones: ask the server again
+  // The signal is back while the songs on screen are the saved ones, or none could be read: ask the server again
   // (Live kept saying "Offline · content from 1:54 PM" with the band connected, Dec 25).
   const savedSongsShown = useRef(false);
-  savedSongsShown.current = !!songsFromPack;
+  savedSongsShown.current = !!songsFromPack || setlistError;
   useEffect(() => {
     if (online && savedSongsShown.current) setSetlistReloadKey((k) => k + 1);
   }, [online]);
@@ -2502,7 +2502,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Not loaded and no copy on the device (233): the cards on this page say
   // what the sheet says, never "no songs" or a count of 0 (233 review, item 6).
   const setlistUnloaded = setlistError && previewSongs.length === 0 && !setlistLoading;
-  const setlistLoadErrorCard = (
+  // With no signal nothing went wrong: said quietly, and read by itself when it is back.
+  const setlistNoSignal = <NoSignal className="py-4">{t('No signal. Open this setlist once with signal and it stays on this device.')}</NoSignal>;
+  const setlistLoadErrorCard = !online ? setlistNoSignal : (
     <div className="bg-card rounded-[16px] p-4 flex flex-wrap items-center justify-between gap-3" role="alert">
       <span className="bw-body-md inline-flex items-center gap-2 min-w-0">
         <AlertCircle className="w-4 h-4 text-foreground shrink-0" />
@@ -2918,7 +2920,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 testId="tile-setlist"
                 label={t('Setlist')}
                 value={setlistFact}
-                warn={setlistUnloaded}
+                warn={setlistUnloaded && online}
                 onOpen={() => openSetlistSheet(previewSongs.length > 0 ? 'view' : 'edit')}
               />
             )}
@@ -4640,6 +4642,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   <SetlistReadOnly songs={previewSongs} onOpenSong={openSongPage} />
                 ) : setlistLoading ? (
                   <p className="py-8 text-center bw-body-sm text-muted-foreground">{t('Loading…')}</p>
+                ) : setlistError && !online ? (
+                  setlistNoSignal
                 ) : setlistError ? (
                   // Not loaded and no copy on the device (233, L-A4): the setlist
                   // may well exist, so never "No setlist assigned", and no way to

@@ -14,7 +14,7 @@ const FIRST_PLACE = 'Corner Room Nobody Knows';
 const PLACE = 'Old Mill Nobody Knows';
 const btn = (p: Person, name: string | RegExp) => p.page.getByRole('button', { name: typeof name === 'string' ? p.t(name) : name, exact: typeof name === 'string' }).filter({ visible: true });
 const quote = () => sql<Record<string, unknown>>(`select * from quotes where band_id = '${BAND_ID}'`)[0];
-const link = () => sql<{ token: string; status: string; accepted_name: string | null }>(`select l.token, l.status, l.accepted_name from quote_links l join quotes q on q.id = l.quote_id where q.band_id = '${BAND_ID}' order by l.created_at desc`)[0];
+const link = () => sql<{ token: string; status: string; accepted_name: string | null; version: number }>(`select l.token, l.status, l.accepted_name, l.version from quote_links l join quotes q on q.id = l.quote_id where q.band_id = '${BAND_ID}' order by l.created_at desc`)[0];
 const gigs = () => sql<{ status: string; event_date: string }>(`select status, event_date::text from events where band_id = '${BAND_ID}' and title = '${TITLE}'`);
 const answers = () => sql<{ who: string; status: string }>(`select split_part(p.email, '@', 1) as who, em.status from event_members em join profiles p on p.id = em.user_id join events e on e.id = em.event_id where e.band_id = '${BAND_ID}' and e.title = '${TITLE}' order by 1`);
 const money = (s: string) => Number((s.match(/\$\s?([\d,]+(?:\.\d+)?)/)?.[1] ?? 'NaN').replace(/,/g, ''));
@@ -52,7 +52,7 @@ const paper = (p: Person) => p.page.getByRole('article', { name: p.t('Quote prev
 const kind = (p: Person, name: string) => p.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last().getByRole('button', { name: p.t(name), exact: true }).filter({ visible: true }).first();
 /** A started quote opens in sections: the one that is closed is opened. */
 async function section(p: Person, title: string) {
-  const head = p.page.getByRole('button', { name: new RegExp(`^0\\d\\s*${escapeRe(p.t(title))}`, 'i') }).filter({ visible: true }).last();
+  const head = p.page.getByRole('button', { name: new RegExp(`^(0\\d\\s*)?${escapeRe(p.t(title))}`, 'i') }).filter({ visible: true }).last();
   if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
   await expect(head).toHaveAttribute('aria-expanded', 'true');
   await p.settle();
@@ -182,6 +182,8 @@ test('from a quote to the stage', async () => {
     await pickDay(toni, 23, 'same');
     await btn(toni, 'Save').last().click();
     await onServer('the 23rd', () => String(quote().event_date).slice(8, 10), '23');
+    // Her page follows once its PDF is made, from Toni's phone: until then it must not be closed.
+    await onServer('her page has the new version', () => Number(link().version), 2);
     await openQuote(toni);
     // Her question first, then the news of the change.
     await main(toni).click();

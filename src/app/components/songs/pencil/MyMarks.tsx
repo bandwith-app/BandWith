@@ -14,6 +14,7 @@ import { Hand } from './Hand';
 import { colorOf, FreeLine, Highlight, Ink } from './ink';
 import { useToolName } from './toolName';
 import { PencilContext } from './usePencil';
+import '@/styles/song-reading.css';
 
 const NONE: PencilMark[] = [];
 const PINK = 'color-mix(in srgb, var(--accent-personal-ink) 22%, transparent)';
@@ -31,13 +32,23 @@ const widthOf = (px: number) => (text: string) => {
 };
 const fontOf = (el: Element) => parseFloat(getComputedStyle(el).fontSize) || 16;
 
-/** On the words or the chart: rendered as what SongOver lays over them. */
-export const MyMarks: React.FC = () => {
+/** The marks as they were while `still`: what comes in from my other device meanwhile waits. Another song shows its own. */
+function useStill(marks: PencilMark[], song: string | undefined, still: boolean): PencilMark[] {
+  const kept = React.useRef({ song, marks });
+  if (!still || kept.current.song !== song) kept.current = { song, marks };
+  return kept.current.marks;
+}
+
+/**
+ * On the words or the chart: rendered as what SongOver lays over them.
+ * `still`: the band plays (Live). A mark that takes room under a line would move the words being read.
+ */
+export const MyMarks: React.FC<{ still?: boolean }> = ({ still }) => {
   const over = useSongOver();
   if (!over) return null;
   const { root, lyrics, view, rev } = over;
   const px = Math.max(15, Math.min(view === 'chart' ? 20 : 26, Math.round(fontOf(root) * 0.5)));
-  return <Layer root={root} lyrics={lyrics} view={view} rev={rev} px={px} />;
+  return <Layer root={root} lyrics={lyrics} view={view} rev={rev} px={px} still={still} />;
 };
 
 /** A score that isn't laid on the song: its bars are its own, never taken for the song's when it is one day. */
@@ -79,15 +90,16 @@ interface LayerProps {
   notes?: NoteSpot[];
   part?: string | null;
   parts?: string[];
+  still?: boolean;
 }
 
 /** My marks over the page as it is drawn now; with the pencil in hand, what the finger writes. */
-const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_NOTES, part = null, parts = NO_PARTS }) => {
+const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_NOTES, part = null, parts = NO_PARTS, still = false }) => {
   const tr = useT();
   const nameOf = useToolName();
   const scope = usePersonalScope();
   const pencil = React.useContext(PencilContext);
-  const saved = useMyMarks(scope?.song?.id);
+  const saved = useStill(useMyMarks(scope?.song?.id), scope?.song?.id, still);
   const on = !!pencil?.on;
   // In hand they are all there, whatever the switch says.
   const marks = scope?.show || on ? saved : NONE;
@@ -223,7 +235,8 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
   };
   const marking = pencil?.tool === 'marker';
   return (
-    <div data-my-marks="" className="absolute inset-0 pointer-events-none">
+    // Live is black in light mode too.
+    <div data-my-marks="" className={cn('absolute inset-0 pointer-events-none', scope?.stage && 'dark')}>
       {highlights.length > 0 && (
         <div aria-hidden className="absolute inset-0 bw-marker">
           {highlights.map((d, i) => <Highlight key={`${d.src.id ?? ''} ${i}`} d={d} />)}

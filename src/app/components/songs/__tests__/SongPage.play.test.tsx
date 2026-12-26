@@ -19,6 +19,14 @@ vi.mock('@/lib/services/songs', async (orig) => ({ ...(await orig<typeof import(
 const reader = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/lyrics', async (orig) => ({ ...(await orig<typeof import('@/lib/lyrics')>()), openLyrics: reader }));
 
+// Laptop pose on demand (iPhone Duo half folded, horizontal fold).
+const pose = vi.hoisted(() => ({ laptop: false }));
+vi.mock('@/lib/posture', async (orig) => {
+  const real = await orig<typeof import('@/lib/posture')>();
+  const laptop = { posture: 'tabletop', fold: { orientation: 'horizontal', x: 0, y: 455, width: 669, height: 40 } };
+  return { ...real, usePosture: () => (pose.laptop ? { ...real.getPosture(), ...laptop } : real.usePosture()) };
+});
+
 /** The app's audio player, driven by the test; its clock runs with the timers. */
 const audio = vi.hoisted(() => {
   type S = { track: { id: string; title: string } | null; ref: string | null; status: 'idle' | 'loading' | 'playing' | 'paused' | 'error'; position: number; duration: number; error: string | null; sourceUrl: string | null; previous?: string | null; retry?: boolean };
@@ -471,6 +479,26 @@ describe('with the band’s recording', () => {
     expect(audio.get()).toMatchObject({ status: 'playing', track: { id: 'song-1' } });
   });
 
+  it('stopped, then left or another song opened over it: no player stays behind, over the other song', async () => {
+    const stopped = async () => {
+      press();
+      await flush();
+      wait(COUNTED);
+      tap(screen.getAllByTestId('song-reading').slice(-1)[0].querySelector('[data-song-transport] button')!);
+      expect(state()).toBe('stopped');
+      expect(audio.get().track?.id).toBe('song-1');
+    };
+    const one = show({ song: withFile });
+    await stopped();
+    one.unmount();
+    expect(audio.get().track).toBeNull();
+    // Beside the list the next page is there before this one has gone.
+    show({ song: withFile });
+    await stopped();
+    show({ song: { ...song, id: 'song-2', title: 'Paper Boats' } as Song });
+    expect(audio.get().track).toBeNull();
+  });
+
   it('already playing when the page opens: it goes on from there, with no count', () => {
     audio.set({ track: { id: 'song-1', title: 'Harbor Lights' }, ref: withFile.audio_url!, status: 'playing', position: 4.5, duration: 100 });
     show({ song: withFile });
@@ -848,6 +876,28 @@ describe('opened from a setlist', () => {
     ...over,
   });
   const soon = () => page().querySelector<HTMLElement>('[data-song-soon]');
+  afterEach(() => void (pose.laptop = false));
+
+  it('the Duo half folded: what comes next and Play are at the bottom of the lower half, and Play moves nothing', () => {
+    pose.laptop = true;
+    const setlist = set();
+    show({ setlist });
+    const deck = () => page().querySelector<HTMLElement>('[data-deck]')!;
+    expect(deck().textContent).toContain('Next songPaper Boats');
+    // One of each: the rows over it have neither.
+    expect(page().querySelectorAll('[data-play]')).toHaveLength(1);
+    expect(page().querySelectorAll('[data-turn]')).toHaveLength(2);
+    const button = within(deck()).getByRole('button', { name: 'Play' });
+    tap(button);
+    // The count too is stopped where it was started, and only there.
+    expect(state()).toBe('counting');
+    expect(within(page()).getAllByRole('button', { name: 'Stop the count-in' })).toEqual([button]);
+    wait(COUNTED);
+    expect(within(deck()).getByRole('button', { name: 'Pause' })).toBe(button);
+    expect(deck().textContent).toContain('Paper Boats');
+    tap(within(deck()).getByRole('button', { name: 'Go on to Paper Boats' }));
+    expect(setlist.go).toHaveBeenCalledWith(1, true);
+  });
   const swipe = (from: number, to: number, how: { pointerType?: string; to?: 'cancel' } = {}) => {
     const el = music();
     const at = (x: number) => ({ pointerId: 1, isPrimary: true, button: 0, pointerType: how.pointerType ?? 'touch', clientX: x, clientY: 300 });

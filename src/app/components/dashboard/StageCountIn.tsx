@@ -18,7 +18,7 @@ import { currentAudioOutput, onAudioOutputChange, type AudioOutput } from '@/lib
 import { getCountInStyle, setCountInStyle } from '@/lib/services/countInStyle';
 import { useFlag } from '@/lib/appFlags';
 import type { StageClickControls } from './StageClick';
-import { hideCut, setCountInStrip, showCut, stopOnScreen, useCountInStrip } from './countInRoom';
+import { hideCut, setCountInAhead, setCountInStrip, showCut, stopOnScreen, useCountInStrip } from './countInRoom';
 import { watchSize } from '@/lib/watchSize';
 
 /** useStageLive().countIn */
@@ -283,9 +283,11 @@ const CountInOverlay: React.FC<{
   roomy?: boolean;
   /** The column to lie over, when it isn't Live's own pane (Song only picks the wider side of the fold). */
   over?: string;
+  /** `over` is beside the song (a phone on its side: the title's column), so the words keep their place. */
+  aside?: boolean;
   /** Live v2: the song's first chord, shown big on the last beat ("First chord B♭7"). */
   firstChord?: string | null;
-}> = ({ state, offset, title, accent, canStop, onStop, roomy = false, over, firstChord }) => {
+}> = ({ state, offset, title, accent, canStop, onStop, roomy = false, over, aside = false, firstChord }) => {
   const t = useT();
   const plan = React.useMemo(() => countInPlan(state), [state]);
   const prefs = useCountInPrefs();
@@ -415,6 +417,7 @@ const CountInOverlay: React.FC<{
 
   const shown = state.on && phase !== 'done' && hiddenSeq !== state.seq && typeof document !== 'undefined';
   const pane = usePane(shown ? over : undefined);
+  const beside = aside && !!pane;
   // The song under it makes room (countInRoom), and keeps it at GO: nothing jumps.
   const reachedGo = React.useRef(false);
   // ("done" too: a phone in the background across GO never draws it.)
@@ -423,13 +426,16 @@ const CountInOverlay: React.FC<{
   React.useLayoutEffect(() => {
     const el = rootRef.current;
     if (!shown || !el) return;
-    const say = () => setCountInStrip({ songId, bottom: Math.round(el.getBoundingClientRect().bottom) });
+    const say = () => {
+      const r = el.getBoundingClientRect();
+      setCountInStrip({ songId, bottom: Math.round(r.bottom), ...(beside ? { left: Math.round(r.left), right: Math.round(r.right) } : null) });
+    };
     const stop = watchSize(el, say);
     return () => {
       stop();
       setCountInStrip(null, !reachedGo.current);
     };
-  }, [shown, songId]);
+  }, [shown, songId, beside]);
 
   // Rows of the screen the strip would cut in half are hidden while it is up, and the leader's Stop
   // is here only where the transport's isn't on screen (hub 12-22: two Stops, half a row showing).
@@ -478,6 +484,7 @@ const CountInOverlay: React.FC<{
       aria-label={title ? t('Count-in · {title}', { title }) : t('Count-in')}
       data-stage={phase}
       data-roomy={roomy ? '' : undefined}
+      data-beside={beside ? '' : undefined}
     >
       <div ref={flashRef} data-testid="countin-flash" className="absolute inset-0 pointer-events-none" style={{ background: accent, opacity: 0 }} aria-hidden />
       <div className="bw-countin-row relative">
@@ -526,6 +533,40 @@ const CountInOverlay: React.FC<{
       <div className="bw-countin-bar" aria-hidden>
         <div ref={barRef} style={{ backgroundColor: accent, transform: 'scaleX(0)' }} />
       </div>
+    </div>,
+    document.body,
+  );
+};
+
+/**
+ * Live, before Play: an unseen copy of the strip says where its foot will be, and the song starts under it
+ * from the first moment (countInRoom). Nothing that starts moves what is being read (2.0).
+ */
+export const CountInAhead: React.FC = () => (useFlag('count_in') ? <Ahead /> : null);
+const Ahead: React.FC = () => {
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const stop = watchSize(el, () => {
+      const r = el.getBoundingClientRect();
+      setCountInAhead(r.height ? Math.round(r.bottom) : null);
+    });
+    return () => {
+      stop();
+      setCountInAhead(null);
+    };
+  }, []);
+  return createPortal(
+    <div ref={ref} aria-hidden data-countin-ahead className="bw-countin-ahead fixed inset-x-0 top-0 -z-10 invisible pointer-events-none overflow-hidden">
+      <div className="bw-countin-row">
+        <div className="bw-countin-count">
+          <span className="bw-countin-number leading-none" />
+          <div className="bw-countin-dots" />
+        </div>
+        <div className="bw-countin-words" />
+      </div>
+      <div className="bw-countin-bar" />
     </div>,
     document.body,
   );

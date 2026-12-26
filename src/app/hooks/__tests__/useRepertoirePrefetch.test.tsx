@@ -63,10 +63,26 @@ describe('songs and setlists kept on the phone by themselves (partner, Dec 23)',
     await vi.advanceTimersByTimeAsync(10);
     expect(m.refresh.mock.calls.filter((c) => (c as unknown[])[1] === 'band-a').length).toBe(before + 1);
   });
-  it('not on the web', async () => {
+  it('in a browser too, the text only (journeys, Dec 26: offline it had only the lists opened there)', async () => {
     m.native = false;
+    m.choice.auto = true;
     await run();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(m.refresh.mock.calls).toEqual([['me', 'band-a'], ['me', 'band-b']]);
+    expect(m.keep).not.toHaveBeenCalled();
+  });
+  it('in a browser asked to save data: nothing by itself', async () => {
+    m.native = false;
+    Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } });
+    await run();
+    await vi.advanceTimersByTimeAsync(1000);
+    delete (navigator as { connection?: unknown }).connection;
     expect(m.refresh).not.toHaveBeenCalled();
+  });
+  it('the band in use first', async () => {
+    renderHook(() => useRepertoirePrefetch('me', ['band-a', 'band-c', 'band-b'], 'band-c'));
+    await vi.advanceTimersByTimeAsync(7000);
+    expect(m.refresh.mock.calls.map((c) => (c as unknown[])[1])).toEqual(['band-c', 'band-a', 'band-b']);
   });
 });
 

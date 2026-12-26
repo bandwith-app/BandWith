@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { drawOn, lineAt, nearest, putOn, rowsBetween, spotFor, textAt, textUnder, under, undone, use, type PencilMark, type PencilPage, type Spot } from '../pencil';
+import { drawOn, lineAt, nearest, putOn, rowsBetween, spotFor, textAt, textUnder, under, undone, applyTool as draw, type PencilMark, type PencilPage, type Spot } from '../pencil';
 import type { NoteSpot } from '../noteShapes';
 
 const LYRICS = 'Harbor lights are low\nEvery boat is home';
 const words = (key: string, top: number): Spot[] => key.split(' ').map((_, i) => ({ a: `${key}|0|${i}`, r: { left: 20 + i * 70, top, width: 60, height: 24 } }));
 const page = (o: Partial<PencilPage> = {}): PencilPage => ({ view: 'words', places: [...words('harbor lights are low', 40), ...words('every boat is home', 90)], notes: [], printed: [], width: 360, part: null, parts: [], px: 15, wide: (t) => t.length * 8, ...o });
 const ids = (all: PencilMark[]) => all.map((m, i) => ({ ...m, id: m.id ?? `m${i}` }));
-const write = (all: PencilMark[], k: Parameters<typeof use>[3], i: number, j = i, p = page(), color?: string) => ids(use(all, putOn(all, p, LYRICS), p, k, i, j, false, LYRICS, color));
+const write = (all: PencilMark[], k: Parameters<typeof draw>[3], i: number, j = i, p = page(), color?: string) => ids(draw(all, putOn(all, p, LYRICS), p, k, i, j, false, LYRICS, color));
 
 const bar = (a: string, left: number): Spot => ({ a, r: { left, top: 100, width: 80, height: 50 } });
 const chart = (names: string[]) => page({ view: 'chart', places: names.map((n, i) => bar(`c|${n}`, i * 80)) });
