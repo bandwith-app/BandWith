@@ -59,6 +59,7 @@ function mark(ctx: DemoQuoteAnswerCtx, args: Row): Result {
       l.accepted_name = q.client_name || null;
       l.accepted_client_name = q.client_name || null;
       l.accepted_version = l.version;
+      l.accepted_snapshot = l.snapshot ?? null;
       l.decline_reason = null;
     } else l.decline_reason = reason;
   }
@@ -159,6 +160,7 @@ function undo(ctx: DemoQuoteAnswerCtx, args: Row): Result {
     l.decline_reason = bl.decline_reason ?? null;
     l.accepted_name = null;
     l.accepted_version = null;
+    l.accepted_snapshot = null;
     l.accepted_client_name = bl.accepted_client_name ?? null;
     l.updated_at = new Date().toISOString();
   }

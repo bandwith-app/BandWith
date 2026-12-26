@@ -259,6 +259,8 @@ import {
 } from '@/lib/quoteSaveSteps';
 import { finishEarlierQuoteSave, QuoteChangedSince, isSavedAlready, type SavedBefore } from '@/lib/quoteSaveAgain';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from "@/lib/services/quoteLinks";
+import { rememberSend, setUnfinishedSendsOwner } from "@/lib/unfinishedSends";
+import { useFinishSends } from "@/app/hooks/useFinishSends";
 import { shareStepAfterEdit } from "@/lib/quoteUpdateStep";
 import type { Quote as AppQuote } from "@/app/data/quotes";
 import { quoteMusicianFee } from "@/lib/services/quoteMath";
@@ -2131,11 +2133,24 @@ export default function AuthenticatedApp() {
   // ═══ Several bands: act in the band an item belongs to ═══
   // Viewing works from any band; changing something of another band asks to
   // switch to it first, so an edit never lands in the wrong band.
+  // 2.0: a quote whose Send was cut short by the app closing goes out now, and one line says so.
+  const adminBandNames = useMemo(
+    () => (bandsLoading || !realBands ? null : Object.fromEntries(realBands.filter((b) => isAdminOfNoticeBand(b.id)).map((b) => [b.id, b.name]))),
+    [bandsLoading, realBands, isAdminOfNoticeBand],
+  );
+  useFinishSends(user?.id, adminBandNames, (r) => {
+    if (r.result === 'sent') setSaveToast({ message: t('Sent to {name} now: the app was closed before it finished.', { name: r.name }), type: 'success' });
+    else if (r.result === 'failed') setSaveToast({ message: t('The quote for {name} did not go out. Open it to send it again.', { name: r.name }), type: 'error' });
+    else return;
+    refetchExpandedQuotes();
+    refetchDashboard?.();
+  });
   // The gigs on hold that no quote came for (a reply was lost, the app was closed): taken off the
   // calendar at launch, on reconnect and back in the app (a phone keeps it open for days).
   useEffect(() => {
     if (!user?.id) return;
     setQuoteHoldOwner(user.id);
+    setUnfinishedSendsOwner(user.id);
     const takeBack = () => {
       void sweepHolds().then((gone) => { if (gone) refetchEvents().catch(() => {}); });
     };
@@ -4448,6 +4463,7 @@ export default function AuthenticatedApp() {
           // and place only, never the client or the fee.
           if (wantsShare) {
             const toShare = { ...q, id: savedQuote.id, quoteNumber: savedQuote.quote_number, status: 'DRAFT' } as typeof q;
+            if (opts?.send) rememberSend(toShare, savedQuote.band_id, 'sent');
             if (ctx.openShare) ctx.openShare(toShare, !!opts?.send);
             else {
               setSharingAutoSend(!!opts?.send);
@@ -4554,6 +4570,7 @@ export default function AuthenticatedApp() {
       // Already sent with the client link: the page shows the new version.
       // Point 10: then the next step, once it does: the update sheet for a
       // quote the client already has (emailing it by itself on Send to client).
+      if (opts?.send) rememberSend(saved, editing.bandId, saved.status === 'DRAFT' ? 'sent' : 'updated');
       republishClientQuote(saved as any, editing.bandId, realBand?.name || 'Band').then((republished) => {
         const { data: version, error: pubError, newRecipient } = republished;
         if (pubError && isGigMismatchError(pubError)) {

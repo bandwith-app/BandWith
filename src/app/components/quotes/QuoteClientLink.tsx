@@ -39,11 +39,15 @@ import {
   type QuoteLinkRow,
   type QuoteMessageKind,
 } from '@/lib/services/quoteLinks';
+import { clientVersionDifferences, differenceText, untoldDifferences, type QuoteDifference } from '@/lib/services/quoteVersion';
+import { samePlace } from '@/lib/services/acceptedQuote';
+import { updateEvent } from '@/lib/services/events';
 import { useAlive } from '@/lib/useAlive';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { formDraftKey, readFormDraft, useFormDraft } from '@/lib/formDraft';
 import { useLoad } from '@/lib/loadState';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { isTbdVenue } from '@/lib/venueTbd';
 import { isQuoteExpired } from '@/lib/quoteExpiry';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { quoteDepositPercent } from '@/lib/services/quoteMath';
@@ -91,6 +95,8 @@ export interface QuoteClientLinkProps {
   answeredElsewhere?: React.ReactNode;
   /** An accepted quote's gig, once read: its status, '' without a gig. */
   onGigStatus?: (status: string) => void;
+  /** The gig was moved from here to the quote's place. */
+  onGigMoved?: (eventId: string) => void;
   /** 2.0: the quote's own parts (prices, client), between its history and the link's tools. */
   children?: React.ReactNode;
 }
@@ -104,6 +110,19 @@ interface PageAct {
   onClick: () => void;
   loading?: boolean;
 }
+
+/** Not a fact of the gig: the title is the band's own, the guests are the client's. */
+const UNSAID = new Set<QuoteDifference['fact']>(['title', 'guests']);
+const NO_DIFFERENCE: QuoteDifference[] = [];
+/** What is not the same, a line each. */
+const Differences: React.FC<{ lines: string[]; children?: React.ReactNode }> = ({ lines, children }) => (
+  <div className="flex flex-col gap-1.5" data-testid="quote-differences">
+    {lines.map((line) => (
+      <p key={line} className="bw-body-md [overflow-wrap:anywhere]">{line}</p>
+    ))}
+    {children}
+  </div>
+);
 
 /** History rows shown before "Show all". */
 const HISTORY_ROWS = 3;
@@ -134,6 +153,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   startReply,
   answeredElsewhere,
   onGigStatus,
+  onGigMoved,
   children,
 }) => {
   const t = useT();
@@ -176,6 +196,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     setDraftTo(d?.to ?? null);
   }, [draftKey]);
   const [replying, setReplying] = useState(false);
+  const [movingGig, setMovingGig] = useState(false);
   // 2.0: the box to write in opens from the page's button; a draft waiting there keeps it open.
   const [replyOpen, setReplyOpen] = useState(!!startReply);
   const replyBox = useRef<HTMLTextAreaElement | null>(null);
@@ -304,15 +325,34 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const timeline = useMemo(() => activity.filter((a) => a.kind !== 'client_message' && a.kind !== 'band_reply').slice().reverse(), [activity]);
 
   // An edit the client hasn't been told about: the last "updated" after the last send.
-  const unannounced = useMemo(() => {
+  const announced = useMemo(() => {
     let lastSend = -1;
     let lastUpdate = -1;
     activity.forEach((a, i) => {
       if (a.kind === 'sent' || a.kind === 'resent' || a.kind === 'reminded') lastSend = i;
       if (a.kind === 'updated') lastUpdate = i;
     });
-    return lastUpdate > lastSend;
+    return lastUpdate <= lastSend;
   }, [activity]);
+  // 2.0: and what is saved against the version they have, or (once they said yes on their page)
+  // the one they accepted. An app closed before the publish leaves nothing in the history.
+  const [behind, setBehind] = useState<{ quoteId: string; untold: QuoteDifference[]; accepted: QuoteDifference[] } | null>(null);
+  const saidYes = link?.status === 'accepted' && !activity.filter((a) => a.kind === 'accepted').slice(-1)[0]?.actor_id;
+  useEffect(() => {
+    let current = true;
+    void Promise.all([
+      untoldDifferences(quote, link),
+      saidYes ? clientVersionDifferences(quote, { snapshot: link?.accepted_snapshot, lang: link?.lang }) : [],
+    ])
+      .then(([untold, accepted]) => current && setBehind({ quoteId: quote.id, untold, accepted: accepted.filter((d) => !UNSAID.has(d.fact)) }))
+      .catch(() => current && setBehind(null));
+    return () => {
+      current = false;
+    };
+  }, [quote, link, saidYes]);
+  const untold = behind?.quoteId === quote.id ? behind.untold : NO_DIFFERENCE;
+  const acceptedOther = behind?.quoteId === quote.id ? behind.accepted : NO_DIFFERENCE;
+  const unannounced = !announced || untold.length > 0;
 
   // 306: the day the deposit was marked received (still received).
   const depositAt = useMemo(() => {
@@ -705,7 +745,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   }
 
   const gig = gigLoad.data ?? null;
-  const known = signalsOf(link, activity, gig, gig);
+  const read = signalsOf(link, activity, gig, gig);
+  const known = untold.length ? { ...read, changed: true } : read;
   // An answer recorded in the app (by phone, in person) counts as the
   // client's answer here too, even before the link itself shows it.
   const linkFinal = link?.status === 'accepted' || link?.status === 'declined';
@@ -854,6 +895,26 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     </div>
   );
 
+  // The place they accepted is the gig's. Another one is the admin's to choose, and the band is told as of any change of place.
+  const yours = { venue: isTbdVenue(quote.venueName) ? null : quote.venueName || null, city: quote.venueCity || null };
+  const theirs = { venue: isTbdVenue(link.accepted_snapshot?.venue) ? null : link.accepted_snapshot?.venue || null, city: link.accepted_snapshot?.city || null };
+  const gigAtTheirs = !!gig && samePlace(theirs, { venue: isTbdVenue(gig.venue_name) ? null : gig.venue_name || null, city: gig.venue_city || null });
+  const gigConfirmed = String(gig?.status || '').toLowerCase() === 'confirmed';
+  const elsewhere = acceptedOther.some((d) => d.fact === 'place' || d.fact === 'city') && (gigAtTheirs || (!!gig && !gigConfirmed)) ? yours.venue || yours.city : null;
+  const moveGig = async () => {
+    if (!gig || movingGig) return;
+    setMovingGig(true);
+    const { error } = await updateEvent(gig.id, { venue_name: yours.venue, venue: yours.venue, venue_city: yours.city, venue_address: quote.venueAddress || null } as Parameters<typeof updateEvent>[1]);
+    if (!alive.current) return;
+    setMovingGig(false);
+    if (error) notify?.(t('Could not move the gig. Try again.'), 'error');
+    else {
+      notify?.(t('The gig is at {place} now. The band is told.', { place: yours.venue || yours.city || '' }));
+      onGigMoved?.(gig.id);
+    }
+    reloadGig();
+  };
+
   const dayText = (iso: string | null | undefined) => (iso ? dayOf(iso) : '');
   const stateLine = (): React.ReactNode => {
     if (status === 'accepted') {
@@ -874,6 +935,17 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
               {t('The client chose {option}', { option: chosenOption })}
             </p>
           )}
+          {acceptedOther.length > 0 && (
+            <Differences lines={acceptedOther.map((d) => differenceText(d, t, true))}>
+              {elsewhere && (gigConfirmed ? (
+                <PillButton size="md" variant="outline" fullWidth={false} className="self-start mt-1" loading={movingGig} disabled={movingGig} onClick={() => void moveGig()}>
+                  {t('Move the gig to {place}', { place: elsewhere })}
+                </PillButton>
+              ) : (
+                <p className="bw-body-sm text-muted-foreground">{t('The gig takes the place they accepted.')}</p>
+              ))}
+            </Differences>
+          )}
         </>
       );
     }
@@ -891,6 +963,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       );
     }
     if (asking) return null;
+    if (untold.length) return <Differences lines={untold.map((d) => differenceText(d, t))} />;
     if (unannounced) return <p className="bw-body-md">{t('The client’s page already shows version {n}. Let them know.', { n: link.version })}</p>;
     if (turn.state === 'replied' && lastReplyAt) return <p className="bw-body-md">{t('You replied on {date}. No answer yet.', { date: dayText(lastReplyAt) })}</p>;
     if (link.first_viewed_at) {

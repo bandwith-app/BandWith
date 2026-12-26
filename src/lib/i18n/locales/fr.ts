@@ -9144,6 +9144,23 @@ const dict: Dictionary = {
   "1 more client hasn’t paid": "1 autre client n’a pas payé",
   "{count} more clients haven’t paid": "{count} autres clients n’ont pas payé",
   "The client hasn’t paid yet": "Le client n’a pas encore payé",
+  "The client has: {client}. Your quote says {quote}.": "Le client a : {client}. Ton devis dit {quote}.",
+  "Accepted: {client}. Your quote says {quote}.": "Accepté : {client}. Ton devis dit {quote}.",
+  "valid until {date}": "valable jusqu’au {date}",
+  "{amount} deposit": "acompte de {amount}",
+  "none": "rien",
+  "What’s included changed.": "Ce qui est inclus a changé.",
+  "The terms changed.": "Les conditions ont changé.",
+  "The notes changed.": "Les notes ont changé.",
+  "What’s included is not the same as when it was accepted.": "Ce qui est inclus n’est plus ce qui a été accepté.",
+  "Accepted with the terms the client read. Your quote has other terms.": "Accepté avec les conditions lues par le client. Ton devis en a d’autres.",
+  "Accepted with the notes the client read. Your quote has other notes.": "Accepté avec les notes lues par le client. Ton devis en a d’autres.",
+  "The gig takes the place they accepted.": "Le concert garde le lieu accepté.",
+  "Move the gig to {place}": "Déplacer le concert à {place}",
+  "The gig is at {place} now. The band is told.": "Le concert est maintenant à {place}. Le groupe est prévenu.",
+  "Could not move the gig. Try again.": "Impossible de déplacer le concert. Réessaie.",
+  "Sent to {name} now: the app was closed before it finished.": "Envoyé maintenant à {name} : l’app avait été fermée avant la fin.",
+  "The quote for {name} did not go out. Open it to send it again.": "Le devis pour {name} n’est pas parti. Ouvre-le pour le renvoyer.",
 };
 
 export default dict;
