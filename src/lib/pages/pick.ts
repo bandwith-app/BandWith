@@ -1,5 +1,6 @@
 /** Photos and PDFs picked for a song's score, read on this device: what can't be opened here is said now, not at Save. */
 import { t } from '@/lib/i18n';
+import { PICKED_MAX_BYTES } from '@/lib/pickedMax';
 import { prepareChatPhoto } from '@/lib/chatPhoto';
 import { prepareSongFile, SONG_CHART_MAX_BYTES } from '@/lib/services/songFiles';
 import { UserError } from '@/lib/userError';
@@ -20,6 +21,7 @@ const isHeic = (f: File) => /\.hei[cf]$/i.test(f.name) || /^image\/hei[cf]/i.tes
 
 async function readOne(picked: File): Promise<PickedFile> {
   if (/^(audio|video)\//.test(picked.type)) throw new UserError(t('Choose a PDF or photos.'));
+  if (picked.size > PICKED_MAX_BYTES) throw new UserError(t('This file is too large.'));
   // A photo is made smaller, as in the chat; an iPhone's becomes a JPEG wherever it can be read.
   const smaller = await prepareChatPhoto(picked);
   if (isHeic(smaller)) throw new UserError(t('This device can’t open “{name}”: it is a HEIC photo. Save it as JPEG and try again.', { name: picked.name }));

@@ -8,8 +8,8 @@ import React from 'react';
 import { haptic } from '@/lib/haptics';
 import { intlLocale, useT } from '@/lib/i18n';
 import { LINE_LEAD_MS } from '@/lib/playhead';
+import { MOVE_LIMIT_MS } from '@/lib/syncLinesDraft';
 
-export const MOVE_LIMIT_MS = 30_000;
 const STEPS = [-500, -100, 100, 500];
 
 const seconds = (ms: number) => (Math.abs(ms) / 1000).toLocaleString(intlLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });

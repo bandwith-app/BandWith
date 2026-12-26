@@ -3,13 +3,14 @@
  * what is heard in the recording. Read on the device, never uploaded.
  */
 import type { TranslateVars } from '@/lib/i18n';
-import { decodeMono } from './audioDecode';
+import { decodeWithin } from './audioLength';
+import { PICKED_MAX_BYTES } from './pickedMax';
 import type { Meter } from './meter';
 import type { RecordingTime } from './songClock';
 import { clickBeats, clickSegments, guessDownbeat, midiBar1, midiSegments, parseMidiTempo } from './tempoSources';
 
-/** none: no clicks in it. notMidi: not a MIDI file. unreadable: this device can't open it. */
-export type ClockFileProblem = 'none' | 'notMidi' | 'unreadable';
+/** none: no clicks in it. notMidi: not a MIDI file. unreadable: this device can't open it. tooLarge: over 50 MB. tooLong: over 15 minutes. */
+export type ClockFileProblem = 'none' | 'notMidi' | 'unreadable' | 'tooLarge' | 'tooLong';
 export type ClockFile = { time: RecordingTime; clicks: number } | { problem: ClockFileProblem };
 
 /** A picked file's bytes (FileReader where a File has no arrayBuffer: older WebViews). */
@@ -24,9 +25,10 @@ export function fileBytes(f: File): Promise<ArrayBuffer> {
 }
 
 export async function clockFromClick(file: File, songBpm: number | null): Promise<ClockFile> {
+  if (file.size > PICKED_MAX_BYTES) return { problem: 'tooLarge' };
   try {
-    const dec = await decodeMono(await fileBytes(file), 22050);
-    if (!dec) return { problem: 'unreadable' };
+    const { sound: dec, long } = await decodeWithin(await fileBytes(file), 22050, { whole: true });
+    if (!dec) return { problem: long ? 'tooLong' : 'unreadable' };
     const clicks = clickBeats(dec.samples, dec.sampleRate);
     const segments = clickSegments(clicks, songBpm);
     if (!segments.length) return { problem: 'none' };
@@ -37,6 +39,7 @@ export async function clockFromClick(file: File, songBpm: number | null): Promis
 }
 
 export async function clockFromMidi(file: File, meter: Meter): Promise<ClockFile> {
+  if (file.size > PICKED_MAX_BYTES) return { problem: 'tooLarge' };
   try {
     const midi = parseMidiTempo(new Uint8Array(await fileBytes(file)));
     if (!midi) return { problem: 'notMidi' };
@@ -51,4 +54,6 @@ export const clockFileText = (problem: ClockFileProblem, t: (key: string, vars?:
     none: t('No clicks found in that file. Pick the click track on its own.'),
     notMidi: t('That is not a MIDI file we can read. Export it as a standard MIDI file.'),
     unreadable: t('That file can’t be read here.'),
+    tooLarge: t('This file is too large.'),
+    tooLong: t('That file is longer than 15 minutes. Export the click of this song on its own.'),
   })[problem];
