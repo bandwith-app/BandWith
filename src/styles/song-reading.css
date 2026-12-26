@@ -211,3 +211,19 @@
   margin-top: calc(var(--bw-deck-top) - var(--bw-display-h));
   border-top-color: transparent;
 }
+/* Two columns, the song playing or tapped: it has the whole window (reading/useSongFull.ts). The class is said
+   twice so it wins over every column rule (index.css, tablet.css). */
+:root[data-bw-two-pane] .bw-song-page.bw-song-full.bw-song-full.bw-pane-detail.bw-pane-detail.bw-pane-detail {
+  left: 0 !important;
+  right: 0 !important;
+  width: auto !important;
+  max-width: none !important;
+  padding-left: max(var(--safe-left, 0px), var(--bw-status-clear-left, 0px)) !important;
+  padding-right: max(var(--safe-right, 0px), var(--bw-status-clear-x, 0px)) !important;
+}
+:root[data-bw-song-full] :is(.bw-duo-rail, .bw-nav-bar) {
+  display: none !important;
+}
+:root[data-bw-song-full][data-bw-two-pane] body::after {
+  display: none;
+}

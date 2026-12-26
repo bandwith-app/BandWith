@@ -1,7 +1,7 @@
 import React from 'react';
 import { useT } from '@/lib/i18n';
 import type { ScoreForm } from '@/lib/score/parts';
-import { engraverChordNames, engraverRenames } from '@/lib/score/labels';
+import { namedChords, teachChords } from '@/lib/score/labels';
 import { BarsDrawnContext } from '@/lib/songPage/drawnCell';
 import { cn } from '@/app/components/ui/utils';
 
@@ -84,6 +84,47 @@ export function measureBoxes(osmd: Osmd): Box[] {
     out.push(bars > 1 ? { ...box, rest: [1, bars] } : box);
   });
   return out;
+}
+
+interface Drawn { left: number; top: number; right: number; bottom: number }
+/**
+ * The bars with the chord names above them and the notes far below the lines inside, and a little air before the
+ * bar's number: lit, the frame goes around all of it, never through a name or a note. One height for every bar of a line.
+ */
+export function roomyBoxes(boxes: Box[], drawn: { names: Drawn[]; notes: Drawn[] }): Box[] {
+  const lines: Box[][] = [];
+  for (const b of boxes) {
+    const line = lines[lines.length - 1];
+    if (line && Math.abs(line[0].top - b.top) < 1) line.push(b);
+    else lines.push([b]);
+  }
+  let above = 0;
+  return lines.flatMap((line, i) => {
+    const { top, height, left } = line[0];
+    const right = Math.max(...line.map((b) => b.left + b.width));
+    const beside = (d: Drawn) => d.right > left && d.left < right;
+    // Down to the name's own capitals: what stands over it (a part's name) stays out.
+    const up = Math.min(top, ...drawn.names.filter((n) => beside(n) && n.bottom > top - 12 && n.top < top && n.top > above - 2).map((n) => n.top + 1));
+    const next = lines[i + 1]?.[0].top ?? Infinity;
+    const down = Math.min(next, Math.max(top + height, ...drawn.notes.filter((n) => beside(n) && n.top > top && n.top < top + height + 12).map((n) => n.bottom + 3)));
+    above = top + height;
+    return line.map((b) => {
+      const by = b.left === left ? Math.min(5, left) : 0;
+      return { ...b, left: b.left - by, width: b.width + by, top: up, height: down - up };
+    });
+  });
+}
+/** The chord names (not the words under the lines, nor a bar's number) and the heads of the notes, as they were drawn. */
+function drawnIn(host: HTMLElement): { names: Drawn[]; notes: Drawn[] } {
+  const o = host.getBoundingClientRect();
+  const at = (e: Element) => {
+    const r = e.getBoundingClientRect();
+    return { left: r.left - o.left, top: r.top - o.top, right: r.right - o.left, bottom: r.bottom - o.top };
+  };
+  return {
+    names: [...host.querySelectorAll('svg text')].filter((e) => /^(?:[A-G]|N\.C)/.test(e.textContent?.trim() ?? '')).map(at),
+    notes: [...host.querySelectorAll('.vf-notehead')].map(at),
+  };
 }
 
 /** One moment of a bar on one staff, a note, a chord or a rest: `t` from the start of its bar, in whole notes. */
@@ -250,14 +291,9 @@ export const ScoreSheet: React.FC<{
           rules.MaximumLyricsElongationFactor = 5;
           rules.ChordSymbolTextHeight = 2.4;
         }
-        rules.resetChordAccidentalTexts?.(rules.ChordAccidentalTexts, true);
-        const kinds = lib.ChordSymbolEnum as unknown as Record<string, number>;
-        for (const [name, text] of Object.entries(engraverChordNames())) {
-          if (typeof kinds[name] === 'number') rules.ChordSymbolLabelTexts.setValue(kinds[name], text);
-        }
-        const renames = engraverRenames();
-        for (const c of (rules.CustomChords ?? []) as { alternateName: string }[]) c.alternateName = renames[c.alternateName] ?? c.alternateName;
-        await o.load(xml);
+        const text = namedChords(xml);
+        teachChords(lib, rules);
+        await o.load(text);
         if (!live) return;
         osmd.current = o;
         setLoaded(xml);
@@ -284,7 +320,7 @@ export const ScoreSheet: React.FC<{
       o.render();
       host.current?.querySelectorAll('svg').forEach((svg) => svg.setAttribute('aria-hidden', 'true'));
       if (wantsNotes && host.current) setNotes(measureNotes(o, host.current));
-      setBoxes(measureBoxes(o));
+      setBoxes(host.current ? roomyBoxes(measureBoxes(o), drawnIn(host.current)) : measureBoxes(o));
     } catch {
       setFailed('file');
     }

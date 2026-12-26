@@ -54,7 +54,10 @@ test('@smoke a Drive recording that can’t play: the whole message, inside the 
   await app.settle();
   if ((await player.count()) === 0) {
     // One page at a time: a song closed is over. The list's own Play button plays it in the mini player.
-    await app.page.getByRole('button', { name: app.t('Play {title}', { title: 'Paper Boats' }), exact: true }).filter({ visible: true }).first().click();
+    const again = app.page.getByRole('button', { name: app.t('Play {title}', { title: 'Paper Boats' }), exact: true }).filter({ visible: true });
+    // A tablet's list has no Play (its rows open the song beside it): the message is on the song's page, checked above.
+    if ((await again.count()) === 0) return;
+    await again.first().click();
   }
   const alert = player.getByRole('alert');
   await expect(alert).toHaveText(msg, { timeout: 15_000 });
@@ -71,7 +74,7 @@ test('@smoke a Drive recording that can’t play: the whole message, inside the 
   const a = (await alert.boundingBox())!;
   expect(a.y + a.height).toBeLessThanOrEqual(box.y + box.height + 1);
 
-  // A two-page Duo (not a tablet): on the trailing page, not across the fold.
+  // A two-page Duo (not a tablet): on one page, not across the fold. Played from the list, it is over the list.
   const trailingX = await app.page.evaluate(() => {
     const root = document.documentElement;
     if (!root.hasAttribute('data-bw-two-pane') || root.hasAttribute('data-bw-wide')) return null;
@@ -82,7 +85,7 @@ test('@smoke a Drive recording that can’t play: the whole message, inside the 
     probe.remove();
     return x;
   });
-  if (trailingX !== null) expect(box.x).toBeGreaterThanOrEqual(trailingX - 1);
+  if (trailingX !== null) expect(box.x >= trailingX - 1 || box.x + box.width <= trailingX + 1, `on one page: ${box.x}..${box.x + box.width}, the other starts at ${trailingX}`).toBe(true);
 
   // It still offers to open the link, and Stop closes it.
   await expect(player.getByRole('button', { name: app.t('Open the link') })).toBeVisible();
