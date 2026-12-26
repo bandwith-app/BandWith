@@ -11,7 +11,7 @@ import { chordRow, closeLyrics, openLyrics, parseInline, parseLyrics, splitChord
 import { useOptionalBand } from '@/lib/BandContext';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { openChordEditor, SONG_SAVED } from '@/app/components/songs/ChordEditor';
-import { keyLabel } from '@/lib/ireal';
+import { asSongChart, keyLabel } from '@/lib/ireal';
 import { ChordToken } from './MusicSymbol';
 import { transposeChord } from '@/lib/transpose';
 import { TransposeControl, TransposeProvider, useSongTranspose, useTranspose } from './Transpose';
@@ -388,7 +388,7 @@ export const LyricsViewer: React.FC = () => {
   const kind = songViewLabel(view, tr);
   // Transpose on this device: only when there are chords to move.
   const [semitones, setSemitones] = useSongTranspose(doc?.songId);
-  const songKey = doc?.songKey || keyLabel(doc?.chart?.key) || null;
+  const songKey = doc?.songKey || keyLabel(asSongChart(doc?.chart)?.key) || null;
   const hasChords = hasChart || /\[[A-G][^\]\s]{0,15}\]/.test(doc?.lyrics || '');
   // My notes and files on this band song (109), only for its band's members.
   const bandId = doc?.bandId ?? band?.selectedBand?.id ?? null;
