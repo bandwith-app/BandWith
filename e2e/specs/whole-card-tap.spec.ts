@@ -87,7 +87,7 @@ test.describe('whole-card tap, Band members', () => {
     await row.getByRole('button', { name: /Marta C\./ }).last().click();
     await app.settle();
     await expect(app.page.locator('.bw-member-detail').filter({ visible: true })).toHaveCount(0);
-    await app.page.getByTestId('menu-backdrop').click(); // a tap anywhere else closes the menu, and nothing more
+    await app.page.getByTestId('menu-backdrop').click({ position: { x: 3, y: 3 } }); // a tap anywhere else closes the menu, and nothing more
     await expect(app.page.getByRole('menu')).toHaveCount(0);
     await app.settle();
     // The row's own padding: the strip above the name, outside its button's box

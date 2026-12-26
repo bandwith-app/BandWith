@@ -65,6 +65,19 @@ async function weddingWithNoa(app: App, over: Record<string, unknown> = {}, extr
   });
 }
 
+/** Noa plays for Marta: her place asks for nobody else, and the request opens from Noa's own row. */
+async function openBookedSub(app: App): Promise<Locator> {
+  await openEvent(app, SEED.wedding);
+  await eventDetail(app).getByRole('button', { name: new RegExp(escapeRe(app.t('Open lineup details'))) }).first().click();
+  const lineup = app.page.getByRole('dialog').filter({ visible: true }).last();
+  await expect(lineup.getByRole('group', { name: 'Marta C.' }).getByRole('button', { name: app.t('Find a sub', { context: 'button' }) })).toHaveCount(0);
+  await lineup.getByRole('button', { name: /^Noa B\./ }).click();
+  const sheet = dialog(app, 'Find a sub');
+  await expect(sheet).toBeVisible();
+  await app.settle();
+  return sheet;
+}
+
 /** Wedding → lineup details → Find a sub next to that musician. */
 async function findSubFor(app: App, name: string): Promise<Locator> {
   await openEvent(app, SEED.wedding);
@@ -179,15 +192,7 @@ test('194: deleting a gig with Noa booked asks to tell Noa first @smoke', async 
 
 test('195: cancelling a booked sub asks first, and Keep keeps them @smoke', async ({ app }) => {
   await weddingWithNoa(app);
-  await openEvent(app, SEED.wedding);
-  await eventDetail(app).getByRole('button', { name: new RegExp(escapeRe(app.t('Open lineup details'))) }).first().click();
-  const lineup = app.page.getByRole('dialog').filter({ visible: true }).last();
-  // Noa plays for Marta: her place asks for nobody else, and the request opens from Noa's own row.
-  await expect(lineup.getByRole('group', { name: 'Marta C.' }).getByRole('button', { name: app.t('Find a sub', { context: 'button' }) })).toHaveCount(0);
-  await lineup.getByRole('button', { name: /^Noa B\./ }).click();
-  const sheet = dialog(app, 'Find a sub');
-  await expect(sheet).toBeVisible();
-  await app.settle();
+  const sheet = await openBookedSub(app);
   await sheet.getByRole('button', { name: app.t('Cancel request') }).click();
   const ask = app.page.getByRole('dialog', { name: app.t('Cancel {name}’s booking?', { name: 'Noa B.' }) });
   await expect(ask).toBeVisible();
@@ -229,7 +234,7 @@ test('196: a sub asked for Marta moves to Jonah’s spot in one step @smoke', as
 
 test('197: a sub who said yes for $300 shows the agreed fee @smoke', async ({ app }) => {
   await weddingWithNoa(app);
-  const sheet = await findSubFor(app, 'Marta C.');
+  const sheet = await openBookedSub(app);
   await expect(sheet).toContainText(app.t('Accepted'));
   await expect(sheet).toContainText(app.t('{fee} agreed', { fee: '$300' }));
   await expect(sheet).toContainText(app.t('Send recap'));
