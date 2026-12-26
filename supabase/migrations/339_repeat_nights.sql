@@ -12,8 +12,8 @@
 --   2. Offline copies. The window (178) and the refresh (170) look at the next night; a changed setlist
 --      makes the copies of any series still going "not ready" (235).
 --      A series is offered once. Its next nights are told only to who downloaded after the last time
---      they were told: "Not now", or no answer, ends it for that series (the day-before reminder stays
---      for what doesn't repeat). An invitation keeps its night in data.night: no night is told twice.
+--      they were told: "Not now", or no answer, ends it for that series. The day-before reminder stays as
+--      today, for what doesn't repeat and for a series' first night. An invitation keeps its night in data.night: no night is told twice.
 --      A copy is ready only for the night it was made for (bw_live_pack_night_passed marks the others
 --      with 235's partial, before an invitation and before an admin's Remind); the phone reports its next save.
 --      "Today" is the band's day (292's bw_sub_email_today), no longer the server's: at 8 PM in New York
@@ -220,6 +220,7 @@ $a$,
     SELECT w.*, m.u, coalesce(pr.live_pack_auto, false) AS auto,
            -- 339: one that repeats is offered once; its next nights only to who downloaded since the last time.
            coalesce(e.is_recurring, false) AS repeats,
+           w.event_date = public.bw_event_night_from(coalesce(e.event_date, e.date), true, e.recurrence_rule, coalesce(e.event_date, e.date)) AS first_night,
            (SELECT max(s.downloaded_at) FROM public.live_pack_status s WHERE s.event_id = w.event_id AND s.user_id = m.u) AS downloaded,
            EXISTS (SELECT 1 FROM public.notifications o
                     WHERE o.user_id = m.u AND o.type = 'live_pack_ready' AND o.data ->> 'kind' = 'invite' AND o.data ->> 'event_id' = w.event_id::text
@@ -240,7 +241,7 @@ $a$,
     IF r.sent = 0 OR (r.repeats AND NOT r.told AND r.downloaded > r.last_sent) THEN
 $b$),
     ('public.bw_live_pack_invite_sweep(uuid)', $a$    ELSIF r.sent = 1 AND r.event_date = current_date + 1 AND $a$,
-     $b$    ELSIF r.sent = 1 AND NOT r.repeats AND r.event_date = v_today + 1 AND $b$),
+     $b$    ELSIF r.sent = 1 AND (r.first_night OR NOT r.repeats) AND r.event_date = v_today + 1 AND $b$),
     -- Member numbers: a rehearsal that repeats brings its nights in the period.
     -- Worked out once (materialized), not again for each member.
     ('public.bw_member_stats(uuid, date, date, date)', $a$  WITH ev AS (

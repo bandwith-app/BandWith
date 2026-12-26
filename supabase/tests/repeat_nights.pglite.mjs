@@ -5,21 +5,22 @@
 //      a band with none; who reads whose;
 //   2. offline copies: the next night is in the window (its day and its words); a series is offered once, its next
 //      nights are told only to who downloaded since, never twice; an invitation of before 339 was the first night's;
-//      the day-before reminder only for what doesn't repeat;
+//      the day-before reminder for what doesn't repeat and for a series' first night;
 //      ended, taken out, cancelled, deleted, more than 7 days away: nobody is told;
 //   3. a copy downloaded for a night that has passed isn't ready any more, for the sweep and for Remind; one downloaded since is;
 //   4. a changed setlist or song: the phones are refreshed and the copies not ready, after the first night too;
 //   5. around midnight: bands fourteen hours ahead and twelve behind the server;
 //   6. the server's nights are the app's (the vectors of src/lib/__tests__/recurrence*.test.ts);
 //   7. a big band's numbers, and a song in many sets, come at once (a band's time zone is slow to read);
-//   8. twice, the check, the rights, the undo.
+//   8. undone and done again, and after 198 run again alone;
+//      twice, the check, the rights, the undo.
 // Failing first: with /dev/null as 339 the first lines fail.
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node repeat_nights.pglite.mjs <repo>
 import { PGlite } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
 import { uuid_ossp } from '@electric-sql/pglite/contrib/uuid_ossp';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const REPO = process.argv[2];
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/339_repeat_nights.sql`;
@@ -201,13 +202,24 @@ const gone = (e) => q(`DELETE FROM events WHERE id = $1`, [e]);
   same((await told(e)).length, 2, 'the day before a night nobody is asked twice');
   await gone(e);
 }
-for (const [rule, rounds, what] of [[null, ['1', '2'], 'a rehearsal that does not repeat: asked, and once more the day before, as today'], [weekly(), ['1'], 'a series: asked once, on its first night too']]) {
+for (const [rule, rounds, what] of [[null, ['1', '2'], 'a rehearsal that does not repeat: asked, and once more the day before, as today'], [weekly(), ['1', '2'], 'the first night of a series: the same']]) {
   const e = await series(await day(1), rule);
   await sweep();
   await q(`UPDATE notifications SET created_at = now() - interval '2 days' WHERE type = 'live_pack_ready'`);
   await sweep();
   await sweep();
   same((await told(e)).map((n) => n.round), rounds, what);
+  await gone(e);
+}
+{
+  // Weekly since last week: tonight's is its second night. Leo downloaded the first one's.
+  const e = await series(await day(-6), weekly());
+  await q(`INSERT INTO live_pack_status (event_id, user_id, device_id, version, downloaded_at) VALUES ($1, $2, 'phone', 'v1', now() - interval '8 days')`, [e, LEO]);
+  await sweep();
+  same((await told(e)).map((n) => n.round), ['1'], 'the second night of a series, offered then for the first time');
+  await q(`UPDATE notifications SET created_at = now() - interval '2 days' WHERE type = 'live_pack_ready'`);
+  await sweep();
+  same((await told(e)).map((n) => n.round), ['1'], 'and no reminder the day before: only the first night has it');
   await gone(e);
 }
 for (const [what, first, rule, more, want] of [
@@ -361,5 +373,13 @@ await db.exec(undoOf(MIG));
 await db.exec(undoOf(MIG));
 const left = schemaDiff(before, await schemaOf(db));
 ok(left.length === 0, `the undo, run twice, leaves the database of before (${left.join('; ')})`);
+const works = async () => (await q(readFileSync(`${REPO}/supabase/checks/339_repeat_nights.sql`, 'utf8'))).every((r) => r.ok === true);
+await db.exec(readFileSync(MIG, 'utf8'));
+same([await works(), schemaDiff(mine, await schemaOf(db))], [true, []], 'undone and done again: as it was');
+// 198 run again alone brings its own bodies back, Remind's too: 339 after it.
+await db.exec(readFileSync(readdirSync(`${REPO}/supabase/migrations`).filter((x) => x.startsWith('198_')).map((x) => `${REPO}/supabase/migrations/${x}`)[0], 'utf8'));
+same(await works(), false, '198 run again alone: the check says so');
+await db.exec(readFileSync(MIG, 'utf8'));
+same(await works(), true, 'and 339 after it puts it right');
 console.log(fails ? `\n${fails} FAILED` : '\nall ok');
 process.exit(fails ? 1 : 0);
