@@ -149,7 +149,7 @@ describe('a saved setlist over a gig’s: the keys are the ones on screen', () =
     await put(GIG, [[X, 'E'], [Y, null]]);
     render(<Page songs={await asPlayed()} />);
     act(() => draft.remove(draft.sets[0].uid, draft.sets[0].songs[0].uid));
-    act(() => draft.add(draft.sets[0].uid, [{ id: X, title: 'Hudson Line', key: 'C' }]));
+    act(() => draft.add(draft.sets[0].uid, [{ id: X, title: 'Hudson Line', artist: null, key: 'C' }]));
     await save();
     expect(await keysIn(GIG)).toEqual([[Y, null], [X, null]]);
   });
