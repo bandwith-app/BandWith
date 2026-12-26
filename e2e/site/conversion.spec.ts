@@ -265,6 +265,12 @@ test.describe('home hero: the web app is the main door', () => {
     let answer: () => void = () => {};
     const answered = new Promise<void>((r) => { answer = r; });
     await page.route('**/rest/v1/rpc/bw_store_banner', async (r) => { await answered; await r.fulfill({ contentType: 'application/json', body: '{"ios":false,"android":false}' }); });
+    // Here the answer is what gives the room back. The page's own "no card 6 s on" give-back (partials/head.html)
+    // would do it first on a slow runner, before there is anything to measure.
+    await context.addInitScript(() => {
+      const later = window.setTimeout.bind(window);
+      window.setTimeout = ((fn: TimerHandler, ms?: number, ...args: unknown[]) => (ms === 6000 ? 0 : later(fn, ms, ...args))) as typeof window.setTimeout;
+    });
     await page.goto('/features/stage/#try');
     await ready(page);
     const look = async () => {

@@ -45,6 +45,9 @@ export const useCountInStrip = () => useSyncExternalStore(subscribe, () => strip
 /** How much of a scrolling box's top the strip covers now. */
 export const countInCover = (boxTop: number): number => (strip ? Math.max(0, strip.bottom - boxTop) : 0);
 
+/** Lines to read after the first while the band is counted in. */
+const AHEAD = 2;
+
 /** Air between the strip and the song. */
 const GAP = 12;
 
@@ -186,12 +189,25 @@ export function useCountInRoom(ref: React.RefObject<HTMLElement | null>, { songI
     const box = column(el);
     if (!box) return;
     const r = el.getBoundingClientRect();
-    const top = Math.max(box.getBoundingClientRect().top, now.bottom);
+    const boxTop = box.getBoundingClientRect().top;
+    const top = Math.max(boxTop, now.bottom);
+    const before = (els: Iterable<Element>) => Array.from(els).filter((e) => e.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING && e.textContent?.trim());
+    // The chord row looping under these lines pins at the box's top (StageFollow): the line goes under it.
+    const row = before(el.closest('section')?.querySelectorAll('[data-chord-row]') ?? []).pop();
+    const pinned = row ? Math.max(0, boxTop + row.getBoundingClientRect().height + 4 - top) : 0;
     const bottom = Math.min(box.getBoundingClientRect().bottom, window.innerHeight);
-    if (r.top >= top && r.bottom <= bottom) return;
-    // A third of the way down what can be read, as the follow scroll puts it.
-    const room = Math.max(0, bottom - top - r.height);
-    box.scrollTop = Math.max(0, box.scrollTop + r.top - top - Math.max(GAP, room / 3));
+    // Read with the lines after it: on a phone sideways the rows above the song left the first one alone.
+    const lines = el.matches('[data-line]') ? Array.from(root.querySelectorAll('[data-line]')).filter((l) => l.textContent?.trim()) : [el];
+    const last = lines[Math.min(lines.length - 1, lines.indexOf(el) + AHEAD)] ?? el;
+    const ends = Math.max(r.bottom, last.getBoundingClientRect().bottom);
+    if (r.top >= top + pinned && ends <= bottom) return;
+    // A third of the way down what can be read, as the follow scroll puts it, if the lines after it fit there.
+    const room = Math.max(0, bottom - top - (ends - r.top));
+    let gap = Math.max(GAP, pinned, room / 3);
+    // The section's name (or a line before) across the edge: whole if there is room for it, else out of sight.
+    const across = before(root.querySelectorAll('h3, [data-line]')).filter((e) => e !== row).map((e) => e.getBoundingClientRect()).find((e) => r.top - e.top > gap && r.top - e.bottom < gap);
+    if (across) gap = r.top - across.top <= Math.max(gap, room) ? r.top - across.top : Math.max(pinned, r.top - across.bottom);
+    box.scrollTop = Math.max(0, box.scrollTop + r.top - top - gap);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `first` reads this render's first line
   }, [ref, mine, now, songId, startsAt]);
 }

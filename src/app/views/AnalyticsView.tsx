@@ -338,9 +338,9 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         {isAdmin && (
           <>
             {' '}
-            <button type="button" data-testid="analytics-window-plan" onClick={openPlanScreen} className="underline underline-offset-2 text-foreground font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
+            <PillButton size="sm" variant="outline" fullWidth={false} className="mt-2" data-testid="analytics-window-plan" onClick={openPlanScreen}>
               {t('See your plan')}
-            </button>
+            </PillButton>
           </>
         )}
       </p>
@@ -388,7 +388,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
             >
               <div className="flex items-baseline justify-between gap-3 min-w-0" aria-hidden>
                 <span className="flex items-baseline gap-2 min-w-0">
-                  <span className="bw-label-md truncate">{typeLabels[row.type]}</span>
+                  <span className="bw-label-md [overflow-wrap:anywhere]">{typeLabels[row.type]}</span>
                   <span className="bw-body-sm text-muted-foreground shrink-0">{gigsText(row.count)}</span>
                 </span>
                 <span className="bw-label-md shrink-0 tabular-nums">{money(row.total)}</span>
@@ -686,7 +686,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
             {t('Open Money flow')}
           </PillButton>
         )}
-        {windowNote}
+        {!fold && windowNote}
       </MoneyCard>
     ) : null;
   const monthCard = cashMonthCard ?? bookedMonthCard;
@@ -785,6 +785,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
                 {mineCard}
                 {/* Duo Laptop: the year's numbers sit on the Display. */}
                 {!laptop && headline}
+                {/* Folded, the months would hide it: why the numbers stop there is said with them. */}
+                {fold && windowNote}
               </div>
               {fold ? (
                 <div className="mt-4 flex flex-col gap-3">

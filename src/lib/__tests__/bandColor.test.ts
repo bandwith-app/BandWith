@@ -22,6 +22,29 @@ const contrast = (a: string, b: string) => {
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
+type V3 = [number, number, number];
+const by = (m: V3[], v: V3) => m.map((r) => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]) as V3;
+/** How each kind of sight receives a color (Machado 2009, complete), in linear light. */
+const SEES: Record<string, V3[]> = {
+  normal: [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+  'no red': [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]],
+  'no green': [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]],
+  'no blue': [[1.255528, -0.076749, -0.178779], [-0.078411, 0.930809, 0.147602], [0.004733, 0.691367, 0.3039]],
+};
+/** The color as it is perceived (OKLab, 0 to 100): equal distances look equally different. */
+const seen = (hex: string, sight: string): V3 => {
+  const linear = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  }) as V3;
+  const light = by(SEES[sight], linear).map((c) => Math.min(1, Math.max(0, c))) as V3;
+  const cones = by([[0.4122214708, 0.5363325363, 0.0514459929], [0.2119034982, 0.6806995451, 0.1073969566], [0.0883024619, 0.2817188376, 0.6299787005]], light).map(Math.cbrt) as V3;
+  return by([[0.2104542553, 0.793617785, -0.0040720468], [1.9779984951, -2.428592205, 0.4505937099], [0.0259040371, 0.7827717662, -0.808675766]], cones).map((c) => c * 100) as V3;
+};
+const apart = (a: string, b: string, sight: string) => {
+  const [p, q] = [seen(a, sight), seen(b, sight)];
+  return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+};
 // Vitest serves no CSS: the theme is read from disk (node hidden from the app's tsconfig).
 const readTheme = async (): Promise<string> => {
   const FS = 'node:fs';
@@ -41,13 +64,27 @@ describe('the band color palette', () => {
     expect(new Set(BAND_COLORS.map((c) => c.hex.toUpperCase())).size).toBe(BAND_COLORS.length);
   });
 
-  // The band dot is ringed with the text color of the surface it sits on:
-  // black on the light theme and the lime, pink and taupe event cards, white
-  // on the dark theme, the dark sheets, Live and the blue and gray cards.
-  // 3:1 against both (WCAG 1.4.11) keeps it readable on every one of them.
-  it.each(BAND_COLORS.map((c) => [c.key, c.hex] as const))('%s reads against a black and a white ring', (_key, hex) => {
-    expect(contrast(hex, '#000000')).toBeGreaterThanOrEqual(3);
-    expect(contrast(hex, '#FFFFFF')).toBeGreaterThanOrEqual(3);
+  // The dot is ringed with the text color of the surface it sits on, black or white (BandDot):
+  // the ring is what makes it seen on every one, so a color may be light or dark, never both rings' twin.
+  it.each(BAND_COLORS.map((c) => [c.key, c.hex] as const))('%s stands out from its ring, black or white', (_key, hex) => {
+    expect(Math.max(contrast(hex, '#000000'), contrast(hex, '#FFFFFF'))).toBeGreaterThanOrEqual(4.5);
+    expect(Math.min(contrast(hex, '#000000'), contrast(hex, '#FFFFFF'))).toBeGreaterThanOrEqual(1.5);
+  });
+
+  // Owner, Dec 25: calm, and no orange, amber or yellow. Who chose one of the other six still knows it: same hue.
+  it.each(BAND_COLORS.map((c) => [c.key, c.hex] as const))('%s is calm, and still the color its admin chose', (key, hex) => {
+    const [, x, y] = seen(hex, 'normal');
+    const hue = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+    expect(Math.hypot(x, y)).toBeLessThan(18);
+    expect(hue).toBeGreaterThan(110);
+    const chosen: Partial<Record<string, number>> = { violet: 293, teal: 185, orchid: 323, cyan: 222, emerald: 151, moss: 132 };
+    if (chosen[key]) expect(Math.abs(hue - chosen[key]!), `hue ${hue}`).toBeLessThan(15);
+  });
+
+  // The old set had pairs 2 apart for who doesn't tell red from green: two bands, one dot.
+  it.each(Object.keys(SEES))('no two are alike, also with %s sight', (sight) => {
+    for (const [i, a] of BAND_COLORS.entries())
+      for (const b of BAND_COLORS.slice(0, i)) expect(apart(a.hex, b.hex, sight), `${a.key} and ${b.key}`).toBeGreaterThan(6.9);
   });
 
   // The calendar already speaks in colors: lime gig, blue rehearsal, taupe
@@ -56,9 +93,7 @@ describe('the band color palette', () => {
     const themeCss = await readTheme();
     const kinds = [...themeCss.matchAll(/--accent-(?:gig|rehearsal|quote|personal|past):\s*(#[0-9A-Fa-f]{6})/g)].map((m) => m[1]);
     expect(kinds.length).toBeGreaterThanOrEqual(5);
-    const dist = (a: string, b: string) =>
-      Math.hypot(...[1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)));
-    for (const c of BAND_COLORS) for (const k of kinds) expect(dist(c.hex, k), `${c.key} vs ${k}`).toBeGreaterThan(90);
+    for (const c of BAND_COLORS) for (const k of kinds) expect(apart(c.hex, k, 'normal'), `${c.key} vs ${k}`).toBeGreaterThan(11);
   });
 });
 

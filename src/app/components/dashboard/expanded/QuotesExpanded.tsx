@@ -15,6 +15,7 @@ import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { QuoteGroups } from '@/app/components/quotes/QuoteGroups';
 import { useQuoteSignals } from '@/app/components/quotes/useQuoteSignals';
 import type { QuoteTurn } from '@/lib/quoteTurn';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
 import { 
   Quote as MockQuote, 
@@ -206,6 +207,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   onGigChanged,
 }) => {
   const t = useT();
+  const laptop = useLaptopPose();
   const { code: bandCurrency } = useCurrency(); // re-render money labels when the band currency changes
   const { selectedBand } = useBand();
   // "New quote" and "Edit" open the wizard: fetch its code now, so it opens at once.
@@ -1182,61 +1184,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const chartMax = Math.max(12000, ...chartQuotes.map(q => q.total));
   const CHART_ROWS = 8;
 
-  return (
-    <ExpandedCardWrapper
-      backgroundColor="var(--bg)"
-      onClose={onClose}
-      origin={{ top: '40%', left: '3%', right: '58%', bottom: '42%' }}
-    >
-      <ExpandedTopBar
-        title={t('Quotes')}
-        onBack={onClose}
-        // A quote open beside the list (iPad, Duo open) gives way to the new one:
-        // the detail (z-120) would otherwise cover the wizard (z-100).
-        actions={
-          <>
-            <AcademyHelpButton article="quotes-overview" />
-            {quotes.length > 0 && (
-              <IconButton
-                label={t('Search quotes')}
-                icon={<Search />}
-                aria-expanded={searching}
-                onClick={() => {
-                  setSearching((v) => !v);
-                  setQuery('');
-                  setListFilter('all');
-                }}
-              />
-            )}
-            <IconButton label={t('New quote')} variant="filled" icon={<Plus />} onClick={startNewQuote} />
-          </>
-        }
-      />
-
-      <div
-        className="@container flex-1 flex flex-col gap-7 px-4 pt-2 max-w-[760px] w-full mx-auto bg-background text-foreground"
-        style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}
-        onClick={() => setActiveChartId(null)}
-      >
-        {searching && quotes.length > 0 && (
-          <div className="flex flex-col gap-3 min-w-0">
-            <SearchField value={query} onChange={setQuery} label={t('Search quotes')} placeholder={t('Client or event')} inline autoFocus />
-            <SegmentedTabs<QuoteListFilter>
-              label={t('Show quotes')}
-              value={listFilter}
-              onChange={setListFilter}
-              tabs={[
-                { value: 'all', label: t('All') },
-                { value: 'sent', label: t('Sent') },
-                { value: 'accepted', label: t('Accepted') },
-              ]}
-            />
-          </div>
-        )}
-
-        {/* 2.0: what the open quotes are worth, in one calm line (what waits for you is first); the chart opens under it. */}
-        {pipeline.length > 0 && !searching && (
-          <section onClick={(e) => e.stopPropagation()}>
+  /* 2.0: what the open quotes are worth, in one calm line (what waits for you is first); the chart opens under it. */
+  // Duo in Laptop pose: on the Display, above the hinge.
+  const worth = pipeline.length > 0 && !searching && (
+          <section className="max-w-[760px] w-full mx-auto" onClick={(e) => e.stopPropagation()}>
             <button
               type="button"
               aria-expanded={chartOpen}
@@ -1309,7 +1260,62 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
               </div>
             )}
           </section>
+        );
+
+  return (
+    <ExpandedCardWrapper
+      backgroundColor="var(--bg)"
+      onClose={onClose}
+      origin={{ top: '40%', left: '3%', right: '58%', bottom: '42%' }}
+    >
+      <ExpandedTopBar
+        title={t('Quotes')}
+        onBack={onClose}
+        // A quote open beside the list (iPad, Duo open) gives way to the new one:
+        // the detail (z-120) would otherwise cover the wizard (z-100).
+        actions={
+          <>
+            <AcademyHelpButton article="quotes-overview" />
+            {quotes.length > 0 && (
+              <IconButton
+                label={t('Search quotes')}
+                icon={<Search />}
+                aria-expanded={searching}
+                onClick={() => {
+                  setSearching((v) => !v);
+                  setQuery('');
+                  setListFilter('all');
+                }}
+              />
+            )}
+            <IconButton label={t('New quote')} variant="filled" icon={<Plus />} onClick={startNewQuote} />
+          </>
+        }
+        display={laptop ? worth : null}
+      />
+
+      <div
+        className="@container bw-clear-deck-bar flex-1 flex flex-col gap-7 px-4 pt-2 max-w-[760px] w-full mx-auto bg-background text-foreground"
+        style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}
+        onClick={() => setActiveChartId(null)}
+      >
+        {searching && quotes.length > 0 && (
+          <div className="flex flex-col gap-3 min-w-0">
+            <SearchField value={query} onChange={setQuery} label={t('Search quotes')} placeholder={t('Client or event')} inline autoFocus />
+            <SegmentedTabs<QuoteListFilter>
+              label={t('Show quotes')}
+              value={listFilter}
+              onChange={setListFilter}
+              tabs={[
+                { value: 'all', label: t('All') },
+                { value: 'sent', label: t('Sent') },
+                { value: 'accepted', label: t('Accepted') },
+              ]}
+            />
+          </div>
         )}
+
+        {!laptop && worth}
 
         {/* 159: the quote a notification named is gone (or couldn't be read). */}
         {missingFocus && missingFocus.state !== 'checking' && (
@@ -1342,7 +1348,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                   <h3 className="bw-h3">{t('No quotes yet')}</h3>
                   <p className="bw-body-sm text-muted-foreground">{t('Create your first quote to get started.')}</p>
                 </span>
-                <PillButton size="md" variant="dark" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={startNewQuote}>
+                <PillButton size="md" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={startNewQuote}>
                   {t('Create quote')}
                 </PillButton>
               </Card>

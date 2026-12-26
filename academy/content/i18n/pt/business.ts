@@ -1271,7 +1271,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Uma lista de tarefas é um conjunto de tarefas com um nome, escrito uma vez e usado muitas: o que fazer, quem faz e quando, contando a partir do dia do evento. Usar uma lista num show, ensaio ou orçamento copia as tarefas para esse evento, com datas reais. A partir daí elas são do evento: mudá-las ali não muda a lista." },
-        { type: "p", text: "Abra **Tarefas** em Início > **Ferramentas da banda** > **Tarefas**, ou pelo seu perfil e conta. Acima do título está escrito **Prontas para cada show**." },
+        { type: "p", text: "Abra **Listas de tarefas** em Início > **Ferramentas da banda** > **Tarefas** > **Listas de tarefas**, ou na página **Banda** > **Tarefas**. Acima do título está escrito **Prontas para cada show**." },
         {
           type: "list",
           items: [

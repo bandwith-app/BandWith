@@ -21,10 +21,16 @@ const onFold = (app: App, fold: Band) =>
     const W = window.innerWidth;
     const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (!n.textContent?.trim()) continue;
+      // What only a screen reader says ("The repeat starts here") isn't drawn.
+      if (!n.textContent?.trim() || n.parentElement?.closest('.sr-only')) continue;
       const range = document.createRange();
       range.selectNodeContents(n);
-      for (const r of range.getClientRects()) {
+      // What the music's own scroller cuts away isn't drawn either (that it ends above the fold is asked apart).
+      const cut = n.parentElement?.closest('[data-song-body]')?.getBoundingClientRect();
+      for (const box of range.getClientRects()) {
+        const r = cut
+          ? { left: box.left, right: box.right, width: box.width, top: Math.max(box.top, cut.top), bottom: Math.min(box.bottom, cut.bottom), height: Math.min(box.bottom, cut.bottom) - Math.max(box.top, cut.top) }
+          : box;
         if (r.width < 1 || r.height < 1) continue;
         if (r.bottom <= f.top + 0.5 || r.top >= f.bottom - 0.5) continue;
         const x = Math.min(Math.max((r.left + r.right) / 2, 0), W - 1);

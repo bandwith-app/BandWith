@@ -100,8 +100,8 @@ test('@smoke the editor saves tempo and key in one Save; the page and the list s
   await expect(songEditor(app)).toHaveCount(0);
   const chips = (await openSongOptions(app)).getByRole('list', { name: app.t('Song details') });
   await expect(chips).toContainText('104 BPM');
-  // Written as written: Bb, never BB.
-  await expect(chips.getByText('Bb', { exact: true })).toBeVisible();
+  // As musicians write it: B♭, never BB.
+  await expect(chips).toContainText('B♭');
 });
 
 test('@smoke Files: what the song has is one tap from Options; Add a file opens the editor on its files', async ({ app }) => {
@@ -114,6 +114,8 @@ test('@smoke Files: what the song has is one tap from Options; Add a file opens 
   await app.check('Files of the song');
   await files.getByRole('button', { name: app.t('Add a file'), exact: true }).click();
   await app.settle();
-  await expect(songEditor(app).getByTestId('slot-score')).toBeVisible();
+  // Paper Boats has no file yet: what can be added is there.
+  await expect(songEditor(app).getByRole('button', { name: app.t('Recording'), exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(songEditor(app).getByRole('button', { name: new RegExp(`^${app.t('Score', { context: 'song' })}`) })).toBeInViewport({ ratio: 1 });
   await app.check('Editor on the files');
 });

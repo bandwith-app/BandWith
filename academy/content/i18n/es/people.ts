@@ -649,7 +649,7 @@ const people: AreaText = {
 
     {
       id: "gear-inventory",
-      title: "Equipo e inventario",
+      title: "Equipo",
       summary: "La lista de equipo de la banda con categorías, estado, ubicación y de quién es cada elemento.",
       roles: ["admin", "member"],
       kind: "reference",
@@ -660,8 +660,8 @@ const people: AreaText = {
           type: "steps",
           title: "Ábrelo",
           items: [
-            "En Inicio, en **Herramientas de la banda**, toca **Equipo e inventario**.",
-            "O toca tu avatar y luego la casilla **Equipo e inventario** en **Herramientas de la banda**.",
+            "En Inicio, en **Herramientas de la banda**, toca **Equipo**.",
+            "O toca tu avatar y luego la casilla **Equipo** en **La banda**.",
           ],
         },
         {
@@ -704,7 +704,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "En **Equipo e inventario**, toca **Añadir equipo** (admins) o **Añadir mi equipo** (miembros).",
+            "En **Equipo**, toca **Añadir equipo** (admins) o **Añadir mi equipo** (miembros).",
             "En **¿Qué es?**, escribe el nombre y pulsa Intro, o toca **Añadir**. El campo queda listo enseguida para el siguiente.",
             "¿Más de uno? Escribe cuántos después del nombre, por ejemplo «Shure SM58 x4». Una línea debajo del campo dice cómo se ha leído, y **Dejar como está** lo deja como estaba.",
             "¿Ya tienes una lista? Pégala, un elemento por línea. Revisa las líneas, quita lo que no quieras y toca **Añadir {count} elementos**.",
@@ -769,7 +769,7 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "En **Equipo e inventario**, abre la pestaña **Kits** y toca **Nuevo kit**.",
+            "En **Equipo**, abre la pestaña **Kits** y toca **Nuevo kit**.",
             "Escribe el **Nombre del kit** (hasta 80 caracteres).",
             "En **Qué lleva**, escribe en **Busca o añade equipo** y marca lo que la banda ya tiene. Lo que aún no tiene lo añades ahí mismo: va a la vez al equipo y al kit.",
             "En **Detalles** hay sitio para **Notas**, por ejemplo cómo se carga.",

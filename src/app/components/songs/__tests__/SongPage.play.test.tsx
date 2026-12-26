@@ -202,6 +202,8 @@ describe('with nothing to listen to', () => {
     const { p } = show();
     press();
     expect(page().querySelector('[data-song-count]')!.textContent).toContain('Count-in · 120 BPM');
+    // One card, also while the menu that had Play goes away.
+    expect(page().querySelectorAll('[data-song-count]')).toHaveLength(1);
     expect(away()).toBe(true);
     wait(50);
     expect(lit().join()).toContain('Harbor lights');
@@ -760,13 +762,19 @@ describe('opened from a setlist', () => {
     expect(chords()).not.toBe(moved);
   });
 
-  it('with my own key on top, the place in the setlist still comes before it: the line is cut at its end', () => {
+  it('with my own key on top: the key, mine, the place in the setlist, its name; mine is bold, not in another color', () => {
     localStorage.setItem(`bw-transpose:${song.id}`, '1');
     show({ setlist: set({ key: setKeyAt(song.key!, 2) }) });
     const said = page().querySelector('[data-song-head]')!.textContent!;
     const place = page().querySelector('[data-set-place]')!.textContent!;
-    expect(said).toContain('My key');
-    expect(said.indexOf(place)).toBeLessThan(said.indexOf('My key'));
+    const at = [said.indexOf('semitones up from'), said.indexOf('My key'), said.indexOf(place), said.indexOf('Rooftop set')];
+    expect(at.every((n) => n >= 0)).toBe(true);
+    expect(at).toEqual([...at].sort((a, b) => a - b));
+    // Two keys and a setlist: no tempo, no status beside them.
+    expect(said).not.toContain('BPM');
+    expect(page().querySelector('[data-menu="top"]')?.textContent ?? '').not.toMatch(/BPM|Learning/);
+    const mine = [...page().querySelectorAll<HTMLElement>('[data-song-head] .font-semibold')].find((x) => x.textContent!.includes('My key'))!;
+    expect(mine.className).not.toContain('accent-personal');
   });
 
   it('a member reads the key of the setlist, with no way to change it', () => {
@@ -936,11 +944,11 @@ describe('opened from a setlist', () => {
     const empty = { ...song, lyrics: '', chord_chart: null } as unknown as Song;
     const setlist = set({ start: { n: 1, wait: true } });
     const { unmount } = show({ song: empty, setlist });
-    expect(music().textContent).toContain('Nothing to play here');
-    // Only what comes next and when: nothing louder to press while the setlist is playing.
+    expect(music().textContent).toContain('No lyrics or chart yet');
+    // What comes next and when; adding the words is there, never louder than that.
     expect(soon()!.textContent).toContain('Goes on in 10 s');
     expect(soon()!.textContent).toContain('Paper Boats');
-    expect(within(page()).queryByRole('button', { name: 'Add lyrics & chords' })).toBeNull();
+    expect(within(page()).getByRole('button', { name: 'Add lyrics' }).getAttribute('data-variant')).toBe('outline');
     wait(4000);
     expect(soon()!.textContent).toContain('Goes on in 6 s');
     wait(6100);
@@ -955,7 +963,7 @@ describe('opened from a setlist', () => {
 
   it('a recording and no words yet: Play is the one lime button, adding the words is beside it', () => {
     show({ song: { ...withFile, lyrics: '', chord_chart: null } as unknown as Song });
-    expect(within(page()).getByRole('button', { name: 'Add lyrics & chords' }).getAttribute('data-variant')).toBe('outline');
+    expect(within(page()).getByRole('button', { name: 'Add lyrics' }).getAttribute('data-variant')).toBe('outline');
     expect([...page().querySelectorAll('[data-variant="primary"]')].map((b) => b.getAttribute('data-play'))).toEqual(['stopped']);
   });
 

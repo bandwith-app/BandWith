@@ -33,11 +33,13 @@ export const RsvpChoiceCard: React.FC<{
   variant?: 'card' | 'bar';
   /** The answer is still waiting on this phone: said so, never as a saved pill. */
   sending?: string | null;
-}> = ({ title, current, onChoose, caption, variant = 'card', sending }) => {
+  /** Opened by a "Change" somewhere else: the two answers at once, and this when one is saved. */
+  onDone?: () => void;
+}> = ({ title, current, onChoose, caption, variant = 'card', sending, onDone }) => {
   const t = useT();
   const [busy, setBusy] = useState<RsvpStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(!!onDone);
   const selected = toStatus[current];
 
   const choose = async (status: RsvpStatus) => {
@@ -47,6 +49,7 @@ export const RsvpChoiceCard: React.FC<{
     try {
       await onChoose(status);
       setEditing(false);
+      onDone?.();
     } catch (e: any) {
       // Only words written for people (188, 316): anything else is the server's own.
       setError(e instanceof UserError ? e.message : t('Could not save your answer. Please try again.'));
@@ -64,7 +67,7 @@ export const RsvpChoiceCard: React.FC<{
   if (answered && !editing && !busy && !error) {
     return (
       <section
-        className="dark bg-sheet text-sheet-foreground rounded-[16px] pl-5 pr-3 py-3 flex items-center gap-3"
+        className="bg-card rounded-[16px] pl-5 pr-3 py-3 flex items-center gap-3"
         aria-label={t('Your RSVP')}
       >
         <span className="bw-label-sm min-w-0">{t('Your answer')}</span>
@@ -88,13 +91,13 @@ export const RsvpChoiceCard: React.FC<{
   const bar = variant === 'bar';
   return (
     <section
-      className={bar ? 'flex flex-col gap-2.5' : 'dark bg-sheet text-sheet-foreground rounded-[16px] p-5 flex flex-col gap-4'}
+      className={bar ? 'flex flex-col gap-2.5' : 'bg-card rounded-[16px] p-5 flex flex-col gap-4'}
       aria-label={bar ? t('Your RSVP') : undefined}
     >
       {!bar && <span className="bw-label-sm">{t('Your RSVP')}</span>}
       <h2 className={bar ? 'bw-label-md' : 'bw-h1'}>{title}</h2>
       {selected === 'maybe' && (
-        <p className="bw-body-sm text-sheet-foreground/80">{t('Your answer was Maybe. Can you say yes or no now?')}</p>
+        <p className="bw-body-sm text-muted-foreground">{t('Your answer was Maybe. Can you say yes or no now?')}</p>
       )}
       <div role="radiogroup" aria-label={t('Your RSVP')} className="grid grid-cols-2 gap-2">
         {options.map((o) => {
@@ -123,7 +126,7 @@ export const RsvpChoiceCard: React.FC<{
           {error}
         </p>
       )}
-      {caption && <p className="bw-body-sm text-sheet-foreground/80">{caption}</p>}
+      {caption && <p className="bw-body-sm text-muted-foreground">{caption}</p>}
     </section>
   );
 };

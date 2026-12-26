@@ -20,7 +20,7 @@ import {
   Repeat,
 } from '@/app/components/icons';
 import { createPortal } from 'react-dom';
-import { IconButton, NavBackButton, Tag, SearchField, Card } from '@/app/components/bw/Screen';
+import { IconButton, NavBackButton, SearchField, Card } from '@/app/components/bw/Screen';
 import { useRailOwnsChrome, useRailSearch } from '@/lib/railActions';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
@@ -35,10 +35,11 @@ import { EventData } from '@/app/components/dashboard/EventCard';
 import { t, useT, dateName, intlLocale, localDecimal, weekdayInitials, getLocale } from '@/lib/i18n';
 import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
 import { EventsSkeleton } from '@/app/components/ui/EventsSkeleton';
-import { parseLocalDate, toLocalDateString } from '@/lib/dates';
-import { BandDot, DotText, EventMark, type EventKind } from '@/app/components/bw';
+import { parseLocalDate, showsYear, toLocalDateString } from '@/lib/dates';
+import { BandDot, EventMark, type EventKind } from '@/app/components/bw';
 import type { BandColor } from '@/lib/bandColor';
-import { DateRow, Fact } from '@/app/components/calendar/DateRow';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { BandFact, DateRow, Fact } from '@/app/components/calendar/DateRow';
 import { FilterMenu } from '@/app/components/calendar/FilterMenu';
 import { DateHoldCard } from '@/app/components/dashboard/DateHoldCard';
 import { PollRow } from '@/app/components/calendar/PollRow';
@@ -339,6 +340,18 @@ const keepPopoverInView = (el: HTMLElement | null) => {
   el.scrollIntoView({ block: 'nearest' });
 };
 
+/** The day opened under the month: its name, one fact about it, and the way out. */
+const DayHead: React.FC<{ day: Date; close: string; onClose: () => void; children: React.ReactNode }> = ({ day, close, onClose, children }) => (
+  <div className="flex items-start justify-between gap-3">
+    <div className="min-w-0 flex flex-col gap-1">
+      <span className="bw-label-sm">{day.toLocaleDateString(intlLocale(), { weekday: 'long' })}</span>
+      <h3 className="bw-h1">{day.toLocaleDateString(intlLocale(), { month: 'long', day: 'numeric' })}</h3>
+      <span data-testid="day-fact" className="bw-label-sm text-muted-foreground">{children}</span>
+    </div>
+    <IconButton label={close} size="sm" icon={<X />} onClick={onClose} />
+  </div>
+);
+
 export const EventsView: React.FC<EventsViewProps> = ({
   loading = false,
   loadFailed = false,
@@ -532,7 +545,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
     if (bands.length > 1) for (const b of bands) if (b.color) map[b.id] = { name: b.name, color: b.color };
     return map;
   }, [bands]);
-  const bandMarkOf = (event: { band_id?: string | null }) => (event.band_id ? bandMarks[event.band_id] : undefined);
+
+  // Bands are told apart only where they are mixed: with one of them picked, everything on the page is its own.
+  const mixed = bands.length > 1 && (selectedBandPill === ALL_BANDS || selectedBandPill === 'all');
+  const bandMarkOf = (event: { band_id?: string | null }) => (mixed && event.band_id ? bandMarks[event.band_id] : undefined);
 
   // The band whose free count the day panel shows: the one picked, or the only one.
   const countBandId =
@@ -792,7 +808,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             {!hasEvents && (loadFailed ? (
               <LoadFailed compact message={t('Couldn’t load your calendar')} onRetry={onRetryLoad} />
             ) : saidNoOn(dateKey).length ? null : (
-              <p className="bw-body-md text-sheet-foreground/80">{t('Nothing scheduled on this day.')}</p>
+              <p className="bw-body-md text-muted-foreground">{t('Nothing scheduled on this day.')}</p>
             ))}
             {ahead && (onAddPersonalGig || onProposeRehearsal) && (
               // Side by side while the words fit, one under the other when they don't.
@@ -997,8 +1013,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
       });
     });
     return { plannerEvents: list, plannerSource: source };
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- bandMarkOf reads bandMarks
-  }, [eventDatesMap, t, adminOfBand, bandMarks]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- bandMarkOf reads bandMarks and mixed
+  }, [eventDatesMap, t, adminOfBand, bandMarks, mixed]);
   const [plannerDate, setPlannerDate] = useState(todayStr);
   const selectPlannerDate = (date: string) => {
     setPlannerDate(date);
@@ -1108,7 +1124,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           as="row"
           domId={domId}
           hold={event.holdOf}
-          showBand={bands.length > 1}
+          showBand={mixed}
           bandColor={bandMarks[event.holdOf.bandId]?.color}
           onOpen={() => onEventClick(event)}
           onShowToast={onShowToast}
@@ -1170,12 +1186,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         facts={
           <>
             {nights && <Fact>{t('then {dates}', { dates: nights.slice(1).map((d) => dateName(parseLocalDate(d), { month: 'short', day: 'numeric' })).join(', ') })}</Fact>}
-            {bands.length > 1 && event.band_name && (
-              <Fact data-band-chip className="max-w-[140px]">
-                {bandMarkOf(event) && <BandDot color={bandMarkOf(event)!.color} size={8} />}
-                <span className="min-w-0 truncate">{event.band_name}</span>
-              </Fact>
-            )}
+            {mixed && event.band_name && event.band_id && <BandFact name={event.band_name} color={bandMarkOf(event)?.color} />}
           </>
         }
       />
@@ -1183,7 +1194,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   };
 
   /** The same, under a day of the month: after what is on, never one of its events. */
-  const declinedOn = (dateKey: string, tone: 'sheet' | 'deck') => {
+  const declinedOn = (dateKey: string) => {
     const list = saidNoOn(dateKey);
     if (!list.length) return null;
     return (
@@ -1193,13 +1204,13 @@ export const EventsView: React.FC<EventsViewProps> = ({
             key={String(ev.id)}
             type="button"
             onClick={() => onEventClick(ev)}
-            className={cn('w-full min-h-14 flex items-center gap-3 rounded-[16px] p-3 text-left cursor-pointer active:scale-[0.99] transition-transform border-[1.5px]', tone === 'sheet' ? 'border-sheet-foreground/25' : 'border-foreground/25')}
+            className="w-full min-h-14 flex items-center gap-3 rounded-[16px] p-3 text-left cursor-pointer active:scale-[0.99] transition-transform border-[1.5px] border-foreground/25"
           >
             <span className="saturate-0 opacity-70"><EventMark kind={calendarKind(ev)} size={24} /></span>
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
               <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{ev.title}</span>
-              <span className={cn('bw-body-sm', tone === 'sheet' ? 'text-sheet-foreground/70' : 'text-muted-foreground')}>
-                {given[ev.eventId!]?.answer === 'yes' ? t("You're in") : t("You can't make it")}{ev.time ? ` · ${formatEventTime(ev.time)}` : ''}
+              <span className="bw-body-sm text-muted-foreground">
+                {given[ev.eventId!]?.answer === 'yes' ? t("You're in") : t("You can't make it")}{ev.time ? ` · ${clockRange(ev.time)}` : ''}
               </span>
             </span>
             <ArrowRight className="w-4 h-4 shrink-0" aria-hidden />
@@ -1267,6 +1278,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         label={draftOf ? t('{title}, draft, only you can see it', { title: event.title }) : undefined}
         selected={!!selectedEventId && event.eventId === selectedEventId}
         raised={issues.length > 0 && warningPopoverId === event.id}
+        todo={issues.length > 0 ? renderIssues(event, issues) : undefined}
         onOpen={() => (residency && onOpenResidency ? onOpenResidency(event.seriesId!) : onEventClick(event))}
         facts={
           <>
@@ -1283,28 +1295,22 @@ export const EventsView: React.FC<EventsViewProps> = ({
               </Fact>
             ) : null}
             {later.length > 0 && <Fact>{t('then {dates}', { dates: later.join(', ') })}</Fact>}
-            {bands.length > 1 && event.band_name && event.band_id && (
-              <Fact data-band-chip className="max-w-[140px]">
-                {bandMarkOf(event) && <BandDot color={bandMarkOf(event)!.color} size={8} />}
-                <span className="min-w-0 truncate">{event.band_name}</span>
-              </Fact>
-            )}
             {live && total > 0 && (badge === 'REHEARSAL' || badge === 'GIG') && event.band_id && (
               <Fact data-testid="date-going">{t('{done} of {total} in', { done: event.goingCount ?? 0, total })}</Fact>
             )}
             {event._isPendingSync && (
-              <span className="bw-label-xs h-5 px-2 rounded-full inline-flex items-center gap-1 bg-[color-mix(in_srgb,currentColor_12%,transparent)]">
-                <RefreshCw className="w-2.5 h-2.5 animate-spin" aria-hidden /> {t('Sync')}
-              </span>
+              <Fact>
+                <RefreshCw className="w-2.5 h-2.5 animate-spin motion-reduce:animate-none" aria-hidden /> {t('Sync')}
+              </Fact>
             )}
-            {issues.length > 0 && renderIssues(event, issues)}
+            {mixed && event.band_name && event.band_id && <BandFact name={event.band_name} color={bandMarkOf(event)?.color} />}
           </>
         }
       />
     );
   };
 
-  /** "! 2" on a date: what is missing, each opening the editor that fills it in (Dec 20 feedback 91). */
+  /** "Missing info · 2" on a date: what it is, each opening the editor that fills it in (Dec 20 feedback 91). */
   const renderIssues = (event: EventData, issues: EventIssue[]) => {
     const badge = getPrimaryBadge(event);
     // Its editors are a band gig's or rehearsal's, for that band's admins.
@@ -1312,16 +1318,16 @@ export const EventsView: React.FC<EventsViewProps> = ({
     const open = warningPopoverId === event.id;
     return (
       // Its list opens under the card, whole on the screen wherever the "!" sits.
-      <span className="inline-flex">
+      <span className="self-start inline-flex pointer-events-auto">
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); setWarningPopoverId(open ? null : event.id); }}
-          aria-label={t('{count} details missing', { count: issues.length })}
+          aria-label={`${t('Missing info')}: ${t('{count} details missing', { count: issues.length })}`}
           aria-expanded={open}
-          className="relative h-5 px-2 rounded-full inline-flex items-center gap-1 bw-label-xs cursor-pointer bg-[color-mix(in_srgb,currentColor_12%,transparent)] after:absolute after:-inset-3 after:content-['']"
+          className="relative h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1.5 bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
         >
-          <AlertCircle className="w-3 h-3" aria-hidden />
-          {issues.length}
+          <AlertCircle className="w-3 h-3 shrink-0" aria-hidden />
+          {t('Missing info')}{issues.length > 1 ? ` · ${issues.length}` : ''}
         </button>
         <AnimatePresence>
           {open && (
@@ -1403,6 +1409,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     );
   };
 
+  const nameInDay = (e: EventData) => (e.holdOf && e.title === t('Possible gig – keep the date free') ? t('Possible gig') : e.title);
   /** A day with room for the names of what is on it (the month on a wide pane). */
   const renderNamedDay = (d: {
     year: number; month: number; day: number; isInteractive: boolean; events: EventData[]; isToday: boolean; isSelected: boolean; iAmBusy: boolean; isPastDay: boolean; label: string; pick: () => void;
@@ -1417,20 +1424,24 @@ export const EventsView: React.FC<EventsViewProps> = ({
         aria-current={d.isToday ? 'date' : undefined}
         onClick={d.pick}
         className={cn(
-          'rounded-[16px] p-1.5 flex flex-col items-stretch gap-1 min-w-0 text-left select-none cursor-pointer bg-foreground/[0.08]',
+          'rounded-[16px] px-1 py-1.5 flex flex-col items-stretch gap-1 min-w-0 text-left select-none cursor-pointer bg-foreground/[0.08]',
           (d.isSelected || d.isToday) && 'ring-2 ring-foreground ring-offset-1 ring-offset-background',
         )}
       >
         {/* Its name: the whole date and what is on it, then the titles as they show. */}
         <span className="sr-only">{d.label}</span>
-        <span aria-hidden className={cn('bw-label-md px-1', d.iAmBusy && 'line-through text-muted-foreground')}>{d.day}</span>
+        <span aria-hidden className="bw-label-md px-1.5 flex items-center justify-between">
+          <span className={cn(d.iAmBusy && 'line-through text-muted-foreground')}>{d.day}</span>
+          {/* Its band beside the number: the name under it needs the whole width. */}
+          {d.events.length === 1 && bandMarkOf(d.events[0]) && <BandDot color={bandMarkOf(d.events[0])!.color} size={8} />}
+        </span>
         {shown.map((e) => {
           const kind = calendarKind(e, d.isPastDay);
           const plain = !!e.holdOf || isCancelledGig(e);
           return (
             <span
               key={String(e.id)}
-              className={cn('px-1.5 flex items-center gap-1 min-w-0 bw-label-xs', d.events.length === 1 ? 'min-h-5 py-1 rounded-[12px]' : 'h-5 rounded-full')}
+              className={cn('flex items-center gap-1 min-w-0 bw-label-xs', d.events.length === 1 ? 'min-h-5 px-1 py-1 rounded-[12px]' : 'h-5 px-1.5 rounded-full')}
               style={{
                 backgroundColor: e.holdOf ? HOLD_CELL_BG : e.seriesRepeat ? 'transparent' : `var(--accent-${kind})`,
                 color: plain && e.holdOf ? 'var(--fg)' : e.seriesRepeat ? 'var(--fg)' : `var(--accent-${kind}-fg)`,
@@ -1440,8 +1451,17 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 ...(isCancelledGig(e) ? { textDecoration: 'line-through' } : null),
               }}
             >
-              {bandMarkOf(e) && <BandDot color={bandMarkOf(e)!.color} size={7} />}
-              <span className={cn('min-w-0', d.events.length === 1 ? 'line-clamp-2 [overflow-wrap:anywhere]' : 'truncate', e.holdOf && 'hyphens-auto')}>{e.holdOf && e.title === t('Possible gig – keep the date free') ? t('Possible gig') : e.title}</span>
+              {d.events.length > 1 && bandMarkOf(e) && <BandDot color={bandMarkOf(e)!.color} size={7} />}
+              {d.events.length > 1 ? (
+                <span className="min-w-0 truncate">{nameInDay(e)}</span>
+              ) : (
+                // Two lines of whole words; a word wider than the day ends in "…", never on the next line.
+                <span className="min-w-0 line-clamp-2">
+                  {nameInDay(e).split(/\s+/).map((word, i) => (
+                    <React.Fragment key={i}>{i > 0 && ' '}<span className="inline-block max-w-full truncate align-top">{word}</span></React.Fragment>
+                  ))}
+                </span>
+              )}
               {/* Struck through, for who hears it (a day with nothing else says it in its name). */}
               {isCancelledGig(e) && d.events.some((x) => !isCancelledGig(x)) && <span className="sr-only">, {t('CANCELED')}</span>}
             </span>
@@ -1767,20 +1787,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
                       const [yy, mm, dd] = key.split('-').map(Number);
                       const sel = new Date(yy, (mm || 1) - 1, dd || 1);
                       return (
-                        <div ref={dayPanelRef} data-testid="day-picker" className="dark mt-4 rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex flex-col gap-1">
-                              <span className="bw-label-sm">{sel.toLocaleDateString(intlLocale(), { weekday: 'long' })}</span>
-                              <span className="flex items-end gap-1.5">
-                                <DotText text={dd} size={24} />
-                                <span className="bw-body-lg leading-none">{sel.toLocaleDateString(intlLocale(), { month: 'long' })}</span>
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Tag variant="subtle">{dayOpen.length === 1 ? t('{count} event', { count: 1 }) : t('{count} events', { count: dayOpen.length })}</Tag>
-                              <IconButton label={t('Close day')} variant="sheet" size="sm" icon={<X />} onClick={() => setDayPickerEvents(null)} />
-                            </div>
-                          </div>
+                        <div ref={dayPanelRef} data-testid="day-picker" className="mt-4 rounded-[24px] bg-card text-card-foreground p-5 flex flex-col gap-4">
+                          <DayHead day={sel} close={t('Close day')} onClose={() => setDayPickerEvents(null)}>{dayOpen.length === 1 ? t('{count} event', { count: 1 }) : t('{count} events', { count: dayOpen.length })}</DayHead>
                           <div className="flex flex-col gap-2">
                             {dayOpen.map((ev) => {
                               const kind = calendarKind(ev, key < todayStr);
@@ -1789,7 +1797,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                   key={String(ev.id)}
                                   type="button"
                                   onClick={() => onEventClick(ev)}
-                                  className="w-full flex items-center gap-3 rounded-[16px] bg-sheet-foreground/[0.08] p-3 text-left cursor-pointer active:scale-[0.99] transition-transform"
+                                  className="w-full flex items-center gap-3 rounded-[16px] bg-foreground/[0.06] p-3 text-left cursor-pointer active:scale-[0.99] transition-transform"
                                 >
                                   <span className={ev.holdOf ? 'saturate-0 opacity-70' : undefined}>
                                     <EventMark kind={kind} size={24} />
@@ -1797,14 +1805,14 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                   <span className="flex-1 min-w-0 flex flex-col gap-0.5">
                                     {bandMarkOf(ev) && (
                                       <span className="flex items-center gap-1.5 bw-label-xs min-w-0">
-                                        <BandDot color={bandMarkOf(ev)!.color} size={8} />
+                                        <BandDot color={bandMarkOf(ev)!.color} />
                                         <span className="truncate">{bandMarkOf(ev)!.name}</span>
                                       </span>
                                     )}
                                     {/* Two lines for a long title in a narrow pane (the closed Duo cut "Hudson Valley Weddi…"). */}
-                                    <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{ev.title}</span>
-                                    <span className="bw-body-sm text-sheet-foreground/70 truncate">
-                                      {isCancelledGig(ev) ? `${t('CANCELED')} · ` : ''}{ev.time ? formatEventTime(ev.time) : t('Time TBD')}{ev.location && ev.location !== 'TBD' ? ` · ${ev.location}` : ''}
+                                    <span className={cn(ROW_TITLE, 'line-clamp-2')}>{ev.title}</span>
+                                    <span className="bw-body-sm text-muted-foreground truncate">
+                                      {isCancelledGig(ev) ? `${t('CANCELED')} · ` : ''}{ev.time ? clockRange(ev.time, ev.endTime || '') : t('Time TBD')}{ev.location && ev.location !== 'TBD' ? ` · ${ev.location}` : ''}
                                     </span>
                                   </span>
                                   <ArrowRight className="w-4 h-4 shrink-0" />
@@ -1812,7 +1820,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                               );
                             })}
                           </div>
-                          {declinedOn(key, 'sheet')}
+                          {declinedOn(key)}
                           {dayActions(key, true, () => setDayPickerEvents(null))}
                         </div>
                       );
@@ -1835,27 +1843,15 @@ export const EventsView: React.FC<EventsViewProps> = ({
                       const [yy, mm, dd] = selectedEmptyDate.split('-').map(Number);
                       const sel = new Date(yy, mm - 1, dd);
                       return (
-                        <div ref={freeDayPanelRef} className="dark mt-4 rounded-[24px] bg-sheet text-sheet-foreground p-5 flex flex-col gap-4">
-                          <div className="flex items-start justify-between gap-3">
-                            <div className="flex flex-col gap-1">
-                              <span className="bw-label-sm">{sel.toLocaleDateString(intlLocale(), { weekday: 'long' })}</span>
-                              <span className="flex items-end gap-1.5">
-                                <DotText text={dd} size={24} />
-                                <span className="bw-body-lg leading-none">{sel.toLocaleDateString(intlLocale(), { month: 'long' })}</span>
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Tag variant="subtle" data-testid="day-free-tag">
-                                {myBusyDays.has(selectedEmptyDate)
-                                  ? t("You're busy")
-                                  : dayFree
-                                    ? t('{free} of {total} free', { free: dayFree.free, total: dayFree.total })
-                                    : t('Free day')}
-                              </Tag>
-                              <IconButton label={t('Dismiss date selection')} variant="sheet" size="sm" icon={<X />} onClick={() => setSelectedEmptyDate(null)} />
-                            </div>
-                          </div>
-                          {declinedOn(selectedEmptyDate, 'sheet')}
+                        <div ref={freeDayPanelRef} className="mt-4 rounded-[24px] bg-card text-card-foreground p-5 flex flex-col gap-4">
+                          <DayHead day={sel} close={t('Dismiss date selection')} onClose={() => setSelectedEmptyDate(null)}>
+                            {myBusyDays.has(selectedEmptyDate)
+                              ? t("You're busy")
+                              : dayFree
+                                ? t('{free} of {total} free', { free: dayFree.free, total: dayFree.total })
+                                : t('Free day')}
+                          </DayHead>
+                          {declinedOn(selectedEmptyDate)}
                           {dayActions(selectedEmptyDate, false, () => setSelectedEmptyDate(null))}
                         </div>
                       );
@@ -1918,7 +1914,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                   <React.Fragment key={event.id}>
                     {named && (
                       <h3 className="bw-label-md text-muted-foreground pt-3 pb-1">
-                        {key ? parseLocalDate(`${key}-01`).toLocaleDateString(intlLocale(), key.slice(0, 4) === todayStr.slice(0, 4) ? { month: 'long' } : { month: 'long', year: 'numeric' }) : t('No date yet')}
+                        {key ? parseLocalDate(`${key}-01`).toLocaleDateString(intlLocale(), showsYear(parseLocalDate(`${key}-01`)) ? { month: 'long', year: 'numeric' } : { month: 'long' }) : t('No date yet')}
                       </h3>
                     )}
                     {renderUpcoming(event)}
@@ -2121,7 +2117,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                 </span>
                                 <span className="flex-1 min-w-0 flex flex-col gap-1">
                                   <span className="flex items-center gap-1.5 min-w-0 bw-label-xs">
-                                    {bandMarkOf(ev) && <BandDot color={bandMarkOf(ev)!.color} size={8} />}
+                                    {bandMarkOf(ev) && <BandDot color={bandMarkOf(ev)!.color} />}
                                     <span className="text-muted-foreground truncate">
                                       {bandMarkOf(ev) ? `${bandMarkOf(ev)!.name} · ${over}` : over}
                                     </span>
@@ -2164,7 +2160,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         <PlannerMode
           events={plannerEvents}
           polls={pollRows}
-          dayExtra={(date) => declinedOn(date, 'deck')}
+          dayExtra={(date) => declinedOn(date)}
           isAdmin={plannerShowsFees}
           selectedDate={plannerDate}
           onSelectDate={selectPlannerDate}

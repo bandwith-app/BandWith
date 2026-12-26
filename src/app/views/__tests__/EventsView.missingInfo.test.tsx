@@ -31,6 +31,18 @@ const gig = (n: number): EventData =>
   ({ id: n, eventId: `g${n}`, band_id: 'b1', band_name: 'Hudson Line', title: `Gig ${n}`, status: 'CONFIRMED', eventType: 'gig', date: soon(n), time: '20:00', endTime: '22:00', location: '', price: '0', members: [], color: 'gig' }) as unknown as EventData;
 
 describe('Calendar: the list of what is missing', () => {
+  it('says what it is, as a button; the other facts are words', () => {
+    const events = [{ ...gig(2), members: [{ userId: 'u-1', status: 'confirmed' }], myAnswer: 'in' } as unknown as EventData];
+    render(
+      <EventsView eventFilter="ALL" setEventFilter={() => {}} eventSearch="" setEventSearch={() => {}} eventView="calendar" groupedEvents={[]} allEvents={events} rawEvents={events} onEventClick={() => {}} isAdmin isAdminOfBand={() => true} bands={[]} bandFilterOptions={[{ id: 'all', name: '' }]} />,
+    );
+    const row = screen.getByTestId('date-row');
+    const missing = screen.getByRole('button', { name: /^Missing info/ });
+    expect(missing.textContent).toMatch(/^Missing info/);
+    expect(missing.className).toMatch(/\bborder\b/);
+    for (const el of row.querySelectorAll('span')) if (el.textContent) expect(el.className, el.textContent).not.toMatch(/rounded-full/);
+  });
+
   it('its card is above the next ones while it is open, and only then', () => {
     const events = [gig(2), gig(3)];
     render(
@@ -38,7 +50,7 @@ describe('Calendar: the list of what is missing', () => {
     );
     const [first, second] = screen.getAllByTestId('date-row');
     expect(first.className.split(' ')).not.toContain('z-10');
-    fireEvent.click(screen.getAllByRole('button', { name: /^\d+ details missing$/ })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Missing info: \d+ details missing$/ })[0]);
     expect(first.contains(screen.getByTestId('missing-info'))).toBe(true);
     expect(first.className.split(' ')).toContain('z-10');
     expect(second.className.split(' ')).not.toContain('z-10');

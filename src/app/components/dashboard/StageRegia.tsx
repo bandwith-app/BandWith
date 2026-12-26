@@ -685,13 +685,29 @@ interface StripProps {
   clockOffset?: number | null;
 }
 
-/** The musicians' "Now playing · 1:12 / 3:58" (from the Regia). */
-export const NowPlayingStrip: React.FC<StripProps> = ({ nowPlaying, inView, onGo, accent, className, clockOffset }) => {
-  const t = useT();
-  const { state, receivedAt } = nowPlaying;
+/** Where the Regia's file is, ticking while it plays: "1:12 / 3:58". */
+function useTrackClock({ state, receivedAt }: StripProps['nowPlaying'], clockOffset?: number | null): string {
   useTick(state.playing);
   const shared = clockOffset != null && state.zeroAt != null;
   const pos = shared ? regiaPosition(state, receivedAt, nowMs(), clockOffset) : regiaPosition(state, receivedAt, Date.now(), null);
+  return `${formatClock(pos)}${state.durationMs ? ` / ${formatClock(state.durationMs)}` : ''}`;
+}
+
+/**
+ * Live v2, a song open: the same words inside the transport ("Track + band · 1:12 / 3:58"), never a row over
+ * the song: it would push the words down as the track starts.
+ */
+export const TrackHint: React.FC<Pick<StripProps, 'nowPlaying' | 'clockOffset'>> = ({ nowPlaying, clockOffset }) => {
+  const t = useT();
+  const clock = useTrackClock(nowPlaying, clockOffset);
+  return <span data-v2-track>{`${nowPlaying.state.playing ? t('Track + band') : t('Paused')} · ${clock}`}</span>;
+};
+
+/** The musicians' "Now playing · 1:12 / 3:58" (from the Regia). */
+export const NowPlayingStrip: React.FC<StripProps> = ({ nowPlaying, inView, onGo, accent, className, clockOffset }) => {
+  const t = useT();
+  const { state } = nowPlaying;
+  const clock = useTrackClock(nowPlaying, clockOffset);
   const label = state.playing ? t('Now playing') : t('Paused');
   return (
     <div className={cn('flex items-center gap-3 shrink-0 min-h-11', className)} role="status" aria-live="off">
@@ -701,8 +717,7 @@ export const NowPlayingStrip: React.FC<StripProps> = ({ nowPlaying, inView, onGo
         {!inView && state.title ? ` · ${state.title}` : ''}
       </span>
       <span className="bw-num text-[14px] text-white/80 shrink-0" style={MONO}>
-        {formatClock(pos)}
-        {state.durationMs ? ` / ${formatClock(state.durationMs)}` : ''}
+        {clock}
       </span>
       {!inView && onGo && (
         <button

@@ -46,7 +46,7 @@ import { StatusDot } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { useRailAction, useRailOwnsChrome } from '@/lib/railActions';
 import { DotText } from '@/app/components/bw';
-import { IconButton, NavBackButton, Tag, BwSheet } from '@/app/components/bw/Screen';
+import { IconButton, NavBackButton, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { PollSongsNotSaved } from '@/app/components/rehearsal/PollSongsNotSaved';
 import { usePollSongsWaiting } from '@/lib/pollSongsRetry';
@@ -74,7 +74,7 @@ import { QuoteShareModal } from '@/app/components/quotes/QuoteShareModal';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { StageMode } from './StageMode';
 import { FloorWedgeMode, useLaptopPose } from '@/app/components/duo';
-import { parseLocalDate, todayLocal } from '@/lib/dates';
+import { parseLocalDate, showsYear, todayLocal } from '@/lib/dates';
 import { setStatusBarTone, toneForForeground } from '@/lib/systemBars';
 import { FIT, FitText } from '@/app/components/bw/FitText';
 import { currencySymbol, getActiveCurrency, useCurrency } from '@/lib/currency';
@@ -179,6 +179,7 @@ import { waitingGigSetlist, withWaitingSongs } from '@/lib/offline/gigSetlistKep
 import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
 import { GigSetlistEditor, useGigSetlistDraft } from '@/app/components/event/GigSetlistEditor';
 import { GigDayCard } from '@/app/components/event/GigDayCard';
+import { BoardCards } from '@/app/components/event/BoardCards';
 import { AttendanceLine } from '@/app/components/event/AttendanceLine';
 import { RehearsalSongs } from '@/app/components/event/RehearsalSongs';
 import { SetlistPreviewCard, SetlistReadOnly, type PreviewSong } from '@/app/components/event/SetlistPreview';
@@ -200,6 +201,7 @@ import { editedAs } from '@/lib/services/cancelledMeanwhile';
 import { subscribeEventEdit, takeEventEdit } from '@/lib/pendingEventEdit';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { durationLabel } from '@/lib/gigDuration';
+import { usePosture } from '@/lib/posture';
 
 interface EventDetailProps {
   event: EventData;
@@ -301,12 +303,11 @@ const formatEventDateFull = (dateStr: string): string => {
   if (!dateStr) return 'DATE TBD';
   const d = parseLocalDate(dateStr);
   if (isNaN(d.getTime())) return 'DATE TBD';
-  if (getLocale() !== 'en') return d.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase();
+  if (getLocale() !== 'en') return d.toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', ...(showsYear(d) ? { year: 'numeric' } : {}) }).toUpperCase();
   const weekday = dateName(d, { weekday: 'short' }).toUpperCase();
   const month = dateName(d, { month: 'short' }).toUpperCase();
   const day = d.getDate();
-  const year = d.getFullYear();
-  return `${weekday}, ${month} ${day}, ${year}`;
+  return `${weekday}, ${month} ${day}${showsYear(d) ? `, ${d.getFullYear()}` : ''}`;
 };
 
 const formatRehearsalDay = (day: string): string =>
@@ -418,11 +419,10 @@ const TimeTile: React.FC<{ label: string; value: string; text?: boolean; onEdit?
   );
 };
 
-/** The date and hours in the hero; with onEdit (a rehearsal's admins) a tap changes them. */
-
+/** The date and hours in the hero, in words; with onEdit (a rehearsal's admins) a pencil, and a tap changes them. */
 const HeroWhen: React.FC<React.HTMLAttributes<HTMLElement> & { onEdit?: () => void }> = ({ onEdit, children, ...rest }) => {
   const t = useT();
-  const look = 'mt-1.5 min-h-5 px-2 py-1 rounded-[4px] bw-label-xs max-w-full text-left';
+  const look = 'min-h-5 bw-label-xs max-w-full text-left';
   if (!onEdit) return <span {...rest} className={cn(look, 'inline-block')}>{children}</span>;
   return (
     <button
@@ -433,7 +433,7 @@ const HeroWhen: React.FC<React.HTMLAttributes<HTMLElement> & { onEdit?: () => vo
       className={cn(look, 'relative inline-flex items-center gap-2 cursor-pointer active:opacity-70 after:absolute after:inset-x-0 after:-inset-y-3 after:content-[""]')}
     >
       <span>{children}</span>
-      <Pencil className="w-3 h-3 shrink-0" aria-hidden />
+      <Pencil className="w-4 h-4 shrink-0" aria-hidden />
       <span className="sr-only">{t('Edit date & times')}</span>
     </button>
   );
@@ -1206,6 +1206,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       handleScroll();
     }
   });
+  /** A rehearsal's "Change" pressed: its two answers are at the top of the page. */
+  const [changingAnswer, setChangingAnswer] = useState(false);
+  const changeAnswerRef = React.useRef<HTMLButtonElement>(null);
+  const answerChanged = () => {
+    setChangingAnswer(false);
+    changeAnswerRef.current?.focus({ preventScroll: true });
+  };
   /** "See what's open" pressed: the readiness list opens in its place. */
   const [openListAsked, setOpenListAsked] = useState(0);
   /** A rehearsal's Notes and To-dos, further down the page: its tiles go there. */
@@ -1221,7 +1228,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const openListShown = (el: HTMLElement | null) => {
     belowRefs.current.open = el;
     goBelow('open');
-    el?.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+    el?.querySelector<HTMLElement>(tab ? '[data-state="to-do"] button' : 'button')?.focus({ preventScroll: true });
+    // Said once: opening its tab again must not take the page there.
+    setOpenListAsked(0);
   };
   const jumpTo = (key: JumpKey) => {
     const scroller = heroRef.current?.parentElement;
@@ -1920,6 +1929,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     setSwitchTo(null);
   });
   // The app's messages show above the bar at the bottom: the answers, or the main action (115).
+  const tabletop = usePosture().posture === 'tabletop';
   const answerBarRef = useToastClear();
   const primaryBarRef = useToastClear();
 
@@ -2100,7 +2110,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     }
   };
   const longDate = (day: string) =>
-    parseLocalDate(day).toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    parseLocalDate(day).toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short', ...(showsYear(parseLocalDate(day)) ? { year: 'numeric' } : {}) });
 
   const handleOpenMaps = () => {
     if (!hasValidLocation) return;
@@ -2400,13 +2410,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const tab = gigTabs ? ((gigTab === 'money' && !isAdmin) || (gigTab === 'rider' && riderHidden) ? 'overview' : gigTab) : null;
   const inOverview = !tab || tab === 'overview';
   const spanAll = tab === 'overview' ? '[column-span:all]' : '';
-  // A full-width row under the two columns: the gap of the last card above it is lost at the
-  // columns' end, so the row brings its own.
   // The rows above the tabs are one full-width block, there from the start: a full-width row that
   // came in later (the answer, once the lineup loads) was drawn under the columns (WebKit).
   const inHead = (rows: React.ReactNode) =>
     tab ? <div className={cn('flex flex-col gap-6 empty:hidden', spanAll)}>{rows}</div> : rows;
-  const spanUnder = cn(spanAll, tab === 'overview' && '@min-[880px]:mt-6');
+  // A full-width row under the two columns (the cards above it carry their own gap: BoardCards).
+  const spanUnder = spanAll;
 
   // Show readiness (upcoming band gigs). Shown once the lineup and setlist
   // are loaded, so it never flashes "no setlist" on the way in.
@@ -2463,13 +2472,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const shownSongs = canEditSetlist ? setlistDraft.sets.reduce((n, s) => n + s.songs.length, 0) : numSongs;
   // What the overview and the read-only sheet show: the edits waiting for Save, else the saved setlist.
   // (No hook here: EventDetail returns early above.)
-  const previewSongs: PreviewSong[] = canEditSetlist
+  const songReads = new Map(setlistSongs.map((s) => [
+    s.songId,
+    s.lyrics?.trim() ? 'lyrics' as const : hasLyricsOrChart(null, s.chart, scores.get(s.songId ?? '')) ? 'chart' as const : undefined,
+  ]));
+  const previewSongs: PreviewSong[] = (canEditSetlist
     ? setlistDraft.sets
         .filter((set) => set.songs.length > 0)
         .flatMap((set, i) =>
           set.songs.map((sg) => ({ ...((sg.source ?? {}) as Partial<PreviewSong>), title: sg.title, artist: sg.artist, setNumber: i + 1 })),
         )
-    : setlistSongs;
+    : setlistSongs
+  ).map((s: PreviewSong) => ({ ...s, reads: s.songId ? songReads.get(s.songId) : undefined }));
   // The same songs as drawn: their length, as saved.
   const displaySongs = previewSongs.map((s) => ({ title: s.title, seconds: parseDurationSeconds(s.duration), setNumber: s.setNumber }));
   /** The setlist sheet: the editor ('edit', admins) or the whole list read-only ('view', "+ N more songs"). */
@@ -2547,6 +2561,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const owedMembers = activeMembers.filter((m) => isOwedPayout(m));
   const myTodos = !isAdmin && currentUserId ? eventTasks.filter((x) => !x.is_completed && x.assignee_ids?.includes(currentUserId)) : [];
   // A cancelled gig (#75) has nothing next to do: its card offers Put the gig back.
+  const noSongsYet = numSongs === 0 && !setlistLoading && !setlistError;
   const primary = gigCancelled ? null : eventPrimary({
     past: isPast,
     liveDay: isGigDay,
@@ -2563,8 +2578,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // A member on the gig: their own to-dos, then the songs to go over.
     mine: !isAdmin && showReadiness && userResponse === 'accepted' ? { todos: myTodos.length, songs: onOpenSong ? numSongs : 0 } : undefined,
     answerPending: showAnswerBar,
+    pickSongs: isRehearsal && noSongsYet && shownSongs === 0 && canEditSetlist && !pollSongsLeft,
   });
-  const noSongsYet = numSongs === 0 && !setlistLoading && !setlistError;
   const primaryText = !primary
     ? null
     : primary.kind === 'live'
@@ -2579,6 +2594,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               ? t('Lyrics and chords, in sync with {name}', { name: stageLive.leaderName })
               : t('Lyrics and chords, in sync with the leader'),
         }
+      : primary.kind === 'pickSongs'
+        ? { title: t('Pick songs'), sub: t('No songs yet') }
       : primary.kind === 'pay'
         ? {
             title: t('Mark as sent'),
@@ -2598,10 +2615,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             sub: [numSongs === 1 ? t('1 song') : t('{count} songs', { count: numSongs }), totalSongSeconds > 0 ? durationLabel(Math.round(totalSongSeconds / 60), t) : ''].filter(Boolean).join(' · '),
           }
         : {
-            // Phones: the list of what is open, each with its way there (or Skip); tablets have it on the
-            // page, so the button is the first of them, by name.
-            title: detailTiles ? t('See what’s open') : t('Complete: {items}', { items: primaryItemName(primary.open, t) }),
-            sub: detailTiles ? readiness.items.filter((i) => !i.done).map((i) => primaryItemName(i.key, t)).join(', ') : null as string | null,
+            // The list of what is open, each with its way there (or Skip): it opens on a phone, and is on the page
+            // on a tablet or a computer. The second line says what is in it.
+            title: t('See what’s open'),
+            sub: readiness.items.filter((i) => !i.done).map((i) => primaryItemName(i.key, t)).join(', '),
           };
   const primarySubId = `ed-primary-sub-${event.id}`;
   const answerByDate = dayBefore(event.date);
@@ -2632,13 +2649,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const lineupInLine = (isRehearsal || dayView) && !isPersonalGig;
 
   // The look of 2.0: a band's gig on a phone. The date is the page's one large thing, the times and the setlist share a display.
-  const strongGig = detailTiles && eventType === 'gig' && !laptopPose;
+  // Tablets and computers: the same, with their tabs.
+  const strongTabs = !!tab && !isPersonalGig && !isQuote;
+  const strongGig = (detailTiles || strongTabs) && eventType === 'gig' && !laptopPose;
   // On its day the large thing is the time that comes next (GigDayCard), not the date.
-  const strongHero = strongGig && !dayView;
+  // A rehearsal's page starts the same way.
+  const strongHero = (strongGig || (isRehearsal && !laptopPose)) && !dayView;
+  // My answer to a rehearsal is a fact beside its hours, with Change (as "You're in" is on a gig); still to give, it is the bar.
+  const answerBesideHours = strongHero && showRehearsalRsvp && !rehearsalPending && !sendingAnswer;
+  const strongTitle = tab ? [40, 34, 28, 24, 21] : [28, 24, 21];
   const heroChipStyle: React.CSSProperties = { backgroundColor: theme.accentFg, color: theme.accentColor };
-  const heroTintStyle: React.CSSProperties = {
-    backgroundColor: 'color-mix(in srgb, currentColor 8%, transparent)',
-  };
 
   // ─── Client & notes (gig / draft): Client, Phone, Dress code, then notes ───
   // The client is the managers' business (078): a member never sees it, even
@@ -2755,7 +2775,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           }}
           aria-label={openStageLabel}
           className="relative h-9 pl-2.5 pr-3.5 rounded-full border-[1.5px] border-current flex items-center justify-center gap-1 shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
-          style={isGigDay ? heroChipStyle : undefined}
+          // Quiet beside a rehearsal's Pick songs.
+          style={isGigDay && primary?.kind !== 'pickSongs' ? heroChipStyle : undefined}
         >
           {/* A visible word (audit 12-15 C-9): a bare Play triangle read as "play the audio". */}
           <Play className="w-4 h-4" />
@@ -2821,7 +2842,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       <MusicDisplay
         fact={setlistFact}
         detail={[totalSongSeconds > 0 ? durationLabel(Math.round(totalSongSeconds / 60), t) : '', noLengthText].filter(Boolean).join(' · ')}
-        onOpenSetlist={() => openSetlistSheet(previewSongs.length > 0 ? 'view' : 'edit')}
+        onOpenSetlist={tab ? (tab === 'setlist' ? undefined : () => setGigTab('setlist')) : () => openSetlistSheet(previewSongs.length > 0 ? 'view' : 'edit')}
         songs={displaySongs}
         onEditTimes={editTimes}
         // The day of the gig has its own card for them, with what comes next.
@@ -2873,7 +2894,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     details: (
       <>
         {/* ─── WHAT THE EVENT HOLDS (phones): each part with its fact, one tap opens it ─── */}
-        {musicDisplay}
+        {!tab && musicDisplay}
         {detailTiles && !isRehearsal && (
           <DetailTiles>
             {!showMusic && (
@@ -2994,6 +3015,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               <section className="flex flex-col gap-6" aria-label={t('Lineup availability')} {...spot('lineup')} data-spot-around>
                 <SectionTitle
                   title={t('LINEUP')}
+                  action="open"
                   actionLabel={memberCount > 0 ? t('DETAILS') : undefined}
                   onAction={memberCount > 0 ? () => setActiveSheet('lineup') : undefined}
                 />
@@ -3037,17 +3059,22 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               jumpRefs.current.money = isAdmin ? el : null;
             }}
             {...(payoutToConfirm ? {} : spot('fee'))}
-            className="dark bg-sheet text-sheet-foreground rounded-[16px] p-5 flex flex-col gap-4"
+            className="bg-card rounded-[16px] p-5 flex flex-col gap-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex flex-col gap-1 min-w-0">
                 <span className="bw-label-sm">{feeCardLabel}</span>
-                <DotText text={feeExactValue} size={32} label={myFeeNotRead ? t("Couldn't load this") : feeShownValue} />
+                <span role={myFeeNotRead ? 'img' : undefined} aria-label={myFeeNotRead ? t("Couldn't load this") : undefined} className="bw-h1 tabular-nums">{feeExactValue}</span>
               </div>
-              {isAdmin && depositDue && <Tag variant="accent">{t('DEPOSIT DUE')}</Tag>}
-              {feeTbd && <Tag variant="subtle">{t('To be discussed')}</Tag>}
+              {isAdmin && depositDue && (
+                <span className="bw-label-sm inline-flex items-center gap-1.5 pt-0.5">
+                  <AlertCircle className="w-4 h-4 shrink-0" aria-hidden />
+                  {t('DEPOSIT DUE')}
+                </span>
+              )}
+              {feeTbd && <span className="bw-label-sm text-muted-foreground pt-0.5">{t('To be discussed')}</span>}
               {canEditOverview && lineupReady && (
-                <IconButton label={t('Edit fee')} variant="sheet" size="sm" icon={<Pencil />} onClick={() => openEdit('fee')} />
+                <IconButton label={t('Edit fee')} size="sm" icon={<Pencil />} onClick={() => openEdit('fee')} />
               )}
             </div>
             {offQuote && agreed && (
@@ -3087,7 +3114,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 )}
               </div>
             )}
-            <PillButton variant="primary" size="md" type="button" onClick={() => setActiveSheet('fee')}>
+            {/* Outlined: the lime one is the page's main action, at the bottom. */}
+            <PillButton variant="outline" size="md" type="button" onClick={() => setActiveSheet('fee')}>
               {isAdmin ? t('FEE & PAYOUTS') : t('PAYOUT DETAILS')}
               <ArrowUpRight className="w-4 h-4" />
             </PillButton>
@@ -3099,7 +3127,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               </button>
             )}
             {canAskBalance && (
-              <PillButton variant="white" size="md" type="button" onClick={() => setIsBalanceOpen(true)}>
+              <PillButton variant="outline" size="md" type="button" onClick={() => setIsBalanceOpen(true)}>
                 {event.paymentStatus === 'paid' ? t('BALANCE · PAID') : t('FINAL BALANCE')}
                 <ArrowUpRight className="w-4 h-4" />
               </PillButton>
@@ -3138,6 +3166,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 title={`${isRehearsal ? t('ATTENDANCE') : t('LINEUP')}${
                   memberCount > 0 ? ` · ${confirmedExact}/${memberCount}` : ''
                 }`}
+                action={lineupAction?.label === t('EDIT') ? 'edit' : 'open'}
                 actionLabel={lineupAction?.label}
                 onAction={lineupAction?.run}
               />
@@ -3243,7 +3272,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             }}
             className="flex flex-col gap-6"
           >
-            <SectionTitle title={t('RIDER & STAGE')} actionLabel={t('OPEN')} onAction={() => setRiderOpen(true)} />
+            <SectionTitle title={t('RIDER & STAGE')} action="open" actionLabel={t('OPEN')} onAction={() => setRiderOpen(true)} />
             <SavedCopyLine savedAt={riderStage.savedAt} />
             <RiderStageCard
               rider={riderStage.rider}
@@ -3268,6 +3297,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <section className="flex flex-col gap-6">
             <SectionTitle
               title={t('STUDIO COST')}
+              action="edit"
               actionLabel={canEditOverview ? t('EDIT') : undefined}
               onAction={canEditOverview ? () => openEdit('cost') : undefined}
             />
@@ -3309,6 +3339,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             <SectionTitle
               title={t('SETLIST')}
               meta={setlistLoading || setlistUnloaded ? undefined : shownSongs === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: shownSongs })}
+              action="edit"
               actionLabel={canEditSetlist || (isAdmin && onEdit && !setlistUnloaded) ? t('EDIT') : undefined}
               onAction={canEditSetlist ? () => openSetlistSheet('edit') : isAdmin && onEdit && !setlistUnloaded ? onEdit : undefined}
             />
@@ -3362,7 +3393,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <section className="flex flex-col gap-6" {...spot('setlist')} data-spot-around>
             <SectionTitle
               title={rehearsalSongsTitle(isPast ? null : occurrenceDate(event.date) ?? null, event.time, t)}
-              actionLabel={setlistLoading ? '...' : canEditSetlist ? t('EDIT') : t('SETLIST')}
+              action={!setlistLoading && canEditSetlist ? 'edit' : 'open'}
+              actionLabel={!setlistLoading && canEditSetlist ? t('EDIT') : t('SETLIST')}
               onAction={() => setActiveSheet('setlist')}
             />
             {setlistLoading ? (
@@ -3441,6 +3473,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <section className="flex flex-col gap-6" aria-label={t('Notes for the band')} {...spot('notes')} data-spot-around>
             <SectionTitle
               title={t('NOTES FOR THE BAND')}
+              action="edit"
               actionLabel={canEditOverview ? t('EDIT') : undefined}
               onAction={canEditOverview ? () => openEdit('notes') : undefined}
             />
@@ -3552,6 +3585,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <section className="flex flex-col gap-6" {...spot('notes')} data-spot-around>
             <SectionTitle
               title={notesTitle}
+              action={canEditOverview ? 'edit' : 'open'}
               actionLabel={canEditOverview ? t('EDIT') : t('DETAILS')}
               onAction={canEditOverview ? () => openEdit('notes') : () => setActiveSheet('notes')}
             />
@@ -3714,6 +3748,36 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     venueFull: fullLocationQuery || null,
   };
   // ─── The hero's pieces, each written once (the stronger look places them its own way) ───
+  // The date (unless it is the large thing already) and the hours, in words.
+  const heroWhen = (
+    // A rehearsal has no time tiles: its hours are changed here.
+    <HeroWhen {...(strongHero ? {} : spot('details', null, 'date'))} onEdit={isRehearsal ? editTimes : undefined}>
+      <Facts>
+        {!strongHero && <span className="whitespace-nowrap">{heroDatePart}</span>}
+        {/* On the day the card right under it has the times. */}
+        {heroTimePart && !dayView && <span {...(isRehearsal ? spot('details', null, 'time') : {})} className="whitespace-nowrap">{heroTimePart}</span>}
+        {isRehearsal && rehearsalHours != null && <span className="whitespace-nowrap">{formatHours(rehearsalHours)} h</span>}
+      </Facts>
+    </HeroWhen>
+  );
+  const heroAnswer = answerBesideHours && (
+    <span {...spot('answer')} className="inline-flex flex-wrap items-center gap-x-3 gap-y-2">
+      <span id={`ed-answer-${event.id}`} data-testid="rsvp-answer" className="bw-label-sm inline-flex items-center gap-1">
+        {userResponse === 'accepted' && <Check className="w-3 h-3 shrink-0" aria-hidden />}
+        {userResponse === 'accepted' ? t("You're in") : t("You can't make it")}
+      </span>
+      <button
+        type="button"
+        ref={changeAnswerRef}
+        aria-expanded={changingAnswer}
+        aria-describedby={`ed-answer-${event.id}`}
+        onClick={() => setChangingAnswer((v) => !v)}
+        className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
+      >
+        {t('Change')}
+      </button>
+    </span>
+  );
   const heroChips = (
     <>
       {!isPersonalGig && event.band_name && chip(<span className="line-clamp-2">{event.band_name}</span>, 'band', 'min-w-0 max-w-full whitespace-normal')}
@@ -3728,12 +3792,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             </>,
           )
         : showPendingChip
-          ? chip(
-              <>
-                <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
-                {t('INVITE PENDING')}
-              </>,
-            )
+          ? chip(t('INVITE PENDING'))
           : null}
       {answerInHero && (
         <span data-testid="ed-gig-answered" {...spot('answer')} className="bw-label-sm inline-flex items-center gap-1 whitespace-nowrap">
@@ -3750,7 +3809,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       type="button"
       onClick={() => openEdit('venue')}
       data-testid="ed-setting-ask"
-      className="relative h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 whitespace-nowrap bw-label-sm cursor-pointer after:absolute after:-inset-2 after:content-['']"
+      // Touched on 44 px from its own edge down: over it is the map's.
+      className="relative h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 whitespace-nowrap bw-label-sm cursor-pointer after:absolute after:-inset-x-2 after:top-0 after:-bottom-4 after:content-['']"
     >
       <Plus className="w-2.5 h-2.5" aria-hidden />
       {t('Indoor or outdoor?')}
@@ -3772,16 +3832,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   );
   const editPlace = canEditOverview ? () => openEdit('venue') : hasValidLocation ? undefined : onEdit;
   const heroPlaceDo = dayView || personalNoPlace ? null : (
-    <div className="flex flex-col items-start gap-2 empty:hidden">
-      <span className="max-w-full flex items-center gap-2 empty:hidden">
-        {venueAddress && <span {...spot('details', null, 'address')} data-spot-around className="min-w-0 bw-label-xs [overflow-wrap:anywhere]">{venueAddress}</span>}
+    <div className="flex flex-col items-start gap-3 empty:hidden">
+      <span className="max-w-full flex flex-wrap items-center gap-x-2 gap-y-1 empty:hidden">
+        {venueAddress && <span {...spot('details', null, 'address')} data-spot-around className="min-w-0 max-w-full bw-label-xs [overflow-wrap:anywhere]">{venueAddress}</span>}
+        {/* The way there and the pencil stay together: under a long address, not beside it in pieces. */}
+        <span className="shrink-0 inline-flex items-center gap-2 empty:hidden">
         {hasValidLocation && (
           <button
             type="button"
             onClick={handleOpenMaps}
-            aria-label={t('Open {place} in Maps', { place: fullLocationQuery })}
+            // The word on it first: who speaks to the phone says what they read.
+            aria-label={`${t('MAP')} · ${t('Open {place} in Maps', { place: fullLocationQuery })}`}
             title={t('Open {place} in Maps', { place: fullLocationQuery })}
-            className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
+            // 44 px to touch, more under it than over it: the place's name is right above, the pencil right beside.
+            className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-left-2 after:right-0 after:-top-1 after:-bottom-3 after:content-['']"
           >
             {t('MAP')}
             <ArrowUpRight className="w-2.5 h-2.5" aria-hidden />
@@ -3793,11 +3857,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             onClick={editPlace}
             aria-label={t('Edit venue')}
             title={t('Edit venue')}
-            className="relative shrink-0 w-7 h-7 inline-flex items-center justify-center cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
+            className="relative shrink-0 w-7 h-7 inline-flex items-center justify-center cursor-pointer active:opacity-70 after:absolute after:-inset-x-2 after:-top-1 after:-bottom-3 after:content-['']"
           >
             <Pencil className="w-4 h-4" aria-hidden />
           </button>
         )}
+        </span>
       </span>
       {heroSettingAsk}
     </div>
@@ -3820,6 +3885,144 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           textColor={theme.accentFg}
           className="bg-transparent border-0 rounded-none p-0 min-w-0 max-w-[150px] justify-end"
         />
+      )}
+    </>
+  );
+  /**
+   * The answer still to give, the next step: on the bottom edge. After the sheet, not in it: on a
+   * phone on its side the sheet begins too low, and a bar held in it was cut by the screen.
+   * On the Deck of the Duo the sheet is what scrolls: there they are in it.
+   */
+  const bottomBars = (
+    <>
+      {/* ─── ANSWER BAR (an answer still to give: fixed at the bottom) ─── */}
+      {showAnswerBar && (
+        <section
+          ref={answerBarRef}
+          data-testid="ed-answer-bar"
+          aria-label={t('Your RSVP')}
+          className={cn('@container', !tabletop && '-mt-6', 'bw-ed-answer-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] shadow-[0_-8px_24px_rgba(0,0,0,0.18)]')}
+          style={{ paddingBottom: 'var(--safe-bottom)' }}
+        >
+          {/* Above the home indicator: what a notification lights. */}
+          <div role="group" aria-label={isQuote ? t('Are you free?') : isRehearsal ? t('Are you coming?') : t('Are you in?')} {...spot('answer')} data-spot-inset className="rounded-[24px] p-4">
+          <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
+            {/* A residency checks each of its nights itself. */}
+            {!event.seriesId && <AlsoThatDay what={alsoOn(allEvents, { eventId: event.eventId, date: event.date }, t('Event'))} className="pb-2.5" />}
+            {showRsvpCard && event.seriesId ? (
+              <ResidencyAnswerBar
+                seriesId={event.seriesId}
+                currentUserId={currentUserId}
+                // Case 103: the night on this page goes with the answer (moved since: asked again).
+                shownNight={event.eventId && event.date ? { id: event.eventId, date: String(event.date).slice(0, 10) } : null}
+                onMoved={() => onEventUpdated?.()}
+                onAnswered={({ cant }) => {
+                  setResidencyAnswer(event.eventId && cant.includes(event.eventId) ? 'declined' : 'accepted');
+                  onEventUpdated?.();
+                }}
+              />
+            ) : showRsvpCard ? (
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
+                  {/* With no tile above to say it, the fee was far down the page: it is part of the question. */}
+                  {!detailTiles && !isAdmin && !isQuote && !feeTbd && (myResolvedFee ?? 0) > 0 && (
+                    <span className="bw-label-sm text-right" data-testid="answer-fee">
+                      {t('Your fee')} <span className="bw-label-md tabular-nums">{feeShownValue}</span>
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {/* The same two answers as on Home and in the inbox (2.0). */}
+                  <PillButton variant="primary" size="md" onClick={handleAccept} disabled={isSubmitting}>
+                    <Check className="w-4 h-4" />
+                    {isSubmitting ? '...' : isQuote ? t("I'm free") : t("I'm in")}
+                  </PillButton>
+                  <PillButton variant="white" size="md" onClick={handleDecline} disabled={isSubmitting}>
+                    {t("I can't")}
+                  </PillButton>
+                </div>
+              </div>
+            ) : (
+              <RsvpChoiceCard
+                variant="bar"
+                title={isRehearsal ? t('Are you coming?') : t('Are you in?')}
+                current={residencyAnswer ?? userResponse}
+                onChoose={handleRespond}
+                caption={isRehearsal ? rsvpCaption : undefined}
+              />
+            )}
+          </div>
+          </div>
+        </section>
+      )}
+      {/* ─── PRIMARY (U2.2): follows the date, fixed at the bottom ─── */}
+      {primary && primaryText && (
+        <section
+          ref={primaryBarRef}
+          data-testid="ed-primary-bar"
+          data-primary={primary.kind}
+          aria-label={t('Next step')}
+          className={cn('@container', !tabletop && '-mt-6', 'bw-ed-primary-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]')}
+          style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
+        >
+          <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
+            <button
+              type="button"
+              onClick={() => {
+                if (primary.kind === 'live') {
+                  haptic.medium();
+                  setIsStageOpen(true);
+                } else if (primary.kind === 'pay') {
+                  haptic.tap();
+                  setActiveSheet('fee');
+                } else if (primary.kind === 'songs') {
+                  haptic.tap();
+                  if (tab) setGigTab('setlist');
+                  else openSetlistSheet('view');
+                } else if (primary.kind === 'pickSongs') {
+                  haptic.tap();
+                  openSetlistSheet('edit');
+                } else if (primary.kind === 'todos') {
+                  haptic.tap();
+                  if (inOverview) goBelow('todos');
+                  else {
+                    setGigTab('overview');
+                    requestAnimationFrame(() => goBelow('todos'));
+                  }
+                } else {
+                  haptic.tap();
+                  // The list is in the overview.
+                  if (!inOverview) setGigTab('overview');
+                  setOpenListAsked((n) => n + 1);
+                }
+              }}
+              // Named by its first line ("Open Live", as the header icon was): the
+              // words on it (WCAG 2.5.3, axe label-content-name-mismatch). The second
+              // line is read as its description, not as part of the name.
+              aria-describedby={primaryText.sub ? primarySubId : undefined}
+              className="w-full min-h-16 py-2 rounded-full bg-accent text-accent-foreground flex items-center justify-center gap-3 px-6 cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform"
+            >
+              {primary.kind === 'live' ? (
+                <Play className="w-5 h-5 shrink-0" aria-hidden />
+              ) : primary.kind === 'pay' ? (
+                <Wallet className="w-5 h-5 shrink-0" aria-hidden />
+              ) : primary.kind === 'songs' || primary.kind === 'pickSongs' ? (
+                <Music className="w-5 h-5 shrink-0" aria-hidden />
+              ) : (
+                <ListChecks className="w-5 h-5 shrink-0" aria-hidden />
+              )}
+              <span className="flex flex-col items-start text-left min-w-0">
+                <span className="bw-label-md [overflow-wrap:anywhere]">{primaryText.title}</span>
+                {primaryText.sub && (
+                  <span id={primarySubId} aria-hidden="true" className="bw-label-sm opacity-75 [overflow-wrap:anywhere]">
+                    {primaryText.sub}
+                  </span>
+                )}
+              </span>
+            </button>
+          </div>
+        </section>
       )}
     </>
   );
@@ -3870,7 +4073,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               className={cn('mx-auto w-full px-4 pb-2', tab ? 'max-w-[1120px] @min-[700px]:px-8' : 'max-w-[640px]')}
               style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
             >
-              <div className="flex items-center justify-between gap-2 h-11 -mt-1">
+              <div className="flex items-center justify-between gap-3 h-11 -mt-1">
                 <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" size="sm" onClick={onClose} />
                 {!heroUnderBar && <p className="bw-label-md flex-1 min-w-0 truncate">{event.title}</p>}
                 {topBarActions}
@@ -3917,26 +4120,37 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
             >
               {/* Top bar: back + stage mode / options (pinned below once scrolled) */}
-              <div className={cn('bw-ed-topbar flex items-center justify-between gap-2 h-11 -mt-1 empty:hidden', pinnedBar && 'invisible')}>
+              <div className={cn('bw-ed-topbar flex items-center justify-between gap-3 h-11 -mt-1 empty:hidden', pinnedBar && 'invisible')}>
                 <NavBackButton pane variant="event" size="sm" onClick={onClose} />
                 {topBarActions}
               </div>
 
               {strongHero ? (
-                <>
-                  <div {...spot('details', null, 'date')} data-spot-around>
+                // Wide enough, the day stands beside the name and the place.
+                <div className="flex flex-col gap-3 @min-[640px]:flex-row @min-[640px]:gap-8">
+                  <div {...spot('details', null, 'date')} data-spot-around className="@min-[640px]:w-[270px] @min-[640px]:shrink-0">
                     <BigDate date={hasHeroDate ? event.date : null} label={hasHeroDate ? formatEventDateFull(event.date) : t('Date TBD')} size={100} />
                   </div>
-                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={[28, 24, 21]} maxLines={2} wholeWords expandable className="bw-display" />
-                  <Facts className="-mt-1">{heroChips}</Facts>
-                  <div className="flex flex-col gap-1.5">
-                    {heroPlace}
-                    <div className="flex items-end justify-between gap-3">
-                      <div className="flex-1 min-w-0">{heroPlaceDo}</div>
-                      <div className="shrink-0">{heroAside}</div>
+                  <div className="flex-1 min-w-0 flex flex-col gap-3">
+                    <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongTitle} maxLines={2} wholeWords expandable className="bw-display" />
+                    <div className="-mt-1 flex flex-col items-start gap-1.5">
+                      <Facts>{heroChips}</Facts>
+                      {isRehearsal && (
+                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 self-stretch @min-[640px]:justify-start">
+                          {heroWhen}
+                          {heroAnswer}
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      {heroPlace}
+                      <div className="flex items-end justify-between gap-3">
+                        <div className="flex-1 min-w-0">{heroPlaceDo}</div>
+                        <div className="shrink-0">{heroAside}</div>
+                      </div>
                     </div>
                   </div>
-                </>
+                </div>
               ) : (
                 <>
               {/* Chips + title | dot-matrix date */}
@@ -3944,7 +4158,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <div className="flex-1 min-w-0 flex flex-col gap-2">
                   <Facts>{heroChips}</Facts>
 
-                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongGig ? [28, 24, 21] : FIT.stage} maxLines={3} wholeWords expandable className={strongGig ? 'bw-display' : 'bw-display-lg'} />
+                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongGig ? strongTitle : FIT.stage} maxLines={3} wholeWords expandable className={strongGig ? 'bw-display' : 'bw-display-lg'} />
                 </div>
 
                 {/* On the day the large thing is the time that comes next: the date is words, under the title. */}
@@ -3970,31 +4184,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {/* Venue + date·time | weather */}
               <div className="flex items-end justify-between gap-3">
-                <div className="flex-1 min-w-0 flex flex-col items-start gap-1">
+                <div className="flex-1 min-w-0 flex flex-col items-start gap-1.5">
                   {heroPlace}
                   {heroPlaceDo}
-                  <HeroWhen
-                    {...spot('details', null, 'date')}
-                    // A rehearsal has no time tiles: its hours are changed here.
-                    onEdit={isRehearsal ? editTimes : undefined}
-                    // Only to read: no pill around it.
-                    style={isRehearsal && editTimes ? heroTintStyle : { padding: 0 }}
-                  >
-                    <span className="whitespace-nowrap">{heroDatePart}</span>
-                    {/* On the day the card right under it has the times. */}
-                    {heroTimePart && !dayView && (
-                      <>
-                        {' · '}
-                        <span {...(isRehearsal ? spot('details', null, 'time') : {})} className="whitespace-nowrap">{heroTimePart}</span>
-                      </>
-                    )}
-                    {isRehearsal && rehearsalHours != null && (
-                      <>
-                        {' · '}
-                        <span className="whitespace-nowrap">{formatHours(rehearsalHours)} h</span>
-                      </>
-                    )}
-                  </HeroWhen>
+                  <span className="mt-1.5">{heroWhen}</span>
                 </div>
 
                 <div className="shrink-0">
@@ -4003,7 +4196,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               </div>
                 </>
               )}
-              {timeTiles && <div className="bw-ed-times-hero">{timeTiles}</div>}
+              {/* The day of the gig has its own card for them (GigDayCard). */}
+              {timeTiles && !dayView && <div className="bw-ed-times-hero">{timeTiles}</div>}
             </div>
           </header>
 
@@ -4025,14 +4219,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
           {/* ═══ CONTENT SHEET ═══ */}
           {/* A short page (a personal gig, 111) still reaches the bottom of the screen. */}
-          <div className="bw-ed-sheet @container relative -mt-8 grow shrink-0 rounded-t-[32px] bg-background">
+          <div className={cn('bw-ed-sheet @container relative -mt-8 grow shrink-0 flex flex-col rounded-t-[32px] bg-background', !tabletop && (showAnswerBar || (primary && primaryText)) && 'pb-6')}>
             <div
               className={cn(
-                'mx-auto w-full px-4 flex flex-col gap-6',
+                // Grows on a short page: the bar under it is at the bottom of the window, not in the middle.
+                'mx-auto w-full grow shrink-0 px-4 flex flex-col gap-6',
                 strongGig ? 'pt-4' : 'pt-6',
                 tab ? 'max-w-[1120px] @min-[700px]:px-8' : 'max-w-[640px]',
                 // Overview on a wide window: two columns, like the design's board.
-                tab === 'overview' && '@min-[880px]:block @min-[880px]:columns-2 @min-[880px]:gap-6 @min-[880px]:[&>*]:break-inside-avoid @min-[880px]:[&>*]:mb-6',
+                tab === 'overview' && '@min-[880px]:block @min-[880px]:columns-2 @min-[880px]:gap-6 @min-[880px]:[&>*:not([data-board-card])]:mb-6',
               )}
               style={{ paddingBottom: showAnswerBar ? '24px' : 'calc(var(--safe-bottom) + 48px)' }}
             >
@@ -4115,7 +4310,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   data-testid="ed-gig-answered"
                   {...spot('answer')}
                   aria-label={t('Your RSVP')}
-                  className={cn('dark bg-sheet text-sheet-foreground rounded-[16px] pl-5 py-3 flex items-center gap-3', canDropOut ? 'pr-3' : 'pr-5')}
+                  className={cn('bg-card rounded-[16px] pl-5 py-3 flex items-center gap-3', canDropOut ? 'pr-3' : 'pr-5')}
                 >
                   <span className="bw-label-sm min-w-0">{t('Your answer')}</span>
                   <span className="flex-1" />
@@ -4136,9 +4331,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </section>
               )}
               {/* ─── RSVP (rehearsal, once answered: one line with Change) ─── */}
-              {showRehearsalRsvp && !rehearsalPending && (
-                <div role="group" aria-label={t('Are you coming?')} {...spot('answer')}>
+              {showRehearsalRsvp && !rehearsalPending && (!answerBesideHours || changingAnswer) && (
+                <div role="group" aria-label={t('Are you coming?')} {...(answerBesideHours ? {} : spot('answer'))}>
                   <RsvpChoiceCard
+                    key={String(answerBesideHours)}
+                    onDone={answerBesideHours ? answerChanged : undefined}
                     title={t('Are you coming?')}
                     current={userResponse}
                     sending={sendingAnswer}
@@ -4148,6 +4345,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </div>
               )}
 
+              {tab && musicDisplay}
               {/* ─── TIME TILES (a rehearsal's are the hero's one line, the day of a gig its card) ─── */}
               {timeTiles && !dayView && !isRehearsal && !showMusic && (strongGig ? (
                 <div {...spot('details')} data-spot-around>
@@ -4193,6 +4391,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     title={setlistUnloaded ? t('SETLIST') : t('SETLIST · {count}', { count: shownSongs })}
                     // The list below is the editor; the Edit page only when it can't be
                     // (never while the setlist failed to load: 233, its save would replace it).
+                    action="edit"
                     actionLabel={isAdmin && onEdit && !canEditSetlist && !setlistError ? t('EDIT') : undefined}
                     onAction={isAdmin && onEdit && !canEditSetlist && !setlistError ? onEdit : undefined}
                   />
@@ -4231,7 +4430,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
 
               {tab === 'money' && (
-                <section className="dark bg-sheet text-sheet-foreground rounded-[24px] p-6 flex flex-col gap-3 w-full" aria-label={t('Fee & payouts')}>
+                <section className="bg-card rounded-[24px] p-6 flex flex-col gap-3 w-full" aria-label={t('Fee & payouts')}>
                   <span className="bw-label-xs text-muted-foreground">{t('Admin only')}</span>
                   <FeePayoutsContent
                     isAdmin
@@ -4276,129 +4475,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
 
               {sectionOrder.map((key) => (
-                <React.Fragment key={key}>{sections[key]}</React.Fragment>
+                <BoardCards key={key} board={tab === 'overview'}>{sections[key]}</BoardCards>
               ))}
             </div>
-            {/* The page's end clears the mini player; the bars below stay under it (gate 3, N4). */}
-            {/* ─── ANSWER BAR (an answer still to give: fixed at the bottom) ─── */}
-            {showAnswerBar && (
-              <section
-                ref={answerBarRef}
-                data-testid="ed-answer-bar"
-                aria-label={t('Your RSVP')}
-                className="bw-ed-answer-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] shadow-[0_-8px_24px_rgba(0,0,0,0.18)]"
-                style={{ paddingBottom: 'var(--safe-bottom)' }}
-              >
-                {/* Above the home indicator: what a notification lights. */}
-                <div role="group" aria-label={isQuote ? t('Are you free?') : isRehearsal ? t('Are you coming?') : t('Are you in?')} {...spot('answer')} data-spot-inset className="rounded-[24px] p-4">
-                <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
-                  {/* A residency checks each of its nights itself. */}
-                  {!event.seriesId && <AlsoThatDay what={alsoOn(allEvents, { eventId: event.eventId, date: event.date }, t('Event'))} className="pb-2.5" />}
-                  {showRsvpCard && event.seriesId ? (
-                    <ResidencyAnswerBar
-                      seriesId={event.seriesId}
-                      currentUserId={currentUserId}
-                      // Case 103: the night on this page goes with the answer (moved since: asked again).
-                      shownNight={event.eventId && event.date ? { id: event.eventId, date: String(event.date).slice(0, 10) } : null}
-                      onMoved={() => onEventUpdated?.()}
-                      onAnswered={({ cant }) => {
-                        setResidencyAnswer(event.eventId && cant.includes(event.eventId) ? 'declined' : 'accepted');
-                        onEventUpdated?.();
-                      }}
-                    />
-                  ) : showRsvpCard ? (
-                    <div className="flex flex-col gap-2.5">
-                      <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
-                      <div className="grid grid-cols-2 gap-2">
-                        {/* The same two answers as on Home and in the inbox (2.0). */}
-                        <PillButton variant="primary" size="md" onClick={handleAccept} disabled={isSubmitting}>
-                          <Check className="w-4 h-4" />
-                          {isSubmitting ? '...' : isQuote ? t("I'm free") : t("I'm in")}
-                        </PillButton>
-                        <PillButton variant="white" size="md" onClick={handleDecline} disabled={isSubmitting}>
-                          {t("I can't")}
-                        </PillButton>
-                      </div>
-                    </div>
-                  ) : (
-                    <RsvpChoiceCard
-                      variant="bar"
-                      title={isRehearsal ? t('Are you coming?') : t('Are you in?')}
-                      current={residencyAnswer ?? userResponse}
-                      onChoose={handleRespond}
-                      caption={isRehearsal ? rsvpCaption : undefined}
-                    />
-                  )}
-                </div>
-                </div>
-              </section>
-            )}
-            {/* ─── PRIMARY (U2.2): follows the date, fixed at the bottom ─── */}
-            {primary && primaryText && (
-              <section
-                ref={primaryBarRef}
-                data-testid="ed-primary-bar"
-                data-primary={primary.kind}
-                aria-label={t('Next step')}
-                className="bw-ed-primary-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]"
-                style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
-              >
-                <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (primary.kind === 'live') {
-                        haptic.medium();
-                        setIsStageOpen(true);
-                      } else if (primary.kind === 'pay') {
-                        haptic.tap();
-                        setActiveSheet('fee');
-                      } else if (primary.kind === 'songs') {
-                        haptic.tap();
-                        if (tab) setGigTab('setlist');
-                        else openSetlistSheet('view');
-                      } else if (primary.kind === 'todos') {
-                        haptic.tap();
-                        if (inOverview) goBelow('todos');
-                        else {
-                          setGigTab('overview');
-                          requestAnimationFrame(() => goBelow('todos'));
-                        }
-                      } else {
-                        haptic.tap();
-                        if (detailTiles) {
-                          setOpenListAsked((n) => n + 1);
-                        } else primaryOpen[primary.open]?.();
-                      }
-                    }}
-                    // Named by its first line ("Open Live", as the header icon was): the
-                    // words on it (WCAG 2.5.3, axe label-content-name-mismatch). The second
-                    // line is read as its description, not as part of the name.
-                    aria-describedby={primaryText.sub ? primarySubId : undefined}
-                    className="w-full min-h-16 py-2 rounded-full bg-accent text-accent-foreground flex items-center justify-center gap-3 px-6 cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform"
-                  >
-                    {primary.kind === 'live' ? (
-                      <Play className="w-5 h-5 shrink-0" aria-hidden />
-                    ) : primary.kind === 'pay' ? (
-                      <Wallet className="w-5 h-5 shrink-0" aria-hidden />
-                    ) : primary.kind === 'songs' ? (
-                      <Music className="w-5 h-5 shrink-0" aria-hidden />
-                    ) : (
-                      <ListChecks className="w-5 h-5 shrink-0" aria-hidden />
-                    )}
-                    <span className="flex flex-col items-start text-left min-w-0">
-                      <span className="bw-label-md [overflow-wrap:anywhere]">{primaryText.title}</span>
-                      {primaryText.sub && (
-                        <span id={primarySubId} aria-hidden="true" className="bw-label-sm opacity-75 [overflow-wrap:anywhere]">
-                          {primaryText.sub}
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                </div>
-              </section>
-            )}
+            {/* The page's end clears the mini player; the bars stay under it (gate 3, N4). */}
+            {tabletop && bottomBars}
           </div>
+          {!tabletop && bottomBars}
         </div>
 
         <UnsavedChangesSheet
@@ -5241,7 +5324,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   );
 };
 
-/** The missing readiness item, as the bottom primary names it ("Complete: setlist, rider"). */
+/** The missing readiness item, as the bottom primary names it ("setlist, rider"). */
 function primaryItemName(key: ReadinessKey, t: ReturnType<typeof useT>): string {
   switch (key) {
     case 'setlist':

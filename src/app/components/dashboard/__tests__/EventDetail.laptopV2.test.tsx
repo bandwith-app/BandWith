@@ -93,6 +93,7 @@ const splits = () => document.querySelectorAll('.bw-fold-split').length;
 
 describe('EventDetail in Laptop pose', () => {
   it('live v2 off: the floor wedge, as before', async () => {
+    localStorage.setItem(LIVE_V2_DEVICE_KEY, 'off');
     tabletop();
     render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig('evt-a', 'sl-a')} startInStage />);
     await waitFor(() => expect(wedge()).not.toBeNull());
@@ -101,11 +102,23 @@ describe('EventDetail in Laptop pose', () => {
   });
 
   it('live v2 on: no floor wedge; Stage mode\'s own deck (one fold split only)', async () => {
-    localStorage.setItem(LIVE_V2_DEVICE_KEY, 'on');
     tabletop();
     render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig('evt-a', 'sl-a')} startInStage />);
     await waitFor(() => expect(v2Deck()).not.toBeNull());
     expect(wedge()).toBeNull();
     expect(splits()).toBe(1);
+  });
+
+  it('on the gig\'s day its times are said once, in the day\'s card; another day they are on the Display', () => {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const inHero = () => document.querySelector('.bw-ed-times-hero');
+    tabletop();
+    const { unmount } = render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={{ ...gig('evt-a', 'sl-a'), date: today, time: '23:59' }} />);
+    expect(document.querySelector('[data-testid="gig-day-card"]')).not.toBeNull();
+    expect(inHero()).toBeNull();
+    unmount();
+    render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig('evt-a', 'sl-a')} />);
+    expect(inHero()).not.toBeNull();
   });
 });

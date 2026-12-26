@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, cleanup, fireEvent, within, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, within, waitFor, act } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
@@ -15,6 +15,7 @@ import { __resetCountInStyles } from '../StageCountIn';
 import { BIG_CHORDS_KEY } from '../StageV2';
 import { STAGE_FULL_ATTR } from '@/lib/stageChrome';
 import { nowMs } from '@/lib/stageClick';
+import { reportNetworkStatus } from '@/lib/offline/networkState';
 import { startPlayhead, type PlayheadState } from '@/lib/playhead';
 import type { CountInState } from '@/lib/countIn';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
@@ -27,6 +28,7 @@ globalThis.ResizeObserver = class {
 
 afterEach(() => {
   cleanup();
+  reportNetworkStatus(true);
   __resetCountInStyles();
 });
 const size = (w: number, h: number) => {
@@ -45,6 +47,7 @@ beforeEach(() => {
   // A phone unless a test says otherwise (liveLayout() reads the window).
   size(390, 844);
   localStorage.clear();
+  onClose.mockClear();
   document.documentElement.removeAttribute(STAGE_FULL_ATTR);
   localStorage.setItem('bw-song-view', 'chords');
 });
@@ -170,7 +173,7 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(localStorage.getItem(BIG_CHORDS_KEY)).toBe('1');
     expect(document.querySelector('[data-follow-chord-readout]')).not.toBeNull();
     expect(sheet.getByRole('button', { name: 'Bigger text' })).toBeTruthy();
-    expect(sheet.getByText('Transpose')).toBeTruthy();
+    expect(sheet.getByText('My key')).toBeTruthy();
     fireEvent.click(sheet.getByRole('button', { name: 'Exit Live' }));
     expect(onClose).toHaveBeenCalled();
   });
@@ -268,6 +271,45 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(document.querySelector('[data-v2-offline]')).toBeNull();
   });
 
+  it('no signal when Live opens: the app\'s bar says where the songs come from, Live only that it is offline', () => {
+    const offline = () => document.querySelector('[data-v2-offline]')?.textContent;
+    reportNetworkStatus(false);
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({ connected: false }).controls} offlineFrom="2026-11-27T20:15:00Z" onClose={onClose} />);
+    expect(offline()).toBe('Offline');
+    cleanup();
+    // The leader, before the live channel noticed: not "Leading".
+    stage(live({ isLeader: true }).controls);
+    expect(offline()).toBe('Offline');
+    act(() => reportNetworkStatus(true));
+    expect(document.querySelector('[data-v2-status]')).toHaveTextContent('Leading');
+  });
+
+  it('over the words: who leads, the key and the tempo; the signal dropping changes the words there, adds no row', () => {
+    const rows = () => document.querySelector('[data-v2-strip]')!.children.length;
+    stage(live({ isLeader: true }).controls);
+    const online = rows();
+    expect(document.querySelector('[data-v2-status]')).toHaveTextContent('Leading');
+    expect(document.querySelector('[data-v2-strip-facts]')).toHaveTextContent('C · 120 BPM');
+    cleanup();
+    stage(live({ isLeader: true, connected: false }).controls);
+    expect(rows()).toBe(online);
+    expect(document.querySelectorAll('[data-v2-status]')).toHaveLength(1);
+    expect(document.querySelector('[data-v2-status]')).toHaveTextContent(/^Offline$/);
+    cleanup();
+    stage(live({ leaderName: 'Marcus' }).controls);
+    expect(document.querySelector('[data-v2-status]')).toHaveTextContent('Following Marcus');
+  });
+
+  it('a key moved in Options is only mine, and says so there and over the words', () => {
+    stage(live().controls);
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Options' }));
+    expect(sheet.getByText('Only for you')).toBeTruthy();
+    fireEvent.click(sheet.getByRole('button', { name: 'Up a semitone' }));
+    fireEvent.click(sheet.getByRole('button', { name: 'Up a semitone' }));
+    expect(document.querySelector('[data-v2-strip-facts]')).toHaveTextContent('My key D · 120 BPM');
+  });
+
   it('track playing: the transport says "Track + band" under the state (this song only)', () => {
     const track = { on: false, status: 'idle', nowPlaying: { state: { playing: true, songId: 'r1' } } } as unknown as StageRegia;
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={live({}, playing(2_500)).controls} regia={track} onClose={onClose} />);
@@ -322,6 +364,65 @@ describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => 
     expect(document.querySelector('[data-v2-rail]')).toBeNull();
     expect(document.querySelector('[data-stage-song-body] .columns-2')).toBeNull();
     expect(within(transport()).getByRole('button', { name: 'Options' })).toBeTruthy();
+  });
+
+  // Dec 25: on a tablet, a computer and the Duo as a book nothing opened the setlist's own view, so the
+  // leader could not skip a song, change the order or add one once a song had words.
+  it.each([
+    ['iPad landscape', 1194, 834],
+    ['iPad portrait', 834, 1194],
+  ])('%s: the song\'s name opens the setlist, with what the leader does there; the tab goes back to the song', (_, w, h) => {
+    size(w, h);
+    wide(live({ isLeader: true, canReorder: true, canStrike: true, toggleSkip: vi.fn() } as Partial<StageLiveControls>).controls);
+    fireEvent.click(screen.getByRole('button', { name: '01/02 Canal Street. Next: Valerie. Open the setlist' }));
+    expect(screen.getByRole('button', { name: 'Skip a song' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reorder Canal Street' })).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('tablist', { name: 'Setlist' })).getAllByRole('tab')[1]);
+    expect(screen.queryByRole('button', { name: 'Skip a song' })).toBeNull();
+    expect(document.querySelector('[data-v2-title-row]')).not.toBeNull();
+  });
+
+  it.each([
+    ['a phone, the leader', 390, 844, true],
+    ['a phone, a member', 390, 844, false],
+    ['iPad landscape, the leader', 1194, 834, true],
+    ['iPad portrait, a member', 834, 1194, false],
+  ])('%s: a look at the setlist moves nothing for the band, and Back is the same line of the song', (_, w, h, isLeader) => {
+    size(w, h);
+    const { controls, countIn, playhead } = live({ isLeader }, playing(2_500));
+    wide(controls);
+    const body = () => document.querySelector('[data-stage-song-body]') as HTMLElement;
+    body().scrollTop = 300;
+    fireEvent.click(screen.getByRole('button', { name: /Open the setlist$/ }));
+    expect(body()).toBeNull();
+    // The song goes on: what the leader can press there is Stop, never a Play that starts it from bar 1.
+    expect(screen.queryByRole('button', { name: /^Play: / })).toBeNull();
+    expect(!!screen.queryByRole('button', { name: 'Stop the song for everyone' })).toBe(isLeader);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(body().scrollTop).toBe(300);
+    for (const f of [controls.select, controls.go, controls.setFollowing, controls.stayHere, countIn.set, playhead.set]) expect(f).not.toHaveBeenCalled();
+  });
+
+  it('the stage manager starts the track: where it is shows inside the transport, no row pushes the words down', () => {
+    size(390, 844);
+    const { controls } = live({}, playing(2_500));
+    const file = (over = {}) => ({ on: false, status: 'idle', nowPlaying: { receivedAt: Date.now(), state: { playing: true, songId: 'r1', title: 'Canal Street', positionMs: 72_000, durationMs: 238_000, ...over } } }) as unknown as StageRegia;
+    const ui = (regia?: StageRegia) => <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={cued} bandId="band-1" live={controls} regia={regia} onClose={onClose} />;
+    const { rerender } = render(ui());
+    const above = () => {
+      const all = [...document.querySelectorAll('[data-bw-stage] *')];
+      return all.indexOf(document.querySelector('[data-stage-song-body]')!);
+    };
+    const before = above();
+    rerender(ui(file()));
+    expect(transport()).toHaveTextContent('Track + band · 1:12 / 3:58');
+    expect(above()).toBe(before);
+    rerender(ui(file({ playing: false })));
+    expect(transport()).toHaveTextContent('Paused · 1:12 / 3:58');
+    // The leader is on another song than the file: the transport says what it always does.
+    rerender(ui(file({ songId: 'r2' })));
+    expect(transport()).not.toHaveTextContent('1:12');
   });
 
   it('the cue is mine: a lime "You start" card in the top deck', () => {

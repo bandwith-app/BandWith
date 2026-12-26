@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { AlertCircle, Check, Download, Link, Pencil, Plus, ScrollText, Send, Share2, Trash2 } from '@/app/components/icons';
+import { AlertCircle, Check, Download, Link, Plus, ScrollText, Send, Share2, Trash2 } from '@/app/components/icons';
+import { EditAction } from '@/app/components/event/parts';
 import { BwSheet, IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { showAppToast } from '@/lib/appToast';
@@ -81,18 +82,6 @@ function useWidth<E extends HTMLElement>(): [React.RefObject<E | null>, number] 
 }
 
 /** Edit action of a section, at its top right (plot, input list, who brings what). */
-const SectionEdit: React.FC<{ label: string; ariaLabel?: string; onClick: () => void }> = ({ label, ariaLabel, onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    aria-label={ariaLabel}
-    className="h-9 px-1 shrink-0 bw-button-sm inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
-  >
-    <Pencil className="w-3.5 h-3.5" />
-    {label}
-  </button>
-);
-
 /** Under a section's title: its meta (channels, venue agreed) and its edit action. */
 const SectionBar: React.FC<{ meta?: React.ReactNode; action?: React.ReactNode }> = ({ meta, action }) =>
   meta || action ? (
@@ -434,7 +423,8 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             </PillButton>
           )}
           {isAdmin && !rider && !riderUnread && state.createAndShareRider && (
-            <PillButton size="sm" fullWidth={false} loading={busy === 'send'} disabled={!!busy} onClick={() => run('send', firstSendNow)}>
+            // Black: lime is the page's own button, at its bottom (ASPETTO, "What to do").
+            <PillButton size="sm" fullWidth={false} variant="dark" loading={busy === 'send'} disabled={!!busy} onClick={() => run('send', firstSendNow)}>
               <Send className="w-4 h-4" />
               {t('Send to the venue')}
             </PillButton>
@@ -451,7 +441,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
               {t('SHARE')}
             </PillButton>
           )}
-          <PillButton size="sm" fullWidth={false} variant="dark" loading={busy === 'pdf'} onClick={() => run('pdf', state.shareRiderPdf)}>
+          <PillButton size="sm" fullWidth={false} variant="outline" loading={busy === 'pdf'} onClick={() => run('pdf', state.shareRiderPdf)}>
             <Download className="w-4 h-4" />
             {t('PDF')}
           </PillButton>
@@ -571,7 +561,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         <span className="flex items-center gap-2 ml-auto">
           {plot && layout === 'stack' && <span className="bw-label-xs text-muted-foreground">{stageSizeIn(plot, state.units).toUpperCase()}</span>}
           {isAdmin && canEditPlot && !editingPlot && (
-            <SectionEdit
+            <EditAction
               label={t('EDIT')}
               ariaLabel={t('Edit the stage plot')}
               onClick={() => {
@@ -663,13 +653,13 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
                 type="button"
                 onClick={exportCsv}
                 aria-label={t('Export the input list as CSV')}
-                className="h-9 px-1 shrink-0 bw-button-sm inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                className="relative after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] h-9 px-1 shrink-0 bw-button-sm inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 CSV
               </button>
             )}
-            {isAdmin && <SectionEdit label={t('EDIT LIST')} onClick={() => setEditingInputs(true)} />}
+            {isAdmin && <EditAction label={t('EDIT LIST')} onClick={() => setEditingInputs(true)} />}
           </span>
         )
       }
@@ -678,7 +668,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const bringsBar = (
     <SectionBar
       meta={template ? undefined : <VenueAgreedTag agreed={base.venueAgreed} />}
-      action={isAdmin && <SectionEdit label={t('EDIT')} ariaLabel={t('Edit who brings what')} onClick={() => setEditingBrings(true)} />}
+      action={isAdmin && <EditAction label={t('EDIT')} ariaLabel={t('Edit who brings what')} onClick={() => setEditingBrings(true)} />}
     />
   );
 
@@ -732,7 +722,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   // (not loaded), and from members until the band has some.
   const mixes = base.monitorMixes;
   const showMixes = mixes !== undefined && (isAdmin || mixes.length > 0);
-  const mixesEdit = isAdmin && <SectionEdit label={t('EDIT')} ariaLabel={t('Edit monitor mixes')} onClick={() => setEditingMixes(true)} />;
+  const mixesEdit = isAdmin && <EditAction label={t('EDIT')} ariaLabel={t('Edit monitor mixes')} onClick={() => setEditingMixes(true)} />;
   const mixesMeta = mixes?.length ? (mixes.length === 1 ? t('1 MIX') : t('{count} MIXES', { count: mixes.length })) : undefined;
   const mixesSection = showMixes && (
     <section className="flex flex-col gap-4" aria-label={t('Monitor mixes')}>
@@ -752,7 +742,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   );
 
   // Day of show (plan R3): who the venue calls, doors and curfew. Members see it once the band set it.
-  const dayEdit = isAdmin && <SectionEdit label={t('EDIT')} ariaLabel={t('Edit day of show')} onClick={() => setEditingDay(true)} />;
+  const dayEdit = isAdmin && <EditAction label={t('EDIT')} ariaLabel={t('Edit day of show')} onClick={() => setEditingDay(true)} />;
   const daySection = !template && (isAdmin || hasShowInfo(base.showInfo)) && (
     <section className="flex flex-col gap-4" aria-label={t('Day of show')}>
       <h2 className="bw-h1">{t('DAY OF SHOW')}</h2>

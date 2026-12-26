@@ -112,7 +112,7 @@ export function pedalTargetFree(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
   if (!el || typeof el.closest !== 'function') return true;
   if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable) return false;
-  const layer = el.closest('[role="dialog"], [role="alertdialog"], [aria-modal="true"]');
+  const layer = el.closest('[role="dialog"]:not([data-bw-page="added"]), [role="alertdialog"], [aria-modal="true"]:not([data-bw-page="added"])');
   return !layer || layer.hasAttribute('data-bw-stage');
 }
 

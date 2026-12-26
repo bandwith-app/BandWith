@@ -56,6 +56,32 @@ export const SIGNUP_CODE_OTP_TYPE = 'email' as const;
 /** The digits of what was typed or pasted ("482 913", "Your code: 482913"), the code's length at most. */
 export const codeDigits = (raw: string): string => raw.replace(/\D/g, '').slice(0, SIGNUP_CODE_LENGTH);
 
+/**
+ * Digits written as one number: "482 913", but also the pieces of "(917) 555-0142", "2026-12-25",
+ * "1,482,913". Never across lines, nor past the end of a sentence ("482913. It works for 60…").
+ */
+const NUMBER = /\d(?:(?:[ \t\u00a0\u2009\u202f]{1,2}|[ \u00a0]?[()/+-]{1,2}[ \u00a0]?|[.,:])?\d)*/g;
+const ONE_CODE = /^(?:\d{6}|\d{3}[^\d/.,:+()]\d{3}|\d(?:[^\d/.,:+()-]\d){5})$/;
+
+/**
+ * The code in a text copied from somewhere (Paste code): the digits alone or the email's whole line.
+ * Exactly the code's length and standing alone, so a phone number, a date, an amount or a link is
+ * never cut into one; two different ones give nothing, there is no guessing which.
+ */
+export function codeFromText(raw: string): string | null {
+  const found = new Set<string>();
+  for (const m of raw.matchAll(NUMBER)) {
+    const start = m.index ?? 0;
+    const before = raw.charAt(start - 1);
+    const after = raw.charAt(start + m[0].length);
+    if (/[\w=/&%+.-]/.test(before) || /[\w=/&%-]/.test(after)) continue;
+    if (!ONE_CODE.test(m[0])) continue;
+    const digits = m[0].replace(/\D/g, '');
+    if (digits.length === SIGNUP_CODE_LENGTH) found.add(digits);
+  }
+  return found.size === 1 ? [...found][0] : null;
+}
+
 export type SignupCodeErrorKind = 'wrong' | 'expired' | 'other';
 
 /**

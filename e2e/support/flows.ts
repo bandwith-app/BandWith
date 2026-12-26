@@ -395,10 +395,14 @@ export async function leaveBand(app: App, keepDeputyGigs: boolean) {
   await app.page.reload();
 }
 
-/** Live's own Options: on the Duo in the side rail, elsewhere in its header; never the gig page's, which sits under Live. */
+/**
+ * Live's own Options: over the song in its strip or its transport (in Laptop pose that is outside the
+ * dialog, on the flat half); over the setlist in the header, on the Duo in the side rail. Never the gig
+ * page's, which sits under Live.
+ */
 export const liveOptions = (app: App, live: Locator): Locator => {
   const button = (host: Locator) => host.getByRole('button', { name: app.t('Options'), exact: true });
-  return button(live).or(button(app.page.locator('.bw-duo-rail'))).filter({ visible: true }).last();
+  return app.page.locator('button[data-v2-options]').or(button(live)).or(button(app.page.locator('.bw-duo-rail'))).filter({ visible: true }).last();
 };
 
 /**

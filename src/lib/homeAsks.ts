@@ -68,8 +68,7 @@ interface AskNotice {
   data?: Record<string, unknown> | null;
 }
 
-/** A payment recorded is news, not a question: it has no row, whatever Home asks of its gig. */
-const keysOfNotice = (n: AskNotice): string[] => n.type === 'payment_received' ? [] : n.type === 'quote_accepted' ? (n.data?.quote_id ? [`quote:${n.data.quote_id}`] : []) : [
+const keysOfNotice = (n: AskNotice): string[] => n.type === 'quote_accepted' ? (n.data?.quote_id ? [`quote:${n.data.quote_id}`] : []) : [
   ...(n.data?.event_id ? [`event:${n.data.event_id}`] : []),
   ...(n.data?.series_id ? [`series:${n.data.series_id}`] : []),
   ...(n.data?.poll_id ? [`poll:${n.data.poll_id}`] : []),
@@ -85,12 +84,13 @@ const mayCome = (n: AskNotice, home: HomeAsks | null): boolean => !!home && (!ho
 
 /**
  * The launch question, sent the right way: `onHome` when Home's row asks it,
- * `onPopUp` when nothing on the screen does (another page, another band). While Home is still reading, it waits.
+ * `onPopUp` when nothing on the screen does (another page). While Home is still reading, it waits.
  */
 export function useLaunchAsk<N extends AskNotice>(ask: N | null, onHome: (n: N) => void, onPopUp: (n: N) => void): void {
   const home = useHomeAsks();
   const here = isOnHome(ask ?? { id: '', type: '' }, home);
-  const waits = !!ask && !here && mayCome(ask, home);
+  // Another band's question has its row too (2.0), with the band's name.
+  const waits = !!ask && !here && !!home && keysOfNotice(ask).length > 0;
   const settled = !!home?.settled;
   const go = useRef({ onHome, onPopUp });
   go.current = { onHome, onPopUp };
@@ -111,7 +111,7 @@ export function useLaunchAsk<N extends AskNotice>(ask: N | null, onHome: (n: N) 
 }
 
 /**
- * News with a card of its own (an accepted quote, a payment recorded): what is
+ * News with a card of its own (an accepted quote): what is
  * left for the card once Home's rows are known. `onHome` gets the ones a row
  * already shows, so their card doesn't come later on another page either.
  */

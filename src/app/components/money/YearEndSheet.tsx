@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download } from '@/app/components/icons';
+import { AlertTriangle, Download } from '@/app/components/icons';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
 import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
 import { Toggle } from '@/app/components/bw/Toggle';
@@ -293,7 +293,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                       <li key={key} className="flex flex-col gap-2 py-3 border-t border-white/10 first:border-t-0 min-w-0" data-testid="year-end-row" data-payee={key}>
                         <div className="flex items-baseline justify-between gap-3 min-w-0">
                           <span className="flex items-baseline gap-2 min-w-0">
-                            <span className="bw-label-md truncate">{p.name || t('Unknown musician')}</span>
+                            <span className="bw-label-md [overflow-wrap:anywhere]">{p.name || t('Unknown musician')}</span>
                             <span className="bw-body-sm text-muted-foreground shrink-0">
                               {member ? gigsText(p.gigs) : `${t('Sub')} · ${gigsText(p.gigs)}`}
                             </span>
@@ -337,8 +337,13 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                         {pack.us && (
                           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                             <span className="flex flex-wrap items-center gap-2 min-w-0">
-                              {p.reaches1099 && <Tag variant="solid">{t('1099-NEC')}</Tag>}
-                              {p.reaches1099 && !p.w9OnFile && <Tag className="bg-destructive text-white">{t('W-9 missing')}</Tag>}
+                              {p.reaches1099 && <span className="bw-label-sm">{t('1099-NEC')}</span>}
+                              {p.reaches1099 && !p.w9OnFile && (
+                                <span className="inline-flex items-center gap-1.5 bw-label-sm">
+                                  <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden />
+                                  {t('W-9 missing')}
+                                </span>
+                              )}
                             </span>
                             {p.flaggable ? (
                               <label className="flex items-center gap-2 shrink-0">

@@ -175,7 +175,27 @@ export const test = base.extend<Options & { app: App }>({
         }
         const errs: string[] = [];
         (window as unknown as { __e2eErrors: string[] }).__e2eErrors = errs;
-        window.addEventListener('error', (e) => errs.push(`error: ${e.message}`));
+        // "ResizeObserver loop …" names nothing: keep the last observers that ran, to say who resized.
+        const seen: string[] = [];
+        const Native = window.ResizeObserver;
+        if (Native) {
+          window.ResizeObserver = class extends Native {
+            constructor(cb: ResizeObserverCallback) {
+              super((entries, o) => {
+                seen.push(
+                  entries
+                    .map((x) => `${x.target.tagName}.${String(x.target.getAttribute('class')).slice(0, 60)} ${Math.round(x.contentRect.width)}x${Math.round(x.contentRect.height)}`)
+                    .join(', '),
+                );
+                if (seen.length > 6) seen.shift();
+                cb(entries, o);
+              });
+            }
+          };
+        }
+        window.addEventListener('error', (e) =>
+          errs.push(`error: ${e.message}${e.message.includes('ResizeObserver loop') ? ` [last observed: ${seen.join(' | ')}]` : ''}`),
+        );
         window.addEventListener('unhandledrejection', (e) =>
           errs.push(`unhandled rejection: ${String((e.reason && e.reason.message) || e.reason)}`),
         );
@@ -220,6 +240,10 @@ export const test = base.extend<Options & { app: App }>({
             const d = JSON.parse(localStorage.getItem(k) || '{}');
             for (const m of d.band_members || []) if (m.user_id === id) m.role = next;
             localStorage.setItem(k, JSON.stringify(d));
+            // The page about to go still has the old data in memory: a choice it sends while it is
+            // hidden (My setup) must not write that over this one.
+            const write = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (key, value) { if (key !== k) write.call(this, key, value); };
             if (clear) {
               // src/lib/offline/storage.ts: IndexedDB with a localStorage fallback.
               for (const key of Object.keys(localStorage)) if (key.startsWith('bw:')) localStorage.removeItem(key);
@@ -261,7 +285,15 @@ export const test = base.extend<Options & { app: App }>({
       editDb: async (mutate) => {
         const db = await readDb();
         mutate(db, { me: DEMO_USER_ID });
-        await page.evaluate(({ k, v }) => localStorage.setItem(k, v), { k: DB_KEY, v: JSON.stringify(db) });
+        await page.evaluate(
+          ({ k, v }) => {
+            localStorage.setItem(k, v);
+            // As in setRole: the page about to go writes nothing over it.
+            const write = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (key, value) { if (key !== k) write.call(this, key, value); };
+          },
+          { k: DB_KEY, v: JSON.stringify(db) },
+        );
         await page.reload();
         await waitForHome();
         await settle(page);

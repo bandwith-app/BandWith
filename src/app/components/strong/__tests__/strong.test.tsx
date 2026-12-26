@@ -1,12 +1,14 @@
 import { render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { daySteps } from '@/lib/gigDaySteps';
+import { DotText } from '@/app/components/bw/DotText';
 import { BigDate } from '../BigDate';
 import { cardLeft, leaveCard } from '../CardGrow';
 import { MusicDisplay, type DisplaySong } from '../MusicDisplay';
 import { Facts } from '../Facts';
+import { MusicDots } from '../MusicDots';
 import { NextStep } from '../NextStep';
-import { LearningCard, SetlistDisplay, SongFacts } from '../SongRows';
+import { LearningCard, SetlistDisplay, SongFactsRow, SongKey } from '../SongRows';
 
 const songs = (known: number): DisplaySong[] => Array.from({ length: 12 }, (_, i) => ({ title: `Song ${i + 1}`, seconds: i < known ? 200 : 0 }));
 /** What a screen reader gets: the names of the pictures and the words not hidden. */
@@ -99,10 +101,76 @@ describe('Facts', () => {
   });
 });
 
-describe('SongFacts in a list', () => {
-  it('keeps the key and the tempo whole when the artist is long', () => {
-    render(<SongFacts row artist="Marvin Gaye & Tammi Terrell" songKey="Eb" bpm={130} />);
-    expect(screen.getByText('Marvin Gaye & Tammi Terrell').className).toContain('truncate');
-    expect(screen.getByText(/130 BPM/).className).toContain('shrink-0');
+describe('a date far away says its year', () => {
+  it('next year yes, the next months no', () => {
+    const { container, unmount } = render(<BigDate date="2027-11-20" />);
+    expect(container.textContent).toContain('2027 · ');
+    unmount();
+    expect(render(<BigDate date="2027-01-20" />).container.textContent).not.toContain('2027');
+  });
+});
+
+describe('a song in a list', () => {
+  it('its key is written as a musician writes it, on every list', () => {
+    render(<><SongKey songKey="Ebm" /><SongKey songKey="F#" /></>);
+    expect(screen.getByText('E♭m').className).toContain('normal-case');
+    expect(screen.getByText('F♯')).toBeTruthy();
+  });
+  it('its facts are never cut: a long artist sends the key and the tempo, together, to the next line', () => {
+    render(<SongFactsRow before="Learning" artist="Marvin Gaye & Tammi Terrell" songKey="Eb" bpm={130} />);
+    expect(screen.getByText('Marvin Gaye & Tammi Terrell').className).not.toContain('truncate');
+    const rest = screen.getByText(/130 BPM/);
+    expect(rest.textContent).toBe('E♭ · 130 BPM');
+    expect(rest.className).toContain('whitespace-nowrap');
+    expect(rest.closest('.overflow-hidden')).toBe(screen.getByText('Marvin Gaye & Tammi Terrell').closest('.overflow-hidden'));
+  });
+});
+
+describe('MusicDisplay where the setlist is open already', () => {
+  it('is only to read: no button and no arrow', () => {
+    render(<MusicDisplay songs={songs(12)} fact="12 songs · 40 min" />);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByTestId('tile-setlist').textContent).toContain('12 songs · 40 min');
+  });
+});
+
+describe('a day in large dots has air', () => {
+  it('two empty columns between its digits, and only the weekday over the month beside it when plain', () => {
+    const { container } = render(<BigDate date="2026-11-30" size={56} plain />);
+    const xs = [...new Set([...container.querySelectorAll('circle')].map((c) => Number(c.getAttribute('cx'))))].sort((a, b) => a - b);
+    // Five columns, then the next digit: farther than one empty column would be.
+    expect(xs).toHaveLength(10);
+    expect(xs[5] - xs[4]).toBeGreaterThan((xs[1] - xs[0]) * 2.5);
+    expect(container.textContent).toBe('MonNov');
+  });
+  it('a time keeps its colon close: 5:00, not 5 : 00', () => {
+    const width = (air: number) => Number(render(<DotText text="5:00" size={48} air={air} />).container.querySelector('svg')!.getAttribute('width'));
+    expect(width(2)).toBeLessThan(width(1));
+  });
+});
+
+describe('the facts under a song', () => {
+  it('its state or band breaks off first; a key goes with the last word of the artist, never alone', () => {
+    const { container } = render(<SongFactsRow before="Velvet Static" artist="Marvin Gaye & Tammi Terrell" songKey="Eb" />);
+    const [first, second, ...more] = [...container.firstElementChild!.firstElementChild!.children].map((e) => e.textContent);
+    expect(more).toHaveLength(0);
+    expect(first).toBe('Velvet Static');
+    expect(second).toMatch(/^Marvin Gaye & Tammi Terrell · E/);
+    expect(container.querySelector('.inline-block')!.textContent).toMatch(/^Terrell · E/);
+  });
+});
+
+describe('the names under a line of music', () => {
+  const names = (width: number) => {
+    const was = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => width });
+    const { container } = render(<MusicDots pieces={['Intro', 'Verse 1', 'Chorus', 'Verse 2', 'Chorus', 'Bridge', 'Chorus'].map((label, i) => ({ size: [8, 24, 20, 26, 20, 12, 28][i], label }))} cols={62} />);
+    if (was) Object.defineProperty(HTMLElement.prototype, 'clientWidth', was);
+    else delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
+    return [...container.querySelectorAll('.absolute')].map((e) => e.textContent);
+  };
+  it('all of them on a wide line, none on one too narrow for most: never one over the next', () => {
+    expect(names(700)).toHaveLength(7);
+    expect(names(200)).toEqual([]);
   });
 });

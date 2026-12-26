@@ -117,8 +117,9 @@ test.describe('@smoke block 3 Practice', () => {
   test('51 an opened setlist: Play setlist for everyone, Edit apart for admins, durations on the rows', async ({ app }, info) => {
     await rooftopOfThree(app);
     const panel = await openSetlist(app, 'Rooftop set');
-    // "3 songs · 9 min" under the name.
-    await expect(panel).toContainText(new RegExp(`${app.t('{count} songs', { count: 3 })} · \\d+ min`));
+    // How long it is, large, and "3 songs" beside it; on the Duo as a laptop, "3 songs · 9 min" over the name.
+    await expect(panel).toContainText(app.t('{count} songs', { count: 3 }), { ignoreCase: true });
+    if (info.project.name !== 'duo-laptop') await expect(panel.getByTestId('setlist-display').getByRole('img')).toHaveAccessibleName(app.t('Total running time {duration}', { duration: '9 min' }));
     for (const [title, time] of [['Superstition', '4:05'], ['Ferry Lights', '0:32'], ['Valerie', '3:53']]) {
       await expect(panel.getByText(title, { exact: true })).toBeVisible();
       await expect(panel).toContainText(time);
@@ -136,7 +137,10 @@ test.describe('@smoke block 3 Practice', () => {
     test.slow();
     await serveTrack(app);
     await steadyClock(app);
-    await rooftopOfThree(app);
+    // Superstition has nothing to play here; the other two have a recording.
+    await setlistOf(app, 'Rooftop set', ['Superstition', 'Ferry Lights', 'Valerie'], (of) => {
+      of('Valerie').audio_url = of('Ferry Lights').audio_url;
+    });
     const panel = await openSetlist(app, 'Rooftop set');
     await panel.getByRole('button', { name: app.t('Play setlist'), exact: true }).click();
     const page = songPage(app);
@@ -145,7 +149,9 @@ test.describe('@smoke block 3 Practice', () => {
       await expect(page.locator('[data-set-place]').first()).toContainText(app.t('{n} of {total}', { n, total: 3 }));
     };
     await on(1, 'Superstition');
-    await inMenus(app, (p) => p.locator('[data-set-row] [data-turn="1"]').click({ timeout: 3_000 }));
+    // No words and no recording here: it says so, and goes on by itself. (Next tapped here as well would
+    // go one song further.)
+    await expect(page.locator('[data-song-soon="nothing"]').filter({ visible: true })).toContainText('Ferry Lights');
     await on(2, 'Ferry Lights');
     // What comes next, by name, where the way there is.
     await inMenus(app, (p) => expect(p.locator('[data-set-row]')).toContainText('Valerie', { timeout: 2_000 }));
@@ -157,6 +163,8 @@ test.describe('@smoke block 3 Practice', () => {
     await playing(app);
     await inMenus(app, (p) => p.locator('[data-set-row] [data-turn="-1"]').click({ timeout: 3_000 }));
     await on(2, 'Ferry Lights');
+    await inMenus(app, (p) => p.locator('[data-set-row] [data-turn="1"]').click({ timeout: 3_000 }));
+    await on(3, 'Valerie');
   });
 
   test('53 Who sings what: a color and a name for each singer, Add a voice', async ({ app }, info) => {

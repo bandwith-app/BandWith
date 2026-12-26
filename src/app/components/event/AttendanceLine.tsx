@@ -2,7 +2,7 @@ import React from 'react';
 import { ChevronRight } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { oneFrame } from './EventSpots';
-import { MemberRow, type ResolvedMember } from './parts';
+import { EditAction, MemberRow, type ResolvedMember } from './parts';
 
 /**
  * Who is coming, in one line (2.0): "5 of 5 going". Names only for who said
@@ -33,9 +33,7 @@ export const AttendanceLine: React.FC<{
           <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
         </button>
         {onEdit && (
-          <button type="button" onClick={onEdit} aria-label={editLabel} className="shrink-0 min-h-11 px-2 bw-button-sm text-muted-foreground hover:text-foreground cursor-pointer">
-            {t('EDIT')}
-          </button>
+          <EditAction ariaLabel={editLabel} onClick={onEdit} className="mr-1" />
         )}
       </div>
       {shown.length > 0 && (

@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
 import { Capacitor } from '@capacitor/core';
 import { AlertTriangle, Check, Copy, Download, Eye, Info, Mail, MessageCircle, RotateCcw, Wallet } from '@/app/components/icons';
-import { BwSheet, Tag } from '@/app/components/bw/Screen';
+import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { Toggle } from '@/app/components/bw/Toggle';
 import { cn } from '@/app/components/ui/utils';
@@ -696,6 +697,8 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
       setGig({ ...gig, payment_status: paid ? 'paid' : deposit ? 'partial' : 'pending', deposit_paid: deposit });
     }
     onChanged?.();
+    // Home's late client and the shares it locks: read again wherever they show.
+    window.dispatchEvent(new Event(PAYOUTS_CHANGED));
     say(paid ? t('Balance marked as received') : t('Balance open again'));
   };
 
@@ -868,7 +871,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
               <section className="rounded-[20px] bg-foreground/[0.06] p-4 flex flex-col gap-3">
                 <div className="flex items-center justify-between gap-3">
                   <span className="bw-label-sm text-muted-foreground">{t('Balance due')}</span>
-                  {plan.mode === 'paid' ? <Tag variant="solid">{t('Paid')}</Tag> : link?.balance_sent_at ? <Tag variant="subtle">{t('Asked')}</Tag> : null}
+                  {plan.mode === 'paid' ? <span className="bw-label-sm">{t('Paid')}</span> : link?.balance_sent_at ? <span className="bw-label-sm">{t('Asked')}</span> : null}
                 </div>
                 <span className="text-[40px] leading-none font-bold tracking-[-0.02em] tabular-nums break-all">
                   {money(plan.mode === 'paid' ? 0 : plan.due)}
@@ -1045,9 +1048,9 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
                       />
                     )}
                     {(!setup.bank || !setup.stripe) && goPricing && !has('no_setup') && (
-                      <button type="button" onClick={goPricing} className="self-start bw-label-sm underline underline-offset-4">
+                      <PillButton size="sm" variant="outline" fullWidth={false} className="self-start" onClick={goPricing}>
                         {t('Set up payments')}
-                      </button>
+                      </PillButton>
                     )}
                   </section>
 

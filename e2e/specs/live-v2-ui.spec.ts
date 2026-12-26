@@ -4,11 +4,10 @@ import { openEvent, SEED } from '../support/flows';
 import { isLaptop } from '../support/live';
 
 /**
- * Live v2 (plan part D, direction A on phones): with the band flag on (here
- * the device override bw-live-v2), Stage mode opens on the song with one
- * strip on top (song · next · section bar · Options) and the labelled
- * transport at the bottom (Prev · state · Next). Off, nothing changes
- * (every other Stage spec runs with it off).
+ * Live v2 (plan part D, direction A on phones), as everybody has it: Stage
+ * mode opens on the song with one strip on top (song · next · section bar ·
+ * Options) and the labelled transport at the bottom (Prev · state · Next).
+ * With the switch turned off: live-switch-off and stage-song-only.
  */
 
 const DB = 'bw-demo-db-v7';

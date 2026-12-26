@@ -160,6 +160,27 @@ describe('without its page', () => {
     expect(practiceSession()).toBeNull();
   });
 
+  it('Resume with its page closed by hand: the setlist goes on, the page stays closed until it is asked for', async () => {
+    open();
+    await play(0);
+    closePracticePage();
+    const was = practiceSession()!;
+    stopPlayer();
+    returnToPractice(was, () => {});
+    expect(takePracticePage()).toBe(false);
+    openPracticeReader();
+    expect(takePracticePage()).toBe(true);
+    expect(practiceSession()!.closed).toBeUndefined();
+  });
+
+  it('left with its page open (the Repertoire goes): Resume brings the page back', async () => {
+    open();
+    await play(0);
+    closePracticePage(true);
+    returnToPractice(practiceSession()!, () => {});
+    expect(takePracticePage()).toBe(true);
+  });
+
   it('Resume brings back the page, on that song, without starting it twice', async () => {
     open(2, true);
     const was = practiceSession()!;

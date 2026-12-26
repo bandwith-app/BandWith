@@ -90,6 +90,19 @@ describe('the end of the song', () => {
   });
 });
 
+describe('a long name on a small phone', () => {
+  it('the head under the menu is as tall as the menu, so the first line is in sight and nothing moves', () => {
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.tagName === 'HEADER' ? 122 : 0;
+    });
+    render(<SongPage {...props()} />);
+    const root = screen.getByTestId('song-reading');
+    expect(root.style.getPropertyValue('--head-h')).toBe('122px');
+    expect(root.querySelector<HTMLElement>('[data-song-head] > div')!.getAttribute('style')).toMatch(/max\(60px,.*--head-h/);
+    height.mockRestore();
+  });
+});
+
 describe('a notification about the song', () => {
   const lit = (el: Element | null) => el?.hasAttribute('data-spot-around');
   const spot = (fields: string[]) => ({ id: 'song-1', fields, n: 1, ready: true });
@@ -469,7 +482,7 @@ describe('a song with nothing in it yet', () => {
     const { unmount } = render(<SongPage {...props({ song: bare })} />);
     expect(bar('top').hasAttribute('data-away')).toBe(false);
     expect(within(page()).getByRole('button', { name: 'Back' })).toBeTruthy();
-    expect(within(page()).getByRole('button', { name: 'Add lyrics & chords' })).toBeTruthy();
+    expect(within(page()).getByRole('button', { name: 'Add lyrics' })).toBeTruthy();
     expect(within(page()).queryByRole('button', { name: 'Play' })).toBeNull();
     unmount();
     const p = props({ song: bare, isAdmin: false });

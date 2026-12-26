@@ -35,7 +35,7 @@ export const songsEdit = (app: App) => {
 /**
  * 2.0: on phones, and on the day of the gig, what is still open is behind one press: the page's own
  * button ("See what's open") or, when that button is something else, the row that says how many.
- * Tablets have the list on the page.
+ * Tablets have the list on the page (their button goes to it).
  */
 export async function openReadiness(app: App): Promise<Locator> {
   const list = eventDetail(app).getByRole('region', { name: app.t('Show readiness') });
@@ -45,7 +45,7 @@ export async function openReadiness(app: App): Promise<Locator> {
   if (await row.count()) {
     if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
     await expect(row).toHaveAttribute('aria-expanded', 'true');
-  } else if (await button.count()) {
+  } else if (!(await list.count())) {
     await button.click();
     await expect(row).toHaveAttribute('aria-expanded', 'true');
   }
@@ -93,13 +93,13 @@ export async function saveSheet(app: App, sheet: Locator) {
  * The lineup's editor: its EDIT on the page, or, when a gig's day has everyone going and the lineup
  * is a tile alone (phones, 2.0), "Edit lineup" in the sheet the tile opens.
  */
-export async function openLineupEditor(app: App): Promise<Locator> {
-  const edit = sectionEdit(app, 'LINEUP');
+export async function openLineupEditor(app: App, section = 'LINEUP', title = 'Lineup'): Promise<Locator> {
+  const edit = sectionEdit(app, section);
   const tile = eventDetail(app).getByTestId('tile-lineup');
   await expect(edit.or(tile).first()).toBeVisible();
-  if (await edit.isVisible()) return openEditor(app, edit, 'Lineup');
+  if (await edit.isVisible()) return openEditor(app, edit, title);
   await tile.click();
-  return openEditor(app, app.page.getByRole('button', { name: app.t('Edit lineup'), exact: true }), 'Lineup');
+  return openEditor(app, app.page.getByRole('button', { name: app.t('Edit lineup'), exact: true }), title);
 }
 
 /** Who is in the lineup, read where everybody is listed: the sheet the page's lineup opens. */

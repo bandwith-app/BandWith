@@ -33,7 +33,6 @@ export async function openLiveOn(app: App, title: string) {
       for (const s of db.songs) if (s.title === song || s.id === first?.song_id) Object.assign(s, { bpm: 120, time_signature: '4/4', chord_chart: chart, lyrics, line_timing: null, backing_track: false });
       localStorage.setItem(k, JSON.stringify(db));
       localStorage.setItem('bw-song-view', 'chords');
-      localStorage.setItem('bw-live-v2', 'on');
     },
     { k: DB, song: SONG, chart: CHART, lyrics: LYRICS },
   );
@@ -77,4 +76,36 @@ export async function member(app: App, title: string): Promise<Page> {
   await other.button('Open Live', { exact: true }).first().click();
   await settle(page);
   return page;
+}
+
+// ── A line held ──
+export const note = (app: App, page: Page) => page.getByRole('dialog', { name: app.t('Note on this line') });
+export const ask = (page: Page) => page.getByRole('alertdialog');
+
+/**
+ * Held for a good second, like a finger that waits for an answer; then both windows had time to open.
+ * The song scrolls while it plays. A finger keeps the line it touched, the mouse of this test doesn't:
+ * when the line slid from under it before the half second a hold takes, it is held again.
+ */
+export async function hold(app: App, page: Page, line: string) {
+  for (let left = 3; ; left--) {
+    // Folded like a laptop, the song is on the upright half; a copy of it lies under the split.
+    const fold = page.locator('.bw-fold-display');
+    const el = ((await fold.count()) ? fold : page).locator(`[data-line="${line}"]`).filter({ visible: true }).first();
+    const press = await el.evaluateHandle((node) => {
+      const seen = { down: Infinity, gone: Infinity };
+      window.addEventListener('pointerdown', () => (seen.down = performance.now()), { once: true, capture: true });
+      node.addEventListener('pointerleave', () => (seen.gone = Math.min(seen.gone, performance.now())));
+      return seen;
+    });
+    const box = (await el.boundingBox())!;
+    await page.mouse.move(box.x + 12, box.y + box.height - 12);
+    await page.mouse.down();
+    await page.waitForTimeout(1_000);
+    await page.mouse.up();
+    await page.waitForTimeout(600);
+    const { down, gone } = await press.jsonValue();
+    const answered = (await note(app, page).count()) + (await ask(page).count()) > 0;
+    if (answered || gone - down > 500 || !left) return;
+  }
 }

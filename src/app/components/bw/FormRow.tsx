@@ -29,7 +29,7 @@ export const FormRow: React.FC<{ label: string; htmlFor?: string; side?: React.R
       {side}
     </div>
     {cue ? (
-      <div className={cn('relative min-w-0', cue === 'pick' ? '[&>button]:pr-8' : '[&_input]:pr-8')}>
+      <div className={cn('relative min-w-0', cue === 'pick' ? '[&>button]:pr-8' : '[&_input:not([type=number])]:pr-8')}>
         {children}
         <span aria-hidden className="absolute right-0 top-0 h-11 flex items-center pointer-events-none text-muted-foreground [&_svg]:w-5 [&_svg]:h-5">
           {cue === 'pick' ? <ChevronDown /> : <Edit3 />}

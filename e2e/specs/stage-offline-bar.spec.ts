@@ -1,19 +1,19 @@
 import type { BrowserContext } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, SEED, fullScreenOf } from '../support/flows';
+import { openEvent, eventDetail, liveOptions, SEED } from '../support/flows';
+import { backToSong, liveTransport, openSetlistView } from '../support/live';
 import { openWith } from '../support/rehearsal';
 
 /**
  * The offline bar in Stage mode. With no signal the app's bar ("You’re
- * offline · …") stays on screen above Stage mode and every Stage layer (the
- * setlist, a song, Song only, the floor wedge in Laptop pose), which all
+ * offline · …") stays on screen above Stage mode and everything in it (the
+ * song Live opens on, the setlist, the two halves in Laptop pose), which all
  * start below it: no empty band where the bar should be, nothing of the
  * screen under it. And the bar counts every change waiting on this phone,
  * the notes written in Stage included (the Stage header's own tag counted
  * them, the bar said "showing saved info").
  */
 
-const isLaptop = () => test.info().project.name === 'duo-laptop';
 const stageDialog = (app: App) => app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
 /** The app's bar, by the words it shows. */
 const bar = (app: App, text: string) => app.page.getByRole('status').filter({ hasText: text });
@@ -84,51 +84,32 @@ async function stageWithoutSignal(app: App, context: BrowserContext) {
   await app.settle();
 }
 
-/** The first song (Superstition), with its lyrics. */
-async function openFirstSong(app: App) {
-  if (isLaptop()) {
-    await app.page.getByRole('region', { name: app.t('Song controls') }).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
-  } else {
-    await stageDialog(app).getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab').nth(1).click();
-  }
-  await app.settle();
-}
-
 test.describe('No signal in Stage mode: the offline bar', () => {
   test.use({ autoOpen: false });
 
-  test('@smoke the bar stays on screen above Stage mode, which starts below it: the setlist, a song, Song only', async ({ app, context }) => {
+  test('@smoke the bar stays on screen above Stage mode, which starts below it: the song, the setlist, the song again', async ({ app, context }) => {
     test.slow();
     await stageWithoutSignal(app, context);
     const cached = app.t('You’re offline · showing saved info');
 
+    await expectBarAbove(app, cached, 'Stage mode, the song');
+    // One place says where the songs come from: Live's own line only says Offline.
+    await expect(app.page.locator('[data-v2-offline]').filter({ visible: true }).first()).toHaveText(app.t('Offline'));
+    // The bar and Stage mode start at the same edge.
+    const strip = (await bar(app, cached).first().boundingBox())!;
+    const stage = (await stageDialog(app).boundingBox())!;
+    expect(Math.abs(strip.x - stage.x), 'the bar starts where Stage mode starts').toBeLessThanOrEqual(1);
+    await app.check('stage offline, the bar above the song');
+
+    await openSetlistView(app);
     await expectBarAbove(app, cached, 'Stage mode, the setlist');
-    if (!isLaptop()) {
-      // The bar and Stage mode start at the same edge (one pane, or the whole window).
-      const strip = (await bar(app, cached).first().boundingBox())!;
-      const stage = (await stageDialog(app).boundingBox())!;
-      expect(Math.abs(strip.x - stage.x), 'the bar starts where Stage mode starts').toBeLessThanOrEqual(1);
-    }
     await app.check('stage offline, the bar above the setlist');
-
-    await openFirstSong(app);
-    await expectBarAbove(app, cached, 'Stage mode, a song');
-
-    // Full screen is the song alone (Song only), over both panes where there are two.
-    await (await fullScreenOf(app)).click();
-    await app.settle();
-    await expect.poll(() => app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-stage-full'))).toBe(true);
-    await expectBarAbove(app, cached, 'Song only');
-    if (!isLaptop()) {
-      const strip = (await bar(app, cached).first().boundingBox())!;
-      expect(strip.x, 'full screen: the bar starts at the window edge, as Stage does').toBeLessThanOrEqual(1);
-    }
-    await app.check('stage offline, the bar above Song only');
+    await backToSong(app);
+    await expectBarAbove(app, cached, 'Stage mode, back on the song');
     await context.setOffline(false);
   });
 
   test('@smoke signal lost in the middle of a song: nothing moves until the next one', async ({ app, context }) => {
-    test.skip(isLaptop(), 'the song is on the other screen in laptop posture');
     test.slow();
     await openWith(app, (db) => {
       db.songs.find((s) => s.title === 'Superstition')!.lyrics = '[Verse]\n[Ebm]Neon on the corner, [Ab7]shoes across the floor';
@@ -136,15 +117,15 @@ test.describe('No signal in Stage mode: the offline bar', () => {
     await openEvent(app, SEED.gigToday);
     await app.button('Open Live', { exact: true }).first().click();
     await app.settle();
-    await openFirstSong(app);
-    const line = stageDialog(app).getByText('Neon on the corner', { exact: false }).first();
+    // In Laptop pose a copy of the song lies under the upright half: the last one is on top.
+    const line = app.page.getByText('Neon on the corner', { exact: false }).filter({ visible: true }).last();
     const before = (await line.boundingBox())!.y;
     await context.setOffline(true);
-    await expect(stageDialog(app).getByText(new RegExp(`^${app.t('Offline')} · `)).first(), 'Live says it in its own top line').toBeVisible();
+    await expect(app.page.locator('[data-v2-offline]').filter({ visible: true }).last(), 'Live says it in the line of who leads').toContainText(app.t('Offline'));
     await app.settle();
     await expect(bar(app, app.t('You’re offline · showing saved info').split('·')[0].trim())).toHaveCount(0);
     expect((await line.boundingBox())!.y, 'the words stay where they were').toBe(before);
-    await stageDialog(app).getByRole('button', { name: app.t('Next song') }).or(stageDialog(app).getByRole('button', { name: app.t('Next'), exact: true })).first().click();
+    await liveTransport(app.page).getByRole('button', { name: app.t('Next song'), exact: true }).click();
     await expect(app.page.getByRole('status').filter({ hasText: /offline|internet/i }).first(), 'with the next song, the bar').toBeVisible();
     await context.setOffline(false);
   });
@@ -153,14 +134,14 @@ test.describe('No signal in Stage mode: the offline bar', () => {
     test.use({ role: 'member' });
 
     test('@smoke notes written in Stage with no signal are counted by the bar, one then two; back online it lets go of them', async ({ app, context }) => {
-      test.skip(isLaptop(), 'Stage controls live on the other screen in laptop posture');
       test.slow();
       await stageWithoutSignal(app, context);
-      await openFirstSong(app);
       await expectBarAbove(app, app.t('You’re offline · showing saved info'), 'before any change');
 
       const writeNote = async (body: string) => {
-        await stageDialog(app).getByRole('button', { name: app.t('Add note') }).first().click();
+        // My notes are in Live's Options: Add note, then where.
+        await liveOptions(app, stageDialog(app)).click();
+        await app.page.locator('[data-v2-options-notes]').getByRole('button', { name: app.t('Add note') }).click();
         // First time only: what My notes are, then on to the note.
         const gotIt = app.page.getByRole('button', { name: app.t('Got it'), exact: true });
         if (await gotIt.isVisible({ timeout: 1500 }).catch(() => false)) await gotIt.click();
@@ -168,7 +149,7 @@ test.describe('No signal in Stage mode: the offline bar', () => {
         const sheet = app.page.getByRole('dialog', { name: 'Superstition', exact: true }).filter({ hasText: app.t('Save note') }).last();
         await sheet.getByRole('textbox').first().fill(body);
         await sheet.getByRole('button', { name: app.t('Save note'), exact: true }).click();
-        await expect(stageDialog(app).getByText(body).first()).toBeAttached();
+        await expect(app.page.getByText(body).filter({ visible: true }).first(), 'the note is over the song').toBeVisible();
         await app.settle();
       };
 

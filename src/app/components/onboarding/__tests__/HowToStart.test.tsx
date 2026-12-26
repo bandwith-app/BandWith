@@ -30,6 +30,15 @@ describe('How do you start?', () => {
     expect(on.onCreateBand).toHaveBeenCalledTimes(1);
     expect(on.onNoBand).toHaveBeenCalledTimes(1);
   });
+  it('on the Duo laptop the title holds the upper half and everything to tap but Back starts on the lower one', () => {
+    const { container } = render(<HowToStart {...on} />);
+    const page = container.querySelector('.bw-auth-screen')!;
+    expect(page).toHaveClass('bw-fold-form');
+    const [head, body] = [...page.children] as HTMLElement[];
+    expect(within(head).getByRole('heading', { level: 1 })).toHaveTextContent('How do you start?');
+    expect(within(head).getAllByRole('button')).toHaveLength(1);
+    expect(within(body).getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
+  });
   it('while the account is set up a second tap does nothing; a failure is said', () => {
     const { rerender } = render(<HowToStart {...on} loading />);
     fireEvent.click(screen.getByRole('button', { name: /^No band yet/ }));

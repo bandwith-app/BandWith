@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures';
+import { openSetlistView } from '../support/live';
 import { openEvent, SEED } from '../support/flows';
 import { openHubPage } from '../support/hub';
 
@@ -54,6 +55,7 @@ test('@smoke Live: every run-of-show time fits its tile', async ({ app }) => {
   await openEvent(app, SEED.gigToday);
   await app.button('Open Live', { exact: true }).first().click();
   await app.settle();
+  await openSetlistView(app);
   const run = app.page.getByRole('list', { name: app.t('Run of show') }).filter({ visible: true });
   // Layouts where the song takes the room keep the run of show off screen.
   test.skip((await run.count()) === 0, 'no run of show in this layout');
@@ -65,7 +67,10 @@ test('@smoke Live: every run-of-show time fits its tile', async ({ app }) => {
       const edge = parseFloat(getComputedStyle(tile).borderLeftWidth) > 0 ? 1 : -0.5;
       const out: string[] = [];
       if (t.right > bounds.right + 0.5) out.push(`tile "${tile.textContent}" past the row`);
-      for (const line of Array.from(tile.querySelectorAll('span'))) {
+      // What is seen: "Next step" is only for screen readers.
+      const words = document.createTreeWalker(tile, NodeFilter.SHOW_TEXT);
+      for (let line = words.nextNode(); line; line = words.nextNode()) {
+        if (!line.textContent?.trim() || line.parentElement?.closest('.sr-only')) continue;
         const range = document.createRange();
         range.selectNodeContents(line);
         const r = range.getBoundingClientRect();

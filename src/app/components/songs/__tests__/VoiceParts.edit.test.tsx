@@ -137,6 +137,20 @@ describe('the Voice picker in the chord editor', () => {
 });
 
 describe('who sings what', () => {
+  it('nobody marked yet: an admin finds the way to it, except where the page says not to (the song plays)', async () => {
+    const words = '# Verse\nHold the line';
+    const at = (assign?: boolean) => (
+      <VoiceAssignmentScope songId="s1" songTitle="Hudson Line" lyrics={words}>
+        <LyricsText lyrics={words} size={20} assign={assign} />
+      </VoiceAssignmentScope>
+    );
+    fetchSong.mockResolvedValue({ s1: null });
+    const { rerender } = render(at());
+    expect(await screen.findByRole('button', { name: 'Who sings what' })).toBeTruthy();
+    rerender(at(false));
+    expect(screen.queryByRole('button', { name: 'Who sings what' })).toBeNull();
+  });
+
   it('shows the names in the legend and lets an admin assign a part; my part follows', async () => {
     const { container } = render(
       <VoiceAssignmentScope songId="s1" songTitle="Hudson Line" lyrics={LYRICS}>

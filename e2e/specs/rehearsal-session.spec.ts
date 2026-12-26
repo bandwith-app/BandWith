@@ -1,7 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent, eventDetail } from '../support/flows';
 import { settle } from '../support/settle';
-import { FOCUS, WEEKLY, isLaptop, liveDialog, openLive, openWithFocusSongs, savedSession, timer, timerBar } from '../support/live';
+import { FOCUS, WEEKLY, exitLive, expectSong, isLaptop, liveDialog, liveTransport, openLive, openWithFocusSongs, savedSession, timer, timerBar } from '../support/live';
 
 /**
  * Rehearsal session in Live mode (plan A1b, migration 131): the admin starts,
@@ -26,17 +26,17 @@ for (const role of ['admin', 'member'] as const) {
 
       await openLive(app);
       if (isLaptop()) {
-        // The floor wedge shows the session's clock; the admin can pause it there.
-        await expect(app.page.getByRole('region', { name: app.t('Now playing') }).getByLabel(new RegExp(app.t('Rehearsed {time}', { time: '47:' }).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')))).toBeVisible();
+        // The flat half shows the session's clock; the admin can pause it there.
+        const deck = app.page.locator('.bw-fold-deck');
+        await expect(deck.getByRole('timer')).toHaveText(/^47:\d\d$/);
         if (role === 'admin') {
-          const deck = app.page.getByRole('region', { name: app.t('Song controls') });
           await deck.getByRole('button', { name: app.t('Pause timer'), exact: true }).click();
           await expect(deck.getByRole('button', { name: app.t('Resume timer'), exact: true })).toBeVisible();
           await expect.poll(async () => (await savedSession(app))?.paused_at).not.toBeNull();
         } else {
-          await expect(app.page.getByRole('region', { name: app.t('Song controls') }).getByRole('button', { name: app.t('Pause timer'), exact: true })).toHaveCount(0);
+          await expect(deck.getByRole('button', { name: app.t('Pause timer'), exact: true })).toHaveCount(0);
         }
-        await app.check('floor wedge, session clock');
+        await app.check('laptop pose, session clock');
         return;
       }
       await expect(timer(app)).toHaveText(/^47:\d\d$/);
@@ -55,7 +55,7 @@ for (const role of ['admin', 'member'] as const) {
       await openEvent(app, WEEKLY);
       await expect(eventDetail(app).getByRole('group', { name: app.t('Rehearsal session') })).toHaveCount(0);
       await openLive(app);
-      test.skip(isLaptop(), 'the floor wedge covers Live mode; starting is done unfolded');
+      test.skip(isLaptop(), 'in Laptop pose the two halves cover it; starting is done unfolded, or from the setlist');
       if (role === 'admin') await expect(liveDialog(app).getByRole('button', { name: app.t('Start rehearsal') })).toBeVisible();
       else await expect(timerBar(app)).toHaveCount(0);
       await app.check('live mode, session not started');
@@ -88,8 +88,8 @@ test.describe('Rehearsal session: the admin runs it', () => {
     await expect(timerBar(app)).toContainText(app.t('Rehearsing'));
 
     // Second song.
-    await live.getByRole('button', { name: app.t('Next song') }).click();
-    await expect(live.getByRole('button', { name: app.t('Now playing: {title}', { title: FOCUS[1] }) }).first()).toBeVisible();
+    await liveTransport(app.page).getByRole('button', { name: app.t('Next song'), exact: true }).click();
+    await expectSong(app.page, FOCUS[1]);
 
     // End asks first.
     await timerBar(app).getByRole('button', { name: app.t('End', { context: 'session' }), exact: true }).click();
@@ -118,8 +118,7 @@ test.describe('Rehearsal session: the admin runs it', () => {
     await expect(summary).toHaveCount(0);
     await expect(timerBar(app)).toContainText(app.t('Ended'));
 
-    await app.button('Exit Live', { exact: true }).first().click();
-    await app.settle();
+    await exitLive(app);
     const card = eventDetail(app).getByRole('group', { name: app.t('Rehearsal session') });
     await expect(card).toContainText(app.t('Ended'));
     await expect(card).toContainText(app.t('{played} of {total} songs played', { played: 2, total: 3 }));
