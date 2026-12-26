@@ -7,6 +7,7 @@ import { carryLineTiming, retapLabel, retapLineNumbers } from '@/lib/lineTimingC
 import { validLineTiming } from '@/lib/lineTiming';
 import { buildTimeline } from '@/lib/playhead';
 import { tapLines } from '@/lib/syncLines';
+import { recordingKey } from '@/lib/syncLinesDraft';
 import { playableUrl } from '@/lib/tempoFinder/listen';
 import { SyncLinesSheet } from '../SyncLinesSheet';
 import type { SongEdit } from '../useSongEdit';
@@ -108,6 +109,7 @@ export const LinesTiming: React.FC<Props> = ({ edit, clock }) => {
       {open && clock.bpm && (
         <SyncLinesSheet
           songId={loaded.id || undefined}
+          recording={recordingKey(source)}
           songTitle={draft.title}
           doneLabel={t('Done')}
           lyrics={draft.lyrics}

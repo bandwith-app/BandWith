@@ -5,7 +5,8 @@
  */
 import type { TranslateVars } from '@/lib/i18n';
 import { useEffect, useRef, useState } from 'react';
-import { decodeMono, type MonoSound } from '../audioDecode';
+import type { MonoSound } from '../audioDecode';
+import { decodeWithin } from '../audioLength';
 import { savedAudioUrl } from '../regiaAudio';
 import { isStoredSongFile, resolveSongFileUrl } from '../services/songFiles';
 import { finding, type FoundTempo, type Known } from './find';
@@ -14,11 +15,13 @@ import { LISTEN_RATE } from './hear';
 /**
  * link: only a link (YouTube, Spotify…), the app can't hear it. offline: not on this device, and no internet.
  * gone: the file didn't come. unreadable: this device can't play that kind of file. quiet: no steady beat in it.
+ * long: over 15 minutes, too much to decode on a phone.
  */
-export type NotHeard = 'link' | 'offline' | 'gone' | 'unreadable' | 'quiet';
+export type NotHeard = 'link' | 'offline' | 'gone' | 'unreadable' | 'quiet' | 'long';
 
 export class SoundError extends Error {
-  constructor(readonly why: NotHeard) {
+  /** `startOnly`: too long to open by itself, but its start can be asked for. */
+  constructor(readonly why: NotHeard, readonly startOnly = false) {
     super(why);
   }
 }
@@ -68,10 +71,11 @@ export async function playableUrl(source: File | string): Promise<string | null>
 /** Decoded once for all: played with the click, drawn, and listened to. */
 export const SOUND_RATE = 2 * LISTEN_RATE;
 
-export async function openSound(source: File | string): Promise<MonoSound> {
-  const sound = await decodeMono(await soundBytes(source), SOUND_RATE);
-  if (!sound) throw new SoundError('unreadable');
-  return sound;
+/** Of a long recording, its first minutes (`startOnly`); with `whole`, asked for by nobody yet, nothing. */
+export async function openSound(source: File | string, { whole = false } = {}): Promise<MonoSound> {
+  const { sound, long, startOnly } = await decodeWithin(await soundBytes(source), SOUND_RATE, { whole });
+  if (!sound) throw long && (whole || !startOnly) ? new SoundError('long', startOnly) : new SoundError('unreadable');
+  return startOnly ? { ...sound, startOnly } : sound;
 }
 
 /** Down to the rate the beats are looked for at. */
@@ -153,6 +157,7 @@ export const notHeardText = (why: NotHeard, t: (key: string, vars?: TranslateVar
     offline: t('You’re offline and this recording isn’t on this device yet. Tap the tempo, or try again with a connection.'),
     gone: t('The recording didn’t open. Try again.'),
     unreadable: t('This device can’t read this kind of file. Tap the tempo, or add the recording as MP3 or M4A.'),
+    long: t('This recording is longer than 15 minutes, too long for the app to listen to. Tap the tempo along with it.'),
     quiet: t('No steady beat in this recording. Tap the tempo along with it.'),
   })[why];
 

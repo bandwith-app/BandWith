@@ -588,10 +588,6 @@ export async function answerDeputyGig(token: string, answer: DeputyAnswer, note?
   return { data: (data as Omit<DeputyGig, 'id' | 'token'> | null) ?? null, error };
 }
 
-export const whatsappUrl = (phone: string, text: string) => {
-  const digits = phone.replace(/[^\d+]/g, '').replace(/^00/, '+').replace(/^\+/, '');
-  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
-};
 export const smsUrl = (phone: string, text: string) =>
   `sms:${phone.replace(/[^\d+]/g, '')}?&body=${encodeURIComponent(text)}`;
 export const emailUrl = (email: string, subject: string, text: string) =>

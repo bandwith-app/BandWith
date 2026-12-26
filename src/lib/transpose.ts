@@ -4,7 +4,7 @@
  * ("Bb", "F#m", "C maj"). Spelling follows the target key: flats in F, Bb,
  * Eb… (and their minors), sharps elsewhere.
  */
-import { fifthsOf, fold } from './phrase';
+import { fifthsOf, fold, type Phrase } from './phrase';
 import { chordTokenSymbol } from './musicSymbols';
 import type { SongChart } from './ireal';
 import { isChordToken } from './lyrics';
@@ -83,18 +83,71 @@ export function transposeLyrics(lyrics: string, semitones: number, flats = true)
 }
 
 /**
+ * All the chords of a chart in short: how high the first one is, and how each of the others stands to it. Two charts
+ * with the same second part are the same chords, moved together. Null: one chord, or none, proves nothing.
+ */
+function chordsMark(chart: SongChart): string | null {
+  let first: number | null = null;
+  let hash = 5381;
+  const roots = new Set<number>();
+  const add = (s: string) => {
+    for (let i = 0; i < s.length; i++) hash = ((hash * 33) ^ s.charCodeAt(i)) >>> 0;
+  };
+  for (const c of chart.sections.flatMap((s) => s.bars.flatMap((b) => [...b.chords, '|']))) {
+    const m = c === '|' || chordTokenSymbol(c) ? null : c.match(/^([A-G][b#♭♯]?)(.*?)(?:\/([A-G][b#♭♯]?))?$/);
+    if (!m) {
+      add(c);
+      continue;
+    }
+    const root = pitchClass(m[1])!;
+    first ??= root;
+    roots.add(root);
+    add(`${mod12(root - first)}${m[2]}${m[3] ? `/${mod12(pitchClass(m[3])! - first)}` : ''};`);
+  }
+  return first == null || roots.size < 2 ? null : `${first}:${hash.toString(36)}`;
+}
+
+/** How far a chart's chords moved, all together, since `at`; 0: not at all, or it can't be told (a chord changed too). */
+function movedSince(at: unknown, now: string | null): number {
+  if (typeof at !== 'string' || !now) return 0;
+  const [from, was] = at.split(':');
+  const [to, is] = now.split(':');
+  return was === is ? fold(Number(to) - Number(from)) : 0;
+}
+
+/**
  * A chart moved by an app that doesn't know about phrases (1.1.0) has its new
  * key and its phrases still in the old one: brought along, the shortest way.
+ * With no key, its chords say it, when they are the same ones moved together.
  * The same object when there is nothing to do.
  */
 export function phrasesInKey(chart: SongChart): SongChart {
   const key = chart.key;
-  const behind = (p?: { key?: string }) => !!key && !!p?.key && p.key !== key;
-  if (!chart.sections.some((s) => s.bars.some((b) => behind(b.phrase)))) return chart;
+  const phrases = chart.sections.flatMap((s) => s.bars.flatMap((b) => (b.phrase ? [b.phrase] : [])));
+  const now = phrases.some((p) => p.at && !(key && p.key)) ? chordsMark(chart) : null;
+  const by = (p: Phrase) => (key && p.key ? (p.key === key ? 0 : (fifthsOf(key) - fifthsOf(p.key)) * 7) : movedSince(p.at, now));
+  const behind = (p?: Phrase): p is Phrase => !!p && (key && p.key ? p.key !== key : by(p) !== 0);
+  if (!phrases.some(behind)) return chart;
   return {
     ...chart,
-    sections: chart.sections.map((s) => ({ ...s, bars: s.bars.map((b) => (behind(b.phrase) ? { ...b, phrase: { ...b.phrase!, up: fold((b.phrase!.up ?? 0) + (fifthsOf(key) - fifthsOf(b.phrase!.key)) * 7), key } } : b)) })),
+    sections: chart.sections.map((s) => ({
+      ...s,
+      bars: s.bars.map((b) => (behind(b.phrase) ? { ...b, phrase: { ...b.phrase, up: fold((b.phrase.up ?? 0) + by(b.phrase)), ...(key ? { key } : {}), ...(b.phrase.at && now ? { at: now } : {}) } } : b)),
+    })),
   };
+}
+
+/** A chart about to be saved: a phrase says what key it stands in, or beside which chords when the chart has no key. `behind` false: they are known to be in place. */
+export function phrasesSigned(original: SongChart, behind = true): SongChart {
+  if (!original.sections.some((s) => s.bars.some((b) => b.phrase))) return original;
+  const chart = behind ? phrasesInKey(original) : original;
+  const { key } = chart;
+  const at = key ? null : chordsMark(chart);
+  const signed = (p: Phrase): Phrase => {
+    const { key: _key, at: _at, ...rest } = p;
+    return { ...rest, ...(key ? { key } : at ? { at } : {}) };
+  };
+  return { ...chart, sections: chart.sections.map((s) => ({ ...s, bars: s.bars.map((b) => (b.phrase ? { ...b, phrase: signed(b.phrase) } : b)) })) };
 }
 
 /** A chord chart moved: every chord and the key. */
@@ -103,11 +156,13 @@ export function transposeChart(original: SongChart, semitones: number): SongChar
   if (!semitones) return chart;
   const flats = prefersFlats(chart.key, semitones);
   const key = chart.key ? transposeKey(chart.key, semitones) : undefined;
-  return {
+  const moved = {
     ...chart,
     ...(key ? { key } : {}),
     sections: chart.sections.map((s) => ({ ...s, bars: s.bars.map((b) => ({ ...b, chords: b.chords.map((c) => transposeChord(c, semitones, flats)), ...(b.phrase ? { phrase: { ...b.phrase, up: fold((b.phrase.up ?? 0) + semitones), ...(b.phrase.key && key ? { key } : {}) } } : {}) })) })),
   };
+  // With no key, its chords are what tells a phrase where it stands.
+  return key ? moved : phrasesSigned(moved, false);
 }
 
 /** −11…+11 folded to the nearest way round (−5…+6), e.g. +10 → −2. */

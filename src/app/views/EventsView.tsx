@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { quoteStands } from '@/lib/possibleGig';
+import { paidInFull, type PaidGig } from '@/lib/paidAmount';
 import { motion, AnimatePresence } from 'motion/react';
 import { useCloseOnNavigate } from '@/app/nav/useNav';
 import { MonthCarousel, type MonthCarouselHandle } from '@/app/components/ui/MonthCarousel';
@@ -416,6 +417,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   /** Fee shown on a card: the member's own fee, else the band fee (0 when private). */
   const feeNumOf = (event: EventData): number =>
     ownFeeOf(event) ?? (parseFloat(String(event.price || '').replace(/[^0-9.]/g, '')) || 0);
+  const paidOf = (event: EventData): PaidGig => ({ ...event, fee: feeNumOf(event) });
   /**
    * What a gig says where its fee goes. With none, "Fee TBD" (said on purpose) or "No fee set", never $0, and only
    * to who may read the fee: a member is told nothing, the band's fee is not theirs to see.
@@ -2126,8 +2128,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
                           const valid = d && !isNaN(d.getTime());
                           const badge = getPrimaryBadge(ev);
                           const typeWord = badge === 'GIG' && !ev.band_id ? t('Personal') : badge === 'GIG' ? t('Gig') : badge === 'REHEARSAL' ? t('Rehearsal') : badge === 'QUOTE' ? t('Possible gig') : badge === 'CANCELLED' ? t('CANCELED') : t('Draft');
-                          const sub = badge === 'QUOTE' ? ev.quoteStatus && quoteStands(ev.quoteStatus) : evPast && badge === 'GIG' ? ev.paymentStatus : undefined;
-                          const over = [evPast && badge !== 'CANCELLED' ? t('Past') : typeWord, sub ? String(sub).charAt(0).toUpperCase() + String(sub).slice(1) : null, saidNo ? t("You can't make it") : null].filter(Boolean).join(' · ');
+                          const sub = badge === 'QUOTE' ? ev.quoteStatus && quoteStands(ev.quoteStatus) : evPast && badge === 'GIG' && ev.paymentStatus && ev.paymentStatus !== 'tbd' ? (paidInFull(paidOf(ev)) ? t('Paid') : ev.paymentStatus === 'paid' ? t('Part paid') : ev.depositPaid ? t('Deposit received') : t('Not paid yet')) : undefined;
+                          const over = [evPast && badge !== 'CANCELLED' ? t('Past') : typeWord, sub ? String(sub) : null, saidNo ? t("You can't make it") : null].filter(Boolean).join(' · ');
                           const meta = [ev.location?.split(',')[0] || ev.clientName, ev.time ? formatEventTime(ev.time) : null].filter(Boolean).join(' · ');
                           const value = feeTextOf(ev);
                           return (

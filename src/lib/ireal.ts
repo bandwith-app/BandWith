@@ -24,6 +24,8 @@ export interface ChartBar {
   repeatEnd?: boolean;
   /** 1st / 2nd … ending that starts on this bar. */
   ending?: number;
+  /** Every time it is played, when that is more than one ("1, 2"): `ending` is the first of them, all that apps before 2.0 read. */
+  endings?: number[];
   /** Segno / coda signs on this bar. */
   segno?: boolean;
   coda?: boolean;
@@ -83,6 +85,15 @@ export interface SongChart {
   /** The song's own irealb:// link, kept to re-import or open it in iReal Pro. */
   link?: string;
 }
+
+/** The times the ending that starts on this bar is played: [1], [1, 2]; none, no ending. */
+export const endingsOf = (b: Pick<ChartBar, 'ending' | 'endings'>): number[] => (!b.ending ? [] : b.endings?.includes(b.ending) ? b.endings : [b.ending]);
+/** Those numbers on a bar; none, no ending. */
+export const withEndings = <B extends ChartBar>(bar: B, numbers: number[]): B => {
+  const { ending: _e, endings: _s, ...b } = bar;
+  const all = [...new Set(numbers)].sort((x, y) => x - y);
+  return { ...b, ...(all.length ? { ending: all[0] } : {}), ...(all.length > 1 ? { endings: all } : {}) } as B;
+};
 
 import type { Phrase } from './phrase';
 import { chordTokenSymbol, irealMarker, irealTime, reportUnknownMarker } from './musicSymbols';
@@ -432,6 +443,7 @@ const CHART_FIELDS = { key: TEXT, time: TEXT };
 const SECTION_FIELDS = { cue: TEXT, times: TIMES };
 const BAR_FIELDS = {
   text: TEXT, time: TEXT, cue: TEXT, times: TIMES, rhythm: TEXT,
+  endings: (v: unknown) => Array.isArray(v) && v.every((n) => typeof n === 'number'),
   phrase: (v: unknown) => isObject(v) && TEXT(v.xml) && typeof v.bars === 'number' && v.bars > 0,
 };
 const mendedOf = new WeakMap<object, SongChart>();
@@ -492,6 +504,12 @@ export const keepHoles = (from: SongChart, to: SongChart): SongChart => {
 
 /** Holes in it, filled or not: it is drawn as far as it goes, but its bars are not the song's to follow (the lyrics are). */
 export const hasHoles = (c: SongChart): boolean => mended.has(wholeChart(c));
+
+const heardFor = new WeakMap<object, string>();
+/** Said once, when a file is brought in: nothing of it is kept with the song. */
+export const setWrittenFor = (c: SongChart, instrument: string) => void heardFor.set(c, instrument);
+/** The instrument a chart's file was written for, when it isn't in C ("Bb"): its key and chords were brought in as they sound. */
+export const writtenFor = (c: SongChart | null | undefined): string | undefined => (c ? heardFor.get(c) : undefined);
 
 // ── Display ──
 

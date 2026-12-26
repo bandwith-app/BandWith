@@ -424,16 +424,15 @@ test.describe('admin', () => {
     await app.page.evaluate(() => { (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = {}; });
   });
 
-  test('310: the rehearsal preview offers the answers the band has (no Maybe) @smoke', async ({ app }) => {
+  test('310: the rehearsal preview never offers an answer the band has not (no Maybe) @smoke', async ({ app }) => {
     test.skip(!(await isWide(app)), 'the live preview is on tablets and computers');
     await openCreate(app, 'New rehearsal');
-    const answers = app.page.getByTestId('rehearsal-preview-answers').filter({ visible: true }).first();
-    await expect(answers).toBeVisible();
-    // The same two words the band presses on the rehearsal.
-    await expect(answers).toContainText(app.t("I'm in"));
-    await expect(answers).toContainText(app.t("I can't"));
-    await expect(answers).not.toContainText(app.t('Maybe'));
-    await answers.scrollIntoViewIfNeeded();
+    const preview = app.page.getByRole('region', { name: app.t('{kind} preview', { kind: app.t('Rehearsal') }) }).filter({ visible: true }).last();
+    await expect(preview).toBeVisible();
+    // 2.0: the day, the place and who comes; no answers drawn as buttons that can't be pressed.
+    await expect(preview).toContainText(app.t('{count} musicians', { count: 5 }));
+    await expect(preview.getByRole('button')).toHaveCount(0);
+    await expect(preview).not.toContainText(app.t('Maybe'));
     await shot(app, '310');
   });
 });

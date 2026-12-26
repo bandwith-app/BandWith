@@ -13,7 +13,7 @@ import { genresOf, parseGenres } from '@/lib/songGenres';
 import type { FileSlot } from '@/lib/songDraft';
 import type { ImportedSong } from '@/lib/songImport';
 import { keyLabel } from '@/lib/ireal';
-import { setShift } from '@/lib/songPage/setKeys';
+import { sameKey } from '@/lib/songPage/setKeys';
 import { parseKey, semitoneLabel, transposeKey } from '@/lib/transpose';
 import { BPM_IN_ROW, BpmField } from '../BpmField';
 import { DurationField } from '../DurationField';
@@ -85,7 +85,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
   const keyNow = draft.key.trim() || keyLabel(draft.chart?.key) || '';
   const movedFrom = edit.moved && parseKey(keyNow) ? transposeKey(keyNow, -edit.moved) : null;
   /** As the song writes it: "A#" stays "A#". */
-  const keyWas = movedFrom && parseKey(loaded.key) && !setShift(movedFrom, loaded.key) ? loaded.key!.trim() : movedFrom;
+  const keyWas = movedFrom && sameKey(movedFrom, loaded.key) ? loaded.key!.trim() : movedFrom;
 
   const openWay = (way: keyof typeof ways) => {
     setWays((w) => ({ ...w, [way]: true }));

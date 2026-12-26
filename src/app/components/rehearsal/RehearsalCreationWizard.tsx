@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback, useRef } from 'react';
 import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { useOnline } from '@/lib/offline/useOnline';
+import { askedText } from '@/lib/gigNextStep';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Calendar, Clock, MapPin, ArrowLeft, ArrowUpRight, Plus, AlertCircle,
@@ -42,6 +43,8 @@ import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { FormTodos, useFormUndo } from '@/app/components/tasks/FormTodos';
 import type { FormTodo } from '@/lib/todos';
 import { RehearsalSetlistEditorModal } from './RehearsalSetlistEditorModal';
+import { useRemovedToast } from '@/app/components/ui/useSetUndo';
+import { putBack } from '@/lib/setBlocks';
 import { RehearsalReviewSetlistModal } from './RehearsalReviewSetlistModal';
 import { RehearsalSubsCard } from './RehearsalSubsCard';
 import { SavedSetlistPicker } from './SavedSetlistPicker';
@@ -108,11 +111,12 @@ function dbSongToRehearsalSong(song: Song): RehearsalSong {
   };
 }
 
-function dbSetlistToTemplate(setlist: Setlist, songIds: string[]): SetlistTemplate {
+function dbSetlistToTemplate(setlist: Setlist, songIds: string[], keys?: Record<string, string>): SetlistTemplate {
   return {
     id: setlist.id,
     name: setlist.name,
     songIds,
+    keys,
     version: 1,
     updatedAt: setlist.updated_at || setlist.created_at,
     updatedBy: setlist.created_by || '',
@@ -175,9 +179,11 @@ interface Props {
   /** The day picked in Calendar ("Add rehearsal" on an empty date), YYYY-MM-DD (audit 05 #12). */
   initialDate?: string;
   /** "Add a rehearsal" on a gig (190): the gig, its lineup and songs to start from. */
-  forGig?: { id: string; title: string; date: string; memberIds?: string[]; songIds?: string[] } | null;
+  forGig?: { id: string; title: string; date: string; memberIds?: string[]; songIds?: string[]; songKeys?: Record<string, string> } | null;
   /** Started from a setlist: its songs, in its order. */
   startSongIds?: string[] | null;
+  /** The keys that setlist plays them in, by song (330). */
+  startSongKeys?: Record<string, string> | null;
 }
 
 type PickerSourceEvents = Parameters<typeof toDatePickerEvents>[0];
@@ -342,7 +348,7 @@ const RehearsalAccordionCard: React.FC<{
   </div>
 );
 
-export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, onCreate, editingEvent, onOpenPollBuilder, existingEvents, draft, initialTasks, initialDate, forGig, startSongIds }) => {
+export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, onCreate, editingEvent, onOpenPollBuilder, existingEvents, draft, initialTasks, initialDate, forGig, startSongIds, startSongKeys }) => {
   const t = useT();
   // A message ("Practice stopped · Resume") shows above its buttons.
   const barRef = useToastClear();
@@ -428,7 +434,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       const lib = await loadRehearsalLibrary(selectedBand.id);
       if (!live) return;
       setLibrary(lib.songs.map(dbSongToRehearsalSong));
-      setTemplates(lib.setlists.map(({ setlist, songIds }) => dbSetlistToTemplate(setlist, songIds)));
+      setTemplates(lib.setlists.map(({ setlist, songIds, keys }) => dbSetlistToTemplate(setlist, songIds, keys)));
     };
     fetchSongData();
     return () => {
@@ -472,6 +478,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     return base;
   };
 
+  const removedToast = useRemovedToast();
   const [data, setData] = useState<RehearsalState>(() => withDraft({
     type: 'full_band',
     title: editingEvent?.title || '',
@@ -906,9 +913,16 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   };
 
   // 231: a saved setlist's songs, in its order, become the rehearsal's songs.
-  const songsOf = (ids: string[]) => ids.map((id) => library.find((s) => s.id === id)).filter((s): s is RehearsalSong => !!s);
+  // In that setlist's keys (330): the band rehearses what it will play.
+  const songsOf = (ids: string[], keys?: Record<string, string> | null) =>
+    ids.flatMap((id): RehearsalSong[] => {
+      const song = library.find((s) => s.id === id);
+      return song ? [keys?.[id] ? { ...song, setKey: keys[id] } : song] : [];
+    });
+  const songsInSnapshot = (rows: RehearsalSetlistSnapshotFinal['songs']) =>
+    songsOf(rows.map((r) => r.songId), Object.fromEntries(rows.flatMap((r) => (r.setKey ? [[r.songId, r.setKey]] : []))));
   const applySavedSetlist = (tpl: SetlistTemplate) => {
-    const songs = songsOf(tpl.songIds);
+    const songs = songsOf(tpl.songIds, tpl.keys);
     setData(prev => ({ ...prev, setlist: songs, setlistSnapshotFinal: undefined }));
   };
 
@@ -923,7 +937,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   useEffect(() => {
     if (gigSongsApplied.current || !songsToStart?.length || library.length === 0) return;
     gigSongsApplied.current = true;
-    const songs = songsToStart.map((id) => library.find((s) => s.id === id)).filter((s): s is RehearsalSong => !!s);
+    const songs = songsOf(songsToStart, forGig?.songIds ? forGig.songKeys : startSongKeys);
     if (data.setlist.length > 0) return;
     // They come with the page, nobody typed them: leaving at once doesn't ask about a draft.
     if (!isDirty) baselineRef.current = snapshotOf({ ...data, setlist: songs }, endTime);
@@ -1028,6 +1042,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
               titleAtSnapshot: song.title,
               artistAtSnapshot: song.artist,
               keyAtSnapshot: song.key,
+              ...(tpl.keys?.[sid] ? { setKey: tpl.keys[sid] } : {}),
               durationAtSnapshot: song.duration,
               sourceTemplateId: tpl.id
             });
@@ -1061,15 +1076,13 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         duplicatesSkippedSongIds: allSkipped
       }
     };
-    const legacySongs = mergedSongs.map(ms => library.find(s => s.id === ms.songId)).filter(Boolean) as RehearsalSong[];
+    const legacySongs = songsInSnapshot(mergedSongs);
     setData(prev => ({ ...prev, setlistSnapshotFinal: snapshot, setlist: legacySongs, selectedTemplateIdsInOrder: [] }));
     setIsSetlistConfirmed(false);
   };
 
   const handleUpdateSnapshot = (updatedSnapshot: RehearsalSetlistSnapshotFinal) => {
-    const legacySongs = updatedSnapshot.songs
-      .map(ms => library.find(s => s.id === ms.songId))
-      .filter(Boolean) as RehearsalSong[];
+    const legacySongs = songsInSnapshot(updatedSnapshot.songs);
     setData(prev => ({ ...prev, setlistSnapshotFinal: updatedSnapshot, setlist: legacySongs }));
   };
 
@@ -1181,22 +1194,18 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const audienceCount = data.audienceNone ? 0 : data.audienceIds.length === 0 ? data.members.length : data.audienceIds.length;
   // What happens on Create, said before it (UX review Dec 15): the others on
   // the roster are told; you are marked as going.
-  const toldCount = data.members.filter(
-    m => m.id !== currentUserId && inAudience(m.id)
-  ).length;
+  const others = data.members.filter((m) => m.id !== currentUserId && inAudience(m.id)).map((m) => m.name);
   // With no signal Create keeps it on this device and the notices leave with it, later: said as it is.
   const online = useOnline();
-  const whoIsToldLine = !online
-    ? toldCount === 0
-      ? t('No signal: it’s saved on this device and sent when you’re back online.')
-      : toldCount === 1
-        ? t('No signal: it’s saved on this device. 1 member gets a notification when you’re back online.')
-        : t('No signal: it’s saved on this device. {count} members get a notification when you’re back online.', { count: toldCount })
-    : toldCount === 0
-    ? t('Only you are on this rehearsal: nobody else is told.')
-    : toldCount === 1
-      ? t('1 member gets a notification, and the rehearsal shows up in their calendar.')
-      : t('{count} members get a notification, and the rehearsal shows up in their calendar.', { count: toldCount });
+  const nextStepLine =
+    askedText(t, others, online) ??
+    (online ? t('Only you are on this rehearsal: nobody else is told.') : t('No signal: it’s saved on this device and sent when you’re back online.'));
+  // The same line, in the same place, as New gig.
+  const renderNextStep = () => (
+    <p className="bw-body-sm text-muted-foreground" data-testid="rehearsal-next-step">
+      {nextStepLine}
+    </p>
+  );
   const costNumber = parseFloat(data.totalCost || '0') || 0;
   const perPerson = costNumber / Math.max(audienceCount, 1);
   const perPersonLabel = `${sym().trim()} ${Number.isInteger(perPerson) ? perPerson : perPerson.toFixed(2)}`;
@@ -1424,6 +1433,15 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
 
   const songRowCls = 'flex items-center gap-3 pl-4 pr-1 py-2 rounded-[16px] bg-background';
 
+  const removeSetlistSong = (idx: number) => {
+    const was = data.setlist.map((song) => ({ uid: song.id, song }));
+    const gone = was[idx];
+    if (!gone) return;
+    setData(prev => ({ ...prev, setlist: prev.setlist.filter((_, i) => i !== idx) }));
+    removedToast.song(gone.song.title, () =>
+      setData(prev => ({ ...prev, setlist: putBack(prev.setlist.map((song) => ({ uid: song.id, song })), gone, was).map((x) => x.song) })));
+  };
+
   const renderSongLists = () => (
     <>
       {renderFocusSuggestions()}
@@ -1434,14 +1452,14 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             {data.setlist.map((song, idx) => (
               <li key={`${song.id}-${idx}`} className={songRowCls}>
                 <span className="bw-label-sm text-muted-foreground w-5 shrink-0">{idx + 1}</span>
-                <SongWords title={song.title} artist={song.artist} songKey={song.key} />
+                <SongWords title={song.title} artist={song.artist} songKey={song.setKey ?? song.key} own={song.key} />
                 <span className="bw-label-sm text-muted-foreground shrink-0">{song.duration}</span>
                 <IconButton
                   label={t('Remove {title}', { title: song.title })}
                   icon={<X />}
                   variant="ghost"
                   size="sm"
-                  onClick={() => setData(prev => ({ ...prev, setlist: prev.setlist.filter((_, i) => i !== idx) }))}
+                  onClick={() => removeSetlistSong(idx)}
                 />
               </li>
             ))}
@@ -1744,17 +1762,19 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     <div className="flex flex-col gap-6 pt-1" data-testid="rehearsal-one-page">
       {renderRows()}
       {renderExtras()}
+      {renderNextStep()}
     </div>
   );
-  /** Under the page, or under the preview beside it: what is still missing and who is told, then Create. */
+  /** Under the page, or under the preview beside it: what is still missing, then Create. */
   const renderCreate = () => (
     <>
-      <AboveButton>
-      <p className="bw-body-sm text-muted-foreground pb-3">
-        {!placeSet && <span data-testid="rehearsal-still-missing">{t('Still missing: the place. You can add it later.')} </span>}
-        {whoIsToldLine}
-      </p>
-      </AboveButton>
+      {!placeSet && (
+        <AboveButton>
+          <p className="bw-body-sm text-muted-foreground mb-3" data-testid="rehearsal-still-missing">
+            {t('Still missing: the place. You can add it later.')}
+          </p>
+        </AboveButton>
+      )}
       {accountErrorLine}
       <PillButton size="lg" onClick={handleSubmit} disabled={!data.date} loading={isSubmitting} icon={<Check className="w-5 h-5" />}>
         {invitesSubs ? t('Create and invite') : t('Create rehearsal')}
@@ -2178,6 +2198,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         footer={<div className="flex flex-col">{renderCreate()}</div>}
       >
         {React.cloneElement(rehearsalPreview, { bare: true })}
+        {renderNextStep()}
       </ComposerPreview>
     );
     return (

@@ -1,0 +1,309 @@
+// Migration 339: a repeating rehearsal after its first night. On the whole real schema. Checks:
+//   1. member numbers: every night that happened counts once: weekly, every two weeks, monthly from the 31st,
+//      ended, a night taken out, the first one taken out, cancelled, deleted, one that starts later, a year only;
+//      from the day the member joined to the day they left; a series not answered; gigs and money as before;
+//      a band with none; who reads whose;
+//   2. offline copies: the next night is in the window (its day and its words), a night is told once and the next
+//      one again, an invitation of before 339 was the first night's; the day-before reminder as today;
+//      ended, taken out, cancelled, deleted, more than 7 days away: nobody is told;
+//   3. a copy downloaded for a night that has passed isn't ready any more; one downloaded since is;
+//   4. a changed setlist or song: the phones are refreshed and the copies not ready, after the first night too;
+//   5. around midnight: bands fourteen hours ahead and twelve behind the server;
+//   6. the server's nights are the app's (the vectors of src/lib/__tests__/recurrence*.test.ts);
+//   7. twice, the check, the rights, the undo.
+// Failing first: with /dev/null as 339 the first lines fail.
+//
+//   cd <dir with @electric-sql/pglite@0.5.15> && node repeat_nights.pglite.mjs <repo>
+import { PGlite } from '@electric-sql/pglite';
+import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
+import { uuid_ossp } from '@electric-sql/pglite/contrib/uuid_ossp';
+import { readFileSync } from 'node:fs';
+
+const REPO = process.argv[2];
+const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/339_repeat_nights.sql`;
+const { fullSchema } = await import(`file://${REPO}/supabase/tests/fixtures/full-schema.mjs`);
+const { undoOf, schemaOf, schemaDiff } = await import(`file://${REPO}/supabase/tests/fixtures/undo.mjs`);
+process.on('unhandledRejection', (e) => { console.log('ERROR', e?.message ?? e); process.exit(2); });
+let fails = 0;
+const ok = (cond, msg) => { if (!cond) fails++; console.log(cond ? 'ok  ' : 'FAIL', msg); };
+const same = (is, want, msg) => ok(JSON.stringify(is) === JSON.stringify(want), JSON.stringify(is) === JSON.stringify(want) ? msg : `${msg}: ${JSON.stringify(is)}, not ${JSON.stringify(want)}`);
+
+const db = await fullSchema({ PGlite, pgcrypto, uuid_ossp }, REPO, { until: '338' });
+await db.exec(`GRANT USAGE ON SCHEMA auth, public TO authenticated, anon`);
+const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const [ANA, LEO, MIA, VISITOR, BAND, EMPTY, EAST, WEST] = [1, 2, 3, 4, 11, 12, 13, 14].map(id);
+const q = async (sql, args = []) => (await db.query(sql, args)).rows;
+const one = async (sql, args = []) => (await q(sql, args))[0];
+const as = async (uid, sql, args = []) => {
+  await db.exec(`BEGIN; SET LOCAL ROLE authenticated; SET LOCAL request.jwt.claims = '${JSON.stringify({ sub: uid, role: 'authenticated' })}'`);
+  try {
+    const r = await db.query(sql, args);
+    await db.exec('COMMIT');
+    return r.rows;
+  } catch (e) {
+    await db.exec('ROLLBACK');
+    return [{ error: e.message }];
+  }
+};
+for (const [u, n] of [[ANA, 'Ana'], [LEO, 'Leo'], [MIA, 'Mia'], [VISITOR, 'Vic']]) {
+  await q(`INSERT INTO auth.users (id, email) VALUES ($1, $2)`, [u, `${n.toLowerCase()}@example.com`]);
+  await q(`INSERT INTO profiles (id, full_name, email) VALUES ($1, $2, $3) ON CONFLICT (id) DO UPDATE SET full_name = excluded.full_name`, [u, n, `${n.toLowerCase()}@example.com`]);
+}
+for (const [b, name, zone] of [[BAND, 'Velvet Static', 'UTC'], [EMPTY, 'Harbor Lights', 'UTC'], [EAST, 'Early Birds', 'Pacific/Kiritimati'], [WEST, 'Night Owls', 'Etc/GMT+12']]) {
+  await q(`INSERT INTO bands (id, name, created_by) VALUES ($1, $2, $3)`, [b, name, ANA]);
+  // Straight in the column: the zones here are only a way to be on another day than the server.
+  await db.exec(`SET session_replication_role = replica; UPDATE bands SET time_zone = '${zone}' WHERE id = '${b}'; SET session_replication_role = origin`);
+  for (const [u, role] of [[ANA, 'admin'], [LEO, 'member']]) await q(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, [b, u, role]);
+}
+await q(`UPDATE profiles SET preferred_language = 'en'`);
+await q(`UPDATE band_members SET joined_at = '2024-01-01T12:00:00Z'`);
+
+let next = 100;
+/** A rehearsal as the app saves it. */
+const event = async (first, rule, more = {}) => {
+  const e = id(next++);
+  const f = { band_id: BAND, title: 'Rehearsal', event_type: 'rehearsal', status: 'confirmed', created_by: ANA, venue_name: 'Studio B', ...more };
+  const cols = Object.keys(f);
+  await q(`INSERT INTO events (id, event_date, date, is_recurring, recurrence_rule, ${cols.join(', ')}) VALUES ($1, $2, $2, $3, $4, ${cols.map((_, i) => `$${i + 5}`).join(', ')})`,
+    [e, first, !!rule, rule ? JSON.stringify(rule) : null, ...cols.map((c) => f[c])]);
+  return e;
+};
+const says = (e, u, status, more = {}) => q(`INSERT INTO event_members (event_id, user_id, status, fee) VALUES ($1, $2, $3, $4)
+  ON CONFLICT (event_id, user_id) DO UPDATE SET status = excluded.status, fee = excluded.fee`, [e, u, status, more.fee ?? null]);
+const weekly = (more = {}) => ({ freq: 'weekly', interval: 1, ...more });
+
+// The state of before, for the undo.
+const before = await schemaOf(db);
+await db.exec(readFileSync(MIG, 'utf8'));
+
+// ── 1. member numbers ──────────────────────────────────────────────────────
+const YEAR = ['2026-01-01', '2026-12-31', '2026-11-16'];
+const stats = async (by = ANA, band = BAND, days = YEAR) => new Map((await as(by, `SELECT * FROM bw_member_stats($1, $2, $3, $4)`, [band, ...days])).map((r) => [r.user_id, r]));
+/** Leo's rehearsals with only this one in the band. */
+const nights = async (first, rule, { answer = 'confirmed', days = YEAR, field = 'rehearsals', ...more } = {}) => {
+  const e = await event(first, rule, more);
+  await says(e, LEO, answer);
+  const n = (await stats(ANA, BAND, days)).get(LEO)?.[field];
+  await q(`DELETE FROM events WHERE id = $1`, [e]);
+  return n;
+};
+same(await nights('2026-10-06', weekly()), 6, 'every Tuesday since October 6, on November 16: six rehearsals, not one');
+same(await nights('2026-10-06', { freq: 'biweekly', interval: 1 }), 3, 'every two weeks: three');
+same(await nights('2026-10-06', weekly({ interval: 2 })), 3, 'every two weeks, as the older apps wrote it: three');
+same(await nights('2026-01-31', { freq: 'monthly', interval: 1 }), 10, 'every month from January 31: ten, also in the months without a 31st');
+same(await nights('2026-10-06', weekly({ until: '2026-10-20' })), 3, 'ended on October 20: three');
+same(await nights('2026-10-06', weekly({ count: 2 })), 3, 'ended after two repeats: three');
+same(await nights('2026-10-06', weekly({ skip_dates: ['2026-10-13', '2026-11-03'] })), 4, 'two nights taken out: four');
+same(await nights('2026-10-06', weekly({ skip_dates: ['2026-10-06'] })), 5, 'the first one taken out: five');
+same(await nights('2026-10-06', weekly(), { status: 'cancelled' }), 0, 'a series called off: none, as today');
+same(await nights('2026-11-16', weekly()), 0, 'one that starts today has not happened yet');
+same(await nights('2026-11-09', weekly()), 1, 'today is not counted until it is over');
+same(await nights('2025-12-02', weekly()), 45, 'one that started last year: the nights of this year only');
+same(await nights('2025-12-02', weekly(), { days: ['2025-01-01', '2025-12-31', '2026-11-16'] }), 5, 'and last year its five');
+same(await nights('2025-03-04', weekly({ until: '2025-05-27' })), 0, 'one that ended last year: none this year');
+same(await nights('2026-10-06', null), 1, 'one that does not repeat: one');
+same(await nights('2026-10-06', { freq: 'daily' }), 1, 'a rule nobody knows: its first night only, as the app');
+same(await nights('2026-10-06', weekly(), { answer: 'declined' }), 0, 'a member who said no was at none');
+same(await nights('2026-10-06', weekly(), { answer: 'declined', field: 'declined' }), 1, 'and said no once, not every week');
+same(await nights('2026-10-06', weekly(), { answer: 'pending', field: 'pending' }), 1, 'a series not answered yet still waits after its first night');
+same(await nights('2026-10-06', weekly({ until: '2026-11-10' }), { answer: 'pending', field: 'pending' }), 0, 'and not once it has ended');
+await q(`UPDATE band_members SET joined_at = '2026-10-20T15:00:00Z' WHERE band_id = $1 AND user_id = $2`, [BAND, LEO]);
+same(await nights('2026-10-06', weekly()), 4, 'a member who joined on October 20: that night and the ones after');
+await q(`UPDATE band_members SET left_at = '2026-11-04T15:00:00Z' WHERE band_id = $1 AND user_id = $2`, [BAND, LEO]);
+same(await nights('2026-10-06', weekly()), 3, 'and left on November 4: not the ones after');
+await q(`UPDATE band_members SET joined_at = '2024-01-01T12:00:00Z', left_at = NULL WHERE band_id = $1 AND user_id = $2`, [BAND, LEO]);
+await q(`UPDATE bands SET time_zone = 'America/New_York' WHERE id = $1`, [BAND]);
+await q(`UPDATE band_members SET joined_at = '2026-10-21T01:00:00Z' WHERE band_id = $1 AND user_id = $2`, [BAND, LEO]);
+same(await nights('2026-10-06', weekly()), 4, 'joined at 9 PM on October 20 in New York: that night counts, though the server was on the 21st');
+await q(`UPDATE band_members SET joined_at = '2024-01-01T12:00:00Z' WHERE band_id = $1 AND user_id = $2`, [BAND, LEO]);
+await q(`UPDATE bands SET time_zone = 'UTC' WHERE id = $1`, [BAND]);
+{
+  const gig = await event('2026-10-09', null, { event_type: 'club', title: 'Rooftop Session' });
+  const repeats = await event('2026-10-10', weekly(), { event_type: 'club', title: 'Saturday club' });
+  await says(gig, LEO, 'confirmed', { fee: 200 });
+  await says(repeats, LEO, 'confirmed', { fee: 150 });
+  const r = (await stats()).get(LEO);
+  same([r.gigs_played, r.gigs_upcoming, r.rehearsals, Number(r.earned), Number(r.paid), Number(r.sent)], [2, 0, 0, 350, 0, 0], 'gigs and their money are counted as before, one that repeats too');
+  const series = await event('2026-10-06', weekly());
+  await says(series, LEO, 'confirmed');
+  await says(series, ANA, 'confirmed');
+  const own = await stats(LEO);
+  same([own.size, own.get(LEO)?.rehearsals], [1, 6], 'a member reads only their own row, with the same number');
+  same((await stats(VISITOR)).size, 0, 'someone outside the band reads nothing');
+  await q(`DELETE FROM events WHERE id = $1`, [series]);
+  same((await stats()).get(LEO).rehearsals, 0, 'the series deleted: its nights are gone with it');
+  await q(`DELETE FROM events WHERE id = ANY ($1)`, [[gig, repeats]]);
+}
+same([...(await stats(ANA, EMPTY)).values()].map((r) => [r.rehearsals, r.gigs_played, r.declined, r.pending]), [[0, 0, 0, 0], [0, 0, 0, 0]], 'a band with no rehearsal: zeros for everybody');
+
+// ── 2. offline copies ──────────────────────────────────────────────────────
+const SETLIST = id(31); const SONG = id(41); const OTHER = id(42);
+for (const [s, title] of [[SONG, 'Neon Skyline'], [OTHER, 'Ferry Home']]) await q(`INSERT INTO songs (id, band_id, title, artist) VALUES ($1, $2, $3, 'Velvet Static')`, [s, BAND, title]);
+await q(`INSERT INTO setlists (id, band_id, name, created_by) VALUES ($1, $2, 'Tuesday set', $3)`, [SETLIST, BAND, ANA]);
+await q(`INSERT INTO setlist_songs (setlist_id, song_id, position) VALUES ($1, $2, 1)`, [SETLIST, SONG]);
+await q(`INSERT INTO push_tokens (user_id, token, platform) VALUES ($1, 'token-leo', 'ios')`, [LEO]);
+const day = async (n) => (await one(`SELECT (current_date + $1::int)::text AS d`, [n])).d;
+const window = async (e) => (await q(`SELECT event_date::text AS d FROM bw_live_pack_window_events($1)`, [e])).map((r) => r.d);
+const told = async (e, u = LEO) => (await q(`SELECT data ->> 'night' AS night, data ->> 'round' AS round, title FROM notifications WHERE type = 'live_pack_ready' AND user_id = $1 AND data ->> 'event_id' = $2 ORDER BY created_at`, [u, e]));
+const sweep = async (e = null) => (await one(`SELECT bw_live_pack_invite_sweep($1) AS n`, [e])).n;
+/** A series with the setlist, answered by Leo. */
+const series = async (first, rule, more = {}) => {
+  const e = await event(first, rule, { setlist_id: SETLIST, ...more });
+  await says(e, LEO, 'confirmed');
+  await q(`DELETE FROM notifications WHERE type = 'live_pack_ready'`);
+  await q(`DELETE FROM live_pack_refresh_queue`);
+  return e;
+};
+const gone = (e) => q(`DELETE FROM events WHERE id = $1`, [e]);
+{
+  const e = await series(await day(-11), weekly());
+  same(await window(e), [await day(3)], 'a weekly rehearsal whose first night was 11 days ago: its next one, in 3 days, is in the window');
+  await sweep();
+  const first = await told(e);
+  same(first.map((n) => n.night), [await day(3)], 'its people are asked to download it, for that night');
+  const word = (await one(`SELECT bw_live_pack_day($1::date, 'en') AS w`, [await day(3)])).w;
+  ok(first[0]?.title.startsWith(word), `and the invitation says that day (${first[0]?.title})`);
+  await sweep();
+  await sweep(e);
+  same((await told(e)).length, 1, 'the same night is told once');
+  // A week on: as if today's rows were from before.
+  await q(`UPDATE notifications SET data = data || jsonb_build_object('night', $2::text), created_at = created_at - interval '7 days' WHERE type = 'live_pack_ready' AND data ->> 'event_id' = $1`, [e, await day(-4)]);
+  await sweep();
+  same((await told(e)).map((n) => n.night), [await day(-4), await day(3)], 'the next night is told again');
+  await gone(e);
+  same(await sweep(), 0, 'deleted: nobody is told');
+}
+{
+  const e = await series(await day(-6), weekly());
+  await q(`INSERT INTO notifications (user_id, band_id, type, title, body, data, read, created_at) VALUES ($1, $2, 'live_pack_ready', 'x', 'x', $3, false, now() - interval '9 days')`,
+    [LEO, BAND, JSON.stringify({ kind: 'invite', round: 1, event_id: e })]);
+  await sweep();
+  same((await told(e)).map((n) => n.night), [null, await day(1)], 'an invitation of before 339 was about the first night: the next one is told');
+  await q(`UPDATE notifications SET created_at = now() - interval '2 days' WHERE type = 'live_pack_ready'`);
+  await sweep();
+  same((await told(e)).length, 2, 'the day before a later night nobody is asked twice');
+  await gone(e);
+}
+for (const [rule, what] of [[null, 'a rehearsal that does not repeat'], [weekly(), 'the first night of a series']]) {
+  const e = await series(await day(1), rule);
+  await sweep();
+  await q(`UPDATE notifications SET created_at = now() - interval '2 days' WHERE type = 'live_pack_ready'`);
+  await sweep();
+  await sweep();
+  same((await told(e)).map((n) => n.round), ['1', '2'], `${what}: asked, and once more the day before, as today`);
+  await gone(e);
+}
+for (const [what, first, rule, more, want] of [
+  ['every two weeks, in 9 days', -5, { freq: 'biweekly' }, {}, []],
+  ['every two weeks, in 4 days', -10, { freq: 'biweekly' }, {}, [4]],
+  ['ended last week', -14, 'until', {}, []],
+  ['called off', -11, weekly(), { status: 'cancelled' }, []],
+  ['a gig only asked about', -11, weekly(), { status: 'quote', event_type: 'club' }, []],
+  ['a series of gigs on one row', -11, weekly(), { event_type: 'club' }, [3]],
+  ['on tonight', -7, weekly(), {}, [0]],
+  ['first night in 5 days', 5, weekly(), {}, [5]],
+  ['first night in 8 days', 8, weekly(), {}, []],
+  ['one gig last night', -1, null, { event_type: 'club' }, []],
+]) {
+  const e = await series(await day(first), rule === 'until' ? weekly({ until: await day(-7) }) : rule, more);
+  same(await window(e), await Promise.all(want.map(day)), `${what}: ${want.length ? 'in the window' : 'not in the window'}`);
+  await gone(e);
+}
+{
+  const e = await series(await day(-11), weekly({ skip_dates: [await day(3)] }));
+  same(await window(e), [], 'the next night taken out: the one after is 10 days away, nobody is told yet');
+  await gone(e);
+  const f = await series(await day(2), weekly({ interval: 1, skip_dates: [await day(2)] }));
+  same(await window(f), [], 'a first night still ahead, taken out: never announced');
+  await gone(f);
+  const g = await series('2026-01-31', { freq: 'monthly' });
+  const at = (await one(`SELECT bw_event_next_day('2026-01-31', true, '{"freq":"monthly"}', current_date) AS d, bw_event_next_day('2026-01-31', true, '{"freq":"monthly"}', current_date) <= current_date + 7 AS near`));
+  same((await window(g)).length, at.near ? 1 : 0, 'every month: in its last week only');
+  await gone(g);
+}
+
+// ── 3. a copy of last week ─────────────────────────────────────────────────
+{
+  const e = await series(await day(-11), weekly());
+  const copy = (days) => q(`INSERT INTO live_pack_status (event_id, user_id, device_id, version, downloaded_at) VALUES ($1, $2, 'phone', 'v1', now() - make_interval(days => $3))
+    ON CONFLICT (event_id, user_id, device_id) DO UPDATE SET downloaded_at = excluded.downloaded_at, partial = false`, [e, LEO, days]);
+  const ready = async () => (await one(`SELECT NOT partial AS r FROM live_pack_status WHERE event_id = $1`, [e])).r;
+  await copy(5);
+  await sweep();
+  same([await ready(), (await told(e)).length], [false, 1], 'downloaded for last week’s night: not ready for the next one, and asked');
+  await q(`DELETE FROM live_pack_status`);
+  await copy(4);
+  same(await ready() && (await sweep(), await ready()), false, 'downloaded on that night’s own day: the same');
+  await q(`DELETE FROM live_pack_status`);
+  await q(`DELETE FROM notifications WHERE type = 'live_pack_ready'`);
+  await copy(1);
+  await sweep();
+  same([await ready(), (await told(e)).length], [true, 0], 'downloaded since: ready, and nobody is asked');
+  await gone(e);
+  const once = await series(await day(3), null);
+  await q(`INSERT INTO live_pack_status (event_id, user_id, device_id, version, downloaded_at) VALUES ($1, $2, 'phone', 'v1', now() - interval '20 days')`, [once, LEO]);
+  await sweep();
+  same((await one(`SELECT NOT partial AS r FROM live_pack_status WHERE event_id = $1`, [once])).r, true, 'one that does not repeat: its copy stays ready');
+  await gone(once);
+}
+
+// ── 4. a change after the first night ──────────────────────────────────────
+const queued = async (e) => (await one(`SELECT count(*)::int AS n FROM live_pack_refresh_queue WHERE event_id = $1`, [e])).n;
+for (const [what, first, rule, want] of [['going on', -11, weekly(), [1, true]], ['in 9 days', -5, { freq: 'biweekly' }, [0, true]], ['ended', -14, 'until', [0, false]], ['one night, long gone', -11, null, [0, false]]]) {
+  const e = await series(await day(first), rule === 'until' ? weekly({ until: await day(-7) }) : rule);
+  for (const [change, sql, args] of [
+    ['a song added to the setlist', `INSERT INTO setlist_songs (setlist_id, song_id, position) VALUES ($1, $2, 2)`, [SETLIST, OTHER]],
+    ['a song’s words changed', `UPDATE songs SET lyrics = coalesce(lyrics, '') || 'la', updated_at = now() + interval '1 second' WHERE id = $1`, [SONG]],
+  ]) {
+    await q(`DELETE FROM live_pack_refresh_queue`);
+    await q(`INSERT INTO live_pack_status (event_id, user_id, device_id, version) VALUES ($1, $2, 'phone', 'v1') ON CONFLICT (event_id, user_id, device_id) DO UPDATE SET partial = false, downloaded_at = now() + interval '1 second'`, [e, LEO]);
+    await q(sql, args);
+    same([await queued(e), (await one(`SELECT partial FROM live_pack_status WHERE event_id = $1`, [e])).partial], want, `${what}, ${change}: ${want[0] ? 'the phones are refreshed' : 'no refresh'}, the copies ${want[1] ? 'not ready' : 'as they are'}`);
+  }
+  await q(`DELETE FROM setlist_songs WHERE song_id = $1`, [OTHER]);
+  await gone(e);
+}
+
+// ── 5. around midnight ─────────────────────────────────────────────────────
+for (const [band, zone] of [[EAST, 'Pacific/Kiritimati'], [WEST, 'Etc/GMT+12']]) {
+  const at = async (n) => (await one(`SELECT ((now() AT TIME ZONE $1)::date + $2::int)::text AS d`, [zone, n])).d;
+  const list = id(band === EAST ? 32 : 33);
+  await q(`INSERT INTO setlists (id, band_id, name, created_by) VALUES ($1, $2, 'Set', $3)`, [list, band, ANA]);
+  await q(`INSERT INTO setlist_songs (setlist_id, song_id, position) VALUES ($1, $2, 1)`, [list, SONG]);
+  const tonight = await event(await at(-7), weekly(), { band_id: band, setlist_id: list });
+  same(await window(tonight), [await at(0)], `${zone}: tonight’s rehearsal is tonight’s until the band’s own midnight`);
+  const last = await event(await at(-8), weekly(), { band_id: band, setlist_id: list });
+  same(await window(last), [await at(6)], `${zone}: last night’s is over, its next one is`);
+  const single = await event(await at(0), null, { band_id: band, setlist_id: list });
+  same(await window(single), [await at(0)], `${zone}: the same for tonight’s gig that does not repeat`);
+  await q(`DELETE FROM events WHERE id = ANY ($1)`, [[tonight, last, single]]);
+}
+
+// ── 6. the app's nights ────────────────────────────────────────────────────
+if (await one(`SELECT 1 AS y WHERE to_regprocedure('public.bw_event_nights(date, boolean, jsonb, date, date)') IS NOT NULL`)) {
+  const list = async (first, rule, from, to) => (await one(`SELECT bw_event_nights($1, true, $2, $3, $4)::text[] AS n`, [first, JSON.stringify(rule), from, to])).n;
+  same(await list('2027-01-31', { freq: 'monthly' }, '2027-01-01', '2027-06-30'), ['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30', '2027-05-31', '2027-06-30'], 'monthly from the 31st: the last day of a shorter month, and back to the 31st');
+  same(await list('2026-12-15', weekly({ interval: 3 }), '2026-12-16', '2027-02-28'), ['2027-01-05', '2027-01-26', '2027-02-16'], 'every three weeks, from the day after the first');
+  same(await list('2026-10-06', weekly({ until: '2026-10-20', skip_dates: ['2026-10-13'] }), '2026-10-01', '2026-12-31'), ['2026-10-06', '2026-10-20'], 'up to its end, that day included, without the night taken out');
+  same(await list('2026-10-06', weekly(), '2026-12-31', '2026-01-01'), [], 'a period the wrong way round: none');
+  same((await list('2020-01-01', weekly(), '0001-01-01', '9999-01-01')).length, 400, 'a made-up period stops at 400');
+}
+
+// ── 7. twice, the check, the rights, the undo ──────────────────────────────
+const mine = await schemaOf(db);
+await db.exec(readFileSync(MIG, 'utf8'));
+same(schemaDiff(mine, await schemaOf(db)), [], 'run twice: the same');
+for (const fn of ['bw_event_night_from(date, boolean, jsonb, date)', 'bw_event_nights(date, boolean, jsonb, date, date)', 'bw_live_pack_window_events(uuid)', 'bw_live_pack_invite_sweep(uuid)']) {
+  same((await one(`SELECT has_function_privilege('authenticated', to_regprocedure($1), 'EXECUTE') OR has_function_privilege('anon', to_regprocedure($1), 'EXECUTE') AS y`, [`public.${fn}`])).y, false, `no app can call ${fn.split('(')[0]}`);
+}
+const rights = (m) => [...m].filter(([k]) => k.startsWith('function ')).map(([k, v]) => [k, v.slice(v.lastIndexOf('$') + 1), /search_path[^\n]*/i.exec(v)?.[0]]);
+const now = new Map(rights(await schemaOf(db)).map(([k, ...r]) => [k, JSON.stringify(r)]));
+same(rights(before).filter(([k, ...r]) => now.get(k) !== JSON.stringify(r)).map(([k]) => k), [], 'every function keeps its rights and its search_path');
+const check = await q(readFileSync(`${REPO}/supabase/checks/339_repeat_nights.sql`, 'utf8'));
+ok(check.length === 4 && check.every((r) => r.ok === true), `its check: every row true (${check.filter((r) => !r.ok).map((r) => r.what)})`);
+await db.exec(undoOf(MIG));
+await db.exec(undoOf(MIG));
+const left = schemaDiff(before, await schemaOf(db));
+ok(left.length === 0, `the undo, run twice, leaves the database of before (${left.join('; ')})`);
+console.log(fails ? `\n${fails} FAILED` : '\nall ok');
+process.exit(fails ? 1 : 0);

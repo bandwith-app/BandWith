@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   accepted: vi.fn(), patch: vi.fn(async (): Promise<Record<string, unknown>> => ({})),
   writeText: vi.fn(async () => {}),
 }));
+const apart = vi.hoisted(() => ({ now: [] as unknown[] }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), functions: { invoke: vi.fn() } } }));
 vi.mock('@/lib/usePlan', () => ({ fetchBandPlan: vi.fn(async () => null) }));
 vi.mock('@/lib/nativeFiles', () => ({ shareFile: vi.fn(), openFile: vi.fn(), openExternal: vi.fn(async () => {}) }));
@@ -48,7 +49,7 @@ vi.mock('@/lib/services/quoteLinks', async (orig) => ({
   getAcceptedSchedule: mocks.accepted,
 }));
 
-vi.mock('@/lib/services/acceptedVersion', () => ({ acceptedPatch: mocks.patch }));
+vi.mock('@/lib/services/acceptedVersion', () => ({ acceptedView: async () => ({ patch: await mocks.patch(), apart: apart.now }) }));
 
 import { QuoteShareModal } from '../QuoteShareModal';
 
@@ -76,6 +77,7 @@ beforeEach(() => {
   mocks.markSent.mockResolvedValue({ data: 'sent', error: null });
   mocks.contact.mockResolvedValue({ data: jordan, error: null });
   mocks.patch.mockResolvedValue({});
+  apart.now = [];
   mocks.state.mockResolvedValue({ data: { link: linkB, activity: [] }, error: null });
   mocks.publish.mockResolvedValue({ data: { token: TOKEN_B, status: 'sent', version: 3, revoked: false }, error: null });
   mocks.email.mockResolvedValue({ ok: true });
@@ -147,6 +149,19 @@ describe('2.0: the rest of the accepted version, on the same PDF', () => {
     render(sheet({ ...quote, status: 'ACCEPTED', ...changed }));
     await waitFor(() => expect(mocks.generate).toHaveBeenCalled(), { timeout: 20_000 });
     expect(mocks.generate.mock.calls.slice(-1)[0][0]).toMatchObject({ ...changed, ...theirs });
+  });
+});
+
+describe('2.0: a price changed after the client’s yes', () => {
+  it('is said before the PDF goes, with the way to ask them', async () => {
+    mocks.accepted.mockResolvedValue({ date: '2099-06-12', start: '19:00', end: '23:00' });
+    apart.now = [{ fact: 'price', client: '$2,000', quote: '$2,300' }];
+    mocks.state.mockResolvedValue({ data: { link: { ...linkB, status: 'accepted' }, activity: [] }, error: null });
+    const ask = vi.fn();
+    render(React.cloneElement(sheet({ ...quote, status: 'ACCEPTED' }), { onAskClient: ask }));
+    expect(await screen.findByText('The client accepted $2,000. This PDF says $2,300.', {}, { timeout: 20_000 })).toBeTruthy();
+    fireEvent.click(button('Ask the client about the change'));
+    expect(ask).toHaveBeenCalledWith(quote.id);
   });
 });
 

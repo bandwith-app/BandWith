@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, ListMusic, Loader2, Pause, Play, Plus, Square, Volume2, X } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
 import { cn } from '@/app/components/ui/utils';
+import { useSongTranspose } from '@/app/components/ui/Transpose';
+import { transposeKey } from '@/lib/transpose';
 import { useT } from '@/lib/i18n';
 import { formatClock } from '@/lib/stageRegia';
 import { stepOver } from '@/lib/stageLive';
@@ -14,7 +16,7 @@ import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { audioReasonText } from '@/app/components/event/audioReason';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
-import { HoldButton, RegiaRowPlay, RegiaTryAgain } from './StageRegia';
+import { HoldButton, RegiaPlayPrevious, RegiaRowPlay, RegiaTryAgain } from './StageRegia';
 import { usePedals, useSwipeNav } from './useSwipeNav';
 import type { Step } from '@/lib/swipeNav';
 import { DotLine, KeyTag } from '@/app/components/songs/reading/SetKey';
@@ -250,6 +252,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  const [myKey] = useSongTranspose(shown?.songId);
   if (!shown) return null;
 
   // ── the transport ─────────────────────────────
@@ -342,7 +345,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
 
   const meta = [
     shown.artist,
-    shown.key && <KeyTag key="key" own={shown.ownKey ?? shown.key} inSet={shown.key} />,
+    // As Live's own line: the key its words are in, mine when I moved it.
+    shown.key && <React.Fragment key="key">{myKey ? `${t('My key')} ` : ''}<KeyTag own={shown.ownKey ?? shown.key} inSet={transposeKey(shown.key, myKey)} /></React.Fragment>,
     shown.bpm ? t('{bpm} BPM', { bpm: shown.bpm }) : null,
     shown.duration,
   ].filter(Boolean);
@@ -352,6 +356,10 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   // keeps its icon only and the arrows shrink, so Play in sync keeps its words.
   const paneW = narrow || laptop ? w : twoPane ? w / 2 : w - Math.min(360, Math.max(232, w * 0.3));
   const compactDock = paneW < 520;
+  // The setlist's column is narrow too (a phone in landscape, a small tablet): a length beside the title
+  // broke it mid-word, a line more per song. The title has the row to itself; the controls say the length of the song picked.
+  const listW = narrow || laptop ? w : twoPane ? w / 2 : w - paneW;
+  const slimRows = listW < 300;
 
   // ── pieces ────────────────────────────────────
   const backButton = (compact: boolean) => (
@@ -417,7 +425,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           <span data-regia-row-text className="flex-1 min-w-0 flex flex-col gap-0.5">
             <span className="flex items-baseline gap-3">
               <span className={cn('flex-1 min-w-0 text-lg leading-tight font-semibold line-clamp-2 [overflow-wrap:anywhere]', struck && 'line-through opacity-60')}>{song.title}</span>
-              {song.duration && (
+              {song.duration && !slimRows && (
                 <span data-row-length className={cn('bw-num text-[13px] shrink-0', isAir && playing ? 'text-black/70' : 'text-white/70')} style={MONO}>
                   {song.duration}
                 </span>
@@ -452,6 +460,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       ? t('No song in this setlist has audio')
       : t('Audio ready {ready}/{total}', { ready: regia.readiness.ready, total: regia.readiness.withAudio });
 
+  // A phone in landscape: the warning goes over the controls, where it is one line; in the setlist's column it took a song's place.
+  const warnBySong = short && !narrow && !twoPane && !laptop;
   const outputWarning = regia.outputWarning ? (
     <p className="bw-body-sm text-black rounded-[12px] px-3 py-2 shrink-0" role="alert" style={{ backgroundColor: accent }}>
       {regia.outputWarning === 'speaker'
@@ -492,7 +502,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
         {t('Stage manager')}
       </span>
       {(place || offline) && !short && <span className="bw-body-sm text-white/60 truncate">{[place, offline].filter(Boolean).join(' · ')}</span>}
-      {outputWarning}
+      {!warnBySong && outputWarning}
     </div>
   );
 
@@ -575,9 +585,12 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       {regia.error?.kind === 'load' && regia.error.reason === 'slow' && <RegiaTryAgain regia={regia} />}
     </div>
   ) : isShownLoaded && regia.previous ? (
-    <p role="status" className="bw-body-sm text-white/80 shrink-0">
-      {previousRecordingText(regia.previous, t)}
-    </p>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 shrink-0">
+      <p role="status" className="flex-[1_1_12rem] min-w-0 bw-body-sm text-white/80">
+        {previousRecordingText(regia.previous, t, regia.previousHeld)}
+      </p>
+      {regia.previousHeld && <RegiaPlayPrevious regia={regia} />}
+    </div>
   ) : null;
 
   const body = (ref: React.RefObject<HTMLDivElement | null>) => (
@@ -741,6 +754,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       {cueBar}
       {body(contentRef)}
       {noticeLine}
+      {warnBySong && outputWarning}
       {dock}
     </section>
   );

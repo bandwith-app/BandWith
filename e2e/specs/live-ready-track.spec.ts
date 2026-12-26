@@ -92,7 +92,7 @@ async function editDetails(app: App, title: string) {
 const partsSheet = (app: App) => app.page.getByRole('dialog', { name: new RegExp(`${escapeRe(app.t('Song parts on the recording'))}|${escapeRe(app.t('Song parts on the track'))}`) }).filter({ visible: true });
 const dialog = (app: App, name: string) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t(name))) }).filter({ visible: true });
 
-test('@smoke bar 1 found in the track: the count-in is heard, bar 1 proposed where the band comes in, used and saved', async ({ app }) => {
+test('@smoke bar 1 found in the track: the count-in is heard, bar 1 set where the band comes in, and saved', async ({ app }) => {
   await liveV2(app);
   await serveTrack(app, countInTrack());
   await app.editDb((db) => {
@@ -102,24 +102,45 @@ test('@smoke bar 1 found in the track: the count-in is heard, bar 1 proposed whe
   const editor = songEditor(app);
   const card = editor.locator('[data-tempo-card]');
   await card.getByRole('button', { name: app.t('Find the tempo'), exact: true }).click();
-  // The song has its BPM: what was heard is offered beside it, never written over it.
-  const heard = card.locator('[data-choice="120"]');
-  await expect(heard).toBeVisible({ timeout: 20_000 });
-  await expect(card.locator('[data-choice="now"]')).toBeVisible();
-  await fitsScreen(app, heard, 'The tempo heard');
-  await app.check('Tempo & track: two ways to choose from');
-  await heard.getByRole('button', { name: app.t('Use {bpm} BPM', { bpm: 120 }) }).click();
-  await expect(card.locator('[data-found]')).toBeVisible();
+  // The BPM heard is the one the song has: nothing to choose between, bar 1 is only added to it.
+  await expect(card.locator('[data-found]')).toBeVisible({ timeout: 20_000 });
+  await expect(card.locator('[data-choice]')).toHaveCount(0);
+  await fitsScreen(app, card.locator('[data-found]'), 'What was found');
   const one = editor.getByRole('slider', { name: app.t('Bar 1 in the recording') });
   await one.scrollIntoViewIfNeeded();
   const bar1 = async () => Number(await one.getAttribute('aria-valuenow'));
   expect(Math.abs((await bar1()) - 2500), 'bar 1 where the band comes in').toBeLessThanOrEqual(70);
   await app.check('Tempo & track: bar 1 found in the track');
   const at = await bar1();
+  const row = async () => (await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!;
   // Nothing is written before the song's Save.
-  expect((await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.first_downbeat_ms).toBeNull();
+  expect((await row()).first_downbeat_ms).toBeNull();
   await saveSongSection(app);
-  await expect.poll(async () => (await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.first_downbeat_ms as number | null).toBe(at);
+  await expect.poll(async () => (await row()).first_downbeat_ms as number | null).toBe(at);
+  expect((await row()).bpm).toBe(120);
+});
+
+test('@smoke another tempo is heard than the song has: both are shown, and nothing changes until one is chosen', async ({ app }) => {
+  await liveV2(app);
+  await serveTrack(app, countInTrack());
+  await app.editDb((db) => {
+    Object.assign(db.songs.find((s) => s.title === 'Ferry Lights')!, { bpm: 104, first_downbeat_ms: null, tempo_map: null });
+  });
+  await editDetails(app, 'Ferry Lights');
+  const editor = songEditor(app);
+  const card = editor.locator('[data-tempo-card]');
+  await card.getByRole('button', { name: app.t('Find the tempo'), exact: true }).click();
+  const heard = card.locator('[data-choice="choice-120"]');
+  await expect(heard).toBeVisible({ timeout: 20_000 });
+  await expect(card.locator('[data-choice="now"]')).toBeVisible();
+  await expect(editor.getByLabel('BPM', { exact: true })).toHaveValue('104');
+  await fitsScreen(app, heard, 'The tempo heard');
+  await app.check('Tempo & track: two ways to choose from');
+  await heard.getByRole('button', { name: app.t('Use {bpm} BPM', { bpm: 120 }) }).click();
+  await expect(card.locator('[data-found]')).toBeVisible();
+  await expect(editor.getByLabel('BPM', { exact: true })).toHaveValue('120');
+  await saveSongSection(app);
+  await expect.poll(async () => (await app.readDb()).songs.find((s) => s.title === 'Ferry Lights')!.bpm).toBe(120);
 });
 
 test('a recording just picked for a song with no BPM: Find the tempo listens to it, Save keeps it', async ({ app }) => {
@@ -135,7 +156,7 @@ test('a recording just picked for a song with no BPM: Find the tempo listens to 
   await sheet.getByRole('button', { name: app.t('Find the tempo'), exact: true }).first().click();
   const card = sheet.locator('[data-tempo-card]');
   // A bare click can be counted in more than one way: then the likely one comes first.
-  const first = card.locator('[data-choose] [data-choice="120"]');
+  const first = card.locator('[data-choose] [data-choice="choice-120"]');
   await expect(card.locator('[data-found]').or(first)).toBeVisible({ timeout: 20_000 });
   if (await first.count()) await first.getByRole('button', { name: app.t('Use {bpm} BPM', { bpm: 120 }) }).click();
   await expect(card.locator('[data-found]')).toBeVisible();

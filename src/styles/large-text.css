@@ -163,6 +163,72 @@
     margin-left: 44px;
   }
 
+  /* A toast with something to do (Undo): what it says in whole words, its button under it. */
+  .bw-large-text [data-toast-act] {
+    flex-wrap: wrap;
+  }
+  .bw-large-text [data-toast-act] > span {
+    flex: 1 1 calc(100% - 2.5rem);
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+  .bw-large-text [data-toast-act] > button:first-of-type {
+    margin-inline-start: auto;
+  }
+
+  /* ── Repertoire ── the song being learned: its length goes under its name where the two don't fit in a line. */
+  .bw-large-text [data-learning-line] {
+    flex-wrap: wrap;
+  }
+  .bw-large-text [data-learning-line] > :first-child {
+    flex-basis: min(100%, 17rem);
+  }
+  /* The column of a tablet on its side (Songs, Setlists): a word is whole beside its count and its check. */
+  .bw-large-text .bw-hub-rail > * {
+    flex-shrink: 0;
+  }
+  .bw-large-text [data-rail-row] {
+    container-type: inline-size;
+  }
+  .bw-large-text [data-rail-word] {
+    font-size: calc(clamp(15px, (100cqi - var(--rail-room, 98px)) / (var(--longest) * 0.5), 22px) / var(--bw-text-scale));
+    line-height: 1.15;
+    hyphens: manual;
+  }
+  .bw-large-text [data-rail-count] {
+    font-size: calc(17px / var(--bw-text-scale));
+  }
+  .bw-large-text .bw-hub-rail > :last-child > button[data-variant] {
+    font-size: calc(19px / var(--bw-text-scale));
+    padding-inline: 14px;
+  }
+  /* The list's columns are as wide as at the normal size: their names, and a song's state, stay inside. */
+  .bw-large-text [data-rep-head] {
+    font-size: calc(13px / var(--bw-text-scale));
+  }
+  .bw-large-text [data-rep-state] {
+    font-size: calc(16px / var(--bw-text-scale));
+  }
+
+  /* ── The song's editor: its three parts in one line, whole ── */
+  .bw-large-text [data-editor-foot] [data-editor-tabs] > [role="tab"] {
+    font-size: min(11px, (100cqi - 124px) / (var(--tab-letters) * 0.67 * var(--bw-text-scale)));
+  }
+  .bw-large-text [data-head-tabs] [data-editor-tabs] > [role="tab"] {
+    font-size: calc(15px / var(--bw-text-scale));
+  }
+  @container (min-width: 900px) {
+    .bw-large-text [data-wide] [data-head-tabs] {
+      flex: none;
+    }
+  }
+  /* A line of their own under the name (a tablet upright). */
+  @container (max-width: 899.98px) {
+    .bw-large-text [data-wide] [data-head-tabs] [data-editor-tabs] > [role="tab"] {
+      font-size: min(11px, (100cqi - 124px) / (var(--tab-letters) * 0.67 * var(--bw-text-scale)));
+    }
+  }
+
   /* ── The Chat and Calendar header: as tall as its words, the button beside them ── */
   .bw-large-text [data-tab-head] {
     container-type: inline-size;
@@ -272,6 +338,24 @@
     white-space: normal;
     overflow: visible;
     overflow-wrap: anywhere;
+  }
+
+  /* A phone on its side: whose songs, and the button beside the list (184 px wide), with their longest word whole. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    /* The band chosen is whole; the search says only "Search" there. */
+    .bw-large-text .bw-rep-find > [role="tablist"]:not(.bw-rep-kind) {
+      flex-grow: 2;
+    }
+    .bw-large-text .bw-rep-find .rounded-full > input {
+      font-size: calc(17px / var(--bw-text-scale)) !important;
+    }
+    .bw-large-text .bw-rep-find input::placeholder {
+      font-size: 1em;
+    }
+    :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-large-text .bw-rep-page > .bw-sticky-cta button {
+      font-size: calc(18px / var(--bw-text-scale));
+      padding-inline: 14px;
+    }
   }
 
   /* ── Forms, sheets and lists (12-26) ── a button's words on more lines instead of out of it, and the

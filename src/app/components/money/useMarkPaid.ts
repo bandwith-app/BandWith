@@ -3,30 +3,42 @@ import { showAppToast } from '@/lib/appToast';
 import { useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
 import { PAYOUTS_CHANGED } from '@/lib/payoutsDue';
-import { GIG_PAID_CHANGED, setGigPaid } from '@/lib/services/gigPayment';
+import { GIG_PAID_CHANGED, setGigPaid, setRestPaid, setSaidPaid } from '@/lib/services/gigPayment';
+
+/** Home, Money, the payouts it unlocks and the gig itself read the client's payment again. */
+export const tellPaidChanged = () => {
+  window.dispatchEvent(new Event(PAYOUTS_CHANGED));
+  window.dispatchEvent(new Event(GIG_PAID_CHANGED));
+};
 
 /**
  * "Mark as paid" for a gig with no final balance to close, the same from the gig, Money and the
- * reminder: the words of a quote's balance, and an Undo in the toast.
+ * reminder: the words of a quote's balance, and an Undo in the toast. `rest`: what was still to
+ * collect after a price went up came in. `said`: how much an admin says the client paid.
  */
-export function useMarkPaid(onChanged?: () => unknown): { mark: (eventId: string, paid: boolean) => Promise<boolean>; busy: string | null; online: boolean } {
+export function useMarkPaid(onChanged?: () => unknown): {
+  mark: (eventId: string, paid: boolean) => Promise<boolean>;
+  rest: (eventId: string) => Promise<boolean>;
+  said: (eventId: string, amount: number) => Promise<boolean>;
+  busy: string | null;
+  online: boolean;
+} {
   const t = useT();
   const online = useOnline();
   const [busy, setBusy] = useState<string | null>(null);
-  const mark = async (eventId: string, paid: boolean): Promise<boolean> => {
+  const received = t('Balance marked as received');
+  const reopened = t('Balance open again');
+  const run = async (eventId: string, save: () => ReturnType<typeof setGigPaid>, told: string, undone: string): Promise<boolean> => {
     if (busy) return false;
     setBusy(eventId);
     try {
-      const { error } = await setGigPaid(eventId, paid);
+      const { error, undo } = await save();
       if (error) {
         showAppToast(t('Could not save. Try again.'), 'error');
         return false;
       }
-      // Home, Money, the payouts it unlocks and the gig itself read it again.
-      window.dispatchEvent(new Event(PAYOUTS_CHANGED));
-      window.dispatchEvent(new Event(GIG_PAID_CHANGED));
-      if (paid) showAppToast(t('Balance marked as received'), 'success', { label: t('Undo'), onClick: () => void takeBack(eventId) });
-      else showAppToast(t('Balance open again'), 'success');
+      tellPaidChanged();
+      showAppToast(told, 'success', undo ? { label: t('Undo'), onClick: () => void takeBack(undo, undone) } : undefined);
       await onChanged?.();
       return true;
     } finally {
@@ -34,16 +46,21 @@ export function useMarkPaid(onChanged?: () => unknown): { mark: (eventId: string
     }
   };
   // From the toast, when the screen that marked it may be gone.
-  const takeBack = async (eventId: string) => {
-    const { error } = await setGigPaid(eventId, false);
+  const takeBack = async (undo: () => Promise<{ error: unknown }>, undone: string) => {
+    const { error } = await undo();
     if (error) {
-      showAppToast(t('Couldn’t undo. Try again.'), 'error', { label: t('Try again'), onClick: () => void takeBack(eventId) });
+      showAppToast(t('Couldn’t undo. Try again.'), 'error', { label: t('Try again'), onClick: () => void takeBack(undo, undone) });
       return;
     }
-    window.dispatchEvent(new Event(PAYOUTS_CHANGED));
-    window.dispatchEvent(new Event(GIG_PAID_CHANGED));
-    showAppToast(t('Balance open again'), 'success');
+    tellPaidChanged();
+    showAppToast(undone, 'success');
     await onChanged?.();
   };
-  return { mark, busy, online };
+  return {
+    mark: (eventId, paid) => (paid ? run(eventId, () => setGigPaid(eventId, true), received, reopened) : run(eventId, () => setGigPaid(eventId, false), reopened, received)),
+    rest: (eventId) => run(eventId, () => setRestPaid(eventId), received, reopened),
+    said: (eventId, amount) => run(eventId, () => setSaidPaid(eventId, amount), t('Saved'), t('Undone')),
+    busy,
+    online,
+  };
 }

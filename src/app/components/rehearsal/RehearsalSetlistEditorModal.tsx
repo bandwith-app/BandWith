@@ -4,6 +4,8 @@ import { RehearsalSong, SetlistTemplate } from './types';
 import { BwSheet, PillButton, PillField } from '@/app/components/bw';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
 import { SetBlocks } from '@/app/components/ui/SetBlocks';
+import { useRemovedToast } from '@/app/components/ui/useSetUndo';
+import { putBack } from '@/lib/setBlocks';
 import { useT, intlLocale } from '@/lib/i18n';
 import { SuggestionAccept } from '@/app/components/bw/SuggestInput';
 
@@ -44,6 +46,12 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
 
   const initialNameRef = useRef('');
   const initialSongIdsRef = useRef<string[]>([]);
+
+  const removed = useRemovedToast();
+  const { close: closeRemoved } = removed;
+  useEffect(() => {
+    if (!isOpen) closeRemoved();
+  }, [isOpen, closeRemoved]);
 
   // Initialize
   useEffect(() => {
@@ -88,7 +96,10 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
   };
 
   const handleRemoveSong = (id: string) => {
+    const was = currentSongIds.map((uid) => ({ uid }));
     setCurrentSongIds((prev) => prev.filter((sid) => sid !== id));
+    removed.song(currentSongs.find((s) => s.id === id)?.title ?? '', () =>
+      setCurrentSongIds((prev) => putBack(prev.map((uid) => ({ uid })), { uid: id }, was).map((x) => x.uid)));
   };
 
   const handleSaveAction = (asNew: boolean) => {
@@ -118,6 +129,7 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
               id: `tpl-${Date.now()}`,
               name: asNew && initialTemplate ? `${name} (Copy)` : name,
               songIds: currentSongIds,
+              keys: initialTemplate?.keys,
               version: 1,
               updatedAt: now,
               updatedBy: currentUserInitials,
@@ -196,7 +208,7 @@ export const RehearsalSetlistEditorModal: React.FC<Props> = ({
 
         {/* The list as a gig's set: long-press to reorder, ✕ to remove, Add songs under it. */}
         <SetBlocks
-          sets={[{ uid: 'list', songs: currentSongs.map((song) => ({ uid: song.id, title: song.title, artist: song.artist, songKey: song.key })) }]}
+          sets={[{ uid: 'list', songs: currentSongs.map((song) => ({ uid: song.id, title: song.title, artist: song.artist, songKey: initialTemplate?.keys?.[song.id] ?? song.key, ownKey: song.key })) }]}
           canEdit
           layerZ={130}
           onReorder={(_uid, list) => setCurrentSongIds(list.map((it) => it.uid))}

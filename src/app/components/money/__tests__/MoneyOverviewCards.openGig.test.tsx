@@ -25,7 +25,9 @@ const opened = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/nativeFiles', async (orig) => ({ ...(await orig<typeof import('@/lib/nativeFiles')>()), openExternal: opened }));
 vi.setConfig({ testTimeout: 60_000 });
 
-const paid = vi.hoisted(() => ({ set: vi.fn(async (_id: string, _paid: boolean): Promise<{ error: unknown }> => ({ error: null })), toast: vi.fn() }));
+const paid = vi.hoisted(() => ({ set: vi.fn(), toast: vi.fn() }));
+const setPaid = async (id: string, on: boolean): Promise<{ error: unknown; undo?: () => Promise<{ error: unknown }> }> => ({ error: null, undo: () => paid.set(id, !on) });
+paid.set.mockImplementation(setPaid);
 vi.mock('@/lib/services/gigPayment', async (orig) => ({ ...(await orig<typeof import('@/lib/services/gigPayment')>()), setGigPaid: paid.set }));
 vi.mock('@/lib/appToast', () => ({ showAppToast: (...a: unknown[]) => paid.toast(...a) }));
 
@@ -71,7 +73,7 @@ describe('a late client with no quote can be reminded, and stands out', () => {
     contact.row = { client_email: 'alex@example.com', client_phone: '+1 212 555 0142' };
     render(<ClientsOweCard owing={list} bandId="band-1" bandName="Velvet Static" onChanged={vi.fn()} onOpenEvent={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Remind: Alex Rivera' }));
-    expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toMatch(/Alex Rivera.*1,500.*Private party.*October 28.*Velvet Static/);
+    expect(((await screen.findByLabelText('Message')) as HTMLTextAreaElement).value).toMatch(/Alex Rivera.*1,500.*Private party.*October 28.*Velvet Static/);
     fireEvent.click(await screen.findByRole('button', { name: 'Email' }));
     expect(opened.mock.calls[0][0]).toMatch(/^mailto:alex%40example\.com\?subject=/);
     fireEvent.click(screen.getByRole('button', { name: 'WhatsApp' }));
@@ -91,11 +93,11 @@ describe('a late client with no quote can be reminded, and stands out', () => {
   it('keeps the message typed when the sheet is closed', async () => {
     render(<ClientsOweCard owing={list} bandId="band-1" bandName="Velvet Static" onChanged={vi.fn()} onOpenEvent={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Remind: Alex Rivera' }));
-    fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hi Alex, quick one' } });
+    fireEvent.change(await screen.findByLabelText('Message'), { target: { value: 'Hi Alex, quick one' } });
     cleanup();
     render(<ClientsOweCard owing={list} bandId="band-1" bandName="Velvet Static" onChanged={vi.fn()} onOpenEvent={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Remind: Alex Rivera' }));
-    expect((screen.getByLabelText('Message') as HTMLTextAreaElement).value).toBe('Hi Alex, quick one');
+    expect(((await screen.findByLabelText('Message')) as HTMLTextAreaElement).value).toBe('Hi Alex, quick one');
   });
 });
 

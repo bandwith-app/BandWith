@@ -4,7 +4,7 @@ import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { SONG_TITLE, SongFactsRow } from '@/app/components/strong/SongRows';
 import { AlertCircle, Check, FileMusic, Loader2, RefreshCw, Search, X } from '@/app/components/icons';
 import { BwSheet, PillButton, PillField } from '@/app/components/bw';
-import { chartSource, chartSummary } from '@/app/components/ui/ChordChart';
+import { chartSource, chartSummary, WrittenForNote } from '@/app/components/ui/ChordChart';
 import { chartBarCount, type SongChart } from '@/lib/ireal';
 import { onReceivedChart, peekReceivedChart, receivedFileProblem, setReceivedFileProblem, takeReceivedChart } from '@/lib/chartInbox';
 import { getSongs, updateSong, type Song } from '@/lib/services/songs';
@@ -203,6 +203,7 @@ export const ReceivedChartSheet: React.FC = () => {
               {[chartSummary(c), t('{count} bars', { count: chartBarCount(c) })].filter(Boolean).join(' · ')}
             </span>
             <span className="bw-body-sm text-sheet-foreground/70 truncate">{chartSource(c, t)}</span>
+            <WrittenForNote chart={c} className="text-sheet-foreground/70" />
           </span>
         </div>
         <p className="bw-body-sm text-sheet-foreground/80">

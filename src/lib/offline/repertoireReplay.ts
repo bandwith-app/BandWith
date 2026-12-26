@@ -9,7 +9,7 @@
  * import cycle.
  */
 import { supabase } from '@/lib/supabase';
-import { createSetlist, createSong, replaceSetlistSongs, type SetlistState, type Song } from '@/lib/services/songs';
+import { createSetlist, createSong, putSetlistKeys, replaceSetlistSongs, type SetlistState, type Song } from '@/lib/services/songs';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { diffSetlist, entriesFromRows, type SetlistEntry } from '@/lib/setlistChanges';
 import { readRefusedLiveOps, type RefusedRepertoireChange } from '@/lib/liveOutbox';
@@ -40,8 +40,8 @@ export interface QueuedSong {
 export interface QueuedSetlistSong {
   song_id: string;
   set_number: number;
-  /** The key it had in the setlist it came from (330). */
-  key?: string;
+  /** The key it is played in here (330), null for the song's own; missing: its row's stays. */
+  key?: string | null;
   /** Its row, for an existing setlist (who sings it and its notes stay). */
   id?: string;
   /** For the words of a refused one only; never sent. */
@@ -87,6 +87,10 @@ const sameOrder = (a: { name: string; songs: { song_id: string; set_number?: num
   a.name === b.name &&
   a.songs.length === b.songs.length &&
   a.songs.every((s, i) => s.song_id === b.songs[i].song_id && (s.set_number ?? 1) === (b.songs[i].set_number ?? 1));
+
+/** The songs are there already (a reply lost): the keys that go with them may not be. */
+const keysToo = async (setlistId: string, songs: ReturnType<typeof sendable>) =>
+  songs.some((s) => s.key !== undefined) ? (await putSetlistKeys(setlistId, songs)).error : null;
 
 /** New songs of this account the server refused (kept in the not-saved list): a setlist goes without them. */
 export function refusedSongIds(owner: string | null): Set<string> {
@@ -155,6 +159,8 @@ export async function replayRepertoire(type: RepertoireMutationType, payload: un
       if (res.error) return fail(res.error);
       const stored = res.conflict;
       if (!stored || sameOrder(stored, { name: p.name, songs })) {
+        const unsent = stored && (await keysToo(p.setlistId, songs));
+        if (unsent) return fail(unsent);
         tellBand();
         return { ok: true };
       }
@@ -181,6 +187,8 @@ export async function replayRepertoire(type: RepertoireMutationType, payload: un
   if (!res.error && res.conflict) {
     // It is already this (the first try went through, its reply lost).
     if (sameOrder(res.conflict, named({ name: p.name, songs }, res.conflict))) {
+      const unsent = await keysToo(p.setlistId, songs);
+      if (unsent) return fail(unsent);
       // Nobody was told: that goes with the answer that never came.
       if (p.expected) tellSaved(p.expected.songs.map((s) => ({ songId: s.song_id, setNumber: s.set_number })));
       return { ok: true };

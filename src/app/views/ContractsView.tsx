@@ -55,9 +55,10 @@ import { ChangedCard, GetsCard, changeWords, getsLine, moneyWords, whatClientGet
 import { useGigNow } from '@/app/components/contracts/useGigNow';
 import { placeIn } from '@/lib/contractPlace';
 import { dropOver, keepOver, readOver } from '@/lib/contractOver';
-import { factsOfDocument, factsOfGig, gigChanges, olderDateIn, otherFeeIn, placeLine, placeNamed, relinkOver, saysAmount, saysDeposit, saysPlace, sameMoney, termsAt, updateDraft, withPlace, type WrittenOver } from '@/lib/contractFacts';
+import { apartIn, factsOfDocument, factsOfGig, gigChanges, olderDateIn, otherFeeIn, placeLine, placeNamed, relinkOver, saysAmount, saysDeposit, saysPlace, sameMoney, termsAt, updateDraft, withPlace, type WrittenOver } from '@/lib/contractFacts';
 import { ContractPaper, ContractProgress, factsOf, nextStep, statusWords } from '@/app/components/contracts/ContractDocument';
 import { quoteTermsByGig } from '@/lib/services/contractStart';
+import { apartText } from '@/lib/services/quoteVersion';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { usePaneFocus } from '@/lib/paneFocus';
 import { useRailLayout } from '@/lib/deviceRegions';
@@ -143,6 +144,8 @@ interface ContractsViewProps {
   prefill?: ContractPrefill | null;
   /** 12-20 #169: opened from a gig that has its contract: that contract opens. */
   openForEvent?: string | null;
+  /** "Ask the client about the change": the quote opens with the question ready. */
+  onAskClient?: (quoteId: string) => void;
   /** The band's stage units (stageUnitsFor): the standard rider text and the PDF's stage size. */
   stageUnits?: StageUnits;
 }
@@ -270,7 +273,7 @@ export const ContractsView: React.FC<ContractsViewProps> = ({ prefill, openForEv
   return <BandContracts key={props.bandId} {...props} prefill={own ? prefill : null} openForEvent={own ? openForEvent : null} />;
 };
 
-const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, openForEvent, stageUnits = 'metric' }) => {
+const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, openForEvent, stageUnits = 'metric', onAskClient }) => {
   const t = useT();
   const docStatusLabel = useStatusLabel();
   const riderStatusLabel = useStatusLabel(true);
@@ -1625,6 +1628,28 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     );
   };
 
+  /** The quote's price is not the one the client accepted, and the text says the quote's. Nothing is rewritten: it is said while it can still be put right. */
+  const apartCard = (text: string, terms: QuoteTerms | null | undefined, light: boolean) => {
+    const lines = apartIn(text, terms);
+    if (!lines.length) return null;
+    return (
+      <ChangedCard light={light} title={t('The client accepted an earlier version')} lines={lines.map((d) => apartText(d, t, 'contract'))}>
+        {onAskClient && (
+          <PillButton size="md" variant="outline" fullWidth={false} className={cn(WRAP_MD, light ? undefined : SHEET_OUTLINE)} disabled={!!busy} onClick={() => askAbout(terms!.apart!.quoteId)}>
+            {t('Ask the client about the change')}
+          </PillButton>
+        )}
+      </ChangedCard>
+    );
+  };
+  const askAbout = (quoteId: string) =>
+    leaveForm(() => {
+      setSendingId(null);
+      onAskClient?.(quoteId);
+    });
+  /** The same, of a contract saved and not out yet. */
+  const apartOfDoc = (c: Contract) => (isRider(c) || c.status === 'signed' || !neverSent(c) || gigNow?.id !== c.event_id ? null : gigNow.terms);
+
   const docInfo = (c: Contract, light: boolean) => (
           <div className="flex flex-col gap-2">
             {actionError && <FormError>{actionError}</FormError>}
@@ -1636,6 +1661,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             {notice && <p role="status" className="bw-body-sm text-success">{notice}</p>}
             <ContractProgress contract={c} today={today} light={light} />
             {changesCard(c, light)}
+            {apartCard(c.content ?? '', apartOfDoc(c), light)}
             {/* 12-20 #170: the gig moved away from the document's date. */}
             {(() => {
               const moved = movedTo(c);
@@ -2256,6 +2282,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                 </div>
               )}
 
+              {unsentForm && apartCard(formNotes, readTerms ?? quoteTerms, true)}
               {formChanges.length > 0 && (
                 <ChangedCard
                   light
@@ -2405,6 +2432,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         emailedAndMarked={emailedAndMarked}
         gets={sendingContract && !isRider(sendingContract) ? getsLine(t, whatClientGets(t, { text: sendingContract.content ?? '', date: sendingContract.event_date?.slice(0, 10) ?? '', venue: gigNow?.id === sendingContract.event_id && gigNow?.gig ? factsOfGig(gigNow.gig, gigNow.terms).venue : '', terms: gigNow?.id === sendingContract.event_id ? gigNow?.terms : null })) : undefined}
         changed={sendingContract ? docChanges(sendingContract) : undefined}
+        accepted={sendingContract ? apartCard(sendingContract.content ?? '', apartOfDoc(sendingContract), false) : undefined}
         onSeeChanges={() => {
           setViewingId(sendingId);
           setSendingId(null);

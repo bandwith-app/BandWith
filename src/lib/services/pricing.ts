@@ -5,6 +5,7 @@ import { accountEpoch, onDeviceAccountChange } from '@/lib/deviceAccount';
 import { translate, type Locale } from '@/lib/i18n';
 import type { PerformanceType } from '@/app/data/quotes';
 import { notifyBandPricingSaved } from './pricingEvents';
+import { PICKED_MAX_BYTES } from '@/lib/pickedMax';
 
 
 /**
@@ -1158,6 +1159,7 @@ const BRANDING_MAX_BYTES = 3 * 1024 * 1024;
  * Handles HEIC from the iPhone camera roll and keeps quote PDFs light.
  */
 async function normalizeBrandingImage(file: File): Promise<Blob> {
+  if (file.size > PICKED_MAX_BYTES) throw new Error('Image too large');
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {

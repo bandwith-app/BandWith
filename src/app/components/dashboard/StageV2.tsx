@@ -147,13 +147,15 @@ export const StageV2Strip: React.FC<{
   accent: string;
   /** Not connected: its words, in place of who leads (null online). */
   offline?: string | null;
+  /** The song on screen was removed from the setlist: said in place of who leads, so nothing under it moves. */
+  removed?: boolean;
   /** This phone leads the band. */
   leader?: boolean;
   /** Who leads, when known. */
   leaderName?: string | null;
   facts?: V2Facts | null;
   className?: string;
-}> = ({ songs, index, skipped, mode, peekUntil, onStay, onSetlist, onOptions, onExit, follow, accent, offline, leader = false, leaderName, facts, className }) => {
+}> = ({ songs, index, skipped, mode, peekUntil, onStay, onSetlist, onOptions, onExit, follow, accent, offline, removed, leader = false, leaderName, facts, className }) => {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const sideways = useSideways();
@@ -183,7 +185,7 @@ export const StageV2Strip: React.FC<{
           <span className="flex flex-col min-w-0 flex-1">
             {/* Always here, above the title: a change of leader or of signal never moves the song. */}
             <LiveStatus
-              text={offline ?? (peeking ? `${t('Looking')} · ${where}` : leader ? t('Leading') : mode === 'own' ? t('On your own') : leaderName ? t('Following {name}', { name: leaderName }) : t('Following'))}
+              text={offline ?? (peeking ? `${t('Looking')} · ${where}` : removed ? t('Removed from the setlist') : leader ? t('Leading') : mode === 'own' ? t('On your own') : leaderName ? t('Following {name}', { name: leaderName }) : t('Following'))}
               offline={!!offline}
               lit={leader || mode === 'following' || !mode}
               accent={accent}

@@ -167,7 +167,7 @@ describe('a musician statement', () => {
     rpcResults.bw_payout_receipts = missing;
     inResult.value = { data: [{ id: 'e1', currency: 'eur' }, { id: 'e2', currency: 'USD' }], error: null };
     const res = await getMemberStatement('b1', 'u1', '2026-01-01', '2026-12-31');
-    expect(tableCalls).toContainEqual(['events', 'id, currency', 'id', ['e1', 'e2']]);
+    expect(tableCalls).toContainEqual(['events', 'id, currency, status', 'id', ['e1', 'e2']]);
     expect(res.error).toBeNull();
     expect(res.data.map((r) => [r.eventId, r.currency])).toEqual([['e1', 'EUR'], ['e2', 'USD']]);
   });

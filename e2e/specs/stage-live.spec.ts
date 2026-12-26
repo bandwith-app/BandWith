@@ -353,7 +353,7 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await expect(stage.getByRole('button', { name: app.t('Stage manager full screen') })).toBeVisible();
     await openSetlistView(app);
     // At least two songs of the setlist fully on screen, each with its ▶.
-    const rowPlays = stage.getByRole('button', { name: /^Play (?!a song not in)/ });
+    const rowPlays = stage.getByRole('button', { name: /^Play (?!a song not in|next)/ });
     await expect(rowPlays.nth(0)).toBeInViewport({ ratio: 1 });
     await expect(rowPlays.nth(1)).toBeInViewport({ ratio: 1 });
     // A phone held upright (any height): the run of show gives its room to the setlist
@@ -450,7 +450,7 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await expect(stage.getByRole('region', { name: app.t('Stage manager') })).toBeVisible();
     await openSetlistView(app);
     await expect(stage.getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab', { name: app.t('Song'), exact: true })).toBeVisible();
-    const rowPlays = stage.getByRole('button', { name: /^Play (?!a song not in)/ });
+    const rowPlays = stage.getByRole('button', { name: /^Play (?!a song not in|next)/ });
     for (const i of [0, 1, 2]) await expect(rowPlays.nth(i)).toBeInViewport({ ratio: 1 });
   });
 
@@ -488,8 +488,12 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     // The first song's dead link is found while the set downloads: the bar says so on its own.
     await expect(bar.getByRole('alert').filter({ hasText: /can’t be played/ })).toBeAttached();
     await openSetlistView(app);
-    const rowPlays = stage.getByRole('button', { name: /^Play (?!a song not in)/ });
+    const rowPlays = stage.getByRole('button', { name: /^Play (?!a song not in|next)/ });
     for (const i of [0, 1, 2]) await expect(rowPlays.nth(i)).toBeInViewport({ ratio: 1 });
+    // Clear of Live's own Play under them: the card kept its whole height and the rows lay over it.
+    const third = (await rowPlays.nth(2).boundingBox())!;
+    const transport = (await stage.getByRole('button', { name: app.t('Next song') }).filter({ visible: true }).last().boundingBox())!;
+    expect(third.y + third.height, 'the third row lies over the controls').toBeLessThanOrEqual(transport.y);
     // Play and Stop stay on screen too, and the warnings can still be read (they scroll).
     await expect(bar.getByRole('button', { name: app.t('Stop') })).toBeInViewport({ ratio: 1 });
     await app.check('Stage, Regia bar with speaker warning and audio error, three rows');

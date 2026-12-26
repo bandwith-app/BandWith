@@ -11,6 +11,7 @@ import type { Song } from '@/lib/services/songs';
 import { classifySongFile, prepareSongFile, songFileAccept } from '@/lib/services/songFiles';
 import { quickAddSong, titleFromFileName } from '@/lib/services/quickAddSong';
 import { asSongChart, keyLabel, type SongChart } from '@/lib/ireal';
+import { WrittenForNote } from '@/app/components/ui/ChordChart';
 import { readSongFile, SONG_FILE_ACCEPT, songFileTooLarge, type ImportedSong } from '@/lib/songImport';
 import type { CatalogSong } from '@/lib/songCatalog';
 import { ChordImportSheet } from '@/app/components/rehearsal/ChordImportSheet';
@@ -813,6 +814,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
           )}
         </div>
       )}
+      {isAdmin && <WrittenForNote chart={chart} />}
       {isAdmin && chartFile && (
         <AttachedRow
           icon={<FileMusic className="w-5 h-5" />}

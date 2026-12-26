@@ -5,7 +5,7 @@
  */
 import React, { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() } }));
 
@@ -22,14 +22,14 @@ const songs: StageSong[] = [
   { id: 'r2', songId: 's2', title: 'Low Tide in Red Hook', key: 'D', bpm: 100 },
 ];
 const select = vi.fn();
-function Live({ canStrike = true }: { canStrike?: boolean }) {
+function Live({ canStrike = true, words = false }: { canStrike?: boolean; words?: boolean }) {
   const [skipped, setSkipped] = useState<Set<string>>(new Set());
   const live = {
     index: 0, select, go: vi.fn(), following: true, setFollowing: vi.fn(), leaderSeen: true, connected: true, isLeader: canStrike, canReorder: canStrike,
     move: vi.fn(), saveState: 'idle', skipped, canStrike,
     toggleSkip: (i: number) => setSkipped((v) => { const n = new Set(v); const id = songs[i].id!; if (n.has(id)) n.delete(id); else n.add(id); return n; }),
   } as unknown as StageLiveControls;
-  return <StageMode title="Rooftop Session" dateLabel="Fri 27 Nov" steps={[]} songs={songs} live={live} onClose={vi.fn()} />;
+  return <StageMode title="Rooftop Session" dateLabel="Fri 27 Nov" steps={[]} songs={words ? songs.map((s) => ({ ...s, lyrics: 'Lanterns in the rain' })) : songs} live={live} onClose={vi.fn()} />;
 }
 const button = (name: string | RegExp) => screen.queryByRole('button', { name });
 const tap = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
@@ -67,6 +67,21 @@ describe('Skip a song', () => {
     act(() => void vi.advanceTimersByTime(8_100));
     expect(screen.queryByRole('button', { name: /· Undo$/ })).toBeNull();
     expect(button('Bring back Paper Boats')).toBeTruthy();
+  });
+
+  it('a song opened meanwhile: nobody is asking to skip any more, and a tap on a row opens it', () => {
+    render(<Live words />);
+    // The two tabs: the setlist, the song.
+    const view = (n: number) => fireEvent.click(within(screen.getByRole('tablist', { name: 'Setlist' })).getAllByRole('tab')[n]);
+    view(0);
+    tap('Skip a song');
+    view(1);
+    view(0);
+    expect(button('Cancel')).toBeNull();
+    expect(button('Skip Low Tide in Red Hook tonight')).toBeNull();
+    tap('Go to Low Tide in Red Hook');
+    expect(select).toHaveBeenCalledWith(1);
+    expect(screen.queryByText(/skipped tonight/)).toBeNull();
   });
 
   it('Cancel leaves everything as it was; a member has none of it', () => {

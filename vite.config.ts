@@ -1,11 +1,10 @@
 import { defineConfig } from 'vite'
 import path from 'path'
 import { existsSync, readFileSync, readdirSync } from 'fs'
-import { createHash } from 'crypto'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import type { Plugin } from 'vite'
-import { isOnDemandChunk, precacheList, shellWorkerSource } from './src/sw/shellWorker'
+import { missingAssetsPlugin, shellWorkerPlugin } from './scripts/shell-worker-plugin'
 
 // Android remote push needs Firebase: android/app/google-services.json. Every
 // build that has the file switches FCM on by itself (VITE_ANDROID_PUSH in the
@@ -19,27 +18,6 @@ const androidPush =
 const webBuild =
   process.env.BW_WEB_BUILD ??
   new Date().toISOString().replace(/[-:T]/g, '').slice(0, 12)
-
-// The web app shell's service worker (src/sw/shellWorker.ts, Codex review
-// 12-13 B6), emitted as /sw.js with this build's files. VITE_SHELL_WORKER=off
-// emits the kill-switch worker (unregisters itself, deletes its caches).
-function shellWorkerPlugin(): Plugin {
-  return {
-    name: 'bw-shell-worker',
-    apply: 'build',
-    generateBundle(_options, bundle) {
-      const precache = precacheList(Object.keys(bundle).filter((f) => !isOnDemandChunk(bundle[f])))
-      const onDemand = precacheList(Object.keys(bundle).filter((f) => isOnDemandChunk(bundle[f])))
-      // The build minute plus the file list: two builds in one minute get their own cache.
-      const version = `${webBuild}-${createHash('sha256').update(precache.join('\n')).digest('hex').slice(0, 8)}`
-      this.emitFile({
-        type: 'asset',
-        fileName: 'sw.js',
-        source: shellWorkerSource({ version, precache, onDemand, off: process.env.VITE_SHELL_WORKER === 'off' }),
-      })
-    },
-  }
-}
 
 // pdf.js's data files (the standard fonts, the character maps, the image
 // decoders, the colour profile), served by the app itself at /pdfjs/… for ChatPdfPages: no CDN, and
@@ -80,7 +58,9 @@ export default defineConfig(({ mode }) => ({
     // Tailwind is not being actively used – do not remove them
     react(),
     tailwindcss(),
-    shellWorkerPlugin(),
+    // The web app shell's service worker, /sw.js, with this build's files.
+    shellWorkerPlugin(webBuild),
+    missingAssetsPlugin(),
     pdfjsAssetsPlugin(),
   ],
   // Production builds drop console.log/info/debug (they printed push tokens,

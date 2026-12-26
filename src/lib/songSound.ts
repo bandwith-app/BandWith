@@ -134,6 +134,7 @@ export function playSong(plan: SoundPlan, buffer: AudioBuffer | null, onEnd: () 
     over = true;
     window.clearInterval(timer);
     document.removeEventListener('visibilitychange', hidden);
+    c.removeEventListener?.('statechange', taken);
     clicks.forEach((off) => off());
     try {
       src?.stop();
@@ -148,6 +149,8 @@ export function playSong(plan: SoundPlan, buffer: AudioBuffer | null, onEnd: () 
     onEnd();
   };
   const hidden = () => document.hidden && end();
+  // A call, or Siri: over. The context goes on by itself after (liveAudio), this doesn't.
+  const taken = () => (c.state as string) === 'interrupted' && end();
   const lay = () => {
     const at = now();
     if (at > plan.until) return end();
@@ -158,6 +161,7 @@ export function playSong(plan: SoundPlan, buffer: AudioBuffer | null, onEnd: () 
   };
   const timer = window.setInterval(lay, STEP_MS);
   document.addEventListener('visibilitychange', hidden);
+  c.addEventListener?.('statechange', taken);
   lay();
   return { stop, now };
 }

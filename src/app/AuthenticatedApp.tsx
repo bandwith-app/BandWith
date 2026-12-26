@@ -1,4 +1,5 @@
 import { inviteRehearsalSubs, loadRehearsalGigSeed, type InvitedSub, type RehearsalGigSeed } from '@/lib/services/rehearsalSubs';
+import { rehearsalRows } from '@/lib/rehearsalLibrary';
 import { ModerationHost } from '@/app/components/moderation/ModerationHost';
 import { RepertoirePlaces } from '@/app/components/mysongs/RepertoirePlaces';
 import { UnsentTextSheet } from '@/app/components/chat/UnsentTextSheet';
@@ -296,6 +297,9 @@ import { HoldNoteSheet } from "@/app/components/answers/HoldNoteSheet";
 import { sendHoldAnswer } from "@/lib/sendHoldAnswer";
 import { withoutGone } from "@/lib/heldDeletes";
 import { GIG_PAID_CHANGED } from "@/lib/services/gigPayment";
+import { readAmount } from '@/lib/paidAmount';
+import { askWhenOpen } from '@/lib/askAboutChange';
+import { PaidPriceHost } from '@/app/components/money/PaidPriceSheet';
 import { UNDO_MS, scheduleDelete } from "@/lib/deferredDelete";
 import { clockRange } from "@/lib/clock";
 import type { AnswerSeen } from "@/lib/inboxAnswerSeen";
@@ -426,6 +430,9 @@ const eventToEventItem = (event: Event): EventItem => {
     parentEventId: (event as any).parent_event_id || undefined,
     cancelled: isCancelledStatus(event.status) || undefined,
     paymentStatus: event.payment_status || undefined,
+    paidAmount: readAmount(event.paid_amount),
+    paidLaterAmount: readAmount(event.paid_later_amount),
+    keptAmount: readAmount(event.kept_amount),
     depositAmount: event.deposit_amount ?? undefined,
     depositPaid: event.deposit_paid ?? undefined,
     dressCode: event.dress_code || undefined,
@@ -3833,10 +3840,10 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   // 190: "Add a rehearsal" on a gig's page: the wizard opens filled in from that gig.
   const [createRehearsalForGig, setCreateRehearsalForGig] = useState<RehearsalGigSeed | null>(null);
   // "New rehearsal" in a setlist's options: the same page, with that setlist's songs in it.
-  const [createRehearsalSongs, setCreateRehearsalSongs] = useState<string[] | null>(null);
-  const handleNewRehearsalWith = (bandId: string, songIds: string[]) =>
+  const [createRehearsalSongs, setCreateRehearsalSongs] = useState<{ ids: string[]; keys?: Record<string, string> } | null>(null);
+  const handleNewRehearsalWith = (bandId: string, ids: string[], keys?: Record<string, string>) =>
     void inItemBand(bandId, 'add a rehearsal', () => {
-      setCreateRehearsalSongs(songIds);
+      setCreateRehearsalSongs({ ids, keys });
       setEditingEventData(null);
       setCreateEventType('rehearsal');
       setIsCreateEventOpen(true);
@@ -6145,22 +6152,12 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       const setlistSongs = (): NonNullable<QueuedEventExtras['setlist']>['songs'] => {
         let songs: NonNullable<QueuedEventExtras['setlist']>['songs'] = [];
         if (isRehearsalWizard) {
-          const fromSnapshot = (data.setlistSnapshotFinal?.songs || [])
-            .map((s: any) => s.songId)
-            .filter(Boolean);
-          // Songs picked one by one live in data.setlist (not in the snapshot).
-          const picked = (data.setlist || [])
-            .filter((s: any) => (s?.type ?? 'song') === 'song')
-            .map((s: any) => s.songId || s.id)
-            .filter((id: unknown) => typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id));
-          const ids: string[] = [];
-          for (const id of [...fromSnapshot, ...picked]) if (!ids.includes(id)) ids.push(id);
-          songs = ids.map((song_id, i) => ({ song_id, position: i, set_number: 1 }));
+          songs = rehearsalRows(data);
         } else if (Array.isArray(data.setlist)) {
           let pos = 0;
           data.setlist.forEach((set: any, setIdx: number) => {
             for (const song of (set?.songs || [])) {
-              if (song?.songId) songs.push({ song_id: song.songId, position: pos++, set_number: setIdx + 1, ...(song.key && song.uid ? { key: song.key } : {}) });
+              if (song?.songId) songs.push({ song_id: song.songId, position: pos++, set_number: setIdx + 1, ...(song.uid ? { key: song.key || null } : {}) });
             }
           });
         }
@@ -6209,7 +6206,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             // wizard loaded: someone else's newer setlist is never overwritten.
             const previous = await saveExistingGigSetlist(
               existingId,
-              songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key ? { key } : {}) })),
+              songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key !== undefined ? { key } : {}) })),
               data._setlistExpected
             );
             setlistChange.current = {
@@ -7111,6 +7108,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       <MapsChooserHost />
       <ModerationHost userId={user?.id} />
       <UnsentTextSheet userId={user?.id} />
+      {/* A paid gig's price was changed: what the difference is, right after the save. */}
+      <PaidPriceHost gigOf={(id) => masterEventsList?.find((e) => e.id === id)} />
       {/* Paid plans P3b: the limit prompt, for every screen. */}
       <PlanLimitSheet
         bandId={realBand?.id ? String(realBand.id) : null}
@@ -7498,7 +7497,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
               }}
             />
           )}
-          {showContracts && realBand && isAdminOfBand(realBand.id) && <ContractsView key="contracts" onBack={closeContracts} bandId={realBand.id} prefill={contractPrefill} openForEvent={contractForEvent} stageUnits={stageUnitsFor(realBand)} />}
+          {showContracts && realBand && isAdminOfBand(realBand.id) && <ContractsView key="contracts" onBack={closeContracts} bandId={realBand.id} prefill={contractPrefill} openForEvent={contractForEvent} stageUnits={stageUnitsFor(realBand)} onAskClient={(quoteId) => { askWhenOpen(quoteId); closeContracts(); closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} />}
           {showTodos && realBand && (
             <BandTodosView
               key="band-todos"
@@ -7697,7 +7696,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
                 existingEvents={myTakenDates}
                 initialTasks={createEventInitialTasks}
                 forGig={createRehearsalForGig}
-                startSongIds={createRehearsalSongs}
+                startSongIds={createRehearsalSongs?.ids}
+                startSongKeys={createRehearsalSongs?.keys}
                 currentUserId={user?.id}
                 bandMembers={memoizedBandMembers}
                 editingEvent={editingEventData}
@@ -8420,6 +8420,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
                   ? "bg-zinc-900/95 text-white border-white/20"
                   : "bg-success text-success-foreground border-white/10"
               )}
+              data-toast-act={saveToast.action ? '' : undefined}
               style={{ bottom: 'var(--bw-toast-bottom)' }}
               onClick={() => !saveToast.action && setSaveToast(null)}
             >

@@ -135,6 +135,7 @@ export function practiceDocOf(
     title: song.title,
     artist: song.artist,
     songKey: song.key,
+    ...(song.setKey ? { setKey: song.setKey } : {}),
     lyrics: song.lyrics || '',
     chart: opts.chart !== undefined ? opts.chart : chart,
     marks,

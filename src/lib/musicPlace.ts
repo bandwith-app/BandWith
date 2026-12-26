@@ -4,6 +4,7 @@ import { onPlayerChange, playerClock, playerState, playTrack, type PlayerTrack }
 import { onDeletesChange, pendingDeletes } from './deferredDelete';
 import { onDeviceAccountLeaves } from './deviceAccount';
 import { t } from './i18n';
+import { stopOutsideSound } from './outsideSound';
 import { closeLyrics, currentLyricsDoc, onLyricsChange, openLyrics, type LyricsDoc } from './lyrics';
 import { endPractice, onPracticeChange, practiceSession, returnToPractice, type PracticeSession } from './practiceSession';
 import { spotAsked } from './spotlight';
@@ -286,13 +287,14 @@ function resume(o: Offer) {
   });
 }
 
-/** Live opens, another band, signed out: the music stops, with nothing to resume. */
+/** Live opens or counts a song in, another band, signed out: the music stops, with nothing to resume. */
 export function stopMusicForGood(): void {
   dropOffer();
   owner = null;
   wanted = null;
   withLyrics = null;
   if (active()) endPractice();
+  stopOutsideSound();
 }
 onDeviceAccountLeaves(() => {
   dropOffer();

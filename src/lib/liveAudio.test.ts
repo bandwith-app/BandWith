@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { __resetLiveAudio, contextTimeAt, startAudioScheduler, wallNow, type ScheduledSound } from './liveAudio';
+import { __resetLiveAudio, audioContext, contextTimeAt, startAudioScheduler, unlockAudio, wallNow, type ScheduledSound } from './liveAudio';
 
 /** A fake AudioContext whose clock is the page's clock (s). */
 const started: { when: number; hz: number }[] = [];
@@ -41,6 +41,7 @@ afterEach(() => {
   started.length = 0;
   stopped = 0;
   __resetLiveAudio();
+  delete (document as unknown as { hidden?: boolean }).hidden;
   delete (window as unknown as { AudioContext?: unknown }).AudioContext;
 });
 
@@ -70,6 +71,110 @@ describe('liveAudio', () => {
   it('does nothing where there is no Web Audio', () => {
     const stop = startAudioScheduler(() => [{ key: 'x', at: wallNow(), sound: { kind: 'bar' } }]);
     expect(started).toHaveLength(0);
+    stop();
+  });
+
+  // ── After a call, or Siri ──
+  /** iOS: the context is "interrupted", and stays so until it is asked to go on. Its clock stands still meanwhile. */
+  class CallCtx extends FakeCtx {
+    static last: CallCtx;
+    listeners = new Set<() => void>();
+    frozen: number | null = null;
+    resumed = 0;
+    /** The phone lets it go on (the call is over). */
+    may = true;
+    constructor() {
+      super();
+      CallCtx.last = this;
+    }
+    get currentTime() {
+      return this.frozen ?? performance.now() / 1000;
+    }
+    getOutputTimestamp() {
+      return { contextTime: this.currentTime, performanceTime: performance.now() };
+    }
+    addEventListener(_: string, l: () => void) {
+      this.listeners.add(l);
+    }
+    go(state: string) {
+      this.state = state;
+      this.frozen = state === 'running' ? null : performance.now() / 1000;
+      this.listeners.forEach((l) => l());
+    }
+    resume() {
+      this.resumed++;
+      if (this.may && this.state !== 'running') this.go('running');
+      return Promise.resolve();
+    }
+  }
+  const withCalls = () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'performance'] });
+    (window as unknown as { AudioContext: unknown }).AudioContext = CallCtx;
+  };
+  const seen = (hidden: boolean) => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: hidden });
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+
+  it('a call: it goes on by itself when it can, when the app is seen again, and never under the call', () => {
+    withCalls();
+    unlockAudio();
+    const c = CallCtx.last;
+    c.resumed = 0;
+    c.may = false;
+    c.go('interrupted');
+    seen(true);
+    const under = c.resumed;
+    c.go('interrupted');
+    expect(c.resumed).toBe(under); // Another app in front: left alone.
+    c.may = true;
+    seen(false);
+    expect(c.state).toBe('running');
+    // Siri over the app, which stays in front.
+    c.go('interrupted');
+    expect(c.state).toBe('running');
+  });
+
+  it('nobody has asked for a sound yet: nothing wakes it', () => {
+    withCalls();
+    audioContext();
+    CallCtx.last.go('suspended');
+    seen(false);
+    expect(CallCtx.last.resumed).toBe(0);
+  });
+
+  it('a count started by the band while it is still interrupted: it wakes it, and is heard from there on, on its beats', () => {
+    withCalls();
+    unlockAudio();
+    const c = CallCtx.last;
+    c.may = false;
+    c.go('interrupted');
+    const t0 = wallNow();
+    const beats: ScheduledSound[] = [0, 500, 1000, 1500].map((ms, i) => ({ key: `b${i}`, at: t0 + 100 + ms, sound: { kind: 'beat' } }));
+    c.resumed = 0;
+    const from = performance.now();
+    const stop = startAudioScheduler((a, b) => beats.filter((x) => x.at >= a - 1 && x.at <= b));
+    expect(c.resumed).toBeGreaterThan(0);
+    vi.advanceTimersByTime(700);
+    expect(started).toHaveLength(0); // Not laid on a clock that stands still: they would all sound at once after.
+    expect(c.resumed).toBeLessThan(10);
+    c.may = true;
+    vi.advanceTimersByTime(1200);
+    expect(started.map((s) => Math.round(s.when * 1000 - from))).toEqual([1100, 1600]);
+    stop();
+  });
+
+  it('interrupted in the middle of a count: what was laid ahead is taken back, not heard late', () => {
+    withCalls();
+    unlockAudio();
+    const c = CallCtx.last;
+    const t0 = wallNow();
+    const stop = startAudioScheduler((a, b) => [{ key: 'x', at: t0 + 120, sound: { kind: 'bar' as const } }].filter((x) => x.at >= a - 1 && x.at <= b));
+    expect(started).toHaveLength(1);
+    c.may = false;
+    c.go('interrupted');
+    vi.advanceTimersByTime(50);
+    expect(stopped).toBe(1);
     stop();
   });
 });

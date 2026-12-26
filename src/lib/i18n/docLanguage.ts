@@ -23,12 +23,15 @@ const readAll = (): Record<string, Locale> => {
   }
 };
 
-/** The remembered language for this client, else the app language. */
-export const docLanguageFor = (client?: string | null): Locale => {
+/** The language used last with this client on this device; null: none was. */
+export const knownDocLanguage = (client?: string | null): Locale | null => {
   const key = clientKey(client);
   const saved = key ? readAll()[key] : undefined;
-  return isLocale(saved) ? saved : getLocale();
+  return isLocale(saved) ? saved : null;
 };
+
+/** The remembered language for this client, else the app language. */
+export const docLanguageFor = (client?: string | null): Locale => knownDocLanguage(client) ?? getLocale();
 
 export const rememberDocLanguage = (client: string | null | undefined, l: Locale) => {
   const key = clientKey(client);
