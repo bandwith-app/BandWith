@@ -261,11 +261,11 @@
   overflow-y: auto;
 }
 /* Back and More lie over the Display's top, inside the quote's colour: they take no height of their own there. */
-:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-quote-page > .bw-quote-bar {
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-quote-page > .bw-quote-top {
   height: 0;
   z-index: 21;
 }
-:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-quote-page > .bw-quote-bar > div {
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-quote-page > .bw-quote-top > div {
   background: inherit;
 }
 :root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-quote-page > header > div {
