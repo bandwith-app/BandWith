@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
-import { escapeRe, eventDetail, openEvent, SEED } from '../support/flows';
+import { escapeRe, eventDetail, liveControl, openEvent, SEED } from '../support/flows';
 import { openLiveSteps, openRepertoire, openSong, songPage, editSongSection, saveSongSection } from '../support/songs';
 import { WEEKLY, openWithFocusSongs } from '../support/live';
 import { savedSetlistButton, showGigSetlist } from '../support/event';
@@ -209,9 +209,9 @@ test('@smoke 63 Back while picking the line for a note ends the picking; the lyr
   await app.settle();
   const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
   await expect(stage).toBeAttached();
-  await stage.getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab').nth(1).click();
-  await app.settle();
-  await stage.getByRole('button', { name: app.t('Add note') }).first().click();
+  // Live opens on the song; a first note is in its Options (2.0), which close for the picking.
+  await expect(stage).toContainText('Neon on the corner');
+  await (await liveControl(app, stage, 'Add note')).click();
   const gotIt = app.page.getByRole('button', { name: app.t('Got it'), exact: true });
   if (await gotIt.isVisible({ timeout: 1500 }).catch(() => false)) await gotIt.click();
   const whole = app.page.getByRole('button', { name: app.t('Whole song'), exact: true });

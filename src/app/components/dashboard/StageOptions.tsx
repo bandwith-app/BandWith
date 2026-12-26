@@ -19,12 +19,14 @@ export const StageOptionsSheet: React.FC<{
   onCountIn?: () => void;
   /** The leader's count on a song that has none by itself: why, and the start. */
   countAnyway?: { reason: string; start: () => void } | null;
+  /** The beat light, when the bar at the bottom is the song's (it has no room for it there). */
+  beat?: { on: boolean; bpm?: number; press: () => void } | null;
   /** The stage manager's "Play audio here", while it is off. */
   regia?: React.ReactNode;
   full?: { on: boolean; toggle: () => void } | null;
   onExit: () => void;
   accent: string;
-}> = ({ open, onClose, onCountIn, countAnyway, regia, full, onExit, accent }) => {
+}> = ({ open, onClose, onCountIn, countAnyway, beat, regia, full, onExit, accent }) => {
   const t = useT();
   const countOn = useFlag('count_in');
   const row = 'w-full flex items-center justify-between gap-3 min-h-14 border-b border-white/10 text-left';
@@ -69,6 +71,15 @@ export const StageOptionsSheet: React.FC<{
               {t('Count in anyway')}
             </button>
           </div>
+        )}
+        {beat && (
+          <button type="button" role="switch" aria-checked={beat.on} disabled={!beat.bpm && !beat.on} onClick={beat.press} className={cn(row, 'disabled:opacity-40')}>
+            <span className="flex flex-col gap-1 min-w-0">
+              <span className="bw-body-lg">{t('Beat light')}</span>
+              <span className="bw-body-sm text-white/60">{beat.bpm ? `${beat.bpm} BPM` : t('No BPM for this song')}</span>
+            </span>
+            <Toggle on={beat.on} accent={accent} />
+          </button>
         )}
         {regia && <div className="py-3 border-b border-white/10">{regia}</div>}
         {full && (
