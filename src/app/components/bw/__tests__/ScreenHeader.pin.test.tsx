@@ -50,4 +50,19 @@ describe('ScreenHeader, pinned', () => {
     expect(row.classList.contains('max-w-2xl')).toBe(true);
     expect(title.parentElement!.classList.contains('max-w-2xl')).toBe(true);
   });
+
+  it('collapsing: the small name is not there at all until the big one has gone under the row', () => {
+    let under = 0;
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return { bottom: this.tagName === 'H1' ? 100 - under : 60 } as DOMRect;
+    });
+    height = 30;
+    render(<ScreenHeader sticky collapseTitle="Verträge & Docs" title="Verträge & Docs" onBack={() => {}} />);
+    const name = document.querySelector('.bw-head-row [aria-hidden].bw-whole-words')!;
+    expect(name.textContent).toBe('Verträge & Docs');
+    expect(name.classList.contains('invisible')).toBe(true);
+    under = 80;
+    act(() => { window.dispatchEvent(new Event('scroll')); });
+    expect(name.classList.contains('invisible')).toBe(false);
+  });
 });

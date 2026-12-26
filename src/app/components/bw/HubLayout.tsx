@@ -7,7 +7,7 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { Check } from '@/app/components/icons';
 import { useWordFit, WORD_FIT_STEPS } from './useWordFit';
-import { ContextLine, NavBackButton, SearchField, SectionBack, useCollapsingHeader, type ContextTone } from './Screen';
+import { ContextLine, NavBackButton, SearchField, SectionBack, HeadName, useCollapsingHeader, type ContextTone } from './Screen';
 
 /**
  * Part U · U1.5 hub shell on a tablet (designs a/17 a/18 a/20 a/21).
@@ -204,11 +204,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   const topRow = (
     <div className="flex items-center justify-between gap-3">
       <NavBackButton onClick={onBack} label={backLabel} />
-      {!rail && (
-        <span aria-hidden className={cn('flex-1 min-w-0 truncate bw-h3 transition-opacity duration-150', collapsed ? 'opacity-100' : 'opacity-0')}>
-          {title}
-        </span>
-      )}
+      {!rail && <HeadName shown={collapsed}>{title}</HeadName>}
       {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>
   );
