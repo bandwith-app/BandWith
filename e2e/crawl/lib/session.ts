@@ -5,6 +5,7 @@ import { stubNetwork } from '../../support/network';
 import { settle } from '../../support/settle';
 import { openEvent, escapeRe } from '../../support/flows';
 import { openHub, openChatTab } from '../../support/hub';
+import { openRepertoire, openSong, openSongOptions, songEditor } from '../../support/songs';
 import { crawlInitScript } from './dom';
 import type { Area, CrawlRole } from './types';
 
@@ -40,6 +41,26 @@ const CRAWL_DRAFT = {
   savedAt: '2026-11-15T18:00:00.000Z',
   state: {},
 };
+
+/** The new song page and its editor (Repertoire 2.0), forced as docs/flags.md says for test devices. */
+const enterSong = async (s: Session) => {
+  await s.page.evaluate(() => localStorage.setItem('bw-song-page-v2', 'on'));
+  await openRepertoire(s.app);
+  // Words, chords and the band's signs.
+  await openSong(s.app, 'Last Train to Bay Ridge');
+};
+/** The editor on one of its tabs; its tools (signs, colors, shapes, a bar's) are a tap from there. */
+const editorRoot = (tab: 'details' | 'words' | 'chart'): Root => ({
+  id: `song-editor-${tab}`,
+  area: 'songs',
+  enter: async (s) => {
+    await enterSong(s);
+    const options = await openSongOptions(s.app);
+    await options.getByRole('button', { name: /^Edit song/ }).first().click();
+    await songEditor(s.app).locator(`[data-tab="${tab}"]`).click();
+    await s.settle();
+  },
+});
 
 const tabRoots = (withDraft: boolean): Root[] => [
   { id: 'home', area: 'home', enter: async (s) => s.tab('Home') },
@@ -86,6 +107,9 @@ const tabRoots = (withDraft: boolean): Root[] => [
         },
       ]
     : []),
+  { id: 'song', area: 'songs', enter: enterSong },
+  // Only admins write the band's songs.
+  ...(withDraft ? [editorRoot('details'), editorRoot('words'), editorRoot('chart')] : []),
   { id: 'urgent', area: 'notifications', keepPopup: true, enter: async () => {} },
 ];
 

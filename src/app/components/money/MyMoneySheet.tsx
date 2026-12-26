@@ -306,6 +306,8 @@ export const MyMoneySheet: React.FC<{
               transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
               className="bw-pane-detail fixed inset-0 bg-background text-foreground flex flex-col overflow-hidden"
               style={{ zIndex, overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
+              role="dialog"
+              aria-label={t('My money')}
               data-testid="my-money"
             >
               <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">

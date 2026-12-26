@@ -7,6 +7,7 @@ import { unrollChart } from '@/lib/unrollChart';
 import { cuesOf } from '@/lib/songPage/play';
 import { signText } from '@/lib/songPage/signWords';
 import { inkStyle, SongOverLayer, useBandInks } from './SongOver';
+import { useChordTap } from './ChordShapes';
 import { MusicSymbol, useMusicSymbolName } from './MusicSymbol';
 import { ChevronDown } from '@/app/components/icons';
 import { RhythmMarks } from '@/app/components/score/RhythmMarks';
@@ -71,6 +72,7 @@ interface Around extends Row {
  */
 const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string; around: Around; /** Ticks figures are joined in: a beat. */ beat?: number; pick?: ChartPick }> = ({ bar, muted, line, cell, around: a, beat, pick }) => {
   const tr = useT();
+  const tapOn = useChordTap(true);
   const closing = closingSign(bar);
   const marks = textSymbols(bar.text);
   const foot = marks.filter((m) => m.id !== 'to-coda');
@@ -138,9 +140,10 @@ const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string;
               );
             }
             const label = chordLabel(c);
+            const tap = tapOn(c, bar.chords.length === 1);
             return (
               // Chord-level follow (chordSync.ts): "section:bar" on the cell + the token index here.
-              <span key={i} data-chord={i} className="font-semibold whitespace-nowrap" style={{ fontSize: chordFontSize(label, bar) }}>
+              <span key={i} data-chord={i} {...tap} className={cn('font-semibold whitespace-nowrap', tap.className)} style={{ fontSize: chordFontSize(label, bar) }}>
                 {label}
               </span>
             );

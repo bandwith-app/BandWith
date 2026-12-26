@@ -4,8 +4,9 @@
  * members; a link is only its owner's; a proposal is a picture of my song; a
  * review writes nothing when what the admin saw changed meanwhile.
  */
-import { changesFor, pickParts, PART_FIELDS, SONG_PARTS, type SongFields, type SongPart } from '@/lib/mySongs/versions';
+import { changesFor, pickParts, PART_FIELDS, samePart, SONG_PARTS, type SongFields, type SongPart } from '@/lib/mySongs/versions';
 import { keepVoiceParts, stripVoiceMarkers } from '@/lib/voiceParts';
+import { asBandMarks, mergeMarks, tidy } from '@/lib/songPage/bandMarks';
 import type { Row } from './seed';
 
 export interface DemoMySongsCtx {
@@ -19,7 +20,19 @@ type Out = { data: unknown; error: { message: string; code: string } | null };
 const refused = (message: string, code = '42501'): Out => ({ data: null, error: { message, code } });
 const ok = (data: unknown): Out => ({ data, error: null });
 
-const fieldsOf = (s: Row): SongFields => pickParts(s as SongFields, SONG_PARTS);
+/** 333: what the band wrote on it goes with them, no part of its own. */
+const fieldsOf = (s: Row): SongFields => ({ ...pickParts(s as SongFields, SONG_PARTS), band_marks: s.band_marks ?? null });
+/** The band's signs come with its words (333 bw_take_band_marks). Gives back the base to keep. */
+function takeMarks(mine: Row, base: Row, song: Row, parts: SongPart[]): Row {
+  const now = fieldsOf(song) as Row;
+  const [b, m, t] = [base.band_marks, mine.band_marks, song.band_marks].map(asBandMarks);
+  const words = parts.length > 0 && samePart(mine as SongFields, now as SongFields, 'words');
+  if (parts.length) {
+    const bars = samePart(mine as SongFields, now as SongFields, 'chart') ? t?.bars : m?.bars;
+    mine.band_marks = tidy({ ...(words ? mergeMarks(b, t, m).marks : m), bars });
+  }
+  return words ? now : { ...now, band_marks: base.band_marks ?? null };
+}
 /** Who sings what stays the band's (327 bw_keep_voice_parts). */
 const voicesKept = (band: unknown, words: unknown) => keepVoiceParts(String(band ?? ''), stripVoiceMarkers(String(words)));
 const nameKey = (s: Row) => `${String(s.title ?? '').trim().toLowerCase()}|${String(s.artist ?? '').trim().toLowerCase()}`;
@@ -171,8 +184,9 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
       const song = link && member(link.band_id) ? bandSong(link) : undefined;
       if (!mine || !link || !song) return refused('Not your song or not your band');
       if (!asSeen(args.p_seen, song, ALL)) return ok({ status: 'conflict' });
-      Object.assign(mine, pickParts(song as SongFields, (args.p_parts ?? []) as SongPart[]), { updated_at: now });
-      link.base = fieldsOf(song);
+      const parts = (args.p_parts ?? []) as SongPart[];
+      Object.assign(mine, pickParts(song as SongFields, parts), { updated_at: now });
+      link.base = takeMarks(mine, link.base as Row, song, parts);
       link.recording = !!song.audio_url;
       ctx.persist();
       return ok({ status: 'taken', song: mine });

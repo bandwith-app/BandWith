@@ -40,6 +40,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/chat/DeleteChatSheet.tsx': 'dialog',
   '/src/app/components/quotes/BandPricingModal.tsx': 'dialog',
   '/src/app/components/quotes/QuoteShareModal.tsx': 'dialog',
+  // My money on its own page, over Money (or in its pane).
+  '/src/app/components/money/MyMoneySheet.tsx': 'dialog',
   '/src/app/components/band/MemberDetail.tsx': 'dialog',
   '/src/app/components/dashboard/StageSongOnly.tsx': 'dialog',
   // 12-02: the stage manager's full screen (role="dialog") and the song off the setlist above it.
