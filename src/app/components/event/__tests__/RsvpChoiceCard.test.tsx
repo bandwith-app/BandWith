@@ -31,4 +31,13 @@ describe('RsvpChoiceCard', () => {
     fireEvent.click(screen.getByText("I'm in"));
     expect(onChoose).toHaveBeenCalledWith('confirmed');
   });
+
+  // Six rules of every screen, 3: what is only to read doesn't look like a button.
+  it.each(['accepted', 'declined'] as const)('answered (%s): the answer is words, only Change is a button', (current) => {
+    render(<RsvpChoiceCard title="Are you coming?" current={current} onChoose={vi.fn(async () => {})} />);
+    const answer = screen.getByTestId('rsvp-answer');
+    expect(answer.textContent).toBe(current === 'accepted' ? "I'm in" : "I can't");
+    expect(answer.className).not.toMatch(/\bbg-|rounded-full|border/);
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
 });

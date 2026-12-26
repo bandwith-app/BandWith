@@ -4056,7 +4056,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   {sendingAnswer ? (
                     <span className="bw-body-sm text-right min-w-0">{sendingAnswer}</span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 h-8 px-3 rounded-full shrink-0 whitespace-nowrap bw-button-sm bg-success text-success-foreground">
+                    <span data-testid="rsvp-answer" className="inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap bw-body-md font-semibold">
                       <Check className="w-4 h-4" aria-hidden />
                       {t("I'm in")}
                     </span>

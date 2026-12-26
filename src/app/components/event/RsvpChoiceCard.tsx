@@ -62,7 +62,6 @@ export const RsvpChoiceCard: React.FC<{
 
   const answered = options.find((o) => o.value === selected);
   if (answered && !editing && !busy && !error) {
-    const tone = answered.value === 'confirmed' ? 'bg-success text-success-foreground' : 'bg-destructive-solid text-white';
     return (
       <section
         className="dark bg-sheet text-sheet-foreground rounded-[16px] pl-5 pr-3 py-3 flex items-center gap-3"
@@ -72,7 +71,8 @@ export const RsvpChoiceCard: React.FC<{
         {sending ? (
           <span className="bw-body-sm min-w-0">{sending}</span>
         ) : (
-          <span className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-full shrink-0 whitespace-nowrap bw-button-sm ${tone}`}>
+          // Said, not a pill: only Change is a button here.
+          <span data-testid="rsvp-answer" className="inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap bw-body-md font-semibold">
             {answered.value === 'confirmed' && <Check className="w-4 h-4" aria-hidden />}
             {answered.value === 'confirmed' ? t("I'm in") : t("I can't")}
           </span>
