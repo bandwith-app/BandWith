@@ -9,7 +9,11 @@ import { useT } from '@/lib/i18n';
 import { transposeChart } from '@/lib/transpose';
 import { useTranspose } from './Transpose';
 import { FULL } from '@/lib/songPage/drawnCell';
-import { ChordChartPage } from './ChordChartPage';
+import { ChordChartPage, rowsOf, stripsOf } from './ChordChartPage';
+import { PhraseStrip } from '@/app/components/score/PhraseStaff';
+import { RhythmMarks } from '@/app/components/score/RhythmMarks';
+import { withoutPhrases } from '@/lib/songPage/charts';
+import { usePhrases } from '@/lib/songPage/prefs';
 
 /** Where a chart came from, shown under it: "Source: iReal Pro forum" or the file's name. */
 export const chartSource = (chart: SongChart, tr: (s: string, v?: Record<string, string | number>) => string) =>
@@ -55,7 +59,7 @@ export const closingSign = (bar: ChartBar) =>
  * drawn by MusicSymbol: bar lines, repeats, endings, segno / coda, fermata,
  * time signature, the road map written on it ("D.C. al Coda", "3×", "Fine").
  */
-const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string; changed?: boolean }> = ({ bar, muted, line, cell, changed }) => {
+const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string; changed?: boolean; /** Some bar of its row has a rhythm over the chords. */ rhythm?: boolean; beat?: number }> = ({ bar, muted, line, cell, changed, rhythm, beat }) => {
   const tr = useT();
   const tapOn = useChordTap(true);
   const closing = closingSign(bar);
@@ -75,8 +79,14 @@ const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string;
         closing && 'pr-0',
         changed && 'bg-foreground/10',
       )}
-      style={bar.span && bar.span > 1 ? { gridColumn: `span ${bar.span}` } : undefined}
+      // Room for the rhythm over the chords, the same along the row so that they stay level.
+      style={{ ...(bar.span && bar.span > 1 ? { gridColumn: `span ${bar.span}` } : {}), ...(rhythm ? { paddingTop: `calc(${top ? '1.15em' : '0.8em'} + 23px)` } : {}) }}
     >
+      {bar.rhythm && (
+        <span className="absolute left-[7px] right-[2px]" style={{ top: top ? '1em' : '4px' }}>
+          <RhythmMarks rhythm={bar.rhythm} beat={beat} />
+        </span>
+      )}
       {changed && <span className="sr-only">{tr('Changed')}</span>}
       {bar.ending && (
         // Volta bracket over the ending's bar.
@@ -159,12 +169,16 @@ const ChordChartPlain: React.FC<ChordChartProps> = ({ chart: original, cells, si
   const tr = useT();
   // Transposed for this reader (TransposeProvider), otherwise as saved.
   const { semitones } = useTranspose();
-  const chart = React.useMemo(() => transposeChart(original, semitones), [original, semitones]);
+  const shown = usePhrases();
+  const chart = React.useMemo(() => transposeChart(shown ? original : withoutPhrases(original), semitones), [original, semitones, shown]);
+  const beat = /^(6|9|12)\/8$/.test(chart.time ?? '') ? 18 : 12;
   const summary = chartSummary(chart);
   return (
     <div {...{ [FULL]: cells ? '' : undefined }} className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-6 pt-4'} style={{ fontSize: size, lineHeight: 1.2 }}>
       {showSummary && summary && <p className={cn('bw-label-sm normal-case', muted)}>{summary}</p>}
-      {chart.sections.map((s, i) => (
+      {chart.sections.map((s, i) => {
+        const { rows } = rowsOf(s.bars), strips = stripsOf(s.bars);
+        return (
         <section key={i} data-chart-section={cells?.[i]?.[0]?.split(':')[0] ?? i} className="flex flex-col gap-2" aria-label={s.label ? tr('Section {name}', { name: s.label }) : undefined}>
           {s.label && (
             <h3 className={cn('bw-label-md uppercase flex items-center gap-2', muted)}>
@@ -174,11 +188,15 @@ const ChordChartPlain: React.FC<ChordChartProps> = ({ chart: original, cells, si
           )}
           <div data-chart-grid className="grid grid-cols-4 gap-y-[0.5em]" style={{ containerType: 'inline-size' }}>
             {s.bars.map((b, j) => (
-              <Bar key={j} bar={b} muted={muted} line={line} cell={cells?.[i]?.[j] ?? `${i}:${j}`} changed={changed?.has(`${i}:${j}`)} />
+              <React.Fragment key={j}>
+                <Bar bar={b} muted={muted} line={line} cell={cells?.[i]?.[j] ?? `${i}:${j}`} changed={changed?.has(`${i}:${j}`)} rhythm={s.bars.some((x, k) => x.rhythm && rows[k] === rows[j])} beat={beat} />
+                {strips.get(j)?.map((x) => <PhraseStrip key={x.on} phrase={s.bars[x.on].phrase!} from={x.from} bars={x.bars} col={x.col} first={x.on + x.from} cell={`${i}:${x.on}`} size={size} muted={muted} />)}
+              </React.Fragment>
             ))}
           </div>
         </section>
-      ))}
+        );
+      })}
       <p className={cn('bw-body-sm', muted)}>{chartSource(chart, tr)}</p>
       {showLegend && (
         <details className={cn('group bw-body-sm', muted)}>

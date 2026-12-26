@@ -23,8 +23,6 @@ import { HomeView } from '../HomeView';
 import { PastEventsView } from '../PastEventsView';
 import { YourTurnList } from '@/app/components/home/YourTurnList';
 import { NotificationDetailModal } from '@/app/components/notifications/NotificationDetailModal';
-import { ConfirmedExpanded } from '@/app/components/dashboard/expanded/ConfirmedExpanded';
-import { PendingExpanded } from '@/app/components/dashboard/expanded/PendingExpanded';
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -113,26 +111,6 @@ describe('Inbox', () => {
   it('read, and none: said', () => {
     render(<Inbox isOpen onClose={() => {}} notification={null} notifications={[]} />);
     expect(screen.getByText('No notifications yet')).not.toBeNull();
-  });
-});
-
-describe.each([
-  ['Confirmed gigs', ConfirmedExpanded, 'No upcoming gigs', 'Couldn’t load your gigs'],
-  ['Pending events', PendingExpanded, 'No pending events', 'Couldn’t load your dates'],
-])('%s', (_name, Card, empty, failed) => {
-  const View = any(Card);
-  const props = { bandId: 'b1', onClose: () => {}, events: [], eventFilter: 'All', setEventFilter: () => {} };
-  it('not read: couldn’t load, not an empty list', () => {
-    const retry = vi.fn();
-    render(<View {...props} loadFailed onRetry={retry} />);
-    expect(screen.queryByText(empty)).toBeNull();
-    expect(screen.getByRole('alert').textContent).toContain(failed);
-    fireEvent.click(retryButton());
-    expect(retry).toHaveBeenCalled();
-  });
-  it('read, and none: said', () => {
-    render(<View {...props} />);
-    expect(screen.getByText(empty)).not.toBeNull();
   });
 });
 

@@ -5,6 +5,7 @@
  * it through the setlist's realtime and the live pack refresh (202's trigger).
  */
 import { supabase } from '../supabase';
+import { writeTiming } from './timedFile';
 import type { Arrangement, TrackArrangement } from '../arrangement';
 
 export async function saveArrangement(args: {
@@ -35,9 +36,8 @@ export async function loadTrackArrangement(songId: string): Promise<{ value: unk
   return { value: (data as { track_arrangement?: unknown } | null)?.track_arrangement ?? null, error: error ?? null };
 }
 
-/** null: the track plays the song as written. */
-export async function saveTrackArrangement(args: { songId: string | undefined; value: TrackArrangement | null }): Promise<{ error: unknown }> {
+/** null: the track plays the song as written. `audio`: the file it was made on. */
+export async function saveTrackArrangement(args: { songId: string | undefined; audio?: string; value: TrackArrangement | null }): Promise<{ error: unknown }> {
   if (!args.songId) return { error: new Error('No song to save the track’s sections on.') };
-  const { error } = await supabase.from('songs').update({ track_arrangement: args.value }).eq('id', args.songId);
-  return { error: error ?? null };
+  return writeTiming(supabase.from('songs').update({ track_arrangement: args.value }).eq('id', args.songId), args.audio, !args.value);
 }

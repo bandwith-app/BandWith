@@ -111,10 +111,10 @@ describe('Your turn: payouts sent and confirmed', () => {
     const items: TurnItem[] = [{ kind: 'payout', id: 'p1', eventId: 'e1', title: 'Fall Fest', date: '2026-11-20', total: 1800, people: 4, locked: true, sortKey: 'a' }];
     render(<YourTurnList items={items} isAdmin handlers={h} />);
     const row = screen.getByRole('listitem');
-    expect(row.textContent).toContain('Payouts locked');
-    expect(row.textContent).toMatch(/Until the client has paid in full/);
+    expect(row.textContent).toContain('Payouts due');
+    expect(row.textContent).toMatch(/The client hasn’t paid yet/);
     expect(within(row).queryByRole('button', { name: /^Mark as sent:/ })).toBeNull();
-    fireEvent.click(within(row).getByRole('button', { name: 'Open: Fall Fest, Payouts locked' }));
+    fireEvent.click(within(row).getByRole('button', { name: 'Open: Fall Fest, Payouts due' }));
     expect(h.onPay).toHaveBeenCalledWith('e1', '2026-11-20');
   });
 
@@ -134,7 +134,7 @@ describe('Analytics "Payouts due": locked shares', () => {
   it('a locked gig has no "Mark as sent", and says why', () => {
     render(<AnalyticsPayoutsCard gigs={[gig({ locked: true })]} people={people} />);
     expect(screen.queryByRole('button', { name: /^Mark as sent: / })).toBeNull();
-    expect(screen.getByTestId('shares-locked').textContent).toMatch(/unlock when the client has paid in full/);
+    expect(screen.getByTestId('shares-locked').textContent).toBe('The client hasn’t paid yet. Mark the payment, then pay the band.');
   });
 
   it('"Mark as sent" goes through the function that checks the lock (221)', async () => {

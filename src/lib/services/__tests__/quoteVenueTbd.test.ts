@@ -18,6 +18,12 @@ describe('no venue: nothing written as "TBD"', () => {
     expect(appQuoteToDbRecord({ clientName: 'Maya Chen' }, 'b1').venue_name).toBeUndefined();
     expect(appQuoteToDbRecord({ clientName: 'Maya Chen', venueName: 'Liberty Hall' }, 'b1').venue_name).toBe('Liberty Hall');
   });
+  // The table writes 'IT' for a quote sent with no country: the draft of a band with none came back as Italy.
+  it('no country picked: null, so the draft doesn\u2019t come back as Italy; not given, untouched', () => {
+    expect(appQuoteToDbRecord({ clientName: 'Maya Chen', venueCountry: '' }, 'b1').venue_country).toBeNull();
+    expect(appQuoteToDbRecord({ clientName: 'Maya Chen' }, 'b1').venue_country).toBeUndefined();
+    expect(appQuoteToDbRecord({ clientName: 'Maya Chen', venueCountry: 'US' }, 'b1').venue_country).toBe('US');
+  });
   it('the date-on-hold event (new quote and its later saves) never gets the word', () => {
     expect(appSrc).not.toMatch(/venueName \|\| 'TBD'/);
     expect(quotesSrc).not.toMatch(/venueName \|\| 'TBD'/);

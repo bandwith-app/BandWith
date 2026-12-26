@@ -312,6 +312,41 @@ describe('words brought in over the song’s', () => {
   });
 });
 
+describe('the backing track beside the recording (335)', () => {
+  const [TAKE, TRACK] = ['sb://song-files/band-1/audio/1-take.mp3', 'sb://song-files/band-1/track/2-track.wav'];
+  const tempo = () => {
+    fireEvent.click(screen.getByRole('button', { name: /^More tools/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Tempo & track/ }));
+    return within(screen.getByRole('region', { name: 'Tempo & track' }));
+  };
+  it('one recording played over, as before: it says so, and offers a track; nothing to save', async () => {
+    open({ audio_url: TAKE, other_audio_url: null, backing_track: true });
+    const part = tempo();
+    expect(part.getByText('The recording, until you add a track')).toBeTruthy();
+    expect(part.getByRole('button', { name: 'Add a backing track' })).toBeTruthy();
+    await pressSave();
+    expect(db.writes).toEqual([]);
+  });
+  it('both: the track has its row; Band only keeps it, and the save turns them', async () => {
+    open({ audio_url: TRACK, other_audio_url: TAKE, backing_track: true });
+    const part = tempo();
+    expect(part.getByTestId('slot-track').textContent).toContain('track.wav');
+    expect(screen.getByTestId('slot-recording').textContent).toContain('take.mp3');
+    fireEvent.click(part.getByRole('tab', { name: 'Band only' }));
+    expect(part.getByText('The backing track is kept for when you need it.')).toBeTruthy();
+    await pressSave();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(db.writes[0]).toMatchObject({ backing_track: false, audio_url: TAKE, other_audio_url: TRACK });
+  });
+  it('the track removed: the recording is played again', async () => {
+    open({ audio_url: TRACK, other_audio_url: TAKE, backing_track: true });
+    fireEvent.click(tempo().getByRole('button', { name: 'Remove the backing track' }));
+    await pressSave();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(db.writes[0]).toMatchObject({ audio_url: TAKE, other_audio_url: null });
+  });
+});
+
 describe('every entry of Expert is here', () => {
   it('Details on a phone, with More tools and Tempo & track open', () => {
     open({ audio_url: 'sb://song-files/band-1/demo.mp3', chord_chart: chart });

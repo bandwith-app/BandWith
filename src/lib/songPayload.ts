@@ -20,6 +20,8 @@ export interface SongFormValues {
   genres: string[];
   /** Stored recording / chart (song-files ref or https link); null = none. */
   audioUrl: string | null;
+  /** The song's second file (335), known here only to say which are gone after a save. */
+  otherAudioUrl?: string | null;
   chartUrl: string | null;
   youtubeUrl: string | null;
   /** Notes as they will be saved (chords link included). */
@@ -105,11 +107,11 @@ export function songUpdatePayload(opened: SongFormValues, current: SongFormValue
 }
 
 /** Stored files the saved song no longer uses (removed from storage after the save). */
-export const replacedFiles = (opened: Pick<SongFormValues, 'audioUrl' | 'chartUrl'>, saved: SongChanges): string[] =>
-  [
-    'audio_url' in saved && opened.audioUrl && saved.audio_url !== opened.audioUrl ? opened.audioUrl : null,
-    'chart_url' in saved && opened.chartUrl && saved.chart_url !== opened.chartUrl ? opened.chartUrl : null,
-  ].filter((r): r is string => !!r);
+export function replacedFiles(opened: Pick<SongFormValues, 'audioUrl' | 'chartUrl'> & { otherAudioUrl?: string | null }, saved: SongChanges): string[] {
+  const now = { audio_url: opened.audioUrl, other_audio_url: opened.otherAudioUrl, chart_url: opened.chartUrl, ...saved };
+  // A file that only changed place (335) is still the song's.
+  return [opened.audioUrl, opened.otherAudioUrl, opened.chartUrl].filter((r): r is string => !!r && ![now.audio_url, now.other_audio_url, now.chart_url].includes(r));
+}
 
 /** "Superstition" / "Stevie Wonder" → a key to spot the same song already in the library. */
 export const songIdentity = (title: string, artist?: string | null) =>

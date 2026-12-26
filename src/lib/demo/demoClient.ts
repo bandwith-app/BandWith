@@ -25,6 +25,7 @@ import { demoStageRpc, demoStageVersion } from './demoStage';
 import { demoModerationRpc, isDemoBlocked, demoWordsRefusal } from './demoModeration';
 import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
 import { demoCopySong } from './demoCopySong';
+import { demoTwoFiles } from './demoSongFiles';
 import { demoMySongsRpc } from './demoMySongs';
 import { demoQuoteAnswersRpc } from './demoQuoteAnswers';
 
@@ -693,6 +694,7 @@ class DemoQuery implements PromiseLike<Result> {
         if (this.name === 'song_suggestions') rows.forEach(fillSuggestion);
         if (this.name === 'rehearsal_notes') rows.forEach((r) => guardNote(r));
         rows.forEach((r) => demoPlanWrite(this.name, r));
+        if (this.name === 'songs') rows.forEach((r) => demoTwoFiles(r, null));
         if (this.name === 'bands') rows.forEach(demoBandCurrency);
         t.push(...rows);
         rows.forEach((r) => emitChange({ table: this.name, eventType: 'INSERT', new: clone(r), old: null }));
@@ -744,6 +746,7 @@ class DemoQuery implements PromiseLike<Result> {
           // so a 264 Undo taken before it sees the change.
           const stamp = Math.max(Date.now(), (Date.parse(String(before.updated_at ?? '')) || 0) + 1);
           Object.assign(r, this.payload, { updated_at: new Date(stamp).toISOString() });
+          if (this.name === 'songs' && this.payload && ['audio_url', 'other_audio_url', 'backing_track'].some((k) => k in this.payload!)) demoTwoFiles(r, before);
           if (this.name === 'bands' && this.payload && 'pricing_settings' in this.payload) demoBandCurrency(r);
           // 242 (F16): a contract keeps its first send date; a rider's new version clears it.
           if (this.name === 'contracts' && before.type !== 'rider' && before.sent_at) r.sent_at = before.sent_at;
@@ -1392,7 +1395,7 @@ function reviewSuggestion(args: Row): { data: any; error: any } {
   if (args.p_decision === 'reject') {
     g.status = 'rejected';
     if (g.kind === 'new_song' && song && song.status === 'suggested') {
-      files = [song.audio_url, song.chart_url].filter(Boolean);
+      files = [song.audio_url, song.other_audio_url, song.chart_url].filter(Boolean);
       getDB().songs = table('songs').filter((s) => s.id !== song.id);
     }
   } else {
@@ -1437,7 +1440,7 @@ function withdrawSuggestion(args: Row): { data: any; error: any } {
   let files: string[] = [];
   const song = table('songs').find((s) => s.id === g.song_id);
   if (g.kind === 'new_song' && song && song.status === 'suggested') {
-    files = [song.audio_url, song.chart_url].filter(Boolean);
+    files = [song.audio_url, song.other_audio_url, song.chart_url].filter(Boolean);
     getDB().songs = table('songs').filter((s) => s.id !== song.id);
   }
   persist();
@@ -1447,7 +1450,7 @@ function withdrawSuggestion(args: Row): { data: any; error: any } {
 // ------------------------------------------------- song files (197) --
 
 const SONG_REF = 'sb://song-files/';
-const demoFileInUse = (ref: string) => table('songs').some((s) => s.audio_url === ref || s.chart_url === ref);
+const demoFileInUse = (ref: string) => table('songs').some((s) => s.audio_url === ref || s.other_audio_url === ref || s.chart_url === ref);
 
 /**
  * 197's adoption RPCs, as the server answers them for one admin: the

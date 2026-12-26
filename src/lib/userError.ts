@@ -48,6 +48,8 @@ export function userMessage(error: unknown, fallback: string): string {
   if (code === 'BWF02' || /BW_FILE_REMOVED:/.test(msg)) {
     return `${fallback} ${t('This file is no longer available: upload it again.')}`;
   }
+  // One of a song's two files (335) changed from a copy that knew only one.
+  if (/BW_SONG_TWO_FILES/.test(msg)) return `${fallback} ${t('Changed elsewhere. Reload to see the latest.')}`;
   if (code === 'BWF01' || /BW_FILE_IN_USE:/.test(msg)) {
     return `${fallback} ${t('This file belongs to another song: upload it again.')}`;
   }

@@ -77,6 +77,7 @@ export interface SetKeySong {
   key?: string | null;
   chord_chart?: unknown;
   audio_url?: string | null;
+  other_audio_url?: string | null;
   backing_track?: boolean | null;
   youtube_url?: string | null;
   spotify_id?: string | null;
@@ -101,8 +102,8 @@ export const SetKeySheet: React.FC<{ song: SetKeySong | null; inSet: string | nu
   /** What can't follow a new key: it sounds, or is printed, as it is. */
   const stays = s
     ? [
-        ...((s.audio_url && !s.backing_track) || s.youtube_url || s.spotify_id ? [t('The recording stays in {key}.', { key: drawnKey(own ?? '') })] : []),
-        ...(s.audio_url && s.backing_track ? [t('The backing track stays in {key}.', { key: drawnKey(own ?? '') })] : []),
+        ...((s.audio_url && (!s.backing_track || s.other_audio_url)) || s.youtube_url || s.spotify_id ? [t('The recording stays in {key}.', { key: drawnKey(own ?? '') })] : []),
+        ...(s.audio_url && (s.backing_track || s.other_audio_url) ? [t('The backing track stays in {key}.', { key: drawnKey(own ?? '') })] : []),
         ...(s.chart_url ? [t('The pages stay in {key}.', { key: drawnKey(own ?? '') })] : []),
       ]
     : [];

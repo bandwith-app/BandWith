@@ -1,0 +1,73 @@
+import { test, expect, type App } from '../fixtures';
+import { openRepertoire, openSong, openSongOptions, songEditor } from '../support/songs';
+
+/** Rhythm in the bar (3.27) and phrases on the staff (3.28): written in the editor, read on the song. */
+const editChart = async (app: App) => {
+  await app.page.evaluate(() => {
+    localStorage.setItem('bw-song-page-v2', 'on');
+    localStorage.setItem('bw-song-menus', JSON.stringify({ opened: 2, songs: [] }));
+  });
+  await openRepertoire(app);
+  await openSong(app, 'Harbor Lights');
+  await (await openSongOptions(app)).getByRole('button', { name: new RegExp(`^${app.t('Edit song')}`) }).first().click();
+  const editor = songEditor(app);
+  await expect(editor).toBeVisible();
+  await editor.locator('[data-editor-tabs] [data-tab="chart"]').click();
+  await editor.locator('[data-cell="0:0"]').click();
+  return editor;
+};
+const onScreen = (app: App) => app.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+test('@smoke a rhythm is built over the bar’s chord, and a tapped figure changes', async ({ app }) => {
+  const editor = await editChart(app);
+  await editor.locator('[data-rhythm-open]').click();
+  const box = editor.locator('[data-rhythmbox]');
+  const key = (name: string) => box.getByRole('button', { name: app.t(name), exact: true });
+  const written = box.locator('[data-rhythm-edit] svg');
+  await key('Eighth').click();
+  await key('Quarter').click();
+  await expect(written).toHaveAttribute('data-rhythm', '8 4');
+  await key('Tie to the next').click();
+  await expect(written).toHaveAttribute('data-rhythm', '8 4~');
+  await box.locator('[data-rhythm-edit] [data-hit="0"] rect').click();
+  await key('Half').click();
+  await expect(written).toHaveAttribute('data-rhythm', '2 4~');
+  await expect(editor.locator('[data-cell="0:0"] svg[data-rhythm="2 4~"]')).toBeVisible();
+  expect(await onScreen(app)).toBeLessThanOrEqual(0);
+  await app.check('rhythm in the bar');
+  await box.getByRole('button', { name: app.t('Clear'), exact: true }).click();
+  await expect(written).toHaveCount(0);
+});
+
+test('@smoke @desktop a phrase is written on the staff, saved, and read under its bars until it is hidden', async ({ app, profileId }) => {
+  const editor = await editChart(app);
+  await editor.locator('[data-bars-pad]').getByRole('button', { name: app.t('Phrase'), exact: true }).click();
+  const box = editor.locator('[data-phrasebox]');
+  await expect(box.locator('[data-staff="ready"]')).toBeVisible();
+  const staff = box.locator('[data-sheet]');
+  if (await box.locator('[data-piano]').count()) {
+    for (const name of ['C4', 'E4', 'G4']) await box.locator('[data-piano]').getByRole('button', { name, exact: true }).click();
+  } else {
+    await staff.focus();
+    for (const k of 'ceg') await app.page.keyboard.press(k);
+  }
+  await expect(box.locator('[data-staff="ready"] .vf-notehead')).toHaveCount(3);
+  // At 360 the staff stays inside the screen and every key can be reached (7.6).
+  if (profileId === 'phone-portrait') {
+    const size = app.page.viewportSize()!;
+    await app.page.setViewportSize({ width: 360, height: 780 });
+    expect(await onScreen(app)).toBeLessThanOrEqual(0);
+    for (const b of await box.locator('[data-phrasebox] > div button[aria-pressed], [role="group"] button[aria-label]').all()) {
+      const r = await b.boundingBox();
+      if (r) expect(r.x + r.width).toBeLessThanOrEqual(360);
+    }
+    await app.page.setViewportSize(size);
+  }
+  await app.check('phrase on the staff');
+  await editor.getByRole('button', { name: app.t('Save'), exact: true }).click();
+  await expect(editor).toHaveCount(0);
+  const strip = app.page.locator('[data-phrase]');
+  await openSong(app, 'Harbor Lights');
+  await app.page.getByRole('button', { name: app.t('Chart'), exact: true }).first().click();
+  await expect(strip.first()).toBeVisible();
+});

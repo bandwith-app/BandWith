@@ -205,6 +205,34 @@ afterEach(() => {
   localStorage.clear();
 });
 
+describe('a recording and a backing track (335)', () => {
+  const [TAKE, TRACK] = ['https://example.com/take.mp3', 'https://example.com/track.mp3'];
+  const two = { ...song, audio_url: TRACK, other_audio_url: TAKE, backing_track: true } as Song;
+  it('Play is the recording, whichever the band plays it with', async () => {
+    show({ song: two });
+    press();
+    await flush();
+    wait(COUNTED);
+    await flush();
+    expect(audio.get().ref).toBe(TAKE);
+  });
+  it('Files has both, each with its own Play', async () => {
+    show({ song: two });
+    tap(within(music()).getByRole('tabpanel'));
+    tap(within(page()).getByRole('button', { name: 'Options' }));
+    await flush();
+    tap(screen.getByRole('button', { name: /^Files/ }));
+    await flush();
+    const plays = screen.getAllByRole('button', { name: /^Play · example\.com/ });
+    expect(plays.map((b) => b.getAttribute('aria-label'))).toEqual(['Play · example.com · take.mp3', 'Play · example.com · track.mp3']);
+    tap(plays[1]);
+    await flush();
+    wait(COUNTED);
+    await flush();
+    expect(audio.get().ref).toBe(TRACK);
+  });
+});
+
 describe('with nothing to listen to', () => {
   it('counts in at the song’s BPM with its first line lit, then plays; nothing opens Practice', () => {
     const { p } = show();

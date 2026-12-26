@@ -8,6 +8,11 @@ import { moneyByCurrency, moneyIn, statementRange, statementStatus, statementTot
 import { getMemberStatement, type PayoutNote } from '@/lib/services/payouts';
 import { buildStatementPdfReady, statementFileName } from '@/lib/services/statementPdf';
 import { usePayoutWords } from './payoutWords';
+import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { cn } from '@/app/components/ui/utils';
+
+const DOT: Record<'paid' | 'sent' | 'due' | 'upcoming', StatusTone> = { paid: 'yes', sent: 'wait', due: 'wait', upcoming: 'off' };
 
 /**
  * The gigs of a statement: title, date, paid (how and when) / sent, not
@@ -33,12 +38,16 @@ export const StatementGigList: React.FC<{
   focusEventId?: string | null;
   /** Several bands in one list (My money's All bands): each gig's band name (review L5). */
   bandOf?: (eventId: string) => string | null | undefined;
-}> = ({ rows, today, formatMoney, onConfirm, confirming, notes, onFlag, flagging, focusEventId, bandOf }) => {
+  /** On a light page: the card's own ground (in a dark sheet, a lighter black). */
+  page?: boolean;
+}> = ({ rows, today, formatMoney, onConfirm, confirming, notes, onFlag, flagging, focusEventId, bandOf, page }) => {
   const t = useT();
   const words = usePayoutWords();
   // One word per step (D-7): Coming up › Owed › Sent › Paid.
   const statusWord = { paid: t('Paid'), sent: t('Sent, not confirmed'), due: t('Owed', { context: 'payout' }), upcoming: t('Coming up') };
   const firstSent = (rows.find((r) => r.eventId === focusEventId && statementStatus(r, today) === 'sent') ?? rows.find((r) => statementStatus(r, today) === 'sent'))?.eventId;
+  // The one lime button: the money to confirm, else the first still owed.
+  const turn = (onConfirm && firstSent) || (onFlag ? rows.find((r) => statementStatus(r, today) === 'due' && !notes?.[r.eventId]?.flaggedAt)?.eventId : undefined);
   const focusRef = React.useRef<HTMLLIElement | null>(null);
   useEffect(() => {
     if (focusEventId) focusRef.current?.scrollIntoView?.({ block: 'center' });
@@ -51,7 +60,7 @@ export const StatementGigList: React.FC<{
     return [t('Sent by {name}', { name: sender }), r.method ? words.methods[r.method] : null, on ? words.day(on) : null].filter(Boolean).join(' · ');
   };
   return (
-    <ul className="flex flex-col gap-2" aria-label={t('Gigs')}>
+    <ul className={cn('rounded-[24px] overflow-hidden divide-y divide-border', page ? 'bg-card text-card-foreground' : 'bg-foreground/[0.08]')} aria-label={t('Gigs')}>
       {rows.map((r) => {
         const status = statementStatus(r, today);
         const moved = status === 'paid' || status === 'sent';
@@ -62,18 +71,20 @@ export const StatementGigList: React.FC<{
           <li
             key={r.eventId}
             ref={focused ? focusRef : undefined}
-            className={`flex flex-col gap-2 rounded-[20px] bg-foreground/[0.08] px-4 py-2 min-h-12 justify-center${focused ? ' ring-2 ring-accent' : ''}`}
+            className={cn('flex flex-col gap-2 px-4 py-3', focused && 'bg-foreground/[0.06]')}
             data-status={status}
             data-focused={focused || undefined}
           >
-            <span className="flex items-center justify-between gap-3">
-              <span className="min-w-0 flex flex-col">
-                <span className="bw-label-sm truncate">{r.title}</span>
-                <span className="bw-body-sm text-muted-foreground truncate">
-                  {[words.day(r.date), bandOf?.(r.eventId), moved ? movedLine(r, status) : statusWord[status]].filter(Boolean).join(' · ')}
+            <span className="flex items-start justify-between gap-3">
+              <span className="min-w-0 flex flex-col gap-1">
+                <span className="flex items-baseline gap-2 bw-label-xs text-muted-foreground">
+                  <StatusDot tone={DOT[status]} className="self-center" />
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{moved ? movedLine(r, status) : statusWord[status]}</span>
                 </span>
-                {moved && r.note && <span className="bw-body-sm text-muted-foreground truncate">{r.note}</span>}
-                {status === 'sent' && !onConfirm && <span className="bw-body-sm text-foreground truncate">{t('Not confirmed yet')}</span>}
+                <span className={cn(ROW_TITLE, 'line-clamp-2')}>{r.title}</span>
+                <span className="bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">{[words.day(r.date), bandOf?.(r.eventId)].filter(Boolean).join(' · ')}</span>
+                {moved && r.note && <span className="bw-body-sm text-muted-foreground line-clamp-2 [overflow-wrap:anywhere]">{r.note}</span>}
+                {status === 'sent' && !onConfirm && <span className="bw-body-sm text-foreground">{t('Not confirmed yet')}</span>}
                 {status === 'paid' && r.closedByAdmin && <span className="bw-body-sm text-muted-foreground break-words">{t('Closed by an admin, not confirmed')}</span>}
                 {canFlag && flaggedAt && (
                   <span className="bw-body-sm text-foreground break-words" data-testid="payout-flagged">
@@ -82,16 +93,16 @@ export const StatementGigList: React.FC<{
                 )}
               </span>
               {/* Final total audit #4: the fee in its gig's own currency. */}
-              <span className="bw-label-md tabular-nums shrink-0">{moneyIn(formatMoney, r.currency)(r.fee)}</span>
+              <span className="bw-label-md tabular-nums shrink-0 pt-4">{moneyIn(formatMoney, r.currency)(r.fee)}</span>
             </span>
             {((status === 'sent' && onConfirm) || (canFlag && !flaggedAt)) && (
-              <span className="flex flex-wrap items-center gap-x-3 gap-y-1 pb-1">
+              <span className="flex flex-wrap items-center gap-2">
                 {status === 'sent' && onConfirm && (
                   <>
                     <PillButton
-                      size="sm"
+                      size="md"
                       // The first one to confirm is the lime button; the others wait their turn.
-                      variant={r.eventId === firstSent ? 'primary' : 'outline'}
+                      variant={r.eventId === turn ? 'primary' : 'outline'}
                       fullWidth={false}
                       loading={confirming === r.eventId}
                       disabled={!!confirming}
@@ -105,8 +116,8 @@ export const StatementGigList: React.FC<{
                 )}
                 {canFlag && !flaggedAt && (
                   <PillButton
-                    size="sm"
-                    variant="outline"
+                    size="md"
+                    variant={status === 'due' && r.eventId === turn ? 'primary' : 'outline'}
                     fullWidth={false}
                     onClick={() => onFlag!(r.eventId)}
                     disabled={!!flagging}

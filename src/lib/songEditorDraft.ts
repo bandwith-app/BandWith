@@ -10,7 +10,7 @@
  */
 import type { Song } from './services/songs';
 import { formDraftKey, readFormDraft } from './formDraft';
-import { changedFields, draftOf, mergeWithTheirs, type FileSlot, type SongDraft } from './songDraft';
+import { changedFields, draftOf, mergeWithTheirs, hasPickedFile, type FileSlot, type SongDraft } from './songDraft';
 
 export interface KeptEdit {
   loaded: Song;
@@ -25,8 +25,8 @@ const withoutFile = (s: FileSlot): FileSlot => ({ ...s, file: null });
 /** What is written on the device. */
 export const keptEditOf = (loaded: Song, draft: SongDraft, fileLost = false): KeptEdit => ({
   loaded,
-  draft: { ...draft, audio: withoutFile(draft.audio), score: withoutFile(draft.score) },
-  fileLost: fileLost || !!draft.audio.file || !!draft.score.file,
+  draft: { ...draft, audio: withoutFile(draft.audio), track: withoutFile(draft.track), score: withoutFile(draft.score) },
+  fileLost: fileLost || hasPickedFile(draft),
 });
 
 /** The work kept for this song, on the song as it is now; null when there is none, or nothing of it is left to save. */

@@ -90,7 +90,7 @@ describe('Song form › Sections on this track (D4)', () => {
     fireEvent.click(within(list).getAllByRole('button', { name: /^Remove Verse/ })[0]);
     fireEvent.click(within(list).getAllByRole('button', { name: /^Remove Verse/ })[0]);
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(svc.save).toHaveBeenCalledWith({ songId: 'song-1', value: cut }));
+    await waitFor(() => expect(svc.save).toHaveBeenCalledWith({ songId: 'song-1', audio: AUDIO, value: cut }));
     await waitFor(() => expect(row()).toHaveTextContent('Chorus · Chorus'));
     // The form's Sync lines row reads the song again.
     expect(onSaved).toHaveBeenCalledTimes(1);
@@ -104,7 +104,7 @@ describe('Song form › Sections on this track (D4)', () => {
     const sheet = await screen.findByRole('dialog', { name: /Song parts on the recording/ });
     fireEvent.click(within(sheet).getByRole('button', { name: 'As written' }));
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(svc.save).toHaveBeenCalledWith({ songId: 'song-1', value: null }));
+    await waitFor(() => expect(svc.save).toHaveBeenCalledWith({ songId: 'song-1', audio: AUDIO, value: null }));
     await waitFor(() => expect(row()).toHaveTextContent('As written'));
   });
 });

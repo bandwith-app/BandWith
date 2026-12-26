@@ -136,7 +136,7 @@ export const safeName = (name: string) =>
 export const uploadSongFile = async (
   bandId: string,
   file: File,
-  opts?: { suggestedBy?: string | null },
+  opts?: { suggestedBy?: string | null; /** A backing track: its own folder says what it is (335, songAudio.ts). */ track?: boolean },
 ): Promise<{ ref: string; kind: SongFileKind; error: null } | { ref: null; kind: null; error: Error }> => {
   const problem = validateSongFile(file);
   if (problem) return { ref: null, kind: null, error: new UserError(problem) };
@@ -144,7 +144,7 @@ export const uploadSongFile = async (
   const contentType = songFileContentType(file);
   if (!contentType) return { ref: null, kind: null, error: new UserError(unsupportedTypeMessage()) };
   const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}`;
-  const folder = opts?.suggestedBy ? `${bandId}/suggestions/${opts.suggestedBy}/${kind}` : `${bandId}/${kind}`;
+  const folder = opts?.suggestedBy ? `${bandId}/suggestions/${opts.suggestedBy}/${kind}` : `${bandId}/${opts?.track && kind === 'audio' ? 'track' : kind}`;
   const path = `${folder}/${id}-${safeName(file.name)}`;
   const { error } = await supabase.storage.from(SONG_FILES_BUCKET).upload(path, typedForUpload(file, contentType), {
     contentType,
