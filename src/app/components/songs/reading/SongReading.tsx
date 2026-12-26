@@ -498,6 +498,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const points: SheetAction | null = p.canPlay && play.timeline
     ? { key: 'points', label: t('Play from a point'), hint: t('A part, a line, or a bar'), icon: <Play />, more: true, onSelect: () => setSheet('points') }
     : null;
+  /** How many bars the song plays: its score lights with it when it has as many. */
+  const scoreBars = play.timeline?.bars.length ?? null;
   // The words, the chart or the score: drawn again when they change, not at every bar that lights in them.
   const music = React.useMemo(
     () =>
@@ -518,8 +520,6 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
             />
           </div>
         </VoiceAssignmentScope>
-  /** How many bars the song plays: its score lights with it when it has as many. */
-  const scoreBars = play.timeline?.bars.length ?? null;
       ) : null,
     [read.tab, read.view, digital, scoreBars, signs, content, size, shownSize, chartHere, fits, live, song.id, song.title],
   );
