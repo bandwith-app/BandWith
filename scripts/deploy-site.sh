@@ -3,6 +3,9 @@
 #
 #   scripts/deploy-site.sh          a preview (private *.vercel.app URL, printed at the end)
 #   scripts/deploy-site.sh --prod   production https://bandwith.fun (manual release only)
+#   … --before-v2                   either one before the day 2.0 comes out: without it the script
+#                                   stops (scripts/site-publish-guard.sh), so the pages about 2.0
+#                                   can't go online ahead of the app by mistake
 #
 # Builds site/dist from this checkout (it must be clean), copies it to a temp
 # folder linked to the project and deploys that folder: no git link, the app's
@@ -12,7 +15,20 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 PROD=0
-[ "${1:-}" = "--prod" ] && PROD=1
+BEFORE_V2=0
+for arg in "$@"; do
+  case "$arg" in
+    --prod) PROD=1 ;;
+    --before-v2) BEFORE_V2=1 ;;
+    *) echo "Unknown option $arg: --prod, --before-v2" >&2; exit 2 ;;
+  esac
+done
+
+if [ "$BEFORE_V2" = 1 ]; then
+  echo "--before-v2: the 2.0 pages go out whatever the day." >&2
+else
+  scripts/site-publish-guard.sh
+fi
 
 if [ -n "$(git status --porcelain --untracked-files=no -- site package.json pnpm-lock.yaml)" ]; then
   echo "site/ has uncommitted changes: deploy a committed state." >&2
