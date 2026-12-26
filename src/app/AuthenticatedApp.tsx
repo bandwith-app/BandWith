@@ -82,7 +82,7 @@ import { noteSeen } from "@/lib/inboxSeen";
 import { respondToOwnInvite, respondToOwnResidencyInvite, InviteResponseError, invitePrompt } from "@/lib/services/inviteResponse";
 import { residencyInviteAnswer, residencyOfflineRefusal } from "@/lib/residency";
 import { bookedUserIds, goingCount } from "@/lib/whoIsFree";
-import { withCovers, type CoveredBy } from "@/lib/covers";
+import { datesWithANo, withCovers, type CoveredBy } from "@/lib/covers";
 import { myAnswerOf } from "@/app/components/calendar/DateRow";
 import { DeclinedDateSheet, type DeclinedDate } from "@/app/components/calendar/DeclinedDateSheet";
 import { keptSongCounts } from "@/lib/offline/repertoire";
@@ -1460,8 +1460,7 @@ export default function AuthenticatedApp() {
       setLineupsRead({ ids: new Set(masterEventsList.map((e) => String(e.id))), failed: false });
       setOfflineItem(membersMapCacheKey, map).catch(() => {});
       // Someone can't: a sub may play for them, and then the place is not empty (dates to come).
-      const today = todayLocal();
-      const withANo = masterEventsList.filter((e) => String(e.date || '').slice(0, 10) >= today && map[e.id]?.some((m) => m.status === 'declined')).map((e) => String(e.id));
+      const withANo = datesWithANo(masterEventsList, map, todayLocal());
       if (withANo.length === 0) return;
       const covers = await listCoversOf(withANo);
       if (superseded || covers.size === 0) return;

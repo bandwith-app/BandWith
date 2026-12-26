@@ -248,7 +248,7 @@ export const coveredByDeputies = (requests: Pick<DeputyRequest, 'status' | 'repl
 export async function listCovers(eventId: string): Promise<Cover[]> {
   const { data, error } = await listBookedSubs(eventId);
   if (error) throw error;
-  return data.filter((s) => !!s.replaces_user_id).map((s) => ({ userId: s.replaces_user_id as string, name: s.deputy_name, role: s.role || s.instrument }));
+  return data.filter((s) => !!s.replaces_user_id).map((s) => ({ userId: s.replaces_user_id as string, name: s.deputy_name, role: s.role }));
 }
 
 /** Several gigs' (the Calendar's rows, Home): a gig that couldn't be read is left out. */

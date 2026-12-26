@@ -1340,9 +1340,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Rider & stage (092/093): upcoming and past band gigs, not quotes or rehearsals.
   const hasRiderStage = eventType === 'gig' && !isPersonalGig && !!event.band_id;
   const stageLineup = useMemo(
-    () => activeMembers.map((m) => ({ name: m.name, instrument: m.role })),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [dbMembers],
+    // Who is on stage: a booked sub in the place of who can't.
+    () => resolvedMembers.flatMap((m) => {
+      const sub = coverOf(m);
+      return sub ? [{ name: sub.name, instrument: sub.role || m.role }] : m.status !== 'declined' ? [{ name: m.name, instrument: m.role }] : [];
+    }),
+    [resolvedMembers],
   );
   const riderTimes = useMemo(
     () => ({ loadIn: event.loadInTime, soundcheck: event.soundcheckTime, show: event.timeSet === false ? null : event.time, end: event.endTime }),

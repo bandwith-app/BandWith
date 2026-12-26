@@ -88,6 +88,8 @@ describe('EventDetail: a sub plays for who can’t', () => {
     await waitFor(() => expect(heading()).toBe('LINEUP · 3/3'));
     expect(section()).toHaveTextContent('Sam OduyaPiano · plays for Gian FerroCONFIRMED');
     expect(section()).not.toHaveTextContent('DECLINED');
+    // The stage suggested from the lineup has him too.
+    expect(document.body).toHaveTextContent('PLAYERS3');
   });
 
   it('a member reads the same, and never the fee', async () => {
