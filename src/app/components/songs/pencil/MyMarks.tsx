@@ -83,7 +83,7 @@ interface LayerProps {
 
 /** My marks over the page as it is drawn now; with the pencil in hand, what the finger writes. */
 const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_NOTES, part = null, parts = NO_PARTS }) => {
-  const t = useT();
+  const tr = useT();
   const nameOf = useToolName();
   const scope = usePersonalScope();
   const pencil = React.useContext(PencilContext);
@@ -193,8 +193,8 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
   };
   /** What a place is called, for who hears the page: its words, its bar, its note. */
   const called = (d: { from: number; to: number; on: 'place' | 'note' }) => {
-    if (d.on === 'note') return t('Note {n}', { n: d.from + 1, context: 'music' });
-    if (view !== 'words') return t('Bar {n}', { n: d.from + 1 });
+    if (d.on === 'note') return tr('Note {n}', { context: 'music', n: d.from + 1 });
+    if (view !== 'words') return tr('Bar {n}', { n: d.from + 1 });
     const [, , word] = page.places[d.from].a.match(/^(.*)\|\d+\|(\d+)$/) ?? [];
     const words = page.places[d.from].a.replace(/\|\d+\|\d+$/, '').split(' ');
     return words.slice(Number(word), Number(word) + 1 + d.to - d.from).join(' ');
@@ -215,7 +215,7 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
         {line && <FreeLine pts={line} />}
       </div>
       {shown.drawn.length > 0 && (
-        <ul className="sr-only" aria-label={t('My pencil')}>
+        <ul className="sr-only" aria-label={tr('My pencil')}>
           {shown.drawn.map((d, i) => <li key={i}>{`${d.k === 'text' ? d.t : nameOf(d.k)}: ${called(d)}`}</li>)}
         </ul>
       )}
