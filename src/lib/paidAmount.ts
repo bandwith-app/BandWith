@@ -3,7 +3,7 @@
  * Money, the exports, Past events and the reminder:
  *   - marked paid with nothing on record (null; undefined: a database before 338): paid in full at its price;
  *   - less than the price was paid: the rest is still to collect;
- *   - more than the price is on record (a price typed wrong and put right after "Paid", or one lowered): not
+ *   - more than the price is on record (a price typed wrong and put right after "Paid", one lowered or cleared): not
  *     settled until an admin says how much the client paid (`keptAmount`), and the price is what counts;
  *   - after a cancelled gig, how much the band kept (`keptAmount`); not answered: all that came in.
  */
@@ -32,8 +32,7 @@ export function inHandCents(g: PaidGig, deposit: number): number {
   const paid = paidCents(g);
   const got = paid ?? deposit;
   if (g.keptAmount != null) return Math.min(got, cents(g.keptAmount));
-  const price = cents(g.fee);
-  return paid !== null && !g.cancelled && price > 0 ? Math.min(paid, price) : got;
+  return paid !== null && !g.cancelled ? Math.min(paid, cents(g.fee)) : got;
 }
 
 /**
@@ -71,8 +70,7 @@ export interface PaidGap {
 export function paidGap(g: PaidGig): PaidGap | null {
   const paid = paidCents(g);
   const price = cents(g.fee);
-  // With no price on it any more there is nothing to compare.
-  if (paid === null || g.cancelled || price <= 0) return null;
+  if (paid === null || g.cancelled) return null;
   const has = g.keptAmount == null ? paid : Math.min(paid, cents(g.keptAmount));
   if (has === price) return null;
   return { paid: has / 100, price: price / 100, owed: Math.max(0, price - has) / 100, unsettled: has > price && g.keptAmount == null };

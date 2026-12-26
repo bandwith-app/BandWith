@@ -92,5 +92,11 @@ it('a database before 338, or nothing on record: paid at its price, as it was', 
     const g = paidGigOf({ fee: '700', payment_status: 'paid', paid_amount });
     expect([paidInFull(g), paidGap(g), inHandCents(g, 0)]).toEqual([true, null, 70000]);
   }
-  expect(paidGap(paidGigOf({ fee: null, payment_status: 'paid', paid_amount: 600 }))).toBeNull();
+});
+
+it('no price any more: what was paid is asked about, and nothing is when nothing was', () => {
+  expect(paidGap(paidGigOf({ fee: null, payment_status: 'paid', paid_amount: 600 }))).toEqual({ paid: 600, price: 0, owed: 0, unsettled: true });
+  expect(paidGap(paidGigOf({ fee: null, payment_status: 'paid', paid_amount: null }))).toBeNull();
+  expect(saidPaid({ fee: 0 }, 0)).toEqual({ paid_amount: 0, kept_amount: null });
+  expect(paidGap({ fee: 0, paymentStatus: 'paid', paidAmount: 0 })).toBeNull();
 });

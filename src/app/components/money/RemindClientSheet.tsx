@@ -11,7 +11,7 @@ import { openExternal } from '@/lib/nativeFiles';
 import { getLocale, intlLocale, LANGUAGES, loadLocale, translate, useT, type Locale } from '@/lib/i18n';
 import { rememberDocLanguage } from '@/lib/i18n/docLanguage';
 import { clientLanguage } from '@/lib/services/clientLanguage';
-import { currencySymbol, getActiveSymbol } from '@/lib/currency';
+import { bandCurrencyIfActive, currencySymbol, getActiveSymbol } from '@/lib/currency';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { DocLanguagePicker } from '@/app/components/bw/DocLanguagePicker';
 import type { OwingClient } from '@/lib/moneyOverview';
@@ -39,7 +39,7 @@ const reminderIn = (lang: Locale, client: OwingClient, band: string): { words: s
 };
 
 /** What the client said yes to and the gig's price now, when they are not the same. Throws when it can't be read. */
-const acceptedApart = async (client: OwingClient): Promise<{ client: string; price: string } | null> => {
+const acceptedApart = async (client: OwingClient, bandId?: string | null): Promise<{ client: string; price: string } | null> => {
   const quote = client.quoteId ? await fetchLinkedQuote(client.eventId, client.quoteId) : null;
   const agreed = agreedFromQuote(quote);
   if (!quote || !agreed) return null;
@@ -49,7 +49,9 @@ const acceptedApart = async (client: OwingClient): Promise<{ client: string; pri
   const price = Number(row.fee ?? row.price) || 0;
   const total = Number(version?.snapshot?.total) || agreed.total;
   const currency = version?.snapshot?.currency ?? agreed.currency ?? null;
-  const other = !!currency && !!client.currency && currency !== client.currency;
+  // A gig in the band's own currency has none of its own.
+  const own = client.currency ?? bandCurrencyIfActive(bandId);
+  const other = !!currency && !!own && currency !== own;
   return price > 0 && (other || differsFromAgreed(price, { total })) ? { client: overviewMoney(total, currency), price: overviewMoney(price, client.currency) } : null;
 };
 
@@ -161,7 +163,7 @@ export const RemindClientSheet: React.FC<{
   }, [open, client.eventId]);
 
   // A price raised after their yes: said before the message goes, as on the balance of a quote.
-  const theirYes = useLoad(() => acceptedApart(client), [client.eventId, client.quoteId], { enabled: open });
+  const theirYes = useLoad(() => acceptedApart(client, bandId), [client.eventId, client.quoteId, bandId], { enabled: open });
   const subject = written?.subject ?? '';
   const share = async () => {
     try {

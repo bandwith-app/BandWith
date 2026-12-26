@@ -53,6 +53,7 @@ beforeEach(() => {
   rpcCalls.length = 0;
   delete results['rpc:bw_payout_receipts'];
   results['rpc:bw_my_space'] = { data: null, error: null };
+  delete results['rpc:bw_my_kept_nights'];
 });
 
 describe('buildMyDataExport', () => {
@@ -134,6 +135,17 @@ describe('buildMyDataExport', () => {
   it('aborts on a Supabase error instead of exporting partial data', async () => {
     results.events = { data: null, error: { message: 'permission denied for table events' } };
     await expect(buildMyDataExport()).rejects.toThrow(/personal gigs: permission denied/);
+  });
+
+  it('the nights they played at repeating rehearsals (339) are in the export', async () => {
+    const nights = [{ event_id: 'r1', nights: ['2026-12-01', '2026-12-08'], counts_from: '2026-12-10' }, { event_id: 'r2', nights: [], counts_from: null }];
+    results['rpc:bw_my_kept_nights'] = { data: nights, error: null };
+    expect((await buildMyDataExport()).rehearsalNights).toEqual(nights);
+    // A database before 339: none, and the export still works. Any other error stops it.
+    results['rpc:bw_my_kept_nights'] = { data: null, error: { code: 'PGRST202', message: 'Could not find the function public.bw_my_kept_nights without parameters in the schema cache' } };
+    expect((await buildMyDataExport()).rehearsalNights).toEqual([]);
+    results['rpc:bw_my_kept_nights'] = { data: null, error: { code: '500', message: 'boom' } };
+    await expect(buildMyDataExport()).rejects.toThrow(/rehearsal nights: boom/);
   });
 
   it('My songs: their own songs and setlists, from their own place only', async () => {

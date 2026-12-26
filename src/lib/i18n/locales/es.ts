@@ -7688,7 +7688,7 @@ const dict: Dictionary = {
   "To check": "Por revisar",
   "Open Money flow": "Abrir Flujo de caja",
   "Gigs dated in {year}, paid or not. Expected profit = booked − musicians − expenses, once everyone has paid and been paid.": "Conciertos con fecha en {year}, pagados o no. Beneficio previsto = contratado − músicos − gastos, cuando todos hayan pagado y cobrado.",
-  "Expected profit also includes {amount} you kept from clients of canceled gigs.": "El beneficio previsto incluye también {amount} que os habéis quedado de clientes de conciertos cancelados.",
+  "Expected profit also includes {amount} from clients that isn’t in your prices: kept from canceled gigs, or paid over the price.": "El beneficio previsto incluye también {amount} de clientes que no están en vuestros precios: lo que os quedasteis de conciertos cancelados o lo que pagaron por encima del precio.",
   "By the day the money moved: client payments and other income in, musicians and expenses out.": "Según el día en que se movió el dinero: entran los pagos de los clientes y otros ingresos, salen los músicos y los gastos.",
   "Money out includes {amount} sent to musicians and not received yet.": "Las salidas incluyen {amount} enviados a los músicos y aún no recibidos.",
   "Payments with no day recorded are on the gig’s date.": "Los pagos sin día registrado están en la fecha del concierto.",
