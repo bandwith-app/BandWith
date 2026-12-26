@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { motion } from 'motion/react';
+import { StatusDot } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { EventData } from '@/app/components/dashboard/EventCard';
 import { useT, dateName, intlLocale, localDecimal } from '@/lib/i18n';
@@ -348,7 +349,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                     </span>
                     {pay && !isCancelledGig(event) ? (
                       <span className="flex items-center gap-1.5 shrink-0">
-                        <span className={cn('w-2 h-2 rounded-full', sentOnly ? 'bg-warning' : isPaid ? 'bg-success' : 'bg-destructive')} aria-hidden />
+                        <StatusDot tone={sentOnly ? 'wait' : isPaid ? 'yes' : 'no'} />
                         <span className="bw-label-xs">{statusLabel}</span>
                       </span>
                     ) : statusLabel ? (

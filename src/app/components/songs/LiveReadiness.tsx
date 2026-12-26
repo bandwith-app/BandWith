@@ -99,7 +99,7 @@ const CheckIcon: React.FC<{ status: ReadinessCheck['status'] }> = ({ status }) =
   status === 'ok' ? (
     <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
   ) : status === 'fix' ? (
-    <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" aria-hidden />
+    <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
   ) : (
     <Info className="w-5 h-5 shrink-0 mt-0.5 text-muted-foreground" aria-hidden />
   );
@@ -230,7 +230,7 @@ export const SongReadinessRow: React.FC<SongReadinessProps> = (props) => {
         data-testid="live-readiness"
         className="w-full min-h-11 px-3 rounded-[14px] bg-card text-card-foreground flex items-center gap-2 text-left"
       >
-        {readiness.ready ? <CheckCircle2 className="w-[18px] h-[18px] shrink-0" aria-hidden /> : <AlertCircle className="w-[18px] h-[18px] shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />}
+        {readiness.ready ? <CheckCircle2 className="w-[18px] h-[18px] shrink-0" aria-hidden /> : <AlertCircle className="w-[18px] h-[18px] shrink-0" aria-hidden />}
         <span className="bw-label-sm flex-1 min-w-0 truncate">{t('Ready for Live')}</span>
         <span className={cn('bw-label-sm shrink-0', readiness.ready ? 'text-muted-foreground' : '')}>{readiness.ready ? t('Ready') : countLabel(t, readiness.toFix)}</span>
         <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
@@ -280,7 +280,7 @@ export function SetlistReadinessRow<T extends LiveSongLike>({
         data-testid="setlist-live-readiness"
         className="w-full min-h-11 px-4 rounded-[16px] bg-card text-card-foreground flex items-center gap-2 text-left"
       >
-        <AlertCircle className="w-[18px] h-[18px] shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+        <AlertCircle className="w-[18px] h-[18px] shrink-0" aria-hidden />
         <span className="bw-body-sm flex-1 min-w-0">{label}</span>
         <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>

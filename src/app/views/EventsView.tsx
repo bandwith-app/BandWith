@@ -1290,7 +1290,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               <Fact data-testid="date-going">{t('{done} of {total} in', { done: event.goingCount ?? 0, total })}</Fact>
             )}
             {event._isPendingSync && (
-              <span className="bw-label-xs h-5 px-2 rounded-full inline-flex items-center gap-1 bg-warning text-warning-foreground">
+              <span className="bw-label-xs h-5 px-2 rounded-full inline-flex items-center gap-1 bg-[color-mix(in_srgb,currentColor_12%,transparent)]">
                 <RefreshCw className="w-2.5 h-2.5 animate-spin" aria-hidden /> {t('Sync')}
               </span>
             )}
