@@ -4,8 +4,9 @@ import {
   EVENT_IDS,
   editSheet,
   gigSetlistSheet,
-  lineupList,
+  expectLineup,
   openEditor,
+  openLineupEditor,
   openReadiness,
   saveSheet,
   savedSetlistButton,
@@ -33,7 +34,8 @@ test.describe('admin edits a gig from its overview', () => {
     await expect(options).toBeHidden();
     await expect(detail.getByRole('button', { name: app.t('Edit venue') })).toBeVisible();
     await expect(detail.getByRole('button', { name: app.t('Edit fee') })).toBeVisible();
-    await expect(sectionEdit(app, 'LINEUP')).toBeVisible();
+    // Everyone going, on its day: a phone has the lineup in a tile, and its sheet edits it.
+    await expect(sectionEdit(app, 'LINEUP').or(detail.getByTestId('tile-lineup')).first()).toBeVisible();
     await expect(detail.getByRole('button', { name: app.t('EDIT'), exact: true })).toHaveCount(0);
     await app.check('gig overview (admin)');
   });
@@ -67,16 +69,15 @@ test.describe('admin edits a gig from its overview', () => {
   });
 
   test('lineup: unticking yourself takes you off the lineup', async ({ app }) => {
-    await expect(lineupList(app)).toContainText(SEED.me, { ignoreCase: true });
-    const sheet = await openEditor(app, sectionEdit(app, 'LINEUP'), 'Lineup');
+    await expectLineup(app, { has: [SEED.me] });
+    const sheet = await openLineupEditor(app);
     await app.check('lineup sheet');
     const me = sheet.getByRole('checkbox', { name: SEED.me, exact: true });
     await expect(me).toHaveAttribute('aria-checked', 'true');
     await me.click();
     await expect(me).toHaveAttribute('aria-checked', 'false');
     await saveSheet(app, sheet);
-    await expect(lineupList(app)).not.toContainText(SEED.me, { ignoreCase: true });
-    await expect(lineupList(app)).toContainText(SEED.members[0], { ignoreCase: true });
+    await expectLineup(app, { has: [SEED.members[0]], not: [SEED.me] });
     const db = await app.readDb();
     const rows = db.event_members.filter((m) => m.event_id === EVENT_IDS.rooftop);
     expect(rows.map((r) => r.user_id)).not.toContain('10000001-0000-4000-8000-000000000001');
@@ -85,7 +86,7 @@ test.describe('admin edits a gig from its overview', () => {
 
   test('lineup: an empty lineup never invites the whole band', async ({ app }) => {
     const before = (await app.readDb()).notifications.length;
-    const sheet = await openEditor(app, sectionEdit(app, 'LINEUP'), 'Lineup');
+    const sheet = await openLineupEditor(app);
     for (const name of [SEED.me, ...SEED.members]) {
       const box = sheet.getByRole('checkbox', { name, exact: true });
       await box.click();
@@ -113,7 +114,7 @@ test.describe('admin edits a gig from its overview', () => {
   });
 
   test('lineup: Duo preset keeps you and one more musician', async ({ app }) => {
-    const sheet = await openEditor(app, sectionEdit(app, 'LINEUP'), 'Lineup');
+    const sheet = await openLineupEditor(app);
     await sheet.getByRole('button', { name: app.t('Duo'), exact: true }).click();
     const ticked = async () => {
       let n = 0;
@@ -127,12 +128,11 @@ test.describe('admin edits a gig from its overview', () => {
     await saveSheet(app, sheet);
     const db = await app.readDb();
     expect(db.event_members.filter((m) => m.event_id === EVENT_IDS.rooftop)).toHaveLength(2);
-    await expect(lineupList(app)).toContainText(SEED.me, { ignoreCase: true });
-    await expect(lineupList(app)).not.toContainText(SEED.members[3], { ignoreCase: true });
+    await expectLineup(app, { has: [SEED.me], not: [SEED.members[3]] });
   });
 
   test('lineup: a musician’s fee is saved and the payouts follow', async ({ app }) => {
-    const sheet = await openEditor(app, sectionEdit(app, 'LINEUP'), 'Lineup');
+    const sheet = await openLineupEditor(app);
     await sheet.getByLabel(app.t('Fee for {name}', { name: 'Marta C.' })).fill('400');
     await saveSheet(app, sheet);
     // Payouts were 5 musicians: 300 + 4 × 250 = 1,300.
@@ -289,7 +289,7 @@ test.describe('admin edits a rehearsal from its overview', () => {
     await expect(sheet.getByRole('button', { name: app.t('Save'), exact: true })).toBeDisabled();
     await sheet.getByRole('checkbox', { name: SEED.members[0], exact: true }).click();
     await saveSheet(app, sheet);
-    await expect(lineupList(app)).not.toContainText(SEED.me, { ignoreCase: true });
+    await expectLineup(app, { has: [SEED.members[0]], not: [SEED.me] });
     const db = await app.readDb();
     expect(db.event_members.filter((m) => m.event_id === EVENT_IDS.weeklyRehearsal)).toHaveLength(1);
   });
@@ -306,7 +306,8 @@ test.describe('admin edits a rehearsal from its overview', () => {
     // Back on the overview, the focus songs are the template's.
     await app.page.keyboard.press('Escape');
     await app.settle();
-    await expect(eventDetail(app).getByRole('button', { name: 'Superstition', exact: true })).toBeVisible();
+    // (2.0: the row says its key too, and opens the song.)
+    await expect(eventDetail(app).getByTestId('rehearsal-songs').getByRole('button', { name: /^Superstition/ })).toBeVisible();
   });
 
   test('to-dos: rename one and remove another, with Undo', async ({ app }) => {
