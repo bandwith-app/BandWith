@@ -15,7 +15,7 @@ import type { ImportedSong } from '@/lib/songImport';
 import { keyLabel } from '@/lib/ireal';
 import { setShift } from '@/lib/songPage/setKeys';
 import { parseKey, semitoneLabel, transposeKey } from '@/lib/transpose';
-import { BpmField } from '../BpmField';
+import { BPM_IN_ROW, BpmField } from '../BpmField';
 import { DurationField } from '../DurationField';
 import { KeyField } from '../KeyField';
 import { drawnKey, KeyTag } from '../reading/SetKey';
@@ -148,12 +148,12 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
         autoComplete="off"
       />
       {isNew?.afterArtist}
-      {/* The three numbers of a song on one line; Tap and ÷2 ×2 sit under the BPM. */}
+      {/* The three numbers of a song on one line; Tap, Half and Double sit under the BPM. */}
       <div data-numbers className="grid grid-cols-3 gap-x-2 gap-y-2 items-start">
         <KeyField label={t('Key')} value={draft.key} onChange={(v) => set('key', v)} />
         {/* Where "Set the tempo" opens. */}
         <div data-editor-step="bpm" className="contents">
-          <BpmField className="contents [&>*:last-child]:order-last [&>*:last-child]:col-start-2 [&>*:last-child]:col-span-2" value={draft.bpm} onChange={clock.setBpm} />
+          <BpmField className={BPM_IN_ROW} value={draft.bpm} onChange={clock.setBpm} />
         </div>
         <DurationField label={t('Length')} seconds={draft.durationSeconds || undefined} onChange={(v) => set('durationSeconds', v ?? 0)} />
         {keyWas && (

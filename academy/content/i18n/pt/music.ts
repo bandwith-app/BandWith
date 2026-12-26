@@ -556,7 +556,7 @@ const music: AreaText = {
           title: "Achar o BPM",
           items: [
             "Em **Detalhes**, no editor, toque em **Tap** no ritmo da música. Depois de dois toques o BPM é preenchido.",
-            "Se o número for a metade ou o dobro do andamento real, toque em ÷2 ou ×2.",
+            "Se o número for a metade ou o dobro do andamento real, toque em **Metade** ou **Dobro**.",
           ],
         },
         { type: "p", text: "A música tem uma gravação? **Encontrar o andamento**, em **Andamento e base**, tira o BPM dela, com cada vez que acelera ou desacelera: veja [[song-live-settings]]." },
@@ -1883,9 +1883,9 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Na página da música, toque em **Editar música** e depois em **Andamento e base**, em **Detalhes**. **Encontrar o andamento** tira o BPM da gravação; **Tap** tira de você.",
-            "Escolha o **Compasso**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8.",
+            "Escolha o **Compasso**: 4/4, 3/4, 6/8, ou um dos outros: 2/4, 5/4, 9/8, 12/8, 5/8 e 7/8.",
             "Em **Contagem**, escolha **1 compasso** ou **2 compassos**. Dois compassos combinam com músicas lentas: o primeiro conta em meio tempo.",
-            "**Onde a música começa** diz onde a banda entra. Em **A primeira nota cai no tempo** toque num tempo do compasso: **1** na maioria das músicas; em 4/4, **4** é um tempo antes do compasso 1.",
+            "**Onde a música começa** diz onde a banda entra. Em **A primeira nota cai no tempo** toque num tempo do compasso: 1 na maioria das músicas; em 4/4, 4 é um tempo antes do compasso 1.",
             "Em **Como vocês tocam**, escolha **Com uma base** se uma base toca junto, e depois **Adicionar um playback**: ela fica ao lado da gravação da música, que continua ali para praticar. No palco, a banda segue a ordem da base, que começa alinhada com o compasso 1 depois da contagem.",
             "Com uma gravação há também o compasso 1 dela, as mudanças de andamento, as partes da música e o tempo da letra. Toque em **Salvar** no alto: tudo o que está aqui é salvo com a música.",
           ],

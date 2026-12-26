@@ -1,4 +1,5 @@
 import React from 'react';
+import { flushSync } from 'react-dom';
 import { ChevronDown, Mic, Play, Plus, Square } from '@/app/components/icons';
 import { PillButton, Selector } from '@/app/components/bw';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
@@ -13,7 +14,7 @@ import { startPlan } from '@/lib/songSound';
 import { bpmAt, firstBarBpm } from '@/lib/tempoMap';
 import { useOnlyMine } from '@/lib/songBand';
 import { fileNameOf, type SongEdit } from '../useSongEdit';
-import { Bar1Wave } from './Bar1Wave';
+import { Bar1Wave, bar1Plan } from './Bar1Wave';
 import { LinesTiming, TrackParts } from './TimedWords';
 import { TempoCard, ROUND, Small } from './TempoCard';
 import { TempoChanges } from './TempoChanges';
@@ -28,6 +29,8 @@ const Part: React.FC<{ title: string; id?: string; children: React.ReactNode }> 
     {children}
   </div>
 );
+/** Most songs are in one of these; the others are one tap away. */
+const MOST = ['4/4', '3/4', '6/8'];
 const holds = (s: FileSlot) => !!s.file || !!s.ref || !!s.link.trim();
 
 /** The count and the first bars, as they will be heard on stage. */
@@ -88,6 +91,10 @@ export const EditorTempo: React.FC<{
   const sound = useSongSound(open ? clock.source : null);
   const finder = useFindTempo(clock, sound);
   const card = React.useRef<HTMLDivElement>(null);
+  const wave = React.useRef<HTMLDivElement>(null);
+  const [allTimes, setAllTimes] = React.useState(false);
+  const times = [...new Set<string>([...MOST, ...(allTimes ? COMMON_TIMES : []), time])];
+  const timesRow = React.useRef<HTMLDivElement>(null);
   const answered = React.useRef(findAsked);
   React.useEffect(() => {
     if (!open || answered.current === findAsked) return;
@@ -130,12 +137,25 @@ export const EditorTempo: React.FC<{
         <div className="flex flex-col gap-7">
           <Part title={t('Tempo')} id="find">
             <div ref={card}>
-              <TempoCard clock={clock} sound={sound} finder={finder} onAdd={() => edit.pick(draft.backingTrack ? 'track' : 'audio')} />
+              <TempoCard
+                clock={clock}
+                sound={sound}
+                finder={finder}
+                onAdd={() => edit.pick(draft.backingTrack ? 'track' : 'audio')}
+                onBar1={
+                  liveV2
+                    ? () => {
+                        wave.current?.scrollIntoView?.({ block: 'center' });
+                        sound.play('bar1', bar1Plan(clock));
+                      }
+                    : undefined
+                }
+              />
             </div>
           </Part>
           <Part title={t('Time signature')}>
-            <div className="flex flex-wrap gap-x-2 gap-y-3">
-              {[...new Set<string>([...COMMON_TIMES, time])].map((x) => (
+            <div ref={timesRow} className="flex flex-wrap gap-x-2 gap-y-3">
+              {times.map((x) => (
                 <Selector
                   key={x}
                   size="md"
@@ -151,6 +171,21 @@ export const EditorTempo: React.FC<{
                   {x}
                 </Selector>
               ))}
+              {!allTimes && (
+                <Selector
+                  size="md"
+                  selected={false}
+                  action
+                  ariaLabel={t('More time signatures')}
+                  onClick={() => {
+                    flushSync(() => setAllTimes(true));
+                    // The button is gone: on to the first of what it opened.
+                    timesRow.current?.querySelectorAll<HTMLElement>('button')[times.length]?.focus();
+                  }}
+                >
+                  {t('More')}
+                </Selector>
+              )}
             </div>
             {chart && !draft.timeSignature && <Small>{t('From the chord chart.')}</Small>}
             {counts && <Small>{counts}</Small>}
@@ -185,7 +220,17 @@ export const EditorTempo: React.FC<{
                 {pickup === 0 ? t('It starts on the 1, as most songs do.') : pickup === 1 ? t('It starts 1 beat before bar 1.') : t('It starts {n} beats before bar 1.', { n: pickup })}
               </Small>
             </div>
-            {liveV2 && clock.hearable && <Bar1Wave clock={clock} sound={sound} />}
+            {liveV2 && clock.hearable && (
+              <div ref={wave}>
+                {clock.bpm == null && !clock.placed ? (
+                  <p className="bw-body-md" data-tempo-first>
+                    {t('Bar 1 of the recording comes after the tempo: find it or tap it first.')}
+                  </p>
+                ) : (
+                  <Bar1Wave clock={clock} sound={sound} />
+                )}
+              </div>
+            )}
           </Part>
           {liveV2 && (clock.source != null || lines.length > 0) && (
             <Part title={t('Tempo changes')} id="changes">

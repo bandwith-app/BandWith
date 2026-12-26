@@ -399,7 +399,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Öffne die Seite des Songs und tippe auf **Song ändern**. Öffne in **Details** **Tempo & Playback**.",
           "Tippe auf **Tempo finden**. Die App hört auf deinem Gerät zu, auch bei einer gerade gewählten Datei: Das dauert ein paar Sekunden, bei einem langen Song mehr.",
-          "Tippe auf **Hören**: Die Aufnahme läuft mit einem Klick. Liegen die Klicks nicht auf dem Schlag? Tippe auf **÷2** oder **×2**, oder tippe das Tempo auf **Tap** mit.",
+          "Tippe auf **Hören**: Die Aufnahme läuft mit einem Klick. Liegen die Klicks nicht auf dem Schlag? Tippe auf **Halb** oder **Doppelt**, oder tippe das Tempo auf **Tap** mit.",
           "Lässt sich eine Aufnahme auf mehrere Arten zählen, oder hat der Song schon ein Tempo, zeigt die App höchstens drei zur Auswahl, jedes mit einem Knopf zum Anhören. **Nehmen** nimmt eines, **Behalten** lässt, was der Song hat: Vorher ändert sich nichts.",
           "Tippe oben auf **Speichern**: Alles wird mit dem Song gespeichert.",
         ],
@@ -413,8 +413,8 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Takt 1 setzen",
         items: [
-          "Unter **Wo der Song einsetzt** siehst du die Aufnahme mit einer **1** darauf. Das ist Takt 1: wo der Einzähler endet und ab wo die Musik gezählt wird.",
-          "Zieh die **1**, oder verschiebe sie mit − und + um je einen Schlag.",
+          "Unter **Wo der Song einsetzt** siehst du die Aufnahme mit einer 1 darauf. Das ist Takt 1: wo der Einzähler endet und ab wo die Musik gezählt wird.",
+          "Zieh die 1, oder verschiebe sie mit − und + um je einen Schlag.",
           "Tippe auf **Takt 1 anhören**, um sie mit dem Klick zu hören. Während sie läuft, kannst du auch genau dann auf **Das ist die 1** tippen.",
         ],
       },

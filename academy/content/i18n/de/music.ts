@@ -556,7 +556,7 @@ const music: AreaText = {
           title: "Die BPM finden",
           items: [
             "Tippe im Editor unter **Details** auf **Tap**, im Takt des Songs. Nach zweimal Tippen steht das Tempo da.",
-            "Ist die Zahl halb oder doppelt so hoch wie das echte Tempo, tippe auf ÷2 oder ×2.",
+            "Ist die Zahl halb oder doppelt so hoch wie das echte Tempo, tippe auf **Halb** oder **Doppelt**.",
           ],
         },
         { type: "p", text: "Hat der Song eine Aufnahme? **Tempo finden**, unter **Tempo & Playback**, nimmt die BPM daraus, mit jedem Schneller- und Langsamerwerden: siehe [[song-live-settings]]." },
@@ -1883,9 +1883,9 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Tippe auf der Seite des Songs auf **Song ändern**, dann in **Details** auf **Tempo & Playback**. **Tempo finden** nimmt die BPM aus der Aufnahme; **Tap** nimmt sie von dir.",
-            "Wähle die **Taktart**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 oder 7/8.",
+            "Wähle die **Taktart**: 4/4, 3/4, 6/8 oder eine der anderen: 2/4, 5/4, 9/8, 12/8, 5/8 und 7/8.",
             "Wähle unter **Einzählen** **1 Takt** oder **2 Takte**. Zwei Takte passen zu langsamen Songs: Der erste zählt im halben Tempo.",
-            "**Wo der Song einsetzt** sagt, wo die Band einsetzt. Tippe unter **Die erste Note liegt auf Schlag** auf einen Schlag des Takts: **1** bei den meisten Songs; im 4/4 ist **4** ein Schlag vor Takt 1.",
+            "**Wo der Song einsetzt** sagt, wo die Band einsetzt. Tippe unter **Die erste Note liegt auf Schlag** auf einen Schlag des Takts: 1 bei den meisten Songs; im 4/4 ist 4 ein Schlag vor Takt 1.",
             "Wähle unter **So spielt ihr ihn** **Mit Playback**, wenn ein Playback mitläuft, dann **Playback hinzufügen**: Es liegt neben der Aufnahme des Songs, die zum Üben bleibt. Auf der Bühne folgt die Band dem Ablauf des Playbacks, das nach dem Einzähler genau auf Takt 1 beginnt.",
             "Mit einer Aufnahme gibt es auch ihren Takt 1, ihre Tempowechsel, die Songteile und das Timing des Textes. Tippe oben auf **Speichern**: Alles hier wird mit dem Song gespeichert.",
           ],

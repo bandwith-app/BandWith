@@ -264,13 +264,14 @@ test.describe('@smoke block 3 Practice', () => {
     await openLiveSteps(app, 'Ferry Lights');
     const start = songPage(app).locator('[data-editor-step="start"]');
     await start.scrollIntoViewIfNeeded();
+    await expect(start.getByText(app.t('Bar 1 isn’t set'))).toBeVisible({ timeout: 20_000 });
+    // No 1 is drawn where nobody put it.
     const one = start.getByRole('slider', { name: app.t('Bar 1 in the recording') });
-    await expect(one).toHaveAttribute('aria-valuetext', app.t('Not set'), { timeout: 20_000 });
-    await expect(start).toContainText(app.t('Play it and tap on the 1, or drag it there.'));
+    await expect(one).toHaveCount(0);
     await caseShot(app, info.project.name, '67');
-    await start.getByRole('button', { name: app.t('Hear bar 1'), exact: true }).click();
+    await start.getByRole('button', { name: app.t('Hear the recording'), exact: true }).click();
     await start.getByRole('button', { name: app.t('This is the 1'), exact: true }).click();
-    await expect(one).not.toHaveAttribute('aria-valuetext', app.t('Not set'));
+    await expect(one).toBeVisible();
   });
 
   test('57 To practice offline: the copy on this phone opens; a slow network shows it loading', async ({ app, context }, info) => {

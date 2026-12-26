@@ -399,7 +399,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Apri la pagina del brano e tocca **Modifica**. In **Dettagli**, apri **Tempo e base**.",
           "Tocca **Trova il tempo**. L’app ascolta sul tuo dispositivo, anche un file appena scelto: ci mette pochi secondi, di più per un brano lungo.",
-          "Tocca **Ascolta**: la registrazione suona con un click. I click non cadono sul tempo? Tocca **÷2** o **×2**, oppure batti il tempo su **Tap**.",
+          "Tocca **Ascolta**: la registrazione suona con un click. I click non cadono sul tempo? Tocca **Metà** o **Doppio**, oppure batti il tempo su **Tap**.",
           "Quando una registrazione si può contare in più modi, o il brano ha già un tempo, l’app mostra tra cosa scegliere, al massimo tre, ognuno con il suo pulsante per sentirlo. **Usa** ne prende uno, **Tieni** lascia quello che il brano ha: prima di allora non cambia nulla.",
           "Tocca **Salva** in alto: tutto si salva con il brano.",
         ],
@@ -413,8 +413,8 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Impostare la battuta 1",
         items: [
-          "Sotto **Dove parte il brano** vedi la registrazione con sopra un **1**. È la battuta 1: dove finisce il conteggio e da cui si conta la musica.",
-          "Trascina l’**1**, o spostalo di un movimento alla volta con − e +.",
+          "Sotto **Dove parte il brano** vedi la registrazione con sopra un 1. È la battuta 1: dove finisce il conteggio e da cui si conta la musica.",
+          "Trascina l’1, o spostalo di un movimento alla volta con − e +.",
           "Tocca **Ascolta la battuta 1** per sentirla con il click. Mentre suona puoi anche toccare **Questo è l’1** proprio lì.",
         ],
       },

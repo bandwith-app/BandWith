@@ -104,6 +104,13 @@ describe('Find the tempo', () => {
     expect(at.getByText('Steady · 4/4')).toBeTruthy();
     expect(at.getByText('Bar 1 at 0:02.0')).toBeTruthy();
     expect(db.writes).toEqual([]);
+    // Bar 1 is heard from here, with the recording and its 1 brought into view.
+    const seen = vi.fn();
+    Element.prototype.scrollIntoView = seen;
+    await tap(within(document.querySelector<HTMLElement>('[data-found]')!).getByRole('button', { name: 'Hear bar 1' }));
+    expect(seen).toHaveBeenCalled();
+    expect(played.plans).toHaveLength(1);
+    expect(at.getByRole('button', { name: 'This is the 1' })).toBeTruthy();
     expect(await save()).toEqual({ bpm: 118, first_downbeat_ms: 2031, tempo_map: { v: 1, audio: audioKey(TAKE), source: 'audio', segments: [{ at: 0, bpm: 118.2 }] } });
   });
 
@@ -159,7 +166,7 @@ describe('Find the tempo', () => {
 const MAP = { v: 1, audio: audioKey(TAKE), source: 'click', segments: [{ at: 0, bpm: 118 }, { at: 92_000, bpm: 128 }] };
 
 describe('what it has', () => {
-  it('÷2 goes for the recording’s tempo too: the words stay where they are', async () => {
+  it('Half goes for the recording’s tempo too: the words stay where they are', async () => {
     const at = await open({ bpm: 118, first_downbeat_ms: 2000, tempo_map: MAP });
     await tap(at.getByRole('button', { name: 'Half tempo' }));
     expect(await save()).toMatchObject({ bpm: 59, tempo_map: { segments: [{ at: 0, bpm: 59 }, { at: 92_000, bpm: 64 }] } });
@@ -194,7 +201,41 @@ describe('what it has', () => {
   });
 });
 
+describe('time signature', () => {
+  const times = (at: Awaited<ReturnType<typeof open>>) => at.getAllByRole('button', { name: /^Time signature / }).map((b) => b.textContent);
+  it('the common ones, the others one tap away; an uncommon one in use is there', async () => {
+    let at = await open({ bpm: 120 });
+    expect(times(at)).toEqual(['4/4', '3/4', '6/8']);
+    await tap(at.getByRole('button', { name: 'More time signatures' }));
+    expect(times(at)).toEqual(['4/4', '3/4', '6/8', '2/4', '5/4', '9/8', '12/8', '5/8', '7/8']);
+    expect(document.activeElement?.textContent).toBe('2/4');
+    expect(at.queryByRole('button', { name: 'More time signatures' })).toBeNull();
+    cleanup();
+    at = await open({ bpm: 120, time_signature: '7/8' });
+    expect(times(at)).toEqual(['4/4', '3/4', '6/8', '7/8']);
+  });
+});
+
 describe('where the song starts', () => {
+  it('no 1 is drawn before one is known: the tempo comes first, then it is touched on the recording', async () => {
+    const at = await open();
+    expect(at.queryByRole('slider')).toBeNull();
+    expect(at.getByText('Bar 1 of the recording comes after the tempo: find it or tap it first.')).toBeTruthy();
+    cleanup();
+    // A tempo typed by hand: its beats are not known in the recording, so there is no click to play along.
+    const typed = await open({ bpm: 120 });
+    expect(typed.queryByRole('slider')).toBeNull();
+    expect(typed.getByText('Bar 1 isn’t set')).toBeTruthy();
+    expect(typed.queryByRole('button', { name: 'Listen to the recording with a click' })).toBeNull();
+    expect(typed.getByRole('button', { name: 'Find the tempo' })).toBeTruthy();
+    await tap(typed.getByRole('button', { name: 'Hear the recording' }));
+    expect(played.plans[0]).toMatchObject({ clicks: [] });
+    played.at = 1500;
+    await tap(typed.getByRole('button', { name: 'This is the 1' }));
+    expect(typed.getByRole('slider', { name: 'Bar 1 in the recording' }).getAttribute('aria-valuetext')).toBe('0:01.5');
+    expect(await save()).toMatchObject({ first_downbeat_ms: 1500 });
+  });
+
   it('the beats of the bar are touched; the 1 is moved on the recording a beat at a time', async () => {
     const at = await open({ bpm: 120, first_downbeat_ms: 2000 });
     const beats = within(at.getByRole('group', { name: 'The first note is on beat' }));

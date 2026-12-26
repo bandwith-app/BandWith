@@ -399,7 +399,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Abre la página de la canción y toca **Editar tema**. En **Detalles**, abre **Tempo y pista**.",
           "Toca **Encontrar el tempo**. La app escucha en tu dispositivo, también un archivo recién elegido: tarda unos segundos, más si la canción es larga.",
-          "Toca **Escuchar**: la grabación suena con un clic. ¿Los clics no caen en el pulso? Toca **÷2** o **×2**, o marca el pulso en **Tap**.",
+          "Toca **Escuchar**: la grabación suena con un clic. ¿Los clics no caen en el pulso? Toca **Mitad** o **Doble**, o marca el pulso en **Tap**.",
           "Cuando una grabación se puede contar de más de una manera, o la canción ya tiene un tempo, la app muestra entre qué elegir, tres como mucho, cada uno con su botón para oírlo. **Usar** toma uno, **Conservar** deja lo que tiene la canción: antes de eso no cambia nada.",
           "Toca **Guardar** arriba: todo se guarda con la canción.",
         ],
@@ -413,8 +413,8 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Fijar el compás 1",
         items: [
-          "En **Dónde empieza la canción** ves la grabación con un **1** encima. Es el compás 1: donde termina la cuenta y desde donde se cuenta la música.",
-          "Arrastra el **1**, o muévelo de tiempo en tiempo con − y +.",
+          "En **Dónde empieza la canción** ves la grabación con un 1 encima. Es el compás 1: donde termina la cuenta y desde donde se cuenta la música.",
+          "Arrastra el 1, o muévelo de tiempo en tiempo con − y +.",
           "Toca **Escuchar el compás 1** para oírlo con el clic. Mientras suena también puedes tocar **Este es el 1** justo ahí.",
         ],
       },

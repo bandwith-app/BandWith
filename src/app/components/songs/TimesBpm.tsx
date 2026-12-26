@@ -1,7 +1,7 @@
 /**
  * The BPM a .lrc's times need, asked where the song has none. With a
  * recording it isn't an empty box: the tempo is worked out on the device from
- * it, and said to be an estimate (Tap, ÷2 and ×2 are next to it).
+ * it, and said to be an estimate (Tap, Half and Double are next to it).
  */
 import React from 'react';
 import { useT } from '@/lib/i18n';

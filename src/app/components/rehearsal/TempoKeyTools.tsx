@@ -14,7 +14,7 @@ import { useT } from '@/lib/i18n';
  * - Tap: tap along to set the BPM.
  * - From the recording: the BPM worked out on the device from the song's
  *   audio (the file just picked, or the one already uploaded). Half or double
- *   tempo can come out, so ×2 / ÷2 sit next to the result.
+ *   tempo can come out, so Half and Double sit next to the result.
  * - A track picked for a song with no BPM (live-ready songs §6): the BPM is
  *   worked out on its own and proposed, marked estimated; "Use" fills it.
  * - Transpose: moves the key, the chord chart and the lyrics' chords for
@@ -31,7 +31,7 @@ export const TempoKeyTools: React.FC<{
   /** Semitones moved in this edit (shown next to the buttons). */
   moved: number;
   onTranspose: (semitones: number) => void;
-  /** The BPM box has its own Tap and ÷2 / ×2 (BpmField): only the recording's tools here. */
+  /** The BPM box has its own Tap and Half / Double (BpmField): only the recording's tools here. */
   tapless?: boolean;
 }> = ({ bpm, onBpm, audioFile, storedAudio, canTranspose, moved, onTranspose, tapless }) => {
   const t = useT();
@@ -105,10 +105,10 @@ export const TempoKeyTools: React.FC<{
         {!tapless && (detected || tapsCounted > 1) && Number(bpm) > 0 && (
           <span className="flex items-center gap-1" role="group" aria-label={t('Half or double tempo')}>
             <button type="button" className={small} onClick={() => scale(0.5)} aria-label={t('Half tempo')}>
-              ÷2
+              {t('Half')}
             </button>
             <button type="button" className={small} onClick={() => scale(2)} aria-label={t('Double tempo')}>
-              ×2
+              {t('Double')}
             </button>
           </span>
         )}

@@ -399,7 +399,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Ouvre la page du morceau et touche **Modifier**. Dans **Détails**, ouvre **Tempo et bande-son**.",
           "Touche **Trouver le tempo**. L’app écoute sur ton appareil, même un fichier que tu viens de choisir : il faut quelques secondes, plus pour un long morceau.",
-          "Touche **Écouter** : l’enregistrement joue avec un clic. Les clics ne tombent pas sur le temps ? Touche **÷2** ou **×2**, ou tape le tempo sur **Tap**.",
+          "Touche **Écouter** : l’enregistrement joue avec un clic. Les clics ne tombent pas sur le temps ? Touche **Moitié** ou **Double**, ou tape le tempo sur **Tap**.",
           "Quand un enregistrement peut se compter de plusieurs façons, ou que le morceau a déjà un tempo, l’app montre entre quoi choisir, trois au plus, chacun avec son bouton pour l’entendre. **Utiliser** en prend un, **Garder** laisse ce que le morceau a : rien ne change avant cela.",
           "Touche **Enregistrer** en haut : tout s’enregistre avec le morceau.",
         ],
@@ -413,8 +413,8 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Régler la mesure 1",
         items: [
-          "Sous **Où commence le morceau**, tu vois l’enregistrement avec un **1** dessus. C’est la mesure 1 : là où finit le décompte et d’où la musique se compte.",
-          "Fais glisser le **1**, ou déplace-le d’un temps à la fois avec − et +.",
+          "Sous **Où commence le morceau**, tu vois l’enregistrement avec un 1 dessus. C’est la mesure 1 : là où finit le décompte et d’où la musique se compte.",
+          "Fais glisser le 1, ou déplace-le d’un temps à la fois avec − et +.",
           "Touche **Écouter la mesure 1** pour l’entendre avec le clic. Pendant qu’il joue, tu peux aussi toucher **C’est le 1** juste dessus.",
         ],
       },

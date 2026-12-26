@@ -566,7 +566,7 @@ const music: AreaModule = {
           title: "Find the BPM",
           items: [
             "In the editor's **Details**, tap **Tap** in time with the song. After two taps the BPM fills in.",
-            "If the number is half or double the real tempo, tap ÷2 or ×2.",
+            "If the number is half or double the real tempo, tap **Half** or **Double**.",
           ],
         },
         { type: "p", text: "Does the song have a recording? **Find the tempo**, under **Tempo & track**, takes the BPM from it, with every speed-up and slow-down: see [[song-live-settings]]." },
@@ -1890,9 +1890,9 @@ const music: AreaModule = {
           type: "steps",
           items: [
             "On the song's page, tap **Edit song**, then **Tempo & track** in **Details**. **Find the tempo** takes the BPM from the recording; **Tap** takes it from you.",
-            "Pick the **Time signature**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8.",
+            "Pick the **Time signature**: 4/4, 3/4, 6/8, or one of the others: 2/4, 5/4, 9/8, 12/8, 5/8 and 7/8.",
             "Under **Count-in**, pick **1 bar** or **2 bars**. Two bars suit slow songs: the first bar counts in half time.",
-            "**Where the song starts** says where the band comes in. Under **The first note is on beat** tap a beat of the bar: **1** for most songs; in 4/4, **4** is one beat before bar 1.",
+            "**Where the song starts** says where the band comes in. Under **The first note is on beat** tap a beat of the bar: 1 for most songs; in 4/4, 4 is one beat before bar 1.",
             "Under **How you play it**, pick **With a track** if a backing track plays along, then **Add a backing track**: it sits beside the song's recording, which stays for practice. On stage the band follows the track's order, and the track starts lined up with bar 1 after the count-in.",
             "With a recording there are also its bar 1, its tempo changes, the song parts and the lyrics timing. Tap **Save** at the top: everything here is saved with the song.",
           ],

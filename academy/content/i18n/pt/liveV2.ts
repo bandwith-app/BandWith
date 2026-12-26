@@ -399,7 +399,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "Abra a página da música e toque em **Editar música**. Em **Detalhes**, abra **Andamento e base**.",
           "Toque em **Encontrar o andamento**. O app ouve no seu aparelho, mesmo um arquivo que você acabou de escolher: leva alguns segundos, mais numa música longa.",
-          "Toque em **Ouvir**: a gravação toca com um clique. Os cliques não caem no tempo? Toque em **÷2** ou **×2**, ou marque o tempo em **Tap**.",
+          "Toque em **Ouvir**: a gravação toca com um clique. Os cliques não caem no tempo? Toque em **Metade** ou **Dobro**, ou marque o tempo em **Tap**.",
           "Quando uma gravação pode ser contada de mais de um jeito, ou a música já tem um andamento, o app mostra entre o que escolher, no máximo três, cada um com seu botão para ouvir. **Usar** fica com um, **Manter** deixa o que a música tem: antes disso nada muda.",
           "Toque em **Salvar** no alto: tudo é salvo com a música.",
         ],
@@ -413,8 +413,8 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Definir o compasso 1",
         items: [
-          "Em **Onde a música começa** você vê a gravação com um **1** em cima. É o compasso 1: onde a contagem termina e de onde a música é contada.",
-          "Arraste o **1**, ou mova-o um tempo por vez com − e +.",
+          "Em **Onde a música começa** você vê a gravação com um 1 em cima. É o compasso 1: onde a contagem termina e de onde a música é contada.",
+          "Arraste o 1, ou mova-o um tempo por vez com − e +.",
           "Toque em **Ouvir o compasso 1** para ouvi-lo com o clique. Enquanto toca, você também pode tocar em **Este é o 1** bem ali.",
         ],
       },

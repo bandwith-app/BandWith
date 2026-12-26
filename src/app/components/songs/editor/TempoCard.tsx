@@ -43,10 +43,12 @@ export const TempoCard: React.FC<{
   finder: ReturnType<typeof useFindTempo>;
   /** No recording to listen to: the way to add one. */
   onAdd?: () => void;
-}> = ({ clock, sound, finder, onAdd }) => {
+  /** Shows bar 1 on the recording and plays it. */
+  onBar1?: () => void;
+}> = ({ clock, sound, finder, onAdd, onBar1 }) => {
   const t = useT();
   const [taps, setTaps] = React.useState<number[]>([]);
-  const { bpm, lines, time, meter, hearable } = clock;
+  const { bpm, lines, time, meter, hearable, placed } = clock;
   const { state } = finder;
   const tap = () => {
     haptic.tap();
@@ -63,7 +65,7 @@ export const TempoCard: React.FC<{
     return listenPlan({ segments: of.segments, bpm: own, meter, bar1: of.bar1 ?? of.segments[0]?.at ?? null }, from, duration);
   };
   const listening = sound.playing === 'song';
-  // ÷2, ×2 or a tap while it plays: the click changes there and then.
+  // Half, Double or a tap while it plays: the click changes there and then.
   const heard = React.useRef(clock.beats);
   React.useEffect(() => {
     if (heard.current === clock.beats) return;
@@ -78,10 +80,15 @@ export const TempoCard: React.FC<{
       {taps.length > 1 && <span className="opacity-60 ml-1">{taps.length}</span>}
     </PillButton>
   );
-  const scale = (by: number, sign: string, label: string) => (
-    <button type="button" className={ROUND} aria-label={label} disabled={scaleBpm(String(bpm), by) === String(bpm)} onClick={() => (haptic.tap(), clock.setBpm(scaleBpm(String(bpm), by)))}>
-      {sign}
-    </button>
+  const scale = (by: number, text: string, label: string) => (
+    <PillButton size="md" variant="outline" fullWidth={false} aria-label={label} disabled={scaleBpm(String(bpm), by) === String(bpm)} onClick={() => (haptic.tap(), clock.setBpm(scaleBpm(String(bpm), by)))}>
+      {text}
+    </PillButton>
+  );
+  const findButton = (variant: 'dark' | 'outline') => (
+    <PillButton size="md" variant={variant} fullWidth={false} className="self-start" icon={<Activity className="w-4 h-4" />} onClick={finder.find}>
+      {t('Find the tempo')}
+    </PillButton>
   );
   const factsOf = (of: RecordingTime) => {
     const its = tempoLines(of.segments, of.bar1 ?? 0);
@@ -125,34 +132,36 @@ export const TempoCard: React.FC<{
         </div>
       ) : (
         state.is !== 'choose' && (
-          <div className="flex flex-wrap items-center gap-2">
-            {hearable && !shown && (
-              <PillButton size="md" variant="dark" fullWidth={false} icon={<Activity className="w-4 h-4" />} onClick={finder.find}>
-                {t('Find the tempo')}
-              </PillButton>
-            )}
-            {hearable && shown && <ListenButton sound={sound} name="song" variant="dark" label={t('Listen')} spoken={t('Listen to the recording with a click')} plan={(d) => listen(time, shown, d)} />}
-            {tapButton}
-            {bpm != null && (
-              <span className="flex items-center gap-2" role="group" aria-label={t('Half or double tempo')}>
-                {scale(0.5, '÷2', t('Half tempo'))}
-                {scale(2, '×2', t('Double tempo'))}
-              </span>
-            )}
-            {!clock.source && onAdd && (
-              <PillButton size="md" variant="outline" fullWidth={false} icon={<Mic className="w-4 h-4" />} onClick={onAdd}>
-                {t('Add the recording')}
-              </PillButton>
-            )}
+          <div className="flex flex-col items-start gap-3">
+            {hearable && shown && !placed && <Small>{t('The app finds where its beats and bar 1 fall in the recording.')}</Small>}
+            {hearable && (shown && placed ? <ListenButton sound={sound} name="song" variant="dark" label={t('Listen')} spoken={t('Listen to the recording with a click')} plan={(d) => listen(time, shown, d)} /> : findButton('dark'))}
+            {/* Tap stays where it is while it is tapped: what comes with the first number comes after it. */}
+            <div className="flex flex-wrap items-center gap-2">
+              {tapButton}
+              {bpm != null && scale(0.5, t('Half'), t('Half tempo'))}
+              {bpm != null && scale(2, t('Double'), t('Double tempo'))}
+              {!clock.source && onAdd && (
+                <PillButton size="md" variant="outline" fullWidth={false} icon={<Mic className="w-4 h-4" />} onClick={onAdd}>
+                  {t('Add the recording')}
+                </PillButton>
+              )}
+            </div>
           </div>
         )
       )}
       {state.is === 'found' && !listening && (
-        <p role="status" className="bw-body-md" data-found>
-          {state.bar1Sure ? t('Found in the recording. Listen to check it.') : t('Found in the recording. Listen to check it, then hear bar 1 below: it can be a beat off.')}
-        </p>
+        <div className="flex flex-col items-start gap-3" data-found>
+          <p role="status" className="bw-body-md">
+            {state.bar1Sure || !onBar1 ? t('Found in the recording. Listen to check it.') : t('Found in the recording. Listen to check it, then hear bar 1: it can be a beat off.')}
+          </p>
+          {time.bar1 != null && onBar1 && (
+            <PillButton size="md" variant="outline" fullWidth={false} icon={<Play className="w-4 h-4" />} onClick={onBar1}>
+              {t('Hear bar 1')}
+            </PillButton>
+          )}
+        </div>
       )}
-      {listening && !finding && <Small>{t('Do the clicks fall on the beat? If not, try ÷2, ×2 or Tap.')}</Small>}
+      {listening && !finding && <Small>{t('Do the clicks fall on the beat? If not, try Half, Double or Tap.')}</Small>}
 
       {state.is === 'choose' && (
         <div className="flex flex-col gap-2" data-choose>
@@ -210,11 +219,7 @@ export const TempoCard: React.FC<{
           </span>
         </div>
       )}
-      {shown && hearable && (state.is === 'idle' || state.is === 'failed') && (
-        <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Activity className="w-4 h-4" />} onClick={finder.find}>
-          {t('Find the tempo')}
-        </PillButton>
-      )}
+      {shown && placed && hearable && (state.is === 'idle' || state.is === 'failed') && findButton('outline')}
     </div>
   );
 };

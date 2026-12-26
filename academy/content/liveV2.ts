@@ -404,7 +404,7 @@ export const liveV2Articles: Article[] = [
         items: [
           "Open the song's page and tap **Edit song**. In **Details**, open **Tempo & track**.",
           "Tap **Find the tempo**. The app listens on your device, also to a file you just picked: it takes a few seconds, more for a long song.",
-          "Tap **Listen**: the recording plays with a click. The clicks don't fall on the beat? Tap **÷2** or **×2**, or tap along on **Tap**.",
+          "Tap **Listen**: the recording plays with a click. The clicks don't fall on the beat? Tap **Half** or **Double**, or tap along on **Tap**.",
           "When a recording can be counted in more than one way, or the song has a tempo already, the app shows what to choose from, at most three, each with its button to hear it. **Use** takes one, **Keep** leaves what the song has: nothing changes before that.",
           "Tap **Save** at the top: all of it is saved with the song.",
         ],
@@ -418,8 +418,8 @@ export const liveV2Articles: Article[] = [
         type: "steps",
         title: "Set bar 1",
         items: [
-          "Under **Where the song starts** you see the recording with a **1** on it. That is bar 1: where the count ends and the music is counted from.",
-          "Drag the **1**, or move it a beat at a time with − and +.",
+          "Under **Where the song starts** you see the recording with a 1 on it. That is bar 1: where the count ends and the music is counted from.",
+          "Drag the 1, or move it a beat at a time with − and +.",
           "Tap **Hear bar 1** to hear it with the click. While it plays, you can also tap **This is the 1** right on it.",
         ],
       },

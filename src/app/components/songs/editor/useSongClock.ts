@@ -39,6 +39,8 @@ export interface SongClock {
   recordingBpm: number | null;
   meter: Meter;
   beats: SongBeats;
+  /** Where its beats fall in the recording is known: there is something true to click along. */
+  placed: boolean;
   timing: LineTiming | null;
   /** The words the lines set here were timed with; null: as the song has them. */
   timedWords: string | null;
@@ -129,6 +131,7 @@ export function useSongClock(edit: Pick<SongEdit, 'draft' | 'setDraft' | 'loaded
     recordingBpm: bpm && first && !sameBpm(bpm, first) ? first : null,
     meter,
     beats,
+    placed: time.segments.length > 0 || time.bar1 != null,
     timing,
     timedWords: lineSet?.lyrics ?? null,
     tappedBefore,
