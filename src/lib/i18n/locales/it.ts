@@ -9476,6 +9476,7 @@ const dict: Dictionary = {
   "How": "Come",
   "This device goes quiet in Live.": "Durante il Live questo dispositivo resta in silenzio.",
   "Alarms still ring.": "Le sveglie suonano comunque.",
+  "Your own Do Not Disturb is on. The calls it allows still ring.": "Il tuo Non disturbare è attivo. Le chiamate che lascia passare suonano comunque.",
   "Do Not Disturb didn’t turn on: check BandWith in the settings.": "Non disturbare non si è attivato: controlla BandWith nelle impostazioni.",
   "Open Settings, then Focus, then Do Not Disturb.": "Apri Impostazioni, poi Full immersion, poi Non disturbare.",
   "Tap Add Schedule, then App, and choose BandWith.": "Tocca Aggiungi automazione, poi App, e scegli BandWith.",

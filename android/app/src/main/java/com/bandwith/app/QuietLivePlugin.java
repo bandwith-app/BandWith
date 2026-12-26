@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -45,6 +46,7 @@ public class QuietLivePlugin extends Plugin {
         changes = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
+                QuietLive.changed(context, when);
                 notifyListeners("change", now());
             }
         };
@@ -122,8 +124,12 @@ public class QuietLivePlugin extends Plugin {
             call.reject("No activity");
             return;
         }
+        // Android 7 to 9: BandWith has no rule there, the page is Do Not Disturb's own.
+        String[] pages = Build.VERSION.SDK_INT >= 29
+            ? new String[] { "android.settings.ZEN_MODE_AUTOMATION_SETTINGS", "android.settings.ZEN_MODE_SETTINGS" }
+            : new String[] { "android.settings.ZEN_MODE_SETTINGS", "android.settings.ZEN_MODE_AUTOMATION_SETTINGS" };
         boolean opened = QuietLive.granted(getContext())
-            ? open(activity, new Intent("android.settings.ZEN_MODE_AUTOMATION_SETTINGS")) || open(activity, new Intent("android.settings.ZEN_MODE_SETTINGS"))
+            ? open(activity, new Intent(pages[0])) || open(activity, new Intent(pages[1]))
             : open(activity, new Intent("android.settings.NOTIFICATION_POLICY_ACCESS_DETAIL_SETTINGS").setData(Uri.fromParts("package", activity.getPackageName(), null)))
                 || open(activity, new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS));
         if (opened || open(activity, new Intent(Settings.ACTION_SETTINGS))) call.resolve();
@@ -146,6 +152,7 @@ public class QuietLivePlugin extends Plugin {
         out.put("granted", QuietLive.granted(context));
         out.put("ruleOff", QuietLive.ruleOff(context));
         out.put("active", QuietLive.active(context));
+        out.put("own", QuietLive.personsOwn(context));
         return out;
     }
 }

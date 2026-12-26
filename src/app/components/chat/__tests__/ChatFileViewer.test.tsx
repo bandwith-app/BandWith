@@ -50,6 +50,7 @@ vi.mock('pdfjs-dist/legacy/build/pdf.mjs', () => {
 vi.mock('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url', () => ({ default: '/assets/pdf.worker.test.mjs' }));
 
 import { ChatFileViewer, type ChatFileRef } from '../ChatFileViewer';
+import { onQuietChange, soundNow } from '@/lib/liveMode';
 
 // jsdom's Blob has no arrayBuffer (every browser the app runs in has it).
 Blob.prototype.arrayBuffer ??= function (this: Blob) {
@@ -113,6 +114,27 @@ describe('ChatFileViewer', () => {
   });
 
   // Stays first: once a PDF has opened, the module is cached.
+  it('Quiet Live: audio and video that play say so (the phone is told too), until they stop or the file closes', async () => {
+    for (const [tag, file] of [
+      ['audio', { path: 'c1/me/a.mp3', name: 'Riff.mp3', size: 1200, mime: 'audio/mpeg' }],
+      ['video', { path: 'c1/me/a.mp4', name: 'Stage.mp4', size: 1200, mime: 'video/mp4' }],
+    ] as const) {
+      const told: boolean[] = [];
+      const off = onQuietChange(() => told.push(soundNow()));
+      const view = render(<ChatFileViewer file={file} chatName="Harbor Lights" onClose={() => {}} />);
+      await settle();
+      const el = view.container.ownerDocument.querySelector(tag)!;
+      act(() => void fireEvent.play(el));
+      act(() => void fireEvent.pause(el));
+      act(() => void fireEvent.play(el));
+      act(() => void fireEvent.ended(el));
+      act(() => void fireEvent.play(el));
+      view.unmount();
+      off();
+      expect(told).toEqual([true, false, true, false, true, false]);
+    }
+  });
+
   it('a picture never loads pdf.js', async () => {
     platform.native = true;
     platform.name = 'android';
