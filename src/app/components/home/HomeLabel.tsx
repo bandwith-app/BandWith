@@ -9,6 +9,9 @@ import { cn } from '@/app/components/ui/utils';
  */
 export const ROW_TITLE = '[font-family:var(--font-display)] font-bold text-[19px] leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere]';
 
+/** A name in a list: two lines, then a cut (the page it opens has it whole). The padding keeps a "g" whole. */
+export const LIST_TITLE = `${ROW_TITLE} line-clamp-2 pb-[0.12em] -mb-[0.12em]`;
+
 export const HomeLabel: React.FC<{
   children: React.ReactNode;
   id?: string;

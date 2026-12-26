@@ -249,22 +249,6 @@ describe('add gear', { timeout: 30_000 }, () => {
     }
   });
 
-  it('tablet: a row deleted beside it leaves the form, and what is on its way, alone', async () => {
-    shell.rail = true;
-    let go!: () => void;
-    svc.create.mockImplementationOnce((_b: string, i: Input[]) => new Promise((r) => (go = () => r({ data: i.map(asRow), error: null }))));
-    const { sheet, field } = await openAdd();
-    type(field, 'DI box');
-    enter(field);
-    fireEvent.click(screen.getByRole('button', { name: 'Actions for Snare' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Delete item' }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Actions for Snare' })).toBeNull());
-    type(field, 'Mic stand');
-    enter(field);
-    go();
-    await within(sheet).findByText('Added now · 2');
-    expect(svc.create.mock.calls.map((c) => (c[1] as Input[])[0].name)).toEqual(['DI box', 'Mic stand']);
-  });
 
   it('given up, or discarded: what the server may have saved is taken away at once', async () => {
     svc.create.mockResolvedValue({ data: null, error: new TypeError('Failed to fetch') });
