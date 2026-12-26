@@ -181,6 +181,25 @@ describe('the player and the recordings saved on this device', () => {
       togglePlay();
       expect(play.mock.calls).toHaveLength(1);
     });
+    it('told to play twice before its sound is here: it plays; once it plays, it pauses', async () => {
+      let paused = true;
+      vi.spyOn(HTMLMediaElement.prototype, 'paused', 'get').mockImplementation(() => paused);
+      vi.spyOn(HTMLMediaElement.prototype, 'play').mockImplementation(async () => void (paused = false));
+      const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => void (paused = true));
+      const track1 = playTrack(track, 'sb://song-files/x.mp3');
+      togglePlay(); // its link isn't even known
+      holdPlayer();
+      await track1;
+      pause.mockClear();
+      togglePlay();
+      expect(player().status).toBe('loading');
+      togglePlay();
+      expect(pause).not.toHaveBeenCalled();
+      expect(paused).toBe(false);
+      el().dispatchEvent(new Event('playing'));
+      togglePlay();
+      expect(paused).toBe(true);
+    });
     it('another song, or none, by then: nothing of the first one starts', async () => {
       m.earlier = 'blob:before';
       late();
