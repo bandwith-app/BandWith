@@ -157,7 +157,7 @@ describe('signing out with changes not sent yet', () => {
     auth.refused = 1;
     fireEvent.click(await screen.findByRole('button', { name: /send now/i }));
     expect(await screen.findByText(/1 change was refused/i)).toBeTruthy();
-    expect(screen.getByText(/settings & account › offline & live/i)).toBeTruthy();
+    expect(screen.getByText(/band › app settings › offline & live/i)).toBeTruthy();
     expect(auth.signOut).not.toHaveBeenCalled();
   });
 
