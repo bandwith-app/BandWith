@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures';
+import { openSetlistView } from '../support/live';
 import { openEvent, SEED } from '../support/flows';
 import { openHubPage } from '../support/hub';
 
@@ -54,6 +55,7 @@ test('@smoke Live: every run-of-show time fits its tile', async ({ app }) => {
   await openEvent(app, SEED.gigToday);
   await app.button('Open Live', { exact: true }).first().click();
   await app.settle();
+  await openSetlistView(app);
   const run = app.page.getByRole('list', { name: app.t('Run of show') }).filter({ visible: true });
   // Layouts where the song takes the room keep the run of show off screen.
   test.skip((await run.count()) === 0, 'no run of show in this layout');

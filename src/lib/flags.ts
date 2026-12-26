@@ -26,10 +26,11 @@ export const FLAG_DEFAULTS = {
   rehearsal_notes: true,
   /**
    * Live mode v2 (plan docs/plans/live-v2-and-feedback.md, part L): follow
-   * with peek, and the engine pieces after it. OFF until the new builds reach
-   * everyone; turned on per band (test bands first). See docs/flags.md.
+   * with peek, and the engine pieces after it. ON for everyone (2.0): a phone
+   * that never heard the server's answer opens the same Live as its band.
+   * platform_switches live_v2 = false still turns it off. See docs/flags.md.
    */
-  live_v2: false,
+  live_v2: true,
   /**
    * Digital scores with a part per player (docs/flags.md). OFF until 320 is
    * applied and the builds that read them are out; per band before that.

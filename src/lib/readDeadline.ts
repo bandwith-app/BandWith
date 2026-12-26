@@ -26,7 +26,7 @@ const urlOf = (input: RequestInfo | URL): string => (typeof input === 'string' ?
 export const READ_FUNCTIONS: ReadonlySet<string> = new Set([
   'bw_band_entitlements', 'bw_band_features', 'bw_band_free_slots', 'bw_band_invitations', 'bw_band_member_fees', 'bw_band_private',
   'bw_date_hold_answers', 'bw_deputy_polls', 'bw_deputy_request_rehearsal', 'bw_deputy_request_view', 'bw_event_booked_subs',
-  'bw_event_member_money', 'bw_event_member_payouts', 'bw_event_payout_prefs', 'bw_event_private', 'bw_event_rider', 'bw_event_rider_answer',
+  'bw_event_member_money', 'bw_event_member_payouts', 'bw_event_payout_prefs', 'bw_event_private', 'bw_event_quote_hidden', 'bw_event_rider', 'bw_event_rider_answer',
   'bw_gear_packed', 'bw_gig_hidden_from_subs', 'bw_gig_series_defaults', 'bw_gig_series_fees', 'bw_gig_subs_for_rehearsal',
   'bw_inventory_private', 'bw_lineup_names', 'bw_member_statement', 'bw_member_stats', 'bw_money_overview', 'bw_my_blocks',
   'bw_my_date_holds', 'bw_my_deputy_gigs', 'bw_my_pending_invitations', 'bw_my_quote_reminders', 'bw_payout_notes', 'bw_payout_receipts',

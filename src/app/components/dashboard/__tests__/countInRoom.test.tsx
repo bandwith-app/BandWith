@@ -113,6 +113,51 @@ describe('what can be read while the band is counted in', () => {
   });
 });
 
+/** A song laid out as [top, bottom] px in a scrolling column 0–`h`; the strip ends at `strip`. */
+const placed = (h: number, strip: number, rows: Array<[string, number, number]>) => {
+  const rectOf = Element.prototype.getBoundingClientRect;
+  const { container } = render(
+    <div data-testid="col" style={{ overflowY: 'auto' }}>
+      <CountInRoomArea songId="a" running={false} light accent="#fff" firstLine="0:1">
+        <section>
+          {rows.map(([w], i) => (w.startsWith('#') ? <h3 key={w}>{w}</h3> : <p key={w} data-line={`0:${i}`} data-chord-row={w.startsWith('[') ? '' : undefined}>{w}</p>))}
+        </section>
+      </CountInRoomArea>
+    </div>,
+  );
+  const col = container.querySelector<HTMLElement>('[data-testid="col"]')!;
+  Object.defineProperty(col, 'clientHeight', { value: h });
+  Object.defineProperty(col, 'scrollHeight', { value: 2000 });
+  const els = Array.from(container.querySelectorAll('section > *'));
+  Element.prototype.getBoundingClientRect = function (this: Element) {
+    if (this === col) return new DOMRect(0, 0, 400, h);
+    const at = rows[els.indexOf(this)];
+    return at ? new DOMRect(0, at[1] - col.scrollTop, 400, at[2] - at[1]) : new DOMRect(0, -col.scrollTop, 400, 1000);
+  };
+  act(() => setCountInStrip({ songId: 'a', bottom: strip }));
+  Element.prototype.getBoundingClientRect = rectOf;
+  return (i: number) => ({ top: rows[i][1] - col.scrollTop, bottom: rows[i][2] - col.scrollTop });
+};
+
+describe('nothing shows cut over the first line', () => {
+  // CI run 5: under the Stage manager card the song has 113 px, its first line rested 7 px under the pinned chord row.
+  it('a chord row looping under the lines pins on top: the first line is clear of it', () => {
+    const at = placed(113, 0, [['[C] [F] [G]', 200, 220], ['Ferry lights', 224, 259], ['Second', 263, 298], ['Third', 302, 337]]);
+    expect(at(1).top).toBeGreaterThanOrEqual(20);
+    expect(at(1).bottom).toBeLessThanOrEqual(113);
+  });
+
+  it('the section’s name is whole, or out of sight: never across the strip’s foot', () => {
+    const tall = placed(390, 100, [['# Verse 1', 400, 416], ['Walking down', 424, 460], ['Second', 464, 500], ['Third', 504, 540]]);
+    expect(tall(0).top).toBeGreaterThanOrEqual(100);
+    cleanup();
+    setCountInStrip(null);
+    const short = placed(225, 100, [['# Verse 1', 400, 416], ['Walking down', 424, 460], ['Second', 464, 500], ['Third', 504, 540]]);
+    expect(short(0).bottom).toBeLessThanOrEqual(100);
+    expect(short(1).top).toBeGreaterThanOrEqual(100);
+  });
+});
+
 describe('rows the strip would show cut in half', () => {
   const at = (top: number, bottom: number, inner = '', tag = 'div', id = '') => `<${tag} id="${id}" data-at="${top},${bottom}">${inner}</${tag}>`;
   const lay = (html: string) => {

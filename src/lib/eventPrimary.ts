@@ -5,6 +5,7 @@
  * - before the gig, admins: what is still missing ("Complete: setlist, rider"),
  *   opening the first of it;
  * - before the gig, members on it: their own to-dos, else "Go over the songs" (never what only an admin can do);
+ * - on the day, a rehearsal with no songs, whoever edits it: Pick songs;
  * - on the day: Live (the existing Stage / live-mode entry, same gesture);
  * - after the gig, admins: "Mark as sent" while musicians are still owed.
  *
@@ -20,7 +21,9 @@ export type EventPrimary =
   | { kind: 'pay'; amount: number; count: number }
   /** Members, before the gig: what is theirs to do, or the songs to go over. */
   | { kind: 'todos'; count: number }
-  | { kind: 'songs' };
+  | { kind: 'songs' }
+  /** A rehearsal today with no songs, whoever picks them: that first, Live is the quiet button at the top. */
+  | { kind: 'pickSongs' };
 
 export interface EventPrimaryInput {
   /** isGigOver wins over the day: once the show has ended it is "after". */
@@ -42,6 +45,8 @@ export interface EventPrimaryInput {
   mine?: { todos: number; songs: number };
   /** An answer still to give: the answer bar takes the bottom instead. */
   answerPending: boolean;
+  /** A rehearsal with no songs, read, that this person can pick for. */
+  pickSongs?: boolean;
 }
 
 /** How many missing items the button names before "+N". */
@@ -55,6 +60,7 @@ export function eventPrimary(input: EventPrimaryInput): EventPrimary | null {
   if (input.answerPending) return null;
   const phase = eventPhase(input.past, input.liveDay);
 
+  if (phase === 'day' && input.pickSongs) return { kind: 'pickSongs' };
   if (phase === 'day') return input.canStage ? { kind: 'live' } : null;
 
   if (phase === 'after') {

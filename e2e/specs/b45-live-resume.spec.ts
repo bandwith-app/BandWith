@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent, SEED } from '../support/flows';
-import { isLaptop } from '../support/live';
+import { exitLive as leave, liveTransport, songOnScreen } from '../support/live';
 
 /**
  * Daily use trial, Dec 22 (S2): Live closed at song 3 and opened again was at
@@ -9,29 +9,21 @@ import { isLaptop } from '../support/live';
  */
 const TITLE = SEED.gigToday;
 const live = (app: App) => app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: TITLE }) });
-/** A button of Live. In Laptop pose the wedge covers Live's own, still there under it: its are the last ones. */
-const btn = (app: App, name: string) => {
-  const all = app.page.getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true });
-  return isLaptop() ? all.last() : all.first();
-};
+/** A button of Live. In Laptop pose Live's page lies under the two halves: theirs are the last ones. */
+const btn = (app: App, name: string) => app.page.getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true }).last();
 const openLive = async (app: App) => {
   await app.button('Open Live', { exact: true }).first().click();
   await expect(live(app)).toBeAttached();
   await app.settle();
 };
 const exitLive = async (app: App) => {
-  await app.button('Exit Live', { exact: true }).first().click();
+  await leave(app);
   await expect(live(app)).toHaveCount(0);
   await app.settle();
 };
-/** The song on screen, by its name (Live's list or song, the wedge in Laptop pose). */
-const song = async (app: App) => {
-  const { t } = app;
-  // The wedge: its counter, "3 / 11" (the clock beside it runs).
-  if (isLaptop()) return (await app.page.getByRole('region', { name: t('Now playing') }).getByText(/^\d+\s*\/\s*\d+$/).first().innerText()).trim();
-  const label = await live(app).locator('[aria-current="true"]').first().getAttribute('aria-label');
-  return label ?? (await live(app).locator('[aria-current="true"]').first().innerText());
-};
+/** The song on screen, by its name. */
+const song = async (app: App) => (await songOnScreen(app.page).innerText()).trim();
+const next = (app: App) => liveTransport(app.page).getByRole('button', { name: app.t('Next song'), exact: true }).click();
 const fits = async (app: App, name: string) => {
   const box = (await btn(app, name).boundingBox())!;
   const size = app.page.viewportSize()!;
@@ -52,8 +44,8 @@ test.describe('Live opens on the song where it was', () => {
     const first = await song(app);
     const top = app.button('Start from the top', { exact: true });
     await expect(top).toHaveCount(0);
-    await btn(app, 'Next song').click();
-    await btn(app, 'Next song').click();
+    await next(app);
+    await next(app);
     await app.settle();
     const third = await song(app);
     expect(third).not.toBe(first);

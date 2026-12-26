@@ -4801,6 +4801,11 @@ const dict: Dictionary = {
   "Wrong password for {email}.": "Mot de passe incorrect pour {email}.",
   "We sent a {digits}-digit code to {email}. Enter it here to confirm your address and finish creating your account.": "Nous avons envoyé un code à {digits} chiffres à {email}. Saisis-le ici pour confirmer ton adresse et terminer la création de ton compte.",
   "Confirmation code": "Code de confirmation",
+  "Paste code": "Coller le code",
+  "Open mail": "Ouvrir mes e-mails",
+  "We sent a {digits}-digit code to {email}. Copy it from the email and paste it here.": "Nous avons envoyé un code à {digits} chiffres à {email}. Copie-le depuis l’e-mail et colle-le ici.",
+  "There’s no {digits}-digit code to paste. Copy it from the email and try again.": "Aucun code à {digits} chiffres à coller. Copie-le depuis l’e-mail et réessaie.",
+  "We couldn’t open your mail app. Open it yourself and copy the code.": "Impossible d’ouvrir ton app de messagerie. Ouvre-la toi-même et copie le code.",
   "The code is checked as soon as you enter the last digit.": "Le code est vérifié dès que tu saisis le dernier chiffre.",
   "No email? Check your spam folder.": "Pas d’e-mail ? Regarde dans tes spams.",
   "Verify": "Vérifier",
@@ -7950,7 +7955,6 @@ const dict: Dictionary = {
   "Invite the people you play with": "Invite les gens avec qui tu joues",
   "The songs you play, with keys and lyrics": "Les morceaux que vous jouez, avec tonalités et paroles",
   "What you bring to every gig": "Ce que vous apportez à chaque concert",
-  "Checklists to reuse for every gig": "Des listes à réutiliser à chaque concert",
   "Contracts and riders, ready to sign": "Contrats et riders, prêts à signer",
   "{done} of {total} set up": "{done} sur {total} prêts",
   "Set these up once. Every gig and rehearsal uses them.": "À préparer une seule fois. Chaque concert et chaque répétition s’en sert.",
@@ -8929,6 +8933,11 @@ const dict: Dictionary = {
   "No signal: the poll can’t go out now. Keep this page open and publish it when you’re back online.": "Pas de réseau : le sondage ne peut pas partir maintenant. Garde cette page ouverte et publie-le à ton retour en ligne.",
   "1 more client is late": "1 autre client est en retard",
   "{count} more clients are late": "{count} autres clients sont en retard",
+  "Pick songs": "Choisir les morceaux",
+  "Not on your calendar": "Pas dans votre calendrier",
+  "{name} on {day} isn't confirmed. If an admin confirms it, it comes back to your calendar by itself.": "{name} du {day} n’est pas confirmé. Si un admin le confirme, il revient tout seul dans votre calendrier.",
+  "{name} isn't confirmed. If an admin confirms it, it comes back to your calendar by itself.": "{name} n’est pas confirmé. Si un admin le confirme, il revient tout seul dans votre calendrier.",
+  "{name} isn't on your calendar now. Ask an admin if you expected it.": "{name} n’est pas dans votre calendrier pour le moment. Si vous l’attendiez, demandez à un admin.",
 };
 
 export default dict;

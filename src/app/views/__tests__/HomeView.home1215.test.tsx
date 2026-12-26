@@ -132,6 +132,27 @@ describe('Home, 12-15', () => {
     expect(next.compareDocumentPosition(turn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('the band tools have the Band page’s names, and To-dos counts what is due, never the ready lists (2.0)', () => {
+    role.members = 4;
+    const base = {
+      isAdmin: true,
+      dashboardData: {
+        eventStats: { totalRevenue: 0, confirmedEvents: 0 },
+        upcomingEvents: [{ id: 'g', title: 'Gig', event_date: '2099-01-01', status: 'confirmed', band_id: 'b1' }],
+        recentQuotes: [],
+      },
+    };
+    const counts = { repertoire: 19, inventory: 16, documents: 3, templates: 0 };
+    const { unmount } = renderHome({ ...base, assetCounts: { ...counts, status: { tasksDue: 1 } } });
+    const tools = screen.getByTestId('band-tools');
+    expect(within(tools).getByRole('button', { name: /^Gear: 16 items/ })).toBeTruthy();
+    expect(within(tools).getByRole('button', { name: /^To-dos: 1 due this week/ })).toBeTruthy();
+    expect(tools.textContent).not.toMatch(/Gear & inventory|To-do lists|Set up/);
+    unmount();
+    renderHome({ ...base, assetCounts: { ...counts, status: {}, unread: ['TEMPLATES'] } });
+    expect(within(screen.getByTestId('band-tools')).getByRole('button', { name: /^To-dos$/ })).toBeTruthy();
+  });
+
   it('Follow up on a quiet quote opens that quote', () => {
     role.members = 4;
     const onOpenQuote = vi.fn();
@@ -183,7 +204,7 @@ describe('Home, 12-15', () => {
   it('an empty tool says what it is for and Set up opens it; the count of what is ready', () => {
     const onQuickAction = vi.fn();
     renderHome({ isAdmin: true, onQuickAction, dashboardData: booked, assetCounts: { ...none, inventory: 1 } });
-    expect(tools().getByText('1 of 5 set up')).toBeTruthy();
+    expect(tools().getByText('1 of 4 set up')).toBeTruthy();
     expect(tools().getByText('Set these up once. Every gig and rehearsal uses them.')).toBeTruthy();
     expect(tools().getByRole('button', { name: /^Gear.*1 item · All in order$/ })).toBeTruthy();
     fireEvent.click(tools().getByRole('button', { name: /^Repertoire.*The songs you play, with keys and lyrics.*Set up$/ }));
@@ -194,14 +215,15 @@ describe('Home, 12-15', () => {
     renderHome({ isAdmin: true, dashboardData: { ...booked, upcomingEvents: [] }, assetCounts: none });
     expect(screen.getByTestId('get-started')).toBeTruthy();
     expect(screen.queryByText(/set up$/)).toBeNull();
-    expect(tools().getAllByText('Set up')).toHaveLength(5);
+    // Songs, members, gear, contracts. The to-dos come with the dates.
+    expect(tools().getAllByText('Set up')).toHaveLength(4);
   });
 
   it('a count that could not be read is not an empty tool', () => {
     renderHome({ isAdmin: true, dashboardData: booked, assetCounts: { ...none, unread: ['REPERTOIRE', 'INVENTORY', 'DOCUMENTS', 'TEMPLATES'] } });
     expect(tools().getByRole('button', { name: 'Repertoire' })).toBeTruthy();
     expect(tools().getAllByText('Set up')).toHaveLength(1); // Members: known, only the admin
-    expect(tools().queryByText(/of 5 set up/)).toBeNull();
+    expect(tools().queryByText(/of 4 set up/)).toBeNull();
     cleanup();
     renderHome({ isAdmin: true, dashboardData: booked, assetCounts: undefined });
     expect(tools().getByRole('button', { name: 'Repertoire' })).toBeTruthy();
@@ -210,16 +232,16 @@ describe('Home, 12-15', () => {
   it('once the band has songs and people, no count and no reason to set up', () => {
     role.members = 4;
     renderHome({ isAdmin: true, dashboardData: booked, assetCounts: { ...none, repertoire: 1, status: { ...EMPTY, songsReady: 1 } } });
-    expect(tools().queryByText(/of 5 set up/)).toBeNull();
+    expect(tools().queryByText(/of 4 set up/)).toBeNull();
     expect(tools().queryByText(/Set these up once/)).toBeNull();
     expect(tools().getByRole('button', { name: /^Repertoire.*1 song · All ready$/ })).toBeTruthy();
-    expect(tools().getAllByText('Set up')).toHaveLength(3);
+    expect(tools().getAllByText('Set up')).toHaveLength(2);
   });
 
   it('one person who plays alone, with songs and dates, is not told to set the band up for ever', () => {
     renderHome({ isAdmin: true, dashboardData: booked, assetCounts: { ...none, repertoire: 12 } });
     expect(tools().queryByText(/Set these up once/)).toBeNull();
-    expect(tools().queryByText(/of 5 set up/)).toBeNull();
+    expect(tools().queryByText(/of 4 set up/)).toBeNull();
   });
 
   it.each([[true], [false]])('a date I said no to is never mine: not Next up, not Coming up (admin %s)', (isAdmin) => {
@@ -243,7 +265,7 @@ describe('Home, 12-15', () => {
     renderHome({ isAdmin: false, dashboardData: booked, assetCounts: none });
     expect(tools().queryByText('Set up')).toBeNull();
     // 2.0: on a phone the tools are tiles; each one still says it is empty to a screen reader, and its page says it to everyone.
-    expect(tools().getAllByRole('button', { name: /: Nothing here yet$/ })).toHaveLength(3);
+    expect(tools().getAllByRole('button', { name: /: Nothing here yet$/ })).toHaveLength(2);
     expect(tools().queryByRole('button', { name: /Contracts|Analytics/ })).toBeNull();
   });
 });

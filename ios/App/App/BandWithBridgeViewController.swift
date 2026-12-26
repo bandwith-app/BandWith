@@ -58,6 +58,7 @@ final class BandWithBridgeViewController: CAPBridgeViewController, WKScriptMessa
         bridge?.registerPluginInstance(AppleSignInPlugin())
         bridge?.registerPluginInstance(FileOpenerPlugin())
         bridge?.registerPluginInstance(StoreManagePlugin())
+        bridge?.registerPluginInstance(MailPlugin())
         // Capacitor installs its own user content controller while building
         // the web view, so ours is added here, once that is done.
         guard let controller = webView?.configuration.userContentController else { return }
@@ -365,3 +366,54 @@ public class StoreManagePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+/// "Open mail" on the sign-up code page: the mail apps on this device, and the
+/// one chosen opened on its inbox (`message:` for Mail; the usual mail link
+/// would start a new message). Each scheme is declared in Info.plist
+/// (LSApplicationQueriesSchemes), or iOS always answers that it isn't there.
+///
+/// JS (src/lib/openMail.ts):
+/// - `apps()` → `{ apps: [{ id, name }] }`, only those installed.
+/// - `open({ id })` → `{ opened }`.
+/// Kept in this file (already in the Xcode target) like FileOpenerPlugin.
+@objc(MailPlugin)
+public class MailPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "MailPlugin"
+    public let jsName = "BwMail"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "apps", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "open", returnType: CAPPluginReturnPromise),
+    ]
+
+    private struct MailApp {
+        let id: String
+        let name: String
+        let scheme: String
+        var url: URL? { URL(string: scheme + "://") }
+    }
+
+    private let known = [
+        MailApp(id: "mail", name: "Mail", scheme: "message"),
+        MailApp(id: "gmail", name: "Gmail", scheme: "googlegmail"),
+        MailApp(id: "outlook", name: "Outlook", scheme: "ms-outlook"),
+    ]
+
+    @objc func apps(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            let here = (self?.known ?? []).filter { app in
+                app.url.map { UIApplication.shared.canOpenURL($0) } ?? false
+            }
+            call.resolve(["apps": here.map { ["id": $0.id, "name": $0.name] }])
+        }
+    }
+
+    @objc func open(_ call: CAPPluginCall) {
+        let id = call.getString("id")
+        DispatchQueue.main.async { [weak self] in
+            guard let url = self?.known.first(where: { $0.id == id })?.url else {
+                call.resolve(["opened": false])
+                return
+            }
+            UIApplication.shared.open(url, options: [:]) { call.resolve(["opened": $0]) }
+        }
+    }
+}

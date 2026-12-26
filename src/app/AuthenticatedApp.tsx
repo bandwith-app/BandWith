@@ -265,7 +265,8 @@ import type { Quote as AppQuote } from "@/app/data/quotes";
 import { quoteMusicianFee } from "@/lib/services/quoteMath";
 import { declinedEventsOf, passesTypeFilter } from "@/lib/declinedDates";
 import { whoPlaysForMe } from "@/lib/services/deputies";
-import { DATE_HOLDS_CHANGED, holdPlace, isDateHoldType, isQuoteStageEvent, type DateHold } from "@/lib/dateHolds";
+import { missingEventWords, missingWhy } from "@/lib/missingEvent";
+import { DATE_HOLDS_CHANGED, fetchMyDateHolds, holdPlace, isDateHoldType, isQuoteStageEvent, type DateHold } from "@/lib/dateHolds";
 import { possibleGigs } from "@/lib/yourTurn";
 
 import { ChatDetailModal, NewChatModal } from "@/app/components/chat";
@@ -1876,6 +1877,7 @@ export default function AuthenticatedApp() {
       // Deleted: name it from the notifications the user got about it.
       let info: Record<string, any> = {};
       let cancelled = false;
+      let deleted = false;
       if (userId) {
         const { data: notes } = await supabase
           .from('notifications')
@@ -1886,24 +1888,34 @@ export default function AuthenticatedApp() {
           .limit(10);
         for (const n of notes || []) {
           const d = (n.data || {}) as Record<string, any>;
-          if (n.type === 'event_cancelled' || d.deleted) cancelled = true;
+          if (n.type === 'event_cancelled') cancelled = true;
+          if (d.deleted) deleted = true;
           info = { ...d, ...info, event_title: info.event_title || d.event_title, event_date: info.event_date || d.event_date };
         }
       }
+      // A possible date of mine (178): no row to read, but its card asks if I'm free.
+      let hidden: boolean | null = null;
+      if (!cancelled && !deleted) {
+        const { data: holds } = await fetchMyDateHolds();
+        if (holds.some((h) => h.eventId === eventDbId)) {
+          if (isCurrent && !isCurrent()) return;
+          eventPendingUntilRef.current = 0;
+          setHoldSheetEventId(eventDbId);
+          window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED));
+          return;
+        }
+        // Not confirmed, or gone? Only that (178), nothing of the quote.
+        const { data: asked, error: askedErr } = await supabase.rpc('bw_event_quote_hidden', { p_event_id: eventDbId });
+        if (!askedErr && typeof asked === 'boolean') hidden = asked;
+      }
+      const why = missingWhy({ cancelled, deleted, hidden });
       const isRehearsal = info.event_type === 'rehearsal';
       const name = info.event_title ? `“${info.event_title}”` : isRehearsal ? t('This rehearsal') : t('This gig');
       const day = dayOf(info.event_date);
       report({
         id: eventDbId,
         kind: 'gone',
-        title: cancelled ? (isRehearsal ? t('Rehearsal canceled') : t('Gig canceled')) : isRehearsal ? t('Rehearsal removed') : t('Event removed'),
-        message: cancelled
-          ? day
-            ? t("{name} on {day} was canceled by an admin, so it's no longer on the calendar. Nothing else to do.", { name, day })
-            : t("{name} was canceled by an admin, so it's no longer on the calendar. Nothing else to do.", { name })
-          : day
-            ? t("{name} on {day} was deleted by an admin, so it's no longer on the calendar. Nothing else to do.", { name, day })
-            : t("{name} was deleted by an admin, so it's no longer on the calendar. Nothing else to do.", { name }),
+        ...missingEventWords({ why, rehearsal: isRehearsal, name, day }, t),
       });
       return;
     }

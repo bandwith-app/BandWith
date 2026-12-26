@@ -2563,6 +2563,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const owedMembers = activeMembers.filter((m) => isOwedPayout(m));
   const myTodos = !isAdmin && currentUserId ? eventTasks.filter((x) => !x.is_completed && x.assignee_ids?.includes(currentUserId)) : [];
   // A cancelled gig (#75) has nothing next to do: its card offers Put the gig back.
+  const noSongsYet = numSongs === 0 && !setlistLoading && !setlistError;
   const primary = gigCancelled ? null : eventPrimary({
     past: isPast,
     liveDay: isGigDay,
@@ -2579,8 +2580,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // A member on the gig: their own to-dos, then the songs to go over.
     mine: !isAdmin && showReadiness && userResponse === 'accepted' ? { todos: myTodos.length, songs: onOpenSong ? numSongs : 0 } : undefined,
     answerPending: showAnswerBar,
+    pickSongs: isRehearsal && noSongsYet && shownSongs === 0 && canEditSetlist && !pollSongsLeft,
   });
-  const noSongsYet = numSongs === 0 && !setlistLoading && !setlistError;
   const primaryText = !primary
     ? null
     : primary.kind === 'live'
@@ -2595,6 +2596,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               ? t('Lyrics and chords, in sync with {name}', { name: stageLive.leaderName })
               : t('Lyrics and chords, in sync with the leader'),
         }
+      : primary.kind === 'pickSongs'
+        ? { title: t('Pick songs'), sub: t('No songs yet') }
       : primary.kind === 'pay'
         ? {
             title: t('Mark as sent'),
@@ -2774,7 +2777,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           }}
           aria-label={openStageLabel}
           className="relative h-9 pl-2.5 pr-3.5 rounded-full border-[1.5px] border-current flex items-center justify-center gap-1 shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
-          style={isGigDay ? heroChipStyle : undefined}
+          // Quiet beside a rehearsal's Pick songs.
+          style={isGigDay && primary?.kind !== 'pickSongs' ? heroChipStyle : undefined}
         >
           {/* A visible word (audit 12-15 C-9): a bare Play triangle read as "play the audio". */}
           <Play className="w-4 h-4" />
@@ -3978,6 +3982,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   haptic.tap();
                   if (tab) setGigTab('setlist');
                   else openSetlistSheet('view');
+                } else if (primary.kind === 'pickSongs') {
+                  haptic.tap();
+                  openSetlistSheet('edit');
                 } else if (primary.kind === 'todos') {
                   haptic.tap();
                   if (inOverview) goBelow('todos');
@@ -4002,7 +4009,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <Play className="w-5 h-5 shrink-0" aria-hidden />
               ) : primary.kind === 'pay' ? (
                 <Wallet className="w-5 h-5 shrink-0" aria-hidden />
-              ) : primary.kind === 'songs' ? (
+              ) : primary.kind === 'songs' || primary.kind === 'pickSongs' ? (
                 <Music className="w-5 h-5 shrink-0" aria-hidden />
               ) : (
                 <ListChecks className="w-5 h-5 shrink-0" aria-hidden />

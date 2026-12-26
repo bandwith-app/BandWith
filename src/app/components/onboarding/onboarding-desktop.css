@@ -198,7 +198,8 @@
     /* 560 − 2 × 16 − 128 = 400 */
     padding-inline-end: calc(1rem + 128px);
   }
-  :root[data-bw-wide][data-bw-two-pane] .bw-code-field > div {
+  :root[data-bw-wide][data-bw-two-pane] .bw-code-field > div,
+  :root[data-bw-wide][data-bw-two-pane] .bw-code-paste {
     height: 64px;
   }
   :root[data-bw-wide][data-bw-two-pane] .bw-code-field input {

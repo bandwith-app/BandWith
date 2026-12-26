@@ -1,14 +1,13 @@
 import type { Page } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, SEED } from '../support/flows';
-import { settle } from '../support/settle';
+import { liveOptions, openEvent, SEED } from '../support/flows';
+import { ask, big, hold, member, state } from '../support/liveBand';
 
 /**
- * Live mode B2: Follow the tempo (plan live-offline-and-tempo §4.1–4.2).
- * The leader starts the song on their phone; a member's phone, on the same
- * clock, shows the same place at the same moment: the one line above the
- * song ("Next: Chorus in 2 bars"), the line being sung lit. Re-align, Hold
- * and Stop reach it too.
+ * Follow the leader (plan live-offline-and-tempo §4.1–4.2), as everybody has Live now.
+ * The leader presses Play on their phone; a member's phone, on the same clock, is
+ * counted in and lights the same line at the same moment. Sync the band here (a line
+ * held), Hold and Stop reach it too.
  */
 
 const DB = 'bw-demo-db-v7';
@@ -44,131 +43,86 @@ async function openWithSong(app: App) {
   await app.open();
 }
 
-/** Stage mode on tonight's gig, on the song tab. */
-async function openStageSong(app: App) {
+/** Live on tonight's gig: it opens on the first song. */
+async function openLiveSong(app: App) {
   await openEvent(app, SEED.gigToday);
   await app.button('Open Live', { exact: true }).first().click();
   await app.settle();
-  const tabs = app.page.getByRole('tablist', { name: app.t('Setlist') });
-  await tabs.getByRole('tab').nth(1).click();
-  await app.settle();
 }
 
-const strip = (page: Page) => page.locator('[data-follow-strip] [role="status"]');
-
-/** Records every text of the strip, with when (ms since epoch on this page's clock, the playhead's). */
-const recordStrip = (page: Page) =>
+/** Records each line of the song as it lights, with when (ms since epoch on this page's clock, the playhead's). */
+const recordLines = (page: Page) =>
   page.evaluate(() => {
-    const w = window as unknown as { __strip: { text: string; at: number }[] };
-    w.__strip = [];
+    const w = window as unknown as { __lit: { line: string; at: number }[] };
+    w.__lit = [];
     const read = () => {
-      const text = document.querySelector('[data-follow-strip] [role="status"]')?.textContent ?? '';
-      const last = w.__strip[w.__strip.length - 1];
-      if (text && last?.text !== text) w.__strip.push({ text, at: performance.timeOrigin + performance.now() });
+      const line = document.querySelector('[data-line][data-follow-now]')?.getAttribute('data-line') ?? '';
+      if (line && w.__lit[w.__lit.length - 1]?.line !== line) w.__lit.push({ line, at: performance.timeOrigin + performance.now() });
     };
     read();
-    new MutationObserver(read).observe(document.body, { subtree: true, childList: true, characterData: true });
+    new MutationObserver(read).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-follow-now'] });
   });
-const stripSeen = (page: Page) => page.evaluate(() => (window as unknown as { __strip: { text: string; at: number }[] }).__strip);
+const linesSeen = (page: Page) => page.evaluate(() => (window as unknown as { __lit: { line: string; at: number }[] }).__lit);
+/** The line lit on a phone (in Laptop pose a copy of the song lies under the two halves: both light it). */
+const lit = (page: Page, line: string) => page.locator(`[data-line="${line}"][data-follow-now]`).filter({ visible: true }).first();
 
-/** A second device of the band, in the same browser (the demo's live channel is a BroadcastChannel). */
-async function secondDevice(app: App): Promise<{ page: Page; other: App }> {
-  const page = await app.page.context().newPage();
-  await page.addLocatorHandler(page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }), (b) => b.click());
-  await page.addLocatorHandler(page.getByRole('button', { name: app.t('Close tour'), exact: true }), (b) => b.click());
-  const other = {
-    ...app,
-    page,
-    settle: () => settle(page),
-    tab: async (name: string) => {
-      await page.getByRole('button', { name: app.t(name), exact: true }).first().click();
-      await settle(page);
-    },
-    button: (source: string, opts: { exact?: boolean } = {}) =>
-      page.getByRole('button', { name: app.t(source), exact: opts.exact ?? false }).filter({ visible: true }),
-  } as unknown as App;
-  return { page, other };
-}
-
-/** The demo user becomes a member in the shared demo database (read by tabs loaded after this). */
-const becomeMember = (app: App) =>
-  app.page.evaluate((k) => {
-    const d = JSON.parse(localStorage.getItem(k) || '{}');
-    for (const m of d.band_members || []) if (m.user_id === '10000001-0000-4000-8000-000000000001') m.role = 'member';
-    localStorage.setItem(k, JSON.stringify(d));
-  }, DB);
-
-test.describe('Follow the tempo on two devices, one clock', () => {
+test.describe('Follow the leader on two devices, one clock', () => {
   test.use({ autoOpen: false });
 
-  test('the leader starts: both phones show the same place at the same moment; re-align, Hold and Stop reach the member', async ({ app }) => {
+  test('Play: both phones light the same line at the same moment; Sync the band here, Hold and Stop reach the member', async ({ app }) => {
     test.slow();
     await openWithSong(app);
-    await openStageSong(app);
+    await openLiveSong(app);
     const lead = app.page;
-    // Off by default: today's Stage, untouched.
-    const leadSwitch = lead.getByRole('switch', { name: app.t('Moving highlight') });
-    await expect(leadSwitch).toHaveAttribute('aria-checked', 'false');
-    await expect(lead.locator('[data-follow-strip]')).toHaveCount(0);
-    await leadSwitch.click();
-    await expect(strip(lead)).toHaveText(app.t('The band follows when you start'));
-    await app.check('stage, follow the tempo, leader ready');
+    await state(lead, 'play');
+    await expect(lead.locator('[data-follow-now]')).toHaveCount(0);
+    await app.check('live, the leader before Play');
 
-    // A member's phone, Stage mode open on the same gig (the switch is per device: this browser's).
-    await becomeMember(app);
-    const { page, other } = await secondDevice(app);
-    await page.goto('/');
-    await expect(page.getByRole('button', { name: app.t('Home'), exact: true }).first()).toBeVisible({ timeout: 30_000 });
-    await settle(page);
-    await openStageSong(other);
-    await expect(page.getByRole('switch', { name: app.t('Moving highlight') })).toHaveAttribute('aria-checked', 'true');
-    await expect(strip(page)).toHaveText(app.t('Starts when the leader starts the song'));
+    const page = await member(app, SEED.gigToday);
+    await state(page, 'following');
     // Members don't drive it.
-    await expect(page.getByRole('button', { name: app.t('Start', { context: 'follow' }), exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: app.t('Play: count in the band, then the song starts'), exact: true })).toHaveCount(0);
 
-    await recordStrip(lead);
-    await recordStrip(page);
-    await lead.getByRole('button', { name: app.t('Start', { context: 'follow' }), exact: true }).click();
-    const twoBars = app.t('Next: {section} in {n} bars', { section: app.t('Chorus'), n: 2 });
-    await expect(strip(page)).toHaveText(twoBars, { timeout: 15_000 });
-    await expect(strip(lead)).toHaveText(twoBars);
-    // The verse's second line is lit on the member's phone.
-    await expect(page.locator('[data-line="0:1"][data-follow-now]')).toHaveCount(1);
-    const seenLead = await stripSeen(lead);
-    const seenMember = await stripSeen(page);
-    const want = [
-      app.t('Starting…'),
-      app.t('Next: {section} in {n} bars', { section: app.t('Chorus'), n: 4 }),
-      app.t('Next: {section} in {n} bars', { section: app.t('Chorus'), n: 3 }),
-      twoBars,
-    ];
-    // What each phone showed up to "in 2 bars" (it may have moved on since).
-    const upTo = (seen: { text: string }[]) => {
-      const texts = seen.map((s) => s.text);
-      return texts.slice(0, texts.indexOf(twoBars) + 1).slice(-4);
-    };
-    expect(upTo(seenLead)).toEqual(want);
-    expect(upTo(seenMember)).toEqual(want);
-    // One clock: each bar turns within a frame or two on both phones.
-    const at = (seen: { text: string; at: number }[], text: string) => seen.find((s) => s.text === text)!.at;
-    for (const text of want.slice(2)) expect(Math.abs(at(seenLead, text) - at(seenMember, text))).toBeLessThan(150);
-    // A bar apart.
-    expect(Math.abs(at(seenMember, twoBars) - at(seenMember, want[2]) - 2_000)).toBeLessThan(150);
+    await recordLines(lead);
+    await recordLines(page);
+    await big(lead).click();
+    await state(lead, 'stop');
+    // Two bars of count-in, then the verse; the chorus' first line, 4 bars later.
+    await expect(lit(page, '1:0')).toBeVisible({ timeout: 25_000 });
+    await expect(lit(lead, '1:0')).toBeVisible();
+    const [seenLead, seenMember] = [await linesSeen(lead), await linesSeen(page)];
+    for (const seen of [seenLead, seenMember]) expect(seen.map((s) => s.line).slice(0, 3)).toEqual(['0:0', '0:1', '1:0']);
+    const at = (seen: { line: string; at: number }[], line: string) => seen.find((s) => s.line === line)!.at;
+    for (const line of ['0:1', '1:0']) expect(Math.abs(at(seenLead, line) - at(seenMember, line)), `line ${line} on both phones`).toBeLessThan(150);
+    // Two bars at 120 apart.
+    expect(Math.abs(at(seenMember, '1:0') - at(seenMember, '0:1') - 4_000)).toBeLessThan(150);
 
-    // Re-align: the leader taps the chorus' first line, everyone is there.
-    await lead.locator('[data-line="1:0"]').click();
-    await expect(page.locator('[data-line="1:0"][data-follow-now]')).toHaveCount(1, { timeout: 5_000 });
-    await expect(strip(page)).toHaveText(app.t('Last section: {section}', { section: app.t('Chorus') }));
+    // Sync the band here: the leader holds the verse's first line and says yes, everyone is there.
+    await hold(app, lead, '0:0');
+    await ask(lead).getByRole('button', { name: app.t('Sync the band here'), exact: true }).click();
+    await expect(lit(page, '0:0')).toBeVisible({ timeout: 5_000 });
+    await expect(lit(lead, '0:0')).toBeVisible();
 
-    // Hold: the chorus again and again until the leader lets go.
-    await lead.getByRole('button', { name: app.t('Hold', { context: 'follow' }), exact: true }).click();
-    await expect(strip(page)).toHaveText(app.t('Repeating {section} until the leader lets go', { section: app.t('Chorus') }), { timeout: 5_000 });
-    await app.check('stage, follow the tempo, holding');
+    // Hold, in Options: the verse again and again until the leader lets go.
+    await liveOptions(app, lead.locator('[data-bw-stage]')).click();
+    const tools = lead.locator('[data-v2-leader-tools]');
+    await tools.getByRole('button', { name: app.t('Hold', { context: 'follow' }), exact: true }).click();
+    await app.check('live, playing, a section held');
+    // The verse is 8 s: past its end, both phones are in it again.
+    await expect(lit(page, '0:1')).toBeVisible({ timeout: 15_000 });
+    await expect(lit(page, '0:0')).toBeVisible({ timeout: 15_000 });
+    await expect(lit(lead, '0:0')).toBeVisible();
+    // Let go: the chorus comes.
+    await tools.getByRole('button', { name: app.t('Let go'), exact: true }).click();
+    await expect(lit(page, '1:0')).toBeVisible({ timeout: 25_000 });
+    await lead.keyboard.press('Escape');
 
-    // Stop: gone on both, the member back to waiting.
-    await lead.getByRole('button', { name: app.t('Stop', { context: 'follow' }), exact: true }).click();
-    await expect(strip(page)).toHaveText(app.t('Starts when the leader starts the song'), { timeout: 5_000 });
-    await expect(page.locator('[data-follow-now]')).toHaveCount(0);
+    // Stop: gone on both, the member back to waiting for the leader.
+    await big(lead).click();
+    await state(lead, 'play');
+    await expect(page.locator('[data-follow-now]')).toHaveCount(0, { timeout: 5_000 });
+    await expect(lead.locator('[data-follow-now]')).toHaveCount(0);
+    await state(page, 'following');
     await page.close();
   });
 });

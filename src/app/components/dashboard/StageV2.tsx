@@ -93,16 +93,18 @@ export const StageV2SectionBar: React.FC<{ follow: FollowTempo; accent: string; 
  * "04/12 SUPERSTITION  NEXT VALERIE ⌄  [Options]". While peeking: "Looking
  * 06/12 …" with Stay here; on your own: the "On your own" chip.
  */
-/** "Offline", "Offline · band via Bluetooth", "Offline · content from 21:40": small, always on the live screen. */
-export const OfflinePill: React.FC<{ text: string; className?: string }> = ({ text, className }) => (
-  <span
-    data-v2-offline
-    role="status"
-    className={cn('shrink-0 inline-flex items-center gap-1.5 min-h-6 max-w-full px-2.5 rounded-full border border-white/40 bw-label-xs normal-case text-white/80 whitespace-nowrap', className)}
-    style={MONO}
-  >
-    <span aria-hidden className="w-1.5 h-1.5 rounded-full shrink-0 bg-white/60" />
-    <span className="truncate">{text}</span>
+/**
+ * Who leads, or "Offline" ("Offline · band via Bluetooth", "Offline · content from 21:40"), in the one place
+ * that is always there: when the signal drops only the words change, and the song under them stays where it is.
+ */
+export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean; accent: string; className?: string; room?: string }> = ({ text, offline, lit, accent, className, room }) => (
+  <span data-v2-status {...(offline ? { 'data-v2-offline': '' } : {})} className={cn('inline-flex items-center gap-1.5 min-w-0 max-w-full bw-label-xs whitespace-nowrap text-white/80', className)} style={MONO}>
+    <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={lit && !offline ? { backgroundColor: accent } : { boxShadow: 'inset 0 0 0 1.5px rgba(255,255,255,0.7)' }} />
+    {/* `room`: as wide as the longest of its words, so nothing wraps when they change. */}
+    <span className="grid min-w-0">
+      <span className="truncate [grid-area:1/1]">{text}</span>
+      {room && <span aria-hidden data-room={room} className="invisible h-0 overflow-hidden [grid-area:1/1] after:content-[attr(data-room)]" />}
+    </span>
   </span>
 );
 
@@ -119,10 +121,16 @@ export const StageV2Strip: React.FC<{
   onExit?: () => void;
   follow: FollowTempo;
   accent: string;
-  /** Not connected: the pill's words (null online). */
+  /** Not connected: its words, in place of who leads (null online). */
   offline?: string | null;
+  /** This phone leads the band. */
+  leader?: boolean;
+  /** Who leads, when known. */
+  leaderName?: string | null;
+  /** "E♭m · 120 BPM". */
+  facts?: string | null;
   className?: string;
-}> = ({ songs, index, skipped, mode, peekUntil, onStay, onSetlist, onOptions, onExit, follow, accent, offline, className }) => {
+}> = ({ songs, index, skipped, mode, peekUntil, onStay, onSetlist, onOptions, onExit, follow, accent, offline, leader = false, leaderName, facts, className }) => {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
   const line = setlistLine(songs, index, skipped);
@@ -145,21 +153,17 @@ export const StageV2Strip: React.FC<{
             title: line.title,
             next: line.next ? t('Next: {title}', { title: line.next.title }) : t('Last song'),
           })}
+          aria-description={facts ?? undefined}
           className="flex-1 min-w-0 min-h-14 flex items-center gap-3 text-left"
         >
           <span className="flex flex-col min-w-0 flex-1">
-            {/* Above the title, like "Looking" (12-14: as a pill beside it, it took half the row
-                and the title broke inside a word on the closed Duo). */}
-            {mode === 'own' && (
-              <span data-v2-strip-own className="bw-label-xs text-white/70" style={MONO}>
-                {t('On your own')}
-              </span>
-            )}
-            {peeking && (
-              <span className="bw-label-xs" style={{ ...MONO, color: accent }}>
-                {t('Looking')} · {where}
-              </span>
-            )}
+            {/* Always here, above the title: a change of leader or of signal never moves the song. */}
+            <LiveStatus
+              text={offline ?? (peeking ? `${t('Looking')} · ${where}` : leader ? t('Leading') : mode === 'own' ? t('On your own') : leaderName ? t('Following {name}', { name: leaderName }) : t('Following'))}
+              offline={!!offline}
+              lit={leader || mode === 'following' || !mode}
+              accent={accent}
+            />
             {/* The title has priority: up to two lines; in a narrow strip (under 320 px, the
                 closed Duo on its side) the number goes above it so the title gets the width,
                 and a third line (stripTitleLines).
@@ -181,9 +185,16 @@ export const StageV2Strip: React.FC<{
             </span>
             {/* Under the title, so the title keeps the whole width. */}
             {!peeking && (
-              <span data-v2-strip-next className="flex items-center gap-1 min-w-0 bw-label-xs text-white/60" style={MONO}>
-                <span className="truncate">{line.next ? `${t('Next')} · ${line.next.title}` : t('Last song')}</span>
-                <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />
+              <span className="flex flex-wrap items-center gap-x-3 min-w-0 bw-label-xs text-white/60" style={MONO}>
+                {facts && (
+                  <span data-v2-strip-facts className="normal-case text-white shrink-0">
+                    <AccText text={facts} />
+                  </span>
+                )}
+                <span data-v2-strip-next className="flex items-center gap-1 min-w-0 max-w-full">
+                  <span className="truncate">{line.next ? `${t('Next')} · ${line.next.title}` : t('Last song')}</span>
+                  <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />
+                </span>
               </span>
             )}
           </span>
@@ -220,7 +231,7 @@ export const StageV2Strip: React.FC<{
           </button>
         )}
       </div>
-      {offline && <OfflinePill text={offline} className="self-start -mt-1" />}
+      <span role="status" className="sr-only">{offline ?? ''}</span>
       <StageV2SectionBar follow={follow} accent={accent} />
     </div>
   );
@@ -303,7 +314,7 @@ export const StageV2Transport: React.FC<{
   /** "Count-in · 100 BPM" under Play. */
   playHint?: string;
   /** Under Stop / Following: "Band follows", "Track + band". */
-  hint?: string;
+  hint?: React.ReactNode;
   onOptions?: () => void;
   accent: string;
   className?: string;
@@ -385,7 +396,7 @@ const StateButton: React.FC<{
   onFollow: () => void;
   onStayOwn: () => void;
   playHint?: string;
-  hint?: string;
+  hint?: React.ReactNode;
   accent: string;
 }> = ({ state, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, hint, accent }) => {
   const t = useT();
@@ -393,7 +404,7 @@ const StateButton: React.FC<{
   // `wrap`: the main words wrap between words instead of being cut ("WAITIN…" on the closed Duo on
   // its side, "Waiting for lead…" in the book pose); under 300 px the second line goes (the strip
   // above says it already). `subWhole`: Resume, and where it goes on from, never cut.
-  const words = (main: string, sub?: string, color?: string, wrap = false, subWhole = false) => (
+  const words = (main: string, sub?: React.ReactNode, color?: string, wrap = false, subWhole = false) => (
     <span className="flex flex-col min-w-0">
       <span className={cn('bw-button-sm', wrap || subWhole ? 'whitespace-normal' : 'truncate')} style={{ ...MONO, color }}>
         {main}
@@ -637,7 +648,12 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
         </div>
         {p.transpose && (
           <div className={row}>
-            <span className="bw-body">{t('Transpose')}</span>
+            <span className="flex flex-col min-w-0">
+              <span className="bw-body">{t('My key')}</span>
+              <span className="bw-label-xs text-white/60" style={MONO}>
+                {t('Only for you')}
+              </span>
+            </span>
             <span className="flex items-center gap-3">
               <button type="button" onClick={() => p.transpose!.set(p.transpose!.semitones - 1)} aria-label={t('Down a semitone')} className={round}>
                 <Minus className="w-5 h-5" />

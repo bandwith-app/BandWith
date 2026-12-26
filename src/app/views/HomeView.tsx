@@ -922,8 +922,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const QUICK_LABELS: Record<string, string> = {
     'Setlist & Repertoire': t('Repertoire'),
     'Band Members': t('Members'),
-    Inventory: t('Gear & inventory'),
-    'Task Templates': t('To-do lists'),
+    // The names of the Band page: the same place has the same name.
+    Inventory: t('Gear'),
+    'Task Templates': t('To-dos'),
     'Contracts & Riders': t('Contracts & docs'),
     'View Analytics': t('Analytics'),
   };
@@ -940,11 +941,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
       if (bandMembers === 1 && isAdmin) return { ...base, state: 'empty', line: t('Invite the people you play with') };
       return { ...base, state: 'filled', line: bandMembers === 1 ? t('1 member') : t('{count} members', { count: bandMembers }) };
     }
+    // The to-dos of every gig: nothing to set up, only what is due.
+    if (label === 'Task Templates') {
+      if (assetCounts?.templates === undefined || assetCounts.unread?.includes('TEMPLATES')) return { ...base, state: 'unknown' };
+      const due = assetParts?.TEMPLATES ?? [];
+      const words = due.map(statusPartText).join(' · ');
+      return { ...base, state: 'filled', line: words || t('What each gig still needs'), attention: due.filter((p) => p.attention).map(statusPartText).join(' · ') || undefined };
+    }
     const tool = (
       {
         'Setlist & Repertoire': ['REPERTOIRE', assetCounts?.repertoire, t('songs'), t('1 song'), t('The songs you play, with keys and lyrics')],
         Inventory: ['INVENTORY', assetCounts?.inventory, t('items'), t('1 item'), t('What you bring to every gig')],
-        'Task Templates': ['TEMPLATES', assetCounts?.templates, t('lists'), t('1 list'), t('Checklists to reuse for every gig')],
         'Contracts & Riders': ['DOCUMENTS', assetCounts?.documents, t('files'), t('1 file'), t('Contracts and riders, ready to sign')],
       } as Record<string, [AssetId, number | undefined, string, string, string]>
     )[label];
@@ -1117,8 +1124,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const setUpKnown = setUpTools.every((tool) => tool.state !== 'unknown');
   const noSongs = setUpTools.some((tool) => tool.key === 'Setlist & Repertoire' && tool.state === 'empty');
   const newEngine = !!isAdmin && setUpKnown && (noSongs || !!getStartedSteps);
+  // To-dos come with the dates: nothing to set up there.
+  const toSetUp = setUpTools.filter((tool) => tool.key !== 'Task Templates');
   const setUpProgress = newEngine && !getStartedSteps
-    ? { done: setUpTools.filter((tool) => tool.state === 'filled').length, total: setUpTools.length }
+    ? { done: toSetUp.filter((tool) => tool.state === 'filled').length, total: toSetUp.length }
     : null;
 
   // Unread numbers show "—" with an empty meter.

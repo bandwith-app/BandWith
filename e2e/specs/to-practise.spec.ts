@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { eventDetail, openCreate, openEvent, openRow } from '../support/flows';
-import { FOCUS, WEEKLY, isLaptop, liveDialog, openLive, openWithFocusSongs, savedNotes, sheet, type SeedNote } from '../support/live';
+import { FOCUS, WEEKLY, isLaptop, liveDialog, openLive, openSetlistView, openWithFocusSongs, savedNotes, sheet, type SeedNote } from '../support/live';
 import { leaveSong, openToPractise } from '../support/practice';
 import { songPage } from '../support/songs';
 
@@ -130,8 +130,8 @@ for (const role of ['admin', 'member'] as const) {
       }
       await app.check('rehearsal page, From last time');
 
-      if (isLaptop()) return; // the floor wedge has no song list
       await openLive(app);
+      await openSetlistView(app);
       const badge = liveDialog(app).getByRole('button', { name: app.t('From last time · {title}: {count}', { title: FOCUS[1], count: 1 }) });
       await badge.click();
       await expect(sheet(app, FOCUS[1])).toContainText(app.t('Tempo'));
