@@ -3,6 +3,7 @@ import { Minus, Plus } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { foldSemitones, prefersFlats, semitoneLabel, transposeKey } from '@/lib/transpose';
 import { useT } from '@/lib/i18n';
+import { myKeyOf } from '@/lib/songPage/myKey';
 import { setShift } from '@/lib/songPage/setKeys';
 
 /**
@@ -25,19 +26,8 @@ export const TransposeProvider: React.FC<{ semitones: number; songKey?: string |
 
 export const useTranspose = () => React.useContext(TransposeContext);
 
-const storeKey = (songId: string) => `bw-transpose:${songId}`;
 /** Tells the other readers of the same song (Stage mode under its Laptop pose wedge). */
 const CHANGED = 'bw:transpose';
-
-/** The key I read a song in goes with it onto my own version of it. */
-export const copyTranspose = (from: string, to: string): void => {
-  try {
-    const mine = localStorage.getItem(storeKey(from));
-    if (mine && localStorage.getItem(storeKey(to)) === null) localStorage.setItem(storeKey(to), mine);
-  } catch {
-    /* private mode: the song's own key */
-  }
-};
 
 /** A song's transposition on this device (kept per song, between sessions). */
 export function useSongTranspose(songId: string | null | undefined): [number, (n: number) => void] {
@@ -45,7 +35,7 @@ export function useSongTranspose(songId: string | null | undefined): [number, (n
   React.useEffect(() => {
     if (!songId) return setValue(0);
     try {
-      setValue(foldSemitones(parseInt(localStorage.getItem(storeKey(songId)) || '0', 10) || 0));
+      setValue(foldSemitones(parseInt(localStorage.getItem(myKeyOf(songId)) || '0', 10) || 0));
     } catch {
       setValue(0);
     }
@@ -64,8 +54,8 @@ export function useSongTranspose(songId: string | null | undefined): [number, (n
       setValue(next);
       if (!songId) return;
       try {
-        if (next) localStorage.setItem(storeKey(songId), String(next));
-        else localStorage.removeItem(storeKey(songId));
+        if (next) localStorage.setItem(myKeyOf(songId), String(next));
+        else localStorage.removeItem(myKeyOf(songId));
       } catch {
         /* private mode: only for this session */
       }

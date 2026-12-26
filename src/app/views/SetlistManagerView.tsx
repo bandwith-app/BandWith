@@ -281,7 +281,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   /** My song's sheet about its bands; `about`: opened at that one. */
   const [bandsSheetFor, setBandsSheetFor] = useState<{ songId: string; about?: string } | null>(null);
   /** My version is being made from the band's song on the page. */
-  const [making, setMaking] = useState(false);
   const linksOf = (songId: string) => (places?.links ?? []).filter((l) => l.song_id === songId);
   // Setlists are written by admins only (migration 074); members read them.
   const canEditSetlists = isAdmin;
@@ -2432,14 +2431,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   };
   // A band's song and mine: the one I have of it, or the way to make it.
   const inMySongs = !pageOwn && pageSong ? places?.links.find((l) => l.source_song_id === pageSong.id) : undefined;
-  const makeMine = async (song: Song) => {
-    if (making) return;
-    setMaking(true);
+  const makeMine = async (song: Song): Promise<string | null> => {
     const made = await makeMyVersion(song);
-    setMaking(false);
-    if (!alive.current) return;
-    if (made.song) showVersion(made.song);
-    else showAppToast(made.error!, 'error');
+    if (alive.current && made.song) showVersion(made.song);
+    return made.error;
   };
   /** Mine of the band's song on the page, in its place there; not read here yet: in My songs. */
   const openMine = () => {
@@ -2543,7 +2538,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             : places && pageSong
               ? { action: inMySongs || pageRow?.mine
                   ? { key: 'mine', label: t('Open my version'), hint: t('Only you play this one'), icon: <Lock />, more: true, onSelect: openMine }
-                  : { key: 'mine', label: t('Make my version'), hint: t('Only you see it'), icon: <Lock />, onSelect: () => void makeMine(pageSong) } }
+                  : { key: 'mine', label: t('Make my version'), hint: t('Only you see it'), icon: <Lock />, onSelect: () => undefined, work: () => makeMine(pageSong), working: t('Making…') } }
               : undefined
         }
       />

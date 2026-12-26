@@ -56,7 +56,7 @@ export const BringSheet: React.FC<{ open: boolean; onClose: () => void; links: S
     if (!band || busy) return;
     setBusy(true);
     setError(null);
-    const { data, error: e } = await bringSongs(band, what === 'songs' ? { songIds: [...picked] } : { setlistId: setlist ?? undefined });
+    const { data, error: e } = await bringSongs(band, what === 'songs' ? { songIds: [...picked] } : { setlistId: setlist ?? undefined }, links);
     setBusy(false);
     if (e || !data) return setError(userMessage(e, t('Couldn’t bring them. Try again.')));
     onBrought({ added: data.added, there: data.there, setlistId: data.setlist_id });

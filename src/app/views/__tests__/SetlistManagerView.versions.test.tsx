@@ -15,12 +15,12 @@ vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn(), light: vi.fn() } }));
 vi.mock('@/lib/offline/networkStatus', async (o) => ({ ...(await o<object>()), getIsNetworkOnline: () => true }));
-const svc = vi.hoisted(() => ({ getSongs: vi.fn(), getSetlist: vi.fn(), propose: vi.fn() }));
-vi.mock('@/lib/services/mySongs', async (o) => ({ ...(await o<object>()), proposeSong: svc.propose }));
+const svc = vi.hoisted(() => ({ getSongs: vi.fn(), getSetlist: vi.fn(), propose: vi.fn(), bring: vi.fn(), getSong: vi.fn() }));
+vi.mock('@/lib/services/mySongs', async (o) => ({ ...(await o<object>()), proposeSong: svc.propose, bringSongs: svc.bring }));
 vi.mock('@/lib/services/songs', () => ({
   getSongs: svc.getSongs,
   getSetlist: svc.getSetlist,
-  getSong: vi.fn(async () => ({ data: null, error: null })),
+  getSong: svc.getSong,
   getSetlists: vi.fn(async () => ({ data: [{ id: 'sl-1', band_id: 'vs', name: 'Rooftop set', song_count: 3 }], error: null })),
   getSongUsage: vi.fn(async () => null),
   getBandGenres: vi.fn(async () => ({ data: [], error: null })),
@@ -58,6 +58,8 @@ beforeEach(() => {
     readAll: vi.fn(), others: [], nameOf: (id: string) => (id === 'vs' ? 'Velvet Static' : ''), refresh: vi.fn(), failed: false, retry: vi.fn(),
   };
   svc.getSongs.mockResolvedValue({ data: songs, error: null });
+  svc.getSong.mockReset().mockResolvedValue({ data: null, error: null });
+  svc.bring.mockReset();
   svc.propose.mockReset().mockResolvedValue({ data: { status: 'added' }, error: null });
   svc.getSetlist.mockResolvedValue({
     data: { id: 'sl-1', band_id: 'vs', name: 'Rooftop set', songs: ['s1', 's2', 's3'].map((id, i) => ({ id: `ss-${i}`, setlist_id: 'sl-1', song_id: id, position: i, set_number: 1, key: null, song: songs.find((s) => s.id === id) })) },
@@ -131,5 +133,30 @@ describe('after a Save of mine', () => {
     fireEvent.click(within(sheet()!.closest<HTMLElement>('[role="dialog"]')!).getByRole('button', { name: 'Update Velvet Static' }));
     await waitFor(() => expect(svc.propose).toHaveBeenCalled());
     await waitFor(() => expect(isOnlyMine('m2')).toBe(false));
+  });
+});
+
+describe('Make my version, from the song’s Options', () => {
+  const row = () => (page.now as { mySongs: { action: { label: string; working: string; work: () => Promise<string | null> } } }).mySongs.action;
+  const open = async () => {
+    render(<SetlistManagerView onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Porch Song/ }));
+    await waitFor(() => expect(shown().song?.id).toBe('s1'));
+    expect([row().label, row().working]).toEqual(['Make my version', 'Making…']);
+  };
+
+  it('done: it opens in place', async () => {
+    svc.bring.mockResolvedValue({ data: { added: 1, there: 0, setlist_id: null }, error: null, links: [{ ...link, id: 'l1', song_id: 'm1', source_song_id: 's1' }] });
+    svc.getSong.mockResolvedValue({ data: song('m1', 'Porch Song', 'my-space'), error: null });
+    await open();
+    await React.act(async () => expect(await row().work()).toBeNull());
+    expect(shown().song?.id).toBe('m1');
+  });
+
+  it('it can’t: the row gets the words, and the band’s stays on the page', async () => {
+    svc.bring.mockResolvedValue({ data: null, error: { code: '', message: 'TypeError: Failed to fetch' }, links: null });
+    await open();
+    await React.act(async () => expect(await row().work()).toBe('Couldn’t make your version. Check your connection and try again.'));
+    expect(shown().song?.id).toBe('s1');
   });
 });

@@ -6,7 +6,9 @@
 import { supabase } from '../supabase';
 import { deviceAccount } from '../deviceAccount';
 import { flushLiveOutbox, readLiveOutbox } from '../liveOutbox';
-import { marksCopied } from '../songPage/myMarks';
+import { getIsNetworkOnline } from '../offline/networkState';
+import { copyMyKey, hasMyKey } from '../songPage/myKey';
+import { copiedMarksHere, marksCopied } from '../songPage/myMarks';
 import type { LinkState, SongFields, SongPart } from '../mySongs/versions';
 import { linkState } from '../mySongs/versions';
 import { t } from '../i18n';
@@ -20,6 +22,7 @@ export interface SongLink {
   band_id: string;
   band_name: string;
   source_song_id: string | null;
+  created_at?: string;
   base: SongFields;
   /** The band had a recording when I took its song (326). */
   recording?: boolean;
@@ -69,15 +72,46 @@ const sendMine = async (): Promise<void> => {
   await flushLiveOutbox(me, liveOutboxApi).catch(() => undefined);
 };
 
-/** A band's songs to my place, with my marks, notes and files on them. */
-export const bringSongs = async (bandId: string, what: { songIds?: string[]; setlistId?: string }) => {
+/** The key I read them in: onto the ones just made. One I had by that name keeps its own, and so does one taken before (`known`). */
+const copyMyKeys = async (links: SongLink[], known: readonly SongLink[]): Promise<void> => {
+  const had = new Set(known.map((l) => l.id));
+  const moved = links.filter((l) => !had.has(l.id) && l.source_song_id && hasMyKey(l.source_song_id) && !hasMyKey(l.song_id));
+  if (!moved.length) return;
+  const { data } = await supabase.from('songs').select('id, created_at').in('id', moved.map((l) => l.song_id));
+  const made = new Map(((data as { id: string; created_at: string }[] | null) ?? []).map((s) => [s.id, Date.parse(s.created_at)]));
+  // Made by the same call as its link: the server gives both one time.
+  for (const l of moved) if (l.created_at && made.get(l.song_id) === Date.parse(l.created_at)) copyMyKey(l.source_song_id!, l.song_id);
+};
+
+export interface Brought {
+  added: number;
+  there: number;
+  setlist_id: string | null;
+}
+/**
+ * A band's songs to my place, with my marks, notes and files on them, and my key. `known`: the links I had before.
+ * It ends when all of it is here, so what opens next is whole. `links`: as they are after it.
+ */
+export const bringSongs = async (bandId: string, what: { songIds?: string[]; setlistId?: string }, known: readonly SongLink[] = []): Promise<{ data: Brought | null; error: Error | null; links: SongLink[] | null }> => {
+  if (!getIsNetworkOnline()) return { data: null, error: new UserError(t('You’re offline. Try again when you have signal.')), links: null };
   await sendMine();
-  const res = await call<{ added: number; there: number; setlist_id: string | null }>('bw_bring_songs', { p_band_id: bandId, p_song_ids: what.songIds ?? null, p_setlist_id: what.setlistId ?? null });
-  if (res.data) {
-    void marksCopied();
-    mySongsChanged();
+  let { data, error } = await call<Brought>('bw_bring_songs', { p_band_id: bandId, p_song_ids: what.songIds ?? null, p_setlist_id: what.setlistId ?? null });
+  if (/not your band/i.test(error?.message ?? '')) error = new UserError(t('You’re no longer in this band'), { cause: error });
+  const answered = !error || !!(error as { code?: string }).code || error instanceof UserError;
+  if (error && answered) return { data: null, error, links: null };
+  const links = (await getSongLinks()).data ?? (await getSongLinks()).data;
+  // No answer, and yet they are there: only the answer was lost.
+  const ids = what.songIds ?? [];
+  if (error && ids.length && ids.every((id) => links?.some((l) => l.source_song_id === id))) {
+    data = { added: ids.length, there: 0, setlist_id: null };
+    error = null;
   }
-  return res;
+  if (!data) return { data, error, links };
+  const wanted = what.songIds && new Set(what.songIds);
+  const marks = marksCopied().then(copiedMarksHere);
+  await Promise.all([marks, copyMyKeys((links ?? []).filter((l) => l.band_id === bandId && (!wanted || wanted.has(l.source_song_id ?? ''))), known).catch(() => undefined)]);
+  mySongsChanged();
+  return { data, error: null, links };
 };
 
 /**
