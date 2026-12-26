@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { tempoLines } from '../../songClock';
 import { msForBeats } from '../../tempoMap';
 import { findTempo, tempoOf, type FoundTempo } from '../find';
 import { LISTEN_RATE } from '../hear';
@@ -101,8 +102,37 @@ describe('findTempo: tempo changes', () => {
   it('a steady song is one line, not one per bar', () => {
     const t = new Tape(120);
     t.play(0.2, { bpm: 124, bars: 60 });
-    const long = find(t).segments;
-    expect(long.length).toBeLessThanOrEqual(2);
+    expect(find(t).segments).toHaveLength(1);
+  });
+
+  it.each([
+    [40, 0.777, 126, 20, 0.82],
+    [42, 1.844, 80, 13, 1.13],
+    [35, 0.697, 109, 15, 1.26],
+  ])('the last hit, that rings, falls a little early or late (%ds): no change', (seconds, from, bpm, bars, late) => {
+    const t = new Tape(seconds);
+    const end = t.play(from, { bpm, bars });
+    t.tone(end, 2, 110, 0.3);
+    t.snare(end + (late * 60) / bpm, 0.3);
+    const f = find(t);
+    expect(f.segments).toHaveLength(1);
+    near(f.bpm, bpm, 0.2);
+  });
+
+  it('a few beats of their own at the end are no tempo; a last chorus is, and so is a first verse', () => {
+    const beats = [500];
+    const play = (n: number, gap: number) => {
+      for (let i = 0; i < n; i++) beats.push(beats[beats.length - 1] + gap);
+    };
+    play(60, 500);
+    for (const loose of [[430], [600, 640, 700]]) {
+      const got = [...beats];
+      for (const gap of loose) got.push(got[got.length - 1] + gap);
+      expect(segmentsOf(got).map((s) => Math.round(s.bpm))).toEqual([120]);
+    }
+    play(24, 560);
+    expect(tempoLines(segmentsOf(beats)).map((l) => l.bpm)).toEqual([120, 107]);
+    expect(tempoLines(segmentsOf(beats.map((ms) => beats[beats.length - 1] - ms).reverse())).map((l) => l.bpm)).toEqual([107, 120]);
   });
 
   it('a medley: each song’s tempo from where it starts, and the song is called by the first', () => {

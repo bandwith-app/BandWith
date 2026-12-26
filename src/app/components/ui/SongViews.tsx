@@ -23,6 +23,7 @@ import { ScorePane } from '@/app/components/score/ScorePane';
 import type { SongScore } from '@/lib/score/parts';
 import { OPENS_KEY, SONG_PREFS, songPrefsChanged, useBandMarks, useRepeatSigns } from '@/lib/songPage/prefs';
 import { wholeChart } from '@/lib/ireal';
+import { useReadNow } from '@/lib/readNow';
 import { hasRoad, writtenOut } from '@/lib/songPage/play';
 import { LyricsText } from './LyricsViewer';
 import { useTranspose } from './Transpose';
@@ -304,6 +305,7 @@ export function bodyChordSource(song: SongContent, view: SongView): 'chart' | 'l
 
 /** A song in the chosen view (or the nearest one it has), with what the band wrote on it (unless "Band marks" is off). */
 export const SongBody: React.FC<SongBodyProps> = (p) => {
+  useReadNow(p.songId);
   const v2 = useSongPageV2();
   const on = useBandMarks();
   const { lyrics, marks } = p.song;

@@ -3,7 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { onAppResume } from '@/lib/appResume';
 import { onConnectionChange } from '@/lib/connection';
 import { LIVE_PACK_REFRESH_EVENT, packRowFromItem, upcomingOccurrences, type LivePackItem } from '@/lib/livePack';
-import { runLivePackPrefetch, type PrefetchEvent } from '@/lib/livePackStore';
+import { askTonight, runLivePackPrefetch, type PrefetchEvent } from '@/lib/livePackStore';
 import { LIVE_PACK_CHOICE_EVENT, hasAnswered, readChoice, waitsForWifi, writeChoice } from '@/lib/livePackConsent';
 import { readProfileAuto } from '@/lib/livePackStatus';
 import { t } from '@/lib/i18n';
@@ -42,6 +42,9 @@ export function prefetchListFrom(events: PrefetchSource[], now: Date = new Date(
     row: packRowFromItem(e),
   }));
 }
+
+/** How often it is seen whether tonight's gig is due to be asked about: soon enough for the pause between two songs. */
+const LOOK_MS = 15_000;
 
 export function useLivePackPrefetch(
   events: PrefetchSource[],
@@ -116,6 +119,24 @@ export function useLivePackPrefetch(
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+
+  // Tonight's gig, with the app in front all evening: a score added after "ready" is noticed (askTonight says when).
+  useEffect(() => {
+    if (!userId || !on) return;
+    let timer: number | undefined;
+    const look = () => void askTonight({ userId, events: prefetchListFrom(ref.current.events), unknownTitle: t('Unknown Song') }).catch(() => undefined);
+    // In the background nothing is asked: the timer stops too.
+    const front = () => {
+      window.clearInterval(timer);
+      if (document.visibilityState === 'visible') timer = window.setInterval(look, LOOK_MS);
+    };
+    front();
+    document.addEventListener('visibilitychange', front);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', front);
+    };
+  }, [userId, on]);
 
   // Answered "keep it automatic" on another device: this one follows.
   useEffect(() => {

@@ -35,6 +35,7 @@ import { transferHttpStatus } from './fileTransferError';
 import { playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
 import { downloadWhole, isMissing, isPart, sizeOnServer, sweepParts } from './nativeDownload';
 import { SAVED_AUDIO_CHANGED } from './savedAudioEvent';
+import { noteRoomMade } from './deviceRoom';
 import { sessionUserId } from './sessionUser';
 import { folderOf, noteSavedAudio, replacedAudio, savedAudioBands } from './savedAudioBands';
 
@@ -1144,7 +1145,10 @@ export async function removeSavedAudio(ref: string): Promise<boolean> {
       await idb('readwrite', (s) => s.delete(webKey(me, key)));
     }
     const gone = !(await audioHere([ref])).has(ref);
-    if (gone) savedChanged();
+    if (gone) {
+      noteRoomMade();
+      savedChanged();
+    }
     return gone;
   } catch {
     return false;
@@ -1166,6 +1170,7 @@ export async function removeAllSavedAudio(): Promise<void> {
       if (String(k).startsWith(`${ownerDir(me)}/`)) await idb('readwrite', (s) => s.delete(k));
     }
   }).catch(() => undefined);
+  noteRoomMade();
   savedChanged();
 }
 

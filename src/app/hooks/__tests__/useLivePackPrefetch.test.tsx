@@ -5,7 +5,9 @@ const h = vi.hoisted(() => ({ runs: [] as Array<{ force?: string[]; events?: Arr
 // getPlatform too: without it the flags can't be read and stay at their default (on).
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => true, getPlatform: () => 'android' } }));
 vi.mock('@/lib/appResume', () => ({ onAppResume: () => () => undefined }));
+const night = vi.hoisted(() => ({ asks: 0 }));
 vi.mock('@/lib/livePackStore', () => ({
+  askTonight: async () => void night.asks++,
   runLivePackPrefetch: async (a: { force?: string[]; events?: Array<{ eventId: string; date: string; status?: string }> }) => {
     h.runs.push(a.force ? { force: a.force } : { events: a.events });
     return 0;
@@ -98,5 +100,29 @@ describe('useLivePackPrefetch', () => {
     h.profileAuto = true;
     renderHook(() => useLivePackPrefetch([], 'u-2', null));
     await waitFor(() => expect(readChoice('u-2').auto).toBe(true));
+  });
+
+  it('in front all evening: tonight is looked at now and then, never in the background nor switched off', async () => {
+    const show = (v: string) => {
+      Object.defineProperty(document, 'visibilityState', { value: v, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+    const minute = async () => {
+      night.asks = 0;
+      await act(async () => void (await vi.advanceTimersByTimeAsync(60_000)));
+      return night.asks;
+    };
+    try {
+      renderHook(() => useLivePackPrefetch([], 'u-1', ['b-1']));
+      expect(await minute()).toBe(4);
+      show('hidden');
+      expect(await minute()).toBe(0);
+      show('visible');
+      expect(await minute()).toBe(4);
+      act(() => __setAppFlagsForTest({ live_pack: false }));
+      expect(await minute()).toBe(0);
+    } finally {
+      Reflect.deleteProperty(document, 'visibilityState');
+    }
   });
 });

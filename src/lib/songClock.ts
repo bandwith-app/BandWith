@@ -102,6 +102,9 @@ export interface TempoLine {
 const near = (a: number, b: number) => Math.abs(a - b) <= Math.max(2, 0.018 * Math.max(a, b));
 /** A tempo held for less than this is on the way to the next one, not a tempo of its own. */
 const HELD_MS = 4_000;
+/** Nor is it one when the song opens with it for less than this many beats, close to the one it settles on: a band finding its feet. */
+const SETTLES_BEATS = 12;
+const settling = (l: { held: number; bpm: number }, next: { bpm: number }) => (l.held * l.bpm) / 60_000 < SETTLES_BEATS && Math.abs(Math.log(l.bpm / next.bpm)) < 0.1;
 
 /**
  * The tempo in a few lines a musician reads: "118", or "118, from 1:32 128". A map made from a click track has a
@@ -134,7 +137,7 @@ export function tempoLines(segments: readonly TempoSegment[], bar1 = 0): TempoLi
         last.held += l.held;
         last.sum += l.sum;
       }
-    } else if (last && last.held < HELD_MS) kept[kept.length - 1] = { ...l, at: last.at, from: last.from, count: l.from + l.count - last.from };
+    } else if (last && (last.held < HELD_MS || (kept.length === 1 && settling(last, l)))) kept[kept.length - 1] = { ...l, at: last.at, from: last.from, count: l.from + l.count - last.from };
     else kept.push({ ...l });
   }
   return kept.map(({ held, sum, ...l }) => ({ ...l, bpm: Math.round(sum / held) }));
