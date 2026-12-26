@@ -1485,17 +1485,17 @@ const music: AreaModule = {
           type: "steps",
           title: "Open Live",
           items: [
-            "Open an upcoming band gig and tap the **Play** button at the top right (**Open Live**). On gig day it is the big button at the bottom of the gig instead.",
+            "Open an upcoming band gig and tap **Live** at the top right. On the gig day it is the big button at the bottom, **Open Live**.",
             "Or, on Home on the day of the gig, tap **Live** on the **Next up** card.",
-            "An upcoming band rehearsal has the same **Open Live** button.",
-            "To leave, tap **Options**, then **Exit live**.",
+            "An upcoming band rehearsal opens in Live the same way.",
+            "To leave, tap X (**Exit Live**) at the top right, or **Exit Live** in **Options**.",
           ],
         },
         {
           type: "list",
           title: "What is on the screen",
           items: [
-            "Live opens on the current song. A strip at the top shows the song's place in the setlist and its title, for example “04/12 Superstition”, then **Next** with the next song's title, or **Last song**.",
+            "Live opens on the current song. A strip at the top shows who leads, the song’s place in the setlist and its title, the key and the BPM, then **Next** with the next song’s title, or **Last song**.",
             "The song fills the middle, in the view you picked. It follows the band as the song changes.",
             "Three buttons sit at the bottom: **Prev**, **Next** and, between them, one that changes with your role. The admin who leads sees **Play**, **Stop** (in a rehearsal, **Pause**), or **Leading** on a song with no BPM. A member sees **Following**, **Back now** or **Follow**.",
             "The round button on the strip is **Options**. Everything you don't need on every beat is there.",
@@ -1508,7 +1508,7 @@ const music: AreaModule = {
           items: [
             "Tap the strip to open the setlist. It shows **Live · …** with the date, the gig title, venue and city.",
             "The run of show: Load in, Soundcheck, Show and End with their times, on the clock of your language (in English, “9 PM”). The next one is highlighted as **Next · …**; past ones fade.",
-            "The **Setlist** with numbers, titles, key and duration. The current song is highlighted. Songs struck off for tonight are crossed out and counted beside **Setlist**.",
+            "The **Setlist** with numbers, titles, key and duration. The current song is highlighted. Songs skipped tonight are crossed out.",
             "**Prev** and **Next** are at the bottom, with the **Beat light** button between them and, for the admin who leads, **Play**.",
             "To go back to the song, tap the tab named after your song view (**Lyrics**, **Lyrics & chords** or **Chord chart**), beside **Setlist**.",
             "Where there is room (a phone on its side, a tablet in landscape, a dual-screen device open like a book), the setlist stays in a column beside the song instead. Tap a song there to go to it.",
@@ -1520,12 +1520,12 @@ const music: AreaModule = {
           items: [
             "The song's view: **Lyrics**, **Lyrics & chords**, **Chord chart** or **Big chords**. Only the views the song has are offered. The first three are shared with the song reader; **Big chords** shows only the chord to play now and the next one, very large, on a song with chords and a BPM.",
             "**Text size**: − and + make the song's text smaller or bigger.",
-            "**Transpose**: − and + move the chords a semitone for yourself. Only your screen changes.",
+            "**My key**: − and + move the chords a semitone, only for you.",
             "**Moving highlight**: while the band plays, the chord to play now and the line being sung light up. It is on to start with; turn it off to hide it on this device (see [[follow-the-tempo]]).",
             "**Beat light** and **Count-in**, under **For rehearsals** (see [[stage-click]] and [[count-in]]).",
             "**My notes** shows your private notes over the band's version.",
             "**Full screen** gives Live the whole screen: the phone's status bar goes and, in a browser, the browser's own bars where it allows it. The strip and the buttons stay.",
-            "**Exit live** closes Live.",
+            "**Exit Live** closes Live.",
           ],
         },
         {
@@ -1534,9 +1534,9 @@ const music: AreaModule = {
           items: [
             "The same screen, with the rehearsal's title and date in the setlist.",
             "The setlist is the rehearsal's focus songs, in their order. With none picked it says “No songs picked for this rehearsal yet.”",
-            "Lyrics, chords, transpose, text size, the beat light and My notes work as on a gig.",
+            "Lyrics, chords, **My key**, text size, the beat light and **My notes** work as on a gig.",
             "The admin leads and members follow, over the internet and over Bluetooth, as on a gig. Everyone on the rehearsal can open it.",
-            "No run of show (no load in, soundcheck, show or end times) and no striking songs off for tonight.",
+            "No run of show (no load-in, soundcheck, show or end times) and no **Skip a song**.",
           ],
         },
         { type: "shot", id: "music-song-only", caption: "Live on a song: the strip at the top, the song with its chords, and Prev, the middle button and Next at the bottom." },
@@ -1594,7 +1594,7 @@ const music: AreaModule = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Leads: starts each song with **Play**, moves the band's current song, reorders the setlist by holding and dragging a song, strikes songs off for tonight and starts the band's beat light. See [[lead-stage-mode]]." },
+            { role: "admin", text: "Leads: starts each song with **Play**, moves the band’s current song, reorders the setlist by holding and dragging a song, skips a song tonight and starts the band’s beat light. See [[lead-stage-mode]]." },
             { role: "member", text: "Follows the leader, looks at another song for a moment, or stays on their own. See [[follow-in-stage-mode]]." },
             { role: "deputy", text: "No Live for subs: once booked, they only read the setlist of that gig and the songs of its rehearsals." },
           ],
@@ -1605,7 +1605,7 @@ const music: AreaModule = {
     {
       id: "lead-stage-mode",
       title: "Lead the band in Live",
-      summary: "As admin, start each song with Play, move the current song for everyone, change the order live and strike off songs you won't play.",
+      summary: "As admin, start each song with Play, move the band to another song, change the order and skip a song tonight.",
       roles: ["admin"],
       kind: "task",
       keywords: ["leader", "play", "next song", "reorder live", "drag", "strike", "skip a song", "remove a song tonight", "band follows", "live sync", "sync here", "undo"],
@@ -1620,7 +1620,7 @@ const music: AreaModule = {
             "In a rehearsal the button becomes **Pause** instead. It stops the song for everyone, the stage manager's audio too, and keeps the line lit: members read **Paused**. **Resume** counts the band in and goes on from the start of that bar, written under the button (“Chorus · Bar 2”); **From the top** starts again from bar 1. To resume from another place, hold that line and tap **Yes, from here**. A section on **Hold** goes on repeating after **Resume**. Another song, or closing Live, forgets the pause. A gig has **Stop** only.",
             "To jump to any song, tap the strip at the top to open the setlist and tap the song (**Go to …**).",
             "To change the order, hold a song in the setlist until it lifts, drag it to its new place and let go. A quick swipe still scrolls the list, and a tap still makes the song current.",
-            "To skip a song tonight, tap the round − button at the end of its row in the setlist (**Strike … off tonight**). The title is crossed out and **Prev** / **Next** jump over it. Tap + (**Bring back …**) to put it back.",
+            "To skip a song tonight, tap **Skip a song** above the setlist, then **Skip** next to the song. The title is crossed out and **Prev** / **Next** jump over it. **Bring back** next to it puts it back.",
           ],
         },
         {
@@ -1642,7 +1642,7 @@ const music: AreaModule = {
             "Closing Live saves a move still waiting for its save.",
             "Closing Live also ends a count-in, the beat light and a song you started with **Play**, on every phone, over the internet and over Bluetooth.",
             "If several admins lead at once, the newest move wins.",
-            "Striking a song off is for tonight only: the gig's setlist keeps it. Members following you see it crossed out and skip it too, over the internet or Bluetooth. Your phone remembers the struck songs for that gig if you close Live and open it again.",
+            "Skipping a song is for tonight only: the gig’s setlist keeps it. Members following you see it crossed out and skip it too, over the internet or Bluetooth. Your phone remembers it for that gig if you close Live and open it again.",
           ],
         },
         {
@@ -1664,7 +1664,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open Live on the gig. You follow the leader: the middle button at the bottom says **Following**.",
+            "Open Live on the gig. You follow the leader: the middle button at the bottom says **Following**. Until the leader is there it says **Waiting for leader**.",
             "Your current song, lyrics and chords change when the admin moves on. While the band plays, the highlight moves with the music.",
             "To look at another song, tap **Prev** or **Next**, swipe the song sideways, or tap the strip and pick a song. The strip says **Looking** and the button says **Back now**, with the seconds left under it.",
             "After 8 seconds your screen goes back to the leader's song by itself. Every touch starts the 8 seconds again. Tap **Back now** to go back at once.",

@@ -20,8 +20,8 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "Die Leiste oben",
         items: [
-          "Der Platz des Songs in der Setlist und sein Titel, zum Beispiel „04/12 Superstition“. Ein für heute gestrichener Song ist durchgestrichen.",
-          "Unter dem Titel **Weiter** und der Titel des nächsten Songs, oder **Letzter Song**. Für heute gestrichene Songs werden übersprungen.",
+          "Ganz oben klein, wer führt: **Du leitest** für den Admin, **Du folgst** und der Name des Leaders für Mitglieder. Darunter der Platz des Songs in der Setlist und sein Titel, zum Beispiel 04/12 Superstition. Ein heute ausgelassener Song ist durchgestrichen.",
+          "Unter dem Titel stehen Tonart und BPM, dann **Weiter** und der Titel des nächsten Songs oder **Letzter Song**. Heute ausgelassene Songs zählen nicht.",
           "Ein dünner Balken mit einem Stück pro Teil des Songs. Während die Band spielt, leuchtet der Teil, der gerade läuft.",
           "Tippe auf die Leiste, um die Setlist zu öffnen. Du folgst dem Leader weiter, während du sie liest.",
           "Rechts sind zwei runde Tasten: **Optionen** und X (**Live beenden**). Auf einem sehr schmalen Bildschirm ist nur **Optionen** da, mit dem Ausgang darin.",
@@ -95,7 +95,7 @@ export const liveV2Texts: AreaText['articles'] = [
             "Die Ansicht des Songs. Angeboten werden nur die Ansichten, die dieser Song hat. **Große Akkorde** zeigt den Akkord für jetzt und den nächsten sehr groß anstelle des Songs. Sie wird für einen Song mit Akkorden und BPM angeboten, und die Wahl bleibt auf diesem Gerät.",
           ],
           ["**Textgröße**", "− und + machen den Text des Songs kleiner oder größer."],
-          ["**Transponieren**", "− und + verschieben die Akkorde auf deinem Bildschirm um einen Halbton nach unten oder oben. Erscheint, wenn der Song Akkorde hat."],
+          ["**Meine Tonart**", "− und + verschieben die Akkorde um einen Halbton nach unten oder oben, nur für dich. Zu sehen, wenn der Song Akkorde hat."],
           ["**Arrangement**", "Nur Admins: die Reihenfolge, in der die Teile des Songs gespielt werden (siehe [[live-v2-arrangement]])."],
           ["**Mitlaufende Markierung**", "Eingeschaltet leuchtet der Akkord für jetzt auf, während die Band spielt. Ausgeschaltet ist er auf diesem Gerät verborgen (siehe [[live-v2-chords-on-the-beat]])."],
           ["**Nächsten Akkord zeigen**", "**Aus**, **½ Schlag** oder **1 Schlag**: wie früh der nächste Akkord umrandet wird, auf diesem Gerät."],
@@ -187,7 +187,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Wenn du Live öffnest, folgst du dem Leader. Der Song auf deinem Bildschirm wechselt, wenn der Leader weitergeht, und während die Band spielt, läuft die Markierung mit der Musik mit. Ein Schalter gilt für beides: die mittlere Taste, **Du folgst**.",
+        text: "Wenn du Live öffnest, folgst du dem Leader. Noch niemand da? In der Mitte steht **Warte auf Leader**, und du blätterst selbst. Sobald der Leader da ist, wechselt der Song auf deinem Bildschirm mit ihm, und während die Band spielt, läuft die Markierung mit der Musik. Ein Schalter gilt für beides: der Button in der Mitte, **Du folgst**.",
       },
       {
         type: "steps",
@@ -269,7 +269,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Es gibt vier Wege, in Live zu einem anderen Song zu gehen. Für heute gestrichene Songs werden übersprungen.",
+        text: "In Live gibt es vier Wege zu einem anderen Song. Heute ausgelassene Songs werden übersprungen.",
       },
       {
         type: "list",
@@ -318,7 +318,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Wenn der Einstieg dich nennt, über dein Konto oder das Instrument, das du spielst, ist die Karte mit der Markierungsfarbe gefüllt und zeigt **Du fängst an**.",
           "Die Setlist eines Gigs kann für einen Song einen eigenen Einstieg haben. Er gilt vor dem des Songs, Angabe für Angabe.",
           "Auf dem letzten Schlag des Einzählens zeigt **Erster Akkord** den Akkord des Einstiegs, sonst den ersten Akkord des Songs.",
-          "Für heute gestrichene Songs werden übersprungen: Die Karte gilt dem nächsten Song, den die Band spielt.",
+          "Heute ausgelassene Songs zählen nicht: Die Karte zeigt den nächsten Song, den die Band spielt.",
           "Der letzte Song hat keine Karte. Wenn er zu Ende gespielt ist, zeigt der Bildschirm **Ende der Setlist**.",
         ],
       },

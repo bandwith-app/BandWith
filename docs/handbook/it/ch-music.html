@@ -785,10 +785,10 @@
   <p>Una schermata nera, leggibile a colpo d'occhio, per suonare: testo o accordi del brano corrente, la setlist e, il giorno del gig, il programma della serata. Funziona ai gig e alle prove.</p>
   <p class="steps-title">Aprire Live</p>
   <ol class="steps">
-    <li>Aprire un gig della band in programma e toccare il pulsante <b class="ui">Play</b> in alto a destra (<b class="ui">Open Live</b>). Il giorno del gig è invece il pulsante grande in fondo al gig.</li>
+    <li>Aprire un gig di band in arrivo e toccare <b class="ui">Live</b> in alto a destra. Il giorno del gig è il pulsante grande in basso, <b class="ui">Open Live</b>.</li>
     <li>In alternativa, il giorno del gig, toccare <b class="ui">Live</b> nella scheda <b class="ui">Next up</b> della Home.</li>
     <li>Una prova della band in programma ha lo stesso pulsante <b class="ui">Open Live</b>.</li>
-    <li>Per uscire, toccare <b class="ui">Options</b>, poi <b class="ui">Exit live</b>.</li>
+    <li>Per uscire, toccare <b class="ui">Options</b>, poi <b class="ui">Exit Live</b>.</li>
   </ol>
   <p class="steps-title">Cosa c’è sullo schermo</p>
   <ul>
@@ -802,7 +802,7 @@
   <ul>
     <li>Toccare la striscia per aprire la setlist. Mostra <b class="ui">Live · …</b> con la data, il titolo del gig, il locale e la città.</li>
     <li>Il programma della serata: Load in, Soundcheck, Show ed End con i loro orari, nel formato della lingua dell'app (in inglese, “9 PM”). Il prossimo momento è evidenziato come <b class="ui">Next · …</b>, quelli passati sono attenuati.</li>
-    <li>La <b class="ui">Setlist</b> con numeri, titoli, tonalità e durata. Il brano corrente è evidenziato. I brani tolti per la serata sono barrati e contati accanto a <b class="ui">Setlist</b>.</li>
+    <li>La <b class="ui">Setlist</b> con numeri, titoli, tonalità e durata. Il brano corrente è evidenziato. I brani saltati stasera sono barrati.</li>
     <li><b class="ui">Prev</b> e <b class="ui">Next</b> sono in basso, con in mezzo il pulsante <b class="ui">Beat light</b> e, per l'admin che guida, <b class="ui">Play</b>.</li>
     <li>Per tornare al brano, toccare accanto a <b class="ui">Setlist</b> la scheda con il nome della vista (<b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b> o <b class="ui">Chord chart</b>).</li>
     <li>Dove c'è spazio (telefono in orizzontale, tablet in orizzontale, dispositivo a doppio schermo aperto a libro), la setlist resta invece in una colonna accanto al brano. Toccare un brano lì per andarci.</li>
@@ -811,12 +811,12 @@
   <ul>
     <li>La vista del brano: <b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Chord chart</b> o <b class="ui">Big chords</b>. Sono offerte solo le viste che il brano ha. Le prime tre sono condivise con il lettore; <b class="ui">Big chords</b> mostra solo l'accordo da suonare ora e il successivo, molto grandi, su un brano con accordi e BPM.</li>
     <li><b class="ui">Text size</b>: − e + rimpiccioliscono o ingrandiscono il testo del brano.</li>
-    <li><b class="ui">Transpose</b>: − e + spostano gli accordi di un semitono per sé. Cambia solo il proprio schermo.</li>
+    <li><b class="ui">My key</b>: − e + spostano gli accordi di un semitono, solo per chi li cambia.</li>
     <li><b class="ui">Moving highlight</b>: mentre la band suona, l'accordo da suonare ora e la riga cantata si illuminano. È attivo all'inizio; spegnerlo per nasconderlo su questo dispositivo (vedi <a data-ref="follow-the-tempo">Seguire il tempo</a>).</li>
     <li><b class="ui">Beat light</b> e <b class="ui">Count-in</b>, sotto <b class="ui">For rehearsals</b> (vedi <a data-ref="stage-click">La luce del tempo in Live</a> e <a data-ref="count-in">Contare l'attacco della band</a>).</li>
     <li><b class="ui">My notes</b> mostra le note private sopra la versione della band.</li>
     <li><b class="ui">Full screen</b> dà a Live tutto lo schermo: sparisce la barra di stato del telefono e, nel browser, anche le barre del browser dove lo permette. La striscia e i pulsanti restano.</li>
-    <li><b class="ui">Exit live</b> chiude Live.</li>
+    <li><b class="ui">Exit Live</b> chiude Live.</li>
   </ul>
   <p class="steps-title">A una prova</p>
   <ul>
@@ -824,7 +824,7 @@
     <li>La setlist sono i brani da provare (focus songs), nel loro ordine. Se non ne è stato scelto nessuno compare <b class="ui">“No songs picked for this rehearsal yet.”</b></li>
     <li>Testo, accordi, trasposizione, dimensione del testo, luce del tempo e My notes funzionano come in un gig.</li>
     <li>L'admin guida e i membri seguono, via internet e via Bluetooth, come in un gig. Chiunque sia nella prova può aprirlo.</li>
-    <li>Niente programma della serata (né orari di load in, soundcheck, show o fine) e niente brani tolti per la serata.</li>
+    <li>Niente programma della serata (niente orari di load-in, soundcheck, show o fine) e niente <b class="ui">Skip a song</b>.</li>
   </ul>
   <figure class="shot" data-shot="music-song-only" data-device="phone"><figcaption>Live su un brano: la striscia in alto, il brano con gli accordi e Prev, il pulsante centrale e Next in basso.</figcaption></figure>
   <figure class="shot" data-shot="music-rehearsal-live" data-device="phone"><figcaption>Live a una prova: i brani da provare e gli accordi del brano corrente, senza programma della serata.</figcaption></figure>
@@ -867,14 +867,14 @@
     <li>Senza internet e senza copia sul dispositivo compare <b class="ui">“Offline: the setlist couldn’t be loaded.”</b> con <b class="ui">Try again</b>.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Guida: avvia ogni brano con <b class="ui">Play</b>, sposta il brano corrente della band, riordina la setlist tenendo premuto e trascinando un brano, toglie brani per la serata e avvia la luce del tempo della band (vedi <a data-ref="lead-stage-mode">Guidare la band in Live</a>).</div>
+    <div data-role="admin">Guida: avvia ogni brano con <b class="ui">Play</b>, sposta il brano corrente della band, riordina la scaletta tenendo premuto e trascinando un brano, salta un brano per stasera e avvia la luce del tempo della band (vedi <a data-ref="lead-stage-mode">guidare la band in Live</a>).</div>
     <div data-role="member">Segue il leader, guarda per un momento un altro brano, o resta per conto proprio (vedi <a data-ref="follow-in-stage-mode">Seguire il leader in Live</a>).</div>
     <div data-role="deputy">Niente Live per i sostituti: una volta confermati, leggono solo la setlist di quel gig e i brani delle sue prove.</div>
   </div>
   <figure class="shot" data-shot="music-stage" data-device="phone"><figcaption>Live il giorno del gig: programma, setlist e Prev / Next.</figcaption></figure>
 
   <h3 id="art-lead-stage-mode" data-roles="admin">Guidare la band in Live</h3>
-  <p>L'admin avvia ogni brano con Play, sposta il brano corrente per tutti, cambia l'ordine dal vivo e toglie i brani che non si suonano.</p>
+  <p>Da admin si avvia ogni brano con <b class="ui">Play</b>, si sposta la band su un altro brano, si cambia l’ordine e si salta un brano per stasera.</p>
   <ol class="steps">
     <li>Aprire Live sul gig. Si apre sul primo brano, o su quello dove si era se Live è stato chiuso la sera stessa: <b class="ui">Start from the top</b> riporta la band al primo. Il pulsante centrale in basso dice <b class="ui">Play</b>.</li>
     <li>Toccare <b class="ui">Next</b> o <b class="ui">Prev</b>, o scorrere il brano di lato, per portare la band al brano successivo o precedente. Dopo uno scorrimento compare per 3 secondi <b class="ui">Undo: back to …</b>.</li>
@@ -882,7 +882,7 @@
     <li>In prova il pulsante diventa invece <b class="ui">Pause</b>. Ferma il brano per tutti, compreso l'audio della regia, e lascia accesa la riga: i membri leggono <b class="ui">Paused</b>. <b class="ui">Resume</b> dà il count-in e riprende dall'inizio di quella battuta, scritta sotto il pulsante (“Chorus · Bar 2”); <b class="ui">From the top</b> riparte dalla battuta 1. Per riprendere da un altro punto si tiene premuta quella riga e si tocca <b class="ui">Yes, from here</b>. Una sezione in <b class="ui">Hold</b> continua a ripetersi dopo <b class="ui">Resume</b>. Un altro brano, o la chiusura di Live, dimentica la pausa. In concerto c'è solo <b class="ui">Stop</b>.</li>
     <li>Per saltare a un brano qualsiasi, toccare la striscia in alto per aprire la setlist e toccare il brano (<b class="ui">Go to …</b>).</li>
     <li>Per cambiare l'ordine, tenere premuto un brano nella setlist finché si solleva, trascinarlo al nuovo posto e rilasciare. Uno scorrimento rapido fa ancora scorrere l'elenco, e un tocco rende ancora corrente il brano.</li>
-    <li>Per saltare un brano stasera, toccare il pulsante tondo − in fondo alla sua riga nella setlist (<b class="ui">Strike … off tonight</b>). Il titolo viene barrato e <b class="ui">Prev</b> / <b class="ui">Next</b> lo saltano. Toccare + (<b class="ui">Bring back …</b>) per rimetterlo.</li>
+    <li>Per saltare un brano stasera, toccare <b class="ui">Skip a song</b> sopra la scaletta, poi <b class="ui">Skip</b> accanto al brano. Il titolo viene barrato e <b class="ui">Prev</b> / <b class="ui">Next</b> lo scavalcano. <b class="ui">Bring back</b> lì accanto lo rimette.</li>
   </ol>
   <table class="grid">
     <thead><tr><th>Stato nella setlist</th><th>Significato</th></tr></thead>
@@ -900,7 +900,7 @@
     <li>Chiudendo Live viene salvato anche uno spostamento ancora in attesa.</li>
     <li>Chiudendo Live si fermano anche il count-in, la luce del tempo e un brano avviato con <b class="ui">Play</b>, su tutti i telefoni, via internet e via Bluetooth.</li>
     <li>Se più admin guidano contemporaneamente, prevale lo spostamento più recente.</li>
-    <li>Togliere un brano vale solo per la serata: la setlist del gig lo conserva. I membri che seguono lo vedono barrato e lo saltano anche loro, via internet o Bluetooth. Il telefono ricorda i brani tolti per quel gig anche se si chiude e si riapre Live.</li>
+    <li>Saltare un brano vale solo per stasera: la scaletta del gig lo conserva. I membri che seguono lo vedono barrato e lo saltano anche loro, via internet o Bluetooth. Il telefono del leader se lo ricorda per quel gig se Live viene chiuso e riaperto.</li>
   </ul>
   <aside class="note tip">Il telefono del leader va tenuto sbloccato: Live mantiene lo schermo acceso, e un telefono bloccato interrompe la sincronizzazione della band.</aside>
 

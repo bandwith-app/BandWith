@@ -1488,17 +1488,17 @@ const music: AreaText = {
           type: "steps",
           title: "Ouvrir Live",
           items: [
-            "Ouvre un concert du groupe à venir et touche le bouton **Lecture** en haut à droite (**Ouvrir Live**). Le jour du concert, c’est plutôt le grand bouton en bas du concert.",
+            "Ouvre un concert de groupe à venir et touche **Live** en haut à droite. Le jour du concert, c’est le grand bouton du bas, **Ouvrir Live**.",
             "Ou, le jour du concert, touche **Live** sur la carte **À suivre** de l’accueil.",
-            "Une répétition du groupe à venir a le même bouton **Ouvrir Live**.",
-            "Pour quitter, touche **Options**, puis **Quitter le live**.",
+            "Une répétition de groupe à venir s’ouvre dans Live de la même façon.",
+            "Pour quitter, touche la X (**Quitter Live**) en haut à droite, ou **Quitter Live** dans **Options**.",
           ],
         },
         {
           type: "list",
           title: "Ce qu’il y a à l’écran",
           items: [
-            "Le Live s’ouvre sur le morceau en cours. Un bandeau en haut montre la place du morceau dans la setlist et son titre, par exemple « 04/12 Superstition », puis **Suivant** avec le titre du morceau suivant, ou **Dernier morceau**.",
+            "Live s’ouvre sur le morceau en cours. Une bande en haut montre qui mène, la place du morceau dans la setlist et son titre, la tonalité et le BPM, puis **Suivant** avec le titre du morceau suivant, ou **Dernier morceau**.",
             "Le morceau occupe le centre, dans la vue que tu as choisie. Il suit le groupe quand le morceau change.",
             "Trois boutons sont en bas : **Précédent**, **Suivant** et, entre les deux, un bouton qui change selon ton rôle. L’admin qui mène voit **Play**, **Arrêter** (en répétition, **Pause**), ou **Tu mènes** sur un morceau sans BPM. Un membre voit **Tu suis**, **Revenir** ou **Suivre**.",
             "Le bouton rond du bandeau est **Options**. Tout ce dont tu n’as pas besoin à chaque temps s’y trouve.",
@@ -1511,7 +1511,7 @@ const music: AreaText = {
           items: [
             "Touche le bandeau pour ouvrir la setlist. Elle affiche **Live · …** avec la date, le titre du concert, la salle et la ville.",
             "Le déroulé : Arrivée, Balance, Show et Fin avec leurs heures, au format de ta langue (« 21:00 »). Le prochain moment est mis en avant avec **Ensuite · …** ; les moments passés s’estompent.",
-            "La **Setlist** avec les numéros, titres, tonalités et durées. Le morceau en cours est mis en avant. Les morceaux retirés pour ce soir sont barrés et comptés à côté de **Setlist**.",
+            "La **Setlist** avec numéros, titres, tonalité et durée. Le morceau en cours est surligné. Les morceaux sautés ce soir sont barrés.",
             "**Précédent** et **Suivant** sont en bas, avec le bouton **Lumière du tempo** entre les deux et, pour l’admin qui mène, **Play**.",
             "Pour revenir au morceau, touche l’onglet au nom de ta vue de morceau (**Paroles**, **Paroles et accords** ou **Grille d’accords**), à côté de **Setlist**.",
             "Quand il y a de la place (un téléphone à l’horizontale, une tablette en paysage, un appareil à double écran ouvert comme un livre), la setlist reste plutôt dans une colonne à côté du morceau. Touches-y un morceau pour y aller.",
@@ -1523,12 +1523,12 @@ const music: AreaText = {
           items: [
             "La vue du morceau : **Paroles**, **Paroles et accords**, **Grille d’accords** ou **Gros accords**. Seules les vues que le morceau possède sont proposées. Les trois premières sont partagées avec le lecteur de morceau ; **Gros accords** n’affiche que l’accord à jouer maintenant et le suivant, en très grand, sur un morceau avec des accords et un BPM.",
             "**Taille du texte** : − et + réduisent ou agrandissent le texte du morceau.",
-            "**Transposer** : − et + déplacent les accords d’un demi-ton pour toi. Seul ton écran change.",
+            "**Ma tonalité** : − et + décalent les accords d’un demi-ton, seulement pour toi.",
             "**Surlignage mobile** : pendant que le groupe joue, l’accord à jouer maintenant et la ligne chantée s’allument. Il est activé au départ ; désactive-le pour le masquer sur cet appareil (voir [[follow-the-tempo]]).",
             "**Lumière du tempo** et **Décompte**, sous **Pour les répétitions** (voir [[stage-click]] et [[count-in]]).",
             "**Mes notes** affiche tes notes privées par-dessus la version du groupe.",
             "**Plein écran** donne tout l’écran au Live : la barre d’état du téléphone disparaît et, dans un navigateur, les barres du navigateur là où il le permet. Le bandeau et les boutons restent.",
-            "**Quitter le live** ferme le Live.",
+            "**Quitter Live** ferme le Live.",
           ],
         },
         {
@@ -1537,9 +1537,9 @@ const music: AreaText = {
           items: [
             "Le même écran, avec le titre et la date de la répétition dans la setlist.",
             "La setlist, ce sont les morceaux à travailler de la répétition, dans leur ordre. Sans morceau choisi, il indique « Aucun morceau choisi pour cette répétition. »",
-            "Paroles, accords, transposition, taille du texte, la lumière du tempo et Mes notes fonctionnent comme pour un concert.",
+            "Paroles, accords, **Ma tonalité**, taille du texte, lumière du tempo et **Mes notes** marchent comme en concert.",
             "L’admin guide et les membres suivent, par internet et par Bluetooth, comme pour un concert. Toute personne de la répétition peut l’ouvrir.",
-            "Pas de déroulé (pas d’heures d’installation, de balance, de show ou de fin) et pas de morceaux à retirer pour ce soir.",
+            "Pas de déroulé de la soirée (ni arrivée, ni balance, ni concert, ni fin) et pas de **Sauter un morceau**.",
           ],
         },
         { type: "shot", id: "music-song-only", caption: "Le Live sur un morceau : le bandeau en haut, le morceau avec ses accords, et Précédent, le bouton du milieu et Suivant en bas." },
@@ -1597,7 +1597,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Mène : lance chaque morceau avec **Play**, change le morceau en cours du groupe, réordonne la setlist en maintenant et en faisant glisser un morceau, retire des morceaux pour ce soir et lance la lumière du tempo du groupe. Voir [[lead-stage-mode]]." },
+            { role: "admin", text: "Mène : lance chaque morceau avec **Lire**, change le morceau en cours du groupe, réordonne la setlist en maintenant puis glissant un morceau, saute un morceau pour ce soir et lance la lumière du tempo. Voir [[lead-stage-mode]]." },
             { role: "member", text: "Suit le leader, regarde un autre morceau un instant, ou reste en solo. Voir [[follow-in-stage-mode]]." },
             { role: "deputy", text: "Pas du Live pour les remplaçants : une fois engagés, ils lisent seulement la setlist de ce concert et les morceaux de ses répétitions." },
           ],
@@ -1608,7 +1608,7 @@ const music: AreaText = {
     {
       id: "lead-stage-mode",
       title: "Mener le groupe dans le Live",
-      summary: "En tant qu’admin, lance chaque morceau avec Play, change le morceau en cours pour tout le monde, modifie l’ordre en direct et retire les morceaux que tu ne joueras pas.",
+      summary: "En tant qu’admin, lance chaque morceau avec Play, fais passer le groupe à un autre morceau, change l’ordre et saute un morceau ce soir.",
       roles: ["admin"],
       kind: "task",
       keywords: ["leader", "play", "morceau suivant", "réordonner en direct", "glisser", "barrer", "sauter un morceau", "retirer un morceau ce soir", "le groupe suit", "synchro en direct", "synchroniser ici", "annuler"],
@@ -1623,7 +1623,7 @@ const music: AreaText = {
             "En répétition, le bouton devient **Pause**. Il arrête le morceau pour tout le monde, l’audio de la régie aussi, et laisse la ligne allumée : les membres lisent **En pause**. **Reprendre** donne le décompte au groupe et repart du début de cette mesure, écrite sous le bouton (« Refrain · Mesure 2 ») ; **Du début** repart de la mesure 1. Pour reprendre ailleurs, garde le doigt sur cette ligne et touche **Oui, d’ici**. Une section sur **Répéter** continue de se répéter après **Reprendre**. Un autre morceau, ou fermer Live, oublie la pause. En concert, il n’y a que **Arrêter**.",
             "Pour aller à n’importe quel morceau, touche le bandeau en haut pour ouvrir la setlist et touche le morceau (**Aller à …**).",
             "Pour changer l’ordre, maintiens un morceau dans la setlist jusqu’à ce qu’il se soulève, fais-le glisser à sa nouvelle place et relâche. Un balayage rapide fait toujours défiler la liste, et un toucher rend toujours le morceau actif.",
-            "Pour sauter un morceau ce soir, touche le bouton rond − au bout de sa ligne dans la setlist (**Retirer … ce soir**). Le titre est barré et **Précédent** / **Suivant** le sautent. Touche + (**Remettre …**) pour le rétablir.",
+            "Pour sauter un morceau ce soir, touche **Sauter un morceau** au-dessus de la setlist, puis **Passer** à côté du morceau. Le titre est barré et **Précédent** / **Suivant** l’ignorent. **Remettre** à côté le remet.",
           ],
         },
         {
@@ -1645,7 +1645,7 @@ const music: AreaText = {
             "Fermer le Live enregistre un déplacement encore en attente.",
             "Fermer le Live arrête aussi le décompte, la lumière du tempo et le morceau que tu avais lancé avec **Play**, sur tous les téléphones, par internet et en Bluetooth.",
             "Si plusieurs admins mènent en même temps, c’est le dernier geste qui l’emporte.",
-            "Retirer un morceau ne vaut que pour ce soir : la setlist du concert le garde. Les membres qui te suivent le voient barré et le sautent aussi, par internet ou en Bluetooth. Ton téléphone se souvient des morceaux retirés pour ce concert si tu fermes et rouvres le Live.",
+            "Sauter un morceau ne vaut que pour ce soir : la setlist du concert le garde. Les membres qui te suivent le voient barré et le sautent aussi, par internet ou Bluetooth. Ton téléphone s’en souvient pour ce concert si tu fermes Live et le rouvres.",
           ],
         },
         { type: "note", tone: "tip", text: "Garde ton téléphone déverrouillé : le Live maintient l’écran allumé, et un téléphone de leader verrouillé coupe la synchro du groupe." },
@@ -1663,7 +1663,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre le Live sur le concert. Tu suis le leader : le bouton du milieu, en bas, indique **Tu suis**.",
+            "Ouvre Live sur le concert. Tu suis le leader : le bouton du milieu, en bas, dit **Tu suis**. Tant que le leader n’est pas là, il dit **En attente du leader**.",
             "Ton morceau en cours, ses paroles et ses accords changent quand l’admin avance. Pendant que le groupe joue, le surlignage avance avec la musique.",
             "Pour regarder un autre morceau, touche **Précédent** ou **Suivant**, fais glisser le morceau sur le côté, ou touche le bandeau et choisis un morceau. Le bandeau indique **Aperçu** et le bouton indique **Revenir**, avec les secondes restantes en dessous.",
             "Après 8 secondes, ton écran revient tout seul au morceau du leader. Chaque toucher relance les 8 secondes. Touche **Revenir** pour y retourner tout de suite.",

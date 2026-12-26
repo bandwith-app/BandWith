@@ -1488,17 +1488,17 @@ const music: AreaText = {
           type: "steps",
           title: "Aprire Live",
           items: [
-            "Apri un gig della band in programma e tocca il pulsante **Riproduci** in alto a destra (**Apri Live**). Il giorno del gig è invece il grande pulsante in fondo al gig.",
+            "Apri un gig di band in arrivo e tocca **Live** in alto a destra. Il giorno del gig è il pulsante grande in basso, **Apri Live**.",
             "Oppure, il giorno del gig, tocca **Live** nella scheda **A seguire** della Home.",
-            "Una prova della band in programma ha lo stesso pulsante **Apri Live**.",
-            "Per uscire, tocca **Opzioni**, poi **Esci dal live**.",
+            "Una prova di band in arrivo si apre in Live allo stesso modo.",
+            "Per uscire, tocca la X (**Esci da Live**) in alto a destra, o **Esci da Live** in **Opzioni**.",
           ],
         },
         {
           type: "list",
           title: "Cosa c’è sulla schermata",
           items: [
-            "Live si apre sul brano corrente. Una striscia in alto mostra il posto del brano nella scaletta e il suo titolo, per esempio “04/12 Superstition”, poi **Avanti** con il titolo del brano successivo, oppure **Ultimo brano**.",
+            "Live si apre sul brano corrente. Una striscia in alto mostra chi guida, il posto del brano in scaletta e il titolo, la tonalità e i BPM, poi **Avanti** con il titolo del brano dopo, o **Ultimo brano**.",
             "Il brano occupa il centro, nella vista che hai scelto. Segue la band quando il brano cambia.",
             "In basso ci sono tre pulsanti: **Indietro**, **Avanti** e, in mezzo, uno che cambia secondo il tuo ruolo. L’admin che guida vede **Play**, **Stop** (in prova, **Pausa**), oppure **Guidi tu** su un brano senza BPM. Un membro vede **Stai seguendo**, **Torna ora** oppure **Segui**.",
             "Il pulsante rotondo sulla striscia è **Opzioni**. Lì c’è tutto quello che non ti serve a ogni battuta.",
@@ -1511,7 +1511,7 @@ const music: AreaText = {
           items: [
             "Tocca la striscia per aprire la scaletta. Mostra **Live · …** con la data, il titolo del gig, il locale e la città.",
             "Il programma della serata: Carico, Soundcheck, Show e Fine con i loro orari, nel formato della tua lingua (“21:00”). Il prossimo è evidenziato come **A seguire · …**; quelli passati sbiadiscono.",
-            "La **Scaletta** con numeri, titoli, tonalità e durata. Il brano corrente è evidenziato. I brani tolti per stasera sono barrati e contati accanto a **Scaletta**.",
+            "La **Scaletta** con numeri, titoli, tonalità e durata. Il brano corrente è evidenziato. I brani saltati stasera sono barrati.",
             "**Indietro** e **Avanti** sono in basso, con il pulsante **Luce del tempo** in mezzo e, per l’admin che guida, **Play**.",
             "Per tornare al brano, tocca la scheda con il nome della tua vista del brano (**Testo**, **Testo e accordi** o **Griglia accordi**), accanto a **Scaletta**.",
             "Dove c’è spazio (un telefono in orizzontale, un tablet in orizzontale, un dispositivo a doppio schermo aperto a libro), la scaletta resta invece in una colonna accanto al brano. Tocca lì un brano per andarci.",
@@ -1523,12 +1523,12 @@ const music: AreaText = {
           items: [
             "La vista del brano: **Testo**, **Testo e accordi**, **Griglia accordi** o **Accordi grandi**. Vengono proposte solo le viste che il brano ha. Le prime tre sono le stesse del lettore del brano; **Accordi grandi** mostra solo l’accordo da suonare ora e il successivo, molto grandi, su un brano con accordi e BPM.",
             "**Dimensione testo**: − e + rimpiccioliscono o ingrandiscono il testo del brano.",
-            "**Trasponi**: − e + spostano gli accordi di un semitono solo per te. Cambia solo il tuo schermo.",
+            "**La mia tonalità**: − e + spostano gli accordi di un semitono, solo per te.",
             "**Evidenziazione mobile**: mentre la band suona, l’accordo da suonare ora e la riga cantata si accendono. All’inizio è attiva; disattivala per nasconderla su questo dispositivo (vedi [[follow-the-tempo]]).",
             "**Luce del tempo** e **Conteggio**, sotto **Per le prove** (vedi [[stage-click]] e [[count-in]]).",
             "**Le mie note** mostra le tue note private sopra la versione della band.",
             "**Schermo intero** dà a Live tutto lo schermo: sparisce la barra di stato del telefono e, in un browser, le barre del browser dove lo permette. La striscia e i pulsanti restano.",
-            "**Esci dal live** chiude Live.",
+            "**Esci da Live** chiude Live.",
           ],
         },
         {
@@ -1537,9 +1537,9 @@ const music: AreaText = {
           items: [
             "La stessa schermata, con il titolo e la data della prova nella scaletta.",
             "La scaletta sono i brani da provare della prova, nel loro ordine. Se non ne è stato scelto nessuno dice “Ancora nessun brano scelto per questa prova.”",
-            "Testo, accordi, trasposizione, dimensione del testo, la luce del tempo e Le mie note funzionano come in un gig.",
+            "Testi, accordi, **La mia tonalità**, dimensione del testo, luce del tempo e **Le mie note** funzionano come a un gig.",
             "L’admin guida e i membri seguono, via internet e via Bluetooth, come in un gig. Chiunque sia nella prova può aprirla.",
-            "Niente programma della serata (nessun orario di carico, soundcheck, show o fine) e niente brani da togliere per stasera.",
+            "Niente programma della serata (niente orari di carico, soundcheck, show o fine) e niente **Salta un brano**.",
           ],
         },
         { type: "shot", id: "music-song-only", caption: "Live su un brano: la striscia in alto, il brano con i suoi accordi, e Indietro, il pulsante centrale e Avanti in basso." },
@@ -1597,7 +1597,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Guida: avvia ogni brano con **Play**, sposta il brano corrente della band, riordina la scaletta tenendo premuto e trascinando un brano, toglie brani per stasera e avvia la luce del tempo della band. Vedi [[lead-stage-mode]]." },
+            { role: "admin", text: "Guida: avvia ogni brano con **Riproduci**, sposta il brano corrente della band, riordina la scaletta tenendo premuto e trascinando un brano, salta un brano per stasera e avvia la luce del tempo della band. Vedi [[lead-stage-mode]]." },
             { role: "member", text: "Segue il leader, guarda un altro brano per un momento, oppure resta per conto suo. Vedi [[follow-in-stage-mode]]." },
             { role: "deputy", text: "Niente Live per i sostituti: una volta ingaggiati, leggono solo la scaletta di quel gig e i brani delle sue prove." },
           ],
@@ -1608,7 +1608,7 @@ const music: AreaText = {
     {
       id: "lead-stage-mode",
       title: "Guida la band in Live",
-      summary: "Da admin, avvia ogni brano con Play, sposta il brano corrente per tutti, cambia l’ordine dal vivo e togli i brani che non suonerai.",
+      summary: "Da admin, avvia ogni brano con Play, sposta la band su un altro brano, cambia l’ordine e salta un brano per stasera.",
       roles: ["admin"],
       kind: "task",
       keywords: ["leader", "play", "brano successivo", "riordinare dal vivo", "trascinare", "togliere", "saltare un brano", "togliere un brano stasera", "la band ti segue", "sincronizzazione live", "sincronizza qui", "annulla"],
@@ -1623,7 +1623,7 @@ const music: AreaText = {
             "In prova il pulsante diventa invece **Pausa**. Ferma il brano per tutti, anche l’audio della regia, e lascia accesa la riga: i membri leggono **In pausa**. **Riprendi** dà il conteggio alla band e riparte dall’inizio di quella battuta, scritta sotto il pulsante (“Ritornello · Battuta 2”); **Dall’inizio** ricomincia dalla battuta 1. Per riprendere da un altro punto, tieni premuta quella riga e tocca **Sì, da qui**. Una sezione in **Ripeti** continua a ripetersi dopo **Riprendi**. Un altro brano, o chiudere Live, dimentica la pausa. In concerto c’è solo **Stop**.",
             "Per saltare a un brano qualsiasi, tocca la striscia in alto per aprire la scaletta e tocca il brano (**Vai a …**).",
             "Per cambiare l’ordine, tieni premuto un brano nella scaletta finché si solleva, trascinalo nel nuovo posto e lascialo. Uno scorrimento veloce fa comunque scorrere l’elenco, e un tocco rende comunque corrente il brano.",
-            "Per saltare un brano stasera, tocca il pulsante rotondo − alla fine della sua riga nella scaletta (**Togli … per stasera**). Il titolo viene barrato e **Indietro** / **Avanti** lo saltano. Tocca + (**Rimetti …**) per rimetterlo.",
+            "Per saltare un brano stasera, tocca **Salta un brano** sopra la scaletta, poi **Salta** accanto al brano. Il titolo viene barrato e **Indietro** / **Avanti** lo scavalcano. **Rimetti** lì accanto lo rimette.",
           ],
         },
         {
@@ -1645,7 +1645,7 @@ const music: AreaText = {
             "Chiudendo Live viene salvato uno spostamento ancora in attesa di salvataggio.",
             "Chiudendo Live si fermano anche il conteggio, la luce del tempo e un brano che avevi avviato con **Play**, su tutti i telefoni, via internet e via Bluetooth.",
             "Se più admin guidano insieme, vince l’ultima mossa.",
-            "Togliere un brano vale solo per stasera: la scaletta del gig lo conserva. I membri che ti seguono lo vedono barrato e lo saltano anche loro, via internet o via Bluetooth. Il tuo telefono ricorda i brani tolti per quel gig se chiudi e riapri Live.",
+            "Saltare un brano vale solo per stasera: la scaletta del gig lo conserva. I membri che ti seguono lo vedono barrato e lo saltano anche loro, via internet o Bluetooth. Il telefono se lo ricorda per quel gig se chiudi Live e lo riapri.",
           ],
         },
         {
@@ -1667,7 +1667,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri Live sul gig. Segui il leader: il pulsante centrale in basso dice **Stai seguendo**.",
+            "Apri Live sul gig. Segui il leader: il pulsante al centro in basso dice **Stai seguendo**. Finché il leader non c’è, dice **In attesa del leader**.",
             "Il brano corrente, il testo e gli accordi cambiano quando l’admin va avanti. Mentre la band suona, l’evidenziazione si muove con la musica.",
             "Per guardare un altro brano, tocca **Indietro** o **Avanti**, scorri il brano di lato, oppure tocca la striscia e scegli un brano. La striscia dice **Stai guardando** e il pulsante dice **Torna ora**, con i secondi che restano sotto.",
             "Dopo 8 secondi il tuo schermo torna da solo al brano del leader. Ogni tocco fa ripartire gli 8 secondi. Tocca **Torna ora** per tornare subito.",

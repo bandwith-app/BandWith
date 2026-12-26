@@ -1488,17 +1488,17 @@ const music: AreaText = {
           type: "steps",
           title: "Live öffnen",
           items: [
-            "Öffne einen kommenden Gig der Band und tippe oben rechts auf den Button **Abspielen** (**Live öffnen**). Am Gig-Tag ist es stattdessen der große Button unten im Gig.",
+            "Öffne einen kommenden Band-Gig und tippe oben rechts auf **Live**. Am Gig-Tag ist es der große Button unten, **Live öffnen**.",
             "Oder tippe am Tag des Gigs auf Start auf der Karte **Als Nächstes** auf **Live**.",
-            "Eine kommende Probe der Band hat denselben Button **Live öffnen**.",
-            "Zum Verlassen tippe auf **Optionen** und dann auf **Live beenden**.",
+            "Eine kommende Bandprobe öffnest du in Live genauso.",
+            "Zum Beenden tippe oben rechts auf das X (**Live beenden**) oder in **Optionen** auf **Live beenden**.",
           ],
         },
         {
           type: "list",
           title: "Was du auf dem Bildschirm siehst",
           items: [
-            "Live öffnet sich auf dem aktuellen Song. Eine Leiste oben zeigt den Platz des Songs in der Setlist und seinen Titel, zum Beispiel „04/12 Superstition“, dann **Weiter** mit dem Titel des nächsten Songs oder **Letzter Song**.",
+            "Live öffnet sich beim aktuellen Song. Ein Streifen oben zeigt, wer führt, den Platz des Songs in der Setlist und seinen Titel, Tonart und BPM, dann **Weiter** mit dem Titel des nächsten Songs oder **Letzter Song**.",
             "Der Song füllt die Mitte, in der Ansicht, die du gewählt hast. Er folgt der Band, wenn der Song wechselt.",
             "Unten sitzen drei Tasten: **Zurück**, **Weiter** und dazwischen eine, die sich mit deiner Rolle ändert. Der Admin, der leitet, sieht **Play**, **Stopp** (in der Probe **Pause**) oder **Du leitest** bei einem Song ohne BPM. Ein Mitglied sieht **Du folgst**, **Jetzt zurück** oder **Folgen**.",
             "Die runde Taste in der Leiste ist **Optionen**. Dort ist alles, was du nicht bei jedem Schlag brauchst.",
@@ -1511,7 +1511,7 @@ const music: AreaText = {
           items: [
             "Tippe auf die Leiste, um die Setlist zu öffnen. Sie zeigt **Live · …** mit dem Datum, den Titel des Gigs, Location und Stadt.",
             "Der Ablauf: Load-in, Soundcheck, Show und Ende mit ihren Zeiten, im Format deiner Sprache („21:00“). Der nächste Punkt ist als **Als Nächstes · …** hervorgehoben; vergangene verblassen.",
-            "Die **Setlist** mit Nummern, Titeln, Tonart und Dauer. Der aktuelle Song ist hervorgehoben. Für heute gestrichene Songs sind durchgestrichen und werden neben **Setlist** gezählt.",
+            "Die **Setlist** mit Nummern, Titeln, Tonart und Dauer. Der aktuelle Song ist hervorgehoben. Heute ausgelassene Songs sind durchgestrichen.",
             "**Zurück** und **Weiter** sind unten, dazwischen die Taste **Taktlicht** und, für den Admin, der leitet, **Play**.",
             "Um zum Song zurückzugehen, tippe auf den Tab, der nach deiner Song-Ansicht benannt ist (**Songtext**, **Text & Akkorde** oder **Akkordchart**), neben **Setlist**.",
             "Wo Platz ist (ein Handy im Querformat, ein Tablet im Querformat, ein Dual-Screen-Gerät, aufgeklappt wie ein Buch), bleibt die Setlist stattdessen in einer Spalte neben dem Song. Tippe dort auf einen Song, um zu ihm zu gehen.",
@@ -1523,7 +1523,7 @@ const music: AreaText = {
           items: [
             "Die Ansicht des Songs: **Songtext**, **Text & Akkorde**, **Akkordchart** oder **Große Akkorde**. Angeboten werden nur die Ansichten, die der Song hat. Die ersten drei teilt sich Live mit dem Song-Reader; **Große Akkorde** zeigt nur den Akkord für jetzt und den nächsten, sehr groß, bei einem Song mit Akkorden und BPM.",
             "**Textgröße**: − und + machen den Text des Songs kleiner oder größer.",
-            "**Transponieren**: − und + verschieben die Akkorde für dich um einen Halbton. Nur dein Bildschirm ändert sich.",
+            "**Meine Tonart**: − und + verschieben die Akkorde um einen Halbton, nur für dich.",
             "**Mitlaufende Markierung**: Während die Band spielt, leuchten der Akkord für jetzt und die Zeile, die gerade gesungen wird. Am Anfang ist sie an; schalte sie aus, um sie auf diesem Gerät auszublenden (siehe [[follow-the-tempo]]).",
             "**Taktlicht** und **Einzählen**, unter **Für Proben** (siehe [[stage-click]] und [[count-in]]).",
             "**Meine Notizen** zeigt deine privaten Notizen über der Version der Band.",
@@ -1537,9 +1537,9 @@ const music: AreaText = {
           items: [
             "Derselbe Bildschirm, mit Titel und Datum der Probe in der Setlist.",
             "Die Setlist sind die Fokus-Songs der Probe, in ihrer Reihenfolge. Ist keiner gewählt, steht dort „Für diese Probe sind noch keine Songs ausgewählt.“",
-            "Songtext, Akkorde, Transponieren, Textgröße, das Taktlicht und Meine Notizen funktionieren wie bei einem Gig.",
+            "Texte, Akkorde, **Meine Tonart**, Textgröße, Taktlicht und **Meine Notizen** funktionieren wie beim Gig.",
             "Der Admin leitet, die Mitglieder folgen, über das Internet und über Bluetooth, wie bei einem Gig. Alle, die bei der Probe dabei sind, können ihn öffnen.",
-            "Kein Ablauf (keine Zeiten für Aufbau, Soundcheck, Show oder Ende) und kein Streichen von Songs für heute.",
+            "Kein Ablaufplan (kein Load-in, Soundcheck, Show oder Ende) und kein **Song auslassen**.",
           ],
         },
         { type: "shot", id: "music-song-only", caption: "Live auf einem Song: die Leiste oben, der Song mit seinen Akkorden und unten Zurück, die mittlere Taste und Weiter." },
@@ -1597,7 +1597,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Leitet: startet jeden Song mit **Play**, wechselt den aktuellen Song der Band, sortiert die Setlist um, indem er einen Song hält und zieht, streicht Songs für heute und startet das Taktlicht der Band. Siehe [[lead-stage-mode]]." },
+            { role: "admin", text: "Führt: startet jeden Song mit **Abspielen**, wechselt den aktuellen Song der Band, ordnet die Setlist durch Halten und Ziehen neu, lässt einen Song für heute aus und startet das Taktlicht der Band. Siehe [[lead-stage-mode]]." },
             { role: "member", text: "Folgt dem Leader, schaut kurz auf einen anderen Song oder bleibt auf eigene Faust. Siehe [[follow-in-stage-mode]]." },
             { role: "deputy", text: "Kein Live für Vertretungen: Sobald sie gebucht sind, lesen sie nur die Setlist dieses Gigs und die Songs seiner Proben." },
           ],
@@ -1608,7 +1608,7 @@ const music: AreaText = {
     {
       id: "lead-stage-mode",
       title: "Die Band in Live leiten",
-      summary: "Starte als Admin jeden Song mit Play, wechsle den aktuellen Song für alle, ändere die Reihenfolge live und streich Songs, die ihr nicht spielt.",
+      summary: "Als Admin startest du jeden Song mit Play, führst die Band zu einem anderen Song, änderst die Reihenfolge und lässt heute einen Song aus.",
       roles: ["admin"],
       kind: "task",
       keywords: ["Leader", "Play", "nächster Song", "live umsortieren", "ziehen", "streichen", "Song überspringen", "Song heute weglassen", "Band folgt", "Live-Sync", "hierher synchronisieren", "rückgängig"],
@@ -1623,7 +1623,7 @@ const music: AreaText = {
             "In der Probe wird die Taste stattdessen zu **Pause**. Sie hält den Song für alle an, auch das Audio der Regie, und lässt die Zeile leuchten: Mitglieder lesen **Pausiert**. **Fortsetzen** zählt die Band ein und macht am Anfang dieses Takts weiter, der unter der Taste steht („Refrain · Takt 2“); **Von vorn** beginnt wieder bei Takt 1. Um an einer anderen Stelle weiterzumachen, halte diese Zeile gedrückt und tippe auf **Ja, von hier**. Ein Teil auf **Wiederholen** wiederholt sich nach **Fortsetzen** weiter. Ein anderer Song oder das Schließen von Live vergisst die Pause. Beim Gig gibt es nur **Stopp**.",
             "Um zu einem beliebigen Song zu springen, tippe auf die Leiste oben, um die Setlist zu öffnen, und tippe auf den Song (**Zu … wechseln**).",
             "Um die Reihenfolge zu ändern, halte einen Song in der Setlist, bis er sich anhebt, zieh ihn an seinen neuen Platz und lass los. Ein schnelles Wischen scrollt weiterhin die Liste, und ein Tippen macht den Song weiterhin zum aktuellen.",
-            "Um einen Song heute auszulassen, tippe in der Setlist auf den runden −-Button am Ende seiner Zeile (**… heute streichen**). Der Titel wird durchgestrichen, und **Zurück** / **Weiter** springen darüber. Tippe auf + (**… zurückholen**), um ihn zurückzuholen.",
+            "Um heute einen Song auszulassen, tippe über der Setlist auf **Song auslassen** und dann neben dem Song auf **Überspringen**. Der Titel wird durchgestrichen, und **Zurück** / **Weiter** überspringen ihn. **Zurückholen** daneben holt ihn zurück.",
           ],
         },
         {
@@ -1645,7 +1645,7 @@ const music: AreaText = {
             "Beim Schließen Live wird eine Verschiebung gespeichert, die noch auf das Speichern wartet.",
             "Das Schließen von Live beendet auch ein Einzählen, das Taktlicht und einen Song, den du mit **Play** gestartet hast, auf jedem Handy, über das Internet und per Bluetooth.",
             "Leiten mehrere Admins gleichzeitig, gewinnt die neueste Bewegung.",
-            "Einen Song streichen gilt nur für heute: Die Setlist des Gigs behält ihn. Mitglieder, die dir folgen, sehen ihn durchgestrichen und überspringen ihn auch, über das Internet oder Bluetooth. Dein Handy merkt sich die gestrichenen Songs für diesen Gig, wenn du Live schließt und wieder öffnest.",
+            "Ein Song wird nur für heute ausgelassen: Die Setlist des Gigs behält ihn. Mitglieder, die dir folgen, sehen ihn durchgestrichen und überspringen ihn auch, über Internet oder Bluetooth. Dein Telefon merkt es sich für diesen Gig, wenn du Live schließt und wieder öffnest.",
           ],
         },
         { type: "note", tone: "tip", text: "Lass dein Handy entsperrt: Live hält den Bildschirm an, und ein gesperrtes Handy des Leaders stoppt die Synchronisierung der Band." },
@@ -1663,7 +1663,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne Live beim Gig. Du folgst dem Leader: Die mittlere Taste unten zeigt **Du folgst**.",
+            "Öffne Live beim Gig. Du folgst dem Leader: Der Button unten in der Mitte sagt **Du folgst**. Solange der Leader nicht da ist, steht dort **Warte auf Leader**.",
             "Dein aktueller Song, Songtext und Akkorde wechseln, wenn der Admin weitergeht. Während die Band spielt, läuft die Markierung mit der Musik mit.",
             "Um auf einen anderen Song zu schauen, tippe auf **Zurück** oder **Weiter**, wisch seitlich über den Song oder tippe auf die Leiste und wähle einen Song. Die Leiste zeigt **Vorschau** und die Taste **Jetzt zurück**, darunter die verbleibenden Sekunden.",
             "Nach 8 Sekunden geht dein Bildschirm von selbst zum Song des Leaders zurück. Jede Berührung startet die 8 Sekunden neu. Tippe auf **Jetzt zurück**, um sofort zurückzugehen.",
