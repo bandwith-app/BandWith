@@ -54,30 +54,23 @@ export function declineQuote(s: QState, reason: string): QState {
 }
 export const createGig = (s: QState): QState => (s.status === 'accepted' ? { ...s, gig: true } : s);
 
-/** The four steps of Client confirmation, as QuoteClientLink lights them. */
-export function steps(s: QState) {
-  const final = s.status === 'accepted' || s.status === 'declined';
-  return [
-    { label: 'Sent', done: true, current: s.status === 'sent' },
-    { label: 'Viewed', done: s.viewed, current: s.status === 'viewed' },
-    { label: 'Discussing', done: s.messages.length > 0, current: s.status === 'discussing' },
-    { label: s.status === 'declined' ? 'Declined' : 'Accepted', done: final, current: final },
-  ];
-}
-export const statusLabel = (s: QState) => steps(s).find((x) => x.current)?.label ?? 'Sent';
+/** The quote's state in its header, and the line that says where it stands (the app's quoteTurn.ts). */
+const LABEL: Record<QStatus, string> = { sent: 'Sent', viewed: 'Viewed', discussing: 'Discussing', accepted: 'Accepted', declined: 'Declined' };
+export const statusLabel = (s: QState) => LABEL[s.status];
+export const whereItStands = (s: QState) => ({
+  sent: 'Sent, not opened yet', viewed: 'Opened, no answer yet', discussing: 'Asked you a question', accepted: 'Accepted, no gig yet', declined: 'Declined',
+}[s.status]);
 
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 function phoneHtml(s: QState) {
-  const st = steps(s);
-  const stepper = st.map((x) => `<li class="qdp__step${x.done ? ' is-done' : ''}${x.current ? ' is-cur' : ''}${x.label === 'Declined' && x.done ? ' is-no' : ''}"${x.current ? ' aria-current="step"' : ''}><i></i><span>${x.label}</span></li>`).join('');
   let answer = '';
   if (s.status === 'accepted' && s.gig) {
     answer = `<div class="qdp__gig" data-qd-gig><p class="qdp__k"><span class="qdp__dot"></span>Gig · Confirmed</p><p class="qdp__gt">${TITLE}</p>` +
       `<p class="qdp__gm">Sat, Nov 21, 2026 · 8:30 PM · Glenwood Manor, Rhinebeck, NY</p><p class="qdp__gs">On the lineup’s calendars, each musician with their own fee.</p></div>`;
   } else if (s.status === 'accepted') {
     answer = `<div class="qdp__acc"><p>Accepted by ${esc(s.name)} on ${s.answeredAt} · version 1</p><p class="qdp__dim">A recorded acceptance, not a signature: formal signing stays in Contracts.</p>` +
-      `<button type="button" class="qdp__b qdp__b--white" data-qd-act="gig" data-k="gig">Create gig from quote</button></div>`;
+      `<button type="button" class="qdp__b qdp__b--lime" data-qd-act="gig" data-k="gig">Create gig from quote</button></div>`;
   } else if (s.status === 'declined' && s.reason) {
     answer = `<div class="qdp__card"><p>Declined: “${esc(s.reason)}”</p></div>`;
   }
@@ -86,11 +79,11 @@ function phoneHtml(s: QState) {
     : '';
   const hist = s.history.map((h) => `<li><span>${esc(h.text)}</span><time>${h.at}</time></li>`).join('');
   return `<div class="qdp__screen" data-qd-screen>` +
-    `<p class="qdp__k">Quote · ${REF}</p><p class="qdp__t">${TITLE}</p><p class="qdp__gm">Sat, Nov 21 · Glenwood Manor · ${TOTAL}</p>` +
-    `<div class="qdp__head"><p class="qdp__h2">Client confirmation</p><span class="qdp__tag" data-s="${s.status}">${statusLabel(s)}</span></div>` +
-    `<ol class="qdp__steps" aria-label="Client confirmation">${stepper}</ol>` +
+    `<div class="qdp__top" data-s="${s.status}"><p class="qdp__k">Quote · ${REF}</p><p class="qdp__t">${TITLE}</p><p class="qdp__gm">Sat, Nov 21 · Glenwood Manor · ${TOTAL}</p>` +
+    `<span class="qdp__tag" data-s="${s.status}">${statusLabel(s)}</span></div>` +
+    (s.gig ? '' : `<p class="qdp__where"><span class="qdp__dot"></span>${whereItStands(s)}</p>`) +
     answer + convo +
-    `<div class="qdp__card"><p class="qdp__h3">Quote history</p><ul class="qdp__hist">${hist}</ul></div>` +
+    `<div class="qdp__card"><p class="qdp__h3">What happened</p><ul class="qdp__hist">${hist}</ul></div>` +
     `</div><div class="qdp__toast" data-qd-toast aria-hidden="true"></div>`;
 }
 
@@ -155,7 +148,7 @@ export function initQuotesDemo(root: HTMLElement | null, reduce: boolean) {
     const scr = phone.querySelector<HTMLElement>('[data-qd-screen]');
     if (scr) scr.scrollTop = scroll;
     if (changed && !reduce) {
-      gsap.fromTo(phone.querySelectorAll('.qdp__step.is-cur i, .qdp__tag'), { scale: 0.6, transformOrigin: 'left center' }, { scale: 1, duration: 0.5, ease: 'back.out(2)' });
+      gsap.fromTo(phone.querySelectorAll('.qdp__tag'), { scale: 0.6, transformOrigin: 'left center' }, { scale: 1, duration: 0.5, ease: 'back.out(2)' });
       const gig = phone.querySelector('[data-qd-gig]');
       if (gig) gsap.fromTo(gig, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.55 });
     }

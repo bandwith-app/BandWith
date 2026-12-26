@@ -34,10 +34,10 @@ describe('money demo: fees and payouts', () => {
     expect(payoutOf(pay(open(), 'sara'), 'sara')).toBe('sent');
   });
 
-  it('Mark as sent is Sent, and Paid only when the musician taps Received', () => {
+  it('Mark as sent is Sent, and Received only when the musician taps Received', () => {
     let s = pay(open(), 'sara');
     expect(payoutOf(s, 'sara')).toBe('sent');
-    expect(paidCount(s)).toBe(0); // sent is not paid: "MUSICIANS · 0 OF 5 PAID"
+    expect(paidCount(s)).toBe(0); // sent is not received: "MUSICIANS · 0 RECEIVED OF 5"
     expect(dueTotal(s)).toBe(1500);
     expect(due(s).map((m) => m.id)).toEqual(['leo', 'nico', 'tom', 'lena']);
     expect(pay(s, 'sara')).toBe(s); // already sent
@@ -52,7 +52,7 @@ describe('money demo: fees and payouts', () => {
     const s = { ...received(pay(open(), 'sara'), 'sara'), role: 'member' as const };
     const shown = seesList(s).filter((x) => x.yes).map((x) => x.v).join(' ');
     expect(shown).toContain('$400');
-    expect(shown).toContain('Paid');
+    expect(shown).toContain('Received');
     expect(shown).not.toMatch(/2,400|1,900|\$500|\$480|\$420|\$180/);
     // Whether the client has paid is the admins' business.
     expect(seesList(s).find((x) => x.what === 'Whether the client has paid')?.yes).toBe(false);
@@ -78,7 +78,7 @@ describe('money demo: fees and payouts', () => {
     const [leo, sara] = MUSICIANS;
     expect(sentLine(leo, 1420)).toBe('Leo M. · Sent · <b>$1,420</b> still due');
     expect(sentLine(sara, 0)).toBe('Sara · Sent · <b>nothing left to pay</b> · the gig leaves Your turn on Home');
-    expect(receivedLine(sara)).toBe('Sara tapped Received · <b>Paid</b>');
+    expect(receivedLine(sara)).toBe('Sara · <b>Received</b>');
     expect(lines().length).toBeGreaterThan(50);
   });
 

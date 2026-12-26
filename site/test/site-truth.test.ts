@@ -21,7 +21,7 @@ import { answerHtml, byIos, operatingSystems, IOS_LIVE } from '../src/content/st
 import { englishPage } from '../tools/pages';
 import { finalizePage } from '../tools/i18n';
 import { llmsFullTxt } from '../tools/seo';
-import { VIEWS } from '../src/ui/demos/songs';
+import { TABS } from '../src/ui/demos/songs';
 import { MUSICIANS } from '../src/ui/demos/money';
 import { memberButton, memberStatus, leaderStatus, initialState, memberStep, memberOwn, setOnline } from '../src/ui/stageModel';
 import REGIONS from '../src/content/regions.json';
@@ -45,7 +45,7 @@ const home = read('index.html') + read('src/content/homeData.ts') + read('partia
 
 describe('finding 1: the Live page and its demo are the new Live (live_v2, on in production)', () => {
   // What the demo's phones write, as StageV2.tsx writes it.
-  const LABELS = ['Following', 'Back now', 'Stay here', 'Looking', 'On your own', 'Follow', 'Options', 'For rehearsals', 'Connection', 'Click', 'Count-in', 'Prev', 'Next', 'Stop', 'Play', 'Last song', 'Offline · band via Bluetooth'];
+  const LABELS = ['Following', 'Back now', 'Stay here', 'Looking', 'On your own', 'Follow', 'Options', 'For rehearsals', 'Connection', 'Beat light', 'Skip', 'Bring back', 'Count-in', 'Prev', 'Next', 'Stop', 'Play', 'Last song', 'Offline · band via Bluetooth'];
 
   it('every label of the demo is a label of the app', () => {
     expect(LABELS.filter((l) => !inApp(l))).toEqual([]);
@@ -58,7 +58,7 @@ describe('finding 1: the Live page and its demo are the new Live (live_v2, on in
 
   it('the phones say what the app says: Following, Looking with Back now, On your own with Follow', () => {
     const s0 = initialState();
-    expect(leaderStatus(s0).label).toBe('Live');
+    expect(leaderStatus(s0).label).toBe('Leading');
     expect([memberStatus(s0, s0.members[0]).label, memberButton(s0.members[0])]).toEqual(['Following', 'Following']);
     const look = memberStep(s0, 'sara', 1);
     expect([memberStatus(look, look.members[0]).label, memberButton(look.members[0])]).toEqual(['Looking', 'Back now']);
@@ -116,7 +116,7 @@ describe('findings 2, 3, 4: Home says Your turn, payouts go Mark as sent, Sent, 
       'Mark as sent', 'Received', 'Not confirmed yet', 'Tap when the money has arrived.', 'Nothing needs you right now', 'Confirm', 'Money', 'Your fee', 'Band fee'];
     expect(LABELS.filter((l) => !inApp(l))).toEqual([]);
     for (const l of LABELS) expect(moneyDemo.replace(/&amp;/g, '&'), l).toContain(l);
-    for (const k of ['Your turn · {count}', "You're owed {amount}", '{amount} sent to you', '{amount} to {count}', 'MUSICIANS · {paid} OF {total} PAID', 'PAYOUTS DUE · {count}']) expect(inApp(k), k).toBe(true);
+    for (const k of ['Your turn · {count}', "You're owed {amount}", '{amount} sent to you', '{amount} to {count}', 'MUSICIANS · {paid} RECEIVED OF {total}', 'PAYOUTS DUE · {count}']) expect(inApp(k), k).toBe(true);
     expect(moneyDemo).toMatch(/Your turn · 1/);
     expect(moneyDemo).toMatch(/You’re owed \$\{usd\(sara\.fee\)\}/);
   });
@@ -244,13 +244,16 @@ describe('finding 10: what the site says about the Apple app follows the ios sto
 });
 
 describe('findings 7, 8: the song views and the setlist button are the app’s', () => {
-  it('Lyrics, Lyrics & chords, Chord chart; Add songs', () => {
-    expect(VIEWS.map((v) => v.label)).toEqual(['Lyrics', 'Lyrics & chords', 'Chord chart']);
-    for (const l of [...VIEWS.map((v) => v.label), 'Add songs']) expect(inApp(l), l).toBe(true);
+  it('the song page: Lyrics, Chart, Chords, My key; Live: Lyrics & chords, Chord chart; Add songs', () => {
+    expect(TABS.map((v) => v.label)).toEqual(['Lyrics', 'Chart']);
+    for (const l of [...TABS.map((v) => v.label), 'Chords', 'My key', 'Transpose for the band', 'Edit song', 'Lyrics & chords', 'Chord chart', 'Add songs']) expect(inApp(l), l).toBe(true);
     const songs = JSON.stringify(PAGES.songs) + read('src/ui/demos/songs.ts') + read('src/content/demos/songs.ts') + answers;
     expect(songs).not.toMatch(/Add songs from library|Chords and Structure|Structure for drums|· Chords<|'Structure'/);
     expect(songs).toMatch(/Tap Add songs, filter by genre/);
-    for (const lang of ['it', 'es'] as const) for (const l of ['Lyrics & chords', 'Chord chart']) expect(DICT[lang][l], `${lang} ${l}`).toBe(APP[lang][l]);
+    for (const lang of ['it', 'es'] as const) {
+      for (const l of ['Lyrics & chords', 'Chord chart', 'Chords', 'My key', 'Edit song']) expect(DICT[lang][l] ?? APP[lang][l], `${lang} ${l}`).toBe(APP[lang][l]);
+      expect(DICT[lang].Chart, `${lang} Chart`).toBe(APP[lang]['Chart|song']);
+    }
   });
 });
 

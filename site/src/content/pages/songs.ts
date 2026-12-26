@@ -28,7 +28,7 @@ export const page: ChannelPage = {
   demo: {
     kind: 'songs',
     heading: { lines: ['Your key.', 'Same song.'] },
-    lead: 'A made-up song in the band’s format. Switch between Lyrics, Lyrics & chords and Chord chart, move the key up or down, and tap the key to go back. The band’s copy never moves.',
+    lead: 'A made-up song in the band’s format. Switch between Lyrics and Chart, turn Chords on or off, move My key up or down, and tap the key to go back. The band’s copy never moves.',
   },
   roles: {
     heading: { lines: ['Admins edit.', 'Everyone reads.'] },

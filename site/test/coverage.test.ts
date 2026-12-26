@@ -85,7 +85,7 @@ const IN_THE_GUIDE: [string, string, string, RegExp[]][] = [
 /** What the app no longer does (or never did): these words must not come back. */
 const GONE: [string, RegExp][] = [
   // 2.0: names the app no longer shows.
-  ['Data insights, Band members, Scheduling mode, Save & share', /Data insights|Band members|Scheduling mode|Schedule directly|Save & share|Confirm & create event/],
+  ['Data insights, Band members, Scheduling mode, Save & share', /Data insights|Band members|Scheduling mode|Schedule directly|Save & share|Confirm & create event|None work\b|Client confirmation|Quote history/],
   // ("in a browser it needs the internet" is true of the count-in and stays.)
   ['the click needs the internet (#274)', /click needs the internet|BPM, and needs the internet|isn’t sent over Bluetooth/],
   ['open the gig once while online is the whole story (#267)', /Open the gig once while online/],

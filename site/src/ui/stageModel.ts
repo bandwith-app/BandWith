@@ -131,7 +131,7 @@ export const memberOwn = (s: StageState, id: string) => patch(s, id, (m) => ({ .
 export type Status = { label: string; tone: 'live' | 'bt' | 'off' | 'peek' };
 
 export function leaderStatus(s: StageState): Status {
-  return s.online ? { label: 'Live', tone: 'live' } : { label: 'Offline · band via Bluetooth', tone: 'bt' };
+  return s.online ? { label: 'Leading', tone: 'live' } : { label: 'Offline · band via Bluetooth', tone: 'bt' };
 }
 
 export function memberStatus(s: StageState, m: Member): Status {

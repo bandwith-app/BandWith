@@ -9,7 +9,7 @@ const PADS = {
   'rehearsals-polls': [['Leo', 'Yes'], ['Sara', 'Yes'], ['Nico', 'Yes'], ['Songs to work on', 'September', 'Valerie', 'My Girl', '~Sir Duke'], ['Room', '7 PM'], ['Tom', 'Yes'], ['Voted', '5 of 5'], ['DEC', '10']],
   people: [['Bass', 'Leo'], ['Vocals', 'Sara'], ['Drums', 'Nico'], ['Keys', '~Lena', '~can’t', 'Ivo can'], ['Guitar', 'Tom'], ['Gear', '16 items'], ['Asked', 'Ivo M.'], ['', '@keys']],
   chat: [['Leo', 'Read'], ['Sara', 'Read'], ['Nico', 'Read'], ['Event chat', 'Load-in', 'is at 3', '~Park at', '~the back'], ['Unread', '2'], ['Tom', 'Read'], ['Lena', 'Read'], ['', '@chat']],
-  songs: [['Key', 'Eb'], ['Tempo', '104'], ['Length', '3:35'], ['Second set', 'September', 'Superstition', 'Valerie', '~My Girl', '~Sir Duke'], ['Songs', '83'], ['Capo', '1'], ['Your key', 'F'], ['', '@note']],
+  songs: [['Key', 'Eb'], ['Tempo', '104'], ['Length', '3:35'], ['Second set', 'September', 'Superstition', 'Valerie', '~My Girl', '~Sir Duke'], ['Songs', '83'], ['Setlist', 'D +2'], ['Your key', 'F'], ['', '@note']],
   stage: [['Leo', 'Leads'], ['Sara', 'Follows'], ['Nico', 'Follows'], ['Now', 'Valerie', '~My Girl', '~Sir Duke'], ['Tempo', '100'], ['Tom', 'Follows'], ['Lena', 'Follows'], ['BAR', '1']],
   'stage-plot-rider': [['Inputs', '13'], ['Wedges', '4'], ['Power', '2'], ['Venue brings', 'PA', 'Mixer', 'Wedges', '~Drum riser'], ['Stage', '24 × 16'], ['Rider', 'v3'], ['Venue', 'Got it'], ['', '@grid']],
   privacy: [['Admin', 'All of it'], ['Member', 'Own part'], ['Sub', 'One gig'], ['Never sent', 'Others’', 'fees', '~Client', '~details'], ['Own fee', '$400'], ['Address', 'On a yes'], ['Export', 'Yours'], ['', '@lock']],

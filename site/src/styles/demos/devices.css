@@ -58,9 +58,9 @@
 .ddh__kick { display: flex; align-items: center; gap: calc(6 * var(--u)); margin: 0; font-family: var(--font-mono); font-size: max(7px, calc(10 * var(--u))); font-weight: 500; letter-spacing: var(--track-mono); text-transform: uppercase; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ddh__kick i { flex: none; width: calc(8 * var(--u)); height: calc(8 * var(--u)); border-radius: 50%; background: #e5352b; }
 .ddh__title { margin: calc(2 * var(--u)) 0 0; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: max(12px, calc(34 * var(--u))); line-height: .92; letter-spacing: -0.035em; white-space: nowrap; }
-.ddf { display: flex; gap: calc(5 * var(--u)); margin: calc(12 * var(--u)) 0 0; overflow: hidden; }
-.ddf span { flex: none; padding: calc(5 * var(--u)) calc(10 * var(--u)); border: 1px solid rgba(255,255,255,.22); border-radius: 99px; font-family: var(--font-mono); font-size: max(6px, calc(9 * var(--u))); text-transform: uppercase; color: var(--fg-2); }
-.ddf span.is-on { background: #fff; border-color: #fff; color: #000; }
+.ddf { flex: none; display: inline-flex; align-items: center; gap: calc(4 * var(--u)); padding: calc(4 * var(--u)) calc(9 * var(--u)); border: 1px solid rgba(255,255,255,.3); border-radius: 99px; font-family: var(--font-mono); font-size: max(6px, calc(9 * var(--u))); text-transform: uppercase; color: var(--fg-2); }
+.ddf .ico { width: calc(10 * var(--u)); height: calc(10 * var(--u)); }
+.ddl__top { display: flex; align-items: center; justify-content: space-between; gap: calc(8 * var(--u)); margin: 0; }
 .ddh__counts { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 calc(5 * var(--u)); margin: calc(5 * var(--u)) 0 0; font-family: var(--font-mono); font-size: max(6px, calc(9 * var(--u))); text-transform: uppercase; color: var(--fg-2); }
 .ddh__counts b { font-family: var(--font-display); font-size: max(9px, calc(17 * var(--u))); color: #fff; margin-left: calc(6 * var(--u)); }
 .ddh__counts b:first-child { margin-left: 0; }
@@ -87,7 +87,7 @@ button.ddm__d:hover { filter: brightness(1.12); }
 .ddb--list { display: flex; flex-direction: column; gap: calc(6 * var(--u)); padding-top: calc(6 * var(--u)); }
 .ddl__h { margin: 0; font-family: var(--font-display); font-weight: 700; text-transform: uppercase; font-size: max(9px, calc(18 * var(--u))); letter-spacing: -0.02em; }
 .ddl__h--ag { font-family: var(--font-mono); font-weight: 500; font-size: max(6px, calc(9 * var(--u))); letter-spacing: var(--track-mono); color: var(--fg-2); }
-.ddl { flex: 1; min-height: 0; list-style: none; margin: 0; padding: 0 0 calc(10 * var(--u)); overflow-y: auto; scrollbar-width: none; display: grid; align-content: start; gap: calc(5 * var(--u)); }
+.ddl { flex: 1; min-height: 0; list-style: none; margin: -3px; padding: 3px 3px calc(10 * var(--u)); overflow-y: auto; scrollbar-width: none; display: grid; align-content: start; gap: calc(5 * var(--u)); }
 .ddl::-webkit-scrollbar { display: none; }
 .ddl__row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: calc(9 * var(--u)); width: 100%; min-height: max(30px, calc(40 * var(--u))); padding: calc(5 * var(--u)) calc(10 * var(--u)); border: 0; border-radius: calc(12 * var(--u)); background: #3a3a3a; color: #fff; text-align: left; cursor: pointer; transition: background-color .25s, box-shadow .3s; }
 .ddl__row:hover { background: #454545; }
@@ -104,7 +104,7 @@ button.ddm__d:hover { filter: brightness(1.12); }
 .ddl__day b { font-family: var(--font-display); text-transform: uppercase; font-size: max(9px, calc(15 * var(--u))); white-space: nowrap; }
 .ddl__day button { display: grid; place-items: center; width: max(26px, calc(32 * var(--u))); height: max(26px, calc(32 * var(--u))); padding: 0; border: 0; border-radius: 50%; background: #3a3a3a; color: #fff; cursor: pointer; }
 .ddl__day .ico { width: max(13px, calc(16 * var(--u))); height: max(13px, calc(16 * var(--u))); }
-.ddl__none, .ddl__h--ag, .ddf--deck { display: none; }
+.ddl__none, .ddl__h--ag { display: none; }
 .ddl__none { margin: 0; font-size: max(8px, calc(12 * var(--u))); color: var(--fg-2); }
 
 /* + Gig / + Rehearsal (Planner deck) */
@@ -163,22 +163,25 @@ button.ddn__i--back { border: 1px solid rgba(255,255,255,.4); background: none; 
 .dd[data-dev="phone"] .ddb--nav { --x: 5; --y: 90; --w: 90; --h: 8; }
 .dd[data-dev="phone"] .ddb--hinge { --x: 50; --w: 0; --h: 100; }
 
-/* iPad and Web: the list column and the detail beside it, a floating pill */
+/* Tablet and Web: the tabs down the side, the list column, the month beside it; an open event covers the month */
 .dd[data-dev="tablet"] { --dd-ar: 1.36; --lw: 760; }
 .dd[data-dev="tablet"] .dd__frame { --fr: 26px; }
 .dd[data-dev="web"] { --dd-ar: 1.5; --lw: 840; }
 .dd[data-dev="web"] .dd__frame { --fr: 14px; }
 .dd[data-dev="web"] .dd__chrome { height: clamp(16px, 3cqw, 26px); opacity: 1; }
-.dd:is([data-dev="tablet"], [data-dev="web"]) .ddb--head { --w: var(--col); --h: 21; }
-.dd:is([data-dev="tablet"], [data-dev="web"]) .ddb--cal { --y: 21; --w: var(--col); --h: 43; }
-.dd:is([data-dev="tablet"], [data-dev="web"]) .ddb--list { --y: 64; --w: var(--col); --h: 36; }
-.dd:is([data-dev="tablet"], [data-dev="web"]) .ddb--acts { --y: 100; --w: var(--col); --h: 0; }
-.dd:is([data-dev="tablet"], [data-dev="web"]) .ddb--detail { --x: var(--col); --w: calc(100 - var(--col)); --h: 100; }
-.dd:is([data-dev="tablet"], [data-dev="web"]) .ddb--nav { --x: calc(var(--col) + (100 - var(--col)) / 2 - 27); --y: 88; --w: 54; --h: 9; }
-.dd:is([data-dev="tablet"], [data-dev="web"]) .ddb--hinge { --x: var(--col); --w: 0; --h: 100; }
-.dd[data-dev="tablet"] { --col: 37; }
-.dd[data-dev="web"] { --col: 31; }
+.dd:is([data-dev="tablet"], [data-dev="web"]) .ddb--head { --x: var(--rail); --w: var(--col); --h: 17; }
+.dd:is([data-dev="tablet"], [data-dev="web"]) .ddb--cal { --x: calc(var(--rail) + var(--col)); --y: 0; --w: calc(100 - var(--rail) - var(--col)); --h: 100; padding: calc(18 * var(--u)) calc(18 * var(--u)) 12%; border-left: 1px solid rgba(255,255,255,.1); }
+.dd:is([data-dev="tablet"], [data-dev="web"]) .ddb--list { --x: var(--rail); --y: 17; --w: var(--col); --h: 83; }
+.dd:is([data-dev="tablet"], [data-dev="web"]) .ddb--acts { --x: var(--rail); --y: 100; --w: var(--col); --h: 0; }
+.dd:is([data-dev="tablet"], [data-dev="web"]) .ddb--detail { --x: calc(var(--rail) + var(--col)); --w: calc(100 - var(--rail) - var(--col)); --h: 100; }
+.dd:is([data-dev="tablet"], [data-dev="web"]) .ddb--nav { --x: 0; --y: 0; --w: var(--rail); --h: 100; flex-direction: column; justify-content: flex-start; gap: calc(10 * var(--u)); padding: calc(24 * var(--u)) calc(4 * var(--u)); border-radius: 0; background: #111; box-shadow: none; }
+.dd:is([data-dev="tablet"], [data-dev="web"]) .ddb--hinge { --x: calc(var(--rail) + var(--col)); --w: 0; --h: 100; }
+.dd[data-dev="tablet"] { --col: 34; --rail: 9; }
+.dd[data-dev="web"] { --col: 31; --rail: 8; }
+.dd:is([data-dev="tablet"], [data-dev="web"]) .ddn__i { flex-direction: column; gap: calc(3 * var(--u)); width: 100%; height: auto; min-height: calc(44 * var(--u)); padding: calc(5 * var(--u)) 0; border-radius: calc(12 * var(--u)); font-size: max(5px, calc(8 * var(--u))); }
 .dd:is([data-dev="tablet"], [data-dev="web"]) .ddn__i em { display: inline; }
+.dd:is([data-dev="tablet"], [data-dev="web"]) .ddn__i--plus { width: calc(40 * var(--u)); min-height: 0; height: calc(40 * var(--u)); padding: 0; border-radius: 50%; }
+.dd:is([data-dev="tablet"], [data-dev="web"]) .ddm__d { border-radius: calc(10 * var(--u)); }
 .dd:is([data-dev="tablet"], [data-dev="web"]) .ddn__i--cal { background: #fff; color: #000; }
 .dd:is([data-dev="tablet"], [data-dev="web"]) .ddx__tabs { display: flex; }
 .dd:is([data-dev="tablet"], [data-dev="web"]) .ddl__row { min-height: calc(36 * var(--u)); }
@@ -200,9 +203,9 @@ button.ddn__i--back { border: 1px solid rgba(255,255,255,.4); background: none; 
 .dd[data-dev="duoClosed"] .ddb--hinge { --x: 84; --w: 0; --h: 100; }
 
 .dd[data-dev="duoBook"] { --dd-ar: 1.42; --lw: 700; }
-.dd[data-dev="duoBook"] .ddb--head { --w: 47.5; --h: 21; }
-.dd[data-dev="duoBook"] .ddb--cal { --y: 21; --w: 47.5; --h: 46; }
-.dd[data-dev="duoBook"] .ddb--list { --y: 67; --w: 47.5; --h: 33; }
+.dd[data-dev="duoBook"] .ddb--head { --w: 47.5; --h: 18; }
+.dd[data-dev="duoBook"] .ddb--cal { --x: 50.5; --y: 0; --w: 40; --h: 72; padding-top: calc(18 * var(--u)); }
+.dd[data-dev="duoBook"] .ddb--list { --y: 18; --w: 47.5; --h: 82; }
 .dd[data-dev="duoBook"] .ddb--acts { --y: 100; --w: 47.5; --h: 0; }
 .dd[data-dev="duoBook"] .ddb--hinge { --x: 47.5; --w: 3; --h: 100; --o: 1; }
 .dd[data-dev="duoBook"] .ddb--detail { --x: 50.5; --w: 40; --h: 100; border-left: 0; }
@@ -231,8 +234,7 @@ button.ddn__i--back { border: 1px solid rgba(255,255,255,.4); background: none; 
 .dd[data-dev="duoLaptop"] .ddm__d.is-day { background: #fff; color: #000; box-shadow: none; border-radius: calc(8 * var(--u)); }
 .dd[data-dev="duoLaptop"] :is(.ddl__h--up) { display: none; }
 .dd[data-dev="duoLaptop"] .ddl__day { display: flex; }
-.dd[data-dev="duoLaptop"] :is(.ddl__h--ag, .ddf--deck) { display: flex; }
-.dd[data-dev="duoLaptop"] .ddf--deck { margin: 0; }
+.dd[data-dev="duoLaptop"] .ddl__h--ag { display: flex; }
 .dd[data-dev="duoLaptop"] .ddl li:not(.is-today) { display: none; }
 .dd[data-dev="duoLaptop"].is-empty-day .ddl__none { display: block; }
 .dd[data-dev="duoLaptop"] .ddn__i--plus { width: calc(32 * var(--u)); height: calc(32 * var(--u)); }
@@ -243,13 +245,16 @@ button.ddn__i--back { border: 1px solid rgba(255,255,255,.4); background: none; 
 .dd[data-dev="duoLaptop"] .ddx__hero { align-content: end; padding-bottom: calc(12 * var(--u)); }
 .dd[data-dev="duoLaptop"] .ddx__more { grid-row: 3; padding-top: calc(12 * var(--u)); padding-bottom: calc(60 * var(--u)); overflow: hidden; }
 
+/* Two panes: the month shows until an event is open. */
+.dd:is([data-dev="tablet"], [data-dev="web"], [data-dev="duoBook"]):not(.is-open) .ddb--detail { opacity: 0; pointer-events: none; }
+
 /* Single-pane layouts: the open event takes the screen, closed it slides away */
 .dd:is([data-dev="phone"], [data-dev="duoClosed"], [data-dev="duoLaptop"]) .ddb--detail { --h: 100; }
 .dd[data-dev="duoLaptop"] .ddb--detail { --h: 100; padding-top: 0; padding-bottom: 0; }
 .dd:is([data-dev="phone"], [data-dev="duoClosed"], [data-dev="duoLaptop"]):not(.is-open) .ddb--detail { opacity: 0; transform: translateX(14%); pointer-events: none; }
 .dd[data-dev="phone"] .ddb--detail { --h: 89; }
-.dd[data-dev="phone"].is-open .ddx__back { display: grid; }
-.dd:is([data-dev="duoClosed"], [data-dev="duoLaptop"]).is-open .ddn__i--back { display: flex; }
+.dd:is([data-dev="phone"], [data-dev="tablet"], [data-dev="web"]).is-open .ddx__back { display: grid; }
+.dd[data-dev^="duo"].is-open .ddn__i--back { display: flex; }
 
 /* Before the script runs: the chips do nothing, so hide them */
 .dd:not(.is-live) .dd__chips, .dd:not(.is-live) .dd__reset { visibility: hidden; }
@@ -261,11 +266,10 @@ button.ddn__i--back { border: 1px solid rgba(255,255,255,.4); background: none; 
   .dd__chips button { height: 36px; padding: 0 11px; font-size: 11px; }
   /* Wide shapes on a narrow screen: a smaller logical width keeps text readable. */
   .dd[data-dev="tablet"] { --lw: 560; }
-  .dd[data-dev="web"] { --lw: 600; --col: 37; }
-  .dd[data-dev="tablet"] { --col: 41; }
-  .dd:is([data-dev="tablet"], [data-dev="web"]) .ddh .ddf { display: none; }
+  .dd[data-dev="web"] { --lw: 600; --col: 36; --rail: 11; }
+  .dd[data-dev="tablet"] { --col: 37; --rail: 12; }
+  .dd:is([data-dev="tablet"], [data-dev="web"]) .ddf { display: none; }
   .dd[data-dev="duoBook"] { --lw: 460; }
-  .dd:is([data-dev="tablet"], [data-dev="web"]) .ddb--nav { --x: calc(var(--col) + (100 - var(--col)) / 2 - 31); --w: 62; gap: 0; padding: 0 calc(4 * var(--u)); }
 }
 .dd.is-still *, .dd.is-still { transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .dd *, .dd { transition: none !important; } }

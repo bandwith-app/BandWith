@@ -76,12 +76,14 @@ describe('Songs demo: the song', () => {
     expect(progression(sections[1])).toEqual(['C', 'D', 'Em', 'Bm7', 'C', 'D', 'G', 'G7']);
   });
 
-  it('hides chords in Lyrics, shows them moved in Chords and Structure', () => {
-    expect(songBody('lyrics', 0)).not.toContain('class="sgc"');
-    const up = songBody('chords', 1);
+  it('hides the chords when Chords is off, shows them moved over the words and on the Chart', () => {
+    expect(songBody('lyrics', false, 0)).not.toContain('class="sgc"');
+    const up = songBody('lyrics', true, 1);
     expect(up).toContain('>A♭/C<');
     expect(up).not.toContain('>G/B<');
-    expect(songBody('structure', 2)).toContain('>C♯m7<');
+    expect(songBody('chart', true, 2)).toContain('>C♯m7<');
+    // On the chart there is nothing to hide.
+    expect(songBody('chart', false, 2)).toBe(songBody('chart', true, 2));
     // The text itself, the band's copy, never changes.
     expect(chordsOf(SONG.text)).toContain('G/B');
   });

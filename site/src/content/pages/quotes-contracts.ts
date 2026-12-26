@@ -21,7 +21,7 @@ export const page: ChannelPage = {
     steps: [
       { title: 'Price it', body: 'Tap Create, then New quote. The client, the date, the place and the lineup from your pricing sheet are on one page, and the total updates as you type. Discount, deposit, travel and terms wait below, only if you need them.', shot: 'quote-wizard-review', region: [0.44, 0.83], badge: 'Priced on one page' },
       { title: 'Send it your way', body: 'Look at every page of the PDF first, as the client will get it. Pick the client language, then email, WhatsApp or text message, or copy the link. Each one carries a personal link with the total and your name.', shot: 'quote-share', region: [0.17, 0.66], badge: 'Sent' },
-      { title: 'The client answers', body: 'On their page they accept with their name, decline, or write to you. Client confirmation follows the link: Sent, Viewed, Discussing, then Accepted or Declined. You reply from the quote.', shot: 'quote-client-confirmation', region: [0.1, 0.6], badge: 'Discussing' },
+      { title: 'The client answers', body: 'On their page they accept with their name, decline, or write to you. The quote says where it stands: Sent, Viewed, Discussing, then Accepted or Declined. You reply from the quote.', shot: 'quote-client-confirmation', region: [0.1, 0.6], badge: 'Discussing' },
       { title: 'Book it, sign it', body: 'Tap Create gig from quote and the date lands on the lineup’s calendars, each musician with their own fee. Prepare contract fills in the gig, client and date. Mark as signed when the copy comes back.', shot: 'contracts-list', region: [0.28, 0.6], badge: 'Signed' },
     ],
   },
@@ -62,7 +62,7 @@ export const page: ChannelPage = {
         title: 'A yes, then a signature',
         tag: 'The client, on a link',
         body: 'Accepting records the typed name, the time and the version seen. It isn’t a legal signature: the contract PDF ends with two signature lines.',
-        ui: { shot: 'quote-client-confirmation', region: [0, 0.32], alt: 'Client confirmation: sent, viewed, discussing, accepted, and the conversation with the client' },
+        ui: { shot: 'quote-client-confirmation', region: [0, 0.32], alt: 'A quote in the app: where it stands and the conversation with the client' },
       },
     ],
     groups: [

@@ -159,7 +159,7 @@ test.describe('Stage demo: the click and the count-in over Bluetooth', () => {
 
 test.describe('Money demo: Mark as sent, Received, and the log in the page’s language, in any order of taps', () => {
   // Migration 221: the musicians are paid after the client; a payout is Sent until the musician taps Received.
-  test('nobody can be marked as sent until the client has paid in full; then Sent, and Received is Paid', async ({ browser }) => {
+  test('nobody can be marked as sent until the client has paid in full; then Sent, and Received when she says so', async ({ browser }) => {
     const page = await open(browser, '/features/money/');
     const demo = page.locator('#try-demo');
     await demo.scrollIntoViewIfNeeded();
@@ -178,15 +178,15 @@ test.describe('Money demo: Mark as sent, Received, and the log in the page’s l
     const last = demo.locator('[data-md-log] li').first();
     await expect(last).toContainText('Sara · Sent · $1,500 still due');
     await expect(phone).toContainText('Not confirmed yet');
-    await expect(phone).toContainText('MUSICIANS · 0 OF 5 PAID');
+    await expect(phone).toContainText('MUSICIANS · 0 RECEIVED OF 5');
     // On Sara's phone: the money was sent to her, and she says it arrived.
     await demo.locator('[data-md-role="member"]').click();
     await expect(phone).toContainText('$400 sent to you');
     await expect(phone).not.toContainText(/2,400|1,900|Leo M\.|Payouts due/);
     await phone.locator('[data-md-act="received"]').click();
-    await expect(last).toContainText('Sara tapped Received · Paid');
+    await expect(last).toContainText('Sara · Received');
     await demo.locator('[data-md-role="admin"]').click();
-    await expect(phone).toContainText('MUSICIANS · 1 OF 5 PAID');
+    await expect(phone).toContainText('MUSICIANS · 1 RECEIVED OF 5');
     await page.context().close();
   });
 
@@ -208,7 +208,7 @@ test.describe('Money demo: Mark as sent, Received, and the log in the page’s l
       await expect(last).toContainText(lang === 'it' ? 'Leo M. · Inviato · non resta niente da pagare' : 'Leo M. · Enviado · no queda nada por pagar');
       // Leo's own share: he is the one who says it arrived.
       await phone.locator('[data-md-act="received"][data-id="leo"]').click();
-      await expect(last).toContainText(lang === 'it' ? 'Leo M. ha toccato Ricevuto · Pagato' : 'Leo M. ha tocado Recibido · Pagado');
+      await expect(last).toContainText(lang === 'it' ? 'Leo M. · Ricevuto' : 'Leo M. · Recibido');
       // Both phones write a line when picked: those are in the language too.
       await demo.locator('[data-md-role="member"]').click();
       await phone.locator('[data-md-act="received"]').click();
