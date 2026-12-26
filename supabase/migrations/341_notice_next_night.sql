@@ -26,7 +26,20 @@
 --   bw_trg_app_notice_next_night (new)  the notices an app writes with the first night's date (1.1.0 too): an invitation
 --                                       to someone added later, taken off the lineup, dropped out, a clash of dates.
 --                                       Only if the date is the series' first one and is gone by; its words change in
---                                       the text, and in the data. A notice with another date is left as it is.
+--                                       the text, and in the data. A notice with another date is left as it is, and so
+--                                       are the words of others in it: a member's note, the rehearsal's name.
+--
+-- Who may read it. An account can write itself a notice, and the texts above read the event by the id in it: with the id
+-- of an event (someone who left the band has it) it read back the name, the day and the time. So a notice an app writes
+-- names an event only if who writes it is in that band, made that event of their own, or was asked to sub for it
+-- (bw_trg_notice_whose_event, before every other); for anyone else the id is taken out, and the words stay theirs. A row
+-- left on the lineup isn't enough: only the band's members can be put there (231), so it is of someone who left.
+-- What a function or a trigger writes, and the server, are not looked at.
+--
+-- One way to write a day, the app's (dateName, src/lib/i18n), in the bell and in the push:
+--   "Tue, Sep 1"                   and not "Tue, Sep 01" (the stage manager, a sub covered or booked)
+--   "mar, 1 sept", "mar. 1 sept", "Di., 1. Sept", "ter., 1 de set"     bw_i18n_short_date, which wrote "mar 1 sept",
+--                                  "mar 1 sept", "Di 1. Sep", "ter 1 set"; "mar 1 set" was right already
 -- Looked at, nothing to change: to-dos (308) and chat name no date; polls name the day voted; 291's subs of a
 -- rehearsal, 292's and 298's emails, 258, 265 and 290's "asked again", 301's reminders and 339's offline copies say
 -- the next night already; member fees are only for gigs, which don't repeat. The push repeats the notice's text (309, 337).
@@ -35,7 +48,7 @@
 -- the data (no occurrence_date added: a tap opens the same page, 1.1.0's too), 290's lines, 298's merge, 337's "said
 -- once". Notices already in the bell stay as they were written.
 --
--- 15 lines change in the live bodies (which are 323's, 298's, 291's ... whatever wrote them last); the rest stays as
+-- 24 lines change in the live bodies (which are 323's, 298's, 291's ... whatever wrote them last); the rest stays as
 -- it is, with its rights. Additive: no row changed, no grant given. Idempotent.
 -- Needs 086, 088, 182, 195, 253, 259, 288, 290, 292, 298 and 323. Doesn't need 339.
 -- Run one of 086, 088, 195, 253, 259, 288, 290, 292, 298 or 323 again: run 341 again.
@@ -44,7 +57,14 @@
 -- @undo
 -- BEGIN;
 -- SET LOCAL lock_timeout = '5s';
+-- DO $o$
+-- BEGIN
+--   -- 342's emails to a sub ask bw_event_notice_day: without it they would fail.
+--   IF to_regprocedure('public.bw_342_lines()') IS NOT NULL THEN RAISE EXCEPTION 'undo 341: take 342 off first'; END IF;
+-- END
+-- $o$;
 -- DROP TRIGGER IF EXISTS bw_notifications_0_next_night ON public.notifications;
+-- DROP TRIGGER IF EXISTS bw_notifications_00_whose_event ON public.notifications;
 -- DO $u$
 -- DECLARE
 --   f record;
@@ -66,7 +86,7 @@
 --   END LOOP;
 -- END
 -- $u$;
--- DROP FUNCTION IF EXISTS public.bw_341_lines(), public.bw_trg_app_notice_next_night(), public.bw_event_notice_day(date, boolean, jsonb, uuid);
+-- DROP FUNCTION IF EXISTS public.bw_341_lines(), public.bw_trg_app_notice_next_night(), public.bw_trg_notice_whose_event(), public.bw_event_notice_day(date, boolean, jsonb, uuid);
 -- COMMIT;
 -- @end
 -- Check: supabase/checks/341_notice_next_night.sql. Test: supabase/tests/notice_next_night.pglite.mjs
@@ -147,6 +167,45 @@ REVOKE ALL ON FUNCTION public.bw_event_notice_day(date, boolean, jsonb, uuid) FR
 COMMENT ON FUNCTION public.bw_event_notice_day(date, boolean, jsonb, uuid) IS
   'The day a notice says of an event (341): its own; of a repeating one the next night from the band''s today, or the last it had.';
 
+-- A notice an app writes names an event only if it is one of theirs: the texts read the event by this id.
+CREATE OR REPLACE FUNCTION public.bw_trg_notice_whose_event()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $f$
+DECLARE
+  k text;
+  v_id uuid;
+BEGIN
+  FOREACH k IN ARRAY ARRAY['event_id', 'deputy_request_id'] LOOP
+    CONTINUE WHEN coalesce(NEW.data ->> k, '') = '';
+    BEGIN
+      v_id := (NEW.data ->> k)::uuid;
+    EXCEPTION WHEN invalid_text_representation THEN
+      CONTINUE; -- Not an id: nothing can be read with it.
+    END;
+    IF k = 'deputy_request_id' THEN SELECT r.event_id INTO v_id FROM public.deputy_requests r WHERE r.id = v_id; END IF;
+    IF EXISTS (SELECT 1 FROM public.events e
+                WHERE e.id = v_id
+                  AND NOT coalesce(public.bw_is_band_member(e.band_id), false)
+                  AND NOT (e.band_id IS NULL AND e.created_by IS NOT DISTINCT FROM auth.uid())
+                  AND NOT EXISTS (SELECT 1 FROM public.deputy_requests r JOIN public.band_deputies s ON s.id = r.deputy_id
+                                   WHERE r.event_id = e.id AND r.band_id = e.band_id AND s.band_id = e.band_id AND s.user_id = auth.uid())) THEN
+      NEW.data := NEW.data - k;
+    END IF;
+  END LOOP;
+  RETURN NEW;
+END;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_trg_notice_whose_event() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS bw_notifications_00_whose_event ON public.notifications;
+-- current_user: an app's own insert. In a function of ours it is the owner, and the edge functions are service_role.
+CREATE TRIGGER bw_notifications_00_whose_event BEFORE INSERT ON public.notifications
+  FOR EACH ROW
+  WHEN (current_user IN ('authenticated', 'anon') AND jsonb_typeof(NEW.data) = 'object')
+  EXECUTE FUNCTION public.bw_trg_notice_whose_event();
+
 -- A notice an app writes says the date the app gave it: of a series, 1.1.0 (and some pages of 2.0) give the first one.
 CREATE OR REPLACE FUNCTION public.bw_trg_app_notice_next_night()
 RETURNS trigger
@@ -164,6 +223,8 @@ DECLARE
   v_band uuid;
   v_name text;
   v_lang text;
+  v_theirs text[];
+  v_was text;
 BEGIN
   -- What a trigger writes has its day already.
   IF pg_trigger_depth() > 1 OR coalesce(d ->> 'event_id', '') !~* '^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$' THEN RETURN NEW; END IF;
@@ -184,9 +245,22 @@ BEGIN
                                  '(' || public.bw_i18n_short_date(v_day, coalesce(v_lang, 'en')) || ')\2');
     END IF;
   ELSE
-    -- The apps' English ("Tue, Sep 1"); the other languages are written after this, from the data. Not in the event's own name.
-    NEW.title := replace(replace(replace(NEW.title, coalesce(v_name, chr(1)), chr(1)), to_char(v_first, 'Dy, Mon FMDD'), to_char(v_day, 'Dy, Mon FMDD')), chr(1), coalesce(v_name, chr(1)));
-    NEW.body := replace(replace(replace(NEW.body, coalesce(v_name, chr(1)), chr(1)), to_char(v_first, 'Dy, Mon FMDD'), to_char(v_day, 'Dy, Mon FMDD')), chr(1), coalesce(v_name, chr(1)));
+    -- The apps' English ("Tue, Sep 1"); the other languages are written after this, from the data. Not in a member's note
+    -- (in quotes; data.note since 1.1.0) nor in the rehearsal's name: set aside, and put back as they were.
+    v_was := to_char(v_first, 'Dy, Mon FMDD');
+    v_theirs := ARRAY['“' || (d ->> 'note') || '”', '"' || (d ->> 'note') || '"', d ->> 'event_title', v_name];
+    FOR i IN 1..4 LOOP
+      CONTINUE WHEN coalesce(strpos(v_theirs[i], v_was), 0) = 0;
+      NEW.title := replace(NEW.title, v_theirs[i], chr(i));
+      NEW.body := replace(NEW.body, v_theirs[i], chr(i));
+    END LOOP;
+    NEW.title := regexp_replace(NEW.title, '\m' || v_was || '\M', to_char(v_day, 'Dy, Mon FMDD'), 'g');
+    NEW.body := regexp_replace(NEW.body, '\m' || v_was || '\M', to_char(v_day, 'Dy, Mon FMDD'), 'g');
+    FOR i IN REVERSE 4..1 LOOP
+      CONTINUE WHEN coalesce(strpos(v_theirs[i], v_was), 0) = 0;
+      NEW.title := replace(NEW.title, chr(i), v_theirs[i]);
+      NEW.body := replace(NEW.body, chr(i), v_theirs[i]);
+    END LOOP;
   END IF;
   IF coalesce(v_said, '') <> '' THEN NEW.data := d || jsonb_build_object('event_date', v_day); END IF;
   RETURN NEW;
@@ -249,7 +323,18 @@ $b$),
     ('public.bw_deputy_request_reply(text, text, text)', $a$SELECT e.title, coalesce(e.event_date, e.date) INTO v_title, v_date$a$,
      $b$SELECT e.title, public.bw_event_notice_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule, e.band_id) INTO v_title, v_date$b$),
     ('public.bw_trg_deputy_notification_text()', $a$SELECT coalesce(e.event_date, e.date),$a$,
-     $b$SELECT public.bw_event_notice_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule, e.band_id),$b$);
+     $b$SELECT public.bw_event_notice_day(coalesce(e.event_date, e.date), e.is_recurring, e.recurrence_rule, e.band_id),$b$),
+    -- One way to write a day: "Sep 1", not "Sep 01" ...
+    ('public.bw_trg_stage_manager_notify()', $a$to_char(v_date, 'Dy, Mon DD')$a$, $b$to_char(v_date, 'Dy, Mon FMDD')$b$),
+    ('public.bw_deputy_covered_notify(uuid)', $a$to_char(v_date, 'Dy, Mon DD')$a$, $b$to_char(v_date, 'Dy, Mon FMDD')$b$),
+    ('public.bw_deputy_booked_notify(uuid)', $a$to_char(v_date, 'Dy, Mon DD')$a$, $b$to_char(v_date, 'Dy, Mon FMDD')$b$),
+    -- ... and in Spanish, French, German and Portuguese as the app does (Intl, without the dot it ends with).
+    ('public.bw_i18n_short_date(date, text)', $a$ARRAY['dom','lun','mar','mié','jue','vie','sáb']$a$, $b$ARRAY['dom,','lun,','mar,','mié,','jue,','vie,','sáb,']$b$),
+    ('public.bw_i18n_short_date(date, text)', $a$ARRAY['dim','lun','mar','mer','jeu','ven','sam']$a$, $b$ARRAY['dim.','lun.','mar.','mer.','jeu.','ven.','sam.']$b$),
+    ('public.bw_i18n_short_date(date, text)', $a$ARRAY['So','Mo','Di','Mi','Do','Fr','Sa']$a$, $b$ARRAY['So.,','Mo.,','Di.,','Mi.,','Do.,','Fr.,','Sa.,']$b$),
+    ('public.bw_i18n_short_date(date, text)', $a$ARRAY['dom','seg','ter','qua','qui','sex','sáb']$a$, $b$ARRAY['dom.,','seg.,','ter.,','qua.,','qui.,','sex.,','sáb.,']$b$),
+    ('public.bw_i18n_short_date(date, text)', $a$CASE WHEN p_lang = 'de' THEN '.' ELSE '' END || ' '$a$, $b$CASE p_lang WHEN 'de' THEN '.' WHEN 'pt' THEN ' de' ELSE '' END || ' '$b$),
+    ('public.bw_i18n_short_date(date, text)', $a$ARRAY['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez']$a$, $b$ARRAY['Jan','Feb','März','Apr','Mai','Juni','Juli','Aug','Sept','Okt','Nov','Dez']$b$);
 $f$;
 REVOKE ALL ON FUNCTION public.bw_341_lines() FROM PUBLIC, anon, authenticated;
 
