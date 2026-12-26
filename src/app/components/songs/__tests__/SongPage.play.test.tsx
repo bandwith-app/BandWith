@@ -114,6 +114,7 @@ vi.mock('@/lib/audioPlayer', async () => {
 
 import { SongPage, type SongPageProps } from '../SongPage';
 import { PersonalLayerSheets } from '../PersonalLayer';
+import { handleBackFromStack } from '@/lib/backStack';
 import type { Song } from '@/lib/services/songs';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
 import { setKeyAt } from '@/lib/songPage/setKeys';
@@ -664,6 +665,76 @@ describe('repeat signs', () => {
     if (away()) tap(music());
     tap(within(page()).getByRole('button', { name: 'My setup' }));
     expect(screen.queryByRole('switch', { name: 'Repeat signs' })).toBeNull();
+  });
+});
+
+describe('beside its list, on two columns', () => {
+  const wide = () => document.documentElement.setAttribute('data-bw-two-pane', '');
+  const whole = () => screen.getByTestId('song-page').classList.contains('bw-song-full');
+  const back = () => within(page()).queryByRole('button', { name: 'Back to the list' });
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-bw-two-pane');
+  });
+
+  it('Play gives the song the whole window, as on a phone; Back to the list stops it there', () => {
+    wide();
+    const { p } = show({ pane: true });
+    expect(whole()).toBe(false);
+    expect(away()).toBe(false);
+    expect(back()).toBeNull();
+    press();
+    expect(whole()).toBe(true);
+    expect(document.documentElement.hasAttribute('data-bw-song-full')).toBe(true);
+    expect(away()).toBe(true);
+    wait(COUNTED);
+    expect(state()).toBe('playing');
+    tap(music());
+    expect(away()).toBe(false);
+    wait(4100);
+    expect(away()).toBe(true);
+    tap(back()!);
+    expect(whole()).toBe(false);
+    expect(document.documentElement.hasAttribute('data-bw-song-full')).toBe(false);
+    expect(state()).toBe('stopped');
+    expect(away()).toBe(false);
+    expect(p.onClose).not.toHaveBeenCalled();
+  });
+
+  it('a tap on a line does the same without playing; the system’s Back comes out of it, then closes the song', () => {
+    wide();
+    const { p } = show({ pane: true });
+    tap(page().querySelector('[data-line]')!);
+    expect(whole()).toBe(true);
+    expect(away()).toBe(true);
+    expect(state()).toBe('stopped');
+    act(() => void handleBackFromStack());
+    expect(whole()).toBe(false);
+    expect(p.onClose).not.toHaveBeenCalled();
+    act(() => void handleBackFromStack());
+    expect(p.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('in a setlist the next song starts with the whole window too, and a song opened again starts beside its list', () => {
+    wide();
+    const at = (index: number, start?: SongInSetlist['start']): SongInSetlist => ({ name: 'Weekly rehearsal', index, total: 2, prev: null, next: null, key: null, go: vi.fn(), goesOn: true, setGoesOn: vi.fn(), ended: vi.fn(), start: start ?? null }) as unknown as SongInSetlist;
+    const { rerender } = render(<SongPage {...props({ pane: true, setlist: at(0) })} />);
+    press();
+    expect(whole()).toBe(true);
+    rerender(<SongPage {...props({ pane: true, song: { ...song, id: 'song-2', title: 'Paper Boats' } as Song, setlist: at(1, { n: 1, wait: true } as SongInSetlist['start']) })} />);
+    expect(whole()).toBe(true);
+    wait(200);
+    cleanup();
+    show({ pane: true });
+    expect(whole()).toBe(false);
+  });
+
+  it('on a phone nothing says Back to the list', () => {
+    show();
+    press();
+    wait(COUNTED);
+    tap(music());
+    expect(back()).toBeNull();
+    expect(whole()).toBe(false);
   });
 });
 

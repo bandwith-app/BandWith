@@ -68,6 +68,7 @@ import type { ReadinessKey } from '@/lib/liveReadiness';
 import { useLiveV2 } from '@/lib/liveV2';
 import { lightAround, songPartsOf } from '@/lib/repertoireSpot';
 import { useSongPageV2 } from '@/lib/songPageV2';
+import { setSongFull, useSongFull } from '@/app/components/songs/reading/useSongFull';
 import { SongReading } from '@/app/components/songs/reading/SongReading';
 import type { SongStatus } from '@/app/components/songs/reading/SongOptions';
 import { usePersonalLayer } from '@/lib/services/personalLayer';
@@ -181,6 +182,16 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
   const t = useT();
   // Its own band's people and role, whichever band is open.
   const band = useBandOf(song?.band_id, props.isAdmin, props.mySongs?.own);
+  // The whole window for the song while it is read or played on two columns (reading/useSongFull.ts).
+  const { full } = useSongFull(pane);
+  const open = !!song || !!waiting;
+  React.useEffect(() => (open ? () => setSongFull(false) : undefined), [open]);
+  const whole = full && open;
+  React.useLayoutEffect(() => {
+    if (!whole) return;
+    document.documentElement.setAttribute('data-bw-song-full', '');
+    return () => document.documentElement.removeAttribute('data-bw-song-full');
+  }, [whole]);
   useSystemBack(!!song || !!waiting, () => {
     onClose();
     return true;
@@ -206,7 +217,7 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
           animate={pane ? { x: 0 } : { opacity: 1, y: 0 }}
           exit={pane ? { x: '100%' } : { opacity: 0, y: 24 }}
           transition={pane ? { type: 'tween', duration: 0.3, ease: 'easeOut' } : { type: 'spring', damping: 32, stiffness: 340 }}
-          className="bw-pane-detail bw-song-page fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+          className={cn('bw-pane-detail bw-song-page fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden', whole && 'bw-song-full')}
           style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
           role="dialog"
           aria-label={song?.title ?? waiting?.title ?? t('Song')}
@@ -354,6 +365,10 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const read = useReadingView(song.id, readable);
   // Playing, in the page itself (Repertoire 2.0): nothing of it runs on today's page, nor under the editor.
   const play = useSongPlay({ song: heard, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !(editing && isAdmin), onEnd: setlist?.ended, goesOn: !!setlist?.goesOn });
+  // The editor is beside the list again.
+  React.useEffect(() => {
+    if (editing) setSongFull(false);
+  }, [editing]);
   const soon = useSetlistStart(reading && !(editing && isAdmin) ? setlist : null, play, views.length > 0 || play.sources.length > 0);
   useSayOnScreen(reading ? song.id : null, editing && isAdmin ? 'editor' : 'page');
   const placeName = usePlaceName();

@@ -8421,6 +8421,7 @@ const dict: Dictionary = {
   "Bigger words, when the whole song fits": "Parole più grandi, quando il brano ci sta tutto",
   "Members need BandWith 2.0 or later to see this key.": "I membri vedono questa tonalità solo con BandWith 2.0 o successivo.",
   "{bars} bars, the song plays {song}: this score doesn’t follow Play.": "{bars} battute, il brano ne suona {song}: questo spartito non segue la riproduzione.",
+  "Back to the list": "Torna all’elenco",
   "Hide the chords": "Nascondi gli accordi",
   // A private song that couldn’t be saved
   "Not saved. This song is in another account of yours, or it was deleted.": "Non salvato. Questo brano è in un altro tuo account, oppure è stato eliminato.",

@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronDown, FileMusic, MessageSquare, Minus, MoreHorizontal, Pencil, Play, Plus, RotateCcw, Sliders, StickyNote } from '@/app/components/icons';
+import { ArrowLeft, ChevronDown, FileMusic, MessageSquare, Minus, MoreHorizontal, Pencil, Play, Plus, RotateCcw, Sliders, StickyNote } from '@/app/components/icons';
 import { BwSheet, IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import type { SheetAction } from '@/app/components/bw/Sheets';
@@ -42,6 +42,8 @@ import { NextCard, SetRow, SoonCard, SwipeName, usePlaceInSet } from './SetlistP
 import { DotLine, KeyTag, drawnKey } from './SetKey';
 import { useHeadRoom, useMenuRoom } from './useMenuRoom';
 import type { SetlistStart } from './useSetlistStart';
+import { setSongFull, useSongFull } from './useSongFull';
+import { useSystemBack } from '@/lib/backStack';
 import { useSwipe } from '@/lib/songPage/useSwipe';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
 import { haptic } from '@/lib/haptics';
@@ -149,11 +151,22 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const { twoPane } = useRailLayout();
   const laptop = useLaptopPose();
   /** Another song's player is over the list beside this page, not over it. */
-  const beside = usePlayerSide() === 'lead' && pane && twoPane;
+  const { can: canFull, full: wholeWindow } = useSongFull(pane);
+  const beside = usePlayerSide() === 'lead' && pane && twoPane && !wholeWindow;
   const picking = !!usePersonalScope()?.picking;
+  // Back to two columns: the song stops, and its menus are there again.
+  const backToList = () => {
+    if (live || phase === 'paused') play.stop();
+    soon?.stop();
+    setSongFull(false);
+  };
+  useSystemBack(wholeWindow, () => {
+    backToList();
+    return true;
+  });
   const [sheet, setSheet] = React.useState<'setup' | 'points' | OptionsPage | null>(null);
   const empty = !read.view;
-  const over = !empty && !laptop && !(pane && twoPane);
+  const over = !empty && !laptop && !(pane && twoPane && !wholeWindow);
   const phase = play.phase;
   const outside = isOutside(play.source);
   /** The count, or the file on its way to it: its card is the only thing at the bottom. */
@@ -184,7 +197,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   };
   const signs = useRepeatSigns();
   // Lyrics never get smaller than the size this person reads at, and nothing changes size while the song plays.
-  const fit = useFit(body, fitOn && fits, `${song.id}|${read.view}|${signs}|${p.written.semitones}|${song.updated_at ?? ''}|${wordsHere ? size : ''}`, live || phase === 'paused', over, wordsHere ? { from: size, max: WORDS_MAX } : undefined);
+  const fit = useFit(body, fitOn && fits, `${song.id}|${read.view}|${signs}|${p.written.semitones}|${song.updated_at ?? ''}|${wordsHere ? size : ''}|${wholeWindow}`, live || phase === 'paused', over, wordsHere ? { from: size, max: WORDS_MAX } : undefined);
   const shownSize = fits && fit != null ? fit : size;
   /** Larger (or a chart smaller) than the size this person keeps: the page found it. */
   const fitted = fit != null && (chartHere || fit !== size);
@@ -294,6 +307,11 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     phaseWas.current = phase;
     if (was === phase) return;
     const wasLive = was === 'loading' || was === 'counting' || was === 'playing';
+    // Playing, the song has the whole window. Its Play pressed with a key: the keyboard keeps its buttons there.
+    if (live && !wasLive && canFull && !wholeWindow) {
+      setSongFull(true);
+      if (root.current?.querySelector('[data-play]:focus-visible')) menus.show({ assist: true });
+    }
     if (live && !wasLive && !menus.assist) menus.hide();
     if (!live && wasLive) menus.bring();
     // Back at the start: so is the page, unless this person moves it alone.
@@ -443,9 +461,11 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     } else menus.toggle();
   };
   const tapPage = (e: React.MouseEvent) => {
-    if (!over || picking || counting || (e.target as HTMLElement).closest(ON_ITS_OWN)) return;
+    if ((!over && (!canFull || empty)) || picking || counting || (e.target as HTMLElement).closest(ON_ITS_OWN)) return;
     // Words selected with the mouse: they were copying, not calling the menus.
     if (window.getSelection?.()?.toString()) return;
+    // Beside its list: the page takes the whole window first, and nothing is over it.
+    if (!over) return setSongFull(true);
     menus.toggle();
   };
 
@@ -528,11 +548,11 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     </TransposeProvider>
   );
   return (
-    <div ref={root} data-testid="song-reading" data-player-beside={beside || undefined} className="bw-song-reading relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
+    <div ref={root} data-testid="song-reading" data-player-beside={beside || undefined} data-whole-window={wholeWindow || undefined} className="bw-song-reading relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
       <SongMenuBar ref={top} side="top" away={away} over={over} onTouch={menus.touched}>
         <header className="px-4 pb-1 flex items-center gap-3" style={{ paddingTop: 'var(--safe-top)', minHeight: 'calc(var(--safe-top) + 60px)' }}>
           <span data-item style={{ ['--i' as string]: 1 }} className="shrink-0 flex empty:hidden">
-            <NavBackButton pane={pane} onClick={p.onClose} label={t('Back')} size="sm" />
+            {wholeWindow ? <IconButton label={t('Back to the list')} icon={<ArrowLeft />} onClick={backToList} size="sm" /> : <NavBackButton pane={pane} onClick={p.onClose} label={t('Back')} size="sm" />}
           </span>
           <div ref={over ? undefined : p.parts.title} data-item className="flex-1 min-w-0 flex flex-col gap-0.5">
             {over ? <span className={TITLE}>{song.title}</span> : <h1 className={TITLE}>{song.title}</h1>}
@@ -567,7 +587,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         className={cn('flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4', !over && 'pb-6')}
         style={{ overscrollBehavior: 'contain' }}
       >
-        <div data-slide className="w-full max-w-3xl flex flex-col">
+        {/* With the whole window, in the middle of it: bars get more of it than words, whose lines would be too long to read. */}
+        <div data-slide className={cn('w-full flex flex-col', wholeWindow ? ['mx-auto', read.tab === 'score' ? 'max-w-6xl' : chartHere ? 'max-w-5xl' : 'max-w-3xl'] : 'max-w-3xl')}>
           <div ref={p.parts.set('notes')} className="flex flex-col gap-2 [&:not(:empty)]:pt-2 [&:not(:empty)]:pb-1">
             {p.state && <div data-song-state>{p.state}</div>}
             {p.bandNote && <BandNote text={p.bandNote} own={p.options.notes.onlyMine} />}
