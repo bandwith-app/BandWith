@@ -1,4 +1,6 @@
 import { LearningCard, SetlistDisplay, SONG_TITLE, songRow, SongWords } from '@/app/components/strong/SongRows';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
+import { Toggle } from '@/app/components/bw/Toggle';
 import { canDraw, songShape } from '@/lib/songShape';
 import { useBandMarks } from '@/lib/useBandMarks';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
@@ -2163,9 +2165,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         ) : mine && places.failed ? (
           <LoadFailed message={t('Could not load your songs and setlists')} noSignal={t('No signal. Open Repertoire once with signal and it stays on this device.')} onRetry={places.retry} />
         ) : loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-          </div>
+          <SkeletonRows count={6} look={viewMode === 'songs' ? 'plain' : 'cards'} />
         ) : (
           <>
             {/* Band repertoire (Figma: inverse card): iPad only now; the phone has
@@ -2660,7 +2660,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         summary={
           importPreview && (
             <>
-              <span className="bw-label-md text-sheet-foreground">
+              <span className="bw-label-md">
                 {importPreview.list.songs.length === 1
                   ? t('1 new song in this file.')
                   : t('{count} new songs in this file.', { count: importPreview.list.songs.length })}
@@ -2678,23 +2678,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
               )}
               <div className="flex items-start gap-3 pt-2">
                 <span className="flex-1 flex flex-col gap-0.5">
-                  <span className="bw-label-md text-sheet-foreground">{t('Ready to play')}</span>
+                  <span className="bw-label-md">{t('Ready to play')}</span>
                   <span className="bw-body-sm">{importAsReady ? t('They come in as Ready.') : t('Off: they come in as Learning, so the band can check them first.')}</span>
                 </span>
-                {/* The sheet is dark: a switch in its colors (as Stage's count-in), not the light Toggle. */}
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={importAsReady}
-                  aria-label={t('Ready to play')}
-                  onClick={() => setImportAsReady((v) => !v)}
-                  className={cn(
-                    'inline-flex h-8 w-[52px] shrink-0 items-center rounded-full p-1 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-sheet-foreground/60',
-                    importAsReady ? 'bg-sheet-foreground' : 'bg-sheet-foreground/25',
-                  )}
-                >
-                  <span className={cn('block size-6 rounded-full transition-transform', importAsReady ? 'translate-x-5 bg-sheet' : 'translate-x-0 bg-sheet-foreground')} />
-                </button>
+                <Toggle checked={importAsReady} onCheckedChange={setImportAsReady} aria-label={t('Ready to play')} />
               </div>
             </>
           )
@@ -2887,7 +2874,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         title={notesSong?.title || ''}
         zIndex={80}
       >
-        <p className="bw-body-md text-sheet-foreground/85 whitespace-pre-wrap [overflow-wrap:anywhere]">{notesSong?.notes?.trim()}</p>
+        <p className="bw-body-md text-muted-foreground whitespace-pre-wrap [overflow-wrap:anywhere]">{notesSong?.notes?.trim()}</p>
       </BwSheet>
 
       {/* New setlist (Figma Sheet, Style=Dark) */}

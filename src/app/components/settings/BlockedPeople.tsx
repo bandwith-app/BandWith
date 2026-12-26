@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Ban, ChevronRight, Loader2 } from '@/app/components/icons';
+import { Ban, ChevronRight } from '@/app/components/icons';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { BarGuard } from '@/app/components/moderation/BarGuard';
@@ -64,10 +65,7 @@ export const BlockedPeople: React.FC<{ userId?: string | null }> = ({ userId }) 
           {failed && !people ? (
             <ActionError message={t('Couldn’t load the list.')} onRetry={() => void load()} />
           ) : !people ? (
-            <span role="status" className="flex justify-center py-6">
-              <Loader2 className="w-5 h-5 animate-spin" aria-hidden />
-              <span className="sr-only">{t('Loading…')}</span>
-            </span>
+            <SkeletonRows lead="circle" count={2} />
           ) : people.length === 0 ? (
             <p className="bw-body-md text-muted-foreground">
               {t('You haven’t blocked anyone. You can block a person from their card in the band, or when you report a message.')}

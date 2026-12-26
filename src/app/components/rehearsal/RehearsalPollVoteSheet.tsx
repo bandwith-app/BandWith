@@ -5,11 +5,11 @@ import {
   Check,
   Sparkles,
   MapPin,
-  Loader2,
   ArrowUpRight,
   Trash2,
   AlertCircle,
 } from '@/app/components/icons';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { IconButton, PillButton, PillField, StepPad, Tag } from '@/app/components/bw';
 import { cn } from '@/app/components/ui/utils';
 import { RailSheet } from '@/lib/railActions';
@@ -454,10 +454,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
           style={isActivePoll ? undefined : { paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}
         >
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-12 gap-3">
-              <Loader2 className="w-7 h-7 animate-spin text-muted-foreground" />
-              <span className="bw-label-sm text-muted-foreground">{t('Loading poll details…')}</span>
-            </div>
+            <SkeletonRows lead="date" count={3} label={t('Loading poll details…')} />
           ) : !poll && loadError ? (
             <ErrorState
               className="py-6 px-0"
