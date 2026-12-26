@@ -1538,6 +1538,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     jumpTo: stageLive.jumpTo,
     // On standby (another admin leads) Play asks for the lead first (Codex audit 12-17, 03 #1).
     leads: stageLive.isLeader,
+    putBack: stageLive.putBack,
+    rowHere: stageLive.rowHere,
   });
   const liveSong = stageLive.songs[stageLive.index];
   // The floor wedge's Count in (the countdown itself is Stage mode's).

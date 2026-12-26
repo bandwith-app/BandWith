@@ -98,6 +98,8 @@ vi.mock('@/lib/AuthContext', () => ({
 
 import { useStageLive } from '../useStageLive';
 import { startPlayhead, stopPlayhead } from '@/lib/playhead';
+import { startCountIn } from '@/lib/countIn';
+import { meterOf } from '@/lib/meter';
 
 // The current song is taken out of the setlist by someone else, mid-show (review of Live, Dec 26): the
 // next one showed with no word, the deleted row stayed "current" inside, and removing an earlier song
@@ -310,5 +312,139 @@ describe('the song on screen is removed from the setlist while Live is open', ()
     lead.set({ open: false });
     lead.set({ open: true });
     expect(ids(lead)).toEqual(['row-1', 'row-2', 'row-4', 'row-5']);
+  });
+});
+
+// Removed by mistake and added again: the database gives it a new row (second read of the above, Dec 26).
+describe('…and put back while the band is still on it', () => {
+  const BACK: Row = { ...SONGS[2], id: 'row-9' };
+  /** Added again it goes last; the person who added it may have moved it to its old place. */
+  const last = [...without('row-3'), BACK];
+  const inPlace = [SONGS[0], SONGS[1], BACK, SONGS[3], SONGS[4]];
+
+  it.each([['last', last, null], ['in its old place', inPlace, 'row-4']] as const)('%s: everyone is on its new row, nothing says Removed, and it is listed once', (_, songs, after) => {
+    const { lead, sax, both } = band();
+    both({ songs: without('row-3') });
+    both({ songs: [...songs] });
+    for (const p of [lead, sax]) {
+      expect(at(p)).toBe('row-9');
+      expect(p.result.current.removed).toBeNull();
+      expect(p.result.current.songs[p.result.current.index]).toMatchObject({ title: 'First Light', artist: 'The Harbor Lights' });
+      expect(ids(p)).toEqual(songs.map((s) => s.id));
+      // The screen keeps its place by it.
+      expect(p.result.current.rowKey('row-9')).toBe('row-3');
+    }
+    expect(states[states.length - 1]).toMatchObject({ songId: 'row-9', back: 'row-3' });
+    expect(states[states.length - 1]).not.toHaveProperty('removed');
+    if (after) {
+      next(lead);
+      expect([at(lead), at(sax)]).toEqual([after, after]);
+    }
+  });
+
+  it('seen only once it is back (one save, or the first read missed): the word never shows', () => {
+    const { lead, sax, both } = band();
+    const said: unknown[] = [];
+    states.length = 0;
+    both({ songs: inPlace });
+    said.push(...states.filter((s) => s.removed));
+    expect(said).toEqual([]);
+    expect([at(lead), at(sax)]).toEqual(['row-9', 'row-9']);
+    expect(ids(lead)).toEqual(['row-1', 'row-2', 'row-9', 'row-4', 'row-5']);
+  });
+
+  it('the leader’s phone reads it first: a follower stays on the song until its own setlist has it', () => {
+    const { lead, sax, both } = band();
+    both({ songs: without('row-3') });
+    lead.set({ songs: inPlace });
+    expect(at(lead)).toBe('row-9');
+    expect(at(sax)).toBe('row-3');
+    expect(sax.result.current.songs[sax.result.current.index].title).toBe('First Light');
+    sax.set({ songs: inPlace });
+    expect(at(sax)).toBe('row-9');
+    expect(ids(sax)).toEqual(ids(lead));
+    expect(sax.result.current.removed).toBeNull();
+  });
+
+  it('a follower’s phone reads it first: what the leader still says of the old row is the new one', () => {
+    const { lead, sax, both } = band();
+    both({ songs: without('row-3') });
+    sax.set({ songs: inPlace });
+    expect(at(sax)).toBe('row-9');
+    play(lead, 'row-3');
+    expect(at(sax)).toBe('row-9');
+    expect(sax.result.current.playhead.state).toMatchObject({ on: true, songId: 'row-9' });
+    expect(sax.result.current.removed).toBeNull();
+    lead.set({ songs: inPlace });
+    expect([at(lead), at(sax)]).toEqual(['row-9', 'row-9']);
+  });
+
+  it('an encore of it already in the setlist is another place in the set: nobody jumps there', () => {
+    const encore: Row = { ...SONGS[2], id: 'row-6' };
+    const set = [...SONGS, encore];
+    const lead = phone('Maya Chen', true, { songs: set });
+    const sax = phone('Leo Park', false, { songs: set });
+    act(() => lead.result.current.select(2));
+    wait(6_000);
+    const both = (songs: Row[]) => [lead, sax].forEach((p) => p.set({ songs }));
+    both(set.filter((s) => s.id !== 'row-3'));
+    expect([at(lead), at(sax)]).toEqual(['row-3', 'row-3']);
+    expect(lead.result.current.removed).toBe('First Light');
+    // Put back: the row that is new, not the encore.
+    both([...without('row-3'), encore, BACK]);
+    expect([at(lead), at(sax)]).toEqual(['row-9', 'row-9']);
+    expect(lead.result.current.removed).toBeNull();
+  });
+
+  it('what plays goes on, on the new row, from the same beat; a count too', () => {
+    const { lead, sax, both } = band();
+    both({ songs: without('row-3') });
+    play(lead, 'row-3');
+    const now = performance.timeOrigin + performance.now();
+    act(() => lead.result.current.countIn.set(startCountIn({ from: lead.result.current.clientId, songId: 'row-3', bpm: 120, meter: meterOf('4/4'), now })));
+    const before = [lead, sax].map((p) => p.result.current.playhead.state!);
+    expect(lead.result.current.countIn.state).toMatchObject({ on: true, songId: 'row-3' });
+    expect(sax.result.current.countIn.state).toMatchObject({ on: true, songId: 'row-3' });
+    both({ songs: inPlace });
+    [lead, sax].forEach((p, i) => {
+      const { seq: _s, songId: _r, ...was } = before[i];
+      expect(p.result.current.playhead.state).toMatchObject({ ...was, songId: 'row-9' });
+      expect(p.result.current.countIn.state).toMatchObject({ on: true, songId: 'row-9', startAt: now + 1_500 });
+    });
+  });
+
+  it('who joins after finds it in the setlist', () => {
+    const { both } = band();
+    both({ songs: without('row-3') });
+    both({ songs: inPlace });
+    const late = phone('Ana Ruiz', false, { songs: inPlace });
+    expect(at(late)).toBe('row-9');
+    expect(late.result.current.removed).toBeNull();
+    expect(ids(late)).toEqual(inPlace.map((s) => s.id));
+  });
+
+  it('a follower on another song meanwhile: Follow brings it to the new row', () => {
+    const { lead, sax, both } = band();
+    next(sax);
+    act(() => sax.result.current.stayHere());
+    both({ songs: without('row-3') });
+    both({ songs: inPlace });
+    expect([at(lead), at(sax)]).toEqual(['row-9', 'row-4']);
+    act(() => sax.result.current.setFollowing(true));
+    expect(at(sax)).toBe('row-9');
+    expect(sax.result.current.removed).toBeNull();
+  });
+
+  it('removed and put back twice', () => {
+    const { lead, sax, both } = band();
+    both({ songs: without('row-3') });
+    both({ songs: inPlace });
+    both({ songs: without('row-3') });
+    expect([at(lead), at(sax)]).toEqual(['row-9', 'row-9']);
+    expect(sax.result.current.removed).toBe('First Light');
+    both({ songs: [...without('row-3'), { ...BACK, id: 'row-10' }] });
+    expect([at(lead), at(sax)]).toEqual(['row-10', 'row-10']);
+    expect(sax.result.current.removed).toBeNull();
+    expect(lead.result.current.rowKey('row-10')).toBe('row-3');
   });
 });

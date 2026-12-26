@@ -4600,7 +4600,7 @@ const dict: Dictionary = {
   "{count} phones connected to you": "{count} téléphones connectés à toi",
   "Bluetooth is off: turn it on to stay in sync without internet.": "Le Bluetooth est désactivé : active-le pour rester synchronisé sans internet.",
   "Bluetooth is off: turn it on in Control Center to stay in sync without internet.": "Le Bluetooth est désactivé : active-le dans le Centre de contrôle pour rester synchronisé sans internet.",
-  "This device has an older setlist: connect to the internet once to follow the leader.": "Cet appareil a une ancienne setlist : connecte-toi une fois à internet pour suivre le leader.",
+  "This device and the leader have different setlists: connect to the internet once to follow the leader.": "Cet appareil et le leader ont des setlists différentes : connecte-toi une fois à internet pour suivre le leader.",
   "The band changed who can lead: connect to the internet once to follow the leader.": "Le groupe a changé qui peut mener : connecte-toi une fois à internet pour suivre le leader.",
   "Leader not verified yet: connect to the internet once to check it.": "Leader pas encore vérifié : connecte-toi une fois à internet pour le vérifier.",
   "Leader not verified yet: ask the leader to connect to the internet once.": "Leader pas encore vérifié : demande au leader de se connecter une fois à internet.",
