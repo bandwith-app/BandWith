@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SongLink } from '@/lib/services/mySongs';
-import { SongBandsSheet } from '../SongBandsSheet';
+import { SongBandsSheet, SongStateRow } from '../SongBandsSheet';
 
 const calls = vi.hoisted(() => ({ propose: vi.fn(), take: vi.fn(), withdraw: vi.fn() }));
 const BANDS = [{ id: 'a', name: 'Velvet Static', user_role: 'member' }, { id: 'b', name: 'Night Owls', user_role: 'admin' }];
@@ -20,6 +20,20 @@ const show = (links: SongLink[], over: object = {}) => {
   render(<SongBandsSheet open song={{ ...(song as object), ...over } as never} links={links} {...on} />);
   return on;
 };
+
+describe('the line at the top of my song', () => {
+  beforeEach(() => void (band.list = BANDS));
+  it.each([
+    ['only mine', [], {}, 'Only you see this songPropose'],
+    ['changed by me, I am a member there', [link('a')], { bpm: 92 }, 'Changed by you · Velvet StaticPropose'],
+    ['changed by me, I am an admin there', [link('b')], { bpm: 92 }, 'Changed by you · Night OwlsUpdate'],
+    ['changed by the band', [link('a', { song: { ...base, bpm: 80 } })], {}, 'Velvet Static changed itSee'],
+    ['nothing to do', [link('a')], {}, 'Same as Velvet Static'],
+  ])('says what a tap leads to: %s', (_n, links, over, text) => {
+    render(<SongStateRow song={{ ...(song as object), ...over } as never} links={links} canPropose onOpen={vi.fn()} />);
+    expect(screen.getByTestId('my-song-state').textContent).toBe(text);
+  });
+});
 
 describe('the bands of a song', () => {
   beforeEach(() => {
