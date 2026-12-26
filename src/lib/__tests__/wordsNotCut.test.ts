@@ -32,9 +32,10 @@ describe('words that are never cut', () => {
   it('Your turn’s "0 of 4 voted" and Next up’s "2 of 5 things ready": whole, on as many lines as they take', () => {
     expect(turn).not.toMatch(/truncate|line-clamp/);
     expect(turn).toContain('<MetaLine text={row.meta}');
-    // Two ways to draw the same facts: each on its line beside the faces, or together under them.
-    expect(lineOf(nextUp, '{readyFacts.map(', 1)).not.toMatch(/truncate|line-clamp/);
-    expect(nextUp).toContain("<MetaLine text={readyFacts.join(' · ')}");
+    // On the gig's day the facts stand in a column beside the faces; else on a line that wraps.
+    expect(nextUp).toMatch(/const readyFacts = [\s\S]{0,200}t\('\{done\} of \{total\} things ready'/);
+    expect(nextUp).toContain("<MetaLine text={readyFacts.join(' · ')} />");
+    expect(lineOf(nextUp, '{readyFacts.map(', 2)).not.toMatch(/truncate|line-clamp|nowrap/);
     expect(lineOf(nextUp, "t('{done} of {total} in'")).not.toContain('truncate');
   });
   it('large text on Home: the next gig’s name breaks between words, the initials stay in their circle, the poll’s dates take two columns', () => {

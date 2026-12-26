@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
+import { keyText } from '@/lib/ireal';
 import { formatDuration } from '@/lib/songFields';
 import { diffLines } from '@/lib/songSuggestions';
 import { stripVoiceMarkers } from '@/lib/voiceParts';
@@ -15,7 +16,7 @@ export const partLabel = (part: SongPart, t: T): string =>
 
 /** A part in a few characters, for the ones that fit on a line. */
 export const shortValue = (s: SongFields, part: SongPart): string => {
-  if (part === 'key') return s.key || NONE;
+  if (part === 'key') return keyText(s.key ?? undefined) || NONE;
   if (part === 'tempo') return [s.bpm ? `${s.bpm} BPM` : null, s.time_signature].filter(Boolean).join(' · ') || NONE;
   if (part === 'length') return s.duration_seconds ? formatDuration(s.duration_seconds) : NONE;
   if (part === 'name') return [s.title, s.artist].filter(Boolean).join(' · ') || NONE;

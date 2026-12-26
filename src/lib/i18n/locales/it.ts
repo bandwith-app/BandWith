@@ -7485,6 +7485,7 @@ const dict: Dictionary = {
   "Theirs": "L’altra",
   "Keep both": "Tieni entrambe",
   "Use mine|version": "Usa la mia",
+  "Keep mine|version": "Tieni la mia",
   "Use {name}’s": "Usa quella di {name}",
   "Use theirs": "Usa l’altra",
   "Practice, Live, rehearsals": "Esercitati, Live, prove",

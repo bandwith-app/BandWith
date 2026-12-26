@@ -1193,8 +1193,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         {ch.icon}
       </span>
       <span className="flex-1 min-w-0 flex flex-col gap-1">
-        <span className="bw-body-lg truncate">{ch.title}</span>
-        <span className={`bw-body-sm truncate ${ch.primary ? 'text-accent-foreground/80' : 'text-muted-foreground'}`}>{ch.subtitle}</span>
+        <span className="bw-body-lg [overflow-wrap:break-word]">{ch.title}</span>
+        <span className={`bw-body-sm [overflow-wrap:break-word] ${ch.primary ? 'text-accent-foreground/80' : 'text-muted-foreground'}`}>{ch.subtitle}</span>
       </span>
       <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
     </button>
