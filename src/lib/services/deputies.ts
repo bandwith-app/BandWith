@@ -552,6 +552,8 @@ export interface DeputySetlistSong {
   title: string;
   artist: string | null;
   key: string | null;
+  /** 337: the song's own key, sent only where the setlist keeps another. */
+  own_key?: string | null;
   bpm: number | null;
   set: number | null;
 }

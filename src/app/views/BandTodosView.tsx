@@ -5,11 +5,12 @@
  */
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { AlertCircle, ChevronDown, ChevronRight, ListChecks, Loader2, Plus, LayoutTemplate } from '@/app/components/icons';
+import { AlertCircle, ChevronDown, ChevronRight, ListChecks, Plus, LayoutTemplate } from '@/app/components/icons';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { BwSheet, Card, ScreenHeader } from '@/app/components/bw/Screen';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { cn } from '@/app/components/ui/utils';
 import { HomeLabel, LIST_TITLE } from '@/app/components/home/HomeLabel';
@@ -214,9 +215,7 @@ export const BandTodosView: React.FC<{
           failed ? (
             <LoadFailed message={t('Couldn’t load the to-dos')} onRetry={() => void reload()} />
           ) : (
-            <div className="flex items-center justify-center py-20" role="status" aria-label={t('Loading…')}>
-              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-            </div>
+            <SkeletonRows lead="box" />
           )
         ) : (
           <>

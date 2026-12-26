@@ -464,8 +464,8 @@ const editBand = async (app: App) => {
   await openHub(app);
   const band = app.page.getByRole('region', { name: app.t('Current band') });
   await band.getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
-  const form = band.locator('form');
-  await expect(form.getByRole('button', { name: app.t('Save details') })).toBeVisible();
+  const form = app.page.getByRole('form', { name: app.t('Edit band details') });
+  await expect(form.getByRole('button', { name: app.t('Save changes') })).toBeVisible();
   await app.settle();
   return form;
 };
@@ -477,7 +477,7 @@ test('@smoke 275: an emptied city and bio stay empty', async ({ app }) => {
   let form = await editBand(app);
   await form.locator('#hub-band-city').fill('');
   await form.locator('#hub-band-bio').fill('');
-  await form.getByRole('button', { name: app.t('Save details') }).click();
+  await form.getByRole('button', { name: app.t('Save changes') }).click();
   await expect(toast(app, /^Saved$/)).toBeVisible();
   await expect(form).toBeHidden();
   const band = (await app.readDb()).bands[0];
@@ -495,7 +495,7 @@ test('@smoke 276: a name the server didn’t take is "Name not saved", with Try 
   const form = await editBand(app);
   await form.locator('#hub-band-name').fill('Velvet Static NYC');
   await setWriteFaults(app, { bands: 'keep' });
-  await form.getByRole('button', { name: app.t('Save details') }).click();
+  await form.getByRole('button', { name: app.t('Save changes') }).click();
   const error = actionError(app, app.t('Name not saved'), form);
   await expect(error).toBeVisible();
   await expect(button(app, 'Try again', form)).toBeVisible();
@@ -518,7 +518,7 @@ test('@smoke 277: another admin’s save keeps my form open and says what change
   await expect(note).toBeVisible();
   await expect(form.locator('#hub-band-city')).toHaveValue('Hoboken, NJ');
   await expect(form.locator('#hub-band-bio')).toHaveValue('Four-piece from Brooklyn');
-  await expect(form.getByRole('button', { name: app.t('Save details') })).toBeVisible();
+  await expect(form.getByRole('button', { name: app.t('Save changes') })).toBeVisible();
   await show(app, note);
   await shot(app, '277-other-admin');
 });

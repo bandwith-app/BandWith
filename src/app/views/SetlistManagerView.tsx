@@ -61,6 +61,7 @@ import {
   getSetlists, getSetlist, createSetlist, deleteSetlist,
   replaceSetlistSongs, bulkCreateSongs, deleteSongs, songsThere,
   getSongUsage, getUpcomingGigsForSetlists, updateSetlist } from '@/lib/services/songs';
+import { deleteOp, useDeleteRefused, withoutGone } from '@/lib/heldDeletes';
 import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
 import { dismissAppToastSaying, showAppToast } from '@/lib/appToast';
 import { needsDeleteConfirm, setlistDeleteText, songDeleteText } from '@/lib/deleteImpact';
@@ -111,9 +112,9 @@ import { allSetlists, useRepertoirePlace, type PlaceTarget } from '@/app/compone
 import { AllBandsList, PlaceSongRow, SongOwnerRow } from '@/app/components/mysongs/AllBandsList';
 import { PlaceChips, WhereSheet } from '@/app/components/mysongs/BandPicker';
 import { mySongsChanged, stateOfLink } from '@/lib/services/mySongs';
-import { asksOf, makeMyVersion, readWhole, UpdateBandsSheet, VersionsSheet } from '@/app/components/mysongs/SongVersions';
+import { asksOf, makeMyVersion, readWhole, UpdateBandsSheet, VersionsSheet, type VersionAsk } from '@/app/components/mysongs/SongVersions';
 import { isOnlyMine } from '@/lib/mySongs/onlyMine';
-import type { BandAsk } from '@/lib/mySongs/bandAsk';
+import { dropSharing } from '@/lib/offline/keptActions';
 import { changedParts } from '@/lib/mySongs/versions';
 import { rowWith, versionsOf } from '@/lib/mySongs/oneList';
 import { SongStateLine, mainLink } from '@/app/components/mysongs/state';
@@ -143,7 +144,7 @@ import { WaitingChangesTag, OPEN_NOT_SAVED_EVENT } from '@/app/components/event/
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import { useAlive } from '@/lib/useAlive';
 
-const NO_ASKS: BandAsk[] = [];
+const NO_ASKS: VersionAsk[] = [];
 /** Readiness dots: 16 per row, one dot per song (scaled down past 48 songs). */
 const READINESS_COLS = 16;
 const READINESS_MAX = 48;
@@ -276,7 +277,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [look, setLook] = useState<{ of: string; song: Song } | null>(null);
   const [versionsOpen, setVersionsOpen] = useState(false);
   /** Mine changed: the bands it could go to. */
-  const [askBands, setAskBands] = useState<{ mine: Song; asks: BandAsk[]; saved?: boolean } | null>(null);
+  const [askBands, setAskBands] = useState<{ mine: Song; asks: VersionAsk[]; saved?: boolean } | null>(null);
   const [whereOpen, setWhereOpen] = useState<'song' | 'setlist' | null>(null);
   const [bringOpen, setBringOpen] = useState(false);
   /** My song's sheet about its bands; `about`: opened at that one. */
@@ -629,9 +630,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const here = () => alive.current && bandIdRef.current === bandId;
     if (kept && !answered && here()) {
       // Only where there is nothing yet: a list read since is newer than the copy.
-      if (!has('songs')) setSongs(kept.songs);
+      if (!has('songs')) setSongs(withoutGone('song', kept.songs));
       // A key changed here meanwhile (330) is in it from the start.
-      if (!has('setlists')) setSetlists(kept.setlists.map((s) => (s.rows ? { ...s, rows: withMyKeys(s.rows, kept.savedAt) } : s)));
+      if (!has('setlists')) setSetlists(withoutGone('setlist', kept.setlists).map((s) => (s.rows ? { ...s, rows: withMyKeys(s.rows, kept.savedAt) } : s)));
       listOf.current = { songs: bandId, setlists: bandId };
       setLoading(false);
     }
@@ -659,6 +660,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setLoading(false);
   };
   fetchDataRef.current = fetchData;
+  useDeleteRefused(fetchData);
 
   // The website's setlist added, or taken back: the lists are read again.
   useEffect(() => {
@@ -736,6 +738,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     scheduleDelete({
       key: `song:${song.id}`,
       label: song.title,
+      keep: deleteOp('song', song, song.title),
       run: () => deleteSongHere(song.id),
       // Not in the list of a band chosen since.
       restore: () => bandIdRef.current === song.band_id && setSongs((prev) => putBack(prev, song, index)),
@@ -1650,6 +1653,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     scheduleDelete({
       key: `setlist:${id}`,
       label: editingSetlistName.trim() || t('Setlist'),
+      keep: deleteOp('setlist', removed ?? { id }, editingSetlistName.trim() || t('Setlist')),
       run: () => deleteSetlist(id),
       restore: () => {
         if (removed && bandIdRef.current === removed.band_id) setSetlists((prev) => putBack(prev, removed, index));
@@ -2419,14 +2423,16 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   };
   /** A version on the page saved, or its status changed: it isn't in the list this screen holds. */
   const keepLook = (x: Partial<Song> & { id: string }) => setLook((l) => (l?.song.id === x.id ? { ...l, song: { ...l.song, ...x } } : l));
-  /** Mine was changed: the bands that play it are never changed by that. Asked once, when there is something to send. */
+  /** Mine was changed: the bands that play it are never changed by that. Asked once, when there is something to send, also with no signal: the bands' songs are the ones kept here. */
   const afterEdit = async (before: Song, after: Song) => {
     if (!places) return;
     const own = pageOwn;
     const changed = changedParts(before, after).length > 0;
     // The lists beside and under it say the new title, key and artist.
     if (changed) mySongsChanged();
-    if (!own || !changed || !getIsNetworkOnline()) return;
+    if (!own || !changed) return;
+    // A yes that hasn't gone yet was for the song as it was: it is asked again.
+    await dropSharing(after.id).catch(() => undefined);
     const theirs = rowWith(places.one, after.id)?.bands ?? [];
     const read = await Promise.all(theirs.map(async (x) => ({ song: x, whole: places.links.some((l) => l.song_id === after.id && l.band_id === x.band_id) ? null : await readWhole(x, user?.id) })));
     const asks = asksOf(after, read, places.links, places.bands);
@@ -3109,7 +3115,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                               )}
                               <span data-setlist-row={item.rowId} className="flex-1 min-w-0 flex flex-col">
                                 <span className={strongSet || songPages ? SONG_TITLE : cn('bw-body-md text-foreground truncate', item.uid === practicedRow && 'font-semibold')}>{song?.title || t('Untitled song')}</span>
-                                <span className="bw-label-xs text-muted-foreground truncate mt-1">{song?.artist || t('Unknown artist')}</span>
+                                <span className="bw-label-xs text-muted-foreground [overflow-wrap:anywhere] mt-1">{song?.artist || t('Unknown artist')}</span>
                                 {fromSite?.id === editingSetlistId && item.rowId && fromSite.notes.has(item.rowId) && (
                                   <span className="bw-body-sm text-muted-foreground mt-1 [overflow-wrap:anywhere]">{fromSite.notes.get(item.rowId)}</span>
                                 )}

@@ -137,6 +137,7 @@
   <p class="steps-title">In questa versione</p>
   <ul>
     <li><b class="ui">A new look, and your next step first</b>: tutta l’app è ridisegnata, con la prossima cosa da fare sempre in vista. La Home parte da quello che aspetta una risposta, poi mostra la prossima data (vedi <a data-ref="home-screen">La schermata Home</a>).</li>
+    <li><b class="ui">My songs, a repertoire of your own</b>: brani e scalette propri: li vede solo chi li ha, e restano gli stessi quando si cambia band. Si portano brani dalle proprie band, e si suggeriscono i propri a una band quando sono pronti (vedi <a data-ref="my-songs">I miei brani: il tuo repertorio</a>).</li>
     <li><b class="ui">Open a song and play</b>: il testo, la griglia o lo spartito, nella dimensione e nella tonalità che si preferiscono. <b class="ui">Play</b> fa il conteggio e la pagina segue il brano. Quello che si scrive con <b class="ui">My pencil</b> resta privato (vedi <a data-ref="read-a-song">Leggere testi e accordi</a>).</li>
     <li><b class="ui">Write a song the way you play it</b>: per gli admin, segni come <b class="ui">Stop</b> o <b class="ui">Build</b>, ritmi e brevi frasi sopra le battute, e i colori su uno schermo più grande. Uno spartito può essere fatto di pagine PDF e foto, nell’ordine scelto (vedi <a data-ref="chord-editor">Modificare gli accordi di un brano</a>).</li>
     <li><b class="ui">One Play, and everybody follows</b>: in Live l’admin tocca <b class="ui">Play</b>: ogni schermo fa il conteggio e segue il brano. Una scaletta può avere la sua tonalità per un brano, e <b class="ui">Play setlist</b> la ripassa prima del gig (vedi <a data-ref="stage-mode">Live</a>).</li>
@@ -221,7 +222,7 @@
   </ol>
   <p>Tutto ciò che si vede appartiene alla band attiva: Home, scalette, membri e risorse. Il calendario può invece mostrare tutte le band insieme grazie al filtro per band (<a data-ref="filter-the-calendar">Filtrare il calendario</a>).</p>
   <p>Una notifica proveniente da un'altra band chiede prima <b class="ui">This is from</b> seguito dalla band, con <b class="ui">Switch to</b> (passa a quella band), <b class="ui">Just view</b> (la apre senza cambiare band, quando è consultabile) o <b class="ui">Cancel</b>.</p>
-  <aside class="note tip">Per lasciare una band: aprire <b class="ui">Members</b> e toccare <b class="ui">Leave band</b> nel menu <b class="ui">⋯</b> della propria riga (<a data-ref="leave-a-band">Lasciare una band</a>).</aside>
+  <aside class="note tip">Per lasciare una band: aprire <b class="ui">Members</b>, toccare la propria riga, poi <b class="ui">Leave band</b> (<a data-ref="leave-a-band">Lasciare una band</a>).</aside>
 
   <h3 id="art-band-logo-and-details" data-roles="admin">Nome, logo e sede della band</h3>
   <ol class="steps">
@@ -232,7 +233,7 @@
     <li>Modificare il <b class="ui">Band name</b> se serve.</li>
     <li>Iniziare a scrivere in <b class="ui">Home base city</b> e scegliere il luogo tra i <b class="ui">Suggested places</b>: da qui si calcolano le spese di viaggio nei preventivi.</li>
     <li>Aggiungere una <b class="ui">Band bio / tagline (optional)</b>.</li>
-    <li>Toccare <b class="ui">Save details</b> oppure <b class="ui">Cancel</b>.</li>
+    <li>Toccare <b class="ui">Save changes</b>, oppure tornare indietro per lasciare tutto com'era.</li>
   </ol>
   <p>Il logo si vede nella pagina <b class="ui">Band</b>, dove si cambia band, e nei PDF dei preventivi.</p>
   <div class="roles">
@@ -418,7 +419,7 @@
     <li>Per gli admin: una nuova spesa di un gig, l'annullamento o l'eliminazione di un gig (con <b class="ui">Undo</b>), e le modifiche a stage plot e canali.</li>
   </ul>
   <p>La striscia conta ciò che è in attesa, per esempio <b class="ui">You’re offline · 2 changes waiting for signal</b>: toccandola si vede l'elenco. Al ritorno della connessione parte tutto, e la striscia mostra <b class="ui">Back online · sending 2 changes</b>, poi <b class="ui">Back online · up to date</b>. Se si è online e dopo mezzo minuto qualcosa non è ancora partito, indica <b class="ui">Not sent yet: 1 change</b>, con <b class="ui">Send now</b>.</p>
-  <p>Niente viene scartato senza avviso. Se il server rifiuta una modifica, o intanto qualcun altro ha cambiato la stessa cosa, compare <b class="ui">Not saved</b> e si sceglie: per esempio <b class="ui">Delete anyway</b> o <b class="ui">Cancel it anyway</b> per un gig cambiato da un altro, <b class="ui">Use mine</b> o <b class="ui">Keep theirs</b> per una spesa corretta da due admin. Si ritrovano anche in <b class="ui">Settings &amp; account</b> › <b class="ui">Offline &amp; live</b>.</p>
+  <p>Niente viene scartato senza avviso. Se il server rifiuta una modifica, o intanto qualcun altro ha cambiato la stessa cosa, compare <b class="ui">Not saved</b> e si sceglie: per esempio <b class="ui">Delete anyway</b> per un gig, una canzone, una scaletta o una cosa da fare cambiati da un altro, <b class="ui">Use mine</b> o <b class="ui">Keep theirs</b> per una spesa corretta da due admin, <b class="ui">Try again</b> per quello che non è andato a buon fine. Si ritrovano anche in <b class="ui">Settings &amp; account</b> › <b class="ui">Offline &amp; live</b>.</p>
   <p class="steps-title">Richiedono la connessione</p>
   <ul>
     <li>Salvare un preventivo (offline resta sul dispositivo come bozza) e inviare preventivi, contratti e richieste di saldo.</li>
@@ -634,7 +635,7 @@
     <dt>Come si passa da una band all'altra?</dt>
     <dd>In Home toccare <b class="ui">Switch band</b> sotto il nome della band e scegliere la band. I membri di una sola band non hanno il pulsante (<a data-ref="several-bands">Suonare in più band</a>).</dd>
     <dt>Come si lascia una band?</dt>
-    <dd>In <b class="ui">Members</b> toccare <b class="ui">⋯</b> sulla propria riga, poi <b class="ui">Leave band</b> e confermare. Un admin può uscire finché la band ha un altro admin (<a data-ref="leave-a-band">Lasciare una band</a>).</dd>
+    <dd>In <b class="ui">Members</b> toccare la propria riga, poi <b class="ui">Leave band</b> in fondo e confermare. Un admin può uscire finché la band ha un altro admin (<a data-ref="leave-a-band">Lasciare una band</a>).</dd>
     <dt>Si può eliminare l'account se si gestisce una band?</dt>
     <dd>Sì, quando la band ha un altro admin. Se si è l'unico admin di una band con altri membri, prima bisogna nominare admin uno di loro (<a data-ref="delete-your-account">Eliminare l'account</a>).</dd>
     <dt>BandWith funziona senza connessione?</dt>

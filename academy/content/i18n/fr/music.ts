@@ -108,7 +108,7 @@ const music: AreaText = {
           items: [
             "Si tu fermes avant d’enregistrer, ce que tu as écrit n’est pas perdu : il reste sur cet appareil et **Ajouter le morceau** le ramène, avec **Recommencer** pour vider la page. Un fichier choisi n’est pas gardé, donc l’app demande d’abord.",
             "Sans réseau, le morceau est ajouté sur cet appareil et envoyé plus tard. Les fichiers ont besoin d’une connexion : ajoute-les quand le réseau revient.",
-            "Les autres du groupe reçoivent un message dans leurs alertes (pas de push).",
+            "Les autres du groupe reçoivent une seule push. Les morceaux qui arrivent ensemble font une seule notification, pas une chacun.",
           ],
         },
         {
@@ -318,14 +318,32 @@ const music: AreaText = {
         },
         {
           type: "list",
+          title: "Un morceau, ses versions",
+          items: [
+            "**Tout** montre chaque morceau une seule fois, les tiens et ceux des groupes ensemble : titre, artiste, puis où il est avec sa tonalité. De là s’ouvre ta version, si tu en as une. Depuis le nom d’un groupe, une setlist ou un concert, c’est toujours celle du groupe.",
+            "Un morceau qui a plusieurs versions dit sous son titre laquelle tu lis. Touche-la pour voir les autres et ce qui change.",
+            "Ta version est dans une autre tonalité ? Le nombre juste après dit à combien de demi-tons elle est de celle du groupe : **D +2**.",
+            "Enregistrer ta version ne change jamais le morceau d’un groupe. Quand elle est différente, on te demande si le groupe doit l’avoir aussi : un admin la met à jour, un membre la suggère aux admins. **Seulement ma version** arrête la question pour ce morceau ; dans **Versions**, le bouton reste.",
+            "La question vient aussi sans réseau. Ta réponse reste sur ton appareil et part quand tu es de nouveau en ligne. Si entre-temps le morceau du groupe a changé, rien n’est envoyé et on te le dit.",
+            "Quand toi et le groupe avez changé la même partie, **Versions** le dit. Touche cette ligne pour choisir l’une des deux.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Ce qui reste à toi",
+          items: [
+            "Les enregistrements et partitions d’un groupe ne sont pas copiés : dans **Mes morceaux**, ils se lisent tant que tu es dans ce groupe.",
+            "Si tu quittes un groupe, les morceaux que tu as pris restent à toi, avec leurs paroles, leurs accords et leurs notes. Seuls les enregistrements et partitions du groupe s’arrêtent, et tu peux ajouter les tiens.",
+            "**Mes morceaux** est pour tout le monde, avec autant de morceaux que tu veux. Les fichiers que tu y ajoutes comptent dans ton espace, pas dans celui d’un groupe.",
+          ],
+        },
+        {
+          type: "list",
           title: "Bon à savoir",
           items: [
-            "La recherche regarde dans les morceaux du groupe et dans les tiens, et les montre en deux groupes, pour que tu saches toujours à qui est un morceau.",
-            "Un morceau qui a plusieurs versions dit sous son titre laquelle tu lis. Touche-la pour voir les autres et ce qui change.",
-            "Enregistrer ta version ne change jamais le morceau d’un groupe. Quand elle est différente, on te demande si le groupe doit l’avoir aussi : un admin la met à jour, un membre la suggère aux admins. **Seulement ma version** arrête la question pour ce morceau ; dans **Versions**, le bouton reste.",
-            "Quand toi et le groupe avez changé la même partie, **Versions** le dit. Touche cette ligne pour choisir l’une des deux.",
+            "La recherche regarde dans les morceaux du groupe et dans les tiens, et les montre en deux groupes, pour que tu saches toujours à qui est un morceau. Dans **Tout**, chaque morceau tient en une seule ligne.",
             "Tu joues dans plusieurs groupes ? En haut, touche le nom d’un groupe pour voir ses morceaux, ou **Tout** pour voir chaque morceau une seule fois, les tiens et les leurs. Le reste de l’app reste sur le groupe actuel.",
-            "Un enregistrement ou une partition du groupe s’ouvre depuis la copie du groupe. Si tu quittes le groupe, il n’est plus là ; tes paroles, tes accords et tes notes restent. Quand tu prends les modifications du groupe, ses indications arrivent avec ses paroles ; quand tu suggères ta version, tes indications restent dans ta chanson.",
+            "Quand tu prends les modifications du groupe, ses indications arrivent avec ses paroles ; quand tu suggères ta version, tes indications restent dans ta chanson.",
           ],
         },
         { type: "note", tone: "privacy", text: "Un groupe ne voit jamais ce qu’il y a dans **Mes morceaux**. Il voit un morceau seulement quand tu le suggères ou l’ajoutes." },
@@ -1546,7 +1564,7 @@ const music: AreaText = {
             ["La setlist d’un concert est enregistrée (aperçu ou formulaire)", "Le line-up du concert, sauf qui a enregistré", "Un push : « Setlist mise à jour · <concert> » avec « 2 morceaux déplacés, 1 ajouté »"],
             ["Une setlist est enregistrée dans le Répertoire", "Les membres actifs du groupe, sauf qui a enregistré", "Un push : « Setlist mise à jour · <setlist> », ou son changement de nom"],
             ["Un morceau est modifié (formulaire ou éditeur d’accords)", "Les membres actifs du groupe, sauf qui a enregistré", "Un push : « Morceau mis à jour · <morceau> » avec les champs modifiés"],
-            ["Un admin ajoute un morceau", "Le reste du groupe", "Note dans les notifications, sans push"],
+            ["De nouveaux morceaux dans le groupe : ajoutés, importés ou suggérés et acceptés", "Les membres actifs du groupe, sauf la personne qui les a ajoutés ou suggérés", "Une seule push pour tous ceux qui arrivent ensemble, deux minutes environ après le dernier"],
             ["Un morceau ou une modification est suggéré", "Les admins actifs du groupe", "Push"],
             ["Une suggestion est examinée", "Le membre qui l’a faite", "Push, avec le motif"],
             ["La setlist est réordonnée dans le Live", "Le line-up du concert, sauf la personne qui a déplacé les morceaux", "Un seul push : « Setlist mise à jour · <concert> », comme pour un enregistrement depuis l’aperçu"],
@@ -1592,7 +1610,7 @@ const music: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "deputy", text: "Un remplaçant n’est pas membre du groupe : pas de Répertoire et pas du Live. Ses dates de remplaçant affichent la date, les horaires, la salle, le rôle et le cachet proposé et, une fois engagé, la setlist du concert et les morceaux de ses répétitions." },
+            { role: "deputy", text: "Un remplaçant n’est pas membre du groupe : pas de Répertoire et pas du Live. Ses dates de remplaçant affichent la date, les horaires, la salle, le rôle et le cachet proposé et, une fois engagé, la setlist du concert et les morceaux de ses répétitions. À côté de chaque tonalité, il lit à combien de demi-tons elle est de celle du morceau, si le groupe le joue dans une autre." },
           ],
         },
       ],

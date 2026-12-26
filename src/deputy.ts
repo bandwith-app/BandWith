@@ -7,12 +7,15 @@
 // after the answer, the page shows what changed and asks "Still OK?".
 // With ?stop=<token> instead: the sub's "Stop these emails" page (292).
 
+import './styles/accidentals.css';
+import { accidentalNodes } from './lib/accidentalNodes';
 import { formatClock } from './lib/clockFormat';
 import { deputyCalendarUrl, googleCalendarUrl } from './lib/deputyCalendar';
 import { addressWithoutCity } from './lib/eventAddress';
 import { APP_URL as WEB_APP_URL } from './lib/appUrl';
 import { instrumentKeys } from './lib/instruments';
 import { iconNode } from './app/components/icons/glyphs';
+import { playedKey } from './deputy/playedKey';
 import { DEPUTY_STRINGS, closedCopy, fill, pickDeputyLang, repeatsText, roleLabel, type DeputyStrings, type Repeats } from './deputy/strings';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -80,6 +83,8 @@ interface SetlistSong {
   title: string;
   artist: string | null;
   key: string | null;
+  /** 337: the song's own key, sent only where the setlist keeps another. */
+  own_key?: string | null;
   bpm: number | null;
   set: number | null;
 }
@@ -385,7 +390,7 @@ function answerCard(v: View) {
   return card;
 }
 
-/** The booked sub's setlist (253, audit 12-15 D-16): titles, artist, key, BPM. */
+/** The booked sub's setlist (253, audit 12-15 D-16): titles, artist, key (and how far it is from the song's own, 337), BPM. */
 function setlistCard(songs: SetlistSong[], title: string) {
   const sets = new Set(songs.map((x) => x.set ?? 1));
   const list = h('ol', { class: 'setlist' });
@@ -396,15 +401,28 @@ function setlistCard(songs: SetlistSong[], title: string) {
       current = n;
       list.append(h('li', { class: 'kicker set' }, fill(S.setNumber, { n: String(n) })));
     }
-    const meta = [song.artist, song.key, song.bpm ? `${song.bpm} BPM` : null].filter(Boolean).join(' · ');
-    list.append(h('li', {}, h('strong', {}, song.title), meta ? h('span', { class: 'mute' }, meta) : null));
+    // The order of every list of songs: title, artist, then the key with its tempo.
+    const key = playedKey(song, S);
+    const bpm = song.bpm ? `${song.bpm} BPM` : '';
+    list.append(
+      h('li', {},
+        h('strong', {}, song.title),
+        song.artist ? h('span', { class: 'mute' }, song.artist) : null,
+        key || bpm
+          ? h('span', { class: 'mute' },
+              key?.by
+                ? h('span', { class: 'moved' }, h('span', { 'aria-hidden': 'true' }, ...accidentalNodes(key.key), h('small', {}, ` ${key.by}`)), h('span', { class: 'said' }, key.spoken!))
+                : key ? h('span', {}, ...accidentalNodes(key.key)) : null,
+              key && bpm ? ' · ' : '', bpm)
+          : null),
+    );
   }
   return h('section', { class: 'card' }, h('h2', {}, title), list);
 }
 
 /** The band's notes for the gig (b8 12-20 #280): what to wear, where to park. */
 function notesCard(notes: string) {
-  return h('section', { class: 'card' }, h('h2', {}, S.notesTitle), h('p', { class: 'notes' }, notes));
+  return h('section', { class: 'card' }, h('h2', {}, S.notesTitle), h('p', { class: 'notes' }, ...accidentalNodes(notes)));
 }
 
 function calendarCard(v: View) {
@@ -569,9 +587,23 @@ function demoSeries(): View {
   } as View;
 }
 
+/** Dev and e2e only (/deputy.html?t=demo&state=booked): a gig said yes to, with its setlist. */
+function demoBooked(): View {
+  return {
+    ...demoSeries(), status: 'available', fee: 180, event_title: 'Rooftop Session', event_type: 'gig', end_time: '23:00:00', load_in_time: '17:00:00', soundcheck_time: '18:00:00',
+    venue_name: 'Harbor Hall', venue_city: 'Brooklyn', for_title: null, repeats: undefined, new_date: false, notes: 'All black. The opener is in E♭ tonight.',
+    setlist: [
+      { title: 'Paper Boats', artist: 'June Calloway', key: 'Eb', bpm: 96, set: 1 },
+      { title: 'Harbor Lights', artist: 'Nora Whitfield', key: 'F#m', bpm: 88, set: 1 },
+      { title: 'Lantern Street', artist: 'Marlowe & Pine', key: 'Bbm', bpm: 104, set: 2 },
+      { title: 'Late Bus Home', artist: null, key: 'G', bpm: null, set: 2 },
+    ],
+  } as View;
+}
+
 async function load() {
   if (import.meta.env.DEV && token === 'demo') {
-    view = demoSeries();
+    view = params.get('state') === 'booked' ? demoBooked() : demoSeries();
     document.title = `${view.event_title} · ${view.band_name}`;
     render();
     return;

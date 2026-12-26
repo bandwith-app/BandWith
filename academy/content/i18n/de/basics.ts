@@ -281,6 +281,7 @@ const basics: AreaText = {
           title: "In dieser Version",
           items: [
             "**Ein neuer Look, und zuerst dein nächster Schritt**: Die ganze App ist neu gestaltet, und was als Nächstes dran ist, siehst du sofort. Start beginnt mit dem, was auf dich wartet, und zeigt dann deinen nächsten Termin (siehe [[home-screen]]).",
+            "**Meine Songs, dein eigenes Repertoire**: Deine eigenen Songs und Setlists: Nur du siehst sie, und sie bleiben gleich, wenn du die Band wechselst. Hol Songs aus deinen Bands dazu, und schlag deine einer Band vor, wenn sie fertig sind (siehe [[my-songs]]).",
             "**Song öffnen und losspielen**: Text, Chart oder Noten, in deiner Größe und deiner Tonart. Spielen zählt ein, und die Seite folgt dem Song. Was du mit Mein Stift schreibst, siehst nur du (siehe [[read-a-song]]).",
             "**Schreib den Song so, wie ihr ihn spielt**: Für Admins: Zeichen wie Stopp oder Steigern, Rhythmen und kurze Phrasen über den Takten und Farben auf einem größeren Bildschirm. Noten können aus PDF-Seiten und Fotos bestehen, in deiner Reihenfolge (siehe [[chord-editor]]).",
             "**Ein Play, und alle folgen**: In Live tippt der Admin auf Play: Jeder Bildschirm zählt ein und folgt dem Song. Eine Setlist kann für einen Song ihre eigene Tonart haben, und Setlist spielen geht sie vor dem Gig durch (siehe [[stage-mode]]).",
@@ -432,7 +433,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Alles, was du siehst, gehört zur Band, in der du gerade bist: Start, die Setlists, Mitglieder und Ressourcen. Der Kalender kann mit seinem Bandfilter alle deine Bands auf einmal zeigen ([[filter-the-calendar]])." },
         { type: "p", text: "Eine Mitteilung aus einer anderen Band fragt zuerst: **Das gehört zu …** mit der Band, dazu **Zu … wechseln**, **Nur ansehen** (öffnet sie ohne Wechsel, wenn sie sich ansehen lässt) oder **Abbrechen**." },
-        { type: "note", tone: "tip", text: "Um eine Band zu verlassen, öffne ihre **Bandmitglieder** und tippe im Menü **⋯** deiner eigenen Zeile auf **Band verlassen** ([[leave-a-band]])." },
+        { type: "note", tone: "tip", text: "Um eine Band zu verlassen, öffne ihre **Bandmitglieder** und tippe auf deine eigene Zeile, dann auf **Band verlassen** ([[leave-a-band]])." },
       ],
     },
     {
@@ -454,7 +455,7 @@ const basics: AreaText = {
             "Ändere bei Bedarf den **Bandname**.",
             "Tippe den Anfang in **Heimatstadt** ein und wähle den Ort aus **Vorgeschlagene Orte**. Von hier aus werden die Reisekosten in Angeboten berechnet.",
             "Ergänze eine **Band-Bio / Slogan (optional)**.",
-            "Tippe auf **Speichern** oder **Abbrechen**.",
+            "Tippe auf **Änderungen sichern**, oder geh zurück, um alles zu lassen, wie es war.",
           ],
         },
         { type: "p", text: "Das Logo ist auf der Seite **Band** zu sehen, beim Wechseln der Band und auf den Angebots-PDFs." },
@@ -767,7 +768,7 @@ const basics: AreaText = {
             "Für Admins: eine neue Ausgabe eines Gigs, das Absagen oder Löschen eines Gigs (mit **Rückgängig**) und Änderungen an Bühnenplan und Kanälen.",
           ] },
         { type: "p", text: "Der Streifen zählt, was wartet, zum Beispiel **Offline · wartet auf Empfang: 2 Änderungen**: Tippe darauf, um die Liste zu sehen. Ist die Verbindung zurück, wird alles gesendet, und der Streifen sagt **Wieder online · wird gesendet: 2 Änderungen**, dann **Wieder online · alles aktuell**. Bist du online und etwas ist nach einer halben Minute noch nicht raus, steht dort **Noch nicht gesendet: 1 Änderung**, mit **Jetzt senden**." },
-        { type: "p", text: "Nichts fällt weg, ohne dass du es erfährst. Lehnt der Server eine Änderung ab oder hat inzwischen jemand anders dasselbe geändert, siehst du **Nicht gespeichert** und entscheidest: zum Beispiel **Trotzdem löschen** oder **Trotzdem absagen** bei einem Gig, den jemand anders geändert hat, **Meine nehmen** oder **Ihre behalten** bei einer Ausgabe, die zwei Admins korrigiert haben. Du findest das auch unter **Einstellungen & Konto** › **Offline & live**." },
+        { type: "p", text: "Nichts fällt weg, ohne dass du es erfährst. Lehnt der Server eine Änderung ab oder hat inzwischen jemand anders dasselbe geändert, siehst du **Nicht gespeichert** und entscheidest: zum Beispiel **Trotzdem löschen** bei einem Gig, einem Song, einer Setlist oder einer Aufgabe, wenn jemand anders etwas geändert hat, **Meine nehmen** oder **Ihre behalten** bei einer Ausgabe, die zwei Admins korrigiert haben, **Erneut versuchen** bei allem, was nicht geklappt hat. Du findest das auch unter **Einstellungen & Konto** › **Offline & live**." },
         { type: "list", title: "Braucht eine Verbindung", items: [
             "Ein Angebot speichern (offline bleibt es als Entwurf auf deinem Gerät) sowie Angebote, Verträge und Restzahlungsanfragen senden.",
             "Zahlungen: eine Gage als bezahlt oder erhalten markieren. Eine schon gespeicherte Ausgabe ändern oder entfernen und eine zu einem offline erstellten Gig hinzufügen.",

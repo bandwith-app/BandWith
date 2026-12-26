@@ -390,7 +390,7 @@ export const StagePlotView: React.FC<{
                   type="button"
                   role="menuitem"
                   onClick={() => addPreset(key, addAt)}
-                  className="h-9 px-2.5 rounded-full bw-label-sm inline-flex items-center gap-1 cursor-pointer hover:bg-black/5 active:bg-black/10 whitespace-nowrap"
+                  className="min-h-11 px-2.5 rounded-full bw-label-sm inline-flex items-center gap-1 cursor-pointer hover:bg-black/5 active:bg-black/10 whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5 shrink-0" />
                   {label}
@@ -403,7 +403,7 @@ export const StagePlotView: React.FC<{
                   type="button"
                   role="menuitem"
                   onClick={() => add(kind, addAt)}
-                  className="h-9 px-2.5 rounded-full bw-label-sm inline-flex items-center gap-1 cursor-pointer hover:bg-black/5 active:bg-black/10 whitespace-nowrap"
+                  className="min-h-11 px-2.5 rounded-full bw-label-sm inline-flex items-center gap-1 cursor-pointer hover:bg-black/5 active:bg-black/10 whitespace-nowrap"
                 >
                   <Plus className="w-3.5 h-3.5 shrink-0" />
                   {label}
@@ -431,7 +431,7 @@ export const StagePlotView: React.FC<{
                   key={key}
                   type="button"
                   onClick={() => addPreset(key)}
-                  className="h-8 px-3 rounded-full border border-foreground/30 bw-label-sm inline-flex items-center gap-1.5 cursor-pointer active:scale-[var(--press-scale)]"
+                  className="min-h-11 px-3 rounded-full border border-foreground/30 bw-label-sm inline-flex items-center gap-1.5 cursor-pointer active:scale-[var(--press-scale)]"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   {label}
@@ -446,7 +446,7 @@ export const StagePlotView: React.FC<{
                   key={kind}
                   type="button"
                   onClick={() => add(kind)}
-                  className="h-8 px-3 rounded-full border border-foreground/30 bw-label-sm inline-flex items-center gap-1.5 cursor-pointer active:scale-[var(--press-scale)]"
+                  className="min-h-11 px-3 rounded-full border border-foreground/30 bw-label-sm inline-flex items-center gap-1.5 cursor-pointer active:scale-[var(--press-scale)]"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   {label}
@@ -464,7 +464,7 @@ export const StagePlotView: React.FC<{
                     value={selectedItem.code && selectedItem.code !== '??' ? selectedItem.code : ''}
                     maxLength={3}
                     onChange={(e) => update({ code: e.target.value.toUpperCase() })}
-                    className="w-14 h-9 rounded-full bg-card px-3 bw-label-md text-center outline-none focus:ring-2 focus:ring-foreground"
+                    className="w-14 h-11 rounded-full bg-card px-3 bw-label-md text-center outline-none focus:ring-2 focus:ring-foreground"
                   />
                   <input
                     aria-label={t('Caption')}
@@ -472,14 +472,14 @@ export const StagePlotView: React.FC<{
                     value={selectedItem.label ?? ''}
                     maxLength={40}
                     onChange={(e) => update({ label: e.target.value })}
-                    className="flex-1 min-w-[120px] h-9 rounded-full bg-card px-3 bw-body-sm outline-none focus:ring-2 focus:ring-foreground"
+                    className="flex-1 min-w-[120px] h-11 rounded-full bg-card px-3 bw-body-sm outline-none focus:ring-2 focus:ring-foreground"
                   />
                   <button
                     type="button"
                     aria-pressed={!!selectedItem.lead}
                     onClick={() => update({ lead: !selectedItem.lead || undefined })}
                     className={cn(
-                      'h-9 px-3 rounded-full bw-label-sm cursor-pointer',
+                      'min-h-11 min-w-11 px-3 rounded-full bw-label-sm cursor-pointer',
                       selectedItem.lead ? 'bg-foreground text-background' : 'border border-foreground/30',
                     )}
                   >
@@ -496,7 +496,7 @@ export const StagePlotView: React.FC<{
                   onChange?.({ ...plot, items: plot.items.filter((i) => i.id !== selectedItem.id) });
                   setSelected(null);
                 }}
-                className="h-9 px-3 rounded-full bw-label-sm text-destructive inline-flex items-center gap-1.5 cursor-pointer ml-auto"
+                className="min-h-11 px-3 rounded-full bw-label-sm text-destructive inline-flex items-center gap-1.5 cursor-pointer ml-auto"
               >
                 <Trash2 className="w-4 h-4" />
                 {t('Remove')}
@@ -531,7 +531,7 @@ export const powerCaption = powerText;
 const ExtraFields: React.FC<{ item: PlotItem; units: StageUnits; onPatch: (p: Partial<PlotItem>) => void }> = ({ item, units, onPatch }) => {
   const t = useT();
   const unit = lengthUnit(units);
-  const field = 'h-9 rounded-full bg-card px-3 bw-body-sm outline-none focus:ring-2 focus:ring-foreground';
+  const field = 'h-11 rounded-full bg-card px-3 bw-body-sm outline-none focus:ring-2 focus:ring-foreground';
   const length = (key: 'widthM' | 'depthM' | 'heightM', label: string) => (
     <input
       aria-label={label}

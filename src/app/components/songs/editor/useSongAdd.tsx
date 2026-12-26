@@ -6,10 +6,10 @@ import { clearFormDraft, formDraftKey, listFormDraftKeys, readFormDraft, useForm
 import { useOnlyMine } from '@/lib/songBand';
 import { intlLocale, useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
-import { personName } from '@/lib/personName';
 import { useSaveAction } from '@/lib/saveAction';
 import { pagesOf, type PagesDraft } from '@/lib/pages/draft';
 import { quickAddSong } from '@/lib/services/quickAddSong';
+import { digitalToKeep, saveDigital } from '@/lib/score/draft';
 import { savePages, sendPageFiles } from '@/lib/services/songPages';
 import type { Song } from '@/lib/services/songs';
 import type { CatalogSong } from '@/lib/songCatalog';
@@ -108,7 +108,7 @@ export function useSongAdd({
   const withoutFile = (s: SongDraft['audio']) => ({ ...s, file: null });
   const toKeep = React.useMemo<KeptNew>(
     () => ({
-      draft: { ...draft, audio: withoutFile(draft.audio), track: withoutFile(draft.track), score: withoutFile(draft.score), pages: null },
+      draft: { ...draft, audio: withoutFile(draft.audio), track: withoutFile(draft.track), score: withoutFile(draft.score), pages: null, digital: digitalToKeep(draft) },
       picked,
       fileLost: hasPickedFile(draft) || !!keptBack?.fileLost,
       from: initialTitle,
@@ -153,7 +153,6 @@ export function useSongAdd({
           bandId,
           isAdmin: true,
           userId: user?.id,
-          byName: personName(profile ? { ...profile, email: profile.email ?? user?.email } : { email: user?.email }, ''),
           title: draft.title,
           artist: draft.artist,
           key: draft.key,
@@ -196,7 +195,10 @@ export function useSongAdd({
         if (res.song) {
           const rest = withoutFiles ? null : pagesOf(draft);
           const all = !rest || !res.song.chart_url || (await addPages(user?.id, res.song, rest));
-          if (all) say(t('“{title}” added.', { title: res.song.title }), 'success');
+          // Once the song is there.
+          const scored = !draft.digital || withoutFiles || !(await saveDigital(user?.id, res.song, draft.digital));
+          if (!scored) say(t('“{title}” is added, its digital score isn’t: open the song and add it again.', { title: res.song.title }), 'error');
+          else if (all) say(t('“{title}” added.', { title: res.song.title }), 'success');
           else say(t('“{title}” is added with its first file. The other pages didn’t go up: open the song and add them again.', { title: res.song.title }), 'error');
           if (late) onKept(res.song, { late });
           else onSaved(res.song);

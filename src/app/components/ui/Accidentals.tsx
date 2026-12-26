@@ -8,37 +8,36 @@
  * screen readers and textContent still read "E♭m".
  */
 import React from 'react';
+import { ACC_H, ACC_SPLIT, ACCIDENTALS, drawnPitches, type AccidentalChar } from '@/lib/accidentalShapes';
+import { drawnChords } from '@/lib/drawnChords';
 import '@/styles/accidentals.css';
 
-const SPLIT = /([♭♯])/;
-
-const Flat = () => (
-  <svg viewBox="0 0 10 18" aria-hidden focusable="false" data-acc-glyph="flat">
-    <path d="M2.5 1v15.5c2.6-1.4 5.5-3.2 5.5-5.9 0-2.4-2.6-3.1-5.5-1.1" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-
-const Sharp = () => (
-  <svg viewBox="0 0 12 18" aria-hidden focusable="false" data-acc-glyph="sharp">
-    <path d="M4 2v15M8 1v15M1.5 7.5l9-2M1.5 12.5l9-2" fill="none" stroke="currentColor" strokeLinecap="round" />
-  </svg>
-);
-
 /** One accidental: the hidden character for text, the drawn one for the eye. */
-export const Accidental: React.FC<{ kind: '♭' | '♯' }> = ({ kind }) => (
+export const Accidental: React.FC<{ kind: AccidentalChar }> = ({ kind }) => (
   <span data-acc className="bw-acc">
     <span className="bw-acc-char">{kind}</span>
-    {kind === '♭' ? <Flat /> : <Sharp />}
+    <svg viewBox={`0 0 ${ACCIDENTALS[kind].w} ${ACC_H}`} aria-hidden focusable="false" data-acc-glyph={ACCIDENTALS[kind].name}>
+      <path d={ACCIDENTALS[kind].d} fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
   </span>
 );
+
+/** A part's name as the file wrote it, its pitch drawn: "Trumpet in B♭". */
+export const PartName: React.FC<{ name: string }> = ({ name }) => <AccText text={drawnPitches(name)} />;
+
+/** What someone typed in a note, its chords drawn: "Bridge goes to E♭". */
+export const NoteText: React.FC<{ text: string | null | undefined }> = ({ text }) => <AccText text={text && drawnChords(text)} />;
+
+const drawn = (word: string) => word.split(ACC_SPLIT).map((part, i) => (part === '♭' || part === '♯' ? <Accidental key={i} kind={part} /> : part ? <React.Fragment key={i}>{part}</React.Fragment> : null));
 
 /** Text with its ♭ / ♯ drawn ("E♭m", "F♯7/C♯"); plain text passes through. */
 export const AccText: React.FC<{ text: string | null | undefined }> = ({ text }) => {
   if (!text) return null;
-  if (!SPLIT.test(text)) return <>{text}</>;
+  if (!ACC_SPLIT.test(text)) return <>{text}</>;
+  // A chord is one word: "F♯m7♭5" never breaks in two, nor turns into F♯M7 in a label in capitals.
   return (
     <>
-      {text.split(SPLIT).map((part, i) => (part === '♭' || part === '♯' ? <Accidental key={i} kind={part} /> : part ? <React.Fragment key={i}>{part}</React.Fragment> : null))}
+      {text.split(/(\s+)/).map((word, w) => (ACC_SPLIT.test(word) ? <span key={w} className="normal-case whitespace-nowrap">{drawn(word)}</span> : word))}
     </>
   );
 };

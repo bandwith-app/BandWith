@@ -110,8 +110,8 @@ export const songRow = (open: boolean) => cn(
   open ? 'bg-surface-inverse text-surface-inverse-foreground' : 'active:bg-foreground/[0.06]',
 );
 
-/** A song's name in a list, the same everywhere: the app's row title, on two lines when it is long. */
-export const SONG_TITLE = `${ROW_TITLE} line-clamp-2`;
+/** A song's name in a list, the same everywhere: the app's row title, whole however long it is. */
+export const SONG_TITLE = ROW_TITLE;
 
 /** A setlist, large: how long it is in dots and its sets as they will sound. */
 export const SetlistDisplay: React.FC<{ songs: DisplaySong[]; className?: string }> = ({ songs, className }) => {

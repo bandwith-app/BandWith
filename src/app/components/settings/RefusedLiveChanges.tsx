@@ -7,7 +7,7 @@ import { queueRefusedAgain } from '@/lib/offline/repertoireQueue';
 import { requestSync } from '@/lib/offline/syncNow';
 import { sendAgain } from '@/lib/songPage/myMarks';
 import type { SetKeyOp } from '@/lib/songPage/setKeyOutbox';
-import { sendKeyAgain } from '@/lib/services/liveOutboxApi';
+import { sendDeleteAgain, sendKeyAgain } from '@/lib/services/liveOutboxApi';
 import { drawnKey } from '@/app/components/songs/reading/SetKey';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -42,27 +42,36 @@ export function actionText(op: RefusedAction, t: T): string {
       return `${op.words ?? t('Expense')} · ${title}`;
     case 'stage':
       return t('Stage & inputs of {title}', { title });
+    case 'version':
+      return t('Your version of {title} for {band}', { title, band: op.words ?? '' });
   }
 }
 
 /** Why it is asked again: someone changed the same gig meanwhile. */
 export function actionWhy(op: RefusedLiveOp, t: T): string | null {
-  if (op.kind !== 'action' || op.reason !== 'changed') return null;
-  if (op.what === 'delete') return t('Someone changed it meanwhile, so it wasn’t deleted. Check it, then decide.');
+  if ((op.kind !== 'action' && op.kind !== 'delete') || op.reason !== 'changed') return null;
+  if (op.kind === 'delete' || op.what === 'delete') return t('Someone changed it meanwhile, so it wasn’t deleted. Check it, then decide.');
   if (op.what === 'cancel') return t('Someone changed it meanwhile, so it wasn’t canceled. Check it, then decide.');
   if (op.what === 'expense') {
     return op.theirs
       ? t('This was changed elsewhere too, so yours wasn’t saved. Now it’s: {value}', { value: op.theirs.words })
       : t('This was changed elsewhere too, so yours wasn’t saved. Pick the one to keep.');
   }
+  if (op.what === 'version') return t('The song was changed meanwhile, so nothing was sent. Open your version to check it again.');
   return t('Someone else changed this stage too. Open the gig’s stage to pick what to keep.');
 }
 
 /** The button that sends it again; none for a stage changed on both sides (picked on the gig's page). */
 export function actionAgain(op: RefusedLiveOp, t: T): string | null {
-  if (op.kind !== 'action') return null;
+  if (op.kind !== 'action' && op.kind !== 'delete') return null;
   if (op.reason !== 'changed') return t('Try again');
-  return op.what === 'delete' ? t('Delete anyway') : op.what === 'cancel' ? t('Cancel it anyway') : op.what === 'expense' ? t('Use mine') : null;
+  return op.kind === 'delete' || op.what === 'delete' ? t('Delete anyway') : op.what === 'cancel' ? t('Cancel it anyway') : op.what === 'expense' ? t('Use mine') : null;
+}
+
+/** Sent again by hand. Throws when it could not be kept to go. */
+export async function sendAgainByHand(userId: string, op: RefusedLiveOp): Promise<void> {
+  if (op.kind !== 'delete') return sendActionAgain(userId, op);
+  if (!(await sendDeleteAgain(userId, op))) throw new Error('not kept');
 }
 
 /** The key given, and to which song. */
@@ -104,6 +113,11 @@ export function refusedText(op: LiveOp | RefusedLiveOp, t: T, titles: Record<str
       return eventChangeText(op, t);
     case 'action':
       return actionText(op, t);
+    case 'delete':
+      return t('Deleting {title}', { title: op.title });
+    case 'date':
+    case 'tap':
+      return t('Your answer to an invite');
     case 'setKey':
       return [keyText(op, t), op.set].filter(Boolean).join('\n');
     case 'repertoire':
@@ -127,7 +141,7 @@ export function refusedText(op: LiveOp | RefusedLiveOp, t: T, titles: Record<str
 /**
  * Changes made on this phone that the server refused for this account (the
  * note was gone, no longer allowed, the setlist changed meanwhile): kept on
- * the phone, never deleted unseen. Copy what you need, then remove them.
+ * the phone, never deleted unseen. Each row has what can be done with it.
  * Settings › Offline & live.
  */
 export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userId }) => {
@@ -227,7 +241,7 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
     if (sending.current || !userId) return;
     sending.current = true;
     setNotSent(null);
-    await sendActionAgain(userId, op).catch(() => setNotSent(refusedId(op)));
+    await sendAgainByHand(userId, op).catch(() => setNotSent(refusedId(op)));
     sending.current = false;
   };
   const keyAgain = async (op: RefusedLiveOp) => {
@@ -265,13 +279,15 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
   const pill = 'flex items-center min-h-11 px-3 rounded-full bw-label-sm whitespace-nowrap border border-border text-foreground';
 
   return (
-    <section aria-label={t('Changes not sent')} className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-2 min-w-0">
-      {/* Static text: read once as a status, not an alert. */}
-      <span className="bw-label-sm" role="status">
-        {t("These changes weren't sent: the band didn't accept them. Copy what you need, then remove them.")}
-      </span>
+    <section aria-label={t('Changes not saved')} className="bg-card text-card-foreground rounded-[24px] p-4 flex flex-col gap-2 min-w-0">
+      {/* Static text: read once as a status, not an alert. True of every row: it names no button, each has its own. */}
+      {ops.length > 0 && (
+        <span className="bw-label-sm" role="status">
+          {t('These changes weren’t saved: someone changed the same thing, or they didn’t go through. Choose what to do with each one.')}
+        </span>
+      )}
       {ops.length >= REFUSED_LIMIT && (
-        <span className="bw-body-sm text-destructive">{t('This list is full. Copy and remove some changes so new ones can be kept.')}</span>
+        <span className="bw-body-sm text-destructive">{t('This list is full. Choose what to do with some of them, so new ones can be kept.')}</span>
       )}
       {/* "Copied" is said out loud, not only drawn on the button. */}
       <span className="sr-only" aria-live="polite">

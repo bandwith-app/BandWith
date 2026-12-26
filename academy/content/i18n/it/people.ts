@@ -35,7 +35,7 @@ const people: AreaText = {
             "Una riga sotto il titolo con la dimensione della band, per esempio “5 membri · 1 admin”. Un telefono a doppio schermo piegato come un portatile mostra invece tre contatori: **Totale**, **Admin** e **Membri**.",
             "Una riga per persona: foto o iniziali, nome (il nome d’arte, se c’è), strumento e ruolo (**Admin** o **Membro**).",
             "Tocca una riga per aprire la pagina di quella persona. Vedi [[member-detail]].",
-            "Tocca **⋯** (**Azioni per {name}**) su una riga per un breve menu: **Email**; sulla tua riga **Esci dalla band**; per gli admin, sulle righe degli altri, **Rendi admin** o **Rendi membro** e **Rimuovi dalla band**.",
+            "Tocca una riga per aprire la pagina di quella persona: **Messaggio**, la sua email e, sulla tua, **Esci dalla band**. Gli admin hanno anche **⋯** (**Azioni per {name}**) su ogni riga, che apre **Opzioni**: **Email**; sulla propria riga **Esci dalla band**; sulle righe degli altri, **Rendi admin** o **Rendi membro** e **Rimuovi dalla band**.",
             "Gli admin vedono anche il pulsante **Invita membro** in fondo e, sotto l’elenco, la sezione **Sostituti**. Vedi [[deputies]].",
           ],
         },
@@ -238,7 +238,7 @@ const people: AreaText = {
           type: "steps",
           items: [
             "Apri **Membri** per quella band.",
-            "Tocca **⋯** sulla tua riga e poi **Esci dalla band**. (Puoi anche toccare la tua riga e usare **Esci dalla band** in fondo.)",
+            "Tocca la tua riga, poi **Esci dalla band** in fondo. (Un admin può anche usare **⋯** sulla riga.)",
             "Il foglio chiede “Uscire da {band}?”: perdi l’accesso a eventi, chat e repertorio della band. Tocca **Esci dalla band** per confermare, oppure **Annulla**.",
           ],
         },
@@ -325,7 +325,7 @@ const people: AreaText = {
             "Sotto **La band**, tocca **Dati della band**.",
             "Sotto **Logo della band**, tocca **Carica** (o **Cambia**) e scegli un’immagine. Tocca il cestino (**Rimuovi logo**) per toglierlo.",
             "Cambia **Nome della band**, **Città di base** (scegli uno dei **Luoghi suggeriti**, così i costi di trasferta possono usarne la posizione) e **Bio / slogan della band (facoltativo)**.",
-            "Tocca **Salva dettagli**. Se tocchi **Annulla** o **Chiudi** con modifiche non salvate, prima chiede **Salvare le modifiche?**.",
+            "Tocca **Salva modifiche**. Se torni indietro con modifiche non salvate, prima chiede **Salvare le modifiche?**.",
           ],
         },
         { type: "p", text: "Il logo compare sulla scheda della band, nel selettore delle band e sui PDF dei preventivi. La città di base diventa anche il punto di partenza per i costi di trasferta nel tuo listino. Se un altro admin cambia gli stessi dettagli mentre li modifichi, il modulo te lo dice." },
@@ -674,10 +674,10 @@ const people: AreaText = {
           type: "list",
           title: "Cosa vedi",
           items: [
-            "Due schede: **Elementi** e **Kit** ([[gear-kits]]).",
+            "Tre schede: **Prossimo gig**, **Oggetti** e **Kit** ([[gear-kits]]).",
             "Un campo di ricerca (**Cerca**) che trova un nome, una categoria o un posto, e i chip con i conteggi: **Tutto**, **Da controllare** quando qualcosa è in riparazione o mancante, poi le categorie in cui la band ha attrezzatura, comprese le sue.",
             "Ogni oggetto: nome, quanti sono e una riga con “Personale · {name}” per l’attrezzatura di qualcuno, la categoria e la posizione. Solo ciò che è **In uso**, **In riparazione** o **Mancante** lo dice.",
-            "Gli oggetti che puoi cambiare hanno un menu **⋯** con **Modifica** ed **Elimina oggetto**. Quelli che non puoi cambiare mostrano un lucchetto: toccane uno per leggerlo (**Dove**, **Note**, quantità, stato, di chi è). Una nota sotto l’elenco dice chi può modificarli.",
+            "Tocca un oggetto che puoi cambiare per modificarlo; **Elimina oggetto** è lì dentro. Quelli che non puoi cambiare mostrano un lucchetto: toccane uno per leggerlo (**Dove**, **Note**, quantità, stato, di chi è). Una nota sotto l’elenco dice chi può modificarli.",
           ],
         },
         {
@@ -913,7 +913,7 @@ const people: AreaText = {
 
   faq: [
     { q: "I membri vedono quanto vengono pagati gli altri?", a: "No. Un membro vede solo il proprio compenso su ogni gig e i propri totali annuali. Gli admin vedono quelli di tutti." },
-    { q: "Come esco da una band?", a: "In **Membri**, tocca **⋯** sulla tua riga, poi **Esci dalla band** e conferma. Un admin può uscire se la band ha un altro admin. Vedi [[leave-a-band]].", roles: ["admin", "member"] },
+    { q: "Come esco da una band?", a: "In **Membri**, tocca la tua riga, poi **Esci dalla band** in fondo e conferma. Un admin può uscire se la band ha un altro admin. Vedi [[leave-a-band]].", roles: ["admin", "member"] },
     { q: "Perché non posso rimuovere l’ultimo admin?", a: "Ogni band ha bisogno di almeno un admin. Prima rendi admin qualcun altro, poi cambia o rimuovi il primo.", roles: ["admin"] },
     { q: "Per quanto tempo vale un invito?", a: "7 giorni. Il giorno 7 si rinnova da solo una volta per altri 7 giorni, con un promemoria all’indirizzo invitato. Anche invitare di nuovo lo stesso indirizzo lo rinnova.", roles: ["admin"] },
     { q: "La persona che ho invitato dice che l’invito non funziona.", a: "Deve accedere con esattamente l’indirizzo email che hai invitato. Se l’invito è scaduto, invitala di nuovo.", roles: ["admin"] },

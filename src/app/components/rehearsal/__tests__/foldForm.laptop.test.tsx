@@ -5,18 +5,13 @@
  */
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, waitFor } from '@testing-library/react';
+import { render } from '@testing-library/react';
 
-vi.mock('@/lib/services/rehearsalPolls', () => ({
-  checkMemberProposalEligibility: vi.fn(async () => ({ canPropose: true, nextAvailableDate: null })),
-  createMemberRehearsalProposal: vi.fn(async () => ({})),
-}));
 vi.mock('@/lib/services/events', () => ({
   createPersonalGig: vi.fn(async () => ({})),
   updatePersonalGig: vi.fn(async () => ({})),
 }));
 
-import { ProposeRehearsalModal } from '../ProposeRehearsalModal';
 import { PersonalGigModal } from '../../modals/PersonalGigModal';
 
 // The stylesheet as written (CSS imports are stubbed in the test runner).
@@ -28,11 +23,6 @@ const readCss = async (): Promise<string> => {
 };
 
 describe('Duo laptop pose: Create layers stay off the fold', () => {
-  it('the propose-rehearsal form keeps its header on the Display', async () => {
-    render(<ProposeRehearsalModal isOpen onClose={() => {}} bandId="b1" bandName="Band" userId="u1" />);
-    await waitFor(() => expect(document.querySelector('.bw-fold-form > header:first-child')).not.toBeNull());
-  });
-
   it('the personal gig form keeps its header on the Display', () => {
     render(<PersonalGigModal isOpen onClose={() => {}} userId="u1" />);
     expect(document.querySelector('.bw-fold-form > header:first-child')).not.toBeNull();

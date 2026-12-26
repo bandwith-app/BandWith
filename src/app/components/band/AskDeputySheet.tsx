@@ -1,6 +1,5 @@
 import React from 'react';
 import { StatusDot } from '@/app/components/bw/StatusDot';
-import { cn } from '@/app/components/ui/utils';
 import { Capacitor } from '@capacitor/core';
 import { Bell, InstrumentIcon, Loader2, Mail, MessageCircle, MessageSquare } from '@/app/components/icons';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
@@ -35,6 +34,8 @@ import {
   type DeputyRequestStatus,
 } from '@/lib/services/deputies';
 import { subRehearsalsOfGigs } from '@/lib/services/rehearsalSubs';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { intlLocale, useT } from '@/lib/i18n';
 import { instrumentText } from '@/lib/instruments';
 import { amountField } from '@/lib/amount';
@@ -121,6 +122,7 @@ export const AskDeputySheet: React.FC<{
   const [deputies, setDeputies] = React.useState<Deputy[] | null>(null);
   const [unavailable, setUnavailable] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
+  const [tries, setTries] = React.useState(0);
   const [requests, setRequests] = React.useState<DeputyRequest[]>([]);
   // Case 197: until the answers are read, nobody looks "not asked" and nothing
   // can be sent (a yes at $300 was asked again at the usual fee). A read that
@@ -197,7 +199,7 @@ export const AskDeputySheet: React.FC<{
       alive = false;
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [open, ctx.bandId, ctx.eventId, loadRequests]);
+  }, [open, ctx.bandId, ctx.eventId, loadRequests, tries]);
 
   const ranked = React.useMemo(() => rankDeputies(deputies || [], member?.role), [deputies, member?.role]);
   const latest = React.useMemo(() => latestRequestByDeputy(requests), [requests]);
@@ -514,12 +516,7 @@ export const AskDeputySheet: React.FC<{
           </p>
         )}
         {deputies && deputies.length > 0 && answers === 'failed' && (
-          <div role="alert" className="flex flex-col gap-2 items-start">
-            <p className="bw-body-sm text-destructive">{t('Couldn’t load the subs’ answers, so nothing can be sent yet.')}</p>
-            <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => void loadRequests()}>
-              {t('Try again')}
-            </PillButton>
-          </div>
+          <LoadFailed compact message={t('Couldn’t load the subs’ answers, so nothing can be sent yet.')} onRetry={() => void loadRequests()} />
         )}
         {tellAfter && (
           <div className="rounded-[16px] bg-card p-3 flex flex-col gap-2">
@@ -534,13 +531,11 @@ export const AskDeputySheet: React.FC<{
           </div>
         )}
         {deputies == null ? (
-          <div className="flex justify-center py-8">
-            <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-          </div>
+          <SkeletonRows look="plain" lead="circle" count={3} />
         ) : unavailable ? (
           <p className="bw-body-sm text-muted-foreground py-4">{t('The subs list will be available as soon as the server is updated.')}</p>
         ) : failed ? (
-          <p role="alert" className="bw-body-sm text-destructive py-4">{t('Could not load the subs. Try again.')}</p>
+          <LoadFailed message={t('Could not load the subs.')} onRetry={() => setTries((n) => n + 1)} />
         ) : ranked.length === 0 ? (
           <div className="flex flex-col gap-3 py-4">
             <p className="bw-body-sm text-muted-foreground">{t('No subs yet. Add them in Members, under Subs.')}</p>

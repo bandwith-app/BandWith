@@ -6,11 +6,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Loader2, ScrollText } from '@/app/components/icons';
+import { ScrollText } from '@/app/components/icons';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { Card, ScreenHeader } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
 import { BandRiderScreen } from '@/app/components/event/rider/BandRider';
 import { RiderStageScreen } from '@/app/components/event/rider/RiderStage';
@@ -175,9 +176,7 @@ export const RidersView: React.FC<{
           failed ? (
             <LoadFailed message={t('Couldn’t load the riders')} onRetry={() => void load()} />
           ) : (
-            <div className="flex items-center justify-center py-20" role="status" aria-label={t('Loading…')}>
-              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-            </div>
+            <SkeletonRows lead="date" />
           )
         ) : rows.length === 0 ? (
           <Card className="items-center text-center py-10 gap-4">

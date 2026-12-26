@@ -265,7 +265,7 @@ describe('Band members: invites say what happened (H3)', () => {
     setRoster([me]);
     render(<BandMembersView onClose={() => {}} />);
     fireEvent.click(await screen.findByRole('button', { name: /^Actions for/ }));
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete band' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete band' }));
     expect(await screen.findByText('Delete Velvet Static?')).toBeTruthy();
     expect(screen.queryByText("You're the only admin. Make someone else admin before you leave.")).toBeNull();
     const dels = screen.getAllByRole('button', { name: 'Delete band' });

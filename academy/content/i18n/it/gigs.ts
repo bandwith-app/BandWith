@@ -730,7 +730,7 @@ const gigs: AreaText = {
           items: [
             "Tocca **CONDIVIDI** (su un tablet, **CONDIVIDI IL LINK COL LOCALE**), oppure **Condividi link del rider**, e mandalo come fai di solito. Un palco ancora solo suggerito viene salvato prima (**Palco salvato. Link condiviso**), così il locale vede la pianta e i canali che vedi tu.",
             "Oppure tocca **PDF** / **Condividi PDF del rider** per avere un file. La sua prima pagina è il tech pack ([[tech-pack-and-day-of-show]]).",
-            "Per il mixer del fonico, tocca **CSV** accanto a **Input list**.",
+            "Per il mixer del fonico, tocca **CSV** sotto **Input list**.",
             "Il rider mostra **INVIATO** con la data (su un tablet, **INVIATO AL LOCALE {date}**). La preparazione diventa **Rider v{version} · inviato al locale**. Anche condividere il PDF conta come invio; salvarlo sul telefono no.",
           ],
         },
@@ -749,7 +749,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Crea e modifica tutto, pianta del palco compresa, su ogni dispositivo, e condivide il link. La pianta di un gig passato è in sola lettura. Se un altro admin ha salvato il palco mentre modificavi, niente viene scritto sopra: l’app mostra chi l’ha cambiato, con **Vedi entrambi** e **Usa il mio** (le tue modifiche sopra le sue)." },
-            { role: "member", text: "Vede rider, pianta, input list e chi porta cosa in sola lettura, e può usare **Condividi PDF del rider**. Prima che sia pronto qualcosa: **La band non ha ancora preparato il palco per questo gig.**" },
+            { role: "member", text: "Vede rider, pianta, input list e chi porta cosa in sola lettura, e può usare **Condividi PDF del rider**. Compare solo ciò che è compilato. Prima che ci sia qualcosa: **Ancora nessun rider. Lo preparano qui gli admin.**" },
           ],
         },
         {
@@ -798,7 +798,7 @@ const gigs: AreaText = {
           title: "Mandarla al mixer",
           items: [
             "Apri **RIDER & PALCO** nel gig.",
-            "Accanto a **Input list**, tocca **CSV**.",
+            "Sotto **Input list**, tocca **CSV**.",
             "Manda il file come fai di solito, oppure salvalo. Prende il nome dal gig e ha una riga per canale: canale, sorgente, microfono o DI, asta, 48V, chi e note. Il fonico lo apre in un foglio di calcolo o lo carica sul mixer.",
           ],
         },
@@ -819,7 +819,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Il locale legge le note nella sua pagina e nel PDF: non scriverci compensi né commenti privati." },
-        { type: "shot", id: "rider-input-list", caption: "La input list di un gig: aste, 48V e note per il fonico, con CSV accanto a MODIFICA LISTA." },
+        { type: "shot", id: "rider-input-list", caption: "La input list di un gig: aste, 48V e note per il fonico, con MODIFICA LISTA accanto al titolo." },
       ],
     },
     {

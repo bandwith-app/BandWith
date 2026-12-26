@@ -201,6 +201,10 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     await marta.shot('marta-pages-playing');
   });
   await step('W5 Marta and Gian are told once of each thing', async () => {
+    // A new song waits a couple of minutes for others with it (337): those minutes are over.
+    asToni(`RESET ROLE; UPDATE song_notice_queue SET first_at = first_at - interval '3 minutes', queued_at = queued_at - interval '3 minutes'; SELECT bw_song_notice_flush();`);
+    for (const id of [MARTA, GIAN]) await onServer('the new song, once', () => told(id, SONG).filter((n) => n.type === 'song_added').length, 1, 70_000);
+    expect(sql(`select 1 from song_notice_queue`), 'nothing left to tell').toEqual([]);
     for (const [p, id] of [[marta, MARTA], [gian, GIAN]] as const) {
       const all = told(id, SONG);
       note(`  - ${p.who}: ${all.map((n) => `${n.type} "${n.title}" "${n.body}"`).join(' // ') || 'nothing'}`);
@@ -493,7 +497,9 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     await putChord(marta, '4:1', 'Em');
     await save(marta);
     await marta.settle();
+    // The question comes with no signal too: the band's song is on this device to compare with.
     await marta.shot('mine-saved-no-signal');
+    await onlyMine(marta);
     await marta.reopen();
     await openIt(marta, SONG);
     await expect(songPage(marta)).toContainText('Slower than the recording');

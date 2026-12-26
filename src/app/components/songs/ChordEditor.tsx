@@ -18,6 +18,7 @@ import { closeLyrics, isChordToken } from '@/lib/lyrics';
 import { asSongChart, chordLabel, keyLabel, type SongChart } from '@/lib/ireal';
 import { ChordToken } from '@/app/components/ui/MusicSymbol';
 import { notifySongUpdated } from '@/lib/services/setlistNotify';
+import { newsBefore } from '@/lib/tellBand';
 import { openSongSection } from '@/lib/songEdit';
 import { saveSongLyricsIfUnchanged, type Song } from '@/lib/services/songs';
 import { showAppToast } from '@/lib/appToast';
@@ -654,7 +655,7 @@ export function useChordPlacer({
                   )}
                   {side ? (
                     <div className="flex items-center gap-2">
-                      <p className="flex-1 min-w-0 truncate bw-label-sm text-muted-foreground">
+                      <p data-chord-on className="flex-1 min-w-0 line-clamp-2 [overflow-wrap:anywhere] bw-label-sm text-muted-foreground">
                         {selWord ? t('Chord on “{word}”', { word: selWord.text }) : selModel?.row ? t('Line of chords') : t('Chords at the end of the line')}
                       </p>
                       {selected.word >= 0 && side}
@@ -895,12 +896,15 @@ export const ChordEditor: React.FC = () => {
     let e: Error | null = null;
     let storedNow: string | null | undefined;
     let waits: { timedOut?: true } | null = null;
+    const news: { held?: ReturnType<typeof newsBefore> } = {};
     try {
       const sent = await saveSongEditOrQueue({
         loaded,
         draft: { ...draftOf(loaded), lyrics: text },
         owner: deviceAccount() ?? undefined,
         send: async () => {
+          // Closed before its answer: the band still hears of it, if it was saved.
+          if (loaded.updated_at) news.held = newsBefore({ what: 'song', songId: song.id, fields: ['chords'], seen: loaded.updated_at });
           const res = await saveSongLyricsIfUnchanged(song.id, text, over);
           if (res.error && isKeepable(res.error)) throw res.error;
           return res;
@@ -911,6 +915,8 @@ export const ChordEditor: React.FC = () => {
     } catch (error) {
       e = error as Error;
     }
+    // Told below, in this same step.
+    news.held?.done();
     setSaving(false);
     if (e) {
       setError(userMessage(e, t('Not saved. Nothing is lost.')));

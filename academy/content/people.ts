@@ -41,7 +41,7 @@ const people: AreaModule = {
             'A line under the title with the size of the band, such as “5 members · 1 admin”. A dual-screen phone folded like a laptop shows three counters instead: **Total**, **Admins** and **Members**.',
             'One row per person: photo or initials, name (the stage name when one is set), instrument and role (**Admin** or **Member**).',
             'Tap a row to open that person’s page. See [[member-detail]].',
-            'Tap **⋯** (**Actions for {name}**) on a row for a short menu: **Email**; on your own row **Leave band**; for admins, on other people’s rows, **Make admin** or **Make member** and **Remove from band**.',
+            'Tap a row to open that person’s page: **Message**, their email, and **Leave band** on your own. Admins also have **⋯** (**Actions for {name}**) on each row, which opens **Options**: **Email**; on your own row **Leave band**; on other people’s rows, **Make admin** or **Make member** and **Remove from band**.',
             'Admins also see the **Invite member** button at the bottom and, under the list, the **Subs** section. See [[deputies]].',
           ],
         },
@@ -244,7 +244,7 @@ const people: AreaModule = {
           type: 'steps',
           items: [
             'Open **Members** for that band.',
-            'Tap **⋯** on your own row and tap **Leave band**. (You can also tap your row and use **Leave band** at the bottom.)',
+            'Tap your own row, then **Leave band** at the bottom. (An admin can also use **⋯** on the row.)',
             'The sheet asks “Leave {band}?”: you lose access to the band’s events, chats and repertoire. Tap **Leave band** to confirm, or **Cancel**.',
           ],
         },
@@ -331,7 +331,7 @@ const people: AreaModule = {
             'Under **The band**, tap **Band details**.',
             'Under **Band logo**, tap **Upload** (or **Change**) and pick an image. Tap the bin (**Remove logo**) to take it off.',
             'Change **Band name**, **Home base city** (pick one of the **Suggested places** so travel fees can use its location) and **Band bio / tagline (optional)**.',
-            'Tap **Save details**. If you tap **Cancel** or **Close** with changes not saved, **Save your changes?** asks first.',
+            'Tap **Save changes**. If you go back with changes not saved, **Save your changes?** asks first.',
           ],
         },
         { type: 'p', text: 'The logo shows on the band card, in the band switcher and on quote PDFs. The home base city also becomes the starting point for travel fees in your pricing. If another admin changes the same details while you edit, the form tells you.' },
@@ -680,10 +680,10 @@ const people: AreaModule = {
           type: 'list',
           title: 'What you see',
           items: [
-            'Two tabs: **Items** and **Kits** ([[gear-kits]]).',
+            'Three tabs: **Next gig**, **Items** and **Kits** ([[gear-kits]]).',
             'A search field (**Search**) that finds a name, a category or a place, and chips with counts: **All**, **Needs a look** when something is in repair or missing, then the categories the band has gear in, its own included.',
             'Each item: name, how many, and a line with “Personal · {name}” for someone’s own gear, the category and the location. Only what is **In use**, **In repair** or **Missing** says so.',
-            'Items you may change have a **⋯** menu with **Edit** and **Delete item**. Items you can’t change show a lock: tap one to read it (**Where**, **Notes**, quantity, status, who it belongs to). A note under the list says who can change them.',
+            'Tap an item you may change to edit it; **Delete item** is inside. Items you can’t change show a lock: tap one to read it (**Where**, **Notes**, quantity, status, who it belongs to). A note under the list says who can change them.',
           ],
         },
         {
@@ -919,7 +919,7 @@ const people: AreaModule = {
 
   faq: [
     { q: 'Can members see what the others are paid?', a: 'No. A member sees only their own fee on each gig and their own yearly totals. Admins see everyone’s.' },
-    { q: 'How do I leave a band?', a: 'On **Members**, tap **⋯** on your own row, then **Leave band** and confirm. An admin can leave while the band has another admin. See [[leave-a-band]].', roles: ['admin', 'member'] },
+    { q: 'How do I leave a band?', a: 'On **Members**, tap your own row, then **Leave band** at the bottom and confirm. An admin can leave while the band has another admin. See [[leave-a-band]].', roles: ['admin', 'member'] },
     { q: 'Why can’t I remove the last admin?', a: 'Every band needs at least one admin. Make someone else admin first, then change or remove the first one.', roles: ['admin'] },
     { q: 'How long is an invite valid?', a: '7 days. On day 7 it is renewed once by itself for 7 more days, with one reminder to the invited address. Inviting the same address again renews it too.', roles: ['admin'] },
     { q: 'The person I invited says the invite doesn’t work.', a: 'They must sign in with the exact email address you invited. If it expired, invite them again.', roles: ['admin'] },

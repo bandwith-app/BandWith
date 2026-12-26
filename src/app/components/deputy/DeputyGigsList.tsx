@@ -1,13 +1,17 @@
 import React from 'react';
 import { subWaits } from '@/lib/subHome';
 import { spot } from '@/lib/spotlight';
-import { ArrowRight, CalendarPlus, MapPin, Loader2 } from '@/app/components/icons';
+import { ArrowRight, CalendarPlus, MapPin } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { GigDayCard } from '@/app/components/event/GigDayCard';
 import { BigDate } from '@/app/components/strong/BigDate';
+import { SongFactsRow } from '@/app/components/strong/SongRows';
+import { keyLabel } from '@/lib/ireal';
 import { dayMoment, daySteps } from '@/lib/gigDaySteps';
 import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { dateName, getLocale, intlLocale, useT } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
 import { addressWithoutCity } from '@/lib/eventAddress';
@@ -443,18 +447,9 @@ export const DeputyGigsList: React.FC<{
   const t = useT();
   if (gigs == null) {
     return error ? (
-      <div className="flex flex-col gap-3 py-6">
-        <p role="alert" className="bw-body-md text-destructive">{t('Could not load your sub gigs. Try again.')}</p>
-        {onRetry && (
-          <PillButton size="md" variant="outline" fullWidth={false} onClick={onRetry}>
-            {t('Try again')}
-          </PillButton>
-        )}
-      </div>
+      <LoadFailed message={t('Couldn’t load your sub gigs')} onRetry={onRetry} />
     ) : (
-      <div className="flex justify-center py-10">
-        <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" aria-label={t('Loading')} />
-      </div>
+      <SkeletonRows look="cards" lead="date" />
     );
   }
   const { open, closed } = sortDeputyGigs(gigs);
@@ -496,17 +491,16 @@ function DeputySetlist({ songs, title }: { songs: DeputySetlistSong[]; title?: s
   return (
     <section className="flex flex-col gap-2">
       <h3 className="bw-label-md">{title ?? t('Setlist')}</h3>
-      <ol className="flex flex-col gap-1.5" aria-label={title ?? t('Setlist')}>
+      <ol className="flex flex-col gap-3" aria-label={title ?? t('Setlist')}>
         {songs.map((song, i) => {
           const n = song.set ?? 1;
           const head = many && (i === 0 || (songs[i - 1].set ?? 1) !== n);
-          const meta = [song.artist, song.key, song.bpm ? `${song.bpm} BPM` : null].filter(Boolean).join(' · ');
           return (
             <React.Fragment key={`${i}-${song.title}`}>
               {head && <li className="bw-label-sm text-muted-foreground pt-1">{t('Set {n}', { n })}</li>}
-              <li className="flex flex-col min-w-0">
+              <li className="flex flex-col gap-1 min-w-0">
                 <span className="bw-body-sm font-semibold [overflow-wrap:anywhere]">{song.title}</span>
-                {meta && <span className="bw-label-sm text-muted-foreground normal-case [overflow-wrap:anywhere]">{meta}</span>}
+                <SongFactsRow artist={song.artist} songKey={song.key} own={keyLabel(song.own_key ?? undefined)} bpm={song.bpm} />
               </li>
             </React.Fragment>
           );

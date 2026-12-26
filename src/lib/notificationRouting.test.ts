@@ -250,6 +250,8 @@ describe('the spot a notification lights', () => {
     ['quote_viewed', { quote_id: 'q1' }, { kind: 'quote', id: 'viewed' }],
     ['member_joined', { member_user_id: 'u1' }, { kind: 'member', id: 'u1' }],
     // Nothing to light: the screen itself is the answer, or the id is missing.
+    ['song_added', { song_id: 's1', count: 1 }, { kind: 'song', id: 's1' }], // 337: one new song; several open the list
+    ['song_added', { song_ids: ['s1', 's2'], count: 2 }, undefined],
     ['song_added', { suggested: true }, undefined],
     ['event_reminder', ev, undefined],
     ['event_cancelled', ev, undefined],

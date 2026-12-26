@@ -730,7 +730,7 @@ const gigs: AreaText = {
           items: [
             "Tippe auf **TEILEN** (auf einem Tablet **LINK MIT DER LOCATION TEILEN**) oder auf **Rider-Link teilen** und schick ihn auf dem üblichen Weg. Eine Bühne, die noch ein Vorschlag ist, wird zuerst gespeichert (**Bühne gespeichert. Link geteilt**), damit die Location den Plan und die Kanäle sieht, die du siehst.",
             "Oder tippe auf **PDF** / **Rider-PDF teilen** für eine Datei. Ihre erste Seite ist das Tech Pack ([[tech-pack-and-day-of-show]]).",
-            "Für das Pult der Tontechnik tippe neben **Kanalliste** auf **CSV**.",
+            "Für das Pult der Tontechnik tippe unter **Kanalliste** auf **CSV**.",
             "Der Rider zeigt **GESENDET** mit dem Datum (auf einem Tablet **AN LOCATION GESENDET {date}**). Die Bereitschaft wechselt zu **Rider v{version} · an die Location gesendet**. Auch das Teilen des PDFs zählt als gesendet, das Speichern auf dem Handy nicht.",
           ],
         },
@@ -749,7 +749,7 @@ const gigs: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Erstellt und bearbeitet alles, auch den Bühnenplan, auf jedem Gerät und teilt den Link. Der Plan eines vergangenen Gigs ist nur lesbar. Hat ein anderer Admin die Bühne gespeichert, während du bearbeitet hast, wird nichts überschrieben: Die App zeigt, wer sie geändert hat, mit **Beide ansehen** und **Meine nehmen** (deine Änderungen über seinen)." },
-            { role: "member", text: "Sieht Rider, Plan, Kanalliste und „Wer bringt was“ nur zum Lesen und kann **Rider-PDF teilen**. Solange nichts eingerichtet ist: **Die Band hat die Bühne für diesen Gig noch nicht eingerichtet.**" },
+            { role: "member", text: "Sieht Rider, Plan, Kanalliste und „Wer bringt was“ nur zum Lesen und kann **Rider-PDF teilen**. Es erscheint nur, was ausgefüllt ist. Solange nichts da ist: **Noch kein Rider. Deine Admins bereiten ihn hier vor.**" },
           ],
         },
         {
@@ -798,7 +798,7 @@ const gigs: AreaText = {
           title: "Ans Pult schicken",
           items: [
             "Öffne **RIDER & BÜHNE** im Gig.",
-            "Tippe neben **Kanalliste** auf **CSV**.",
+            "Tippe unter **Kanalliste** auf **CSV**.",
             "Schick die Datei auf dem üblichen Weg oder speichere sie. Sie ist nach dem Gig benannt und hat eine Zeile pro Kanal: Kanal, Quelle, Mikro oder DI, Stativ, 48V, wer und Notizen. Die Tontechnik öffnet sie in einer Tabelle oder lädt sie am Pult.",
           ],
         },
@@ -819,7 +819,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "privacy", text: "Die Location liest die Notizen auf ihrer Seite und im PDF: Gagen und private Anmerkungen gehören nicht hinein." },
-        { type: "shot", id: "rider-input-list", caption: "Die Kanalliste eines Gigs: Stative, 48V und Notizen für die Tontechnik, mit CSV neben LISTE BEARBEITEN." },
+        { type: "shot", id: "rider-input-list", caption: "Die Kanalliste eines Gigs: Stative, 48V und Notizen für die Tontechnik, mit LISTE BEARBEITEN neben dem Titel." },
       ],
     },
     {

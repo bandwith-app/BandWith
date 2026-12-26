@@ -271,21 +271,6 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   padding-top: calc(max(var(--bw-status-bottom, 0px), var(--safe-top, 0px)) + 8px) !important;
   padding-bottom: max(8px, var(--bw-display-bottom-inset, 0px)) !important;
 }
-/* The same for a dialog centred inside a detail pane ("Band required"): the
-   pane already clears the bar, so only the card moves down onto the Deck. */
-[data-bw-posture="tabletop"] .bw-pane-detail > .bw-deck-dialog {
-  padding-top: calc(var(--bw-deck-top) + 8px) !important;
-  padding-bottom: 8px !important;
-}
-[data-bw-posture="tabletop"] .bw-pane-detail > .bw-deck-dialog > [role="dialog"] {
-  max-height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-/* The Deck is short: the card gives up its icon so both buttons show at once. */
-[data-bw-posture="tabletop"] .bw-pane-detail > .bw-deck-dialog .bw-band-required-icon {
-  display: none;
-}
 /* A full-screen sheet touched all over (where each part of a song starts on its
    pages): what stays on top fills the Display, so all that scrolls is on the Deck. */
 [data-bw-posture="tabletop"] .bw-sheet-head {
@@ -381,15 +366,6 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   padding-bottom: 12px !important;
 }
 :root[data-bw-posture="tabletop"][data-keyboard="open"] .bw-duo-rail {
-  display: none !important;
-}
-/* A form open in the page (band details): the dock steps away, as it does
-   while typing. A phone on its side and the Deck in Laptop pose are shorter
-   than the form, so a field always waited under the dock ("Home base city",
-   12-06). Tablets lay the page out beside or above their bar, and the Duo's
-   rail stands at the side in its other poses: nothing to move there. */
-:root[data-bw-form-open]:not([data-bw-wide]) .bw-nav-bar,
-:root[data-bw-form-open][data-bw-posture="tabletop"] .bw-duo-rail {
   display: none !important;
 }
 :root[data-bw-rail-host][data-bw-posture="tabletop"] header,

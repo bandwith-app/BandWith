@@ -230,14 +230,14 @@ export const NextSongCue: React.FC<{
       <div data-v2-cue role="status" className={cn('flex flex-col gap-1 min-w-0', className)}>
         <p className="bw-label-xs text-white/60" style={MONO}>{t('Next song')}</p>
         <p className="bw-h2 break-words">{`${num} ${next.title}`}</p>
-        {cue && <p className="bw-label-xs text-white/70" style={MONO}><AccText text={cue.text} /></p>}
+        {cue && <p className="bw-label-xs normal-case text-white/70" style={MONO}><AccText text={cue.text} /></p>}
       </div>
     );
   }
   return (
     <p data-v2-cue role="status" className={cn('bw-label-xs text-white/70', className)} style={MONO}>
       {t('Next song {n} {title}', { n: num, title: next.title })}
-      {cue ? <> · <AccText text={cue.text} /></> : ''}
+      {cue ? <span className="normal-case"> · <AccText text={cue.text} /></span> : ''}
     </p>
   );
 };
@@ -387,7 +387,7 @@ export const StageV2Rail: React.FC<{
                 )}
               </button>
               {cue && (
-                <p data-cue-mine={cue.mine || undefined} className={cn('bw-label-xs pl-12 pr-2 py-1', cue.mine ? 'font-semibold' : 'text-white/70')} style={{ ...MONO, ...(cue.mine ? { color: accent } : null) }}>
+                <p data-cue-mine={cue.mine || undefined} className={cn('bw-label-xs normal-case pl-12 pr-2 py-1', cue.mine ? 'font-semibold' : 'text-white/70')} style={{ ...MONO, ...(cue.mine ? { color: accent } : null) }}>
                   <AccText text={cue.text} />
                 </p>
               )}

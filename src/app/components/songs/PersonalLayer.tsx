@@ -31,6 +31,7 @@ import { openSuggestChange } from '@/lib/services/songSuggestions';
 import { useConfirm } from '@/app/components/bw/Sheets';
 import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { useSystemBack } from '@/lib/backStack';
+import { isPinching } from '@/lib/songPage/usePinch';
 import { scheduleDelete } from '@/lib/deferredDelete';
 
 /**
@@ -153,6 +154,7 @@ const deleteNote = (songId: string, note: PersonalNote, message: string) => {
     key: `personal-note:${note.id}`,
     label: note.body.length > 40 ? `${note.body.slice(0, 39)}…` : note.body,
     message,
+    keep: { kind: 'tap', key: `personal-note:${note.id}`, type: 'myNoteDelete', payload: { id: note.id, songId } },
     run: async () => {
       const { error } = await deletePersonalNote(songId, note.id);
       return { error: (error as Error | null) ?? null };
@@ -293,7 +295,7 @@ export const PickableLine: React.FC<{ refLine: LineRef; sectionName?: string | n
       const target = e.target;
       timer.current = window.setTimeout(() => {
         timer.current = null;
-        openMenu(target);
+        if (!isPinching()) openMenu(target);
       }, HOLD_MS);
     },
     // Scrolling the lyrics is not a hold.

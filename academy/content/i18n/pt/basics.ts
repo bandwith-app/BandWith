@@ -281,6 +281,7 @@ const basics: AreaText = {
           title: "Nesta versão",
           items: [
             "**Um visual novo, e primeiro o seu próximo passo**: O app inteiro foi redesenhado, com a próxima coisa a fazer à vista. A tela Início começa com o que espera por você e depois mostra a sua próxima data (veja [[home-screen]]).",
+            "**Minhas músicas, um repertório só seu**: Suas músicas e setlists: só você vê, e elas continuam iguais quando você troca de banda. Traga músicas das suas bandas e sugira as suas a uma banda quando estiverem prontas (veja [[my-songs]]).",
             "**Abra uma música e toque**: A letra, a grade ou a partitura, no seu tamanho e no seu tom. Tocar faz a contagem e a página acompanha a música. O que você escreve com Meu lápis, só você vê (veja [[read-a-song]]).",
             "**Escreva a música do jeito que vocês tocam**: Para admins: sinais como Parar ou Crescer, ritmos e frases curtas sobre os compassos, e cores em uma tela maior. Uma partitura pode ter páginas de PDF e fotos, na ordem que você escolher (veja [[chord-editor]]).",
             "**Um só Play, e todo mundo acompanha**: No Live, o admin toca em Play: cada tela faz a contagem e acompanha a música. Uma setlist pode ter o próprio tom para uma música, e Tocar a setlist passa por ela antes do show (veja [[stage-mode]]).",
@@ -432,7 +433,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Tudo o que você vê pertence à banda em que você está: a tela Início, as setlists, os membros e os recursos. O calendário pode mostrar todas as suas bandas ao mesmo tempo com o filtro de bandas ([[filter-the-calendar]])." },
         { type: "p", text: "Uma notificação de outra banda pergunta antes: **Isto é de …** seguido da banda, com **Trocar para …** essa banda, **Só ver** (abre sem trocar, quando dá para ver) ou **Cancelar**." },
-        { type: "note", tone: "tip", text: "Para sair de uma banda, abra **Membros da banda** e toque em **Sair da banda** no menu **⋯** da sua própria linha ([[leave-a-band]])." },
+        { type: "note", tone: "tip", text: "Para sair de uma banda, abra **Membros da banda** e toque na sua própria linha e depois em **Sair da banda** ([[leave-a-band]])." },
       ],
     },
     {
@@ -454,7 +455,7 @@ const basics: AreaText = {
             "Mude o **Nome da banda**, se precisar.",
             "Comece a digitar em **Cidade-base** e escolha o lugar em **Lugares sugeridos**. As taxas de deslocamento dos orçamentos são calculadas a partir daqui.",
             "Adicione uma **Bio / slogan da banda (opcional)**.",
-            "Toque em **Salvar dados** ou em **Cancelar**.",
+            "Toque em **Salvar alterações**, ou volte para deixar tudo como estava.",
           ],
         },
         { type: "p", text: "O logo aparece na página **Banda**, onde você troca de banda, e nos PDFs dos orçamentos." },
@@ -767,7 +768,7 @@ const basics: AreaText = {
             "Para admins: uma despesa nova de um show, cancelar ou excluir um show (com **Desfazer**) e mudanças no mapa de palco e nos canais.",
           ] },
         { type: "p", text: "A faixa conta o que está esperando, por exemplo **Você está offline · 2 alterações aguardando sinal**: toque nela para ver a lista. Quando a conexão volta, tudo é enviado e a faixa diz **Online de novo · enviando 2 alterações** e depois **Online de novo · tudo em dia**. Se você está online e algo ainda não saiu depois de meio minuto, ela diz **Ainda não enviado: 1 alteração**, com **Enviar agora**." },
-        { type: "p", text: "Nada é descartado sem avisar você. Se o servidor recusa uma mudança, ou outra pessoa mudou a mesma coisa nesse meio-tempo, você vê **Não salvo** e decide: por exemplo **Excluir mesmo assim** ou **Cancelar mesmo assim** para um show que outra pessoa mudou, **Usar o meu** ou **Manter a deles** para uma despesa corrigida por dois admins. Você também encontra isso em **Ajustes e conta** › **Offline e ao vivo**." },
+        { type: "p", text: "Nada é descartado sem avisar você. Se o servidor recusa uma mudança, ou outra pessoa mudou a mesma coisa nesse meio-tempo, você vê **Não salvo** e decide: por exemplo **Excluir mesmo assim** para um show, uma música, uma setlist ou uma tarefa que outra pessoa mudou, **Usar o meu** ou **Manter a deles** para uma despesa corrigida por dois admins, **Tentar de novo** para o que não foi concluído. Você também encontra isso em **Ajustes e conta** › **Offline e ao vivo**." },
         { type: "list", title: "Precisa de conexão", items: [
             "Salvar um orçamento (offline ele fica no aparelho como rascunho) e enviar orçamentos, contratos e pedidos de saldo.",
             "Pagamentos: marcar um cachê como pago ou recebido. Mudar ou remover uma despesa já salva, e adicionar uma a um show criado offline.",

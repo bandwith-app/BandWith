@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { AlertCircle, ArrowUpRight, Check, ChevronDown, ChevronRight, ScrollText } from '@/app/components/icons';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { cn } from '@/app/components/ui/utils';
 import { intlLocale, useT } from '@/lib/i18n';
 import { spot } from '@/lib/spotlight';
@@ -48,15 +50,18 @@ export function riderAnswerLine(rider: EventRider | null, t: T, short = false): 
 /** The venue's note with its answer (admins), in quotes. */
 export const riderAnswerNote = (rider: EventRider | null): string | null => (rider?.answer?.note ? `“${rider.answer.note}”` : null);
 
-/** Section heading inside a card: "STAGE PLOT", right-hand meta. */
-export const CardHead: React.FC<{ title: string; meta?: React.ReactNode; className?: string }> = ({ title, meta, className }) => (
-  <div className={cn('flex items-center justify-between gap-3 min-w-0', className)}>
-    <h3 className="bw-h2 min-w-0 truncate">{title}</h3>
-    {meta != null && meta !== '' && <span className="bw-label-xs text-muted-foreground shrink-0">{meta}</span>}
+/** The gig's section title, inside a card (the tablet's columns): what it is, quieter what it holds, its Edit beside it. */
+export const CardHead: React.FC<{ title: string; meta?: string; action?: React.ReactNode }> = ({ title, meta, action }) => (
+  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 min-h-11 min-w-0">
+    <h3 className="bw-h2 grow w-min max-w-full [overflow-wrap:break-word]">
+      {title}
+      {meta && <span className="block bw-label-xs text-muted-foreground">{meta}</span>}
+    </h3>
+    {action}
   </div>
 );
 
-/** "Full band" / "Trio" chips. */
+/** "Full band" / "Trio": the app's own tabs. */
 export const PlotTabs: React.FC<{ plots: StagePlot[]; active: string | undefined; onPick: (id: string) => void }> = ({
   plots,
   active,
@@ -65,26 +70,13 @@ export const PlotTabs: React.FC<{ plots: StagePlot[]; active: string | undefined
   const t = useT();
   if (plots.length < 2) return null;
   return (
-    <div role="tablist" aria-label={t('Stage layouts')} className="flex flex-wrap gap-1.5">
-      {plots.map((p) => {
-        const on = p.id === active;
-        return (
-          <button
-            key={p.id}
-            type="button"
-            role="tab"
-            aria-selected={on}
-            onClick={() => onPick(p.id)}
-            className={cn(
-              'h-8 px-3.5 rounded-full bw-label-sm uppercase cursor-pointer transition-colors',
-              on ? 'bg-foreground text-background' : 'border border-foreground/30 text-foreground',
-            )}
-          >
-            {p.name}
-          </button>
-        );
-      })}
-    </div>
+    <SegmentedTabs
+      variant="chips"
+      label={t('Stage layouts')}
+      tabs={plots.map((p) => ({ value: p.id, label: p.name }))}
+      value={active ?? plots[0].id}
+      onChange={onPick}
+    />
   );
 };
 
@@ -191,7 +183,7 @@ const ChannelExtras: React.FC<{ detail: ReturnType<typeof detailOf>; t: T }> = (
 };
 
 /** Band brings (dark card, lime ticks) | Venue provides (light card). */
-export const WhoBringsWhat: React.FC<{ stage: StageData; className?: string }> = ({ stage, className }) => {
+export const WhoBringsWhat: React.FC<{ stage: StageData; /** Whoever can't fill it in sees only what is there. */ filled?: boolean; className?: string }> = ({ stage, filled, className }) => {
   const t = useT();
   const list = (items: string[]) =>
     items.length > 0 ? (
@@ -206,23 +198,18 @@ export const WhoBringsWhat: React.FC<{ stage: StageData; className?: string }> =
     ) : (
       <p className="bw-body-sm opacity-60">{t('Nothing listed yet')}</p>
     );
+  const both: [string, string[]][] = [[t('BAND BRINGS'), stage.bandBrings], [t('VENUE PROVIDES'), stage.venueProvides]];
+  const sides = filled ? both.filter(([, items]) => items.length > 0) : both;
   return (
-    <div className={cn('grid grid-cols-2 gap-2', className)}>
-      <div className="rounded-[20px] bg-card text-card-foreground p-4 flex flex-col gap-3 min-w-0">
-        <span className="bw-label-xs text-muted-foreground">{t('BAND BRINGS')}</span>
-        {list(stage.bandBrings)}
-      </div>
-      <div className="rounded-[20px] bg-card text-card-foreground p-4 flex flex-col gap-3 min-w-0">
-        <span className="bw-label-xs text-muted-foreground">{t('VENUE PROVIDES')}</span>
-        {list(stage.venueProvides)}
-      </div>
+    <div className={cn('grid gap-2', sides.length > 1 && 'grid-cols-2', className)}>
+      {sides.map(([title, items]) => (
+        <div key={title} className="rounded-[20px] bg-card text-card-foreground p-4 flex flex-col gap-3 min-w-0">
+          <span className="bw-label-xs text-muted-foreground">{title}</span>
+          {list(items)}
+        </div>
+      ))}
     </div>
   );
-};
-
-export const VenueAgreedTag: React.FC<{ agreed: boolean }> = ({ agreed }) => {
-  const t = useT();
-  return <span className="bw-label-xs text-foreground">{agreed ? t('VENUE AGREED') : t('TO AGREE')}</span>;
 };
 
 /** The rider on the Rider & stage screen: how it stands in plain words, then the ways to send it. */
@@ -233,9 +220,11 @@ export const RiderStatusCard: React.FC<{
   changed?: boolean;
   /** The rider could not be read (no signal). */
   unread?: boolean;
+  onRetry?: () => void;
+  retrying?: boolean;
   /** No rider yet: what making it is for. */
   why?: string | null;
-}> = ({ rider, action, changed, unread, why }) => {
+}> = ({ rider, action, changed, unread, onRetry, retrying, why }) => {
   const t = useT();
   const answerNote = riderAnswerNote(rider);
   /** Something to fix, not only to wait for. */
@@ -252,7 +241,8 @@ export const RiderStatusCard: React.FC<{
             <span className="min-w-0">{facts}</span>
           </p>
         )}
-        {!rider && <p className="bw-body-sm text-muted-foreground">{[riderStatusLine(null, t, false, unread), unread ? null : why].filter(Boolean).join('. ')}</p>}
+        {!rider && !unread && <p className="bw-body-sm text-muted-foreground">{[riderStatusLine(null, t), why].filter(Boolean).join('. ')}</p>}
+        {!rider && unread && <LoadFailed compact message={t('Couldn’t read the rider')} onRetry={onRetry} retrying={retrying} />}
       </div>
       {rider && (rider.answer || rider.sentAt) && (
         <div role="group" aria-label={t("The venue's answer")} {...spot('rider')} className="flex flex-col gap-1 min-w-0">
@@ -285,7 +275,7 @@ export const RiderStageCard: React.FC<{
   const t = useT();
   const plot = stage?.plots[0];
   const inputs = stage?.inputs.length ?? 0;
-  const line = suggested && !rider && !unread ? t('Suggested from the lineup. Check it and save it, then the band sees it.') : riderStatusLine(rider, t, changed, unread);
+  const line = suggested && !rider && !unread ? t('A suggestion from your lineup, not saved yet.') : riderStatusLine(rider, t, changed, unread);
   const title = rider ? t('TECHNICAL RIDER · V{version}', { version: rider.version }) : t('RIDER & STAGE');
   if (thumb) {
     return (

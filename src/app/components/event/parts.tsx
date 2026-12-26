@@ -48,9 +48,11 @@ export const SectionTitle: React.FC<{
   meta?: string;
   actionLabel?: string;
   onAction?: () => void;
+  /** What the action says to a screen reader, when "EDIT: STAGE PLOT" is not its name. */
+  actionName?: string;
   /** What a tap does, told by its shape (ASPETTO, "What you can touch"): a pencil changes that thing, an arrow opens it, a button does something. */
   action?: 'edit' | 'open' | 'do';
-}> = ({ title, meta, actionLabel, onAction, action = 'do' }) => (
+}> = ({ title, meta, actionLabel, onAction, actionName, action = 'do' }) => (
   // The title takes what is left beside the action; the action goes under it when not even its longest word fits (large text).
   <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 min-h-11">
     {/* The dot hangs left of the meta: on a line of its own it is clipped, so no line starts with it. */}
@@ -66,12 +68,12 @@ export const SectionTitle: React.FC<{
       )}
     </h2>
     {actionLabel && onAction && (action === 'edit' ? (
-      <EditAction label={actionLabel} ariaLabel={`${actionLabel}: ${title}`} onClick={onAction} />
+      <EditAction label={actionLabel} ariaLabel={actionName ?? `${actionLabel}: ${title}`} onClick={onAction} />
     ) : (
       <button
         type="button"
         onClick={onAction}
-        aria-label={`${actionLabel}: ${title}`}
+        aria-label={actionName ?? `${actionLabel}: ${title}`}
         className={cn(
           'shrink-0 inline-flex items-center gap-2 bw-button-sm cursor-pointer',
           action === 'open' ? 'min-h-11 -mr-1 px-1' : `relative h-9 px-4 rounded-full border-[1.5px] border-foreground ${TAP_44}`,

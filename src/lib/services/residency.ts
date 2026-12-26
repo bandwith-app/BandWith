@@ -6,6 +6,7 @@
 import { supabase } from '@/lib/supabase';
 import { readInChunks } from '@/lib/services/allPages';
 import { personName } from '@/lib/personName';
+import { sessionUserId } from '@/lib/sessionUser';
 
 export interface GigSeries {
   id: string;
@@ -187,8 +188,36 @@ async function answerSeen(seriesId: string, scope: string[] | null, cant: string
   return { data: { nights: out.nights, in: out.in, out: out.out }, error: null };
 }
 
+/**
+ * The same answer again: the app was closed before it heard the first one was saved. Every night already has it, so
+ * nothing is written and the admins, told then, are not told twice. Null: something to answer, or it can't be read.
+ */
+async function savedAlready(seriesId: string, scope: string[] | null, cant: string[], today: string, seen?: ResidencySeen): Promise<ResidencyAnswer | null> {
+  try {
+    const me = await sessionUserId();
+    if (!me) return null;
+    const { data, error } = await supabase.from('event_members').select('status, event_id, events!inner(series_id, event_date, status)')
+      .eq('user_id', me).eq('events.series_id', seriesId).gte('events.event_date', today);
+    if (error || !Array.isArray(data)) return null;
+    const nights = (data as unknown as { status: string | null; event_id: string; events: { event_date: string; status: string | null } }[])
+      .filter((n) => (!scope || scope.includes(n.event_id)) && !/^cancell?ed$/i.test(n.events.status ?? ''));
+    const is = (n: { status: string | null }, as: string) => (n.status ?? '').toLowerCase() === as;
+    // A night on another day than the one shown is asked again (289).
+    if (nights.some((n) => seen?.[n.event_id] && String(n.events.event_date).slice(0, 10) !== seen[n.event_id])) return null;
+    if (!nights.every((n) => is(n, 'declined') || (is(n, 'confirmed') && !cant.includes(n.event_id)))) return null;
+    const going = nights.filter((n) => is(n, 'confirmed')).length;
+    // None to answer, or Going on nights all declined before: the server says it.
+    if (!nights.length || (!going && !cant.length)) return null;
+    return { nights: nights.length, in: going, out: nights.length - going };
+  } catch {
+    return null;
+  }
+}
+
 /** A member answers once: in for every night but the ones listed. */
 export async function answerResidency(seriesId: string, cantMakeEventIds: string[], today: string, seen?: ResidencySeen): Promise<Result<ResidencyAnswer>> {
+  const already = await savedAlready(seriesId, null, cantMakeEventIds, today, seen);
+  if (already) return { data: already, error: null };
   if (seen && Object.keys(seen).length > 0) {
     const r = await answerSeen(seriesId, null, cantMakeEventIds, today, seen);
     if (r) return r;
@@ -210,6 +239,8 @@ export async function answerResidencyInvite(
   today: string,
   seen?: ResidencySeen,
 ): Promise<Result<ResidencyAnswer>> {
+  const already = await savedAlready(seriesId, eventIds, cantMakeEventIds, today, seen);
+  if (already) return { data: already, error: null };
   if (seen && Object.keys(seen).length > 0) {
     const r = await answerSeen(seriesId, eventIds, cantMakeEventIds, today, seen);
     if (r) return r;

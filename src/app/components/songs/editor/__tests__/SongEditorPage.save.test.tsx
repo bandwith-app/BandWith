@@ -993,11 +993,11 @@ describe('the song’s colors and its chord shapes, on a big screen (block 15)',
     expect(save().getAttribute('aria-disabled')).toBe('true');
   });
 
-  it('on a phone they aren’t chosen, and what is there stays', async () => {
+  it('on a phone too (phoneAsTablet.test.tsx): out of the way until something is picked, and what is there stays', async () => {
     document.documentElement.removeAttribute('data-bw-wide');
     const marks = { inks: { chords: 'olive' }, shapes: { G: '355433' }, showShapes: true };
     open({ lyrics: WORDS, band_marks: marks }, 'words');
-    expect(screen.queryByRole('button', { name: 'Shapes' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Shapes' })).toBeInTheDocument();
     expect(document.querySelector('[data-swatches]')).toBeNull();
     tab('Details');
     type('Title', 'Canal');

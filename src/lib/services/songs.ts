@@ -6,6 +6,7 @@ import { removeSongFiles } from './songFiles';
 import type { SongChart } from '../ireal';
 import { voicesKey } from '@/lib/voicesKey';
 import { withMyKeys } from '@/lib/songPage/setKeyOutbox';
+import { withoutGone } from '@/lib/heldDeletes';
 
 /**
  * RLS refused the write (0 rows): an error the UI maps to a translated
@@ -221,7 +222,7 @@ export const getSongs = async (
 
     // A list-columns row has no lyrics/chord_chart/notes: those fields stay undefined.
     const rows = data as unknown as Song[] | null;
-    return { data: rows, error: null };
+    return { data: rows && withoutGone('song', rows), error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -533,9 +534,10 @@ export const getSetlists = async (
       query = query.limit(options.limit);
     }
 
-    const { data, error } = await query;
+    const { data: found, error } = await query;
 
     if (error) throw error;
+    const data = found && withoutGone('setlist', found as Setlist[]);
 
     // Live totals: the stored song_count / total_duration_seconds can be stale
     // (the duration was never written), so count from the setlist's songs.

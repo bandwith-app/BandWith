@@ -281,6 +281,7 @@ const basics: AreaText = {
           title: "Dans cette version",
           items: [
             "**Un nouveau look, et d’abord ta prochaine étape**: Toute l’app est redessinée, avec la prochaine chose à faire bien en vue. L’accueil commence par ce qui t’attend, puis montre ta prochaine date (voir [[home-screen]]).",
+            "**Mes morceaux, un répertoire rien qu’à toi**: Tes morceaux et tes setlists : tu es seul à les voir, et ils restent les mêmes quand tu changes de groupe. Apporte des morceaux de tes groupes, et suggère les tiens à un groupe quand ils sont prêts (voir [[my-songs]]).",
             "**Ouvre un morceau et joue**: Les paroles, la grille ou la partition, à ta taille et dans ta tonalité. Jouer lance le décompte et la page suit le morceau. Ce que tu écris avec Mon crayon, tu es seul à le voir (voir [[read-a-song]]).",
             "**Écris le morceau comme vous le jouez**: Pour les admins : des indications comme Stop ou Monter, des rythmes et de courtes phrases au-dessus des mesures, et des couleurs sur un écran plus grand. Une partition peut réunir des pages PDF et des photos, dans l’ordre que tu veux (voir [[chord-editor]]).",
             "**Un seul Play, et tout le monde suit**: Dans Live, l’admin touche Play : chaque écran fait le décompte et suit le morceau. Une setlist peut avoir sa propre tonalité pour un morceau, et Jouer la setlist la fait défiler avant le concert (voir [[stage-mode]]).",
@@ -432,7 +433,7 @@ const basics: AreaText = {
         },
         { type: "p", text: "Tout ce que tu vois appartient au groupe où tu te trouves : l’accueil, les setlists, les membres et les ressources. Le calendrier peut afficher tous tes groupes à la fois grâce à son filtre de groupe ([[filter-the-calendar]])." },
         { type: "p", text: "Une notification d’un autre groupe demande d’abord : **Ceci appartient à** suivi du groupe, avec **Passer à** ce groupe, **Juste regarder** (l’ouvre sans changer de groupe, quand c’est possible) ou **Annuler**." },
-        { type: "note", tone: "tip", text: "Pour quitter un groupe, ouvre ses **Membres du groupe** et touche **Quitter le groupe** dans le menu **⋯** de ta propre ligne ([[leave-a-band]])." },
+        { type: "note", tone: "tip", text: "Pour quitter un groupe, ouvre ses **Membres du groupe** et touche ta propre ligne, puis **Quitter le groupe** ([[leave-a-band]])." },
       ],
     },
     {
@@ -454,7 +455,7 @@ const basics: AreaText = {
             "Change le **Nom du groupe** si besoin.",
             "Commence à saisir la **Ville d’attache** et choisis le lieu dans **Lieux suggérés**. Les frais de déplacement des devis sont calculés à partir d’ici.",
             "Ajoute une **Bio / slogan du groupe (facultatif)**.",
-            "Touche **Enregistrer**, ou **Annuler**.",
+            "Touche **Enregistrer les modifications**, ou reviens en arrière pour tout laisser comme avant.",
           ],
         },
         { type: "p", text: "Le logo se voit dans la page **Groupe**, là où tu changes de groupe, et sur les PDF de devis." },
@@ -767,7 +768,7 @@ const basics: AreaText = {
             "Pour les admins : une nouvelle dépense d’un concert, l’annulation ou la suppression d’un concert (avec **Annuler**), et les changements du plan de scène et des canaux.",
           ] },
         { type: "p", text: "La bande compte ce qui attend, par exemple **Hors ligne · 2 modifications en attente de réseau** : touche-la pour voir la liste. Quand la connexion revient, tout part et la bande indique **De retour en ligne · envoi de 2 modifications**, puis **De retour en ligne · tout est à jour**. Si tu es en ligne et que quelque chose n’est toujours pas parti après une demi-minute, elle indique **Pas encore envoyé : 1 modification**, avec **Envoyer maintenant**." },
-        { type: "p", text: "Rien n’est abandonné sans te le dire. Si le serveur refuse une modification, ou si quelqu’un d’autre a changé la même chose entre-temps, tu vois **Non enregistré** et c’est toi qui décides : par exemple **Supprimer quand même** ou **Annuler quand même** pour un concert modifié par quelqu’un d’autre, **Garder la mienne** ou **Garder le leur** pour une dépense corrigée par deux admins. Tu les retrouves aussi dans **Réglages et compte** › **Hors ligne et live**." },
+        { type: "p", text: "Rien n’est abandonné sans te le dire. Si le serveur refuse une modification, ou si quelqu’un d’autre a changé la même chose entre-temps, tu vois **Non enregistré** et c’est toi qui décides : par exemple **Supprimer quand même** pour un concert, un morceau, une setlist ou une tâche modifiés par quelqu’un d’autre, **Garder la mienne** ou **Garder le leur** pour une dépense corrigée par deux admins, **Réessayer** pour ce qui n’a pas abouti. Tu les retrouves aussi dans **Réglages et compte** › **Hors ligne et live**." },
         { type: "list", title: "Demande une connexion", items: [
             "Enregistrer un devis (hors ligne, il reste sur ton appareil en brouillon) et envoyer devis, contrats et demandes de solde.",
             "Les paiements : marquer un cachet payé ou reçu. Modifier ou retirer une dépense déjà enregistrée, et en ajouter une à un concert créé hors ligne.",

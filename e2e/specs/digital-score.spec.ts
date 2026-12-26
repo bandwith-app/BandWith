@@ -24,9 +24,9 @@ test.describe('Digital scores: the song page', () => {
     await part.click();
     await app.settle();
     await caseShot(app, info.project.name, 'score-song-parts');
-    await app.page.getByRole('dialog', { name: app.t('Parts') }).getByRole('button', { name: 'Trumpet in Bb' }).click();
+    await app.page.getByRole('dialog', { name: app.t('Parts') }).getByRole('button', { name: /^Trumpet in B ?♭/ }).click();
     await drawnScore(app, 'P2');
-    await mine.getByRole('button', { name: app.t('Part: {name}. Change', { name: 'Trumpet in Bb' }) }).click();
+    await mine.getByRole('button', { name: app.t('Part: {name}. Change', { name: 'Trumpet in B♭' }) }).click();
     await app.page.getByRole('dialog', { name: app.t('Parts') }).getByRole('button', { name: app.t('Full score') }).click();
     await drawnScore(app, '*full');
     await caseShot(app, info.project.name, 'score-song-full');
@@ -67,8 +67,8 @@ test.describe('Digital scores: the song page', () => {
     await expect(sheet.getByText(app.t('{n} parts found', { n: 6 }))).toBeVisible();
     // Filled in from each member's instrument; nobody plays the trumpet.
     await expect(sheet.getByRole('button', { name: /^Piano/ })).toContainText('Lena P.');
-    await expect(sheet.getByRole('button', { name: /^Trumpet in Bb/ })).toContainText(app.t('Choose a player'));
-    await sheet.getByRole('button', { name: /^Trumpet in Bb/ }).click();
+    await expect(sheet.getByRole('button', { name: /^Trumpet in B ?♭/ })).toContainText(app.t('Choose a player'));
+    await sheet.getByRole('button', { name: /^Trumpet in B ?♭/ }).click();
     await app.settle();
     await caseShot(app, info.project.name, 'score-parts');
     await app.check('who plays what');
