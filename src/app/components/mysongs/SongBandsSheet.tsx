@@ -12,6 +12,7 @@ import { withdrawSongSuggestion } from '@/lib/services/songSuggestions';
 import { mySongsChanged, proposeSong, stateOfLink, takeBandSong, type SongLink } from '@/lib/services/mySongs';
 import { recordingStopped } from '@/lib/mySongs/files';
 import { changesFor, newsFrom, type SongFields, type SongPart } from '@/lib/mySongs/versions';
+import { asBandMarks, sameMarks } from '@/lib/songPage/bandMarks';
 import { PartValue, partLabel, isLong, shortValue } from './PartValue';
 import { bandStateText, mainLink, ORDER, StateIcon, stateText } from './state';
 
@@ -97,6 +98,9 @@ export const SongBandsSheet: React.FC<{
   const fields = song as SongFields;
   const mine = link?.song ? changesFor(link.base, fields, link.song) : [];
   const news = link?.song ? newsFrom(link.base, fields, link.song) : [];
+  /** Signs on the words of mine that the band doesn't have: a proposal leaves them here. */
+  const signs = asBandMarks(song.band_marks)?.signs;
+  const signsStay = !!link?.song && !!signs?.length && !sameMarks({ signs }, { signs: asBandMarks(link.song.band_marks)?.signs });
   const canSend = !!at && (!state || state === 'mine' || state === 'declined' || state === 'refused' || state === 'gone');
 
   /** One call at a time; what goes wrong is said here. */
@@ -248,6 +252,7 @@ export const SongBandsSheet: React.FC<{
                   ) : state === 'news' ? <PartValue part={c.part} from={fields} to={link.song!} /> : <PartValue part={c.part} from={link.song!} to={fields} />}
                 </li>
               ))}
+              {state !== 'news' && signsStay && <li className="min-h-11 py-2 flex items-center bw-body-sm text-muted-foreground" data-signs-stay>{t('Your signs stay in your song')}</li>}
             </ul>
           </section>
         )}

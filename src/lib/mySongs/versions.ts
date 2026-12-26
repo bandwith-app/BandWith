@@ -11,7 +11,10 @@ export type SongPart = 'name' | 'words' | 'chart' | 'key' | 'tempo' | 'length' |
 
 export type SongFields = Partial<{
   [K in 'title' | 'artist' | 'lyrics' | 'key' | 'bpm' | 'time_signature' | 'duration_seconds' | 'notes' | 'chord_chart']: Song[K] | null;
-}>;
+}> & {
+  /** What the band wrote on it (333): told with the song, never a part to propose. */
+  band_marks?: unknown;
+};
 
 /** The columns each part is made of; what a proposal of that part writes. */
 export const PART_FIELDS: Record<SongPart, (keyof SongFields)[]> = {

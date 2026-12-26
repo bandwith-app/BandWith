@@ -112,6 +112,7 @@ const FIELD_OF: Record<string, SongField> = {
   chord_chart: 'chords',
   notes: 'notes',
   audio_url: 'media',
+  other_audio_url: 'media',
   chart_url: 'media',
   youtube_url: 'media',
   spotify_id: 'media',

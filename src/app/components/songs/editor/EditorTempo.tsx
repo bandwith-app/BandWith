@@ -8,14 +8,15 @@ import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { COMMON_TIMES, DEFAULT_TIME, meterOf, normalizeTime, songMeter } from '@/lib/meter';
 import { isStoredSongFile } from '@/lib/services/songFiles';
-import type { Song } from '@/lib/services/songs';
-import { asEdited } from '@/lib/songDraft';
+import { hasTwoFiles, type Song } from '@/lib/services/songs';
+import { asEdited, type FileSlot } from '@/lib/songDraft';
 import { asSongChart } from '@/lib/ireal';
 import { SyncLinesField } from '../SyncLinesField';
 import { TempoMapField } from '../TempoMapField';
 import { TrackSectionsField } from '../TrackSectionsField';
 import { useOnlyMine } from '@/lib/songBand';
 import { fileNameOf, type SongEdit } from '../useSongEdit';
+import { HasRow } from './parts';
 
 const Part: React.FC<{ title: string; id?: string; children: React.ReactNode }> = ({ title, id, children }) => (
   <div role="group" aria-label={title} data-editor-step={id} className="flex flex-col gap-2 scroll-mt-4">
@@ -24,6 +25,7 @@ const Part: React.FC<{ title: string; id?: string; children: React.ReactNode }> 
   </div>
 );
 const Small: React.FC<{ children: React.ReactNode }> = ({ children }) => <p className="bw-body-sm text-muted-foreground">{children}</p>;
+const holds = (s: FileSlot) => !!s.file || !!s.ref || !!s.link.trim();
 const STEP = 'w-11 h-11 flex items-center justify-center rounded-full border shrink-0 border-border text-foreground aria-disabled:opacity-40';
 
 /** How the song is counted, and the track the band plays over. Closed, one line says it all. */
@@ -69,8 +71,13 @@ export const EditorTempo: React.FC<{
     .join(' · ');
 
   // The steps on the recording save themselves, on the song as stored.
-  const { audio } = draft;
+  // They are the file's the band plays the song with: its track, or its recording.
+  const { audio: recording, track } = draft;
+  const onTrack = draft.backingTrack ? holds(track) : holds(track) && !holds(recording);
+  const audio = onTrack ? track : recording;
   const stored = !isNew && !audio.file && !audio.link.trim() && !!audio.ref && audio.ref === loaded.audio_url && isStoredSongFile(loaded.audio_url);
+  /** Saved with the song, but not the one in front yet. */
+  const turned = !stored && !audio.file && holds(audio);
   const stepSaved = (patch: Partial<Song>) => {
     setPartsRev((n) => n + 1);
     setLoaded((l) => asEdited({ ...l, ...patch } as Song));
@@ -124,23 +131,38 @@ export const EditorTempo: React.FC<{
                 { value: 'track', label: t('With a track') },
               ]}
             />
+            {!draft.backingTrack && holds(track) && <Small>{t('The backing track is kept for when you need it.')}</Small>}
           </Part>
           {draft.backingTrack ? (
             <Part title={t('Backing track')}>
-              {audio.file || audio.ref ? (
-                <div data-track className="flex items-center gap-3 px-4 py-2 min-h-14 rounded-[16px] bg-card text-card-foreground">
-                  <Mic className="w-5 h-5 shrink-0" aria-hidden />
-                  <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                    <span className="bw-body-lg line-clamp-2 [overflow-wrap:anywhere]">{audio.file ? audio.file.name : fileNameOf(audio.ref ?? '')}</span>
-                    <span className="bw-body-sm text-muted-foreground">{mine ? t('The recording: you play over it') : t('The recording: the band plays over it')}</span>
-                  </span>
-                </div>
+              {holds(track) ? (
+                <HasRow
+                  testId="slot-track"
+                  icon={<Mic />}
+                  name={track.file ? track.file.name : track.ref ? fileNameOf(track.ref) : track.link}
+                  use={track.file ? t('{size} MB · uploads when you save', { size: (track.file.size / 1024 / 1024).toFixed(1) }) : mine ? t('You play over this one') : t('The band plays over this one')}
+                  act={{ text: t('Replace'), label: t('Replace the backing track'), onClick: () => edit.pick('track') }}
+                  onRemove={() => edit.set('track', { ref: null, file: null, link: '' })}
+                  removeLabel={t('Remove the backing track')}
+                />
               ) : (
                 <>
-                  <Small>{mine ? t('The file you play over. It’s the song’s recording.') : t('The file the band plays over on stage. It’s the song’s recording.')}</Small>
-                  <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Plus className="w-4 h-4" />} onClick={() => edit.pick('audio')}>
-                    {t('Add the recording')}
-                  </PillButton>
+                  {holds(recording) ? (
+                    <div data-track className="flex items-center gap-3 px-4 py-2 min-h-14 rounded-[16px] bg-card text-card-foreground">
+                      <Mic className="w-5 h-5 shrink-0" aria-hidden />
+                      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                        <span className="bw-body-lg line-clamp-2 [overflow-wrap:anywhere]">{recording.file ? recording.file.name : recording.link.trim() || fileNameOf(recording.ref ?? '')}</span>
+                        <span className="bw-body-sm text-muted-foreground">{t('The recording, until you add a track')}</span>
+                      </span>
+                    </div>
+                  ) : (
+                    <Small>{mine ? t('The file you play over.') : t('The file the band plays over on stage.')}</Small>
+                  )}
+                  {(hasTwoFiles() || !holds(recording)) && (
+                    <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Plus className="w-4 h-4" />} onClick={() => edit.pick('track')}>
+                      {t('Add a backing track')}
+                    </PillButton>
+                  )}
                 </>
               )}
               <Small>{mine ? t('No count-in: the track starts the song.') : t('No count-in on stage: the track starts the band.')}</Small>
@@ -178,11 +200,11 @@ export const EditorTempo: React.FC<{
             </Part>
           )}
           {more && liveV2 && !isNew && (
-            <Part title={t('Following the recording')}>
+            <Part title={onTrack ? t('Following the track') : t('Following the recording')}>
               <Small>{t('Tempo changes, song parts and lyrics timing are saved in their own window, right away.')}</Small>
               {stored ? (
                 <>
-                  <Small>{t('Where the music starts on the recording, and any speed-ups or slow-downs.')}</Small>
+                  <Small>{onTrack ? t('Where the music starts on the track, and any speed-ups or slow-downs.') : t('Where the music starts on the recording, and any speed-ups or slow-downs.')}</Small>
                   <div data-editor-step="changes" className="contents">
                     <TempoMapField
                       bandId={loaded.band_id}
@@ -213,7 +235,7 @@ export const EditorTempo: React.FC<{
                   </div>
                 </>
               ) : (
-                <Small>{audio.file ? t('Save the song with its new track first.') : t('Add the recording to mark where the music starts and its tempo changes.')}</Small>
+                <Small>{audio.file ? t('Save the song with its new track first.') : turned && isStoredSongFile(audio.ref) ? t('Save the song first: this follows the file it is played with.') : t('Add the recording to mark where the music starts and its tempo changes.')}</Small>
               )}
               <div data-editor-step="timing" className="contents">
                 {loaded.lyrics?.trim() ? (

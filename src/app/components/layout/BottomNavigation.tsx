@@ -610,7 +610,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
           className={cn(
             'pointer-events-auto relative flex items-center justify-between rounded-full origin-bottom',
             // Solid: the page's words read through the labels.
-            'bg-white dark:bg-[#1c1c1c] border border-border',
+            'bg-white dark:bg-sheet border border-border',
             labelled
               ? 'h-16 px-2.5 gap-1 shadow-[0_10px_30px_rgba(0,0,0,0.10)]'
               : 'h-[60px] w-[calc(100%-32px)] max-w-[420px] px-2',

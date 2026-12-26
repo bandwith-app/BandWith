@@ -23,6 +23,8 @@
 import { supabase, isDemoMode } from '../supabase';
 import { sessionUserId } from '../sessionUser';
 import { getMySpace, type SongLink } from '../services/mySongs';
+import { filesOf } from '../songAudio';
+import { hasTwoFiles } from '../services/songs';
 import { awakeEnds, isKeptAwake } from '../keepAwake';
 import { audioBandsNow, audioEnds, cachedAudio, removeSavedAudio, stopAudioOf } from '../regiaAudio';
 import { changeAudioBands, changeReplacedAudio, folderOf, noteAudioBands, replacedAudio, savedAudioBands } from '../savedAudioBands';
@@ -44,7 +46,7 @@ function recordingsIn(value: unknown, band: string | null, out: Map<string, Set<
   const row = value as Record<string, unknown>;
   const own = [row.band_id, row.bandId].find((b): b is string => typeof b === 'string') ?? band;
   for (const [k, v] of Object.entries(row)) {
-    if ((k === 'audio_url' || k === 'audio') && typeof v === 'string' && v) {
+    if ((k === 'audio_url' || k === 'other_audio_url' || k === 'audio') && typeof v === 'string' && v) {
       if (own) out.set(v, (out.get(v) ?? new Set<string>()).add(own));
     } else recordingsIn(v, own, out, depth + 1);
   }
@@ -95,26 +97,32 @@ export async function bandsMissing(userId: string, current: readonly string[]): 
  */
 export async function noteLent(userId: string, before: readonly SongLink[], now: readonly SongLink[]): Promise<boolean> {
   if (isDemoMode) return false;
-  const lent = [...before, ...now].flatMap((l): [string, string][] => (l.files?.audio_url ? [[l.files.audio_url, l.band_id]] : []));
+  const refsOf = (l: SongLink | undefined): string[] => [l?.files?.audio_url, l?.files?.other_audio_url].filter((r): r is string => !!r);
+  const lent = [...before, ...now].flatMap((l) => refsOf(l).map((ref): [string, string] => [ref, l.band_id]));
   if (!lent.length) return false;
   const saved = await cachedAudio(lent.map(([ref]) => ref));
   await noteAudioBands(userId, lent.filter(([ref]) => saved.has(ref)));
+  // The recording against the recording, the track against the track: a track added, or the two changing
+  // place (335), replaces nothing.
   const swaps = before.flatMap((l) => {
-    const was = l.files?.audio_url;
     const link = now.find((n) => n.id === l.id);
-    const is = link?.files?.audio_url;
-    return link && was && is && is !== was ? [{ link, was, is }] : [];
+    if (!link) return [];
+    return (['recording', 'track'] as const).flatMap((kind) => {
+      const was = filesOf(l.files ?? {})[kind];
+      const is = filesOf(link.files ?? {})[kind];
+      return was && is && is !== was && !refsOf(link).includes(was) ? [{ link, was, is, key: kind === 'track' ? `${link.id}:track` : link.id }] : [];
+    });
   });
   if (!swaps.length) return false;
   await changeReplacedAudio(userId, (all) => {
-    for (const { link, was, is } of swaps) {
+    for (const { link, was, is, key } of swaps) {
       // Kept by link, and only what no other song has now: another song's file, attached here by mistake, is no
       // previous recording of this one. Two songs that do share a file go without.
-      const others = new Set(now.flatMap((n) => (n.id !== link.id && n.files?.audio_url ? [n.files.audio_url] : [])));
-      const olds = new Set([was, ...(all[link.id]?.was ?? [])].filter((ref) => !others.has(ref)));
+      const others = new Set(now.flatMap((n) => (n.id !== link.id ? refsOf(n) : [])));
+      const olds = new Set([was, ...(all[key]?.was ?? [])].filter((ref) => !others.has(ref)));
       olds.delete(is); // back to one it had: that one is the recording again
-      if (olds.size) all[link.id] = { songs: [link.song_id, link.source_song_id].filter((s): s is string => !!s), was: [...olds], is };
-      else delete all[link.id];
+      if (olds.size) all[key] = { songs: [link.song_id, link.source_song_id].filter((s): s is string => !!s), was: [...olds], is };
+      else delete all[key];
     }
   });
   return true;
@@ -140,14 +148,14 @@ async function recordingsNow(places: ReadonlySet<string>): Promise<Map<string, s
   if (!places.size) return out;
   // From the last id on, not by position: a song deleted between two pages would hide the one after it.
   for (let after = ''; ; ) {
-    let page = supabase.from('songs').select('id, band_id, audio_url', { count: 'exact' }).in('band_id', [...places]).not('audio_url', 'is', null);
+    let page = supabase.from('songs').select(hasTwoFiles() ? 'id, band_id, audio_url, other_audio_url' : 'id, band_id, audio_url', { count: 'exact' }).in('band_id', [...places]).not('audio_url', 'is', null);
     if (after) page = page.gt('id', after);
     const { data, error, count } = await page.order('id').limit(PAGE);
     if (error || !Array.isArray(data) || typeof count !== 'number') return null;
     if (!data.length) return count ? null : out; // none, and it says there are: not an answer
-    for (const s of data as { id: string; band_id: string; audio_url: string }[]) {
+    for (const s of data as unknown as { id: string; band_id: string; audio_url: string; other_audio_url?: string | null }[]) {
       after = s.id;
-      out.set(s.audio_url, [...new Set([...(out.get(s.audio_url) ?? []), s.band_id])]);
+      for (const ref of [s.audio_url, s.other_audio_url]) if (ref) out.set(ref, [...new Set([...(out.get(ref) ?? []), s.band_id])]);
     }
   }
 }

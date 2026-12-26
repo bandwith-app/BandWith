@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { escapeRe, openEvent, eventDetail } from '../support/flows';
 import { hubRow, openHub } from '../support/hub';
 import { editOpenSong, openRepertoire, openSong, openSongOptions, saveSongSection, songEditor, songPage } from '../support/songs';
-import { sees, turnRow } from './sees';
+import { answerOn, sees, turnRow } from './sees';
 import { BAND, BAND_ID, asToni, diary, notices, onServer, person, sql, type Person } from './people';
 
 /**
@@ -75,7 +75,7 @@ test('one person, two bands, two devices', async () => {
   });
   await step('T2 a yes from the phone: the row goes from the tablet by itself, and the right band hears it', async () => {
     await phone.tab('Home');
-    await (await turnRow(phone, 'rsvp', new RegExp(GIG, 'i'))).getByRole('button', { name: phone.t("I'm in"), exact: true }).first().click();
+    await answerOn(phone, await turnRow(phone, 'rsvp', new RegExp(GIG, 'i')), "I'm in").click();
     await onServer('his yes', () => answer(GIG), ['confirmed']);
     for (const p of [phone, tablet]) await sees(p, { noHome: [new RegExp(GIG, 'i')] }, note, 60_000);
     await onServer('one notice, from Harbor Five', () => sql(`select 1 from notifications where user_id = 'a0000000-0000-4000-8000-000000000001' and band_id = '${OTHER_ID}' and (title || body) ilike '%Gian%'`).length, 1);
@@ -83,7 +83,7 @@ test('one person, two bands, two devices', async () => {
   await step('T3 the phone has no signal: he answers the rehearsal and corrects a song, then switches band', async () => {
     await phone.offline(true);
     await toBand(phone, BAND);
-    await (await turnRow(phone, 'rsvp', new RegExp(REHEARSAL, 'i'))).getByRole('radio', { name: phone.t("I'm in"), exact: true }).or((await turnRow(phone, 'rsvp', new RegExp(REHEARSAL, 'i'))).getByRole('button', { name: phone.t("I'm in"), exact: true })).first().click();
+    await answerOn(phone, await turnRow(phone, 'rsvp', new RegExp(REHEARSAL, 'i')), "I'm in").click();
     await phone.settle();
     await phone.shot('answered-offline');
     await songsOf(phone, BAND);

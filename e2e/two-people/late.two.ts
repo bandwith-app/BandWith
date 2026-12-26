@@ -57,7 +57,7 @@ test('a client late to pay', async () => {
     people.push(client);
     await client.page.locator('#acc-name').fill(CLIENT);
     await client.page.locator('#acc-check').check();
-    await client.page.getByRole('button', { name: /^Accept/ }).last().click();
+    await client.page.getByRole('button', { name: 'Accept the quote', exact: true }).tap();
     await expect(client.page.getByText('Accepted. Thank you!').first()).toBeVisible();
     await toni.reopen();
     await toni.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), sql<{ id: string }>(`select id from quotes where band_id = '${BAND_ID}'`)[0].id);
@@ -65,17 +65,17 @@ test('a client late to pay', async () => {
     await toni.page.getByTestId('quote-main-action').filter({ visible: true }).last().click();
     await onServer('the gig is on', () => gig()?.status, 'confirmed');
   });
-  await step('D2 twenty days after the gig nobody has asked for the balance: Toni has the late client on Home, Marta doesn’t', async () => {
+  await step('D2 twenty days after the gig nobody has asked for the balance: Toni has it to collect on Home, not "late"; Marta has nothing', async () => {
     asToni(`
       UPDATE quotes SET event_date = ${DAY} WHERE band_id = '${BAND_ID}';
       UPDATE events SET event_date = ${DAY} WHERE id = '${gig().id}';
       UPDATE event_members SET status = 'confirmed' WHERE event_id = '${gig().id}';`);
     for (const p of people.slice(0, 2)) await p.reopen();
-    await sees(toni, { home: [new RegExp(`^late:.*${CLIENT}`, 'i')] }, note);
-    await sees(marta, { noHome: [/^late/, new RegExp(CLIENT, 'i')], noInbox: [new RegExp(CLIENT, 'i')] }, note);
+    await sees(toni, { home: [new RegExp(`^owing: still to collect .*${CLIENT}`, 'i')], noHome: [/days? late/i, /^payout/] }, note);
+    await sees(marta, { noHome: [/^owing/, new RegExp(CLIENT, 'i')], noInbox: [new RegExp(CLIENT, 'i')] }, note);
   });
   await step('D3 the row opens the balance; Toni sends it as a link, due a week after the gig', async () => {
-    await (await turnRow(toni, 'late', new RegExp(CLIENT, 'i'))).locator('[data-card-primary]').first().click();
+    await (await turnRow(toni, 'owing', new RegExp(CLIENT, 'i'))).locator('[data-card-primary]').first().click();
     await expect(sheet(toni)).toBeVisible();
     await toni.settle();
     await toni.shot('ask');
@@ -86,7 +86,7 @@ test('a client late to pay', async () => {
     note(`  - asked: $${due}, due ${link().asked!.dueDate}`);
     await toni.reopen();
     // Asked, and that day is gone too: still there, with the days since then (13, not 20).
-    await sees(toni, { home: [new RegExp(`^late: 13 .*${CLIENT}`, 'i'), new RegExp(escapeRe(dollars(due)))] }, note);
+    await sees(toni, { home: [new RegExp(`^owing: 13 days late .*${CLIENT}`, 'i'), new RegExp(escapeRe(dollars(due)))] }, note);
     await openEvent(marta, TITLE);
     await expect(eventDetail(marta)).not.toContainText(new RegExp(`balance|${escapeRe(dollars(due))}`, 'i'));
   });
@@ -96,7 +96,7 @@ test('a client late to pay', async () => {
     note(`  - she reads: ${(await client.page.locator('body').innerText()).replace(/\s+/g, ' ').slice(0, 700)}`);
   });
   await step('D5 Toni reminds her: a reminder, not a second request', async () => {
-    await (await turnRow(toni, 'late', new RegExp(CLIENT, 'i'))).locator('[data-card-primary]').first().click();
+    await (await turnRow(toni, 'owing', new RegExp(CLIENT, 'i'))).locator('[data-card-primary]').first().click();
     await expect(sheet(toni)).toBeVisible();
     await toni.settle();
     await toni.shot('remind');
@@ -106,18 +106,18 @@ test('a client late to pay', async () => {
     expect(Number(link().asked!.amount)).toBe(due);
     await toni.reopen();
     // Reminded, not paid: it stays on Home until she pays.
-    await sees(toni, { home: [new RegExp(`^late:.*${CLIENT}`, 'i')] }, note);
+    await sees(toni, { home: [new RegExp(`^owing: .*days late .*${CLIENT}`, 'i')] }, note);
   });
   await step('D6 the money is here: the row goes, her page says paid, and it stays so', async () => {
-    await (await turnRow(toni, 'late', new RegExp(CLIENT, 'i'))).locator('[data-card-primary]').first().click();
+    await (await turnRow(toni, 'owing', new RegExp(CLIENT, 'i'))).locator('[data-card-primary]').first().click();
     await sheet(toni).getByRole('button', { name: toni.t('Mark as paid') }).click();
     await expect(sheet(toni).getByText(toni.t('Balance received')).first()).toBeVisible();
     await onServer('paid', () => gig().payment_status, 'paid');
     await toni.reopen();
-    await sees(toni, { noHome: [/^late/] }, note);
+    await sees(toni, { noHome: [/^owing/] }, note);
     await client.page.reload();
     await expect(client.page.locator('body')).toContainText(/recorded the balance as received/);
-    await sees(marta, { noHome: [/^late/], noInbox: [new RegExp(CLIENT, 'i')] }, note);
+    await sees(marta, { noHome: [/^owing/], noInbox: [new RegExp(CLIENT, 'i')] }, note);
     await toni.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), sql<{ id: string }>(`select id from quotes where band_id = '${BAND_ID}'`)[0].id);
     await expect(toni.page.getByTestId('quote-state').filter({ visible: true }).last()).toContainText(new RegExp(escapeRe(toni.t('Paid in full')), 'i'));
   });

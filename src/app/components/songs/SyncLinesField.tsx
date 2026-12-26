@@ -125,7 +125,7 @@ export const SyncLinesField: React.FC<{
           stored={cut && timing?.mode === 'tap' ? null : timing}
           onClose={() => setOpen(false)}
           onSave={async (lineTiming: LineTiming | null) => {
-            const { error } = await saveLineTiming({ songId, lineTiming });
+            const { error } = await saveLineTiming({ songId, audio, lineTiming });
             if (!error) {
               setStored((s) => (s ? { ...s, lineTiming } : s));
               onSaved?.(lineTiming);
