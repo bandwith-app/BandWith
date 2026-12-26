@@ -332,6 +332,18 @@ const music: AreaModule = {
       ],
     },
     {
+      id: "my-songs",
+      title: "x",
+      summary: "x",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["my songs", "private songs", "own repertoire", "bring songs", "propose a song"],
+      related: ["edit-or-delete-a-song"],
+      body: [
+        { type: "p", text: "x" },
+      ],
+    },
+    {
       id: "lyrics-and-chords-format",
       title: "How lyrics and chords are written",
       summary: "The band's song format: sections, inline chords, and what the app tidies when you save.",
@@ -1250,6 +1262,18 @@ const music: AreaModule = {
           rows: [{ devices: ["tablet", "duoBook", "duoLand"], text: "The setlist opens in the second pane, beside the list of setlists." }],
         },
         { type: "shot", id: "music-setlist-editor", caption: "The setlist editor with two sets, each with its own Add songs." },
+      ],
+    },
+    {
+      id: "setlist-key",
+      title: "x",
+      summary: "x",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["setlist key", "other key", "key only here", "transpose one setlist"],
+      related: ["build-a-setlist"],
+      body: [
+        { type: "p", text: "x" },
       ],
     },
     {

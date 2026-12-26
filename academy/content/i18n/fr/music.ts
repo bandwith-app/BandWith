@@ -328,6 +328,18 @@ const music: AreaText = {
       ],
     },
     {
+      id: "my-songs",
+      title: "x",
+      summary: "x",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["mes morceaux", "morceaux privés", "répertoire personnel", "apporter des morceaux", "proposer un morceau"],
+      related: ["edit-or-delete-a-song"],
+      body: [
+        { type: "p", text: "x" },
+      ],
+    },
+    {
       id: "lyrics-and-chords-format",
       title: "Comment s’écrivent les paroles et les accords",
       summary: "Le format des morceaux du groupe : sections, accords dans le texte, et ce que l’app remet en ordre à l’enregistrement.",
@@ -1253,6 +1265,18 @@ const music: AreaText = {
           rows: [{ devices: ["tablet", "duoBook", "duoLand"], text: "La setlist s’ouvre dans le second volet, à côté de la liste des setlists." }],
         },
         { type: "shot", id: "music-setlist-editor", caption: "L’éditeur de setlist avec deux sets, chacun avec son propre Ajouter morceaux." },
+      ],
+    },
+    {
+      id: "setlist-key",
+      title: "x",
+      summary: "x",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["tonalité de la setlist", "autre tonalité", "tonalité seulement ici"],
+      related: ["build-a-setlist"],
+      body: [
+        { type: "p", text: "x" },
       ],
     },
     {

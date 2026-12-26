@@ -328,6 +328,18 @@ const music: AreaText = {
       ],
     },
     {
+      id: "my-songs",
+      title: "x",
+      summary: "x",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["le mie canzoni", "brani privati", "repertorio personale", "portare brani", "proporre un brano"],
+      related: ["edit-or-delete-a-song"],
+      body: [
+        { type: "p", text: "x" },
+      ],
+    },
+    {
       id: "lyrics-and-chords-format",
       title: "Come si scrivono testo e accordi",
       summary: "Il formato dei brani della band: sezioni, accordi in linea e cosa sistema l’app quando salvi.",
@@ -1253,6 +1265,18 @@ const music: AreaText = {
           rows: [{ devices: ["tablet", "duoBook", "duoLand"], text: "La scaletta si apre nel secondo pannello, accanto all’elenco delle scalette." }],
         },
         { type: "shot", id: "music-setlist-editor", caption: "L’editor della scaletta con due set, ciascuno con il suo Aggiungi brani." },
+      ],
+    },
+    {
+      id: "setlist-key",
+      title: "x",
+      summary: "x",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["tonalità della scaletta", "altra tonalità", "tonalità solo qui"],
+      related: ["build-a-setlist"],
+      body: [
+        { type: "p", text: "x" },
       ],
     },
     {
