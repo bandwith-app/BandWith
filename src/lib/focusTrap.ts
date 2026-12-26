@@ -136,8 +136,10 @@ const includedFor = (root: HTMLElement): HTMLElement[] => {
   const layer = entryOf(root);
   if (layer?.noRail) return [];
   const of = (selector: string) => Array.from(document.querySelectorAll<HTMLElement>(selector)).filter((el) => !root.contains(el) && !el.contains(root));
-  return layer?.page ? [...of(INCLUDED), ...of(OVER_PAGES).filter(drawnOnTop)] : of(INCLUDED);
+  return layer?.page ? [...of(BESIDE).filter(drawnOnTop), ...of(INCLUDED), ...of(OVER_PAGES).filter(drawnOnTop)] : of(INCLUDED);
 };
+/** A page open in a full page's other half (tablet, computer): a contract's gigs beside the contracts. */
+const BESIDE = '.bw-pane-detail';
 /** What a page can have over it: the menu (tablet, computer), the player, a message with its Undo. */
 const OVER_PAGES = '.bw-nav-bar,.bw-mini-player,.bw-toast';
 /** The page shows it, not something over it, at one of its controls. */
@@ -215,11 +217,13 @@ const onKeyDown = (e: KeyboardEvent) => {
   }
   // The Duo rail's actions come after the layer's own stops in the cycle, but
   // sit elsewhere on the page: cross between them here, not in page order.
-  const own = tabbables(root);
-  const rail = items.slice(own.length);
-  if (rail.length && own.length) {
-    const cross = e.shiftKey ? active === rail[0] && [...own].reverse() : active === own[own.length - 1] && rail;
-    if (cross && focusFirstOf(cross)) {
+  // The same between a page, the one beside it, and the menu.
+  const groups = [root, ...includedFor(root)].map((el) => ({ el, stops: tabbables(el) })).filter((g) => g.stops.length);
+  const i = groups.findIndex((g) => g.el === active || g.stops.includes(active!));
+  const here = groups[i];
+  if (here && (e.shiftKey ? active === here.stops[0] || active === here.el : active === here.stops[here.stops.length - 1])) {
+    const next = groups[(i + (e.shiftKey ? -1 : 1) + groups.length) % groups.length];
+    if (next !== here && focusFirstOf(e.shiftKey ? [...next.stops].reverse() : next.stops)) {
       e.preventDefault();
       return;
     }
@@ -300,7 +304,9 @@ const backToTrap = (opener: HTMLElement | null, closing?: HTMLElement) => {
   if (isTextEntry(a) && !closing?.contains(a)) return;
   restore(opener);
   const root = top();
-  if (root && root.isConnected && !root.contains(document.activeElement)) {
+  // A sheet over both halves closed: what opened it can be in the page beside.
+  const beside = !!root && !!entryOf(root)?.page && !!opener && document.activeElement === opener && !!opener.closest(BESIDE);
+  if (root && root.isConnected && !beside && !root.contains(document.activeElement)) {
     const typing = isTextField(opener);
     // A text field that opened it keeps the on-screen keyboard down: leave focus be.
     if (!(typing && opener?.isConnected && root.contains(opener))) focusInto(root);

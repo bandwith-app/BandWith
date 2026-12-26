@@ -94,11 +94,13 @@ export function watchPages(root: HTMLElement = document.body): () => void {
         settled = window.setTimeout(plan, 600);
       }
       const full = covers(el);
+      // In its other half (tablet, computer): both can be reached, so neither is modal.
+      const beside = full && list.some((o) => o !== el && !el.contains(o) && !o.contains(el) && !covers(o) && drawnOnTop(o));
       const over = full ? Array.from(document.querySelectorAll<HTMLElement>(BARS)).filter((c) => !el.contains(c) && drawnOnTop(c)) : [];
       // On a phone, a page with the menu under it is one of the menu's own (Band): not one over another.
       const ofTheMenu = !document.documentElement.hasAttribute('data-bw-wide') && over.some((c) => c.matches('.bw-nav-bar'));
       if (ofTheMenu) held.given.forEach((name) => give(el, held!, name, null));
-      else describe(el, held, full && !over.length);
+      else describe(el, held, full && !over.length && !beside);
       if (full && !held.release) held.release = trapPage(el, held.opener);
       else if (!full && held.release) {
         held.release(false);
