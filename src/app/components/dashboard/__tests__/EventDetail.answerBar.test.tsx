@@ -191,8 +191,9 @@ describe('answer not saved (271)', () => {
 describe('77: an admin who said yes sees it too', () => {
   it('says "You\'re in" by the title of a band gig (2.0: a chip, not a bar of its own)', () => {
     render(<EventDetail {...base} isAdmin canRespond event={ev()} userResponse="accepted" />);
-    expect(screen.getByText("You're in")).toBeTruthy();
-    expect(screen.queryByTestId('ed-gig-answered')).toBeNull();
+    // The chip (a span by the title) carries the answer; the bar was a section.
+    expect(screen.getByTestId('ed-gig-answered').tagName).toBe('SPAN');
+    expect(screen.getByTestId('ed-gig-answered').textContent).toContain("You're in");
   });
   it('an admin with no place in the lineup sees no line', () => {
     render(<EventDetail {...base} isAdmin canRespond={false} event={ev()} userResponse="accepted" />);

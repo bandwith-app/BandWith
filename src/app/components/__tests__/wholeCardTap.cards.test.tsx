@@ -99,11 +99,11 @@ describe('Clients who owe', () => {
     expect(await screen.findByRole('dialog', { name: 'Balance' })).toBeTruthy();
   });
 
-  it('with no quote to send it from, the row opens nothing', () => {
+  // 2.0: the late client can be reminded even with no quote to send a balance link from.
+  it('with no quote to send it from, the row opens the reminder, not the balance', async () => {
     render(<ClientsOweCard owing={[owing({ quoteId: null })]} bandId="b1" bandName="Velvet Static" onChanged={vi.fn()} />);
-    const row = screen.getByTestId('money-owing-row');
-    expect(row).not.toHaveAttribute('data-card-open');
     fireEvent.click(screen.getByText('Emma Parker'));
+    expect(await screen.findByRole('dialog', { name: 'Remind Emma Parker' })).toBeTruthy();
     expect(screen.queryByRole('dialog', { name: 'Balance' })).toBeNull();
   });
 });

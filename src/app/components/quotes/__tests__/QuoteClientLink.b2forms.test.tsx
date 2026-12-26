@@ -157,6 +157,8 @@ describe('142 · a gig not confirmed says so', () => {
 describe('2.0 · the gig first, as the list says', () => {
   it('accepted with a deposit to wait for and no gig: the main button makes the gig, the deposit is marked from its row', async () => {
     mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    // No gig yet: the file's usual answer is a confirmed one with its deposit in.
+    mocks.gig.mockResolvedValue({ data: null, error: null });
     const onCreateGig = vi.fn();
     const onDeposit = vi.fn();
     render(<QuoteClientLink quote={accepted} onSend={() => {}} onCreateGig={onCreateGig} onDeposit={onDeposit} onBalance={vi.fn()} />);
