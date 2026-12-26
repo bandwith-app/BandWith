@@ -2554,7 +2554,9 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         if (d.screen !== "poll") markNoticeInFront();
         // Another quote may still be on screen while this one loads; a gig beside the Repertoire has a setlist of its own.
         const scope = d.focus?.kind === "quote" && d.quoteId ? String(d.quoteId) : d.screen === "repertoire" ? "repertoire" : undefined;
-        if (d.focus) askSpot(d.focus, scope ? { scope } : {});
+        // A notice from before, with no ids: the to-dos on Home, whichever they are.
+        const focus = d.focus ?? (d.screen === "home" && d.todos ? { kind: "todo" as const } : undefined);
+        if (focus) askSpot(focus, scope ? { scope } : {});
       }
     };
     window.addEventListener("push-navigate", handler);

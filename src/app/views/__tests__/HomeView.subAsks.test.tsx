@@ -17,6 +17,12 @@ vi.mock('@/app/components/duo', async (orig) => ({
     <div data-testid="desk"><button onClick={onOpenGig}>desk {nextGig?.title ?? 'none'}</button><i data-testid="desk-lineup">{nextGig?.lineup?.join()}</i>{turn}</div>
   ),
 }));
+// A band with nothing in it: no songs, read already.
+vi.mock('@/app/components/home/GetStarted', async (orig) => ({
+  ...(await orig<typeof import('@/app/components/home/GetStarted')>()),
+  useBandSongCount: (_id: unknown, on: boolean) => (on ? 0 : null),
+  useWaitingInvites: () => 0,
+}));
 import { HomeView } from '../HomeView';
 import { subAsks, subEvents } from '@/lib/subHome';
 
@@ -32,16 +38,22 @@ const sub = (over: Partial<DeputyGig>): DeputyGig => ({
 });
 const invite = { id: 'g0', title: 'Club Night', event_type: 'gig', status: 'confirmed', band_id: 'b1', event_date: '2099-01-02', start_time: '21:00' };
 
-const home = (subGigs: DeputyGig[], { solo = true, events = [] as unknown[] } = {}) => {
+const MEMBERS = { g0: [{ name: 'Me', userId: 'u1', status: 'pending' }] };
+
+// The same list each time, as the app hands it.
+const NO_REHEARSALS: never[] = [];
+const home = (subGigs: DeputyGig[], { solo = true, events = [] as unknown[], day = undefined as never } = {}) => {
   const go = { onOpenSub: vi.fn(), onSelectEvent: vi.fn(), onGoLive: vi.fn() };
-  render(
+  const recentQuotes: unknown[] = [];
+  const view = (gigs: DeputyGig[]) => (
     <HomeView
-      selectedBand={{ id: solo ? 'solo' : 'b1', name: 'Band' } as never} expandedCard={null as never} setExpandedCard={() => {}} upcomingRehearsals={[]} currentRehearsal={null}
-      onRehearsalClick={() => {}} isHidden={false} dashboardData={{ upcomingEvents: events, recentQuotes: [] } as never} isAdmin={h.admin} isSolo={solo} currentUserId="u1"
-      eventMembersMap={{ g0: [{ name: 'Me', userId: 'u1', status: 'pending' }] }} subGigs={subGigs} {...go}
-    />,
+      selectedBand={{ id: solo ? 'solo' : 'b1', name: 'Band' } as never} expandedCard={null as never} setExpandedCard={() => {}} upcomingRehearsals={NO_REHEARSALS} currentRehearsal={null}
+      onRehearsalClick={() => {}} isHidden={false} dashboardData={{ upcomingEvents: events, recentQuotes } as never} isAdmin={h.admin} isSolo={solo} currentUserId="u1"
+      eventMembersMap={MEMBERS} subGigs={gigs} day={day} {...go}
+    />
   );
-  return go;
+  const { rerender } = render(view(subGigs));
+  return { ...go, now: (gigs: DeputyGig[]) => rerender(view(gigs)) };
 };
 /** Home itself: the desk's stand-in draws the same list once more. */
 const rows = () => [...document.querySelectorAll<HTMLElement>('[data-turn]')].filter((r) => !r.closest('[data-testid="desk"]'));
@@ -100,6 +112,16 @@ describe('a gig ahead as a sub', () => {
 });
 
 describe('after the answer', () => {
+  // 12-26: the request went and the gig didn't come, until Home was opened again.
+  it('Home is still open: the request leaves and the gig is Next up', () => {
+    const { now } = home([sub({})]);
+    expect(rows()).toHaveLength(1);
+    expect(screen.queryByTestId('next-up')).toBeNull();
+    now([sub({ status: 'available' })]);
+    expect(rows()).toEqual([]);
+    expect(screen.getByTestId('next-up').textContent).toMatch(/The Late Shift.*Jazz Brunch/);
+  });
+
   it('nothing is asked any more: a yes is a gig ahead, a maybe is neither', () => {
     expect(subAsks([sub({})])).toHaveLength(1);
     expect(subEvents([sub({})])).toEqual([]);
@@ -108,5 +130,28 @@ describe('after the answer', () => {
     expect(subEvents([said])[0]).toMatchObject({ title: 'Jazz Brunch', event_date: '2099-01-09', sub: { requestId: 'q1', band: { name: 'The Late Shift' } } });
     // Not sure yet: nothing more to ask, and nothing booked.
     expect([subAsks([sub({ status: 'maybe' })]), subEvents([sub({ status: 'maybe' })])]).toEqual([[], []]);
+  });
+});
+
+describe('the wide Home of a new band', () => {
+  const wide = (gigs: DeputyGig[]) => {
+    h.admin = true;
+    const host = document.body.appendChild(document.createElement('div'));
+    home(gigs, { solo: false, day: { host, changes: { list: () => [], unread: false, onOpen: vi.fn(), onRetry: vi.fn() }, lineups: () => 'read', nameOf: (m: { name: string }) => m.name, onRetryLineups: vi.fn(), onPersonalGig: vi.fn(), inView: true } as never });
+    return within(within(host).getByTestId('home-day'));
+  };
+
+  it('a gig ahead as a sub comes after the first step, never in its place', () => {
+    const day = wide([sub({ status: 'available' })]);
+    const step = day.getByTestId('day-first-step');
+    expect(step.textContent).toContain('Add your songs');
+    expect(step.compareDocumentPosition(day.getByTestId('next-up')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // One lime button: the list on the left doesn't have a second one for the same step.
+    expect(document.querySelectorAll('button.bg-accent')).toHaveLength(1);
+  });
+
+  it('while a band waits for their yes, the step is there and its button is not the main one', () => {
+    const day = wide([sub({})]);
+    expect(within(day.getByTestId('day-first-step')).getByRole('button').className).not.toMatch(/bg-accent/);
   });
 });

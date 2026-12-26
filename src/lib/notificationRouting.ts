@@ -80,6 +80,11 @@ function notificationFocus(kind: string, d: Record<string, unknown>, target: Not
   }
   if (target.screen === 'deputyGigs') return target.requestId ? spotOf('request', target.requestId) : undefined;
   if (target.screen === 'bandMembers') return kind === 'member_joined' && str(d.member_user_id) ? spotOf('member', d.member_user_id) : undefined;
+  // On Home, their rows: every one it is about.
+  if (target.screen === 'home' && target.todos) {
+    const parts = list(d.task_ids) ?? list(d.task_id);
+    return spotOf('todo', undefined, parts ? { parts } : {});
+  }
   // A setlist ready for offline has its own sheet; the calendar has no spot.
   if (target.screen !== 'event' || !target.eventId || target.livePack) return undefined;
 
