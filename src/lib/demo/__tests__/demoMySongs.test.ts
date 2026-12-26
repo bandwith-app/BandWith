@@ -49,6 +49,20 @@ describe('My songs in the demo', () => {
     expect(linkOf('h').base).toMatchObject({ bpm: 92, key: 'G', notes: 'Watch' });
   });
 
+  it('a chart accepted: the copy of its signs is of that chart, as 333 does', () => {
+    const chart = (cue: string) => ({ v: 1, source: 'ireal', title: 'x', sections: [{ label: 'Chorus', bars: [{ chords: ['G'], cue }] }] });
+    Object.assign(song('h'), { chord_chart: chart('Build'), band_marks: { bars: [{ s: 'chorus', o: 0, b: 0, cue: 'Build' }] } });
+    rpc('bw_bring_songs', { p_band_id: 'v', p_song_ids: ['h'] });
+    const mine = song(linkOf('h').song_id);
+    mine.chord_chart = chart('Soft');
+    rpc('bw_propose_song', { p_song_id: mine.id, p_band_id: 'v' });
+    uid = 'priya';
+    const go = (seen: unknown) => rpc('bw_review_song_version', { p_id: db.song_suggestions[0].id, p_decision: 'accept', p_parts: ['chart'], p_seen: seen });
+    expect(go(go(null).current).status).toBe('accepted');
+    uid = 'leo';
+    expect(song('h').band_marks).toEqual({ bars: [{ s: 'chorus', o: 0, b: 0, cue: 'Soft' }] });
+  });
+
   it('a song the band already has by that name is linked first, not sent', () => {
     db.songs.push({ id: 'm', band_id: 'mine', title: 'harbor lights ', artist: '', bpm: 100, status: 'ready' });
     expect(rpc('bw_propose_song', { p_song_id: 'm', p_band_id: 'v' })).toEqual({ status: 'linked' });

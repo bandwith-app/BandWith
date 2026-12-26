@@ -627,6 +627,7 @@ marker(m, f, txt) AS (VALUES
   ('326', 'bw_bring_songs', 'INSERT INTO song_links (song_id, owner_id, band_id, band_name, source_song_id, base, recording)'),
   ('327', 'bw_tidy_voice_lines', 'IF length(v_line) > 2000 OR public.bw_is_lyric_heading(v_line) THEN'),
   ('327', 'bw_trg_my_songs_going', 'DELETE FROM songs s WHERE s.id = g.song_id AND s.status = ''suggested'' AND NOT EXISTS (SELECT 1 FROM setlist_songs r WHERE r.song_id = s.id);'),
+  ('333', 'bw_keep_bar_marks', 'IF v_bars = ''[]'' AND NOT p_all THEN RETURN; END IF;'),
   ('333', 'bw_take_band_marks', 'v_same := public.bw_same_song_part(p_base, v_mine, ''words'');'),
   ('335', 'bw_trg_song_files_kept', 'RAISE EXCEPTION ''BW_FILE_IN_USE: this song has a recording and a backing track (BW_SONG_TWO_FILES). Update BandWith to change one of them'''),
   ('336', 'bw_song_pages_unused', 'RAISE EXCEPTION ''Only band admins can tidy the pages'' USING ERRCODE = ''42501'';')
