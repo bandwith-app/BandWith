@@ -846,7 +846,7 @@ const gigs: AreaText = {
           items: [
             "Tocca il tuo avatar in alto nella Home, poi **Impostazioni band**.",
             "Tocca **Viaggio e audio**.",
-            "Sotto **3. Rider e palco**, in **Unità del palco**, scegli **Piedi · 120 V** o **Metri · 230 V**.",
+            "Sotto **Rider & palco**, in **Unità del palco**, scegli **Piedi · 120 V** o **Metri · 230 V**.",
             "Tocca **Salva modifiche**.",
           ],
         },
@@ -1018,7 +1018,7 @@ const gigs: AreaText = {
           items: [
             "Tocca il tuo avatar in alto nella Home, poi **Impostazioni band**.",
             "Tocca **Viaggio e audio**.",
-            "In **3. Rider e palco**, alla voce **Rider della band**, tocca **APRI IL RIDER DELLA BAND**.",
+            "In **Rider & palco**, alla voce **Rider della band**, tocca **APRI IL RIDER DELLA BAND**.",
             "Costruiscilo come il rider di un gig: la pianta palco, la input list, i mix monitor e chi porta cosa ([[rider-and-stage]], [[monitor-mixes]]). Se non c’è ancora niente di salvato, BandWith propone un palco a partire dai membri della band: controllalo e salvalo.",
             "Accanto a **OSPITALITÀ E NOTE**, tocca **MODIFICA** e scrivi le richieste di sempre: pasti, camerino, parcheggio, carico. Tocca **SALVA**. Il nuovo documento di rider di un gig parte da questo testo.",
           ],
@@ -1202,11 +1202,12 @@ const gigs: AreaText = {
           items: [
             "Apri il gig e tocca **COMPENSI E PAGAMENTI** sulla scheda del compenso. (Su un tablet, apri la scheda **SOLDI**.)",
             "Il foglio, segnato **Solo admin**, mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo ancora dovuto e **MUSICISTI · {sent} INVIATI · {paid} RICEVUTI SU {total}**: “inviati” aspettano il **Ricevuto** del musicista, “ricevuti” l’hanno già.",
-            "Finché il cliente non ha pagato tutto il gig, il foglio dice **QUOTE BLOCCATE** e **Paga** è spento: le quote dei musicisti si sbloccano quando il pagamento del cliente è completo.",
-            "Tocca **Paga** accanto a un musicista ancora da pagare. Il foglio chiede come e quando ([[how-a-musician-was-paid]]).",
+            "Subito sotto il compenso, **Il cliente** dice **Pagato** o **Non ancora pagato**. Quando arrivano i soldi, apri **SALDO FINALE** se il gig nasce da un preventivo accettato ([[final-balance]]), oppure tocca **Segna come pagato** se non ha un preventivo (**Annulla** annulla).",
+            "I musicisti si pagano dopo il cliente. Prima del gig il pannello dice **QUOTE BLOCCATE** finché il cliente non ha pagato tutto. Dopo dice “Il cliente non ha ancora pagato. Segna il pagamento, poi paga la band.”",
+            "Tocca **Segna come inviato** accanto a un musicista ancora da pagare: il pulsante compare quando il cliente ha pagato. Il pannello chiede come e quando ([[how-a-musician-was-paid]]).",
             "La riga poi dice, per esempio, Inviato · Zelle · 6 dic, con **Non ancora ricevuto** sotto. Diventa Ricevuto quando il musicista tocca **Ricevuto**.",
-            "Oppure tocca **Segna tutti come inviati** per tutti i musicisti che hanno confermato, hanno un compenso e non sono ancora pagati. Non registra nessun metodo per loro: modifica un pagamento per aggiungere come l’hai pagato. Il pulsante è nascosto finché le quote sono bloccate.",
-            "Tocca la matita (**Modifica compenso**) per cambiare i compensi, **Compenso da definire** o l’extra band.",
+            "Oppure tocca **Segna tutti come inviati**, sotto la lista, per tutti i musicisti che hanno confermato, hanno un compenso e non sono ancora pagati. Non registra il metodo: modifica un pagamento per aggiungere come l’hai pagato.",
+            "Tocca la matita (**Modifica compenso**) per cambiare i compensi, **Compenso da definire** o il compenso extra della band. Un gig ancora senza compenso dice **Nessun compenso impostato**, con il pulsante **Imposta il compenso**: fino ad allora il fondo band non viene calcolato.",
             "Tocca **Aggiungi spesa** per un costo del gig, come il chilometraggio o un noleggio: esce dalla cassa della band ([[gig-expenses-and-mileage]]).",
           ],
         },
@@ -1234,7 +1235,7 @@ const gigs: AreaText = {
           items: [
             "Dopo un gig della band che si è svolto, ogni musicista confermato con un compenso sopra zero e non segnato come pagato è da pagare. Ai musicisti in attesa o che hanno rifiutato non spetta nulla.",
             "Gli show che finiscono dopo mezzanotte contano quando sono davvero finiti.",
-            "Gli admin vedono **Pagamenti da fare** in Tocca a te nella Home con **Paga**: un tocco sulla riga apre il gig su questo foglio. Finché il cliente non ha pagato tutto, la riga è invece **Compensi bloccati**. Un pagamento che un musicista non ha ancora confermato compare come **1 compenso non ancora ricevuto**.",
+            "Gli admin vedono **Pagamenti da fare** sotto Tocca a te nella Home con **Segna come inviato**: un tocco sulla riga apre il gig su questo pannello. Finché il cliente non ha pagato, la riga è invece **Ancora da incassare**, con **Chiedi il saldo** o **Ricorda**. Un pagamento che un musicista non ha ancora confermato compare come **1 compenso non ancora ricevuto**.",
             "I membri vedono **Ti spettano {amount}** con **Apri**. Quando un admin ha pagato, la riga dice **Ti hanno inviato {amount}** con **Conferma**.",
           ],
         },
@@ -1296,7 +1297,7 @@ const gigs: AreaText = {
           title: "Segnare un musicista come pagato (admin)",
           items: [
             "Apri il gig e tocca **COMPENSI E PAGAMENTI** sulla scheda del compenso. (Su un tablet, apri la scheda **SOLDI**.)",
-            "Tocca **Paga** accanto a un musicista. Si apre il pannello **Segna come inviato**. Quando il musicista ha detto come vuole essere pagato, il pannello lo mostra in alto, con **Apri e paga** o **Copia e paga** per pagarlo nella tua app.",
+            "Tocca **Segna come inviato** accanto a un musicista. Si apre un pannello con lo stesso nome. Quando il musicista ha detto come vuole essere pagato, lo mostra in alto, con **Apri e paga** o **Copia e paga** per pagarlo nella tua app.",
             "Sotto **Come è stato inviato**, scegli **Zelle**, **Venmo**, **PayPal**, **Contanti**, **Assegno** o **Bonifico**. **Altri metodi** mostra gli altri.",
             "Controlla **Inviato il**: parte da oggi. Scegli un giorno precedente se hai pagato prima. Un giorno futuro non è accettato.",
             "Aggiungi una **Nota (facoltativa)** fino a 120 caratteri, per esempio il numero dell’assegno.",

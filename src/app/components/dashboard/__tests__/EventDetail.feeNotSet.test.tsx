@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, cleanup, screen, waitFor, fireEvent, within } from '@testing-library/react';
 
 // Every query resolves empty; the event row update and the lineup are mocked.
 vi.mock('@/lib/supabase', () => {
@@ -112,5 +112,29 @@ describe('EventDetail: a gig whose fee was never set', () => {
     await page(gig('0'), false);
     expect(screen.getAllByText('No fee set').length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'Set the fee' })).toBeNull();
+  });
+});
+
+describe('EventDetail: a played gig, what comes next', () => {
+  const next = () => screen.queryByRole('region', { name: 'Next step' });
+
+  it('the client has not paid: Fee & payouts, where it is marked', async () => {
+    await page(gig('400'));
+    const button = await waitFor(() => within(next()!).getByRole('button', { name: 'Fee & payouts' }));
+    expect(button).toHaveTextContent('The client · Not paid yet');
+    fireEvent.click(button);
+    const row = await screen.findByTestId('client-payment');
+    expect(within(row).getByRole('button', { name: 'Mark as paid' })).toBeEnabled();
+  });
+
+  it('paid, no fee, or a member: nothing is asked', async () => {
+    await page(gig('400', { paymentStatus: 'paid' }));
+    expect(next()).toBeNull();
+    cleanup();
+    await page(gig('0'));
+    expect(next()).toBeNull();
+    cleanup();
+    await page(gig('400'), false);
+    expect(next()).toBeNull();
   });
 });

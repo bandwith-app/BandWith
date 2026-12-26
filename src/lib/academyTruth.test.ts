@@ -92,25 +92,25 @@ describe('Academy: the Live everyone has (audit 12-13, H1)', () => {
 describe('Academy: payouts are paid by an admin and confirmed by the musician (H2)', () => {
   const GUIDES = ['fee-and-payouts-on-a-gig', 'how-a-musician-was-paid', 'payouts-due', 'my-money'];
 
-  it.each(GUIDES)('%s names Received, and Pay where an admin pays', (id) => {
+  it.each(GUIDES)('%s names Received, and Mark as sent where an admin pays', (id) => {
     const labels = labelsOf(bodyOf(english.get(id)!));
     expect(labels).toContain('Received');
-    if (id !== 'my-money') expect(labels).toContain('Pay');
+    if (id !== 'my-money') expect(labels).toContain('Mark as sent');
     expect(bodyOf(english.get(id)!)).not.toMatch(/round toggle|\*\*PENDING\*\*/);
   });
 
-  it.each(Object.keys(ACADEMY))('%s: the same guides use the app’s words for Pay and Received', (lang) => {
+  it.each(Object.keys(ACADEMY))('%s: the same guides use the app’s words for Mark as sent and Received', (lang) => {
     const guides = translated(lang);
     for (const id of GUIDES) {
       const labels = labelsOf(bodyOf(guides.get(id)!));
       expect(labels, `${id}: ${DICTS[lang].Received}`).toContain(DICTS[lang].Received);
-      if (id !== 'my-money') expect(labels, `${id}: ${DICTS[lang].Pay}`).toContain(DICTS[lang].Pay);
+      if (id !== 'my-money') expect(labels, `${id}: ${DICTS[lang]['Mark as sent']}`).toContain(DICTS[lang]['Mark as sent']);
     }
   });
 
-  it('locked shares and the Home lines are told', () => {
+  it('locked shares, the client who hasn’t paid and the Home lines are told', () => {
     expect(labelsOf(bodyOf(english.get('fee-and-payouts-on-a-gig')!))).toEqual(expect.arrayContaining(['SHARES LOCKED', 'Not received yet']));
-    expect(labelsOf(bodyOf(english.get('home-screen')!))).toEqual(expect.arrayContaining(['Payouts locked', '1 payout not received yet', '{amount} sent to you']));
+    expect(labelsOf(bodyOf(english.get('home-screen')!))).toEqual(expect.arrayContaining(['Still to collect', '1 payout not received yet', '{amount} sent to you']));
     expect(GLOSSARY.filter((g) => g.term === 'Payout').map((g) => g.definition).join(' ')).not.toMatch(/marks it paid|Marked paid by an admin/);
   });
 });

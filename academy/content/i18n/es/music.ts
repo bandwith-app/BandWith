@@ -346,7 +346,7 @@ const music: AreaText = {
           items: [
             "Una sección empieza con una línea de título: `# Verse 1` o `[Chorus]`.",
             "Una línea en blanco separa las estrofas.",
-            "Un acorde va entre corchetes justo antes de la palabra en la que cae: `[Am]word`. En el lector se muestra encima de esa palabra.",
+            "Un acorde va entre corchetes justo antes de la palabra en la que cae: `[Am]word`. En la página de la canción se muestra encima de esa palabra.",
             "Una línea solo de acordes (una intro, un solo) se ve como una única fila compacta de acordes: `[A] [D] | [E]  x2`. Una `|` dibuja una fina barra de compás, dos espacios dejan más hueco entre compases y `x2` queda como una pequeña nota.",
             "`**bold**` y `*italic*` funcionan dentro de una línea.",
             "Las partes vocales son marcas alrededor de las palabras: `{v2}…{/v2}` segunda voz, `{bv}…{/bv}` coros, `{all}…{/all}` todos, `{sp}…{/sp}` hablado. Consulta [[voice-parts]].",
@@ -364,7 +364,7 @@ const music: AreaText = {
           ],
         },
         { type: "p", text: "Los nombres de sección se escriben en inglés en el texto, pero cada persona los ve en el idioma de su app." },
-        { type: "note", tone: "tip", text: "Si la letra no se puede dibujar, el lector dice «Esta letra no se puede mostrar. Revisa su formato en Editar letra y acordes.»" },
+        { type: "note", tone: "tip", text: "Si la letra no se puede dibujar, la página dice «Esta letra no se puede mostrar. Revisa su formato en Editar letra y acordes.»" },
       ],
     },
     {
@@ -425,7 +425,7 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "Las partituras importadas de iReal Pro o de un archivo MusicXML muestran la forma con los mismos signos en todas partes: el lector de la canción, el editor de acordes, el Live. Debajo de cada partitura, **Qué significan los símbolos** abre esta lista.",
+          text: "Los cuadros importados de iReal Pro o de un archivo MusicXML muestran la forma con los mismos signos en todas partes: la página de la canción, el editor, Live. Debajo de cada cuadro, **Qué significan los símbolos** abre esta lista.",
         },
         {
           type: "symbols",
@@ -578,7 +578,7 @@ const music: AreaText = {
           type: "list",
           title: "Dónde las ves",
           items: [
-            "En el lector de canciones, en el Live y en el monitor de suelo de un dispositivo de doble pantalla.",
+            "En la página de la canción, en Live y en el atril de suelo de un dispositivo de doble pantalla.",
             "Una leyenda arriba de la canción nombra las partes que usa y quién canta cada una, por ejemplo «Coros · Sam, Alex». Solo aparece cuando la canción tiene partes.",
             "También sin señal: las partes viajan con la setlist en tu teléfono ([[live-mode-offline]]).",
             "Una nota de ensayo en una línea nombra la parte, por ejemplo «Coros · línea 3».",
@@ -639,7 +639,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre una canción que tenga partes vocales: en el lector de canciones, o en el Live. Para una canción que aún no tiene partes de voz, ábrela en su página: **Quién canta qué** está debajo de la última línea.",
+            "Abre la página de la canción, o Live. Si nadie tiene todavía una parte, **Quién canta qué** está debajo de la última línea de la letra.",
             "En la leyenda de arriba de la letra, toca **Quién canta qué**. Cada cantante tiene una fila con su color, por ejemplo «Lena P. · Principal» o «Sam O. · Coros».",
             "Para añadir un cantante, toca **Añadir una voz**, toca un miembro, escribe su parte en **Su parte**, por ejemplo «Armonía arriba», y toca **Añadir**. Una canción puede tener todas las voces que necesite.",
             "Toca un nombre y luego toca debajo las partes que canta y las líneas de la letra que canta: cada línea que tocas toma el color de ese cantante. Toca otra vez una línea para quitársela.",
@@ -679,7 +679,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre una canción con partes vocales en el lector de canciones, o en el Live.",
+            "Abre una canción con partes de voz, en su página o en Live.",
             "**Mi parte** está activado en la leyenda: tus líneas se quedan brillantes y las demás se atenúan un poco.",
             "La primera vez, un aviso dice «Las líneas que no cantas se atenúan. Toca Todos para verlas todas.» Toca **Entendido**.",
             "Para ver todas las líneas igual, toca **Todos**. Toca **Mi parte** para atenuar otra vez las demás.",
@@ -806,7 +806,7 @@ const music: AreaText = {
           items: [
             "Para una canción nueva, añade antes la canción: el archivo espera en **Importar acordes y letras** › **De un archivo** › **Archivo recibido**, donde **Usarlo** lo asigna.",
             "Toca **Descartar el archivo** si no lo quieres.",
-            "Una partitura con letra pero sin símbolos de acordes no da cifrado; para usar su letra, abre el **Editor** de la canción › **Experto** › **Estructura** › **Importar acordes y letras** › **De un archivo**.",
+            "Una partitura con letra pero sin cifrado no da un cuadro; para usar su letra, importa el archivo en **Letra y acordes** (consulta [[import-chords-and-lyrics]]).",
             "Si tus canciones no se pueden cargar, la hoja dice «No se pudieron cargar tus canciones» con **Reintentar**. Nunca dice que el repertorio está vacío cuando simplemente no pudo leerlo.",
           ],
         },
@@ -1443,7 +1443,7 @@ const music: AreaText = {
           type: "list",
           title: "En Opciones",
           items: [
-            "La vista de la canción: **Letra**, **Letra y acordes**, **Cuadro de acordes** o **Acordes grandes**. Solo se ofrecen las vistas que tiene la canción. Las tres primeras se comparten con el lector de canciones; **Acordes grandes** muestra solo el acorde que toca ahora y el siguiente, muy grandes, en una canción con acordes y BPM.",
+            "La vista de la canción: **Letra**, **Letra y acordes**, **Cuadro de acordes** o **Acordes grandes**. Solo aparecen las vistas que tiene la canción. Las tres primeras son las mismas que en su página; **Acordes grandes** muestra solo el acorde de ahora y el siguiente, muy grandes, en una canción con acordes y BPM.",
             "**Tamaño del texto**: − y + hacen el texto de la canción más pequeño o más grande.",
             "**Mi tonalidad**: − y + mueven los acordes un semitono, solo para ti.",
             "**Resaltado en movimiento**: mientras la banda toca, se iluminan el acorde que toca ahora y la línea que se canta. Viene activado; desactívalo para ocultarlo en este dispositivo (consulta [[follow-the-tempo]]).",
@@ -1641,7 +1641,7 @@ const music: AreaText = {
           items: [
             "La luz del pulso es solo visual: no hay sonido. No impide tocar la pantalla.",
             "Los pulsos de un compás salen del **Compás** de la canción; si no, de su cuadro de acordes; si no, 4/4. En 6/8 y 12/8 destella en los tiempos con puntillo. Para dar la entrada a la banda, consulta [[count-in]].",
-            "Una canción sin BPM no puede iniciar la luz del pulso (**Sin BPM para esta canción**). Añade los BPM en el **Editor** de la canción › **Experto** › **Tiempos**.",
+            "Una canción sin BPM no puede iniciar la luz de tempo (**Sin BPM para esta canción**). Añade el BPM en el editor de la canción, en **Detalles**.",
             "Al pasar a otra canción se oculta la luz del pulso de la canción anterior.",
             "Cuando el líder cierra el Live, la luz del pulso de la banda se para en todos los teléfonos, por internet y por Bluetooth.",
             "Los teléfonos se mantienen sincronizados con unos 20–40 ms de margen: bien para una cuenta de entrada y como referencia de tempo, no para un clic en los auriculares in-ear.",
@@ -1666,8 +1666,8 @@ const music: AreaText = {
             "Elige el **Compás**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8.",
             "En **Cuenta**, elige **1 compás** o **2 compases**. Dos compases van bien para canciones lentas: el primero cuenta a medio tiempo.",
             "**Dónde empieza la canción** dice dónde entra la banda. **Primera nota en el tiempo 1** es el primer tiempo del compás. Si la canción empieza antes, toca **Un tiempo antes**: en 4/4, **Primera nota en el tiempo 4** es un tiempo antes del compás.",
-            "En **Cómo la tocáis**, elige **Con una pista** si se toca sobre una pista: la banda sigue el orden de la grabación, y la pista empieza alineada con el compás 1 tras la cuenta.",
-            "**Seguir la grabación** tiene los cambios de tempo, las partes de la canción y los tiempos de la letra. Cada uno tiene su ventana y se guarda al momento. Para lo demás, toca **Guardar** arriba.",
+            "En **Cómo la tocáis**, elige **Con una pista** si tocáis con una pista, y luego **Añadir una pista**: queda junto a la grabación de la canción, que sigue ahí para practicar. En el escenario, la banda sigue el orden de la pista, que empieza alineada con el compás 1 después de la cuenta.",
+            "**Seguir la grabación** (o **Seguir la pista**) tiene los cambios de tempo, las partes de la canción y los tiempos de la letra (en el teléfono toca antes **Más herramientas**, al final de **Detalles**). Cada uno tiene su ventana y se guarda al momento. Para lo demás, toca **Guardar** arriba.",
           ],
         },
         {
@@ -1686,7 +1686,7 @@ const music: AreaText = {
             { role: "member", text: "Ve el resultado en el Live. No puede cambiarlo." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "La pestaña Tiempos del editor: el BPM, el compás, la cuenta, el tiempo en el que empieza la canción y Se toca con pista de acompañamiento." },
+        { type: "shot", id: "song-live-fields", caption: "Tempo y pista en el editor: el compás, cómo la tocáis, la cuenta y dónde empieza la canción." },
       ],
     },
     {
@@ -1744,9 +1744,9 @@ const music: AreaText = {
           type: "list",
           title: "Pistas de acompañamiento y canciones sin BPM",
           items: [
-            "Una canción marcada como **Se toca con pista de acompañamiento** recibe la cuenta como cualquier otra: **Play** está ahí, y la pista empieza alineada con el compás 1 de la banda.",
+            "Una canción puesta en **Con una pista** se cuenta como las demás: **Reproducir** está ahí, y la pista empieza alineada con el compás 1 de la banda.",
             "Mientras la cabina reproduce el audio de las canciones, **Play** sigue ahí: el archivo de la cabina empieza con la banda, después de la cuenta.",
-            "A una canción sin BPM no se le puede dar la entrada: el botón del líder dice **Diriges tú**. Añade el BPM en el **Editor** de la canción › **Experto** › **Tiempos**.",
+            "Una canción sin BPM no se puede contar: el botón de quien dirige dice **Diriges tú**. Añade el BPM en el editor de la canción, en **Detalles**.",
           ],
         },
         {
@@ -1857,7 +1857,7 @@ const music: AreaText = {
           type: "steps",
           title: "Antes del concierto",
           items: [
-            "Da a cada canción una **Grabación** (un archivo de audio) en su **Editor**: en **Fácil**, o en **Experto** › **Palabras** › **Archivos**. Las canciones sin ella mueven igualmente a la banda, pero no suena nada.",
+            "Dale a cada canción una **Grabación** (un archivo de audio) en su editor, en **Detalles** › **Archivos**. Las que no tienen mueven igual a la banda, pero no suena nada.",
             "Conecta el dispositivo a la mesa (mira los consejos sobre el cable más abajo) y activa No molestar, para que las notificaciones no salgan por el equipo de sonido.",
             "Los días antes, con internet, abre el concierto o el ensayo: bajo el setlist, **Audio en este dispositivo** cuenta las canciones que ya están aquí (por ejemplo 3/11). Toca **Descargar el audio** para bajar las demás. En la app del teléfono empieza sola cuando abres la app con internet en los 3 días antes de un concierto confirmado o de un ensayo. Con **Solo con Wi-Fi** activado espera al Wi-Fi. Los archivos se quedan en el dispositivo y no van a la copia de seguridad del teléfono.",
             "Abre el concierto con conexión, abre el Live y toca **Opciones** › **Cabina: audio desde aquí** (con una setlist sin letras ni cuadros, el mismo botón es una barra en la pantalla del Live). El dispositivo descarga el audio de la noche: una barra muestra cuánto falta, y el anillo alrededor del :play: de cada canción se llena mientras se descarga.",
@@ -2213,8 +2213,8 @@ const music: AreaText = {
       a: "Solo tú. Ni la banda ni los admins. Para compartir una, ábrela y toca Sugerir a la banda.",
     },
     {
-      q: "He transpuesto una canción en el lector. ¿Ha cambiado para todos?",
-      a: "No. Transponer en el lector o en el Live solo cambia tu pantalla. Para cambiar el tono para la banda, un admin usa Transponer para la banda en el Editor de la canción, en Experto › Acordes.",
+      q: "He transportado una canción en mi pantalla. ¿Cambió para todos?",
+      a: "No. Mi tonalidad, en la página de la canción o en Live, solo cambia tu pantalla. Para cambiar el tono de la banda, un admin usa Tono y acordes en el editor de la canción.",
     },
     {
       q: "¿Por qué no puedo importar una lista de canciones?",
@@ -2267,7 +2267,7 @@ const music: AreaText = {
     },
     {
       q: "¿Por qué una canción no tiene botón Play en el Live?",
-      a: "Play es el botón del líder: los miembros ven Siguiendo en su lugar. Para el líder, a una canción sin BPM no se le puede dar la entrada, así que el botón dice Diriges tú: añade el BPM en el Editor de la canción, en Experto › Tiempos. Las canciones que se tocan con pista de acompañamiento reciben la cuenta como las demás.",
+      a: "Play es el botón del líder: los miembros ven Siguiendo en su lugar. Para el líder, a una canción sin BPM no se le puede dar la entrada, así que el botón dice Diriges tú: añade el BPM en el editor de la canción, en Detalles. Las canciones que se tocan con pista de acompañamiento reciben la cuenta como las demás.",
     },
   ],
 
@@ -2285,7 +2285,7 @@ const music: AreaText = {
     { term: "Vista de la canción", definition: "Cómo se muestra una canción: Letra, Letra y acordes o Cuadro de acordes. Se recuerda en cada dispositivo.", see: "read-a-song" },
     { term: "Cuadro de acordes", definition: "Solo los acordes: las secciones de la canción con sus acordes en casillas, o el cifrado de iReal compás a compás.", see: "read-a-song" },
     { term: "Acordes grandes", definition: "Una vista de la canción en el Live: solo el acorde que toca ahora y el siguiente, muy grandes.", see: "stage-mode" },
-    { term: "Transponer para la banda", definition: "Cambiar el tono, el cifrado y los acordes de una canción para todos, desde el Editor de la canción (Experto › Acordes).", see: "transpose-and-tempo" },
+    { term: "Transponer para la banda", definition: "Cambiar el tono, el cifrado y los acordes de una canción para todos, desde el editor de la canción, en Tono y acordes.", see: "transpose-and-tempo" },
     { term: "Mis notas", definition: "Notas y archivos privados en una canción de la banda, que solo ves tú.", see: "my-notes-and-files" },
     { term: "Sugerencia", definition: "La propuesta de un miembro: una canción nueva, una corrección de letra o de acordes, o una nota para la banda.", see: "review-song-suggestions" },
     { term: "Live", definition: "La pantalla negra para tocar, en un concierto o en un ensayo: la canción actual, la setlist y, el día del concierto, el horario.", see: "stage-mode" },

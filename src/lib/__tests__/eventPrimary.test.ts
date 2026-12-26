@@ -91,6 +91,13 @@ describe('eventPrimary: the bottom button follows the date', () => {
     expect(eventPrimary({ ...base, past: true, owed, bandGig: false })).toBeNull();
   });
 
+  it('played, nobody owed, the client has not paid: that is next, for admins only', () => {
+    expect(eventPrimary({ ...base, past: true, clientOwes: true })).toEqual({ kind: 'clientPay' });
+    expect(eventPrimary({ ...base, past: true, clientOwes: true, owed: [{ fee: 450 }] })).toMatchObject({ kind: 'pay' });
+    expect(eventPrimary({ ...base, past: true, clientOwes: true, isAdmin: false })).toBeNull();
+    expect(eventPrimary({ ...base, past: false, clientOwes: true })).toMatchObject({ kind: 'complete' });
+  });
+
   it('an answer still to give takes the bottom instead', () => {
     expect(eventPrimary({ ...base, liveDay: true, answerPending: true })).toBeNull();
   });

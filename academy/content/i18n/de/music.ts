@@ -351,7 +351,7 @@ const music: AreaText = {
           items: [
             "Ein Teil beginnt mit einer Überschriftszeile: `# Verse 1` oder `[Chorus]`.",
             "Eine Leerzeile trennt Strophen.",
-            "Ein Akkord steht in Klammern direkt vor dem Wort, auf das er fällt: `[Am]word`. Im Reader erscheint er über diesem Wort.",
+            "Ein Akkord steht in Klammern direkt vor dem Wort, auf das er fällt: `[Am]word`. Auf der Seite des Songs erscheint er über diesem Wort.",
             "Eine Zeile nur mit Akkorden (ein Intro, ein Solo) erscheint als eine kompakte Akkordreihe: `[A] [D] | [E]  x2`. Ein `|` zeichnet einen dünnen Taktstrich, zwei Leerzeichen lassen mehr Abstand zwischen den Takten, und `x2` bleibt als kleiner Hinweis.",
             "`**bold**` und `*italic*` funktionieren innerhalb einer Zeile.",
             "Gesangsstimmen sind Zeichen um die Wörter: `{v2}…{/v2}` zweite Stimme, `{bv}…{/bv}` Chor, `{all}…{/all}` alle, `{sp}…{/sp}` gesprochen. Siehe [[voice-parts]].",
@@ -375,7 +375,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Lässt sich der Songtext nicht darstellen, sagt der Reader „Dieser Songtext kann nicht angezeigt werden. Prüf sein Format unter „Text & Akkorde bearbeiten“.“",
+          text: "Lässt sich der Songtext nicht darstellen, sagt die Seite „Dieser Songtext kann nicht angezeigt werden. Prüf sein Format unter „Text & Akkorde bearbeiten“.“",
         },
       ],
     },
@@ -437,7 +437,7 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "Charts aus iReal Pro oder einer MusicXML-Datei zeigen die Form überall mit denselben Zeichen: im Song-Reader, im Akkord-Editor, in Live. Unter jedem Chart öffnet **Was die Symbole bedeuten** diese Liste.",
+          text: "Charts aus iReal Pro oder einer MusicXML-Datei zeigen die Form überall mit denselben Zeichen: auf der Seite des Songs, im Editor, in Live. Unter jedem Chart öffnet **Was die Symbole bedeuten** diese Liste.",
         },
         {
           type: "symbols",
@@ -590,7 +590,7 @@ const music: AreaText = {
           type: "list",
           title: "Wo du sie siehst",
           items: [
-            "Im Song-Reader, in Live und auf dem Bodenmonitor eines Dual-Screen-Geräts.",
+            "Auf der Seite des Songs, in Live und auf dem Bodenmonitor eines Geräts mit zwei Bildschirmen.",
             "Eine Legende oben im Song nennt die Stimmen, die er nutzt, und wer jede singt, zum Beispiel „Chor · Sam, Alex“. Sie erscheint nur, wenn der Song Stimmen hat.",
             "Auch ohne Empfang: Die Stimmen kommen mit der Setlist auf dein Handy ([[live-mode-offline]]).",
             "Eine Probennotiz zu einer Zeile nennt die Stimme, zum Beispiel „Chor · Zeile 3“.",
@@ -651,7 +651,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne einen Song mit Gesangsstimmen: im Song-Reader oder in Live. Bei einem Song ohne Stimmen öffne seine Songseite: **Wer singt was** steht unter der letzten Zeile.",
+            "Öffne die Seite des Songs oder Live. Hat noch niemand eine Stimme, steht **Wer singt was** unter der letzten Zeile des Textes.",
             "Tippe in der Legende oben im Songtext auf **Wer singt was**. Jede Person, die singt, hat eine Zeile in ihrer Farbe, zum Beispiel „Lena P. · Lead“ oder „Sam O. · Chor“.",
             "Um jemanden hinzuzufügen, tippe auf **Stimme hinzufügen**, tippe auf ein Mitglied, schreibe die Stimme in **Ihre Stimme**, zum Beispiel „Harmonie darüber“, und tippe auf **Hinzufügen**. Ein Song kann so viele Stimmen haben, wie er braucht.",
             "Tippe auf einen Namen, dann darunter auf die Stimmen, die die Person singt, und auf die Textzeilen, die sie singt: Jede angetippte Zeile bekommt ihre Farbe. Tippe noch einmal auf eine Zeile, um sie wieder wegzunehmen.",
@@ -691,7 +691,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne einen Song mit Gesangsstimmen im Song-Reader oder in Live.",
+            "Öffne einen Song mit Stimmen, auf seiner Seite oder in Live.",
             "**Meine Stimme** in der Legende ist an: Deine Zeilen bleiben hell, die anderen werden etwas abgeblendet.",
             "Beim ersten Mal sagt ein Hinweis „Zeilen, die du nicht singst, sind abgedunkelt. Tippe auf Alle, um alle zu sehen.“ Tippe auf **Verstanden**.",
             "Um alle Zeilen gleich zu sehen, tippe auf **Alle**. Tippe auf **Meine Stimme**, um die anderen wieder abzublenden.",
@@ -818,7 +818,7 @@ const music: AreaText = {
           items: [
             "Für einen neuen Song legst du zuerst den Song an: Die Datei wartet in **Akkorde und Songtexte importieren** › **Aus einer Datei** › **Empfangene Datei**, wo **Verwenden** sie zuordnet.",
             "Tippe auf **Datei verwerfen**, wenn du sie nicht willst.",
-            "Eine Partitur mit Text, aber ohne Akkordsymbole ergibt kein Chart; um ihren Text zu nutzen, öffne den **Editor** des Songs › **Profi** › **Struktur** › **Akkorde und Songtexte importieren** › **Aus einer Datei**.",
+            "Noten mit Text, aber ohne Akkordsymbole ergeben kein Chart; um den Text zu nutzen, importiere die Datei in **Text & Akkorde** (siehe [[import-chords-and-lyrics]]).",
             "Wenn deine Songs nicht laden, zeigt das Fenster „Deine Songs konnten nicht geladen werden“ mit **Erneut versuchen**. Es sagt nie, dass das Repertoire leer ist, wenn es nur nicht gelesen werden konnte.",
           ],
         },
@@ -1504,7 +1504,7 @@ const music: AreaText = {
           type: "list",
           title: "In den Optionen",
           items: [
-            "Die Ansicht des Songs: **Songtext**, **Text & Akkorde**, **Akkordchart** oder **Große Akkorde**. Angeboten werden nur die Ansichten, die der Song hat. Die ersten drei teilt sich Live mit dem Song-Reader; **Große Akkorde** zeigt nur den Akkord für jetzt und den nächsten, sehr groß, bei einem Song mit Akkorden und BPM.",
+            "Die Ansicht des Songs: **Songtext**, **Text & Akkorde**, **Akkordchart** oder **Große Akkorde**. Es gibt nur die Ansichten, die der Song hat. Die ersten drei sind dieselben wie auf seiner Seite; **Große Akkorde** zeigt nur den Akkord für jetzt und den nächsten, sehr groß, bei einem Song mit Akkorden und BPM.",
             "**Textgröße**: − und + machen den Text des Songs kleiner oder größer.",
             "**Meine Tonart**: − und + verschieben die Akkorde um einen Halbton, nur für dich.",
             "**Mitlaufende Markierung**: Während die Band spielt, leuchten der Akkord für jetzt und die Zeile, die gerade gesungen wird. Am Anfang ist sie an; schalte sie aus, um sie auf diesem Gerät auszublenden (siehe [[follow-the-tempo]]).",
@@ -1702,7 +1702,7 @@ const music: AreaText = {
           items: [
             "Das Taktlicht ist nur visuell: Es gibt keinen Ton. Es blockiert keine Taps auf dem Bildschirm.",
             "Die Schläge pro Takt kommen aus der **Taktart** des Songs, sonst aus seinem Akkordchart, sonst 4/4. In 6/8 und 12/8 leuchtet er auf den punktierten Schlägen. Zum Einzählen der Band siehe [[count-in]].",
-            "Ein Song ohne BPM kann das Taktlicht nicht starten (**Kein BPM für diesen Song**). Trag das BPM im **Editor** des Songs › **Profi** › **Timing** ein.",
+            "Ein Song ohne BPM kann das Beat-Licht nicht starten (**Kein BPM für diesen Song**). Trage das BPM im Editor des Songs ein, in **Details**.",
             "Wechselst du zu einem anderen Song, wird das Taktlicht des vorigen ausgeblendet.",
             "Schließt der Leader Live, stoppt das Taktlicht der Band auf jedem Handy, über das Internet und per Bluetooth.",
             "Die Handys bleiben auf etwa 20–40 ms genau im Takt: richtig zum Einzählen und als Tempo-Referenz, nicht als In-Ear-Klick.",
@@ -1727,8 +1727,8 @@ const music: AreaText = {
             "Wähle die **Taktart**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 oder 7/8.",
             "Wähle unter **Einzählen** **1 Takt** oder **2 Takte**. Zwei Takte passen zu langsamen Songs: Der erste zählt im halben Tempo.",
             "**Wo der Song einsetzt** sagt, wo die Band einsetzt. **Erster Ton auf Schlag 1** ist der erste Schlag des Takts. Beginnt der Song früher, tippe auf **Einen Schlag früher**: Im 4/4 ist **Erster Ton auf Schlag 4** ein Schlag vor dem Takt.",
-            "Wähle unter **So spielt ihr ihn** **Mit Playback**, wenn ein Playback mitläuft: Die Band folgt dann der Reihenfolge der Aufnahme, und das Playback startet nach dem Einzähler genau auf Takt 1.",
-            "**Der Aufnahme folgen** enthält Tempowechsel, Songteile und Text-Timing. Jedes hat ein eigenes Fenster und speichert sofort. Für den Rest tippst du oben auf **Speichern**.",
+            "Wähle unter **So spielt ihr ihn** **Mit Playback**, wenn ein Playback mitläuft, dann **Playback hinzufügen**: Es liegt neben der Aufnahme des Songs, die zum Üben bleibt. Auf der Bühne folgt die Band dem Ablauf des Playbacks, das nach dem Einzähler genau auf Takt 1 beginnt.",
+            "**Der Aufnahme folgen** (oder **Dem Playback folgen**) enthält die Tempowechsel, die Songteile und das Timing des Textes (auf dem Handy tippst du vorher auf **Weitere Werkzeuge**, am Ende von **Details**). Jedes hat ein eigenes Fenster und wird sofort gespeichert. Für den Rest tippe oben auf **Speichern**.",
           ],
         },
         {
@@ -1747,7 +1747,7 @@ const music: AreaText = {
             { role: "member", text: "Sieht das Ergebnis in Live. Kann es nicht ändern." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "Der Tab Timing im Editor: das BPM, die Taktart, das Einzählen, der Schlag, auf dem der Song beginnt, und Mit Playback gespielt." },
+        { type: "shot", id: "song-live-fields", caption: "Tempo und Playback im Editor: die Taktart, wie ihr ihn spielt, der Einzähler und wo der Song anfängt." },
       ],
     },
     {
@@ -1805,9 +1805,9 @@ const music: AreaText = {
           type: "list",
           title: "Playbacks und Songs ohne BPM",
           items: [
-            "Ein Song mit **Mit Playback gespielt** wird wie jeder andere eingezählt: **Play** ist da, und das Playback startet passend zu Takt 1 der Band.",
+            "Ein Song mit **Mit Playback** wird eingezählt wie jeder andere: **Abspielen** ist da, und das Playback startet genau auf Takt 1 der Band.",
             "Während die Regie das Audio der Songs abspielt, ist **Play** weiterhin da: Die Datei der Regie startet mit der Band, nach dem Einzählen.",
-            "Ein Song ohne BPM kann nicht eingezählt werden: Die Taste des Leaders zeigt **Du leitest**. Trag das BPM im **Editor** des Songs › **Profi** › **Timing** ein.",
+            "Ein Song ohne BPM lässt sich nicht einzählen: Der Button der Leitung sagt **Du leitest**. Trage das BPM im Editor des Songs ein, in **Details**.",
           ],
         },
         {
@@ -1912,7 +1912,7 @@ const music: AreaText = {
           type: "steps",
           title: "Vor dem Gig",
           items: [
-            "Gib jedem Song eine **Aufnahme** (eine Audiodatei) in seinem **Editor**: in **Einfach** oder unter **Profi** › **Wörter** › **Dateien**. Songs ohne Aufnahme bewegen die Band trotzdem, aber es läuft nichts.",
+            "Gib jedem Song eine **Aufnahme** (eine Audiodatei) in seinem Editor, in **Details** › **Dateien**. Songs ohne Datei bewegen die Band trotzdem, aber es klingt nichts.",
             "Schließe das Gerät ans Mischpult an (siehe die Kabeltipps unten) und schalte Nicht stören ein, damit keine Mitteilungen über die PA kommen.",
             "In den Tagen davor, mit Internet, öffne den Gig oder die Probe: Unter der Setlist zählt **Audio auf diesem Gerät** die Songs, die schon da sind (zum Beispiel 3/11). Tippe auf **Audio laden**, um den Rest zu holen. In der App auf dem Handy startet es von selbst, wenn du die App in den 3 Tagen vor einem bestätigten Gig oder einer Probe mit Internet öffnest. Ist **Nur über WLAN** an, wartet er auf WLAN. Die Dateien bleiben auf dem Gerät und landen nicht im Backup des Handys.",
             "Öffne den Gig online, öffne Live und tippe auf **Optionen** › **Regie: Audio von hier** (bei einer Setlist ohne Songtexte oder Charts ist derselbe Button eine Leiste auf dem Live-Bildschirm). Das Gerät lädt das Audio des Abends herunter: Ein Balken zeigt den Stand, und der Ring um das :play: jedes Songs füllt sich beim Laden.",
@@ -2255,8 +2255,8 @@ const music: AreaText = {
       a: "Nur du. Nicht die Band, nicht die Admins. Um eine zu teilen, öffne sie und tippe auf „Der Band vorschlagen“.",
     },
     {
-      q: "Ich habe einen Song im Reader transponiert. Hat er sich für alle geändert?",
-      a: "Nein. Transponieren im Reader oder in Live ändert nur deinen Bildschirm. Um die Tonart für die Band zu ändern, nutzt ein Admin „Für die Band transponieren“ im Editor des Songs, unter Profi › Akkorde.",
+      q: "Ich habe einen Song auf meinem Bildschirm transponiert. Hat er sich für alle geändert?",
+      a: "Nein. Meine Tonart, auf der Seite des Songs oder in Live, ändert nur deinen Bildschirm. Um die Tonart für die Band zu ändern, nutzt ein Admin Tonart und Akkorde im Editor des Songs.",
     },
     {
       q: "Warum kann ich keine Songliste importieren?",
@@ -2309,7 +2309,7 @@ const music: AreaText = {
     },
     {
       q: "Warum hat ein Song in Live keinen Button Play?",
-      a: "Play ist die Taste des Leaders: Mitglieder sehen stattdessen „Du folgst“. Für den Leader kann ein Song ohne BPM nicht eingezählt werden, deshalb zeigt die Taste „Du leitest“: Trag das BPM im Editor des Songs ein, unter Profi › Timing. Songs, die mit Playback gespielt werden, werden wie die anderen eingezählt.",
+      a: "Play ist die Taste des Leaders: Mitglieder sehen stattdessen „Du folgst“. Für den Leader kann ein Song ohne BPM nicht eingezählt werden, deshalb zeigt die Taste „Du leitest“: Trag das BPM im Editor des Songs ein, in Details. Songs, die mit Playback gespielt werden, werden wie die anderen eingezählt.",
     },
   ],
 
@@ -2327,7 +2327,7 @@ const music: AreaText = {
     { term: "Songansicht", definition: "Wie ein Song angezeigt wird: Songtext, Text & Akkorde oder Akkordchart. Wird pro Gerät gemerkt.", see: "read-a-song" },
     { term: "Akkordchart", definition: "Nur die Akkorde: die Teile des Songs mit ihren Akkorden in Kästchen oder das iReal-Chart Takt für Takt.", see: "read-a-song" },
     { term: "Große Akkorde", definition: "Eine Ansicht des Songs in Live: nur der Akkord für jetzt und der nächste, sehr groß.", see: "stage-mode" },
-    { term: "Für die Band transponieren", definition: "Tonart, Chart und Akkorde eines Songs für alle verschieben, im Editor des Songs (Profi › Akkorde).", see: "transpose-and-tempo" },
+    { term: "Für die Band transponieren", definition: "Tonart, Chart und Akkorde eines Songs für alle verschieben, im Editor des Songs, unter Tonart und Akkorde.", see: "transpose-and-tempo" },
     { term: "Meine Notizen", definition: "Private Notizen und Dateien zu einem Song der Band, nur für dich sichtbar.", see: "my-notes-and-files" },
     { term: "Vorschlag", definition: "Der Vorschlag eines Mitglieds: ein neuer Song, eine Korrektur an Songtext oder Akkorden oder eine Notiz für die Band.", see: "review-song-suggestions" },
     { term: "Live", definition: "Der schwarze Bildschirm zum Spielen, bei einem Gig oder einer Probe: der aktuelle Song, die Setlist und am Gig-Tag der Ablauf.", see: "stage-mode" },

@@ -189,10 +189,10 @@
   <p>Una base il cui tempo cambia ha bisogno dei suoi cambi di tempo segnati: dove parte la musica, e ogni accelerazione o rallentamento nel file. Con questi l'evidenziazione, gli accordi, la luce del tempo e il count-in seguono la base battuta per battuta su ogni telefono.</p>
   <p class="steps-title">Aprire Tempo changes</p>
   <ol class="steps">
-    <li>Nel Repertoire toccare il brano, poi <b class="ui">Editor</b>, quindi <b class="ui">Expert</b> e la scheda <b class="ui">Timing</b>.</li>
+    <li>Aprire la pagina del brano e toccare <b class="ui">Edit song</b>. In <b class="ui">Details</b>, aprire <b class="ui">Tempo &amp; track</b>: la riga è sotto <b class="ui">Following the recording</b>. Sul telefono toccare prima <b class="ui">More tools</b>, in fondo a <b class="ui">Details</b>.</li>
     <li>Toccare <b class="ui">Tempo changes</b>. La riga mostra cosa è salvato: <b class="ui">None</b>, <b class="ui">One tempo all through</b>, il numero di cambi di tempo, oppure <b class="ui">Made for another track</b>.</li>
   </ol>
-  <aside class="note tip"><b class="ui">Tempo changes</b> richiede una registrazione caricata, salvata con il brano. Aggiungerla sotto <b class="ui">Recording</b> (in <b class="ui">Easy</b>, oppure <b class="ui">Expert</b> › <b class="ui">Words</b> › <b class="ui">Files</b>) e toccare prima <b class="ui">Save</b>, poi riaprire l'<b class="ui">Editor</b>.</aside>
+  <aside class="note tip"><b class="ui">Tempo changes</b> ha bisogno di una registrazione caricata e salvata con il brano. Si aggiunge in <b class="ui">Details</b> › <b class="ui">Files</b> e si tocca prima <b class="ui">Save</b>, poi si riapre <b class="ui">Edit song</b>.</aside>
   <p class="steps-title">Crearla da un file</p>
   <ol class="steps">
     <li>Toccare <b class="ui">From a click track</b> e scegliere il click da solo, esportato dalla DAW dallo stesso inizio della base. L'app trova i click.</li>
@@ -229,11 +229,11 @@
   <aside class="note privacy">La traccia del click e il file MIDI scelti vengono letti sul dispositivo. Non vengono caricati.</aside>
 
   <h3 id="art-live-v2-ready-for-live" data-roles="admin,member">Ready for Live: cosa serve a un brano prima della data</h3>
-  <p>Prima della data BandWith controlla cosa serve a Live per seguire ogni brano con la band. Nella pagina del brano la riga <b class="ui">Ready for Live</b> mostra una spunta, o quante cose ci sono da sistemare. Toccandola si vede l'elenco. Per un admin, ogni soluzione è un pulsante che apre l'<b class="ui">Editor</b> del brano a quel passo.</p>
+  <p>Prima del concerto, BandWith controlla ciò che serve a Live per seguire ogni brano con la band. Nel menu del brano, la riga <b class="ui">Ready for Live</b> mostra una spunta, o quante cose ci sono da sistemare. Toccandola si vede l’elenco. Per un admin, ogni cosa da sistemare è un pulsante che apre l’editor del brano in quel punto.</p>
   <table class="grid">
     <thead><tr><th style="white-space: nowrap">Controllo</th><th>Pronto quando</th><th>Come lo sistema un admin</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Tempo</b></td><td>Il brano ha un BPM. Senza, Live non può seguirlo.</td><td><b class="ui">“Set the tempo: tap it or take it from the recording.”</b> apre il <b class="ui">BPM</b> in <b class="ui">Expert</b> › <b class="ui">Timing</b>.</td></tr>
+      <tr><td><b class="ui">Tempo</b></td><td>Il brano ha un BPM. Senza, Live non può seguirlo.</td><td>“Imposta il tempo: battilo o prendilo dalla registrazione.” apre il <b class="ui">BPM</b> in <b class="ui">Details</b>.</td></tr>
       <tr><td><b class="ui">Bar 1</b></td><td>Il brano non ha traccia, oppure la battuta 1 è impostata nella sua traccia (vedi <a data-ref="live-v2-tempo-map">Segnare i cambi di tempo di una base</a>). Senza, traccia e schermi possono sfasare di tutto il conteggio.</td><td><b class="ui">“Set where bar 1 is, under Tempo changes.”</b> apre <b class="ui">Tempo changes</b>. L'app può trovarla nella traccia.</td></tr>
       <tr><td><b class="ui">Chords</b></td><td>Il brano ha una griglia di accordi, accordi sopra le parole o righe di accordi. Con il solo testo, Live mostra il testo. Senza niente di scritto è solo un’informazione: Live suona comunque la traccia e la luce del tempo, e il brano non conta tra quelli non pronti.</td><td>Niente da sistemare. Per accendere gli accordi in Live, si scrivono sopra le parole o in righe, oppure si importa una griglia di accordi.</td></tr>
       <tr><td><b class="ui">Lyrics timing</b></td><td>Segnate (vedi <a data-ref="live-v2-sync-lines">Lyrics timing: toccare dove inizia ogni riga</a>), oppure stimate dalla durata del brano (solo un'informazione). Modificando il testo restano i tempi di ogni riga ancora presente (correggendo una parola restano tutti); una riga nuova va segnata di nuovo: è una cosa da sistemare, per esempio “Line 9 · Tap its time again”.</td><td><b class="ui">“Time the lyrics again, under Lyrics timing.”</b> apre <b class="ui">Lyrics timing</b>.</td></tr>
@@ -247,13 +247,13 @@
     <li>Quando tutti i brani sono pronti, la riga dice <b class="ui">All songs are ready for Live</b>.</li>
   </ul>
   <figure class="shot" data-shot="live-v2-ready-setlist" data-device="phone"><figcaption>La scaletta di stasera: la riga sotto i brani dice che un brano non è pronto per Live.</figcaption></figure>
-  <aside class="note tip">Gli admin vedono come sistemare ogni controllo, e ogni soluzione apre l'<b class="ui">Editor</b> del brano a quel passo. I membri vedono solo lo stato, con <b class="ui">Tell the admin</b> per dire all'admin cosa manca. Su una scaletta leggono “Your admins can fix these before the gig.” (i tuoi admin possono sistemarli prima della data).</aside>
+  <aside class="note tip">Gli admin vedono come sistemare ogni controllo, e ogni pulsante apre l’editor del brano in quel punto. I membri vedono solo lo stato, con <b class="ui">Tell the admin</b> per mandare all’admin ciò che manca. In una scaletta leggono “I tuoi admin possono sistemarli prima della data.”</aside>
 
   <h3 id="art-live-v2-sync-lines" data-roles="admin">Lyrics timing: toccare dove inizia ogni riga</h3>
   <p>Finché non le si segna, Live colloca le righe in base alla durata del brano. Basta un ascolto: si tocca quando inizia ogni riga e Live segue le righe dove vengono cantate. Anche le sezioni e le loro righe di accordi seguono le righe, così una strofa lunga o un ritornello corto suonano le battute che hanno davvero.</p>
   <p class="steps-title">Aprire Lyrics timing</p>
   <ol class="steps">
-    <li>Nel Repertoire toccare il brano, poi <b class="ui">Editor</b>, quindi <b class="ui">Expert</b> e la scheda <b class="ui">Timing</b>.</li>
+    <li>Aprire la pagina del brano e toccare <b class="ui">Edit song</b>. In <b class="ui">Details</b>, aprire <b class="ui">Tempo &amp; track</b>: la riga è sotto <b class="ui">Following the recording</b>. Sul telefono toccare prima <b class="ui">More tools</b>, in fondo a <b class="ui">Details</b>.</li>
     <li>Toccare <b class="ui">Lyrics timing</b>. La riga mostra cosa è salvato: <b class="ui">Estimated from the song’s length.</b> (stimate), <b class="ui">Synced: tapped along with the track</b> (segnate a tempo), <b class="ui">Synced: bars per line</b> (battute per riga) oppure <b class="ui">Synced: times from a .lrc file</b> (tempi da un file .lrc, vedi <a data-ref="import-chords-and-lyrics">Importare accordi e testi in un brano</a>).</li>
   </ol>
   <p class="steps-title">Toccare a tempo sulla traccia</p>
@@ -288,7 +288,7 @@
   <p>Una registrazione che salta delle sezioni (una versione corta, un pezzo di medley) non corrisponde al brano come è scritto. <b class="ui">Ready for Live</b> dice allora <b class="ui">The track looks much shorter than the lyrics (a cut version?).</b> Si segnano le parti del brano che la registrazione suona, nel suo ordine: Live le segue su ogni telefono e il dispositivo del regista fa comunque partire il file, allineato battuta per battuta.</p>
   <p class="steps-title">Segnare le parti del brano</p>
   <ol class="steps">
-    <li>Nel Repertoire toccare il brano, poi <b class="ui">Editor</b>, quindi <b class="ui">Expert</b> e la scheda <b class="ui">Timing</b>.</li>
+    <li>Aprire la pagina del brano e toccare <b class="ui">Edit song</b>. In <b class="ui">Details</b>, aprire <b class="ui">Tempo &amp; track</b>: la riga è sotto <b class="ui">Following the recording</b>. Sul telefono toccare prima <b class="ui">More tools</b>, in fondo a <b class="ui">Details</b>.</li>
     <li>Toccare <b class="ui">Song parts on the recording</b>. La riga mostra <b class="ui">As written</b> (come scritto) o le sezioni segnate.</li>
     <li>In <b class="ui">Order</b>, togliere con × le sezioni che la registrazione salta e spostare le altre con le frecce nell'ordine della registrazione.</li>
     <li>In <b class="ui">Add a section</b>, toccare il nome di una sezione per aggiungerla in fondo, per esempio un ritornello che la registrazione ripete.</li>
@@ -305,7 +305,7 @@
     <li>Una registrazione tagliata ad alcune sezioni non si può segnare a tempo in <b class="ui">Lyrics timing</b>: usare <b class="ui">Bars per line</b>.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Segna le parti del brano nell'<b class="ui">Editor</b> del brano, in <b class="ui">Expert</b> › <b class="ui">Timing</b>.</div>
+    <div data-role="admin">Segna le parti del brano nell’editor del brano, in <b class="ui">Tempo &amp; track</b>.</div>
     <div data-role="member">Le segue in Live. Vede se il passo è fatto, con <b class="ui">Tell the admin</b>.</div>
   </div>
 </section>

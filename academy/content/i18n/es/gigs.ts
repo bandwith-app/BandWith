@@ -841,7 +841,7 @@ const gigs: AreaText = {
           items: [
             "Toca tu avatar en la parte superior de Inicio y luego **Ajustes de la banda**.",
             "Toca **Viaje y sonido**.",
-            "En **3. Rider y escenario**, en **Unidades del escenario**, elige **Pies · 120 V** o **Metros · 230 V**.",
+            "En **Rider y escenario**, en **Unidades del escenario**, elige **Pies · 120 V** o **Metros · 230 V**.",
             "Toca **Guardar cambios**.",
           ],
         },
@@ -1013,7 +1013,7 @@ const gigs: AreaText = {
           items: [
             "Toca tu avatar en la parte superior de Inicio y luego **Ajustes de la banda**.",
             "Toca **Viaje y sonido**.",
-            "En **3. Rider y escenario**, en **Rider de la banda**, toca **ABRIR RIDER DE LA BANDA**.",
+            "En **Rider y escenario**, en **Rider de la banda**, toca **ABRIR RIDER DE LA BANDA**.",
             "Móntalo como el rider de un concierto: el plano de escenario, la lista de canales, las mezclas de monitores y quién trae qué ([[rider-and-stage]], [[monitor-mixes]]). Si aún no hay nada guardado, BandWith propone un escenario a partir de los miembros de la banda: revísalo y guárdalo.",
             "Junto a **HOSPITALIDAD Y NOTAS**, toca **EDITAR** y escribe lo que pides siempre: comidas, camerino, aparcamiento, carga. Toca **GUARDAR**. El documento de rider nuevo de un concierto empieza con este texto.",
           ],
@@ -1197,11 +1197,12 @@ const gigs: AreaText = {
           items: [
             "Abre el concierto y toca **CACHÉ Y PAGOS** en la tarjeta del caché. (En una tablet, abre la pestaña **DINERO**).",
             "La hoja, marcada **Solo admins**, muestra el **Caché de la banda**, **PAGOS PENDIENTES · {count}** con el importe que aún se debe, y **MÚSICOS · {sent} ENVIADOS · {paid} RECIBIDOS DE {total}**: «enviados» esperan el **Recibido** del músico, «recibidos» ya lo tienen.",
-            "Hasta que el cliente haya pagado todo el concierto, la hoja dice **PARTES BLOQUEADAS** y **Pagar** está desactivado: las partes de los músicos se desbloquean cuando el pago del cliente está completo.",
-            "Toca **Pagar** junto a un músico al que aún se debe. La hoja pregunta cómo y cuándo ([[how-a-musician-was-paid]]).",
+            "Justo debajo del caché, **El cliente** dice **Pagado** o **Aún sin pagar**. Cuando llega el dinero, abre **SALDO FINAL** si el concierto viene de un presupuesto aceptado ([[final-balance]]), o toca **Marcar como pagado** si no tiene presupuesto (**Deshacer** lo deshace).",
+            "A los músicos se les paga después del cliente. Antes del concierto, el panel dice **PARTES BLOQUEADAS** hasta que el cliente lo haya pagado todo. Después dice «El cliente aún no ha pagado. Marca el pago y luego paga a la banda.»",
+            "Toca **Marcar como enviado** junto a un músico al que aún se debe: el botón aparece cuando el cliente ha pagado. El panel pregunta cómo y cuándo ([[how-a-musician-was-paid]]).",
             "La fila dice entonces, por ejemplo, Enviado · Zelle · 6 dic, con **Aún no recibido** debajo. Pasa a Recibido cuando el músico toca **Recibido**.",
-            "O toca **Marcar todos como enviados** para todos los músicos que confirmaron, tienen caché y aún no están pagados. No registra ningún método para ellos: edita un pago para añadir cómo lo pagaste. El botón se oculta mientras las partes están bloqueadas.",
-            "Toca el lápiz (**Editar caché**) para cambiar los cachés, **Caché por definir** o el extra de la banda.",
+            "O toca **Marcar todos como enviados**, debajo de la lista, para todos los músicos que confirmaron, tienen caché y aún no están pagados. No registra el método: edita un pago para añadir cómo lo pagaste.",
+            "Toca el lápiz (**Editar caché**) para cambiar los cachés, **Caché por definir** o el caché extra de la banda. Un concierto aún sin caché dice **Sin caché definido**, con el botón **Definir el caché**: hasta entonces no se calcula el fondo de la banda.",
             "Toca **Añadir gasto** para un coste del concierto, como el kilometraje o un alquiler: sale del fondo de la banda ([[gig-expenses-and-mileage]]).",
           ],
         },
@@ -1229,7 +1230,7 @@ const gigs: AreaText = {
           items: [
             "Después de un concierto de la banda que ya se ha celebrado, se debe a cada músico confirmado con un caché mayor que cero que no esté marcado como pagado. A los pendientes y a los que rechazaron no se les debe nada.",
             "Los shows que acaban después de medianoche cuentan cuando terminan de verdad.",
-            "Los admins ven **Pagos pendientes** en Te toca, en Inicio, con **Pagar**: un toque en la línea abre el concierto en esta hoja. Mientras el cliente no haya pagado todo, la línea es **Pagos bloqueados**. Un pago que un músico aún no ha confirmado aparece como **1 pago aún no recibido**.",
+            "Los admins ven **Pagos pendientes** en Te toca, en Inicio, con **Marcar como enviado**: un toque en la línea abre el concierto en este panel. Mientras el cliente no haya pagado, la línea es **Por cobrar**, con **Pedir el saldo** o **Recordar**. Un pago que un músico aún no ha confirmado aparece como **1 pago aún no recibido**.",
             "Los miembros ven **Te deben {amount}** con **Abrir**. Cuando un admin ha pagado, la línea dice **Te han enviado {amount}** con **Confirmar**.",
           ],
         },
@@ -1290,7 +1291,7 @@ const gigs: AreaText = {
           title: "Marca a un músico como pagado (admins)",
           items: [
             "Abre el concierto y toca **CACHÉ Y PAGOS** en la tarjeta del caché. (En una tablet, abre la pestaña **DINERO**).",
-            "Toca **Pagar** junto a un músico. Se abre el panel **Marcar como enviado**. Cuando el músico ha dicho cómo quiere cobrar, lo muestra arriba, con **Abrir y pagar** o **Copiar y pagar** para pagarle en tu propia app.",
+            "Toca **Marcar como enviado** junto a un músico. Se abre un panel con el mismo nombre. Si el músico ha dicho cómo quiere cobrar, lo muestra arriba, con **Abrir y pagar** o **Copiar y pagar** para pagarle en tu propia app.",
             "En **Cómo se envió**, elige **Zelle**, **Venmo**, **PayPal**, **Efectivo**, **Cheque** o **Transferencia**. **Más métodos** muestra los demás.",
             "Revisa **Enviado el**: empieza en hoy. Elige un día anterior si pagaste antes. No se acepta un día posterior.",
             "Añade una **Nota (opcional)** de hasta 120 caracteres, por ejemplo el número del cheque.",

@@ -846,7 +846,7 @@ const gigs: AreaText = {
           items: [
             "Touche ton avatar en haut de l’accueil, puis **Réglages du groupe**.",
             "Touche **Trajet et son**.",
-            "Sous **3. Fiche technique et scène**, dans **Unités de la scène**, choisis **Pieds · 120 V** ou **Mètres · 230 V**.",
+            "Sous **Fiche technique & scène**, dans **Unités de la scène**, choisis **Pieds · 120 V** ou **Mètres · 230 V**.",
             "Touche **Enregistrer les modifications**.",
           ],
         },
@@ -1018,7 +1018,7 @@ const gigs: AreaText = {
           items: [
             "Touche ton avatar en haut de l’accueil, puis **Réglages du groupe**.",
             "Touche **Trajet et son**.",
-            "Sous **3. Fiche technique et scène**, dans **Fiche technique du groupe**, touche **OUVRIR LA FICHE DU GROUPE**.",
+            "Sous **Fiche technique & scène**, dans **Fiche technique du groupe**, touche **OUVRIR LA FICHE DU GROUPE**.",
             "Construis-la comme la fiche d’un concert : le plan de scène, le patch, les mix retours et qui apporte quoi ([[rider-and-stage]], [[monitor-mixes]]). Tant que rien n’est enregistré, BandWith propose une scène d’après les membres du groupe : vérifie-la et enregistre-la.",
             "À côté de **ACCUEIL & NOTES**, touche **MODIFIER** et écris tes demandes habituelles : repas, loge, parking, chargement. Touche **ENREGISTRER**. Le document de fiche technique d’un nouveau concert commence par ce texte.",
           ],
@@ -1202,11 +1202,12 @@ const gigs: AreaText = {
           items: [
             "Ouvre le concert et touche **CACHET & PAIEMENTS** sur la carte du cachet. (Sur une tablette, ouvre l’onglet **ARGENT**.)",
             "La feuille, marquée **Admins seulement**, montre le **Cachet du groupe**, **PAIEMENTS À FAIRE · {count}** avec le montant encore dû, et **MUSICIENS · {sent} ENVOYÉS · {paid} REÇUS SUR {total}** : « envoyés » attendent le **Reçu** du musicien, « reçus » l’ont déjà.",
-            "Tant que le client n’a pas payé le concert en entier, la feuille indique **PARTS BLOQUÉES** et **Payer** est désactivé : les parts des musiciens se débloquent quand le paiement du client est complet.",
-            "Touche **Payer** à côté d’un musicien à qui un paiement est encore dû. La feuille demande comment et quand ([[how-a-musician-was-paid]]).",
+            "Juste sous le cachet, **Le client** indique **Payé** ou **Pas encore payé**. Quand l’argent arrive, ouvre **SOLDE FINAL** si le concert vient d’un devis accepté ([[final-balance]]), ou touche **Marquer comme payé** s’il n’a pas de devis (**Annuler** revient en arrière).",
+            "Les musiciens sont payés après le client. Avant le concert, le panneau indique **PARTS BLOQUÉES** tant que le client n’a pas tout payé. Après, il dit « Le client n’a pas encore payé. Note le paiement, puis paie le groupe. »",
+            "Touche **Marquer comme envoyé** à côté d’un musicien encore à payer : le bouton apparaît une fois que le client a payé. Le panneau demande comment et quand ([[how-a-musician-was-paid]]).",
             "La ligne indique alors, par exemple, Envoyé · Zelle · 6 déc., avec **Pas encore reçu** en dessous. Elle passe à Reçu quand le musicien touche **Reçu**.",
-            "Ou touche **Tout marquer comme envoyé** pour tous les musiciens qui ont confirmé, ont un cachet et ne sont pas encore payés. Aucun mode de paiement n’est noté pour eux : modifie un paiement pour ajouter comment tu l’as payé. Le bouton est masqué tant que les parts sont bloquées.",
-            "Touche le crayon (**Modifier le cachet**) pour changer les cachets, **Cachet à définir** ou le supplément du groupe.",
+            "Ou touche **Tout marquer comme envoyé**, sous la liste, pour tous les musiciens qui ont confirmé, ont un cachet et ne sont pas encore payés. Aucun mode n’est noté : modifie un paiement pour ajouter comment tu l’as payé.",
+            "Touche le crayon (**Modifier le cachet**) pour changer les cachets, **Cachet à définir** ou le cachet supplémentaire du groupe. Un concert encore sans cachet indique **Aucun cachet indiqué**, avec un bouton **Indiquer le cachet** : d’ici là, la caisse du groupe n’est pas calculée.",
             "Touche **Ajouter une dépense** pour un coût du concert, comme le kilométrage ou une location : il est déduit de la caisse du groupe ([[gig-expenses-and-mileage]]).",
           ],
         },
@@ -1234,7 +1235,7 @@ const gigs: AreaText = {
           items: [
             "Après un concert du groupe qui a eu lieu, chaque musicien confirmé avec un cachet supérieur à zéro et non marqué payé est à payer. Les musiciens en attente ou qui ont refusé ne sont dus de rien.",
             "Les concerts qui finissent après minuit comptent une fois vraiment terminés.",
-            "Les admins voient **Paiements à faire** dans À vous sur l’accueil avec **Payer** : toucher la ligne ouvre le concert sur cette feuille. Tant que le client n’a pas tout payé, la ligne est **Cachets bloqués** à la place. Un paiement qu’un musicien n’a pas encore confirmé apparaît comme **1 cachet pas encore reçu**.",
+            "Les admins voient **Paiements à faire** dans À vous, sur l’accueil, avec **Marquer comme envoyé** : toucher la ligne ouvre le concert sur ce panneau. Tant que le client n’a pas payé, la ligne est **Encore à encaisser**, avec **Demander le solde** ou **Rappeler**. Un paiement qu’un musicien n’a pas encore confirmé apparaît comme **1 cachet pas encore reçu**.",
             "Les membres voient **On te doit {amount}** avec **Ouvrir**. Une fois qu’un admin a payé, la ligne indique **{amount} envoyés pour toi** avec **Confirmer**.",
           ],
         },
@@ -1296,7 +1297,7 @@ const gigs: AreaText = {
           title: "Marquer un musicien comme payé (admins)",
           items: [
             "Ouvre le concert et touche **CACHET & PAIEMENTS** sur la carte du cachet. (Sur une tablette, ouvre l’onglet **ARGENT**.)",
-            "Touche **Payer** à côté d’un musicien. Le panneau **Marquer comme envoyé** s’ouvre. Quand le musicien a indiqué comment il veut être payé, le panneau l’affiche en haut, avec **Ouvrir et payer** ou **Copier et payer** pour le payer dans ta propre app.",
+            "Touche **Marquer comme envoyé** à côté d’un musicien. Un panneau du même nom s’ouvre. Quand le musicien a dit comment il veut être payé, il l’affiche en haut, avec **Ouvrir et payer** ou **Copier et payer** pour le payer dans ta propre appli.",
             "Sous **Mode d’envoi**, choisis **Zelle**, **Venmo**, **PayPal**, **Espèces**, **Chèque** ou **Virement**. **Autres moyens** affiche les autres.",
             "Vérifie **Envoyé le** : la date part d’aujourd’hui. Choisis un jour antérieur si tu as payé avant. Un jour à venir n’est pas accepté.",
             "Ajoute une **Note (facultative)** de 120 caractères au plus, par exemple un numéro de chèque.",

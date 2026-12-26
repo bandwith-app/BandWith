@@ -2583,6 +2583,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     ),
     // Locked shares (221) are not the next thing to do: the client's balance is.
     owed: isAdmin && paidSupported && !payoutsLocked ? owedMembers : [],
+    // Only once the lineup is in: who is still owed comes first.
+    clientOwes: feeSet && !clientPaid && (canAskBalance || canMarkPaid) && !membersLoading && !membersError,
     // A member on the gig: their own to-dos, then the songs to go over.
     mine: !isAdmin && showReadiness && userResponse === 'accepted' ? { todos: myTodos.length, songs: onOpenSong ? numSongs : 0 } : undefined,
     answerPending: showAnswerBar,
@@ -2629,6 +2631,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 ? t('{amount} to 1 musician', { amount: formatCurrencyExact(primary.amount) })
                 : t('{amount} to {count} musicians', { amount: formatCurrencyExact(primary.amount), count: primary.count }),
           }
+        : primary.kind === 'clientPay'
+        ? { title: t('Fee & payouts'), sub: `${t('The client')} · ${t('Not paid yet')}` }
         : primary.kind === 'todos'
         ? {
             title: primary.count === 1 ? t('1 to-do for you') : t('{count} to-dos for you', { count: primary.count }),
@@ -3991,7 +3995,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 if (primary.kind === 'live') {
                   haptic.medium();
                   setIsStageOpen(true);
-                } else if (primary.kind === 'pay') {
+                } else if (primary.kind === 'pay' || primary.kind === 'clientPay') {
                   haptic.tap();
                   setActiveSheet('fee');
                 } else if (primary.kind === 'songs') {
@@ -4023,7 +4027,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             >
               {primary.kind === 'live' ? (
                 <Play className="w-5 h-5 shrink-0" aria-hidden />
-              ) : primary.kind === 'pay' ? (
+              ) : primary.kind === 'pay' || primary.kind === 'clientPay' ? (
                 <Wallet className="w-5 h-5 shrink-0" aria-hidden />
               ) : primary.kind === 'songs' || primary.kind === 'pickSongs' ? (
                 <Music className="w-5 h-5 shrink-0" aria-hidden />
