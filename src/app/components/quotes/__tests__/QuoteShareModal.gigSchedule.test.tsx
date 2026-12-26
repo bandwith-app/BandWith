@@ -146,7 +146,7 @@ describe('2.0: the rest of the accepted version, on the same PDF', () => {
     const changed = { venueName: 'Harbor Hall', venueCity: 'Hudson, NY', musicianCount: 6, numberOfSets: 3, setDuration: 40, clientNotes: 'New.', specialTerms: 'New.', validUntil: '2099-06-01' };
     render(sheet({ ...quote, status: 'ACCEPTED', ...changed }));
     await waitFor(() => expect(mocks.generate).toHaveBeenCalled(), { timeout: 20_000 });
-    expect(mocks.generate.mock.calls.at(-1)![0]).toMatchObject({ ...changed, ...theirs });
+    expect(mocks.generate.mock.calls.slice(-1)[0][0]).toMatchObject({ ...changed, ...theirs });
   });
 });
 
