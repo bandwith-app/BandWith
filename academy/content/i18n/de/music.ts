@@ -1097,7 +1097,7 @@ const music: AreaText = {
             "Korrigiert ein Admin den Text, bleiben deine Markierungen an ihren Wörtern. Ist ein Wort oder ein Takt weg, sagt der Stift, wie viele Markierungen dort waren, mit **Wegradieren**.",
             "Deine Markierungen sind in deinem Konto: Du findest sie auf deinen anderen Geräten, auch ohne Empfang. In Live liest du sie; schaltest du **Meine Notizen** aus, sind sie verborgen.",
             "Mehr zu sagen? Ein längerer Text geht in einer Notiz weiter: siehe [[my-notes-and-files]].",
-            "Auf die Seiten eines PDFs oder eines Fotos kann man nicht schreiben.",
+            "Der Stift schreibt auch auf die Seiten eines PDFs oder von Fotos: Tippe zuerst auf **Noten**. Eine Markierung bleibt auf ihrer Seite, auch wenn ein Admin die Reihenfolge ändert. Wird die Seite entfernt, sagt der Stift, wie viele Markierungen darauf waren.",
           ],
         },
       ],

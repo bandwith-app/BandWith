@@ -1,4 +1,5 @@
 import React from 'react';
+import { AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChevronRight, Loader2, MoreHorizontal, X } from '@/app/components/icons';
@@ -343,6 +344,7 @@ export const FullScreenSheet: React.FC<FullScreenSheetProps> = ({
           className={cn('bw-pane-detail fixed inset-0 flex flex-col bg-background text-foreground outline-none', className)}
           style={{ zIndex }}
         >
+          <AboveButtonHome>
           <div className="bw-sheet-head shrink-0">
             <header className="shrink-0 px-4 pb-3 flex items-start gap-3" style={{ paddingTop: 'calc(var(--safe-top) + 12px)' }}>
               <div className="flex-1 min-w-0 flex flex-col gap-1">
@@ -358,12 +360,14 @@ export const FullScreenSheet: React.FC<FullScreenSheetProps> = ({
           </div>
           <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4" tabIndex={0}>
             {children}
+            <AboveButtonSlot />
           </div>
           {footer && (
             <div className="shrink-0 px-4 pt-2 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
               {footer}
             </div>
           )}
+          </AboveButtonHome>
         </motion.div>
       )}
     </AnimatePresence>,

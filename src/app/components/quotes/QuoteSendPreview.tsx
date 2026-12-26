@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
+import { AboveButton } from '@/app/components/bw/AboveButton';
 import { AlertCircle, Loader2, Send, Share2 } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
@@ -109,6 +110,7 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
       className="bw-sheet-roomy"
       footer={
         <div className="flex flex-col gap-2">
+          <AboveButton>
           {travelCheck && (
             <p role="status" data-testid="quote-travel-changed" className="bw-body-sm font-bold text-foreground text-center">{t('Travel fee: check it, the place changed')}</p>
           )}
@@ -117,6 +119,7 @@ export const QuoteSendPreview: React.FC<QuoteSendPreviewProps> = ({
               ? t('Saves the quote and emails {email} the link to it, with the PDF.', { email })
               : t('No client email: saves the quote, then you pick how to send it.')}
           </p>
+          </AboveButton>
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-2">
             <PillButton variant="outline" icon={<Share2 className="w-[18px] h-[18px]" />} disabled={busy} onClick={onShare}>
               {t('Other ways')}

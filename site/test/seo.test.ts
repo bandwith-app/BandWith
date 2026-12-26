@@ -235,7 +235,7 @@ describe('every built page', () => {
       expect(offers.price).toBe('0');
       expect(app.aggregateRating).toBeUndefined();
       expect(app.review).toBeUndefined();
-      expect((app.featureList as string[]).length).toBe(CHANNELS.length);
+      expect((app.featureList as string[]).length).toBe(CHANNELS.length + 3); // the tools, then what 2.0 added
     }
   });
 
@@ -288,8 +288,8 @@ describe('every built page', () => {
   });
 
   test('the pages that answer a search say who wrote them and when; the comparison lists the apps of its table', () => {
-    const guides = BUILT.filter((x) => /^(band-management-app|compare|guides|stage-plot-maker|setlist-maker|templates)\//.test(x.rel));
-    expect(guides).toHaveLength(13 * LANGS.length);
+    const guides = BUILT.filter((x) => /^(band-management-app|compare|guides|stage-plot-maker|setlist-maker|templates|sheet-music-app)\//.test(x.rel));
+    expect(guides).toHaveLength(15 * LANGS.length);
     for (const b of guides) {
       const g = graph(b.doc);
       const [art] = ofType(g, 'Article') as Node[];
@@ -300,7 +300,7 @@ describe('every built page', () => {
       expect(ofType(g, 'WebPage')[0].mainEntity).toEqual({ '@id': art['@id'] });
       expect(art.datePublished).toBe(PUBLISHED[b.rel] ?? GUIDES_PUBLISHED);
       expect(String(art.dateModified)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-      expect(String(art.dateModified) >= GUIDES_PUBLISHED, `${art.dateModified}`).toBe(true);
+      expect(String(art.dateModified) >= String(art.datePublished), `${b.url}: ${art.dateModified}`).toBe(true);
       const lists = ofType(g, 'ItemList') as (Node & { itemListElement: { name: string; url: string }[] })[];
       if (b.rel !== 'compare/index.html') { expect(lists).toHaveLength(0); continue; }
       const names = [...b.doc.querySelectorAll('#table tbody tr th')].map((th) => th.querySelector('a')!.textContent!.trim());

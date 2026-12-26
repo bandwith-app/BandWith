@@ -54,7 +54,7 @@ const together: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'One screen with four cards: **Session**, **Date & time**, **Place & cost** and **Focus, note & to-dos**, with a **Live preview** beside them. **Next 7 days** shows how many members are free each day.' },
+            { devices: ['tablet'], text: 'One screen: the same rows as on a phone, in columns, with a **Live preview** beside them.' },
             { devices: ['duoClosed', 'duoBook', 'duoLaptop', 'duoLand'], text: 'A dual-screen phone uses the phone’s page. Close and Back move to the side rail when the rail is shown.' },
           ],
         },

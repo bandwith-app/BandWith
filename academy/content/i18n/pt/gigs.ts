@@ -196,7 +196,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Na tela de criação do tablet, o mês aparece dentro do cartão **Data e hora**, com os mesmos números embaixo." },
+            { devices: ["tablet"], text: "Na tela de criação do tablet, o mês fica aberto na linha **Data** até você escolher um dia, com os mesmos números." },
             { devices: ["duoLaptop"], text: "O planejador mostra os **Fins de semana livres** do mês na metade de cima. Veja [[calendar-on-tablet-and-duo]]." },
           ],
         },
@@ -251,7 +251,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Em um tablet ou computador, um show novo é uma tela com cinco cartões e uma prévia ao vivo. Veja [[create-a-gig-on-ipad]]." },
+            { devices: ["tablet"], text: "Em um tablet ou computador, um show novo é uma tela: as mesmas linhas em colunas, com uma prévia ao vivo ao lado. Veja [[create-a-gig-on-ipad]]." },
             { devices: ["duoBook", "duoLand"], text: "A página esquerda mostra o show como a banda vai ver, e vai se completando enquanto você escreve." },
           ],
         },
@@ -348,30 +348,28 @@ const gigs: AreaText = {
     {
       id: "create-a-gig-on-ipad",
       title: "Criar um show no iPad",
-      summary: "No tablet, um novo show fica numa tela só, com cinco cartões numerados, painéis extras e uma prévia ao vivo.",
+      summary: "No tablet, um novo show fica numa tela só: as mesmas linhas do celular, em colunas, com uma prévia ao vivo ao lado.",
       roles: ["admin"],
       kind: "task",
       keywords: ["ipad", "tablet", "tela de criação", "prévia ao vivo", "novo show no ipad"],
       related: ["create-a-gig", "rider-and-stage", "gig-drafts"],
       body: [
         { type: "p", text: "Em um tablet ou computador, **Novo show** abre o editor. Ele tem os mesmos campos do celular e salva o mesmo show. Depois, um show se edita direto na página dele ([[edit-a-gig]])." },
-        { type: "shot", id: "ipad-gig-composer", caption: "A tela de criação do tablet: cartões numerados à esquerda, a prévia ao vivo à direita." },
+        { type: "shot", id: "ipad-gig-composer", caption: "A tela de criação do tablet: as linhas do show, o que adicionar só se precisar e, à direita, a prévia ao vivo." },
         {
           type: "steps",
           items: [
             "Toque em **Criar** e escolha **Novo show**.",
-            "No cartão **1 Evento**, escolha o tipo de evento e preencha o título e o cliente.",
-            "Em **Do que este show precisa?**, desligue **Rider e palco** ou **Contrato** se este show não precisar. O que você desliga aparece acima de **Criar show**, e o próximo show começa do mesmo jeito.",
-            "No cartão **2 Data e hora**, toque num dia do mês e defina **Início** e **Fim**. O número de livres aparece abaixo do mês.",
-            "No cartão **3 Local**, busque o local.",
-            "No cartão **4 Formação**, escolha uma formação padrão ou marque os músicos e confira os cachês.",
-            "No cartão **5 Cachê**, escolha **Fixo** ou **A def.**. O cartão mostra **Músicos {amount}** e **Banda {amount}**.",
-            "Adicione extras com os botões abaixo dos cartões: **Setlist**, **Rider e palco**, **Logística** (horários de chegada, ambiente, convidados, duração) e **Tarefas**. Cada um abre um painel; toque em **Pronto** para fechá-lo.",
-            "Confira a **Prévia ao vivo** (**Como a banda vê**) e a lista de verificação abaixo dela.",
+            "**Data**: toque num dia do mês. O número em cada dia diz quantos membros estão livres. Depois defina **Começa** e **Termina**.",
+            "**Local**: busque, ou toque em um dos lugares onde a banda tocou há pouco. **A def.** se você ainda não sabe.",
+            "**Nome** pode ficar vazio: o app escreve um a partir do cliente, do tipo de show ou do local.",
+            "Toque em **Quem toca** para mudar a formação e conferir os cachês ([[gig-lineup-and-fees]]).",
+            "Em **Adicione só se precisar**, toque no que este show pede: **Cliente**, **Tipo de show**, **Montagem e passagem de som**, **Setlist**, **Rider e palco**, **Tarefas e notas da banda** ou **O que este show precisa**. **Rider e palco** abre um painel; toque em **Pronto** para fechá-lo.",
+            "Confira a **Prévia ao vivo** (**Como a banda vê**) e a linha abaixo dela, que diz o que ainda falta.",
             "Toque em **Criar show**, ou em **Salvar rascunho** para terminar depois.",
           ],
         },
-        { type: "p", text: "**Criar show** só precisa de uma data; a lista embaixo da prévia diz o que mais falta. Na horizontal, os cartões e a prévia ficam lado a lado." },
+        { type: "p", text: "**Criar show** só precisa de uma data. Na horizontal, as linhas, o que você adiciona e a prévia são três colunas; na vertical, a prévia fica ao lado das linhas." },
         { type: "note", tone: "tip", text: "**Rider e palco** permite preparar o mapa de palco e o rider antes de o show existir. Eles são salvos com o show quando você o cria. Veja [[rider-and-stage]]." },
       ],
     },
@@ -1427,7 +1425,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Crie uma residência (admins)",
           items: [
-            "Comece um show novo ([[create-a-gig]]) e toque em **Repete toda semana**. Em um tablet ou computador, escolha **Residência** no alto (**Uma noite** é um show só).",
+            "Comece um show novo ([[create-a-gig]]) e toque em **Repete toda semana**.",
             "Busque o **Local**, escolha os dias (por exemplo sexta e sábado) e defina o horário de início e de fim.",
             "A primeira noite começa hoje; mude **De** se precisar. Depois escolha quando termina: **Uma última data** ou **Um número de noites**.",
             "Em **Do que este show precisa?**, desligue **Rider e palco** ou **Contrato** se as noites não precisarem. Vale para todas as noites, também para as que você adicionar depois com **Prolongar**.",
@@ -1531,7 +1529,7 @@ const gigs: AreaText = {
             "Um show excluído mostra **Show cancelado**; um pedido retirado, **Pedido retirado**; um show que já acabou, **Show encerrado**.",
           ],
         },
-        { type: "note", tone: "privacy", text: "O substituto vê só o próprio cachê e a logística. Ele nunca vê o cliente, o cachê da banda, os cachês dos outros músicos nem as finanças da banda." },
+        { type: "note", tone: "privacy", text: "O substituto vê só o próprio cachê e a logística e, depois de confirmado, a setlist daquele show e os ensaios marcados para ele. Ele nunca vê o cliente, o cachê da banda, os cachês dos outros músicos nem as finanças da banda." },
       ],
     },
     {
@@ -1652,7 +1650,7 @@ const gigs: AreaText = {
             "**A seguir** mostra o seu próximo show ou ensaio: quando, onde, a chegada e a passagem de som, e quantos vão. Os admins também veem quanto está pronto e o que falta. Um show que passa da meia-noite fica aqui até terminar.",
             "No dia do show, o botão grande é **Live**, que abre o show direto no Live, com **Rotas** ao lado. Nos outros dias, **Abrir** abre o show, assim como tocar no cartão.",
             "**Sua vez** lista **Pagamentos pendentes** para os admins ou **Você tem {amount} a receber** para os membros. Veja [[fee-and-payouts-on-a-gig]].",
-            "**Rascunhos** (admins): seus shows, ensaios e orçamentos inacabados. **Só você vê.**",
+            "**Rascunhos** (admins): seus shows, ensaios e orçamentos inacabados. Shows e ensaios só você vê; um orçamento, também os outros admins da banda.",
           ],
         },
         {

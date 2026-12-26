@@ -1097,7 +1097,7 @@ const music: AreaText = {
             "Quando un admin corregge le parole, i tuoi segni restano sulle loro. Se una parola o una battuta non c’è più, la matita dice quanti segni aveva, con **Cancella**.",
             "I tuoi segni sono nel tuo account: li ritrovi sugli altri tuoi dispositivi, anche senza segnale. In Live li leggi; spegnendo **Le mie note** si nascondono.",
             "Hai altro da dire? Un testo più lungo continua in una nota: vedi [[my-notes-and-files]].",
-            "Sulle pagine di un PDF o di una foto non si può scrivere.",
+            "La matita scrive anche sulle pagine di un PDF o di foto: prima tocca **Spartito**. Un segno resta sulla sua pagina, anche se un admin cambia l’ordine. Se la pagina viene tolta, la matita dice quanti segni c’erano.",
           ],
         },
       ],

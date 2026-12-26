@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { AboveButton } from '@/app/components/bw/AboveButton';
 import { MonthCarousel, type MonthCarouselHandle } from './MonthCarousel';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Calendar, ArrowLeft, ArrowRight, Check, ChevronLeft, ChevronRight, X, AlertTriangle } from '@/app/components/icons';
@@ -557,6 +558,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       title={titleFromPlaceholder(placeholder, t('Date'))}
       footer={
         <div className="flex flex-col gap-3">
+          <AboveButton>
           {selectedFree && (
             <p role="status" className={cn('flex items-center gap-2 bw-label-sm', freeTone(selectedFree))}>
               <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-current shrink-0" />
@@ -566,6 +568,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
             </p>
           )}
           <DayConflictHint value={value} events={events} onPick={handleSelectShortcut} />
+          </AboveButton>
           <PillButton icon={<Check className="w-5 h-5" />} disabled={!value} onClick={() => setOpen(false)}>
             {value ? t('Select {date}', { date: selectedLabel }) : t('Select a day')}
           </PillButton>

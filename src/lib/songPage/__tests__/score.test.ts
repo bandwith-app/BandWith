@@ -68,7 +68,8 @@ describe('the bars as the song calls them', () => {
   });
   it('a trumpet reads its chords where its notes are, a bass an octave away reads them as they are', () => {
     const s = song('slow-tide'), l = link(xmlOf('slow-tide'), s.own, s.bars)!, id = l.parts.find((p) => p.name === 'Bass')!.id;
-    const roots = (transpose: number) => [...dress(xmlOf('slow-tide'), { ...l, parts: l.parts.map((p) => (p.id === id ? { ...p, transpose } : p)) }, id, { full: false, signs: true, room })!.xml.matchAll(/<root-step>(\w)<\/root-step>(?:<root-alter>(-?\d)<\/root-alter>)?/g)].map((m) => 'C D EF G A B'.indexOf(m[1]) + Number(m[2] ?? 0));
+    const as = (transpose: number) => { const xml = xmlOf('slow-tide'), at = xml.indexOf('</attributes>', xml.indexOf(`<part id="${id}"`)); return `${xml.slice(0, at)}<transpose><chromatic>${transpose % 12}</chromatic><octave-change>${Math.trunc(transpose / 12)}</octave-change></transpose>${xml.slice(at)}`; };
+    const roots = (transpose: number) => [...dress(as(transpose), l, id, { full: false, signs: true, room })!.xml.matchAll(/<root-step>(\w)<\/root-step>(?:<root-alter>(-?\d)<\/root-alter>)?/g)].map((m) => 'C D EF G A B'.indexOf(m[1]) + Number(m[2] ?? 0));
     expect(roots(-12)).toEqual(roots(0));
     expect(roots(-2)).toEqual(roots(0).map((n) => (n + 2) % 12));
   });

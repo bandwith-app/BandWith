@@ -42,8 +42,9 @@ const lines = (h: { lines: string[] }) => h.lines.map(esc).join('<br>');
 
 /** The pages outside the tools that answer the next question (content/guides/). */
 const READ: Record<string, [href: string, name: string][]> = {
-  money: [['/guides/split-band-pay/', 'How to split band pay']], songs: [['/setlist-maker/', 'Free setlist maker'], ['/guides/how-many-songs-in-a-setlist/', 'How many songs in a setlist'], ['/bring-your-band/', 'Send us your list and we’ll type it, free']],
+  money: [['/guides/split-band-pay/', 'How to split band pay']], songs: [['/sheet-music-app/', 'PDFs and sheet music'], ['/guides/transpose-a-song/', 'How to transpose a song'], ['/setlist-maker/', 'Free setlist maker'], ['/guides/how-many-songs-in-a-setlist/', 'How many songs in a setlist'], ['/bring-your-band/', 'Send us your list and we’ll type it, free']],
   'calendar-gigs': [['/band-management-app/', 'What a band management app does']], 'quotes-contracts': [['/templates/band-contract/', 'Free band contract template']],
+  stage: [['/sheet-music-app/', 'Your sheet music on stage']], devices: [['/sheet-music-app/', 'Sheet music on a tablet']],
   'stage-plot-rider': [['/stage-plot-maker/', 'Free stage plot maker']],
 };
 

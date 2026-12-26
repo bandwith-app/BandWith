@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
@@ -1180,12 +1181,14 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     detailNotif && detailWaiting ? (
                 // Case 298 (and 76): kept on this phone, sent when the signal is back.
                 <div className="flex flex-col gap-3" data-testid={reaskWhen ? 'reask-answer' : 'inbox-answer-waiting'}>
+                  <AboveButton>
                   <div className="flex items-baseline justify-between gap-3 min-w-0">
                     <span className="bw-label-sm text-muted-foreground shrink-0">{t('Your answer')}</span>
                     <span className="bw-body-sm text-foreground text-right min-w-0">
                       {t('{answer} · sends when you’re online', { answer: answerWord(detailWaiting) })}
                     </span>
                   </div>
+                  </AboveButton>
                   {onOpenRSVP && (
                     <PillButton variant="outline" onClick={() => openSheet(detailNotif, detailWaiting)}>
                       {t('Change')}
@@ -1195,10 +1198,12 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     ) : reaskWhen && detailNotif && !(answered && onOpenRSVP) ? (
                 // Case 76: the new date of a gig I said no to, answered from the notice.
                 <div className="flex flex-col gap-3" data-testid="reask-answer">
+                  <AboveButton>
                   <div className="flex items-baseline justify-between gap-3 min-w-0">
                     <span className="bw-label-md text-foreground min-w-0">{reaskWhen.now}</span>
                     {reaskWhen.was && <span className="bw-body-sm text-muted-foreground shrink-0">{t('Was {date}', { date: reaskWhen.was })}</span>}
                   </div>
+                  </AboveButton>
                   <div className="flex items-center gap-3">
                     <PillButton
                       variant="outline"
@@ -1222,6 +1227,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                 // runs past the edge (final total audit 12-18 proof round, phone portrait).
                 <div className="flex flex-wrap items-center gap-3" data-testid={reaskWhen ? 'reask-answer' : undefined}>
                   {/* Said, not a pill: only what follows is a button. */}
+                  <AboveButton>
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1 flex-[1_1_auto]">
                     <span className="bw-label-sm text-muted-foreground">{t('Your answer')}</span>
                     <span aria-label={t('Your RSVP')} data-testid="rsvp-answer" className="inline-flex items-center gap-1.5 whitespace-nowrap bw-body-md font-semibold text-foreground">
@@ -1229,6 +1235,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                       {myInviteAnswer === 'maybe' ? t('Maybe') : answerWord(myInviteAnswer === 'in' ? 'confirmed' : 'declined')}
                     </span>
                   </span>
+                  </AboveButton>
                   {/* Case 115: answered in one tap, a note is one more (the sheet, with the answer kept). */}
                   {myInviteAnswer !== 'maybe' && (
                     <PillButton variant="outline" size="md" fullWidth={false} className="shrink-0" onClick={() => detailNotif && openSheet(detailNotif, myInviteAnswer === 'in' ? 'confirmed' : 'declined')}>
@@ -1337,9 +1344,11 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           {isListView ? renderListHeader() : renderDetailHeader()}
           {/* ═══ SCROLLABLE BODY ═══ */}
           {/* A tab stop: a detail with no buttons still scrolls by keyboard. */}
+          <AboveButtonHome>
           <div data-bw-notif-scroll className="flex-1 overflow-y-auto px-4 pt-1 pb-6" style={isListView ? { paddingBottom: 'calc(var(--safe-bottom) + 96px)' } : undefined} tabIndex={0}>
             <div className="max-w-xl mx-auto w-full flex flex-col gap-4">
               {isListView ? renderList() : renderDetail()}
+              {!isListView && <AboveButtonSlot className="pt-2" />}
             </div>
           </div>
 
@@ -1351,6 +1360,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
               </div>
             </div>
           )}
+          </AboveButtonHome>
         </motion.div>
       )}
       {isOpen && split && (
@@ -1408,9 +1418,11 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
           {renderDetailHeader()}
           {/* ═══ SCROLLABLE BODY ═══ */}
           {/* A tab stop: a detail with no buttons still scrolls by keyboard. */}
+          <AboveButtonHome>
           <div data-bw-notif-scroll className="flex-1 overflow-y-auto px-4 pt-4 pb-6" tabIndex={0}>
             <div className="max-w-xl mx-auto w-full flex flex-col gap-4">
               {renderDetail()}
+              <AboveButtonSlot className="pt-2" />
             </div>
           </div>
 
@@ -1420,6 +1432,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
               <div {...answerSpot}>{renderDetailCta()}</div>
             </div>
           </div>
+          </AboveButtonHome>
         </motion.div>
       )}
         </AnimatePresence>

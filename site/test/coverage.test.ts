@@ -21,6 +21,16 @@ const home = readFileSync(path.join(SITE, 'index.html'), 'utf8');
 const get = readFileSync(path.join(SITE, 'get/index.html'), 'utf8');
 
 const FEATURES: [string, string, RegExp[]][] = [
+  // Release 2.0.
+  ['My songs and your own version of a song', 'songs', [/Make my version/, /My songs/, /D \+2/]],
+  ['a key for one setlist', 'songs', [/another key in this setlist only/]],
+  ['Play setlist, song after song', 'songs', [/Play setlist/, /next one starts by itself/]],
+  ['My pencil, on the words, the chart and the pages', 'songs', [/My pencil/, /draw with a finger/, /score’s pages/]],
+  ['the pages of a score, in order, following the song', 'songs', [/up to 40 pages/, /pages follow the song/]],
+  ['the pages and the big chords in Live', 'stage', [/pages of a PDF or your photos move with the song/, /Big chords/]],
+  ['whose turn a quote is, and a change after the yes', 'quotes-contracts', [/quotes that wait for you/, /what differs from what the client accepted/]],
+  ['the calendar opens on the week, the gig on its next step', 'calendar-gigs', [/opens on this week/, /One next step/]],
+  ['what a sub gets after a yes', 'privacy', [/that gig’s setlist/]],
   ['rehearsal timer and summary (#207)', 'rehearsals-polls', [/Start rehearsal/, /Pause/, /Rehearsal summary/]],
   ['rehearsal notes, mark now, write later (#209)', 'rehearsals-polls', [/\bMark\b/, /To write/]],
   ['To practice and From last time (#211)', 'rehearsals-polls', [/To practice/, /FROM LAST TIME/]],
@@ -39,7 +49,7 @@ const FEATURES: [string, string, RegExp[]][] = [
   ['final balance (#229)', 'quotes-contracts', [/FINAL BALANCE/, /Mark deposit received/, /Mark as paid/, /Stripe/]],
   ['opt-in usage statistics in the apps (#238)', 'privacy', [/Anonymous usage statistics/]],
   // Release d3515141 (11-22). Labels as the app shows them (src/lib/i18n, English source).
-  ['the click over Bluetooth (#274)', 'stage', [/same click over Bluetooth/]],
+  ['the beat light over Bluetooth (#274)', 'stage', [/same beat light over Bluetooth/]],
   ['live without signal: say yes once (#267, #269)', 'stage', [/Say yes once/, /next 7 days/]],
   ['who is ready offline, Remind (#269)', 'stage', [/Offline: 4 of 5 members ready/, /Remind/]],
   ['changes wait for signal (#270, #271)', 'devices', [/changes waiting for signal/, /Settings › Offline & live/, /next 7 days/, /Wi-Fi only/]],
@@ -74,6 +84,8 @@ const IN_THE_GUIDE: [string, string, string, RegExp[]][] = [
 
 /** What the app no longer does (or never did): these words must not come back. */
 const GONE: [string, RegExp][] = [
+  // 2.0: names the app no longer shows.
+  ['Data insights, Band members, Scheduling mode, Save & share', /Data insights|Band members|Scheduling mode|Schedule directly|Save & share|Confirm & create event|None work\b|Client confirmation|Quote history/],
   // ("in a browser it needs the internet" is true of the count-in and stays.)
   ['the click needs the internet (#274)', /click needs the internet|BPM, and needs the internet|isn’t sent over Bluetooth/],
   ['open the gig once while online is the whole story (#267)', /Open the gig once while online/],

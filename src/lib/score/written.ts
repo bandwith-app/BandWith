@@ -1,0 +1,143 @@
+/**
+ * A part as its player reads it. A score can be saved at concert pitch (<concert-score/>): every staff is written as
+ * it sounds, a trumpet's too, and the file says only how the trumpet would be written. On the whole score that is what
+ * was asked for; on the trumpet's own page the notes, the key and the chords all go where a trumpet player reads them.
+ *
+ * Pure: text in, text out.
+ */
+import { putFor, tagsOf, without, type Tag } from './tags';
+
+const NATURAL = [0, 2, 4, 5, 7, 9, 11];
+const STEPS = 'CDEFGAB';
+const inner = (xml: string, name: string) => tagsOf(xml, name)[0]?.inner.trim() ?? '';
+const number = (s: string) => (s && Number.isFinite(Number(s)) ? Number(s) : null);
+
+/** Written to sounding, as a file says it: two semitones and one letter down for a B♭ trumpet. */
+export interface Instrument { chromatic: number; diatonic: number | null; octaves: number }
+const instrumentOf = (xml: string): Instrument => ({
+  chromatic: Math.round(number(inner(xml, 'chromatic')) ?? 0),
+  diatonic: number(inner(xml, 'diatonic')),
+  octaves: Math.round(number(inner(xml, 'octave-change')) ?? 0),
+});
+
+/** The instrument each measure is written for: the last one named, up to there. Null: none yet, it is written as it sounds. */
+export function instrumentsOf(measures: string[], name: 'transpose' | 'part-transpose' = 'transpose'): (Instrument | null)[] {
+  let now: Instrument | null = null;
+  return measures.map((m) => {
+    const t = tagsOf(m, name)[0];
+    if (t) now = instrumentOf(t.inner);
+    return now;
+  });
+}
+
+/** From sounding to written: how many semitones, and how many letters. */
+interface Move { by: number; letters: number }
+const STILL: Move = { by: 0, letters: 0 };
+const moveOf = (i: Instrument | null): Move => {
+  // A bass or a guitar, an octave away: at concert pitch it is written where its player reads it.
+  if (!i || i.chromatic % 12 === 0) return STILL;
+  const letters = i.diatonic ?? Math.round((7 * i.chromatic) / 12);
+  return { by: -(i.chromatic + 12 * i.octaves), letters: -(letters + 7 * i.octaves) };
+};
+
+/** A note moved, with the letter it has in the new key. `most`: the sharps or flats it may have. */
+function moved(step: string, alter: number, octave: number, m: Move, most = 2): { step: string; alter: number; octave: number } | null {
+  const from = STEPS.indexOf(step.toUpperCase());
+  if (from < 0 || !step) return null;
+  const sounds = NATURAL[from] + 12 * octave + alter + m.by;
+  const at = (d: number) => NATURAL[((d % 7) + 7) % 7] + 12 * Math.floor(d / 7);
+  let d = from + 7 * octave + m.letters;
+  while (sounds - at(d) > most) d++;
+  while (sounds - at(d) < -most) d--;
+  return { step: STEPS[((d % 7) + 7) % 7], alter: sounds - at(d), octave: Math.floor(d / 7) };
+}
+
+function pitch(t: Tag, m: Move): string {
+  const to = moved(inner(t.inner, 'step'), number(inner(t.inner, 'alter')) ?? 0, number(inner(t.inner, 'octave')) ?? 4, m);
+  return to ? `<pitch><step>${to.step}</step>${to.alter ? `<alter>${to.alter}</alter>` : ''}<octave>${to.octave}</octave></pitch>` : t.text;
+}
+
+/** A chord's root and bass. Its diagram is of the chord it was: it goes. */
+function harmony(t: Tag, m: Move): string {
+  let out = without(t.text, 'frame');
+  for (const name of ['root', 'bass']) {
+    out = putFor(out, tagsOf(out, name), (x) => {
+      const to = moved(inner(x.inner, `${name}-step`), number(inner(x.inner, `${name}-alter`)) ?? 0, 4, m, 1);
+      return to ? `<${name}><${name}-step>${to.step}</${name}-step>${to.alter ? `<${name}-alter>${to.alter}</${name}-alter>` : ''}</${name}>` : x.text;
+    });
+  }
+  return out;
+}
+
+/** A key's signature moved, never past six: past them it is the same key with the other name, and its notes follow. */
+function signature(fifths: number, m: Move): { fifths: number; letters: number } {
+  let to = fifths + 7 * m.by - 12 * m.letters;
+  let letters = m.letters;
+  if (!m.by) return { fifths, letters };
+  while (to > 6) { to -= 12; letters++; }
+  while (to < -6) { to += 12; letters--; }
+  return { fifths: to, letters };
+}
+
+/** The measures of a part of a concert-pitch score, as the part's player reads them. */
+export function asPlayerReads(measures: string[]): string[] {
+  const named = instrumentsOf(measures);
+  const forParts = instrumentsOf(measures, 'part-transpose');
+  let was = STILL;
+  // The key as it sounds, to write it again where the instrument changes and the key doesn't.
+  let key: Tag | null = null;
+  let clef: string | null = null;
+  return measures.map((text, i) => {
+    const m = moveOf(named[i] ?? forParts[i]);
+    const own = tagsOf(text, 'part-clef')[0];
+    if (own) clef = own.inner;
+    const changes = m.by !== was.by || m.letters !== was.letters;
+    was = m;
+    const keys = tagsOf(text, 'key');
+    if (!m.by && !changes) {
+      key = keys[keys.length - 1] ?? key;
+      return withInstrument(text);
+    }
+
+    const signed = (k: Tag): string => {
+      const fifths = number(inner(k.inner, 'fifths'));
+      if (fifths === null) return k.text;
+      const bare = without(k.text, 'cancel', 'key-octave');
+      return putFor(bare, tagsOf(bare, 'fifths'), () => `<fifths>${signature(fifths, m).fifths}</fifths>`);
+    };
+    // The letters of the key in force: a key past six sharps got its other name.
+    const letters = (k: Tag | null) => ({ by: m.by, letters: k ? signature(number(inner(k.inner, 'fifths')) ?? 0, m).letters : m.letters });
+    let now = letters(key);
+    const again = changes && !keys.length && key ? signed(key) : '';
+    const out = putFor(text, tagsOf(text, 'key', 'pitch', 'accidental', 'harmony', 'clef'), (t) => {
+      if (t.name === 'key') {
+        key = t;
+        now = letters(t);
+        return signed(t);
+      }
+      if (t.name === 'clef') {
+        if (clef) return t.open.replace(/\/>$/, '>') + clef + '</clef>';
+        // A saxophone at concert pitch may be in the bass clef: its own page is an octave or two up, in the treble.
+        return m.by >= 12 && inner(t.inner, 'sign') === 'F' ? `${t.open}<sign>G</sign><line>2</line></clef>` : t.text;
+      }
+      if (!m.by) return t.text;
+      // Said again by the engraver, for the new key.
+      if (t.name === 'accidental') return '';
+      return t.name === 'pitch' ? pitch(t, now) : harmony(t, now);
+    });
+    return withInstrument(again ? putKey(out, again) : out);
+  });
+}
+
+/** <for-part> says how its part is written: it is written that way now. */
+const withInstrument = (measure: string) =>
+  putFor(measure, tagsOf(measure, 'for-part'), (f) => { const t = tagsOf(f.inner, 'part-transpose')[0]; return t && !/<transpose[\s>]/.test(measure) ? `<transpose>${t.inner}</transpose>` : ''; });
+
+/** A key among a measure's attributes: after the divisions, before the rest. */
+function putKey(measure: string, key: string): string {
+  const a = tagsOf(measure, 'attributes')[0];
+  if (!a) return measure;
+  const d = tagsOf(a.inner, 'divisions')[0];
+  const at = a.from + a.open.length + (d?.to ?? 0);
+  return measure.slice(0, at) + key + measure.slice(at);
+}

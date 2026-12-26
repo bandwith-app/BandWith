@@ -4,6 +4,7 @@
  * "can't make it" on the gig, which shows admins "Find a deputy" as for any gig.
  */
 import React, { useState } from 'react';
+import { AboveButton } from '@/app/components/bw/AboveButton';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 import { PillButton } from '@/app/components/bw/Form';
 import { BwSheet } from '@/app/components/bw/Screen';
@@ -112,11 +113,13 @@ export const ResidencyAnswerBar: React.FC<ResidencyAnswerBarProps> = ({ seriesId
       className="flex flex-col gap-2.5 [@media(max-height:480px)_and_(min-width:640px)]:flex-row [@media(max-height:480px)_and_(min-width:640px)]:items-center [@media(max-height:480px)_and_(min-width:640px)]:gap-5"
       data-testid="residency-answer"
     >
+      <AboveButton>
       <div className="flex flex-col gap-1.5 min-w-0 flex-1">
         <h2 className="bw-label-md">{t('Are you in for the residency?')}</h2>
         <p className="bw-body-sm opacity-80">{t('Answer once for every night. You can still change a single night later.')}</p>
         {!picking && movedNote}
       </div>
+      </AboveButton>
       {/* Side by side when both labels fit, else one above the other: never past the button's edge. */}
       <div className="flex flex-wrap gap-2 [@media(max-height:480px)_and_(min-width:640px)]:flex-col [@media(max-height:480px)_and_(min-width:640px)]:shrink-0">
         <PillButton variant="primary" size="md" fullWidth={false} className="flex-1 min-w-max [@media(max-height:480px)_and_(min-width:640px)]:flex-none" onClick={() => send([])} disabled={busy}>

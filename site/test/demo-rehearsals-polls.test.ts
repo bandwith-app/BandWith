@@ -24,7 +24,7 @@ describe('rehearsal poll demo', () => {
     expect(tally([2], false, all).rows[2].map((v) => v.name)).toContain('Sara');
   });
 
-  it('counts None work as answered but not voted', () => {
+  it('counts None of these dates as answered but not voted', () => {
     const t = tally([], true, all);
     expect(t.voted).toBe(4);
     expect(t.answered).toBe(5);

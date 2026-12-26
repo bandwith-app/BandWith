@@ -31,6 +31,8 @@ export type HeroUi = {
 };
 
 const ico = (id: string) => `<svg class="ico" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+/** The tab bar's house: no page of the site has it in its sprite. */
+const HOME = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 11 12 4l9 7M6 10v10M18 10v10M10 20v-5M14 20v-5"/></svg>';
 /** The number on the screen that a note points to: on the screen's left edge, or its right (`r`). */
 const mark = (n: 1 | 2 | 3, side: 'l' | 'r' = 'l') => `<i class="hs-n hs-n--${n}${side === 'r' ? ' hs-n--r' : ''}" aria-hidden="true">${n}</i>`;
 /** Names, song titles and lyrics stay as written, in every language. */
@@ -57,12 +59,12 @@ export function pollHeroScreen(now: Date = new Date()) {
   const { days } = pollDays(now);
   return (
     head('Rehearsal poll · Active', 'Extra rehearsal next week') +
-    `<p class="hs-row">${mark(2)}<span class="hs-tag">Active</span><span>3 of 5 answered</span></p>` +
+    `<p class="hs-row">${mark(2)}<span>3 of 5 answered</span></p>` +
     `<p class="hs-m">Select the dates that work for you</p>` +
     `<div class="hs-dates">${mark(1)}${days.map((d, i) => date(i, d, '7:00 PM', [3, 1, 2][i], i !== 1)).join('')}</div>` +
     `<p class="hs-m hs-dim">Responses · Lock in a date</p>` +
     `<div class="hs-card hs-resp">${mark(3)}<div><p class="hs-resp__d"><b ${pollDay(0, days[0], 'label', dayLabel(days[0]))}</b><span class="hs-tag">Top pick</span></p><p class="hs-sub">7:00–10:00 PM · 3/5 available</p></div><span class="hs-btn hs-btn--lime">Lock in</span></div>` +
-    `<div class="hs-bar"><span class="hs-btn">None work</span><span class="hs-btn hs-btn--lime">${ico('check')}Done</span></div>`
+    `<div class="hs-bar"><span class="hs-btn">None of these dates</span><span class="hs-btn hs-btn--lime">${ico('check')}Done</span></div>`
   );
 }
 
@@ -71,9 +73,9 @@ export const HERO_UI: Record<string, HeroUi> = {
     from: 'gig-workspace-admin',
     alt: 'A gig on a phone: Hudson Valley Wedding at Glenwood Manor, Sat, Nov 21, 2026, load-in 3:00 PM, soundcheck 4:30 PM, show 8:30 PM, and Show readiness 5/6 with lyrics and charts to do',
     screen:
-      `<div class="hs-gig">${mark(1)}<p class="hs-tags"><span class="hs-tag hs-tag--ink">Gig</span><span class="hs-tag hs-tag--ink">Confirmed</span></p>` +
+      `<div class="hs-gig">${mark(1)}<p class="hs-tags"><span class="hs-tag hs-tag--ink">Gig</span><span class="hs-tag hs-tag--ink">Confirmed</span><span class="hs-tag hs-tag--ink">You’re in</span></p>` +
         `<p class="hs-t">Hudson Valley Wedding</p><p class="hs-m" data-i18n-skip>Glenwood Manor · 14 Orchard Rd</p><p class="hs-m hs-gig__when">Sat, Nov 21, 2026 · 8:30 PM–12:30 AM</p></div>` +
-      `<div class="hs-times hs-times--3">${mark(2)}<div><span class="hs-m">Load in</span><b>3:00 PM</b></div><div><span class="hs-m">Soundcheck</span><b>4:30 PM</b></div><div><span class="hs-m">Show</span><b>8:30 PM</b></div></div>` +
+      `<div class="hs-times hs-times--3">${mark(2)}<div><span class="hs-m">Load-in</span><b>3:00 PM</b></div><div><span class="hs-m">Soundcheck</span><b>4:30 PM</b></div><div><span class="hs-m">Show</span><b>8:30 PM</b></div></div>` +
       `<p class="hs-h">Show readiness · 5/6</p>` +
       `<ul class="hs-list hs-card">${mark(3)}` +
         `<li>${tick(true)}<span>Setlist · 8 songs</span></li>` +
@@ -88,15 +90,17 @@ export const HERO_UI: Record<string, HeroUi> = {
   },
   'quotes-contracts': {
     from: 'quote-client-confirmation',
-    alt: 'A quote on a phone: Client confirmation with Sent, Viewed and Discussing lit, and the client asking to add a DJ set after the band',
+    alt: 'A quote on a phone: the Northwind year-end gala, Discussing, the client asking to add a DJ set after the band, Reply, and What happened: opened by the client on Nov 14, sent on Nov 13',
     screen:
-      `<div class="hs-head hs-head--row"><p class="hs-t">Client confirmation</p><span class="hs-tag hs-tag--quote">Discussing</span></div>` +
-      `<ol class="hs-steps">${mark(1)}${['Sent', 'Viewed', 'Discussing', 'Accepted'].map((s, i) => `<li${i < 3 ? ' class="is-on"' : ''}><i></i><span class="hs-m">${s}</span></li>`).join('')}${mark(3, 'r')}</ol>` +
+      `<div class="hs-head">${mark(3, 'r')}<p class="hs-tags"><span class="hs-tag hs-tag--quote">Quote</span><span class="hs-tag hs-tag--quote">Discussing</span></p>` +
+        `<p class="hs-t">Year-end gala</p><p class="hs-m hs-dim" data-i18n-skip>Northwind Conferences · $4,700</p></div>` +
       `<div class="hs-card hs-convo"><p class="hs-m hs-dim">Conversation</p>` +
-        `<div class="hs-bubble">${mark(2)}<p>Could you add a DJ set after the band? We would like music until 1 AM.</p><p class="hs-m hs-dim">${keep('Northwind Conferences')} · Nov 29, 4:41 PM</p></div>` +
-        `<span class="hs-btn hs-btn--lime hs-btn--wide">${ico('arrow-up-right')}Send reply</span>` +
+        `<div class="hs-bubble">${mark(2)}<p>Could you add a DJ set after the band? We would like music until 1 AM.</p><p class="hs-m hs-dim">${keep('Northwind Conferences')} · Nov 16, 5:00 PM</p></div>` +
+        `<span class="hs-btn hs-btn--lime hs-btn--wide">${ico('message-circle')}Reply</span>` +
       `</div>` +
-      `<span class="hs-btn hs-btn--wide">${ico('bell')}Remind client</span>`,
+      `<div class="hs-card hs-log">${mark(1)}<p class="hs-m hs-dim">What happened</p>` +
+        [['Opened by the client', 'Nov 14'], ['Sent by WhatsApp', 'Nov 13']].map(([w, d]) => `<p><span>${w}</span><span class="hs-m hs-dim">${d}</span></p>`).join('') +
+      `</div>`,
     notes: notes(
       ['A link, sent your way', 'WhatsApp, text or email: the client opens it with no account.'],
       ['The client answers', 'Accept with a name, decline, or ask. You get a notification.'],
@@ -105,17 +109,18 @@ export const HERO_UI: Record<string, HeroUi> = {
   },
   money: {
     from: 'basics-home-admin',
-    alt: 'Fees and payouts on a phone after Hudson Valley Wedding: five musicians with their fees, Leo M. and Sara paid, and Pay next to the three still due',
+    alt: 'Fees and payouts on a phone after Hudson Valley Wedding: five musicians with their fees, Leo M. and Sara marked Received, three still owed, and Mark as sent',
     screen:
       head('Hudson Valley Wedding', 'Money', 'Sat, Nov 21 · Payouts due $1,020') +
       `<ul class="hs-pay">${mark(1)}` +
         [['LM', 'Leo M.', 'Bass', '$480', true], ['SA', 'Sara', 'Vocals', '$400', true], ['NI', 'Nico', 'Drums', '$420', false], ['TO', 'Tom', 'Guitar', '$420', false], ['LP', 'Lena P.', 'Keys', '$180', false]]
-          .map(([ini, n, r, fee, paid], i) => `<li${i === 1 ? ' class="is-you"' : ''}>${i === 1 ? mark(2, 'r') : ''}${avatar(ini as string)}<span><b data-i18n-skip>${n}</b><small>${r}</small></span><b class="hs-fee">${fee}</b><span class="hs-m${paid ? ' hs-dim' : ' hs-pay__go'}">${i === 2 ? mark(3) : ''}${paid ? 'Paid' : 'Pay'}</span></li>`).join('') +
-      `</ul>`,
+          .map(([ini, n, r, fee, paid], i) => `<li${i === 1 ? ' class="is-you"' : ''}>${i === 1 ? mark(2, 'r') : ''}${avatar(ini as string)}<span><b data-i18n-skip>${n}</b><small>${r}</small></span><b class="hs-fee">${fee}</b><span class="hs-m${paid ? ' hs-dim' : ' hs-pay__go'}">${paid ? 'Received' : 'Owed'}</span></li>`).join('') +
+      `</ul>` +
+      `<div class="hs-one">${mark(3)}<span class="hs-btn hs-btn--lime hs-btn--wide">Mark as sent</span></div>`,
     notes: notes(
       ['A fee per musician', 'Set on the gig, from each person’s default or the band’s rates.'],
-      ['Only your own fee', 'Sara sees her $400 and whether it’s paid. Nobody else’s.'],
-      ['Paid after the show', 'Tap Pay: it reads Sent, then Paid when the musician taps Received.'],
+      ['Only your own fee', 'Sara sees her $400 and whether it was sent. Nobody else’s.'],
+      ['Paid after the show', 'Mark as sent: each one reads Received when the musician says so.'],
     ),
   },
   'rehearsals-polls': {
@@ -123,7 +128,7 @@ export const HERO_UI: Record<string, HeroUi> = {
     alt: 'A rehearsal poll on a phone: Extra rehearsal next week, 3 of 5 answered, three dates to tap, and the top pick with Lock in',
     screen: pollHeroScreen(),
     notes: notes(
-      ['Members tap the days', 'Each one taps every date that works, or None work.'],
+      ['Members tap the days', 'Each one taps every date that works, or None of these dates.'],
       ['Answers come in live', 'Until the vote-by time an admin sets.'],
       ['An admin locks it in', 'The top pick becomes the rehearsal, on the calendar.'],
     ),
@@ -146,19 +151,18 @@ export const HERO_UI: Record<string, HeroUi> = {
   },
   songs: {
     from: 'music-reader',
-    alt: 'The song reader on a phone: Harbor Lights in A at 88 BPM, moved up to B on this phone on Lyrics & chords, the key control, and the first verse with chords above the words',
+    alt: 'A song on a phone: Harbor Lights at 88 BPM, moved from A up to B on this phone, the first verse with chords above the words, My key with minus and plus, and the tabs Lyrics and Chart with Chords on',
     screen:
       head('Velvet Static', keep('Harbor Lights')) +
-      `<p class="hs-pills">${mark(3)}<span>A</span><span>88 BPM</span><span>4/4</span><span>3:21</span></p>` +
-      `<p class="hs-tabs">${mark(1)}<span class="is-on">${ico('check')}Lyrics &amp; chords</span><span>Chart</span><span>Band notes</span></p>` +
-      `<div class="hs-key">${mark(2)}<span class="hs-round">−</span><b>B<small class="hs-m">+2</small></b><span class="hs-round">+</span><span class="hs-sub">Only your screen changes</span></div>` +
+      `<p class="hs-pills">${mark(3)}<span>B (+2)</span><span>88 BPM</span><span>4/4</span><span>3:21</span></p>` +
       `<div class="hs-lyr" data-i18n-skip><p class="hs-m hs-dim">Verse 1</p>` +
         `<p><b>B</b><b>F♯</b></p><p>Harbor lights are burning low</p>` +
         `<p><b>G♯m</b><b>E</b></p><p>Every boat is coming home</p></div>` +
-      `<span class="hs-btn hs-btn--lime hs-btn--wide">${ico('play')}Practice</span>`,
+      `<div class="hs-key">${mark(2)}<span class="hs-m">My key</span><span class="hs-round">−</span><b>B<small class="hs-m">+2</small></b><span class="hs-round">+</span></div>` +
+      `<div class="hs-foot">${mark(1)}<span class="hs-tag hs-tag--on">Lyrics</span><span class="hs-m hs-dim">Chart</span><span class="hs-tag hs-tag--line">${ico('check')}Chords</span><span class="hs-btn hs-btn--lime">${ico('play')}Play</span></div>`,
     notes: notes(
       ['Read it your way', 'Lyrics for the singer, chords for guitar, keys and bass.'],
-      ['Your key, your screen', 'Move the key with − and +. The band’s copy stays put.'],
+      ['Your key, your screen', 'My key moves with − and +. The band’s copy stays put.'],
       ['One library, kept by admins', 'Members suggest a change; an admin accepts it or not.'],
     ),
   },
@@ -167,7 +171,7 @@ export const HERO_UI: Record<string, HeroUi> = {
     alt: 'Live on a phone: song 1 of 11, Superstition, with September next, the chords of the verse and the chorus, and Prev, Play with the count-in at 100 BPM, and Next',
     screen:
       `<div class="hs-head"><p class="hs-m"><span data-i18n-skip>01/11</span></p><p class="hs-t">${keep('Superstition')}</p><p class="hs-m hs-dim">Next · ${keep('September')}</p></div>` +
-      `<p class="hs-row hs-row--set"><span class="hs-m">Chord chart</span>${mark(3, 'r')}<span class="hs-m hs-live"><i class="hs-led"></i>Live</span></p>` +
+      `<p class="hs-row hs-row--set"><span class="hs-m">Chord chart</span>${mark(3, 'r')}<span class="hs-m hs-live"><i class="hs-led"></i>Leading</span></p>` +
       `<ol class="hs-songs">` +
         `<li class="is-on"><span class="hs-m">Verse</span><b data-i18n-skip>E♭m · E♭m</b></li>` +
         `<li><span class="hs-m">Chorus</span><b data-i18n-skip>B♭7 · A♭7</b></li>` +
@@ -218,7 +222,7 @@ export const HERO_UI: Record<string, HeroUi> = {
     alt: 'Hudson Valley Wedding on Sara’s phone, a member: the call times, her own fee of $400 and the lineup, with no client, band fee or contract',
     screen:
       `<div class="hs-head">${mark(3, 'r')}<p class="hs-m hs-dim">Member · ${keep('Sara')}</p><p class="hs-t">Hudson Valley Wedding</p><p class="hs-m hs-dim" data-i18n-skip>Glenwood Manor · 14 Orchard Rd</p></div>` +
-      `<div class="hs-times hs-times--3"><div><span class="hs-m">Load in</span><b>3:00 PM</b></div><div><span class="hs-m">Soundcheck</span><b>4:30 PM</b></div><div><span class="hs-m">Show</span><b>8:30 PM</b></div></div>` +
+      `<div class="hs-times hs-times--3"><div><span class="hs-m">Load-in</span><b>3:00 PM</b></div><div><span class="hs-m">Soundcheck</span><b>4:30 PM</b></div><div><span class="hs-m">Show</span><b>8:30 PM</b></div></div>` +
       `<div class="hs-fee-card">${mark(1)}<p class="hs-m">Your fee</p><b>$400</b><span class="hs-btn hs-btn--lime hs-btn--wide">Payout details${ico('arrow-up-right')}</span></div>` +
       `<p class="hs-h">Lineup · 5/5</p>` +
       `<ul class="hs-list hs-card hs-lineup">${mark(2)}` +
@@ -232,10 +236,9 @@ export const HERO_UI: Record<string, HeroUi> = {
   },
   devices: {
     from: 'calendar-month',
-    alt: 'The calendar on a phone: November 2026 with the Rooftop Session, a rehearsal and Hudson Valley Wedding, the filters and the tab bar',
+    alt: 'The calendar on a phone: November 2026 with the Rooftop Session, a rehearsal and Hudson Valley Wedding, the buttons One week and Who’s free, and the tab bar',
     screen:
       `<div class="hs-head hs-head--row">${mark(1)}<div><p class="hs-m hs-dim"><i class="hs-led hs-led--red"></i>Velvet Static · Schedule</p><p class="hs-t">Calendar</p></div></div>` +
-      `<p class="hs-filters"><span class="is-on">${ico('check')}All 9</span><span>Gigs</span><span>Rehearsals</span><span>Possible gigs</span></p>` +
       `<p class="hs-h hs-h--sm">November 2026</p>` +
       `<div class="hs-month">${mark(2)}${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => `<span class="hs-m hs-dim">${d}</span>`).join('')}` +
         Array.from({ length: 21 }, (_, i) => {
@@ -244,7 +247,8 @@ export const HERO_UI: Record<string, HeroUi> = {
           return `<i class="hs-m${kind}">${n}</i>`;
         }).join('') +
       `</div>` +
-      `<p class="hs-tabbar">${mark(3)}<span class="is-on">${ico('calendar')}Calendar</span><span>${ico('message-circle')}Chat</span><span>${ico('sliders')}Settings</span></p>`,
+      `<p class="hs-filters"><span>${ico('chevron-up')}One week</span><span>${ico('users')}Who’s free</span></p>` +
+      `<p class="hs-tabbar">${mark(3)}<span>${HOME}Home</span><span class="is-on">${ico('calendar')}Calendar</span><span>${ico('message-circle')}Chat</span><span>${ico('sliders')}Settings</span></p>`,
     notes: notes(
       ['One account, any screen', 'Phone, tablet or browser: the same bands, gigs and rules.'],
       ['The layout fits the screen', 'One screen on a phone, two panes on a tablet or an open dual-screen phone.'],

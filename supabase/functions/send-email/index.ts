@@ -33,6 +33,7 @@ import {
 import { replyTo } from "../_shared/email-reply-to.ts";
 import { shownEmail } from "../_shared/chat-push.ts";
 import { bandNudgeVars, type NudgeBand } from "../_shared/band-nudge.ts";
+import { countToCome, NIGHT_COLUMNS, type NightRow, toCome, wallClock } from "../_shared/next-night.ts";
 import { subWithdrawnEmail, type SubWithdrawnRow } from "../_shared/sub-withdrawn.ts";
 import { rehearsalOff, subRehearsalEmail, type RehearsalEmailRow } from "../_shared/sub-rehearsal.ts";
 import { answerSubStop, subEmailIdempotencyKey, subUnsubscribeHeaders } from "../_shared/sub-email.ts";
@@ -276,21 +277,25 @@ const NUDGE_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 async function nudgeBand(admin: SupabaseClient, userId: string, bandId: string): Promise<NudgeBand | null> {
   const { data: membership } = await admin
     .from("band_members")
-    .select("role, is_active, left_at, bands(id, name)")
+    .select("role, is_active, left_at, bands(id, name, time_zone)")
     .eq("band_id", bandId)
     .eq("user_id", userId)
     .maybeSingle();
-  const m = membership as { role: string; is_active: boolean; left_at: string | null; bands: { id: string; name: string } | null } | null;
+  const m = membership as { role: string; is_active: boolean; left_at: string | null; bands: { id: string; name: string; time_zone: string | null } | null } | null;
   if (!m || m.role !== "admin" || !m.is_active || m.left_at || !m.bands?.name) return null;
-  const today = new Date().toISOString().slice(0, 10);
+  const now = wallClock(new Date(), m.bands.time_zone);
   const count = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
   const [members, upcomingGigs, setlists] = await Promise.all([
     count(admin.from("band_members").select("user_id", { count: "exact", head: true })
       .eq("band_id", bandId).eq("is_active", true).is("left_at", null)),
-    count(admin.from("events").select("id", { count: "exact", head: true })
-      .eq("band_id", bandId).eq("event_type", "gig").gte("event_date", today)),
+    // Read, not counted there: what repeats is dated on its first night, one called off is not to come.
+    admin.from("events").select(NIGHT_COLUMNS)
+      .eq("band_id", bandId).eq("event_type", "gig").or(toCome(now))
+      .then(({ data }) => (data ? countToCome(data as NightRow[], now) : null)),
     count(admin.from("setlists").select("id", { count: "exact", head: true }).eq("band_id", bandId)),
   ]);
+  // Not known: nobody is told to add a gig they may have.
+  if (upcomingGigs === null) return null;
   return { id: m.bands.id, name: oneLine(m.bands.name, 60), members, upcomingGigs, setlists };
 }
 

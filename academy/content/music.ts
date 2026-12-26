@@ -1102,7 +1102,7 @@ const music: AreaModule = {
             "When an admin corrects the words, your marks stay on theirs. If a word or a bar is gone, the pencil says how many marks were on it, with **Rub out**.",
             "Your marks are in your account: you find them on your other devices, and with no signal. In Live you read them; turning **My notes** off hides them.",
             "More to say? A longer text goes on in a note: see [[my-notes-and-files]].",
-            "The pages of a PDF or a photo can't be written on.",
+            "The pages of a PDF or photos take the pencil too: tap **Score** first. A mark stays on its page, also when an admin changes the order. If the page is taken away, the pencil says how many marks were on it.",
           ],
         },
       ],
