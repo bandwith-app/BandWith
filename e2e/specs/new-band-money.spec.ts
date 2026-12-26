@@ -35,6 +35,8 @@ async function asNewAccount(app: App) {
       sessionStorage.setItem('bw-e2e-new', '1');
       const d = JSON.parse(localStorage.getItem(k) || '{}');
       d.band_members = (d.band_members || []).filter((m: { user_id: string }) => m.user_id !== me);
+      // Nothing of their own either (songs, dates), or they land on their own Home.
+      d.bands = (d.bands || []).filter((b: { personal_owner?: string }) => b.personal_owner !== me);
       d.demo_deputy_gigs = [];
       d.band_deputies = (d.band_deputies || []).filter((x: { user_id?: string }) => x.user_id !== me);
       d.notifications = (d.notifications || []).filter((n: { user_id?: string }) => n.user_id !== me);

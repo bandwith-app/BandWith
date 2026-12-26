@@ -28,7 +28,7 @@ describe('words that are never cut', () => {
   });
   it('the role on a payout row and on the lineup', () => {
     expect(lineOf(payouts, '{memberRoleLabel(m.role, t)}')).not.toContain('truncate');
-    expect(lineOf(parts, ': memberRoleLabel(member.role, t)}', 1)).not.toContain('truncate');
+    expect(lineOf(parts, ': detail ?? memberRoleLabel(member.role, t)}', 1)).not.toContain('truncate');
   });
   it('Your turn’s "0 of 4 voted" and Next up’s "2 of 5 things ready": whole, on as many lines as they take', () => {
     expect(turn).not.toMatch(/truncate|line-clamp/);

@@ -261,6 +261,9 @@ export class Session {
             for (const m of d.band_members || []) if (m.user_id === me) m.role = 'member';
           } else {
             d.band_members = (d.band_members || []).filter((m: { user_id: string }) => m.user_id !== me);
+            // Nothing of their own either (songs, dates), or they land on their own Home.
+            d.bands = (d.bands || []).filter((b: { personal_owner?: string }) => b.personal_owner !== me);
+            d.events = (d.events || []).filter((e: { band_id?: string | null }) => e.band_id);
             if (role === 'noband') {
               d.demo_deputy_gigs = [];
               d.band_deputies = (d.band_deputies || []).filter((x: { user_id?: string }) => x.user_id !== me);

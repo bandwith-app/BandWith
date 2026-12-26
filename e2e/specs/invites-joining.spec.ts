@@ -55,6 +55,8 @@ async function asNewAccount(app: App) {
     ({ k, me }) => {
       const d = JSON.parse(localStorage.getItem(k) || '{}');
       d.band_members = (d.band_members || []).filter((m: { user_id: string }) => m.user_id !== me);
+      // Nothing of their own either (songs, dates), or they land on their own Home.
+      d.bands = (d.bands || []).filter((b: { personal_owner?: string }) => b.personal_owner !== me);
       d.demo_deputy_gigs = [];
       d.band_deputies = (d.band_deputies || []).filter((x: { user_id?: string }) => x.user_id !== me);
       d.notifications = (d.notifications || []).filter((n: { user_id?: string }) => n.user_id !== me);
@@ -81,6 +83,9 @@ test('220: joining from an invite shows the name and instrument typed for them @
       const band = d.bands[0];
       const marta = d.profiles.find((p: { email: string }) => p.email === 'marta@example.com');
       d.band_members = d.band_members.filter((m: { user_id: string }) => m.user_id !== me);
+      // Nothing of their own either (songs, dates), or they land on their own Home.
+      d.bands = (d.bands || []).filter((b: { personal_owner?: string }) => b.personal_owner !== me);
+      d.events = (d.events || []).filter((e: { band_id?: string | null }) => e.band_id);
       for (const m of d.band_members) if (m.user_id === marta.id && m.band_id === band.id) m.role = 'admin';
       for (const p of d.profiles) if (p.id === me) Object.assign(p, { full_name: '', instrument: null, user_mode: null, role: 'member' });
       d.demo_deputy_gigs = [];

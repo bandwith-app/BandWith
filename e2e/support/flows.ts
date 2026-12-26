@@ -395,6 +395,9 @@ export async function leaveBand(app: App, keepDeputyGigs: boolean) {
     ({ k, me, keep }) => {
       const d = JSON.parse(localStorage.getItem(k) || '{}');
       d.band_members = (d.band_members || []).filter((m: { user_id: string }) => m.user_id !== me);
+      // Nothing of their own either (songs, dates), or they land on their own Home.
+      d.bands = (d.bands || []).filter((b: { personal_owner?: string }) => b.personal_owner !== me);
+      d.events = (d.events || []).filter((e: { band_id?: string | null }) => e.band_id);
       if (!keep) {
         d.demo_deputy_gigs = [];
         d.band_deputies = (d.band_deputies || []).filter((x: { user_id?: string }) => x.user_id !== me);

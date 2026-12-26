@@ -222,6 +222,10 @@ export const deputySteps = stepsFor(deputy, {
         const k = 'bw-demo-db-v7';
         const d = JSON.parse(localStorage.getItem(k) || '{}');
         d.band_members = (d.band_members || []).filter((m: { user_id: string }) => m.user_id !== me);
+        // Nothing of their own either (songs, dates), or they land on their own Home.
+        d.bands = (d.bands || []).filter((b: { personal_owner?: string }) => b.personal_owner !== me);
+        d.events = (d.events || []).filter((e: { band_id?: string | null }) => e.band_id);
+        for (const p of d.profiles || []) if (p.id === me) p.user_mode = null;
         localStorage.setItem(k, JSON.stringify(d));
         for (const key of Object.keys(localStorage)) if (key.startsWith('bw:')) localStorage.removeItem(key);
         localStorage.setItem('bw-role-tour-seen:deputy', '1');
