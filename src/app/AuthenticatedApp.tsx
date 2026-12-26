@@ -321,7 +321,8 @@ import { MapsChooserHost } from '@/app/components/ui/MapsLink';
 import { PlanLimitSheet } from '@/app/components/plans/PlanLimitSheet';
 import { personName, personFirstName, personInitials } from "@/lib/personName";
 import { directChatName } from "@/lib/formerMember";
-import { t, useLocale, dateName, intlLocale, clockTime } from "@/lib/i18n";
+import { t, useLocale, dateName, intlLocale } from "@/lib/i18n";
+import { chatListTime } from "@/lib/chatListTime";
 import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from "@/lib/services/eventTasks";
 import { findTodoOn, haveTodoOn } from "@/lib/services/myTodos";
 import { listTodoDrafts, formTaskDrafts } from '@/lib/todos';
@@ -3157,17 +3158,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         .toUpperCase() || "C";
 
       const lastTime = chat.last_message?.created_at ? new Date(chat.last_message.created_at) : new Date(chat.created_at);
-      const diffMs = Date.now() - lastTime.getTime();
-      const diffMins = Math.floor(diffMs / 60000);
-      const diffHours = Math.floor(diffMs / 3600000);
-      const diffDays = Math.floor(diffMs / 86400000);
-
-      let timeStr = t("now");
-      if (diffDays > 7) timeStr = lastTime.toLocaleDateString(intlLocale(), { month: "short", day: "numeric" });
-      else if (diffDays > 1) timeStr = dateName(lastTime, { weekday: 'short' });
-      else if (diffDays === 1) timeStr = t("Yesterday");
-      else if (diffHours > 0) timeStr = clockTime(lastTime);
-      else if (diffMins > 0) timeStr = t("{count} min", { count: diffMins });
+      const timeStr = chatListTime(lastTime);
 
       const bandName = currentBandName || "";
       let subtitle = "";

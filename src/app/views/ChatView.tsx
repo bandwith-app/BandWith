@@ -32,6 +32,7 @@ import { useBlockedIds } from '@/lib/blockedPeople';
 import { useRailSearch } from '@/lib/railActions';
 import { SwipeRow } from '@/app/components/bw/SwipeRow';
 import { useT, intlLocale } from '@/lib/i18n';
+import { daysSince } from '@/lib/chatListTime';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { FORM_DRAFTS_CHANGED, formDraftKey, readFormDraft } from '@/lib/formDraft';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
@@ -273,10 +274,8 @@ export const ChatView: React.FC<ChatViewProps> = ({
   const formatResultDate = (dateString?: string) => {
     if (!dateString) return '';
     const date = new Date(dateString);
-    const now = new Date();
-    const diff = now.getTime() - date.getTime();
-    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-    if (days === 0) return t('Today');
+    const days = daysSince(date);
+    if (days < 1) return t('Today');
     if (days === 1) return t('Yesterday');
     if (days < 7) return t('{count}d ago', { count: days });
     return date.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
