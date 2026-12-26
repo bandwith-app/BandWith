@@ -5,6 +5,7 @@ import { useT } from '@/lib/i18n';
 import { ownOnWords, signsOnWords, type Sign, type SignsOnWords } from '@/lib/songPage/bandSigns';
 import { signText, waitText } from '@/lib/songPage/signWords';
 import { wordsOf } from '@/lib/songPage/drawnWords';
+import { inksOnLines, inkVar, type Ink, type Inks, type LineInks, type Tint } from '@/lib/songPage/inks';
 import { cn } from './utils';
 
 /**
@@ -19,6 +20,10 @@ export interface BandOver {
   chart?: SongChart | null;
   /** The signs on the words: a song with no chart, or the ones with no bar in it. */
   signs?: Sign[];
+  /** The colors of single words and of their chords. */
+  tints?: Tint[];
+  /** The colors of the whole song: its chords, and the line under each style. */
+  inks?: Inks;
 }
 interface Scope {
   band?: BandOver | null;
@@ -32,6 +37,17 @@ export const SongOverScope: React.FC<Scope & { children: React.ReactNode }> = ({
   const value = React.useMemo(() => ({ band: band === undefined ? outer.band : band, over: over === undefined ? outer.over : over }), [band, over, outer]);
   return <ScopeContext.Provider value={value}>{children}</ScopeContext.Provider>;
 };
+
+/** The song's own colors, for everything drawn inside. */
+export const inkStyle = (inks?: Inks) =>
+  Object.fromEntries(Object.entries(inks ?? {}).flatMap(([k, v]) => (v ? [[k === 'chords' ? '--chord-ink' : `--voice-${k}`, inkVar(v as Ink)]] : []))) as React.CSSProperties;
+/** The band's colors on the words being drawn, line by line. */
+export function useBandInks(lyrics: string): { any: boolean; inks?: Inks; lines?: Map<string, LineInks> } {
+  const { band } = React.useContext(ScopeContext);
+  const tints = band?.tints;
+  const inks = band?.inks;
+  return React.useMemo(() => ({ any: !!tints?.length || !!inks?.chords, inks, lines: tints?.length ? inksOnLines(tints, lyrics) : undefined }), [tints, inks, lyrics]);
+}
 
 export interface SongOverPlace {
   /** What the layer covers, exactly: a place on screen less this one's corner is a place in the layer. */

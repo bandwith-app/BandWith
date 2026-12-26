@@ -8,9 +8,9 @@ import { boxInset } from '@/lib/boxInset';
 import { useT } from '@/lib/i18n';
 import type { SongChart } from '@/lib/ireal';
 import { chartSectionChords, copySectionChords, matchChartSection, normalizeLyrics, parseLine, proposeChordsFromChart, textSections, type TextSection } from '@/lib/songFormat';
-import { sameMarks, signsNow, tintsNow, withSigns, withTints, type BandMarks, type SignMark } from '@/lib/songPage/bandMarks';
+import { sameMarks, signsNow, tidy as tidyMarks, tintsNow, withSigns, withTints, type BandMarks, type SignMark } from '@/lib/songPage/bandMarks';
 import { said, signAt, signsOf, signToks, withSign, type Sign } from '@/lib/songPage/bandSigns';
-import { tintsOf, tintToks } from '@/lib/songPage/inks';
+import { inkVar, tintAt, tintsOf, tintToks, withTint, type Ink } from '@/lib/songPage/inks';
 import { caretAt, emptyName, hide, isName as isHead, settle } from '@/lib/songPage/shownWords';
 import { signText } from '@/lib/songPage/signWords';
 import { change, compose, open, ownLines, paste, placed, section, taken, voicesOf, type Edited, type Model, type Tok } from '@/lib/songPage/words';
@@ -105,6 +105,10 @@ export interface WordsBox {
   /** The voice all of them have. */
   voice: VoicePart | null;
   setVoice: (v: VoiceTag) => void;
+  /** The color of the words selected; null: none is. `now` undefined: none, or not the same on all. */
+  ink: { now?: Ink; set: (ink?: Ink) => void } | null;
+  /** The color of the chord picked, and of all the song's chords; null: no chord is picked. */
+  chordInk: { one?: Ink; all?: Ink; /** Absent in a line of chords: they are colored together. */ setOne?: (ink?: Ink) => void; setAll: (ink?: Ink) => void } | null;
   /** Selects the caret's line, or the section from its name. */
   selectHere: () => void;
   addSection: (name: string) => void;
@@ -426,7 +430,7 @@ export function useWordsBox({
 
   // ── The voices ──
   const wordsIn = ([a, z]: [number, number]) =>
-    voicesOn && z > a
+    z > a
       ? lines.flatMap((l, i) => {
           if (!parsed[i] || parsed[i]!.row || !l.trim() || starts[i] + l.length <= a || starts[i] >= z) return [];
           const on = wordAt(i).flatMap((w, k) => (w.s < z && w.e > a ? [k] : []));
@@ -446,6 +450,27 @@ export function useWordsBox({
     for (const p of on) next[p.i] = setLineVoice(next[p.i], to, { from: p.from, to: p.to });
     onChange(next.join('\n'));
   };
+  // ── The band's colors ──
+  const tints = React.useMemo(() => tintsNow(marks, text), [marks, text]);
+  const putTints = (at: { l: number; w: number }[], what: 'c' | 'k', ink?: Ink) => onChange(text, false, withTints(marks, text, withTint(tints.tints, at, what, ink), tints.lost));
+  const inked = picks.flatMap((p) => p.now.map((_, k) => ({ l: nth(p.i), w: p.from + k })));
+  const inksThere = new Set(inked.map((x) => tintAt(tints.tints, x.l, x.w)?.c));
+  const ink = inked.length ? { now: inksThere.size === 1 ? [...inksThere][0] : undefined, set: (to?: Ink) => putTints(inked, 'c', to) } : null;
+  const chordAt = placer.picked && parsed[placer.picked.line] ? placer.picked : null;
+  const onRow = !!chordAt && !!parsed[chordAt.line]!.row;
+  const its = chordAt && !onRow && chordAt.word >= 0 && parsed[chordAt.line]!.words[chordAt.word]?.chords.length ? { l: nth(chordAt.line), w: chordAt.word } : null;
+  const chordInk = its || onRow
+    ? {
+        one: its ? tintAt(tints.tints, its.l, its.w)?.k : undefined,
+        all: marks?.inks?.chords,
+        ...(its ? { setOne: (to?: Ink) => putTints([its], 'k', to) } : {}),
+        // All means all: the ones colored on their own take it too.
+        setAll: (to?: Ink) => {
+          const bare = withTints(marks, text, tints.tints.flatMap(({ k: _k, ...x }) => (x.c ? [x] : [])), tints.lost.flatMap(({ k: _k, ...x }) => (x.c ? [x] : [])));
+          onChange(text, false, tidyMarks({ ...bare, inks: { ...bare?.inks, chords: to } }));
+        },
+      }
+    : null;
   const selectHere = (): [number, number] => {
     const i = lineAt(sel[0]);
     let from = i;
@@ -661,6 +686,7 @@ export function useWordsBox({
 
   // ── Drawing ──
   const caretLine = focused && !placing ? lineAt(sel[0]) : -1;
+  const inkOf = (line: number, word: number) => tintAt(tints.tints, nth(line), word);
   const writingRow = parsed[caretLine]?.row ? caretLine : -1;
   const face = cn(
     'm-0 p-0 text-[20px] font-medium tracking-[-0.005em] whitespace-pre-wrap [overflow-wrap:break-word] [word-break:normal]',
@@ -669,7 +695,8 @@ export function useWordsBox({
   const words = React.useMemo(
     () =>
       lines.map((l, i) => {
-        const v = voices[i];
+        const colored = l.trim() ? tints.tints.filter((x) => x.l === nth(i)) : [];
+        const v = voices[i] ?? (colored.some((x) => x.c) ? wordAt(i).map(() => 'lead' as const) : undefined);
         let bits: React.ReactNode = l;
         if (isHead(l))
           bits = (
@@ -678,7 +705,7 @@ export function useWordsBox({
             </span>
           );
         // A line of chords reads as on the page, C G Am F: its brackets show only while it is being written.
-        else if (parsed[i]?.row) bits = l.split(/([[\]♪]+)/).map((x, k) => (k % 2 ? <span key={k} data-quiet={i === writingRow || undefined} data-unseen={i !== writingRow || undefined}>{x}</span> : x));
+        else if (parsed[i]?.row) bits = <span className="bw-row-ink">{l.split(/([[\]♪]+)/).map((x, k) => (k % 2 ? <span key={k} data-quiet={i === writingRow || undefined} data-unseen={i !== writingRow || undefined}>{x}</span> : x))}</span>;
         else if (v) {
           const out: React.ReactNode[] = [];
           let at = 0;
@@ -695,7 +722,8 @@ export function useWordsBox({
               run = { v: v[k], bits: [], from: w.index! };
             } else if (gap) run.bits.push(gap);
             // The styled word lies over the plain one, which keeps the place the caret knows.
-            run.bits.push(<span key={w.index} data-w={w[0]}>{w[0]}</span>);
+            const c = colored.find((x) => x.w === k)?.c;
+            run.bits.push(<span key={w.index} data-w={w[0]} className={c && 'bw-ink'} style={c && ({ '--ink': inkVar(c) } as React.CSSProperties)}>{w[0]}</span>);
             at = w.index! + w[0].length;
           });
           close();
@@ -709,7 +737,8 @@ export function useWordsBox({
           </React.Fragment>
         );
       }),
-    [lines, starts, voices, visible, parsed, writingRow, t],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [lines, starts, voices, visible, parsed, writingRow, tints, t],
   );
   const walkBoxes = (e: React.KeyboardEvent<HTMLButtonElement>, what: string) => {
     const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -822,7 +851,7 @@ export function useWordsBox({
                 aria-label={t('Chord {chord}', { chord: b.label })}
                 tabIndex={!placing && b.key === firstChord ? 0 : -1}
                 className={cn('absolute pointer-events-auto touch-none select-none flex items-end min-w-[28px] h-7 px-1 pb-[3px] rounded-[6px] text-[13px] leading-none font-bold whitespace-nowrap hover:bg-foreground/10', drag?.moved && drag.from.key === b.key && 'opacity-30')}
-                style={{ left: b.x - 4, top: b.y }}
+                style={{ left: b.x - 4, top: b.y, color: inkVar(b.word >= 0 ? inkOf(b.line, b.word)?.k : undefined) ?? 'var(--chord-ink, inherit)' }}
                 onKeyDown={(e) => walkBoxes(e, CHORDS)}
                 onPointerDown={(e) => {
                   e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -958,6 +987,8 @@ export function useWordsBox({
     selected: picks.length > 0,
     voice,
     setVoice,
+    ink,
+    chordInk,
     selectHere,
     addSection,
     sectionNames: NAMES,

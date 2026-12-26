@@ -18,6 +18,8 @@ export const CHORDS_KEY = 'bw-song-chords';
 const REPEATS_KEY = 'bw-song-repeats';
 /** What the band wrote on the songs (signs, styles, colors); 'off': the words and the chords alone. */
 export const BAND_MARKS_KEY = 'bw-song-band-marks';
+/** Chord shapes with the words, on every song; 'on': this person wants them. */
+export const GUITAR_KEY = 'bw-song-guitar';
 export const HABIT_KEY = 'bw-song-habit';
 /** How many times this person opened the menus themselves. */
 export const MENUS_KEY = 'bw-song-menus';
@@ -27,7 +29,7 @@ const DIGITAL_KEY = 'bw-song-view-digital';
 /** When something was last chosen here, and whose choices these are. */
 const AT_KEY = 'bw-song-prefs-at';
 const OWNER_KEY = 'bw-song-prefs-of';
-const PLAIN = { opens: OPENS_KEY, chords: CHORDS_KEY, live: LIVE_KEY, digital: DIGITAL_KEY, repeats: REPEATS_KEY, band: BAND_MARKS_KEY } as const;
+const PLAIN = { opens: OPENS_KEY, chords: CHORDS_KEY, live: LIVE_KEY, digital: DIGITAL_KEY, repeats: REPEATS_KEY, band: BAND_MARKS_KEY, guitar: GUITAR_KEY } as const;
 const ALL = [...Object.values(PLAIN), HABIT_KEY, MENUS_KEY, AT_KEY];
 /** The choices kept here changed from outside this page: read them again. */
 export const SONG_PREFS = 'bw:song-prefs';
@@ -89,6 +91,15 @@ const bandMarks = () => get(BAND_MARKS_KEY) !== 'off';
 export const useBandMarks = (): boolean => React.useSyncExternalStore(onPrefs, bandMarks, () => true);
 export const keepBandMarks = (on: boolean) => {
   put(BAND_MARKS_KEY, on ? null : 'off');
+  songPrefsChanged();
+  window.dispatchEvent(new Event(SONG_PREFS));
+};
+
+const guitarChords = () => get(GUITAR_KEY) === 'on';
+/** The shapes of a song's chords with its words, on every song, whatever the band shows. */
+export const useGuitarChords = (): boolean => React.useSyncExternalStore(onPrefs, guitarChords, () => false);
+export const keepGuitarChords = (on: boolean) => {
+  put(GUITAR_KEY, on ? 'on' : null);
   songPrefsChanged();
   window.dispatchEvent(new Event(SONG_PREFS));
 };

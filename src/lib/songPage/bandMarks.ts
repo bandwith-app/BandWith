@@ -275,4 +275,4 @@ export function mergeMarks(base: BandMarks | null, mine: BandMarks | null, their
 
 /** Is anything of the band's on the song, besides the styles in its words. */
 export const hasMarks = (song: { chart?: SongChart | null; marks?: BandMarks | null }): boolean =>
-  hasSigns(song.chart) || !!song.marks?.signs?.length || !!song.marks?.tints?.length || !!song.marks?.inks;
+  hasSigns(song.chart) || !!song.marks?.signs?.length || !!song.marks?.tints?.length || !!song.marks?.inks || !!song.marks?.showShapes;

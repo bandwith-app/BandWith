@@ -116,6 +116,10 @@
 .bw-words-drawn [data-unseen] {
   opacity: 0;
 }
+/* It is all chords: it takes their color. */
+.bw-words-drawn .bw-row-ink {
+  color: var(--chord-ink, inherit);
+}
 /* The band's styles as on the page (band-styles.css), without moving a letter: "All" is
    thicker, not wider. */
 .bw-words-drawn .bw-voice-all {

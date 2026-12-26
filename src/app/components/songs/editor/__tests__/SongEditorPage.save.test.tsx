@@ -679,3 +679,108 @@ describe('what the band writes on the song (block 9)', () => {
     expect(save().getAttribute('aria-disabled')).toBe('true');
   });
 });
+
+describe('the song’s colors and its chord shapes, on a big screen (block 15)', () => {
+  const WORDS = '# Verse 1\n[G]Paper lamps on [D]Canal\n[G]Slow, conductor, slow';
+  const words = () => screen.getByRole('textbox', { name: 'Lyrics' }) as HTMLTextAreaElement;
+  const select = (what: string) => {
+    const box = words();
+    act(() => box.focus());
+    const i = box.value.indexOf(what);
+    act(() => box.setSelectionRange(i, i + what.length));
+    fireEvent.keyUp(box);
+  };
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  const dots = (name: string) => within(screen.getByRole('group', { name }));
+  const saved = async () => {
+    await pressSave();
+    await waitFor(() => expect(db.writes).toHaveLength(1));
+    return db.writes[0];
+  };
+  beforeEach(() => document.documentElement.setAttribute('data-bw-wide', ''));
+  afterEach(() => document.documentElement.removeAttribute('data-bw-wide'));
+
+  it('words selected take a color, drawn at once; the words stay as they are', async () => {
+    open({ lyrics: WORDS, band_marks: null }, 'words');
+    expect(dots('Color of the words').getByRole('button', { name: 'Blue' })).toHaveAttribute('aria-disabled', 'true');
+    select('lamps on');
+    fireEvent.click(dots('Color of the words').getByRole('button', { name: 'Blue' }));
+    expect(dots('Color of the words').getByRole('button', { name: 'Blue' })).toHaveAttribute('aria-pressed', 'true');
+    expect([...document.querySelectorAll('.bw-words-drawn .bw-ink')].map((e) => e.textContent)).toEqual(['lamps', 'on']);
+    select('on');
+    fireEvent.click(dots('Color of the words').getByRole('button', { name: 'No color' }));
+    const w = await saved();
+    expect(w.band_marks).toEqual({ tints: [{ a: 'paper lamps on canal|0|1', w: 'lamps', l: 1, c: 'blue' }] });
+    expect(w.lyrics).toBeUndefined();
+  });
+
+  it('a color goes with its word when another is typed before it', async () => {
+    open({ lyrics: WORDS, band_marks: { tints: [{ a: 'paper lamps on canal|0|1', w: 'lamps', l: 1, c: 'blue' }] } }, 'words');
+    const box = words();
+    act(() => box.focus());
+    const next = box.value.replace('Paper ', 'Paper old ');
+    fireEvent.change(box, { target: { value: next, selectionStart: next.indexOf('old') + 4 } });
+    const w = await saved();
+    expect(w.lyrics).toContain('old lamps');
+    expect(w.band_marks.tints).toEqual([{ a: 'paper old lamps on canal|0|2', w: 'lamps', l: 1, c: 'blue' }]);
+  });
+
+  it('one chord, or all of them: the one colored alone takes it too', async () => {
+    open({ lyrics: WORDS, band_marks: null }, 'words');
+    fireEvent.click(document.querySelector('[data-chord="1:3:0"]')!);
+    fireEvent.click(dots('Color of this chord').getByRole('button', { name: 'Wine' }));
+    expect(dots('Color of this chord').getByRole('button', { name: 'Wine' })).toHaveAttribute('aria-pressed', 'true');
+    press('All the chords');
+    fireEvent.click(dots('Color of all the chords').getByRole('button', { name: 'Olive' }));
+    expect((await saved()).band_marks).toEqual({ inks: { chords: 'olive' } });
+  });
+
+  it('a style’s color, chosen with its name', async () => {
+    open({ lyrics: WORDS, band_marks: null }, 'words');
+    press('Name the styles');
+    fireEvent.click(dots('Color of Backing').getByRole('button', { name: 'Teal' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Styles' })).getByRole('button', { name: 'Done' }));
+    expect((await saved()).band_marks).toEqual({ inks: { bv: 'teal' } });
+  });
+
+  it('shapes: the next one, shown in the song; back to the words, and Undo', async () => {
+    open({ lyrics: WORDS, band_marks: null }, 'words');
+    press('Shapes');
+    expect([...document.querySelectorAll('[data-chord-card]')].map((e) => e.getAttribute('data-chord-card'))).toEqual(['G', 'D']);
+    press('Next shape, G');
+    fireEvent.click(screen.getByRole('switch', { name: 'Show the shapes in the song' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Show the shapes in the song' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Show the shapes in the song' }));
+    press('Back to the words');
+    expect(words()).toBeInTheDocument();
+    const { band_marks } = await saved();
+    expect(band_marks.showShapes).toBe(true);
+    expect(Object.keys(band_marks.shapes)).toEqual(['G']);
+  });
+
+  it('a shape drawn by hand, and the app’s again: nothing left to save', () => {
+    open({ lyrics: WORDS, band_marks: null }, 'words');
+    press('Shapes');
+    press('Draw G by hand');
+    const sheet = () => within(screen.getByRole('dialog', { name: 'G' }));
+    fireEvent.click(sheet().getByRole('button', { name: 'Fret 5, string 1' }));
+    fireEvent.click(sheet().getByRole('button', { name: 'Use this' }));
+    expect(screen.getByText('Yours')).toBeInTheDocument();
+    expect(save().getAttribute('aria-disabled')).toBeNull();
+    press('Draw G by hand');
+    fireEvent.click(sheet().getByRole('button', { name: 'The app’s shape' }));
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('on a phone they aren’t chosen, and what is there stays', async () => {
+    document.documentElement.removeAttribute('data-bw-wide');
+    const marks = { inks: { chords: 'olive' }, shapes: { G: '355433' }, showShapes: true };
+    open({ lyrics: WORDS, band_marks: marks }, 'words');
+    expect(screen.queryByRole('button', { name: 'Shapes' })).toBeNull();
+    expect(document.querySelector('[data-swatches]')).toBeNull();
+    tab('Details');
+    type('Title', 'Canal');
+    const w = await saved();
+    expect(w.band_marks).toBeUndefined();
+  });
+});

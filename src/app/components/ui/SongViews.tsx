@@ -24,7 +24,7 @@ import { SONG_PREFS, songPrefsChanged, useBandMarks, useRepeatSigns } from '@/li
 import { hasRoad, writtenOut } from '@/lib/songPage/play';
 import { LyricsText } from './LyricsViewer';
 import { useTranspose } from './Transpose';
-import { signsNow } from '@/lib/songPage/bandMarks';
+import { signsNow, tintsNow } from '@/lib/songPage/bandMarks';
 import { hasPhrases, hasSigns, withoutHolds, withoutSigns } from '@/lib/songPage/charts';
 import { SongOverScope } from './SongOver';
 import { StyleNamesProvider } from './VoiceParts';
@@ -242,7 +242,9 @@ export const SongBody: React.FC<SongBodyProps> = (p) => {
   const { lyrics, chart, marks } = p.song;
   const bare = React.useMemo(() => (v2 && !on && chart ? withoutSigns(chart) : chart), [v2, on, chart]);
   const signs = React.useMemo(() => (v2 && on ? signsNow(marks, lyrics).signs : []), [v2, on, marks, lyrics]);
-  const band = React.useMemo(() => (v2 && (bare || signs.length) ? { chart: on || !bare ? bare : withoutHolds(bare), signs } : null), [v2, on, bare, signs]);
+  const tints = React.useMemo(() => (v2 && on ? tintsNow(marks, lyrics).tints : []), [v2, on, marks, lyrics]);
+  const inks = v2 && on ? marks?.inks : undefined;
+  const band = React.useMemo(() => (v2 && (bare || signs.length || tints.length || inks) ? { chart: on || !bare ? bare : withoutHolds(bare), signs, tints, inks } : null), [v2, on, bare, signs, tints, inks]);
   const song = React.useMemo(() => (bare === chart ? p.song : { ...p.song, chart: bare }), [bare, chart, p.song]);
   return (
     <StyleNamesProvider value={v2 ? marks?.names : null}>

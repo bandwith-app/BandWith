@@ -1,5 +1,5 @@
 import React from 'react';
-import { Music2, Pencil, Plus } from '@/app/components/icons';
+import { LayoutGrid, Music2, Pencil, Plus } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { IconButton } from '@/app/components/bw/Screen';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
@@ -13,6 +13,7 @@ import { signText } from '@/lib/songPage/signWords';
 import { VOICE_TAGS } from '@/lib/voiceParts';
 import { SideRow } from './parts';
 import { Segments, SignPad } from './SignPad';
+import { Swatches } from './Swatches';
 import type { WordsBox } from './useWordsBox';
 
 const CHIP = 'h-11 px-4 rounded-full bw-label-sm shrink-0 border whitespace-nowrap flex items-center gap-2';
@@ -143,7 +144,7 @@ export const WordsBar: React.FC<{ words: WordsBox; onNames: () => void }> = ({ w
 };
 
 /** On a big screen the tools stay over the page. */
-export const WordsTools: React.FC<{ words: WordsBox; onNames: () => void }> = ({ words, onNames }) => {
+export const WordsTools: React.FC<{ words: WordsBox; onNames: () => void; onShapes: () => void }> = ({ words, onNames, onShapes }) => {
   const t = useT();
   const voicesOn = useFlag('voice_parts');
   const [adding, setAdding] = React.useState(false);
@@ -155,6 +156,7 @@ export const WordsTools: React.FC<{ words: WordsBox; onNames: () => void }> = ({
           <Plus className="w-4 h-4" aria-hidden />
           {t('Section')}
         </button>
+        <ShapesButton onClick={onShapes} />
         {/* Who sings, together: on a narrow pane they are the second row. */}
         {voicesOn && (
           <div className="flex flex-wrap items-center gap-2">
@@ -162,9 +164,47 @@ export const WordsTools: React.FC<{ words: WordsBox; onNames: () => void }> = ({
             <AcademyHelpButton article="mark-voice-parts" size="sm" />
           </div>
         )}
+        {/* One place for the colors: the words selected, or the chord picked. */}
+        {words.chordInk && !words.signing ? (
+          <ChordInks chordInk={words.chordInk} />
+        ) : (
+          <div className="flex flex-wrap items-center gap-x-1" data-word-inks>
+            <span className="bw-label-sm text-muted-foreground mr-1">{t('Color of the words')}</span>
+            <Swatches label={t('Color of the words')} value={words.ink?.now} off={!words.ink || words.placing} onPick={(ink) => words.ink?.set(ink)} />
+          </div>
+        )}
       </div>
       {adding && !words.placing && <Sections words={words} onDone={() => setAdding(false)} className="flex flex-wrap gap-2" />}
       <LostChords lost={words.lost} />
+    </div>
+  );
+};
+
+/** Opens the chord shapes in the place of the words, or of the chart. */
+export const ShapesButton: React.FC<{ onClick: () => void }> = ({ onClick }) => {
+  const t = useT();
+  return (
+    <button type="button" data-shapes-button onClick={onClick} className={cn(CHIP, 'border-border')}>
+      <LayoutGrid className="w-4 h-4" aria-hidden />
+      {t('Shapes', { context: 'chords' })}
+    </button>
+  );
+};
+
+/** The color of the chord picked, or of all of them. */
+const ChordInks: React.FC<{ chordInk: NonNullable<WordsBox['chordInk']> }> = ({ chordInk }) => {
+  const t = useT();
+  const [every, setEvery] = React.useState(false);
+  const all = every || !chordInk.setOne;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-chord-inks>
+      <span className="bw-label-sm text-muted-foreground">{t('Color')}</span>
+      {chordInk.setOne ? (
+        <Segments value={all ? 'all' : 'one'} onChange={(v) => setEvery(v === 'all')} tabs={[['one', t('This chord')], ['all', t('All the chords')]]} />
+      ) : (
+        <span className="bw-label-sm">{t('All the chords')}</span>
+      )}
+      <Swatches label={all ? t('Color of all the chords') : t('Color of this chord')} value={all ? chordInk.all : chordInk.one} onPick={all ? chordInk.setAll : chordInk.setOne!} />
     </div>
   );
 };

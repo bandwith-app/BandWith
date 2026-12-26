@@ -132,7 +132,7 @@ export const EditorWords: React.FC<{
           </p>
         )}
         {has && onChart && <OpenRow icon={<Upload />} label={t('Add a chart', { context: 'song' })} hint={t('To read by bars: iReal Pro or MusicXML')} onClick={onChart} />}
-        {naming && <StylesSheet names={draft.marks?.names ?? null} onNames={(names) => onMarks(tidy({ ...draft.marks, names }))} onClose={() => onNaming(false)} />}
+        {naming && <StylesSheet names={draft.marks?.names ?? null} inks={draft.marks?.inks} colors={wide} onSet={(to) => onMarks(tidy({ ...draft.marks, ...to }))} onClose={() => onNaming(false)} />}
       </div>
     </VoiceAssignmentScope>
   );

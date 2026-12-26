@@ -62,6 +62,8 @@ export interface SongSetupProps {
   repeats?: { on: boolean; set: (on: boolean) => void } | null;
   /** The band wrote something on this song: signs, styles, colors. */
   band?: { on: boolean; hint: string; set: (on: boolean) => void } | null;
+  /** "Guitar chords": the shapes of the chords, with the words. */
+  guitar?: { on: boolean; set: (on: boolean) => void } | null;
   songKey: { key: string | null; semitones: number; set: (n: number) => void; /** The song's own key, when this setlist plays it in another. */ own?: string | null } | null;
   /** Null: nothing to play. */
   play: SongPlay | null;
@@ -72,7 +74,7 @@ export interface SongSetupProps {
 }
 
 /** My setup: how this person reads, on this device. Nothing here changes the band's song. */
-export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, size, fit, repeats, band, songKey, play, isAdmin, hasBpm, goesOn }) => {
+export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, size, fit, repeats, band, guitar, songKey, play, isAdmin, hasBpm, goesOn }) => {
   const t = useT();
   const label = useTabLabel();
   const opensOn = nearestTab(read.tabs, read.usual);
@@ -128,6 +130,11 @@ export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, 
         {read.chordsHere && (
           <Setting label={t('Chords')} hint={t('Over the words, on every song')}>
             <Toggle aria-label={t('Chords')} checked={read.chords} onCheckedChange={read.setChords} />
+          </Setting>
+        )}
+        {guitar && (
+          <Setting label={t('Guitar chords')} hint={t('Where the fingers go, with the words. Or tap one chord')}>
+            <Toggle aria-label={t('Guitar chords')} checked={guitar.on} onCheckedChange={guitar.set} />
           </Setting>
         )}
         <div className="flex flex-col gap-2 pt-3">

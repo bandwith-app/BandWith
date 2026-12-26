@@ -6,8 +6,10 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { useOnlyMine } from '@/lib/songBand';
 import { STYLE_NAME_MAX, type StyleNames } from '@/lib/songPage/bandMarks';
+import { inkVar, type Ink, type Inks } from '@/lib/songPage/inks';
 import { VOICE_TAGS, type VoiceTag } from '@/lib/voiceParts';
 import { OpenRow } from './parts';
+import { Swatches } from './Swatches';
 
 /** The names as they are kept: only the ones that say something else than the app does. */
 const named = (all: Record<VoiceTag, string>, own: (v: VoiceTag) => string): StyleNames | undefined => {
@@ -16,16 +18,19 @@ const named = (all: Record<VoiceTag, string>, own: (v: VoiceTag) => string): Sty
 };
 
 /** What this song's four styles are called, and who sings them. What is typed is kept when the sheet closes. */
-export const StylesSheet: React.FC<{ names: StyleNames | null; onNames: (names: StyleNames | undefined) => void; onClose: () => void }> = ({ names, onNames, onClose }) => {
+export const StylesSheet: React.FC<{ names: StyleNames | null; inks?: Inks; /** Their colors can be chosen here (a big screen). */ colors?: boolean; onSet: (to: { names?: StyleNames; inks?: Inks }) => void; onClose: () => void }> = ({ names, inks, colors, onSet, onClose }) => {
   const t = useT();
   const mine = useOnlyMine();
   const assignment = useVoiceAssignment();
   const people = useMemberNames();
   const own = (v: VoiceTag) => voicePartLabel(v, t);
   const [typed, setTyped] = React.useState(() => Object.fromEntries(VOICE_TAGS.map((v) => [v, names?.[v] ?? ''])) as Record<VoiceTag, string>);
+  const [painted, setPainted] = React.useState<Inks>(() => ({ ...inks }));
   const close = () => {
     const next = named(typed, own);
-    if (JSON.stringify(next ?? {}) !== JSON.stringify(named({ v2: '', bv: '', all: '', sp: '', ...names }, own) ?? {})) onNames(next);
+    const renamed = JSON.stringify(next ?? {}) !== JSON.stringify(named({ v2: '', bv: '', all: '', sp: '', ...names }, own) ?? {});
+    const recolored = VOICE_TAGS.some((v) => painted[v] !== inks?.[v]);
+    if (renamed || recolored) onSet({ names: renamed ? next : (names ?? undefined), inks: recolored ? painted : inks });
     onClose();
   };
   const singers = (v: VoiceTag) => (v === 'all' ? [] : (assignment?.parts?.[v] ?? []).flatMap((id) => people.get(id) ?? []));
@@ -38,7 +43,7 @@ export const StylesSheet: React.FC<{ names: StyleNames | null; onNames: (names: 
           return (
             <div key={v} data-style={v} className="flex flex-col items-start gap-2">
               {/* As it reads in the song. */}
-              <span aria-hidden className={cn('text-[17px] leading-[1.5] [overflow-wrap:anywhere]', voiceClass(v))}>
+              <span aria-hidden className={cn('text-[17px] leading-[1.5] [overflow-wrap:anywhere]', voiceClass(v))} style={painted[v] && ({ [`--voice-${v}`]: inkVar(painted[v]) } as React.CSSProperties)}>
                 {typed[v].trim() || own(v)}
               </span>
               <PillField
@@ -52,6 +57,7 @@ export const StylesSheet: React.FC<{ names: StyleNames | null; onNames: (names: 
                 autoComplete="off"
                 enterKeyHint="done"
               />
+              {colors && <Swatches label={t('Color of {style}', { style: typed[v].trim() || own(v) })} value={painted[v]} onPick={(ink?: Ink) => setPainted((all) => ({ ...all, [v]: ink }))} className="-ml-2" />}
             </div>
           );
         })}
