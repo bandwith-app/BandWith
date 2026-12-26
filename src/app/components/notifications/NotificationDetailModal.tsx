@@ -32,6 +32,7 @@ import { useFocusTrap } from '@/lib/focusTrap';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { currencySymbol, useCurrency } from '@/lib/currency';
 import { useOptionalBand } from '@/lib/BandContext';
+import { alsoOn } from '@/app/components/event/AlsoThatDay';
 import { findCalendarEvent, findEventConflicts, type CalendarEventLike } from '@/lib/eventConflicts';
 import { answerNote, isLineupPaymentNotice, notificationBandId, notificationTarget, notificationTargetLabel, withDeclineNote } from '@/lib/notificationRouting';
 import { InviteNoticeActions, inviteNoticeKind } from './InviteNoticeActions';
@@ -660,9 +661,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     const eventId = eventIdOf(n);
     const hold = holdOf(n);
     if (hold) {
-      const also = state.kind === 'ask' ? findEventConflicts(calendarEvents, { eventId, date: hold.date })[0] : undefined;
+      const also = state.kind === 'ask' ? alsoOn(calendarEvents, { eventId, date: hold.date }, t('Event')) : undefined;
       // The day is its title: a possible date has no name to tell.
-      return { facts: [holdTime(hold), holdPlace(hold)].filter(Boolean).join(' · '), also: alsoOf(also) };
+      return { facts: [holdTime(hold), holdPlace(hold)].filter(Boolean).join(' · '), also };
     }
     if (n.type !== 'event_invite' && !isDateReask(n)) return {};
     if (isResidencyInvite(n.data)) return {};
@@ -673,11 +674,9 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     const moved = movedSinceNotice(n.data, at) && n.data?.event_date;
     const old = isDateReask(n) && !moved ? n.data?.old_date : moved ? n.data?.event_date : null;
     const was = typeof old === 'string' && old.slice(0, 10) !== at.date.slice(0, 10) ? t('Was {date}', { date: holdDay(old.slice(0, 10)) }) : undefined;
-    const also = state.kind === 'ask' ? findEventConflicts(calendarEvents, { eventId, date: at.date })[0] : undefined;
-    return { facts: [holdDay(at.date), clockRange(at.time, ev?.endTime), place].filter(Boolean).join(' · '), was, also: alsoOf(also) };
+    const also = state.kind === 'ask' ? alsoOn(calendarEvents, { eventId, date: at.date }, t('Event')) : undefined;
+    return { facts: [holdDay(at.date), clockRange(at.time, ev?.endTime), place].filter(Boolean).join(' · '), was, also };
   };
-  const alsoOf = (c?: NotificationCalendarEvent): string | undefined =>
-    c ? [c.title || t('Event'), c.time ? clockLabel(c.time) || c.time : ''].filter(Boolean).join(' · ') : undefined;
 
   const renderRow = ({ row: notif, state, ids }: (typeof rows)[number]) => {
     const meta = getNotificationMeta(notif.type, notif.data);
@@ -1030,7 +1029,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                         {canCheckConflicts &&
                           (conflicts.length > 0 ? (
                             <div role="status" className="flex items-start gap-3 p-4 rounded-[24px] border border-warning">
-                              <AlertTriangle className="w-5 h-5 shrink-0 text-warning" />
+                              <AlertTriangle className="w-5 h-5 shrink-0" />
                               <div className="flex flex-col gap-1 min-w-0">
                                 <span className="bw-label-md text-foreground">
                                   {conflicts.length === 1 ? t('Schedule conflict') : t('{count} schedule conflicts', { count: conflicts.length })}

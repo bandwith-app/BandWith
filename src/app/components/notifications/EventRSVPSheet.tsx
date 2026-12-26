@@ -606,7 +606,7 @@ export const EventRSVPSheet: React.FC<EventRSVPSheetProps> = ({
         <div data-testid="rsvp-conflict" className="flex items-start gap-2.5 px-1 min-w-0">
           {conflictEvent ? (
             <>
-              <AlertTriangle className="w-5 h-5 shrink-0 text-warning" />
+              <AlertTriangle className="w-5 h-5 shrink-0" />
               <span className="bw-body-sm min-w-0 [overflow-wrap:anywhere]">
                 <span className="font-semibold">{t("You're already booked")}</span>
                 <span className="text-sheet-foreground/80"> · {conflictLine}</span>

@@ -1263,6 +1263,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         value={live && feeNum > 0 && badge !== 'REHEARSAL' ? { label: getFeeLabel(event) === 'YOUR FEE' ? t('YOUR FEE') : t('FEE'), text: getDisplayFee(event) } : undefined}
         label={draftOf ? t('{title}, draft, only you can see it', { title: event.title }) : undefined}
         selected={!!selectedEventId && event.eventId === selectedEventId}
+        raised={issues.length > 0 && warningPopoverId === event.id}
         onOpen={() => (residency && onOpenResidency ? onOpenResidency(event.seriesId!) : onEventClick(event))}
         facts={
           <>
@@ -1332,7 +1333,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
               onClick={(e) => { e.stopPropagation(); setWarningPopoverId(null); onEventClick(event); }}
             >
               <div className="flex items-center justify-between gap-1.5 mb-2 pb-1.5 border-b border-border">
-                <span className="bw-label-xs text-warning">{t('Missing info')}</span>
+                <span className="bw-label-xs">{t('Missing info')}</span>
                 <span className="bw-label-xs text-muted-foreground flex items-center gap-0.5">{t('Edit')} <ArrowUpRight className="w-3 h-3" /></span>
               </div>
               <div className="flex flex-col gap-0.5">
@@ -1349,7 +1350,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                       onEventClick(event);
                     }}
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-warning shrink-0" />
+                    <span aria-hidden className="w-1.5 h-1.5 rounded-full bg-foreground shrink-0" />
                     <span className="bw-body-sm flex-1">{w.label}</span>
                     {canEdit && <ArrowUpRight className="w-3 h-3 shrink-0 text-muted-foreground" aria-hidden />}
                   </button>

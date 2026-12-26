@@ -84,6 +84,14 @@ describe('EventDetail answer bar', () => {
     expect(screen.getAllByRole('button', { name: "I'm in" })).toHaveLength(1);
   });
 
+  it.each([['a gig', ev()], ['a rehearsal', ev({ eventType: 'rehearsal', status: 'REHEARSAL' })]])('%s: what else that day has is said beside the answers', (_, event) => {
+    const pier = ev({ id: 2, eventId: 'evt-b', title: 'Pier Social', time: '21:00' });
+    const { rerender } = render(<EventDetail {...base} event={event} allEvents={[event, pier, ev({ id: 3, eventId: 'evt-c', title: 'Off', status: 'CANCELLED' })]} userResponse="pending" />);
+    expect(within(bar()!).getByTestId('also-that-day').textContent).toMatch(/^Also that day: Pier Social · 9\sPM$/);
+    rerender(<EventDetail {...base} event={event} allEvents={[event, { ...pier, date: '2099-12-13' }]} userResponse="pending" />);
+    expect(screen.queryByTestId('also-that-day')).toBeNull();
+  });
+
   it('how far up it reaches is there for the toast to sit above it, and gone with the bar (271)', () => {
     const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       // 140 tall, with a tablet's 72 menu under it.
