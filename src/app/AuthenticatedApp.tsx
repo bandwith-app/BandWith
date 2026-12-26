@@ -330,7 +330,7 @@ import { readEditLineup, type LineupChanges } from "@/lib/services/editLineup";
 import { changeGigStatus } from "@/lib/services/gigStatus";
 import { newEventInvites } from "@/lib/eventLineup";
 import { EVENT_PUBLIC_COLUMNS, attachEventPrivate } from "@/lib/services/eventPrivate";
-import { bandFilterOptions, bandToActivateForCreate, filterByBand, matchesBandFilter, normalizeBandFilter } from "@/lib/bandFilter";
+import { ALL_BANDS, bandFilterOptions, bandToActivateForCreate, filterByBand, matchesBandFilter, normalizeBandFilter } from "@/lib/bandFilter";
 import { visibleEventsFor } from "@/lib/eventVisibility";
 import { installKeyboardDismissOnTouch } from "@/lib/keyboardDismiss";
 import { analyticsAskBlocked, screenNameFor, trackScreen, type ScreenOverlay } from "@/lib/appAnalytics";
@@ -1654,15 +1654,19 @@ export default function AuthenticatedApp() {
   }, [visibleEvents, eventFilter, eventSearch]);
 
   // ── Dates I said no to (App 2.0): the Calendar only, quiet, with a way to change my mind ──
-  const declinedEvents = useMemo(() => {
-    const q = eventSearch.trim().toLowerCase();
+  const saidNoDates = useMemo(() => {
     const all = (masterEventsList || []).map((e): EventData => {
       const item = eventToEventItem(e) as EventData;
       return { ...item, band_id: e.band_id || undefined, band_name: (e.band_id && bandLookup[e.band_id]) || undefined };
     });
-    return declinedEventsOf(all, { ...eventVisibility, band: selectedBandPill, filter: eventFilter, given: givenAnswers })
+    return declinedEventsOf(all, { ...eventVisibility, band: ALL_BANDS, filter: 'ALL', given: givenAnswers });
+  }, [masterEventsList, bandLookup, eventVisibility, givenAnswers]);
+  const declinedEvents = useMemo(() => {
+    const q = eventSearch.trim().toLowerCase();
+    return saidNoDates
+      .filter((e) => matchesBandFilter(e.band_id, selectedBandPill) && passesTypeFilter(e, eventFilter))
       .filter((e) => !q || e.title.toLowerCase().includes(q) || (e.location || '').toLowerCase().includes(q));
-  }, [masterEventsList, bandLookup, eventVisibility, selectedBandPill, eventFilter, eventSearch, givenAnswers]);
+  }, [saidNoDates, selectedBandPill, eventFilter, eventSearch]);
   /** The one opened: its sheet says what it is, and changes the answer. */
   const [declinedSheet, setDeclinedSheet] = useState<{ date: DeclinedDate; bandId?: string | null; taken?: string | null } | null>(null);
   const openDeclined = useCallback((e: Pick<EventData, 'eventId' | 'title' | 'date' | 'time' | 'endTime' | 'timeSet' | 'venueName' | 'location' | 'band_id' | 'band_name'>, taken?: string | null) => {
@@ -7163,7 +7167,7 @@ export default function AuthenticatedApp() {
             <ChatView key="chat" chatFilter={chatFilter} setChatFilter={setChatFilter} chatSearch={chatSearch} setChatSearch={setChatSearch} filteredChats={filteredChats} unreadCounts={chatUnreadCounts} onChatClick={(c) => { if (c.openBandId) { void openBandChat(c); return; } c.unread = 0; setSelectedChat(c); }} onStartChat={() => setShowNewChat(true)} selectedChatUuid={wideLayout && twoPane ? selectedChat?.uuid : null} loading={chatsLoading && !realChats?.length} loadFailed={!!chatsError && !realChats?.length} onRetryLoad={() => refetchChats?.()} onDeleteChat={async (c) => { if (!c.uuid) return; const { error } = await removeChatFromList(c.uuid); if (error) setSaveToast({ message: t('Could not remove the chat. Try again.'), type: 'error' }); else refetchChats?.(); }} />
           )}
           {activeTab === "Events" && (
-            <EventsView key="events" monthPane={twoPane ? { host: monthHost } : undefined} loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={calendarEvents} rawEvents={searchableEvents} declinedEvents={declinedEvents} onChangeMind={(e) => void changeMind(e)} changingMind={changingMind} onUndoAnswer={undoGiven} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type: 'gig' | 'rehearsal' | 'quote' = 'gig', date?: string, inBand?: string) => {
+            <EventsView key="events" monthPane={twoPane ? { host: monthHost } : undefined} loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={calendarEvents} rawEvents={searchableEvents} declinedEvents={declinedEvents} saidNoTo={saidNoDates} onChangeMind={(e) => void changeMind(e)} changingMind={changingMind} onUndoAnswer={undoGiven} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type: 'gig' | 'rehearsal' | 'quote' = 'gig', date?: string, inBand?: string) => {
               // Calendar showing one band: create in that band (make it active),
               // not in the active one. The buttons only show to its admins.
               // Who's free names its band (110).
@@ -7196,7 +7200,7 @@ export default function AuthenticatedApp() {
           )}
           {/* PLG: Solo mode fallback for Chat tab */}
           {activeTab === "Chat" && !chatTabShown && (
-            <EventsView key="events-solo" monthPane={twoPane ? { host: monthHost } : undefined} loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={visuallyFilteredEvents} rawEvents={searchableEvents} declinedEvents={declinedEvents} onChangeMind={(e) => void changeMind(e)} changingMind={changingMind} onUndoAnswer={undoGiven} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type?: string, date?: string) => { setEditingPersonalGig(date ? { id: '', title: '', eventDate: date } : null); setShowPersonalGigModal(true); }} onAddPersonalGig={(day: string) => { setEditingPersonalGig({ id: '', title: '', eventDate: day }); setShowPersonalGigModal(true); }} onOpenPastEvents={() => setShowPastEvents(true)} isAdmin={false} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} />
+            <EventsView key="events-solo" monthPane={twoPane ? { host: monthHost } : undefined} loading={eventsLoading} {...eventsLoadProps} eventFilter={eventFilter} setEventFilter={setEventFilter} eventSearch={eventSearch} setEventSearch={setEventSearch} eventView={eventView} groupedEvents={groupedEvents} allEvents={visuallyFilteredEvents} rawEvents={searchableEvents} declinedEvents={declinedEvents} saidNoTo={saidNoDates} onChangeMind={(e) => void changeMind(e)} changingMind={changingMind} onUndoAnswer={undoGiven} onEventClick={handleEventCardClick} selectedEventId={wideLayout && twoPane ? selectedEvent?.eventId ?? null : null} eventOpen={calendarCovered} onCreateEvent={(type?: string, date?: string) => { setEditingPersonalGig(date ? { id: '', title: '', eventDate: date } : null); setShowPersonalGigModal(true); }} onAddPersonalGig={(day: string) => { setEditingPersonalGig({ id: '', title: '', eventDate: day }); setShowPersonalGigModal(true); }} onOpenPastEvents={() => setShowPastEvents(true)} isAdmin={false} onDayPickerOpen={setIsDayPickerOpen} userFeeMap={userFeeMap} bands={formattedBands} bandFilterOptions={bandPillOptions} selectedBandPill={selectedBandPill} onBandPillClick={setSelectedBandPill} />
           )}
         </AnimatePresence>
 

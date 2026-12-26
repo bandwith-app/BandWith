@@ -193,6 +193,7 @@ test.describe('Calendar', () => {
 test.describe('Home in German on a narrow phone', () => {
   test.use({ lang: 'de', viewport: { width: 360, height: 780 } });
   test('@smoke @phone-portrait-only the payouts row: its button goes under the amount, no word is split', async ({ app }) => {
+    test.skip(test.info().project.name !== 'phone-portrait', 'one narrow phone is enough');
     const row = app.page.getByTestId('your-turn').filter({ visible: true }).last().locator('[data-turn="payout"]').first();
     await row.scrollIntoViewIfNeeded();
     await expect(row.getByRole('button')).toBeVisible();

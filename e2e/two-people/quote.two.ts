@@ -257,7 +257,7 @@ test('from a quote to the stage', async () => {
     await onServer('their answers', () => answers().filter((a) => a.who !== 'toni').map((a) => `${a.who} ${a.status}`), ['gian declined', 'marta confirmed']);
     for (const p of [gian, marta]) await sees(p, { noHome: [/^rsvp/] }, note);
     await toni.reopen();
-    await sees(toni, { home: [new RegExp(`^lineup:.*${TITLE}`, 'i')] }, note);
+    await sees(toni, { home: [new RegExp(`^out:.*Gian can't make it.*${TITLE}|^out:.*${TITLE}.*Gian can't make it`, 'i')] }, note);
   });
   await step('Q9 Toni asks a sub; Sam says yes on his phone, with no account', async () => {
     await toni.reopen();
@@ -278,7 +278,7 @@ test('from a quote to the stage', async () => {
     await sam.page.getByRole('button', { name: /^Yes/ }).first().click();
     await onServer('Sam plays', () => asked().map((r) => r.status), ['available']);
     await toni.reopen();
-    await sees(toni, { noHome: [/^lineup/], inbox: [/Sam Oduya/] }, note);
+    await sees(toni, { noHome: [/^(out|lineup)/], inbox: [/Sam Oduya/] }, note);
     await openEvent(toni, TITLE);
     await expect(eventDetail(toni)).toContainText(/Sam/);
   });
@@ -298,11 +298,23 @@ test('from a quote to the stage', async () => {
     await expect(btn(marta, 'CREATE RIDER')).toHaveCount(0);
   });
   await step('Q11 what the client pays is nowhere on the members’ gig', async () => {
-    for (const p of [gian, marta]) {
-      await p.reopen();
-      await openEvent(p, TITLE);
-      await expect(eventDetail(p)).not.toContainText(Number(quote().total).toLocaleString('en-US'));
-    }
+    const total = Number(quote().total).toLocaleString('en-US');
+    await marta.reopen();
+    await openEvent(marta, TITLE);
+    await expect(eventDetail(marta)).not.toContainText(total);
+    // Gian said no: he finds it in the search, marked, and its sheet says who plays for him.
+    await gian.reopen();
+    await gian.tab('Calendar');
+    await btn(gian, 'Search events').first().click();
+    const search = gian.page.getByRole('dialog', { name: gian.t('Search events') });
+    await search.getByRole('textbox').or(search.getByRole('searchbox')).first().fill(TITLE);
+    const found = search.getByRole('button', { name: new RegExp(TITLE, 'i') });
+    await expect(found).toContainText(gian.t("You can't make it"));
+    await expect(search).not.toContainText(total);
+    await found.click();
+    const sheet = gian.page.getByRole('dialog').filter({ has: gian.page.getByTestId('declined-date') });
+    await expect(sheet).toContainText(/Sam/);
+    await expect(sheet).not.toContainText(total);
   });
   notices();
   expect(failed, 'steps that failed').toEqual([]);

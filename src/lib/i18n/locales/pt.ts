@@ -9281,6 +9281,8 @@ const dict: Dictionary = {
   "The band wasn’t asked about the rehearsal dates. Write to them.": "A banda não foi perguntada sobre as datas de ensaio. Escreva para eles.",
   "Your rehearsal wasn’t created. Try again.": "Seu ensaio não foi criado. Tente de novo.",
   "No signal. The other to-dos load by themselves when it’s back.": "Sem sinal. As outras tarefas carregam sozinhas quando ele voltar.",
+  "{name} can't make it": "{name} não pode ir",
+  "{count} can't make it": "{count} não podem ir",
 };
 
 export default dict;

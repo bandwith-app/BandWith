@@ -6,6 +6,7 @@ import { requireWritten } from '@/lib/saveAction';
 import { deleteBandRow } from './deleteRow';
 import { nextDayOf } from '@/lib/recurrenceSkips';
 import { APP_URL } from '../appUrl';
+import { coveredKey } from '@/lib/yourTurn';
 
 /**
  * Deputies: session musicians the band calls when a member can't play
@@ -268,6 +269,14 @@ export async function listCoveredMembers(eventId: string): Promise<string[]> {
     .eq('event_id', eventId)
     .eq('status', 'available');
   return error ? [] : coveredByDeputies((data || []) as Pick<DeputyRequest, 'status' | 'replaces_user_id'>[]);
+}
+
+/** The places subs have said yes to on these gigs ("event:member"); null when it couldn't be read. */
+export async function listCoveredPlaces(eventIds: string[]): Promise<ReadonlySet<string> | null> {
+  if (eventIds.length === 0) return new Set();
+  const { data, error } = await supabase.from('deputy_requests').select('event_id, replaces_user_id').in('event_id', eventIds).eq('status', 'available');
+  if (error) return null;
+  return new Set(((data || []) as { event_id: string; replaces_user_id: string | null }[]).flatMap((r) => (r.replaces_user_id ? [coveredKey(r.event_id, r.replaces_user_id)] : [])));
 }
 
 /**
