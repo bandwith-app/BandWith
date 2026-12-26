@@ -218,7 +218,6 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       return;
     }
     const see = () => setFull(parseFloat(getComputedStyle(el).fontSize) < shownSize - 0.5);
-    see();
     return watchSize(el, see);
   }, [chartHere, shownSize, song.id]);
 
@@ -237,7 +236,6 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     const r = root.current;
     if (!laptop || !el || !r) return;
     const see = () => r.style.setProperty('--song-head', `${el.offsetHeight}px`);
-    see();
     const stop = watchSize(el, see);
     return () => {
       stop();

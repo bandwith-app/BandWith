@@ -215,6 +215,7 @@ const NOT_PERSONAL: Record<string, string> = {
   'src/app/components/event/hiddenNotes.ts': 'ids, shown again when their delete is dropped',
   'src/app/components/layout/SigningOutScreen.tsx': 'the sign-out itself',
   'src/app/components/songs/PersonalLayer.tsx': 'sheetOwner and savedOwner: only for the account that opened it; hidden ids are shown again when their delete is dropped',
+  'src/app/components/songs/reading/useSongFull.ts': 'the open song has the whole window, or its list beside it',
   'src/app/components/ui/ErrorState.tsx': 'online or not',
   'src/app/hooks/useMediaQuery.ts': 'screen size and settings of the device',
   'src/lib/androidUpdate.ts': 'app version',
