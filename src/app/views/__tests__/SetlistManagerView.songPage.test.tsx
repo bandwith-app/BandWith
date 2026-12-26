@@ -7,8 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const online = vi.hoisted(() => ({ is: true }));
+const people = vi.hoisted(() => ({ are: [] as { user_id: string }[] }));
 vi.mock('@/lib/BandContext', () => {
-  const ctx = () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static', members: [] }, bands: [{ id: 'band-1', name: 'Velvet Static' }], isAdmin: true });
+  const ctx = () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static', members: people.are }, bands: [{ id: 'band-1', name: 'Velvet Static' }], isAdmin: true });
   return { useBand: ctx, useOptionalBand: ctx };
 });
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
@@ -62,6 +63,7 @@ import { currentLyricsDoc } from '@/lib/lyrics';
 vi.setConfig({ testTimeout: 20_000 });
 beforeEach(() => {
   online.is = true;
+  people.are = [{ user_id: 'me' }, { user_id: 'nora' }];
   saveSetlistKey.mockReset().mockResolvedValue({ error: null });
   localStorage.setItem('bw-song-page-v2', 'on');
   svc.getSongs.mockResolvedValue({ data: songs, error: null });
@@ -110,6 +112,9 @@ describe('from the setlist', () => {
     };
     await openSet();
     expect(await under()).toBe(true);
+    // One row, and the songs' names are the lists' own.
+    expect(screen.getByText('1 recording not on this device')).toBeTruthy();
+    expect(screen.getByText('Superstition').className).toContain('var(--font-display)');
     cleanup();
     await openSet(['sl-1']);
     expect(await under()).toBe(false);
@@ -239,6 +244,21 @@ describe('a key only for this setlist', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Done' }));
     fireEvent.click(screen.getByRole('button', { name: /Superstition.*Hudson Line/ }));
     expect((await page()).querySelector('[data-song-head] [data-moved="1"]')).toBeTruthy();
+  });
+
+  it('members on an older app: said while the key is another one, never to who plays alone', async () => {
+    const said = 'Members need BandWith 2.0 or later to see this key.';
+    await openSet();
+    fireEvent.click(keyButton());
+    expect(screen.queryByText(said)).toBeNull();
+    up();
+    expect(screen.getByText(said)).toBeTruthy();
+    cleanup();
+    people.are = [{ user_id: 'me' }];
+    await openSet();
+    fireEvent.click(keyButton());
+    up();
+    expect(screen.queryByText(said)).toBeNull();
   });
 
   it('not written: it goes back, and says so', async () => {

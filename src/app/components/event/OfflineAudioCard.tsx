@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Download, RotateCw } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
@@ -21,7 +21,7 @@ const isOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLi
  * data). `personal`: every other member, and a setlist in
  * Repertoire, to rehearse with no signal (partner, 12-11).
  */
-export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string }[]; /** Whose songs they are. */ bandId?: string | null; auto?: boolean; userId?: string | null; rehearsal?: boolean; personal?: boolean; /** One quiet line, no card: nothing is played soon. */ line?: boolean; className?: string }> = ({
+export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string }[]; /** Whose songs they are. */ bandId?: string | null; auto?: boolean; userId?: string | null; rehearsal?: boolean; personal?: boolean; /** One line, no card: how many are missing and Download; nothing once they are all here. */ line?: boolean; className?: string }> = ({
   songs,
   bandId,
   auto = false,
@@ -37,6 +37,8 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
   const dl = useAudioDownloads(refs, bandId);
   const { check, prepare } = dl;
   const started = useRef<'auto' | 'hand' | null>(null);
+  /** This device was looked at: before, nothing is known to be missing. */
+  const [looked, setLooked] = useState('');
   const may = useCallback(() => !waitsForWifi(userId), [userId]);
 
   useEffect(() => {
@@ -44,7 +46,7 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
     if (auto && isOnline() && may()) {
       started.current = 'auto';
       void prepare(may);
-    } else void check();
+    } else void check().then(() => setLooked(key));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, auto]);
 
@@ -88,6 +90,9 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
   const downloading = dl.downloading;
   const pct = downloading ? Math.round(downloading.progress * 100) : 0;
 
+  if (line && ((allReady && !downloading) || looked !== key)) return null;
+  const missing = total - ready;
+
   const start = () => {
     haptic.tap();
     started.current = 'hand';
@@ -95,18 +100,24 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
   };
 
   return (
-    <div className={cn('flex flex-col gap-3', line ? 'border-t border-border pt-3' : 'bg-card rounded-[16px] p-4', className)} aria-label={personal ? t('Audio on this device') : t('Audio for the stage manager')} role="group">
+    <div className={cn('flex flex-col gap-3', line ? '' : 'bg-card rounded-[16px] p-4', className)} aria-label={personal ? t('Audio on this device') : t('Audio for the stage manager')} role="group">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-        <span className={cn('flex items-start gap-3 flex-1', line ? 'min-w-0' : 'min-w-[200px]')}>
+        <span className={cn('flex gap-3 flex-1', line ? 'items-center min-w-0' : 'items-start min-w-[200px] [&>svg]:mt-0.5')}>
           {allReady ? (
-            <CheckCircle2 className="w-5 h-5 shrink-0 text-success mt-0.5" aria-hidden />
+            <CheckCircle2 className="w-5 h-5 shrink-0 text-success" aria-hidden />
           ) : failed.length > 0 && !downloading ? (
-            <AlertTriangle className="w-5 h-5 shrink-0 text-foreground mt-0.5" aria-hidden />
+            <AlertTriangle className="w-5 h-5 shrink-0 text-foreground" aria-hidden />
           ) : (
-            <Download className="w-5 h-5 shrink-0 text-muted-foreground mt-0.5" aria-hidden />
+            <Download className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
           )}
           <span className="flex flex-col gap-1 min-w-0">
-            <span className={cn(line ? 'bw-body-sm' : 'bw-body-md', 'tabular-nums')}>{t('Audio on this device {ready}/{total}', { ready, total })}</span>
+            <span className={cn(line ? 'bw-body-sm' : 'bw-body-md', 'tabular-nums')}>
+              {line
+                ? missing === 1
+                  ? t('1 recording not on this device')
+                  : t('{count} recordings not on this device', { count: missing })
+                : t('Audio on this device {ready}/{total}', { ready, total })}
+            </span>
             <span className={cn('bw-body-sm text-muted-foreground', line && !downloading && 'sr-only')}>
               {downloading
                 ? t('Downloading {done}/{total} · {pct}%', { done: downloading.done, total: downloading.total, pct })
@@ -131,7 +142,7 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
             icon={failed.length ? <RotateCw className="w-4 h-4" /> : <Download className="w-4 h-4" />}
             className="shrink-0"
           >
-            {failed.length ? t('Try again') : t('Download audio')}
+            {failed.length ? t('Try again') : line ? t('Download') : t('Download audio')}
           </PillButton>
         )}
       </div>
