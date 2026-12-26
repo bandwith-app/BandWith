@@ -114,10 +114,11 @@ final class QuietLive {
     static void off(Context context) {
         if (!prefs(context).getBoolean("on", false)) return;
         try {
+            // The access was taken away in the settings, and the rule with it. It stays noted: if it is
+            // given again, the next start, restart or check asks once more.
+            if (!granted(context)) return;
             NotificationManager m = manager(context);
-            if (!granted(context)) {
-                // The access was taken away: nothing can be asked, and Android removes an app's rules with it.
-            } else if (Build.VERSION.SDK_INT >= 29) {
+            if (Build.VERSION.SDK_INT >= 29) {
                 String id = findRule(m);
                 if (id != null) m.setAutomaticZenRuleState(id, new Condition(CONDITION, "", Condition.STATE_FALSE));
             } else {

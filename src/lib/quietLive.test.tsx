@@ -82,14 +82,14 @@ describe('Quiet Live, the device', () => {
     expect(row()?.textContent).toContain('This device goes quiet in Live.');
     live.unmount();
     await settle();
-    expect(h.calls.at(-1)).toBe('stop');
+    expect(h.calls[h.calls.length - 1]).toBe('stop');
     expect(h.native.active).toBe(false);
     render(<Live />);
     await settle();
     end();
     end = () => {};
     await settle();
-    expect(h.calls.at(-1)).toBe('stop');
+    expect(h.calls[h.calls.length - 1]).toBe('stop');
   });
 
   it('Android, not allowed yet: the row asks, one tap opens the settings, and allowed during Live it goes quiet at once', async () => {
@@ -174,7 +174,7 @@ describe('Quiet Live, the device', () => {
     expect(document.body.textContent).not.toContain('goes quiet');
     live.unmount();
     await settle();
-    expect(h.calls.at(-1)).toBe('audio false');
+    expect(h.calls[h.calls.length - 1]).toBe('audio false');
     const stop = holdSound();
     stop();
     await settle();

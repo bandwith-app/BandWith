@@ -71,7 +71,7 @@ export function QuietLiveRow({ regia, started, over = false, className }: {
   return (
     <div ref={el} data-quiet-live={row} className={cn('flex items-center gap-2 min-w-0 shrink-0', className)}>
       {row === 'quiet' ? <Check aria-hidden className="w-5 h-5 text-white/95 shrink-0" /> : <BellOff aria-hidden className="w-5 h-5 text-white/95 shrink-0" />}
-      <p role="status" className="flex-1 min-w-0 text-[15px] font-normal leading-[1.3] text-white/95">
+      <p aria-live="polite" className="flex-1 min-w-0 text-[15px] font-normal leading-[1.3] text-white/95">
         {row === 'quiet'
           ? `${t('This device goes quiet in Live.')} ${t('Alarms still ring.')}`
           : row === 'off'
