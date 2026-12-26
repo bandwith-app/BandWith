@@ -56,6 +56,9 @@ vi.mock('../stageBleNative', () => ({
   },
   forgetStageKeys: (e: string) => void keysForgot.push(e),
 }));
+// What draws the notes, in a browser (its own test: score/__tests__/engraver.test.ts).
+const engraver = vi.hoisted(() => ({ keep: vi.fn(async () => true) }));
+vi.mock('../score/engraver', async (real) => ({ ...(await real<typeof import('../score/engraver')>()), keepEngraver: engraver.keep }));
 vi.mock('../stageSignedMemory', () => ({ forgetSignedMemory: (u: string, e: string) => void signedForgot.push(`${u}:${e}`) }));
 // What the band's admins see (migration 170).
 const status = vi.hoisted(() => ({ reported: [] as string[], forgotten: [] as string[] }));
@@ -328,6 +331,18 @@ describe('removal', () => {
     await setOfflineItem(getCacheKey(me, 'b1', `score_file:${score.path}`), '<score-partwise/>');
     await refreshPack({ userId: me, event: gig(), unknownTitle: '?', withFiles: true });
     expect((await readinessOf(date, me)).state).toBe('ready');
+  });
+
+  it('a song with a phrase, in a browser: what draws it is kept with the gig, and without it the gig is not complete', async () => {
+    const chart = { v: 1, source: 'ireal', title: 'x', sections: [{ label: 'A', bars: [{ chords: ['C'], phrase: { name: 'Guitar', xml: '<score-partwise/>', bars: 1 } }] }] } as never;
+    engraver.keep.mockClear();
+    await refreshPack({ userId: me, event: gig(), songs, withFiles: true });
+    expect(engraver.keep).not.toHaveBeenCalled();
+    engraver.keep.mockResolvedValueOnce(false);
+    await refreshPack({ userId: me, event: gig(), songs: [{ ...songs[0], chart }], withFiles: true });
+    expect((await readPack(me, 'b1', 'e1'))?.partial).toBe(true);
+    await refreshPack({ userId: me, event: gig(), songs: [{ ...songs[0], chart }], withFiles: true });
+    expect((await readPack(me, 'b1', 'e1'))?.partial).toBeFalsy();
   });
 
   it('a phone with no yes to downloads: opening the gig brings no score file, as with my files', async () => {
