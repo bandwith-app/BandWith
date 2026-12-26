@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { isWide, offerNextWeek, openPollBuilder, rehearsalTitle, SEED, systemBack } from '../support/flows';
+import { isWide, offerNextWeek, openPollBuilder, rehearsalPlace, rehearsalTitle, SEED, systemBack } from '../support/flows';
 
 /**
  * Rehearsal polls (#175): the poll builder's Back paths and discard sheet,
@@ -66,11 +66,7 @@ test.describe('poll builder', () => {
 test.describe('poll location', () => {
   test('the location field suggests venues while typing', async ({ app }) => {
     await openPollBuilder(app);
-    const where = app.page
-      .getByPlaceholder(app.t('Studio or address'))
-      .or(app.page.getByPlaceholder(app.t('e.g. Blackbox Studios · room 2')))
-      .filter({ visible: true })
-      .first();
+    const where = rehearsalPlace(app);
     await where.fill('Blackbox');
     const option = app.page.getByRole('option', { name: /Blackbox Studios/ });
     await expect(option).toBeVisible();

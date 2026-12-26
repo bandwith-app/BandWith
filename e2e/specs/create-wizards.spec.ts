@@ -18,7 +18,7 @@ interface Wizard {
 const WIZARDS: Wizard[] = [
   { kind: 'gig', item: 'New gig', title: 'Event title', close: 'Close gig wizard' },
   { kind: 'quote', item: 'New quote', title: 'Client full name', close: 'Close quote wizard' },
-  { kind: 'rehearsal', item: 'New rehearsal', title: 'Rehearsal title (optional)', close: 'Close rehearsal wizard' },
+  { kind: 'rehearsal', item: 'New rehearsal', title: 'Name', close: 'Close rehearsal wizard' },
 ];
 
 const leaveSheet = (app: App, w: Wizard) =>

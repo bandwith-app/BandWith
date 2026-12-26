@@ -245,26 +245,17 @@ export async function openRow(app: App, name: string) {
   await app.settle();
 }
 
-/** The name of a new rehearsal: "Name" on the one page (2.0), "Rehearsal title" in the tablet's composer. */
+/** The name of a new rehearsal, on the one page and in the tablet's composer. */
 export const rehearsalTitle = (app: App) =>
-  app.page
-    .locator('#rehearsal-title')
-    .or(app.page.getByRole('textbox', { name: app.t('Rehearsal title (optional)'), exact: true }))
-    .filter({ visible: true })
-    .first();
+  app.page.getByRole('textbox', { name: app.t('Name'), exact: true }).filter({ visible: true }).first();
 
-/** The place of a new rehearsal, on the one page and in the composer. */
-export const rehearsalPlace = (app: App) =>
-  app.page
-    .getByPlaceholder(app.t('Studio or address'))
-    .or(app.page.getByPlaceholder(app.t('Search venue or studio…')))
-    .filter({ visible: true })
-    .first();
+/** The place of a new rehearsal or of its poll. */
+export const rehearsalPlace = (app: App) => app.page.getByPlaceholder(app.t('Studio or address')).filter({ visible: true }).first();
 
-/** Create, whatever it says: "Create rehearsal", or "Create and invite" when somebody is told; the composer's own words. */
+/** Create, whatever it says: "Create rehearsal", or "Create and invite" when a gig's subs are asked too. */
 export const createRehearsal = (app: App) =>
   app.page
-    .getByRole('button', { name: new RegExp(`^(${['Create rehearsal', 'Create and invite', 'Schedule rehearsal', 'Schedule and invite'].map((w) => escapeRe(app.t(w))).join('|')})$`, 'i') })
+    .getByRole('button', { name: new RegExp(`^(${['Create rehearsal', 'Create and invite'].map((w) => escapeRe(app.t(w))).join('|')})$`, 'i') })
     .filter({ visible: true })
     .last();
 
