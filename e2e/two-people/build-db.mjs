@@ -66,6 +66,6 @@ for (const n of release) {
 for (const f of late) out.push(body(f));
 // Columns prod has that no migration adds (made by hand): without them the app gets 400s here
 // that nobody gets there (bw_my_quote_reminders reads quotes.accepted_at).
-out.push(HAND_COLUMNS);
+out.push(`\\echo by hand\n${HAND_COLUMNS}`);
 writeFileSync(process.argv[2], out.join('\n'));
 console.log(`${first.length} + ${release.length} migrations`);

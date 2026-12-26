@@ -1,5 +1,5 @@
 import { test, expect, type Locator } from '@playwright/test';
-import { openEvent, openEventOptions, eventDetail, escapeRe, openCreate, pickGigDate, toGigCheckStep } from '../support/flows';
+import { openEvent, openEventOptions, eventDetail, escapeRe, openCreate, gigTitle, pickGigDate } from '../support/flows';
 import { openChatTab } from '../support/hub';
 import { openRepertoire, openSong, songPage } from '../support/songs';
 import { BAND, BAND_ID, diary, onServer, person, sql, type Person } from './people';
@@ -26,11 +26,9 @@ test('the two-phone test', async () => {
 
   await step('0 Toni makes the gig in the wizard', async () => {
     await openCreate(toni, 'New gig');
-    await toni.page.getByRole('textbox', { name: toni.t('Event title'), exact: true }).filter({ visible: true }).first().fill(GIG);
+    await gigTitle(toni).fill(GIG);
     await pickGigDate(toni);
-    await toni.shot('wizard-when');
-    await toGigCheckStep(toni);
-    await toni.shot('wizard-check');
+    await toni.shot('new-gig');
     await toni.page.getByRole('button', { name: new RegExp(escapeRe(toni.t('Create gig')), 'i') }).filter({ visible: true }).last().click();
     await onServer('the gig', () => sql(`select title from events where title = '${GIG}'`).length, 1);
   });

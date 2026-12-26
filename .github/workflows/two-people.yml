@@ -17,7 +17,8 @@ jobs:
       fail-fast: false
       matrix:
         # One server each: the parts run side by side.
-        part: [rehearse, stage, newcomer]
+        # band, evening: whole days with three people (App 2.0).
+        part: [rehearse, stage, newcomer, band, evening]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -28,8 +29,13 @@ jobs:
           mkdir -p "$RUNNER_TEMP/stack" && cd "$RUNNER_TEMP/stack"
           npx --yes supabase@2 init --force < /dev/null
           sed -i 's/^enable_confirmations = true/enable_confirmations = false/; s/^major_version = .*/major_version = 17/' supabase/config.toml
+          # Making an invitation is this function's work. The others (emails, pushes) have no keys here and stay out.
+          mkdir -p supabase/functions
+          cp -R "$GITHUB_WORKSPACE/supabase/functions/_shared" "$GITHUB_WORKSPACE/supabase/functions/invite-member" supabase/functions/
+          echo 'APP_URL=http://127.0.0.1:4329' > supabase/functions/.env
+          printf '\n[functions.invite-member]\nverify_jwt = false\n' >> supabase/config.toml
           sudo sysctl -qw net.ipv4.ip_local_reserved_ports=54320-54329
-          start() { npx --yes supabase@2 start -x studio,imgproxy,logflare,vector,mailpit,postgres-meta,edge-runtime,supavisor; }
+          start() { npx --yes supabase@2 start -x studio,imgproxy,logflare,vector,mailpit,postgres-meta,supavisor; }
           # 5432x is in the range Linux gives to outgoing connections: one of them could hold the database's port.
           start || { npx --yes supabase@2 stop --no-backup; sleep 5; start; }
           npx --yes supabase@2 status -o env > "$RUNNER_TEMP/stack.env"
@@ -40,6 +46,10 @@ jobs:
           DB=postgresql://postgres:postgres@127.0.0.1:54322/postgres
           psql "$DB" -q -f "$RUNNER_TEMP/db.sql" > "$RUNNER_TEMP/db.log" 2>&1 || true
           grep -n "ERROR" -A3 "$RUNNER_TEMP/db.log" | head -80 || true
+          # The ones 2.0 goes out with (320 and later) must all be in: one error there stops the run.
+          from=$(grep -n '^\\echo 320_' "$RUNNER_TEMP/db.sql" | cut -d: -f1); to=$(grep -n '^\\echo by hand' "$RUNNER_TEMP/db.sql" | cut -d: -f1)
+          grep "ERROR" "$RUNNER_TEMP/db.log" | awk -F: -v a="$from" -v b="$to" '$3 > a && $3 < b { print; bad = 1 } END { exit bad }'
+          psql "$DB" -q -f e2e/two-people/new-migrations.sql
           psql "$DB" -q -f e2e/two-people/seed.sql
           psql "$DB" -X --csv -c "select c.relname as t, a.attname as c, format_type(a.atttypid,a.atttypmod) as ty from pg_attribute a join pg_class c on c.oid=a.attrelid where c.relnamespace='public'::regnamespace and c.relkind='r' and a.attnum>0 and not a.attisdropped order by 1,2" > "$RUNNER_TEMP/cols.csv"
       - name: Build the app

@@ -1,6 +1,6 @@
 import { appendFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { escapeRe, eventDetail, openCreate, openEvent, systemBack } from '../support/flows';
+import { escapeRe, eventDetail, offerNextWeek, openEvent, openPollBuilder, rehearsalTitle, systemBack } from '../support/flows';
 import { openChatTab } from '../support/hub';
 import { BAND, BAND_ID, OUT, asToni, diary, notices, onServer, person, sql, visitor, type Person } from './people';
 
@@ -8,8 +8,8 @@ import { BAND, BAND_ID, OUT, asToni, diary, notices, onServer, person, sql, visi
 const GIG = 'Harbor Party';
 const TOKEN = 'f0000000-0000-4000-8000-0000000000aa';
 const btn = (p: Person, name: string | RegExp) => p.page.getByRole('button', { name: typeof name === 'string' ? p.t(name) : name, exact: typeof name === 'string' }).filter({ visible: true });
-const yes = (p: Person) => p.page.getByRole('radio', { name: p.t('GOING'), exact: true }).or(btn(p, 'ACCEPT'));
-const no = (p: Person) => p.page.getByRole('radio', { name: p.t("CAN'T"), exact: true }).or(btn(p, 'DECLINE'));
+const yes = (p: Person) => p.page.getByRole('radio', { name: p.t("I'm in"), exact: true }).filter({ visible: true }).or(btn(p, "I'm in"));
+const no = (p: Person) => p.page.getByRole('radio', { name: p.t("I can't"), exact: true }).filter({ visible: true }).or(btn(p, "I can't"));
 const answer = (mail: string) => sql<{ status: string }>(`select em.status::text from event_members em join events e on e.id = em.event_id join profiles p on p.id = em.user_id where e.title = '${GIG}' and p.email = '${mail}'`)[0]?.status;
 const chat = async (p: Person) => {
   await openChatTab(p);
@@ -157,14 +157,11 @@ test('a new person joins, and the band asks and answers', async () => {
 
   await step('P1 Toni asks for a rehearsal date with a poll', async () => {
     await toni.reopen();
-    await openCreate(toni, 'New rehearsal');
-    await toni.page.getByRole('radio', { name: toni.t('Poll availability') }).click();
-    await toni.page.getByRole('textbox', { name: toni.t('Poll title'), exact: true }).filter({ visible: true }).first().fill('Extra night');
-    await btn(toni, 'Next week').click();
-    await btn(toni, 'Add selected days to poll').click();
-    await toni.settle();
+    await openPollBuilder(toni);
+    await rehearsalTitle(toni).fill('Extra night');
+    await offerNextWeek(toni, [0, 1, 2, 3, 4]);
     await toni.shot('poll-ready');
-    await toni.page.getByRole('button', { name: /^publish poll/i }).filter({ visible: true }).last().click();
+    await btn(toni, 'Publish poll').last().click();
     await onServer('the poll', () => sql(`select 1 from rehearsal_polls where title = 'Extra night'`).length, 1);
     await onServer('the notice names it', () => sql(`select distinct title from notifications where type = 'rehearsal_poll'`), [{ title: 'Vote on "Extra night"' }]);
     await systemBack(toni).catch(() => {});
@@ -172,16 +169,15 @@ test('a new person joins, and the band asks and answers', async () => {
   await step('P2 Marta votes from Home; Toni locks the date; it is in both calendars', async () => {
     await marta.reopen();
     await marta.shot('home-poll');
-    await btn(marta, /^Vote: /).first().click();
-    const sheet = marta.page.getByRole('dialog').filter({ hasText: 'Extra night' }).or(marta.page.locator('[role="dialog"][aria-labelledby="poll-vote-title"]')).first();
+    await marta.page.locator('[data-turn="vote"] [data-card-primary]').filter({ visible: true }).first().click();
+    const sheet = marta.page.getByRole('dialog').filter({ has: marta.page.locator('#poll-vote-title') });
     await sheet.locator('[aria-pressed]').filter({ hasText: /\d/, visible: true }).first().click();
     await marta.settle();
     await marta.shot('voted');
     await onServer('a vote', () => sql(`select 1 from rehearsal_poll_votes v join profiles p on p.id = v.user_id where p.email = 'marta@two.test'`).length > 0, true);
     await toni.reopen();
     await toni.shot('home-poll');
-    await toni.tab('Calendar');
-    await btn(toni, /^Details · Lock in/).first().click();
+    await toni.page.locator('[data-turn="vote"], [data-turn="lock"]').filter({ hasText: 'Extra night', visible: true }).first().locator('[data-card-primary]').first().click();
     await toni.settle();
     await toni.shot('poll-details');
     await btn(toni, 'Lock in').first().click();

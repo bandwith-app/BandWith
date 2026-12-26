@@ -19,10 +19,12 @@ export function sql<T = Record<string, unknown>>(query: string): T[] {
   return JSON.parse(out.trim() || '[]') as T[];
 }
 
-/** Changes made on the server as Toni, like the app would. */
-export function asToni(statements: string) {
-  execFileSync('psql', [DB, '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-c', `BEGIN; SELECT set_config('request.jwt.claims', '{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated"}', true);\n${statements}\nCOMMIT;`], { stdio: ['ignore', 'ignore', 'pipe'] });
+/** Changes made on the server as one person, like the app would. */
+export function asPerson(email: string, statements: string) {
+  const id = sql<{ id: string }>(`select id from profiles where email = '${email}'`)[0].id;
+  execFileSync('psql', [DB, '-X', '-q', '-v', 'ON_ERROR_STOP=1', '-c', `BEGIN; SELECT set_config('request.jwt.claims', '{"sub":"${id}","role":"authenticated"}', true);\n${statements}\nCOMMIT;`], { stdio: ['ignore', 'ignore', 'pipe'] });
 }
+export const asToni = (statements: string) => asPerson('toni@two.test', statements);
 
 /** One person: an account signed in on its own phone. */
 export interface Person extends App {
