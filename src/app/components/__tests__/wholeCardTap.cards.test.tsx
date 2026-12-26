@@ -15,7 +15,7 @@ vi.mock('@/lib/usePlan', () => ({ usePlan: () => plan.ent }));
 vi.mock('@/lib/supabase', () => ({ supabase: { from: vi.fn(), rpc: vi.fn() } }));
 vi.mock('@/app/components/event/QuoteSections', () => ({
   useLinkedQuote: () => ({ quote: { id: 'q1' } }),
-  fetchLinkedQuote: async () => ({ id: 'q1' }),
+  fetchLinkedQuote: async () => ({ id: 'q1', status: 'ACCEPTED' }),
 }));
 vi.mock('@/app/components/quotes/BalanceRequestSheet', () => ({
   BalanceRequestSheet: () => <div role="dialog" aria-label="Balance" />,
@@ -84,6 +84,8 @@ const owing = (over: Partial<OwingClient>): OwingClient => ({
   gigDate: '2026-11-21',
   due: 900,
   dueDate: '2026-11-30',
+  state: 'late',
+  since: '2026-11-30',
   late: true,
   daysLate: 3,
   asked: false,

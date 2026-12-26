@@ -9,11 +9,12 @@ import { openExternal } from '@/lib/nativeFiles';
 import { dateName, useT } from '@/lib/i18n';
 import type { OwingClient } from '@/lib/moneyOverview';
 import { overviewMoney } from './MoneyOverviewCards';
+import { useMarkPaid } from './useMarkPaid';
 
 /**
  * A client who owes for a gig with no quote: there is no client page to send, so the admin
  * sends a message of their own, by email, WhatsApp or anywhere else. BandWith opens the app
- * with the words in it and records nothing; when the money is in, it is marked on the gig.
+ * with the words in it and records nothing; when the money is in, "Mark as paid" is here too.
  */
 export const RemindClientSheet: React.FC<{
   open: boolean;
@@ -21,8 +22,11 @@ export const RemindClientSheet: React.FC<{
   client: OwingClient;
   bandName: string;
   onOpenEvent?: (eventId: string) => void;
-}> = ({ open, onClose, client, bandName, onOpenEvent }) => {
+  /** After "Mark as paid". */
+  onChanged?: () => void;
+}> = ({ open, onClose, client, bandName, onOpenEvent, onChanged }) => {
   const t = useT();
+  const payment = useMarkPaid(onChanged);
   const amount = overviewMoney(client.due, client.currency);
   const day = dateName(new Date(`${client.gigDate}T12:00:00`), { month: 'long', day: 'numeric' });
   const words = client.client
@@ -121,12 +125,25 @@ export const RemindClientSheet: React.FC<{
           </>
         )}
         <div className="flex flex-col gap-2">
-          <p className="bw-body-sm text-muted-foreground">{t('You send it yourself: BandWith does not record that you did. When the money is in, mark it on the gig.')}</p>
+          <p className="bw-body-sm text-muted-foreground">{t('You send it yourself: BandWith does not record that you did.')}</p>
+          <span className="flex flex-wrap items-center gap-2">
+            <PillButton
+              variant="outline"
+              size="md"
+              fullWidth={false}
+              disabled={!payment.online}
+              loading={payment.busy === client.eventId}
+              onClick={() => void payment.mark(client.eventId, true).then((ok) => ok && onClose())}
+            >
+              {t('Mark as paid')}
+            </PillButton>
           {onOpenEvent && (
-            <PillButton variant="outline" size="sm" fullWidth={false} className="self-start" onClick={() => { onClose(); onOpenEvent(client.eventId); }}>
+            <PillButton variant="outline" size="md" fullWidth={false} onClick={() => { onClose(); onOpenEvent(client.eventId); }}>
               {t('Open the gig')}
             </PillButton>
           )}
+          </span>
+          {!payment.online && <p className="bw-body-sm text-muted-foreground">{t('Needs internet: you’re offline.')}</p>}
         </div>
       </div>
     </BwSheet>

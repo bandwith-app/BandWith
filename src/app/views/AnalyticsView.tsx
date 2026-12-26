@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { BarChart3, ChevronRight, Download, Loader2 } from '@/app/components/icons';
@@ -26,6 +26,7 @@ import { AnalyticsPayoutsCard, type PayoutPerson } from '@/app/components/dashbo
 import { usePayoutsStatus } from '@/app/hooks/usePayoutsDue';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
+import { watchSize } from '@/lib/watchSize';
 import { personName, personInitials } from '@/lib/personName';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { LedColumn, LED_ROWS, ledLit } from '@/app/components/dashboard/LedColumn';
@@ -35,6 +36,7 @@ import { YearEndSheet } from '@/app/components/money/YearEndSheet';
 import { PillButton } from '@/app/components/bw/Form';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { lastSyncedAt } from '@/lib/lastSynced';
+import { canAsk } from '@/app/components/money/useAskClient';
 import { ClientsOweCard, MoneyCard, MoneyHead, MoneyTilesCard, ProfitPerGigCard, overviewMoney } from '@/app/components/money/MoneyOverviewCards';
 
 interface AnalyticsViewProps {
@@ -297,7 +299,19 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   const laptop = useLaptopPose();
   const splitPages = twoPane && !wide && isAdmin;
   // iPad (plan F6): the overview in two columns; phone and Duo stay stacked.
-  const twoColumns = wide && !!overview;
+  // Beside an open gig Money is a narrow page: one column, as on a phone.
+  const pageRef = useRef<HTMLDivElement | null>(null);
+  const [roomy, setRoomy] = useState(true);
+  useLayoutEffect(
+    () =>
+      watchSize(pageRef.current, () => {
+        const w = pageRef.current?.clientWidth ?? 0;
+        // 0: not drawn yet.
+        if (w > 0) setRoomy(w >= 680);
+      }),
+    [loading, wide],
+  );
+  const twoColumns = wide && roomy && !!overview;
   // 2.0, one column (phone): what is owed first; the rest folds under "More tools".
   // Larger screens have the room: every part is open.
   const fold = !!overview && !twoColumns && !splitPages && !laptop;
@@ -414,7 +428,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
 
   const payoutsCard =
     payoutGigs.length > 0 || notArrived.length > 0 ? (
-      <AnalyticsPayoutsCard gigs={payoutGigs} notArrived={notArrived} onOpenPayouts={onOpenPayouts ?? onOpenEvent} people={payoutPeople} leads={!overview?.owing.length} first={!overview?.owing.some((c) => c.quoteId || c.late)} />
+      <AnalyticsPayoutsCard gigs={payoutGigs} notArrived={notArrived} onOpenPayouts={onOpenPayouts ?? onOpenEvent} people={payoutPeople} leads={!overview?.owing.length} first={!overview?.owing.some(canAsk)} />
     ) : isAdmin && payoutsRaw && bandId ? (
       <section className="flex flex-col gap-3" data-testid="money-payouts" aria-label={t('You owe musicians')}>
         <MoneyHead title={t('You owe musicians')} />
@@ -755,6 +769,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
         {laptop && !loading && <div className="bw-hub-fold">{headline}</div>}
       </ScreenHeader>
 
+      <div ref={pageRef} className="w-full" aria-hidden />
       <div className={cn('px-4 pt-4 flex flex-col gap-4 mx-auto w-full', twoColumns ? 'max-w-5xl' : 'max-w-2xl')} style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}>
         {loading ? (
           <div className="flex items-center justify-center py-20">

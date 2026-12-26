@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertTriangle, ChevronDown, Lock } from '@/app/components/icons';
+import { AlertTriangle, ChevronDown } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { MoneyHead } from '@/app/components/money/MoneyOverviewCards';
@@ -188,9 +188,8 @@ export const AnalyticsPayoutsCard: React.FC<{
                 </ul>
               )}
               {gig.locked ? (
-                <p className="mt-2 flex items-start gap-2 bw-body-sm text-muted-foreground" data-testid="shares-locked">
-                  <Lock className="w-4 h-4 mt-0.5 shrink-0" aria-hidden />
-                  {t('They unlock when the client has paid in full.')}
+                <p className="mt-2 bw-body-sm text-muted-foreground" data-testid="shares-locked">
+                  {t('The client hasn’t paid yet. Mark the payment, then pay the band.')}
                 </p>
               ) : (
                 <button
