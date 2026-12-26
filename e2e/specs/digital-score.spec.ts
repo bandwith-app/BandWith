@@ -56,7 +56,7 @@ test.describe('Digital scores: the song page', () => {
     // Only a PDF: to where the song takes it.
     await sheet.getByRole('button', { name: app.t('Add a PDF') }).click();
     await expect(sheet).toBeHidden();
-    await expect(app.page.getByText(app.t('PDF or photo · max 20 MB'))).toBeInViewport();
+    await expect(app.page.getByText(app.t('PDF or photos · max 20 MB each'))).toBeInViewport();
     await app.page.getByRole('button', { name: app.t('Close the editor'), exact: true }).filter({ visible: true }).first().click();
     await app.settle();
     await (await addScore()).click();

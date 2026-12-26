@@ -552,11 +552,20 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const onScore = read.tab === 'score' && !!digital && !content.chart;
   const ctx = play.follow.ctx;
   const scoreChords = React.useMemo(() => (onScore ? wordChords(ctx, content.lyrics) : null), [onScore, ctx, content.lyrics]);
+  /** Pages that don't move yet: the way to show where the parts start (admins). */
+  const edit = React.useRef(p.onEdit);
+  edit.current = p.onEdit;
+  // A band's file lent to a song of mine: the band shows where its parts start.
+  const canPlace = isAdmin && song.chart_url === content.score;
+  const still = React.useMemo(() => ({ onPlace: canPlace ? () => edit.current('files') : undefined }), [canPlace]);
   // The words, the chart or the score: drawn again when they change, not at every bar that lights in them.
   const music = React.useMemo(
     () =>
       read.tab === 'score' && digital ? (
         <ScorePane page={{ bars: scoreBars, full: !signs, chords: scoreChords }} song={{ ...content, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={song.title} />
+      ) : read.tab === 'score' && content.score ? (
+        // The score on paper: its pages move with the song too.
+        <ScoreView score={content.score} songId={song.id} title={song.title} song={content} still={still} />
       ) : read.view ? (
         <VoiceAssignmentScope songId={song.id} songTitle={song.title} lyrics={content.lyrics}>
           <div data-fit={fits || undefined}>
@@ -573,7 +582,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           </div>
         </VoiceAssignmentScope>
       ) : null,
-    [read.tab, read.view, digital, scoreBars, scoreChords, signs, content, size, shownSize, chartHere, fits, live, song.id, song.title],
+    [read.tab, read.view, digital, scoreBars, scoreChords, signs, content, size, shownSize, chartHere, fits, live, song.id, song.title, still],
   );
   const followed = (
     <TransposeProvider semitones={p.written.semitones} songKey={p.written.key}>
@@ -642,7 +651,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
             ) : read.tab === 'score' && content.score ? (
               <>
                 {moved && <p className="bw-body-sm text-muted-foreground py-2">{t('Printed in {own}, the setlist plays it in {key}.', { own: drawnKey(p.written.key!), key: drawnKey(moved) })}</p>}
-                <ScoreView score={content.score} songId={song.id} title={song.title} />
+                {followed}
               </>
             ) : read.view ? (
               followed

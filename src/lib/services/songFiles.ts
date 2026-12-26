@@ -164,7 +164,7 @@ export const uploadSongFile = async (
 };
 
 /** These bytes don't fit in the band's plan storage (plans on, a limit set); unknown: false. */
-async function uploadOverStorage(bandId: string, bytes: number): Promise<boolean> {
+export async function uploadOverStorage(bandId: string, bytes: number): Promise<boolean> {
   try {
     const ent = await fetchBandPlan(bandId, true);
     if (!ent?.enforced || limitFor(ent, 'storage_mb') === null) return false;
@@ -205,8 +205,9 @@ export const uploadError = (error: { message?: string; statusCode?: unknown; sta
 export const resolveSongFileUrl = async (ref?: string | null): Promise<string | null> => {
   if (!ref) return null;
   // Band song files, a person's own files (109: bucket personal-files, owner
-  // only) and the band's shared files (255: bucket band-files, members read).
-  const stored = ref.match(/^sb:\/\/(song-files|personal-files|band-files)\/(.+)$/);
+  // only), the band's shared files (255: bucket band-files, members read) and a song's
+  // added pages (336: bucket song-pages, members read).
+  const stored = ref.match(/^sb:\/\/(song-files|personal-files|band-files|song-pages)\/(.+)$/);
   if (stored) {
     const { data, error } = await supabase.storage.from(stored[1]).createSignedUrl(stored[2], 60 * 60);
     return error ? null : data?.signedUrl ?? null;
@@ -413,7 +414,7 @@ async function sameFile(bucket: ReturnType<AdoptClient['storage']['from']>, a: s
 }
 
 /** A Storage refusal by a policy (161's storage limit refuses this way). */
-const policyRefusal = (e: unknown) => {
+export const policyRefusal = (e: unknown) => {
   const x = e as { statusCode?: unknown; status?: unknown; message?: unknown };
   const code = String(x?.statusCode ?? x?.status ?? '');
   return (code === '400' || code === '403') && /row-level security|policy|unauthori[sz]ed/i.test(String(x?.message ?? ''));

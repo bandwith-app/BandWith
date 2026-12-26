@@ -1,5 +1,6 @@
 import { readAllPages } from './allPages';
 import { removeScoreFiles, scoreFilesOf } from './songScores';
+import { pageFilesOf, removePageFiles } from './songPages';
 import { supabase, getSafeUser } from '../supabase';
 import { removeSongFiles } from './songFiles';
 import type { SongChart } from '../ireal';
@@ -359,6 +360,7 @@ export const deleteSong = async (songId: string): Promise<{ error: Error | null 
       .eq('id', songId)
       .maybeSingle();
     const scores = await scoreFilesOf([{ id: songId }]);
+    const pages = await pageFilesOf([songId]);
 
     // RLS lets only band admins delete songs; for anyone else the delete
     // "succeeds" with zero rows, so ask for the deleted ids back.
@@ -375,6 +377,7 @@ export const deleteSong = async (songId: string): Promise<{ error: Error | null 
     // Files in storage go with the song (only once it is really gone).
     await removeSongFiles(filesIn(existing));
     await removeScoreFiles([...scores.values()]);
+    await removePageFiles([...pages.values()].flat());
 
     return { error: null };
   } catch (error: any) {
@@ -396,12 +399,14 @@ export const deleteSongs = async (ids: string[]): Promise<{ deleted: number; err
       const chunk = unique.slice(i, i + 100);
       const { data: files } = await supabase.from('songs').select(`id, ${fileColumns()}`).in('id', chunk);
       const scores = await scoreFilesOf((files ?? []) as unknown as { id: string }[]);
+      const pages = await pageFilesOf(chunk);
       const { data: gone, error } = await supabase.from('songs').delete().in('id', chunk).select('id');
       if (error) throw error;
       const goneIds = new Set(((gone ?? []) as { id: string }[]).map((r) => r.id));
       deleted += goneIds.size;
       await removeSongFiles(((files ?? []) as unknown as { id: string }[]).filter((r) => goneIds.has(r.id)).flatMap(filesIn));
       await removeScoreFiles([...scores].filter(([id]) => goneIds.has(id)).map(([, path]) => path));
+      await removePageFiles([...pages].filter(([id]) => goneIds.has(id)).flatMap(([, paths]) => paths));
     }
     if (unique.length > 0 && deleted === 0) throw permissionError('Only band admins can delete songs.');
     return { deleted, error: null };

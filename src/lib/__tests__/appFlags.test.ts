@@ -49,8 +49,8 @@ beforeEach(() => {
 });
 
 describe('app flags', () => {
-  it('every feature of the release is on by default', () => {
-    for (const k of Object.keys(APP_FLAG_DEFAULTS) as (keyof typeof APP_FLAG_DEFAULTS)[]) expect(isFlagOn(k)).toBe(true);
+  it('every feature of the release is on by default, but the one that waits for its table (336)', () => {
+    for (const k of Object.keys(APP_FLAG_DEFAULTS) as (keyof typeof APP_FLAG_DEFAULTS)[]) expect(isFlagOn(k), k).toBe(k !== 'song_pages');
     expect(Object.keys(APP_FLAG_DEFAULTS).sort()).toEqual(['ble_live', 'count_in', 'follow_tempo', 'live_pack', 'my_songs', 'song_page_v2', 'song_pages', 'voice_parts']);
   });
 

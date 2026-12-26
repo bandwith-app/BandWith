@@ -5,6 +5,7 @@ import { hasTwoFiles, NOT_ARCHIVED } from '@/lib/services/songs';
 import { isTrackFile } from '@/lib/songAudio';
 import { audioKey } from '@/lib/tempoMap';
 import { newLocalId } from '@/lib/sessionUser';
+import { copyPages } from '@/lib/services/songPages';
 
 /**
  * Copy a song to my other bands (Dec 20 feedback, case 55).
@@ -53,10 +54,14 @@ async function copyToBand(song: CopySource, bandId: string, ids: CopyIds): Promi
   const tried = ids.get(bandId);
   if (tried) {
     // Tried before: the copy may be there already. Not known (no signal): not tried again.
-    const { data, error } = await supabase.from('songs').select(song.other_audio_url ? 'id, other_audio_url' : 'id').eq('id', tried).maybeSingle();
+    const { data, error } = await supabase.from('songs').select(song.other_audio_url ? 'id, chart_url, other_audio_url' : 'id, chart_url').eq('id', tried).maybeSingle();
     if (error) return { error };
     // Made, but the signal went before its second file: that one is still to go.
-    if (data) return (data as { other_audio_url?: string | null }).other_audio_url ? { id: tried } : withSecondFile(song, bandId, tried);
+    const there = data as { chart_url?: string | null; other_audio_url?: string | null } | null;
+    if (there) {
+      const second = there.other_audio_url ? { id: tried } : await withSecondFile(song, bandId, tried);
+      return second.error ? second : withItsPages(song, bandId, tried, there.chart_url ?? null);
+    }
   }
   const id = tried ?? newLocalId();
   ids.set(bandId, id);
@@ -93,7 +98,13 @@ async function copyToBand(song: CopySource, bandId: string, ids: CopyIds): Promi
     if (made.length) await removeSongFiles(made.map((p) => `${PREFIX}${p}`));
     return { error };
   }
-  return withSecondFile(song, bandId, data as string);
+  const second = await withSecondFile(song, bandId, data as string);
+  return second.error ? second : withItsPages(song, bandId, data as string, refs.chart);
+}
+
+/** The pages added to its score (336). When they can't be copied the band counts as failed: Try again adds only these. */
+async function withItsPages(song: CopySource, bandId: string, id: string, chart: string | null): Promise<{ id?: string; error?: unknown }> {
+  return (await copyPages(song, { id, band_id: bandId, chart_url: chart })) ? { id } : { error: new Error('pages not copied') };
 }
 
 /**

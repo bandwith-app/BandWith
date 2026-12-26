@@ -314,7 +314,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     edit.setDraft((d) => ({
       ...d,
       ...patch.to,
-      ...(score ? { score: { ...d.score, file: score } } : {}),
+      ...(score ? { score: { ...d.score, file: score }, pages: null } : {}),
       ...(recording ? { audio: { ...d.audio, file: recording } } : {}),
     }));
     // Each part goes where it is edited, and Undo there takes it out again.

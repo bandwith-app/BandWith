@@ -117,6 +117,6 @@ test('@smoke Files: what the song has is one tap from Options; Add a file opens 
   // Paper Boats has no file yet: what can be added is there.
   await expect(songEditor(app).getByRole('button', { name: app.t('Recording'), exact: true })).toBeInViewport({ ratio: 1 });
   // The row that adds the file: on a wide screen "Score link" is there too, a page on another site.
-  await expect(songEditor(app).getByRole('button', { name: `${app.t('Score', { context: 'song' })} ${app.t('PDF or photo · max 20 MB')}`, exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(songEditor(app).getByRole('button', { name: `${app.t('Score', { context: 'song' })} ${app.t('PDF or photos · max 20 MB each')}`, exact: true })).toBeInViewport({ ratio: 1 });
   await app.check('Editor on the files');
 });
