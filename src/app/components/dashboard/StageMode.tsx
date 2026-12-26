@@ -2064,6 +2064,8 @@ export const StageMode: React.FC<StageModeProps> = ({
             ref={listRef}
             className={cn(
               'flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-4 px-4',
+              // A phone sideways: the rows go on to the bottom of the screen, where nothing else is.
+              sideways && !split && 'bw-list-to-edge',
               // Under the Regia's player, on a phone upright: always three rows (title, then artist and key: 73 px each,
               // 61 where rowPad tightens them). The Duo like a laptop: what the deck has left, never under Next.
               regiaOn && songs.length > 0 && (deckList ? 'min-h-0' : 'min-h-[160px] [@media(max-height:520px)]:min-h-0 [@media(min-height:661px)]:min-h-[184px] [@media(min-height:741px)]:min-h-[220px]'),

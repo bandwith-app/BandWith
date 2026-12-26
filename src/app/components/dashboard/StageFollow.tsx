@@ -1273,7 +1273,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     const pinAbove = !!pin && !!(pin.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING);
     const pinAt = pin && (target === line || (second && pinAbove)) ? flowTop(pin) - boxTop + box.scrollTop : null;
     const pinHeight = pin ? pin.getBoundingClientRect().height : 0;
-    if (begins && !page) {
+    if (begins && !page && !second) {
       // The count starts: where the first line can be read, with room for the one after it, nothing moves under who reads.
       const r = target.getBoundingClientRect();
       const y = r.top - boxTop;

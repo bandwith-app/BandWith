@@ -1472,6 +1472,14 @@ html[data-keyboard="open"] .bw-poll-cta {
   }
 }
 
+/* Live on a phone sideways: the setlist runs to the screen's edge (its last row still stops above the home
+   indicator). Not where the system draws at the bottom (the Duo closed on its side). */
+:root:not([data-bw-status-edge="bottom"]) .bw-list-to-edge {
+  margin-bottom: calc(-1 * (var(--safe-bottom) + 16px));
+  padding-bottom: calc(var(--safe-bottom) + 16px);
+  scroll-padding-bottom: calc(var(--safe-bottom) + 16px);
+}
+
 /* ── Voice parts in the lyrics (plan "live offline & tempo" §5) ─────────────
    Shape + colour, never colour alone (sunlight, dark, colour-blind players):
    second voice underlined, backing italic with a bar on the left and softer,

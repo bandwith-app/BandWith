@@ -121,13 +121,27 @@ describe('a warning of the stage manager is whole', () => {
     expect(Array.from(sheet.querySelectorAll('li')).map((li) => li.textContent).slice(0, 2)).toEqual([FULL, 'The setlist changed meanwhile. Pick the song again.']);
   });
 
-  it('nothing plays: the song that can’t comes first, then the pick not added, then the output', () => {
+  it('nothing plays: the song that can’t comes first, then the output, then the pick not added', () => {
     screenOf(466, 678);
     render(stage(regia({ ...failedSecond, outputWarning: 'speaker', loadedId: 'r2', error: { kind: 'insert' } })));
     fireEvent.click(within(screen.getByTestId('regia-messages')).getAllByRole('button')[0]);
     const lines = Array.from(screen.getByRole('dialog', { name: 'Stage manager' }).querySelectorAll('li')).map((li) => li.textContent);
     expect(lines[0]).toMatch(/^“Low Tide in Red Hook” can’t be played\./);
-    expect(lines.slice(1, 3)).toEqual(['The song couldn’t be added to the setlist.', FULL]);
+    expect(lines.slice(1, 3)).toEqual([FULL, 'The song couldn’t be added to the setlist.']);
+  });
+
+  it.each([[375, 667], [844, 390]])('%i × %i: before Play, the output goes before a pick not added', (w, h) => {
+    screenOf(w, h);
+    render(stage(regia({ outputWarning: 'speaker', error: { kind: 'changed' } })));
+    expect(within(card()).getByRole('alert')).toHaveTextContent(SHORT);
+  });
+
+  it('full screen, a phone in landscape: before Play too', () => {
+    localStorage.removeItem('bw-regia-full-v1');
+    screenOf(844, 390);
+    render(stage(regia({ outputWarning: 'speaker', error: { kind: 'changed' } })));
+    const song = within(screen.getByRole('dialog', { name: 'Stage manager' })).getByRole('region', { name: 'Song' });
+    expect(within(song).getByRole('alert')).toHaveTextContent(SHORT);
   });
 
   it('full screen, a phone in landscape: the output first while a track plays', () => {
@@ -172,6 +186,16 @@ describe('a phone on its side', () => {
     expect(line).toContainElement(screen.getByRole('tablist', { name: 'Setlist' }));
     expect(line).not.toContainElement(status);
     expect(line).not.toHaveClass('flex-wrap');
+  });
+
+  it('sideways the setlist runs to the edge of the screen; upright the controls are under it', () => {
+    screenOf(844, 390);
+    const view = render(stage(regia()));
+    expect(document.querySelectorAll('.bw-list-to-edge')).toHaveLength(1);
+    view.unmount();
+    screenOf(466, 678);
+    render(stage(regia()));
+    expect(document.querySelector('.bw-list-to-edge')).toBeNull();
   });
 });
 

@@ -511,8 +511,8 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
   const says: RegiaSays[] = [
     ...(sounding ? outWarning : []),
     ...(failure ? [failure] : []),
-    ...(pick ? [{ alert: true, full: pick, short: pick }] : []),
     ...(sounding ? [] : outWarning),
+    ...(pick ? [{ alert: true, full: pick, short: pick }] : []),
     ...(silence ? [{ ...silence, row: <QuietLiveRow regia={regia} started={started} /> }] : []),
     // On a small screen its row says it, and opens it.
     ...(held && !small ? [{ status: true, full: previousRecordingText(previous!, t, true), short: '' }] : []),

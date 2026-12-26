@@ -545,14 +545,15 @@ export const StageV2LaptopDeck: React.FC<{
       <div data-whole>
         <SectionMap follow={follow} accent={accent} />
       </div>
-      {regia && <div data-whole>{cue}</div>}
+      {/* Its letters are a hair taller than its line: they stay inside the box too. */}
+      {regia && <div data-whole className="pb-0.5">{cue}</div>}
     </>
   );
   if (regia) {
     return (
       <div data-v2-laptop-deck className="flex flex-col gap-3 px-4 py-3 h-full min-h-0 text-white">
         <div className="shrink-0 flex flex-col">{regia}</div>
-        <div ref={musicRef} className="flex-1 min-h-0 overflow-hidden flex flex-col gap-3" data-v2-laptop-music>
+        <div ref={musicRef} className="flex-1 min-h-0 overflow-hidden flex flex-col gap-2.5" data-v2-laptop-music>
           {music}
         </div>
         <div className="shrink-0">{children}</div>

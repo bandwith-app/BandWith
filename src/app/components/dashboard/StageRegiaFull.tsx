@@ -494,8 +494,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     ? { alert: true, full: notice, short: regia.error?.kind === 'load' ? t('“{title}” can’t be played.', { title: regia.error.title }) : notice }
     : null;
   const outSays = regia.outputWarning ? outputSays(regia.outputWarning, t) : null;
-  // While something plays, where it sounds comes first (as on the card).
-  const says = (regia.status === 'playing' || loading ? [outSays, noticeSays] : [noticeSays, outSays]).filter((m): m is RegiaSays => !!m);
+  // While something plays, where it sounds comes first (as on the card), and always before a pick not added.
+  const outFirst = regia.status === 'playing' || loading || regia.error?.kind === 'insert' || regia.error?.kind === 'changed';
+  const says = (outFirst ? [outSays, noticeSays] : [noticeSays, outSays]).filter((m): m is RegiaSays => !!m);
   const openSays = () => setSheet('says');
   // In landscape the song's own message takes the line; the output's waits in the sheet a tap away.
   const outputWarning = outSays ? (
