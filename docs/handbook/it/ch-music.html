@@ -8,25 +8,25 @@
   <p>Il Repertoire è la libreria dei brani della band. Ogni brano appartiene alla band e ogni membro attivo può leggerli tutti. Le setlist si compongono a partire da questi brani.</p>
   <p class="steps-title">Aprire il Repertoire</p>
   <ol class="steps">
-    <li>Nella Home si tocca il riquadro <b class="ui">Repertoire</b> sotto <b class="ui">Band tools</b>.</li>
-    <li>In alternativa si tocca l'avatar in alto (<b class="ui">Open Identity and Account Hub</b>) e poi <b class="ui">Repertoire</b> sotto <b class="ui">Band tools</b>.</li>
+    <li>Nella pagina <b class="ui">Band</b>, toccare <b class="ui">Repertorio</b>.</li>
+    <li>In alto si sceglie di chi sono i brani da vedere: della band o <b class="ui">I miei brani</b>, i propri (vedi <a data-ref="my-songs">i miei brani: il tuo repertorio</a>). Con più di una band, <b class="ui">Tutte le mie band</b> mostra tutti i brani insieme.</li>
   </ol>
   <p class="steps-title">Cosa contiene la schermata</p>
   <ul>
     <li><b class="ui">Songs</b> e <b class="ui">Setlists</b> in alto passano da un elenco all'altro; ciascuno indica quanti elementi contiene.</li>
-    <li>Il campo di ricerca filtra l'elenco aperto: <b class="ui">Search songs, artists…</b> cerca per titolo e artista, <b class="ui">Search setlists…</b> per nome della setlist.</li>
-    <li>La riga sotto il titolo riporta i numeri: quanti brani e quante setlist ci sono, quanti brani sono pronti e la durata totale di tutti i brani.</li>
-    <li>Ogni riga mostra titolo, artista e tonalità, durata e BPM. Un'etichetta <b class="ui">Suggested</b> o <b class="ui">Learning</b> segnala i brani non ancora pronti.</li>
-    <li>Il pulsante tondo <b class="ui">Play</b> a sinistra della riga riproduce la registrazione o apre il link del brano; è grigio se il brano non ha né l'una né l'altro.</li>
+    <li>La ricerca guarda nei brani della band e nei propri, e dice dove si trova ognuno. In <b class="ui">Scalette</b> cerca i nomi delle scalette.</li>
+    <li>La scheda grande mostra un brano che la band sta imparando, per riprenderlo subito.</li>
+    <li>Ogni riga mostra titolo, artista, tonalità, BPM e durata. <b class="ui">Proposto</b> o <b class="ui">In studio</b> viene per primo quando il brano non è ancora pronto.</li>
+    <li>Sul telefono, <b class="ui">Riproduci</b> a sinistra della riga suona la registrazione del brano o apre il suo link.</li>
     <li>Toccando un altro punto della riga si apre la pagina del brano (vedi <a data-ref="song-menu-actions">La pagina del brano</a>).</li>
     <li>Sopra i brani l'admin vede <b class="ui">Suggestions from members</b> quando c'è qualcosa da esaminare; il membro vede sempre <b class="ui">My suggestions</b> (vedi <a data-ref="review-song-suggestions">Esaminare i suggerimenti</a> e <a data-ref="suggest-a-change-to-a-song">Suggerire una modifica</a>). Lì compare anche la riga <b class="ui">To practice</b> quando ci sono brani con note di prova aperte per sé o per la band: apre la pagina <b class="ui">To practice</b>.</li>
   </ul>
   <table class="grid">
     <thead><tr><th>Stato</th><th>Significato</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Ready</b></td><td>La band lo suona. I brani aggiunti da un admin partono da qui.</td></tr>
-      <tr><td><b class="ui">Learning</b></td><td>La band lo sta preparando. Un suggerimento approvato e una lista di brani importata partono da qui.</td></tr>
-      <tr><td><b class="ui">Suggested</b></td><td>Proposto da un membro, in attesa che un admin lo approvi o lo rifiuti.</td></tr>
+      <tr><td><b class="ui">Pronto</b></td><td>La band lo suona.</td></tr>
+      <tr><td><b class="ui">In studio</b></td><td>La band ci sta lavorando. I brani nuovi, le proposte approvate e una lista importata partono da qui, se non si sceglie <b class="ui">Pronto</b>.</td></tr>
+      <tr><td><b class="ui">Proposto</b></td><td>Proposto da un membro, in attesa che un admin lo approvi o lo rifiuti.</td></tr>
     </tbody>
   </table>
   <div class="roles">
@@ -34,7 +34,7 @@
     <div data-role="member">Legge tutti i brani e le setlist. Il pulsante in fondo all'elenco Songs è <b class="ui">Suggest a song</b>; nell'elenco Setlists non c'è alcun pulsante.</div>
     <div data-role="deputy">Il sostituto non è membro della band e non ha il Repertoire: vede solo i gig per cui è stato chiamato e, una volta confermato, le loro prove (vedi <a data-ref="deputy-gigs">Gig da sostituto</a>).</div>
   </div>
-  <div class="devnote" data-devices="tablet">In orizzontale, una colonna a sinistra contiene il titolo, la riga dei numeri, la ricerca, le schede <b class="ui">Songs</b> e <b class="ui">Setlists</b> con i loro conteggi, i filtri per stato (<b class="ui">All</b>, <b class="ui">Ready</b>, <b class="ui">Learning</b>, <b class="ui">Suggested</b> quando ci sono brani suggeriti), la riga dei suggerimenti, i numeri <b class="ui">Ready</b>, <b class="ui">Learning</b> e <b class="ui">Total duration</b> e, in fondo, <b class="ui">Add song</b>. I brani sono righe semplici con artista · tonalità · BPM e un pallino di stato. Il brano o la setlist aperti stanno accanto all'elenco, e la loro riga è segnata con una spunta. In verticale, le schede stanno in alto, i brani sono una tabella con le colonne <b class="ui">Key</b>, <b class="ui">Tempo</b> e <b class="ui">Status</b>, e il brano o la setlist aperti scorrono sopra l'elenco da destra.</div>
+  <div class="devnote" data-devices="tablet">In orizzontale, una colonna a sinistra tiene la ricerca, <b class="ui">Brani</b> e <b class="ui">Scalette</b>, i filtri per stato e <b class="ui">Aggiungi brano</b>; il brano o la scaletta aperti sono accanto alla lista. In verticale, i brani sono una tabella con <b class="ui">Tonalità</b>, <b class="ui">Tempo</b>, <b class="ui">Stato</b> e <b class="ui">Durata</b>, e il brano aperto ci scorre sopra.</div>
   <div class="devnote" data-devices="duoBook,duoLand">Il Repertoire è la pagina di sinistra: l'intestazione, la ricerca con <b class="ui">Add song</b> accanto, le schede, i filtri e l'elenco. Le righe dei brani mostrano artista · tonalità · BPM su una riga. La pagina di destra mostra il brano o la setlist aperti; finché non se ne apre uno dice «Tap a song to play it, open its lyrics or edit it.»</div>
   <div class="devnote" data-devices="duoLaptop">La scheda <b class="ui">Band repertoire</b> passa nella metà superiore (il Display), gli elenchi restano nella metà inferiore.</div>
   <figure class="shot" data-shot="music-repertoire" data-device="phone"><figcaption>Il Repertoire sull'elenco dei brani.</figcaption></figure>
@@ -44,14 +44,14 @@
     <li>Nel Repertorio, su <b class="ui">Songs</b>, tocca <b class="ui">Add song</b>. Si apre una pagina vuota, con <b class="ui">New, for the band</b> in alto. Con la libreria vuota, <b class="ui">Add first song</b> apre la stessa pagina.</li>
     <li>Il titolo va in <b class="ui">Title</b>. Mentre si scrive, sotto il campo compaiono brani dal nostro elenco: toccandone uno si inseriscono artista, genere e durata.</li>
     <li>Aggiungere quello che c’è già: tonalità, BPM, durata, testo, accordi, file. <a data-ref="song-fields">i campi del brano</a> li spiega uno per uno.</li>
-    <li>Toccare <b class="ui">Save</b> in alto. Il brano entra nel repertorio come <b class="ui">Learning</b>, a meno che non sia stato scelto <b class="ui">Ready</b> in <b class="ui">Status &amp; genre</b>, e si apre la sua pagina.</li>
+    <li>Toccare <b class="ui">Save</b> in alto. Il brano entra nel repertorio come <b class="ui">In studio</b>, a meno che non sia stato scelto <b class="ui">Pronto</b> in <b class="ui">Status &amp; genre</b>, e si apre la sua pagina.</li>
   </ol>
   <p class="steps-title">Aggiungere brani da iReal Pro</p>
   <ol class="steps">
     <li>Nella stessa pagina, tocca <b class="ui">Several songs from iReal Pro</b> e scrivi il titolo in <b class="ui">Search the forum</b>.</li>
     <li>Toccare <b class="ui">Search the iReal Pro forum</b>: il forum si apre su quella ricerca. Poi si tocca un brano o una playlist, oppure si incolla un link irealb:// in <b class="ui">iReal Pro link</b> (vedi <a data-ref="import-from-ireal-pro">importare una partitura da iReal Pro</a>).</li>
     <li>Compare tutta la lista, con già spuntati i brani che si chiamano come la ricerca. Si spuntano gli altri che servono, poi si tocca il pulsante in basso, che li conta.</li>
-    <li>Entrano insieme come <b class="ui">Learning</b>, con accordi, tonalità e tempo. Un brano già presente resta fuori, e l’app dice quanti sono.</li>
+    <li>Entrano insieme come <b class="ui">In studio</b>, con accordi, tonalità e tempo. Un brano già presente resta fuori, e l’app dice quanti sono.</li>
   </ol>
   <aside class="note tip">Se la band ha già il brano, la pagina lo dice sotto i campi, con <b class="ui">Open it</b>. Per averne davvero due copie, basta salvare lo stesso.</aside>
   <p class="steps-title">Buono a sapersi</p>
@@ -83,7 +83,7 @@
       <tr><td><b class="ui">Score</b></td><td><b class="ui">Details</b> › <b class="ui">Files</b></td><td>Un PDF o una foto della pagina, fino a 20 MB.</td></tr>
       <tr><td><b class="ui">Band note</b></td><td><b class="ui">Details</b></td><td>Idee di arrangiamento, cambi di tonalità. La legge tutta la band, sopra la musica. In <b class="ui">My songs</b> è <b class="ui">Song note</b>, e la legge solo chi l’ha scritta.</td></tr>
       <tr><td><b class="ui">Tempo &amp; track</b></td><td><b class="ui">Details</b></td><td>Il tempo in chiave, il conteggio e quello che serve a Live: vedi <a data-ref="song-live-settings">preparare un brano per il count-in</a>.</td></tr>
-      <tr><td><b class="ui">Status &amp; genre</b></td><td><b class="ui">Details</b> › <b class="ui">More tools</b></td><td><b class="ui">Learning</b> o <b class="ui">Ready</b>, e i generi con cui filtrare la libreria quando si prepara una scaletta.</td></tr>
+      <tr><td><b class="ui">Status &amp; genre</b></td><td><b class="ui">Details</b> › <b class="ui">More tools</b></td><td><b class="ui">In studio</b> o <b class="ui">Pronto</b>, e i generi con cui filtrare la libreria quando si prepara una scaletta.</td></tr>
     </tbody>
   </table>
   <aside class="note privacy">Registrazioni e partiture caricate restano private per la band: le aprono solo i suoi membri. I file in <b class="ui">My songs</b> li apre solo chi li ha caricati.</aside>
@@ -107,7 +107,7 @@
   <table class="grid">
     <thead><tr><th>In Options</th><th>Cosa fa</th><th>Chi</th></tr></thead>
     <tbody>
-      <tr><td>Lo stato, con <b class="ui">Change</b></td><td>Si sceglie <b class="ui">Learning</b> o <b class="ui">Ready</b>. Su un brano suggerito, sceglierne uno lo approva per la band.</td><td>Admin</td></tr>
+      <tr><td>Lo stato, con <b class="ui">Change</b></td><td>Si sceglie <b class="ui">In studio</b> o <b class="ui">Pronto</b>. Su un brano suggerito, sceglierne uno lo approva per la band.</td><td>Admin</td></tr>
       <tr><td><b class="ui">Edit song</b></td><td>Apre l’editor, per tutta la band: vedi <a data-ref="edit-or-delete-a-song">modificare, approvare o eliminare un brano</a>.</td><td>Admin</td></tr>
       <tr><td><b class="ui">Suggest a change</b></td><td>Manda agli admin una correzione, una nuova tonalità, tempo o durata, o una nota: vedi <a data-ref="suggest-a-change-to-a-song">suggerire una modifica a un brano</a>.</td><td>Membri</td></tr>
       <tr><td><b class="ui">Add to My songs</b></td><td>Una versione personale, che nessun altro vede. Quando c’è già, la riga dice <b class="ui">Open in My songs</b> (vedi <a data-ref="my-songs">i miei brani: il tuo repertorio</a>).</td><td>Tutti</td></tr>
@@ -140,7 +140,7 @@
   <p class="steps-title">Cambiare lo stato</p>
   <ol class="steps">
     <li>Si tocca il brano e poi <b class="ui">Options</b> (•••).</li>
-    <li>In cima all’elenco, accanto allo stato del brano, si tocca <b class="ui">Change</b> e si sceglie <b class="ui">Learning</b> o <b class="ui">Ready</b>. Su un brano proposto, sceglierne uno lo approva per la band.</li>
+    <li>In cima all’elenco, accanto allo stato del brano, si tocca <b class="ui">Change</b> e si sceglie <b class="ui">In studio</b> o <b class="ui">Pronto</b>. Su un brano proposto, sceglierne uno lo approva per la band.</li>
   </ol>
   <p class="steps-title">Eliminare un brano</p>
   <ol class="steps">
@@ -482,7 +482,7 @@
     <li>Un semplice elenco scritto in Note: un brano per riga, nella forma “Titolo - Artista”, “Titolo – Artista”, “Titolo, Artista” o solo “Titolo”. Righe numerate, elenchi puntati e righe vuote sono ammessi. Una riga non viene mai divisa in parole.</li>
     <li>Fino a 2000 brani per file.</li>
   </ul>
-  <p>Un brano già in libreria viene escluso: stesso titolo e artista, oppure stesso titolo se la riga non ha l'artista. Se quasi ogni riga è una sola parola, l'anteprima avvisa che il testo potrebbe essere spezzato su più righe. I brani importati entrano come <b class="ui">Learning</b>, così la band può controllarli; attiva <b class="ui">Ready to play</b> nell’anteprima per aggiungerli come <b class="ui">Ready</b>.</p>
+  <p>Un brano già in libreria viene escluso: stesso titolo e artista, oppure stesso titolo se la riga non ha l'artista. Se quasi ogni riga è una sola parola, l'anteprima avvisa che il testo potrebbe essere spezzato su più righe. I brani importati entrano come <b class="ui">In studio</b>, così la band può controllarli; attiva <b class="ui">Ready to play</b> nell’anteprima per aggiungerli come <b class="ui">Pronto</b>.</p>
   <p class="steps-title">Eliminare tanti brani insieme</p>
   <ol class="steps">
     <li>Nel Repertoire, su <b class="ui">Songs</b>, l'admin tocca <b class="ui">Options</b> (•••) e poi <b class="ui">Delete songs</b>.</li>
@@ -521,10 +521,10 @@
   <aside class="note privacy">Note e file personali appartengono solo a chi li crea: nessun altro nella band li vede, admin compresi. Il brano della band non cambia per gli altri.</aside>
   <p class="steps-title">Aggiungere una nota</p>
   <ol class="steps">
-    <li>Si apre il brano nel lettore (<b class="ui">Lyrics</b> o <b class="ui">Lyrics &amp; chords</b>) o in Live.</li>
-    <li>Si tocca <b class="ui">Add note</b> (in Live, <b class="ui">Note</b>). <b class="ui">My notes</b> si attiva da solo; la prima volta un foglio spiega la funzione: si chiude con <b class="ui">Got it</b>.</li>
+    <li>Aprire la pagina del brano o Live. Tenere premuta una riga, o una battuta della griglia, per mezzo secondo, poi toccare <b class="ui">Nota per me</b>.</li>
+    <li>Oppure toccare <b class="ui">Aggiungi nota</b>: è in <b class="ui">Le mie impostazioni</b>, nel menu del brano (in Live il pulsante è <b class="ui">Nota</b>). <b class="ui">Le mie note</b> si accendono da sole; la prima volta un foglio spiega cosa sono: toccare <b class="ui">Ho capito</b>.</li>
     <li>Una barra in fondo allo schermo dice <b class="ui">Tap the line for your note</b>: si tocca la riga desiderata, oppure <b class="ui">Whole song</b> per una nota su tutto il brano. <b class="ui">Cancel</b> annulla.</li>
-    <li>Più veloce: si tiene premuta una riga per mezzo secondo (al computer, clic destro). Si apre <b class="ui">Note on this line</b>: si tocca <b class="ui">Note for me</b>. Mentre guidi un brano in Live, tenere premuta una riga chiede invece di spostare la band: tocca <b class="ui">Options</b>, poi <b class="ui">Note</b>.</li>
+    <li>Mentre si guida un brano in Live, tenere premuta una riga chiede invece di spostare la band: toccare <b class="ui">Opzioni</b>, poi <b class="ui">Nota</b>.</li>
     <li>Lo stesso menu copia le parole: <b class="ui">Copy line</b> o <b class="ui">Copy all lyrics</b>. Con My notes attivo, tenere premuta una riga apre questo menu invece di selezionare il testo.</li>
     <li>Per una riga si sceglie l'oggetto della nota: <b class="ui">Whole line</b>, una delle sue parole o uno dei suoi accordi.</li>
     <li>Si scrive in <b class="ui">My note</b> e si tocca <b class="ui">Save note</b>.</li>
@@ -556,9 +556,9 @@
   </ol>
   <p class="steps-title">Cosa succede dopo</p>
   <ul>
-    <li>Il brano compare nel Repertoire con l'etichetta <b class="ui">Suggested</b>, visibile a tutta la band.</li>
+    <li>Il brano compare nel Repertoire con l'etichetta <b class="ui">Proposto</b>, visibile a tutta la band.</li>
     <li>Gli admin della band ricevono una push <b class="ui">“Song suggested · …”</b>; più brani suggeriti nell'arco di un minuto generano un'unica push.</li>
-    <li>Se un admin lo approva, il brano passa a <b class="ui">Learning</b> e il membro riceve una push. Se lo rifiuta, brano e file vengono eliminati e il membro riceve una push con la motivazione, se indicata.</li>
+    <li>Se un admin lo approva, il brano passa a <b class="ui">In studio</b> e il membro riceve una push. Se lo rifiuta, brano e file vengono eliminati e il membro riceve una push con la motivazione, se indicata.</li>
   </ul>
   <p>Il foglio lo dice: <b class="ui">“An admin sees your suggestion and adds it to the band’s songs.”</b> Per un brano già in libreria, testo, accordi o una nuova tonalità si mandano con <a data-ref="suggest-a-change-to-a-song">Suggerire una modifica a un brano</a>.</p>
 
@@ -566,7 +566,7 @@
   <p>Il membro invia all'admin una correzione di testo o accordi, una nuova tonalità, un nuovo tempo o una nuova durata, oppure una nota per tutta la band.</p>
   <figure class="shot" data-shot="music-suggestions" data-device="phone"><figcaption>Una correzione del testo con Changes, Before e After e i pulsanti di revisione.</figcaption></figure>
   <ol class="steps">
-    <li>Nel Repertoire toccare il brano, poi <b class="ui">Suggest a change</b> in fondo alla sua pagina. Su uno schermo stretto è in <b class="ui">Options</b> (•••).</li>
+    <li>Nel repertorio, toccare il brano, aprire il menu, poi <b class="ui">Opzioni</b> e <b class="ui">Suggerisci una modifica</b>.</li>
     <li>Scegliere <b class="ui">Lyrics or chords</b>, <b class="ui">Key, tempo or length</b> oppure <b class="ui">Note for the band</b>. Se ne può compilare più di uno: ogni scheda compilata mostra un numero sul suo pulsante, come <b class="ui">Note for the band · 1</b>.</li>
     <li>Per una nuova tonalità, un nuovo tempo o una nuova durata, impostare <b class="ui">Key</b>, <b class="ui">BPM</b> o <b class="ui">Duration</b>: la riga sotto dice cosa cambia, ad esempio <b class="ui">“BPM: 96 to 104”</b>. L'admin vede i nuovi valori e li applica con <b class="ui">Apply in Song info</b>.</li>
     <li>Per testo o accordi, modificare il contenuto di <b class="ui">Lyrics with chords</b>; gli accordi vanno tra parentesi prima della parola: [Am]word. La riga sotto la casella dice cosa è cambiato, ad esempio <b class="ui">“Chords changed on 2 lines”</b>.</li>
@@ -609,7 +609,7 @@
   <table class="grid">
     <thead><tr><th>Pulsante</th><th>Effetto</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Accept</b></td><td>La modifica viene applicata al brano della band; un nuovo brano passa a Learning.</td></tr>
+      <tr><td><b class="ui">Accept</b></td><td>La modifica viene applicata al brano della band; un nuovo brano passa a In studio.</td></tr>
       <tr><td><b class="ui">Accept with changes</b></td><td>L'admin modifica prima il testo, poi tocca <b class="ui">Accept with these changes</b>; tornando <b class="ui">Back</b> con modifiche, compare <b class="ui">Keep your edits?</b>, con <b class="ui">Keep</b> e <b class="ui">Discard</b>. Per un nuovo brano si apre il foglio <b class="ui">Song info</b>: si cambia ciò che serve e si tocca <b class="ui">Save</b>, e il brano viene accettato così come è stato modificato.</td></tr>
       <tr><td><b class="ui">Reject</b></td><td>Non cambia nulla; un nuovo brano suggerito viene eliminato insieme ai suoi file.</td></tr>
     </tbody>
@@ -764,7 +764,7 @@
     <thead><tr><th>Azione</th><th>Admin</th><th>Membro</th></tr></thead>
     <tbody>
       <tr><td>Leggere tutti i brani, testi, accordi e file</td><td>Sì</td><td>Sì</td></tr>
-      <tr><td>Aggiungere un brano alla libreria</td><td>Sì, come Ready</td><td>Lo suggerisce, come Suggested</td></tr>
+      <tr><td>Aggiungere un brano alla libreria</td><td>Sì, come In studio o Pronto</td><td>Lo propone, come Proposto</td></tr>
       <tr><td>Modificare, trasporre per la band, modificare gli accordi, eliminare un brano</td><td>Sì</td><td>No: suggerisce una modifica</td></tr>
       <tr><td>Importare un elenco di brani</td><td>Sì</td><td>No</td></tr>
       <tr><td>Esaminare i suggerimenti</td><td>Sì, tutti quelli della band</td><td>Vede solo i propri</td></tr>
@@ -951,12 +951,12 @@
   <h3 id="art-song-live-settings" data-roles="admin">Preparare un brano per il count-in</h3>
   <p>Un brano riceve il tempo in chiave (metro), la durata del count-in, il movimento su cui entra la band e l'indicazione se lo fa partire una base.</p>
   <ol class="steps">
-    <li>Aprire la pagina del brano, toccare <b class="ui">Editor</b>, poi <b class="ui">Expert</b> e la scheda <b class="ui">Timing</b>. Se il brano non ha ancora un BPM, impostarlo in <b class="ui">BPM</b>.</li>
+    <li>Nella pagina del brano, toccare <b class="ui">Modifica</b>, poi <b class="ui">Tempo e base</b> in <b class="ui">Dettagli</b>. Il BPM è poco sopra.</li>
     <li>Scegliere il <b class="ui">Time signature</b>: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8.</li>
-    <li>In <b class="ui">Count-in: clicks before you start</b>, scegliere <b class="ui">1 bar</b> o <b class="ui">2 bars</b>. Due battute servono ai brani lenti: la prima conta a metà tempo.</li>
-    <li>La riga sotto dice dove entra la band. <b class="ui">First note on beat 1</b> è il primo movimento della battuta. Se il brano parte prima, toccare − (<b class="ui">One beat earlier</b>): in 4/4, <b class="ui">First note on beat 4</b> è un movimento prima della battuta. Toccare + (<b class="ui">One beat later</b>) per tornare indietro.</li>
-    <li>Se il brano si suona con una base, attivare <b class="ui">Played with a backing track</b>: la band segue l’ordine della registrazione, e la base parte allineata alla battuta 1 dopo il count-in.</li>
-    <li>Toccare <b class="ui">Save</b> in basso: BPM, metro e count-in si salvano insieme.</li>
+    <li>In <b class="ui">Conteggio</b>, scegliere <b class="ui">1 battuta</b> o <b class="ui">2 battute</b>. Due battute vanno bene per i brani lenti: la prima conta a metà tempo.</li>
+    <li><b class="ui">Dove parte il brano</b> dice dove entra la band. <b class="ui">Prima nota sul battito 1</b> è il primo battito della battuta. Se il brano parte prima, toccare <b class="ui">Un movimento prima</b>: in 4/4, <b class="ui">Prima nota sul battito 4</b> è un battito prima della battuta.</li>
+    <li>In <b class="ui">Come lo suonate</b>, scegliere <b class="ui">Con una base</b> se si suona su una base: la band segue l’ordine della registrazione, e la base parte allineata alla battuta 1 dopo il conteggio.</li>
+    <li><b class="ui">Seguire la registrazione</b> ha i cambi di tempo, le parti del brano e i tempi del testo. Ognuno ha la sua finestra e salva subito. Per il resto, toccare <b class="ui">Salva</b> in alto.</li>
   </ol>
   <ul>
     <li>Senza un metro scelto il brano usa quello della griglia accordi (l'editor dice <b class="ui">From the chord chart.</b>), altrimenti 4/4.</li>

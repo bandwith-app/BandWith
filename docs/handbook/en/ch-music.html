@@ -8,24 +8,24 @@
   <p>The Repertoire is the band's song library. Every song in it belongs to the band, and every active member of the band can read every song. Setlists are built from these songs.</p>
   <p class="steps-title">Open the Repertoire</p>
   <ol class="steps">
-    <li>On Home, tap the <b class="ui">Repertoire</b> tile under <b class="ui">Band tools</b>.</li>
-    <li>Or tap your avatar at the top (<b class="ui">Open Identity and Account Hub</b>) and tap <b class="ui">Repertoire</b> under <b class="ui">Band tools</b>.</li>
+    <li>On the <b class="ui">Band</b> page, tap <b class="ui">Repertoire</b>.</li>
+    <li>At the top, pick whose songs you see: the band's or <b class="ui">My songs</b>, yours alone (see <a data-ref="my-songs">my songs: your own repertoire</a>). With more than one band, <b class="ui">All my bands</b> shows every song together.</li>
   </ol>
   <p class="steps-title">What is on the screen</p>
   <ul>
     <li><b class="ui">Songs</b> and <b class="ui">Setlists</b> at the top switch between the two lists. Each shows how many there are.</li>
-    <li>The search field filters the list you are on: <b class="ui">Search songs, artists…</b> matches titles and artists, <b class="ui">Search setlists…</b> matches setlist names.</li>
-    <li>The line under the title gives the numbers: how many songs and setlists there are, how many songs are ready, and the total duration of all songs.</li>
-    <li>Each song row shows the title, the artist and key, the duration and the BPM. A <b class="ui">Suggested</b> or <b class="ui">Learning</b> tag shows when the song is not ready yet.</li>
-    <li>The round <b class="ui">Play</b> button at the left of a row plays the song's recording or opens its link. It is grayed out when the song has neither.</li>
+    <li>The search looks in the band's songs and in yours, and says where each one is. On <b class="ui">Setlists</b> it matches setlist names.</li>
+    <li>The large card shows a song the band is learning, to pick up where you left it.</li>
+    <li>Each row shows the title, the artist, the key, the BPM and the length. <b class="ui">Suggested</b> or <b class="ui">Learning</b> comes first when the song isn't ready yet.</li>
+    <li>On a phone, <b class="ui">Play</b> at the left of a row plays the song's recording or opens its link.</li>
     <li>Tap anywhere else on a song row to open the song's page (see <a data-ref="song-menu-actions">The song page: every action</a>).</li>
     <li>Above the songs, admins see <b class="ui">Suggestions from members</b> when something waits for review; members always see <b class="ui">My suggestions</b> (see <a data-ref="review-song-suggestions">Review members' suggestions</a> and <a data-ref="suggest-a-change-to-a-song">Suggest a change to a song</a>). A <b class="ui">To practice</b> row shows there too when songs have open rehearsal notes for you or the band: it opens the <b class="ui">To practice</b> page.</li>
   </ul>
   <table class="grid">
     <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Ready</b></td><td>The band plays it. Songs an admin adds start here.</td></tr>
-      <tr><td><b class="ui">Learning</b></td><td>The band is working on it. An approved suggestion and an imported song list start here.</td></tr>
+      <tr><td><b class="ui">Ready</b></td><td>The band plays it.</td></tr>
+      <tr><td><b class="ui">Learning</b></td><td>The band is working on it. New songs, approved suggestions and an imported song list start here, unless <b class="ui">Ready</b> is picked.</td></tr>
       <tr><td><b class="ui">Suggested</b></td><td>A member proposed it. It waits for an admin to approve or reject it.</td></tr>
     </tbody>
   </table>
@@ -34,7 +34,7 @@
     <div data-role="member">Reads every song and setlist. The button at the bottom of the Songs list is <b class="ui">Suggest a song</b>; there is no button on the Setlists list.</div>
     <div data-role="deputy">A sub is not a band member and has no Repertoire. Subs see only the gigs they were asked to play and, once booked, their rehearsals (see <a data-ref="deputy-gigs">Sub gigs</a>).</div>
   </div>
-  <div class="devnote" data-devices="tablet">In landscape, a rail on the left holds the title, the numbers line, the search, the <b class="ui">Songs</b> and <b class="ui">Setlists</b> tabs with their counts, the status filters (<b class="ui">All</b>, <b class="ui">Ready</b>, <b class="ui">Learning</b>, <b class="ui">Suggested</b> when there are suggested songs), the suggestions row, the <b class="ui">Ready</b>, <b class="ui">Learning</b> and <b class="ui">Total duration</b> numbers, and <b class="ui">Add song</b> at its foot. Songs are flat rows with artist · key · BPM and a status dot. The open song or setlist shows beside the list, and its row is marked with a check. In portrait, the tabs run across the top, the songs are a table with <b class="ui">Key</b>, <b class="ui">Tempo</b> and <b class="ui">Status</b> columns, and the open song or setlist slides over the list from the right.</div>
+  <div class="devnote" data-devices="tablet">In landscape, a column on the left holds the search, <b class="ui">Songs</b> and <b class="ui">Setlists</b>, the filters by status and <b class="ui">Add song</b>; the open song or setlist shows beside the list. In portrait, the songs are a table with <b class="ui">Key</b>, <b class="ui">Tempo</b>, <b class="ui">Status</b> and <b class="ui">Length</b>, and the open song slides over it.</div>
   <div class="devnote" data-devices="duoBook,duoLand">The Repertoire is the left page: the header, the search with <b class="ui">Add song</b> beside it, the tabs, the filters and the list. Song rows show artist · key · BPM on one line. The right page shows the open song or setlist; until you open one it says “Tap a song to play it, open its lyrics or edit it.”</div>
   <div class="devnote" data-devices="duoLaptop">The <b class="ui">Band repertoire</b> card moves to the top half (the Display), and the lists stay on the bottom half.</div>
   <figure class="shot" data-shot="music-repertoire" data-device="phone"><figcaption>The Repertoire on the Songs list.</figcaption></figure>
@@ -521,10 +521,10 @@
   <aside class="note privacy">Your notes and files are yours only: nobody else in the band sees them, admins included. The band's song doesn't change for the others.</aside>
   <p class="steps-title">Add a note</p>
   <ol class="steps">
-    <li>Open the song in the reader (<b class="ui">Lyrics</b> or <b class="ui">Lyrics &amp; chords</b>) or in Live.</li>
-    <li>Tap <b class="ui">Add note</b> (in Live, <b class="ui">Note</b>). <b class="ui">My notes</b> turn on by themselves; the first time a sheet explains what they are: tap <b class="ui">Got it</b>.</li>
+    <li>Open the song's page or Live. Hold a line, or a bar of the chart, for half a second, then tap <b class="ui">Note for me</b>.</li>
+    <li>Or tap <b class="ui">Add note</b>: in <b class="ui">My setup</b>, in the song's menu (in Live the button is <b class="ui">Note</b>). <b class="ui">My notes</b> turn on by themselves; the first time a sheet explains what they are: tap <b class="ui">Got it</b>.</li>
     <li>A bar at the bottom of the screen says <b class="ui">Tap the line for your note</b>: tap the line you want, or <b class="ui">Whole song</b> for a note on the whole song. <b class="ui">Cancel</b> stops.</li>
-    <li>Quicker: hold a line for half a second (on a computer, right-click it). <b class="ui">Note on this line</b> opens: tap <b class="ui">Note for me</b>. While you lead a song in Live, holding a line asks to move the band instead: tap <b class="ui">Options</b>, then <b class="ui">Note</b>.</li>
+    <li>While you lead a song in Live, holding a line asks to move the band instead: tap <b class="ui">Options</b>, then <b class="ui">Note</b>.</li>
     <li>The same menu copies the words: <b class="ui">Copy line</b> or <b class="ui">Copy all lyrics</b>. With My notes on, holding a line opens this menu instead of selecting the text.</li>
     <li>For a line, choose what the note is on: <b class="ui">Whole line</b>, one of its words, or one of its chords.</li>
     <li>Type in <b class="ui">My note</b> and tap <b class="ui">Save note</b>.</li>
@@ -566,7 +566,7 @@
   <p>A member sends the admin a correction to the lyrics or chords, a new key, tempo or length, or a note for the whole band.</p>
   <figure class="shot" data-shot="music-suggestions" data-device="phone"><figcaption>A lyrics correction with Changes, Before and After, and the review buttons.</figcaption></figure>
   <ol class="steps">
-    <li>In the Repertoire, tap the song, then tap <b class="ui">Suggest a change</b> at the bottom of its page. On a narrow screen it is in <b class="ui">Options</b> (•••).</li>
+    <li>In the Repertoire, tap the song, open the menu, then <b class="ui">Options</b> and <b class="ui">Suggest a change</b>.</li>
     <li>Choose <b class="ui">Lyrics or chords</b>, <b class="ui">Key, tempo or length</b> or <b class="ui">Note for the band</b>. You can fill in more than one: each tab you filled shows a count on its button, like <b class="ui">Note for the band · 1</b>.</li>
     <li>For a new key, tempo or length, set <b class="ui">Key</b>, <b class="ui">BPM</b> or <b class="ui">Duration</b>: the line under them says what changes, for example <b class="ui">“BPM: 96 to 104”</b>. The admin sees the new values and taps <b class="ui">Apply in Song info</b> to set them.</li>
     <li>For lyrics or chords, change the text in <b class="ui">Lyrics with chords</b>. Chords go in brackets before the word: [Am]word. The line under the box says what you changed, for example <b class="ui">“Chords changed on 2 lines”</b>.</li>
@@ -764,7 +764,7 @@
     <thead><tr><th>Action</th><th>Admin</th><th>Member</th></tr></thead>
     <tbody>
       <tr><td>Read every song, lyrics, chords and files</td><td>Yes</td><td>Yes</td></tr>
-      <tr><td>Add a song to the library</td><td>Yes, as Ready</td><td>Suggests it, as Suggested</td></tr>
+      <tr><td>Add a song to the library</td><td>Yes, as Learning or Ready</td><td>Suggests it, as Suggested</td></tr>
       <tr><td>Edit, transpose for the band, edit chords, delete a song</td><td>Yes</td><td>No: suggests a change</td></tr>
       <tr><td>Import a song list</td><td>Yes</td><td>No</td></tr>
       <tr><td>Review suggestions</td><td>Yes, all of the band's</td><td>Sees only their own</td></tr>
@@ -951,12 +951,12 @@
   <h3 id="art-song-live-settings" data-roles="admin">Set a song up for the count-in</h3>
   <p>Give a song its time signature, how long the count-in lasts, the beat the band comes in on, and whether a backing track starts it.</p>
   <ol class="steps">
-    <li>Open the song's page, tap <b class="ui">Editor</b>, then <b class="ui">Expert</b> and the <b class="ui">Timing</b> tab. If the song has no BPM yet, set it under <b class="ui">BPM</b>.</li>
+    <li>On the song's page, tap <b class="ui">Edit song</b>, then <b class="ui">Tempo &amp; track</b> in <b class="ui">Details</b>. The BPM is just above it.</li>
     <li>Pick the <b class="ui">Time signature</b>: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8.</li>
-    <li>Under <b class="ui">Count-in: clicks before you start</b>, pick <b class="ui">1 bar</b> or <b class="ui">2 bars</b>. Two bars suit slow songs: the first bar counts in half time.</li>
-    <li>The line below says where the band comes in. <b class="ui">First note on beat 1</b> is the first beat of the bar. If the song starts earlier, tap − (<b class="ui">One beat earlier</b>): in 4/4, <b class="ui">First note on beat 4</b> is one beat before the bar. Tap + (<b class="ui">One beat later</b>) to go back.</li>
-    <li>If the song is played with a backing track, turn on <b class="ui">Played with a backing track</b>: the band follows the recording's order, and the track starts lined up with bar 1 after the count-in.</li>
-    <li>Tap <b class="ui">Save</b> at the bottom: the BPM, the time signature and the count-in are saved together.</li>
+    <li>Under <b class="ui">Count-in</b>, pick <b class="ui">1 bar</b> or <b class="ui">2 bars</b>. Two bars suit slow songs: the first bar counts in half time.</li>
+    <li><b class="ui">Where the song starts</b> says where the band comes in. <b class="ui">First note on beat 1</b> is the first beat of the bar. If the song starts earlier, tap <b class="ui">One beat earlier</b>: in 4/4, <b class="ui">First note on beat 4</b> is one beat before the bar.</li>
+    <li>Under <b class="ui">How you play it</b>, pick <b class="ui">With a track</b> if a backing track plays along: the band then follows the recording's order, and the track starts lined up with bar 1 after the count-in.</li>
+    <li><b class="ui">Following the recording</b> has the tempo changes, the song parts and the lyrics timing. Each has its own window and saves right away. For the rest, tap <b class="ui">Save</b> at the top.</li>
   </ol>
   <ul>
     <li>With no time signature picked, the song uses its chord chart's (the editor says <b class="ui">From the chord chart.</b>), else 4/4.</li>
