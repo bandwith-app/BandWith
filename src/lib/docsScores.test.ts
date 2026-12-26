@@ -80,22 +80,26 @@ describe('docs switch scores', () => {
 describe('the What’s new card for digital scores', () => {
   const cards = (digital_scores: boolean, hasBand = true) => itemsFor(CURRENT, { hasBand, flags: { live_v2: true, digital_scores } });
 
-  it('flag off: nobody sees it, and the four other cards are as they were', () => {
-    expect(cards(false).map((i) => i.id)).toEqual(['no-signal-everywhere', 'sent-later', 'next-7-days', 'site-setlist']);
-    expect(itemsFor(CURRENT, { hasBand: true }).map((i) => i.id)).not.toContain('digital-scores');
+  const SCORES_LINE = 'Sheet music, a part for every player';
+  const lines = (on: boolean) => cards(on).at(-1)!.lines!.map((l) => l.title);
+
+  it('flag off: nobody sees it, and the other lines are as they were', () => {
+    expect(lines(false)).not.toContain(SCORES_LINE);
+    expect(lines(true).slice(1)).toEqual(lines(false));
     expect(cards(false).some((i) => i.more)).toBe(false);
   });
 
-  it('flag on: first of five; still none without a band', () => {
-    expect(cards(true).map((i) => i.id)).toEqual(['digital-scores', 'no-signal-everywhere', 'sent-later', 'next-7-days', 'site-setlist']);
+  it('flag on: first of the smaller things, no card more; still none without a band', () => {
+    expect(lines(true)[0]).toBe(SCORES_LINE);
+    expect(cards(true).map((i) => i.id)).toEqual(cards(false).map((i) => i.id));
     expect(cards(true).some((i) => i.more)).toBe(false);
-    expect(cards(true, false)).toEqual([]);
+    expect(JSON.stringify(cards(true, false))).not.toContain(SCORES_LINE);
   });
 
   it('is translated', () => {
-    const card = cards(true)[0];
+    const line = cards(true).at(-1)!.lines![0];
     for (const l of ['it', 'es', 'fr', 'de', 'pt'] as const) {
-      for (const k of [card.title, card.body!]) expect(WHATS_NEW_STRINGS[l][k], `${l}: ${k}`).toBeTruthy();
+      for (const k of [line.title, line.text]) expect(WHATS_NEW_STRINGS[l][k], `${l}: ${k}`).toBeTruthy();
     }
   });
 });

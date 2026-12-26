@@ -188,7 +188,7 @@ export const WhatsNewCards: React.FC<{
                 <ul className="flex flex-col gap-2">
                   {item.lines.map((l) => (
                     <li
-                      key={l.feature}
+                      key={l.title}
                       className="bw-body-md text-muted-foreground"
                     >
                       <span className="block font-semibold text-foreground">

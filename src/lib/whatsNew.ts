@@ -17,7 +17,6 @@
  */
 
 import type { FlagKey } from './flags';
-import DOCS_SWITCHES from '../../academy/content/switches.json';
 
 /** Places that can carry a "New" badge (each badge names one). */
 export type NewPlace = 'to-practise' | 'add-song' | 'tour';
@@ -68,7 +67,10 @@ export const SHIPPED: Record<WhatsNewFeature, boolean> = {
 
 /** One line of a card that groups small changes. */
 export interface WhatsNewLine {
-  feature: WhatsNewFeature;
+  /** Shown only once this feature is on main (SHIPPED). */
+  feature?: WhatsNewFeature;
+  /** …and only where this band flag is on. */
+  flag?: FlagKey;
   title: string;
   text: string;
   place?: NewPlace;
@@ -122,44 +124,84 @@ export const MAX_LINES = 6;
  */
 export const RELEASES: WhatsNewRelease[] = [
   {
-    id: '2026-12-offline',
+    // App 2.0: everything people on 1.1.0 haven't seen (1.2.0 never came out alone).
+    id: '2027-01-app-2',
     shippedAt: null,
     items: [
       {
-        // Only where the band has digital scores. Turn the Academy's switch `scores` on with the flag.
-        id: 'digital-scores',
-        title: 'Sheet music, a part for every player',
-        body: 'Admins add a MusicXML score to a song and each player gets their own part. In Live, when the score follows the song, the bar being played lights up.',
-        article: DOCS_SWITCHES.scores ? 'read-a-digital-score' : 'whats-new',
-        flag: 'digital_scores',
+        id: 'new-look',
+        title: 'A new look, and your next step first',
+        body: 'The whole app is redrawn, with the next thing to do in plain sight. Home starts with what waits on you, then shows your next date.',
+        article: 'home-screen',
+      },
+      {
+        id: 'song-ready',
+        title: 'Open a song and play',
+        body: 'The words, the chart or the score, at your size and in your key. Play counts you in and the page follows the song. What you write with My pencil, only you see.',
+        article: 'read-a-song',
         bandOnly: true,
       },
       {
-        id: 'no-signal-everywhere',
+        id: 'song-writing',
+        title: 'Write a song the way you play it',
+        body: 'For admins: signs such as Stop or Build, rhythms and short phrases over the bars, and colors on a bigger screen. A score can be PDF pages and photos, in the order you choose.',
+        article: 'chord-editor',
+        bandOnly: true,
+      },
+      {
+        id: 'one-play',
+        title: 'One Play, and everybody follows',
+        body: 'In Live, the admin taps Play: every screen counts in and follows the song. A setlist can have its own key for a song, and Play setlist runs through it before the gig.',
+        article: 'stage-mode',
+        flag: 'live_v2',
+        bandOnly: true,
+      },
+      {
+        id: 'works-offline',
         title: 'Your band, with no signal',
-        body: 'Gigs, songs and setlists open, and so do pages you’ve already seen, like the lineup, the rider and the chat. In the phone and tablet apps, Live has the songs even for a gig you never opened.',
+        body: 'Gigs, songs, setlists and the pages you’ve already seen still open. What you change waits on your device until you’re back online. Offline & live shows if your next 7 days are ready.',
         article: 'offline-mode',
         bandOnly: true,
       },
       {
-        id: 'sent-later',
-        title: 'Changes wait for the signal',
-        body: 'Date votes, new expenses, chat files, stage changes and canceling a gig stay on your device and are sent when you’re back online. If one can’t be saved, you decide what happens.',
-        article: 'changes-without-signal',
-        bandOnly: true,
-      },
-      {
-        id: 'next-7-days',
-        title: 'Get your next 7 days ready',
-        body: 'Offline & live shows which gigs and rehearsals are ready with no signal, and lets you download what’s missing.',
-        article: 'offline-and-live-settings',
-        bandOnly: true,
-      },
-      {
-        id: 'site-setlist',
-        title: 'Bring your setlist from our website',
-        body: 'Made one with the free setlist maker on bandwith.fun? Tap Bring it to BandWith there: its songs and setlist can go straight into your band.',
-        article: 'build-a-setlist',
+        id: 'also-2-0',
+        title: 'Smaller things',
+        body: 'Also in this version:',
+        lines: [
+          // Only where the band has digital scores. Turn the Academy's switch `scores` on with the flag.
+          {
+            title: 'Sheet music, a part for every player',
+            text: 'Each player reads their own part of a MusicXML score, and in Live it can follow the song.',
+            flag: 'digital_scores',
+            bandOnly: true,
+          },
+          {
+            title: 'Who owes what, in one line each',
+            text: 'For admins: Money lists the clients who owe you and the musicians you owe. A payout reads Received only when the musician says so.',
+            bandOnly: true,
+          },
+          {
+            title: 'Quotes, by whose turn it is',
+            text: 'For admins: yours, the client’s or done, each with the button of its next step.',
+            bandOnly: true,
+          },
+          {
+            title: 'Find a sub from the gig',
+            text: 'For admins: when someone can’t make it, the band’s subs are one tap from their name, the same instrument first.',
+            bandOnly: true,
+          },
+          {
+            title: 'Bring your setlist from our website',
+            text: 'Made one with the free setlist maker on bandwith.fun? Tap Bring it to BandWith there: its songs and setlist can go straight into your band.',
+            bandOnly: true,
+          },
+          {
+            title: 'Joining is quicker',
+            text: 'New bandmates confirm their email with a 6-digit code, and Paste code puts it in with one tap.',
+            bandOnly: true,
+          },
+        ],
+        article: 'whats-new',
         bandOnly: true,
       },
     ],
@@ -421,7 +463,7 @@ export function itemsFor(release: WhatsNewRelease, ctx: WhatsNewContext): WhatsN
     if (!isShipped(i.feature, ctx)) continue;
     if (i.flag && !ctx.flags?.[i.flag]) continue;
     if (i.lines) {
-      const lines = i.lines.filter((l) => isShipped(l.feature, ctx) && (ctx.hasBand || !l.bandOnly));
+      const lines = i.lines.filter((l) => isShipped(l.feature, ctx) && (!l.flag || !!ctx.flags?.[l.flag]) && (ctx.hasBand || !l.bandOnly));
       if (!lines.length) continue;
       out.push({ ...i, lines: lines.slice(0, MAX_LINES), more: lines.length > MAX_LINES });
     } else out.push(i);
