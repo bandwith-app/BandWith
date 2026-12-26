@@ -164,6 +164,18 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
     }
   });
 
+  // Money's profit counts it (moneyOverview): the gig said 450, Money 650.
+  it('paid over the price and said so: the band fund has it, also with the price at 0; not said, the price counts', async () => {
+    mocks.members = lineup();
+    mocks.prefs.mockResolvedValue({ data: {}, error: null });
+    for (const [over, fund] of [[{ keptAmount: 1200 }, '$650'], [{ keptAmount: null }, '$450'], [{ price: '0', keptAmount: 1200 }, '$650']] as const) {
+      render(<EventDetail event={gig({ currency: 'USD', paymentStatus: 'paid', paidAmount: 1200, paidLaterAmount: null, ...over })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
+      const sheet = await feeSheet();
+      expect(sheet.getByText(/^Band fund/).parentElement!.textContent, fund).toContain(fund);
+      cleanup();
+    }
+  });
+
   it('client paid in full → "Pay" opens the sheet with the musician’s own method', async () => {
     mocks.members = lineup();
     mocks.prefs.mockResolvedValue({ data: { 'u-2': { method: 'venmo', handle: 'sam-ortiz' } }, error: null });

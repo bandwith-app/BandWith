@@ -32,6 +32,13 @@ const dict: Dictionary = {
   "{count} nights": "{count} notti",
   "Quote {number} saved. The to-do list was not added, because the quote has no date yet.": "Preventivo {number} salvato. La lista di cose da fare non è stata aggiunta, perché il preventivo non ha ancora una data.",
   "Reload the quote": "Ricarica il preventivo",
+  "Copy what you typed": "Copia quello che hai scritto",
+  "This quote was deleted, or you can no longer change it. Copy what you typed to keep it.": "Questo preventivo è stato eliminato, o non puoi più modificarlo. Copia quello che hai scritto per tenerlo.",
+  "Your changes aren’t saved yet. Keep what the client accepted and they wait on this device.": "Le tue modifiche non sono ancora salvate. Se tieni quello che il cliente ha accettato, restano su questo dispositivo.",
+  "Your changes aren’t saved yet.": "Le tue modifiche non sono ancora salvate.",
+  "Total accepted: {total}": "Totale accettato: {total}",
+  "This quote was declined while you were editing.": "Questo preventivo è stato rifiutato mentre lo modificavi.",
+  "This quote was accepted while you were editing.": "Questo preventivo è stato accettato mentre lo modificavi.",
   "The client": "Il cliente",
   // Quote wizard (block 7: 121, 128, 149, 151, 152, 153)
   "The band is told only when you pick a date.": "La band viene avvisata solo quando scegli una data.",

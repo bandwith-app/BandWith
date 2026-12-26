@@ -8,6 +8,20 @@ import { depositReceivedOn, setKept } from '@/lib/services/gigPayment';
 import { AmountChoice, useAmountChoice } from './AmountChoice';
 import { tellPaidChanged } from './useMarkPaid';
 
+/** The deposit a quote recorded as received; null: none there, not read yet, or no quote asked about. */
+export function useDepositOnQuote(quoteId: string | null | undefined): number | null {
+  const [read, setRead] = useState<{ quoteId: string; amount: number | null } | null>(null);
+  useEffect(() => {
+    if (!quoteId) return;
+    let live = true;
+    void depositReceivedOn(quoteId).then((amount) => live && setRead({ quoteId, amount }), () => undefined);
+    return () => {
+      live = false;
+    };
+  }, [quoteId]);
+  return quoteId && read?.quoteId === quoteId ? read.amount : null;
+}
+
 interface KeptProps {
   eventId: string;
   /** What had come in: the whole payment, or the deposit. */
@@ -27,16 +41,7 @@ interface KeptProps {
 export const KeptMoney: React.FC<KeptProps & { depositOf?: string | null }> = ({ depositOf, ...given }) => {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const [onQuote, setOnQuote] = useState<number | null>(null);
-  useEffect(() => {
-    setOnQuote(null);
-    if (!depositOf) return;
-    let live = true;
-    void depositReceivedOn(depositOf).then((n) => live && setOnQuote(n), () => undefined);
-    return () => {
-      live = false;
-    };
-  }, [depositOf]);
+  const onQuote = useDepositOnQuote(depositOf);
   const props = { ...given, received: onQuote ?? given.received };
   const { received, kept, money } = props;
   if (received <= 0) return null;

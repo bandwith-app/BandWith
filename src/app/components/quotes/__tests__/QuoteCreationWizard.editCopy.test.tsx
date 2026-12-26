@@ -14,10 +14,10 @@ vi.mock('@/lib/BandContext', () => ({
 }));
 vi.mock('@/lib/AuthContext', () => ({ useOptionalAuth: () => ({ user: { id: 'u-me' } }) }));
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
-const server = vi.hoisted(() => ({ quote: null as null | Record<string, unknown> }));
+const server = vi.hoisted(() => ({ quote: null as null | Record<string, unknown>, gone: false }));
 vi.mock('@/lib/services/quotes', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/quotes')>()),
-  getQuote: vi.fn(async () => ({ data: server.quote, error: server.quote ? null : new Error('offline') })),
+  getQuote: vi.fn(async () => ({ data: server.quote, error: server.quote ? null : server.gone ? { code: 'PGRST116', message: 'no rows' } : new Error('offline') })),
   dbQuoteToAppQuote: (q: unknown) => q,
 }));
 vi.mock('@/lib/services/pricing', async (orig) => {
@@ -43,11 +43,13 @@ globalThis.ResizeObserver = class {
 
 import { QuoteCreationWizard } from '../QuoteCreationWizard';
 import { listFormDraftKeys } from '@/lib/formDraft';
+import { takeAsk } from '@/lib/askAboutChange';
 
 afterEach(() => {
   cleanup();
   localStorage.clear();
   server.quote = null;
+  server.gone = false;
 });
 
 const saved = {
@@ -262,6 +264,133 @@ describe('a save on a quote changed since it was opened', () => {
     await settle();
     expect(screen.getByDisplayValue('Pier 60')).toBeTruthy();
     expect(screen.getByRole('dialog', { name: 'Save your changes?' })).toBeTruthy();
+  });
+
+  describe('the client answered meanwhile', () => {
+    const answered = (status: string) => ({ ...saved, status, total: 2612.5, updatedAt: '2026-11-16T12:00:00Z' });
+    const change = async () => {
+      const s = saving();
+      const page = await edit(saved, s.onCreate);
+      setName('The Loft, Brooklyn', 'Pier 60');
+      return { ...s, ...page };
+    };
+
+    it('accepted: nothing is saved before the choice; keeping it opens the quote as accepted, the change waits', async () => {
+      const { kept, onReloaded } = await change();
+      server.quote = answered('ACCEPTED');
+      await close();
+      const ask = await screen.findByRole('dialog', { name: /was accepted while you were editing/ });
+      expect(ask.textContent).toMatch(/2,612\.50/);
+      expect(kept).toEqual([]);
+      fireEvent.click(within(ask).getByRole('button', { name: 'Keep what the client accepted' }));
+      await waitFor(() => expect(onReloaded).toHaveBeenCalledWith(server.quote));
+      await settle();
+      expect(kept).toEqual([]);
+      expect(screen.getByDisplayValue('The Loft, Brooklyn')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Continue your changes' })).toBeTruthy();
+    });
+
+    it('accepted: "Ask the client about the change" saves it once, and the quote opens on the question', async () => {
+      const { kept, onCreate, onClose } = await change();
+      server.quote = answered('ACCEPTED');
+      await close();
+      const ask = await screen.findByRole('dialog', { name: /was accepted while you were editing/ });
+      fireEvent.click(within(ask).getByRole('button', { name: 'Ask the client about the change' }));
+      await waitFor(() => expect(kept).toHaveLength(1));
+      expect(kept[0]).toMatchObject({ venueName: 'Pier 60', status: 'ACCEPTED' });
+      expect(onCreate.mock.lastCall![1]).toMatchObject({ ask: true });
+      await waitFor(() => expect(onClose).toHaveBeenCalled());
+      expect(takeAsk('q1')).toBe(true);
+    });
+
+    it('closed without a choice: nothing saved, all as typed', async () => {
+      const { kept } = await change();
+      server.quote = answered('ACCEPTED');
+      await close();
+      const ask = await screen.findByRole('dialog', { name: /was accepted while you were editing/ });
+      fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
+      await settle();
+      expect(kept).toEqual([]);
+      expect(screen.getByDisplayValue('Pier 60')).toBeTruthy();
+    });
+
+    it('declined: said, and the next save is the person’s own choice', async () => {
+      const { kept } = await change();
+      server.quote = answered('DECLINED');
+      await close();
+      const ask = await screen.findByRole('dialog', { name: /was declined while you were editing/ });
+      expect(kept).toEqual([]);
+      fireEvent.click(within(ask).getByRole('button', { name: 'Keep editing' }));
+      expect(await screen.findByTestId('quote-kept-over-answer')).toBeTruthy();
+      expect(kept).toEqual([]);
+      const question = screen.queryByRole('dialog', { name: 'Save your changes?' });
+      if (question) fireEvent.click(within(question).getByRole('button', { name: 'Keep editing' }));
+      await waitFor(() => expect(screen.queryAllByRole('dialog')).toEqual([]));
+      await close();
+      await waitFor(() => expect(kept).toHaveLength(1));
+    });
+  });
+
+  it('declined, and the place changed by someone else too: that is shown as well, never written over', async () => {
+    const { kept, onCreate } = saving();
+    await edit(saved, onCreate);
+    setName('The Loft, Brooklyn', 'Pier 60');
+    server.quote = { ...saved, status: 'DECLINED', venueName: 'Terrace 5, Queens', updatedAt: '2026-11-16T12:00:00Z' };
+    await close();
+    fireEvent.click(within(await screen.findByRole('dialog', { name: /was declined/ })).getByRole('button', { name: 'Keep editing' }));
+    expect((await screen.findByTestId('quote-changed-since')).textContent).toMatch(/Pier 60/);
+    expect(kept).toEqual([]);
+  });
+
+  describe('it can’t be saved any more', () => {
+    const copied = vi.fn(async (_: string) => undefined);
+    const canCopy = () => Object.defineProperty(navigator, 'clipboard', { value: { writeText: copied }, configurable: true });
+
+    it('deleted by another admin: said so, never "try again", and what was typed can be copied', async () => {
+      canCopy();
+      const { onClose } = await edit(saved, vi.fn(async () => 'moved'));
+      setName('The Loft, Brooklyn', 'Pier 60');
+      server.gone = true;
+      await close();
+      const note = await screen.findByTestId('quote-gone');
+      expect(note.textContent).toMatch(/was deleted, or you can no longer change it/);
+      expect(note.textContent).toMatch(/Pier 60/);
+      expect(screen.queryByText(/try again/i)).toBeNull();
+      await settle();
+      const question = screen.queryByRole('dialog', { name: /changes/ });
+      if (question) fireEvent.click(within(question).getByRole('button', { name: 'Keep editing' }));
+      await settle();
+      expect(screen.queryByRole('button', { name: /^Save/ })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Copy what you typed' }));
+      await waitFor(() => expect(copied).toHaveBeenCalledWith('Place: Pier 60'));
+      expect(await screen.findByText('Copied')).toBeTruthy();
+      expect(onClose).not.toHaveBeenCalled();
+    });
+
+    it('still there, but the server refuses the edit though nobody changed it: the same, after one more try', async () => {
+      const onCreate = vi.fn(async () => 'moved');
+      await edit(saved, onCreate);
+      setName('The Loft, Brooklyn', 'Pier 60');
+      server.quote = saved;
+      await close();
+      expect(await screen.findByTestId('quote-gone')).toBeTruthy();
+      expect(onCreate).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('an edit brought back and then undone: its copy goes, and nothing is asked', async () => {
+    const first = await edit();
+    setName('Maya Chen', 'Maya C');
+    await killApp(first.unmount);
+    const { onClose, unmount } = await edit();
+    await goOn();
+    setName('Maya C', 'Maya Chen');
+    await settle();
+    expect(listFormDraftKeys('quote-edit')).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    unmount();
+    expect(listFormDraftKeys('quote-edit')).toEqual([]);
   });
 
   it('a change made and undone isn’t offered later', async () => {

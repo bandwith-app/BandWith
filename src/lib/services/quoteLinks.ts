@@ -76,6 +76,8 @@ export interface QuoteLinkRow {
   /** 183 round 5: who the link was published for (null before 183, or before the first publish). */
   recipient_name?: string | null;
   recipient_email?: string | null;
+  /** 183: the deposit recorded as received on the quote. */
+  deposit_received_amount?: number | string | null;
   /** 185: the balance the client was sent (what their page shows). */
   balance_sent?: ClientBalance | null;
   /** The version their page shows, and (187) the one they accepted. */
@@ -627,8 +629,8 @@ const LINK_COLUMNS =
   'id, quote_id, token, lang, status, version, version_at, pdf_url, pdf_version, sent_at, first_viewed_at, responded_at, accepted_name, accepted_version, decline_reason, revoked_at, snapshot, accepted_snapshot';
 // 168: read separately, so the quote detail keeps working before 168 is applied.
 const BALANCE_COLUMNS = 'balance, balance_version, balance_at, balance_sent_at, balance_paid_at';
-// 183 round 5: who the link was published for (the conversation's client).
-const RECIPIENT_COLUMNS = 'recipient_name, recipient_email';
+// 183: who the link was published for (the conversation's client), and the deposit received.
+const RECIPIENT_COLUMNS = 'recipient_name, recipient_email, deposit_received_amount';
 // 185: what the client was sent, read with a fallback before 185 is applied.
 const SENT_COLUMNS = 'balance_sent';
 

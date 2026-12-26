@@ -1,6 +1,6 @@
 import { inHandCents, paidCents, paidGap, type PaidGap, type PaidGig } from '@/lib/paidAmount';
 
-/** What "Paid" means on this gig, the same on the gig, its quote and the final balance. */
+/** What the client's money on this gig says, the same on the gig, its quote and the final balance. */
 export interface ClientPaid {
   /** Its price changed after the payment (338). */
   gap: PaidGap | null;
@@ -8,11 +8,12 @@ export interface ClientPaid {
   kept: number | null;
 }
 
-/** Null: not marked paid. A database before 338 has no amounts: paid, as it says. */
+/** Null: not marked paid, and no deposit over the price. A database before 338 has no amounts: paid, as it says. */
 export function clientPaidOf(g: PaidGig): ClientPaid | null {
-  if (paidCents(g) === null) return null;
+  const gap = paidGap(g);
+  if (paidCents(g) === null) return gap && { gap, kept: null };
   if (g.paidAmount === undefined) return { gap: null, kept: null };
-  return { gap: paidGap(g), kept: g.cancelled && g.keptAmount != null ? inHandCents(g, 0) / 100 : null };
+  return { gap, kept: g.cancelled && g.keptAmount != null ? inHandCents(g, 0) / 100 : null };
 }
 
 /** The green dot and the check: the money is here, and there is nothing left to say about it. */

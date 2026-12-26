@@ -94,7 +94,7 @@ export function signalsOf(
   link: QuoteLinkLike | null,
   activity: readonly QuoteLineLike[],
   gig: { status?: string | null; event_date?: string | null } | null,
-  money: { deposit_paid?: unknown; payment_status?: unknown; paid_amount?: unknown } | null,
+  money: { deposit_paid?: unknown; payment_status?: unknown; paid_amount?: unknown; deposit_received?: unknown } | null,
 ): QuoteSignals {
   let question: string | null = null;
   let replied = false;
@@ -130,7 +130,7 @@ export function signalsOf(
   });
   const status = String(gig?.status || '').toLowerCase();
   // A database before 338 has no amounts: paid is paid.
-  const gap = money && money.paid_amount !== undefined ? paidGap(paidGigOf(money as Record<string, unknown>)) : null;
+  const gap = money && money.paid_amount !== undefined ? paidGap(paidGigOf(money as Record<string, unknown>, money.deposit_received)) : null;
   return {
     question: question === null ? null : question || '…',
     replied,
@@ -192,6 +192,8 @@ export function quoteTurn(q: QuoteLike, signals?: QuoteSignals | null, today: st
       // The gig first: without it the musicians know nothing and the deposit has nowhere to go.
       if (signals.gig === 'none') return { group: 'turn', state: 'no_gig', step: 'gig' };
       if (signals.gig === 'pending') return { group: 'turn', state: 'gig_waiting', step: 'gig' };
+      // A deposit over the price of now: said before any balance is asked.
+      if (signals.gap?.unsettled) return { group: 'turn', state: 'not_settled', step: 'balance' };
       if (past) {
         return signals.balanceAsked
           ? { group: 'waiting', state: 'balance_asked', step: 'balance' }

@@ -48,7 +48,7 @@ describe('a price raised after it was paid', () => {
     expect(restPaid({ fee: 700, paymentStatus: 'paid', paidAmount: 600 })).toEqual({ paid_amount: 700, paid_later_amount: 100, kept_amount: null });
     // A second rest adds to the first.
     expect(restPaid({ fee: 800, paymentStatus: 'paid', paidAmount: 700, paidLaterAmount: 100 })).toEqual({ paid_amount: 800, paid_later_amount: 200, kept_amount: null });
-    expect(saidPaid({ fee: 700 }, 700)).toEqual({ paid_amount: 700, kept_amount: null });
+    expect(saidPaid({ fee: 700, paymentStatus: 'paid' }, 700)).toEqual({ paid_amount: 700, kept_amount: null });
   });
 });
 
@@ -62,7 +62,10 @@ describe('a price lowered after it was marked paid', () => {
   });
 
   it('answered: what the client paid counts, more or less than the price', () => {
-    expect(saidPaid({ fee: 500 }, 600)).toEqual({ paid_amount: 600, kept_amount: 600 });
+    expect(saidPaid({ fee: 500, paymentStatus: 'paid' }, 600)).toEqual({ paid_amount: 600, kept_amount: 600 });
+    // Only a deposit came in: the answer is what the band has of it. With the gig paid, a deposit over the answer is answered too.
+    expect(saidPaid({ fee: 200, paymentStatus: 'partial', deposit: 300 }, 300)).toEqual({ kept_amount: 300 });
+    expect(saidPaid({ fee: 200, paymentStatus: 'paid', paidAmount: 200, deposit: 300 }, 200)).toEqual({ paid_amount: 200, kept_amount: 200 });
     const more = over({ fee: 500, paid_amount: 600, kept_amount: 600 });
     expect([more.totals.collected, more.unsettled, more.totals.toCollect]).toEqual([600, [], 0]);
     expect(paidGap({ fee: 500, paymentStatus: 'paid', paidAmount: 600, keptAmount: 600 })).toMatchObject({ paid: 600, owed: 0, unsettled: false });
@@ -97,6 +100,6 @@ it('a database before 338, or nothing on record: paid at its price, as it was', 
 it('no price any more: what was paid is asked about, and nothing is when nothing was', () => {
   expect(paidGap(paidGigOf({ fee: null, payment_status: 'paid', paid_amount: 600 }))).toEqual({ paid: 600, price: 0, owed: 0, unsettled: true });
   expect(paidGap(paidGigOf({ fee: null, payment_status: 'paid', paid_amount: null }))).toBeNull();
-  expect(saidPaid({ fee: 0 }, 0)).toEqual({ paid_amount: 0, kept_amount: null });
+  expect(saidPaid({ fee: 0, paymentStatus: 'paid' }, 0)).toEqual({ paid_amount: 0, kept_amount: null });
   expect(paidGap({ fee: 0, paymentStatus: 'paid', paidAmount: 0 })).toBeNull();
 });

@@ -5,6 +5,7 @@
  *   - less than the price was paid: the rest is still to collect;
  *   - more than the price is on record (a price typed wrong and put right after "Paid", one lowered or cleared): not
  *     settled until an admin says how much the client paid (`keptAmount`), and the price is what counts;
+ *   - only a deposit came in, more than the price is now: not settled either, the same question;
  *   - after a cancelled gig, how much the band kept (`keptAmount`); not answered: all that came in.
  */
 const cents = (v: unknown): number => Math.round((Number(v) || 0) * 100 + 1e-7);
@@ -20,6 +21,8 @@ export interface PaidGig {
   paidLaterAmount?: number | null;
   /** events.kept_amount: how much of the client's money the band has, as an admin said. */
   keptAmount?: number | null;
+  /** The deposit received, as the quote recorded it or else the gig; null: none. */
+  deposit?: number | null;
 }
 
 const isPaid = (g: PaidGig) => String(g.paymentStatus ?? '').toLowerCase() === 'paid';
@@ -32,8 +35,11 @@ export function inHandCents(g: PaidGig, deposit: number): number {
   const paid = paidCents(g);
   const got = paid ?? deposit;
   if (g.keptAmount != null) return Math.min(got, cents(g.keptAmount));
-  return paid !== null && !g.cancelled ? Math.min(paid, cents(g.fee)) : got;
+  return g.cancelled ? got : Math.min(got, cents(g.fee));
 }
+
+/** What the client paid over the price and an admin said so: the band's too. 0 on a gig called off (KeptMoney says it). */
+export const keptOverPrice = (g: PaidGig): number => (g.cancelled ? 0 : Math.max(0, inHandCents(g, cents(g.deposit)) - cents(g.fee)) / 100);
 
 /**
  * The same money split by when it came: the deposit, the rest on the day the gig was marked paid, and what
@@ -64,13 +70,23 @@ export interface PaidGap {
   owed: number;
   /** More than the price is on record and no admin has said yet how much the client paid. */
   unsettled: boolean;
+  /** Only a deposit came in: the answer can't be more than that. */
+  onlyDeposit?: true;
 }
 
 /** null: nothing to say. */
 export function paidGap(g: PaidGig): PaidGap | null {
-  const paid = paidCents(g);
+  const marked = paidCents(g);
   const price = cents(g.fee);
-  if (paid === null || g.cancelled) return null;
+  if (g.cancelled) return null;
+  const deposit = g.keptAmount == null ? cents(g.deposit) : 0;
+  if (marked === null) {
+    // `paidAmount` undefined: a database before 338 has nowhere to keep the answer.
+    if (deposit <= price || g.paidAmount === undefined || String(g.paymentStatus ?? '').toLowerCase() === 'tbd') return null;
+    return { paid: deposit / 100, price: price / 100, owed: 0, unsettled: true, onlyDeposit: true };
+  }
+  // Marked paid at a price under its deposit: the deposit is still what came in.
+  const paid = deposit > price && g.paidAmount !== undefined ? Math.max(marked, deposit) : marked;
   const has = g.keptAmount == null ? paid : Math.min(paid, cents(g.keptAmount));
   if (has === price) return null;
   return { paid: has / 100, price: price / 100, owed: Math.max(0, price - has) / 100, unsettled: has > price && g.keptAmount == null };
@@ -83,9 +99,13 @@ export function restPaid(g: PaidGig): { paid_amount: number; paid_later_amount: 
   return { paid_amount: price / 100, paid_later_amount: price > rest ? (price - rest) / 100 : null, kept_amount: null };
 }
 
-/** The columns once an admin says how much the client paid; over the price, `kept_amount` is what keeps the answer. */
-export function saidPaid(g: PaidGig, amount: number): { paid_amount: number; kept_amount: number | null } {
-  return { paid_amount: amount, kept_amount: cents(amount) > cents(g.fee) ? amount : null };
+/**
+ * The columns once an admin says how much the client paid; over the price (or with a deposit over it),
+ * `kept_amount` is what keeps the answer. Not marked paid yet: it stays so, only the answer is written.
+ */
+export function saidPaid(g: PaidGig, amount: number): { paid_amount?: number; kept_amount: number | null } {
+  if (!isPaid(g)) return { kept_amount: amount };
+  return { paid_amount: amount, kept_amount: Math.max(cents(amount), cents(g.deposit)) > cents(g.fee) ? amount : null };
 }
 
 /** An amount as the database gives it: a number, null (nothing on record), or undefined (before 338). */
@@ -95,13 +115,14 @@ export const readAmount = (v: unknown): number | null | undefined => {
   return Number.isFinite(n) ? Math.max(0, n) : null;
 };
 
-/** The gig's own columns, as bw_event_private gives them, for the rules above. */
-export const paidGigOf = (row: Record<string, unknown>): PaidGig => ({
+/** The gig's own columns, as bw_event_private gives them, for the rules above. `onQuote`: the deposit its quote recorded as received. */
+export const paidGigOf = (row: Record<string, unknown>, onQuote?: unknown): PaidGig => ({
   fee: row.fee,
   paymentStatus: row.payment_status as string | null,
   paidAmount: readAmount(row.paid_amount),
   paidLaterAmount: readAmount(row.paid_later_amount),
   keptAmount: readAmount(row.kept_amount),
+  deposit: row.deposit_paid === true ? readAmount(onQuote) || readAmount(row.deposit_amount) : null,
 });
 
 /** Window event: a gig's price was saved. If it was paid already, the app asks what the difference is. */

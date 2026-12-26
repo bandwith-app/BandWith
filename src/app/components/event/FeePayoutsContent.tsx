@@ -209,7 +209,8 @@ export const FeePayoutsContent: React.FC<{
   // "Mark all as sent" stands under the list (the gig page draws it): the page's one lime button.
   const allIsMain = isAdmin && paidSupported && due.length > 0 && !lockedNow && !gigAhead;
   const dueTotal = due.reduce((sum, m) => sum + (Number(m.fee) || 0), 0);
-  const paid: ClientPaid | null = client?.paid ? { gap: client.gap ?? null, kept: client.kept ?? null } : null;
+  // What there is to say of the client's money: paid, or a deposit over a price lowered since.
+  const paid: ClientPaid | null = client && (client.paid || client.gap) ? { gap: client.gap ?? null, kept: client.kept ?? null } : null;
   return (
     <>
       <div className="flex items-end justify-between gap-3 pb-2">
@@ -269,7 +270,7 @@ export const FeePayoutsContent: React.FC<{
               )}
             </span>
             {client.onBalance ? (
-              <PillButton variant={client.paid || gigAhead ? 'outline' : 'primary'} size="md" fullWidth={false} onClick={client.onBalance}>
+              <PillButton variant={paid || gigAhead ? 'outline' : 'primary'} size="md" fullWidth={false} onClick={client.onBalance}>
                 {paid && isSettled(paid) && paid.kept === null ? t('BALANCE · PAID') : t('FINAL BALANCE')}
                 <ArrowUpRight className="w-4 h-4" aria-hidden />
               </PillButton>
@@ -281,7 +282,7 @@ export const FeePayoutsContent: React.FC<{
               )
             ) : (
               client.onMarkPaid && (
-                <PillButton variant={gigAhead ? 'outline' : 'primary'} size="md" fullWidth={false} disabled={client.offline} loading={client.busy} onClick={client.onMarkPaid}>
+                <PillButton variant={paid || gigAhead ? 'outline' : 'primary'} size="md" fullWidth={false} disabled={client.offline} loading={client.busy} onClick={client.onMarkPaid}>
                   {t('Mark as paid')}
                 </PillButton>
               )
@@ -296,7 +297,7 @@ export const FeePayoutsContent: React.FC<{
           {client.offline && (!client.onBalance || client.gap) ? (
             <span className="bw-body-sm text-muted-foreground">{t('Needs internet: you’re offline.')}</span>
           ) : (
-            lockedNow && !gigAhead && !allSent && withShare.length > 0 && (
+            lockedNow && !paid && !gigAhead && !allSent && withShare.length > 0 && (
               <span className="bw-body-sm text-muted-foreground">{t('The client hasn’t paid yet. Mark the payment, then pay the band.')}</span>
             )
           )}
@@ -599,7 +600,7 @@ export const FeePayoutsContent: React.FC<{
         </div>
       )}
 
-      {isAdmin && feeState === 'set' && (members.length > 0 || expenses.length > 0 || subs.length > 0) && bandFund !== 0 && !someNotRead && !expensesUnread && !expensesSavedAt && (
+      {isAdmin && (feeState === 'set' || bandFund > 0) && (members.length > 0 || expenses.length > 0 || subs.length > 0) && bandFund !== 0 && !someNotRead && !expensesUnread && !expensesSavedAt && (
         <div
           className="flex items-center justify-between gap-3 px-1 py-2 min-h-12"
         >

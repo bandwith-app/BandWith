@@ -516,7 +516,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     const depositAsked = quote.depositRequired !== false && quoteDepositPercent(quote) > 0;
     const depositDone = !!gig?.deposit_paid;
     const balancePaid = !!link?.balance_paid_at || gig?.payment_status === 'paid';
-    const paid = gig ? clientPaidOf({ ...paidGigOf(gig as unknown as Record<string, unknown>), cancelled: gigState === 'cancelled' }) : null;
+    const paid = gig ? clientPaidOf({ ...paidGigOf(gig as unknown as Record<string, unknown>, link?.deposit_received_amount), cancelled: gigState === 'cancelled' }) : null;
     const gigMoney = (n: number) => formatQuoteMoney(n, currencySymbol(gig?.currency || quote.currency), intlLocale());
     const balanceAsked = !!link?.balance_sent_at;
     // Before the gig a booked quote leads to its gig; the balance is asked for once it was played (or from its row).
@@ -576,9 +576,12 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
         ? { label: gigState === 'none' ? t('Create gig from quote') : t('Confirm & open gig'), icon: <CalendarPlus className="w-4 h-4" />, onClick: onCreateGig, loading: !!creatingGig }
         : depositDue && onDeposit
           ? { label: t('Mark deposit received'), icon: <Receipt className="w-4 h-4" />, onClick: onDeposit, loading: false }
-          : onBalance && linkKnown && !balancePaid && !balanceAsked && gigState !== 'cancelled' && gigPlayed
+          : // More came in than the price is now: said before any balance is asked.
+            onBalance && linkKnown && paid?.gap?.unsettled
+            ? { label: t('Open balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
+            : onBalance && linkKnown && !balancePaid && !balanceAsked && gigState !== 'cancelled' && gigPlayed
             ? { label: t('Ask for the balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
-            : onBalance && linkKnown && (paid?.gap?.unsettled || (paid?.gap?.owed && gigPlayed))
+            : onBalance && linkKnown && paid?.gap?.owed && gigPlayed
             ? { label: t('Open balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
             : // Nothing left to do on the quote: an earlier version they accepted is settled first, else it leads to its gig.
               settle
