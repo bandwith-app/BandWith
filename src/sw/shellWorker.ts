@@ -10,8 +10,9 @@
  * - Only same-origin GETs: Supabase (another origin) and every other server
  *   are never touched, so no account data is ever cached here.
  * - Pages: network first. Online, a new release is what opens (a hanging
- *   network falls back to the kept page after NAV_TIMEOUT_MS and the new one
- *   is kept for the next launch). Offline, the kept shell.
+ *   network falls back to the kept page after NAV_TIMEOUT_MS). Offline, the
+ *   kept shell: always the page this worker was installed with, whose files
+ *   are here too.
  * - /assets/*: hashed file names that never change, so cache first.
  * - A new build installs at once (skipWaiting) and drops the old files.
  * - Kill switch: a build with VITE_SHELL_WORKER=off emits this worker with
@@ -19,7 +20,7 @@
  *   the page unregisters it too: src/lib/webShell.ts).
  *
  * Registered only on app.bandwith.fun, never in the native apps (they carry
- * their files inside). vite.config.ts emits it as /sw.js with
+ * their files inside). scripts/shell-worker-plugin.ts emits it as /sw.js with
  * `(${shellWorker})(self, config)`: so it uses no imports and no outside
  * names, and reaches caches and fetch through `sw` (tests pass a fake).
  */
@@ -54,22 +55,12 @@ export function shellWorker(sw: any, config: ShellWorkerConfig): void {
     return !last.includes('.');
   };
 
-  /** The app's own page (its root element), not a captive portal's or a static folder's index. */
-  const SHELL_MARK = 'id="root"';
-
-  const keepShell = async (res: any) => {
-    const type = String(res.headers.get('content-type') || '');
-    if (!res.ok || res.redirected || !type.includes('text/html')) return;
-    const html = await res.clone().text();
-    if (!html.includes(SHELL_MARK)) return;
-    const cache = await sw.caches.open(CACHE);
-    await cache.put(SHELL, res);
-  };
-
   const page = async (event: any) => {
+    // Never kept here: the page of a newer build needs files this device doesn't
+    // have yet. Its own worker keeps them together, at its install; until then
+    // the app that opens offline is this one, whole.
     const fromNetwork = sw.fetch(event.request);
-    // The new page is kept for next time, also when it came too late for this one.
-    event.waitUntil(fromNetwork.then((res: any) => keepShell(res.clone())).catch(() => {}));
+    fromNetwork.catch(() => {}); // after the deadline nobody waits for it any more
     const kept = () =>
       sw.caches
         .open(CACHE)

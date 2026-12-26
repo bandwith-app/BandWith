@@ -42,6 +42,8 @@ import { useLeaveGuard } from '@/app/components/bw/LeaveGuard';
 import { FormTodos, useFormUndo } from '@/app/components/tasks/FormTodos';
 import type { FormTodo } from '@/lib/todos';
 import { RehearsalSetlistEditorModal } from './RehearsalSetlistEditorModal';
+import { useRemovedToast } from '@/app/components/ui/useSetUndo';
+import { putBack } from '@/lib/setBlocks';
 import { RehearsalReviewSetlistModal } from './RehearsalReviewSetlistModal';
 import { RehearsalSubsCard } from './RehearsalSubsCard';
 import { SavedSetlistPicker } from './SavedSetlistPicker';
@@ -475,6 +477,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     return base;
   };
 
+  const removedToast = useRemovedToast();
   const [data, setData] = useState<RehearsalState>(() => withDraft({
     type: 'full_band',
     title: editingEvent?.title || '',
@@ -1429,6 +1432,15 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
 
   const songRowCls = 'flex items-center gap-3 pl-4 pr-1 py-2 rounded-[16px] bg-background';
 
+  const removeSetlistSong = (idx: number) => {
+    const was = data.setlist.map((song) => ({ uid: song.id, song }));
+    const gone = was[idx];
+    if (!gone) return;
+    setData(prev => ({ ...prev, setlist: prev.setlist.filter((_, i) => i !== idx) }));
+    removedToast.song(gone.song.title, () =>
+      setData(prev => ({ ...prev, setlist: putBack(prev.setlist.map((song) => ({ uid: song.id, song })), gone, was).map((x) => x.song) })));
+  };
+
   const renderSongLists = () => (
     <>
       {renderFocusSuggestions()}
@@ -1446,7 +1458,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
                   icon={<X />}
                   variant="ghost"
                   size="sm"
-                  onClick={() => setData(prev => ({ ...prev, setlist: prev.setlist.filter((_, i) => i !== idx) }))}
+                  onClick={() => removeSetlistSong(idx)}
                 />
               </li>
             ))}

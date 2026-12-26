@@ -6547,6 +6547,7 @@ const dict: Dictionary = {
   "Move set up": "Set nach oben",
   "Move {title} to another set": "{title} in ein anderes Set verschieben",
   "Move to set": "In Set verschieben",
+  "Set {n} removed": "Set {n} entfernt",
   "Set {n}, at the end": "Set {n}, am Ende",
   "Move set down": "Set nach unten",
   "Its songs leave the setlist and stay in the library.": "Seine Songs verlassen die Setlist und bleiben in der Bibliothek.",

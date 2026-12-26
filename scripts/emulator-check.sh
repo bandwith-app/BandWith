@@ -154,7 +154,7 @@ AVDMANAGER="$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/avdmanager 2>/dev/null | he
 MAESTRO_VERSION="$(maestro --version 2>/dev/null | tail -1)"
 
 # The check is of HEAD: the app sources must be committed.
-if [ -n "$(git status --porcelain --untracked-files=no -- src academy public index.html '*.html' vite.config.ts package.json pnpm-lock.yaml ios/App/App android/app/src maestro)" ]; then
+if [ -n "$(git status --porcelain --untracked-files=no -- src academy public index.html '*.html' vite.config.ts scripts/shell-worker-plugin.ts package.json pnpm-lock.yaml ios/App/App android/app/src maestro)" ]; then
   echo "Uncommitted changes in the app or the flows: commit them first (the check is of HEAD, ${SHA:0:12})." >&2
   exit 1
 fi
