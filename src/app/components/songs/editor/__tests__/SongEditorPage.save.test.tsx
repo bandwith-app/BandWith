@@ -222,7 +222,7 @@ describe('closed with changes', () => {
     type('Artist', 'June Calloway');
     close();
     expect(onDone).toHaveBeenCalledTimes(1);
-    expect(toast.mock.calls[0][0]).toMatch(/^Not saved for the band yet/);
+    expect(toast.mock.calls[0][0]).toBe('Draft kept. Not saved for the band yet.');
     expect(db.writes).toEqual([]);
     cleanup();
 

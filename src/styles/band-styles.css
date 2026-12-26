@@ -1,0 +1,58 @@
+/**
+ * The band's four styles on a song (the new song page): the line under the
+ * words tells them apart, with no need of its color, and the words keep theirs.
+ * Solid, dashed, heavier with a solid line, dotted.
+ */
+:root[data-bw-song-v2] {
+  --voice-v2: #0147ff;
+  --voice-bv: #00735a;
+  --voice-all: currentColor;
+  --voice-sp: #6b6b6b;
+}
+:root[data-bw-song-v2] :is(.dark, .bw-stage, .bw-song-only, .bg-black, .bg-sheet),
+:root[data-bw-song-v2].dark {
+  --voice-v2: #8aa8ff;
+  --voice-bv: #3ddcb0;
+  --voice-sp: #a8a8a8;
+}
+:root[data-bw-song-v2] :is(.bw-voice-v2, .bw-voice-bv, .bw-voice-all, .bw-voice-sp) {
+  font-style: inherit;
+  font-variant-caps: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+/* The word under a chord is a box of its own: it draws its line itself. */
+:root[data-bw-song-v2] :is(.bw-voice-v2, .bw-voice-bv, .bw-voice-all, .bw-voice-sp),
+:root[data-bw-song-v2] :is(.bw-voice-v2, .bw-voice-bv, .bw-voice-all, .bw-voice-sp) .bw-chord-word {
+  text-decoration-line: underline;
+  text-decoration-thickness: 0.11em;
+  text-underline-offset: 0.2em;
+  text-decoration-skip-ink: none;
+}
+:root[data-bw-song-v2] .bw-voice-v2,
+:root[data-bw-song-v2] .bw-voice-v2 .bw-chord-word {
+  text-decoration-color: var(--voice-v2);
+}
+:root[data-bw-song-v2] .bw-voice-bv,
+:root[data-bw-song-v2] .bw-voice-bv .bw-chord-word {
+  text-decoration-color: var(--voice-bv);
+  text-decoration-style: dashed;
+}
+:root[data-bw-song-v2] .bw-voice-all {
+  font-weight: 800;
+}
+:root[data-bw-song-v2] .bw-voice-all,
+:root[data-bw-song-v2] .bw-voice-all .bw-chord-word {
+  text-decoration-color: var(--voice-all);
+}
+:root[data-bw-song-v2] .bw-voice-sp,
+:root[data-bw-song-v2] .bw-voice-sp .bw-chord-word {
+  text-decoration-color: var(--voice-sp);
+  text-decoration-style: dotted;
+}
+:root[data-bw-song-v2] .bw-words-drawn .bw-voice-all {
+  font-weight: inherit;
+}

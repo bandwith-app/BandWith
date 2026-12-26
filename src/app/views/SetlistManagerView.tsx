@@ -3102,6 +3102,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     </>
   );
 
+  // The same place in both layouts: a tablet turned or a foldable opened keeps
+  // the open song, its editor and what is being typed (they were closed).
+  const overlays = <React.Fragment key="over">{repOverlays}</React.Fragment>;
+
   if (hubShell) {
     const repTabs: HubTab[] = [
       { key: 'songs', label: t('Songs'), icon: <Music2 className="w-5 h-5" />, count: all ? allSongs(places.lists, places.bands).length : songsNotRead ? undefined : shownSongs.length },
@@ -3195,13 +3199,15 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         >
           <div className={cn('flex flex-col gap-4 pt-2 pb-6', hubShell === 'rail' && 'px-1')}>{repBody}</div>
         </HubLayout>
-        {repOverlays}
+        {overlays}
       </>
     );
   }
 
   return (
+    <>
     <motion.div
+      key="phone"
       initial={{ x: '100%' }}
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
@@ -3241,8 +3247,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         </div>
       )}
 
-      {repOverlays}
     </motion.div>
+    {overlays}
+    </>
   );
 };
 
