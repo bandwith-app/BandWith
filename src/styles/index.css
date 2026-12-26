@@ -568,6 +568,14 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   min-height: var(--bw-deck-top);
   margin-bottom: 0;
 }
+/* What is brought into view (a button reached by keyboard, a notification's row) stops between the header and
+   the Deck's bar, not under one of them. */
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-fold-form.overflow-y-auto {
+  scroll-padding-top: calc(var(--bw-deck-top) + 8px);
+}
+:root[data-bw-rail-host][data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-pane-detail.bw-fold-form.overflow-y-auto {
+  scroll-padding-bottom: calc(var(--content-bottom-clearance) + 8px);
+}
 /* The layer already keeps its bottom clear of the Deck bar (above). */
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-fold-form > :last-child {
   padding-bottom: 12px !important;
