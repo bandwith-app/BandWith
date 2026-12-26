@@ -562,7 +562,7 @@ test.describe('iPad composers', () => {
 
   test('gig composer: the venue field suggests venues while typing', async ({ app }) => {
     await openCreate(app, 'New gig');
-    const venue = app.page.getByPlaceholder(app.t('Search venue or location...')).filter({ visible: true }).first();
+    const venue = app.page.getByPlaceholder(app.t('Venue or address')).filter({ visible: true }).first();
     await venue.fill('Blackbox');
     await expect(venueSuggestion(app, 'Blackbox').first()).toBeVisible();
     await venueSuggestion(app, 'Blackbox').first().click();

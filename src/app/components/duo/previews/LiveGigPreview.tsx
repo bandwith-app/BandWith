@@ -33,6 +33,8 @@ export interface LiveGigPreviewProps {
   accentFg: string;
   /** Laptop pose Display: no label, tighter card, one-line rows, so it fits the upper half. */
   compact?: boolean;
+  /** In a card that has the label already (New gig on a tablet): only what is previewed. */
+  bare?: boolean;
 }
 
 export const LiveGigPreview: React.FC<LiveGigPreviewProps> = ({
@@ -50,6 +52,7 @@ export const LiveGigPreview: React.FC<LiveGigPreviewProps> = ({
   accent,
   accentFg,
   compact = false,
+  bare = false,
 }) => {
   const t = useT();
   // `settingLabel` is the raw setting value; translate it for display only.
@@ -57,15 +60,15 @@ export const LiveGigPreview: React.FC<LiveGigPreviewProps> = ({
     settingLabel === 'indoor' ? t('indoor') : settingLabel === 'outdoor' ? t('outdoor') : settingLabel;
   const place = [venue?.trim(), city?.trim()].filter(Boolean).join(', ');
   return (
-    <div className={compact ? 'flex flex-col px-4 pb-3' : 'flex flex-col gap-3 px-4 pt-4 pb-6'} aria-live="polite">
-      {!compact && <p className="bw-label-sm text-muted-foreground">{t('Live preview')}</p>}
+    <div className={bare ? 'flex flex-col gap-3' : compact ? 'flex flex-col px-4 pb-3' : 'flex flex-col gap-3 px-4 pt-4 pb-6'} aria-live="polite">
+      {!compact && !bare && <p className="bw-label-sm text-muted-foreground">{t('Live preview')}</p>}
       <section
         className={compact ? 'rounded-[20px] p-4 flex flex-col gap-1.5' : 'rounded-[24px] p-5 flex flex-col gap-3'}
         style={{ backgroundColor: accent, color: accentFg }}
         aria-label={t('{kind} preview', { kind: kindLabel })}
       >
         <MetaLine className="bw-label-xs" text={[kindLabel, typeLabel !== kindLabel ? typeLabel : null, setting].filter(Boolean).join(' · ')} />
-        <h2 className={compact ? 'bw-h1 line-clamp-2 [overflow-wrap:anywhere]' : 'bw-display-lg [overflow-wrap:anywhere]'}>{title}</h2>
+        <h2 className={compact ? 'bw-h1 line-clamp-2 [overflow-wrap:anywhere]' : bare ? 'bw-display [overflow-wrap:anywhere]' : 'bw-display-lg [overflow-wrap:anywhere]'}>{title}</h2>
 
         <div className="flex items-start gap-2">
           <Calendar className="w-4 h-4 shrink-0 mt-[3px]" />

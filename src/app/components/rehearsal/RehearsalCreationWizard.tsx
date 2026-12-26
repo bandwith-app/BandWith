@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import {
   Calendar, Clock, MapPin, ArrowLeft, ArrowUpRight, Plus, AlertCircle,
   ChevronDown, X, Layers, CurrencyIcon, Guitar, Check,
-  Drum, Sliders, Mic, Edit3, Music2, CheckSquare, Users, ChevronLeft, ChevronRight
+  Drum, Sliders, Mic, Edit3, Music2, CheckSquare, Users, ChevronRight
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { SongPicker, type PickedSong } from '@/app/components/ui/SongPicker';
@@ -51,10 +51,10 @@ import { parseGenres } from '@/lib/songGenres';
 import { t, useT, intlLocale, getLocale } from '@/lib/i18n';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { builtinText } from '@/lib/i18n/builtins';
-import { ComposerCard, ComposerCheck, ComposerPreview, ComposerShell, Segmented as ComposerSegmented, useComposerLayout } from '@/app/components/composer/Composer';
+import { ComposerPreview, ComposerShell, useComposerLayout } from '@/app/components/composer/Composer';
 import { useBandFreeDays, useBandFreeSlots } from '@/lib/bandAvailability';
 import { heatLevel, toMinutes } from '@/lib/freeSlots';
-import { FreeDots, freeTone, heatStyle } from '@/app/components/ui/FreeHeat';
+import { freeTone, heatStyle } from '@/app/components/ui/FreeHeat';
 import { fitsSession, sessionAudience } from '@/lib/sessionRoster';
 import { memberInstrument } from '@/lib/bandMembership';
 import { useFocusSuggestions } from './useFocusSuggestions';
@@ -1283,28 +1283,6 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     </PillShell>
   );
 
-  // The band's recent rehearsal places, then "Not booked yet" (saved as TBD:
-  // the rehearsal page asks for the place later).
-  const renderPlaceChips = () => (
-    <div className="flex flex-wrap gap-2 -mt-1">
-      {recentPlaces.map((place) => (
-        <Selector
-          key={place.name}
-          selected={data.location === place.name}
-          onClick={() => setData(prev => ({ ...prev, location: place.name, address: place.address ?? '' }))}
-        >
-          {place.name}
-        </Selector>
-      ))}
-      <Selector
-        selected={data.location === builtinText('TBD')}
-        onClick={() => setData(prev => ({ ...prev, location: builtinText('TBD'), address: '' }))}
-      >
-        {t('Not booked yet')}
-      </Selector>
-    </div>
-  );
-
   const renderDateTimeFields = () => (
     <>
       <PillShell label={t('Rehearsal date')} htmlFor="rehearsal-date" icon={<Calendar />}>
@@ -1383,30 +1361,9 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   );
 
   // ── TABLET COMPOSER (Figma iPad · 05 "Rehearsal / New · Schedule directly")
-  // Every step on one screen with the band's free counts (never who is busy)
-  // and the rehearsal as the band will see it. Phones and the Duo have the one page.
+  // On a tablet and a computer the page is in columns, with the rehearsal as the band will see it beside it.
   const composerLayout = useComposerLayout();
   const composerOn = composerLayout.composer && !isEditing;
-  const todayStr = toLocalDateString(new Date());
-  // The 7-day strip starts today, or on the chosen day when it is further out.
-  const [stripFrom, setStripFrom] = useState<string>(() => {
-    const t0 = new Date();
-    const weekOut = toLocalDateString(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 6));
-    return data.date && data.date > weekOut ? data.date : todayStr;
-  });
-  const stripDays = useMemo(() => {
-    const base = new Date(stripFrom + 'T00:00:00');
-    return Array.from({ length: 7 }, (_, i) => toLocalDateString(new Date(base.getFullYear(), base.getMonth(), base.getDate() + i)));
-  }, [stripFrom]);
-  const stripFree = useBandFreeDays({
-    bandId: selectedBand?.id,
-    from: stripDays[0],
-    to: stripDays[6],
-    start: data.time,
-    end: endTime,
-    excludeEventId: editingEvent?.eventId,
-    enabled: composerOn,
-  });
   // Hour bars: from two hours before the start to an hour after the end.
   const barWindow = useMemo(() => {
     const s = toMinutes(data.time);
@@ -1596,9 +1553,39 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   const gigTitle = data.forEventId ? (forGig?.id === data.forEventId ? forGig.title : existingEvents?.find((e) => e.eventId === data.forEventId)?.title) : null;
   const roomPaid = isAdmin && data.venueType === 'paid' && costNumber > 0;
 
-  const renderPage = () => (
-    <div className="flex flex-col gap-6 pt-1" data-testid="rehearsal-one-page">
-      <FormCard>
+  /** Beside a wide page there is room for who is free hour by hour, around the hours picked. */
+  const hoursRow = hourFree && barWindow && (
+    <div className="px-4 pt-3 pb-3 flex flex-col gap-2">
+      <span className="bw-label-xs text-muted-foreground">
+        {t("Who's free · {date}", { date: new Date(data.date + 'T00:00:00').toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' }) })}
+      </span>
+      <div className="flex gap-1.5" role="list">
+        {hourFree.map(r => {
+          const startM = toMinutes(r.slotStart) ?? 0;
+          // Slots after midnight count from the start of the window.
+          const m = startM < (toMinutes(barWindow.start) ?? 0) ? startM + 1440 : startM;
+          const inside = m + 60 > barWindow.s && m < barWindow.e;
+          return (
+            <div key={r.slotStart} role="listitem" className="flex-1 min-w-0 flex flex-col items-center gap-1">
+              <span
+                role="img"
+                aria-label={`${clockLabel(r.slotStart)}: ${t('{free} of {total} free', { free: r.free, total: r.total })}`}
+                className={cn('w-full h-7 rounded-lg', heatLevel(r) === 0 && 'bg-foreground/[0.08]', !inside && 'opacity-45')}
+                style={heatStyle(r)}
+              />
+              <span className={cn('bw-label-xs text-[11px] tabular-nums', inside ? 'text-foreground' : 'text-muted-foreground')}>
+                {clockLabel(r.slotStart)}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  // The rehearsal in one card of rows, the same on a phone and in the columns of a tablet and a computer.
+  const renderRows = () => (
+      <FormCard testId="rehearsal-rows">
         <FormRow label={t('Date')} testId="rehearsal-row-date" cue="pick">
           <DatePicker
             id="rehearsal-date"
@@ -1642,6 +1629,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             />
           </FormRow>
         </div>
+        {hoursRow}
         <FormRow label={t('Place')} testId="rehearsal-row-place" cue="type">
           <VenueAutocomplete
             value={placeSet ? data.location : ''}
@@ -1686,7 +1674,8 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         </FoldCard>
         {pollRow}
       </FormCard>
-
+  );
+  const renderExtras = () => (
       <section className="flex flex-col gap-3">
         <HomeLabel>{t('Add only if you need it')}</HomeLabel>
         <FormCard testId="rehearsal-extras">
@@ -1748,7 +1737,25 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           </FoldCard>
         </FormCard>
       </section>
+  );
+  const renderPage = () => (
+    <div className="flex flex-col gap-6 pt-1" data-testid="rehearsal-one-page">
+      {renderRows()}
+      {renderExtras()}
     </div>
+  );
+  /** Under the page, or under the preview beside it: what is still missing and who is told, then Create. */
+  const renderCreate = () => (
+    <>
+      <p className="bw-body-sm text-muted-foreground pb-3">
+        {!placeSet && <span data-testid="rehearsal-still-missing">{t('Still missing: the place. You can add it later.')} </span>}
+        {whoIsToldLine}
+      </p>
+      {accountErrorLine}
+      <PillButton size="lg" onClick={handleSubmit} disabled={!data.date} loading={isSubmitting} icon={<Check className="w-5 h-5" />}>
+        {invitesSubs ? t('Create and invite') : t('Create rehearsal')}
+      </PillButton>
+    </>
   );
 
   const renderNotes = (id: string) => (
@@ -2153,372 +2160,46 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
     </>
   );
 
-  // ── TABLET COMPOSER ─────────────────────────────────────────
+  // ── TABLET AND COMPUTER ─────────────────────────────────────
+  // The phone's page in columns: the rehearsal's rows, what to add only if needed, and the
+  // rehearsal as the band will see it. Same rows, state and save.
 
   const renderComposer = () => {
     const landscape = composerLayout.landscape;
-    const busyKinds = new Map<string, string>();
-    pickerEvents.forEach(e => busyKinds.set(e.date.slice(0, 10), e.kind));
-    const dateLong = (d: string, opts: Intl.DateTimeFormatOptions) =>
-      new Date(d + 'T00:00:00').toLocaleDateString(intlLocale(), opts);
-    const dateLine = data.date ? dateLong(data.date, { weekday: 'short', day: 'numeric', month: 'short' }) : t('Date TBD');
-    const isPaid = isAdmin && data.venueType === 'paid' && costNumber > 0;
-    const ready = [true, !!(data.date && data.time && endTime), !!data.location.trim(), audienceCount > 0].filter(Boolean).length;
-    const canCreate = !!data.date;
-    const shiftStrip = (days: number) => {
-      const b = new Date(stripFrom + 'T00:00:00');
-      const next = toLocalDateString(new Date(b.getFullYear(), b.getMonth(), b.getDate() + days));
-      setStripFrom(next < todayStr ? todayStr : next);
-    };
-    const sessionCard = (
-      <ComposerCard n={1} title={t('Session')} done>
-        <PillField
-          label={t('Name', { context: 'event' })}
-          hideLabel
-          value={data.title}
-          onChange={e => setData(prev => ({ ...prev, title: e.target.value }))}
-          placeholder={getEffectiveTitle()}
-        />
-        {typeChips}
-      </ComposerCard>
-    );
-
-    const invitedCard = (
-      <ComposerCard
-        title={t("Who's invited")}
-        trailing={
-          dayFree ? (
-            <span className={cn('bw-label-xs whitespace-nowrap', freeTone(dayFree))}>
-              {t('{free} of {total} free', { free: dayFree.free, total: dayFree.total })}
-            </span>
-          ) : undefined
-        }
-      >
-        {data.members.length === 0 ? (
-          <p className="bw-body-sm text-muted-foreground">{t('No band members yet.')}</p>
-        ) : (
-          <>
-            {audienceNote}
-            <ul className="flex flex-col divide-y divide-border">{data.members.map(renderMemberRow)}</ul>
-          </>
-        )}
-        {subsCard}
-      </ComposerCard>
-    );
-
-    const dateCard = (
-      <ComposerCard n={2} title={t('Date & time')} done={!!(data.date && data.time && endTime)}>
-        <div className="flex items-center gap-1 min-w-0">
-          {/* Where the counts come from on a line of its own: beside the week it was cut. */}
-          <span className="flex-1 min-w-0 flex flex-col">
-            <span className="bw-body-lg font-semibold">
-              {stripFrom === todayStr ? t('Next 7 days') : `${dateLong(stripDays[0], { day: 'numeric', month: 'short' })} – ${dateLong(stripDays[6], { day: 'numeric', month: 'short' })}`}
-            </span>
-            <span className="bw-label-xs text-muted-foreground">{t('From band calendars')}</span>
-          </span>
-          <IconButton label={t('Previous week')} icon={<ChevronLeft />} variant="ghost" size="sm" onClick={() => shiftStrip(-7)} disabled={stripFrom <= todayStr} />
-          <IconButton label={t('Next week')} icon={<ChevronRight />} variant="ghost" size="sm" onClick={() => shiftStrip(7)} />
-        </div>
-        <div className="grid grid-cols-7 gap-1.5" role="radiogroup" aria-label={t('Rehearsal date')}>
-          {stripDays.map(d => {
-            const c = stripFree?.get(d) ?? null;
-            const on = d === data.date;
-            const kind = busyKinds.get(d);
-            const dt = new Date(d + 'T00:00:00');
-            return (
-              <button
-                key={d}
-                type="button"
-                role="radio"
-                aria-checked={on}
-                aria-label={`${dateLong(d, { weekday: 'long', day: 'numeric', month: 'long' })}${c ? `, ${t('{free} of {total} free', { free: c.free, total: c.total })}` : ''}`}
-                onClick={() => setData(prev => ({ ...prev, date: d }))}
-                className={cn(
-                  'min-w-0 rounded-[20px] py-2.5 flex flex-col items-center gap-1 cursor-pointer transition-colors',
-                  on ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-background text-foreground hover:bg-foreground/[0.06]',
-                )}
-              >
-                <span className="bw-label-xs opacity-85">{dateLong(d, { weekday: 'short' })}</span>
-                <span className="bw-h2 tabular-nums leading-none">{dt.getDate()}</span>
-                {c ? (
-                  <>
-                    <FreeDots count={c} size={5} onColor={on ? 'var(--accent-gig)' : 'var(--success)'} />
-                    <span className="bw-label-xs text-[9px] leading-tight text-center opacity-80">
-                      {c.free}/{c.total}
-                      <br />
-                      {t('free')}
-                    </span>
-                  </>
-                ) : (
-                  <span className="bw-label-xs text-[9px] opacity-60 h-[26px] flex items-center">
-                    {kind === 'gig' ? t('Gig') : '—'}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          <PillShell label={t('Starts')} htmlFor="cmp-reh-start" icon={<Clock />}>
-            <TimePicker
-              id="cmp-reh-start"
-              value={data.time}
-              onChange={val => setData(prev => ({ ...prev, time: val }))}
-              accentColor={activeAccentColor}
-              textSize="bw-body-lg"
-              showIcon={false}
-              className="h-full border-0 pb-0 [&_span]:font-medium hover:border-0"
-            />
-          </PillShell>
-          <PillShell
-            label={t('Ends')}
-            htmlFor="cmp-reh-end"
-            icon={<Clock />}
-            aside={<span className="bw-label-sm text-foreground">{data.duration}</span>}
-          >
-            <TimePicker
-              id="cmp-reh-end"
-              value={endTime}
-              onChange={val => setEndTime(val)}
-              accentColor={activeAccentColor}
-              align="end"
-              textSize="bw-body-lg"
-              showIcon={false}
-              className="h-full border-0 pb-0 [&_span]:font-medium hover:border-0"
-            />
-          </PillShell>
-        </div>
-        {hourFree && barWindow && (
-          <div className="flex flex-col gap-2">
-            <span className="bw-label-xs text-muted-foreground">
-              {t("Who's free · {date}", { date: dateLong(data.date, { weekday: 'short', day: 'numeric', month: 'short' }) })}
-            </span>
-            <div className="flex gap-1.5" role="list">
-              {hourFree.map(r => {
-                const startM = toMinutes(r.slotStart) ?? 0;
-                // Slots after midnight count from the start of the window.
-                const m = startM < (toMinutes(barWindow.start) ?? 0) ? startM + 1440 : startM;
-                const inside = m + 60 > barWindow.s && m < barWindow.e;
-                return (
-                  <div key={r.slotStart} role="listitem" className="flex-1 min-w-0 flex flex-col items-center gap-1">
-                    <span
-                      role="img"
-                      aria-label={`${clockLabel(r.slotStart)}: ${t('{free} of {total} free', { free: r.free, total: r.total })}`}
-                      className={cn('w-full h-7 rounded-lg', heatLevel(r) === 0 && 'bg-foreground/[0.08]', !inside && 'opacity-45')}
-                      style={heatStyle(r)}
-                    />
-                    <span className={cn('bw-label-xs text-[10px] tabular-nums', inside ? 'text-foreground' : 'text-muted-foreground')}>
-                      {clockLabel(r.slotStart)}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-        {freeLine}
-        {dayNote}
-        <div className="flex flex-col gap-2">
-          <span className="bw-label-xs text-muted-foreground">{t('Repeats')}</span>
-          <Segmented
-            label={t('Repeats')}
-            value={data.recurrence}
-            options={recurrenceOptions}
-            onChange={freq => setData(prev => ({ ...prev, recurrence: freq }))}
-          />
-        </div>
-        {renderSeriesEnds()}
-        {pollRow && <div className="rounded-[24px] bg-foreground/[0.06]">{pollRow}</div>}
-      </ComposerCard>
-    );
-
-    const placeCard = (
-      <ComposerCard n={3} title={isAdmin ? t('Place & cost') : t('Place')} done={!!data.location.trim()}>
-        {renderLocationField(t('Studio or address'))}
-        {renderPlaceChips()}
-        {data.address && <p className="bw-label-xs text-muted-foreground px-1 [overflow-wrap:anywhere]">{data.address}</p>}
-        {isAdmin && (
-          <>
-            <Segmented
-              label={t('Venue cost')}
-              value={data.venueType}
-              options={[
-                { value: 'free', label: t('Free') },
-                { value: 'paid', label: t('Paid') },
-              ]}
-              onChange={v =>
-                setData(prev => (v === 'free' ? { ...prev, venueType: 'free', totalCost: '0' } : { ...prev, venueType: 'paid' }))
-              }
-            />
-            {data.venueType === 'paid' && renderCostCard()}
-          </>
-        )}
-      </ComposerCard>
-    );
-
-    const focusCard = (
-      <ComposerCard
-        n={4}
-        title={t('Focus, note & to-dos')}
-        done={data.setlist.length > 0 || data.tasks.length > 0 || !!data.notes?.trim()}
-      >
-        <div className="flex flex-col gap-2">
-          <span className="bw-label-xs text-muted-foreground">{t('What to practice')}</span>
-          <div className="flex flex-wrap gap-2">
-            {data.setlist.map((song, idx) => (
-              <button
-                key={`${song.id}-${idx}`}
-                type="button"
-                aria-label={t('Remove {title}', { title: song.title })}
-                onClick={() => setData(prev => ({ ...prev, setlist: prev.setlist.filter((_, i) => i !== idx) }))}
-                className="relative inline-flex items-center gap-1.5 min-h-9 px-4 py-1.5 rounded-[20px] bg-background bw-label-sm text-left cursor-pointer hover:bg-foreground/[0.06] after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']"
-              >
-                {song.title}
-                <X aria-hidden className="w-3.5 h-3.5 opacity-60" />
-              </button>
-            ))}
-            <Selector size="md" selected={false} onClick={() => setSongPickerOpen(true)} icon={<Plus className="w-3.5 h-3.5" />}>
-              {t('Add')}
-            </Selector>
-          </div>
-          {!isEditing && <SavedSetlistPicker templates={templates} onPick={applySavedSetlist} />}
-        </div>
-        {renderFocusSuggestions()}
-        {renderNotes('cmp-rehearsal-note')}
-        <div className="flex flex-col gap-2">
-          <span className="bw-label-xs text-muted-foreground">{t('To-dos')}</span>
-          {renderTodos()}
-        </div>
-      </ComposerCard>
-    );
-
-    const createButton = (
-      <PillButton
-        size="lg"
-        onClick={handleSubmit}
-        disabled={!canCreate}
-        loading={isSubmitting}
-        icon={<Check className="w-5 h-5" />}
-        style={{ backgroundColor: 'var(--accent-gig)', color: 'var(--accent-gig-fg)' }}
-      >
-        {invitesSubs ? t('Create and invite') : t('Create rehearsal')}
-      </PillButton>
-    );
-
-    const tile = (label: string, value: string) => (
-      <div className="flex-1 min-w-0 rounded-[16px] bg-white/15 px-3 py-2 flex flex-col gap-1">
-        <span className="bw-label-xs opacity-95">{label}</span>
-        <span className="bw-label-md tabular-nums truncate">{value}</span>
-      </div>
-    );
-
-    const previewCard = (
-      <div className="rounded-[28px] p-5 flex flex-col gap-3 min-w-0 bg-accent-rehearsal text-accent-rehearsal-foreground">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="bw-label-xs rounded-full px-2.5 py-1 bg-white text-accent-rehearsal">{t('Rehearsal')}</span>
-          <span className="bw-label-xs">{typeText[data.type]?.label}</span>
-        </div>
-        <h3 className="bw-display-lg text-[clamp(26px,11cqw,44px)] [overflow-wrap:anywhere]">{getEffectiveTitle()}</h3>
-        <div className="flex flex-col gap-1.5">
-          <span className="bw-body-md flex items-center gap-2">
-            <Calendar aria-hidden className="w-4 h-4 shrink-0" />
-            {dateLine}
-          </span>
-          {/* The hours on their own line: "9:30 / PM" never breaks. */}
-          <span className="bw-body-md flex items-center gap-2">
-            <Clock aria-hidden className="w-4 h-4 shrink-0" />
-            <span className="whitespace-nowrap">{clockRange(data.time, endTime)}</span>
-          </span>
-          <span className="bw-body-md flex items-center gap-2 min-w-0">
-            <MapPin aria-hidden className="w-4 h-4 shrink-0" />
-            <span className="truncate">{data.location.trim() || t('Location TBD')}</span>
-          </span>
-        </div>
-        <div className="flex gap-2">
-          {tile(t('Starts'), clockLabel(data.time) || '—')}
-          {tile(t('Ends'), clockLabel(endTime) || '—')}
-          {isPaid && tile(t('Each'), perPersonLabel)}
-        </div>
-      </div>
-    );
-
-    const rsvpCard = (
-      <div className="rounded-[20px] bg-background p-4 flex flex-col gap-3">
-        <span className="bw-label-xs text-muted-foreground">{t('Each member gets an RSVP')}</span>
-        {/* The two answers the band really gets (EventRSVPSheet, RsvpChoiceCard): no Maybe (case 310). */}
-        <div className="grid grid-cols-2 gap-2" data-testid="rehearsal-preview-answers">
-          {[
-            { icon: <Check className="w-4 h-4" aria-hidden />, label: t("I'm in") },
-            { icon: <X className="w-4 h-4" aria-hidden />, label: t("I can't") },
-          ].map(x => (
-            <span key={x.label} className="h-10 rounded-full bg-foreground/[0.06] flex items-center justify-center gap-1.5 bw-label-sm truncate px-2">
-              {x.icon}
-              {x.label}
-            </span>
-          ))}
-        </div>
-      </div>
-    );
-
-    // Who is told, and when, is the line over the button, as on the phone: nothing is said as done before it is.
-    const checklist = isPaid && (
-      <ul className="flex flex-col gap-2">
-        <ComposerCheck done>
-          {t('Room {cost} · split {each} each', { cost: `${sym().trim()}${data.totalCost}`, each: perPersonLabel })}
-        </ComposerCheck>
-      </ul>
-    );
-
     const preview = (
       <ComposerPreview
         label={t('Live preview')}
         caption={t('As the band sees it')}
-        className={landscape ? 'sticky top-0 min-h-[min(720px,calc(100dvh-140px))]' : undefined}
-        footer={<>{accountErrorLine}<p className="bw-body-sm text-muted-foreground">{whoIsToldLine}</p>{createButton}</>}
+        className={cn('sticky top-0', landscape && 'min-h-[min(560px,calc(100dvh-140px))]')}
+        footer={<div className="flex flex-col">{renderCreate()}</div>}
       >
-        {previewCard}
-        {rsvpCard}
-        {checklist}
+        {React.cloneElement(rehearsalPreview, { bare: true })}
       </ComposerPreview>
     );
-
     return (
       <ComposerShell
         kind="rehearsal"
         title={t('New rehearsal')}
-        subline={t('Schedule · the band gets an RSVP')}
+        subline={[draft && !ds?.carried ? t('Draft') : null, selectedBand?.name].filter(Boolean).join(' · ')}
         closeLabel={t('Close')}
         onClose={requestClose}
-        ready={{ done: ready, total: 4 }}
         onSaveDraft={draftsEnabled ? handleSaveDraft : undefined}
         accent="var(--accent-gig)"
         accentFg="var(--accent-gig-fg)"
       >
         {landscape ? (
-          <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,1fr)] gap-4 items-start">
-            <div className="flex flex-col gap-4 min-w-0">
-              {sessionCard}
-              {invitedCard}
-              {focusCard}
-            </div>
-            <div className="flex flex-col gap-4 min-w-0">
-              {dateCard}
-              {placeCard}
-            </div>
+          <div className="grid grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)] gap-6 items-start">
+            {renderRows()}
+            {renderExtras()}
             {preview}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-4 items-start">
-            <div className="flex flex-col gap-4 min-w-0">
-              {sessionCard}
-              {dateCard}
-              {placeCard}
+          <div className="grid grid-cols-2 gap-6 items-start">
+            <div className="flex flex-col gap-6 min-w-0">
+              {renderRows()}
+              {renderExtras()}
             </div>
-            <div className="flex flex-col gap-4 min-w-0">
-              {invitedCard}
-              {focusCard}
-              {preview}
-            </div>
+            {preview}
           </div>
         )}
       </ComposerShell>
@@ -2632,14 +2313,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
 
         {/* CTA bar */}
         <div ref={barRef} className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
-          <p className="bw-body-sm text-muted-foreground pb-3">
-            {!placeSet && <span data-testid="rehearsal-still-missing">{t('Still missing: the place. You can add it later.')} </span>}
-            {whoIsToldLine}
-          </p>
-          {accountErrorLine}
-          <PillButton size="lg" onClick={handleSubmit} disabled={!data.date} loading={isSubmitting} icon={<Check className="w-5 h-5" />}>
-            {invitesSubs ? t('Create and invite') : t('Create rehearsal')}
-          </PillButton>
+          {renderCreate()}
         </div>
       </motion.div>
       )}
