@@ -39,7 +39,7 @@ test.describe('175: Money, "Mark as sent" asks first, and can be undone', () => 
     const sheet = sheetTitled(app, app.t('Mark as sent?'));
     await expect(sheet).toBeVisible();
     expect((await festPayouts(app)).filter((m) => m.paid_at)).toEqual([]);
-    const who = sheet.getByRole('list', { name: app.t('Who is paid') });
+    const who = sheet.getByRole('list', { name: app.t('Who gets it') });
     await expect(who).toContainText('$300');
     const more = who.getByRole('button', { name: new RegExp(app.t('{count} more', { count: 4 })) });
     await expect(more).toContainText('$1,000');
@@ -48,7 +48,7 @@ test.describe('175: Money, "Mark as sent" asks first, and can be undone', () => 
     await expect(who.getByRole('listitem')).toHaveCount(5);
 
     // When: today. No one method for everyone (UX audit 12-15 D-5).
-    await expect(sheet.getByRole('group', { name: app.t('How it was paid') })).toHaveCount(0);
+    await expect(sheet.getByRole('group', { name: app.t('How it was sent') })).toHaveCount(0);
     await sheet.getByRole('button', { name: app.t('Confirm and tell them'), exact: true }).click();
     await expect(sheet).toBeHidden();
     const sent = toast(app, 'Marked as sent');

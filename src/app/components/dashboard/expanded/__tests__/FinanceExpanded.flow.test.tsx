@@ -38,7 +38,7 @@ describe('Money flow: in, out, left', () => {
     expect(screen.getByTestId('flow-left').textContent).toContain('$860');
     expect(screen.getByTestId('flow-left').textContent).not.toContain('.00');
     expect(screen.getByText(/By the day the money moved/)).toBeTruthy();
-    expect(screen.queryByText(/not confirmed yet/)).toBeNull();
+    expect(screen.queryByText(/not received yet/)).toBeNull();
     expect(document.body.textContent).not.toMatch(/Revenue|Net profit/);
   });
 
@@ -54,9 +54,9 @@ describe('Money flow: in, out, left', () => {
     expect(screen.queryByTestId('flow-notes')).toBeNull();
   });
 
-  it('money sent and not confirmed yet is said apart', () => {
+  it('money sent and not received yet is said apart', () => {
     page({ flow: moneyFlowOf(3160, 2300, { sent: 250 }) });
-    expect(screen.getByText('Money out includes $250 sent to musicians and not confirmed yet.')).toBeTruthy();
+    expect(screen.getByText('Money out includes $250 sent to musicians and not received yet.')).toBeTruthy();
   });
 
   it('an entry already on a gig says which payment it was taken for', () => {

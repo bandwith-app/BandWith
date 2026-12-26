@@ -75,6 +75,8 @@ export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, in
                   {tool.attention && <AlertCircle aria-hidden data-attention className="absolute top-[18px] right-4 w-4 h-4" />}
                   <span className="max-w-full flex flex-col gap-1 bw-label-xs [overflow-wrap:anywhere]">
                     <span>{tool.label}</span>
+                    {/* A space in the text too: read without it, the two are one word ("Gear1 in repair"). */}
+                    {tool.attention && ' '}
                     {tool.attention && <span className="text-muted-foreground">{tool.attention}</span>}
                   </span>
                 </button>

@@ -924,12 +924,12 @@ const business: AreaText = {
           items: [
             "Sur l’accueil, dans À vous, touche **Paiements à faire** (ou son bouton **Marquer comme envoyé**). Tu peux aussi ouvrir le concert et toucher **CACHET & PAIEMENTS**.",
             "Le panneau **Cachet & paiements** montre le **Cachet du groupe**, si **Le client** a payé, **PAIEMENTS À FAIRE · {count}** avec le montant, et chaque musicien avec son cachet. Si le client n’a pas encore payé, règle d’abord cela, avec **SOLDE FINAL** ou **Marquer comme payé** : d’ici là, les musiciens n’ont pas de bouton.",
-            "Touche **Marquer comme envoyé** à côté d’un musicien : un panneau demande comment et quand ([[how-a-musician-was-paid]]). La ligne indique alors « Envoyé » avec le mode et le jour, et **Pas encore confirmé**. Elle passe à « Payé » quand le musicien touche **Reçu**. Après 30 jours sans réponse, tu peux le clore toi-même avec **Fermer**.",
+            "Touche **Marquer comme envoyé** à côté d’un musicien : un panneau demande comment et quand ([[how-a-musician-was-paid]]). La ligne indique alors « Envoyé » avec le mode et le jour, et **Pas encore reçu**. Elle passe à « Payé » quand le musicien touche **Reçu**. Après 30 jours sans réponse, tu peux le clore toi-même avec **Fermer**.",
             "Ou touche **Tout marquer comme envoyé**, sous la liste. Cela note le paiement pour les musiciens à qui il est dû : ceux qui ont confirmé, ont un cachet supérieur à zéro et ne sont pas encore payés. Ceux qui n’ont pas confirmé restent tels quels.",
           ],
         },
         { type: "shot", id: "payouts-fee-sheet", caption: "Le panneau Cachet & paiements : le cachet du groupe, si le client a payé, les paiements à faire et un bouton pour chaque musicien encore à payer." },
-        { type: "p", text: "**Argent** a la même liste, sous **Tu dois aux musiciens**, avec **Marquer comme envoyé** pour chaque concert : on voit qui reçoit quoi, on indique comment et quand, et **Confirmer et les prévenir** l’enregistre. Le message qui suit propose **Annuler**. Un musicien payé quitte la liste aussitôt ; sur l’accueil, **1 cachet non confirmé** reste dans À vous jusqu’à sa confirmation. Voir [[analytics]]." },
+        { type: "p", text: "**Argent** a la même liste, sous **Tu dois aux musiciens**, avec **Marquer comme envoyé** pour chaque concert : on voit qui reçoit quoi, on indique comment et quand, et **Confirmer et les prévenir** l’enregistre. Le message qui suit propose **Annuler**. Un musicien payé quitte la liste aussitôt ; sur l’accueil, **1 cachet pas encore reçu** reste dans À vous jusqu’à sa confirmation. Voir [[analytics]]." },
         {
           type: "roles",
           rows: [
@@ -1017,8 +1017,8 @@ const business: AreaText = {
           title: "Ce que tu vois",
           items: [
             "**CONCERTS JOUÉS · {year}** : le total de tes cachets pour les concerts déjà joués cette année-là.",
-            "**PAYÉ**, **DÛ** et **À VENIR** : ce que tu as reçu, ce que le groupe te doit encore et les concerts qui restent à jouer. **NON CONFIRMÉ** s’affiche aussi tant qu’un paiement attend ta confirmation.",
-            "Chaque concert avec sa date et ton cachet. Un paiement noté par l’admin dit qui l’a envoyé, comment et quand, par exemple Envoyé par Mike · Zelle · 14 nov., avec la note écrite par l’admin et un bouton **Reçu** : touche-le quand l’argent est arrivé, et la ligne passe à Payé. Rien reçu ? Touche **Je ne l’ai pas reçu** : les admins du groupe reçoivent une notification. **Reçu** touché par erreur ? Le message qui suit a **Annuler**.",
+            "**REÇU**, **DÛ** et **À VENIR** : ce que tu as reçu, ce que le groupe te doit encore et les concerts qui restent à jouer. **PAS ENCORE REÇU** s’affiche aussi tant qu’un paiement attend ta confirmation.",
+            "Chaque concert avec sa date et ton cachet. Un paiement noté par l’admin dit qui l’a envoyé, comment et quand, par exemple Envoyé par Mike · Zelle · 14 nov., avec la note écrite par l’admin et un bouton **Reçu** : touche-le quand l’argent est arrivé, et la ligne passe à Reçu. Rien reçu ? Touche **Je ne l’ai pas reçu** : les admins du groupe reçoivent une notification. **Reçu** touché par erreur ? Le message qui suit a **Annuler**.",
             "**Comment on me paie** : le moyen et l’identifiant que les admins voient quand ils te paient. Touche **Ajouter** (ou **Changer**) pour le définir.",
             "Les deux pastilles du haut passent de cette année à l’année dernière.",
           ],
@@ -1192,8 +1192,8 @@ const business: AreaText = {
           type: "list",
           title: "Totaux de fin d’année",
           items: [
-            "Chaque musicien : ses concerts, ce qui a été payé dans l’année et ce qui reste à payer. Un paiement que le musicien n’a pas encore confirmé est affiché à part, comme **Envoyé, non confirmé**.",
-            "Un musicien qui a des concerts dans plusieurs devises a une ligne par devise dans le fichier. À l’écran, son argent dans une autre devise est affiché à part : payé, reste à payer et **Envoyé, non confirmé**, chacun dans cette devise.",
+            "Chaque musicien : ses concerts, ce qui a été payé dans l’année et ce qui reste à payer. Un paiement que le musicien n’a pas encore confirmé est affiché à part, comme **Envoyé, pas encore reçu**.",
+            "Un musicien qui a des concerts dans plusieurs devises a une ligne par devise dans le fichier. À l’écran, son argent dans une autre devise est affiché à part : payé, reste à payer et **Envoyé, pas encore reçu**, chacun dans cette devise.",
             "Le payé dans l’année suit la date de paiement : un concert de l’an dernier payé en janvier compte cette année.",
             "Chaque remplaçant : les cachets convenus pour les concerts de l’année. Les remplaçants ne sont pas marqués payés dans BandWith, et la ligne le dit.",
           ],

@@ -34,8 +34,8 @@ const confirmed = withReceipts(rows, receipts);
 const L: ExportLabels = {
   date: 'Date', gigDate: 'Gig date', gig: 'Gig', client: 'Client', kind: 'Type', amount: 'Amount', currency: 'Currency', note: 'Note',
   deposit: 'Deposit', balance: 'Balance', payment: 'Payment', approx: 'approx', category: 'Category', title: 'Description', distance: 'Distance', unit: 'Unit', rate: 'Rate', irsRate: 'IRS rate',
-  paidOn: 'Paid on', musician: 'Musician', method: 'Method', methods: { zelle: 'Zelle', venmo: 'Venmo', cashapp: 'Cash App' },
-  name: 'Name', type: 'Type', member: 'Musician', deputy: 'Sub', gigs: 'Gigs', paidInYear: 'Paid in {year}', stillToPay: 'Still to pay', unconfirmed: 'Sent, not confirmed', agreed: 'Agreed',
+  paidOn: 'Sent on', musician: 'Musician', method: 'Method', methods: { zelle: 'Zelle', venmo: 'Venmo', cashapp: 'Cash App' },
+  name: 'Name', type: 'Type', member: 'Musician', deputy: 'Sub', gigs: 'Gigs', paidInYear: 'Received by musicians in {year}', stillToPay: 'Still owed', unconfirmed: 'Sent, not received yet', agreed: 'Agreed',
   w9: 'W-9 on file', reaches1099: 'At or over the 1099-NEC threshold', yes: 'Yes', no: 'No', total: 'Total',
   threshold: 'threshold {year}: {amount}', notAdvice: 'not tax advice', unknown: 'Unknown musician', untitled: 'Untitled',
 };
@@ -76,13 +76,13 @@ describe('the year-end pack: paid = confirmed', () => {
     const after = yearEndPack(withReceipts(rows, [...receipts, { event_id: 'wedding', user_id: 'leo', received_at: '2026-12-09T09:00:00Z' }]), { year: 2026, us: true });
     expect(after.payees.find((p) => p.id === 'leo')).toMatchObject({ paid: 2100, unconfirmed: 0, reaches1099: true });
   });
-  it('the CSV has a "Sent, not confirmed" column only while something is waiting', () => {
+  it('the CSV has a "Sent, not received yet" column only while something is waiting', () => {
     const waiting = lines(yearEndCsv(pack, L, 'USD'));
-    expect(waiting[0]).toBe('Name,Type,Gigs,Paid in 2026,Still to pay,"Sent, not confirmed",Agreed,Currency,W-9 on file,At or over the 1099-NEC threshold');
+    expect(waiting[0]).toBe('Name,Type,Gigs,Received by musicians in 2026,Still owed,"Sent, not received yet",Agreed,Currency,W-9 on file,At or over the 1099-NEC threshold');
     expect(waiting[1]).toBe('Leo M.,Musician,2,1300.00,0.00,800.00,,USD,No,No');
     expect(waiting.find((l) => l.startsWith('Total'))).toBe('Total,,,2200.00,1200.00,800.00,0.00,USD,,');
     const all = yearEndPack(withReceipts(rows, null), { year: 2026, us: false });
-    expect(lines(yearEndCsv(all, L, 'USD'))[0]).toBe('Name,Type,Gigs,Paid in 2026,Still to pay,Agreed,Currency');
+    expect(lines(yearEndCsv(all, L, 'USD'))[0]).toBe('Name,Type,Gigs,Received by musicians in 2026,Still owed,Agreed,Currency');
   });
 });
 

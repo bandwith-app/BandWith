@@ -70,7 +70,7 @@ test('@smoke @desktop Analytics and Money flow say the same: in, out, left', asy
   const sent = usd(Number(paid(await app.readDb()).pay.fee));
   await openAnalytics(app);
   for (const text of ['$3,160', '$2,300', '$860', app.t('Left')]) await expect(cash(app)).toContainText(text);
-  await expect(cash(app)).toContainText(app.t('Money out includes {amount} sent to musicians and not confirmed yet.', { amount: sent }));
+  await expect(cash(app)).toContainText(app.t('Money out includes {amount} sent to musicians and not received yet.', { amount: sent }));
   await expect(seen(app, 'money-tile-net')).toContainText(app.t('Expected profit'));
   const tile = async (id: string) => Number((await seen(app, `money-tile-${id}`).innerText()).match(/\$([\d,.]+)/)![1].replace(/,/g, ''));
   expect(await tile('net')).toBe((await tile('booked')) - (await tile('musicians')) - (await tile('expenses')));
