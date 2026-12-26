@@ -20,9 +20,9 @@ const LYRICS = [
   '{sp}Count it, Brooklyn{/sp}',
 ].join('\n');
 
-/** Where the song is drawn: Live mode, or the floor wedge's Display in Laptop pose. */
+/** Where the song is drawn: Live opens on it; the upright half in Laptop pose. */
 const songArea = (app: App) =>
-  isLaptop() ? app.page.getByRole('region', { name: app.t('Now playing') }) : liveDialog(app, WEEKLY);
+  isLaptop() ? app.page.locator('.bw-fold-display') : liveDialog(app, WEEKLY);
 
 test.describe('voice parts in Live mode', () => {
   test.use({ autoOpen: false });
@@ -38,12 +38,6 @@ test.describe('voice parts in Live mode', () => {
     await app.page.evaluate(() => localStorage.setItem('bw-song-view', 'chords'));
     await openEvent(app, WEEKLY);
     await openLive(app);
-    if (isLaptop()) {
-      await app.page.getByRole('region', { name: app.t('Song controls') }).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
-    } else {
-      await liveDialog(app, WEEKLY).getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab').nth(1).click();
-    }
-    await app.settle();
 
     const area = songArea(app);
     await expect(area).toContainText('Paper boats on the');
@@ -97,12 +91,6 @@ test.describe('voice parts in Live mode', () => {
     await app.page.evaluate(() => localStorage.setItem('bw-song-view', 'chords'));
     await openEvent(app, WEEKLY);
     await openLive(app);
-    if (isLaptop()) {
-      await app.page.getByRole('region', { name: app.t('Song controls') }).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
-    } else {
-      await liveDialog(app, WEEKLY).getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab').nth(1).click();
-    }
-    await app.settle();
     const area = songArea(app);
     const line = (v: string) => area.locator(`p[data-voice="${v}"]`).filter({ visible: true }).first();
     // Lead vocals by instrument: the backing line dims.

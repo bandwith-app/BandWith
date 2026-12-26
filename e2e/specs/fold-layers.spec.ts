@@ -1,5 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
+import { liveTransport, openSetlistView } from '../support/live';
 import { openReadiness } from '../support/event';
 import { escapeRe, eventDetail, isWide, leaveBand, openCreate, openEvent, openPollBuilder, quoteMore, quotePage, rehearsalPlace, SEED } from '../support/flows';
 import { howToStart, toYourBand } from '../support/arrival';
@@ -136,11 +137,13 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
   test('@laptop Stage mode: no setlist row rests on the fold', async ({ app }) => {
     await openEvent(app, SEED.gigToday);
     await app.page.getByRole('button', { name: app.t('Open Live'), exact: true }).filter({ visible: true }).first().click();
-    await expect(app.page.getByRole('button', { name: new RegExp(`^${app.t('Go to')} `) }).first()).toBeVisible();
-    // Laptop pose: the floor wedge covers Stage mode, also when the gig was
-    // opened over a hub (search, Calendar).
-    await expect(app.page.getByRole('region', { name: app.t('Song controls') })).toBeVisible();
+    // Laptop pose: the song on the upright half, the controls on the flat one, over
+    // Stage mode, also when the gig was opened over a hub (search, Calendar).
+    await expect(app.page.locator('.bw-fold-display')).toBeVisible();
+    await expect(liveTransport(app.page)).toBeVisible();
     await app.check('Live');
+    await openSetlistView(app);
+    await app.check('Live, the setlist');
   });
 
   /**

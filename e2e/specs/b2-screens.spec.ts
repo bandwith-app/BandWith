@@ -4,7 +4,7 @@ import { actionError, expectNoRawServerText, expectQuestion, loadFailed, readFau
 import { editSheet, openLineupEditor } from '../support/event';
 import { escapeRe, eventDetail, isWide, offerNextWeek, openCreate, openEvent, openPollBuilder, openResidency, SEED, systemBack } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
-import { isLaptop, liveDialog } from '../support/live';
+import { isLaptop, liveDialog, liveTransport, PLAY } from '../support/live';
 
 /**
  * Dec 20 feedback, block 2: the screens of the cases nobody had compared with
@@ -330,8 +330,7 @@ const countInOnLive = async (app: App, song: { bpm: number; count_in_bars: numbe
   await openEvent(app, SEED.gigToday);
   await app.button('Open Live', { exact: true }).first().click();
   await app.settle();
-  // The floor wedge (Duo Laptop pose) has its own button: the last one.
-  await app.page.getByRole('button', { name: app.t('Count in the band'), exact: true }).last().click();
+  await liveTransport(app.page).getByRole('button', { name: app.t(PLAY) }).click();
   await expect(app.page.getByTestId('countin-number').first()).toBeAttached();
 };
 
