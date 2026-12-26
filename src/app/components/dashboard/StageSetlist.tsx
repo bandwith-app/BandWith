@@ -7,9 +7,10 @@ import React from 'react';
 import { KeyTag } from '@/app/components/songs/reading/SetKey';
 import { SongPlace } from '@/app/components/strong/SongRows';
 import { AccText } from '@/app/components/ui/Accidentals';
+import { useSongTranspose } from '@/app/components/ui/Transpose';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
-import { cueLength, isMyCue, resolveStartCue, setlistLine, type CueHow, type StartCue } from '@/lib/setlistAware';
+import { cueLength, isMyCue, playedCue, setlistLine, type CueHow, type StartCue } from '@/lib/setlistAware';
 import { accidentals, keyText } from '@/lib/ireal';
 import { useFollowFrame, type FollowTempo } from './StageFollow';
 
@@ -24,6 +25,8 @@ export interface CrewMember {
 
 interface LineSong {
   id?: string;
+  /** songs.id: this reader's own key (My key) is kept by it. */
+  songId?: string;
   title: string;
   key?: string;
   /** The song's own key, when this setlist plays it in another. */
@@ -55,19 +58,27 @@ function lengthText(cue: StartCue, t: T): string | null {
 /**
  * The cue in plain words: "Drums start: drum fill · on Em7 · 1 bar", or
  * "You start: …" when it names this phone's person. Null with no cue.
+ * `inMyKey`: its chord was moved for this reader alone, and says so (the key beside it is the band's).
  */
-export function cueWords(cue: StartCue | null, me: CrewMember | undefined, crew: CrewMember[], t: T): { text: string; mine: boolean } | null {
+function cueWords(cue: StartCue | null, me: CrewMember | undefined, crew: CrewMember[], t: T, inMyKey: boolean): { text: string; mine: boolean } | null {
   if (!cue) return null;
   const mine = isMyCue(cue, { userId: me?.userId, instrument: me?.instrument });
   const named = cue.who?.userId ? crew.find((m) => m.userId === cue.who!.userId)?.name : undefined;
   const who = mine ? null : named ?? cue.who?.instrument ?? null;
-  const parts = [cue.how ? howText(cue.how, t) : null, cue.first ? t('on {chord}', { chord: accidentals(cue.first) }) : null, lengthText(cue, t), cue.note ?? null].filter(
+  const parts = [cue.how ? howText(cue.how, t) : null, cue.first ? `${t('on {chord}', { chord: accidentals(cue.first) })}${inMyKey ? ` (${t('My key')})` : ''}` : null, lengthText(cue, t), cue.note ?? null].filter(
     (x): x is string => !!x,
   );
   const body = parts.join(' · ');
   const head = mine ? t('You start') : who ? t('{who} starts', { who }) : null;
   if (!head && !body) return null;
   return { text: head ? (body ? `${head}: ${body}` : head) : body, mine };
+}
+
+/** How a song of the setlist starts, in words, its chord in the key it is played in here (playedCue). */
+export function useStartCue(song: LineSong | null | undefined, me: CrewMember | undefined, crew: CrewMember[]) {
+  const t = useT();
+  const [myKey] = useSongTranspose(song?.songId);
+  return cueWords(song ? playedCue(song, myKey) : null, me, crew, t, myKey !== 0);
 }
 
 /** In the last section (or 8 bars): the next song, its key, BPM and how it starts. */
@@ -83,11 +94,10 @@ export const StageUpNext: React.FC<{
 }> = ({ follow, songs, index, skipped, me, crew = [], accent, className }) => {
   const t = useT();
   const frame = useFollowFrame(follow);
-  if (!follow.v2 || !frame?.upNext) return null;
   const line = setlistLine(songs, index, skipped);
   const next = line?.next ? songs[line.next.index] : null;
-  if (!next) return null;
-  const cue = cueWords(resolveStartCue(next.startCue, next.setlistStartCue), me, crew, t);
+  const cue = useStartCue(next, me, crew);
+  if (!follow.v2 || !frame?.upNext || !next) return null;
   const inKey = keyText(next.key) && t('Key {key}', { key: '|' }).split('|');
   const bpm = next.bpm ? t('{bpm} BPM', { bpm: next.bpm }) : null;
   // One compact row (the strip already names the next song): its key, BPM and how it starts.

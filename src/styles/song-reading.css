@@ -162,7 +162,7 @@
   color: inherit;
 }
 /* The bar cursor: the app's own line and knob, a finger's height. */
-.bw-song-reading [data-song-cursor] {
+:is(.bw-song-reading, [data-bar1-by-ear]) [data-song-cursor] {
   -webkit-appearance: none;
   appearance: none;
   display: block;
@@ -173,12 +173,12 @@
   cursor: pointer;
   touch-action: none;
 }
-.bw-song-reading [data-song-cursor]::-webkit-slider-runnable-track {
+:is(.bw-song-reading, [data-bar1-by-ear]) [data-song-cursor]::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 9999px;
   background: linear-gradient(to right, var(--fg) var(--at, 0%), var(--border) var(--at, 0%));
 }
-.bw-song-reading [data-song-cursor]::-webkit-slider-thumb {
+:is(.bw-song-reading, [data-bar1-by-ear]) [data-song-cursor]::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 20px;
   height: 20px;
@@ -186,19 +186,19 @@
   border-radius: 9999px;
   background: var(--fg);
 }
-.bw-song-reading [data-song-cursor]::-moz-range-track {
+:is(.bw-song-reading, [data-bar1-by-ear]) [data-song-cursor]::-moz-range-track {
   height: 4px;
   border-radius: 9999px;
   background: linear-gradient(to right, var(--fg) var(--at, 0%), var(--border) var(--at, 0%));
 }
-.bw-song-reading [data-song-cursor]::-moz-range-thumb {
+:is(.bw-song-reading, [data-bar1-by-ear]) [data-song-cursor]::-moz-range-thumb {
   width: 20px;
   height: 20px;
   border: 0;
   border-radius: 9999px;
   background: var(--fg);
 }
-.bw-song-reading [data-song-cursor]:focus-visible {
+:is(.bw-song-reading, [data-bar1-by-ear]) [data-song-cursor]:focus-visible {
   outline: 2px solid var(--ring);
   border-radius: 12px;
 }

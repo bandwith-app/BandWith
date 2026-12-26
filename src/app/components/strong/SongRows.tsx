@@ -28,7 +28,7 @@ export const LearningCard: React.FC<{ title: string; artist?: string | null; son
         <span className="flex-1 min-w-0 pt-1">{t('Learning')}{count > 1 ? ` · ${count}` : ''}</span>
         <ArrowUpRight className="w-[18px] h-[18px] shrink-0" aria-hidden />
       </span>
-      <span className="w-full flex items-center gap-3">
+      <span data-learning-line className="w-full flex items-center gap-3">
         <span className="flex-1 min-w-0 flex flex-col gap-1.5">
           <FitText as="span" text={title} sizes={[34, 30, 26, 22, 19]} maxLines={2} wholeWords className="bw-display !leading-[0.95]" />
           <SongFactsRow artist={artist} songKey={songKey} bpm={bpm} />

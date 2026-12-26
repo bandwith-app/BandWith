@@ -95,6 +95,8 @@ const files = vi.hoisted(() => ({
   transferGate: null as Promise<void> | null,
   /** Paths whose check fails (an I/O error): there or not, it can't tell. */
   unsure: new Set<string>(),
+  /** Paths of copies shorter than what is stored (1.1.0 kept a download that broke off). */
+  cut: new Set<string>(),
 }));
 vi.mock('../livePackFiles', async (orig) => ({
   ...(await orig<typeof import('../livePackFiles')>()),
@@ -124,6 +126,7 @@ vi.mock('../livePackFiles', async (orig) => ({
     files.onDisk.clear();
     if (files.removeIsReal) paths.forEach((x) => files.gone.add(x));
   },
+  packFileCut: async (f: { local?: { path: string } }) => !!f.local && files.cut.has(f.local.path),
   packFileTooBig: async () => (files.sizeChecks++, files.tooBig),
   removePackFiles: async (fs: Array<{ local?: { path: string } }>) => {
     const paths = fs.filter((f) => f.local).map((f) => f.local!.path);
@@ -1495,6 +1498,33 @@ describe('the band chart in the pack (D-21)', () => {
       expect(files.downloads).toBe(0);
     } finally {
       files.tooBig = false;
+    }
+  });
+
+  it('a chart 1.1.0 kept half downloaded comes down again; until it is here the pack isn’t ready and the old copy stays', async () => {
+    files.available = true;
+    const at = packFilePath(me, bandChartFile('song1', chartRef));
+    files.local = { path: at, directory: 'LIBRARY_NO_CLOUD' };
+    answers.setlist_songs = () => ({ data: [withChart()], error: null });
+    await refreshPack({ userId: me, event: gig(), withFiles: true });
+    expect(files.downloads).toBe(1);
+    files.cut.add(at);
+    try {
+      // The signal drops again.
+      files.local = null;
+      await refreshPack({ userId: me, event: gig(), withFiles: true });
+      let p = await readPack(me, 'b1', 'e1');
+      expect(isPackReady(p)).toBe(false);
+      expect(p?.bandCharts?.song1?.local?.path).toBe(at);
+      expect(files.removed).toEqual([]);
+      files.local = { path: at, directory: 'LIBRARY_NO_CLOUD' };
+      window.dispatchEvent(new Event('online'));
+      await refreshPack({ userId: me, event: gig(), withFiles: true });
+      p = await readPack(me, 'b1', 'e1');
+      expect(files.downloads).toBe(3);
+      expect(isPackReady(p)).toBe(true);
+    } finally {
+      files.cut.clear();
     }
   });
 

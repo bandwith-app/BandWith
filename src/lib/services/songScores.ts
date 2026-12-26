@@ -44,6 +44,7 @@ export function readScoreText(xml: string, fileName: string | null): { file: Sco
 }
 
 export async function readScoreFile(file: File): Promise<ReturnType<typeof readScoreText>> {
+  if (file.size > MAX_BYTES) return { file: null, problem: 'too-large' };
   try {
     return readScoreText(await musicXmlText(new Uint8Array(await file.arrayBuffer())), file.name.slice(0, 200));
   } catch (e) {

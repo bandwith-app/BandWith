@@ -13,6 +13,7 @@ describe("the key on the sub's page", () => {
     expect(playedKey({ key: 'D', own_key: 'C' }, S)).toEqual({ key: 'D', by: '+2', spoken: 'D, 2 semitones up from C' });
     expect(playedKey({ key: 'A', own_key: 'Bb' }, S)).toEqual({ key: 'A', by: '−1', spoken: 'A, 1 semitone down from B♭' });
     expect(playedKey({ key: 'Gm', own_key: 'A-' }, S)?.by).toBe('−2');
+    expect(playedKey({ key: 'D', own_key: 'Am' }, S)).toEqual({ key: 'Bm', by: '+2', spoken: 'Bm, 2 semitones up from Am' });
     expect(playedKey({ key: 'Ebm' }, S)).toEqual({ key: 'E♭m' });
     expect(playedKey({ key: 'C', own_key: 'C' }, S)).toEqual({ key: 'C' });
     expect(playedKey({ key: null, own_key: 'C' }, S)).toBeNull();

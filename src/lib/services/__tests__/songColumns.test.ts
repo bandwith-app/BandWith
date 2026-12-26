@@ -67,6 +67,15 @@ describe('getSetlistSongIds', () => {
     expect(data.get('b')).toEqual(['s3']);
   });
 
+  it('and the key a setlist has for a song, where it has one (330)', async () => {
+    calls.rows = [
+      { setlist_id: 'a', song_id: 's1', key: null },
+      { setlist_id: 'a', song_id: 's2', key: 'D' },
+    ];
+    const { keys } = await getSetlistSongIds(['a']);
+    expect(keys?.get('a')).toEqual({ s2: 'D' });
+  });
+
   it('asks nothing when there are no setlists', async () => {
     const { data } = await getSetlistSongIds([]);
     expect(calls.list).toHaveLength(0);

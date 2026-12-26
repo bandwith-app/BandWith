@@ -1,5 +1,5 @@
 import React from 'react';
-import { chordLabel, keyLabel, type ChartBar, type SongChart } from '@/lib/ireal';
+import { chordLabel, endingsOf, keyLabel, writtenFor, type ChartBar, type SongChart } from '@/lib/ireal';
 import { chordTokenSymbol, textSymbols } from '@/lib/musicSymbols';
 import { useChordTap } from './ChordShapes';
 import { MusicSymbol } from './MusicSymbol';
@@ -23,6 +23,13 @@ export const chartSource = (chart: SongChart, tr: (s: string, v?: Record<string,
     : chart.source === 'audio-analysis'
       ? tr('Source: chords found in a recording, checked by hand')
       : tr('Source: iReal Pro forum');
+
+/** One line under a chart just brought in from a file for a trumpet, a sax… */
+export const WrittenForNote: React.FC<{ chart: SongChart | null | undefined; className?: string }> = ({ chart, className = 'text-muted-foreground' }) => {
+  const t = useT();
+  const name = writtenFor(chart);
+  return name ? <p role="status" data-written-for className={cn('bw-body-sm', className)}>{t('Written for an instrument in {key}: its key and chords come in as they sound.', { key: chordLabel(name) })}</p> : null;
+};
 
 /** "Eb · Medium Swing · 120 BPM · 4/4" */
 export const chartSummary = (chart: SongChart) =>
@@ -93,7 +100,7 @@ const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string;
       )}
       {top && (
         <span className={cn('absolute left-[0.45em] top-[0.12em] flex items-center gap-[0.3em] text-[0.62em] leading-none', muted)}>
-          {bar.ending && <MusicSymbol id="ending" n={bar.ending} className="pl-[0.2em]" />}
+          {bar.ending && <MusicSymbol id="ending" n={endingsOf(bar).join(', ')} className="pl-[0.2em]" />}
           {bar.segno && <MusicSymbol id="segno" size={1.45} />}
           {bar.coda && <MusicSymbol id="coda" size={1.45} />}
           {bar.fermata && <MusicSymbol id="fermata" size={1.45} />}

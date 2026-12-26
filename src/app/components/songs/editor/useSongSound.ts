@@ -1,18 +1,21 @@
 import React from 'react';
+import { onOutsideStop } from '@/lib/outsideSound';
 import type { MonoSound } from '@/lib/audioDecode';
 import { unlockAudio } from '@/lib/liveAudio';
 import { playSong, type Playing, type SoundPlan } from '@/lib/songSound';
-import { openSound, whyNot, type NotHeard } from '@/lib/tempoFinder/listen';
+import { openSound, SoundError, whyNot, type NotHeard } from '@/lib/tempoFinder/listen';
 
 export interface SongSound {
   sound: MonoSound | null;
   opening: boolean;
   /** Why it can't be heard. */
   why: NotHeard | null;
+  /** Over 15 minutes: not opened by itself, and asked for, only its start (`sound.startOnly`), or not even that (`why`). */
+  long: boolean;
   /** ms */
   duration: number;
-  /** Reads the recording, once for all that needs it. Null: it can't (`why`). */
-  open: () => Promise<MonoSound | null>;
+  /** Reads the recording, once for all that needs it. Null: it can't (`why`). `look`: nobody asked, it is only to draw it. */
+  open: (look?: boolean) => Promise<MonoSound | null>;
   /** What is playing now, by the name it was started with. */
   playing: string | null;
   /** Called in the tap: `plan` is asked for once the recording is there, with how long it is (`alone`: it doesn't need it). */
@@ -25,12 +28,16 @@ export interface SongSound {
 const lengthOf = (s: MonoSound) => (s.samples.length / s.sampleRate) * 1000;
 
 /** The song's recording in the editor: opened once, one thing playing at a time. */
+const CLOSED = { sound: null, opening: false, why: null, long: false };
+
 export function useSongSound(source: File | string | null): SongSound {
-  const [state, setState] = React.useState<{ sound: MonoSound | null; opening: boolean; why: NotHeard | null }>({ sound: null, opening: false, why: null });
+  const [state, setState] = React.useState<{ sound: MonoSound | null; opening: boolean; why: NotHeard | null; long: boolean }>(CLOSED);
   const [playing, setPlaying] = React.useState<string | null>(null);
   const opened = React.useRef<Promise<MonoSound | null> | null>(null);
   const now = React.useRef<{ run: Playing | null; plan: SoundPlan } | null>(null);
   const turn = React.useRef(0);
+  /** It was looked at, and it is long: asked for now, its start is opened. */
+  const looked = React.useRef(false);
 
   const stop = React.useCallback(() => {
     turn.current++;
@@ -38,31 +45,38 @@ export function useSongSound(source: File | string | null): SongSound {
     now.current = null;
     setPlaying(null);
   }, []);
+  // Live opens beside it, or counts a song in.
+  React.useEffect(() => onOutsideStop(stop), [stop]);
   // Another file: what was open is not it.
   const id = typeof source === 'string' ? source : source ? `${source.name}:${source.size}` : null;
   // On the way out, so what a part of the page opens for the next file as it appears stays open.
   React.useEffect(
     () => () => {
       opened.current = null;
-      setState({ sound: null, opening: false, why: null });
+      looked.current = false;
+      setState(CLOSED);
       stop();
     },
     [id, stop],
   );
 
-  const open = React.useCallback(() => {
+  const open = React.useCallback((look = false): Promise<MonoSound | null> => {
     if (!source) return Promise.resolve(null);
-    if (opened.current) return opened.current;
-    setState({ sound: null, opening: true, why: null });
-    const mine: Promise<MonoSound | null> = openSound(source).then(
+    // Asked for while it was only being looked at: then its start, if it is long.
+    if (opened.current) return look ? opened.current : opened.current.then((sound) => sound ?? (looked.current ? open() : null));
+    if (look && looked.current) return Promise.resolve(null);
+    setState((was) => ({ ...CLOSED, opening: true, long: was.long }));
+    const mine: Promise<MonoSound | null> = openSound(source, { whole: look }).then(
       (sound) => {
-        if (opened.current === mine) setState({ sound, opening: false, why: null });
+        if (opened.current === mine) setState({ sound, opening: false, why: null, long: !!sound.startOnly });
         return sound;
       },
       (e: unknown) => {
         if (opened.current === mine) {
           opened.current = null; // Asked again, it tries again.
-          setState({ sound: null, opening: false, why: whyNot(e) });
+          const why = whyNot(e);
+          looked.current = e instanceof SoundError && e.startOnly;
+          setState({ sound: null, opening: false, why: looked.current ? null : why, long: why === 'long' });
         }
         return null;
       },

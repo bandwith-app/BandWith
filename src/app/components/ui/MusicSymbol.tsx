@@ -53,8 +53,8 @@ const ASPECT: Partial<Record<MusicSymbolId, number>> = {
 
 export interface MusicSymbolProps {
   id: MusicSymbolId;
-  /** Ending number, repeat count. */
-  n?: number;
+  /** Ending number ("1, 2": played both times), repeat count. */
+  n?: number | string;
   /** Section letter or name, time signature ("3/4"). */
   name?: string;
   /** A comment's own words. */
@@ -72,7 +72,7 @@ export interface MusicSymbolProps {
 export const useMusicSymbolName = () => {
   const t = useT();
   return React.useCallback(
-    (id: MusicSymbolId, vars: { n?: number; name?: string } = {}) =>
+    (id: MusicSymbolId, vars: { n?: number | string; name?: string } = {}) =>
       t(musicSymbol(id).name, { n: vars.n ?? 1, name: vars.name ?? '' }),
     [t],
   );

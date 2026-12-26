@@ -19,6 +19,7 @@ import { formValuesOf, joinChordsLink, splitChordsLink } from './songEdit';
 import { songUpdatePayload, type SongFormValues } from './songPayload';
 import { chartSectionChords, editableLyrics, parseLine, textSections } from './songFormat';
 import { isChordToken } from './lyrics';
+import { phrasesSigned } from './transpose';
 import { isStoredSongFile, safeHttpsUrl } from './services/songFiles';
 import { filesOf, placeFiles } from './songAudio';
 import { linesPlacedAgain, type ClockRow, type LineTimes } from './lrc';
@@ -116,10 +117,15 @@ export const countedWith = (d: SongDraft, time: RecordingTime | null): ClockRow 
   return { bpm: Number(d.bpm) || null, time_signature: d.timeSignature || null, chord_chart: d.chart, audio_url: on, ...(on && now ? timeColumns(now, on) : { tempo_map: null, first_downbeat_ms: null }) };
 };
 
-/** The same draft with its files uploaded: what was set on a picked file is the stored one's. */
+/**
+ * The same draft with its files uploaded: what was set on a picked file is the stored one's. Its lines are counted
+ * here with what was set on it, all there is. A file stored already has a tempo and a bar 1 of its own, not in the
+ * draft: its lines go on as they are, and are counted by the save, which reads them (songDraftSave.ownColumns).
+ */
 export const timesWithFiles = (picked: SongDraft, stored: SongDraft): SongDraft => {
   const [clock, lines, parts] = [clockOn(picked), linesOn(picked), partsOn(picked)];
   const on = frontFile(stored)?.id ?? null;
+  if (typeof frontFile(picked)?.source === 'string') return { ...stored, clock, lines, parts };
   return { ...stored, clock: clock && on ? { ...clock, on } : null, lines: lines && { ...lines, on, counted: undefined, timing: (lines.counted && linesPlacedAgain(lines.timing, lines.counted, countedWith(picked, null))) ?? lines.timing }, parts: parts && on ? { ...parts, on } : null };
 };
 
@@ -183,6 +189,8 @@ export const sameField = (k: DraftField, a: SongDraft, b: SongDraft): boolean =>
   if (k === 'audio' || k === 'track' || k === 'score') return slotValue(a[k]) === slotValue(b[k]) && (a[k].file === b[k].file || (!a[k].file && !b[k].file));
   if (k === 'bandNotes' || k === 'chordsUrl') return a[k].trim() === b[k].trim();
   if (k === 'genres') return a.genres.join(',').toLowerCase() === b.genres.join(',').toLowerCase();
+  // What a phrase says of its chart is put on when it is saved, and is nobody's change.
+  if (k === 'chart') return stable(a.chart && phrasesSigned(a.chart)) === stable(b.chart && phrasesSigned(b.chart));
   // Not in the song's row: any here are changes.
   if (k === 'pages') return a.pages === b.pages || (!a.pages && !b.pages);
   if (k === 'clock') {
@@ -303,7 +311,7 @@ export function draftChanges(song: Song, draft: SongDraft, chordsLabel = 'Chords
     const next = joinChordsLink(draft.bandNotes, draft.chordsUrl, chordsLabel);
     if (next !== (song.notes || '').trim()) out.notes = next || null;
   }
-  if (!sameField('chart', opened, draft)) out.chord_chart = draft.chart;
+  if (!sameField('chart', opened, draft)) out.chord_chart = draft.chart && phrasesSigned(draft.chart);
   // The signs are found again on the words, or the bars, saved with them. A song read without the
   // column (kept on a phone by an older app) is not written as if it had none.
   const wrote = !sameField('marks', opened, draft);

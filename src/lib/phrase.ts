@@ -21,6 +21,8 @@ export interface Phrase {
   up?: number;
   /** The chart's key when `up` was worked out: 1.1.0 moves a chart and leaves its phrases behind. */
   key?: string;
+  /** The chart's chords then (transpose.ts chordsMark): the same, for a chart with no key. */
+  at?: string;
 }
 /** `t` and `len` in ticks, 12 to the quarter. `p`: letter and octave (C4 = 28). `a`: its own sharp, flat or natural; none, the key's. */
 export interface Note { t: number; len: number; p: number; a?: number }

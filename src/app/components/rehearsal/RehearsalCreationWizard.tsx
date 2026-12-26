@@ -108,11 +108,12 @@ function dbSongToRehearsalSong(song: Song): RehearsalSong {
   };
 }
 
-function dbSetlistToTemplate(setlist: Setlist, songIds: string[]): SetlistTemplate {
+function dbSetlistToTemplate(setlist: Setlist, songIds: string[], keys?: Record<string, string>): SetlistTemplate {
   return {
     id: setlist.id,
     name: setlist.name,
     songIds,
+    keys,
     version: 1,
     updatedAt: setlist.updated_at || setlist.created_at,
     updatedBy: setlist.created_by || '',
@@ -175,9 +176,11 @@ interface Props {
   /** The day picked in Calendar ("Add rehearsal" on an empty date), YYYY-MM-DD (audit 05 #12). */
   initialDate?: string;
   /** "Add a rehearsal" on a gig (190): the gig, its lineup and songs to start from. */
-  forGig?: { id: string; title: string; date: string; memberIds?: string[]; songIds?: string[] } | null;
+  forGig?: { id: string; title: string; date: string; memberIds?: string[]; songIds?: string[]; songKeys?: Record<string, string> } | null;
   /** Started from a setlist: its songs, in its order. */
   startSongIds?: string[] | null;
+  /** The keys that setlist plays them in, by song (330). */
+  startSongKeys?: Record<string, string> | null;
 }
 
 type PickerSourceEvents = Parameters<typeof toDatePickerEvents>[0];
@@ -342,7 +345,7 @@ const RehearsalAccordionCard: React.FC<{
   </div>
 );
 
-export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, onCreate, editingEvent, onOpenPollBuilder, existingEvents, draft, initialTasks, initialDate, forGig, startSongIds }) => {
+export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, onCreate, editingEvent, onOpenPollBuilder, existingEvents, draft, initialTasks, initialDate, forGig, startSongIds, startSongKeys }) => {
   const t = useT();
   // A message ("Practice stopped · Resume") shows above its buttons.
   const barRef = useToastClear();
@@ -428,7 +431,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
       const lib = await loadRehearsalLibrary(selectedBand.id);
       if (!live) return;
       setLibrary(lib.songs.map(dbSongToRehearsalSong));
-      setTemplates(lib.setlists.map(({ setlist, songIds }) => dbSetlistToTemplate(setlist, songIds)));
+      setTemplates(lib.setlists.map(({ setlist, songIds, keys }) => dbSetlistToTemplate(setlist, songIds, keys)));
     };
     fetchSongData();
     return () => {
@@ -906,9 +909,16 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   };
 
   // 231: a saved setlist's songs, in its order, become the rehearsal's songs.
-  const songsOf = (ids: string[]) => ids.map((id) => library.find((s) => s.id === id)).filter((s): s is RehearsalSong => !!s);
+  // In that setlist's keys (330): the band rehearses what it will play.
+  const songsOf = (ids: string[], keys?: Record<string, string> | null) =>
+    ids.flatMap((id): RehearsalSong[] => {
+      const song = library.find((s) => s.id === id);
+      return song ? [keys?.[id] ? { ...song, setKey: keys[id] } : song] : [];
+    });
+  const songsInSnapshot = (rows: RehearsalSetlistSnapshotFinal['songs']) =>
+    songsOf(rows.map((r) => r.songId), Object.fromEntries(rows.flatMap((r) => (r.setKey ? [[r.songId, r.setKey]] : []))));
   const applySavedSetlist = (tpl: SetlistTemplate) => {
-    const songs = songsOf(tpl.songIds);
+    const songs = songsOf(tpl.songIds, tpl.keys);
     setData(prev => ({ ...prev, setlist: songs, setlistSnapshotFinal: undefined }));
   };
 
@@ -923,7 +933,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   useEffect(() => {
     if (gigSongsApplied.current || !songsToStart?.length || library.length === 0) return;
     gigSongsApplied.current = true;
-    const songs = songsToStart.map((id) => library.find((s) => s.id === id)).filter((s): s is RehearsalSong => !!s);
+    const songs = songsOf(songsToStart, forGig?.songIds ? forGig.songKeys : startSongKeys);
     if (data.setlist.length > 0) return;
     // They come with the page, nobody typed them: leaving at once doesn't ask about a draft.
     if (!isDirty) baselineRef.current = snapshotOf({ ...data, setlist: songs }, endTime);
@@ -1028,6 +1038,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
               titleAtSnapshot: song.title,
               artistAtSnapshot: song.artist,
               keyAtSnapshot: song.key,
+              ...(tpl.keys?.[sid] ? { setKey: tpl.keys[sid] } : {}),
               durationAtSnapshot: song.duration,
               sourceTemplateId: tpl.id
             });
@@ -1061,15 +1072,13 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
         duplicatesSkippedSongIds: allSkipped
       }
     };
-    const legacySongs = mergedSongs.map(ms => library.find(s => s.id === ms.songId)).filter(Boolean) as RehearsalSong[];
+    const legacySongs = songsInSnapshot(mergedSongs);
     setData(prev => ({ ...prev, setlistSnapshotFinal: snapshot, setlist: legacySongs, selectedTemplateIdsInOrder: [] }));
     setIsSetlistConfirmed(false);
   };
 
   const handleUpdateSnapshot = (updatedSnapshot: RehearsalSetlistSnapshotFinal) => {
-    const legacySongs = updatedSnapshot.songs
-      .map(ms => library.find(s => s.id === ms.songId))
-      .filter(Boolean) as RehearsalSong[];
+    const legacySongs = songsInSnapshot(updatedSnapshot.songs);
     setData(prev => ({ ...prev, setlistSnapshotFinal: updatedSnapshot, setlist: legacySongs }));
   };
 
@@ -1430,7 +1439,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             {data.setlist.map((song, idx) => (
               <li key={`${song.id}-${idx}`} className={songRowCls}>
                 <span className="bw-label-sm text-muted-foreground w-5 shrink-0">{idx + 1}</span>
-                <SongWords title={song.title} artist={song.artist} songKey={song.key} />
+                <SongWords title={song.title} artist={song.artist} songKey={song.setKey ?? song.key} own={song.key} />
                 <span className="bw-label-sm text-muted-foreground shrink-0">{song.duration}</span>
                 <IconButton
                   label={t('Remove {title}', { title: song.title })}

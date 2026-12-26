@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 
 /**
@@ -30,10 +30,11 @@ vi.mock('@/lib/supabase', () => {
   });
   return { supabase: chain };
 });
+const [S1, S2, S3] = ['1', '2', '3'].map((n) => `00000000-0000-4000-8000-00000000000${n}`);
 const SONGS = [
-  { id: 's1', band_id: 'band-1', title: 'Superstition', artist: 'Stevie Wonder', duration_seconds: 245 },
-  { id: 's2', band_id: 'band-1', title: 'Ferry Lights', artist: 'Velvet Static', duration_seconds: 200 },
-  { id: 's3', band_id: 'band-1', title: 'Valerie', artist: 'Amy Winehouse', duration_seconds: 219 },
+  { id: S1, band_id: 'band-1', title: 'Superstition', artist: 'Stevie Wonder', duration_seconds: 245 },
+  { id: S2, band_id: 'band-1', title: 'Ferry Lights', artist: 'Velvet Static', duration_seconds: 200 },
+  { id: S3, band_id: 'band-1', title: 'Valerie', artist: 'Amy Winehouse', duration_seconds: 219 },
 ];
 vi.mock('@/lib/services/songs', () => ({
   getSongs: vi.fn(async () => ({ data: SONGS, error: null })),
@@ -42,7 +43,7 @@ vi.mock('@/lib/services/songs', () => ({
     error: null,
   })),
   getSetlist: vi.fn(async () => ({ data: null, error: null })),
-  getSetlistSongIds: vi.fn(async () => ({ data: new Map([['sl-1', ['s1', 's2', 's3']]]), error: null })),
+  getSetlistSongIds: vi.fn(async () => ({ data: new Map([['sl-1', [S1, S2, S3]]]), error: null })),
 }));
 const subs = vi.hoisted(() => ({
   gigs: vi.fn(async () => ({ data: [{ id: 'gig-1', title: 'Rooftop Session', date: '2027-01-23' }], error: null })),
@@ -78,6 +79,8 @@ vi.mock('@/lib/wizardDrafts', async (orig) => ({
   deleteEventDraft: vi.fn(),
 }));
 
+import { getSetlistSongIds, getSongs } from '@/lib/services/songs';
+import { rehearsalRows } from '@/lib/rehearsalLibrary';
 import { RehearsalCreationWizard } from '../RehearsalCreationWizard';
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -140,7 +143,7 @@ describe('190: a rehearsal started from the gig is already filled in', () => {
       <RehearsalCreationWizard
         onClose={vi.fn()}
         onCreate={onCreate}
-        forGig={{ id: 'gig-1', title: 'Rooftop Session', date: '2027-01-23', memberIds: ['u1', 'u2'], songIds: ['s3', 's1'] }}
+        forGig={{ id: 'gig-1', title: 'Rooftop Session', date: '2027-01-23', memberIds: ['u1', 'u2'], songIds: [S3, S1] }}
       />,
     );
     // Started from a gig: its row is open.
@@ -152,22 +155,62 @@ describe('190: a rehearsal started from the gig is already filled in', () => {
     const data = sent(onCreate);
     expect(data.forEventId).toBe('gig-1');
     expect(data.audienceIds).toEqual(['u1', 'u2']);
-    expect(data.setlist.map((s: { id: string }) => s.id)).toEqual(['s3', 's1']);
+    expect(data.setlist.map((s: { id: string }) => s.id)).toEqual([S3, S1]);
+  });
+});
+
+// 330: a setlist can play a song in its own key; its rehearsal was made in the song's old one.
+describe('the key a song has in the setlist it comes from', () => {
+  const keyed = SONGS.map((s) => ({ ...s, key: 'C' }));
+  beforeEach(() => {
+    vi.mocked(getSongs).mockResolvedValueOnce({ data: keyed, error: null } as never);
+  });
+  const made = async (onCreate: ReturnType<typeof vi.fn>, button: string) => {
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    return rehearsalRows(sent(onCreate));
+  };
+  const row = (song_id: string, position: number, key?: string) => ({ song_id, position, set_number: 1, ...(key ? { key } : {}) });
+
+  it('from a gig: the rehearsal is in the gig’s key, and its list says so', async () => {
+    const onCreate = vi.fn(async () => true);
+    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} forGig={{ id: 'gig-1', title: 'Rooftop Session', date: '2027-01-23', memberIds: ['u1'], songIds: [S3, S1], songKeys: { [S3]: 'D' } }} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^What to practice/ }));
+    expect((await screen.findByText('Valerie')).closest('li')!.querySelector('[data-moved="2"]')!.textContent).toContain('D');
+    expect(screen.getByText('Superstition').closest('li')!.querySelector('[data-moved]')).toBeNull();
+    expect(await made(onCreate, 'Create and invite')).toEqual([row(S3, 0, 'D'), row(S1, 1)]);
+  });
+
+  it('from a setlist’s own options, and from a saved setlist picked here', async () => {
+    const onCreate = vi.fn(async () => true);
+    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} startSongIds={[S1]} startSongKeys={{ [S1]: 'Bb' }} />);
+    await waitFor(() => expect(screen.getByRole('button', { name: /^What to practice/ }).textContent).toContain('1 song'));
+    expect(await made(onCreate, 'Create rehearsal')).toEqual([row(S1, 0, 'Bb')]);
+    cleanup();
+    vi.mocked(getSongs).mockResolvedValueOnce({ data: keyed, error: null } as never);
+    vi.mocked(getSetlistSongIds).mockResolvedValueOnce({ data: new Map([['sl-1', [S1, S2]]]), keys: new Map([['sl-1', { [S2]: 'D' }]]), error: null });
+    const picked = vi.fn(async () => true);
+    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={picked} />);
+    fireEvent.click(await screen.findByRole('button', { name: /^What to practice/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start from a saved setlist' }));
+    fireEvent.click(await screen.findByRole('button', { name: /Friday set/ }));
+    await waitFor(() => expect(screen.getByRole('button', { name: /^What to practice/ }).textContent).toContain('2 songs'));
+    expect(await made(picked, 'Create rehearsal')).toEqual([row(S1, 0), row(S2, 1, 'D')]);
   });
 });
 
 describe('231: start from a saved setlist', () => {
   it('from the setlist’s own options (2.0): its songs are there already, in their order', async () => {
     const onCreate = vi.fn(async () => true);
-    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} startSongIds={['s3', 's1']} />);
+    render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} startSongIds={[S3, S1]} />);
     await waitFor(() => expect(screen.getByRole('button', { name: /^What to practice/ }).textContent).toContain('2 songs'));
     fireEvent.click(screen.getByRole('button', { name: 'Create rehearsal' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
-    expect(sent(onCreate).setlist.map((x: { id: string }) => x.id)).toEqual(['s3', 's1']);
+    expect(sent(onCreate).setlist.map((x: { id: string }) => x.id)).toEqual([S3, S1]);
   });
   it('…and leaving with nothing typed goes straight back, no draft to save', async () => {
     const onClose = vi.fn();
-    render(<RehearsalCreationWizard onClose={onClose} onCreate={vi.fn(async () => true)} startSongIds={['s3', 's1']} />);
+    render(<RehearsalCreationWizard onClose={onClose} onCreate={vi.fn(async () => true)} startSongIds={[S3, S1]} />);
     await waitFor(() => expect(screen.getByRole('button', { name: /^What to practice/ }).textContent).toContain('2 songs'));
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());

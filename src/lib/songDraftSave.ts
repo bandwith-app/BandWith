@@ -3,7 +3,7 @@
  * 251). Every changed column in one update, written only over the song as
  * the editor loaded it; a bandmate's save meanwhile is kept.
  */
-import { songFullColumns, type Song, type SongChanges as SongColumns } from '@/lib/services/songs';
+import { hasTwoFiles, songFullColumns, type Song, type SongChanges as SongColumns } from '@/lib/services/songs';
 import { supabase } from '@/lib/supabase';
 import { requireWritten, NotSavedError } from '@/lib/saveAction';
 import { t } from '@/lib/i18n';
@@ -220,14 +220,20 @@ interface TimesRow extends TimeRow {
   lyrics?: string | null;
   line_timing?: unknown;
   track_arrangement?: unknown;
+  /** The other of its two files, with its own (335). */
+  other_audio_url?: string | null;
+  other_audio_timing?: unknown;
 }
+/** The tempo and bar 1 stored for this file, in front or not; null: it isn't one of the song's. */
+const storedTime = (base: Song, stored: TimesRow, on: string) =>
+  on === base.audio_url ? timeOf(stored, on) : on === stored.other_audio_url ? timeOf((stored.other_audio_timing ?? {}) as TimeRow, on) : null;
 const storedKey = (k: SetHere, row: TimesRow) => (k === 'clock' ? timeKey(row) : k === 'lines' ? linesKey(row.line_timing) : partsKey(row.track_arrangement));
 /** Someone else set it since it was opened here, to something else than mine (mine already there: sent twice). */
 const changedSince = (k: SetHere, mine: SongDraft, stored: TimesRow, own: TimesRow) => mine[k]?.was !== undefined && storedKey(k, stored) !== mine[k]?.was && storedKey(k, stored) !== storedKey(k, own);
 
 /** The timings as stored now. */
 async function timesNow(id: string, parts: boolean): Promise<TimesRow> {
-  const { data, error } = await supabase.from('songs').select(`lyrics, tempo_map, first_downbeat_ms, line_timing${parts ? ', track_arrangement' : ''}`).eq('id', id).maybeSingle();
+  const { data, error } = await supabase.from('songs').select(`lyrics, tempo_map, first_downbeat_ms, line_timing${parts ? ', track_arrangement' : ''}${hasTwoFiles() ? ', other_audio_url, other_audio_timing' : ''}`).eq('id', id).maybeSingle();
   if (error) throw error;
   return (data ?? {}) as TimesRow;
 }
@@ -236,7 +242,7 @@ async function timesNow(id: string, parts: boolean): Promise<TimesRow> {
 function ownColumns(base: Song, changes: SongColumns, mine: SongDraft, stored: TimesRow): TimesRow {
   const [clock, lines, parts] = [clockOn(mine), linesOn(mine), partsOn(mine)];
   const words = 'lyrics' in changes ? changes.lyrics : base.lyrics;
-  const counted = lines?.counted && lines.on ? linesPlacedAgain(lines.timing, lines.counted, countedWith(mine, lines.on === base.audio_url ? timeOf(stored, lines.on) : null)) : null;
+  const counted = lines?.counted && lines.on ? linesPlacedAgain(lines.timing, lines.counted, countedWith(mine, storedTime(base, stored, lines.on))) : null;
   const timing = lines?.timing ? (carryLineTiming(lines.lyrics, words, counted ?? lines.timing)?.timing ?? null) : null;
   return {
     ...(clock ? timeColumns(clock, clock.on) : {}),

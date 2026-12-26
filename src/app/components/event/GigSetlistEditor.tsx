@@ -11,7 +11,7 @@ import { useT } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { dropUnsavedPart } from '@/lib/unsavedEventParts';
 import { createSetlist, getSetlist, getSetlists, replaceSetlistSongs, type Setlist, type SetlistState } from '@/lib/services/songs';
-import { ownKeyOf } from '@/lib/songPage/setKeys';
+import { ownKeyOf, playedKeyOf, setShift } from '@/lib/songPage/setKeys';
 import { diffSetlist, entriesFromRows, type SetlistEntry } from '@/lib/setlistChanges';
 import { addSongsToSet, moveSet as moveSetIn, moveSongToSet, removeSet as removeSetFrom, setNamesBySong } from '@/lib/setBlocks';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
@@ -40,6 +40,8 @@ export interface GigSetlistSong {
   setNumber?: number;
   title: string;
   artist?: string;
+  /** The key this list plays it in, null for the song's own: written on Save. Missing: its row's stays. */
+  setKey?: string | null;
   [extra: string]: unknown;
 }
 
@@ -48,7 +50,7 @@ interface DraftSong {
   songId: string;
   title: string;
   artist?: string;
-  /** The key this setlist plays it in, and the song's own: said in the row (never saved from here). */
+  /** The key this setlist plays it in, and the song's own when it is another: said in the row. */
   songKey?: string | null;
   ownKey?: string | null;
   /** The loaded row (key, duration, lyrics…), kept for the optimistic list after Save. */
@@ -79,8 +81,11 @@ export function setsFromGigSongs(songs: GigSetlistSong[]): DraftSet[] {
   return [...bySet.entries()].sort(([a], [b]) => a - b).map(([n, list]) => ({ uid: `set-${n}`, songs: list }));
 }
 
+/** The key it is played in here, as the row says it; null: the song's own. */
+const keyHere = (sg: DraftSong): string | null => (sg.ownKey && sg.songKey) || null;
+
 const snapshot = (sets: DraftSet[]) =>
-  JSON.stringify(sets.filter((s) => s.songs.length > 0).map((s) => s.songs.map((sg) => sg.songId)));
+  JSON.stringify(sets.filter((s) => s.songs.length > 0).map((s) => s.songs.map((sg) => [sg.songId, keyHere(sg)])));
 
 /** The setlist as stored (its own set numbers), in play order: what a save expects to find (188). */
 // With each row's id: saved only over exactly these rows (188, Codex r6 B6).
@@ -98,7 +103,7 @@ const loadedOrder = (songs: GigSetlistSong[]): { song_id: string; set_number: nu
  * A song that was loaded names its row (188 keeps that row: the same song
  * twice with the first removed leaves the second its own singers and notes).
  */
-const rowsOf = (sets: DraftSet[]): { id?: string; song_id: string; set_number: number; key?: string }[] =>
+const rowsOf = (sets: DraftSet[]): { id?: string; song_id: string; set_number: number; key?: string | null }[] =>
   sets
     .filter((s) => s.songs.length > 0)
     .flatMap((s, i) =>
@@ -106,8 +111,9 @@ const rowsOf = (sets: DraftSet[]): { id?: string; song_id: string; set_number: n
         ...(typeof sg.source?.id === 'string' && sg.source.id ? { id: sg.source.id } : {}),
         song_id: sg.songId,
         set_number: i + 1,
-        // From a saved setlist that plays it in its own key: so does this one.
-        ...(typeof sg.source?.setKey === 'string' && sg.source.setKey ? { key: sg.source.setKey } : {}),
+        // From a saved setlist, or picked now: the key on screen (the server may give it the row of the one it
+        // replaces, with that one's key). A song that was here keeps its row's, somebody else's change included.
+        ...(!sg.source ? { key: null } : sg.source.setKey !== undefined ? { key: sg.source.setKey } : {}),
       }))
     );
 
@@ -163,7 +169,7 @@ export function useGigSetlistDraft(opts: {
   const baseRef = useRef<{ song_id: string; set_number: number; id?: string }[] | null>(null);
   // Case 250: the setlist made for this gig and not linked yet, with the rows
   // it holds. Every Save after that reuses it: one copy in the library.
-  const unlinkedRef = useRef<{ id: string; rows: { song_id: string; set_number: number; key?: string }[] } | null>(null);
+  const unlinkedRef = useRef<{ id: string; rows: { song_id: string; set_number: number; key?: string | null }[] } | null>(null);
   const [linkPending, setLinkPending] = useState(false);
   /** The id of the setlist this gig gets when it has none: the same for every try, so there is one. */
   const newIdRef = useRef<string | null>(null);
@@ -245,7 +251,7 @@ export function useGigSetlistDraft(opts: {
     const next: GigSetlistSong[] = draft
       .filter((s) => s.songs.length > 0)
       .flatMap((s, i) =>
-        s.songs.map((sg) => ({ ...(sg.source ?? (sg.songKey ? { key: sg.songKey } : {})), id: undefined, songId: sg.songId, setNumber: i + 1, title: sg.title, artist: sg.artist }))
+        s.songs.map((sg) => ({ ...(sg.source ?? (sg.songKey ? { key: sg.songKey } : {})), id: undefined, setKey: sg.source?.setKey !== undefined ? sg.source.setKey : keyHere(sg), songId: sg.songId, setNumber: i + 1, title: sg.title, artist: sg.artist }))
       );
     /** Kept on this device, to be sent: the page shows it, and says so. */
     const kept = (id: string, timedOut: boolean): true => {
@@ -286,7 +292,7 @@ export function useGigSetlistDraft(opts: {
       } else {
         // A gig without a setlist yet: create it (once) and link it to the gig.
         if (!bandId || !eventId) throw new Error(t('Could not save the setlist'));
-        const plain = rows.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key ? { key } : {}) }));
+        const plain = rows.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key !== undefined ? { key } : {}) }));
         const unlinked = unlinkedRef.current;
         const newId = unlinked?.id ?? (newIdRef.current ??= generateClientId());
         const keep = async (timedOut: boolean) => {
@@ -314,7 +320,7 @@ export function useGigSetlistDraft(opts: {
             createSetlist(
               { id: newId, band_id: bandId, name, song_count: rows.length },
               // A new setlist: new rows, no ids from another one.
-              rows.map(({ song_id, set_number, key }, i) => ({ song_id, set_number, position: i + 1, ...(key ? { key } : {}) }))
+              rows.map(({ song_id, set_number, key }, i) => ({ song_id, set_number, position: i + 1, ...(key !== undefined ? { key } : {}) }))
             ),
             cutoffAt,
           );
@@ -401,7 +407,14 @@ export const GigSetlistEditor: React.FC<{
     draft.load(
       [...data.songs]
         .sort((a, b) => (a.set_number || 1) - (b.set_number || 1) || (a.position ?? 0) - (b.position ?? 0))
-        .map((row) => ({ songId: row.song_id, setNumber: row.set_number || 1, title: row.song?.title || t('Untitled'), artist: row.song?.artist || undefined, key: row.key || (row.song && ownKeyOf(row.song)) || undefined, ...(row.key ? { setKey: row.key, ownKey: (row.song && ownKeyOf(row.song)) || undefined } : {}) })),
+        .map((row) => {
+          const own = (row.song && ownKeyOf(row.song)) || undefined;
+          const moved = !!own && setShift(row.key, own) !== 0;
+          return {
+            songId: row.song_id, setNumber: row.set_number || 1, title: row.song?.title || t('Untitled'), artist: row.song?.artist || undefined,
+            key: moved ? playedKeyOf(row.key, own!) : own, ...(moved ? { ownKey: own } : {}), setKey: row.key || null,
+          };
+        }),
     );
   };
   const [pickerSet, setPickerSet] = useState<string | null>(null);

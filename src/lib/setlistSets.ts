@@ -2,7 +2,7 @@
  * A saved setlist (setlist_songs rows) as the gig wizard edits it: one entry
  * per set, songs in their saved order.
  */
-import { ownKeyOf } from '@/lib/songPage/setKeys';
+import { ownKeyOf, playedKeyOf, setShift } from '@/lib/songPage/setKeys';
 import { newRowKey } from '@/lib/uuid';
 
 export interface WizardSetSong {
@@ -49,7 +49,8 @@ export function setsFromSetlistSongs(rows: SavedSetlistSong[], setTitle: (n: num
         .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
         .map((s) => {
           const own = s.song ? ownKeyOf(s.song) : null;
-          const played = s.key || own;
+          const moved = setShift(s.key, own) !== 0;
+          const played = moved ? playedKeyOf(s.key, own!) : own;
           return {
           uid: newRowKey('song'),
           title: s.song?.title || 'Untitled',
@@ -57,7 +58,7 @@ export function setsFromSetlistSongs(rows: SavedSetlistSong[], setTitle: (n: num
           songId: s.song_id,
           ...(s.key ? { key: s.key } : {}),
           ...(played ? { songKey: played } : {}),
-          ...(s.key && own ? { ownKey: own } : {}),
+          ...(moved ? { ownKey: own! } : {}),
           };
         }),
     }));

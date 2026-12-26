@@ -1,4 +1,4 @@
-import type { ChartBar, SongChart } from '@/lib/ireal';
+import { endingsOf, type ChartBar, type SongChart } from '@/lib/ireal';
 import { parseLyrics } from '@/lib/lyrics';
 import { DEFAULT_TIME, normalizeTime } from '@/lib/meter';
 import { textPieces } from '@/lib/musicSymbols';
@@ -184,8 +184,8 @@ export const copySection = (c: SongChart, i: number): SongChart =>
     let open = 0;
     const whole = s[i].bars.every((b) => (open += b.repeatStart ? 1 : 0) <= 1 && (open -= b.repeatEnd ? 1 : 0) >= 0) && !open;
     const bars = s[i].bars.map((b) => {
-      const { segno: _segno, coda: _coda, final: _final, end: _end, repeatStart, repeatEnd, ending, ...x } = without(b, JUMP);
-      return { ...x, chords: [...b.chords], ...(whole ? { ...(repeatStart ? { repeatStart } : {}), ...(repeatEnd ? { repeatEnd } : {}), ...(ending ? { ending } : {}) } : {}) };
+      const { segno: _segno, coda: _coda, final: _final, end: _end, repeatStart, repeatEnd, ending, endings, ...x } = without(b, JUMP);
+      return { ...x, chords: [...b.chords], ...(whole ? { ...(repeatStart ? { repeatStart } : {}), ...(repeatEnd ? { repeatEnd } : {}), ...(ending ? { ending } : {}), ...(ending && endings ? { endings } : {}) } : {}) };
     });
     return [...s.slice(0, i + 1), { ...s[i], bars }, ...s.slice(i + 1)];
   });
@@ -251,7 +251,7 @@ function cut(s: Sections, i: number, j: number, whole: boolean): Sections {
   const text = textPieces(x.text).filter((t) => (x.repeatEnd && !x.repeatStart && t.mark.id === 'repeat-times') || (!whole && JUMP.test(t.mark.id)));
   if (!whole) {
     // An ending that has more bars starts from its next one.
-    if (x.ending && !x.repeatEnd && !x.doubleEnd && next && next[0] === i && !s[i].bars[next[1]].ending) opens.ending = x.ending;
+    if (x.ending && !x.repeatEnd && !x.doubleEnd && next && next[0] === i && !s[i].bars[next[1]].ending) Object.assign(opens, { ending: x.ending, endings: x.endings });
     if (x.segno) opens.segno = true;
     // The coda sign to leave from closes; the one to land on opens.
     const later = s.some((y, a) => y.bars.some((b, k) => b.coda && (a > i || (a === i && k > j))));
@@ -265,7 +265,7 @@ function cut(s: Sections, i: number, j: number, whole: boolean): Sections {
       : at(l, to[0], (y) => ({ ...y, bars: y.bars.map((b, k) => (k === to[1] ? tidy({ ...b, ...more, ...(words ? { text: [b.text, words].filter(Boolean).join(' ') } : {}) }) : b)) }));
   const after = next && s[next[0]].bars[next[1]];
   // With no 1st ending left, the 2nd is just what comes after the repeat.
-  if (x.ending === 1 && x.repeatEnd && after?.ending === 2) opens.ending = undefined;
+  if (x.ending === 1 && x.repeatEnd && after?.ending === Math.max(...endingsOf(x)) + 1) Object.assign(opens, { ending: undefined, endings: undefined });
   const out = add(add(s, next, opens), prev, closes, text.map((t) => t.raw).join(' '));
   return at(out, i, (sec) => {
     // A phrase loses the bar that goes, and starts from the next one if that was its first.
