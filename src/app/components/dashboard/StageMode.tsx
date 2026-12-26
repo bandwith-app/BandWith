@@ -945,7 +945,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         accent={accentColor}
         // A phone or the closed Duo on its side: the column scrolls, so the card keeps its whole
         // height above the song instead of shrinking to a strip (release gate 2, D7).
-        className={cn('mb-2', showLyrics && '[@media(max-height:520px)_and_(min-width:600px)]:shrink-0')}
+        className={cn('mb-2 [@media(max-height:520px)]:mb-1', showLyrics && '[@media(max-height:520px)_and_(min-width:600px)]:shrink-0')}
       />
     ) : null;
   // "Play audio here" is a setting (Options) until this device plays or lost the role: the first song
@@ -1630,7 +1630,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               "Waiting for leader" by Count-in on a phone), the pills take a line of their own.
               Live v2 with a song open: the strip and the transport say all this. */}
           {!v2Song && (
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 shrink-0 pb-2 min-h-11">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 shrink-0 pb-2 [@media(max-height:520px)]:pb-1 min-h-11">
             {views.length > 1 ? (
               // The app's own tabs, on black. A phone: a line of their own, the words beside them under it.
               // Wider: both halves as wide as the longer name needs, so none is cut and the words still fit beside them.
@@ -2024,8 +2024,9 @@ export const StageMode: React.FC<StageModeProps> = ({
             ref={listRef}
             className={cn(
               'flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-4 px-4',
-              // Under the Regia's player: always three rows (53 px each); the player's messages scroll instead.
-              regiaOn && songs.length > 0 && 'min-h-[160px]',
+              // Under the Regia's player, on a phone upright: always three rows (title, then artist and key: 73 px each,
+              // 61 where rowPad tightens them); the player's messages scroll instead.
+              regiaOn && songs.length > 0 && (deckList ? 'min-h-[160px]' : 'min-h-[160px] [@media(max-height:520px)]:min-h-0 [@media(min-height:661px)]:min-h-[184px] [@media(min-height:741px)]:min-h-[220px]'),
             )}
           >
             {songs.length === 0 && !songsLoading && songsError ? (
@@ -2058,6 +2059,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 label={t('Setlist')}
                 tone="stage"
                 rowClassName="rounded-none pl-0 border-b border-white/15 last:border-b-0"
+                rowPad={regiaOn ? '[@media(max-height:740px)]:py-1.5' : undefined}
                 isCurrent={(_, i) => i === current}
                 rowAction={
                   regiaOn

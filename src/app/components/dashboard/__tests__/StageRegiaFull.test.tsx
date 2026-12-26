@@ -109,6 +109,29 @@ describe('Stage manager full screen (StageRegiaFull)', () => {
     expect(words(within(layer()).getByRole('button', { name: 'Cue Harbor Lights' }))).toMatch(/Harbor Lights .*Nora Whitfield .*B ♭ \+2/);
   });
 
+  it('a phone in landscape: the title has the row, its length is by the controls, and the speaker warning is with the song', () => {
+    const was = [window.innerWidth, window.innerHeight];
+    const size = (w: number, h: number) => Object.assign(window, { innerWidth: w, innerHeight: h });
+    const show = () => render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" steps={[]} songs={[{ ...songs[0], artist: 'Nora Whitfield', duration: '4:05' }, songs[1]]} live={live()} regia={regia({ outputWarning: 'speaker' })} onClose={vi.fn()} />);
+    const column = () => within(layer()).getByRole('complementary', { name: 'Setlist' });
+    try {
+      size(1194, 834);
+      const { unmount } = show();
+      expect(within(column()).getByRole('button', { name: 'Cue Harbor Lights' })).toHaveTextContent('4:05');
+      expect(within(column()).getByRole('alert')).toHaveTextContent('Plug in the cable');
+      unmount();
+      size(844, 390);
+      show();
+      expect(within(column()).getByRole('button', { name: 'Cue Harbor Lights' })).not.toHaveTextContent('4:05');
+      expect(within(column()).queryByRole('alert')).toBeNull();
+      const pane = within(layer()).getByRole('region', { name: 'Song' });
+      expect(within(pane).getByRole('alert')).toHaveTextContent('Plug in the cable');
+      expect(within(pane).getByText('4:05')).toBeTruthy();
+    } finally {
+      size(was[0], was[1]);
+    }
+  });
+
   it('a row tap only cues the song here: the band and the audio stay put', () => {
     const r = regia({ status: 'playing', loadedId: 'r1' });
     const l = live();
