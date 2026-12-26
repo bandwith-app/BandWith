@@ -28,6 +28,8 @@ export async function openHome(p: Person) {
 /** Every row of "Your turn", the ones under "n more" too. */
 export async function turnRows(p: Person): Promise<Locator> {
   const list = visible(p.page.getByTestId('your-turn')).last();
+  // After "what they see" the person is on Calendar: the rows are on Home.
+  if (!(await list.isVisible().catch(() => false))) await openHome(p);
   const more = list.getByRole('button', { name: new RegExp(`^${escapeRe(p.t('{count} more', { count: '__' })).replace('__', '\\d+')}$`) });
   if (await more.isVisible().catch(() => false)) await more.click();
   return list.locator('[data-turn]');
