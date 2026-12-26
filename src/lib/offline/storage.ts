@@ -645,7 +645,9 @@ export const MY_SPACE_KEY = 'my_space';
 /** Which band each recording saved here is of (savedAudioBands.ts), and the bands left whose copies still have to go (leftBands.ts). */
 export const SAVED_AUDIO_BANDS_KEY = 'saved_audio_bands';
 export const LEFT_BANDS_KEY = 'left_bands';
-const ROLE_NEUTRAL_KEYS = ['user_profile', 'selected_band_id', MY_SPACE_KEY, SAVED_AUDIO_BANDS_KEY, LEFT_BANDS_KEY];
+/** Recordings a band replaced after lending them to a song of mine, still to take off this device (leftBands.ts). */
+export const REPLACED_AUDIO_KEY = 'replaced_audio';
+const ROLE_NEUTRAL_KEYS = ['user_profile', 'selected_band_id', MY_SPACE_KEY, SAVED_AUDIO_BANDS_KEY, LEFT_BANDS_KEY, REPLACED_AUDIO_KEY];
 
 export const cachedRolesKey = (userId: string) => getCacheKey(userId, 'global', 'cache_roles');
 
@@ -678,9 +680,7 @@ export const syncCachedRoles = async (userId: string, roles: BandRoles): Promise
     Object.keys(previous).length === Object.keys(roles).length &&
     Object.keys(roles).every((band) => previous[band] === roles[band]);
   if (previous && !changed) {
-    // A band left (or left by it): what pages kept of it goes (keptCopy.ts). A gig's or a chat's copy doesn't say
-    // whose band it is, so all of them do: the next read keeps them again.
-    if (Object.keys(previous).some((band) => !(band in roles))) await removeOfflineItemsWhere((k) => k.startsWith(`bw:${userId}:`) && k.includes(':kept:'));
+    // A band missing from the list is not a band left yet: leftBands.ts asks again before anything goes.
     if (!sameRecord) await setOfflineItem(key, roles);
     return false;
   }

@@ -155,7 +155,7 @@ vi.mock('../supabase', () => ({ supabase: { auth: { signOut: (o: unknown) => loc
 vi.mock('../appAnalytics', () => ({ ANALYTICS_CONSENT_KEY: 'bw.analytics.consent', ANALYTICS_CONSENT_VERSION_KEY: 'bw.analytics.consent_version' }));
 
 import authContext from '../AuthContext.tsx?raw';
-import { audioFailureFor, audioKey, cachedAudio, clearDownloadedAudio, downloadAudio, finishPendingAudioCleanup, legacyAudioSignedIn, looksLikeAudio, playableUrl } from '../regiaAudio';
+import { audioBandsNow, audioFailureFor, audioKey, cachedAudio, clearDownloadedAudio, downloadAudio, finishPendingAudioCleanup, legacyAudioSignedIn, looksLikeAudio, playableUrl, stopAudioOf } from '../regiaAudio';
 
 /** A tiny in-memory IndexedDB (jsdom has none): one database, one store, the calls regiaAudio makes. */
 const idbData = new Map<string, Map<IDBValidKey, unknown>>();
@@ -954,5 +954,40 @@ describe('audioFailureFor', () => {
     expect(audioFailureFor({ online: true, downloadReason: 'link', local: false })).toBe('link');
     expect(audioFailureFor({ online: true, local: false })).toBe('link');
     expect(audioFailureFor({ online: true, local: true })).toBe('format');
+  });
+});
+
+describe('out of a band while its recordings come down', () => {
+  const slow = () => {
+    let land!: () => void;
+    transfer.mockImplementationOnce(async (o: { url: string; path: string }) => {
+      await new Promise<void>((r) => (land = r));
+      files.set(key(fromUri(o.path)), mp3());
+      return { path: o.path };
+    });
+    return () => land();
+  };
+  it('the one coming down only for that band isn’t kept, and the next ones don’t start; in the band again, they do', async () => {
+    const land = slow();
+    const coming = downloadAudio(DRIVE, undefined, 'left');
+    await vi.waitFor(() => expect(transfer).toHaveBeenCalledTimes(1));
+    expect(stopAudioOf(['left'])).toBe(true);
+    land();
+    expect((await coming).ok).toBe(false);
+    expect(await cachedAudio([DRIVE])).toEqual(new Set());
+    expect((await downloadAudio(DRIVE, undefined, 'left')).ok).toBe(false);
+    expect(transfer).toHaveBeenCalledTimes(1);
+    audioBandsNow(['left']);
+    expect(await downloadAudio(DRIVE, undefined, 'left')).toEqual({ ok: true });
+  });
+  it('one another band waits for too goes on, and says something is coming down', async () => {
+    const land = slow();
+    const a = downloadAudio(DRIVE, undefined, 'left');
+    const b = downloadAudio(DRIVE, undefined, 'mine');
+    await vi.waitFor(() => expect(transfer).toHaveBeenCalledTimes(1));
+    expect(stopAudioOf(['left'])).toBe(false);
+    land();
+    expect([await a, await b]).toEqual([{ ok: true }, { ok: true }]);
+    audioBandsNow(['left']);
   });
 });
