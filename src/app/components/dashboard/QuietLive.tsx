@@ -161,6 +161,17 @@ function QuietSteps({ open, onClose, onSet }: { open: boolean; onClose: () => vo
   );
 }
 
+/** The row's words, for the stage manager's card on a small screen: there it is one of its messages, the row behind it. */
+export function useQuietSays(o: { mixer: boolean; started: boolean }): { short: string; full: string } | null {
+  const t = useT();
+  const ask = useAsk();
+  const row = useQuietRow(o);
+  if (!row) return null;
+  if (row === 'quiet') return { short: t('This device goes quiet in Live.'), full: `${t('This device goes quiet in Live.')} ${t('Alarms still ring.')}` };
+  const full = row === 'off' ? t('Do Not Disturb didn’t turn on: check BandWith in the settings.') : ask;
+  return { short: full, full };
+}
+
 /** The stage manager's old reminder stays only where nothing better is said: no row, nothing known, nothing set. */
 export function useQuietReminder(regia: { on: boolean; output: AudioOutput | null }, started: boolean): boolean {
   const row = useQuietRow({ mixer: regia.on && intoMixer(regia.output), started });

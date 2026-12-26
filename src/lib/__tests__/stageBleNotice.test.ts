@@ -64,7 +64,7 @@ describe('stageBleNotice: one plain line, only when it matters', () => {
 
   it('an older setlist or a phone that cannot do it, offline', () => {
     expect(stageBleNotice(member({ status: 'outdated' }))?.text).toBe(
-      'This device has an older setlist: connect to the internet once to follow the leader.',
+      'This device and the leader have different setlists: connect to the internet once to follow the leader.',
     );
     expect(stageBleNotice(member({ status: 'outdated', online: true }))).toBeNull();
     expect(stageBleNotice(member({ status: 'unsupported' }))?.text).toBe("This device can't follow the leader without internet.");

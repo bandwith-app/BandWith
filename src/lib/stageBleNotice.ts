@@ -114,7 +114,7 @@ export function stageBleNotice({ status, online, isLeader, followers, unsigned, 
         ? { tone: 'warn', text: t('Bluetooth is off: turn it on to stay in sync without internet.'), action: 'turn-on' }
         : { tone: 'warn', text: t('Bluetooth is off: turn it on in Control Center to stay in sync without internet.') };
     case 'outdated':
-      return { tone: 'warn', text: t('This device has an older setlist: connect to the internet once to follow the leader.') };
+      return { tone: 'warn', text: t('This device and the leader have different setlists: connect to the internet once to follow the leader.') };
     case 'stale-key':
       return { tone: 'warn', text: t('The band changed who can lead: connect to the internet once to follow the leader.') };
     case 'unverified':

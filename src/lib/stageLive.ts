@@ -30,6 +30,8 @@ export interface StageLiveState {
   skipped?: string[];
   /** The current song was removed from the setlist and the band is still on it: what a phone without its row needs to show it. */
   removed?: RemovedSong;
+  /** The current song was removed and put back while the band was on it: the row it had. `songId` is its new one. */
+  back?: string;
 }
 
 export interface RemovedSong {
@@ -111,6 +113,7 @@ export const parseStageState = (payload: unknown): StageLiveState | null => {
     order: (p.order as string[] | null) ?? null,
     ...(skipped && skipped.length ? { skipped } : {}),
     ...(removed ? { removed } : {}),
+    ...(p.songId && typeof p.back === 'string' && p.back && p.back !== p.songId ? { back: p.back } : {}),
   };
 };
 

@@ -1,5 +1,5 @@
 import { SAVED_AUDIO_CHANGED } from '@/lib/savedAudioEvent';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { nextSeq, stepOver } from '@/lib/stageLive';
 import {
   parseRegiaState,
@@ -123,6 +123,9 @@ interface Options {
    * 03 #1): it asks for the lead first (`leadAsk`) and plays once this phone leads.
    */
   leads?: boolean;
+  /** useStageLive: a song removed and put back while the band is on it has a new row; its file goes on. */
+  putBack?: { from: string; to: string } | null;
+  rowHere?: (id: string | null) => string | null;
 }
 
 /** Live v2: when position 0 of a song's file plays, in this device's clock and in the playhead sender's. */
@@ -217,6 +220,8 @@ async function loadRecording(player: RegiaPlayer, ref: string, songId: string, c
   return { ok: link.ok, local: !!link.src?.local, why: link.src?.previous ? why() : undefined };
 }
 
+const asIs = (id: string | null) => id;
+
 const IDLE: RegiaPlayerSnapshot = { status: 'idle', positionMs: 0, durationMs: null };
 
 /**
@@ -255,10 +260,14 @@ export function useStageRegia({
   createPlayer = createRegiaPlayer,
   cue = null,
   leads = true,
+  putBack = null,
+  rowHere = asIs,
 }: Options) {
   const available = open && isAdmin && !!eventId;
   const [on, setOn] = useState(false);
   const leadsRef = useRef(leads);
+  const rowRef = useRef(rowHere);
+  rowRef.current = rowHere;
   leadsRef.current = leads;
   /** What waits for the lead: a song of the live order, or a song added on stage. */
   const waitingLead = useRef<{ index: number } | { extra: RegiaExtraSong } | null>(null);
@@ -540,8 +549,10 @@ export function useStageRegia({
         const got = await loadRecording(player, song.audio, song.songId ?? song.id, current);
         if (!got || !current()) return false;
         setOpening(false);
-        if (got.why && got.ok) setStandIn({ id: song.id, why: got.why, held: at != null });
-        if (got.ok) fileRef.current = song.id;
+        // Put back in the setlist while it loaded: on its new row.
+        const row = rowRef.current(song.id)!;
+        if (got.why && got.ok) setStandIn({ id: row, why: got.why, held: at != null });
+        if (got.ok) fileRef.current = row;
         else {
           const known = audioRef.current[song.audio];
           // Not on the device yet and the link can't stream (Drive on iOS): it's coming, wait.
@@ -564,6 +575,8 @@ export function useStageRegia({
         publish({ on: true, playing: false, positionMs: 0 });
         return false;
       }
+      // Asked for by hand: the previous recording plays, it is not held any more.
+      if (standInRef.current?.held) setStandIn({ ...standInRef.current, held: false });
       if (at != null) {
         // On the shared playhead: wait for the moment, or start late from where the song is.
         const { waitMs, seekMs } = audioStart(at, clockNow(), from);
@@ -636,6 +649,20 @@ export function useStageRegia({
     await playerRef.current?.stop();
   }, []);
 
+  // The song in the player has a new row: the same file, going on (before the cue on that row is read).
+  useLayoutEffect(() => {
+    if (!putBack || !loadedRef.current) return;
+    const { from, to } = putBack;
+    if (loadedRef.current.id !== from) return;
+    loadedRef.current = { ...loadedRef.current, id: to };
+    if (fileRef.current === from) fileRef.current = to;
+    if (cueRef.current?.songId === from) cueRef.current = { ...cueRef.current, songId: to };
+    if (standInRef.current?.id === from) setStandIn({ ...standInRef.current, id: to });
+    if (askedRef.current?.[0].id === from) askedRef.current = [{ ...askedRef.current[0], id: to }, askedRef.current[1], askedRef.current[2]];
+    setLoadedId(to);
+    if (mineRef.current?.on) publish({ on: true });
+  }, [putBack, publish, setStandIn]);
+
   // Live v2: the file follows the shared playhead (Play counted in, Sync here, Stop).
   const cueKey = cue ? `${cue.songId}:${Math.round(cue.zeroAt)}:${cue.startAt != null ? Math.round(cue.startAt) : ''}` : null;
   const cueNow = useRef(cue);
@@ -650,7 +677,7 @@ export function useStageRegia({
       return;
     }
     // The same cue, its count-in over and gone: nothing moved.
-    if (prev && prev.songId === next.songId && Math.round(prev.zeroAt) === Math.round(next.zeroAt) && next.startAt == null) {
+    if (prev && prev.songId === next.songId && Math.round(prev.zeroAt) === Math.round(next.zeroAt) && (next.startAt == null || next.startAt === prev.startAt)) {
       cueRef.current = next;
       return;
     }
@@ -853,6 +880,8 @@ export function useStageRegia({
 
   const readiness: RegiaReadiness = useMemo(() => regiaReadiness(songs, cached), [songs, cached]);
   const otherRegia = remote && remote.state.on ? remote : null;
+  const thereRow = otherRegia ? rowHere(otherRegia.state.songId) : null;
+  const playingThere = useMemo(() => (otherRegia && thereRow !== otherRegia.state.songId ? { ...otherRegia, state: { ...otherRegia.state, songId: thereRow } } : otherRegia), [otherRegia, thereRow]);
 
   return {
     /** This device can be the Regia (an admin in Stage mode of a band gig). */
@@ -907,7 +936,7 @@ export function useStageRegia({
     leadAsk,
     cancelLeadAsk,
     /** What the Regia (another device) is playing, for the musicians' "Now playing". */
-    nowPlaying: !on && otherRegia && otherRegia.state.songId ? otherRegia : null,
+    nowPlaying: !on && playingThere?.state.songId ? playingThere : null,
     /** A phone plays the songs' files, this one or another. */
     anywhere: on || !!otherRegia,
   };

@@ -16,7 +16,8 @@ import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { audioReasonText } from '@/app/components/event/audioReason';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
-import { HoldButton, RegiaPlayPrevious, RegiaRowPlay, RegiaTryAgain } from './StageRegia';
+import { HoldButton, outputSays, RegiaMessages, RegiaPlayPrevious, RegiaRowPlay, RegiaSheet, RegiaTryAgain, rowFailure, type RegiaSays } from './StageRegia';
+import { watchSize } from '@/lib/watchSize';
 import { QuietLiveRow } from './QuietLive';
 import { usePedals, useSwipeNav } from './useSwipeNav';
 import type { Step } from '@/lib/swipeNav';
@@ -93,6 +94,8 @@ const useViewport = () => {
 export interface StageRegiaFullProps {
   regia: StageRegia;
   songs: StageSong[];
+  /** useStageLive: the same key for a song removed and put back (its row is another): the words stay where they are. */
+  rowKey?: (id: string | undefined) => string | undefined;
   /** The band's song (live.index). */
   current: number;
   skipped?: ReadonlySet<string>;
@@ -134,9 +137,27 @@ export interface StageRegiaFullProps {
   };
 }
 
+const FADE = 'linear-gradient(to bottom, #000 calc(100% - 40px), transparent calc(100% - 4px))';
+/** The song: what is still to come goes out of sight under its last line, never cut in half by what stands below it. */
+const SongScroll = ({ box, children }: { box: React.RefObject<HTMLDivElement | null>; children: React.ReactNode }) => {
+  const [more, setMore] = useState(false);
+  const look = useCallback(() => {
+    const el = box.current;
+    if (el) setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 4);
+  }, [box]);
+  useEffect(look);
+  useEffect(() => watchSize(box.current, look), [box, look]);
+  return (
+    <div ref={box} data-regia-song onScroll={look} className="flex-1 min-h-0 overflow-y-auto overscroll-contain" style={more ? { WebkitMaskImage: FADE, maskImage: FADE } : undefined}>
+      {children}
+    </div>
+  );
+};
+
 export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   regia,
   songs,
+  rowKey,
   current,
   skipped,
   place,
@@ -164,6 +185,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const [cue, setCue] = useState<number | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [listOpen, setListOpen] = useState(false);
+  /** What there is to say, whole; or why one song of the list can't play here. */
+  const [sheet, setSheet] = useState<'says' | NonNullable<ReturnType<typeof rowFailure>> | null>(null);
 
   const total = songs.length;
   const loadedIndex = regia.loadedId ? songs.findIndex((s) => s.id === regia.loadedId) : -1;
@@ -195,6 +218,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     },
     [songs, shownIndex, skipped],
   );
+  const shownRow = (rowKey ? rowKey(songs[shownIndex]?.id) : songs[shownIndex]?.id) ?? shownIndex;
   const contentRef = useRef<HTMLDivElement | null>(null);
   const laptopContentRef = useRef<HTMLDivElement | null>(null);
   useSwipeNav(contentRef, !laptop, step);
@@ -203,7 +227,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   useEffect(() => {
     contentRef.current?.scrollTo?.({ top: 0 });
     laptopContentRef.current?.scrollTo?.({ top: 0 });
-  }, [shownIndex, view, big]);
+    // (By song, not by place: one put back in the setlist may have another.)
+  }, [shownRow, view, big]);
 
   // System Back and Escape ask first, as the button does.
   useSystemBack(true, () => {
@@ -425,7 +450,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           {/* The title gets the row's full width (two lines at most); the tag and the key go under it. */}
           <span data-regia-row-text className="flex-1 min-w-0 flex flex-col gap-0.5">
             <span className="flex items-baseline gap-3">
-              <span className={cn('flex-1 min-w-0 text-lg leading-tight font-semibold line-clamp-2 [overflow-wrap:anywhere]', struck && 'line-through opacity-60')}>{song.title}</span>
+              <span className={cn('flex-1 min-w-0 leading-tight font-semibold line-clamp-2 [overflow-wrap:anywhere]', slimRows && short ? 'text-[15px]' : 'text-lg', struck && 'line-through opacity-60')}>{song.title}</span>
               {song.duration && !slimRows && (
                 <span data-row-length className={cn('bw-num text-[13px] shrink-0', isAir && playing ? 'text-black/70' : 'text-white/70')} style={MONO}>
                   {song.duration}
@@ -445,7 +470,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           <RegiaRowPlay title={song.title} playing={false} audio={audio} onPlay={() => {
             setCue(null);
             void regia.play(i);
-          }} accent={accent} />
+          }} onWhy={rowFailure(regia, song) ? () => setSheet(rowFailure(regia, song)) : undefined} accent={accent} />
         )}
       </li>
     );
@@ -464,13 +489,32 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   // A phone in landscape: the warning goes over the controls, where it is one line; in the setlist's column it took a song's place.
   const warnBySong = short && !narrow && !twoPane && !laptop;
   const quietRow = <QuietLiveRow regia={regia} started={active || !!sync?.songId} />;
-  const outputWarning = regia.outputWarning ? (
-    <p className="bw-body-sm text-black rounded-[12px] px-3 py-2 shrink-0" role="alert" style={{ backgroundColor: accent }}>
-      {regia.outputWarning === 'speaker'
-        ? t('The sound is coming from this device’s speaker. Plug in the cable to the mixer.')
-        : t('The sound goes over Bluetooth: it arrives late and can drop out. Use a cable to the mixer.')}
-    </p>
+  const small = narrow || short;
+  const noticeSays: RegiaSays | null = notice
+    ? { alert: true, full: notice, short: regia.error?.kind === 'load' ? t('“{title}” can’t be played.', { title: regia.error.title }) : notice }
+    : null;
+  const outSays = regia.outputWarning ? outputSays(regia.outputWarning, t) : null;
+  const says = [noticeSays, outSays].filter((m): m is RegiaSays => !!m);
+  const openSays = () => setSheet('says');
+  // In landscape the song's own message takes the line; the output's waits in the sheet a tap away.
+  const outputWarning = outSays ? (
+    warnBySong && noticeSays ? null : <RegiaMessages says={[outSays]} small={small} onOpen={openSays} accent={accent} />
   ) : narrow ? null : quietRow;
+  const sheetUp = sheet && (
+    <RegiaSheet
+      says={sheet === 'says' ? says : undefined}
+      failed={sheet === 'says' ? undefined : [sheet]}
+      onRetry={
+        sheet !== 'says' || regia.error?.kind === 'load'
+          ? () => {
+              setSheet(null);
+              void (sheet === 'says' ? regia.tryAgain() : regia.retry());
+            }
+          : undefined
+      }
+      onClose={() => setSheet(null)}
+    />
+  );
 
   const listFoot = (
     <div className="flex flex-col gap-2 shrink-0 pt-2 border-t border-white/15">
@@ -579,12 +623,10 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   );
 
   // Under the words, over the controls: it comes and goes, and the words being read stay where they are.
-  const noticeLine = notice ? (
+  const noticeLine = noticeSays ? (
     <div className="flex flex-col gap-2 shrink-0">
-      <p role="alert" className="bw-body-sm text-white">
-        {notice}
-      </p>
-      {regia.error?.kind === 'load' && regia.error.reason === 'slow' && <RegiaTryAgain regia={regia} />}
+      <RegiaMessages says={warnBySong ? says : [noticeSays]} small={small} onOpen={openSays} accent={accent} />
+      {!warnBySong && regia.error?.kind === 'load' && regia.error.reason === 'slow' && <RegiaTryAgain regia={regia} />}
     </div>
   ) : isShownLoaded && regia.previous ? (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 shrink-0">
@@ -596,9 +638,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   ) : null;
 
   const body = (ref: React.RefObject<HTMLDivElement | null>) => (
-    <div ref={ref} data-regia-song className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
-      {renderSong(shown, shownIndex)}
-    </div>
+    <SongScroll box={ref}>{renderSong(shown, shownIndex)}</SongScroll>
   );
 
   const dock = (
@@ -744,7 +784,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
             </div>
           }
         />
-        {confirm && createPortal(confirm, document.body)}
+        {(confirm || sheetUp) && createPortal(<>{confirm}{sheetUp}</>, document.body)}
       </>
     );
   }
@@ -822,6 +862,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
         </div>
       )}
       {confirm}
+      {sheetUp}
     </div>
   );
   return createPortal(layer, document.body);
