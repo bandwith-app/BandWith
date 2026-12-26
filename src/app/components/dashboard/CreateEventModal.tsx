@@ -21,6 +21,7 @@ import {
 } from '@/app/components/icons';
 import { useDraftStage } from '@/app/components/event/rider/useEventStage';
 import { gigNextStepText } from '@/lib/gigNextStep';
+import { useOnline } from '@/lib/offline/useOnline';
 import { RiderStageContent } from '@/app/components/event/rider/RiderStage';
 import { ResidencyEntry } from '@/app/components/residency/ResidencyEntry';
 import type { ResidencyFormValue, ResidencyPreview } from '@/app/components/residency/ResidencyForm';
@@ -1605,6 +1606,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   // In Laptop pose the same preview fills the Display under the header on
   // every step (the fields are on the Deck), like the quote wizard's desk.
   const laptopPose = useLaptopPose();
+  const online = useOnline();
   // 250: while the residency form is open, the preview shows the residency.
   const residencyNames = residencyPreview
     ? residencyPreview.memberIds.map((u) => MEMBERS.find((m) => m.user_id === u)?.name).filter((n): n is string => !!n)
@@ -2406,6 +2408,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
 
   // What happens next (owner, Dec 15): who gets told and asked, and the fee rule.
   const nextStepLine = gigNextStepText(t, {
+    online,
     others: selectedMembers
       .filter(id => id !== currentUserMemberId)
       .map(id => MEMBERS.find(m => m.id === id || m.user_id === id)?.name)

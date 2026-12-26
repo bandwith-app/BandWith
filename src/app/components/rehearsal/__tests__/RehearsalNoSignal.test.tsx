@@ -70,7 +70,7 @@ afterEach(() => {
 });
 
 const WAITS = 'No signal: it’s saved on this device. 3 members get a notification when you’re back online.';
-const NOW = '3 members get a notification, and the rehearsal shows up in their calendar.';
+const NOW = '3 musicians get a notification and say if they’re in.';
 
 describe.each([['phone', false], ['tablet and computer', true]])('no signal on a %s', (_where, wide) => {
   const start = async (ui: React.ReactElement) => {
