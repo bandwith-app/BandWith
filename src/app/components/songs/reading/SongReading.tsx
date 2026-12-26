@@ -610,9 +610,10 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       {footer && (
         <SongMenuBar ref={away ? undefined : toastClear} side="bottom" away={away} over={over} onTouch={menus.touched}>
           <div data-song-foot className="px-4 pt-2 flex flex-col gap-1.5">
-            {counting ? (
+            {/* Over the words the count has its own place (data-song-dock): one card, never two while this menu goes. */}
+            {counting && !(over && away) ? (
               countCard()
-            ) : (
+            ) : counting ? null : (
               <div data-item style={{ ['--i' as string]: 1 }} className="empty:hidden">
                 {phase === 'error' ? <PlayError play={play} /> : !outside && (phase === 'playing' || phase === 'paused') ? <SongTransport play={play} /> : quick.length > 0 ? <QuickRow items={quick} /> : null}
               </div>
