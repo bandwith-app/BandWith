@@ -8820,6 +8820,9 @@ const dict: Dictionary = {
   "This client has no email or phone yet: add them on the gig, or share the message your way.": "Questo cliente non ha ancora email o telefono: aggiungili nel gig, oppure condividi il messaggio come preferisci.",
   "You send it yourself: BandWith does not record that you did. When the money is in, mark it on the gig.": "La mandi tu: BandWith non registra l’invio. Quando i soldi arrivano, segnalo nel gig.",
   "{gig}: {amount} still open": "{gig}: restano {amount}",
+  "No chart": "Nessuna griglia",
+  "This chart can’t be shown here.": "Questa griglia non si può mostrare qui.",
+  "This song is too long to send. Shorten its lyrics or its note.": "Questo brano è troppo lungo da inviare. Accorcia il testo o la nota.",
   "More tools": "Altri strumenti",
   "More": "Altro",
   "PICK A KIT": "SCEGLI UN KIT",
@@ -8872,6 +8875,10 @@ const dict: Dictionary = {
   "Source: written in the app": "Fonte: scritta nell’app",
   "{count} played|bars": "{count} suonate",
   "Repeats|bars": "Ritornelli",
+  // The Chart: another key, and a chart removed.
+  "The chords on the words sound in {found}, the song is in {expected}.": "Gli accordi sul testo suonano in {found}, il brano è in {expected}.",
+  "The chart is in {found}, the song is in {expected}.": "La griglia è in {found}, il brano è in {expected}.",
+  "Chart removed: {what}. Until you save, nothing is lost.": "Griglia tolta: {what}. Finché non salvi, non si perde nulla.",
 };
 
 export default dict;

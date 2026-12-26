@@ -22,6 +22,7 @@ The old APK on GitHub is closed since Dec 9: no new one is published.
 ## 1 · Candidate ready
 
 - [ ] Every PR of the release is merged on `main`, with CI and the e2e suite green. The commit is written here: `<release commit>`.
+- [ ] **The six rules of every screen** (`guidelines/Guidelines.md`) checked on pictures of every new or changed page: phone, tablet, computer, Duo, light and dark. One "no" and it goes back.
 - [ ] **PGlite integration run on `main`, green.** Nothing goes to prod until it is green. It is the CI job **PGlite suites** (`node supabase/tests/pglite-runner/run.mjs`), a **required check** on `main`: every `supabase/tests/*.pglite.mjs` suite, on a database with every migration of the release, in the apply order.
   - Green means a **strict** run: the summary line ends in `(strict)`. It is strict on its own once every migration of `supabase/checks/release-sources.txt` is on `main`: a `SKIP`, a `PENDING` or a file read from a branch then fails it.
   - `supabase/tests/integration-chain.pglite.mjs` is the release run, on **one** database: every migration from `001`, then the release in order, both check files true at the end, and a combined RLS pass. What prod has that no migration made is in `supabase/tests/fixtures/replay-bridge.sql`; never change a migration to make the replay pass.

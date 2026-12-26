@@ -129,6 +129,17 @@ describe('Calendar, several bands: each band’s mark', () => {
     expect(dots(picker.getByRole('button', { name: /Late Set/ }))).toEqual(['tangerine']);
   });
 
+  it('opening an event of the day leaves the day open: Back lands on it', async () => {
+    const onEventClick = vi.fn();
+    renderCalendar({ onEventClick });
+    fireEvent.click(cell(12));
+    fireEvent.click(within(screen.getByTestId('day-picker')).getByRole('button', { name: /Matinee/ }));
+    expect(onEventClick).toHaveBeenCalledTimes(1);
+    // Past the time a closing panel takes to go.
+    await new Promise((done) => setTimeout(done, 600));
+    expect(within(screen.getByTestId('day-picker')).getByRole('button', { name: /Late Set/ })).toBeTruthy();
+  });
+
   it('a day with several events: a long title takes a second line instead of being cut', () => {
     renderCalendar();
     fireEvent.click(cell(12));
