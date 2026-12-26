@@ -54,6 +54,17 @@
         </service>
         <service android:name="com.capacitorjs.plugins.pushnotifications.MessagingService" tools:node="remove" />
 
+        <!-- Quiet Live: Do Not Disturb during Live is always given back, also when the app is swiped
+             away, killed or updated, or the phone restarts (QuietLive.java). -->
+        <service android:name=".QuietLiveService" android:exported="false" />
+        <receiver android:name=".QuietLiveReceiver" android:exported="false" android:directBootAware="true">
+            <intent-filter>
+                <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Firebase push: status-bar icon and tint for notifications sent while the app is closed -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
@@ -109,6 +120,10 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Saving PDFs to Documents/BandWith on Android 9 and older (newer versions need no permission). -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
+    <!-- Quiet Live: Do Not Disturb while Live is open. The person gives the access in the settings;
+         no store declaration. The restart is heard to give Do Not Disturb back. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Stage mode over Bluetooth (leader advertises, members scan and connect).
          Android 12+ never uses Bluetooth for location; location is only asked on 11 and older,
          where scanning requires it. -->

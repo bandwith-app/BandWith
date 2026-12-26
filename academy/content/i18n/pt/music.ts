@@ -2078,7 +2078,7 @@ const music: AreaText = {
           title: "Antes do show",
           items: [
             "Dê a cada música uma **Gravação** (um arquivo de áudio) no editor dela, em **Detalhes** › **Arquivos**. As que não têm ainda movem a banda, mas nada toca.",
-            "Ligue o aparelho na mesa (veja as dicas de cabo abaixo) e ative o Não perturbe, para as notificações não saírem no PA.",
+            "Ligue o aparelho na mesa (veja as dicas de cabo abaixo) e silencie-o: toque em **Permitir** ou **Como** na linha acima do player, ou ative o Não perturbe no computador. Um alarme ainda toca: desligue os seus para a noite. Depois peça para ligarem duas vezes para o aparelho, antes de a banda começar.",
             "Nos dias antes, com internet, abra o show ou o ensaio: embaixo do setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/11). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado ou de um ensaio. Com **Só com Wi-Fi** ativado, espera o Wi-Fi. Os arquivos ficam no aparelho e não vão para o backup do celular.",
             "Abra o show com internet, abra o Live e toque em **Opções** › **Cabine: áudio daqui** (com uma setlist sem letras nem grades, o mesmo botão é uma barra na tela do Live). O aparelho baixa o áudio da noite: uma barra mostra o andamento, e o anel em volta do :play: de cada música se enche enquanto baixa.",
             "Espere até **Áudio pronto** contar todas as músicas (por exemplo 11/11): a partir daí ele toca sem internet. Se uma música não baixar, a cabine avisa (veja abaixo).",

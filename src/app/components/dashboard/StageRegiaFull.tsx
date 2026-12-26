@@ -17,6 +17,7 @@ import { audioReasonText } from '@/app/components/event/audioReason';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
 import { HoldButton, RegiaPlayPrevious, RegiaRowPlay, RegiaTryAgain } from './StageRegia';
+import { QuietLiveRow } from './QuietLive';
 import { usePedals, useSwipeNav } from './useSwipeNav';
 import type { Step } from '@/lib/swipeNav';
 import { DotLine, KeyTag } from '@/app/components/songs/reading/SetKey';
@@ -462,13 +463,14 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
 
   // A phone in landscape: the warning goes over the controls, where it is one line; in the setlist's column it took a song's place.
   const warnBySong = short && !narrow && !twoPane && !laptop;
+  const quietRow = <QuietLiveRow regia={regia} started={active || !!sync?.songId} />;
   const outputWarning = regia.outputWarning ? (
     <p className="bw-body-sm text-black rounded-[12px] px-3 py-2 shrink-0" role="alert" style={{ backgroundColor: accent }}>
       {regia.outputWarning === 'speaker'
         ? t('The sound is coming from this device’s speaker. Plug in the cable to the mixer.')
         : t('The sound goes over Bluetooth: it arrives late and can drop out. Use a cable to the mixer.')}
     </p>
-  ) : null;
+  ) : narrow ? null : quietRow;
 
   const listFoot = (
     <div className="flex flex-col gap-2 shrink-0 pt-2 border-t border-white/15">
@@ -750,6 +752,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const songPane = (
     <section aria-label={t('Song')} className="flex flex-col gap-2 min-w-0 min-h-0 h-full">
       {head}
+      {narrow && !regia.outputWarning && quietRow}
       {tabsBar}
       {cueBar}
       {body(contentRef)}

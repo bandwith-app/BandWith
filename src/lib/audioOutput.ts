@@ -19,7 +19,16 @@ export interface AudioOutput {
 interface AudioOutputPlugin {
   current(): Promise<AudioOutput>;
   setPlayback(opts: { on: boolean }): Promise<AudioOutput>;
+  setQuiet(opts: { on: boolean }): Promise<void>;
   addListener(event: 'change', fn: (o: AudioOutput) => void): Promise<PluginListenerHandle>;
+  addListener(event: 'interruption', fn: (e: AudioInterruption) => void): Promise<PluginListenerHandle>;
+}
+
+/** iPhone and iPad: a call or another app took the sound, or gave it back (the session is active again by then). */
+export interface AudioInterruption {
+  state: 'began' | 'ended';
+  /** iOS says that playing again is expected (a refused call), not a sound the person moved to. */
+  resume: boolean;
 }
 
 const BwAudioOutput = registerPlugin<AudioOutputPlugin>('BwAudioOutput');
@@ -82,6 +91,35 @@ export async function setPlaybackSession(on: boolean): Promise<void> {
   } catch {
     /* the <audio> element still plays as media */
   }
+}
+
+/**
+ * iPhone and iPad: ask the system not to take the sound for ringtones and alerts while Live is open or
+ * something plays (a preference: with incoming calls set to Full Screen, iOS doesn't follow it, and an
+ * answered call always takes the sound). Older builds and Android: nothing to do.
+ */
+export async function setQuietAudio(on: boolean): Promise<void> {
+  if (!native() || Capacitor.getPlatform() !== 'ios') return;
+  try {
+    await BwAudioOutput.setQuiet({ on });
+  } catch {
+    /* a build from before it */
+  }
+}
+
+/** iPhone and iPad: the sound was taken or came back. Nothing is started here: only what is still playing by the band's clock may go on. */
+export function onAudioInterruption(fn: (e: AudioInterruption) => void): () => void {
+  if (!native() || Capacitor.getPlatform() !== 'ios') return () => {};
+  let handle: PluginListenerHandle | null = null;
+  let gone = false;
+  void BwAudioOutput.addListener('interruption', (e) => fn({ state: e?.state === 'ended' ? 'ended' : 'began', resume: e?.resume === true })).then((h) => {
+    if (gone) void h.remove();
+    else handle = h;
+  });
+  return () => {
+    gone = true;
+    void handle?.remove();
+  };
 }
 
 /** The output can't be trusted for a gig: the built-in speaker, or Bluetooth (late, can drop out). */

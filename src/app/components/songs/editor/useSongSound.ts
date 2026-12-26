@@ -2,6 +2,7 @@ import React from 'react';
 import { onOutsideStop } from '@/lib/outsideSound';
 import type { MonoSound } from '@/lib/audioDecode';
 import { unlockAudio } from '@/lib/liveAudio';
+import { useHoldSound } from '@/lib/liveMode';
 import { playSong, type Playing, type SoundPlan } from '@/lib/songSound';
 import { openSound, SoundError, whyNot, type NotHeard } from '@/lib/tempoFinder/listen';
 
@@ -33,6 +34,7 @@ const CLOSED = { sound: null, opening: false, why: null, long: false };
 export function useSongSound(source: File | string | null): SongSound {
   const [state, setState] = React.useState<{ sound: MonoSound | null; opening: boolean; why: NotHeard | null; long: boolean }>(CLOSED);
   const [playing, setPlaying] = React.useState<string | null>(null);
+  useHoldSound(!!playing);
   const opened = React.useRef<Promise<MonoSound | null> | null>(null);
   const now = React.useRef<{ run: Playing | null; plan: SoundPlan } | null>(null);
   const turn = React.useRef(0);

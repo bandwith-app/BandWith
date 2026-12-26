@@ -12,6 +12,11 @@ const listen = (l: () => void) => {
   return () => void listeners.delete(l);
 };
 
+/** Live is on the screen now. What it means for notifications: quietNow() in lib/liveMode.ts. */
+export const onStageNow = (): boolean => stages > 0;
+/** Told when Live opens and closes. */
+export const onStageChange = listen;
+
 /** Stage mode, while it is mounted. */
 export const useBeOnStage = () =>
   React.useLayoutEffect(() => {

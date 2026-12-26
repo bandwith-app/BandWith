@@ -47,6 +47,17 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       {
+        type: "list",
+        title: "Silencio durante Live",
+        items: [
+          "Mientras Live está abierto, las notificaciones de BandWith no aparecen ni suenan: esperan en el Buzón con su número rojo, y una línea dice cuántas llegaron al cerrar Live. Fuera de Live pasa lo mismo mientras suena una canción, un clic o una cuenta.",
+          "En Android, toca **Permitir** junto a **Silencia llamadas y notificaciones durante Live**, una sola vez, y activa el acceso para BandWith. Desde entonces No molestar se activa con Live y se desactiva después: las llamadas y las otras apps quedan en silencio y fuera de la pantalla. Las alarmas siguen sonando.",
+          "En iPhone y iPad una app no puede activar No molestar. Toca **Cómo** junto a **Silencia las llamadas durante Live**: con esos pasos se activa solo cada vez que BandWith está abierta. En un iPad, desactiva también las llamadas que llegan de tu iPhone.",
+          "En un ordenador, activa tú No molestar: una página web no puede silenciar otros programas.",
+          "La línea aparece antes de la primera canción, nunca sobre una que ya empezó. Si la cierras, la tienes en **Ajustes** › **Notificaciones**.",
+        ],
+      },
+      {
         type: "roles",
         rows: [
           { role: "admin", text: "Dirige. El botón del centro es **Play** o **Detener** (en un ensayo, **Pausa**), y pasar a otra canción mueve a toda la banda." },
