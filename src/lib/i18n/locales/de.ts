@@ -1328,7 +1328,6 @@ const dict: Dictionary = {
   "Your availability": "Deine Verfügbarkeit",
   "Closing in {seconds}s": "Schließt in {seconds}s",
   "Keep open": "Offen lassen",
-  "None work": "Keine passt",
   "Top pick": "Favorit",
   "{count}/{total} available": "{count}/{total} verfügbar",
   "Lock in": "Festlegen",
