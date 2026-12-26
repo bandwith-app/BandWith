@@ -46,6 +46,6 @@ describe('the demo: who is on a channel', () => {
     await soon();
     await leader.leave();
     await soon();
-    expect(member.heard.at(-1)).toEqual({ what: 'leave', key: 'leader' });
+    expect(member.heard[member.heard.length - 1]).toEqual({ what: 'leave', key: 'leader' });
   });
 });

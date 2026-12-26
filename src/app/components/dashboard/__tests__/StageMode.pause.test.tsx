@@ -414,7 +414,7 @@ const layer = () => within(screen.getByRole('dialog', { name: 'Stage manager' })
 // Two phones on the real server, Dec 26: Stop did nothing in a song with a tempo and no words, chart or score.
 // Every control that needs a place in the song: it works, or it isn't there.
 describe('a song with a tempo and nothing to read', () => {
-  const bare: StageSong = { ...songs[0], lyrics: null, chart: null };
+  const bare: StageSong = { ...songs[0], lyrics: undefined, chart: undefined };
   const list = [bare, songs[1]];
   const stops = () => screen.getAllByRole('button', { name: /^Stop/ });
   const options = () => {
@@ -485,7 +485,7 @@ describe('a song with a tempo and nothing to read', () => {
 });
 
 describe('a song with words and no tempo', () => {
-  const still: StageSong = { ...songs[0], bpm: null, chart: null };
+  const still: StageSong = { ...songs[0], bpm: undefined, chart: undefined };
   const list = [still, songs[1]];
 
   it('no Play, Pause, Resume or Stop: the band has nothing to start on', () => {

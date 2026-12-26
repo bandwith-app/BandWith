@@ -148,7 +148,7 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
         dateLabel="Today"
         venue="The Lantern Room"
         steps={[{ label: 'Load in', time: '17:00' }, { label: 'Show', time: '21:00' }] as never}
-        songs={songs.map((s) => ({ ...s, lyrics: null, chart: undefined }))}
+        songs={songs.map((s) => ({ ...s, lyrics: undefined, chart: undefined }))}
         accentColor="#D8FB3C"
         onClose={vi.fn()}
         live={controls(null)}
@@ -160,7 +160,7 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     expect(within(top).getByRole('heading', { name: 'Rooftop Session' })).toBeInTheDocument();
     expect(within(top).getByRole('list', { name: 'Run of show' })).toBeInTheDocument();
     for (const name of ['Now playing: Canal Street', 'Go to Valerie']) {
-      const row = screen.getAllByRole('button', { name }).at(-1)!;
+      const row = screen.getAllByRole('button', { name }).slice(-1)[0];
       expect(top).not.toContainElement(row);
       expect(top.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
