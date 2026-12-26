@@ -23,7 +23,7 @@ export const AnswerPair: React.FC<{
   onUndo: () => void;
   /** A note to write with the answer. */
   onNote?: (answer: RowAnswer) => void;
-  /** strong_look: the check answers the tap, the seconds roll. */
+  /** Home: the check answers the tap, the seconds roll. */
   strong?: boolean;
 }> = ({ ask, subject, given, onAnswer, onUndo, onNote, strong }) => {
   const t = useT();

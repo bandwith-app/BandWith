@@ -1989,36 +1989,25 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       ]}
     />
   ) : null;
-  // strong_look, phones: one song large, the others flat with their shape. Tablets and the Duo keep the list as it is.
-  const strong = strongOn && !hubShell;
-  const learning = strong && viewMode === 'songs' && !all && !mine && !searchQuery ? shownSongs.filter((x) => x.status === 'learning') : [];
+  // One song large, the others flat under it. Beside filters, only over the whole list.
+  const learning = viewMode === 'songs' && !all && !mine && !searchQuery && (!hubShell || songFilter === 'all') ? shownSongs.filter((x) => x.status === 'learning') : [];
   // The first with a shape to show, else the first.
   const toLearn = learning.find((x) => x.duration_seconds && songShape(x)) ?? learning[0];
-  const suggestionsPill = strong && viewMode === 'songs' && !all && !mine && (isAdmin ? pendingSuggestions > 0 : true) ? (
+  // Members suggest changes; admins review them (108).
+  const hasSuggestions = viewMode === 'songs' && !all && !mine && (isAdmin ? pendingSuggestions > 0 : true);
+  const toReview = pendingSuggestions === 1 ? t('1 to review') : t('{count} to review', { count: pendingSuggestions });
+  const suggestionsPill = hasSuggestions ? (
     <button
       type="button"
-      aria-label={isAdmin ? `${t('Suggestions from members')}, ${pendingSuggestions === 1 ? t('1 to review') : t('{count} to review', { count: pendingSuggestions })}` : t('My suggestions')}
+      aria-label={isAdmin
+        ? `${t('Suggestions from members')}, ${toReview}`
+        : [t('My suggestions'), pendingSuggestions === 0 ? '' : pendingSuggestions === 1 ? t('1 waiting for the admin') : t('{count} waiting for the admin', { count: pendingSuggestions })].filter(Boolean).join(', ')}
       onClick={() => openSongSuggestions({ bandId: selectedBand?.id })}
       className="relative h-9 px-3 rounded-full border-[1.5px] border-foreground inline-flex items-center gap-2 bw-label-sm cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
     >
       <MessageSquare className="w-4 h-4 shrink-0" aria-hidden />
-      <span aria-hidden>{isAdmin ? (pendingSuggestions === 1 ? t('1 to review') : t('{count} to review', { count: pendingSuggestions })) : t('My suggestions')}</span>
+      <span aria-hidden>{isAdmin ? toReview : t('My suggestions')}{!isAdmin && pendingSuggestions > 0 && ` · ${pendingSuggestions}`}</span>
     </button>
-  ) : null;
-
-  const suggestionsRow = viewMode === 'songs' && !all && !mine && (isAdmin ? pendingSuggestions > 0 : true) ? (
-    <ListRow
-      icon={<MessageSquare />}
-      title={isAdmin ? t('Suggestions from members') : t('My suggestions')}
-      subtitle={
-        isAdmin
-          ? pendingSuggestions === 1 ? t('1 to review') : t('{count} to review', { count: pendingSuggestions })
-          : pendingSuggestions > 0
-            ? pendingSuggestions === 1 ? t('1 waiting for the admin') : t('{count} waiting for the admin', { count: pendingSuggestions })
-            : t('Corrections to lyrics or chords, notes for the band')
-      }
-      onClick={() => openSongSuggestions({ bandId: selectedBand?.id })}
-    />
   ) : null;
 
   const songStatusLabel = (status?: string | null) =>
@@ -2083,7 +2072,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           {!hubShell && (
             <>
               {/* View toggle (Figma Selector MD) */}
-              <div className={cn('bw-rep-kind flex gap-2', strong && 'flex-wrap items-center')}>
+              <div className="bw-rep-kind flex flex-wrap items-center gap-2">
                 <Selector size="md" selected={viewMode === 'songs'} onClick={() => setViewMode('songs')} count={all ? allSongs(places.lists, places.bands).length : songsNotRead ? undefined : shownSongs.length}>
                   {t('Songs')}
                 </Selector>
@@ -2106,7 +2095,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         {all ? (
           <>
             {elsewhere.length > 0 && <h2 className="bw-label-sm text-muted-foreground">{t('All my bands')}</h2>}
-            <AllBandsList places={places} view={viewMode} query={query} openId={viewMode === 'songs' ? openSongId : editingSetlistId} found={elsewhere.length > 0} strong={strong} onOpen={openIn} />
+            <AllBandsList places={places} view={viewMode} query={query} openId={viewMode === 'songs' ? openSongId : editingSetlistId} found={elsewhere.length > 0} strong={strongOn && !hubShell} onOpen={openIn} />
             {elsewhereList}
           </>
         ) : mine && places.failed ? (
@@ -2121,9 +2110,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                 the line under the title. Duo Laptop: on the Display. */}
             {!laptop && !hubShell && repertoireCard && <div className="hidden [[data-bw-wide]_&]:block">{repertoireCard}</div>}
 
-            {/* Members suggest changes; admins review them (108). In the tablet shell: in the rail. */}
-            {!hubShell && !strong && suggestionsRow}
-
             {toLearn && (
               <LearningCard
                 title={toLearn.title}
@@ -2131,7 +2117,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                 seconds={toLearn.duration_seconds}
                 shape={songShape(toLearn)}
                 count={learning.length}
-                onOpen={() => openSongRow(toLearn, false)}
+                onOpen={() => openSongRow(toLearn, !!hubShell && openSongId === toLearn.id)}
               />
             )}
 
@@ -2191,16 +2177,17 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
               ) : (
                 <>
                 {hubShell === 'top' && (
-                  <div className="flex items-center gap-4 px-4 bw-label-xs text-muted-foreground" aria-hidden>
+                  <div className="flex items-center gap-4 bw-label-xs text-muted-foreground" aria-hidden>
                     <span className="flex-1">{t('Title · artist')}</span>
                     <span className="w-14 text-center">{t('Key')}</span>
                     <span className="w-16 text-center">{t('Tempo')}</span>
                     <span className="w-24 text-right">{t('Status')}</span>
+                    <span className="w-14 text-right">{t('Length')}</span>
                     <span className="w-5" />
                   </div>
                 )}
                 {elsewhere.length > 0 && <h2 className="bw-label-sm text-muted-foreground">{mine ? t('My songs') : places?.band?.name}</h2>}
-                <ul className={cn('flex flex-col', strong ? 'divide-y divide-border' : hubShell ? 'gap-1' : 'gap-4')} aria-label={t('All songs ({count})', { count: filteredSongs.length })}>
+                <ul className="flex flex-col divide-y divide-border" aria-label={t('All songs ({count})', { count: filteredSongs.length })}>
                   {filteredSongs.map((song, i) => {
                     const canPlay = !!(song.spotify_id || song.youtube_url || song.audio_url);
                     const hasChart = !!song.chart_url;
@@ -2215,8 +2202,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         data-song-row={song.id}
                       >
                         {hubShell ? (
-                          // Part U · U1.5 (b) a/17 a/18: a flat row; key, tempo and status in
-                          // the portrait table columns, a status dot in landscape.
+                          // The song opens beside the list, with its Play: the row has only its facts. In
+                          // portrait they stand in columns. The one open is lit past the text's edges.
                           <button
                             type="button"
                             onClick={() => openSongRow(song, open)}
@@ -2224,32 +2211,29 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             data-testid="rep-song-row"
                             data-repertoire-row={rowState(song.id) ?? ''}
                             className={cn(
-                              'w-full min-h-[64px] flex items-center gap-4 px-4 py-3 rounded-[20px] text-left transition-colors',
+                              'w-[calc(100%+1.5rem)] -mx-3 px-3 min-h-[64px] flex items-center gap-4 py-3 rounded-[16px] text-left transition-colors',
                               open ? 'bg-surface-inverse text-surface-inverse-foreground' : 'active:bg-foreground/[0.06]',
                             )}
                           >
-                            <span className="flex-1 min-w-0 flex flex-col gap-1">
-                              <span className="[font-family:var(--font-display)] font-bold text-[17px] leading-[1.15] tracking-[-0.02em] line-clamp-2">{song.title}</span>
-                              <span className={cn('bw-label-xs', open ? 'opacity-70' : 'text-muted-foreground')}>
-                                {hubShell !== 'top'
-                                  ? <DotLine facts={[song.artist || t('Unknown artist'), song.key || song.bpm ? <SongLine songKey={song.key} more={[song.bpm ? String(song.bpm) : null]} /> : null]} />
-                                  : song.artist || t('Unknown artist')}
-                              </span>
+                            <span className="flex-1 min-w-0 flex flex-col gap-1.5">
+                              <span className={SONG_TITLE}>{song.title}</span>
+                              {hubShell === 'top'
+                                ? <span className={cn('bw-label-xs', open ? 'opacity-70' : 'text-muted-foreground')}>{song.artist || t('Unknown artist')}</span>
+                                : <SongFactsRow on={open} before={song.status === 'suggested' ? t('Suggested') : song.status === 'learning' ? t('Learning') : null} artist={song.artist} songKey={song.key} bpm={song.bpm} />}
                               {mine && <SongStateLine links={linksOf(song.id)} song={song} on={open} />}
                               <RowState state={rowState(song.id)} on={open} />
                             </span>
-                            {hubShell === 'top' ? (
+                            {hubShell === 'top' && (
                               <>
                                 <span className="w-14 shrink-0 text-center bw-label-sm">{song.key ? <KeyTag own={song.key} /> : '—'}</span>
                                 <span className="w-16 shrink-0 text-center bw-label-sm">{song.bpm || '—'}</span>
-                                <span className={cn('w-24 shrink-0 text-right bw-label-xs', open ? '' : 'text-muted-foreground')}>{songStatusLabel(song.status)}</span>
+                                <span className={cn('w-24 shrink-0 text-right bw-label-xs', open ? '' : song.status === 'ready' ? 'text-muted-foreground' : 'text-foreground')}>{songStatusLabel(song.status)}</span>
                               </>
-                            ) : (
-                              <SongStatusDot status={song.status} label={songStatusLabel(song.status)} />
                             )}
-                            {open ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />}
+                            {(hubShell === 'top' || !!song.duration_seconds) && <span className={cn('bw-label-md shrink-0', hubShell === 'top' && 'w-14 text-right')}>{song.duration_seconds ? formatClock(song.duration_seconds) : '—'}</span>}
+                            {open ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />}
                           </button>
-                        ) : strong ? (
+                        ) : (
                           <div data-repertoire-row={rowState(song.id) ?? ''} className="flex items-center gap-3 py-2">
                             <IconButton label={t('Play {title}', { title: song.title })} size="sm" icon={<Play />} disabled={!canPlay} onClick={() => handlePlaySong(song, true)} />
                             <button type="button" onClick={() => openSongRow(song, false)} data-testid="rep-song-row" className="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-left active:opacity-70">
@@ -2261,36 +2245,6 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                               </span>
                               {!!song.duration_seconds && <span className="bw-label-md shrink-0">{formatClock(song.duration_seconds)}</span>}
                               <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
-                            </button>
-                          </div>
-                        ) : (
-                          <div data-repertoire-row={rowState(song.id) ?? ''} className="flex items-center gap-3 px-4 py-3 rounded-[24px] bg-card text-card-foreground">
-                            <IconButton
-                              label={t('Play {title}', { title: song.title })}
-                              size="sm"
-                              icon={<Play />}
-                              disabled={!canPlay}
-                              onClick={() => handlePlaySong(song, true)}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => openSongRow(song, false)}
-                              data-testid="rep-song-row"
-                              className="flex-1 min-w-0 flex items-center gap-3 text-left"
-                            >
-                              <span className="flex-1 min-w-0 flex flex-col gap-1">
-                                <span className="bw-label-md line-clamp-2">{song.title}</span>
-                                <span className="bw-body-sm text-muted-foreground line-clamp-2">
-                                  {/* Ready is the rule: only what isn't is said. */}
-                                  <SongLine artist={song.artist || (song.key ? null : t('Unknown artist'))} songKey={song.key} more={song.status === 'suggested' || song.status === 'learning' ? [songStatusLabel(song.status)] : []} />
-                                </span>
-                                {mine && <SongStateLine links={linksOf(song.id)} song={song} />}
-                                <RowState state={rowState(song.id)} />
-                              </span>
-                              <span className="flex flex-col items-end gap-1 shrink-0">
-                                <span className="bw-label-md">{formatClock(song.duration_seconds)}</span>
-                                {song.bpm ? <span className="bw-label-xs text-muted-foreground">{song.bpm} BPM</span> : null}
-                              </span>
                             </button>
                           </div>
                         )}
@@ -3155,7 +3109,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         {showFilters && (
           <div className="flex flex-col gap-3">
             {hubShell === 'rail' && <h2 className="bw-label-xs text-muted-foreground">{t('Filter')}</h2>}
-            <div className="flex flex-wrap gap-2" role="group" aria-label={t('Filter by status')}>
+            <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Filter by status')}>
               {filters.map((f) => (
                 <Selector key={f.key} size="sm" selected={songFilter === f.key} onClick={() => setSongFilter(f.key)} count={f.count}>
                   {f.label}
@@ -3164,7 +3118,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             </div>
           </div>
         )}
-        {hubShell === 'rail' && suggestionsRow ? (
+        {hubShell === 'rail' && hasSuggestions ? (
           // In the rail: a row like the tabs above it (a/17), which opens the suggestions.
           <button
             type="button"
@@ -3176,23 +3130,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             <span className="flex-1 min-w-0 bw-body-lg">{isAdmin ? t('Suggestions from members') : t('My suggestions')}</span>
             {pendingSuggestions > 0 && <span className="font-mono text-[13px] tabular-nums">{pendingSuggestions}</span>}
           </button>
-        ) : (
-          suggestionsRow
-        )}
-        {hubShell === 'rail' && !loading && !all && songs.length > 0 && (
-          <dl className="flex flex-col gap-2 pt-2" data-testid="rep-stats">
-            {[
-              { label: t('Ready'), value: String(stats.ready) },
-              { label: t('Learning'), value: String(stats.learning) },
-              { label: t('Total duration'), value: stats.totalDuration },
-            ].map((r) => (
-              <div key={r.label} className="flex items-center justify-between gap-3">
-                <dt className="bw-label-xs text-muted-foreground">{r.label}</dt>
-                <dd className="bw-label-md">{r.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
+        ) : hubShell !== 'rail' && suggestionsPill && <div className="flex">{suggestionsPill}</div>}
       </>
     );
     return (
@@ -3226,8 +3164,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           extra={extra}
           listLabel={viewMode === 'songs' ? t('Songs · A–Z') : t('Setlists')}
           primary={repCta ? (
-    <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={addHere}>
-      {addLabel}
+    // A long name goes on two lines inside the button, never past its edges (the rail is narrow).
+    <PillButton icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={addHere} className="h-auto min-h-14 py-3 !whitespace-normal !leading-[1.05] text-left">
+      <span className="min-w-0 [overflow-wrap:anywhere]">{addLabel}</span>
       {viewMode === 'songs' && addSongBadge.shown && <NewBadge className="ml-2" />}
     </PillButton>
           ) : undefined}
@@ -3244,7 +3183,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           }}
           emptyDetail={viewMode === 'songs' ? t('Tap a song to play it, open its lyrics or edit it.') : t('Pick a setlist to edit it here.')}
         >
-          <div className="flex flex-col gap-4 px-4 pt-2 pb-6">{repBody}</div>
+          <div className={cn('flex flex-col gap-4 pt-2 pb-6', hubShell === 'rail' && 'px-1')}>{repBody}</div>
         </HubLayout>
         {repOverlays}
       </>

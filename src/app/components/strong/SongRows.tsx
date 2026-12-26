@@ -60,12 +60,12 @@ export const SongFacts: React.FC<{ artist?: string | null; songKey?: string | nu
 };
 
 /** The same facts under a song in a list, whole: what doesn't fit goes to a second line, never cut. `before`: its state, or its band. */
-export const SongFactsRow: React.FC<{ artist?: string | null; songKey?: string | null; bpm?: number | null; before?: React.ReactNode }> = ({ artist, songKey, bpm, before }) => {
+export const SongFactsRow: React.FC<{ artist?: string | null; songKey?: string | null; bpm?: number | null; before?: React.ReactNode; /** On the lit row of the song that is open. */ on?: boolean }> = ({ artist, songKey, bpm, before, on }) => {
   const t = useT();
   const rest = keyAndTempo(songKey, bpm);
   return (
-    <Facts className="bw-label-xs text-muted-foreground">
-      {before && <span className="text-foreground inline-flex items-center gap-1.5 max-w-full">{before}</span>}
+    <Facts className={cn('bw-label-xs', !on && 'text-muted-foreground')}>
+      {before && <span className={cn(!on && 'text-foreground', 'inline-flex items-center gap-1.5 max-w-full')}>{before}</span>}
       {(artist || !rest) && <span className="max-w-full [overflow-wrap:anywhere]">{artist || t('Unknown artist')}</span>}
       {rest && <span className="whitespace-nowrap">{rest}</span>}
     </Facts>
