@@ -502,8 +502,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     </div>
   );
 
+  // As tall with its label as without: "Playing in sync" comes and the words under it stay where they are.
   const posLine = (
-    <span className="flex items-center gap-2 min-w-0">
+    <span className="flex items-center gap-2 min-w-0 min-h-6">
       <span className="bw-num text-[13px] text-white/60 shrink-0" style={MONO}>
         {pad2(shownIndex + 1)}/{pad2(total)}
       </span>
