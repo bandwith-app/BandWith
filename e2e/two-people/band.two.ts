@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 import { eventDetail, escapeRe, offerNextWeek, openPollBuilder, rehearsalPlace, pollTitle } from '../support/flows';
 import { howToStart, makeBand } from '../support/arrival';
 import { closeInbox, inboxRows, litBy, look, openInbox, openNotice, sees, turnRow } from './sees';
@@ -22,6 +22,9 @@ const answers = () =>
 /** The three days offered, as the server has them: "24" for Nov 24. */
 const days = () => sql<{ d: string }>(`select o.proposed_date::text as d from rehearsal_poll_options o join rehearsal_polls p on p.id = o.poll_id where p.title = '${REHEARSAL}' order by 1`).map((r) => String(Number(r.d.slice(8, 10))));
 const votes = (mail: string) => sql(`select 1 from rehearsal_poll_votes v join profiles p on p.id = v.user_id where p.email = '${mail}'`).length;
+
+/** A date of the poll, by its number ("5" beside "8 PM": the pad's whole text reads 58). */
+const pad = (p: Person, inside: Locator, day: string) => inside.locator('[aria-pressed]').filter({ has: p.page.getByText(day, { exact: true }) }).first();
 
 /** From the link to Home: an account, who you are, in the band. */
 async function join(p: Person, name: string, plays: string) {
@@ -126,7 +129,7 @@ test('a new band: made, joined, and its first rehearsal agreed', async () => {
     const [one, two] = days();
     await ben.tab('Home');
     const row = await turnRow(ben, 'vote', REHEARSAL);
-    for (const d of [one, two]) await row.locator('[aria-pressed]').filter({ hasText: new RegExp(`(^|\\D)${d}(\\D|$)`) }).first().click();
+    for (const d of [one, two]) await pad(ben, row, d).click();
     await row.getByRole('button', { name: ben.t('Done'), exact: true }).click();
     await onServer('his two votes', () => votes('ben@two.test'), 2);
     await sees(ben, { noHome: [REHEARSAL], noInbox: [/^poll/] }, note);
@@ -136,7 +139,7 @@ test('a new band: made, joined, and its first rehearsal agreed', async () => {
     const [, two, three] = days();
     await openNotice(cleo, REHEARSAL);
     const sheet = cleo.page.getByRole('dialog').filter({ has: cleo.page.locator('#poll-vote-title') });
-    for (const d of [two, three]) await sheet.locator('[aria-pressed]').filter({ hasText: new RegExp(`(^|\\D)${d}(\\D|$)`) }).first().click();
+    for (const d of [two, three]) await pad(cleo, sheet, d).click();
     await cleo.shot('voted');
     await onServer('her two votes', () => votes('cleo@two.test'), 2);
     await cleo.reopen();

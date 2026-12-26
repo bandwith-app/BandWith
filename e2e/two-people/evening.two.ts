@@ -195,7 +195,11 @@ test('the evening of a gig, and the day after', async () => {
   await step('P3 Gian opens the notice: his own money, on that gig; he says he has it', async () => {
     const lit = await litBy(gian, () => openNotice(gian, /250/));
     note(`  - lit: ${lit.join(' // ')}`);
-    expect(lit.join(' ')).toMatch(new RegExp(GIG, 'i'));
+    // What is lit is his button; the sheet around it names the gig and the amount.
+    const money = gian.page.getByRole('dialog').filter({ hasText: new RegExp(gian.t('Fee & payouts'), 'i') }).last();
+    await expect(money).toContainText(new RegExp(GIG, 'i'));
+    await expect(money).toContainText('250');
+    await expect(money.getByRole('button', { name: gian.t('Received') }).first()).toBeVisible();
     await gian.reopen();
     await openHub(gian);
     await hubRow(gian, 'My money').click();
@@ -211,6 +215,7 @@ test('the evening of a gig, and the day after', async () => {
     await toni.reopen();
     await openMoneyPage(toni);
     await toni.shot('money');
+    await toni.reopen();
     await openEvent(toni, GIG);
     await toni.shot('gig-paid');
     await expect(eventDetail(toni)).toContainText(new RegExp(toni.t('Received'), 'i'));

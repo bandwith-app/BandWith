@@ -209,7 +209,7 @@ test('the two-phone test', async () => {
     };
     await openRepertoire(klein);
     await openSong(klein, 'First Light');
-    const tempo = songPage(klein).getByText(/\d\u00a0BPM/).filter({ visible: true }).first();
+    const tempo = songPage(klein).getByText(/\d\sBPM/).filter({ visible: true }).first();
     await expect(tempo).toBeVisible();
     await klein.shot('360-song');
     await whole(tempo);
@@ -232,6 +232,8 @@ test('the two-phone test', async () => {
     await sheet.getByLabel(klein.t('Amount'), { exact: true }).fill('5');
     await sheet.getByRole('button').filter({ hasText: /5/ }).last().click();
     await expect(sheet).toHaveCount(0);
+    // The bar comes with the next page (nothing moves under a finger); meanwhile Back carries the mark.
+    await klein.page.getByRole('button', { name: klein.t('{name}, offline', { name: klein.t('Back') }) }).filter({ visible: true }).last().click();
     const words = klein.page.locator('.bw-offline-bar').getByText(klein.t('You’re offline · {changes} waiting for signal', { changes: klein.t('{count} change', { count: 1 }) }));
     await expect(words).toBeVisible();
     await klein.shot('360-offline-bar');

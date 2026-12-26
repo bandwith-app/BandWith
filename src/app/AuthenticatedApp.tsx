@@ -141,6 +141,7 @@ import { whatChanged, type ChangesAbove, type Present } from "@/lib/whatChanged"
 import { isGigOver } from "@/lib/gigTiming";
 import { HeaderAction, NavBackButton } from "@/app/components/bw/Screen";
 import { SMALL_TOAST } from "@/app/components/bw/smallToast";
+import { useSayOverPage } from "@/app/hooks/useSayOverPage";
 import { UnsavedChangesSheet } from "@/app/components/bw/UnsavedChanges";
 import { IdentityHub } from "@/app/components/layout/IdentityHub";
 import { PendingInvitesPrompt, openInviteNotice } from "@/app/components/notifications/PendingInvitesPrompt";
@@ -5137,13 +5138,7 @@ export default function AuthenticatedApp() {
   // The offline bar pushes the page down: it comes and goes with the next one. With two pages side by
   // side, the one on the left: a row tapped there opens the other and stays where it is.
   const barPage = placeKey(twoPane ? { ...nav.top, detail: null, aside: null } : nav.top);
-  const saidOverPage = useRef<string | null>(null);
-  const sayOverPage = useCallback((message: string | null) => {
-    const last = saidOverPage.current;
-    saidOverPage.current = message;
-    if (message) setSaveToast({ message, type: 'info', minimal: true, duration: 6000 });
-    else setSaveToast((now) => (now?.message === last ? null : now));
-  }, [setSaveToast]);
+  const { say: sayOverPage, quiet: saidQuietly } = useSayOverPage(isOnline, setSaveToast);
 
   const toPractise = useToPractisePage();
   const toPractiseOpen = !!toPractise;
@@ -8267,6 +8262,8 @@ export default function AuthenticatedApp() {
       {/* U2.5: "Deleted “X” · Undo" for songs, setlists and gear. */}
       <UndoDeleteToast />
       <TellAfterDeleteHost front={frontOfTell} />
+      {/* The signal's words where the mark on the page already shows it: read aloud, over nothing. */}
+      <p role="status" aria-live="polite" className="sr-only" data-testid="said-quietly">{saidQuietly}</p>
       {/* Toasts read aloud (case 311): the toast shows inside a live region
           that is always there, so screen readers announce it as it appears;
           errors at once. Its words are on screen once, not copied. */}

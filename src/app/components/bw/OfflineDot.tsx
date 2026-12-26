@@ -20,6 +20,9 @@ function seen(mark: HTMLElement): boolean {
   return !!top && button.contains(top);
 }
 
+/** Is there a mark in front of the user now? Then nothing else has to cover the page to say it. */
+export const offlineMarkSeen = (): boolean => [...marks.keys()].some(seen);
+
 /**
  * The mark itself, on the lower corner of a button (the bell's number has the upper one).
  * It takes no room. With two pages side by side only the first one shows it: said once is enough.

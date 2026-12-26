@@ -12,6 +12,7 @@ vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ profile: { full_name: 'L
 import { OfflineBanner } from '../OfflineBanner';
 import { NavBackButton, IconButton, ScreenHeader } from '@/app/components/bw/Screen';
 import { OfflineDot } from '@/app/components/bw/OfflineDot';
+import { ComposerShell } from '@/app/components/composer/Composer';
 import { Header } from '@/app/components/layout/Header';
 import { DuoRail } from '@/app/components/layout/DuoRail';
 import { useShowsStageSong } from '@/lib/stageSong';
@@ -54,6 +55,18 @@ describe('no signal on a page that is open', () => {
     expect(marks()).toHaveLength(1);
     rerender(<Page online page="home">{back}</Page>);
     expect(marks()).toHaveLength(0);
+  });
+
+  it('a form that fills a tablet: its X carries it, so no message has to cover the fields', () => {
+    const form = (
+      <ComposerShell title="New gig" closeLabel="Close" onClose={() => {}} ready={{ done: 1, total: 5 }} accent="#000" kind="gig">
+        <p>Fields</p>
+      </ComposerShell>
+    );
+    const { rerender } = render(<Page online>{form}</Page>);
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    rerender(<Page online={false}>{form}</Page>);
+    expect(screen.getByRole('button', { name: 'Close, offline' })).toContainElement(marks()[0]);
   });
 
   it('is gone with the app’s bar (sign-out), and never comes in Live', () => {
