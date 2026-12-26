@@ -71,6 +71,9 @@
   position: sticky;
   z-index: 1;
   background-color: var(--bw-follow-bg, transparent);
+  /* A pixel up: where the device's pixels don't fall on the row's edge (Android at 2.625), a hairline
+     stayed open above it and the words going by showed there (stage-live N6). */
+  box-shadow: 0 -1px 0 0 var(--bw-follow-bg, transparent);
 }
 [data-follow-chords] [data-line][data-follow-row] {
   background-color: color-mix(in srgb, var(--bw-follow) 6%, transparent);
@@ -82,6 +85,7 @@
 [data-follow-chords] [data-follow-pin][data-follow-row] {
   background-color: var(--bw-follow-bg, transparent);
   background-image: linear-gradient(color-mix(in srgb, var(--bw-follow) 6%, transparent), color-mix(in srgb, var(--bw-follow) 6%, transparent));
+  box-shadow: inset 2px 0 0 0 color-mix(in srgb, var(--bw-follow) 45%, transparent), 0 -1px 0 0 var(--bw-follow-bg, transparent);
   border-radius: 0;
 }
 [data-follow-chords] [data-cell] [data-follow-chord='now'],
