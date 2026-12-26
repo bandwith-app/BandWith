@@ -1735,11 +1735,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const monthBlock = (
           <div className="flex flex-col gap-2">
             {/* Which week or month, and back to today */}
-            <div className={cn('flex items-center justify-between gap-3', short && 'flex-wrap')}>
+            <div data-month-row className={cn('flex items-center justify-between gap-3', short && 'flex-wrap')}>
               <div className="flex items-center gap-2 min-w-0">
                 <IconButton label={monthOpen ? t('Previous month') : `${t('Previous week')}, ${weekDates(offsetNow - 1)}`} size="sm" icon={<ArrowLeft />} onClick={() => turnTo(offsetNow - 1)} />
                 <IconButton label={monthOpen ? t('Next month') : `${t('Next week')}, ${weekDates(offsetNow + 1)}`} size="sm" icon={<ArrowRight />} onClick={() => turnTo(offsetNow + 1)} />
-                <h2 className="bw-h3 truncate" aria-live="polite">
+                <h2 data-month-name className="bw-h3 truncate" aria-live="polite">
                   {periodName}
                 </h2>
               </div>

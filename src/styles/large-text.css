@@ -166,6 +166,36 @@
     font-size: min(16px, 21px / var(--bw-text-scale)) !important;
   }
 
+  /* ── A gig: the forecast under what there is to do about the place, the night's times two by two ── */
+  .bw-large-text [data-place-row] {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .bw-large-text [data-place-row] > * {
+    flex: none;
+  }
+  .bw-large-text [data-place-row] > :last-child > * {
+    max-width: none;
+    justify-content: flex-start;
+  }
+  .bw-large-text [data-times-row] > :first-child {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .bw-large-text [data-time-label] {
+    font-size: min(11px, 18px / var(--bw-text-scale)) !important;
+  }
+
+  /* ── Calendar: "November 2026" whole, on two lines when it needs them ── */
+  .bw-large-text [data-month-row] {
+    flex-wrap: wrap;
+  }
+  .bw-large-text [data-month-name] {
+    white-space: normal;
+    overflow: visible;
+  }
+
   /* ── A song's page: its name has the whole line, how to open the menu goes under it ── */
   .bw-large-text [data-song-head] > div {
     height: auto !important;
