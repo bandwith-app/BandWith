@@ -355,7 +355,7 @@ export const MemberDetail: React.FC<{
                 onChange={(e) => setBandInstrument(e.target.value)}
                 readOnly={refused}
                 maxLength={60}
-                placeholder={member.profile?.instrument?.trim() || t('Bass, drums…')}
+                placeholder={instrumentText(member.profile?.instrument) || t('Bass, drums…')}
                 hint={!member.instrument?.trim() && member.profile?.instrument?.trim() ? t('Empty: their profile instrument is shown.') : undefined}
               />
               <PillField

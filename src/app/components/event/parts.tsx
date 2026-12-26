@@ -4,6 +4,7 @@ import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { ArrowUpRight, Pencil } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
+import { instrumentText } from '@/lib/instruments';
 import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { spot } from '@/lib/spotlight';
 import { coverOf, type CoveredBy } from '@/lib/covers';
@@ -136,12 +137,12 @@ const AVAILABILITY_LABEL: Record<ResolvedMember['status'], string> = {
   declined: "CAN'T",
 };
 
-/** Shown role: the instrument stays as entered; the 'Musician' fallback and ' · Band leader' (useEventMembers) are translated. */
+/** Shown role: the app's own instruments, 'Musician' and ' · Band leader' (useEventMembers) are translated; what someone typed stays as typed. */
 export const memberRoleLabel = (role: string, t: ReturnType<typeof useT>): string => {
   const suffix = ' · Band leader';
   const leader = role.endsWith(suffix);
   const instrument = leader ? role.slice(0, -suffix.length) : role;
-  const shown = instrument === 'Musician' ? t('Musician') : instrument;
+  const shown = instrumentText(instrument);
   return leader ? t('{instrument} · Band leader', { instrument: shown }) : shown;
 };
 
@@ -224,7 +225,7 @@ export const PaidBadge: React.FC<{ paid: boolean; sent?: boolean; closed?: boole
   if (paid && closed) return <span className="bw-label-xs text-muted-foreground">{t('CLOSED', { context: 'payout' })}</span>;
   if (paid) return <StatusWord tone="yes">{t('RECEIVED', { context: 'payout' })}</StatusWord>;
   // Nothing to do about it yet: words, not a pill like a button's.
-  if (ahead) return <span className="bw-label-xs text-muted-foreground">{t('COMING UP')}</span>;
+  if (ahead) return <span className="bw-label-xs text-muted-foreground">{t('COMING UP', { context: 'payout' })}</span>;
   return <StatusWord tone="wait">{t('OWED', { context: 'payout' })}</StatusWord>;
 };
 

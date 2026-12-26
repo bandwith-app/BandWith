@@ -189,7 +189,7 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
                       <Tag variant={inv.status === 'expired' || emailMissing ? 'outline' : 'subtle'}>
                         {emailMissing
                           ? t('Email not sent')
-                          : inv.status === 'waiting' ? t('Not accepted yet') : inv.status === 'expired' ? t('Expired') : t('Declined')}
+                          : inv.status === 'waiting' ? t('Not accepted yet') : inv.status === 'expired' ? t('Expired', { context: 'invite' }) : t('Declined', { context: 'invite' })}
                       </Tag>
                       <span className="bw-body-sm text-muted-foreground min-w-0 break-words">{[role, when].join(' · ')}</span>
                     </span>

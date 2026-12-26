@@ -9,6 +9,7 @@ import { inviteRehearsalSubs, listGigSubsForRehearsal, listNewDateSubs, readRehe
 import { listDeputyRequests } from '@/lib/services/deputies';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { useT } from '@/lib/i18n';
+import { instrumentText } from '@/lib/instruments';
 
 /**
  * On a rehearsal for a gig (admins, until it is over): the gig's booked subs
@@ -82,7 +83,7 @@ export const RehearsalSubsSection: React.FC<{ eventId: string; bandId: string; d
           {state!.missing.map((sub) => (
             <li key={sub.deputy_id} className="bg-card rounded-[16px] p-4 flex items-center justify-between gap-3">
               <span className="bw-body-md [overflow-wrap:anywhere]">
-                {[sub.name, sub.role].filter(Boolean).join(' · ')}
+                {[sub.name, instrumentText(sub.role)].filter(Boolean).join(' · ')}
                 {state!.again.has(sub.deputy_id) && <span className="block bw-body-sm text-muted-foreground">{t('Said no to the old date')}</span>}
               </span>
               <PillButton

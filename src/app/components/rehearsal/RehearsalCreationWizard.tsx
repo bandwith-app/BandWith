@@ -52,6 +52,7 @@ import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { personName, personInitials } from '@/lib/personName';
 import { parseGenres } from '@/lib/songGenres';
 import { t, useT, intlLocale, getLocale } from '@/lib/i18n';
+import { instrumentText } from '@/lib/instruments';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { builtinText } from '@/lib/i18n/builtins';
 import { ComposerPreview, ComposerShell, useComposerLayout } from '@/app/components/composer/Composer';
@@ -1177,7 +1178,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
   // Display text of the session types (TYPE_OPTIONS keeps the English for logic and saved titles).
   const typeText: Record<string, { label: string; subtitle: string }> = {
     full_band: { label: t('Full Band'), subtitle: t('Everyone, full set') },
-    vocals: { label: t('Vocals'), subtitle: t('Harmonies & leads') },
+    vocals: { label: t('Vocals', { context: 'rehearsal' }), subtitle: t('Harmonies & leads') },
     rhythm: { label: t('Rhythm'), subtitle: t('Drums, bass, keys') },
     acoustic: { label: t('Acoustic'), subtitle: t('Unplugged set') },
     custom: { label: t('Other'), subtitle: t('Custom lineup') },
@@ -1273,7 +1274,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             <span className={cn('bw-label-md truncate', !isSelected && 'text-muted-foreground')}>
               {member.id === currentUserId ? t('You') : member.name}
             </span>
-            <span className="bw-body-sm text-muted-foreground truncate">{member.role || t('Member')}</span>
+            <span className="bw-body-sm text-muted-foreground truncate">{instrumentText(member.role) || t('Member')}</span>
           </span>
         </button>
       </li>
