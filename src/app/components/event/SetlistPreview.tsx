@@ -1,6 +1,6 @@
+import { SONG_TITLE } from '@/app/components/strong/SongRows';
 import React from 'react';
 import { ArrowUpRight } from '@/app/components/icons';
-import { Tag } from '@/app/components/bw/Screen';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { setlistPreview } from '@/lib/setlistPreview';
@@ -53,7 +53,7 @@ export const SetlistPreviewCard: React.FC<{
             {set.shown.map(({ song, number }) => (
               <span key={number} className="flex items-center gap-3 w-full min-w-0">
                 <span className="bw-label-md text-muted-foreground w-5 shrink-0 tabular-nums">{two(number)}</span>
-                <span className="bw-body-lg flex-1 min-w-0 truncate">{song.title}</span>
+                <span className={cn(SONG_TITLE, 'flex-1 min-w-0')}>{song.title}</span>
                 {song.duration && <span className="bw-label-sm text-muted-foreground shrink-0 tabular-nums">{song.duration}</span>}
               </span>
             ))}
@@ -125,12 +125,12 @@ export const SetlistReadOnly: React.FC<{
               <div className="flex items-center gap-3 min-w-0">
                 <span className="bw-label-sm text-muted-foreground w-5 shrink-0 tabular-nums">{two(number)}</span>
                 <div className="flex flex-col min-w-0">
-                  <span className="bw-body-md line-clamp-2 [overflow-wrap:anywhere]">{song.title}</span>
+                  <span className={SONG_TITLE}>{song.title}</span>
                   {song.artist && <span className="bw-label-xs text-muted-foreground truncate mt-1">{song.artist}</span>}
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                {song.key && <Tag variant="subtle" className="normal-case">{song.key}</Tag>}
+                {song.key && <span className="bw-label-md normal-case">{song.key}</span>}
                 {song.duration && <span className="bw-label-sm text-muted-foreground tabular-nums">{song.duration}</span>}
                 {songId && <ArrowUpRight className="w-4 h-4 text-muted-foreground" aria-hidden />}
               </div>

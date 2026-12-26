@@ -1,4 +1,4 @@
-import { LearningCard, SetlistDisplay, SongFacts } from '@/app/components/strong/SongRows';
+import { LearningCard, SetlistDisplay, SONG_TITLE, SongFacts, SongFactsRow } from '@/app/components/strong/SongRows';
 import { canDraw, songShape } from '@/lib/songShape';
 import { useStrongLook } from '@/lib/strongLook';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
@@ -134,6 +134,13 @@ import { useAlive } from '@/lib/useAlive';
 /** Readiness dots: 16 per row, one dot per song (scaled down past 48 songs). */
 const READINESS_COLS = 16;
 const READINESS_MAX = 48;
+/** Told apart by their shape, in the color of the words: lime is only for the action and what is live. */
+const READY_DOT = {
+  ready: 'bg-current',
+  learning: 'border-[1.5px] border-current',
+  suggested: 'bg-[var(--dot-mid)]',
+  other: 'bg-current opacity-20',
+};
 
 const ReadinessDots: React.FC<{ ready: number; learning: number; suggested: number; total: number }> = ({ ready, learning, suggested, total }) => {
   const scale = total > READINESS_MAX ? READINESS_MAX / total : 1;
@@ -141,13 +148,11 @@ const ReadinessDots: React.FC<{ ready: number; learning: number; suggested: numb
   const r = Math.round(ready * scale);
   const l = Math.round(learning * scale);
   const s = Math.round(suggested * scale);
-  const colors = Array.from({ length: n }).map((_, i) =>
-    i < r ? 'var(--accent)' : i < r + l ? 'currentColor' : i < r + l + s ? 'var(--dot-mid)' : 'color-mix(in srgb, currentColor 18%, transparent)',
-  );
+  const looks = Array.from({ length: n }).map((_, i) => READY_DOT[i < r ? 'ready' : i < r + l ? 'learning' : i < r + l + s ? 'suggested' : 'other']);
   return (
     <div className="grid gap-y-2.5 justify-between" style={{ gridTemplateColumns: `repeat(${READINESS_COLS}, 10px)` }} aria-hidden>
-      {colors.map((c, i) => (
-        <span key={i} className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: c }} />
+      {looks.map((look, i) => (
+        <span key={i} className={cn('w-2.5 h-2.5 rounded-full', look)} />
       ))}
     </div>
   );
@@ -250,6 +255,8 @@ type OwnAsk = SpotAsk & { id: string };
 /** The last one opened: left and opened again by hand, the Repertoire doesn't open it once more. */
 let openedAsk = 0;
 
+const SET_KEY_DONE = 'bw-set-key-changed';
+
 export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose, onCreateBand, soonSetlists }) => {
   const t = useT();
   const { selectedBand, bands, isAdmin, refreshBands, loading: bandsLoading } = useBand();
@@ -351,6 +358,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const [setPageOpen, setSetPageOpen] = useState(false);
   const [goesOn, setGoesOn] = useState(setlistGoesOn);
   const setPage = setPageOpen && practice?.page ? practice : null;
+  /** The setlist's page goes over what is open, but never over its own song: Resume brings back both, the song first. */
+  const songInFront = useRef(false);
+  songInFront.current = !!setPage;
+  const raiseSetlist = useCallback((el: HTMLElement | null) => {
+    if (!songInFront.current) raiseAboveOpenPanes(el);
+  }, []);
   const closeSetPage = () => {
     closePracticePage();
     setSetPageOpen(false);
@@ -389,7 +402,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     window.addEventListener(PRACTICE_PAGE, show);
     return () => {
       window.removeEventListener(PRACTICE_PAGE, show);
-      closePracticePage();
+      closePracticePage(true);
     };
   }, []);
   useEffect(() => {
@@ -1843,12 +1856,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           <ReadinessDots ready={stats.ready} learning={stats.learning} suggested={stats.suggested} total={stats.totalSongs} />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {[
-              { label: t('Ready'), value: stats.ready, color: 'var(--accent)' },
-              { label: t('Learning'), value: stats.learning, color: 'currentColor' },
-              { label: t('Suggested'), value: stats.suggested, color: 'var(--dot-mid)' },
+              { label: t('Ready'), value: stats.ready, look: READY_DOT.ready },
+              { label: t('Learning'), value: stats.learning, look: READY_DOT.learning },
+              { label: t('Suggested'), value: stats.suggested, look: READY_DOT.suggested },
             ].map((l) => (
               <span key={l.label} className="flex items-center gap-2 bw-label-sm">
-                <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: l.color }} aria-hidden />
+                <span className={cn('w-2.5 h-2.5 rounded-full', l.look)} aria-hidden />
                 {l.label} {l.value}
               </span>
             ))}
@@ -1883,6 +1896,22 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const showSetKey = (rowId: string, key: string | null) => {
     setEditorBlocks((prev) => prev.map((b) => (b.songs.some((x) => x.rowId === rowId) ? { ...b, songs: b.songs.map((x) => (x.rowId === rowId ? { ...x, key } : x)) } : b)));
     keyInPractice(rowId, key);
+  };
+  // Said until it has been done once on this device: the framed keys are buttons to see.
+  const [keyChanged, setKeyChanged] = useState(() => {
+    try {
+      return localStorage.getItem(SET_KEY_DONE) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const noteKeyChanged = () => {
+    setKeyChanged(true);
+    try {
+      localStorage.setItem(SET_KEY_DONE, '1');
+    } catch {
+      // Private mode: only for this visit.
+    }
   };
   const saveSetKey = useSetKeySaver(showSetKey, (rowId, key) => {
     // The copy kept for offline says it too.
@@ -2225,11 +2254,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             <IconButton label={t('Play {title}', { title: song.title })} size="sm" icon={<Play />} disabled={!canPlay} onClick={() => handlePlaySong(song, true)} />
                             <button type="button" onClick={() => openSongRow(song, false)} data-testid="rep-song-row" className="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-left active:opacity-70">
                               <span className="flex-1 min-w-0 flex flex-col gap-1.5">
-                                <span className="line-clamp-2 [overflow-wrap:anywhere] [font-family:var(--font-display)] font-bold text-[20px] leading-[1.15] tracking-[-0.02em]">{song.title}</span>
-                                <span className="flex items-center gap-1.5 min-w-0 bw-label-xs text-muted-foreground">
-                                  {(song.status === 'suggested' || song.status === 'learning') && <span className="shrink-0 text-foreground">{song.status === 'suggested' ? t('Suggested') : t('Learning')} ·</span>}
-                                  <SongFacts row artist={song.artist} songKey={song.key} bpm={song.bpm} />
-                                </span>
+                                <span className={SONG_TITLE}>{song.title}</span>
+                                <SongFactsRow before={song.status === 'suggested' ? t('Suggested') : song.status === 'learning' ? t('Learning') : null} artist={song.artist} songKey={song.key} bpm={song.bpm} />
                                 {mine && <SongStateLine links={linksOf(song.id)} song={song} />}
                                 <RowState state={rowState(song.id)} />
                               </span>
@@ -2415,7 +2441,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         song={keyRow ? songsById.get(keyRow.songId) ?? null : null}
         inSet={keyRow ? keyInRow(keyRow.rowId) : null}
         set={keyRow?.name ?? ''}
-        onChange={(key) => keyRow && saveSetKey(keyRow.rowId, keyInRow(keyRow.rowId), key)}
+        onChange={(key) => {
+          if (!keyRow) return;
+          noteKeyChanged();
+          saveSetKey(keyRow.rowId, keyInRow(keyRow.rowId), key);
+        }}
         onClose={() => setKeyRow(null)}
       />
       {/* Part U · U2.4: tapping a song opens its page (a pane beside the list on tablets and the open Duo). */}
@@ -2423,6 +2453,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         key={pick}
         song={setPage ? setSong : viewMode === 'songs' ? openSong : null}
         setlist={setSong ? inSetlist : null}
+        over={setPage ? editingSetlistId : null}
         waiting={waitingFor}
         practise={!!cameFor?.practise && cameFor.id === openSongId}
         isAdmin={isAdmin}
@@ -2812,13 +2843,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             exit={{ x: '100%' }}
             transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
             ref={setlistPaneRef}
+            data-under-song={setPage ? '' : undefined}
             className="bw-pane-detail fixed inset-0 z-[80] bg-background text-foreground flex flex-col"
             style={{
               overscrollBehaviorX: 'none',
               touchAction: 'pan-y',
             }}
           >
-            <span ref={raiseAboveOpenPanes} hidden aria-hidden />
+            <span ref={raiseSetlist} hidden aria-hidden />
             {setlistEditorLoading ? (
               <div className="flex-1 flex items-center justify-center">
                 <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
@@ -2853,7 +2885,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     }
                   />
 
-                  <div className="px-4 pt-6 pb-8 flex flex-col gap-6 max-w-2xl mx-auto w-full">
+                  <div className={cn('px-4 pb-8 flex flex-col gap-6 max-w-2xl mx-auto w-full', strongSet ? 'pt-3' : 'pt-6')}>
                     {editMode && (
                       <PillField
                         label={t('Setlist name')}
@@ -2923,7 +2955,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           )}
                         </Card>
                       )}
-                      {songPages && canEditThis && !editMode && editorRows.length > 0 && (
+                      {songPages && canEditThis && !editMode && editorRows.length > 0 && !(strongSet && keyChanged) && (
                         <p className="bw-body-sm text-muted-foreground">{t('Tap a key to change it only here.')}</p>
                       )}
                       {/* The sets as blocks, the same as in a gig (SetBlocks). */}
@@ -2978,7 +3010,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                                 <span className="bw-label-sm text-muted-foreground min-w-5 shrink-0 tabular-nums">{number}</span>
                               )}
                               <span data-setlist-row={item.rowId} className="flex-1 min-w-0 flex flex-col">
-                                <span className={cn('bw-body-md text-foreground truncate', item.uid === practicedRow && 'font-semibold')}>{song?.title || t('Untitled song')}</span>
+                                <span className={strongSet ? SONG_TITLE : cn('bw-body-md text-foreground truncate', item.uid === practicedRow && 'font-semibold')}>{song?.title || t('Untitled song')}</span>
                                 <span className="bw-label-xs text-muted-foreground truncate mt-1">{song?.artist || t('Unknown artist')}</span>
                                 {fromSite?.id === editingSetlistId && item.rowId && fromSite.notes.has(item.rowId) && (
                                   <span className="bw-body-sm text-muted-foreground mt-1 [overflow-wrap:anywhere]">{fromSite.notes.get(item.rowId)}</span>

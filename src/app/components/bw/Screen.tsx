@@ -321,14 +321,15 @@ function useRoomToPin(on: boolean) {
 /**
  * A hyphenated word in a title ("year-end", "sound-check") stays whole: the
  * browser would otherwise break after the hyphen on a narrow screen and leave
- * "END" alone on the next line. Other words still wrap. Only plain-string
+ * "END" alone on the next line. Other words still wrap. A word wider than the
+ * whole line (large text) breaks: nothing runs off the screen. Only plain-string
  * titles are touched; a node is the caller's own markup.
  */
 export const keepHyphenatedWhole = (title: React.ReactNode): React.ReactNode => {
   if (typeof title !== 'string' || !/\p{L}-\p{L}/u.test(title)) return title;
   return title.split(/(\S*\p{L}-\p{L}\S*)/u).map((part, i) =>
     i % 2 === 1 ? (
-      <span key={i} className="whitespace-nowrap">
+      <span key={i} className="inline-block max-w-full">
         {part}
       </span>
     ) : (

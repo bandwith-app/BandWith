@@ -161,3 +161,19 @@ export async function playOnPage(app: App) {
   await openSongMenus(app);
   await expect(pagePlay(app)).toHaveAttribute('data-play', 'playing', { timeout: 20_000 });
 }
+
+/** The players a finger can reach now, the song page's or the small one (a covered page's isn't one): which song, and whether it sounds. */
+export const playersOnScreen = (app: App) =>
+  app.page.evaluate((pause) => {
+    const reached = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      const hit = r.width && r.height ? document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) : null;
+      return !!hit && el.contains(hit);
+    };
+    return [...document.querySelectorAll('[data-song-transport], .bw-mini-player')].filter(reached).map((el) => {
+      const page = el.closest('[data-testid="song-page"]');
+      return page
+        ? { song: page.querySelector('h1')?.textContent ?? '', sounds: !!page.querySelector('[data-main-row] [data-play="playing"]') }
+        : { song: el.querySelector('.bw-label-md')?.textContent ?? '', sounds: [...el.querySelectorAll('button')].some((b) => b.getAttribute('aria-label') === pause) };
+    });
+  }, app.t('Pause'));

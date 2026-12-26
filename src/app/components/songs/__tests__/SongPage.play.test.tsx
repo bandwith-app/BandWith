@@ -202,6 +202,8 @@ describe('with nothing to listen to', () => {
     const { p } = show();
     press();
     expect(page().querySelector('[data-song-count]')!.textContent).toContain('Count-in · 120 BPM');
+    // One card, also while the menu that had Play goes away.
+    expect(page().querySelectorAll('[data-song-count]')).toHaveLength(1);
     expect(away()).toBe(true);
     wait(50);
     expect(lit().join()).toContain('Harbor lights');
