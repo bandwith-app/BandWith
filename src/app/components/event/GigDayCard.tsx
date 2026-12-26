@@ -107,7 +107,8 @@ export const GigDayCard: React.FC<{
           </PillButton>
         )}
         {steps.length > 1 && (
-          <ol className="grid gap-2" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
+          // All on one line; with the phone's text enlarged as many as fit whole: an hour is never cut.
+          <ol className="grid gap-x-2 max-[359px]:gap-x-1 gap-y-3" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(max(calc(3.75rem * var(--bw-text-scale, 1)), calc((100% - ${(steps.length - 1) * 8}px) / ${steps.length} - 1px)), 1fr))` }}>
             {steps.map((s) => {
               const past = s.at <= now;
               return (
@@ -127,8 +128,9 @@ export const GigDayCard: React.FC<{
           </ol>
         )}
       </div>
-      <div {...spot('details', null, 'venue')} data-spot-around className={cn('border-t border-border py-2.5 flex items-center gap-3', long && 'flex-wrap', !bare && 'mx-4')}>
-        <span className="flex-1 min-w-0 flex flex-col gap-1">
+      <div {...spot('details', null, 'venue')} data-spot-around className={cn('border-t border-border py-2.5 flex flex-wrap items-center gap-3', !bare && 'mx-4')}>
+        {/* The name keeps room for its words; the way there goes under it, on the whole line, when both don't fit. */}
+        <span className="flex-[999_1_min(calc(8rem*var(--bw-text-scale,1)),calc(100%-2.5rem))] min-w-0 flex flex-col gap-1">
           <span className="[font-family:var(--font-display)] font-bold text-[19px] leading-[1.1] tracking-[-0.02em] [overflow-wrap:anywhere]">{venue ? venue.name : t('No venue yet')}</span>
           {venue?.address && (
             <span {...spot('details', null, 'address')} className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere] select-text">
@@ -148,12 +150,12 @@ export const GigDayCard: React.FC<{
           </button>
         )}
         {venue ? (
-          <PillButton size="md" fullWidth={false} variant="dark" className={cn('shrink-0 min-h-11', long && 'basis-full')} onClick={onDirections}>
+          <PillButton size="md" fullWidth={false} variant="dark" className={cn('grow shrink-0 min-h-11', long && 'basis-full')} onClick={onDirections}>
             {t('Directions')}
             <ArrowUpRight className="w-4 h-4" aria-hidden />
           </PillButton>
         ) : onEditVenue ? (
-          <PillButton size="md" fullWidth={false} variant="dark" className="shrink-0 min-h-11" onClick={onEditVenue}>
+          <PillButton size="md" fullWidth={false} variant="dark" className="grow shrink-0 min-h-11" onClick={onEditVenue}>
             {t('Add a venue')}
           </PillButton>
         ) : null}

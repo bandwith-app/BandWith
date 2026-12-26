@@ -1736,7 +1736,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
   // The month opens and closes here; who's free is about these days too.
   const dayTools = (
-    <div className={cn('flex items-center gap-2', short ? 'justify-end' : 'justify-between pt-1')}>
+    <div className={cn('flex flex-wrap items-center gap-2', short ? 'justify-end' : 'justify-between pt-1')}>
         {!beside && <PillButton
           variant="outline"
           size="sm"
@@ -1750,7 +1750,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           {monthOpen ? t('One week') : t('Full month')}
         </PillButton>}
         {whoBand && whoMembers.length >= 2 && (
-          <PillButton variant="outline" size="sm" fullWidth={false} icon={<Users className="w-4 h-4" />} onClick={() => openWho(pickedDay && pickedDay >= todayStr ? pickedDay : todayStr)} data-testid="open-who-is-free">
+          <PillButton variant="outline" size="sm" fullWidth={false} icon={<Users className="w-4 h-4 max-[340px]:hidden" />} onClick={() => openWho(pickedDay && pickedDay >= todayStr ? pickedDay : todayStr)} data-testid="open-who-is-free">
             {t("Who's free")}
           </PillButton>
         )}
