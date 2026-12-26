@@ -39,7 +39,7 @@
 -- 107 → 337, 108 → 337, 308 → 337, 325 → 337, 327 → 337, 330 → 337,
 -- 078 → 338, 207 → 338, 212 → 338,
 -- 170 → 339, 178 → 339, 198 → 339, 223 → 339, 235 → 339,
--- 188 → 340, 330 → 340.
+-- 188 → 340, 330 → 340, 266 → 342.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -59,7 +59,7 @@ SELECT v.fn AS function,
                    FROM pg_proc p
                   WHERE p.pronamespace = 'public'::regnamespace AND p.proname = v.fn), false) AS ok
 FROM (VALUES
-  -- 2.0 (323-340): most of these change a line or two in the live bodies, and leave the rest as it was:
+  -- 2.0 (323-342): most of these change a line or two in the live bodies, and leave the rest as it was:
   -- the marker is that line, and the rows further down of the same functions say that the earlier lines stay.
   -- 326 creates the functions of My songs; 333, 334 and 335 change some: 326 or 327 run again alone would
   -- bring their first bodies back. One of these false: run 333, 334, 335, 336 and 337 again, in this order.
@@ -307,7 +307,8 @@ FROM (VALUES
   -- 245's (245 → 261, hard): the six-argument one checks the stored option, and both say so in a line.
   -- 264 re-creates both from 261's (261 → 264, hard): a price, and the quote's tax and deposit.
   -- 266 re-creates both from 264's (264 → 266, hard): the page's date and times are the quote's.
-  ('bw_quote_link_respond', '266', '183, 187, 245, 261, 264', '266: the page''s date and times must still be the quote''s.'),
+  -- 342 puts a line in the live one (266 → 342, hard: it raises when the line can't go in).
+  ('bw_quote_link_respond', '342', '183, 187, 245, 261, 264, 266', 'PERFORM public.bw_quote_tell_apart(v_link.quote_id); -- 342'),
   -- 264 (Codex delta 12-17) re-creates 253's booked subs (active members only) and 254's three
   -- payout notices (the gig's currency): 253 → 264 and 254 → 264, hard (its guard raises without them).
   ('bw_event_booked_subs', '264', '253', 'OR (public.bw_is_band_member(v_band, auth.uid())'),

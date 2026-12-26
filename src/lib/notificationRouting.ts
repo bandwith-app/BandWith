@@ -68,6 +68,8 @@ function notificationFocus(kind: string, d: Record<string, unknown>, target: Not
   }
   if (target.screen === 'quotes' && target.quoteId) {
     if (kind === 'quote_accepted' || kind === 'quote_declined') return spotOf('quote', 'answer');
+    // 342: their yes couldn't be taken, the gig has another date or time: the card with that step.
+    if (d.kind === 'gig_apart') return spotOf('quote', 'match');
     if (kind === 'quote_message') return spotOf('quote', 'message');
     if (kind === 'quote_viewed') return spotOf('quote', 'viewed');
     return undefined;

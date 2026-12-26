@@ -649,7 +649,9 @@ marker(m, f, txt) AS (VALUES
   ('339', 'bw_keep_nights', 'v_from := greatest(v_from, p_day - 2800);'),
   ('339', 'bw_trg_event_member_nights', 'ELSIF ''declined'' IN (v_old, v_new) THEN'),
   ('339', 'bw_trg_event_nights', 'PERFORM public.bw_keep_nights(OLD, v_users, v_joined, NULL, v_day,'),
-  ('339', 'bw_trg_band_member_nights', 'CASE WHEN TG_OP = ''DELETE'' THEN v_day ELSE ''infinity''::date END);')
+  ('339', 'bw_trg_band_member_nights', 'CASE WHEN TG_OP = ''DELETE'' THEN v_day ELSE ''infinity''::date END);'),
+  ('342', 'bw_quote_tell_apart', 'DO UPDATE SET state = excluded.state, told_at = now() WHERE t.state <> excluded.state;'),
+  ('342', 'bw_quote_apart_text', '"de":"{name} möchte annehmen"')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -786,7 +788,8 @@ source(m, pr) AS (VALUES
   ('337', '#814'),
   ('338', '#814'),
   ('339', '#814'),
-  ('340', '#814')
+  ('340', '#814'),
+  ('342', '#814')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1666,6 +1669,14 @@ FROM (VALUES
           AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_save_setlist_songs(uuid,jsonb,text,jsonb)'), 'EXECUTE'), false)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_save_setlist_songs(uuid,jsonb,text,jsonb)'), 'EXECUTE'), true),
           'bw_save_setlist_songs reads and gives back each song''s key, signed-in users only'),
+  -- 342 (2.0): a client's yes refused because the gig has another date or time than its quote tells the band's admins, once.
+  ('342', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'PERFORM public.bw_quote_tell_apart(v_link.quote_id); -- 342') > 0)
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_quote_tell_apart(uuid)'), 'EXECUTE'), true)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_tell_apart(uuid)'), 'EXECUTE'), true)
+          AND EXISTS (SELECT 1 FROM pg_class c WHERE c.oid = to_regclass('public.quote_apart_told') AND c.relrowsecurity)
+          AND NOT coalesce(has_table_privilege('authenticated', to_regclass('public.quote_apart_told'), 'SELECT, INSERT, UPDATE, DELETE'), true)
+          AND NOT coalesce(has_table_privilege('anon', to_regclass('public.quote_apart_told'), 'SELECT, INSERT, UPDATE, DELETE'), true),
+          'a line in bw_quote_link_respond, functions bw_quote_tell_apart and bw_quote_apart_text (no app calls them), table quote_apart_told (closed)'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

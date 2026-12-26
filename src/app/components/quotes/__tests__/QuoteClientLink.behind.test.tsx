@@ -16,6 +16,7 @@ vi.mock('@/lib/services/quoteLinks', async (orig) => ({
   getQuoteGigSchedule: mocks.days,
 }));
 
+import { askSpot, clearSpot, spotScope } from '@/lib/spotlight';
 import { QuoteClientLink } from '../QuoteClientLink';
 import { askWhenOpen } from '@/lib/askAboutChange';
 import { buildClientQuoteSnapshot } from '@/lib/services/quoteLinks';
@@ -90,6 +91,16 @@ describe('its gig was moved on its own page', () => {
     expect(written.event_date).toBe('2027-01-23');
     // The hours are the same: not written.
     expect('event_time_start' in written).toBe(false);
+  });
+
+  it('told that the client wants to accept (342): it opens with that step lit', async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    mocks.state.mockResolvedValue(state());
+    mocks.days.mockResolvedValue({ date: '2027-01-23', start: '20:00:00', end: null, status: 'pending' });
+    askSpot({ kind: 'quote', id: 'match' }, { scope: quote.id });
+    render(<div {...spotScope(quote.id)}><QuoteClientLink quote={quote} onSend={() => {}} /></div>);
+    await waitFor(() => expect(document.querySelector('[data-spotlight]')?.textContent).toContain('Use the gig’s date'), { timeout: 4000 });
+    clearSpot();
   });
 
   it('only the hours', async () => {
