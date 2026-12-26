@@ -19,6 +19,7 @@ describe('quoteTurn: one state, one next step', () => {
     ['a question from the client', { status: 'NEGOTIATING' }, { question: 'Until when?' }, 'turn', 'question', 'reply'],
     ['expired with nobody answering', { validUntil: '2026-11-14' }, {}, 'turn', 'expired', 'renew'],
     ['changed after it went out', {}, { changed: true }, 'turn', 'changed', 'update'],
+    ['its gig moved', {}, { gigApart: true, changed: true }, 'turn', 'gig_apart', 'match'],
     ['its link turned off', {}, { linkOff: true }, 'turn', 'link_off', 'link'],
     ['moved to another client', {}, { newClient: true }, 'turn', 'new_client', 'send'],
     ['sent', {}, {}, 'waiting', 'sent', 'remind'],
@@ -68,7 +69,7 @@ describe('quoteTurn: one state, one next step', () => {
   });
 
   it('no next step ever promises a payment', () => {
-    for (const step of ['send', 'reply', 'update', 'renew', 'link', 'remind', 'gig', 'deposit', 'balance'] as const) {
+    for (const step of ['send', 'reply', 'update', 'renew', 'link', 'match', 'remind', 'gig', 'deposit', 'balance'] as const) {
       expect(quoteStepLabel({ group: 'turn', state: 'sent', step }, t)).not.toMatch(/\bpay\b/i);
     }
     expect(quoteStepLabel(turn({ status: 'ACCEPTED' }, { gig: 'confirmed', depositReceived: false }), t)).toBe('Mark as received');

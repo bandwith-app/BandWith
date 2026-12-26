@@ -116,6 +116,9 @@ const deviceLanguages = (): readonly string[] => {
   }
 };
 
+/** The device's own region (en-US → US). */
+export const deviceRegion = (): string | null => regionOf(deviceLanguages()[0] ?? '') ?? null;
+
 /**
  * The currency of the device's region, for an account with no band (no band
  * currency to show): en-US → USD, it-IT → EUR, en-GB → GBP, de-CH → CHF.
@@ -147,7 +150,7 @@ const EURO_ZONES = new Set([
 const POUND_ZONES = new Set(['Europe/London', 'Europe/Belfast', 'Europe/Guernsey', 'Europe/Isle_of_Man', 'Europe/Jersey']);
 const FRANC_ZONES = new Set(['Europe/Zurich', 'Europe/Vaduz']);
 
-const deviceZone = (): string | null => {
+export const deviceZone = (): string | null => {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || null;
   } catch {
@@ -184,6 +187,8 @@ export const currencyName = (code: CurrencyCode): string => {
 
 let activeCode: CurrencyCode = 'EUR';
 let activeBandId: string | null = null;
+/** The band on screen. */
+export const activeBand = (): string | null => activeBandId;
 const listeners = new Set<() => void>();
 
 const isCurrency = (code: unknown): code is CurrencyCode =>

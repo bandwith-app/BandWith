@@ -94,6 +94,8 @@ export interface ExportLabels {
   /** "Closed by the admin": the column appears only when a payout was closed without "Received". */
   closed: string;
   agreed: string;
+  /** In "agreed", for a sub booked with no fee. */
+  noFee: string;
   w9: string;
   reaches1099: string;
   yes: string;
@@ -522,7 +524,7 @@ export function yearEndCsv(pack: YearEndPack, l: ExportLabels, currency: string,
     member ? amount(m.due) : null,
     ...(waiting ? [member ? amount(m.unconfirmed) : null] : []),
     ...(closed ? [member ? amount(m.closed) : null] : []),
-    member ? null : amount(m.agreed),
+    member ? null : m.agreed > 0 ? amount(m.agreed) : l.noFee,
     code,
   ];
   const body = pack.payees.flatMap((p) => {

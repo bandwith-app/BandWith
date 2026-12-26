@@ -7,6 +7,8 @@ import { findEventConflicts } from '@/lib/eventConflicts';
 import type { EventData } from '@/app/components/dashboard/EventCard';
 import { formatDayShort, formatTime12 } from './format';
 import { useT } from '@/lib/i18n';
+import type { PaidGap } from '@/lib/paidAmount';
+import { setRestPaid } from '@/lib/services/gigPayment';
 import { userMessage } from '@/lib/userError';
 
 /* Personal gig (Figma 23:993): privacy note, band-event conflict, paid toggle. */
@@ -98,10 +100,14 @@ export const ScheduleConflictCard: React.FC<{
 export const PaidToggleRow: React.FC<{
   eventId?: string;
   initial?: 'pending' | 'partial' | 'paid';
+  /** Paid, then its fee changed (338): what is still to collect, or how much was paid. */
+  gap?: PaidGap | null;
+  money?: (n: number) => string;
+  onHowMuch?: () => void;
   onSaved?: () => void;
-}> = ({ eventId, initial, onSaved }) => {
+}> = ({ eventId, initial, gap, money = String, onHowMuch, onSaved }) => {
   const t = useT();
-  const [paid, setPaid] = useState(initial === 'paid');
+  const [paid, setPaid] = useState(initial === 'paid' && !gap?.owed);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -110,11 +116,14 @@ export const PaidToggleRow: React.FC<{
     setPaid(next);
     setSaving(true);
     setError(null);
-    const { data, error: upErr } = await supabase
-      .from('events')
-      .update({ payment_status: next ? 'paid' : 'pending' })
-      .eq('id', eventId)
-      .select('id');
+    // What was still open of a raised fee: only that part came in today.
+    const { data, error: upErr } = next && gap?.owed
+      ? await setRestPaid(eventId).then(({ error: e }) => ({ data: e ? null : [eventId], error: e as Parameters<typeof userMessage>[0] }))
+      : await supabase
+          .from('events')
+          .update({ payment_status: next ? 'paid' : 'pending' })
+          .eq('id', eventId)
+          .select('id');
     setSaving(false);
     if (upErr || !data?.length) {
       setPaid(!next);
@@ -130,6 +139,18 @@ export const PaidToggleRow: React.FC<{
         <span className="bw-body-md text-muted-foreground">{t('Paid')}</span>
         <Toggle checked={paid} onCheckedChange={change} disabled={!eventId || saving} aria-label={t('Paid')} />
       </label>
+      {gap && (
+        <p className="bw-body-sm text-muted-foreground">
+          {gap.owed
+            ? t('{paid} paid, {rest} still to collect', { paid: money(gap.paid), rest: money(gap.owed) })
+            : t('{paid} was marked as paid, the price is now {price}.', { paid: money(gap.paid), price: money(gap.price) })}
+        </p>
+      )}
+      {gap?.unsettled && onHowMuch && (
+        <PillButton variant="outline" size="md" fullWidth={false} onClick={onHowMuch}>
+          {t('Say how much was paid')}
+        </PillButton>
+      )}
       {error && (
         <p role="alert" className="bw-body-sm text-destructive">
           {error}

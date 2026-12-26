@@ -105,6 +105,21 @@ describe('158 · "Mark as sent" says so, with Undo', () => {
   });
 });
 
+// Dec 26: the phone's time was written on the open quote; a clock ahead then kept it from following the server.
+it('not marked as sent: the open quote still follows what the server says next', async () => {
+  const at = (iso: string, over = {}) => ({ ...row, updated_at: iso, ...over }) as unknown as DbQuote;
+  mocks.sendQuote.mockResolvedValue({ data: null, error: new Error('offline') });
+  const page = (r: DbQuote, focus?: string) => <QuotesExpanded bandId={BAND} onClose={vi.fn()} realQuotes={[r]} onShowToast={vi.fn()} focusQuoteId={focus} onFocusConsumed={vi.fn()} />;
+  const view = render(page(at(new Date(Date.now() - 60 * 60_000).toISOString()), QUOTE));
+  await act(async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Mark as sent' }));
+  });
+  expect(screen.getByTestId('detail').getAttribute('data-status')).toBe('DRAFT');
+  // Another admin sends it: the server's time, behind this phone's.
+  await act(async () => view.rerender(page(at(new Date(Date.now() - 30 * 60_000).toISOString(), { status: 'sent' }))));
+  expect(screen.getByTestId('detail').getAttribute('data-status')).toBe('SENT');
+});
+
 describe('159 · a quote that is gone says so', () => {
   it('a notification about a deleted quote: "This quote was deleted.", with See all quotes', async () => {
     mocks.getQuote.mockResolvedValue({ data: null, error: { code: 'PGRST116', message: 'JSON object requested, multiple (or no) rows returned' } });

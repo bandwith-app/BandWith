@@ -9,6 +9,7 @@
  */
 import { supabase } from '@/lib/supabase';
 import { newLocalId } from '@/lib/sessionUser';
+import { tellPriceSaved } from '@/lib/paidAmount';
 import { updateEvent } from './events';
 import { isMissingRpc, saveEventLineup, type LineupRow } from './eventMemberMoney';
 
@@ -168,5 +169,7 @@ export async function sendFeeSave(eventId: string, save: FeeSave, fees: Record<s
   }
   if (data === 0) return { kind: 'stale' };
   // Anything else (an empty reply from something in between) says nothing about the save: sent again.
-  return data === 1 || data === 2 ? { kind: 'saved' } : { kind: 'noAnswer', error: new Error('No answer to the fee save') };
+  if (data !== 1 && data !== 2) return { kind: 'noAnswer', error: new Error('No answer to the fee save') };
+  if ('fee' in fees) tellPriceSaved(eventId);
+  return { kind: 'saved' };
 }

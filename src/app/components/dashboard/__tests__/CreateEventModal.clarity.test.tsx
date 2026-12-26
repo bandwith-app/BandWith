@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, render, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 
 const band = vi.hoisted(() => ({ isAdmin: true }));
 vi.mock('@/lib/BandContext', () => ({
@@ -46,6 +46,7 @@ vi.mock('@/lib/wizardDrafts', async (orig) => ({
 
 import { CreateEventModal } from '../CreateEventModal';
 import { gigNextStepText } from '@/lib/gigNextStep';
+import { reportNetworkStatus } from '@/lib/offline/networkState';
 
 // Gig wizard clarity (owner, Dec 15): a title
 // from the venue instead of "New gig", what happens next before Create gig,
@@ -103,6 +104,14 @@ describe('before Create', () => {
     expect(screen.getByTestId('gig-next-step').textContent).toBe(
       "2 musicians get a notification and say if they’re in. Each musician sees only their own fee.",
     );
+  });
+
+  it('with no signal: saved here, the musicians are told later, as New rehearsal says', () => {
+    render(<CreateEventModal onClose={vi.fn()} onCreate={vi.fn()} draft={draftAt(2, { selectedMembers: ['bm-me', 'bm-2', 'bm-3'] }) as any} currentUserId="me" bandMembers={roster} />);
+    act(() => reportNetworkStatus(false));
+    expect(screen.getByTestId('gig-next-step').textContent).toBe('No signal: it’s saved on this device. 2 members get a notification when you’re back online. Each musician sees only their own fee.');
+    act(() => reportNetworkStatus(true));
+    expect(screen.getByTestId('gig-next-step').textContent).toContain('get a notification and say if they’re in.');
   });
 
   it('an untitled gig is named after its venue, never "New gig"', async () => {

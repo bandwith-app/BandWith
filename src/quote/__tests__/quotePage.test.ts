@@ -142,13 +142,15 @@ describe('quote page: consent is given on one version (#9)', () => {
     (document.getElementById('acc-check') as HTMLInputElement).checked = true;
     button(S.accept).click();
     await vi.advanceTimersByTimeAsync(0);
-    expect(app().textContent).toContain('The band is updating this quote.');
+    // True also when no new version is on its way (the gig was moved and nobody touched the quote).
+    expect(app().textContent).toContain('This quote can’t be accepted right now.');
+    expect(app().textContent).not.toContain('will be here soon');
     expect(app().textContent).not.toContain(S.staleTitle);
 
     current = base({ version: 2, quote: { ...base().quote, date: '2027-01-23' } });
     await vi.advanceTimersByTimeAsync(30_000);
     expect(app().textContent).toContain(S.staleTitle);
-    expect(app().textContent).not.toContain('The band is updating this quote.');
+    expect(app().textContent).not.toContain('can’t be accepted right now');
     expect((document.getElementById('acc-name') as HTMLInputElement).value).toBe('Emma Carter');
   });
 

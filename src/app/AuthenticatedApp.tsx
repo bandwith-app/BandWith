@@ -297,6 +297,9 @@ import { HoldNoteSheet } from "@/app/components/answers/HoldNoteSheet";
 import { sendHoldAnswer } from "@/lib/sendHoldAnswer";
 import { withoutGone } from "@/lib/heldDeletes";
 import { GIG_PAID_CHANGED } from "@/lib/services/gigPayment";
+import { readAmount } from '@/lib/paidAmount';
+import { askWhenOpen } from '@/lib/askAboutChange';
+import { PaidPriceHost } from '@/app/components/money/PaidPriceSheet';
 import { UNDO_MS, scheduleDelete } from "@/lib/deferredDelete";
 import { clockRange } from "@/lib/clock";
 import type { AnswerSeen } from "@/lib/inboxAnswerSeen";
@@ -427,6 +430,9 @@ const eventToEventItem = (event: Event): EventItem => {
     parentEventId: (event as any).parent_event_id || undefined,
     cancelled: isCancelledStatus(event.status) || undefined,
     paymentStatus: event.payment_status || undefined,
+    paidAmount: readAmount(event.paid_amount),
+    paidLaterAmount: readAmount(event.paid_later_amount),
+    keptAmount: readAmount(event.kept_amount),
     depositAmount: event.deposit_amount ?? undefined,
     depositPaid: event.deposit_paid ?? undefined,
     dressCode: event.dress_code || undefined,
@@ -7102,6 +7108,8 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       <MapsChooserHost />
       <ModerationHost userId={user?.id} />
       <UnsentTextSheet userId={user?.id} />
+      {/* A paid gig's price was changed: what the difference is, right after the save. */}
+      <PaidPriceHost gigOf={(id) => masterEventsList?.find((e) => e.id === id)} />
       {/* Paid plans P3b: the limit prompt, for every screen. */}
       <PlanLimitSheet
         bandId={realBand?.id ? String(realBand.id) : null}
@@ -7489,7 +7497,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
               }}
             />
           )}
-          {showContracts && realBand && isAdminOfBand(realBand.id) && <ContractsView key="contracts" onBack={closeContracts} bandId={realBand.id} prefill={contractPrefill} openForEvent={contractForEvent} stageUnits={stageUnitsFor(realBand)} />}
+          {showContracts && realBand && isAdminOfBand(realBand.id) && <ContractsView key="contracts" onBack={closeContracts} bandId={realBand.id} prefill={contractPrefill} openForEvent={contractForEvent} stageUnits={stageUnitsFor(realBand)} onAskClient={(quoteId) => { askWhenOpen(quoteId); closeContracts(); closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }} />}
           {showTodos && realBand && (
             <BandTodosView
               key="band-todos"

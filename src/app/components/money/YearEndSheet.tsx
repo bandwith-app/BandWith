@@ -159,6 +159,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     unconfirmed: t('Sent, not received yet'),
     closed: t('Closed by the admin'),
     agreed: t('Agreed (money sent to subs is not recorded)'),
+    noFee: t('No fee set'),
     w9: t('W-9 on file'),
     reaches1099: t('At or over the 1099-NEC threshold'),
     yes: t('Yes'),
@@ -316,7 +317,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                               {member ? gigsText(p.gigs) : `${t('Sub')} · ${gigsText(p.gigs)}`}
                             </span>
                           </span>
-                          {!onlyOther && <span className="bw-label-md shrink-0 tabular-nums">{money(member ? p.paid : p.agreed)}</span>}
+                          {!onlyOther && (!member && !(p.agreed > 0) ? <span className="bw-body-sm text-muted-foreground shrink-0">{t('No fee set')}</span> : <span className="bw-label-md shrink-0 tabular-nums">{money(member ? p.paid : p.agreed)}</span>)}
                         </div>
                         {!onlyOther && (
                           <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">

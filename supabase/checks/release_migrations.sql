@@ -355,7 +355,7 @@ marker(m, f, txt) AS (VALUES
   ('232', 'bw_band_invitations', 'THEN left(split_part(bi.email, ''@'', 1), 2) || ''•••@'' || split_part(bi.email, ''@'', 2)'),
   ('233', 'bw_trg_quote_notification_text', 'AND public.bw_is_band_admin(q.band_id, NEW.user_id);'),
   ('233', 'bw_deputy_request_reply', 'SELECT * INTO v_row FROM public.deputy_requests WHERE token = p_token FOR UPDATE;'),
-  ('235', 'bw_live_pack_mark_stale', 'AND coalesce(e.event_date, e.date) >= current_date - 1'),
+  ('235', 'bw_live_pack_mark_stale', 'OR (p_song_id IS NOT NULL AND e.setlist_id IS NOT NULL AND EXISTS ('),
   ('235', 'bw_trg_live_pack_stale_song', 'WHERE o -> k IS DISTINCT FROM n -> k'),
   ('241', 'bw_billing_apply', 'OR (a.last_event_at = v_at AND a.status = ''ended'' AND v_status <> ''ended'')) THEN'),
   ('243', 'bw_billing_apply', 'AND (o.payer_user_id::text = ANY (COALESCE(v_from, ''{}'')) OR o.provider_customer_id = ANY (COALESCE(v_from, ''{}'')))'),
@@ -636,7 +636,9 @@ marker(m, f, txt) AS (VALUES
   ('337', 'bw_song_updated_write', 'AND g.status IN (''accepted'', ''accepted_edited'') AND g.reviewed_at > p_since - interval ''1 minute'')'),
   ('337', 'bw_song_news_text', 'L’ha suggerito {who} e ora è nel repertorio.'),
   ('337', 'bw_song_notice_flush', 'HAVING max(w.queued_at) <= now() - interval ''2 minutes'' OR min(w.first_at) <= now() - interval ''10 minutes'''),
-  ('338', 'bw_trg_event_paid_amount', 'greatest(NEW.deposit_amount, (SELECT max(l.deposit_received_amount) FROM public.quote_links l')
+  ('338', 'bw_trg_event_paid_amount', 'greatest(NEW.deposit_amount, (SELECT max(l.deposit_received_amount) FROM public.quote_links l'),
+  ('339', 'bw_event_night_from', 'p_rule -> ''skip_dates'' ? to_char(p_first, ''YYYY-MM-DD'') THEN p_first + 1 ELSE p_from END'),
+  ('339', 'bw_event_nights', 'WHILE v_night <= p_to AND cardinality(v_nights) < 400 LOOP')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -771,7 +773,8 @@ source(m, pr) AS (VALUES
   ('335', '#814'),
   ('336', '#814'),
   ('337', '#814'),
-  ('338', '#814')
+  ('338', '#814'),
+  ('339', '#814')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1624,6 +1627,16 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_money_overview' AND strpos(src, 'g.paid_later_on BETWEEN') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_statement' AND strpos(src, 'AND em.paid_at IS NOT NULL') > 0),
           'columns paid_amount, paid_later_amount, paid_later_on, kept_amount on events (no grant to read them), kept by a trigger of its own; a line more in three live bodies'),
+  -- 339 (2.0): a repeating rehearsal after its first night: the offline copies look at its next night, the member numbers count each one.
+  ('339', to_regprocedure('public.bw_event_nights(date, boolean, jsonb, date, date)') IS NOT NULL
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_event_night_from(date, boolean, jsonb, date)'), 'EXECUTE'), true)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_window_events' AND strpos(src, 'bw_event_night_from') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_queue' AND strpos(src, 'bw_event_night_from') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_mark_stale' AND strpos(src, 'bw_event_night_from') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_invite_row' AND strpos(src, '''night''') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_invite_sweep' AND strpos(src, 'later_night') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_stats' AND strpos(src, 'bw_event_nights') > 0),
+          'functions bw_event_night_from and bw_event_nights, not callable by users; a line or two more in five live-pack bodies and in bw_member_stats'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

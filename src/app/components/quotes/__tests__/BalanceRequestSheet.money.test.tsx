@@ -29,6 +29,8 @@ const link = {
   sent_at: '2027-04-01T10:00:00Z', first_viewed_at: null, responded_at: null, accepted_name: 'Jordan Lee', accepted_version: 1,
   decline_reason: null, revoked_at: null, balance: null, balance_version: 0, balance_at: null, balance_sent_at: null, balance_paid_at: null,
 };
+const accepted = vi.hoisted(() => ({ apart: [] as unknown[] }));
+vi.mock('@/lib/services/acceptedVersion', () => ({ acceptedView: async () => ({ patch: {}, apart: accepted.apart }) }));
 vi.mock('@/lib/services/quoteLinks', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/quoteLinks')>()),
   // As the server: after a publish the link carries its token and balance version (Codex r9 #6 checks them).
@@ -103,6 +105,16 @@ describe('BalanceRequestSheet: other payments and preview', () => {
     expect(await screen.findByText(/Enter an amount/)).toBeTruthy();
     const send = screen.getAllByRole('button').find((x) => /send by email/i.test(x.textContent || ''));
     expect(send?.hasAttribute('disabled')).toBe(true);
+  });
+
+  it('a price changed after the client’s yes is said before the balance goes, with the way to ask them', async () => {
+    accepted.apart = [{ fact: 'price', client: '€2,000', quote: '€3,000' }];
+    const ask = vi.fn();
+    render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" onAskClient={ask} />);
+    expect(await screen.findByText('The client accepted €2,000. This balance is worked out from €3,000.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ask the client about the change' }));
+    expect(ask).toHaveBeenCalled();
+    accepted.apart = [];
   });
 
   it('Preview publishes nothing to the client: a draft with its key', async () => {

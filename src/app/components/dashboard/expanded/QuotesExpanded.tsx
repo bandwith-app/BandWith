@@ -58,13 +58,14 @@ import {
   gigFromAcceptedQuote,
   undoQuoteSent,
 } from '@/lib/services/quotes';
-import { asAccepted } from '@/lib/services/acceptedVersion';
+import { acceptedTerms } from '@/lib/services/contractStart';
+import { askWhenOpen } from '@/lib/askAboutChange';
 import { clearQuoteConfirmFailed, markQuoteConfirmFailed } from '@/lib/quoteConfirmFailures';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from '@/lib/services/quoteLinks';
 import { rememberSend } from '@/lib/unfinishedSends';
 import { shareStepAfterEdit } from '@/lib/quoteUpdateStep';
 import { LINEUP_BY_HAND, clearLineupOwed, clearQuoteHoldFailed, lineupOwed, markLineupOwed, markQuoteHoldFailed, quoteHoldFailed } from '@/lib/quoteHoldFailed';
-import { quoteContractTerms } from '@/lib/contractForm';
+import type { QuoteTerms } from '@/lib/contractForm';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import type { ContractPrefill } from '@/app/views/ContractsView';
 import { useBand } from '@/lib/BandContext';
@@ -781,7 +782,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   };
   const handleSendQuote = async (quote: Quote) => {
     const before: Partial<MockQuote> = { status: quote.status as QuoteStatus, sentAt: quote.sentAt };
-    setQuoteStatus(quote.id, { status: 'SENT' as QuoteStatus, updatedAt: new Date().toISOString() });
+    // Never this phone's time as `updatedAt`: a clock ahead would keep the open quote from following the server's.
+    setQuoteStatus(quote.id, { status: 'SENT' as QuoteStatus });
 
     const { data, error } = await sendQuoteDB(quote.id);
     if (error || !data) {
@@ -1131,16 +1133,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     onOpenEvent?.(data.eventId);
   };
 
-  const handlePrepareContract = async (saved: Quote) => {
-    // 2.0: the contract says what the client accepted, not a change made meanwhile.
-    let quote: Quote;
-    try {
-      quote = await asAccepted(saved);
-    } catch {
-      notify(t('Couldn’t read what the client accepted. Try again.'), 'error');
-      return;
-    }
-    setSelectedQuote(null);
+  const handlePrepareContract = async (quote: Quote) => {
     // 12-20 review L4: a deposit already recorded on the gig (#306) is the one the contract states.
     let recorded: number | null = null;
     if (quote.convertedToEventId) {
@@ -1152,6 +1145,15 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         /* the quote's own deposit then */
       }
     }
+    // 2.0: the contract says what the client accepted, not a change made meanwhile.
+    let fromQuote: QuoteTerms;
+    try {
+      fromQuote = await acceptedTerms(quote, recorded);
+    } catch {
+      notify(t('Couldn’t read what the client accepted. Try again.'), 'error');
+      return;
+    }
+    setSelectedQuote(null);
     onPrepareContract?.({
       eventId: quote.convertedToEventId || null,
       eventName: quote.eventName || quote.eventTitle || '',
@@ -1160,7 +1162,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
       clientEmail: quote.clientEmail || '',
       eventDate: quote.eventDate || '',
       // 12-20 #165: the fee, deposit, place and cancellation the client accepted.
-      fromQuote: quoteContractTerms(quote, recorded),
+      fromQuote,
     });
   };
 
@@ -1612,6 +1614,12 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 quote={sharingQuote}
                 kind={sharingKind}
                 autoSendEmail={sharingAutoSend}
+                onAskClient={(id) => {
+                  const q = quotes.find((x) => x.id === id);
+                  if (!q) return;
+                  askWhenOpen(id);
+                  openQuote(q);
+                }}
                 bandId={currentBandId || bandId || 'default'}
                 bandName={selectedBand?.name || 'Band'}
                 onOpenBandSettings={onOpenBandSettings ? () => onOpenBandSettings() : undefined}

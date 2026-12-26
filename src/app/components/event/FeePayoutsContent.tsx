@@ -1,4 +1,5 @@
 import React from 'react';
+import type { PaidGap } from '@/lib/paidAmount';
 import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { AlertTriangle, ArrowUpRight, Check, FileText, Lock, Pencil, Plus, X } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
@@ -70,7 +71,20 @@ export const FeePayoutsContent: React.FC<{
    * an accepted quote; with none, `onMarkPaid` and `onUndo` record it here. Absent: nothing to pay
    * (no fee set, or a gig that is not booked).
    */
-  client?: { paid: boolean; onBalance?: () => void; onMarkPaid?: () => void; onUndo?: () => void; busy?: boolean; offline?: boolean } | null;
+  client?: {
+    paid: boolean;
+    onBalance?: () => void;
+    onMarkPaid?: () => void;
+    onUndo?: () => void;
+    /** Marked paid, then the price changed (338): what was paid, and what is still to collect. */
+    gap?: PaidGap | null;
+    /** The rest came in. */
+    onRest?: () => void;
+    /** More than the price is on record: opens "How much did the client pay?". */
+    onHowMuch?: () => void;
+    busy?: boolean;
+    offline?: boolean;
+  } | null;
   /** Admins: the client has not paid the gig in full, nobody can be paid yet. */
   locked?: boolean;
   /** The rows could not be read again: they stay, and nothing is paid or confirmed from them. */
@@ -165,6 +179,9 @@ export const FeePayoutsContent: React.FC<{
   expenseError,
 }) => {
   const t = useT();
+  // An amount left empty is saved as 0: the words, never "$0" or a minus before nothing.
+  const noFee = <span className="bw-body-sm text-muted-foreground shrink-0">{t('No fee set')}</span>;
+  const subsTotal = subs.reduce((n, s) => n + s.fee, 0);
   const expenseLabels = useExpenseLabels();
   // Review L8: ids for the kind and amount the expense button is described by.
   const rowIds = React.useId();
@@ -239,9 +256,18 @@ export const FeePayoutsContent: React.FC<{
             <span className="flex flex-col gap-1 min-w-0">
               <span className="bw-label-xs text-muted-foreground">{t('The client')}</span>
               <span className="flex items-center gap-2 bw-label-md">
-                <StatusDot tone={client.paid ? 'yes' : 'wait'} />
-                {client.paid ? t('Paid') : t('Not paid yet')}
+                <StatusDot tone={client.paid && !client.gap?.owed && !client.gap?.unsettled ? 'yes' : 'wait'} />
+                {!client.paid
+                  ? t('Not paid yet')
+                  : client.gap?.owed
+                    ? t('{paid} paid, {rest} still to collect', { paid: formatMoney(client.gap.paid), rest: formatMoney(client.gap.owed) })
+                    : client.gap?.unsettled
+                      ? t('Not settled')
+                      : t('Paid')}
               </span>
+              {!!client.gap && !client.gap.owed && (
+                <span className="bw-body-sm text-muted-foreground">{t('{paid} was marked as paid, the price is now {price}.', { paid: formatMoney(client.gap.paid), price: formatMoney(client.gap.price) })}</span>
+              )}
             </span>
             {client.onBalance ? (
               <PillButton variant={client.paid || gigAhead ? 'outline' : 'primary'} size="md" fullWidth={false} onClick={client.onBalance}>
@@ -262,7 +288,13 @@ export const FeePayoutsContent: React.FC<{
               )
             )}
           </span>
-          {client.offline && !client.onBalance ? (
+          {/* The price changed after the payment: the difference is said here until an admin answers. */}
+          {(client.gap?.owed || client.gap?.unsettled) && (
+            <PillButton variant={gigAhead ? 'outline' : 'primary'} size="md" fullWidth={false} disabled={client.offline} loading={client.busy} onClick={client.gap.owed ? client.onRest : client.onHowMuch}>
+              {client.gap.owed ? t('Mark the rest as paid') : t('Say how much was paid')}
+            </PillButton>
+          )}
+          {client.offline && (!client.onBalance || client.gap) ? (
             <span className="bw-body-sm text-muted-foreground">{t('Needs internet: you’re offline.')}</span>
           ) : (
             lockedNow && !gigAhead && !allSent && withShare.length > 0 && (
@@ -385,7 +417,7 @@ export const FeePayoutsContent: React.FC<{
                     </span>
                   </div>
                   <span className="flex items-center gap-2 shrink-0 ml-auto">
-                    {!m.feeNotRead && <span className="bw-label-md">{formatMoney(m.fee)}</span>}
+                    {!m.feeNotRead && (noShare ? noFee : <span className="bw-label-md">{formatMoney(m.fee)}</span>)}
                     {paidSupported && !noShare && !m.feeNotRead && !paidLine && !payButton && <PaidBadge paid={paid} ahead={gigAhead} />}
                     {ownSent && (
                       // The one thing to do when nobody else waits for money; else "Mark all as sent" is, at the bottom.
@@ -468,7 +500,7 @@ export const FeePayoutsContent: React.FC<{
       {isAdmin && subs.length > 0 && (
         <div className="flex flex-col gap-2" data-testid="gig-subs">
           <span className="bw-label-xs text-muted-foreground pt-1">
-            {t('SUBS · {count}', { count: subs.length })} · {formatMoney(subs.reduce((n, s) => n + s.fee, 0))}
+            {[t('SUBS · {count}', { count: subs.length }), subsTotal > 0 && formatMoney(subsTotal)].filter(Boolean).join(' · ')}
           </span>
           <div className={LIST}>
           {subs.map((s) => (
@@ -477,7 +509,7 @@ export const FeePayoutsContent: React.FC<{
                 <span className={PERSON_NAME}>{s.name}</span>
                 <span className="bw-body-sm text-muted-foreground break-words">{s.role ? t('Sub · {role}', { role: s.role }) : t('Sub')}</span>
               </span>
-              <span className="bw-label-md tabular-nums shrink-0">−{formatMoney(s.fee)}</span>
+              {s.fee > 0 ? <span className="bw-label-md tabular-nums shrink-0">−{formatMoney(s.fee)}</span> : noFee}
             </div>
           ))}
           </div>
@@ -508,7 +540,7 @@ export const FeePayoutsContent: React.FC<{
                       : expenseLabels[(e.category || 'OTHER').toUpperCase() as keyof typeof expenseLabels] ?? e.category}
                   </span>
                 </span>
-                <span id={amountId} className="bw-label-md tabular-nums shrink-0">−{formatMoney(e.amount)}</span>
+                <span id={amountId} className="bw-label-md tabular-nums shrink-0">{e.amount > 0 ? '−' : ''}{formatMoney(e.amount)}</span>
               </>
             );
             return (
