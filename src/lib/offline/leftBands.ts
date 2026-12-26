@@ -99,17 +99,21 @@ export async function noteLent(userId: string, before: readonly SongLink[], now:
   if (!lent.length) return false;
   const saved = await cachedAudio(lent.map(([ref]) => ref));
   await noteAudioBands(userId, lent.filter(([ref]) => saved.has(ref)));
-  const swaps = before.flatMap((l): [string, string][] => {
+  const swaps = before.flatMap((l) => {
     const was = l.files?.audio_url;
-    const is = now.find((n) => n.id === l.id)?.files?.audio_url;
-    return was && is && is !== was ? [[was, is]] : [];
+    const link = now.find((n) => n.id === l.id);
+    const is = link?.files?.audio_url;
+    return link && was && is && is !== was ? [{ link, was, is }] : [];
   });
   if (!swaps.length) return false;
   await changeReplacedAudio(userId, (all) => {
-    for (const [was, is] of swaps) {
-      delete all[is]; // back to one it had: that one is the recording again
-      for (const old of Object.keys(all)) if (all[old] === was) all[old] = is;
-      if (saved.has(was)) all[was] = is;
+    for (const { link, was, is } of swaps) {
+      // Kept by link, so one song's recording never stands in for another's; one another link still plays starts anew.
+      const shared = now.some((n) => n.id !== link.id && n.files?.audio_url === was);
+      const olds = new Set([was, ...(shared ? [] : (all[link.id]?.was ?? []))]);
+      olds.delete(is); // back to one it had: that one is the recording again
+      if (olds.size) all[link.id] = { songs: [link.song_id, link.source_song_id].filter((s): s is string => !!s), was: [...olds], is };
+      else delete all[link.id];
     }
   });
   return true;
@@ -222,24 +226,32 @@ if (typeof window !== 'undefined')
     if (now) void cachedAudio(now.refs).then((here) => here.size && whenQuiet(now.userId)).catch(() => undefined);
   });
 
-/** Of the recordings replaced, those that can go: the new one is here, or no song kept here plays either. `lost`: not here any more. */
-async function replacedReady(userId: string): Promise<{ all: Record<string, string>; ready: Set<string>; lost: string[] }> {
-  const all = await replacedAudio(userId);
-  const olds = Object.keys(all);
+/** Of the recordings replaced, those that can go: the new one is here, or no song kept here plays either. `forget`: the ones gone that nothing kept asks for. */
+async function replacedReady(userId: string): Promise<{ olds: Set<string>; ready: Set<string>; forget: (gone?: string) => Promise<void> }> {
+  const all = Object.values(await replacedAudio(userId));
+  const olds = new Set(all.flatMap((r) => r.was));
   const ready = new Set<string>();
-  if (!olds.length) return { all, ready, lost: [] };
-  const here = await cachedAudio([...olds, ...Object.values(all)]);
-  const lost = olds.filter((old) => !here.has(old));
-  const waiting = olds.filter((old) => here.has(old) && !here.has(all[old]));
-  if (waiting.length) {
-    const keys = await listOfflineKeys(`bw:${userId}:`, { strict: true });
-    // My songs' links not kept here: nothing says the song is gone.
-    const played = keys.some((k) => k.endsWith(':song_links')) ? await recordingsKept(keys) : null;
-    if (played) for (const old of waiting) if (!played.has(old) && !played.has(all[old])) ready.add(old);
-  }
-  for (const old of olds) if (here.has(old) && here.has(all[old])) ready.add(old);
-  awaited = { userId, refs: waiting.filter((old) => !ready.has(old)).map((old) => all[old]) };
-  return { all, ready, lost };
+  if (!all.length) return { olds, ready, forget: async () => undefined };
+  const here = await cachedAudio([...olds, ...all.map((r) => r.is)]);
+  const keys = await listOfflineKeys(`bw:${userId}:`, { strict: true });
+  // My songs' links not kept here: nothing says the song is gone.
+  const played = keys.some((k) => k.endsWith(':song_links')) ? await recordingsKept(keys) : null;
+  const done = (old: string, is: string) => here.has(is) || (!!played && !played.has(old) && !played.has(is));
+  // On more than one link: every one of them is done with it.
+  for (const old of olds) if (here.has(old) && all.every((r) => r.is !== old && (!r.was.includes(old) || done(old, r.is)))) ready.add(old);
+  awaited = { userId, refs: all.filter((r) => !here.has(r.is) && r.was.some((old) => here.has(old))).map((r) => r.is) };
+  const forget = (gone?: string) => {
+    if (gone) here.delete(gone);
+    return changeReplacedAudio(userId, (now) => {
+      for (const [id, r] of Object.entries(now)) {
+        // Read again since: one not looked at here stays.
+        const was = r.was.filter((old) => !olds.has(old) || here.has(old) || !played || played.has(old));
+        if (was.length) now[id] = { ...r, was };
+        else delete now[id];
+      }
+    });
+  };
+  return { olds, ready, forget };
 }
 
 let last: Promise<unknown> = Promise.resolve();
@@ -257,8 +269,8 @@ async function clear(userId: string, missing: readonly string[]): Promise<string
   if (isDemoMode) return [];
   const waiting = (await getOfflineItemStrict<string[]>(pendingKey(userId))) ?? [];
   const wanted = [...new Set([...waiting, ...missing])];
-  const { all: replaced, ready, lost } = await replacedReady(userId);
-  if (lost.length) await changeReplacedAudio(userId, (all) => lost.forEach((ref) => delete all[ref]));
+  const { olds, ready, forget } = await replacedReady(userId);
+  await forget();
   if (!wanted.length && !ready.size) return [];
   if (wanted.length > waiting.length) await setOfflineItem(pendingKey(userId), wanted);
   const still = async () => {
@@ -289,14 +301,14 @@ async function clear(userId: string, missing: readonly string[]): Promise<string
     // Nobody of mine has it, and it isn't of someone this doesn't know about (a gig I sit in on).
     const nobody = !users.length && !notSent.includes(ref) && listed[ref].every((b) => goes.has(b) || places.has(b));
     // Replaced, and the new one isn't here yet: it is what plays offline, unless only the band left had it.
-    const plays = ref in replaced && !ready.has(ref) && listed[ref].some((b) => !goes.has(b));
+    const plays = olds.has(ref) && !ready.has(ref) && listed[ref].some((b) => !goes.has(b));
     const may = nobody && !plays && (!folder || goes.has(folder) || ready.has(ref));
     if (may && !(await still())) return [];
     if (may && !(await removeSavedAudio(ref))) {
       listed[ref].filter((b) => goes.has(b)).forEach((b) => stuck.add(b));
       continue;
     }
-    if (may || ready.has(ref)) await changeReplacedAudio(userId, (all) => void delete all[ref]);
+    if (may && olds.has(ref)) await forget(ref);
     await changeAudioBands(userId, (all) => {
       const stay = [...new Set([...(all[ref] ?? []).filter((b) => !goes.has(b)), ...users, ...(folder && !goes.has(folder) ? [folder] : [])])];
       if (may || !stay.length) delete all[ref];

@@ -125,7 +125,7 @@ describe('mini player and Google Drive links', () => {
     await playTrack(track, DRIVE);
     expect(ft.downloadFile).not.toHaveBeenCalled();
     heard.error();
-    expect(state().error).toMatch(/Google Drive doesn't let/);
+    await vi.waitFor(() => expect(state().error).toMatch(/Google Drive doesn't let/));
     expect(state().error).not.toMatch(/Anyone with the link/);
   });
 
@@ -133,7 +133,7 @@ describe('mini player and Google Drive links', () => {
     native.on = false;
     await playTrack(track, 'https://1drv.ms/u/s!AbCdEf');
     heard.error();
-    expect(state().error).toMatch(/OneDrive/);
+    await vi.waitFor(() => expect(state().error).toMatch(/OneDrive/));
     expect(state().error).toMatch(/Anyone with the link/);
   });
 });
