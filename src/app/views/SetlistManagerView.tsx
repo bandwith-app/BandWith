@@ -85,6 +85,7 @@ import { SONG_GONE, SONG_NOT_ON_PHONE, SONG_NOT_READ } from '@/lib/practiceOpen'
 import { useSongPageV2 } from '@/lib/songPageV2';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
 import { ownKeyOf, setShift } from '@/lib/songPage/setKeys';
+import { givePlayerDock } from '@/lib/playerDock';
 import { SetGlance } from '@/app/components/songs/reading/SetGlance';
 import { useSetKeySaver } from '@/app/components/songs/reading/useSetKeySaver';
 import { KeyTag, DotLine, SetKeySheet, SongLine, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
@@ -361,6 +362,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const setPage = setPageOpen && practice?.page ? practice : null;
   /** The setlist's page goes over what is open, but never over its own song: Resume brings back both, the song first. */
   const songInFront = useRef(false);
+  const undock = useRef<(() => void) | null>(null);
   songInFront.current = !!setPage;
   const raiseSetlist = useCallback((el: HTMLElement | null) => {
     if (!songInFront.current) raiseAboveOpenPanes(el);
@@ -1466,7 +1468,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- looked at once, with the lists just read
   }, [returned, lastRead]);
   // Android Back and Escape leave the editor for the library, not the library itself.
-  useSystemBack(!!editingSetlistId, requestCloseSetlistEditor);
+  // Its song's page, in front of it, closes first: brought back by Resume, the setlist can come after it and be asked before.
+  useSystemBack(!!editingSetlistId, () => {
+    if (setPage) return closeSongPage();
+    return requestCloseSetlistEditor();
+  });
   // A song row's menu is the top layer: Back and Escape close just the menu.
 
   /**
@@ -1807,6 +1813,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // This setlist is the one being practiced (owner, 12-22: its button looked as if nothing had started):
   // the button pauses and resumes it, and its song is marked. Played to its end, it starts over.
   const running = !!practice && !practice.done && !!editingSetlistId && practice.setlistId === editingSetlistId ? practice : null;
+  // While it plays, its page's bar is the player itself (MiniPlayer): one Pause, not two. Not under its song's page.
+  const dockId = songPages && running && !setPage ? editingSetlistId : null;
+  const playerDock = useCallback((el: HTMLElement | null) => {
+    undock.current?.();
+    undock.current = el && dockId ? givePlayerDock(el, dockId) : null;
+  }, [dockId]);
   // Changed and saved while it is practiced: it goes on in the new order (from the next song, if the one playing was taken out).
   const practicedId = running && !editMode && editorLoadedId === editingSetlistId ? editingSetlistId : null;
   useEffect(() => {
@@ -2677,6 +2689,10 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         overline={editingSetlistName.trim() || t('Setlist')}
         zIndex={120}
         actions={[
+          // While it plays the bar is the player's, and Edit is here.
+          ...(running && songPages && !editMode && canEditThis && !editorLoadFailed
+            ? [{ key: 'edit', label: t('Edit setlist'), icon: <Pencil />, onSelect: () => setSetlistEditing(true) }]
+            : []),
           {
             key: 'export',
             label: t('Export setlist as PDF'),
@@ -3044,8 +3060,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   <div className="bw-setlist-bar shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
                     {/* Not loaded, not deleted, not exported: said while reading too. */}
                     {editorError && <div className="max-w-2xl mx-auto w-full pb-3"><FormError>{editorError}</FormError></div>}
-                    <div className="max-w-2xl mx-auto w-full flex items-center gap-3">
-                      {editorSongs.length > 0 && running && (
+                    {running && songPages && <div ref={playerDock} data-player-dock className="max-w-2xl mx-auto w-full" />}
+                    <div className={cn('max-w-2xl mx-auto w-full flex items-center gap-3', running && songPages && !editorLoadFailed && 'hidden')}>
+                      {editorSongs.length > 0 && running && !songPages && (
                         <PillButton
                           className="flex-1"
                           variant={practicePlays ? 'dark' : 'primary'}
