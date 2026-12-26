@@ -1303,6 +1303,13 @@ html[data-keyboard="open"] .bw-poll-cta {
   .bw-rep-find > .bw-rep-kind {
     flex: none;
   }
+  /* As wide as its words: "My songs" is never cut, the search takes what is left. */
+  .bw-rep-find > [role='tablist'] {
+    flex: 0 1 auto;
+  }
+  .bw-rep-find > :last-child {
+    min-width: 140px;
+  }
 }
 
 /* ── Voice parts in the lyrics (plan "live offline & tempo" §5) ─────────────
