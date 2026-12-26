@@ -90,6 +90,7 @@ import { readSongCount, createSetlist, deleteSetlist } from "@/lib/services/song
 import { loadedAfterMove, saveExistingGigSetlist, SetlistConflictError } from "@/lib/services/gigSetlistSave";
 import { updateLinkedQuoteEvent, linkedQuoteSaveToast } from "@/lib/services/linkedQuoteEvent";
 import { readRefusedLiveOps, LIVE_REFUSED_EVENT, keepRefused } from "@/lib/liveOutbox";
+import { keyWhy } from "@/app/components/settings/RefusedLiveChanges";
 import { changedMeanwhile, eventChangeText, notSavedOnGig, refusedEventChange, setEventTitles, setlistNotSavedOnGig } from "@/lib/offline/droppedEventChange";
 import { diffSetlist, entriesFromRows, type SetlistChange } from "@/lib/setlistChanges";
 import { notifySetlistSaved } from "@/lib/services/setlistNotify";
@@ -321,7 +322,8 @@ import { MapsChooserHost } from '@/app/components/ui/MapsLink';
 import { PlanLimitSheet } from '@/app/components/plans/PlanLimitSheet';
 import { personName, personFirstName, personInitials } from "@/lib/personName";
 import { directChatName } from "@/lib/formerMember";
-import { t, useLocale, dateName, intlLocale, clockTime } from "@/lib/i18n";
+import { t, useLocale, dateName, intlLocale } from "@/lib/i18n";
+import { chatListTime } from "@/lib/chatListTime";
 import { syncEventTasks, withTaskClientIds, type EventTaskDraft } from "@/lib/services/eventTasks";
 import { findTodoOn, haveTodoOn } from "@/lib/services/myTodos";
 import { listTodoDrafts, formTaskDrafts } from '@/lib/todos';
@@ -763,6 +765,13 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
       // Fees or a lineup the server refused, with no room to keep them there: they wait on this device.
       if (d?.kind === 'eventChange' && d.full) {
         setSaveToast({ message: t('Too many unsaved changes: review them in {place}. Your gig change waits on this device until there’s room.', { place }), type: 'error', action: review });
+        return;
+      }
+      // A setlist's key (330) the server didn't take: the setlist shows the one it has.
+      if (d?.kind === 'setKey') {
+        const key = readRefusedLiveOps(user?.id).filter((o) => o.kind === 'setKey').pop();
+        const why = key && keyWhy(key, t);
+        if (why) setSaveToast({ message: why, type: 'error' });
         return;
       }
       if (d?.kind !== 'gigSetlist') return;
@@ -3157,17 +3166,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         .toUpperCase() || "C";
 
       const lastTime = chat.last_message?.created_at ? new Date(chat.last_message.created_at) : new Date(chat.created_at);
-      const diffMs = Date.now() - lastTime.getTime();
-      const diffMins = Math.floor(diffMs / 60000);
-      const diffHours = Math.floor(diffMs / 3600000);
-      const diffDays = Math.floor(diffMs / 86400000);
-
-      let timeStr = t("now");
-      if (diffDays > 7) timeStr = lastTime.toLocaleDateString(intlLocale(), { month: "short", day: "numeric" });
-      else if (diffDays > 1) timeStr = dateName(lastTime, { weekday: 'short' });
-      else if (diffDays === 1) timeStr = t("Yesterday");
-      else if (diffHours > 0) timeStr = clockTime(lastTime);
-      else if (diffMins > 0) timeStr = t("{count} min", { count: diffMins });
+      const timeStr = chatListTime(lastTime);
 
       const bandName = currentBandName || "";
       let subtitle = "";

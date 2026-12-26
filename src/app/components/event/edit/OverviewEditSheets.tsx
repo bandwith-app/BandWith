@@ -1161,7 +1161,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
                 })}
               </span>
               {match != null ? (
-                <PillButton size="sm" variant="white" fullWidth={false} onClick={() => { edited(); setExtra(match > 0 ? String(match) : ''); }}>
+                <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => { edited(); setExtra(match > 0 ? String(match) : ''); }}>
                   {t('Match the quote')}
                 </PillButton>
               ) : (

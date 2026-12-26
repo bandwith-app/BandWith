@@ -87,6 +87,7 @@ import { SONG_GONE, SONG_NOT_ON_PHONE, SONG_NOT_READ } from '@/lib/practiceOpen'
 import { useSongPageV2 } from '@/lib/songPageV2';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
 import { ownKeyOf, setShift } from '@/lib/songPage/setKeys';
+import { withMyKeys } from '@/lib/songPage/setKeyOutbox';
 import { givePlayerDock } from '@/lib/playerDock';
 import { SetGlance } from '@/app/components/songs/reading/SetGlance';
 import { useSetKeySaver } from '@/app/components/songs/reading/useSetKeySaver';
@@ -629,7 +630,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     if (kept && !answered && here()) {
       // Only where there is nothing yet: a list read since is newer than the copy.
       if (!has('songs')) setSongs(kept.songs);
-      if (!has('setlists')) setSetlists(kept.setlists);
+      // A key changed here meanwhile (330) is in it from the start.
+      if (!has('setlists')) setSetlists(kept.setlists.map((s) => (s.rows ? { ...s, rows: withMyKeys(s.rows, kept.savedAt) } : s)));
       listOf.current = { songs: bandId, setlists: bandId };
       setLoading(false);
     }
@@ -1236,7 +1238,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   // (a reprise) stays twice.
   function applyLoadedSetlist(setlistId: string, data: NonNullable<Awaited<ReturnType<typeof getSetlist>>['data']>) {
     setEditorLoadedId(setlistId);
-    const ordered = [...data.songs]
+    const ordered = withMyKeys(data.songs)
+      .slice()
       .sort((a, b) => ((a.set_number ?? 1) - (b.set_number ?? 1)) || (a.position - b.position) || String(a.id).localeCompare(String(b.id)));
     // Row by row, with who sings it: saved only over exactly this (188, Codex r6 M1).
     editorLoadedStateRef.current = {
@@ -1801,7 +1804,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   openSetFromRef.current = async (from) => {
     const { data } = await getSetlistOrKept(from.setlistId!);
     if (!alive.current) return;
-    const rows = (data?.songs ?? [])
+    const rows = withMyKeys(data?.songs ?? [])
       .slice()
       .sort((a, b) => (a.set_number ?? 1) - (b.set_number ?? 1) || a.position - b.position || String(a.id).localeCompare(String(b.id)))
       .flatMap((r) => {
@@ -1927,6 +1930,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const showSetKey = (rowId: string, key: string | null) => {
     setEditorBlocks((prev) => prev.map((b) => (b.songs.some((x) => x.rowId === rowId) ? { ...b, songs: b.songs.map((x) => (x.rowId === rowId ? { ...x, key } : x)) } : b)));
     keyInPractice(rowId, key);
+    // The copy kept for offline says it too.
+    setSetlists((prev) => {
+      const has = (sl: KeptSetlist) => sl.rows?.some((r) => r.id === rowId && (r.key ?? null) !== key);
+      return prev.some(has) ? prev.map((sl: KeptSetlist) => (has(sl) ? { ...sl, rows: sl.rows!.map((r) => (r.id === rowId ? { ...r, key } : r)) } : sl)) : prev;
+    });
   };
   // Said until it has been done once on this device: the framed keys are buttons to see.
   const [keyChanged, setKeyChanged] = useState(() => {
@@ -1944,11 +1952,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
       // Private mode: only for this visit.
     }
   };
-  const saveSetKey = useSetKeySaver(showSetKey, (rowId, key) => {
-    // The copy kept for offline says it too.
-    const keep = (rows: SetlistSong[] | undefined) => rows?.map((r) => (r.id === rowId ? { ...r, key } : r));
-    setSetlists((prev) => prev.map((sl) => ((sl as KeptSetlist).rows?.some((r) => r.id === rowId) ? ({ ...sl, rows: keep((sl as KeptSetlist).rows) } as Setlist) : sl)));
-  });
+  const { change: changeSetKey, sendNow: sendSetKey } = useSetKeySaver(showSetKey);
   const keyInRow = (rowId: string) => editorItems.find((x) => x.rowId === rowId)?.key ?? practice?.songs.find((x) => x.rowId === rowId)?.setKey ?? null;
   const inSetlist = useMemo<SongInSetlist | null>(() => {
     if (!setPage) return null;
@@ -2486,9 +2490,13 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         onChange={(key) => {
           if (!keyRow) return;
           noteKeyChanged();
-          saveSetKey(keyRow.rowId, keyInRow(keyRow.rowId), key);
+          const song = songsById.get(keyRow.songId);
+          changeSetKey({ rowId: keyRow.rowId, bandId: editorBandRef.current.id ?? selectedBand?.id, title: song?.title, set: keyRow.name, own: song ? ownKeyOf(song) : null }, keyInRow(keyRow.rowId), key);
         }}
-        onClose={() => setKeyRow(null)}
+        onClose={() => {
+          sendSetKey();
+          setKeyRow(null);
+        }}
       />
       {/* Part U · U2.4: tapping a song opens its page (a pane beside the list on tablets and the open Duo). */}
       <SongPage

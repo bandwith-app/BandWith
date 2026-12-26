@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const db = vi.hoisted(() => ({ rows: [] as Record<string, unknown>[], inserted: [] as Record<string, unknown>[], rpc: [] as Record<string, unknown>[] }));
 vi.mock('@/lib/supabase', () => {
   const from = (table: string) => ({
-    select: () => ({ eq: async () => ({ data: db.rows, error: null }) }),
+    select: () => ({ eq: async (c: string, v: string) => ({ data: c === 'id' ? db.rows.filter((r) => r.id === v) : db.rows, error: null }) }),
     insert: (x: unknown) => {
       if (table === 'setlist_songs') {
         db.inserted.push(...(x as Record<string, unknown>[]));
@@ -17,7 +17,8 @@ vi.mock('@/lib/supabase', () => {
         const hit = db.rows.filter((r) => r.id === id);
         hit.forEach((r) => Object.assign(r, patch));
         const answer = { data: hit.map((r) => ({ id: r.id })), error: null };
-        return Object.assign(Promise.resolve(answer), { select: async () => answer });
+        const written = { select: async () => answer };
+        return Object.assign(Promise.resolve(answer), written, { is: () => written, eq: () => written });
       },
     }),
   });
@@ -43,9 +44,9 @@ beforeEach(() => {
 
 describe('a key only for one setlist', () => {
   it('is written on its row; a row that is gone is not a save', async () => {
-    expect((await saveSetlistKey('r1', 'D')).error).toBeNull();
+    expect((await saveSetlistKey('r1', 'D', [null])).error).toBeNull();
     expect(db.rows[0].key).toBe('D');
-    expect((await saveSetlistKey('gone', 'D')).error).toBeTruthy();
+    expect((await saveSetlistKey('gone', 'D', [null])).error).toBeTruthy();
   });
 
   it('a copy has it, and a song without one never names the column', async () => {

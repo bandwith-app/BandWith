@@ -82,8 +82,6 @@ describe('no sheet in the app is black by itself', () => {
   const src = Object.fromEntries(files.map((f) => [f, fs.readFileSync(path.join(ROOT, f), 'utf8')]));
   /** Only Live asks for black. */
   const LIVE = /^components\/dashboard\/(Stage|countIn)/;
-  /** On their way in another branch (Dec 26): take them out when they are here. */
-  const LATER = new Set(['components/chat/DeleteChatSheet.tsx', 'components/chat/NewChatModal.tsx', 'views/BandMembersView.tsx']);
 
   it('tone="dark" only in Live', () => {
     const said = files.filter((f) => /<(BwSheet|ActionSheet|OptionsSheet|FormSheet)\b(?:(?!<)[\s\S])*?\btone="dark"/.test(src[f]) && !LIVE.test(f));
@@ -91,12 +89,12 @@ describe('no sheet in the app is black by itself', () => {
   });
 
   it('no sheet drawn by hand is black', () => {
-    const own = files.filter((f) => /^[^\n]*\bbw-(?:rail-sheet|sheet-card)\b[^\n]*\bbg-sheet\b/m.test(src[f]) && !LIVE.test(f) && !LATER.has(f));
+    const own = files.filter((f) => /^[^\n]*\bbw-(?:rail-sheet|sheet-card)\b[^\n]*\bbg-sheet\b/m.test(src[f]) && !LIVE.test(f));
     expect(own).toEqual([]);
   });
 
   it('nothing in a sheet turns dark on its own', () => {
-    const inside = files.filter((f) => !LIVE.test(f) && !LATER.has(f) && /<(BwSheet|ActionSheet|OptionsSheet|FormSheet)\b/.test(src[f]) && /className="dark /.test(src[f]));
+    const inside = files.filter((f) => !LIVE.test(f) && /<(BwSheet|ActionSheet|OptionsSheet|FormSheet)\b/.test(src[f]) && /className="dark /.test(src[f]));
     expect(inside).toEqual([]);
   });
 });

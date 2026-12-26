@@ -109,9 +109,9 @@ export const SetKeySheet: React.FC<{ song: SetKeySong | null; inSet: string | nu
       ]
     : [];
   return (
-    <BwSheet open={!!song} onClose={onClose} overline={s?.title} title={t('Key in this setlist')} zIndex={110} footer={<PillButton onClick={onClose}>{t('Done')}</PillButton>}>
+    <BwSheet open={!!song} onClose={onClose} overline={s?.title} title={t('Key in this setlist')} tone="light" zIndex={110} footer={<PillButton onClick={onClose}>{t('Done')}</PillButton>}>
       {s && (
-        <div className="dark text-foreground flex flex-col gap-4 pb-2" data-set-key-sheet>
+        <div className="flex flex-col gap-4 pb-2" data-set-key-sheet>
           {own ? (
             <>
               <div className="flex items-center justify-between gap-3 min-h-16 px-4 py-3 rounded-[16px] bg-card text-card-foreground">

@@ -17,8 +17,8 @@ import {
   type LiveOp,
   type RefusedLiveOp,
 } from '@/lib/liveOutbox';
-import { applyMyOrder, liveOutboxApi } from '@/lib/services/liveOutboxApi';
-import { actionAgain, actionLeave, actionWhy, refusedText } from '@/app/components/settings/RefusedLiveChanges';
+import { applyMyOrder, keyAgain, liveOutboxApi } from '@/lib/services/liveOutboxApi';
+import { actionAgain, actionLeave, actionWhy, keyCanGo, keyWhy, refusedText } from '@/app/components/settings/RefusedLiveChanges';
 import { sendMineAgain } from '@/lib/offline/mineAgain';
 import { sendActionAgain } from '@/lib/offline/keptActions';
 import { ClashVersions } from '@/app/components/event/edit/ChangedMeanwhileSheet';
@@ -60,7 +60,8 @@ const TAP_44 = "relative after:absolute after:-inset-y-1.5 after:inset-x-0 after
 
 /** The change as it was queued, without what the refused list added to it. */
 function asLiveOp(item: RefusedLiveOp): LiveOp | null {
-  if (item.kind !== 'note' && item.kind !== 'noteDelete' && item.kind !== 'marks' && item.kind !== 'suggestion' && item.kind !== 'order') return null;
+  if (item.kind !== 'note' && item.kind !== 'noteDelete' && item.kind !== 'marks' && item.kind !== 'suggestion' && item.kind !== 'order' && item.kind !== 'setKey') return null;
+  if (item.kind === 'setKey') return keyCanGo(item) ? keyAgain(item) : null;
   const { rid: _rid, why: _why, reason: _reason, ...op } = item as RefusedLiveOp & { kind: LiveOp['kind'] };
   return op as LiveOp;
 }
@@ -228,7 +229,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
           {refused.map((item) => {
             // The words to copy (none for a new order or a deleted note: the label says it).
             const words =
-              item.kind === 'note' || item.kind === 'marks' || item.kind === 'suggestion' || item.kind === 'gigSetlist' || item.kind === 'eventChange' || item.kind === 'repertoire' || item.kind === 'action'
+              item.kind === 'note' || item.kind === 'marks' || item.kind === 'suggestion' || item.kind === 'gigSetlist' || item.kind === 'eventChange' || item.kind === 'repertoire' || item.kind === 'action' || item.kind === 'setKey'
                 ? refusedText(item, t)
                 : '';
             const what =
@@ -274,8 +275,8 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
                     <ClashVersions clash={clash} />
                   </>
                 ) : words && <p className="bw-body [overflow-wrap:anywhere] whitespace-pre-wrap select-text">{words}</p>}
-                {actionWhy(item, t) ? (
-                  <span className="bw-body-sm text-sheet-foreground/80">{actionWhy(item, t)}</span>
+                {actionWhy(item, t) ?? keyWhy(item, t) ? (
+                  <span className="bw-body-sm text-sheet-foreground/80">{actionWhy(item, t) ?? keyWhy(item, t)}</span>
                 ) : changed ? (
                   <span className="bw-body-sm text-sheet-foreground/80">{t('Your new song order wasn’t saved. Someone changed the setlist.')}</span>
                 ) : theirs ? (
@@ -326,7 +327,7 @@ export const WaitingChangesTag: React.FC<{ userId?: string | null; stage?: boole
                       )}
                       {canRetry && (
                         <PillButton variant="outline" size="sm" fullWidth={false} className={TAP_44} loading={busy === rid} onClick={() => void tryAgain(item)}>
-                          {t('Try again')}
+                          {item.kind === 'setKey' && item.reason ? t('Use mine') : t('Try again')}
                         </PillButton>
                       )}
                       <PillButton variant="ghost" size="sm" fullWidth={false} className={TAP_44} disabled={busy === rid} onClick={() => remove(item)}>

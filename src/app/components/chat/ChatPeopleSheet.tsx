@@ -3,11 +3,12 @@ import { BwSheet } from '@/app/components/bw';
 import { LineupStatusTag } from '@/app/components/event/LineupSoFar';
 import type { LineupStatus } from '@/lib/lineupSoFar';
 import { useT } from '@/lib/i18n';
-import { cn } from '@/app/components/ui/utils';
 
 export interface ChatPerson {
   id: string;
   name: string;
+  /** Mine: "You" has none of its own. */
+  initials?: string;
   you?: boolean;
   admin?: boolean;
   online?: boolean;
@@ -23,14 +24,14 @@ const PersonRow: React.FC<{ person: ChatPerson; trailing?: React.ReactNode }> = 
   return (
     <li className="flex items-center gap-3 py-2.5 min-w-0">
       <span className="relative shrink-0" aria-hidden>
-        <span className="w-8 h-8 rounded-full flex items-center justify-center bw-label-xs bg-sheet-foreground text-sheet">
-          {initialsOf(person.name)}
+        <span className="w-8 h-8 rounded-full flex items-center justify-center bw-label-xs bg-foreground text-background">
+          {person.initials || initialsOf(person.name)}
         </span>
-        {person.online && <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-success ring-2 ring-sheet" />}
+        {person.online && <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-success ring-2 ring-background" />}
       </span>
       <span className="flex-1 min-w-0 truncate bw-body-md">
         <span className="font-semibold">{person.you ? t('You') : person.name}</span>
-        {person.admin && <span className="text-sheet-foreground/70"> · {t('Admin')}</span>}
+        {person.admin && <span className="text-muted-foreground"> · {t('Admin')}</span>}
         {person.online && <span className="sr-only"> · {t('Online')}</span>}
       </span>
       {trailing}
@@ -52,8 +53,8 @@ export const ChatPeopleSheet: React.FC<{
   const t = useT();
   const sorted = [...people].sort((a, b) => Number(!!b.you) - Number(!!a.you) || Number(!!b.admin) - Number(!!a.admin) || a.name.localeCompare(b.name));
   return (
-    <BwSheet open={open} onClose={onClose} title={t('People in this chat')} overline={chatName} zIndex={101}>
-      <ul className="flex flex-col divide-y divide-sheet-foreground/15" aria-label={t('People in this chat')}>
+    <BwSheet tone="light" open={open} onClose={onClose} title={t('People in this chat')} overline={chatName} zIndex={101}>
+      <ul className="flex flex-col divide-y divide-border" aria-label={t('People in this chat')}>
         {sorted.map((p) => (
           <PersonRow key={p.id} person={p} trailing={p.answer ? <LineupStatusTag status={p.answer} /> : null} />
         ))}
@@ -82,18 +83,18 @@ export const ReadBySheet: React.FC<{
     { key: 'waiting', title: t('Not delivered yet'), people: waiting },
   ];
   return (
-    <BwSheet open={open} onClose={onClose} title={t('Message info')} overline={overline} zIndex={102}>
+    <BwSheet tone="light" open={open} onClose={onClose} title={t('Message info')} overline={overline} zIndex={102}>
       <div className="flex flex-col gap-4">
         {groups.map((g) => (
           <section key={g.key} aria-label={g.title} className="flex flex-col">
-            <h4 className="bw-label-xs uppercase text-sheet-foreground/70 flex items-center justify-between">
+            <h4 className="bw-label-xs uppercase text-muted-foreground flex items-center justify-between">
               <span>{g.title}</span>
               <span className="tabular-nums">{g.people.length}</span>
             </h4>
             {g.people.length === 0 ? (
-              <p className={cn('bw-body-sm text-sheet-foreground/70 py-2')}>{t('Nobody yet')}</p>
+              <p className="bw-body-sm text-muted-foreground py-2">{t('Nobody yet')}</p>
             ) : (
-              <ul className="flex flex-col divide-y divide-sheet-foreground/15">
+              <ul className="flex flex-col divide-y divide-border">
                 {g.people.map((p) => <PersonRow key={p.id} person={p} />)}
               </ul>
             )}
