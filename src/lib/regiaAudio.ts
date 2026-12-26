@@ -528,7 +528,7 @@ async function ownKeys(me: string): Promise<Set<string>> {
     if (!v || typeof v !== 'object' || depth > 8) return;
     if (Array.isArray(v)) return v.forEach((x) => collect(x, depth + 1));
     for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
-      if ((k === 'audio_url' || k === 'audio') && typeof x === 'string' && x) refs.add(x);
+      if ((k === 'audio_url' || k === 'other_audio_url' || k === 'audio') && typeof x === 'string' && x) refs.add(x);
       else collect(x, depth + 1);
     }
   };

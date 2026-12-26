@@ -312,6 +312,41 @@ describe('words brought in over the song’s', () => {
   });
 });
 
+describe('the backing track beside the recording (335)', () => {
+  const [TAKE, TRACK] = ['sb://song-files/band-1/audio/1-take.mp3', 'sb://song-files/band-1/track/2-track.wav'];
+  const tempo = () => {
+    fireEvent.click(screen.getByRole('button', { name: /^More tools/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Tempo & track/ }));
+    return within(screen.getByRole('region', { name: 'Tempo & track' }));
+  };
+  it('one recording played over, as before: it says so, and offers a track; nothing to save', async () => {
+    open({ audio_url: TAKE, other_audio_url: null, backing_track: true });
+    const part = tempo();
+    expect(part.getByText('The recording, until you add a track')).toBeTruthy();
+    expect(part.getByRole('button', { name: 'Add a backing track' })).toBeTruthy();
+    await pressSave();
+    expect(db.writes).toEqual([]);
+  });
+  it('both: the track has its row; Band only keeps it, and the save turns them', async () => {
+    open({ audio_url: TRACK, other_audio_url: TAKE, backing_track: true });
+    const part = tempo();
+    expect(part.getByTestId('slot-track').textContent).toContain('track.wav');
+    expect(screen.getByTestId('slot-recording').textContent).toContain('take.mp3');
+    fireEvent.click(part.getByRole('tab', { name: 'Band only' }));
+    expect(part.getByText('The backing track is kept for when you need it.')).toBeTruthy();
+    await pressSave();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(db.writes[0]).toMatchObject({ backing_track: false, audio_url: TAKE, other_audio_url: TRACK });
+  });
+  it('the track removed: the recording is played again', async () => {
+    open({ audio_url: TRACK, other_audio_url: TAKE, backing_track: true });
+    fireEvent.click(tempo().getByRole('button', { name: 'Remove the backing track' }));
+    await pressSave();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(db.writes[0]).toMatchObject({ audio_url: TAKE, other_audio_url: null });
+  });
+});
+
 describe('every entry of Expert is here', () => {
   it('Details on a phone, with More tools and Tempo & track open', () => {
     open({ audio_url: 'sb://song-files/band-1/demo.mp3', chord_chart: chart });
@@ -563,7 +598,7 @@ describe('the Chart, corrected by hand (block 8)', () => {
 const laidOut = () => {
   Range.prototype.getClientRects = function () {
     const left = this.startOffset * 10;
-    const right = this.endOffset * 10;
+    const right = (this.endContainer === this.startContainer ? this.endOffset : (this.startContainer.textContent ?? '').length) * 10;
     return [{ left, right, top: 0, bottom: 20, width: right - left, height: 20 }] as unknown as DOMRectList;
   };
 };
@@ -696,6 +731,32 @@ describe('what the band writes on the song (block 9)', () => {
     expect(w.chord_chart.sections[0].bars[1]).toEqual({ chords: ['D'], repeatEnd: true, cue: 'Stop', times: { 2: 'Build' } });
     expect(w.band_marks).toEqual({ bars: [{ s: 'verse 1', o: 0, b: 1, cue: 'Stop', times: { 2: 'Build' } }] });
     expect(w.lyrics).toBeUndefined();
+  });
+
+  it('with a chart its signs show on the words too, to be read: a tap goes to their bar', async () => {
+    laidOut();
+    const cued = { ...onBars, sections: [{ label: 'Verse 1', cue: 'Bass only', bars: [{ chords: ['G'] }, { chords: ['D'], cue: 'Soft' }] }] };
+    open({ lyrics: WORDS, chord_chart: cued, band_marks: null }, 'words');
+    expect([...document.querySelectorAll('[data-chart-sign]')].map((x) => [x.getAttribute('data-chart-sign'), x.textContent])).toEqual([['0:-1', 'Bass only'], ['1:3', 'Soft']]);
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+    press('Sign: Soft. Change it on the chart');
+    expect(toast).toHaveBeenCalledWith('Change it on the chart', 'info');
+    expect(screen.getByTestId('song-editor').getAttribute('data-editor')).toBe('chart');
+    const pad = within(document.querySelector('[data-bars-pad="signs"]') as HTMLElement);
+    expect(pad.getByText(/^Bar 2/)).toBeInTheDocument();
+    expect(pad.getByRole('button', { name: 'Soft' }).getAttribute('aria-pressed')).toBe('true');
+    expect(save().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('words typed with a chart: its signs are never written on them', async () => {
+    laidOut();
+    const cued = { ...onBars, sections: [{ label: 'Verse 1', bars: [{ chords: ['G'] }, { chords: ['D'], cue: 'Soft' }] }] };
+    open({ lyrics: WORDS, chord_chart: cued, band_marks: null }, 'words');
+    fireEvent.change(words(), { target: { value: words().value.replace('Slow, conductor', 'Slower, conductor') } });
+    const w = await saved();
+    expect(w.lyrics).toBe(WORDS.replace('Slow, conductor', 'Slower, conductor'));
+    expect(w.chord_chart).toBeUndefined();
+    expect(w.band_marks?.signs).toBeUndefined();
   });
 
   it('the chart taken away and put back: its signs go on the words, and home again', async () => {

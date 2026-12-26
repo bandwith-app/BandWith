@@ -649,7 +649,7 @@ export const LyricsViewer: React.FC = () => {
             doc.songId && (
               <PracticeStartBar
                 bpm={doc.practice.bpm}
-                onStart={() => void playTrack({ id: doc.songId!, title: doc.title, artist: doc.artist ?? undefined, lyrics: doc.lyrics }, doc.practice!.audio!)}
+                onStart={() => void playTrack({ id: doc.songId!, title: doc.title, artist: doc.artist ?? undefined, lyrics: doc.lyrics, bandId }, doc.practice!.audio!)}
               />
             )
           )}

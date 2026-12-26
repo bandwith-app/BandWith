@@ -20,6 +20,7 @@ import { songUpdatePayload, type SongFormValues } from './songPayload';
 import { chartSectionChords, editableLyrics, parseLine, textSections } from './songFormat';
 import { isChordToken } from './lyrics';
 import { isStoredSongFile, safeHttpsUrl } from './services/songFiles';
+import { filesOf, placeFiles } from './songAudio';
 import type { LineTimes } from './lrc';
 import { validLineTiming } from './lineTiming';
 import { asBandMarks, marksToStore, mergeMarks, openMarks, sameMarks, type BandMarks } from './songPage/bandMarks';
@@ -49,7 +50,10 @@ export interface SongDraft {
   pickupBeats: number;
   backingTrack: boolean;
   durationSeconds: number;
+  /** The recording. */
   audio: FileSlot;
+  /** The backing track (335): its own file, beside the recording. */
+  track: FileSlot;
   score: FileSlot;
   youtubeUrl: string;
   /** A Spotify track link (stored as spotify_id). */
@@ -75,12 +79,16 @@ export const slotOf = (ref: string | null | undefined): FileSlot => ({
 /** What a slot stores: the link typed, else the stored file; a picked file is "pending". */
 export const slotValue = (s: FileSlot): string | null => (s.file ? '\u0000pending' : s.link.trim() ? safeHttpsUrl(s.link) ?? s.link.trim() : s.ref);
 
+/** A file picked and not uploaded yet: only this device's memory has it. */
+export const hasPickedFile = (d: Pick<SongDraft, 'audio' | 'track' | 'score'>): boolean => !!(d.audio.file || d.track.file || d.score.file);
+
 export const spotifyLink = (id?: string | null) => (id ? `https://open.spotify.com/track/${id}` : '');
 const spotifyIdOf = (link: string): string | null => link.trim().match(/spotify(?::|\.com\/)(?:.*?)track[:/]([a-zA-Z0-9]{10,40})/)?.[1] ?? null;
 
 export function draftOf(song: Song): SongDraft {
   const v = formValuesOf(song);
   const notes = splitChordsLink(song.notes);
+  const files = filesOf(song);
   const { chart, marks } = openMarks(song);
   return {
     title: v.title,
@@ -97,7 +105,8 @@ export function draftOf(song: Song): SongDraft {
     pickupBeats: v.pickupBeats ?? 0,
     backingTrack: !!v.backingTrack,
     durationSeconds: v.durationSeconds,
-    audio: slotOf(song.audio_url),
+    audio: slotOf(files.recording),
+    track: slotOf(files.track),
     score: slotOf(song.chart_url),
     youtubeUrl: song.youtube_url || '',
     spotify: spotifyLink(song.spotify_id),
@@ -118,7 +127,7 @@ const stable = (v: unknown): string =>
   );
 
 export const sameField = (k: DraftField, a: SongDraft, b: SongDraft): boolean => {
-  if (k === 'audio' || k === 'score') return slotValue(a[k]) === slotValue(b[k]) && (a[k].file === b[k].file || (!a[k].file && !b[k].file));
+  if (k === 'audio' || k === 'track' || k === 'score') return slotValue(a[k]) === slotValue(b[k]) && (a[k].file === b[k].file || (!a[k].file && !b[k].file));
   if (k === 'bandNotes' || k === 'chordsUrl') return a[k].trim() === b[k].trim();
   if (k === 'genres') return a.genres.join(',').toLowerCase() === b.genres.join(',').toLowerCase();
   // The copy of the chart's signs belongs to the chart.
@@ -128,7 +137,7 @@ export const sameField = (k: DraftField, a: SongDraft, b: SongDraft): boolean =>
 
 export const DRAFT_FIELDS: readonly DraftField[] = [
   'title', 'artist', 'genres', 'status', 'lyrics', 'chart', 'marks', 'key', 'bpm', 'timeSignature', 'countInBars', 'pickupBeats',
-  'backingTrack', 'durationSeconds', 'audio', 'score', 'youtubeUrl', 'spotify', 'bandNotes', 'chordsUrl', 'lineTimes',
+  'backingTrack', 'durationSeconds', 'audio', 'track', 'score', 'youtubeUrl', 'spotify', 'bandNotes', 'chordsUrl', 'lineTimes',
 ];
 
 /** A field in words ("changed meanwhile", a change not saved). */
@@ -149,6 +158,7 @@ export const draftFieldLabel = (k: DraftField, t: (key: string) => string): stri
     backingTrack: t('Played with a backing track'),
     durationSeconds: t('Length'),
     audio: t('Recording'),
+    track: t('Backing track'),
     score: t('Score'),
     youtubeUrl: t('YouTube video'),
     spotify: t('Spotify'),
@@ -178,7 +188,6 @@ const formValuesOfDraft = (song: Song, d: SongDraft): SongFormValues => ({
   title: d.title,
   artist: d.artist,
   genres: d.genres,
-  audioUrl: slotValue(d.audio),
   chartUrl: slotValue(d.score),
   youtubeUrl: safeHttpsUrl(d.youtubeUrl) ?? (d.youtubeUrl.trim() || null),
   lyrics: d.lyrics,
@@ -201,8 +210,19 @@ export function draftChanges(song: Song, draft: SongDraft, chordsLabel = 'Chords
   const out: SongChanges = songUpdatePayload(formValuesOf(song), formValuesOfDraft(song, draft));
   // A link not touched stays as it was stored: the draft reads it tidied (no spaces around, https), and
   // another field's save would write it back so.
-  for (const [field, column] of [['audio', 'audio_url'], ['score', 'chart_url'], ['youtubeUrl', 'youtube_url']] as const)
+  for (const [field, column] of [['score', 'chart_url'], ['youtubeUrl', 'youtube_url']] as const)
     if (sameField(field, opened, draft)) delete out[column];
+  // Its files, each in its place. Saying again which is in front does no harm (335 keeps them in order). On a song
+  // with two, a save that changes the one in front names both: one that doesn't is taken for an older app's, and refused.
+  if (!sameField('audio', opened, draft) || !sameField('track', opened, draft) || (draft.backingTrack !== opened.backingTrack && song.other_audio_url)) {
+    const had = filesOf(song);
+    const files = placeFiles(
+      { recording: sameField('audio', opened, draft) ? had.recording : slotValue(draft.audio), track: sameField('track', opened, draft) ? had.track : slotValue(draft.track) },
+      draft.backingTrack,
+    );
+    if (files.audio_url !== (song.audio_url || null)) out.audio_url = files.audio_url;
+    if (files.other_audio_url !== (song.other_audio_url || null) || (song.other_audio_url && 'audio_url' in out)) out.other_audio_url = files.other_audio_url;
+  }
   // Notes are written only when the band notes or the link changed: rewriting the
   // same notes under another label would look like a change to everyone.
   delete out.notes;

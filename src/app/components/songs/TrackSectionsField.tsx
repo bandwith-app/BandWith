@@ -98,7 +98,7 @@ export const TrackSectionsField: React.FC<{
           gigScope={false}
           onSave={async (_scope, value: Arrangement | null) => {
             const next: TrackArrangement | null = value && 'order' in value ? { v: 1, audio: audioKey(audio), order: value.order } : null;
-            const { error } = await saveTrackArrangement({ songId, value: next });
+            const { error } = await saveTrackArrangement({ songId, audio, value: next });
             if (!error) {
               setStored({ value: next });
               onSaved?.(next);

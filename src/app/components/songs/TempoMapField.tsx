@@ -122,7 +122,7 @@ export const TempoMapField: React.FC<{
           onSave={async (map, firstDownbeatMs) => {
             const set = typeof firstDownbeatMs === 'number' && firstDownbeatMs >= 0 ? Math.round(firstDownbeatMs) : null;
             // Bar 1 alone keeps which file it was tapped on (case 67).
-            const { error, lines } = await saveTempoMap({ songId, tempoMap: map ?? (set != null ? bar1Marker(audio) : null), firstDownbeatMs });
+            const { error, lines } = await saveTempoMap({ songId, audio, tempoMap: map ?? (set != null ? bar1Marker(audio) : null), firstDownbeatMs });
             if (!error) {
               const saved = { tempoMap: map, firstDownbeatMs: set };
               setStored({ ...saved, bar1On: map || set != null ? audioKey(audio) : null });

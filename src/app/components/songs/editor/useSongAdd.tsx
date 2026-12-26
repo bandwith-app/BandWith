@@ -11,7 +11,7 @@ import { useSaveAction } from '@/lib/saveAction';
 import { quickAddSong } from '@/lib/services/quickAddSong';
 import type { Song } from '@/lib/services/songs';
 import type { CatalogSong } from '@/lib/songCatalog';
-import { changedFields, draftChanges, draftOf, slotValue, type SongDraft } from '@/lib/songDraft';
+import { changedFields, draftChanges, draftOf, hasPickedFile, slotValue, type SongDraft } from '@/lib/songDraft';
 import { withoutEmptyNames } from '@/lib/songPage/shownWords';
 import { lyricsTooLong, MAX_LYRICS_LENGTH, savedLyricsLength } from '@/lib/songPayload';
 import { joinGenres } from '@/lib/songGenres';
@@ -100,9 +100,9 @@ export function useSongAdd({
   const withoutFile = (s: SongDraft['audio']) => ({ ...s, file: null });
   const toKeep = React.useMemo<KeptNew>(
     () => ({
-      draft: { ...draft, audio: withoutFile(draft.audio), score: withoutFile(draft.score) },
+      draft: { ...draft, audio: withoutFile(draft.audio), track: withoutFile(draft.track), score: withoutFile(draft.score) },
       picked,
-      fileLost: !!draft.audio.file || !!draft.score.file || !!keptBack?.fileLost,
+      fileLost: hasPickedFile(draft) || !!keptBack?.fileLost,
       from: initialTitle,
     }),
     [draft, picked, keptBack, initialTitle],
@@ -123,7 +123,7 @@ export function useSongAdd({
     max: MAX_LYRICS_LENGTH.toLocaleString(intlLocale()),
   });
   // Files need a connection: with none, the song goes now and its file later (said over the form).
-  const withoutFiles = !online && !!(draft.audio.file || draft.score.file);
+  const withoutFiles = !online && hasPickedFile(draft);
 
   const here = React.useRef(true);
   React.useEffect(() => {
@@ -155,7 +155,7 @@ export function useSongAdd({
           lyrics: withoutEmptyNames(draft.lyrics),
           chordChart: draft.chart,
           lineTimes: draft.lineTimes,
-          ...(withoutFiles ? {} : { recording: draft.audio.file, chart: draft.score.file }),
+          ...(withoutFiles ? {} : { recording: draft.audio.file, track: draft.track.file, chart: draft.score.file }),
           catalog: picked ? { title: picked.title, artist: picked.artist } : null,
           allowDuplicate: duplicate || duplicateOf !== null,
           more: {
@@ -235,7 +235,7 @@ export function useSongAdd({
   const leave = (close: () => void) => {
     // Being sent: it goes on by itself, and a toast says how it ended.
     if (persist.saving) return close();
-    if (!dirty || draft.audio.file || draft.score.file || !keptKey || !store()) return guard.leave(close);
+    if (!dirty || hasPickedFile(draft) || !keptKey || !store()) return guard.leave(close);
     leftToast = showAppToast(t('Not added yet. What you typed is kept on this device: Add song brings it back.'), 'info');
     close();
   };

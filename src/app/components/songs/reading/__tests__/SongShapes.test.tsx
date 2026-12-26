@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SongBody } from '@/app/components/ui/SongViews';
 import { TransposeProvider } from '@/app/components/ui/Transpose';
+import type { SongChart } from '@/lib/ireal';
 import type { SongView } from '@/lib/songFormat';
 import { keepBandMarks, keepGuitarChords } from '@/lib/songPage/prefs';
 import { PencilInHand } from '@/lib/songPage/pencilInHand';
@@ -11,8 +12,8 @@ import { SongShapes } from '../SongShapes';
 
 const LYRICS = '# Verse\n[C]Paper lamps on [G/B]Lantern Street\n[C]Playing [Am]slow';
 const page = vi.fn();
-const draw = ({ marks = {}, view = 'chords' as SongView, semitones = 0, off = false, beside = false, lyrics = LYRICS } = {}) => {
-  const song = { lyrics, marks };
+const draw = ({ marks = {}, view = 'chords' as SongView, semitones = 0, off = false, beside = false, lyrics = LYRICS, chart = undefined as SongChart | undefined } = {}) => {
+  const song = { lyrics, marks, chart };
   return render(
     <TransposeProvider semitones={semitones} songKey="C">
       <div onClick={page}>
@@ -111,5 +112,43 @@ describe('a tap on a chord', () => {
     );
     fireEvent.click(chord(0));
     expect(one()).toBeNull();
+  });
+});
+
+describe('a tap on a chord of the chart', () => {
+  const CHART = { v: 1, source: 'ireal', title: 'x', key: 'C', time: '4/4', sections: [{ label: 'Verse', bars: [{ chords: ['C'] }, { chords: ['A-7', 'x'] }] }] } as SongChart;
+  const onChart = (n: number) => document.querySelectorAll<HTMLElement>('[data-bar] [data-chord]')[n];
+  const shown = () => one()?.querySelector('[data-shape]')?.getAttribute('data-shape');
+  it('the same answer as on the words: its shape, the band’s own when it has one', () => {
+    draw({ chart: CHART, view: 'structure', marks: { shapes: { C: 'x35553' } } });
+    expect(onChart(0)).toHaveClass('cursor-pointer');
+    fireEvent.click(onChart(0));
+    expect(shown()).toBe('x35553');
+    expect(page).not.toHaveBeenCalled();
+    fireEvent.click(onChart(1));
+    expect(one()).toHaveTextContent('Am7');
+    fireEvent.click(onChart(1));
+    expect(one()).toBeNull();
+  });
+  it('a repeat sign has no shape, and in another key it is the new chord’s', () => {
+    draw({ chart: CHART, view: 'structure', marks: { shapes: { C: 'x35553' } }, semitones: 2 });
+    fireEvent.click(onChart(2));
+    expect(one()).toBeNull();
+    fireEvent.click(onChart(0));
+    expect(shown()).toBe('xx0232');
+  });
+  it('while the song plays it is a tap on the page; the row of shapes stays with the words', () => {
+    draw({ chart: CHART, view: 'structure', marks: { showShapes: true }, off: true });
+    fireEvent.click(onChart(0));
+    expect(one()).toBeNull();
+    expect(page).toHaveBeenCalledTimes(1);
+    expect(row()).toEqual([]);
+  });
+  it('no chart: the boxes of the chords answer too', () => {
+    draw({ view: 'structure' });
+    const box = [...document.querySelectorAll<HTMLElement>('[data-tap-chord]')].find((x) => x.textContent === 'Am')!;
+    fireEvent.click(box);
+    expect(one()).toHaveTextContent('Am');
+    expect(page).not.toHaveBeenCalled();
   });
 });
