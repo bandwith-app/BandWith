@@ -212,3 +212,11 @@ My songs (Repertoire 2.0): each musician's own songs and setlists beside the ban
 On: the Repertoire has two places, the band's and My songs; a search looks in both; songs and setlists can be brought from a band and proposed back; admins review a member's version part by part. Off: the Repertoire as before; what was saved stays.
 
 **Test devices**: `localStorage.setItem('bw-my-songs', 'on')`. In a development build: the demo with `?demo-fixture=my-songs` (or `my-songs-empty`).
+
+## Rollout flag: `strong_look` (per band, OFF by default)
+
+The stronger look (2.0): on phones, Home, a band's gig and the Repertoire have one large thing each (the date, what comes next, the song being learned), the band's color on its name and on its music, and the music drawn as a line of dots. Same functions and same ways in; tablets and the open Duo keep their layout. Same system and statements as `song_page_v2`, key `strong_look`; no migration. On a test device: localStorage `bw-strong-look` = `on` or `off`.
+
+- The color is the one the band already has in Calendar and Home (`src/lib/bandColor.ts`): chosen by an admin, else always the same for that band. With one band and none chosen the music is black or white.
+- A song's shape comes from its chart, else from the headings of its lyrics (`src/lib/songShape.ts`). No named parts: a flat line. No length: small dots in a setlist, no line in a list. Nothing is guessed.
+- "All my bands" reads the songs whole while it is on (their parts are in the chart and the lyrics), instead of the short list columns. Before it goes to everyone, save the shape with the song.

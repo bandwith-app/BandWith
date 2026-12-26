@@ -47,6 +47,7 @@ import { DATE_HOLDS_CHANGED } from '@/lib/dateHolds';
 import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourTurnList';
 import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/NextUpCard';
 import { bandMarks } from '@/lib/bandColor';
+import { useStrongLook } from '@/lib/strongLook';
 import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpList';
 import { GetStarted, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
 import { feeCurrency } from '@/lib/homeMoney';
@@ -385,6 +386,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const myBandMarks = useMemo(() => bandMarks(myBands), [myBands]);
   const bandMarkOf = (event: any) => (event?.band_id ? myBandMarks[event.band_id] : undefined);
   const isAdmin = isAdminFromContext ?? _isAdminProp;
+  const strong = useStrongLook(contextBand?.id);
   // Laptop pose: the Band desk covers the whole screen, so the Home under it
   // is out of reach (no taps, focus or screen reader), not just out of sight.
   const underDesk = useLaptopPose();
@@ -999,6 +1001,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           event={{ ...nextEvent, eventId: nextId, date: nextDate, event_type: isRehearsalEvent(nextEvent) ? 'rehearsal' : nextEvent.event_type || nextEvent.eventType }}
           kind={upcomingKind(nextEvent)}
           band={bandMarkOf(nextEvent)}
+          strong={strong}
           isAdmin={!!isAdmin && upcomingKind(nextEvent) !== 'personal'}
           isToday={nextIsToday}
           until={onPastMidnight ? clockLabel(nextEvent.end_time || nextEvent.endTime) || undefined : undefined}
@@ -1248,7 +1251,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {!twoCol && !day && gigDay && <div className="-mt-6 -mb-4">{nextUpSection}</div>}
           {/* A-5: under Get started, no "You're all caught up" for a band with nothing in it yet. */}
           {(turnItems.length > 0 || turnUnread || (!getStartedSteps && !isSolo)) && (
-            <YourTurnList items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} onRetry={retryTurn} />
+            <YourTurnList className={strong && !twoCol && !day && !gigDay && !getStartedSteps ? '-mt-3' : undefined} items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} strong={strong && !twoCol} calm={gigDay} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} onRetry={retryTurn} />
           )}
           {practiseAll.length > 0 && contextBand?.id && (
             // Q4: every song to practise, the hidden ones too (Show on Home there).

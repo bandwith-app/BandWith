@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ArrowUpRight, Check, Clock, Pencil } from '@/app/components/icons';
+import { StepHead } from '@/app/components/strong/NextStep';
 import { FitText } from '@/app/components/bw/FitText';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
@@ -30,7 +31,9 @@ export const GigDayCard: React.FC<{
   onEditVenue?: () => void;
   /** Inside a card already (a sub's gig): no card of its own. */
   bare?: boolean;
-}> = ({ date, times, formatTime, personal, venue, onDirections, onEditTimes, onEditVenue, bare }) => {
+  /** strong_look: the time that comes next in large dots. */
+  strong?: boolean;
+}> = ({ date, times, formatTime, personal, venue, onDirections, onEditTimes, onEditVenue, bare, strong }) => {
   const t = useT();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -82,8 +85,16 @@ export const GigDayCard: React.FC<{
     >
       <div className={cn('pb-3 flex flex-col gap-3', !bare && 'px-4 pt-4')}>
         <div className="relative flex flex-col gap-1.5">
-          <span className="bw-label-sm text-muted-foreground pr-10">{overline}</span>
-          <FitText as="h2" text={title} sizes={TITLE_SIZES} maxLines={2} wholeWords className="bw-display" />
+          {strong && moment?.kind === 'next' ? (
+            <h2 className="pr-8">
+              <StepHead says={label[moment.step.key]} time={formatTime(moment.step.time)} aside={inTime(moment.minutes)} />
+            </h2>
+          ) : (
+            <>
+              <span className="bw-label-sm text-muted-foreground pr-10">{overline}</span>
+              <FitText as="h2" text={title} sizes={TITLE_SIZES} maxLines={2} wholeWords className="bw-display" />
+            </>
+          )}
           {onEditTimes && moment && (
             <button type="button" onClick={onEditTimes} aria-label={t('Edit date & times')} title={t('Edit date & times')} className={cn(EDIT, 'absolute -top-3.5 -right-3')}>
               <Pencil className="w-4 h-4" aria-hidden />

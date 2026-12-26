@@ -8668,6 +8668,7 @@ const dict: Dictionary = {
   "This client has no email or phone yet: add them on the gig, or share the message your way.": "Ce client n’a pas encore d’e-mail ni de téléphone : ajoute-les dans le concert, ou partage le message à ta façon.",
   "You send it yourself: BandWith does not record that you did. When the money is in, mark it on the gig.": "C’est toi qui l’envoies : BandWith n’enregistre pas l’envoi. Quand l’argent arrive, note-le dans le concert.",
   "{gig}: {amount} still open": "{gig} : il reste {amount}",
+  "Sections: {list}": "Sections : {list}",
 };
 
 export default dict;

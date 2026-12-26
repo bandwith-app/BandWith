@@ -20,8 +20,10 @@ export const LISTS_AGE_MS = 60_000;
  * shows first, and stays with no signal. The server is asked for titles, keys
  * and tempos only: words and chords come when a song is opened, for its band.
  * `full`: the place whose songs are compared with others' (mine), read whole.
+ * `whole` (strong_look): all of them whole, because their shape is drawn from
+ * their sections; a saved shape per song would spare it.
  */
-export function usePlaceLists(ids: string[], userId: string | null | undefined, full?: string | null) {
+export function usePlaceLists(ids: string[], userId: string | null | undefined, full?: string | null, whole = false) {
   const [lists, setLists] = React.useState<Lists>({});
   const now = React.useRef<Lists>({});
   const busy = React.useRef(new Set<string>());
@@ -49,7 +51,7 @@ export function usePlaceLists(ids: string[], userId: string | null | undefined, 
           if (had && !again && Date.now() - had.at < LISTS_AGE_MS) return;
           busy.current.add(id);
           try {
-            const asked = Promise.all([getSongs(id, id === full ? undefined : { columns: 'list' }), getSetlists(id)]);
+            const asked = Promise.all([getSongs(id, whole || id === full ? undefined : { columns: 'list' }), getSetlists(id)]);
             if (!had) {
               const kept = await readRepertoire(userId, id).catch(() => null);
               if (kept) put(id, { songs: kept.songs.filter((s) => s.status !== 'archived'), setlists: kept.setlists, at: 0 });
@@ -63,7 +65,7 @@ export function usePlaceLists(ids: string[], userId: string | null | undefined, 
         }),
       );
     },
-    [key, userId, full],
+    [key, userId, full, whole],
   );
   React.useEffect(() => void read(), [read]);
   return { lists, read };

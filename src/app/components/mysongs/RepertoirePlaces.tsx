@@ -1,4 +1,5 @@
 import React from 'react';
+import { useStrongLook } from '@/lib/strongLook';
 import { BandScope, useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
 import { isRealBand } from '@/lib/bandFeatures';
@@ -57,6 +58,7 @@ export const RepertoirePlaces: React.FC<{ children: React.ReactNode }> = ({ chil
   const { selectedBand, bands: all } = useBand();
   const { user } = useAuth();
   const on = useMySongsOn(selectedBand?.id);
+  const strong = useStrongLook(selectedBand?.id);
   const bands = React.useMemo(() => all.filter(isRealBand), [all]);
   const openBand = selectedBand && isRealBand(selectedBand) ? selectedBand : null;
   const [mine, setMine] = React.useState(false);
@@ -109,7 +111,7 @@ export const RepertoirePlaces: React.FC<{ children: React.ReactNode }> = ({ chil
   // Beside what is shown: mine, the band's to search in from My songs, every band once "All" or the list of bands is opened.
   const [every, setEvery] = React.useState(false);
   const bandIds = every || picked === 'all' ? bands.map((b) => b.id) : place === 'mine' && shown ? [shown.id] : [];
-  const { lists, read } = usePlaceLists(on ? [...(space ? [space.id] : []), ...bandIds] : [], userId, space?.id);
+  const { lists, read } = usePlaceLists(on ? [...(space ? [space.id] : []), ...bandIds] : [], userId, space?.id, strong);
   const spaceId = space?.id;
   React.useEffect(() => {
     if (!on || !userId || spaceId) return;

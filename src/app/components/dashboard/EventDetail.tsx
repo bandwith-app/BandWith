@@ -150,6 +150,12 @@ import { READINESS_ROW_ACTION, ReadinessSection } from '@/app/components/event/R
 import { eventPrimary } from '@/lib/eventPrimary';
 import type { ReadinessKey } from '@/lib/readiness';
 import { DetailTile, DetailTiles } from '@/app/components/event/DetailTiles';
+import { BandChip } from '@/app/components/strong/BandChip';
+import { CardGrow, cardLeft } from '@/app/components/strong/CardGrow';
+import { BigDate } from '@/app/components/strong/BigDate';
+import { MusicDisplay } from '@/app/components/strong/MusicDisplay';
+import { useBandLook, useStrongLook } from '@/lib/strongLook';
+import { songShape } from '@/lib/songShape';
 import { GigKitSection } from '@/app/components/event/GigKitSection';
 import {
   dayBefore,
@@ -525,6 +531,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const formatMoneyCents = (amount: number): string => formatMoneyCentsIn(eventSymbol, amount);
   const railChrome = useRailOwnsChrome();
   const { selectedBand, bands } = useBand();
+  const strong = useStrongLook(event.band_id);
+  const bandLook = useBandLook()(event.band_id);
+  const [grownFrom] = useState(() => (strong ? cardLeft([event.eventId, event.id]) : null));
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Counts the times this detail was closed. ACCEPT / DECLINE close it at
   // once and then wait for the background sync: by then the user may have
@@ -2422,6 +2431,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           set.songs.map((sg) => ({ ...((sg.source ?? {}) as Partial<PreviewSong>), title: sg.title, artist: sg.artist, setNumber: i + 1 })),
         )
     : setlistSongs;
+  // The same songs as drawn: their length and their sections, as saved.
+  const displaySongs = previewSongs.map((s) => {
+    const row = s as PreviewSong & { lyrics?: string | null; chart?: unknown; chord_chart?: unknown };
+    return { title: s.title, seconds: parseDurationSeconds(s.duration), shape: songShape(row), setNumber: s.setNumber };
+  });
   /** The setlist sheet: the editor ('edit', admins) or the whole list read-only ('view', "+ N more songs"). */
   const openSetlistSheet = (mode: 'edit' | 'view') => {
     setSetlistViewOnly(mode === 'view');
@@ -2568,6 +2582,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // A rehearsal, and a gig on its day, say who is coming in one line: names only for who is missing.
   const lineupInLine = (isRehearsal || dayView) && !isPersonalGig;
 
+  // The stronger look (strong_look): a band's gig on a phone. The date is the page's one large thing, the times and the setlist share a display.
+  const strongGig = strong && detailTiles && eventType === 'gig' && !laptopPose;
+  // On its day the large thing is the time that comes next (GigDayCard), not the date.
+  const strongHero = strongGig && !dayView;
   const heroChipStyle: React.CSSProperties = { backgroundColor: theme.accentFg, color: theme.accentColor };
   const heroTintStyle: React.CSSProperties = {
     backgroundColor: 'color-mix(in srgb, currentColor 8%, transparent)',
@@ -2728,6 +2746,37 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       : [];
 
 
+  const setlistFact =
+      setlistUnloaded
+        ? t('Not loaded')
+        : setlistLoading && previewSongs.length === 0
+          ? null
+          : previewSongs.length === 0
+            ? t('No songs yet')
+            : [
+                shownSongs === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: shownSongs }),
+                totalSongSeconds > 0 ? durationLabel(Math.round(totalSongSeconds / 60), t) : '',
+                noLengthText,
+              ].filter(Boolean).join(' · ');
+  const musicDisplay = strongGig ? (
+    <div {...spot('details')} data-spot-around>
+      <MusicDisplay
+        look={bandLook}
+        fact={setlistFact}
+        warn={setlistUnloaded}
+        onOpenSetlist={() => openSetlistSheet(previewSongs.length > 0 ? 'view' : 'edit')}
+        songs={displaySongs}
+        onEditTimes={editTimes}
+        // The day of the gig has its own card for them, with what comes next.
+        times={dayView ? [] : [
+          { key: 'loadIn', label: t('LOAD-IN'), value: loadInTime, spot: spot('details', null, 'load-in / soundcheck') },
+          { key: 'soundcheck', label: t('SOUNDCHECK'), value: soundCheckTime, spot: spot('details', null, 'load-in / soundcheck') },
+          { key: 'show', label: t('SHOW'), value: showTimeShown, spot: spot('details', null, 'time') },
+          ...(endTimeFormatted ? [{ key: 'end', label: t('END'), value: endTimeFormatted }] : []),
+        ]}
+      />
+    </div>
+  ) : null;
   // The page's sections, each written once; sectionOrder says what comes first (2.0).
   const inLine = lineupInLine && resolvedMembers.length > 0 && !(membersLoading && !dbMembers);
   // Everyone is in: the tile says it, and there is no name to show.
@@ -2771,27 +2820,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     details: (
       <>
         {/* ─── WHAT THE EVENT HOLDS (phones): each part with its fact, one tap opens it ─── */}
+        {musicDisplay}
         {detailTiles && !isRehearsal && (
           <DetailTiles>
-            <DetailTile
-              testId="tile-setlist"
-              label={t('Setlist')}
-              value={
-                setlistUnloaded
-                  ? t('Not loaded')
-                  : setlistLoading && previewSongs.length === 0
-                    ? null
-                    : previewSongs.length === 0
-                      ? t('No songs yet')
-                      : [
-                          shownSongs === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: shownSongs }),
-                          totalSongSeconds > 0 ? durationLabel(Math.round(totalSongSeconds / 60), t) : '',
-                          noLengthText,
-                        ].filter(Boolean).join(' · ')
-              }
-              warn={setlistUnloaded}
-              onOpen={() => openSetlistSheet(previewSongs.length > 0 ? 'view' : 'edit')}
-            />
+            {!strongGig && (
+              <DetailTile
+                testId="tile-setlist"
+                label={t('Setlist')}
+                value={setlistFact}
+                warn={setlistUnloaded}
+                onOpen={() => openSetlistSheet(previewSongs.length > 0 ? 'view' : 'edit')}
+              />
+            )}
             {!!event.eventId && <GigKitSection tile over={isPast || gigCancelled} eventId={event.eventId} bandId={event.band_id!} canEdit={isAdmin && !isPast} day={dayView} />}
             <DetailTile
               testId="tile-lineup"
@@ -3617,6 +3657,142 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     venue: venueName !== 'TBD' ? [venueName, event.venueCity].filter(Boolean).join(', ') : null,
     venueFull: fullLocationQuery || null,
   };
+  // ─── The hero's pieces, each written once (the stronger look places them its own way) ───
+  const heroChips = (
+    <>
+      {chip(primaryChip, heroChipStyle)}
+      {/* On the day "You're in" says it: a gig still open to be called off has its own chip. */}
+      {statusChips.filter((tag) => !(dayView && answerInHero && tag === t('CONFIRMED'))).map((tag, i) => chip(tag, heroChipStyle, `s-${i}`))}
+      {isPast
+        ? chip(
+            <>
+              <Check className="w-3 h-3" />
+              {t('COMPLETED')}
+            </>,
+            heroChipStyle,
+          )
+        : showPendingChip
+          ? chip(
+              <>
+                <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
+                {t('INVITE PENDING')}
+              </>,
+              heroChipStyle,
+            )
+          : null}
+      {answerInHero && (
+        <span data-testid="ed-gig-answered" {...spot('answer')} className="h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center gap-1 whitespace-nowrap" style={heroChipStyle}>
+          <Check className="w-3 h-3" aria-hidden />
+          {t("You're in")}
+        </span>
+      )}
+      {!isPersonalGig && subTypeEyebrow && chip(subTypeEyebrow, heroTintStyle)}
+      {!isPersonalGig && event.band_name && (strongGig ? <BandChip look={bandLook} name={event.band_name} size="xs" quiet={heroTintStyle} /> : chip(event.band_name, heroTintStyle, undefined, 'truncate max-w-[140px]'))}
+    </>
+  );
+  const heroSettingAsk = (
+    <>
+      {/* Indoor or outdoor not chosen: asked, never assumed (Dec 20 feedback 92). */}
+      {eventType === 'gig' && !isPersonalGig && !isPast && !dayView && !gigCancelled && !event.indoorOutdoor && canEditOverview && (
+        <button
+          type="button"
+          onClick={() => openEdit('venue')}
+          data-testid="ed-setting-ask"
+          className="relative h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center gap-1 whitespace-nowrap cursor-pointer border border-current after:absolute after:-inset-3 after:content-['']"
+        >
+          <Plus className="w-2.5 h-2.5" aria-hidden />
+          {t('Indoor or outdoor?')}
+        </button>
+      )}
+    </>
+  );
+  const heroAddress = venueAddress && !dayView && <span {...spot('details', null, 'address')} data-spot-around className="bw-label-xs opacity-85 truncate max-w-full">{venueAddress}</span>;
+  const heroVenue = (
+    <>
+      {!dayView && (
+      <div {...spot('details', null, 'venue')} data-spot-around className="flex items-center gap-1.5 max-w-full">
+      {personalNoPlace ? (
+        onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="inline-flex items-center gap-1 text-left max-w-full cursor-pointer active:opacity-70 bw-label-md underline decoration-dotted decoration-1 underline-offset-[3px]"
+          >
+            {t('Add a place')}
+          </button>
+        )
+      ) : (
+      <button
+        type="button"
+        onClick={hasValidLocation ? handleOpenMaps : canEditOverview ? () => openEdit('venue') : onEdit}
+        disabled={!hasValidLocation && !onEdit && !canEditOverview}
+        title={hasValidLocation ? t('Open {place} in Maps', { place: fullLocationQuery }) : t('Venue TBD')}
+        className={cn(
+          'group inline-flex items-center gap-1 text-left max-w-full',
+          hasValidLocation ? 'cursor-pointer active:opacity-70' : 'cursor-default opacity-75'
+        )}
+      >
+        {hasValidLocation && <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden />}
+        <span
+          className={cn(
+            'bw-label-md truncate',
+            hasValidLocation && 'underline decoration-dotted decoration-1 underline-offset-[3px]'
+          )}
+        >
+          {venueShown}
+        </span>
+        {hasValidLocation && (
+          <span className="inline-flex items-center gap-0.5 shrink-0 px-1.5 h-[18px] rounded-full border border-current/40 bw-label-xs opacity-85">
+            {t('MAP')}
+            <ArrowUpRight className="w-2.5 h-2.5" aria-hidden />
+          </span>
+        )}
+      </button>
+      )}
+      {canEditOverview && (
+        <button
+          type="button"
+          onClick={() => openEdit('venue')}
+          aria-label={t('Edit venue')}
+          title={t('Edit venue')}
+          className="w-8 h-8 -my-2 shrink-0 rounded-full inline-flex items-center justify-center cursor-pointer active:opacity-70"
+        >
+          <span className="w-[22px] h-[22px] rounded-full inline-flex items-center justify-center" style={heroTintStyle}>
+            <Pencil className="w-3 h-3" aria-hidden />
+          </span>
+        </button>
+      )}
+      </div>
+      )}
+      {strongHero ? (
+        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 max-w-full">
+          {heroAddress}
+          {heroSettingAsk}
+        </span>
+      ) : heroAddress}
+    </>
+  );
+  const heroAside = (
+    <>
+      {isPast ? (
+        <div className="flex flex-col items-end gap-1">
+          <span className="bw-label-xs opacity-85">
+            {eventType === 'gig' && !isPersonalGig ? t('ATTENDANCE') : t('STATUS')}
+          </span>
+          <span className="bw-label-md">
+            {activeMembers.length > 0 && !isPersonalGig ? t('{count} MEMBERS', { count: activeMembers.length }) : t('ARCHIVED')}
+          </span>
+        </div>
+      ) : personalNoPlace ? null : (
+        <WeatherWidget
+          eventDate={event.date}
+          location={fullLocationQuery || event.location}
+          textColor={theme.accentFg}
+          className="bg-transparent border-0 rounded-none p-0 min-w-0 max-w-[150px] justify-end"
+        />
+      )}
+    </>
+  );
   return (
     <>
       <motion.div
@@ -3626,10 +3802,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         className="bw-pane-backdrop fixed inset-0 z-[85] bg-black/40 backdrop-blur-sm"
         onClick={onClose}
       />
+      {grownFrom && <CardGrow from={grownFrom} color={theme.accentColor} head={heroRef} />}
 
       <motion.div
-        initial={{ opacity: 0, y: 32 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0, y: grownFrom ? 0 : 32 }}
+        animate={{ opacity: 1, y: 0, ...(grownFrom ? { transition: { duration: 0.16, delay: 0.14 } } : {}) }}
         exit={{ opacity: 0, y: 32 }}
         transition={springs.smooth}
         onAnimationComplete={measureToastClear}
@@ -3705,7 +3882,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             style={{ backgroundColor: theme.accentColor, color: theme.accentFg }}
           >
             <div
-              className={cn('mx-auto w-full px-4 pb-14 flex flex-col gap-3', tab ? 'max-w-[1120px] @min-[700px]:px-8' : 'max-w-[640px]')}
+              className={cn('mx-auto w-full px-4 flex flex-col gap-3', strongHero ? 'pb-12' : 'pb-14', tab ? 'max-w-[1120px] @min-[700px]:px-8' : 'max-w-[640px]')}
               style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
             >
               {/* Top bar: back + stage mode / options (pinned below once scrolled) */}
@@ -3714,50 +3891,26 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 {topBarActions}
               </div>
 
+              {strongHero ? (
+                <>
+                  <BigDate date={hasHeroDate ? event.date : null} label={hasHeroDate ? formatEventDateFull(event.date) : t('Date TBD')} size={112} />
+                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={[40, 36, 32, 28]} maxLines={2} wholeWords expandable className="bw-display-lg" />
+                  <div className="flex items-center gap-1 flex-wrap">
+                    {heroChips}
+                  </div>
+                  <div className="flex items-end justify-between gap-3">
+                    <div {...spot('details', null, 'date')} className="flex-1 min-w-0 flex flex-col items-start gap-1">{heroVenue}</div>
+                    <div className="shrink-0">{heroAside}</div>
+                  </div>
+                </>
+              ) : (
+                <>
               {/* Chips + title | dot-matrix date */}
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0 flex flex-col gap-2">
                   <div className="flex items-center gap-1 flex-wrap">
-                    {chip(primaryChip, heroChipStyle)}
-                    {/* On the day "You're in" says it: a gig still open to be called off has its own chip. */}
-                    {statusChips.filter((tag) => !(dayView && answerInHero && tag === t('CONFIRMED'))).map((tag, i) => chip(tag, heroChipStyle, `s-${i}`))}
-                    {isPast
-                      ? chip(
-                          <>
-                            <Check className="w-3 h-3" />
-                            {t('COMPLETED')}
-                          </>,
-                          heroChipStyle,
-                        )
-                      : showPendingChip
-                        ? chip(
-                            <>
-                              <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
-                              {t('INVITE PENDING')}
-                            </>,
-                            heroChipStyle,
-                          )
-                        : null}
-                    {answerInHero && (
-                      <span data-testid="ed-gig-answered" {...spot('answer')} className="h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center gap-1 whitespace-nowrap" style={heroChipStyle}>
-                        <Check className="w-3 h-3" aria-hidden />
-                        {t("You're in")}
-                      </span>
-                    )}
-                    {!isPersonalGig && subTypeEyebrow && chip(subTypeEyebrow, heroTintStyle)}
-                    {!isPersonalGig && event.band_name && chip(event.band_name, heroTintStyle, undefined, 'truncate max-w-[140px]')}
-                    {/* Indoor or outdoor not chosen: asked, never assumed (Dec 20 feedback 92). */}
-                    {eventType === 'gig' && !isPersonalGig && !isPast && !dayView && !gigCancelled && !event.indoorOutdoor && canEditOverview && (
-                      <button
-                        type="button"
-                        onClick={() => openEdit('venue')}
-                        data-testid="ed-setting-ask"
-                        className="relative h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center gap-1 whitespace-nowrap cursor-pointer border border-current after:absolute after:-inset-3 after:content-['']"
-                      >
-                        <Plus className="w-2.5 h-2.5" aria-hidden />
-                        {t('Indoor or outdoor?')}
-                      </button>
-                    )}
+                    {heroChips}
+                    {heroSettingAsk}
                   </div>
 
                   <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={FIT.stage} maxLines={3} wholeWords expandable className="bw-display-lg" />
@@ -3784,62 +3937,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {/* Venue + date·time | weather */}
               <div className="flex items-end justify-between gap-3">
                 <div className="flex-1 min-w-0 flex flex-col items-start gap-1">
-                  {!dayView && (
-                  <div {...spot('details', null, 'venue')} data-spot-around className="flex items-center gap-1.5 max-w-full">
-                  {personalNoPlace ? (
-                    onEdit && (
-                      <button
-                        type="button"
-                        onClick={onEdit}
-                        className="inline-flex items-center gap-1 text-left max-w-full cursor-pointer active:opacity-70 bw-label-md underline decoration-dotted decoration-1 underline-offset-[3px]"
-                      >
-                        {t('Add a place')}
-                      </button>
-                    )
-                  ) : (
-                  <button
-                    type="button"
-                    onClick={hasValidLocation ? handleOpenMaps : canEditOverview ? () => openEdit('venue') : onEdit}
-                    disabled={!hasValidLocation && !onEdit && !canEditOverview}
-                    title={hasValidLocation ? t('Open {place} in Maps', { place: fullLocationQuery }) : t('Venue TBD')}
-                    className={cn(
-                      'group inline-flex items-center gap-1 text-left max-w-full',
-                      hasValidLocation ? 'cursor-pointer active:opacity-70' : 'cursor-default opacity-75'
-                    )}
-                  >
-                    {hasValidLocation && <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden />}
-                    <span
-                      className={cn(
-                        'bw-label-md truncate',
-                        hasValidLocation && 'underline decoration-dotted decoration-1 underline-offset-[3px]'
-                      )}
-                    >
-                      {venueShown}
-                    </span>
-                    {hasValidLocation && (
-                      <span className="inline-flex items-center gap-0.5 shrink-0 px-1.5 h-[18px] rounded-full border border-current/40 bw-label-xs opacity-85">
-                        {t('MAP')}
-                        <ArrowUpRight className="w-2.5 h-2.5" aria-hidden />
-                      </span>
-                    )}
-                  </button>
-                  )}
-                  {canEditOverview && (
-                    <button
-                      type="button"
-                      onClick={() => openEdit('venue')}
-                      aria-label={t('Edit venue')}
-                      title={t('Edit venue')}
-                      className="w-8 h-8 -my-2 shrink-0 rounded-full inline-flex items-center justify-center cursor-pointer active:opacity-70"
-                    >
-                      <span className="w-[22px] h-[22px] rounded-full inline-flex items-center justify-center" style={heroTintStyle}>
-                        <Pencil className="w-3 h-3" aria-hidden />
-                      </span>
-                    </button>
-                  )}
-                  </div>
-                  )}
-                  {venueAddress && !dayView && <span {...spot('details', null, 'address')} data-spot-around className="bw-label-xs opacity-85 truncate max-w-full">{venueAddress}</span>}
+                  {heroVenue}
                   <HeroWhen
                     {...spot('details', null, 'date')}
                     // A rehearsal has no time tiles: its hours are changed here.
@@ -3864,25 +3962,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </div>
 
                 <div className="shrink-0">
-                  {isPast ? (
-                    <div className="flex flex-col items-end gap-1">
-                      <span className="bw-label-xs opacity-85">
-                        {eventType === 'gig' && !isPersonalGig ? t('ATTENDANCE') : t('STATUS')}
-                      </span>
-                      <span className="bw-label-md">
-                        {activeMembers.length > 0 && !isPersonalGig ? t('{count} MEMBERS', { count: activeMembers.length }) : t('ARCHIVED')}
-                      </span>
-                    </div>
-                  ) : personalNoPlace ? null : (
-                    <WeatherWidget
-                      eventDate={event.date}
-                      location={fullLocationQuery || event.location}
-                      textColor={theme.accentFg}
-                      className="bg-transparent border-0 rounded-none p-0 min-w-0 max-w-[150px] justify-end"
-                    />
-                  )}
+                  {heroAside}
                 </div>
               </div>
+                </>
+              )}
               {timeTiles && <div className="bw-ed-times-hero">{timeTiles}</div>}
             </div>
           </header>
@@ -3908,7 +3992,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <div className="bw-ed-sheet @container relative -mt-8 grow shrink-0 rounded-t-[32px] bg-background">
             <div
               className={cn(
-                'mx-auto w-full px-4 pt-6 flex flex-col gap-6',
+                'mx-auto w-full px-4 flex flex-col gap-6',
+                strongGig ? 'pt-4' : 'pt-6',
                 tab ? 'max-w-[1120px] @min-[700px]:px-8' : 'max-w-[640px]',
                 // Overview on a wide window: two columns, like the design's board.
                 tab === 'overview' && '@min-[880px]:block @min-[880px]:columns-2 @min-[880px]:gap-6 @min-[880px]:[&>*]:break-inside-avoid @min-[880px]:[&>*]:mb-6',
@@ -3918,6 +4003,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {inHead(<>
               {dayView && (
                 <GigDayCard
+                  strong={strong && detailTiles}
                   date={event.date}
                   times={{ loadIn: event.loadInTime, soundcheck: isPersonalGig ? undefined : event.soundcheckTime, show: event.time, end: event.endTime }}
                   formatTime={formatEventTime}
@@ -4028,7 +4114,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
 
               {/* ─── TIME TILES (a rehearsal's are the hero's one line, the day of a gig its card) ─── */}
-              {timeTiles && !dayView && !isRehearsal && <div className="bw-ed-times-sheet">{timeTiles}</div>}
+              {timeTiles && !dayView && !isRehearsal && !strongGig && <div className="bw-ed-times-sheet">{timeTiles}</div>}
               {/* No start time yet: one tap to the time (Dec 20 feedback 72). */}
               {!isQuote && !isPast && !event.time && editTimes && !dayView && (
                 <PillButton

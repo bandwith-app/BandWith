@@ -45,6 +45,11 @@ export const FLAG_DEFAULTS = {
    * OFF until 325 and its followers are applied.
    */
   my_songs: false,
+  /**
+   * The stronger look of Home, a gig and the Repertoire (docs/flags.md). A
+   * proposal: OFF until the owner decides.
+   */
+  strong_look: false,
 } as const satisfies Record<string, boolean>;
 
 export type FlagKey = keyof typeof FLAG_DEFAULTS;
