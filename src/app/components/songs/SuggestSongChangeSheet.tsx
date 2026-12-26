@@ -16,7 +16,7 @@ import {
 } from '@/lib/services/songSuggestions';
 import { useVoiceSafeText, VoicePartsKept } from './VoiceSafeText';
 import { KeyField } from './KeyField';
-import { BpmField } from './BpmField';
+import { BPM_IN_ROW, BpmField } from './BpmField';
 import { DurationField } from './DurationField';
 import { detailsChanges, encodeDetailsMessage } from '@/lib/songDetailsSuggestion';
 import { detailsLines, SongDetailsChange } from './SongDetailsChange';
@@ -416,7 +416,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
           <>
             <div className="grid grid-cols-3 gap-2 items-start">
               <KeyField label={t('Key')} value={key} onChange={setKey} />
-              <BpmField value={bpm} onChange={setBpm} />
+              <BpmField className={BPM_IN_ROW} value={bpm} onChange={setBpm} />
               <DurationField seconds={duration} onChange={setDuration} />
             </div>
             {detailsText && <p className="bw-body-sm text-muted-foreground whitespace-pre-line" aria-live="polite">{detailsText}</p>}

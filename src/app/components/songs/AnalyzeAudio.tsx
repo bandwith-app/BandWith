@@ -4,7 +4,7 @@ import { Check, Minus, Plus, RotateCcw, Upload } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { chordLabel, type SongChart } from '@/lib/ireal';
-import { detectBpm } from '@/lib/tempo';
+import { findTempo } from '@/lib/tempoFinder/find';
 import { waveformPeaks } from '@/lib/audioDecode';
 import { loadForAnalysis, MAX_BYTES, type LoadResult } from '@/lib/chordAnalyzer/load';
 import { beatEdges, cellsToChart, unresolved, type Cell } from '@/lib/chordAnalyzer/grid';
@@ -102,7 +102,8 @@ export const AnalyzeAudioSheet: React.FC<AnalyzeAudioSheetProps> = ({ open, onCl
       return;
     }
     setAudio({ samples: r.samples, durationMs: r.durationMs });
-    setBpm(songBpm ? String(Math.round(songBpm)) : String(detectBpm(r.samples, RATE) ?? ''));
+    const found = songBpm || findTempo(r.samples, RATE)?.bpm;
+    setBpm(found ? String(Math.round(found)) : '');
     setDownbeatMs(0);
     setStep('beat');
   };

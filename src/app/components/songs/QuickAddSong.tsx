@@ -21,7 +21,7 @@ import { clearFormDraft, formDraftKey, listFormDraftKeys, readFormDraft, useForm
 import { IrealForumImport } from '@/app/components/rehearsal/IrealForumImport';
 import { CatalogSuggestions, useCatalogSearch } from './CatalogSuggestions';
 import { KeyField } from './KeyField';
-import { BpmField } from './BpmField';
+import { BPM_IN_ROW, BpmField } from './BpmField';
 import { TimesBpm } from './TimesBpm';
 import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
 import { DurationField } from './DurationField';
@@ -772,7 +772,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
       {isAdmin && more && (
         <div className="grid grid-cols-3 gap-2 items-start">
           <KeyField label={t('Key')} value={key} onChange={setKey} />
-          <BpmField value={bpm} onChange={setBpm} />
+          <BpmField className={BPM_IN_ROW} value={bpm} onChange={setBpm} />
           <DurationField seconds={duration} onChange={setDuration} />
         </div>
       )}

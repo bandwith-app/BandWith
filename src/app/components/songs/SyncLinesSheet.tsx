@@ -62,6 +62,8 @@ export interface SyncLinesSheetProps {
   /** null: back to the estimate. Resolves to an error, or nothing. */
   onSave: (timing: LineTiming | null) => Promise<unknown>;
   onClose: () => void;
+  /** Instead of "Save": it is kept with the song, whose own Save writes it. */
+  doneLabel?: string;
 }
 
 type Mode = 'tap' | 'bars';
@@ -121,6 +123,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   stored,
   onSave,
   onClose,
+  doneLabel,
 }) => {
   const t = useT();
   useKeepAwake(); // tapping along a whole song: the screen stays on
@@ -463,7 +466,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     <>
       <p className="bw-body-sm text-muted-foreground">{t('Play the track and tap when each line starts. Live then follows the lines where they’re sung.')}</p>
       {firstDownbeatMs == null && !tempo && (
-        <p className="bw-body-sm text-muted-foreground">{t('Bar 1 is at 0:00 in the track. If the track has a count-in, set bar 1 under Tempo changes first.')}</p>
+        <p className="bw-body-sm text-muted-foreground">{t('Bar 1 is at 0:00 in the track. If the track has a count-in, set bar 1 under Where the song starts first.')}</p>
       )}
     </>
   );
@@ -642,7 +645,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
       {error && <FormError>{error}</FormError>}
       <div className={cn('flex gap-2', short || laptop ? 'flex-row items-center [&>*]:flex-1' : 'flex-col')}>
         <PillButton icon={<Check className="w-4 h-4" />} loading={saving} disabled={!timing} onClick={() => void save(timing)}>
-          {t('Save')}
+          {doneLabel ?? t('Save')}
         </PillButton>
         {stored && (
           <PillButton variant="ghost" disabled={saving} onClick={() => void save(null)}>
@@ -709,7 +712,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
             <PillButton onClick={() => answer('later')}>{t('Save and finish later')}</PillButton>
           ) : (
             <PillButton loading={saving} onClick={() => answer('save')}>
-              {t('Save')}
+              {doneLabel ?? t('Save')}
             </PillButton>
           )}
           <PillButton variant="outline" disabled={saving} onClick={() => answer('keep')}>

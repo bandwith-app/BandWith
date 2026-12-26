@@ -13,7 +13,7 @@ import { digitalToKeep, saveDigital } from '@/lib/score/draft';
 import { savePages, sendPageFiles } from '@/lib/services/songPages';
 import type { Song } from '@/lib/services/songs';
 import type { CatalogSong } from '@/lib/songCatalog';
-import { changedFields, draftChanges, draftOf, hasPickedFile, slotValue, type SongDraft } from '@/lib/songDraft';
+import { changedFields, clockOn, draftChanges, draftOf, hasPickedFile, linesOn, partsOn, slotValue, timesToKeep, timesWithFiles, type SongDraft } from '@/lib/songDraft';
 import { withoutEmptyNames } from '@/lib/songPage/shownWords';
 import { lyricsTooLong, MAX_LYRICS_LENGTH, savedLyricsLength } from '@/lib/songPayload';
 import { joinGenres } from '@/lib/songGenres';
@@ -108,7 +108,7 @@ export function useSongAdd({
   const withoutFile = (s: SongDraft['audio']) => ({ ...s, file: null });
   const toKeep = React.useMemo<KeptNew>(
     () => ({
-      draft: { ...draft, audio: withoutFile(draft.audio), track: withoutFile(draft.track), score: withoutFile(draft.score), pages: null, digital: digitalToKeep(draft) },
+      draft: { ...draft, audio: withoutFile(draft.audio), track: withoutFile(draft.track), score: withoutFile(draft.score), pages: null, digital: digitalToKeep(draft), ...timesToKeep(draft) },
       picked,
       fileLost: hasPickedFile(draft) || !!keptBack?.fileLost,
       from: initialTitle,
@@ -162,6 +162,9 @@ export function useSongAdd({
           lyrics: withoutEmptyNames(draft.lyrics),
           chordChart: draft.chart,
           lineTimes: draft.lineTimes,
+          clock: withoutFiles ? null : clockOn(draft),
+          lines: withoutFiles && linesOn(draft)?.timing?.mode !== 'bars' ? null : timesWithFiles(draft, draft).lines,
+          parts: withoutFiles ? null : partsOn(draft),
           ...(withoutFiles ? {} : { recording: draft.audio.file, track: draft.track.file, chart: draft.score.file }),
           catalog: picked ? { title: picked.title, artist: picked.artist } : null,
           allowDuplicate: duplicate || duplicateOf !== null,
@@ -266,6 +269,7 @@ export function useSongAdd({
     ...tools,
     userId: user?.id,
     loaded: blank,
+    storedLyrics: null,
     setLoaded: () => {},
     draft,
     setDraft,

@@ -28,14 +28,15 @@ if (hasDom) Object.defineProperty(window, 'matchMedia', {
 };
 
 // Mock IntersectionObserver
-(globalThis as any).IntersectionObserver = vi.fn().mockImplementation(() => ({
-  observe: vi.fn(),
-  unobserve: vi.fn(),
-  disconnect: vi.fn(),
-  root: null,
-  rootMargin: '',
-  thresholds: [],
-}));
+// A class: `new` on a mocked arrow function throws.
+(globalThis as any).IntersectionObserver = class {
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+  root = null;
+  rootMargin = '';
+  thresholds = [];
+};
 
 // Mock scrollTo
 if (hasDom) window.scrollTo = vi.fn();

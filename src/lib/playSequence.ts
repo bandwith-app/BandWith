@@ -16,7 +16,7 @@
  *
  * Pure: no React, no clock.
  */
-import { countInPlan, startCountIn, type CountInState, type CountInStyle } from './countIn';
+import { COUNTIN_LEAD_MS, countInPlan, startCountIn, type CountInState, type CountInStyle } from './countIn';
 import type { Meter } from './meter';
 import { barStarts, startPlayhead, type PlayheadState, type Timeline } from './playhead';
 import { nextSeq } from './stageLive';
@@ -40,7 +40,15 @@ export interface PlaySong {
    * the song's BPM, the timeline's bars carry their own tempo.
    */
   countInBpm?: number | null;
+  /**
+   * The app itself plays the file, on some phone (the Regia is on). What it has before bar 1 is then heard whole:
+   * where that is longer than the count, the count waits and falls on the last bars before bar 1.
+   */
+  fileFromTop?: boolean;
 }
+
+/** Less than this of the file's start lost before the count is no loss: nothing waits for it. */
+const CUT_MS = 250;
 
 export interface PlayPlan {
   countIn: CountInState;
@@ -62,7 +70,7 @@ export function planPlay(opts: {
 }): PlayPlan {
   const { song } = opts;
   if (!(song.bpm > 0)) throw new Error('planPlay: a BPM is needed to count in');
-  const countIn = startCountIn({
+  const counted = startCountIn({
     from: opts.from,
     songId: song.id,
     bpm: song.countInBpm && song.countInBpm > 0 ? song.countInBpm : song.bpm,
@@ -76,6 +84,9 @@ export function planPlay(opts: {
   // The count is in the track: the file plays from its start, and nothing is counted over it. Resumed from the
   // middle there is no count to hear, and the band is counted in as ever (planResume).
   const inTrack = song.countInBars === 0 && !!song.audio && !!song.backingTrack;
+  // The file would have started before the leader pressed Play: its opening bars were cut (12-26).
+  const cut = !inTrack && song.audio && song.fileFromTop ? downbeatOf(song.firstDownbeatMs) - countInPlan(counted).endAt - COUNTIN_LEAD_MS : 0;
+  const countIn = cut > CUT_MS ? { ...counted, startAt: counted.startAt + cut + COUNTIN_LEAD_MS } : counted;
   const bar1At = countIn.startAt + (inTrack ? downbeatOf(song.firstDownbeatMs) : countInPlan(countIn).endAt);
   const playhead = startPlayhead({ from: opts.from, songId: song.id, bpm: song.bpm, startAt: bar1At, prev: (opts.prev?.playhead as PlayheadState | null) ?? null });
   return { countIn: inTrack ? { ...countIn, on: false } : countIn, playhead, bar1At, audio: song.audio ? { zeroAt: bar1At - downbeatOf(song.firstDownbeatMs) } : null };

@@ -82,6 +82,21 @@ describe('Live v2: one Play, always counted in (plan L4)', () => {
     expect(head.startAt).toBe(sent.startAt + countInPlan(sent).endAt);
   });
 
+  it('a long start before bar 1: heard whole when a phone plays the file, not waited for when none does (12-26)', () => {
+    const long = [songs[0], { ...songs[1], bpm: 120, audio: 'https://cdn.example.com/b1/crazy.mp3', firstDownbeatMs: 20_000 }];
+    const wait = (regia?: Partial<StageRegia>) => {
+      const { controls, countIn } = live({ v2: true });
+      const t = Date.now();
+      stage(controls, { songs: long, ...(regia ? { regia: { on: false, status: 'idle', lostTo: null, nowPlaying: null, leadAsk: null, loadedId: null, ...regia } as unknown as StageRegia } : {}) });
+      fireEvent.click(screen.getByRole('button', { name: 'Play: count in the band, then the song starts' }));
+      cleanup();
+      return (countIn.set.mock.calls[0][0] as CountInState).startAt - t;
+    };
+    expect(wait()).toBeLessThan(3_000);
+    expect(wait({ anywhere: false })).toBeLessThan(3_000);
+    expect(wait({ anywhere: true })).toBeGreaterThan(18_000);
+  });
+
   it('a track whose tempo map starts slower (part T): the count-in at bar 1\'s tempo, the playhead at the song\'s BPM', () => {
     const url = 'https://cdn.example.com/b1/crazy.mp3';
     const tempoMap = { v: 1, audio: audioKey(url), source: 'midi', segments: [{ at: 0, bpm: 80 }, { at: 9_000, bpm: 99 }] };

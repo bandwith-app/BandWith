@@ -542,7 +542,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       )}
     >
       {showIcon && <Calendar className="w-5 h-5 shrink-0" aria-hidden />}
-      <span className={cn('flex-1 min-w-0', !lead && 'truncate', !value && 'text-muted-foreground/60')}>
+      <span className={cn('flex-1 min-w-0', !lead && 'truncate', !value && 'text-muted-foreground')}>
         {value ? formatDisplayDate(value, lead) : placeholder}
       </span>
     </button>

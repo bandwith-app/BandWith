@@ -1,7 +1,7 @@
 import { lyricsHash } from '../../src/lib/lineTiming';
 import { test, expect, type App } from '../fixtures';
 import { escapeRe } from '../support/flows';
-import { openLiveSteps, openRepertoire } from '../support/songs';
+import { openLiveSteps, openRepertoire, saveSongSection } from '../support/songs';
 
 /**
  * Two voices at once (src/lib/lineOverlap.ts). In Lyrics timing an admin turns on "Together"
@@ -22,7 +22,7 @@ async function openTiming(app: App, lyrics: string) {
   });
   await openRepertoire(app);
   await openLiveSteps(app, 'Ferry Lights');
-  await app.page.locator('[data-sync-lines-row]').filter({ visible: true }).click();
+  await app.page.locator('[data-editor-step="timing"] button').filter({ visible: true }).click();
   await app.settle();
   return sheetOf(app);
 }
@@ -45,12 +45,15 @@ test('@smoke Lyrics timing, Together: two lines of different voices stay lit tog
   await switches.last().scrollIntoViewIfNeeded();
   await switches.last().click();
   await switches.last().click();
-  await sheet.getByRole('button', { name: app.t('Save'), exact: true }).click();
+  await sheet.getByRole('button', { name: app.t('Done'), exact: true }).click();
+  await saveSongSection(app);
   // Saved with the recording it was timed to (`audio`), the times as they were.
   await expect.poll(() => timingOf(app)).toMatchObject({ ...TIMING, over: [[0, 32]] });
   // Opened again: still on.
-  await app.settle();
-  await page.locator('[data-sync-lines-row]').filter({ visible: true }).click();
+  await app.editDb(() => {});
+  await openRepertoire(app);
+  await openLiveSteps(app, 'Ferry Lights');
+  await page.locator('[data-editor-step="timing"] button').filter({ visible: true }).click();
   await app.settle();
   await expect(sheetOf(app).getByRole('switch').first()).toBeChecked();
 });
