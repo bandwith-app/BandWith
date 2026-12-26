@@ -346,7 +346,7 @@ export const FullScreenSheet: React.FC<FullScreenSheetProps> = ({
           className={cn('bw-pane-detail fixed inset-0 flex flex-col bg-background text-foreground outline-none', className)}
           style={{ zIndex }}
         >
-          <div className={cn('shrink-0', top && 'bw-sheet-head')}>
+          <div className="bw-sheet-head shrink-0">
             <header className="shrink-0 px-4 pb-3 flex items-start gap-3" style={{ paddingTop: 'calc(var(--safe-top) + 12px)' }}>
               <div className="flex-1 min-w-0 flex flex-col gap-1">
                 {overline && <p className="bw-label-sm text-muted-foreground">{overline}</p>}

@@ -35,12 +35,14 @@ export const LegalSheet: React.FC<{ doc: LegalDoc | null; onClose: () => void }>
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="bw-pane-detail fixed inset-0 z-[200] flex flex-col bg-background text-foreground"
-      style={{ paddingTop: 'var(--safe-top, env(safe-area-inset-top))' }}
+      // Laptop pose: the name and the X hold the Display, the text is read on the Deck.
+      className="bw-pane-detail bw-fold-form fixed inset-0 z-[200] flex flex-col bg-background text-foreground"
     >
-      <div className="flex items-center justify-between gap-3 px-4 py-3 bw-status-clear">
-        <span className="bw-label-sm">{title}</span>
-        <IconButton label={tr('Close')} variant="filled" icon={<X />} onClick={onClose} />
+      <div className="px-4 pb-3 bw-status-clear" style={{ paddingTop: 'calc(var(--safe-top, env(safe-area-inset-top)) + 12px)' }}>
+        <div className="flex items-center justify-between gap-3">
+          <span className="bw-label-sm">{title}</span>
+          <IconButton label={tr('Close')} variant="filled" icon={<X />} onClick={onClose} />
+        </div>
       </div>
       <iframe title={title} src={legalUrl(doc)} className="flex-1 w-full border-0 bg-background" />
     </div>,
