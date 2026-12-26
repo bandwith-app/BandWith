@@ -156,9 +156,9 @@ button.ddn__i--back { border: 1px solid rgba(255,255,255,.4); background: none; 
 
 /* Phone: one column, the tab bar at the bottom */
 .dd[data-dev="phone"] { --dd-ar: .48; --lw: 300; }
-.dd[data-dev="phone"] .ddb--head { --y: 0; --h: 19; }
-.dd[data-dev="phone"] .ddb--cal { --y: 19; --h: 40; }
-.dd[data-dev="phone"] .ddb--list { --y: 59; --h: 30; }
+.dd[data-dev="phone"] .ddb--head { --y: 0; --h: 14; }
+.dd[data-dev="phone"] .ddb--cal { --y: 14; --h: 40; }
+.dd[data-dev="phone"] .ddb--list { --y: 54; --h: 35; }
 .dd[data-dev="phone"] .ddb--acts { --y: 89; --h: 0; }
 .dd[data-dev="phone"] .ddb--nav { --x: 5; --y: 90; --w: 90; --h: 8; }
 .dd[data-dev="phone"] .ddb--hinge { --x: 50; --w: 0; --h: 100; }
@@ -194,9 +194,9 @@ button.ddn__i--back { border: 1px solid rgba(255,255,255,.4); background: none; 
 .dd[data-dev^="duo"] .ddn__i--help { margin-top: calc(14 * var(--u)); }
 
 .dd[data-dev="duoClosed"] { --dd-ar: .69; --lw: 360; }
-.dd[data-dev="duoClosed"] .ddb--head { --w: 84; --h: 18; }
-.dd[data-dev="duoClosed"] .ddb--cal { --y: 18; --w: 84; --h: 44; }
-.dd[data-dev="duoClosed"] .ddb--list { --y: 62; --w: 84; --h: 38; }
+.dd[data-dev="duoClosed"] .ddb--head { --w: 84; --h: 15; }
+.dd[data-dev="duoClosed"] .ddb--cal { --y: 15; --w: 84; --h: 44; }
+.dd[data-dev="duoClosed"] .ddb--list { --y: 59; --w: 84; --h: 41; }
 .dd[data-dev="duoClosed"] .ddb--acts { --y: 100; --w: 84; --h: 0; }
 .dd[data-dev="duoClosed"] .ddb--detail { --w: 84; --h: 100; }
 .dd[data-dev="duoClosed"] .ddb--nav { --x: 85.5; --y: 8; --w: 13; --h: 84; }
@@ -259,6 +259,12 @@ button.ddn__i--back { border: 1px solid rgba(255,255,255,.4); background: none; 
 /* Before the script runs: the chips do nothing, so hide them */
 .dd:not(.is-live) .dd__chips, .dd:not(.is-live) .dd__reset { visibility: hidden; }
 
+@media (min-width: 601px) {
+  .dd:is([data-dev="tablet"], [data-dev="web"]) .ddb--head { --h: 13; }
+  .dd:is([data-dev="tablet"], [data-dev="web"]) .ddb--list { --y: 13; --h: 87; }
+  .dd[data-dev="duoBook"] .ddb--head { --h: 14; }
+  .dd[data-dev="duoBook"] .ddb--list { --y: 14; --h: 86; }
+}
 @media (max-width: 600px) {
   .dd__floor { padding: 10px; border-radius: 28px; }
   /* Wide shapes: the stage is as tall as the device, no empty black above and below. */
@@ -268,8 +274,13 @@ button.ddn__i--back { border: 1px solid rgba(255,255,255,.4); background: none; 
   .dd[data-dev="tablet"] { --lw: 560; }
   .dd[data-dev="web"] { --lw: 600; --col: 36; --rail: 11; }
   .dd[data-dev="tablet"] { --col: 37; --rail: 12; }
-  .dd:is([data-dev="tablet"], [data-dev="web"]) .ddf { display: none; }
   .dd[data-dev="duoBook"] { --lw: 460; }
+  .dd:is([data-dev="tablet"], [data-dev="web"], [data-dev="duoBook"]) .ddf { display: none; }
+  /* Narrow columns: the longest titles, in Italian and Spanish, stay whole. */
+  .dd:is([data-dev="tablet"], [data-dev="web"], [data-dev="duoBook"]) .ddh__title { font-size: max(12px, calc(26 * var(--u))); }
+  .dd:is([data-dev="tablet"], [data-dev="web"], [data-dev="duoBook"]) .ddh__kick { font-size: max(6px, calc(8 * var(--u))); }
+  .dd[data-dev="duoBook"] .ddm__arr { display: none; }
+  .dd[data-dev="duoBook"] .ddm__t { font-size: max(9px, calc(14 * var(--u))); }
 }
 .dd.is-still *, .dd.is-still { transition: none !important; }
 @media (prefers-reduced-motion: reduce) { .dd *, .dd { transition: none !important; } }

@@ -108,6 +108,11 @@ describe('finding 1: the Live page and its demo are the new Live (live_v2, on in
     expect(shots.filter((s) => OLD.includes(s))).toEqual([]);
     expect(read('tools/seo.ts')).toContain("'live-v2-screen'");
   });
+
+  it('on Songs each step stands over its own capture: the pictures are found by position', () => {
+    const cut = REGIONS as Record<string, { shot: string }>;
+    PAGES.songs.flow.steps.forEach((s, i) => expect(cut[`songs/${i}`].shot, s.title).toBe(s.shot));
+  });
 });
 
 describe('findings 2, 3, 4: Home says Your turn, payouts go Mark as sent, Sent, Received, and deputies are not paid in BandWith', () => {
