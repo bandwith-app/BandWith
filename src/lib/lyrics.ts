@@ -1,6 +1,7 @@
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { useSyncExternalStore } from 'react';
 import type { SongChart } from './ireal';
+import type { BandMarks } from './songPage/bandMarks';
 import { lyricHeading } from './lyricHeading';
 import type { PracticeSong } from './practiceFollow';
 
@@ -278,6 +279,8 @@ export interface LyricsDoc {
   lyrics: string;
   /** songs.chord_chart: the reader can switch between lyrics and chords. */
   chart?: SongChart | null;
+  /** songs.band_marks: the band's signs and styles (songPage/bandMarks.ts). */
+  marks?: BandMarks | null;
   /** Which view to open on (default: the person's own, see useSongViewPreference). */
   view?: 'lyrics' | 'chords' | 'structure' | 'score';
   /** songs.key: the reader's Transpose control shows the moved key. */

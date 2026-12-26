@@ -7,7 +7,9 @@ import { useT } from '@/lib/i18n';
 import { sendWaitingNow, useWaitingChanges } from '@/app/hooks/useLiveOutbox';
 import { updatedWhen, useLastSynced } from '@/lib/lastSynced';
 import { useHeldForPage } from '@/lib/stageSong';
+import { publishOfflineMark } from '@/lib/offlineMark';
 import { WaitingOnPhoneSheet } from './WaitingOnPhoneSheet';
+import { watchSize } from '@/lib/watchSize';
 
 interface OfflineBannerProps {
   isOnline: boolean;
@@ -77,6 +79,12 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   // It comes and goes with the next page (in Live, the next song): nothing moves under a finger
   // or under who is playing. "Back online" alone never brings it: where it is not, it is said.
   const { shown: visible, inLive } = useHeldForPage(!isOnline || notLeaving || (showReconnected && page === undefined), page);
+  // Its words over the page are gone after a few seconds: a still mark stays (offlineMark.ts).
+  const markIt = !isOnline && !visible && !inLive;
+  useEffect(() => {
+    publishOfflineMark(markIt);
+    return () => publishOfflineMark(false);
+  }, [markIt]);
   const bannerRef = useRef<HTMLDivElement>(null);
   const waits = !isOnline || notLeaving;
 
@@ -106,20 +114,10 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
       const strip = Math.max(0, Math.round(el.offsetHeight - (pt - 12)));
       root.style.setProperty('--offline-h', `${strip}px`);
     };
-    measure();
-    // The words wrap, so the bar can grow ("1 change" → "2 changes"). Said in the next frame:
-    // said inside the observer's own call, the pages over Live resize in the same frame and the
-    // browser reports "ResizeObserver loop completed with undelivered notifications".
-    let next = 0;
-    const later = () => {
-      cancelAnimationFrame(next);
-      next = requestAnimationFrame(measure);
-    };
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(later) : null;
-    ro?.observe(el);
+    // The words wrap, so the bar can grow ("1 change" → "2 changes").
+    const stop = watchSize(el, measure);
     return () => {
-      cancelAnimationFrame(next);
-      ro?.disconnect();
+      stop();
       root.style.removeProperty('--offline-h');
     };
   }, [visible]);

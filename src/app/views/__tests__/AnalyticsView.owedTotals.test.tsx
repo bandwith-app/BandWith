@@ -215,8 +215,8 @@ describe('180: one total per currency in Analytics', () => {
     expect(owingRow(card, 'Festival Lyon').textContent).toContain('€1,500');
     // Montauk 1500 + wedding 2240; the euros apart.
     const head = card.querySelector('h2')!.parentElement!;
-    // The first currency is drawn in dots: its name says it.
-    expect(within(head).getByRole('img', { name: /\$3,740/ })).toBeTruthy();
+    // The first one is in dots: a picture that says its amount.
+    expect(within(head).getByRole('img', { name: '$3,740' })).toBeTruthy();
     expect(head.textContent).toContain('€1,500');
   });
 

@@ -79,6 +79,57 @@ describe('lock in in the poll sheet', () => {
   });
 });
 
+describe('lock in with songs not saved', () => {
+  it('the notice opens the rehearsal just made', async () => {
+    finalize.mockResolvedValue({ data: { id: 'e1' }, error: null, unsaved: { songs: 6, link: false } });
+    fetched.poll = poll('Studio');
+    const open = vi.fn();
+    render(<RehearsalPollVoteSheet pollId="p1" currentUserId="admin" isAdmin onClose={() => {}} onShowToast={shown} onOpenRehearsal={open} />);
+    await act(async () => {});
+    await lockIn();
+    const action = shown.mock.lastCall![2];
+    expect(action.label).toBe('Open');
+    action.onClick();
+    expect(open).toHaveBeenCalledWith('e1');
+  });
+});
+
+// Two people, Dec 26: the rehearsal was on Tuesday, two of three could on Wednesday. Tuesday's button had been pressed.
+describe('which day is locked in', () => {
+  it.each([0, 1, 2])('the day whose button was pressed (%i), whatever the votes', async (pressed) => {
+    finalize.mockResolvedValue({ data: { id: 'e1' }, error: null });
+    const three = poll('Studio');
+    three.options = [1, 2, 1].map((votes, i) => ({ ...three.options![0], id: `o${i}`, proposed_date: `2099-12-0${i + 5}`, vote_count: votes }));
+    fetched.poll = three;
+    render(<RehearsalPollVoteSheet pollId="p1" currentUserId="admin" isAdmin onClose={() => {}} onShowToast={shown} />);
+    await act(async () => {});
+    // The day most can: said once, on its own card, and the only button that stands out.
+    expect(screen.getAllByText('Top pick')).toHaveLength(1);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Lock in' })[pressed]);
+    // A day fewer can: the better one is named, and Confirm is still one tap.
+    expect(screen.queryByText('Sun, Dec 6 works for more people: 2 of 5') !== null).toBe(pressed !== 1);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Confirm rehearsal' }));
+    });
+    expect(finalize).toHaveBeenCalledTimes(1);
+    expect(finalize.mock.lastCall![0]).toMatchObject({ winningOptionId: `o${pressed}` });
+  });
+});
+
+describe('as many people on two days', () => {
+  it('no day is said to be better', async () => {
+    const two = poll('Studio');
+    two.options = [2, 2].map((votes, i) => ({ ...two.options![0], id: `o${i}`, proposed_date: `2099-12-0${i + 5}`, vote_count: votes }));
+    fetched.poll = two;
+    render(<RehearsalPollVoteSheet pollId="p1" currentUserId="admin" isAdmin onClose={() => {}} onShowToast={shown} />);
+    await act(async () => {});
+    for (const i of [0, 1]) {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Lock in' })[i]);
+      expect(screen.queryByTestId('better-day')).toBeNull();
+    }
+  });
+});
+
 describe('lock in refused in the poll sheet', () => {
   it('in words, not the server text', async () => {
     finalize.mockResolvedValue({ data: null, error: { message: 'new row violates row-level security policy', code: '42501' } });

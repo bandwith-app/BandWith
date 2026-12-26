@@ -101,7 +101,8 @@ test.describe('a message that was not sent', () => {
     await composer(app).fill(text);
     await page.getByRole('button', { name: app.t('Send message'), exact: true }).click();
     await expect(page.getByText(app.t('Waiting for connection'))).toBeVisible();
-    await page.getByRole('button', { name: app.t('Back'), exact: true }).first().click();
+    // "Back, offline": the button says there is no signal.
+    await page.getByRole('button', { name: new RegExp(`^${app.t('Back')}(,|$)`) }).first().click();
     await expect(composer(app)).toHaveCount(0);
 
     await page.context().setOffline(false);

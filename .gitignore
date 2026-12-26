@@ -73,3 +73,4 @@ e2e/crawl/out/*
 
 # Emulator check (scripts/emulator-check.sh): builds, Maestro output, release markers
 .emulator-check/
+e2e/.two*/

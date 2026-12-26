@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { onFontsChanged } from '@/lib/fontsChanged';
+import { watchSize } from '@/lib/watchSize';
 
 /**
  * The words of a button that name someone ("Reply to Northwind Conferences"). Where they don't fit on
@@ -25,12 +26,10 @@ export const NamedLabel: React.FC<{ named: string; plain: string }> = ({ named, 
       words.nodeValue = shown;
       setFits(wide <= room + 0.5);
     };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(button);
+    const stop = watchSize(button, measure);
     const stopFonts = onFontsChanged(measure);
     return () => {
-      ro.disconnect();
+      stop();
       stopFonts();
     };
   }, [named]);

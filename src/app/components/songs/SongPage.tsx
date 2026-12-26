@@ -55,11 +55,14 @@ import { useMemberNames } from '@/app/components/ui/VoiceParts';
 import { withBandFiles, type BandFiles } from '@/lib/mySongs/files';
 import { songReadinessLabel, SongReadinessRow, SongReadinessSheet } from '@/app/components/songs/LiveReadiness';
 import { LIVE_STEP_OF_CHECK, type LiveStep } from '@/app/components/songs/SongLiveSection';
+import { OpenRow } from '@/app/components/songs/editor/parts';
 import { SongEditorPage } from '@/app/components/songs/editor/SongEditorPage';
 import { fileNameOf, SongEditor, type SetStatusResult } from '@/app/components/songs/SongEditor';
 import { openSuggestChange } from '@/lib/services/songSuggestions';
 import { isStoredSongFile, resolveSongFileUrl } from '@/lib/services/songFiles';
+import { asEdited } from '@/lib/songDraft';
 import { OPEN_SONG_SECTION, splitChordsLink, type SongStep } from '@/lib/songEdit';
+import { readKeptEdit, songEditorDraftKey } from '@/lib/songEditorDraft';
 import { openLinkInApp } from '@/lib/openLink';
 import { Capacitor } from '@capacitor/core';
 import { SavedAudioRow } from '@/app/components/songs/SavedAudioRow';
@@ -68,6 +71,7 @@ import type { ReadinessKey } from '@/lib/liveReadiness';
 import { useLiveV2 } from '@/lib/liveV2';
 import { lightAround, songPartsOf } from '@/lib/repertoireSpot';
 import { useSongPageV2 } from '@/lib/songPageV2';
+import { setSongFull, useSongFull } from '@/app/components/songs/reading/useSongFull';
 import { SongReading } from '@/app/components/songs/reading/SongReading';
 import type { SongStatus } from '@/app/components/songs/reading/SongOptions';
 import { usePersonalLayer } from '@/lib/services/personalLayer';
@@ -181,6 +185,16 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
   const t = useT();
   // Its own band's people and role, whichever band is open.
   const band = useBandOf(song?.band_id, props.isAdmin, props.mySongs?.own);
+  // The whole window for the song while it is read or played on two columns (reading/useSongFull.ts).
+  const { full } = useSongFull(pane);
+  const open = !!song || !!waiting;
+  React.useEffect(() => (open ? () => setSongFull(false) : undefined), [open]);
+  const whole = full && open;
+  React.useLayoutEffect(() => {
+    if (!whole) return;
+    document.documentElement.setAttribute('data-bw-song-full', '');
+    return () => document.documentElement.removeAttribute('data-bw-song-full');
+  }, [whole]);
   useSystemBack(!!song || !!waiting, () => {
     onClose();
     return true;
@@ -206,7 +220,7 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
           animate={pane ? { x: 0 } : { opacity: 1, y: 0 }}
           exit={pane ? { x: '100%' } : { opacity: 0, y: 24 }}
           transition={pane ? { type: 'tween', duration: 0.3, ease: 'easeOut' } : { type: 'spring', damping: 32, stiffness: 340 }}
-          className="bw-pane-detail bw-song-page fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+          className={cn('bw-pane-detail bw-song-page fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden', whole && 'bw-song-full')}
           style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
           role="dialog"
           aria-label={song?.title ?? waiting?.title ?? t('Song')}
@@ -354,6 +368,10 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const read = useReadingView(song.id, readable);
   // Playing, in the page itself (Repertoire 2.0): nothing of it runs on today's page, nor under the editor.
   const play = useSongPlay({ song: heard, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !(editing && isAdmin), onEnd: setlist?.ended, goesOn: !!setlist?.goesOn });
+  // The editor is beside the list again.
+  React.useEffect(() => {
+    if (editing) setSongFull(false);
+  }, [editing]);
   const soon = useSetlistStart(reading && !(editing && isAdmin) ? setlist : null, play, views.length > 0 || play.sources.length > 0);
   useSayOnScreen(reading ? song.id : null, editing && isAdmin ? 'editor' : 'page');
   const placeName = usePlaceName();
@@ -614,6 +632,12 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
     setPreferred(v);
   };
 
+  /** The editor opens on what is being read: the words, the chart; with neither, on Details. */
+  const here: SongStep | null = !reading ? null : read.view === 'structure' ? 'structure' : read.view === 'lyrics' || read.view === 'chords' ? 'lyrics' : null;
+  const draftKey = songEditorDraftKey(userId, song.id);
+  // Read again when the editor closes, and when the song changes under it.
+  const draftKept = React.useMemo(() => reading && isAdmin && !editing && !!readKeptEdit(draftKey, asEdited(current)), [reading, isAdmin, editing, draftKey, current]);
+
   if (editing && isAdmin) {
     // The new page has its own editor; off, today's.
     const props = { song: current, pane, step: editing.step, stepRev: editing.rev, onDone: () => setEditing(null), onSaved: saved, onSetStatus, liveV2 };
@@ -800,11 +824,18 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           written={{ key: ownKey, semitones: written }}
           hasChords={hasChords}
           statusLabel={statusLabel}
-          state={mySongs?.state ?? owner ?? null}
+          state={
+            draftKept || mySongs?.state || owner ? (
+              <div className="flex flex-col gap-2">
+                {draftKept && <OpenRow icon={<Pencil />} label={t('Draft kept')} hint={mySongs?.own ? t('Not saved yet') : t('Not saved for the band yet')} onClick={() => edit(here)} />}
+                {mySongs?.state ?? owner ?? null}
+              </div>
+            ) : null
+          }
           bandNote={bandNotes.notes || null}
           play={play}
           canPlay={!none || play.sources.length > 0}
-          onEdit={edit}
+          onEdit={(step) => edit(step ?? here)}
           onSuggest={() => onSuggestChange(current)}
           onSaved={(patch) => saved({ ...current, ...patch })}
           options={{
@@ -813,7 +844,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
             status: { now: current.status as SongStatus, ...(isAdmin ? { set: (s: 'learning' | 'ready') => onSetStatus(current, s) } : {}) },
             main: [
               ...(isAdmin
-              ? [{ key: 'edit', label: t('Edit song'), hint: mySongs?.own ? t('Only you see this song') : t('For the whole band'), icon: <Pencil />, more: true, onSelect: () => edit(null) }]
+              ? [{ key: 'edit', label: t('Edit song'), hint: mySongs?.own ? t('Only you see this song') : t('For the whole band'), icon: <Pencil />, more: true, onSelect: () => edit(here) }]
               : actions.filter((a) => a.key === 'suggest' && !mySongs?.own).map((a) => ({ ...a, hint: t('To the admins, for the whole band'), more: true }))),
               ...(setlist?.changeKey && ownKey ? [{ key: 'set-key', label: t('Key in this setlist'), hint: spokenKey(ownKey, setKeyMoved), icon: <Music2 />, more: true, onSelect: setlist.changeKey }] : []),
               ...(mySongs?.action ? [mySongs.action] : []),

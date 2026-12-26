@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  * under the page opened, its player over it or beneath a panel. With the app's real player, reader and
  * session; the pages are stand-ins that say they are on screen as the real ones do.
  */
-vi.mock('../regiaAudio', () => ({ savedAudioUrl: async () => null }));
+vi.mock('../regiaAudio', () => ({ savedAudioUrl: async () => null, standInAudio: async () => null }));
 vi.mock('../services/songFiles', () => ({
   resolveSongFileUrl: async (ref: string) => `https://files.example/${ref}`,
   playableAudioUrl: (u: string) => u,

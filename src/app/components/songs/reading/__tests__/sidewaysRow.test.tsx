@@ -1,0 +1,63 @@
+/** A phone on its side: one row at the bottom. What doesn't fit between the views and Play leaves; Play and the views never do. */
+import React from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { QuickRow, SongMainRow, type RowMiddle } from '../SongMenus';
+
+let room = 800;
+beforeEach(() => {
+  // The row is `room` wide; the views and Play take 400, what stands between them says its own width.
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => room);
+  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+    if (!this.hasAttribute('data-main-row')) return 0;
+    return 400 + [...this.querySelectorAll<HTMLElement>('[data-w]')].reduce((n, e) => n + Number(e.dataset.w), 0);
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  room = 800;
+});
+
+const onPick = vi.fn();
+const row = (middle: RowMiddle[]) => (
+  <SongMainRow tabs={['lyrics', 'structure']} tab="lyrics" onPick={onPick} onChords={vi.fn()} play={{ is: 'stopped', label: 'Play', short: 'Play', icon: null, onPress: vi.fn() }} panelId="p" middle={middle} />
+);
+const wide = { key: 'wide', node: () => <span data-w="300">Next Harbor Lights</span> };
+const narrow = { key: 'narrow', node: () => <span data-w="80">Next song</span> };
+
+describe('the only row at the bottom', () => {
+  it('takes the first thing that fits', () => {
+    render(row([wide, narrow]));
+    expect(screen.getByText('Next Harbor Lights')).toBeTruthy();
+    cleanup();
+    room = 667;
+    render(row([wide, narrow]));
+    expect(screen.queryByText('Next Harbor Lights')).toBeNull();
+    expect(screen.getByText('Next song')).toBeTruthy();
+    expect(screen.getAllByRole('tab')).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Play' }).textContent).toBe('Play');
+  });
+
+  it('what must be there and doesn’t fit gets its own row over it', () => {
+    room = 500;
+    render(row([wide, { key: 'over', above: <p>Verse 1 · Bar 2</p> }]));
+    expect(screen.queryByText('Next Harbor Lights')).toBeNull();
+    expect(screen.getByText('Verse 1 · Bar 2').closest('[data-main-row]')).toBeNull();
+  });
+
+  it('a quick setting opened takes the views’ place; done, or gone by itself, they are back', () => {
+    const quick: RowMiddle = { key: 'quick', node: (alone) => <QuickRow inline onOpen={alone} items={[{ id: 'size', label: 'Size', value: '24', control: <button type="button">Larger</button> }]} /> };
+    const { rerender } = render(row([quick, { key: '' }]));
+    const views = () => screen.getByRole('tablist').parentElement!.className;
+    fireEvent.click(screen.getByRole('button', { name: /Size/ }));
+    expect(views()).toContain('hidden');
+    expect(screen.getByRole('button', { name: 'Play' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+    expect(views()).not.toContain('hidden');
+    fireEvent.click(screen.getByRole('button', { name: /Size/ }));
+    expect(views()).toContain('hidden');
+    act(() => rerender(row([narrow])));
+    expect(views()).not.toContain('hidden');
+  });
+});

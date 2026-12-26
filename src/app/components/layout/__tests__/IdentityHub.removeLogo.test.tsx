@@ -650,12 +650,11 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
     expect(within(alert).getByRole('button', { name: 'Choose another' })).toBeTruthy();
   });
 
-  it('typed in the band details: closing the hub asks first; Discard closes it', async () => {
+  it('typed in the band details: another tab asks first; Discard goes there', async () => {
     const onClose = vi.fn();
     render(
       <IdentityHub
         isOpen
-        showCloseButton
         onClose={onClose}
         bands={[]}
         selectedBand={{ id: 1, name: 'Hudson Line', role: 'ADMIN', initials: 'HL', members: 5, genre: '', plan: 'Free' } as Band}
@@ -670,7 +669,8 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
     );
     openEdit();
     fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Velvet Static NYC' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Close Account Hub' }));
+    // The tabs are the way out of Band: each runs through runGuarded (AuthenticatedApp).
+    act(() => runGuarded(onClose));
     const q = await screen.findByRole('dialog', { name: 'Save your changes?' });
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(within(q).getByRole('button', { name: 'Discard' }));
@@ -680,12 +680,15 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
 
 
 describe('Band details: leaving the hub with changes (review)', () => {
-  it('X asks; after Discard nothing is left asking: the next move goes at once', async () => {
-    render(<IdentityHub {...(hub().props as React.ComponentProps<typeof IdentityHub>)} showCloseButton />);
+  it('another tab asks; after Discard nothing is left asking: the next move goes at once', async () => {
+    render(<IdentityHub {...(hub().props as React.ComponentProps<typeof IdentityHub>)} />);
     openEdit();
     fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Not this one' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Close Account Hub' }));
+    const left = vi.fn();
+    act(() => runGuarded(left));
+    expect(left).not.toHaveBeenCalled();
     fireEvent.click(within(await screen.findByRole('dialog', { name: /without saving|save your changes/i })).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(left).toHaveBeenCalledTimes(1));
     const go = vi.fn();
     runGuarded(go);
     expect(go).toHaveBeenCalledTimes(1);

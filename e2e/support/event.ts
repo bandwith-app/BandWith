@@ -66,9 +66,9 @@ export async function addTodo(app: App, title: string, host: Locator = todosOf(a
   await expect(field).toHaveValue('');
 }
 
-/** An overview edit sheet by its title (e.g. "Venue & location"). */
+/** An overview edit sheet by its title (e.g. "Venue & location"): never the page under it, a dialog too, which has the same words. */
 export function editSheet(app: App, title: string): Locator {
-  return app.page.getByRole('dialog').filter({ has: app.page.getByText(app.t(title), { exact: true }) }).last();
+  return app.page.locator('[role="dialog"]:not([data-bw-page])').filter({ has: app.page.getByText(app.t(title), { exact: true }) }).last();
 }
 
 /** Opens an overview editor and returns its sheet. */
@@ -145,7 +145,7 @@ export function savedSetlistButton(app: App, host: Locator) {
 /** The gig's setlist sheet ("Setlist · 10"), where phones edit the setlist (12-11). */
 export function gigSetlistSheet(app: App): Locator {
   const title = escapeRe(app.t('Setlist · {count}', { count: 999 })).replace('999', '\\d+');
-  return app.page.getByRole('dialog').filter({ hasText: new RegExp(title) }).last();
+  return app.page.locator('[role="dialog"]:not([data-bw-page])').filter({ hasText: new RegExp(title) }).last();
 }
 
 /**

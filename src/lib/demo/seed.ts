@@ -130,13 +130,13 @@ export const buildSeed = (): DemoDB => {
   const FERRY_LIGHTS_WRITER = 'Theo Castellan';
   const HARBOR_LIGHTS = [
     '# Verse 1',
-    'A              E',
+    'G              D',
     'Harbor lights are burning low',
-    'F#m            D',
+    'Em             C',
     'Every boat is coming home',
     '',
     '# Chorus',
-    'D          E           A',
+    'C          D           G',
     'Sing it slow, sing it clear',
     '',
     '# Verse 2',

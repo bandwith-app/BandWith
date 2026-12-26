@@ -21,7 +21,7 @@ vi.mock('@/lib/lyrics', async (orig) => ({ ...(await orig<typeof import('@/lib/l
 
 /** The app's audio player, driven by the test; its clock runs with the timers. */
 const audio = vi.hoisted(() => {
-  type S = { track: { id: string; title: string } | null; ref: string | null; status: 'idle' | 'loading' | 'playing' | 'paused' | 'error'; position: number; duration: number; error: string | null; sourceUrl: string | null };
+  type S = { track: { id: string; title: string } | null; ref: string | null; status: 'idle' | 'loading' | 'playing' | 'paused' | 'error'; position: number; duration: number; error: string | null; sourceUrl: string | null; previous?: string | null; retry?: boolean };
   const none: S = { track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null };
   let s = none;
   let since = 0;
@@ -38,7 +38,7 @@ const audio = vi.hoisted(() => {
   return {
     log: [] as string[],
     /** What the next file does when it loads. */
-    next: { duration: 100 } as { duration: number; error?: string },
+    next: { duration: 100 } as { duration: number; error?: string; retry?: boolean; previous?: string; /** Its length is known, its sound isn't here yet. */ slow?: boolean },
     get: () => s,
     set,
     at,
@@ -81,18 +81,24 @@ vi.mock('@/lib/audioPlayer', async () => {
     primePlayer: () => audio.log.push('prime'),
     playTrack: async (track: { id: string; title: string }, ref: string, at = 0) => {
       audio.log.push(`load ${at.toFixed(1)}`);
-      audio.set({ track, ref, status: 'loading', position: at, duration: 0, error: null });
+      audio.set({ track, ref, status: 'loading', position: at, duration: 0, error: null, retry: false, previous: null });
       await Promise.resolve();
-      if (audio.next.error) audio.set({ status: 'error', error: audio.next.error, sourceUrl: ref });
-      else audio.set({ duration: audio.next.duration, ...(audio.get().status === 'loading' ? { status: 'playing' as const } : {}) });
+      if (audio.next.error) audio.set({ status: 'error', error: audio.next.error, sourceUrl: ref, retry: !!audio.next.retry });
+      else audio.set({ duration: audio.next.duration, previous: audio.next.previous ?? null, ...(audio.get().status === 'loading' ? { status: 'playing' as const } : {}) });
     },
     holdPlayer: () => {
       audio.log.push('hold');
       if (audio.get().status === 'playing' || audio.get().status === 'loading') audio.set({ status: 'paused' });
     },
     togglePlay: () => {
-      const on = audio.get().status !== 'playing';
+      const on = audio.get().status !== 'playing' && audio.get().status !== 'loading';
       audio.log.push(on ? 'play' : 'pause');
+      if (on && audio.next.slow) {
+        audio.next.slow = false;
+        audio.set({ status: 'loading' });
+        setTimeout(() => audio.get().status === 'loading' && audio.set({ status: 'playing' }), 60);
+        return;
+      }
       audio.set({ status: on ? 'playing' : 'paused' });
     },
     pausePlayer: () => {
@@ -113,7 +119,9 @@ vi.mock('@/lib/audioPlayer', async () => {
 });
 
 import { SongPage, type SongPageProps } from '../SongPage';
+import { useSongBehind } from '../reading/useSongFull';
 import { PersonalLayerSheets } from '../PersonalLayer';
+import { handleBackFromStack } from '@/lib/backStack';
 import type { Song } from '@/lib/services/songs';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
 import { setKeyAt } from '@/lib/songPage/setKeys';
@@ -368,6 +376,16 @@ describe('with a keyboard', () => {
 });
 
 describe('with the band’s recording', () => {
+  it('its length comes before its sound: Play is pressed once, and it plays', async () => {
+    audio.next = { duration: 100, slow: true };
+    show({ song: { ...withFile, backing_track: true } as Song });
+    press();
+    await flush();
+    wait(100);
+    expect(audio.log.filter((x) => x === 'play' || x === 'pause')).toEqual(['play']);
+    expect(state()).toBe('playing');
+  });
+
   it('waits for the file, counts in, and starts the file on the count’s end', async () => {
     show({ song: withFile });
     press();
@@ -454,6 +472,35 @@ describe('with the band’s recording', () => {
     wait(COUNTED + 100);
     expect(state()).toBe('playing');
     expect(lit().length).toBe(1);
+  });
+
+  it('its previous recording plays: the menu comes to say it and why, then goes; the title keeps it', async () => {
+    audio.next = { duration: 100, previous: 'refused' };
+    show({ song: withFile });
+    press();
+    await flush();
+    wait(COUNTED + 100);
+    expect(state()).toBe('playing');
+    expect(away()).toBe(false);
+    expect(within(page()).getByText('Playing the previous recording. The new one can’t be opened.')).toBeTruthy();
+    expect(within(page()).getByRole('button', { name: 'Change the recording' })).toBeTruthy();
+    wait(4100);
+    expect(away()).toBe(true);
+    expect(page().querySelector('[data-song-head]')!.textContent).toContain('Previous recording');
+  });
+
+  it('a link that doesn’t answer: Try again plays it once it does', async () => {
+    audio.next = { duration: 0, error: 'The recording isn’t loading.', retry: true };
+    show({ song: withFile });
+    press();
+    await flush();
+    audio.next = { duration: 100 };
+    wait(450);
+    tap(within(page()).getByRole('button', { name: 'Try again' }));
+    await flush();
+    wait(COUNTED + 100);
+    expect(state()).toBe('playing');
+    expect(page().querySelector('[data-song-head]')!.textContent).not.toContain('Previous recording');
   });
 
   it('Files: its recording plays in the page too', async () => {
@@ -664,6 +711,96 @@ describe('repeat signs', () => {
     if (away()) tap(music());
     tap(within(page()).getByRole('button', { name: 'My setup' }));
     expect(screen.queryByRole('switch', { name: 'Repeat signs' })).toBeNull();
+  });
+});
+
+describe('beside its list, on two columns', () => {
+  const wide = () => document.documentElement.setAttribute('data-bw-two-pane', '');
+  const whole = () => screen.getByTestId('song-page').classList.contains('bw-song-full');
+  const back = () => within(page()).queryByRole('button', { name: 'Back to the list' });
+  afterEach(() => {
+    document.documentElement.removeAttribute('data-bw-two-pane');
+  });
+
+  it('Play gives the song the whole window, as on a phone; Back to the list stops it there', () => {
+    wide();
+    const { p } = show({ pane: true });
+    expect(whole()).toBe(false);
+    expect(away()).toBe(false);
+    expect(back()).toBeNull();
+    press();
+    expect(whole()).toBe(true);
+    expect(document.documentElement.hasAttribute('data-bw-song-full')).toBe(true);
+    expect(away()).toBe(true);
+    wait(COUNTED);
+    expect(state()).toBe('playing');
+    tap(music());
+    expect(away()).toBe(false);
+    wait(4100);
+    expect(away()).toBe(true);
+    // Its way back is in the menu, a tap away.
+    tap(music());
+    tap(back()!);
+    expect(whole()).toBe(false);
+    expect(document.documentElement.hasAttribute('data-bw-song-full')).toBe(false);
+    expect(state()).toBe('stopped');
+    expect(away()).toBe(false);
+    expect(p.onClose).not.toHaveBeenCalled();
+  });
+
+  it('a tap on a line does the same without playing; the system’s Back comes out of it, then closes the song', () => {
+    wide();
+    const { p } = show({ pane: true });
+    tap(page().querySelector('[data-line]')!);
+    expect(whole()).toBe(true);
+    expect(away()).toBe(true);
+    expect(state()).toBe('stopped');
+    act(() => void handleBackFromStack());
+    expect(whole()).toBe(false);
+    expect(p.onClose).not.toHaveBeenCalled();
+    act(() => void handleBackFromStack());
+    expect(p.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('a gig or a chat opened over it: both columns are in sight, and Back gives the song its window again', () => {
+    wide();
+    const Behind: React.FC<{ on: boolean }> = ({ on }) => {
+      useSongBehind(on);
+      return null;
+    };
+    show({ pane: true });
+    press();
+    expect(whole()).toBe(true);
+    const other = render(<Behind on />);
+    expect(whole()).toBe(false);
+    expect(document.documentElement.hasAttribute('data-bw-song-full')).toBe(false);
+    other.rerender(<Behind on={false} />);
+    expect(whole()).toBe(true);
+  });
+
+  it('in a setlist the next song starts with the whole window too, and a song opened again starts beside its list', () => {
+    wide();
+    const at = (index: number, start?: SongInSetlist['start']): SongInSetlist => ({ name: 'Weekly rehearsal', index, total: 2, prev: null, next: null, key: null, go: vi.fn(), goesOn: true, setGoesOn: vi.fn(), ended: vi.fn(), start: start ?? null }) as unknown as SongInSetlist;
+    const { rerender } = render(<SongPage {...props({ pane: true, setlist: at(0) })} />);
+    press();
+    expect(whole()).toBe(true);
+    // The arrow closes the song on its setlist, which goes on playing, as on a phone.
+    expect(back()).toBeNull();
+    rerender(<SongPage {...props({ pane: true, song: { ...song, id: 'song-2', title: 'Paper Boats' } as Song, setlist: at(1, { n: 1, wait: true } as SongInSetlist['start']) })} />);
+    expect(whole()).toBe(true);
+    wait(200);
+    cleanup();
+    show({ pane: true });
+    expect(whole()).toBe(false);
+  });
+
+  it('on a phone nothing says Back to the list', () => {
+    show();
+    press();
+    wait(COUNTED);
+    tap(music());
+    expect(back()).toBeNull();
+    expect(whole()).toBe(false);
   });
 });
 

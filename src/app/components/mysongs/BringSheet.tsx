@@ -4,7 +4,7 @@ import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { Check, Loader2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { SongLine } from '@/app/components/songs/reading/SetKey';
+import { SONG_TITLE, SongFactsRow } from '@/app/components/strong/SongRows';
 import { useBand } from '@/lib/BandContext';
 import { useT } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
@@ -67,9 +67,9 @@ export const BringSheet: React.FC<{ open: boolean; onClose: () => void; links: S
         <span aria-hidden className={cn('w-6 h-6 shrink-0 border-2 flex items-center justify-center', kind === 'radio' ? 'rounded-full' : 'rounded-[8px]', on ? 'bg-foreground border-foreground text-background' : 'border-foreground/40')}>
           {on && <Check className="w-4 h-4" />}
         </span>
-        <span className="flex-1 min-w-0 flex flex-col">
-          <span className="bw-label-md truncate">{title}</span>
-          <span className="bw-body-sm text-muted-foreground truncate">{detail}</span>
+        <span className="flex-1 min-w-0 flex flex-col gap-1">
+          <span className={SONG_TITLE}>{title}</span>
+          {typeof detail === 'string' ? <span className="bw-label-xs text-muted-foreground">{detail}</span> : detail}
         </span>
       </button>
     </li>
@@ -113,7 +113,7 @@ export const BringSheet: React.FC<{ open: boolean; onClose: () => void; links: S
         ) : what === 'songs' ? (
           <ul className="flex flex-col gap-1 -mx-2" aria-label={t('Songs')}>
             {songs.map((s) =>
-              row(s.id, picked.has(s.id), s.title, have.has(s.id) ? t('You already have it') : <SongLine artist={s.artist} songKey={s.key} />, have.has(s.id), 'checkbox', () =>
+              row(s.id, picked.has(s.id), s.title, have.has(s.id) ? t('You already have it') : <SongFactsRow artist={s.artist} songKey={s.key} />, have.has(s.id), 'checkbox', () =>
                 setPicked((prev) => {
                   const next = new Set(prev);
                   if (!next.delete(s.id)) next.add(s.id);

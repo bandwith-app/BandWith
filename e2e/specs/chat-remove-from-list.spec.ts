@@ -76,7 +76,9 @@ test('@smoke a message deleted for everyone also leaves the replies that quote i
   await expect(app.page.getByText('Thanks, noted').first()).toBeVisible();
   await expect(app.page.getByText(text)).toHaveCount(2);
 
-  // Delete the original for everyone: gone from its bubble and from the quote.
+  // Delete the original for everyone: gone from its bubble and from the quote. (The list goes to
+  // the reply just sent: at rest first, or the tap lands where the button was.)
+  await app.settle();
   await bubble.hover().catch(() => {});
   await more.click({ force: true });
   await app.page.getByRole('button', { name: app.t('Delete for everyone') }).first().click();

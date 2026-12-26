@@ -16,6 +16,7 @@ import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { Loader2, Minus, Plus } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw';
 import { useT } from '@/lib/i18n';
+import { watchSize } from '@/lib/watchSize';
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -182,11 +183,7 @@ export const ChatPdfPages: React.FC<{ data: Blob; name: string; onError: () => v
     if (!box) return;
     // 2 px: the sheet's own border.
     const measure = () => setFit(box.clientWidth ? box.clientWidth - 2 : DEFAULT_WIDTH);
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(measure);
-    watch.observe(box);
-    return () => watch.disconnect();
+    return watchSize(box, measure);
   }, [loaded]);
 
   const width = Math.floor(fit * ZOOMS[zoom]);
