@@ -407,7 +407,7 @@ function setlistCard(songs: SetlistSong[], title: string) {
 
 /** The band's notes for the gig (b8 12-20 #280): what to wear, where to park. */
 function notesCard(notes: string) {
-  return h('section', { class: 'card' }, h('h2', {}, S.notesTitle), h('p', { class: 'notes' }, notes));
+  return h('section', { class: 'card' }, h('h2', {}, S.notesTitle), h('p', { class: 'notes' }, ...accidentalNodes(notes)));
 }
 
 function calendarCard(v: View) {
@@ -572,9 +572,23 @@ function demoSeries(): View {
   } as View;
 }
 
+/** Dev and e2e only (/deputy.html?t=demo&state=booked): a gig said yes to, with its setlist. */
+function demoBooked(): View {
+  return {
+    ...demoSeries(), status: 'available', fee: 180, event_title: 'Rooftop Session', event_type: 'gig', end_time: '23:00:00', load_in_time: '17:00:00', soundcheck_time: '18:00:00',
+    venue_name: 'Harbor Hall', venue_city: 'Brooklyn', for_title: null, repeats: null, new_date: false, notes: 'All black. The opener is in E♭ tonight.',
+    setlist: [
+      { title: 'Paper Boats', artist: 'June Calloway', key: 'Eb', bpm: 96, set: 1 },
+      { title: 'Harbor Lights', artist: 'Nora Whitfield', key: 'F#m', bpm: 88, set: 1 },
+      { title: 'Lantern Street', artist: 'Marlowe & Pine', key: 'Bbm', bpm: 104, set: 2 },
+      { title: 'Late Bus Home', artist: null, key: 'G', bpm: null, set: 2 },
+    ],
+  } as View;
+}
+
 async function load() {
   if (import.meta.env.DEV && token === 'demo') {
-    view = demoSeries();
+    view = params.get('state') === 'booked' ? demoBooked() : demoSeries();
     document.title = `${view.event_title} · ${view.band_name}`;
     render();
     return;

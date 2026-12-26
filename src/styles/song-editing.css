@@ -250,6 +250,14 @@
   :root[data-keyboard="open"] .bw-song-editing[data-tools-open][data-editor="words"]:not([data-wide]) > [data-editor-body] {
     min-height: calc(46px * var(--bw-text-scale, 1));
   }
+  /* The row with Done: it stays at the right when the text is large and it goes under the field. */
+  .bw-song-editing[data-tools-open]:not([data-wide]) > [data-editor-foot="picker"] form > :last-child {
+    margin-left: auto;
+  }
+  .bw-large-text .bw-song-editing[data-tools-open]:not([data-wide]) [data-chord-on] {
+    font-size: calc(13px / var(--bw-text-scale)) !important;
+    line-height: 1.2 !important;
+  }
   /* Large text: the head gives its room to the song, on one row. */
   .bw-large-text .bw-song-editing[data-tools-open][data-editor="words"]:not([data-wide]) [data-editor-head] {
     flex-wrap: nowrap !important;
@@ -261,6 +269,21 @@
     font-size: calc(14px / var(--bw-text-scale)) !important;
   }
   .bw-large-text .bw-song-editing[data-tools-open][data-editor="words"]:not([data-wide]) :is([data-editor-head] h1 + span, [data-save-word]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* A very small phone does the same at any text size. */
+@media (orientation: portrait) and (max-width: 359px) {
+  body:not(.bw-large-text) .bw-song-editing[data-tools-open][data-editor="words"]:not([data-wide]) [data-editor-head] {
+    flex-wrap: nowrap !important;
+  }
+  body:not(.bw-large-text) .bw-song-editing[data-tools-open][data-editor="words"]:not([data-wide]) :is([data-editor-head] h1 + span, [data-save-word]) {
     position: absolute;
     width: 1px;
     height: 1px;

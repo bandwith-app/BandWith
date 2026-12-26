@@ -2,6 +2,7 @@ import React from 'react';
 import { Check, ChevronDown, FileMusic, FileText, Loader2, Trash2, Upload } from '@/app/components/icons';
 import { FormSheet, PillButton, useConfirm } from '@/app/components/bw';
 import { PartName } from '@/app/components/ui/Accidentals';
+import { drawnPitches } from '@/lib/accidentalShapes';
 import { cn } from '@/app/components/ui/utils';
 import { useMemberNames } from '@/app/components/ui/VoiceParts';
 import { useOptionalAuth } from '@/lib/AuthContext';
@@ -255,7 +256,7 @@ export const ScorePartsSheet: React.FC<{
                         <ChevronDown className={cn('w-5 h-5 shrink-0 transition-transform', on && 'rotate-180')} aria-hidden />
                       </button>
                       {on && (
-                        <div role="group" aria-label={t('Who plays {part}', { part: p.name })} className="flex flex-wrap gap-2 px-4 pb-4 pt-1">
+                        <div role="group" aria-label={t('Who plays {part}', { part: drawnPitches(p.name) })} className="flex flex-wrap gap-2 px-4 pb-4 pt-1">
                           {people.map((m) => {
                             const here = players[m.userId] === p.id;
                             return (

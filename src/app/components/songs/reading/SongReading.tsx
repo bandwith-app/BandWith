@@ -422,7 +422,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       : []),
     ...(printed
       ? [
-          <span key="printed" data-printed-key className="whitespace-nowrap">
+          <span key="printed" data-printed-key className="normal-case whitespace-nowrap">
             <AccText text={t('Pages in {key}', { key: drawnKey(printed) })} />
           </span>,
         ]

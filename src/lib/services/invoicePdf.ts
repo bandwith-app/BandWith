@@ -15,7 +15,7 @@ import { currencySymbol } from '@/lib/currency';
 import { formatMoneyExact, roundCents } from '@/lib/services/quoteMath';
 import { invoiceNumber, readClientInvoice, type InvoiceKind } from '@/lib/invoice';
 import type { ClientBalance, ClientInvoice } from '@/quote/types';
-import { helveticaFontObject, textWidth, toWinAnsi, wrapText } from './contracts';
+import { helveticaFontObject, pdfString, textOp, textWidth, toWinAnsi, wrapText } from './contracts';
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -41,7 +41,6 @@ export interface InvoicePdfInput {
   bandWith?: boolean;
 }
 
-const pdfString = (winAnsi: string) => `(${winAnsi.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)')})`;
 const n = (v: number) => (Math.round(v * 100) / 100).toString();
 /** WinAnsi, with the thin and non-breaking spaces some locales put in numbers as plain ones, and the typographic minus as a hyphen. */
 const w = (s: string) => toWinAnsi(s.replace(/[   ]/g, ' ').replace(/−/g, '-'));
@@ -69,7 +68,7 @@ export const buildInvoicePdfBytes = (input: InvoicePdfInput): Uint8Array => {
   const ops: string[] = [];
   let y = PAGE_H - MARGIN;
   const textAt = (s: string, x: number, at: number, size: number, bold = false, gray = 0) => {
-    if (s) ops.push(`BT /${bold ? 'F2' : 'F1'} ${size} Tf ${gray} g ${n(x)} ${n(at)} Td ${pdfString(s)} Tj ET`);
+    if (s) ops.push(textOp(s, x, at, size, bold, gray));
   };
   const text = (s: string, x: number, size: number, bold = false, gray = 0) => textAt(s, x, y, size, bold, gray);
   const right = (s: string, size: number, bold = false, gray = 0) => text(s, PAGE_W - MARGIN - textWidth(s, size, bold), size, bold, gray);
