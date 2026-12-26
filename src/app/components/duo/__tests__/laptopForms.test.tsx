@@ -48,7 +48,7 @@ afterEach(() => {
 
 /** The two halves: what holds the Display, and the rest. */
 const halves = () => {
-  const [display, ...deck] = [...[...document.querySelectorAll<HTMLElement>('.bw-fold-form')].at(-1)!.children] as HTMLElement[];
+  const [display, ...deck] = [...[...document.querySelectorAll<HTMLElement>('.bw-fold-form')].slice(-1)[0].children] as HTMLElement[];
   return { display: within(display), deck: deck.map((d) => d.textContent + [...d.querySelectorAll('input, textarea')].map((i) => (i as HTMLInputElement).labels?.[0]?.textContent ?? '').join(' ')).join(' ') };
 };
 

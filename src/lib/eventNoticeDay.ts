@@ -25,7 +25,7 @@ export function eventNoticeDay(e: NoticeEvent, today: string): string | null {
   const next = occurrenceOn(series, null, today)?.date;
   if (next) return next;
   const until = before(today);
-  const played = daysOf(series, first, until).at(-1);
+  const played = daysOf(series, first, until).slice(-1)[0];
   // Every night was taken out: the last of those.
-  return played ?? [...skippedDates(e.recurrence_rule)].filter((d) => d >= first && d <= until).sort().at(-1) ?? first;
+  return played ?? [...skippedDates(e.recurrence_rule)].filter((d) => d >= first && d <= until).sort().slice(-1)[0] ?? first;
 }
