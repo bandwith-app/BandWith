@@ -347,8 +347,9 @@ export const FeePayoutsContent: React.FC<{
             const paidLine = paidSupported ? payoutWords.line(m) : '';
             return (
               <div key={m.userId || idx} {...(m.userId ? { ...spot('payout', m.userId), role: 'group', 'aria-label': m.name } : {})} className="flex flex-col gap-2 px-3 py-2.5 min-h-[56px] justify-center">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
+                {/* A long button (German) goes under the name, on the right: a name is never broken letter by letter. */}
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                  <div className="flex flex-1 items-center gap-3 min-w-[min(100%,8.5rem)]">
                     <span className="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center bw-label-sm shrink-0">
                       {m.initials}
                     </span>
@@ -383,7 +384,7 @@ export const FeePayoutsContent: React.FC<{
                       )}
                     </span>
                   </div>
-                  <span className="flex items-center gap-2 shrink-0">
+                  <span className="flex items-center gap-2 shrink-0 ml-auto">
                     {!m.feeNotRead && <span className="bw-label-md">{formatMoney(m.fee)}</span>}
                     {paidSupported && !noShare && !m.feeNotRead && !paidLine && !payButton && <PaidBadge paid={paid} ahead={gigAhead} />}
                     {ownSent && (

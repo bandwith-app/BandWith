@@ -14,7 +14,6 @@ import {
   ArrowLeft,
   Sparkles,
   Check,
-  AlertCircle,
   Briefcase,
   Users,
   User,
@@ -322,59 +321,6 @@ const StepperCard: React.FC<{
       <IconButton size="sm" variant="filled" label={t('Increase {label}', { label: label.toLowerCase() })} icon={<Plus />} onClick={onInc} disabled={incDisabled} />
     </div>
   </div>
-  );
-};
-
-// --- Accordion Card for Editing Quotes ---
-const QuoteAccordionCard: React.FC<{
-  isOpen: boolean;
-  onToggle: () => void;
-  stepNumber: string;
-  title: string;
-  summary: string;
-  hasWarning?: boolean;
-  warningLabel?: string;
-  children: React.ReactNode;
-}> = ({ isOpen, onToggle, stepNumber, title, summary, hasWarning, warningLabel, children }) => {
-  const t = useT();
-  return (
-    <div className={cn('rounded-[24px] bg-card overflow-hidden', hasWarning && 'ring-2 ring-foreground')}>
-      <button
-        type="button"
-        onClick={onToggle}
-        aria-expanded={isOpen}
-        className="w-full p-4 flex items-center justify-between gap-3 text-left cursor-pointer"
-      >
-        <div className="flex flex-col gap-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="bw-label-sm text-muted-foreground">{stepNumber}</span>
-            <span className="bw-label-sm text-foreground">{title}</span>
-            {hasWarning && (
-              <span className="inline-flex items-center gap-1.5 bw-label-sm text-foreground">
-                <AlertCircle className="w-4 h-4 shrink-0" aria-hidden />
-                {warningLabel ?? t('Needs attention')}
-              </span>
-            )}
-          </div>
-          <span className="bw-body-sm text-muted-foreground truncate">{summary}</span>
-        </div>
-        <ChevronDown className={cn('w-5 h-5 shrink-0 transition-transform', !isOpen && '-rotate-90')} />
-      </button>
-
-      <AnimatePresence initial={false}>
-        {isOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25, ease: 'easeInOut' }}
-            className="overflow-hidden"
-          >
-            <div className="px-4 pb-4 pt-1 flex flex-col gap-5">{children}</div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
   );
 };
 
@@ -3673,11 +3619,12 @@ const QuoteWizardForm: React.FC<
   const renderBillingControls = () => (
     <div className="flex flex-col gap-4">
       {priceFields}
-      {/* Fields aligned at the bottom: a label that wraps (a long translation) doesn't push its own down. */}
-      <div className="grid grid-cols-3 gap-2">
+      {/* Fields aligned at the bottom: a label that wraps (a long translation) doesn't push its own down.
+          Validity on its own row: "30 days · yours" was cut in a third of a phone. */}
+      <div className="grid grid-cols-2 gap-x-2 gap-y-4">
         {taxField}
         {depositField}
-        {validityField}
+        <div className="col-span-2">{validityField}</div>
       </div>
       {validityLine}
       <div className="flex flex-col gap-2">
@@ -4289,12 +4236,12 @@ const QuoteWizardForm: React.FC<
 
   // ── ACCORDION EDIT VIEW (ALL 5 SECTIONS FOR isEditing === true) ──
   const renderEditAccordionView = () => (
-    <div className="flex flex-col gap-3">
-      {/* 01: Client & Occasion */}
-      <QuoteAccordionCard
-        isOpen={Boolean(expandedEditSections.client_event)}
-        onToggle={() => toggleEditSection('client_event')}
-        stepNumber="01"
+    <div className="rounded-[24px] bg-card divide-y divide-border">
+      {/* Client & Occasion */}
+      <FoldCard
+        bare
+        open={Boolean(expandedEditSections.client_event)}
+        onOpenChange={() => toggleEditSection('client_event')}
         title={t('Client & occasion')}
         summary={[clientName || t('No client'), eventTypeLabel(eventType), indoorOutdoor === 'indoor' ? t('indoor') : indoorOutdoor === 'outdoor' ? t('outdoor') : indoorOutdoor === 'hybrid' ? t('hybrid') : indoorOutdoor].filter(Boolean).join(' · ')}
       >
@@ -4329,24 +4276,24 @@ const QuoteWizardForm: React.FC<
           </div>
           {renderMoreDetails()}
         </div>
-      </QuoteAccordionCard>
+      </FoldCard>
 
-      {/* 02: Date & Venue */}
-      <QuoteAccordionCard
-        isOpen={Boolean(expandedEditSections.date_venue)}
-        onToggle={() => toggleEditSection('date_venue')}
-        stepNumber="02"
+      {/* Date & Venue */}
+      <FoldCard
+        bare
+        open={Boolean(expandedEditSections.date_venue)}
+        onOpenChange={() => toggleEditSection('date_venue')}
         title={t('Date & venue')}
         summary={[formattedDateStr, clockRange(eventTimeStart, eventTimeEnd), venueName || t('Venue TBD')].filter(Boolean).join(' · ')}
       >
         {renderStep2()}
-      </QuoteAccordionCard>
+      </FoldCard>
 
-      {/* 03: Lineup & Extra Sets */}
-      <QuoteAccordionCard
-        isOpen={Boolean(expandedEditSections.lineup_moments)}
-        onToggle={() => toggleEditSection('lineup_moments')}
-        stepNumber="03"
+      {/* Lineup & Extra Sets */}
+      <FoldCard
+        bare
+        open={Boolean(expandedEditSections.lineup_moments)}
+        onOpenChange={() => toggleEditSection('lineup_moments')}
         title={t('Lineup & extra sets')}
         summary={`${
           bandSize === 1 ? t('{count} musician', { count: bandSize }) : t('{count} musicians', { count: bandSize })
@@ -4355,13 +4302,13 @@ const QuoteWizardForm: React.FC<
         } · ${currencySymbol}${(lineupBaseAmount + setsAndExtrasAmount).toLocaleString(intlLocale())}`}
       >
         {renderLineupAndExtraSetsSection()}
-      </QuoteAccordionCard>
+      </FoldCard>
 
-      {/* 04: Pricing, Logistics & Billing */}
-      <QuoteAccordionCard
-        isOpen={Boolean(expandedEditSections.pricing_billing)}
-        onToggle={() => toggleEditSection('pricing_billing')}
-        stepNumber="04"
+      {/* Pricing, Logistics & Billing */}
+      <FoldCard
+        bare
+        open={Boolean(expandedEditSections.pricing_billing)}
+        onOpenChange={() => toggleEditSection('pricing_billing')}
         title={t('Pricing, logistics & billing')}
         summary={tax('Net {net} · VAT {rate}% · total {total}', 'Net {net} · Sales tax {rate}% · total {total}', {
           net: formatQuoteMoney(totals.netAmount, currencySymbol, intlLocale()),
@@ -4372,18 +4319,18 @@ const QuoteWizardForm: React.FC<
         {renderBillingControls()}
         <hr className="border-0 h-px bg-border" />
         {renderLogisticsAndCustomItemsControls()}
-      </QuoteAccordionCard>
+      </FoldCard>
 
-      {/* 05: Multi-Option Proposal & Terms */}
-      <QuoteAccordionCard
-        isOpen={Boolean(expandedEditSections.terms_notes)}
-        onToggle={() => toggleEditSection('terms_notes')}
-        stepNumber="05"
+      {/* Multi-Option Proposal & Terms */}
+      <FoldCard
+        bare
+        open={Boolean(expandedEditSections.terms_notes)}
+        onOpenChange={() => toggleEditSection('terms_notes')}
         title={t('Proposal options & terms')}
         summary={proposalSummary}
       >
         {renderProposalAndTermsControls()}
-      </QuoteAccordionCard>
+      </FoldCard>
     </div>
   );
 
@@ -4838,12 +4785,10 @@ const QuoteWizardForm: React.FC<
   ) : null;
 
   if (isEditing) {
+    // Leaving without saving is the X at the top (it asks first when something changed).
     const editActions = (
       <div className="flex gap-2">
-        <PillButton variant="outline" fullWidth={false} className="px-4" onClick={requestEditClose}>
-          {t('Cancel')}
-        </PillButton>
-        <PillButton variant="outline" fullWidth={false} className="px-4" disabled={busy} onClick={() => handleCreate(false)}>
+        <PillButton variant="outline" fullWidth={false} className="px-5" disabled={busy} onClick={() => handleCreate(false)}>
           {t('Save')}
         </PillButton>
         <PillButton className="flex-1 min-w-0" icon={<Share2 className="w-[18px] h-[18px]" />} loading={busy} onClick={() => handleCreate(true)}>
