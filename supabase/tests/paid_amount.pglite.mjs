@@ -190,7 +190,8 @@ ok(sameKeys(wasPrivate, await privateOf(ANA, old)), 'what an older app reads of 
 ok(sameKeys(wasGig, (await overviewOf(ANA)).rows[0].r.gigs.find((g) => g.id === old)), 'and of Money');
 
 // ── 8. The part that came later ─────────────────────────────────────────────
-const today = (await one(`SELECT bw_money_today()::text AS d`)).d;
+// Ana's own day: her profile's zone is not New York's, so the two differ every evening.
+const today = (await one(`SELECT (now() AT TIME ZONE timezone)::date::text AS d FROM profiles WHERE id = $1`, [ANA])).d;
 const f = await gig({ payment_status: 'paid' });
 await q(`UPDATE events SET paid_on = '2025-12-20' WHERE id = $1`, [f]);
 await set(f, { fee: 700 });
