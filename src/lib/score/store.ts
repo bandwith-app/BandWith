@@ -149,14 +149,15 @@ async function renew(userId: string | null | undefined, had: SongScore, score: S
 /** A song's score as this session knows it. */
 export const heldScore = (userId: string | null | undefined, songId: string): SongScore | null => known.get(seen(userId, songId)) ?? null;
 
-const isScoreKey = (k: string) => /:score(?:_file)?:/.test(k);
+/** Digital scores and the pages on paper (lib/pages/store.ts): what is counted, and what goes, together. */
+const isScoreKey = (k: string) => /:score(?:_file|_pages|_page)?:/.test(k);
 
-/** Bytes this device keeps for the digital scores (Offline & live, "Space used"). */
+/** Bytes this device keeps for the scores (Offline & live, "Space used"). */
 export async function scoresSpace(userId: string): Promise<number> {
   let bytes = 0;
   for (const k of (await listOfflineKeys(`bw:${userId}:`)).filter(isScoreKey)) {
     const v = await getOfflineItem<unknown>(k);
-    if (v != null) bytes += new TextEncoder().encode(typeof v === 'string' ? v : JSON.stringify(v)).length;
+    if (v != null) bytes += v instanceof ArrayBuffer ? v.byteLength : new TextEncoder().encode(typeof v === 'string' ? v : JSON.stringify(v)).length;
   }
   return bytes;
 }
@@ -257,6 +258,11 @@ const FILE_WAIT_MS = 60_000;
 
 /** The file from the band's bucket. A Wi-Fi with no internet behind it never answers: given up like a read (readDeadline.ts). */
 async function download(path: string): Promise<Blob | null> {
+  return patiently((signal) => supabase.storage.from(SCORE_BUCKET).download(path, {}, { signal }).then(({ data, error }) => (error ? null : data)));
+}
+
+/** Asks for a file, and gives it up as a read is: over at once with no signal, and when the server can't be reached. */
+export async function patiently<T>(ask: (signal: AbortSignal) => Promise<T | null>, wait = FILE_WAIT_MS): Promise<T | null> {
   // No signal: over at once. Asked all the same: when the server answers, `online` has it read again.
   if (!getIsNetworkOnline()) {
     void serverReachable();
@@ -265,7 +271,7 @@ async function download(path: string): Promise<Blob | null> {
   const ctrl = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   let over = false;
-  const until = Date.now() + FILE_WAIT_MS;
+  const until = Date.now() + wait;
   const unreachable = new Promise<null>((resolve) => {
     const check = () =>
       void serverReachable().then((ok) => {
@@ -276,8 +282,7 @@ async function download(path: string): Promise<Blob | null> {
     timer = setTimeout(check, READ_SLOW_MS * patience());
   });
   try {
-    const asked = supabase.storage.from(SCORE_BUCKET).download(path, {}, { signal: ctrl.signal });
-    return await Promise.race([asked.then(({ data, error }) => (error ? null : data)), unreachable]);
+    return await Promise.race([ask(ctrl.signal), unreachable]);
   } finally {
     over = true;
     clearTimeout(timer);

@@ -23,6 +23,7 @@ import { isStoredSongFile, safeHttpsUrl } from './services/songFiles';
 import { filesOf, placeFiles } from './songAudio';
 import type { LineTimes } from './lrc';
 import { validLineTiming } from './lineTiming';
+import type { PagesDraft } from './pages/draft';
 import { asBandMarks, marksToStore, mergeMarks, openMarks, sameMarks, type BandMarks } from './songPage/bandMarks';
 
 /** A recording or a score: a stored file, a link, or a file picked and not uploaded yet. */
@@ -66,6 +67,8 @@ export interface SongDraft {
    * timing it has. Save turns them into songs.line_timing (songDraftSave.ts).
    */
   lineTimes?: LineTimes | null;
+  /** The pages of its score, once touched here (null: as the song has them). They have a table of their own (336): saved beside the song (useSongEdit). */
+  pages?: PagesDraft | null;
 }
 
 export type DraftField = keyof SongDraft;
@@ -80,7 +83,7 @@ export const slotOf = (ref: string | null | undefined): FileSlot => ({
 export const slotValue = (s: FileSlot): string | null => (s.file ? '\u0000pending' : s.link.trim() ? safeHttpsUrl(s.link) ?? s.link.trim() : s.ref);
 
 /** A file picked and not uploaded yet: only this device's memory has it. */
-export const hasPickedFile = (d: Pick<SongDraft, 'audio' | 'track' | 'score'>): boolean => !!(d.audio.file || d.track.file || d.score.file);
+export const hasPickedFile = (d: Pick<SongDraft, 'audio' | 'track' | 'score' | 'pages'>): boolean => !!(d.audio.file || d.track.file || d.score.file || Object.keys(d.pages?.adds ?? {}).length);
 
 export const spotifyLink = (id?: string | null) => (id ? `https://open.spotify.com/track/${id}` : '');
 const spotifyIdOf = (link: string): string | null => link.trim().match(/spotify(?::|\.com\/)(?:.*?)track[:/]([a-zA-Z0-9]{10,40})/)?.[1] ?? null;
@@ -130,6 +133,8 @@ export const sameField = (k: DraftField, a: SongDraft, b: SongDraft): boolean =>
   if (k === 'audio' || k === 'track' || k === 'score') return slotValue(a[k]) === slotValue(b[k]) && (a[k].file === b[k].file || (!a[k].file && !b[k].file));
   if (k === 'bandNotes' || k === 'chordsUrl') return a[k].trim() === b[k].trim();
   if (k === 'genres') return a.genres.join(',').toLowerCase() === b.genres.join(',').toLowerCase();
+  // Not in the song's row: any here are changes.
+  if (k === 'pages') return a.pages === b.pages || (!a.pages && !b.pages);
   // The copy of the chart's signs belongs to the chart.
   if (k === 'marks') return sameMarks({ ...a.marks, bars: undefined }, { ...b.marks, bars: undefined });
   return stable(a[k]) === stable(b[k]);
@@ -137,7 +142,7 @@ export const sameField = (k: DraftField, a: SongDraft, b: SongDraft): boolean =>
 
 export const DRAFT_FIELDS: readonly DraftField[] = [
   'title', 'artist', 'genres', 'status', 'lyrics', 'chart', 'marks', 'key', 'bpm', 'timeSignature', 'countInBars', 'pickupBeats',
-  'backingTrack', 'durationSeconds', 'audio', 'track', 'score', 'youtubeUrl', 'spotify', 'bandNotes', 'chordsUrl', 'lineTimes',
+  'backingTrack', 'durationSeconds', 'audio', 'track', 'score', 'youtubeUrl', 'spotify', 'bandNotes', 'chordsUrl', 'lineTimes', 'pages',
 ];
 
 /** A field in words ("changed meanwhile", a change not saved). */
@@ -165,6 +170,7 @@ export const draftFieldLabel = (k: DraftField, t: (key: string) => string): stri
     bandNotes: t('Band notes'),
     chordsUrl: t('Chords link'),
     lineTimes: t('Lyrics timing'),
+    pages: t('Score'),
   })[k] ?? '';
 
 /**
