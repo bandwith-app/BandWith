@@ -414,13 +414,41 @@ export const AskDeputySheet: React.FC<{
         : t('{name} has no account: tell them yourself.', { name: cancellingName });
   const writeAfter = !!cancelling && !(cancelling.user_id && !noLinks) && !cancelling.email && !!cancelling.phone;
 
-  const copyLink = async (r: DeputyRequest) => {
+  /**
+   * The sub's link, for a message on any other app: nothing has to be sent first.
+   * Not asked yet: the request is made as Send does, and its link is copied.
+   */
+  const copyLink = async (d: Deputy) => {
+    if (busy || answers !== 'ok') return;
+    setError(null);
+    const req = latest[d.id];
+    if (forOtherSpot(req)) return;
+    const asked = req && req.status !== 'cancelled' ? req : null;
+    if (!asked && feeInvalid()) return;
+    let made = !!asked;
+    const link = (async () => {
+      if (asked) return deputyReplyUrl(asked.token);
+      setBusy(d.id);
+      const { data, error: e } = await openDeputyRequest({ eventId: ctx.eventId, deputyId: d.id, replacesUserId: member?.userId ?? null, role, fee: feeFor(d) });
+      setBusy(null);
+      if (e || !data?.token) throw e ?? new Error('no token');
+      made = true;
+      return deputyReplyUrl(data.token);
+    })();
     try {
-      await navigator.clipboard.writeText(deputyReplyUrl(r.token));
-      setCopied(r.id);
-      window.setTimeout(() => setCopied((c) => (c === r.id ? null : c)), 2000);
+      // Safari only copies within the tap: it takes the text as a promise.
+      if (!asked && typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
+        await navigator.clipboard.write([new ClipboardItem({ 'text/plain': link.then((v) => new Blob([v], { type: 'text/plain' })) })]);
+      } else await navigator.clipboard.writeText(await link);
+      setCopied(d.id);
+      window.setTimeout(() => setCopied((c) => (c === d.id ? null : c)), 2000);
     } catch {
-      setError(t('Could not copy the link.'));
+      await link.catch(() => {});
+      setError(made ? t('Could not copy the link.') : t('Could not create the request. Try again.'));
+    }
+    if (!asked && made) {
+      await loadRequests();
+      onRequestsChange?.();
     }
   };
 
@@ -621,16 +649,18 @@ export const AskDeputySheet: React.FC<{
                   ) : (
                     !d.user_id && <p className="bw-body-sm text-sheet-foreground/70">{t('Add a phone or email to contact them.')}</p>
                   )}
-                  {active && req && ready && (
+                  {ready && (active || !noLinks) && (
                     <div className="flex flex-wrap gap-x-4 gap-y-1">
                       {!otherSpot && (
-                        <button type="button" className="bw-label-sm underline underline-offset-2 min-h-[32px]" onClick={() => void copyLink(req)}>
-                          {copied === req.id ? t('Link copied') : t('Copy link')}
+                        <button type="button" className="bw-label-sm underline underline-offset-2 min-h-[44px]" disabled={!!busy} onClick={() => void copyLink(d)}>
+                          {copied === d.id ? t('Link copied') : t('Copy link')}
                         </button>
                       )}
-                      <button type="button" className="bw-label-sm underline underline-offset-2 min-h-[44px]" disabled={!!busy} onClick={() => void cancel(req)}>
-                        {t('Cancel request')}
-                      </button>
+                      {active && req && (
+                        <button type="button" className="bw-label-sm underline underline-offset-2 min-h-[44px]" disabled={!!busy} onClick={() => void cancel(req)}>
+                          {t('Cancel request')}
+                        </button>
+                      )}
                     </div>
                   )}
                 </li>
