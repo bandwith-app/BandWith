@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { App } from '../fixtures';
 import { isLaptop } from './live';
-import { openRepertoire, openSong, openSongMenus, pagePlay, songPage } from './songs';
+import { backToList, openRepertoire, openSong, openSongMenus, pagePlay, songPage } from './songs';
 
 /** Practice helpers: the demo's recording served as a hum, its clock run by the test, the song page playing. */
 
@@ -185,6 +185,7 @@ export async function closeSheet(app: App) {
 /** Out of the song page with its own Back, or on the Duo as a book the strip's. */
 export async function leaveSong(app: App) {
   const back = app.page.getByRole('button', { name: new RegExp(`^(${app.t('Go back')}|${app.t('Back')})$`) }).filter({ visible: true });
+  await backToList(app);
   await openSongMenus(app);
   const own = songPage(app).getByRole('button', { name: app.t('Back'), exact: true });
   await ((await own.isVisible()) ? own : back.last()).click();

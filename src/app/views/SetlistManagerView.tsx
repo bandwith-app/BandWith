@@ -113,6 +113,7 @@ import { SongBandsSheet, SongStateRow } from '@/app/components/mysongs/SongBands
 import { BringSheet } from '@/app/components/mysongs/BringSheet';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { madeWithMark } from '@/lib/planText';
+import { useSongBehind } from '@/app/components/songs/reading/useSongFull';
 import { SongPage, type SongOpenAt } from '@/app/components/songs/SongPage';
 import { OPEN_SONG_AT, REPERTOIRE_LIST, takeSongTarget } from '@/lib/songEdit';
 import { lightAround, newestRows } from '@/lib/repertoireSpot';
@@ -1420,6 +1421,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   const listAlone = !pageOpen && !beneath && !(rail.twoPane && frontKey);
   useMusicPage(covered ? null : pageOpen ? (beneath ? null : pageOpen) : listAlone ? 'songs' : null, { hub: 'repertoire', ready: !!setPage || !!editingSetlistId || !openSongId || songs.some((s) => s.id === openSongId) });
   useMusicList(rail.twoPane && !covered ? 'repertoire' : null);
+  useSongBehind(covered || beneath);
   // Two columns: another song or setlist tapped in the list with the lyrics open over this one. It would
   // open under them, a tap that does nothing: they close, and the song plays on in the small player.
   const pageWas = useRef(pageOpen);

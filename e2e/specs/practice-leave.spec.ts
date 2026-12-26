@@ -4,7 +4,7 @@ import { EVENT_IDS } from '../support/event';
 import { eventOption, openCreate, SEED, systemBack } from '../support/flows';
 import { FOCUS, isLaptop, openWithFocusSongs, type SeedNote } from '../support/live';
 import { caseShot, inMenus, leaveSong, openSetlist, playButton, playing, practise, pressPlay, serveTrack, setlistOf, steadyClock } from '../support/practice';
-import { openRepertoire, openSong, openSongOptions, songAction, songPage } from '../support/songs';
+import { openRepertoire, openSong, openSongOptions, songAction, songPage, wholeWindow } from '../support/songs';
 
 /**
  * Leaving Practice stops the music (owner, 12-22): from the menu, a notification or a gig, the song went on
@@ -326,6 +326,8 @@ test('two columns: with its song open, another setlist tapped in the list opens 
   await resume(app).click();
   await playing(app);
   await app.settle();
+  // Resume plays it: on a tablet it has the whole window (3.35), and Back is its setlist, still playing.
+  if (await wholeWindow(app)) await leaveSong(app);
   await row(OTHER).click();
   await inFront(OTHER);
 });
@@ -401,8 +403,11 @@ test('To practice: a song played from its list; Back is that list, and it stops;
   await expect(songPage(app)).toBeVisible();
   await pressPlay(app);
   await playing(app);
+  const whole = await wholeWindow(app);
   await leaveSong(app);
   await expect(list).toBeVisible();
+  // A tablet on its side: "Back to the list" stopped it by hand, its page and its Play still there. Nothing to resume.
+  if (whole) return expect(notice(app)).toHaveCount(0);
   await stopped(app, 'Music stopped');
   await resume(app).click();
   await expect(songPage(app).getByRole('heading', { level: 1 })).toHaveText(FOCUS[0]);
