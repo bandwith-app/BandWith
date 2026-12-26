@@ -385,7 +385,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
               {t('Save')}
             </PillButton>
           </header>
-          <div data-editor-strip className="px-4 pb-2 empty:pb-0">
+          <div data-editor-strip className="px-4 pt-1 pb-2 empty:py-0">
             <SaveStatus save={persist} />
           </div>
           {wide && tab === 'words' && (
