@@ -219,7 +219,7 @@ export const typeFilter = (app: App) =>
   app.page.getByRole('group', { name: app.t('Filter by type'), exact: true }).filter({ visible: true }).last().getByRole('button').first();
 export async function pickType(app: App, label: 'All types' | 'Gigs' | 'Rehearsals' | 'Possible gigs' | 'Drafts') {
   await typeFilter(app).click();
-  await app.page.getByRole('menuitemradio', { name: app.t(label) }).click();
+  await app.page.getByRole('menuitemradio', { name: app.t(label), exact: true }).click();
   await app.settle();
 }
 
