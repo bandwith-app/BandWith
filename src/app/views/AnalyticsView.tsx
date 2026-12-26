@@ -409,7 +409,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
 
   const payoutsCard =
     payoutGigs.length > 0 ? (
-      <AnalyticsPayoutsCard gigs={payoutGigs} people={payoutPeople} first={!overview?.owing.length} />
+      <AnalyticsPayoutsCard gigs={payoutGigs} people={payoutPeople} first={!overview?.owing.some((c) => c.quoteId || c.late)} />
     ) : isAdmin && payoutsRaw && bandId ? (
       <section className="flex flex-col gap-3" data-testid="money-payouts" aria-label={t('You owe musicians')}>
         <MoneyHead title={t('You owe musicians')} />
@@ -450,6 +450,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   // 179: the money overview did not load. Its place says so, with Try again: never its cards
   // gone without a word, nor the older "Total revenue" as if nothing had happened.
   const moFailed = isAdmin && mo.status === 'error';
+  const [mineRetry, setMineRetry] = useState(0);
   // Nothing of the band's money loaded: said once, and one Try again reads it all.
   const allFailed = moFailed && !overview && dashFailed && feesFailed;
   // 179 review M2: the dashboard's figures (gigs counted, revenue) that did not load.
@@ -495,6 +496,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
               if (!allFailed) return;
               dash?.retry();
               retryFees();
+              setMineRetry((n) => n + 1);
             }}
             retrying={mo.retrying}
           />
@@ -688,7 +690,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   // The viewer's own: what they are owed and what they earned (2.0).
   const mineCard =
     bandId && userId ? (
-      <MyEarningsCard bandId={String(bandId)} bandName={selectedBand?.name} userId={userId} name={payoutPeople[userId]?.name ?? t('Member')} today={toLocalDateString(now)} />
+      <MyEarningsCard bandId={String(bandId)} bandName={selectedBand?.name} userId={userId} name={payoutPeople[userId]?.name ?? t('Member')} today={toLocalDateString(now)} failureSaid={allFailed} retry={mineRetry} />
     ) : null;
 
   // Per member this year (admins: whole band; members: themselves). With the overview, one card:

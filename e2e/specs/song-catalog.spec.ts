@@ -1,6 +1,6 @@
 import { test, expect } from '../fixtures';
 import { escapeRe } from '../support/flows';
-import { openHub } from '../support/hub';
+import { hubRow, openHub } from '../support/hub';
 
 /**
  * Q2 (plan "live v2 & feedback"): the Repertoire no longer offers to load
@@ -13,7 +13,7 @@ test.describe('Add song suggests songs from our list', () => {
 
   test('@smoke typing a few letters suggests songs; picking one fills title and artist', async ({ app }) => {
     await openHub(app);
-    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
+    await hubRow(app, 'Repertoire').click();
     await app.settle();
     await expect(app.page.getByRole('button', { name: /700\+/ })).toHaveCount(0);
 

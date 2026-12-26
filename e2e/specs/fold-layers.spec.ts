@@ -172,7 +172,7 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
   test('@laptop the song editor keeps its fields on the Deck, wherever it is scrolled', async ({ app, duo }) => {
     const fold = duo!.foldBand!;
     await openHub(app);
-    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
+    await hubRow(app, 'Repertoire').click();
     await app.settle();
     const sheet = await editSongSection(app, 'Paper Boats', 'lyrics');
     const lyrics = sheet.getByRole('textbox', { name: app.t('Lyrics'), exact: true });
@@ -423,7 +423,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
     // typed in while the keyboard is up (index.css).
     test('@laptop the song editor: its fields rest on the Display while typing', async ({ app, duo }) => {
       await openHub(app);
-      await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
+      await hubRow(app, 'Repertoire').click();
       await app.settle();
       const sheet = await editSongSection(app, 'Paper Boats', 'info');
       const fields = sheet.locator('input[type="text"]:visible, input:not([type]):visible');

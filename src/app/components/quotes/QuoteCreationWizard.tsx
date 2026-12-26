@@ -3226,7 +3226,8 @@ const QuoteWizardForm: React.FC<
           />
       );
   const setsFields = (
-      <div className="grid grid-cols-2 gap-3">
+      // One under the other in the narrow columns of a tablet on its side: side by side, "120 +" ran out of the card.
+      <div className="grid grid-cols-2 lg:max-xl:grid-cols-1 gap-3">
         <StepperCard
           label={t('Number of sets')}
           value={numberOfSets}
@@ -3324,8 +3325,8 @@ const QuoteWizardForm: React.FC<
         {dateNotes}
       </div>
 
-      {/* Start / end */}
-      <div className="grid grid-cols-2 gap-3">
+      {/* Start / end (no clock in the narrow columns of a tablet on its side: "11:30 PM" was cut) */}
+      <div className="grid grid-cols-2 gap-3 lg:max-xl:[&_button_svg]:hidden">
         <div className="flex flex-col gap-2 min-w-0">
           <FieldLabel>{t('Start')}</FieldLabel>
           <TimePicker
@@ -3941,6 +3942,8 @@ const QuoteWizardForm: React.FC<
     dj_set: t('DJ set'),
     acoustic: t('Acoustic'),
   };
+  // Who plays, in the same words as New gig; a DJ set and an acoustic one keep their name.
+  const lineupLine = performanceType === 'dj_set' || performanceType === 'acoustic' ? `${PERFORMANCE_LABEL[performanceType]} · ${lineupCount === 1 ? t('{count} musician', { count: lineupCount }) : t('{count} musicians', { count: lineupCount })}` : lineupWords(t, lineupCount, availableMusicians.length);
   const extrasNames = customItems.map(it => builtinText(it.name || it.description)).filter(Boolean) as string[];
   const logisticsSummary = [
     productionTier === 'pro' ? t('Pro PA') : productionTier === 'none' ? t('Client PA') : productionTier === 'custom' ? t('Custom PA') : t('Standard PA'),
@@ -4077,7 +4080,7 @@ const QuoteWizardForm: React.FC<
           bare
           testId="quote-lineup"
           title={t('Lineup')}
-          value={performanceType === 'dj_set' || performanceType === 'acoustic' ? `${PERFORMANCE_LABEL[performanceType]} · ${lineupCount === 1 ? t('{count} musician', { count: lineupCount }) : t('{count} musicians', { count: lineupCount })}` : lineupWords(t, lineupCount, availableMusicians.length)}
+          value={lineupLine}
           side={pricingLoaded ? `${currencySymbol}${(lineupBaseAmount + setsAndExtrasAmount).toLocaleString(intlLocale())}` : undefined}
           summary={[
             setsWords,
@@ -4437,14 +4440,16 @@ const QuoteWizardForm: React.FC<
       timeLabel={clockRange(eventTimeStart, eventTimeEnd) || null}
       venue={venueName}
       city={venueCity}
-      lineup={`${PERFORMANCE_LABEL[performanceType] || t('Lineup')} (${bandSize}) · ${setsWords}`}
+      lineup={`${lineupLine} · ${setsWords}`}
       lineupNames={selectedMusicians.map(m => m.name).filter(Boolean)}
       rows={[
         { label: `${t('Lineup')} · ${setsWords}`, value: formatQuoteMoney(lineupBaseAmount, currencySymbol, intlLocale()) },
-        {
-          label: `${t('Sets & extras')}${customItems.length > 0 ? ` (${customItems.length})` : ''}`,
-          value: formatQuoteMoney(setsAndExtrasAmount, currencySymbol, intlLocale()),
-        },
+        ...(setsAndExtrasAmount === 0 && customItems.length === 0
+          ? []
+          : [{
+              label: `${t('Sets & extras')}${customItems.length > 0 ? ` (${customItems.length})` : ''}`,
+              value: formatQuoteMoney(setsAndExtrasAmount, currencySymbol, intlLocale()),
+            }]),
         {
           label: t('Travel & production'),
           value: travelAndProductionAmount > 0 ? formatQuoteMoney(travelAndProductionAmount, currencySymbol, intlLocale()) : t('Included'),
@@ -5199,18 +5204,26 @@ const QuoteWizardForm: React.FC<
       ) : !clientName.trim() ? (
         <p data-testid="quote-still-missing" className="bw-body-sm text-muted-foreground">{t('Still missing: the client’s name.')}</p>
       ) : null}
-      <PillButton
-        className="min-w-0"
-        icon={<Send className="w-[18px] h-[18px]" />}
-        loading={busy}
-        onClick={() => {
-          if (eventDate) return openSendPreview();
-          setDateNudge(true);
-          document.querySelector('[data-testid="quote-row-date"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-        }}
-      >
-        {t('Preview & send')}
-      </PillButton>
+      <div className={cn(laptopPose && 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] gap-3')}>
+        {/* In the laptop pose the header with Save draft is under the quote's preview. */}
+        {laptopPose && (
+          <PillButton variant="outline" className="min-w-0" disabled={busy} onClick={() => handleCreate(false)}>
+            {t('Save draft')}
+          </PillButton>
+        )}
+        <PillButton
+          className="min-w-0"
+          icon={<Send className="w-[18px] h-[18px]" />}
+          loading={busy}
+          onClick={() => {
+            if (eventDate) return openSendPreview();
+            setDateNudge(true);
+            document.querySelector('[data-testid="quote-row-date"]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+          }}
+        >
+          {t('Preview & send')}
+        </PillButton>
+      </div>
     </div>
   );
   // The wizard (phone, Duo): the notice sits right above the buttons just pressed, in the

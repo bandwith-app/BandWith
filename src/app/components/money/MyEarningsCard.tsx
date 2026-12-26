@@ -16,7 +16,7 @@ import { MyMoneySheet } from './MyMoneySheet';
  * what their gigs of the year are worth; a tap opens My money. It asks the server for
  * their own rows only (bw_member_statement), as My money does.
  */
-export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null; userId: string; name: string; today: string; bands?: React.ComponentProps<typeof MyMoneySheet>['bands'] }> = ({ bandId, bandName, userId, name, today, bands }) => {
+export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null; userId: string; name: string; today: string; bands?: React.ComponentProps<typeof MyMoneySheet>['bands']; /** The page already says nothing could be loaded, and its Try again reads this too (`retry`). */ failureSaid?: boolean; retry?: number }> = ({ bandId, bandName, userId, name, today, bands, failureSaid, retry }) => {
   const t = useT();
   const year = today.slice(0, 4);
   const [rows, setRows] = useState<StatementRow[] | null>(null);
@@ -43,14 +43,14 @@ export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null
     return () => {
       live = false;
     };
-  }, [bandId, userId, year, tick]);
+  }, [bandId, userId, year, tick, retry]);
   useEffect(() => {
     window.addEventListener(PAYOUTS_CHANGED, reload);
     return () => window.removeEventListener(PAYOUTS_CHANGED, reload);
   }, [reload]);
 
   const sums = useMemo(() => (rows ? statementTotalsByCurrency(rows, today) : []), [rows, today]);
-  if (state === 'off' || (state === 'loading' && !rows)) return null;
+  if (state === 'off' || (!rows && (state === 'loading' || failureSaid))) return null;
   if (!rows)
     return (
       <section className="flex flex-col gap-3">

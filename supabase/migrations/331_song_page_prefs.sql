@@ -6,7 +6,17 @@
 --
 -- Only its owner reads or writes it: never a band, never an admin. Deleted with the account.
 -- Additive. The app works without it: the choices stay on the device.
+-- Quiet hour; on lock timeout nothing is applied, run it again.
+--
+-- To take it off (the choices kept in accounts go with it; each device keeps its own copy):
+-- @undo
+-- BEGIN;
+-- SET LOCAL lock_timeout = '5s';
+-- DROP TABLE IF EXISTS public.song_page_prefs;
+-- COMMIT;
+-- @end
 BEGIN;
+SET LOCAL lock_timeout = '5s';
 
 CREATE TABLE IF NOT EXISTS public.song_page_prefs (
   user_id    uuid PRIMARY KEY DEFAULT auth.uid() REFERENCES auth.users(id) ON DELETE CASCADE,
