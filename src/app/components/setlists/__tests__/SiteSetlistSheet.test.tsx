@@ -64,6 +64,27 @@ describe('Your setlist is here', () => {
     expect(svc.applySiteSetlist).toHaveBeenCalledWith('b3', {});
   });
 
+  it('with the phone’s text enlarged, what Undo removes and why it is off stay beside it', async () => {
+    document.body.classList.add('bw-large-text');
+    try {
+      const result = { ok: true, bandId: 'b3', setlistId: 's1', name: 'Spring Fair · Montclair', createdIds: ['a', 'b', 'c'], restoredIds: [] };
+      svc.applySiteSetlist.mockImplementation(async () => {
+        clearSiteSetlist();
+        return result;
+      });
+      render(<SiteSetlistSheet {...props} />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Add to Hudson Street Band' }));
+      const undo = await screen.findByRole('button', { name: 'Undo' });
+      const beside = (line: HTMLElement) => undo.parentElement!.contains(line) && !line.closest('.overflow-y-auto');
+      expect(beside(await screen.findByText(/^Undo removes/))).toBe(true);
+      act(() => reportNetworkStatus(false));
+      expect(beside(screen.getByText('Undo needs internet: you’re offline.'))).toBe(true);
+      expect(undo).toHaveProperty('disabled', true);
+    } finally {
+      document.body.classList.remove('bw-large-text');
+    }
+  });
+
   it('a save that stops half way is said, with the button still there', async () => {
     svc.applySiteSetlist.mockResolvedValue({ ok: false, offline: false, songsAdded: true, error: new Error('x') });
     render(<SiteSetlistSheet {...props} />);

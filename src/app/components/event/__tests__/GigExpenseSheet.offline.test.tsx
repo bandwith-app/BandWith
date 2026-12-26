@@ -113,6 +113,22 @@ describe('adding a gig expense offline', () => {
     expect(addGigExpense.mock.lastCall![0].id).not.toBe(first);
   });
 
+  it('one already sent, no signal, the phone’s text enlarged: why Save is off stays beside it', () => {
+    document.body.classList.add('bw-large-text');
+    try {
+      reportNetworkStatus(false);
+      const expense = { id: 'x1', title: 'Parking', amount: 40, category: 'PARKING', date: '2026-07-04' };
+      render(<GigExpenseSheet open expense={expense as never} onClose={vi.fn()} onSaved={() => {}} bandId="b1" eventId="e1" date="2026-07-04" fee={3600} unit="mi" formatMoney={money} />);
+      const save = screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+      expect(save.disabled).toBe(true);
+      const line = screen.getByText('Needs internet: you’re offline.');
+      expect(save.parentElement!.contains(line)).toBe(true);
+      expect(line.closest('.overflow-y-auto')).toBeNull();
+    } finally {
+      document.body.classList.remove('bw-large-text');
+    }
+  });
+
   it('refused by the server: nothing is kept', async () => {
     addGigExpense.mockResolvedValueOnce({ error: { code: '42501', message: 'permission denied' } });
     const onClose = show();

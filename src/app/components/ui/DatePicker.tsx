@@ -10,6 +10,7 @@ import { IconButton } from '@/app/components/bw/Screen';
 import { RailSheet } from '@/lib/railActions';
 import { useSystemBack } from '@/lib/backStack';
 import { PillButton } from '@/app/components/bw/Form';
+import { useLargeText } from '@/lib/textScale';
 import { t, useT, intlLocale, weekdayInitials } from '@/lib/i18n';
 import { useBandFreeDays } from '@/lib/bandAvailability';
 import { FreeHeatLegend, heatStyle, freeTone } from './FreeHeat';
@@ -213,6 +214,7 @@ export const PickerSheet: React.FC<PickerSheetProps> = ({
       <DialogPrimitive.Content asChild aria-describedby={undefined}>
       <motion.div
         {...drag.sheet}
+        data-picker-sheet=""
         className={cn(
           // bw-picker: on the iPhone Duo open the form that asked moves to the
           // leading page while the picker is open (src/styles/duo-panes.css).
@@ -228,7 +230,7 @@ export const PickerSheet: React.FC<PickerSheetProps> = ({
           <span className="bw-grabber mx-auto w-10 h-[5px] rounded-full bg-muted-foreground/55" aria-hidden />
           <div className="flex items-center gap-3">
             <div className="flex-1 min-w-0 flex flex-col gap-1">
-              {overline && <p className="bw-label-sm text-muted-foreground truncate">{overline}</p>}
+              {overline && <p data-picker-overline="" className="bw-label-sm text-muted-foreground truncate">{overline}</p>}
               <DialogPrimitive.Title className="bw-h1 text-foreground [overflow-wrap:anywhere]">{title}</DialogPrimitive.Title>
             </div>
             {/* iPhone Duo: an existing rail Back closes the picker first
@@ -522,6 +524,15 @@ export const DatePicker: React.FC<DatePickerProps> = ({
     if (!eventsByDay.has(dateStr)) setOpen(false);
   };
 
+  // The day just picked stays in view over what the footer says of it: with large text the footer leaves few weeks.
+  const large = useLargeText();
+  const weeksRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open || !large || !value) return;
+    const at = requestAnimationFrame(() => weeksRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ block: 'center', inline: 'nearest' }));
+    return () => cancelAnimationFrame(at);
+  }, [open, large, value, freeDays]);
+
   const selectedLabel = useMemo(() => {
     if (!value) return '';
     const d = new Date(value + 'T00:00:00');
@@ -562,7 +573,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       overline={t('Pick a day')}
       title={titleFromPlaceholder(placeholder, t('Date'))}
       footer={
-        <div className="flex flex-col gap-3">
+        <div data-picker-foot="" className="flex flex-col gap-3">
           {/* They answer the tap on a day (a busy one keeps the sheet open): beside the button at every text size. */}
           {selectedFree && (
             <p role="status" className={cn('flex items-center gap-2 bw-label-sm', freeTone(selectedFree))}>
@@ -591,7 +602,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
       )}
 
       {/* Calendar Month */}
-      <div className="flex flex-col gap-2">
+      <div ref={weeksRef} className="flex flex-col gap-2">
         <div className="flex items-center gap-2">
           <IconButton label={t('Previous month')} icon={<ArrowLeft />} size="sm" onClick={prevMonth} />
           <IconButton label={t('Next month')} icon={<ArrowRight />} size="sm" onClick={nextMonth} />

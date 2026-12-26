@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
+import { useNudge } from '@/app/components/bw/useNudge';
 import { MetaLine } from '@/app/components/ui/MetaLine';
 import { lineupWords } from '@/lib/lineupWords';
 import { motion, AnimatePresence } from 'motion/react';
@@ -930,7 +931,7 @@ const QuoteWizardForm: React.FC<
   // One page for a new quote and for an edit (2.0): opened on its validity (Renew), it has Terms open.
   const [termsOpen, setTermsOpen] = useState(startAt === 'validity' || !!initialData?.includeProposalSummary);
   // Preview & send pressed with no date: said by the button and on the date's row.
-  const [dateNudge, setDateNudge] = useState(false);
+  const { nudged: dateNudge, nudge: askDate, settle: dateSettled } = useNudge('quote-row-date');
 
   // Lineup bar expansion in Step 1
   const [isRosterExpanded, setIsRosterExpanded] = useState(false);
@@ -4063,7 +4064,7 @@ const QuoteWizardForm: React.FC<
           <DatePicker
             value={eventDate}
             onChange={d => {
-              setDateNudge(false);
+              dateSettled();
               setEventDate(d);
             }}
             accentColor={activeAccentColor}
@@ -4361,8 +4362,7 @@ const QuoteWizardForm: React.FC<
   /** Preview & send, on every size: with no date to send, it goes to the date and says so. */
   const askSendPreview = () => {
     if (eventDate && !datePassed) return openSendPreview();
-    setDateNudge(true);
-    document.querySelector('[data-testid="quote-row-date"]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    askDate();
   };
   const docClientKey = clientEmail.trim() || clientName.trim();
   const [docLang, setDocLang] = useState<Locale>(() => docLanguageFor(docClientKey));

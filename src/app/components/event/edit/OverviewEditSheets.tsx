@@ -195,11 +195,10 @@ const EditSheet: React.FC<{
             </PillButton>
           </div>
           {saveHint && dirty && !canSave && (
-            <AboveButton>
-              <p id={hintId} className="text-sm text-muted-foreground text-center">
-                {saveHint}
-              </p>
-            </AboveButton>
+            /* Why Save is off: beside it at every text size. */
+            <p id={hintId} className="text-sm text-muted-foreground text-center">
+              {saveHint}
+            </p>
           )}
         </div>
       }

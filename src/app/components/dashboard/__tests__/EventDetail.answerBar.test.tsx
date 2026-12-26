@@ -183,6 +183,20 @@ describe('EventDetail answer bar', () => {
     expect(screen.getByTestId('tile-money').textContent).toContain('$200');
   });
 
+  it('on a tablet with the text enlarged the question scrolls with the page, the fee stays beside the answers', () => {
+    document.documentElement.setAttribute('data-bw-wide', '');
+    document.body.classList.add('bw-large-text');
+    try {
+      render(<EventDetail {...base} event={ev({ currency: 'USD' })} memberFee={200} userResponse="pending" />);
+      expect(within(bar()!).getByTestId('answer-fee').textContent).toBe('Your fee $200');
+      expect(within(bar()!).queryByRole('heading', { name: 'Are you in?' })).toBeNull();
+      expect(screen.getByRole('heading', { name: 'Are you in?' })).toBeTruthy();
+    } finally {
+      document.body.classList.remove('bw-large-text');
+      document.documentElement.removeAttribute('data-bw-wide');
+    }
+  });
+
   it('ACCEPT in the bar answers the invite', async () => {
     render(<EventDetail {...base} event={ev()} userResponse="pending" />);
     fireEvent.click(within(bar()!).getByRole('button', { name: "I'm in" }));
