@@ -5,6 +5,7 @@
  *
  *   VITE_DEMO_MODE=true npx vite --port 5185 --strictPort   # in another shell
  *   node academy/scripts/capture.mjs <shot-id>[,<shot-id>…] [--devices phone,tablet,web] [--base http://localhost:5185] [--out <folder>] [--lang de]
+ *   (<shot-id>@<device> takes it on that device only; academy/scripts/retake.sh does the whole round, with the server and the lists)
  *   (--lang: the app in that language, for checks; the Academy's shots stay English)
  *   node academy/scripts/capture.mjs --published [--shard 2/6] [--out <folder>]   # every picture the Academy has, again; prints BROKEN for the ones it can't take
  *   On GitHub: the "Academy screenshots" workflow does this in parallel and leaves one artifact to unzip in academy/public/shots.
@@ -869,7 +870,9 @@ async function capture({ send, newTab }, device, shotId, steps) {
 
 const recipeOf = (shotId, device) => RECIPES[`${shotId}@${device}`] || (DEVICES[device].wide && RECIPES[`${shotId}@wide`]) || RECIPES[shotId];
 /** [picture, device] pairs to take. */
-let jobs = devices.flatMap((device) => ids.map((shotId) => [shotId, device]));
+// An id written <id>@<device> is taken on that device only.
+let jobs = ids.some((id) => id.includes('@')) ? ids.flatMap((id) => (id.includes('@') ? [id.split('@')] : devices.map((device) => [id, device])))
+  : devices.flatMap((device) => ids.map((shotId) => [shotId, device]));
 if (published) {
   const all = readdirSync(SHOTS).filter((f) => f.endsWith('.webp')).map((f) => f.slice(0, -5).split('@')).sort();
   for (const [shotId, device] of all) if (!DEVICES[device] || !recipeOf(shotId, device)) console.log(`NO RECIPE ${shotId}@${device}`);
@@ -883,7 +886,7 @@ try {
     const steps = shotId === 'explore' ? (explore || '').split(/;(?=(?:lead:)?(?:click|clickin|scroll|top|push|wait|js|until|fill|offline|online|now|member|seed|venue)(?::|;|$))/).filter(Boolean)
       : recipeOf(shotId, device);
     if (!steps) throw new Error(`no recipe for ${shotId}`);
-    if (!published) { await capture(browser, device, shotId, steps); continue; }
+    if (!published && jobs.length < 2) { await capture(browser, device, shotId, steps); continue; }
     // A long run goes on after a picture that fails: once more in a new browser, then it is listed.
     for (const last of [false, true]) {
       try { await capture(browser, device, shotId, steps); break; } catch (e) {
