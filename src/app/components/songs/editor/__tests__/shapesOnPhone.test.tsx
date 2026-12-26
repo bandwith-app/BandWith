@@ -100,3 +100,30 @@ it('on a phone held sideways it is beside the chords, so the tools are no taller
     window.matchMedia = was;
   }
 });
+
+/** What song-editing.css goes by with the largest text on a phone held sideways (seen in e2e/specs/b3-song-editor.spec.ts). */
+it('every tool has the row with its Done marked, so it can stay in reach while the rest scrolls', () => {
+  open({ lyrics: '# Verse 1\n[G]Paper boats' });
+  const root = screen.getByTestId('song-editor');
+  const done = () => within(document.querySelector<HTMLElement>('[data-editor-foot="picker"]')!).getByRole('button', { name: 'Done' });
+  expect(root).not.toHaveAttribute('data-tools-open');
+  bar('0:1');
+  expect(root).toHaveAttribute('data-tools-open');
+  for (const tool of ['Chords', 'Signs', 'Phrase', 'Repeats', 'Bar']) {
+    fireEvent.click(within(screen.getByRole('group', { name: 'What to change' })).getByRole('button', { name: tool }));
+    expect(done().closest('[data-done-row]'), tool).toBeTruthy();
+  }
+  fireEvent.click(screen.getAllByRole('button', { name: /^Whole section/ })[0]);
+  expect(document.querySelector('[data-bars-pad="section"]')).toBeTruthy();
+  expect(done().closest('[data-done-row]'), 'a section').toBeTruthy();
+  fireEvent.click(done());
+  fireEvent.click(screen.getByRole('tab', { name: 'Lyrics & chords' }));
+  expect(root).not.toHaveAttribute('data-tools-open');
+  expect(document.querySelector('[data-find-paste]')).toBeTruthy();
+  fireEvent.click(document.querySelector('[data-chord="1:0:0"]')!);
+  expect(done().closest('[data-done-row]'), 'a word').toBeTruthy();
+  fireEvent.click(within(screen.getByRole('group', { name: 'What to change' })).getByRole('button', { name: 'Signs' }));
+  expect(done().closest('[data-done-row]'), 'a word’s signs').toBeTruthy();
+  // Drawn as its check there: the word is still its name.
+  expect(save().querySelector('[data-save-word]')).toHaveTextContent('Save');
+});

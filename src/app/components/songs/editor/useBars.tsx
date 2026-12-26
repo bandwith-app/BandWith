@@ -32,8 +32,8 @@ const CHIP = 'h-11 min-w-11 px-3 rounded-full shrink-0 border-[1.5px] border-for
 const ON = 'bg-foreground text-background';
 /** Many of them at once: quiet, until the bar has one. */
 const SIGN = 'px-2.5';
-const Row: React.FC<{ label: string; /** Something else ends the row. */ beside?: boolean; children: React.ReactNode }> = ({ label, beside, children }) => (
-  <SideRow role="group" aria-label={label} className={cn('-ml-4 pl-4', beside ? 'flex-1 min-w-0' : '-mr-4 pr-4')}>
+const Row: React.FC<{ label: string; /** Something else ends the row. */ beside?: boolean; children: React.ReactNode }> = ({ label, beside, children, ...rest }) => (
+  <SideRow {...rest} role="group" aria-label={label} className={cn('-ml-4 pl-4', beside ? 'flex-1 min-w-0' : '-mr-4 pr-4')}>
     {children}
   </SideRow>
 );
@@ -231,7 +231,7 @@ export function useBars({ chart, stored: saved, song, words, songKey, shown, wid
     const round = time <= plays && plays > 1 ? time : 0;
     /** Played more than once: for every time, or for one. */
     const rounds = plays > 1 && (
-      <Row label={t('Which time')}>
+      <Row data-which-time label={t('Which time')}>
         {[0, ...Array.from({ length: plays }, (_, i) => i + 1)].map((n) => (
           <Chip key={n} on={round === n} onClick={() => setTime(n)}>
             {n ? nthTime(n, t) : t('Every time')}
@@ -239,7 +239,7 @@ export function useBars({ chart, stored: saved, song, words, songKey, shown, wid
         ))}
       </Row>
     );
-    const title = (text: string) => <p className="flex-1 min-w-[88px] line-clamp-2 [overflow-wrap:anywhere] bw-label-sm text-muted-foreground">{text}</p>;
+    const title = (text: string) => <p data-bar-name className="flex-1 min-w-[88px] line-clamp-2 [overflow-wrap:anywhere] bw-label-sm text-muted-foreground">{text}</p>;
     if (whole && mode === 'signs') {
       pad = (
         <div data-bars-pad="signs" className="flex flex-col gap-3">
@@ -329,7 +329,7 @@ export function useBars({ chart, stored: saved, song, words, songKey, shown, wid
         pad = (
           <div data-bars-pad="bar" className="flex flex-col gap-3">
             {head}
-            <div className="flex items-center gap-2">
+            <div data-done-row className="flex items-center gap-2">
               {works}
               <span className="ml-auto">{done}</span>
             </div>
@@ -343,7 +343,7 @@ export function useBars({ chart, stored: saved, song, words, songKey, shown, wid
             <div data-pad-scroll className={cn('flex flex-col gap-3 -mx-4 px-4 py-0.5 overflow-y-auto overflow-x-hidden overscroll-contain', wide ? 'max-h-[max(180px,calc(100dvh-360px))]' : 'min-h-[120px]')}>
               <Pad chart={chart} at={[s, b]} wide={wide} song={song} change={(f, j) => put(editBar(chart, s, j ?? b, f))} onPhrase={() => setMode('phrase')} lineAt={wide ? null : lineAt} />
             </div>
-            <div className="flex items-center justify-between gap-3">
+            <div data-done-row className="flex items-center justify-between gap-3">
               <div ref={setLineAt} className="flex-1 min-w-0" />
               {done}
             </div>
@@ -423,7 +423,7 @@ export function useBars({ chart, stored: saved, song, words, songKey, shown, wid
                 ))}
               </Row>
             )}
-            <div className="flex items-center gap-3">
+            <div data-done-row className="flex items-center gap-3">
               <p role="status" className="flex-1 min-w-0 bw-body-sm text-muted-foreground line-clamp-3">
                 {issue ?? t('Plays {count} bars: {order}', { count: bars, order: orderOf(chart, (l) => (l ? (l.length > 2 ? sectionLabel(l, t) : l) : t('Start', { context: 'song' }))) })}
               </p>
@@ -472,6 +472,7 @@ export function useBars({ chart, stored: saved, song, words, songKey, shown, wid
               {shapes.length > 0 && <SideRow className={beside ? 'shrink-0 max-w-1/2' : '-mx-4 px-4'}>{shapes.map((c) => <React.Fragment key={c}>{ofChord!(c, shapes.length === 1)}</React.Fragment>)}</SideRow>}
             </div>
             <form
+              data-done-row
               className="flex items-start gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
@@ -533,6 +534,7 @@ const SectionName: React.FC<{ value: string; onName: (x: string) => void; done: 
   React.useEffect(() => setName((x) => (x.trim() === value.trim() ? x : value)), [value]);
   return (
     <form
+      data-done-row
       className="flex items-start gap-2"
       onSubmit={(e) => {
         e.preventDefault();

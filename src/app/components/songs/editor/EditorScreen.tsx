@@ -458,7 +458,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   );
   return (
     <StyleNamesProvider value={marks?.names ?? null}>
-      <div ref={root} {...steady} data-testid="song-editor" data-editor={tab} data-wide={wide || undefined} data-preview={beside ? 'beside' : peeking ? 'over' : wide && !laptop ? 'off' : undefined} data-inked={!!marks?.inks?.chords || undefined} style={inkStyle(marks?.inks)} className="bw-song-editing relative flex-1 min-h-0 w-full flex flex-col overflow-hidden @container">
+      <div ref={root} {...steady} data-testid="song-editor" data-editor={tab} data-tools-open={foot === 'picker' || undefined} data-wide={wide || undefined} data-preview={beside ? 'beside' : peeking ? 'over' : wide && !laptop ? 'off' : undefined} data-inked={!!marks?.inks?.chords || undefined} style={inkStyle(marks?.inks)} className="bw-song-editing relative flex-1 min-h-0 w-full flex flex-col overflow-hidden @container">
         <div ref={top} data-editor-top className="shrink-0">
           <header data-editor-head className="shrink-0 px-4 pb-2 flex flex-wrap items-center gap-x-3 gap-y-2" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
             <span className="shrink-0 flex empty:hidden">
@@ -469,7 +469,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
               <span className="bw-label-xs normal-case text-muted-foreground line-clamp-2">{mine ? t('Only you') : isNew ? t('New, for the band') : t('Editing for the band')}</span>
             </span>
             {tabsInHead && (
-              <span className={cn('min-w-0 flex', low ? 'shrink-0' : 'order-last basis-full @min-[900px]:order-none @min-[900px]:basis-auto @min-[900px]:flex-1')}>{tablist}</span>
+              <span data-head-tabs className={cn('min-w-0 flex', low ? 'shrink-0' : 'order-last basis-full @min-[900px]:order-none @min-[900px]:basis-auto @min-[900px]:flex-1')}>{tablist}</span>
             )}
             {canPeek && (
               <PillButton size="sm" variant="outline" fullWidth={false} data-peek icon={peeking ? <Pencil className="w-4 h-4" /> : <Eye className="w-4 h-4" />} onClick={() => setPeek(!peeking)}>
@@ -500,7 +500,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
               className="aria-disabled:opacity-40"
               onClick={save}
             >
-              {t('Save')}
+              <span data-save-word>{t('Save')}</span>
             </PillButton>
           </header>
           <div data-editor-strip className="px-4 pt-1 pb-2 empty:py-0">

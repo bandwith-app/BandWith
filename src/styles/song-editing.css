@@ -218,3 +218,97 @@
     max-width: 45%;
   }
 }
+
+/* A phone on its side with the phone's largest text (textScale.ts): one row of head, and the tools
+   scroll in themselves, the row with Done always in sight. The picked word keeps its place over them.
+   The same screens as LOW in EditorScreen.tsx. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-editor-head] {
+    flex-wrap: nowrap !important;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-editor-head] h1 {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 14px !important;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-head-tabs] {
+    flex: 0 1 auto;
+  }
+  .bw-large-text .bw-song-editing[data-tools-open]:not([data-wide]) :is([data-head-tabs], [data-find-paste]) {
+    display: none;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) :is([data-editor-head] h1 + span, [data-save-word], [data-bar-name]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .bw-large-text .bw-song-editing[data-tools-open]:not([data-wide]) > [data-editor-body] {
+    min-height: 104px;
+  }
+  /* A bar is taller than a line of words. Which one it is, the chart shows: its name is left to a screen reader. */
+  .bw-large-text .bw-song-editing[data-tools-open][data-editor="chart"]:not([data-wide]) > [data-editor-body] {
+    min-height: 122px;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) > [data-editor-foot="picker"] {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-top: 8px;
+    padding-bottom: 0;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) > [data-editor-foot="picker"] > :not([data-bars-pad="phrase"], [data-bars-pad="rhythm"]) {
+    flex-shrink: 0;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="road"] {
+    flex-flow: column nowrap;
+    align-items: stretch;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="road"] > * {
+    flex: none;
+    order: 0;
+    max-width: none;
+  }
+  /* The next line of them shows its edge: there is more. */
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="road"] > .flex-wrap:not(:first-child) {
+    row-gap: 4px;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-head-tabs] ~ button {
+    flex-shrink: 0;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) > [data-editor-foot="picker"] [data-done-row] {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding-bottom: max(calc(var(--safe-bottom, 0px) + 4px), var(--bw-mini-player-clear, 0px));
+    background: var(--color-background);
+  }
+  /* What it plays, beside Done: two lines at most, or the row would cover the tools. */
+  .bw-large-text .bw-song-editing:not([data-wide]) > [data-editor-foot="picker"] [data-done-row] > p {
+    -webkit-line-clamp: 2;
+    font-size: calc(19px / var(--bw-text-scale)) !important;
+    line-height: 1.25 !important;
+  }
+}
+/* Wide enough for a sign's time and the signs on one line. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 760px) {
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="signs"] {
+    flex-flow: row wrap;
+    align-items: center;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="signs"] > * {
+    flex: 1 0 100%;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="signs"] > [data-which-time] {
+    flex: 0 0 auto;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="signs"] > [data-which-time] + * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}

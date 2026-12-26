@@ -78,6 +78,7 @@ export const SignPad: React.FC<{
         })}
       </SideRow>
       <form
+        data-done-row
         className="flex items-start gap-2"
         onSubmit={(e) => {
           e.preventDefault();
