@@ -29,8 +29,8 @@ export const Key: React.FC<{ label: string; on?: boolean; off?: boolean; onClick
     {children}
   </button>
 );
-/** Seven keys to a row: each at least 44 px on a phone 360 wide. */
-export const KEYS = 'grid grid-cols-7 gap-[2px]';
+/** As many keys to a row as fit, each at least 44 px, 6 px from the next: seven on most phones, five on the smallest. */
+export const KEYS = 'grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1.5';
 
 let ac: AudioContext | null = null;
 /** Plays notes (`m`: the key of a piano; none, a drum) from a tap. Returns what stops them. */

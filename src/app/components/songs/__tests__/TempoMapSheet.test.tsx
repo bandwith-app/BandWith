@@ -150,8 +150,10 @@ describe('Tempo map review screen (plan T4)', () => {
   it('Remove the tempo map: none saved, bar 1 kept', async () => {
     const { onSave } = sheet();
     const remove = screen.getByRole('button', { name: 'Remove the tempo changes' });
-    // On the black sheet: its ghost text takes the dark theme (it was black on black).
-    expect(remove.closest('.dark')).not.toBeNull();
+    // The window is as light or dark as the app: nothing in it is white by itself (it was a black window in a light editor).
+    const dialog = remove.closest('[role="dialog"]')!;
+    expect(dialog.className).toContain('bg-background');
+    expect(dialog.outerHTML).not.toMatch(/text-white|bg-white|border-white|#fff|\bdark\b/);
     fireEvent.click(remove);
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(null, 1000));
   });
@@ -259,4 +261,9 @@ describe('Tempo map › bar 1 from the track (live-ready songs §6)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove the tempo changes' }));
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(null, null));
   });
+});
+
+it('what can be pressed has an edge: the two ways in, the listening, the next change', () => {
+  sheet();
+  for (const name of ['From a click track', 'From a MIDI file', 'Listen with the click', 'Add a tempo change']) expect(screen.getByRole('button', { name }).className, name).toContain('border-');
 });

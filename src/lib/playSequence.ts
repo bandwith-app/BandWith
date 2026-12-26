@@ -4,7 +4,8 @@
  * The leader presses Play and every phone gets, from one plan:
  * 1. the count-in in the song's BPM and meter (bars, pickup, the band's
  *    direction), also for a song with a backing track or Regia audio (the
- *    owner reversed the 21 Nov "no count-in with a track" on 28 Nov);
+ *    owner reversed the 21 Nov "no count-in with a track" on 28 Nov), unless
+ *    the song says its count is already in the track (count_in_bars 0);
  * 2. the playhead, bar 1 starting where the count-in ends;
  * 3. the audio (backing track / sequence / Regia), lined up so the track's
  *    first downbeat ("first downbeat at", ms into the file) plays on bar 1.
@@ -29,6 +30,8 @@ export interface PlaySong {
   pickupBeats?: number | null;
   /** The song plays with audio (a backing track / sequence, or the Regia's file). */
   audio?: boolean;
+  /** It is played with a backing track: with `countInBars: 0` the count is already in it. */
+  backingTrack?: boolean | null;
   /** Where bar 1 is in the audio file (ms); null: at 0. */
   firstDownbeatMs?: number | null;
   /**
@@ -70,9 +73,12 @@ export function planPlay(opts: {
     now: opts.now,
     prev: opts.prev?.countIn ?? null,
   });
-  const bar1At = countIn.startAt + countInPlan(countIn).endAt;
+  // The count is in the track: the file plays from its start, and nothing is counted over it. Resumed from the
+  // middle there is no count to hear, and the band is counted in as ever (planResume).
+  const inTrack = song.countInBars === 0 && !!song.audio && !!song.backingTrack;
+  const bar1At = countIn.startAt + (inTrack ? downbeatOf(song.firstDownbeatMs) : countInPlan(countIn).endAt);
   const playhead = startPlayhead({ from: opts.from, songId: song.id, bpm: song.bpm, startAt: bar1At, prev: (opts.prev?.playhead as PlayheadState | null) ?? null });
-  return { countIn, playhead, bar1At, audio: song.audio ? { zeroAt: bar1At - downbeatOf(song.firstDownbeatMs) } : null };
+  return { countIn: inTrack ? { ...countIn, on: false } : countIn, playhead, bar1At, audio: song.audio ? { zeroAt: bar1At - downbeatOf(song.firstDownbeatMs) } : null };
 }
 
 /**

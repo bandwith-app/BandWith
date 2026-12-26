@@ -60,11 +60,11 @@ export const MoveLines: React.FC<{
     onShift(shift + by);
   };
   return (
-    <section className="flex flex-col gap-3 rounded-[20px] bg-sheet-foreground/[0.08] px-4 py-4" aria-label={t('Move all lines')} data-move-lines>
+    <section className="flex flex-col gap-3 rounded-[20px] bg-card text-card-foreground px-4 py-4" aria-label={t('Move all lines')} data-move-lines>
       <p className="bw-label-md">{t('Move all lines')}</p>
-      <p className="bw-body-sm text-white/70">{t('Do the lines light too early or too late? Play the track and move them all together.')}</p>
-      <div className="flex flex-col gap-1 border-l-2 border-primary pl-3 min-h-12 justify-center">
-        <span className="bw-label-sm text-white/60">{t('Lit in Live now')}</span>
+      <p className="bw-body-sm text-muted-foreground">{t('Do the lines light too early or too late? Play the track and move them all together.')}</p>
+      <div className="flex flex-col gap-1 border-l-2 border-foreground pl-3 min-h-12 justify-center">
+        <span className="bw-label-sm text-muted-foreground">{t('Lit in Live now')}</span>
         <span className="bw-body [overflow-wrap:anywhere] flex flex-col" data-move-lit>
           {words.length ? words.map((l, i) => <span key={i}>{l.text}</span>) : '…'}
         </span>
@@ -72,7 +72,7 @@ export const MoveLines: React.FC<{
       <div className="grid grid-cols-2 gap-x-4 gap-y-2">
         {(['earlier', 'later'] as const).map((way) => (
           <div key={way} className="flex flex-col gap-1.5 min-w-0">
-            <span className="bw-label-sm text-white/70">{way === 'earlier' ? t('Earlier') : t('Later')}</span>
+            <span className="bw-label-sm text-muted-foreground">{way === 'earlier' ? t('Earlier') : t('Later')}</span>
             <div className="flex flex-wrap gap-2">
               {STEPS.filter((s) => (way === 'earlier' ? s < 0 : s > 0)).map((s) => (
                 <button
@@ -81,7 +81,7 @@ export const MoveLines: React.FC<{
                   onClick={() => move(s)}
                   disabled={s < 0 ? shift + s < least : shift + s > MOVE_LIMIT_MS}
                   aria-label={s < 0 ? t('All lines {s} s earlier', { s: seconds(s) }) : t('All lines {s} s later', { s: seconds(s) })}
-                  className="flex-1 min-w-[64px] min-h-11 px-2 rounded-full border border-white/30 text-white bw-label-sm active:bg-white active:text-black disabled:opacity-30"
+                  className="flex-1 min-w-[64px] min-h-11 px-2 rounded-full border border-border text-foreground bw-label-sm active:bg-foreground active:text-background disabled:opacity-30"
                 >
                   {seconds(s)} s
                 </button>
@@ -90,7 +90,7 @@ export const MoveLines: React.FC<{
           </div>
         ))}
       </div>
-      <p role="status" className="bw-body-sm text-white/70" data-move-shift>
+      <p role="status" className="bw-body-sm text-muted-foreground" data-move-shift>
         {shift === 0 ? t('Not moved.') : shift < 0 ? t('{s} s earlier than before. Save to keep it.', { s: seconds(shift) }) : t('{s} s later than before. Save to keep it.', { s: seconds(shift) })}
       </p>
     </section>

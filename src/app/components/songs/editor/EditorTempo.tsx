@@ -62,9 +62,13 @@ export const EditorTempo: React.FC<{
         : meter.compound
           ? t('The BPM counts the dotted beats.')
           : t('The BPM counts quarter notes.');
+  /** Live counts in over a track too, unless the count is in it. My own songs are played with the track alone. */
+  const counted = !draft.backingTrack || (liveV2 && !mine);
+  const inTrack = draft.backingTrack && draft.countInBars === 0;
+  const countBars = draft.countInBars === 2 ? 2 : inTrack ? 0 : 1;
   const summary = [
     time,
-    draft.backingTrack ? null : draft.countInBars === 2 ? t('2 bars count-in') : t('1 bar count-in'),
+    !counted ? null : countBars === 2 ? t('2 bars count-in') : inTrack ? t('Count-in in the track') : t('1 bar count-in'),
     draft.backingTrack ? t('With a track') : noTrack,
   ]
     .filter(Boolean)
@@ -165,18 +169,20 @@ export const EditorTempo: React.FC<{
                   )}
                 </>
               )}
-              <Small>{mine ? t('No count-in: the track starts the song.') : t('No count-in on stage: the track starts the band.')}</Small>
+              {!counted && <Small>{mine ? t('No count-in: the track starts the song.') : t('No count-in on stage: the track starts the band.')}</Small>}
             </Part>
-          ) : (
+          ) : null}
+          {counted && (
             <Part title={t('Count-in')} id="count">
               <div className="flex flex-wrap gap-2">
-                {([1, 2] as const).map((n) => (
-                  <Selector key={n} size="md" selected={draft.countInBars === n} onClick={() => edit.set('countInBars', n)}>
-                    {n === 1 ? t('1 bar') : t('2 bars')}
+                {([1, 2, ...(draft.backingTrack ? [0] : [])]).map((n) => (
+                  <Selector key={n} size="md" selected={countBars === n} onClick={() => edit.set('countInBars', n)}>
+                    {n === 1 ? t('1 bar') : n === 2 ? t('2 bars') : t('Already in the track')}
                   </Selector>
                 ))}
               </div>
-              {draft.countInBars === 2 && <Small>{t('For slow songs: the first bar counts in half time.')}</Small>}
+              {inTrack && <Small>{t('The app adds no clicks of its own.')}</Small>}
+              {countBars === 2 && <Small>{t('For slow songs: the first bar counts in half time.')}</Small>}
             </Part>
           )}
           {more && (
@@ -194,9 +200,9 @@ export const EditorTempo: React.FC<{
               </div>
             </Part>
           )}
-          {more && (audio.file || isStoredSongFile(audio.ref)) && (
+          {more && !audio.file && isStoredSongFile(audio.ref) && (
             <Part title="BPM">
-              <TempoKeyTools tapless bpm={draft.bpm} onBpm={(v) => edit.set('bpm', v.slice(0, 3))} audioFile={null} storedAudio={audio.file ? undefined : audio.ref || undefined} canTranspose={false} moved={0} onTranspose={() => {}} />
+              <TempoKeyTools tapless bpm={draft.bpm} onBpm={(v) => edit.set('bpm', v.slice(0, 3))} audioFile={null} storedAudio={audio.ref || undefined} canTranspose={false} moved={0} onTranspose={() => {}} />
             </Part>
           )}
           {more && liveV2 && !isNew && (

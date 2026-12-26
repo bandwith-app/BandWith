@@ -60,7 +60,7 @@ export const PageSheet: React.FC<{
     return () => window.clearTimeout(timer);
   }, [whole]);
 
-  const { file, n, turn } = page;
+  const { file, n, turn, white } = page;
   React.useEffect(() => {
     const on = paper.current;
     if (!on) return;
@@ -77,7 +77,7 @@ export const PageSheet: React.FC<{
       try {
         const source = await files.open(file);
         if (!live) return;
-        const job = drawPage(source, { n, turn }, size);
+        const job = drawPage(source, { n, turn, white }, size);
         stop = job.cancel;
         const drawn = await job.canvas;
         if (!drawn) return;
@@ -98,7 +98,7 @@ export const PageSheet: React.FC<{
       live = false;
       stop?.();
     };
-  }, [files, file, n, turn, size, near, again]);
+  }, [files, file, n, turn, white, size, near, again]);
   React.useEffect(() => {
     const on = paper.current;
     return () => on?.querySelectorAll('canvas').forEach(letGo);

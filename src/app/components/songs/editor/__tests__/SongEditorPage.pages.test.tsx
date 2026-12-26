@@ -63,7 +63,7 @@ vi.mock('@/lib/appFlags', async (orig) => {
 vi.mock('@/lib/pages/draw', async (orig) => ({
   ...(await orig<object>()),
   openPages: async (f: Blob) => ({ kind: 'picture', url: '', count: f.type === 'application/pdf' ? 2 : 1, w: 100, h: 140, close: () => {} }),
-  lookAt: async () => ({ thumb: 'data:image/jpeg;base64,', w: 100, h: 140 }),
+  lookAt: async (f: { count: number }, p: { white?: boolean }) => ({ thumb: `data:image/jpeg;base64,${p.white ? 'white' : 'asis'}`, w: 100, h: 140, ...(f.count === 1 ? { photo: true } : {}), ...(p.white ? { box: [0.1, 0.1, 0.8, 0.8] } : {}) }),
   drawPage: () => ({ canvas: Promise.resolve(null), cancel: () => {} }),
 }));
 vi.mock('@/lib/chatPhoto', () => ({ prepareChatPhoto: async (f: File) => f }));
@@ -128,6 +128,53 @@ describe('the pages of a score, in the editor', () => {
     expect(db.calls[0]).toMatchObject({ p_chart_ref: CHART, p_seen: null });
     expect(db.calls[0].p_pages.map((p: Row) => (p.file ? 'photo' : p.n))).toEqual([1, 2, 'photo', 'photo']);
     expect([...db.stored].sort()).toEqual(db.calls[0].p_files.map((f: Row) => `song-pages/${f.path}`).sort());
+  });
+  it('a photo gets whiter paper, kept with the page, and goes back as it was taken; a PDF’s page has no such thing', async () => {
+    open();
+    await waitFor(() => expect(pages()).toHaveLength(2));
+    await add([photo(1)], 3);
+    await waitFor(() => expect(pages()[2].querySelector('img')).not.toBeNull());
+    fireEvent.click(pages()[0]);
+    expect(await screen.findByRole('button', { name: 'Turn right' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Whiter paper/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(pages()[2]);
+    fireEvent.click(await screen.findByRole('button', { name: /^Whiter paper/ }));
+    await waitFor(() => expect(pages()[2].querySelector('img')!.src).toContain('white'));
+    fireEvent.click(pages()[2]);
+    fireEvent.click(await screen.findByRole('button', { name: /^Photo as taken/ }));
+    await waitFor(() => expect(pages()[2].querySelector('img')!.src).toContain('asis'));
+    fireEvent.click(pages()[2]);
+    fireEvent.click(await screen.findByRole('button', { name: /^Whiter paper/ }));
+    await waitFor(() => expect(pages()[2].querySelector('img')!.src).toContain('white'));
+    await save();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(db.calls[0].p_pages[2]).toMatchObject({ white: true, box: [0.1, 0.1, 0.8, 0.8] });
+    expect(db.calls[0].p_pages[0].white).toBeUndefined();
+  });
+  it('a page dragged onto another’s place takes it', async () => {
+    db.pages = { song_id: 'song-1', band_id: 'band-1', chart_ref: CHART, files: [], pages: ['a', 'b', 'c'].map((id, i) => ({ id, n: i + 1, w: 1, h: 1 })), starts: [], updated_at: 'p1' };
+    open();
+    await waitFor(() => expect(pages()).toHaveLength(3));
+    // jsdom lays nothing out: three pages side by side.
+    const at = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const id = this.getAttribute('data-page-at') ?? this.querySelector('[data-page-at]')?.getAttribute('data-page-at');
+      return new DOMRect(id ? 'abc'.indexOf(id) * 100 : 0, 0, 88, 116);
+    });
+    try {
+      const first = pages()[0];
+      fireEvent.mouseDown(first, { button: 0, clientX: 40, clientY: 50 });
+      await act(async () => void fireEvent.mouseMove(document, { clientX: 60, clientY: 50 }));
+      await act(async () => void fireEvent.mouseMove(document, { clientX: 245, clientY: 50 }));
+      await act(async () => new Promise((r) => setTimeout(r, 50)));
+      await act(async () => void fireEvent.mouseUp(document, { clientX: 245, clientY: 50 }));
+      // The click that ends a drag opens nothing.
+      fireEvent.click(first);
+    } finally {
+      at.mockRestore();
+    }
+    expect(pages().map((p) => p.getAttribute('data-page'))).toEqual(['b', 'c', 'a']);
+    expect(screen.queryByRole('button', { name: 'Turn right' })).toBeNull();
   });
   it('an upload that stops halfway leaves nothing behind, changes nothing and says what to do', async () => {
     db.stopAt = 2;

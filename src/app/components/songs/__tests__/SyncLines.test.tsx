@@ -267,7 +267,7 @@ describe('Sync lines: the controls in view (hub review of #453 on the Duo)', () 
     // Right under the tabs: the how-to comes after the controls, so the closed Duo shows Back 5 s and Undo as it opens.
     const howTo = within(dialog).getByText(/Play the track and tap when each line starts/);
     expect(pinned.compareDocumentPosition(howTo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // The pinned band has the sheet's own colour (inside .dark, bg-sheet is the dark theme's grey).
+    // The pinned band has the sheet's own colour (read from the sheet itself).
     expect(pinned.className).not.toMatch(/\bbg-sheet\b/);
   });
 
@@ -439,8 +439,9 @@ describe('Sync lines: bars per line, without a track', () => {
     const { onSave } = sheet({ stored: timingFromBars(LYRICS, [0, 1, 2, 3, 4, 0, 2, 2], 4) });
     const dialog = await screen.findByRole('dialog', { name: /Lyrics timing/ });
     const estimate = within(dialog).getByRole('button', { name: 'Use the estimate' });
-    // On the black sheet: its ghost text takes the dark theme (it was black on black, Duo 12-02).
-    expect(estimate.closest('.dark')).not.toBeNull();
+    // The window is as light or dark as the app: nothing in it is white by itself (it was a black window in a light editor).
+    expect(dialog.className).toContain('bg-background');
+    expect(dialog.outerHTML).not.toMatch(/text-white|bg-white|border-white|\bdark\b/);
     fireEvent.click(estimate);
     await waitFor(() => expect(onSave).toHaveBeenCalledWith(null));
   });
@@ -481,4 +482,14 @@ describe('Sync lines on a cut track (D4)', () => {
     );
     await waitFor(async () => expect(await row()).toHaveTextContent('Tapped along the whole track: it now plays only some sections.'));
   });
+});
+
+it('Lyrics timing: Play looks like a button, and bar 1 is looked for under the name its window has', async () => {
+  svc.load.mockResolvedValue({ source: stored({ firstDownbeatMs: null }), error: null });
+  field();
+  await waitFor(async () => expect(await row()).not.toBeDisabled());
+  fireEvent.click(await row());
+  const dialog = await screen.findByRole('dialog');
+  expect(within(dialog).getByRole('button', { name: 'Play' }).className).toContain('border-');
+  expect(dialog).toHaveTextContent('set bar 1 under Tempo changes first');
 });

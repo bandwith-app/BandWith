@@ -177,6 +177,7 @@ export function useCountInUi(opts: {
           countInBars: song.countInBars,
           pickupBeats: song.pickupBeats,
           audio: !!song.audio || !!song.backingTrack,
+          backingTrack: song.backingTrack,
           firstDownbeatMs: song.firstDownbeatMs,
           countInBpm: firstBarBpm(song, { marks: true }),
         },
@@ -188,7 +189,7 @@ export function useCountInUi(opts: {
       playhead?.set(plan.playhead);
       const clickRunning = !!click?.state?.on && click.mine && (click.state.songId == null || click.state.songId === song.id);
       // At bar 1's tempo, as the count (part T); from bar 1 on the click follows the playhead (clickBeatAt).
-      if (clickRunning) click!.setOn(true, { ...clickForSong(firstBarBpm(song, { marks: true }) ?? song.bpm, meter), startAt: plan.countIn.startAt });
+      if (clickRunning) click!.setOn(true, { ...clickForSong(firstBarBpm(song, { marks: true }) ?? song.bpm, meter), startAt: plan.countIn.on ? plan.countIn.startAt : plan.bar1At });
       return;
     }
     const next = startCountIn({

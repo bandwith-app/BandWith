@@ -20,6 +20,8 @@ export interface Page {
   n: number;
   /** Quarter turns to the right. */
   turn?: 1 | 2 | 3;
+  /** A photo shown on whiter paper: the shadows go, the ink stays. The photo itself is never changed. */
+  white?: true;
   /** Its size as shown (turned), any unit. */
   w: number;
   h: number;
@@ -65,6 +67,7 @@ const asPage = (v: unknown): Page | null => {
     ...(typeof p.file === 'string' && p.file ? { file: p.file } : {}),
     n: Math.round(p.n),
     ...(p.turn === 1 || p.turn === 2 || p.turn === 3 ? { turn: p.turn } : {}),
+    ...(p.white === true ? { white: true as const } : {}),
     w: p.w,
     h: p.h,
     ...(box ? { box } : {}),

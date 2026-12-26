@@ -46,8 +46,10 @@ export const ArrangementSheet: React.FC<{
   mode?: 'band' | 'track';
   /** Said otherwise than "Song parts on the recording". */
   title?: string;
+  /** 'dark' (default): on stage. 'light': from the song's editor, as light or dark as the app. */
+  tone?: 'dark' | 'light';
   onSave: (scope: ArrangementScope, value: Arrangement | null) => Promise<{ error: unknown }>;
-}> = ({ open, onClose, songTitle, sections, order, songHas, gigHas, backingTrack: lockedByTrack, gigScope: gigScopeIn = true, trackHas, mode = 'band', title, onSave }) => {
+}> = ({ open, onClose, songTitle, sections, order, songHas, gigHas, backingTrack: lockedByTrack, gigScope: gigScopeIn = true, trackHas, mode = 'band', title, tone = 'dark', onSave }) => {
   const t = useT();
   const onTrack = mode === 'track';
   const backingTrack = !onTrack && lockedByTrack;
@@ -103,14 +105,16 @@ export const ArrangementSheet: React.FC<{
     onClose();
   };
 
-  const round = 'w-12 h-12 flex items-center justify-center rounded-full bg-white/10 text-white disabled:opacity-30 shrink-0';
+  const dark = tone === 'dark';
+  const quiet = dark ? 'text-white/60' : 'text-muted-foreground';
+  const round = cn('w-12 h-12 flex items-center justify-center rounded-full disabled:opacity-30 shrink-0', dark ? 'bg-white/10 text-white' : 'border border-border text-foreground');
   return (
     <BwSheet
       open={open}
       onClose={onClose}
       title={title ?? (onTrack ? t('Song parts on the recording') : t('Arrangement'))}
       overline={songTitle}
-      tone="dark"
+      tone={tone}
       zIndex={150}
       footer={
         backingTrack ? null : (
@@ -125,24 +129,24 @@ export const ArrangementSheet: React.FC<{
         )
       }
     >
-      <div data-arrangement-sheet className="flex flex-col gap-4 text-white">
+      <div data-arrangement-sheet className={cn('flex flex-col gap-4', dark && 'text-white')}>
         {backingTrack ? (
-          <p className="bw-body text-white/80">{t('Played with a backing track: the band follows the recording’s order.')}</p>
+          <p className={cn('bw-body', dark ? 'text-white/80' : 'text-muted-foreground')}>{t('Played with a backing track: the band follows the recording’s order.')}</p>
         ) : (
           <>
             {onTrack ? (
-              <p className="bw-body-sm text-white/60">{t('The sections this track plays, in its order. Live follows them and still plays the track.')}</p>
+              <p className={cn('bw-body-sm', quiet)}>{t('The sections this track plays, in its order. Live follows them and still plays the track.')}</p>
             ) : (
               (songHas || gigHas || trackHas) && (
-                <p className="bw-body-sm text-white/60">
+                <p className={cn('bw-body-sm', quiet)}>
                   {gigHas ? t('Tonight has its own order.') : songHas ? t('The song has its own order.') : t('The track plays its own sections: Live follows them.')}
                 </p>
               )
             )}
             <ol aria-label={t('Order')} className="flex flex-col gap-1">
               {list.map((k, i) => (
-                <li key={`${i}:${k}`} data-arr-label={sections[k]?.label ?? ''} className="flex items-center gap-2 min-h-14 border-b border-white/10">
-                  <span className="bw-num w-7 text-white/50 shrink-0" style={MONO}>
+                <li key={`${i}:${k}`} data-arr-label={sections[k]?.label ?? ''} className={cn('flex items-center gap-2 min-h-14 border-b', dark ? 'border-white/10' : 'border-border')}>
+                  <span className={cn('bw-num w-7 shrink-0', dark ? 'text-white/50' : 'text-muted-foreground')} style={MONO}>
                     {i + 1}
                   </span>
                   <span className="bw-body flex-1 min-w-0 truncate">{label(k)}</span>
@@ -158,21 +162,21 @@ export const ArrangementSheet: React.FC<{
                 </li>
               ))}
             </ol>
-            {!list.length && <p className="bw-body-sm text-white/60">{t('Add at least one section.')}</p>}
+            {!list.length && <p className={cn('bw-body-sm', quiet)}>{t('Add at least one section.')}</p>}
             <div role="group" aria-label={t('Add a section')} className="flex flex-col gap-2">
-              <span className="bw-label-xs text-white/60" style={MONO}>
+              <span className={cn('bw-label-xs', quiet)} style={MONO}>
                 {t('Add a section')}
               </span>
               <div className="flex flex-wrap gap-2">
                 {written.map((k) => (
-                  <button key={k} type="button" onClick={() => add(k)} className="min-h-11 px-4 rounded-full border border-white/30 bw-label-sm text-white">
+                  <button key={k} type="button" onClick={() => add(k)} className={cn('min-h-11 px-4 rounded-full border bw-label-sm', dark ? 'border-white/30 text-white' : 'border-border text-foreground')}>
                     {label(k)}
                   </button>
                 ))}
               </div>
             </div>
             {gigScope && (
-            <div role="radiogroup" aria-label={t('Save for')} className="grid grid-cols-2 gap-1 p-1 rounded-[20px] bg-white/5">
+            <div role="radiogroup" aria-label={t('Save for')} className={cn('grid grid-cols-2 gap-1 p-1 rounded-[20px]', dark ? 'bg-white/5' : 'bg-card')}>
               {(['gig', 'song'] as const).map((s) => (
                 <button
                   key={s}
@@ -180,7 +184,7 @@ export const ArrangementSheet: React.FC<{
                   role="radio"
                   aria-checked={scope === s}
                   onClick={() => setScope(s)}
-                  className={cn('min-h-14 rounded-[16px] bw-label-xs px-2', scope === s ? 'bg-white text-black' : 'text-white/70')}
+                  className={cn('min-h-14 rounded-[16px] bw-label-xs px-2', scope === s ? (dark ? 'bg-white text-black' : 'bg-surface-inverse text-surface-inverse-foreground') : dark ? 'text-white/70' : 'text-muted-foreground')}
                   style={MONO}
                 >
                   {s === 'gig' ? t('Tonight only') : t('Every time')}
@@ -189,7 +193,7 @@ export const ArrangementSheet: React.FC<{
             </div>
             )}
             {error && (
-              <p role="alert" className="bw-body-sm text-white">
+              <p role="alert" className={cn('bw-body-sm', dark && 'text-white')}>
                 {error}
               </p>
             )}

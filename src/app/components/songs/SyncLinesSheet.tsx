@@ -396,7 +396,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     return true;
   };
 
-  const round = 'w-12 h-12 shrink-0 flex items-center justify-center rounded-full border border-white/30 text-white disabled:opacity-30';
+  const round = 'w-12 h-12 shrink-0 flex items-center justify-center rounded-full border border-border text-foreground disabled:opacity-30';
 
   const deckRef = React.useRef<HTMLDivElement | null>(null);
   useSystemBack(laptop, () => {
@@ -430,7 +430,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   ) : null;
   // The two lines of a pair that is on, and the switch between them: one block, as Live lights them.
   const inPair = (line: number) => pairs.some((p) => over.has(p.line) && (p.line === line || p.with === line));
-  const joined = 'border-l-accent-gig bg-white/10';
+  const joined = 'border-l-foreground bg-card';
   const pairEdge = (line: number) => (pairs.length ? cn('pl-2 border-l-[3px]', inPair(line) ? joined : 'border-l-transparent') : undefined);
   /** The switch under a line, when the line after it is another voice's. */
   const togetherRow = (line: number) => {
@@ -439,7 +439,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     const on = over.has(line);
     const first = pair === pairs[0];
     return (
-      <li data-together={line} data-on={on ? '' : undefined} className={cn('flex flex-col pl-2 border-l-[3px] border-b border-b-white/10', on ? joined : 'border-l-transparent')}>
+      <li data-together={line} data-on={on ? '' : undefined} className={cn('flex flex-col pl-2 border-l-[3px] border-b border-b-border', on ? joined : 'border-l-transparent')}>
         <label className="self-start flex items-center gap-3 min-h-11 pr-2 cursor-pointer">
           <Switch
             checked={on}
@@ -447,12 +447,12 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
             aria-label={t('Together: “{first}” and “{second}”', { first: all[line].text, second: all[pair.with].text })}
             aria-describedby={helpId}
           />
-          <span className="bw-label-sm text-white" aria-hidden>
+          <span className="bw-label-sm" aria-hidden>
             {t('Together')}
           </span>
         </label>
         {first && (
-          <p id={helpId} className="bw-body-sm text-white/70 pb-2">
+          <p id={helpId} className="bw-body-sm text-muted-foreground pb-2">
             {t('Both lines stay lit while they sing together.')}
           </p>
         )}
@@ -461,13 +461,13 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   };
   const notes = (
     <>
-      <p className="bw-body-sm text-white/70">{t('Play the track and tap when each line starts. Live then follows the lines where they’re sung.')}</p>
+      <p className="bw-body-sm text-muted-foreground">{t('Play the track and tap when each line starts. Live then follows the lines where they’re sung.')}</p>
       {firstDownbeatMs == null && !tempo && (
-        <p className="bw-body-sm text-white/60">{t('Bar 1 is at 0:00 in the track. If the track has a count-in, set bar 1 under Tempo map first.')}</p>
+        <p className="bw-body-sm text-muted-foreground">{t('Bar 1 is at 0:00 in the track. If the track has a count-in, set bar 1 under Tempo changes first.')}</p>
       )}
     </>
   );
-  const failed = trackFailed ? <p className="bw-body-sm text-white">{t('The track can’t be played here. Use bars per line instead.')}</p> : null;
+  const failed = trackFailed ? <p className="bw-body-sm">{t('The track can’t be played here. Use bars per line instead.')}</p> : null;
   const backButton = (
     <PillButton variant="ghost" size="md" fullWidth={false} icon={<SkipBack className="w-4 h-4" />} disabled={!url} onClick={back}>
       {t('Back 5 s')}
@@ -483,8 +483,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
       {t('Start over')}
     </PillButton>
   );
-  // Pinned while the lines scroll beneath, in the sheet's own colour (read
-  // from the sheet: inside .dark, bg-sheet is the dark theme's grey).
+  // Pinned while the lines scroll beneath, in the sheet's own colour (read from the sheet itself).
   const [sheetBg, setSheetBg] = React.useState<string | undefined>(undefined);
   React.useLayoutEffect(() => {
     const panel = controlsRef.current?.closest('.bw-sheet');
@@ -501,7 +500,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     >
       <div className="flex items-center gap-2">
         <PillButton
-          variant="ghost"
+          variant="outline"
           size="md"
           fullWidth={false}
           icon={playing ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -510,7 +509,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
         >
           {playing ? t('Pause') : t('Play')}
         </PillButton>
-        <output className="bw-num flex-1 text-right text-white/70" style={{ fontFamily: 'var(--font-mono)' }}>
+        <output className="bw-num flex-1 text-right text-muted-foreground" style={{ fontFamily: 'var(--font-mono)' }}>
           {clockMs(now * 1000)}
         </output>
         {short && backButton}
@@ -523,7 +522,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
         disabled={!url || !next}
         onClick={tapNow}
         className={cn(
-          'w-full px-5 py-4 rounded-[20px] bg-white text-black flex flex-col items-start justify-center gap-1 text-left active:scale-[0.98] transition-transform disabled:opacity-40',
+          'w-full px-5 py-4 rounded-[20px] bg-surface-inverse text-surface-inverse-foreground flex flex-col items-start justify-center gap-1 text-left active:scale-[0.98] transition-transform disabled:opacity-40',
           laptop || short ? 'min-h-20' : 'min-h-24',
         )}
       >
@@ -552,7 +551,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   );
   const lines = (
     <section className="flex flex-col gap-2" aria-label={t('Lyric lines')}>
-      <p role="status" className="bw-label-sm text-white/60">
+      <p role="status" className="bw-label-sm text-muted-foreground">
         {t('{done} of {total} lines', { done, total })}
       </p>
       <ol className="flex flex-col">
@@ -561,7 +560,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
             <li
               ref={k === done ? nextRef : undefined}
               aria-current={k === done ? 'step' : undefined}
-              className={cn('flex items-center gap-3 min-h-11 border-b border-white/10', k === done ? 'text-white' : k < done ? 'text-white/70' : 'text-white/40', base && pairEdge(o.line))}
+              className={cn('flex items-center gap-3 min-h-11 border-b border-border', k === done ? 'text-foreground' : 'text-muted-foreground', base && pairEdge(o.line))}
             >
               {heard ? (
                 <button
@@ -569,9 +568,9 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
                   disabled={!url}
                   onClick={() => playFrom(heard[k].ms)}
                   aria-label={t('Play from “{line}”', { line: heard[k].text })}
-                  className="flex items-center gap-3 flex-1 min-w-0 min-h-11 text-left text-white/80"
+                  className="flex items-center gap-3 flex-1 min-w-0 min-h-11 text-left text-muted-foreground"
                 >
-                  <Play className="w-3.5 h-3.5 shrink-0 text-white/50" aria-hidden />
+                  <Play className="w-3.5 h-3.5 shrink-0 text-muted-foreground" aria-hidden />
                   <span className="bw-body-sm flex-1 min-w-0 truncate">{heard[k].text}</span>
                   <span className="bw-num text-[13px] shrink-0" style={{ fontFamily: 'var(--font-mono)' }}>
                     {clockMs(heard[k].ms)}
@@ -581,7 +580,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
                 <>
                   <span className="bw-body-sm flex-1 min-w-0 truncate">
                     {o.text}
-                    {o.row && <span className="ml-2 bw-label-xs text-white/50">{t('Chords only')}</span>}
+                    {o.row && <span className="ml-2 bw-label-xs text-muted-foreground">{t('Chords only')}</span>}
                   </span>
                   <span className="bw-num text-[13px] shrink-0" style={{ fontFamily: 'var(--font-mono)' }}>
                     {k < done ? clockMs(tap.taps[k]) : ''}
@@ -596,7 +595,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
       </ol>
     </section>
   );
-  const barsIntro = <p className="bw-body-sm text-white/70">{t('How many bars each line lasts, from bar 1. Live then follows the lines bar by bar.')}</p>;
+  const barsIntro = <p className="bw-body-sm text-muted-foreground">{t('How many bars each line lasts, from bar 1. Live then follows the lines bar by bar.')}</p>;
   // The number big and the unit small under it: "2" and "bars" no longer wrap
   // apart in the 64 px box (Duo shot, hub's second review of #453). The text
   // read out stays "2 bars", in every language (the number is found in it).
@@ -608,7 +607,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     return (
       <>
         <span className="bw-num">{n}</span>{' '}
-        <span data-bars-unit className="bw-label-xs uppercase text-white/60">
+        <span data-bars-unit className="bw-label-xs uppercase text-muted-foreground">
           {unit}
         </span>
       </>
@@ -618,10 +617,10 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     <ol className="flex flex-col">
       {order.map((o) => (
         <React.Fragment key={o.line}>
-          <li className={cn('flex items-center gap-2 min-h-14 border-b border-white/10', pairEdge(o.line))}>
+          <li className={cn('flex items-center gap-2 min-h-14 border-b border-border', pairEdge(o.line))}>
             <span className="bw-body-sm flex-1 min-w-0 [overflow-wrap:anywhere]">
               {o.text}
-              {o.row && <span className="ml-2 bw-label-xs text-white/50">{t('Chords only')}</span>}
+              {o.row && <span className="ml-2 bw-label-xs text-muted-foreground">{t('Chords only')}</span>}
             </span>
             <button type="button" className={round} onClick={() => step(o.line, -1)} disabled={bars[o.line] <= 1} aria-label={t('Fewer bars')}>
               <Minus className="w-4 h-4" />
@@ -639,8 +638,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     </ol>
   );
   const footer = (
-    // dark: the ghost button's text on the black sheet (text-foreground is black outside it).
-    <div className="dark flex flex-col gap-2">
+    <div className="flex flex-col gap-2">
       {error && <FormError>{error}</FormError>}
       <div className={cn('flex gap-2', short || laptop ? 'flex-row items-center [&>*]:flex-1' : 'flex-col')}>
         <PillButton icon={<Check className="w-4 h-4" />} loading={saving} disabled={!timing} onClick={() => void save(timing)}>
@@ -754,13 +752,12 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
         {question}
         <FoldSplit
           zIndex={200}
-          variant="stage"
           displayLabel={t('Lyrics timing')}
           deckLabel={t('Lyrics timing')}
           display={
-            <div className="bw-fold-pad flex flex-col gap-4 py-5 text-white">
+            <div className="bw-fold-pad flex flex-col gap-4 py-5">
               <div className="flex flex-col gap-1">
-                {songTitle && <p className="bw-label-sm text-white/70">{songTitle}</p>}
+                {songTitle && <p className="bw-label-sm text-muted-foreground">{songTitle}</p>}
                 <p className="bw-h1">{t('Lyrics timing')}</p>
               </div>
               {failed}
@@ -776,12 +773,12 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
               aria-label={t('Lyrics timing')}
               tabIndex={-1}
               data-sync-lines-sheet
-              className="dark absolute inset-0 flex flex-col bg-sheet text-white outline-none"
+              className="absolute inset-0 flex flex-col bg-background text-foreground outline-none"
               style={{ paddingBottom: 'var(--safe-bottom, 0px)' }}
             >
               <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-3 bw-status-clear">
                 <span className="bw-label-sm">{t('Lyrics timing')}</span>
-                <IconButton label={t('Close')} icon={<X />} size="sm" variant="sheet" onClick={close} />
+                <IconButton label={t('Close')} icon={<X />} size="sm" onClick={close} />
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto px-5 pb-3 flex flex-col gap-4" tabIndex={0}>
                 {tapping ? (
@@ -810,8 +807,8 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     <>
       {player}
       {question}
-      <BwSheet open onClose={close} overline={songTitle} title={t('Lyrics timing')} zIndex={165} footer={footer}>
-        <div data-sync-lines-sheet className="dark flex flex-col gap-5 text-white">
+      <BwSheet open onClose={close} overline={songTitle} title={t('Lyrics timing')} tone="light" zIndex={165} footer={footer}>
+        <div data-sync-lines-sheet className="flex flex-col gap-5">
           {!(tapping && short) && tabs}
           {tapping && short ? (
             // Start over and the tabs right after the controls (nothing is pinned here): a short scroll reaches them.

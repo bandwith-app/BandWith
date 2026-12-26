@@ -68,9 +68,9 @@ const SONG: Row = {
 const onDone = vi.fn();
 const onSaved = vi.fn();
 const onSetStatus = vi.fn(async () => true);
-const open = (over: Row = {}, step: SongStep | null = null) => {
+const open = (over: Row = {}, step: SongStep | null = null, liveV2 = false) => {
   db.row = { ...SONG, ...over };
-  return render(<SongEditorPage song={{ ...db.row } as unknown as Song} pane={false} step={step} stepRev={0} onDone={onDone} onSaved={onSaved} onSetStatus={onSetStatus} liveV2={false} />);
+  return render(<SongEditorPage song={{ ...db.row } as unknown as Song} pane={false} step={step} stepRev={0} onDone={onDone} onSaved={onSaved} onSetStatus={onSetStatus} liveV2={liveV2} />);
 };
 const save = () => screen.getByRole('button', { name: 'Save' });
 const tab = (name: string) => fireEvent.click(screen.getByRole('tab', { name }));
@@ -348,6 +348,17 @@ describe('the backing track beside the recording (335)', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(db.writes[0]).toMatchObject({ backing_track: false, audio_url: TAKE, other_audio_url: TRACK });
   });
+  it('a track just picked has no BPM tool yet: no empty heading either', async () => {
+    open({ audio_url: TAKE, other_audio_url: null, backing_track: true });
+    const part = tempo();
+    expect(part.getByText('BPM')).toBeTruthy();
+    fireEvent.click(part.getByRole('button', { name: 'Add a backing track' }));
+    await act(async () => {
+      fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [new File([new Uint8Array(64)], 'track.mp3', { type: 'audio/mpeg' })] } });
+    });
+    expect((await part.findByTestId('slot-track')).textContent).toContain('track.mp3');
+    expect(part.queryByText('BPM')).toBeNull();
+  });
   it('the track removed: the recording is played again', async () => {
     open({ audio_url: TRACK, other_audio_url: TAKE, backing_track: true });
     fireEvent.click(tempo().getByRole('button', { name: 'Remove the backing track' }));
@@ -355,6 +366,81 @@ describe('the backing track beside the recording (335)', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     expect(db.writes[0]).toMatchObject({ audio_url: TAKE, other_audio_url: null });
   });
+});
+
+describe('the count-in of a song played with a track', () => {
+  const TRACKED = { audio_url: 'sb://song-files/band-1/track/2-track.wav', other_audio_url: null, backing_track: true };
+  const tempo = () => {
+    fireEvent.click(screen.getByRole('button', { name: /^Tempo & track/ }));
+    return within(screen.getByRole('region', { name: 'Tempo & track' }));
+  };
+  const count = (part: ReturnType<typeof tempo>) => within(part.getByRole('group', { name: 'Count-in' }));
+  it('says what Live does, one bar; "Already in the track" is saved as no bars, and the line says so', async () => {
+    open(TRACKED, null, true);
+    const part = tempo();
+    expect(part.getByRole('button', { name: /^Tempo & track/ }).textContent).toContain('4/4 · 1 bar count-in · With a track');
+    expect(count(part).getByRole('button', { name: '1 bar' })).toHaveAttribute('aria-pressed', 'true');
+    expect(part.queryByText(/^No count-in/)).toBeNull();
+    fireEvent.click(count(part).getByRole('button', { name: 'Already in the track' }));
+    expect(count(part).getByText('The app adds no clicks of its own.')).toBeTruthy();
+    expect(part.getByRole('button', { name: /^Tempo & track/ }).textContent).toContain('4/4 · Count-in in the track · With a track');
+    await pressSave();
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(db.writes[0]).toEqual({ count_in_bars: 0 });
+  });
+  it('the band alone is counted in again: one bar, and it isn’t offered there', () => {
+    open({ ...TRACKED, count_in_bars: 0 }, null, true);
+    const part = tempo();
+    expect(count(part).getByRole('button', { name: 'Already in the track' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(part.getByRole('tab', { name: 'Band only' }));
+    expect(count(part).queryByRole('button', { name: 'Already in the track' })).toBeNull();
+    expect(count(part).getByRole('button', { name: '1 bar' })).toHaveAttribute('aria-pressed', 'true');
+    expect(part.getByRole('button', { name: /^Tempo & track/ }).textContent).toContain('4/4 · 1 bar count-in · Band only');
+  });
+});
+
+describe('the key it was in, while it is moved', () => {
+  const near = () => document.querySelector('[data-numbers]')!.textContent;
+  const row = () => document.querySelector('[data-transpose-band]')!;
+  const up = () => fireEvent.click(screen.getByRole('button', { name: 'Transpose the band up' }));
+  const start = (over: Row = {}) => {
+    open(over);
+    fireEvent.click(screen.getByRole('button', { name: /^More tools/ }));
+  };
+  it('not moved: nothing more; moved: the new key, how far, and the one it was, there and under Key', () => {
+    start();
+    expect(near()).not.toMatch(/Was/);
+    expect(row().textContent).not.toMatch(/Was/);
+    up();
+    up();
+    expect(near()).toContain('Was B♭ · +2');
+    expect(row().textContent).toContain('Was B♭');
+    expect(row().querySelector('[data-moved="2"]')!.textContent).toContain('C');
+    fireEvent.click(screen.getByRole('button', { name: 'Transpose the band down' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Transpose the band down' }));
+    expect(near()).not.toMatch(/Was/);
+  });
+  it('the key only written over moves nothing: nothing is said; moved from there, it was the one written', () => {
+    start();
+    type('Key', 'G');
+    expect(near()).not.toMatch(/Was/);
+    up();
+    expect(near()).toContain('Was G · +1');
+  });
+  it('no key, only chords: how far, and no key made up', () => {
+    start({ key: null });
+    up();
+    expect(near()).not.toMatch(/Was/);
+    expect(row().textContent).toContain('+1');
+  });
+});
+
+it('the chart’s card says what it is, not the song’s title again', () => {
+  open({ chord_chart: chart });
+  tab('Chart');
+  const card = screen.getByRole('button', { name: 'Replace the chart' }).parentElement!;
+  expect(card.textContent).toContain('Chart2 bars');
+  expect(card.textContent).not.toContain('Brooklyn Nights');
 });
 
 describe('every entry of Expert is here', () => {

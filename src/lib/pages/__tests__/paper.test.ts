@@ -57,6 +57,12 @@ describe('the parts of a song on its pages', () => {
     expect(p.id).not.toBe('a');
     expect(turnedPage(turnedPage(turnedPage(p))).turn).toBeUndefined();
   });
+  it('whiter paper stays with its page: read back from the row, and turned', () => {
+    const [p] = paperFromRow({ song_id: 's', band_id: 'b', chart_ref: 'c', pages: [{ id: 'a', n: 1, w: 100, h: 140, white: true }] }).pages!;
+    expect(p.white).toBe(true);
+    expect(turnedPage(p).white).toBe(true);
+    expect(paperFromRow({ song_id: 's', band_id: 'b', chart_ref: 'c', pages: [{ id: 'a', n: 1, w: 100, h: 140, white: 'x' }] }).pages![0].white).toBeUndefined();
+  });
   it('what can’t be read in a row is left out, never thrown', () => {
     const p = paperFromRow({ song_id: 's', band_id: 'b', chart_ref: 'r', files: null, pages: [{ id: 'x' }, null, 3], starts: [{ s: 'a|0', p: 'x', y: 4 }], updated_at: 't' });
     expect(p).toMatchObject({ files: [], pages: null, starts: [] });

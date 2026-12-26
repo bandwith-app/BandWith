@@ -33,6 +33,24 @@ test('@smoke @duo-book a PDF and a photo become the song’s pages, and follow P
   await page(2).getByRole('button', { name: app.t('Move after'), exact: true }).click();
   await app.settle();
 
+  // The photo on whiter paper; a PDF's page is white already.
+  const whiter = new RegExp(`^${app.t('Whiter paper')}`);
+  await pages.nth(0).click();
+  await app.settle();
+  await expect(page(1).getByRole('button', { name: whiter })).toHaveCount(0);
+  await page(1).getByRole('button', { name: app.t('Close'), exact: true }).click();
+  await app.settle();
+  await pages.nth(2).click();
+  await app.settle();
+  await page(3).getByRole('button', { name: whiter }).click();
+  await app.settle();
+  await expect(pages.locator('img')).toHaveCount(3);
+  await pages.nth(2).click();
+  await app.settle();
+  await expect(page(3).getByRole('button', { name: app.t('Photo as taken'), exact: true })).toBeVisible();
+  await page(3).getByRole('button', { name: app.t('Close'), exact: true }).click();
+  await app.settle();
+
   // Where each part starts: a tap for each, until it says so.
   await box.getByRole('button', { name: new RegExp(`^${app.t('Follow Play')}`) }).click();
   const place = app.page.getByRole('dialog', { name: app.t('Where each part starts') });
