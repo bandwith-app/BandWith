@@ -5,6 +5,7 @@ import { BwSheet, IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import type { SheetAction } from '@/app/components/bw/Sheets';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
+import { PreviousRecording } from '@/app/components/ui/PreviousRecording';
 import { cn } from '@/app/components/ui/utils';
 import { AccText } from '@/app/components/ui/Accidentals';
 import { ScoreView } from '@/app/components/ui/ScoreView';
@@ -326,6 +327,11 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     if (menus.assist && (!at || at === document.body || at.closest('[data-play], [data-song-count]')))
       root.current?.querySelector<HTMLElement>('[data-song-count] button, [data-main-row] [data-play]')?.focus({ preventScroll: true });
   }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  // It starts, and it isn't the recording they asked for: the menu comes to say so, and why, and goes by itself.
+  const heardPrevious = phase === 'playing' && !!play.previous;
+  React.useEffect(() => {
+    if (heardPrevious) menus.bring();
+  }, [heardPrevious]); // eslint-disable-line react-hooks/exhaustive-deps
   // Spotify's player folds with the menu it is in: it is there when it needs a tap.
   const tapIt = play.outside.tapIt;
   React.useEffect(() => {
@@ -358,7 +364,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   );
   const mine = !!moved && semitones !== 0;
   const placeInSet = usePlaceInSet();
-  const facts = [
+  const factsOf = (previous: boolean) => [
     ...(keyFact ? [<React.Fragment key="key">{keyFact}</React.Fragment>] : []),
     ...(mine
       ? [
@@ -367,6 +373,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           </span>,
         ]
       : []),
+    ...(previous ? [<span key="previous">{t('Previous recording')}</span>] : []),
     ...(!keyText && !song.bpm ? [<span key="artist">{song.artist || t('Unknown artist')}</span>] : []),
     // From a setlist its place comes before the tempo: the line is cut at the end when the buttons are out.
     ...(set ? [<span key="place" data-set-place>{placeInSet(set.index + 1, set.total)}</span>] : []),
@@ -374,6 +381,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     // With two keys and a setlist there is room for nothing else.
     ...(song.bpm && !(set && mine) ? [<span key="bpm">{t('{bpm} BPM', { bpm: song.bpm })}</span>] : []),
   ];
+  const facts = factsOf(false);
   // On more lines rather than cut: a third one when the song has two keys here.
   const line = (more: React.ReactNode[]) => <DotLine facts={more} className={cn('leading-[1.3]', mine ? 'max-h-[3.9em]' : 'max-h-[2.6em]')} />;
 
@@ -485,7 +493,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           <h1 tabIndex={-1} className={cn(TITLE, 'outline-none')}>
             {song.title}
           </h1>
-          <span ref={p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground w-full">{line(facts)}</span>
+          <span ref={p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground w-full">{/* The menu says it in full; away, the title keeps it. Its row has one height: no word moves. */ line(factsOf(!!play.previous))}</span>
         </div>
         <button
           type="button"
@@ -663,7 +671,14 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
               countCard()
             ) : counting ? null : (
               <div data-item style={{ ['--i' as string]: 1 }} className="empty:hidden">
-                {phase === 'error' ? <PlayError play={play} /> : !outside && (phase === 'playing' || phase === 'paused') ? <SongTransport play={play} /> : quick.length > 0 ? <QuickRow items={quick} /> : null}
+                {phase === 'error' ? (
+                  <PlayError play={play} />
+                ) : !outside && (phase === 'playing' || phase === 'paused') ? (
+                  <>
+                    <SongTransport play={play} />
+                    <PreviousRecording why={play.previous} song={{ id: song.id, bandId: song.band_id }} className="text-muted-foreground" />
+                  </>
+                ) : quick.length > 0 ? <QuickRow items={quick} /> : null}
               </div>
             )}
             {set && !counting && <SetRow set={set} onTurn={turn} />}

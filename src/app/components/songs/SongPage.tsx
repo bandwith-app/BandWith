@@ -633,7 +633,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   };
 
   /** The editor opens on what is being read: the words, the chart; with neither, on Details. */
-  const here: SongStep | null = !reading ? null : read.view === 'structure' ? 'structure' : read.view === 'lyrics' ? 'lyrics' : null;
+  const here: SongStep | null = !reading ? null : read.view === 'structure' ? 'structure' : read.view === 'lyrics' || read.view === 'chords' ? 'lyrics' : null;
   const draftKey = songEditorDraftKey(userId, song.id);
   // Read again when the editor closes, and when the song changes under it.
   const draftKept = React.useMemo(() => reading && isAdmin && !editing && !!readKeptEdit(draftKey, asEdited(current)), [reading, isAdmin, editing, draftKey, current]);

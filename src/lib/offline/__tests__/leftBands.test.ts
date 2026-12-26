@@ -389,21 +389,22 @@ describe('a recording lent to a song of mine', () => {
     expect(await replacedAudio(ME)).toEqual({});
     expect(h.audio.has(was)).toBe(true);
   });
-  it('a recording moved from one song to another: each song keeps its own, whatever the order they are read in', async () => {
+  it('a recording moved from one song to another: never the other song’s previous one, whatever the order they are read in', async () => {
     const third = ref(VELVET, 'third');
     await again([link(was), other(is)], [link(is), other(third)]);
-    const own = { l: { songs: ['mine', 'theirs'], was: [was], is }, l2: { songs: ['mine2', 'theirs2'], was: [is], is: third } };
+    const own = { l: { songs: ['mine', 'theirs'], was: [was], is } };
     expect(await replacedAudio(ME)).toEqual(own);
     await changeReplacedAudio(ME, (all) => Object.keys(all).forEach((k) => delete all[k]));
     await again([link(was), other(is)], [link(is), other(is)]);
     await again([link(is), other(is)], [link(is), other(third)]);
     expect(await replacedAudio(ME)).toEqual(own);
   });
-  it('one link on two songs, replaced on one: nothing is chained past it, and it stays for the other', async () => {
+  it('another song’s file attached by mistake, then put right: only its own earlier one is its previous, and the other song keeps its file', async () => {
     const [one, two] = [ref(VELVET, 'one-more'), 'https://drive.example.com/rehearsal'];
+    h.audio.add(one);
     await again([link(one), other(two)], [link(two), other(two)]);
     await again([link(two), other(two)], [link(is), other(two)]);
-    expect((await replacedAudio(ME)).l).toMatchObject({ was: [two], is });
+    expect((await replacedAudio(ME)).l).toMatchObject({ was: [one], is });
     h.audio.add(two).add(is);
     h.songs.push(has(VELVET, two));
     await clearLeftBands(ME, []);

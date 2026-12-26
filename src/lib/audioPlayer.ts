@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { transferHttpStatus } from './fileTransferError';
 import { Capacitor } from '@capacitor/core';
-import { savedAudioUrl } from './regiaAudio';
+import { savedAudioUrl, standInAudio } from './regiaAudio';
+import { GIVE_UP_MS, LINK_MS, type PreviousWhy } from './previousRecording';
 import { googleDriveFileId, playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
 import { t } from '@/lib/i18n';
 import { holdKeepAwake } from './keepAwake';
@@ -22,6 +23,9 @@ import { onDeviceAccountLeaves } from './deviceAccount';
  * A song saved on this device (its Audio tab, a gig's setlist, Stage) plays
  * from there, with or without internet (partner, 12-11: offline the player
  * never looked at the saved copies).
+ *
+ * One its band replaced, with the new one not coming: the previous recording,
+ * if it is here, and `previous` says why (PreviousRecording.tsx shows it).
  */
 
 export interface PlayerTrack {
@@ -44,9 +48,14 @@ export interface PlayerState {
   error: string | null;
   /** The link that failed, so the error can offer to open it elsewhere. */
   sourceUrl: string | null;
+  /** It is the song's previous recording that plays: why the new one doesn't. */
+  previous?: PreviousWhy | null;
+  /** The error is a link that doesn't answer: asked again, it may (retryPlayer). */
+  retry?: boolean;
 }
 
-let state: PlayerState = { track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null };
+const NOTHING: PlayerState = { track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null, previous: null, retry: false };
+let state: PlayerState = NOTHING;
 const listeners = new Set<() => void>();
 // Practising along with the recording or a backing track: the screen stays
 // on while it plays (owner, 12-11), and may sleep once it pauses, ends or stops.
@@ -68,14 +77,44 @@ let loadToken = 0;
 /** Its file isn't in the element yet; `held`: paused meanwhile, it waits when it comes. */
 let fetching = false;
 let held = false;
-/** The load that already plays the song's other recording: tried once. */
-let otherTried = 0;
+
+// ── A link that gives nothing ──────────────────────────────────────────────
+
+/** The load still waiting for its link: no sound from it yet, and nothing else took its place (0: none). */
+let linkOf = 0;
+const linkPending = (token: number) => token === loadToken && linkOf === token;
+/** How many times something else took a link's place: the element's old answers are not about it. */
+let takes = 0;
+let soon: ReturnType<typeof setTimeout> | undefined;
+let late: ReturnType<typeof setTimeout> | undefined;
+/** The song's other recording, looked for once per load. */
+let other: { token: number; found: Promise<{ url: string; previous: boolean } | null> } | null = null;
+/** Its object URL, not in the element yet. */
+let spare: string | null = null;
+
+/** The link answered, or isn't waited for any more. */
+const linkOver = () => {
+  linkOf = 0;
+  clearTimeout(soon);
+  clearTimeout(late);
+};
+/** The link gets LINK_MS in all, address and sound; with no other recording here, GIVE_UP_MS. Again from now when bytes of a download come. */
+const waitForLink = (token: number) => {
+  clearTimeout(soon);
+  soon = setTimeout(() => void playOther(token, 'slow'), LINK_MS);
+  waitMore(token);
+};
+const waitMore = (token: number) => {
+  clearTimeout(late);
+  late = setTimeout(() => stopWaiting(token), GIVE_UP_MS);
+};
 
 const SHARE_DRIVE = () =>
   t("Can't play this Drive file. In Google Drive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.");
 const SHARE_ONEDRIVE = () =>
   t("Can't play this OneDrive file. In OneDrive, share it as “Anyone with the link”, or upload the recording (MP3, M4A…) to the song.");
 const NOT_SAVED = () => t("No internet, and this song isn't saved on this device. Once you're back online, save it from its Audio tab.");
+const SLOW = () => t('The recording isn’t loading. The connection may be too weak.');
 const isOnline = () => typeof navigator === 'undefined' || navigator.onLine !== false;
 const WEB_DRIVE = () =>
   t("Google Drive doesn't let other sites play its files. Open it in Drive, or upload the recording (MP3, M4A…) to the song.");
@@ -94,7 +133,8 @@ const dropFile = async (path: string) => {
 let blobUrl: string | null = null;
 const dropCopy = () => {
   if (blobUrl) URL.revokeObjectURL(blobUrl);
-  blobUrl = null;
+  if (spare) URL.revokeObjectURL(spare);
+  blobUrl = spare = null;
   const path = copy;
   copy = null;
   if (path) void dropFile(path).catch(() => undefined);
@@ -114,6 +154,7 @@ const looksLikeAudio = (h: Uint8Array) => {
 /**
  * Download a Drive file natively (no CORS, no fetch metadata: Drive serves
  * it) and return a URL the WebView can play. Throws with the reason.
+ * It is all here before it plays: while bytes come, the link is answering.
  */
 async function nativeDriveCopy(url: string, id: string, token: number): Promise<string> {
   const { Filesystem, Directory } = await import('@capacitor/filesystem');
@@ -121,19 +162,24 @@ async function nativeDriveCopy(url: string, id: string, token: number): Promise<
   const path = `${CACHE_DIR}/${id.replace(/[^\w-]/g, '_')}-${token}`;
   await Filesystem.mkdir({ path: CACHE_DIR, directory: Directory.Cache, recursive: true }).catch(() => undefined);
   const { uri } = await Filesystem.getUri({ path, directory: Directory.Cache });
+  const coming = await FileTransfer.addListener?.('progress', (p) => {
+    if (p.url === url && linkPending(token)) waitForLink(token);
+  });
   try {
-    await FileTransfer.downloadFile({ url, path: uri });
+    await FileTransfer.downloadFile({ url, path: uri, progress: true });
     const { data } = await Filesystem.readFile({ path, directory: Directory.Cache, offset: 0, length: 16 } as never);
     const head = Uint8Array.from(atob(String(data)), (c) => c.charCodeAt(0));
     if (!looksLikeAudio(head)) throw Object.assign(new Error('not audio'), { drive: true });
   } catch (e) {
     await dropFile(path);
     throw e;
+  } finally {
+    void coming?.remove();
   }
-  if (token !== loadToken) {
-    // Stopped, or another song started, while it came down.
+  if (!linkPending(token)) {
+    // Stopped, or another song or recording started, while it came down.
     await dropFile(path);
-    throw Object.assign(new Error('stale'), { stale: true });
+    throw new Error('stale');
   }
   copy = path;
   return Capacitor.convertFileSrc(uri);
@@ -144,7 +190,16 @@ const element = (): HTMLAudioElement => {
   audio = new Audio();
   audio.preload = 'auto';
   audio.setAttribute('playsinline', '');
+  const came = () => {
+    if (!fetching && linkPending(loadToken)) linkOver();
+  };
+  audio.addEventListener('canplay', came);
+  // Slow, but coming.
+  audio.addEventListener('progress', () => {
+    if (!fetching && linkPending(loadToken)) waitMore(loadToken);
+  });
   audio.addEventListener('playing', () => {
+    came();
     waiting = null;
     set({ status: 'playing', error: null });
   });
@@ -167,23 +222,28 @@ const element = (): HTMLAudioElement => {
     if (id) endedListeners.forEach((l) => l(id));
   });
   audio.addEventListener('error', () => {
-    if (!state.track) return;
+    // Nothing in the element yet: it is about the file before.
+    if (!state.track || fetching) return;
     const src = audio!.currentSrc || audio!.src;
-    // Nothing came from the link: the song's other recording saved here, if its band replaced it.
-    if (/^https?:/.test(src) && !src.includes('_capacitor_file_') && !state.duration && otherTried !== loadToken) {
-      const token = loadToken;
-      void playOther(token, state.position).then((plays) => !plays && token === loadToken && failed(src));
+    const token = loadToken;
+    if (linkPending(token)) {
+      void playOther(token, 'refused').then(() => {
+        if (!linkPending(token)) return;
+        linkOver();
+        failed(src);
+      });
       return;
     }
     failed(src);
   });
   const failed = (src: string) => {
     if (!isOnline() && /^https?:/.test(src) && !src.includes('_capacitor_file_')) {
-      set({ status: 'error', error: NOT_SAVED() });
+      set({ status: 'error', previous: null, error: NOT_SAVED() });
       return;
     }
     set({
       status: 'error',
+      previous: null,
       error: /drive\.(usercontent\.)?google\.com/.test(src)
         ? Capacitor.isNativePlatform()
           ? SHARE_DRIVE()
@@ -212,12 +272,13 @@ export async function playTrack(track: PlayerTrack, ref: string, at = 0): Promis
     a.removeAttribute('src');
     a.load();
   }
+  linkOver();
   dropCopy();
   waiting = null;
   fetching = true;
   held = false;
-  set({ track, ref, status: 'loading', position: at, duration: 0, error: null, sourceUrl: null });
-  const saved = await savedAudioUrl(ref, track.id);
+  set({ ...NOTHING, track, ref, status: 'loading', position: at });
+  const saved = await savedAudioUrl(ref);
   if (token !== loadToken) {
     if (saved?.startsWith('blob:')) URL.revokeObjectURL(saved);
     return;
@@ -227,12 +288,15 @@ export async function playTrack(track: PlayerTrack, ref: string, at = 0): Promis
     await start(a, saved, token, at);
     return;
   }
+  linkOf = token;
   // The stored files' links are signed by the server: none offline.
+  if (isOnline()) waitForLink(token);
   const resolved = isOnline() ? await resolveSongFileUrl(ref) : null;
-  if (token !== loadToken) return;
+  if (!linkPending(token)) return;
   if (!resolved) {
-    if (await playOther(token, at)) return;
-    if (token !== loadToken) return;
+    await playOther(token, 'refused');
+    if (!linkPending(token)) return;
+    linkOver();
     set({ status: 'error', error: isOnline() ? t("This recording's link isn't valid.") : NOT_SAVED() });
     return;
   }
@@ -243,11 +307,12 @@ export async function playTrack(track: PlayerTrack, ref: string, at = 0): Promis
     try {
       url = await nativeDriveCopy(url, driveId, token);
     } catch (e) {
-      if (token !== loadToken || (e as { stale?: boolean })?.stale) return;
+      if (!linkPending(token)) return;
       // Drive's answer (403/404: private or deleted) or a page instead of audio: how to share it.
       const notAudio = !!(e as { drive?: boolean } | null)?.drive;
-      if (await playOther(token, at)) return;
-      if (token !== loadToken) return;
+      await playOther(token, 'refused');
+      if (!linkPending(token)) return;
+      linkOver();
       set({ status: 'error', error: transferHttpStatus(e) || notAudio ? SHARE_DRIVE() : t("Can't play this recording here.") });
       return;
     }
@@ -255,22 +320,57 @@ export async function playTrack(track: PlayerTrack, ref: string, at = 0): Promis
   await start(a, url, token, at);
 }
 
-/** With nothing from the link (a weak signal): the song's other recording, when its band replaced it and that one is here. */
-async function playOther(token: number, at: number): Promise<boolean> {
+/**
+ * Nothing from the link yet (`why`: it hangs, or it was refused): the song's other recording, when its band replaced
+ * it and that one is here. Nothing changes when there is none, or when the link answered while it was looked for.
+ */
+async function playOther(token: number, why: PreviousWhy): Promise<void> {
   const { track, ref } = state;
-  if (!track || !ref || token !== loadToken || otherTried === token) return false;
-  otherTried = token;
-  const url = await savedAudioUrl(ref, track.id, true).catch(() => null);
-  if (token !== loadToken) {
-    if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
-    return false;
+  if (!track || !ref || !linkPending(token)) return;
+  if (other?.token !== token) {
+    const look = async () => {
+      // Its own copy first: it may have come down meanwhile.
+      const own = await savedAudioUrl(ref);
+      return own ? { url: own, previous: false } : standInAudio(ref, track.id);
+    };
+    const found = look().catch(() => null).then((f) => {
+      if (f?.url.startsWith('blob:')) {
+        if (token === loadToken) spare = f.url;
+        else URL.revokeObjectURL(f.url);
+      }
+      return f;
+    });
+    other = { token, found };
   }
-  if (!url) return false;
+  const found = await other.found;
+  if (!found || !linkPending(token)) return;
+  linkOver();
+  takes++;
+  spare = null;
   dropCopy();
-  if (url.startsWith('blob:')) blobUrl = url;
-  set({ error: null, sourceUrl: null });
-  await start(element(), url, token, at);
-  return true;
+  if (found.url.startsWith('blob:')) blobUrl = found.url;
+  set({ error: null, sourceUrl: null, previous: found.previous ? (isOnline() ? why : 'offline') : null });
+  await start(element(), found.url, token, state.position);
+}
+
+/** Nothing came for too long, and there is no other recording here: said, instead of a wait with no end. */
+function stopWaiting(token: number): void {
+  if (!linkPending(token)) return;
+  linkOver();
+  takes++;
+  fetching = held = false;
+  const a = element();
+  a.pause();
+  a.removeAttribute('src');
+  a.load();
+  dropCopy();
+  set({ status: 'error', error: isOnline() ? SLOW() : NOT_SAVED(), sourceUrl: null, retry: true });
+}
+
+/** Try again, after a link that didn't answer. */
+export function retryPlayer(): void {
+  const { track, ref, position } = state;
+  if (track && ref) void playTrack(track, ref, position);
 }
 
 async function start(a: HTMLAudioElement, url: string, token: number, at: number): Promise<void> {
@@ -303,9 +403,12 @@ export function togglePlay(): void {
     if (fetching) return set({ status: 'loading' });
   }
   const token = loadToken;
-  // Refused: paused. Its file can't play: the error stays. Another song since: not its answer.
-  if (a.paused) void a.play().catch(() => token === loadToken && state.status !== 'error' && set({ status: 'paused' }));
-  else a.pause();
+  const take = takes;
+  if (!a.paused) return a.pause();
+  // Asked for, and nothing from its link yet.
+  if (linkPending(token)) set({ status: 'loading' });
+  // Refused: paused. Its file can't play: the error stays. Another song or recording since: not its answer.
+  void a.play().catch(() => token === loadToken && take === takes && state.status !== 'error' && set({ status: 'paused' }));
 }
 
 /**
@@ -393,6 +496,7 @@ export function onPlayerEnded(l: (trackId: string) => void): () => void {
 /** Stop and close the player. */
 export function stopPlayer(): void {
   loadToken++;
+  linkOver();
   dropCopy();
   if (audio) {
     audio.pause();
@@ -400,7 +504,7 @@ export function stopPlayer(): void {
     audio.load();
   }
   waiting = null;
-  set({ track: null, ref: null, status: 'idle', position: 0, duration: 0, error: null, sourceUrl: null });
+  set(NOTHING);
 }
 
 const subscribe = (l: () => void) => {
