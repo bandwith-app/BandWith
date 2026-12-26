@@ -50,7 +50,7 @@ test.describe('member', () => {
     await bands.getByRole('button', { name: 'Night Owls' }).click();
     await expect(app.page.getByText('Night Owls at the Bell House').filter({ visible: true }).first()).toBeVisible();
     // Today's Velvet Static gig stays on the screen beneath; the sheet no longer lists it.
-    const sheet = app.page.getByRole('dialog', { name: app.t('My money') }).filter({ visible: true }).last();
+    const sheet = app.page.getByTestId('my-money');
     await expect(sheet.getByText('Night Owls at the Bell House').first()).toBeVisible();
     await expect(sheet.getByText('Rooftop Session')).toHaveCount(0);
   });

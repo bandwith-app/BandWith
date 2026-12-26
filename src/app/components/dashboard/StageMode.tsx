@@ -1237,6 +1237,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         hint={
           track && track.state.songId === currentSong?.id ? <TrackHint nowPlaying={fileTimed ?? track} clockOffset={trackOffset} /> : follow.paused && !live.isLeader ? t('Paused') : trackOn ? t('Track + band') : undefined
         }
+        leaderName={live.leaderName}
         onOptions={p.onOptions}
         style={p.style}
         accent={accentColor}

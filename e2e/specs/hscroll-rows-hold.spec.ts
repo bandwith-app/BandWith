@@ -27,7 +27,7 @@ const looseRows = (app: App) =>
 
 test('@smoke sideways rows never slide vertically: Band settings, Calendar, gig, Repertoire', async ({ app }) => {
   await openHubPage(app, 'Band settings');
-  await expect(app.page.getByRole('group', { name: app.t('Pricing sections') }).first()).toBeVisible();
+  await expect(app.page.getByTestId('pricing-rates').first()).toBeVisible();
   expect(await looseRows(app), 'Band settings').toEqual([]);
 
   await app.open();
