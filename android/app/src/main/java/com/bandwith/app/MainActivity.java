@@ -25,6 +25,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(MailPlugin.class);
         super.onCreate(savedInstanceState);
         PrivacyPlugin.apply(this);
+        new LaunchScreen(this).handOver();
     }
 
     @Override

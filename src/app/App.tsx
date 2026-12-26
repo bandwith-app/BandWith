@@ -1,5 +1,5 @@
 import { useBackOnline } from "@/app/hooks/useBackOnline";
-import { useState, useEffect, useRef, Suspense, useCallback } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, Suspense, useCallback } from "react";
 import { useAuth } from "@/lib/AuthContext";
 import { useBand } from "@/lib/BandContext";
 import AuthCallback from "./auth/callback";
@@ -26,6 +26,7 @@ import { EMAIL_ACTION_PARAMS, emailActionFromUrl, savePendingEmailAction } from 
 import { listMyDeputyGigs } from "@/lib/services/deputies";
 import { useServerTimezoneSync } from "@/lib/deviceTimeZone";
 import { supabase } from "@/lib/supabase";
+import { splashAppMounted, splashWait } from "@/lib/splash";
 import { adoptLegacyAppLock, appLockSupported, markUnlocked, shouldLockOnLaunch } from "@/lib/appLock";
 import { useServerLocaleSync } from "@/lib/i18n/serverLocale";
 import { useDeletionSignOut } from "@/lib/useDeletionSignOut";
@@ -65,7 +66,11 @@ const writeDeputyHome = (userId: string, on: boolean) => {
   }
 };
 
-const BlackScreen = () => <div className="min-h-screen bg-background" />;
+/** Nothing to show yet. The launch splash stays closed over it (src/lib/splash.ts). */
+const BlackScreen = () => {
+  useLayoutEffect(() => splashWait(), []);
+  return <div className="min-h-screen bg-background" />;
+};
 
 // Detect whether the current URL is an OAuth callback
 // (contains a hash fragment with access_token or an auth code param)
@@ -84,6 +89,8 @@ const isAuthCallback = (): boolean => {
 };
 
 export default function App() {
+  // The launch splash opens onto the first page that is not a BlackScreen.
+  useEffect(() => splashAppMounted(), []);
   const { isAuthenticated, loading: authLoading, userMode, profile, isPasswordRecovery, user, signOut, refreshProfile } = useAuth();
   // 180: the server says this account is being deleted: the same sign-out.
   useDeletionSignOut(signOut);
