@@ -29,13 +29,17 @@ export function deputyClaimMessage(r: DeputyClaimResult | null, t: (s: string, v
   }
 }
 
+/** An answer given in Sub gigs: whoever else shows the gigs (Home) says it at once. */
+const SUB_ANSWERED = 'bw:sub-answered';
+
 /** Loads the deputy's gigs and keeps them fresh (back to the app, a push). */
-export function useMyDeputyGigs(enabled = true) {
+export function useMyDeputyGigs(enabled = true, /** Home: who plays as a sub for nobody isn't asked about again at every return. */ quiet = false) {
   const [data, setData] = React.useState<MyDeputyGigs | null>(null);
   const [error, setError] = React.useState(false);
   /** The gigs are the copy kept on this device, from then (no signal). */
   const [savedAt, setSavedAt] = React.useState<number | null>(null);
   const fresh = React.useRef(false);
+  const nobody = React.useRef(false);
   const load = React.useCallback(async () => {
     const { data: d, error: e, savedAt: at } = await listMyDeputyGigs(() => fresh.current);
     if (e) setError(true);
@@ -43,6 +47,7 @@ export function useMyDeputyGigs(enabled = true) {
       if (!at) fresh.current = true;
       setSavedAt(at ?? null);
       setError(false);
+      nobody.current = d.bands.length === 0;
       setData(d);
     }
     return !e && !at;
@@ -51,7 +56,7 @@ export function useMyDeputyGigs(enabled = true) {
     if (!enabled) return;
     void load();
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void load();
+      if (document.visibilityState === 'visible' && !(quiet && nobody.current)) void load();
     };
     const onRefresh = () => void load();
     document.addEventListener('visibilitychange', onVisible);
@@ -60,10 +65,18 @@ export function useMyDeputyGigs(enabled = true) {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('bw:refresh-deputy-gigs', onRefresh);
     };
-  }, [enabled, load]);
+  }, [enabled, load, quiet]);
   useBackOnline(load, enabled && (savedAt !== null || error));
+  React.useEffect(() => {
+    const said = (e: Event) => {
+      const g = (e as CustomEvent<DeputyGig>).detail;
+      setData((d) => (d ? { ...d, gigs: d.gigs.map((x) => (x.id === g.id ? g : x)) } : d));
+    };
+    window.addEventListener(SUB_ANSWERED, said);
+    return () => window.removeEventListener(SUB_ANSWERED, said);
+  }, []);
   const update = React.useCallback((g: DeputyGig) => {
-    setData((d) => (d ? { ...d, gigs: d.gigs.map((x) => (x.id === g.id ? g : x)) } : d));
+    window.dispatchEvent(new CustomEvent(SUB_ANSWERED, { detail: g }));
     // The answer is in the copy too: opened again with no signal, the gig isn't asked about once more.
     void readCopy<MyDeputyGigs>('sub-gigs', null).then((c) => c && keepCopy('sub-gigs', null, { ...c.value, gigs: c.value.gigs.map((x) => (x.id === g.id ? g : x)) }, c.savedAt));
   }, []);

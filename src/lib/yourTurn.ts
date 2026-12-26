@@ -13,11 +13,12 @@ import { isQuoteExpired } from './quoteExpiry';
 import { occurrenceOn } from './recurrenceSkips';
 import { seriesEndingSoon } from './seriesEnds';
 import type { OwingClient } from './moneyOverview';
+import type { SubAsk } from './subHome';
 
-export type TurnKind = 'untold' | 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'out' | 'question' | 'quoteChanged' | 'received' | 'notArrived' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'owing' | 'suggestions' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
+export type TurnKind = 'sub' | 'untold' | 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'out' | 'question' | 'quoteChanged' | 'received' | 'notArrived' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'owing' | 'suggestions' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
 
-/** Order of the kinds: answers others wait on first, then money, then the rest. */
-export const TURN_ORDER: TurnKind[] = ['untold', 'accepted', 'confirmed', 'rsvp', 'hold', 'out', 'question', 'quoteChanged', 'received', 'notArrived', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'owing', 'suggestions', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
+/** Order of the kinds: a band's request to a sub (the first yes gets the gig), then the answers others wait on, then money, then the rest. */
+export const TURN_ORDER: TurnKind[] = ['sub', 'untold', 'accepted', 'confirmed', 'rsvp', 'hold', 'out', 'question', 'quoteChanged', 'received', 'notArrived', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'owing', 'suggestions', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
 
 export interface TurnEvent {
   id: string;
@@ -33,6 +34,8 @@ export interface TurnEvent {
 }
 
 export type TurnItem =
+  // Another band asks me as a sub, or changed a gig I said yes to: answered in Sub gigs.
+  | ({ kind: 'sub'; id: string; sortKey: string } & SubAsk)
   // An answer of mine that is saved, but the notice to the admins didn't go: they don't know yet.
   | { kind: 'untold'; id: string; eventId: string; title: string; date: string | null; sortKey: string }
   // 246, admins: a quote the client accepted, no confirmed gig yet.
@@ -158,6 +161,8 @@ export interface YourTurnInput {
   /** A quote accepted (246): the cards still due (shownReminders), formatted. */
   accepted?: Array<{ quoteId: string; client?: string | null; title?: string | null; date?: string | null }>;
   confirmed?: Array<{ quoteId: string; date: string; place?: string; time?: string; bandName?: string; eventId?: string | null }>;
+  /** What other bands ask me as a sub. */
+  subs?: readonly SubAsk[];
   /** Events whose date this member has as confirmed (acked or not): no "Possible gig" row for them. */
   confirmedEventIds?: ReadonlySet<string>;
   /** The places a sub has said yes to (coveredKey). Undefined: not read yet, so nobody is said to be missing. */
@@ -219,6 +224,12 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     if (d && d < today) continue;
     seen.add(id);
     upcoming.push({ id, e });
+  }
+
+  // No answer yet before a change to confirm, the nearest first.
+  for (const s of input.subs ?? []) {
+    if (s.event.date && s.event.date < today) continue;
+    items.push({ kind: 'sub', id: `sub-${s.requestId}`, ...s, sortKey: `${s.changed ? 1 : 0}${s.event.date ?? '9999'}` });
   }
 
   for (const u of input.untold ?? []) {

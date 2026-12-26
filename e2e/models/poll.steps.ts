@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { expect } from '../fixtures';
 import type { App } from '../fixtures';
-import { escapeRe, eventDetail, eventOption, offerNextWeek, openEvent, openPollBuilder, pollDays, rehearsalTitle, SEED } from '../support/flows';
+import { escapeRe, eventDetail, eventOption, offerNextWeek, openEvent, openPollBuilder, pollDays, rehearsalTitle, SEED, wholeTurn } from '../support/flows';
 import { poll } from './poll.model.ts';
 import { stepsFor } from './steps.ts';
 
@@ -70,7 +70,9 @@ export const lockedToast = (app: App) =>
 export async function openPoll(app: App, title: string, whole = true) {
   await toPolls(app);
   const row = pollRow(app, title).locator('[data-card-primary]');
-  const open = (await reachable(row)) ? row : actionItem(app, title);
+  const listed = await reachable(row);
+  if (!listed) await wholeTurn(app);
+  const open = listed ? row : actionItem(app, title);
   await open.click();
   await expect(pollSheet(app, title)).toBeAttached();
   await app.settle();
@@ -110,6 +112,7 @@ export const pollSteps = stepsFor(poll, {
     home: async ({ app }) => {
       // Home's "Your turn" row (Part U), or on the Duo Laptop the Band desk's
       // action item (the Home under the desk is out of reach there).
+      await wholeTurn(app);
       await expect(actionItem(app, SEED.poll).filter({ visible: true })).toBeVisible();
     },
     builderEmpty: async ({ app }) => {
@@ -201,6 +204,7 @@ export const pollSteps = stepsFor(poll, {
       const item = actionItem(app, SEED.poll);
       const onDesk = await app.page.getByRole('region', { name: app.t('Band desk') }).isVisible();
       if (!onDesk) await toPolls(app);
+      else await wholeTurn(app);
       // Desk (Your turn, UX audit 12-15 A-2): nothing to vote, only to lock in.
       if (onDesk) await expect(item).toHaveText(app.t('Lock in'));
       else {

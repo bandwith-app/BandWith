@@ -1,6 +1,6 @@
 import { brokenWords, cutText } from '../support/largeText';
 import { test, expect, type App } from '../fixtures';
-import { checkWholeScreen, eventDetail, back, openEventHere, SEED, systemBack, openMonth, pickType } from '../support/flows';
+import { checkWholeScreen, eventDetail, back, openEventHere, SEED, systemBack, openMonth, pickType, wholeTurn } from '../support/flows';
 
 /**
  * Home (every card), the notifications inbox, and the Calendar: month
@@ -101,7 +101,8 @@ test.describe('Home actions (admin)', () => {
   });
 
   test('Mark as sent (Your turn) opens the payouts of the past gig', async ({ app }) => {
-    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Mark as sent')}: .*${app.t('Payouts due')}$`) }).first().click();
+    await wholeTurn(app);
+    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Mark as sent')}: .*${app.t('Payouts due')}$`) }).filter({ visible: true }).first().click();
     await expect(app.page.getByText(/Summer Fest Opening/i).first()).toBeVisible();
     await app.check('payouts');
     await systemBack(app);
@@ -194,7 +195,7 @@ test.describe('Home in German on a narrow phone', () => {
   test.use({ lang: 'de', viewport: { width: 360, height: 780 } });
   test('@smoke @phone-portrait-only the payouts row: its button goes under the amount, no word is split', async ({ app }) => {
     test.skip(test.info().project.name !== 'phone-portrait', 'one narrow phone is enough');
-    const row = app.page.getByTestId('your-turn').filter({ visible: true }).last().locator('[data-turn="payout"]').first();
+    const row = (await wholeTurn(app)).locator('[data-turn="payout"]').first();
     await row.scrollIntoViewIfNeeded();
     await expect(row.getByRole('button')).toBeVisible();
     expect(await brokenWords(row)).toEqual([]);

@@ -1,6 +1,6 @@
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
 import { howToStart, onHome } from '../support/arrival';
-import { escapeRe } from '../support/flows';
+import { escapeRe, systemBack } from '../support/flows';
 import { hubRow, openHub, openHubPage } from '../support/hub';
 import { signUpSolo } from '../support/solo';
 
@@ -154,10 +154,10 @@ test.describe('solo account: nothing band-only is offered', () => {
   });
 });
 
-/** Leo in one band only, as a member; `own`: a song in his own place. */
-async function inOneBand(app: App, own: boolean) {
+/** Leo in one band only, as a member; `own`: a song in his own place; `sub`: another band asks him as a sub. */
+async function inOneBand(app: App, own: boolean, sub = false) {
   await app.page.addInitScript(
-    ({ k, me, own }) => {
+    ({ k, me, own, sub }) => {
       if (sessionStorage.getItem('bw-e2e-one-band')) return;
       sessionStorage.setItem('bw-e2e-one-band', '1');
       const d = JSON.parse(localStorage.getItem(k) || '{}');
@@ -165,7 +165,7 @@ async function inOneBand(app: App, own: boolean) {
       d.band_members = d.band_members.filter((m: { user_id: string; band_id: string }) => m.user_id !== me || m.band_id === band);
       for (const m of d.band_members) if (m.band_id === band) m.role = m.user_id === me ? 'member' : 'admin';
       d.events = d.events.filter((e: { band_id: string | null }) => e.band_id);
-      d.demo_deputy_gigs = [];
+      d.demo_deputy_gigs = sub ? d.demo_deputy_gigs.filter((g: { event_title: string }) => g.event_title === 'Jazz Brunch') : [];
       d.notifications = d.notifications.filter((n: { user_id?: string }) => n.user_id !== me);
       if (own) {
         const place = 'e2e00000-0000-4000-8000-0000000c0001';
@@ -177,7 +177,7 @@ async function inOneBand(app: App, own: boolean) {
       for (const key of Object.keys(localStorage)) if (key.startsWith('bw:')) localStorage.removeItem(key);
       indexedDB.deleteDatabase('bandwith_offline_db');
     },
-    { k: DB_KEY, me: DEMO_USER_ID, own },
+    { k: DB_KEY, me: DEMO_USER_ID, own, sub },
   );
   await app.page.reload();
   await onHome(app);
@@ -205,6 +205,28 @@ test.describe('the only band is gone', () => {
     await look(app, 'own Home, on another device');
     const me = ((await app.readDb()).profiles || []).find((p) => p.id === DEMO_USER_ID);
     expect(me?.user_mode, 'kept for every device').toBe('solo');
+  });
+
+  test('@smoke a band that asks him as a sub is said first on his own Home, and answered from there', async ({ app }) => {
+    await inOneBand(app, true, true);
+    await app.editDb((db, { me }) => {
+      db.band_members = db.band_members.filter((m) => m.user_id !== me);
+      for (const p of db.profiles) if (p.id === me) p.user_mode = 'solo';
+    });
+    const ask = app.page.locator('[data-turn="sub"]').filter({ visible: true });
+    await expect(ask).toHaveCount(1, { timeout: 30_000 });
+    await expect(ask).toContainText(/Are you in\?.*The Late Shift/i);
+    await expect(ask).toContainText(/Jazz Brunch/i);
+    await expect(app.page.getByTestId('solo-start')).toHaveCount(0);
+    await look(app, 'own Home, asked as a sub');
+    await ask.getByRole('button').click();
+    await app.page.getByRole('button', { name: app.t('Yes'), exact: true }).filter({ visible: true }).first().click();
+    await app.settle();
+    await systemBack(app);
+    // Answered: nothing asks any more, and the gig is the next date.
+    await expect(ask).toHaveCount(0);
+    await expect(app.page.getByTestId('next-up').filter({ visible: true }).first()).toContainText(/The Late Shift.*Jazz Brunch/is);
+    await look(app, 'own Home, a gig ahead as a sub');
   });
 
   test('left from the app: his own Home says what stayed and what didn’t, and nothing of the band is on it', async ({ app }) => {

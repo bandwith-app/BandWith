@@ -159,11 +159,11 @@ import { closeLyricsToLeave, formTakesAll, useMusicCovered, useMusicHost } from 
 import { onWebBack } from "@/lib/webBack";
 import { deleteBandEvent, deleteLinkedQuotes } from "@/lib/services/eventDelete";
 import { QuoteLeftSheet } from "@/app/components/event/QuoteLeftSheet";
-import { DeputyGigsScreen } from "@/app/components/deputy/DeputyGigsScreen";
+import { DeputyGigsScreen, useMyDeputyGigs } from "@/app/components/deputy/DeputyGigsScreen";
 import { focusFirstRequest } from "@/app/components/deputy/focusFirstRequest";
 import { useDeputyClaim } from "@/lib/deputyClaim";
 import { emailActionScreen, takePendingEmailAction } from "@/lib/emailAction";
-import { listDeputyRequests, listMyDeputyGigs } from "@/lib/services/deputies";
+import { listDeputyRequests } from "@/lib/services/deputies";
 import { AppOfflineBanner } from "@/app/components/ui/OfflineBanner";
 import { useNetworkStatus, isOfflineError, reportNetworkStatus } from "@/lib/offline/useNetworkStatus";
 import { isNoAnswer } from "@/lib/offline/networkErrors";
@@ -355,6 +355,7 @@ import { useLayerOpen } from "@/app/hooks/useLayerOpen";
 import { SoloStart, SoloWays } from "@/app/components/home/SoloStart";
 import { LeftBandLine } from "@/app/components/home/LeftBandLine";
 import type { LeftBand } from "@/lib/useOwnPlace";
+import { subAsks, subEvents } from "@/lib/subHome";
 import { useSiteSetlistFirst } from "@/app/hooks/useWaitingSiteSetlist";
 import { useChatOutboxFlush } from "@/app/hooks/useChatOutbox";
 import { chatEventLook } from "@/lib/chatEventLook";
@@ -1040,7 +1041,10 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   const { events: masterEventsList, loading: eventsLoading, error: eventsError, staleSince: eventsStaleSince, known: eventsKnown, refetch: refetchEvents } = useEvents(allMyBandIds, undefined, !bandsLoading && !bandsError && allMyBandIds.length === 0);
   // Dec 20 feedback 87/303: a failed read says so (Calendar, Home), never "Nothing scheduled".
   // No band and no dates yet: Home starts with "Start here", and asks for the first date only there.
-  const startHere = isSolo && !eventsLoading && !eventsError && !masterEventsList?.length;
+  // Another band asks them as a sub, or a gig as a sub is ahead: Home says that first, whatever else it has.
+  const subs = useMyDeputyGigs(!!user?.id, true);
+  const subsKnown = !!subs.data || subs.error;
+  const startHere = isSolo && !eventsLoading && !eventsError && !masterEventsList?.length && subsKnown && !subAsks(subs.data?.gigs).length && !subEvents(subs.data?.gigs).length;
   // A gig marked paid (or not) from Money, its own page or the balance: its page says so too.
   useEffect(() => {
     const again = () => void refetchEvents();
@@ -2741,18 +2745,17 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   });
   // Requests from other bands to this account as a deputy (086).
   const [showDeputyGigs, setShowDeputyGigs] = useLayerFlag(nav, 'deputy');
-  const [deputyBandCount, setDeputyBandCount] = useState(0);
+  const deputyBandCount = subs.data?.bands.length ?? 0;
   const deputyClaim = useDeputyClaim();
+  const { reload: reloadSubs } = subs;
   useEffect(() => {
-    if (!user?.id) return;
-    let alive = true;
-    void listMyDeputyGigs().then(({ data, error }) => {
-      if (alive && !error) setDeputyBandCount(data.bands.length);
-    });
-    return () => {
-      alive = false;
-    };
-  }, [user?.id, deputyClaim.result]);
+    if (deputyClaim.result) void reloadSubs();
+  }, [deputyClaim.result, reloadSubs]);
+  /** From Home: Sub gigs, on that request. */
+  const openSub = (requestId: string) => runGuarded(() => {
+    askSpot({ kind: 'request', id: requestId });
+    setShowDeputyGigs(true);
+  });
   // Just opened the app from a deputy link: show what happened.
   useEffect(() => {
     if (deputyClaim.result) {
@@ -6813,9 +6816,12 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
   const subNewsSeen = useRef<number | null>(null);
   useEffect(() => {
     if (notificationsLoading) return;
-    if (subNewsSeen.current !== null && subNews > subNewsSeen.current) setMembersRefreshKey((k) => k + 1);
+    if (subNewsSeen.current !== null && subNews > subNewsSeen.current) {
+      setMembersRefreshKey((k) => k + 1);
+      void reloadSubs();
+    }
     subNewsSeen.current = subNews;
-  }, [subNews, notificationsLoading]);
+  }, [subNews, notificationsLoading, reloadSubs]);
   const lineupsOf = useCallback((id?: string): 'read' | 'waiting' | 'failed' => {
     // With no signal the copy is what is known, and the app's own bar says so and from when.
     if (!isOnline && (id ? eventMembersMap[id] : Object.keys(eventMembersMap).length > 0)) return 'read';
@@ -7148,7 +7154,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         )}
         <AnimatePresence mode="wait">
           {(activeTab === "Home" || activeTab === "More") && (
-            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} startHere={startHere} ways={isSolo && !startHere && !eventsLoading ? <SoloWays {...soloWays} /> : undefined} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={datesUnread === 'waiting' && !eventsError} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
+            <HomeView key={isSolo ? 'dashboard-solo' : 'dashboard'} startHere={startHere} subGigs={subs.data?.gigs} onOpenSub={openSub} ways={isSolo && !startHere && !eventsLoading && subsKnown ? <SoloWays {...soloWays} /> : undefined} newsKey={realNotifications?.[0]?.id} unread={homeUnread} onRetryUnread={retryUnread} selectedBand={selectedBand} expandedCard={expandedCard} setExpandedCard={setExpandedCard} upcomingRehearsals={upcomingRehearsals} currentRehearsal={currentRehearsal} onRehearsalClick={handleRehearsalClick} isHidden={isMenuOpen} dashboardData={computedDashboardData} dashboardLoading={dashboardLoading && !masterEventsList?.length} datesWaiting={(datesUnread === 'waiting' && !eventsError) || (isSolo && !subsKnown)} eventsLoadFailed={!!eventsError} eventsStaleSince={eventsStaleSince} onRetryEvents={() => void refetchEvents()} isAdmin={isAdmin} onViewChange={(tab) => runGuarded(() => setActiveTab(tab as TabName))} onSelectEvent={navigateToEvent} onOpenMyMoney={isSolo ? undefined : openMyMoney} onOpenResidency={(seriesId: string) => setOpenResidency({ seriesId, bandId: calendarEvents.find((e) => e.seriesId === seriesId)?.band_id })} onGoLive={handleGoLive} onReviewPayouts={handleReviewPayouts} onExtendSeries={(id) => { if (isAdminRef.current) void handleExtendSeries(id); }} onOpenBandSettings={isAdmin ? (afterClose) => openPricingOver('branding', afterClose) : undefined} onOpenQuote={(quoteId) => { if (!isAdminRef.current) return; runGuarded(() => { closeLayersFor("card"); setQuoteFocus(quoteId); setExpandedCard("quotes"); }); }} onOpenPlan={() => handleGridNav('Settings:plan')} onFilterEvents={openCalendarFiltered} onQuickAction={(action) => {
               if (action === "View Calendar") {
                 setEventFilter("ALL");
                 setActiveTab("Events");
