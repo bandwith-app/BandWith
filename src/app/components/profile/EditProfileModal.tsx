@@ -271,7 +271,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
 
         {/* ═══ CONTENT ═══ */}
         <div className="flex-1 overflow-y-auto">
-          <div className="px-4 pt-6 pb-6 max-w-xl mx-auto w-full flex flex-col gap-6">
+          <div className="px-4 pt-6 pb-6 max-w-[608px] mx-auto w-full flex flex-col gap-6">
             {/* Avatar */}
             <div className="flex flex-col gap-3">
               <div className="relative w-[92px] h-[92px]">

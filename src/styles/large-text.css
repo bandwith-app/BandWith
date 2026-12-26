@@ -251,6 +251,9 @@
     transition-property: none;
   }
 
+  /* ── A page's title beside Back: every line of it ── */
+  .bw-large-text .bw-bar-title { -webkit-line-clamp: none; display: block; }
+
   /* ── The page's small name beside Back, once the big one has scrolled away ── */
   .bw-large-text .bw-head-name {
     font-size: min(18px, calc(23px / var(--bw-text-scale)));

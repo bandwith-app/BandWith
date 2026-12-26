@@ -3,6 +3,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { readLocalPref, loadNotificationPrefs, saveNotificationPref } from '@/lib/services/notificationPrefs';
 import { exportMyData } from '@/lib/services/dataExport';
 import { Toggle, IconButton, NavBackButton, PillButton, Selector, SectionBack } from '@/app/components/bw';
+import { BarTitle } from '@/app/components/bw/BarTitle';
 import { motion, AnimatePresence } from 'motion/react';
 import { BrandLogo } from '@/app/components/ui/BrandLogo';
 import {
@@ -938,9 +939,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         paddingTop: 'calc(var(--safe-top) + 8px)',
       }}
     >
-      <div className="max-w-xl mx-auto w-full h-14 flex items-center gap-3">
+      <div className="max-w-xl mx-auto w-full min-h-14 py-1 flex items-center gap-3">
         {withBack && (backLabel ? <SectionBack label={backLabel} full onClick={handleBack} /> : <NavBackButton size="sm" onClick={handleBack} />)}
-        <h1 className="bw-h2 text-foreground truncate min-w-0 flex-1">{title}</h1>
+        <BarTitle>{title}</BarTitle>
       </div>
     </div>
   );
@@ -979,7 +980,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
       {renderTopBar(twoPane ? getSectionTitle(leadingSection) : getSectionTitle(), true)}
 
       {/* Content */}
-      <div className="px-4 pt-3 pb-2 max-w-xl mx-auto w-full flex flex-col gap-3">
+      <div className="px-4 pt-3 pb-2 max-w-[608px] mx-auto w-full flex flex-col gap-3">
         {renderSection(twoPane ? leadingSection : activeSection)}
 
         {/* Footer */}
@@ -998,7 +999,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         style={layerStyle}
       >
         {renderTopBar(getSectionTitle(selectedSection), false)}
-        <div className="px-4 pt-3 pb-2 max-w-xl mx-auto w-full flex flex-col gap-3">
+        <div className="px-4 pt-3 pb-2 max-w-[608px] mx-auto w-full flex flex-col gap-3">
           {renderSection(selectedSection)}
           {bottomSpacer}
         </div>

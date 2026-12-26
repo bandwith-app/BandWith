@@ -6,6 +6,7 @@ import { useT } from '@/lib/i18n';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { Check } from '@/app/components/icons';
+import { EmptyPane } from './EmptyPane';
 import { SegmentedTabs } from './SegmentedTabs';
 import { useWordFit, WORD_FIT_STEPS } from './useWordFit';
 import { ContextLine, NavBackButton, SearchField, SectionBack, HeadName, useCollapsingHeader, type ContextTone } from './Screen';
@@ -224,11 +225,8 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
         {/* The trailing page while nothing is open there. */}
         {!detailOpen &&
           createPortal(
-            <div className="bw-hub-book-empty fixed z-[6] bg-background text-foreground flex items-end px-8">
-              <div className="flex flex-col gap-2">
-                <span className="bw-label-sm text-muted-foreground">{title}</span>
-                <p className="bw-h2 text-muted-foreground">{emptyDetail ?? t('Details open on this side.')}</p>
-              </div>
+            <div className="bw-hub-book-empty fixed z-[6] bg-background text-foreground flex">
+              <EmptyPane>{emptyDetail ?? t('Details open on this side.')}</EmptyPane>
             </div>,
             document.body,
           )}
@@ -290,13 +288,8 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
             {listLabel && <div className="bw-label-sm text-muted-foreground px-1">{listLabel}</div>}
             {children}
           </section>
-          <div className="bw-hub-detail-slot flex-1 min-w-0 border-l border-border flex items-end px-8" style={{ paddingBottom: 'calc(var(--bw-nav-clear) + 24px)' }}>
-            {!detailOpen && (
-              <div className="flex flex-col gap-2">
-                <span className="bw-label-sm text-muted-foreground">{title}</span>
-                <p className="bw-h2 text-muted-foreground">{emptyDetail ?? t('Details open on this side.')}</p>
-              </div>
-            )}
+          <div className="bw-hub-detail-slot flex-1 min-w-0 border-l border-border flex" style={{ paddingBottom: 'var(--bw-nav-clear)' }}>
+            {!detailOpen && <EmptyPane>{emptyDetail ?? t('Details open on this side.')}</EmptyPane>}
           </div>
         </>
       ) : (

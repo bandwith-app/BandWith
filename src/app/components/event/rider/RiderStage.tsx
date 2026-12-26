@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { AlertCircle, Check, Download, Link, Plus, ScrollText, Share2, Trash2 } from '@/app/components/icons';
 import { EditAction } from '@/app/components/event/parts';
-import { BwSheet, IconButton, NavBackButton, useCollapsingHeader } from '@/app/components/bw/Screen';
+import { BwSheet, HeadName, IconButton, NavBackButton, useCollapsingHeader } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { showAppToast } from '@/lib/appToast';
 import { cn } from '@/app/components/ui/utils';
@@ -1223,7 +1223,7 @@ const BringsEditorSheet: React.FC<{
       agreed !== opened.venueAgreed);
   // Saved over the stage as it is now (another admin's change meanwhile stays).
   const next = (): StageData => ({ ...stage, bandBrings: lines(brings), venueProvides: lines(provides), mixer: mixer.trim(), venueAgreed: agreed });
-  const area = 'w-full min-h-[132px] rounded-[16px] bg-foreground/[0.08] p-3 bw-body-md outline-none focus:ring-2 focus:ring-foreground/60 resize-y';
+  const area = 'w-full min-h-[132px] rounded-[16px] bg-field border border-border p-3 bw-body-md outline-none focus:ring-2 focus:ring-foreground/60 resize-y';
   return (
     <BwSheet
       open={open}
@@ -1345,12 +1345,10 @@ export const RiderStageScreen: React.FC<
   const smallTitle = !useRailOwnsChrome() && !foldLayout;
   const { rowRef, titleRef, collapsed } = useCollapsingHeader(smallTitle);
   const controls = (
-    <div className="flex items-center gap-3 h-11 -mt-1 empty:hidden">
+    <div className="flex items-center gap-3 min-h-11 -mt-1 empty:hidden">
       <NavBackButton pane size="sm" onClick={onClose} />
       {smallTitle && (
-        <span aria-hidden className={cn('flex-1 min-w-0 truncate bw-h3 transition-opacity duration-150', collapsed ? 'opacity-100' : 'opacity-0')}>
-          {pageName}
-        </span>
+        <HeadName shown={collapsed}>{pageName}</HeadName>
       )}
       {/* Nothing to share before there is a rider: creating it is the page's one next step. */}
       {!props.template && state.rider && <IconButton
