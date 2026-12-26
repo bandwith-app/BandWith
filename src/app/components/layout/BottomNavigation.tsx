@@ -444,7 +444,6 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
     description: string;
     icon: React.ReactNode;
     tile: string;
-    muted?: boolean;
   }[] = [
     ...(!isAdmin || isSolo
       ? [{
@@ -494,8 +493,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
             title: t('Add personal gig'),
             description: t('An outside gig of your own, without inviting band members.'),
             icon: <User />,
-            tile: 'bg-sheet-foreground/[0.08] text-sheet-foreground',
-            muted: true,
+            tile: 'bg-accent-personal text-accent-personal-foreground',
           },
         ]
       : []),
@@ -530,7 +528,6 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
               className={cn(
                 'w-full flex items-center gap-4 p-3 rounded-[16px] bg-sheet-foreground/[0.08] text-left text-sheet-foreground',
                 'active:scale-[0.99] transition-[transform,opacity] cursor-pointer',
-                option.muted && 'opacity-80 hover:opacity-100',
               )}
             >
               <span
@@ -542,7 +539,7 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
                 {option.icon}
               </span>
               <span className="flex-1 min-w-0 flex flex-col gap-1">
-                <span className={cn('bw-h3', option.muted && 'text-sheet-foreground/85')}>{option.title}</span>
+                <span className="bw-h3">{option.title}</span>
                 <span className="bw-body-sm text-sheet-foreground/85">{option.description}</span>
               </span>
               <ArrowUpRight className="w-5 h-5 shrink-0" aria-hidden />
@@ -612,7 +609,8 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
           data-tour-bar=""
           className={cn(
             'pointer-events-auto relative flex items-center justify-between rounded-full origin-bottom',
-            'bg-white/[0.86] dark:bg-[#1c1c1c]/[0.86] border border-border',
+            // Solid: the page's words read through the labels.
+            'bg-white dark:bg-[#1c1c1c] border border-border',
             labelled
               ? 'h-16 px-2.5 gap-1 shadow-[0_10px_30px_rgba(0,0,0,0.10)]'
               : 'h-[60px] w-[calc(100%-32px)] max-w-[420px] px-2',
@@ -620,8 +618,6 @@ export const BottomNavigation: React.FC<BottomNavigationProps> = ({
           animate={{ scale: isShrunk ? 0.9 : 1 }}
           transition={SPRING}
           style={{
-            backdropFilter: 'blur(12px)',
-            WebkitBackdropFilter: 'blur(12px)',
             willChange: 'transform',
             ...({ '--side-letters': sideLetters } as React.CSSProperties),
           }}

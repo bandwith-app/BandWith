@@ -162,7 +162,7 @@ test.describe('Count-in: every meter', () => {
     await openStage(app);
     await liveOptions(app, app.page.locator('[data-bw-stage]')).click();
     await app.page.getByRole('dialog', { name: app.t('Options') }).last().getByRole('button', { name: app.t('Count-in'), exact: true }).click();
-    const options = app.page.getByRole('dialog', { name: app.t('Count-in options') }).filter({ visible: true }).last();
+    const options = app.page.getByRole('dialog', { name: app.t('Count-in'), exact: true }).filter({ visible: true }).last();
     await expect(options).toBeVisible();
     await app.check('count-in options, backing-track song');
     await app.page.keyboard.press('Escape');

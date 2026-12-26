@@ -974,6 +974,8 @@ const dict: Dictionary = {
   "Company": "Société",
   "Contact": "Contact",
   "CLIENT": "CLIENT",
+  "No fee set": "Aucun cachet indiqué",
+  "Set the fee": "Indiquer le cachet",
   "Edit fee": "Modifier le cachet",
   "Edit title, date & times": "Modifier le titre, la date et les horaires",
   "Edit date & times": "Modifier la date et les horaires",
@@ -6730,8 +6732,8 @@ const dict: Dictionary = {
   "Your call": "Ton heure d’arrivée",
   "Live · {date} · Show {time}": "Live · {date} · Concert {time}",
   "The band follows your screen": "Le groupe suit ton écran",
-  "Lyrics and chords, in sync with {name}": "Paroles et accords, en phase avec {name}",
-  "Lyrics and chords, in sync with the leader": "Paroles et accords, en phase avec le leader",
+  "In sync with {name}": "En phase avec {name}",
+  "In sync with the leader": "En phase avec le leader",
   "{name} gets a notification.": "{name} reçoit une notification.",
   "The member you pick gets a notification.": "Le membre choisi reçoit une notification.",
   "Your yes to {title} couldn't be sent: you may no longer be on it.": "Ton oui pour {title} n’a pas pu être envoyé : tu n’en fais peut-être plus partie.",
@@ -9045,6 +9047,10 @@ const dict: Dictionary = {
   "This song has only its score and pages.": "Ce morceau n’a que sa partition et ses pages.",
   "Lyrics and chords show here as you write them.": "Les paroles et les accords s’affichent ici pendant que tu les écris.",
   "{date} works for more people: {count} of {total}": "{date} convient à plus de monde : {count} sur {total}",
+  "Maybe free": "Peut-être libre",
+  "1 person has something else that day.": "1 personne a autre chose ce jour-là.",
+  "{count} people have something else that day.": "{count} personnes ont autre chose ce jour-là.",
+  "Maybe free: someone has something else that day. It counts in the total, and only they see what it is.": "Peut-être libre : quelqu’un a autre chose ce jour-là. Ça compte dans le total, et seule cette personne voit ce que c’est.",
 };
 
 export default dict;

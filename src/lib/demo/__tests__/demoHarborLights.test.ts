@@ -17,7 +17,7 @@ describe('demo data: Harbor Lights', () => {
     const heads = String(harbor.lyrics).split('\n').filter((l) => l.startsWith('#'));
     expect(heads).toEqual(['# Verse 1', '# Chorus', '# Verse 2']);
     // Its chords still sit over the words (the chord editor's "chords over words" check).
-    expect(harbor.lyrics).toContain('A              E\nHarbor lights are burning low');
+    expect(harbor.lyrics).toContain('G              D\nHarbor lights are burning low');
   });
 
   it('has a songwriter credit, not "The Demo Band"', () => {

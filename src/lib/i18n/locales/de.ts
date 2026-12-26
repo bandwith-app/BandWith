@@ -974,6 +974,8 @@ const dict: Dictionary = {
   "Company": "Firma",
   "Contact": "Kontakt",
   "CLIENT": "KUNDE",
+  "No fee set": "Keine Gage eingetragen",
+  "Set the fee": "Gage eintragen",
   "Edit fee": "Gage bearbeiten",
   "Edit title, date & times": "Titel, Datum und Zeiten bearbeiten",
   "Edit date & times": "Datum und Zeiten bearbeiten",
@@ -6730,8 +6732,8 @@ const dict: Dictionary = {
   "Your call": "Dein Termin",
   "Live · {date} · Show {time}": "Live · {date} · Show {time}",
   "The band follows your screen": "Die Band folgt deinem Bildschirm",
-  "Lyrics and chords, in sync with {name}": "Texte und Akkorde, synchron mit {name}",
-  "Lyrics and chords, in sync with the leader": "Texte und Akkorde, synchron mit dem Leader",
+  "In sync with {name}": "Synchron mit {name}",
+  "In sync with the leader": "Synchron mit dem Leader",
   "{name} gets a notification.": "{name} bekommt eine Benachrichtigung.",
   "The member you pick gets a notification.": "Das Mitglied, das du auswählst, bekommt eine Benachrichtigung.",
   "Your yes to {title} couldn't be sent: you may no longer be on it.": "Deine Zusage zu {title} konnte nicht gesendet werden: Vielleicht bist du nicht mehr dabei.",
@@ -9045,6 +9047,10 @@ const dict: Dictionary = {
   "This song has only its score and pages.": "Dieser Song hat nur Noten und Seiten.",
   "Lyrics and chords show here as you write them.": "Text und Akkorde erscheinen hier, während du schreibst.",
   "{date} works for more people: {count} of {total}": "{date} passt mehr Leuten: {count} von {total}",
+  "Maybe free": "Vielleicht frei",
+  "1 person has something else that day.": "1 Person hat an dem Tag etwas anderes.",
+  "{count} people have something else that day.": "{count} Personen haben an dem Tag etwas anderes.",
+  "Maybe free: someone has something else that day. It counts in the total, and only they see what it is.": "Vielleicht frei: Jemand hat an dem Tag etwas anderes. Es zählt in der Summe, und nur diese Person sieht, was es ist.",
 };
 
 export default dict;
