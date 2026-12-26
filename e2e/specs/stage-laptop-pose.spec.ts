@@ -103,7 +103,7 @@ test.describe('Stage mode in Laptop pose with the device’s status-bar inset', 
   test('@laptop no signal: the floor wedge starts below the offline bar’s real bottom (the song, a song’s words, Song only)', async ({ app, context }) => {
     test.slow();
     await openStage(app, context, { offline: true });
-    const cached = app.t('You’re offline · showing what’s saved on this device');
+    const cached = app.t('You’re offline · showing saved info');
     const display = app.page.getByRole('region', { name: app.t('Now playing') });
 
     const bottom = await expectBarAbove(app, cached, 'the wedge');
@@ -182,7 +182,7 @@ test.describe('Stage mode in Laptop pose with the device’s status-bar inset', 
     test.slow();
     const fold = duo!.foldBand!;
     await openStage(app, context, { offline: true });
-    const cached = app.t('You’re offline · showing what’s saved on this device');
+    const cached = app.t('You’re offline · showing saved info');
     await app.page.getByRole('region', { name: app.t('Song controls') }).getByRole('button', { name: app.t('Count in the band'), exact: true }).click();
     const countdown = app.page.getByRole('dialog', { name: app.t('Count-in · {title}', { title: 'Superstition' }) });
     const number = countdown.getByTestId('countin-number');

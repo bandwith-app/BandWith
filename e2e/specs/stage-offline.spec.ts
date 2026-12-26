@@ -66,7 +66,7 @@ for (const role of ['admin', 'member'] as const) {
         await expect(stage.getByText(app.t('Offline: the setlist couldn’t be loaded.'))).toHaveCount(0);
         // One offline message on stage (audit 12-15 C-13): the app's bar, in Live's dark look; Live's
         // own "Offline · content from" tag steps aside while the bar says it.
-        await expect(app.page.getByRole('status').filter({ hasText: app.t('You’re offline · showing what’s saved on this device') }).first()).toBeVisible();
+        await expect(app.page.getByRole('status').filter({ hasText: app.t('You’re offline · showing saved info') }).first()).toBeVisible();
         await expect(stage.getByText(prefix(app, 'Offline · content from {time}'), { exact: false })).toHaveCount(0);
         await expect(stage.getByText('Superstition', { exact: false }).first()).toBeVisible();
       } else {

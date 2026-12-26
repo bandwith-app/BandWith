@@ -1195,7 +1195,7 @@ const gigs: AreaText = {
           title: "O que você vê no show",
           items: [
             "Os admins recebem uma notificação, e um push quando os pushes estão ligados, assim que o local responde.",
-            "O cartão do rider mostra **ESTÁ BEM** ou **PRECISA DE ALTERAÇÕES**. Em **LOCAL**, uma linha como Está bem · Jane D., diretora de produção · 1 dez, com a nota do local. Se o palco mudar depois que o local concordou, o cartão mostra **NÃO CONFIRMADO** e oferece **Enviar a nova versão**.",
+            "O cartão do rider mostra **ESTÁ BEM** ou **PRECISA DE ALTERAÇÕES**. Abaixo, uma linha como Aprovado por Jane D., diretora de produção, 1 dez, com a nota do local. Se o palco mudar depois que o local concordou, o cartão mostra **NÃO CONFIRMADO** e oferece **Enviar a nova versão**.",
             "Um rider que você enviou, sem resposta na versão atual, diz **À espera do local**.",
             "A preparação do show mostra **Rider v{version} · o local diz que está bem** ou **Rider v{version} · o local pede alterações** ([[show-readiness]]). Depois de uma mudança em um palco que o local tinha aprovado, mostra **Rider v{version} · alterado depois que o local aprovou** até o local responder de novo.",
           ],
