@@ -64,4 +64,9 @@ describe('keepVoiceParts', () => {
   });
 
   it.each(shared.cases)('as the server: $name', ({ band, text, kept }) => expect(keepVoiceParts(band, text)).toBe(kept));
+  it('as the server: 300 random texts, repeated and moved lines, voices left open', () => {
+    const random = JSON.parse(readFileSync('supabase/tests/fixtures/voice-lines-random.json', 'utf8')) as [string, string, string][];
+    expect(random).toHaveLength(300);
+    for (const [band, text, kept] of random) expect(keepVoiceParts(band, text)).toBe(kept);
+  });
 });
