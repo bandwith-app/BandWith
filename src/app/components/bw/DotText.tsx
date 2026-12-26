@@ -56,6 +56,9 @@ const GLYPHS: Record<string, string> = {
   ' ': '00000/00000/00000/00000/00000/00000/00000',
 };
 
+/** Every character has its dots (any space counts as one): else it would be a hole in the number. */
+export const drawsInDots = (text: string): boolean => [...text.toUpperCase()].every((ch) => /\s/.test(ch) || ch in GLYPHS);
+
 const ROWS = 7;
 const COLS = 5;
 /** The columns a mark's dots stand in. */

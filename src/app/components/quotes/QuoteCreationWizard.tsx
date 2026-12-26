@@ -33,6 +33,7 @@ import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { TimePicker } from '@/app/components/ui/TimePicker';
 import { DatePicker } from '@/app/components/ui/DatePicker';
 import { DotText, Toggle } from '@/app/components/bw';
+import { DotAmount } from '@/app/components/strong/DotAmount';
 import { HeaderAction, IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { RailCover } from '@/lib/railActions';
 import { useSystemBack } from '@/lib/backStack';
@@ -4386,7 +4387,7 @@ const QuoteWizardForm: React.FC<
     </div>
   );
 
-  // Live quote estimate strip (Figma: black "Total estimate" bar above the actions)
+  // The total and the deposit, always in sight above the actions. On the page's own ground, as New gig's foot: black is for music.
   const estimateSubtitle = [
     vatExempt || reverseCharge
       ? tax('VAT exempt', 'Sales tax exempt')
@@ -4397,15 +4398,14 @@ const QuoteWizardForm: React.FC<
   ].filter(Boolean).join(' · ');
   const totalLabel = formatQuoteMoney(totals.total, currencySymbol, intlLocale());
 
-  /** `inPanel`: the new quote's own dark panel holds it, with the button under it. */
-  const renderLiveEstimateBar = (inPanel = false) => (
-    <div className={cn('px-4', inPanel ? 'pt-4' : 'py-3 bg-surface-inverse text-surface-inverse-foreground')}>
+  const renderLiveEstimateBar = () => (
+    <div className="px-4 pt-3 bg-background" data-testid="quote-estimate">
       <div className="max-w-xl mx-auto w-full flex items-center justify-between gap-3">
         <div className="flex flex-col gap-1 min-w-0">
           <span className="bw-label-sm">{t('Total estimate')}</span>
           {/* Up to two lines. Each number stays with the word before it ("VAT 21% €220.50" whole); a long
               tax name ("Impuesto sobre las ventas 8.875% $88,75" on a phone) can break between its words. */}
-          <span className="bw-body-sm line-clamp-2 opacity-80">
+          <span className="bw-body-sm line-clamp-2 text-muted-foreground">
             {estimateSubtitle.split(' · ').map((part, i) => (
               <React.Fragment key={i}>
                 {i > 0 && ' · '}
@@ -4414,11 +4414,8 @@ const QuoteWizardForm: React.FC<
             ))}
           </span>
         </div>
-        <div
-          className="shrink-0 max-w-[55%]"
-          style={{ '--dot-off': 'color-mix(in srgb, currentColor 18%, transparent)' } as React.CSSProperties}
-        >
-          <DotText text={totalLabel} size={28} showGrid label={t('Total estimate {amount}', { amount: totalLabel })} />
+        <div className="shrink-0 max-w-[55%]">
+          <DotAmount text={totalLabel} size={32} label={t('Total estimate {amount}', { amount: totalLabel })} className="bw-h2" />
         </div>
       </div>
     </div>
@@ -5399,8 +5396,8 @@ const QuoteWizardForm: React.FC<
       </PeekingScrollContainer>
 
       {/* Footer: the total, always in sight, and the one main action. */}
-      <div className="shrink-0 dark bg-sheet text-sheet-foreground rounded-t-[24px]">
-        {renderLiveEstimateBar(true)}
+      <div className="shrink-0 bg-background">
+        {renderLiveEstimateBar()}
         <div className="px-4 pt-3" style={footerPadBottom}>
           <div className="max-w-xl mx-auto w-full">{!laptopPose && stepActionsWithNotice}</div>
         </div>

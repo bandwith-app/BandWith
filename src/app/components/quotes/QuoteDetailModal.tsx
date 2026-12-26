@@ -4,7 +4,7 @@ import { useWayBack } from '@/app/hooks/useAfterClose';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { DepositReceivedSheet } from '@/app/components/quotes/DepositReceivedSheet';
 import { AnimatePresence, motion } from 'motion/react';
-import { AlertTriangle, Check, Copy, Edit2, MoreHorizontal, RotateCcw, Share2, Trash2, X } from '@/app/components/icons';
+import { AlertTriangle, Check, Copy, Edit2, MapPin, MoreHorizontal, RotateCcw, Share2, Trash2, X } from '@/app/components/icons';
 import { Quote, getEventTypeLabel } from '@/app/data/quotes';
 import { WeatherWidget } from '@/app/components/ui/WeatherWidget';
 import { useBand } from '@/lib/BandContext';
@@ -12,11 +12,12 @@ import { QuoteShareModal } from './QuoteShareModal';
 import { totalsForQuote, formatQuoteMoney, calculateDepositAmount, quoteDepositPercent } from '@/lib/services/quoteMath';
 import { parseLocalDate } from '@/lib/dates';
 import { currencySymbol } from '@/lib/currency';
-import { DotText } from '@/app/components/bw';
+import { FitText } from '@/app/components/bw/FitText';
+import { BigDate } from '@/app/components/strong/BigDate';
+import { Facts } from '@/app/components/strong/Facts';
 import { useRailOwnsChrome } from '@/lib/railActions';
 import { cn } from '@/app/components/ui/utils';
 import { AnchoredMenu } from '@/app/components/bw/AnchoredMenu';
-import { MetaLine } from '@/app/components/ui/MetaLine';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { Card, HeaderAction, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
@@ -209,16 +210,9 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   // 156: the status the list shows (an open quote past its date is Expired), never another one here.
   const shownStatus = shownQuoteStatus(quote.status, quote.validUntil);
   const statusLabel = STATUS_LABEL[shownStatus] || shownStatus;
-  const heroDay = hasDate ? String(eventDate!.getDate()).padStart(2, '0') : '--';
-  const heroMonth = hasDate ? dateName(eventDate!, { month: 'short' }).toUpperCase() : t('TBD');
-  const heroDateTime = [
-    hasDate
-      ? eventDate!.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric', ...(eventDate!.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) })
-      : t('Date TBD'),
-    clockRange(quote.eventTimeStart, quote.eventTimeEnd) || quote.eventTimeStart || '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const hours = clockRange(quote.eventTimeStart, quote.eventTimeEnd) || quote.eventTimeStart || '';
+  const client = quote.clientCompany || quote.clientName || t('Client TBD');
+  const placeName = quote.venueName || quote.venueCity || '';
 
   // Line items: stored line items first, otherwise the rows of the PDF and
   // the client's page (band fee, production, moments, extras, travel…).
@@ -281,6 +275,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
     quote.clientCompany ? { label: t('Company'), value: quote.clientCompany } : null,
     { label: t('Contact'), value: quote.clientName || t('Client TBD') },
     quote.clientEmail ? { label: t('Email'), value: quote.clientEmail } : null,
+    eventTypeLabel ? { label: t('Event type'), value: eventTypeLabel } : null,
     place ? { label: t('Venue'), value: place } : null,
     { label: t('Guests'), value: quote.guestCount ? `~${quote.guestCount}` : t('TBD') },
     {
@@ -391,9 +386,9 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         )}
       >
         {/* ═══ HERO (quote colour) ═══ */}
-        <header className="shrink-0 w-full bg-accent-quote text-accent-quote-foreground">
+        <header className="@container shrink-0 w-full bg-accent-quote text-accent-quote-foreground">
           <div
-            className="max-w-[640px] mx-auto w-full px-4 pb-14 flex flex-col gap-5"
+            className="max-w-[720px] mx-auto w-full px-4 pb-12 flex flex-col gap-3"
             style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
           >
             <div className="flex items-center justify-between gap-2 min-h-11 empty:hidden">
@@ -414,30 +409,38 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
               />
             </div>
 
-            <div className="flex items-start justify-between gap-3">
+            {/* As the gig's page: the day first, the name second, the rest facts to read. The day is said once. */}
+            <div className="flex flex-col gap-3 @min-[640px]:flex-row @min-[640px]:gap-8">
+              <div className="@min-[640px]:w-[270px] @min-[640px]:shrink-0" data-testid="quote-day">
+                <BigDate
+                  date={hasDate ? quote.eventDate : null}
+                  label={hasDate ? dateName(eventDate!, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) : t('Date TBD')}
+                  size={100}
+                />
+              </div>
               <div className="flex-1 min-w-0 flex flex-col gap-3">
-                {/* Facts are words: what it is, where it stands, the kind of event. */}
-                <MetaLine className="bw-label-sm" data-testid="quote-facts" text={[t('Quote'), statusLabel, eventTypeLabel].filter(Boolean).join(' · ')} />
-                <h1 className="bw-display-lg [overflow-wrap:anywhere]">{displayTitle}</h1>
+                <FitText as="h1" text={displayTitle} sizes={[28, 24, 21]} maxLines={2} wholeWords expandable className="bw-display" />
+                <div className="-mt-1" data-testid="quote-facts">
+                  <Facts className="bw-label-sm">
+                    {/* Said once: with no title of its own, the client's name is the title. */}
+                    {client !== displayTitle && <span className="min-w-0 [overflow-wrap:anywhere]">{client}</span>}
+                    <span>{t('Quote')}</span>
+                    <span>{statusLabel}</span>
+                  </Facts>
+                </div>
+                <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+                  <div className="flex-1 min-w-[150px] flex flex-col items-start gap-1.5">
+                    {placeName && (
+                      <span className="flex items-start gap-1.5 bw-label-md">
+                        <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden />
+                        <span className="min-w-0 [overflow-wrap:anywhere]">{placeName}</span>
+                      </span>
+                    )}
+                    {hours && <span className="bw-label-xs">{hours}</span>}
+                  </div>
+                  <span className="bw-h2 ml-auto max-w-full whitespace-nowrap" data-testid="quote-total">{money(displayTotal)}</span>
+                </div>
               </div>
-              <div
-                className="shrink-0 flex flex-col items-end gap-1.5"
-                style={{ '--dot-off': 'color-mix(in srgb, currentColor 18%, transparent)' } as React.CSSProperties}
-              >
-                <DotText text={heroDay} size={48} showGrid label={hasDate ? eventDate!.toDateString() : t('Date TBD')} />
-                <span className="bw-label-xs">{heroMonth}</span>
-              </div>
-            </div>
-
-            <div className="flex items-end justify-between gap-3">
-              <div className="flex-1 min-w-0 flex flex-col items-start gap-1.5">
-                {/* Said once: with no title of its own, the client's name is the title. */}
-                {(quote.clientCompany || quote.clientName) !== displayTitle && (
-                  <span className="bw-label-md max-w-full [overflow-wrap:anywhere]">{quote.clientCompany || quote.clientName || t('Client TBD')}</span>
-                )}
-                <MetaLine className="bw-label-sm max-w-full" text={heroDateTime} />
-              </div>
-              <span className="bw-h2 shrink-0 whitespace-nowrap" data-testid="quote-total">{money(displayTotal)}</span>
             </div>
           </div>
         </header>
