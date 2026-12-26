@@ -53,7 +53,8 @@ export const closingSign = (bar: ChartBar) =>
  * drawn by MusicSymbol: bar lines, repeats, endings, segno / coda, fermata,
  * time signature, the road map written on it ("D.C. al Coda", "3×", "Fine").
  */
-const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string }> = ({ bar, muted, line, cell }) => {
+const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string; changed?: boolean }> = ({ bar, muted, line, cell, changed }) => {
+  const tr = useT();
   const closing = closingSign(bar);
   const marks = textSymbols(bar.text);
   const top = !!(bar.ending || bar.segno || bar.coda || bar.fermata);
@@ -69,9 +70,11 @@ const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string 
         // Room above the chords for the signs over the bar (segno, coda, fermata, ending).
         top && 'pt-[1.15em]',
         closing && 'pr-0',
+        changed && 'bg-foreground/10',
       )}
       style={bar.span && bar.span > 1 ? { gridColumn: `span ${bar.span}` } : undefined}
     >
+      {changed && <span className="sr-only">{tr('Changed')}</span>}
       {bar.ending && (
         // Volta bracket over the ending's bar.
         <span aria-hidden className="absolute top-[0.1em] left-0 right-[0.3em] h-[0.9em] border-t-2 border-l-2 border-current opacity-70" />
@@ -131,6 +134,8 @@ export interface ChordChartProps {
   showSummary?: boolean;
   /** "What the symbols mean" under the chart (the symbol legend). */
   showLegend?: boolean;
+  /** Bars to mark as changed, by "section:bar" (mySongs/chartChanges.ts). Not with `page`. */
+  changed?: ReadonlySet<string>;
   /** The new song page's drawing (ChordChartPage). */
   page?: boolean;
   /** Names for the bars, when they are not "section:bar" (a chart written out in full). Only with `page`. */
@@ -146,7 +151,7 @@ export interface ChordChartProps {
  */
 export const ChordChartView: React.FC<ChordChartProps> = (props) => (props.page ? <ChordChartPage {...props} /> : <ChordChartPlain {...props} />);
 
-const ChordChartPlain: React.FC<ChordChartProps> = ({ chart: original, size, muted = 'text-muted-foreground', line = 'border-border', className, showSummary = true, showLegend = true }) => {
+const ChordChartPlain: React.FC<ChordChartProps> = ({ chart: original, size, muted = 'text-muted-foreground', line = 'border-border', className, showSummary = true, showLegend = true, changed }) => {
   const tr = useT();
   // Transposed for this reader (TransposeProvider), otherwise as saved.
   const { semitones } = useTranspose();
@@ -165,7 +170,7 @@ const ChordChartPlain: React.FC<ChordChartProps> = ({ chart: original, size, mut
           )}
           <div data-chart-grid className="grid grid-cols-4 gap-y-[0.5em]" style={{ containerType: 'inline-size' }}>
             {s.bars.map((b, j) => (
-              <Bar key={j} bar={b} muted={muted} line={line} cell={`${i}:${j}`} />
+              <Bar key={j} bar={b} muted={muted} line={line} cell={`${i}:${j}`} changed={changed?.has(`${i}:${j}`)} />
             ))}
           </div>
         </section>
