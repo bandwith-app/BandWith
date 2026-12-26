@@ -145,6 +145,24 @@ describe('an instrument taken inside a bar', () => {
         expect(pitches(eachBar(partXml(late, 'P1')!)[1])).toEqual(['D5', 'D5', 'A5', 'A5', 'A5', 'A5']);
         expect(form(late)[1]).toBe('C C');
       });
+      it('a chord written just before the change is of who plays from there, at the start of the bar and in the middle', () => {
+        const start = score(concert, (x) => x.chord(A) + x.turn + x.two + x.two);
+        expect(eachBar(partXml(start, 'P1')!).map(chordsIn)).toEqual([['D'], ['A'], []]);
+        expect(form(start)).toEqual(['C', 'C', '%']);
+        expect(eachBar(page(start)).map(chordsIn)).toEqual([['D'], ['A'], []]);
+        const mid = score(concert, (x) => x.chord(D) + x.one + x.chord(A) + x.turn + x.two);
+        expect(eachBar(partXml(mid, 'P1')!).map(chordsIn)).toEqual([['D'], ['D', 'A'], []]);
+        expect(form(mid)).toEqual(['C', 'C C', '%']);
+      });
+      it('a chord put a touch before its bar is still of that bar’s instrument', () => {
+        const early = (bars: string) => bars.replace('</harmony>', '<offset>-1</offset></harmony>');
+        const x = file([clarinet(key(concert ? 0 : 2)) + early(chord(D)) + notes(concert ? 'C5 C5' : 'D5 D5')], concert);
+        expect(chordsIn(partXml(x, 'P1')!)).toEqual(['D']);
+        expect(form(x)).toEqual(['C']);
+        const turn = score(concert, (y) => y.turn + early(y.chord(A)) + y.two + y.two);
+        expect(eachBar(partXml(turn, 'P1')!).map(chordsIn)).toEqual([['D'], ['A'], []]);
+        expect(form(turn)).toEqual(['C', 'C', '%']);
+      });
       it('a chord put later than its place in the file is of who plays then', () => {
         const x = score(concert, (y) => y.chord(D) + y.chord(A).replace('</harmony>', '<offset>2</offset></harmony>') + y.one + y.turn + y.two);
         expect(chordsIn(eachBar(partXml(x, 'P1')!)[1])).toEqual(['D', 'A']);
@@ -154,10 +172,14 @@ describe('an instrument taken inside a bar', () => {
   }
 
   it('the words of the song get the same chords', async () => {
-    const said = (n: string, w: string) => n.replace('</note>', `<lyric><syllabic>single</syllabic><text>${w}</text></lyric></note>`);
+    const said = (n: string, w: string) => n.replace(/<\/note>/g, `<lyric><syllabic>single</syllabic><text>${w}</text></lyric></note>`);
     const x = file([clarinet(key(2)) + chord('D') + said(notes('D5'), 'Slow') + alto(key(3)) + chord('A') + said(notes('A5'), 'tide')]);
     const { lyrics } = await parseMusicXmlSong(new TextEncoder().encode(x), 'tide.xml', { verse: 'Verse' });
     expect(lyrics).toBe('[C]Slow [C]tide');
+    // The chord written before the change at its same moment, and one put before the bar it opens.
+    const sung = async (bars: string[]) => (await parseMusicXmlSong(new TextEncoder().encode(file(bars)), 'tide.xml', { verse: 'Verse' })).lyrics;
+    expect(await sung([clarinet(key(2)) + chord('D') + said(notes('D5 D5'), 'Slow'), chord('A') + alto(key(3)) + said(notes('A5 A5'), 'tide')])).toBe('[C]Slow Slow [C]tide tide');
+    expect(await sung([clarinet(key(2)) + chord('D').replace('</harmony>', '<offset>-1</offset></harmony>') + said(notes('D5'), 'Slow')])).toBe('[C]Slow');
   });
 
   it('the engraver draws the new key and the new notes from there on', async () => {
