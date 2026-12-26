@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { AlertCircle, Check, Download, Link, Plus, ScrollText, Send, Share2, Trash2 } from '@/app/components/icons';
+import { AlertCircle, Check, Download, Link, Plus, ScrollText, Share2, Trash2 } from '@/app/components/icons';
 import { EditAction } from '@/app/components/event/parts';
 import { BwSheet, IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
@@ -422,29 +422,25 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
               {t('Try again')}
             </PillButton>
           )}
-          {isAdmin && !rider && !riderUnread && state.createAndShareRider && (
-            // Black: lime is the page's own button, at its bottom (ASPETTO, "What to do").
-            <PillButton size="sm" fullWidth={false} variant="dark" loading={busy === 'send'} disabled={!!busy} onClick={() => run('send', firstSendNow)}>
-              <Send className="w-4 h-4" />
-              {t('Send to the venue')}
-            </PillButton>
-          )}
           {isAdmin && !rider && !riderUnread && (
-            <PillButton size="sm" fullWidth={false} variant="outline" disabled={!!busy} loading={busy === 'create'} onClick={() => run('create', state.createRider)}>
+            // Black: lime is the page's own button, at its bottom (ASPETTO, "What to do").
+            <PillButton size="sm" fullWidth={false} variant="dark" disabled={!!busy} loading={busy === 'create'} onClick={() => run('create', state.createRider)}>
               <Plus className="w-4 h-4" />
               {t('CREATE RIDER')}
             </PillButton>
           )}
           {isAdmin && rider && (
-            <PillButton size="sm" fullWidth={false} variant="outline" loading={busy === 'link'} onClick={() => run('link', shareLinkNow)}>
+            <PillButton size="sm" fullWidth={false} variant={rider.sentAt || rider.answer || changed ? 'outline' : 'dark'} loading={busy === 'link'} onClick={() => run('link', shareLinkNow)}>
               <Share2 className="w-4 h-4" />
               {t('SHARE')}
             </PillButton>
           )}
-          <PillButton size="sm" fullWidth={false} variant="outline" loading={busy === 'pdf'} onClick={() => run('pdf', state.shareRiderPdf)}>
-            <Download className="w-4 h-4" />
-            {t('PDF')}
-          </PillButton>
+          {(rider || riderUnread) && (
+            <PillButton size="sm" fullWidth={false} variant="outline" loading={busy === 'pdf'} onClick={() => run('pdf', state.shareRiderPdf)}>
+              <Download className="w-4 h-4" />
+              {t('PDF')}
+            </PillButton>
+          )}
           </>
           )}
         </span>
@@ -471,26 +467,13 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
                   </PillButton>
                 )
               ) : (
-                <>
-                  {!draft && state.createAndShareRider && (
-                    <PillButton variant="primary" size="md" loading={busy === 'send'} disabled={!!busy} onClick={() => run('send', firstSendNow)}>
-                      <Send className="w-4 h-4" />
-                      {t('Send to the venue')}
-                    </PillButton>
-                  )}
-                  <PillButton
-                    variant={draft || !state.createAndShareRider ? 'primary' : 'outline'}
-                    size="md"
-                    loading={busy === 'create'}
-                    disabled={!!busy}
-                    onClick={() => run('create', state.createRider)}
-                  >
-                    <Plus className="w-4 h-4" />
-                    {t('CREATE RIDER')}
-                  </PillButton>
-                </>
+                // First the rider, then its link: one next step at a time.
+                <PillButton variant="primary" size="md" loading={busy === 'create'} disabled={!!busy} onClick={() => run('create', state.createRider)}>
+                  <Plus className="w-4 h-4" />
+                  {t('CREATE RIDER')}
+                </PillButton>
               ))}
-            {!draft && (
+            {!draft && (rider || riderUnread) && (
               <PillButton
                 variant={isAdmin ? 'outline' : 'dark'}
                 size="md"
@@ -513,13 +496,6 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     </>
   );
 
-  /** 2.0: nothing yet, to the venue's hands: the rider made, the stage saved, the link sent. */
-  async function firstSendNow() {
-    const res = await state.createAndShareRider?.();
-    if (res === 'copied') setNotice(t('Rider ready. Link copied. The venue sees it without an account.'));
-    else if (res === 'shared') setNotice(t('Rider ready. Link shared with the venue.'));
-    else if (res === 'cancelled') setNotice(t('Rider ready. Send it when you want.'));
-  }
   async function shareLinkNow() {
     // 259: changed after the venue agreed, the old link would show their old
     // answer: the new version goes out instead.

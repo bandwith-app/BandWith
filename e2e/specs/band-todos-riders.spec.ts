@@ -27,11 +27,11 @@ test('@smoke To-dos: one tap does it, one tap takes it back', async ({ app }) =>
   await expect(box).toHaveAttribute('aria-checked', 'false');
 });
 
-test('@smoke Riders & stage: the next gig without a rider opens ready to send', async ({ app }) => {
+test('@smoke Riders & stage: the next gig without a rider starts by making one', async ({ app }) => {
   await openRow(app, 'Riders & stage');
   await app.check('Riders & stage');
   await riders(app).getByRole('button', { name: app.t('Prepare the rider'), exact: true }).click();
-  await expect(app.page.getByRole('button', { name: app.t('Send to the venue'), exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(app.page.getByRole('button', { name: app.t('CREATE RIDER'), exact: true }).filter({ visible: true }).first()).toBeVisible();
   await app.check('the rider of the next gig');
 });
 

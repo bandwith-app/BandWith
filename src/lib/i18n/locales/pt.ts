@@ -8578,13 +8578,8 @@ const dict: Dictionary = {
 
   // 2.0: the Band page, gear, to-dos, riders, first arrival
   "Ask a band admin": "Peça a um admin da banda",
-  "Send to the venue": "Enviar ao local",
-  "Rider ready. Link copied. The venue sees it without an account.": "Rider pronto. Link copiado. O local vê sem conta.",
-  "Rider ready. Link shared with the venue.": "Rider pronto. Link compartilhado com o local.",
-  "Rider ready. Send it when you want.": "Rider pronto. Envie quando quiser.",
   "No gigs coming up. When there is one, what to take shows here.": "Nenhum show marcado. Quando houver um, o que levar aparece aqui.",
   "For the next gig": "Para o próximo show",
-  "Which gig": "Qual show",
   "No kit for this gig yet. The admins choose what goes.": "Ainda sem kit para este show. Os admins escolhem o que vai.",
   "Broken or missing": "Quebrado ou faltando",
   "Pending invites": "Convites pendentes",
