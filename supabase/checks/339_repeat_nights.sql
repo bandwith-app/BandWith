@@ -1,8 +1,8 @@
 -- Is 339 live, whole? Read only, changes nothing. Every row must be ok = true.
 --   npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/339_repeat_nights.sql
 SELECT 'its functions can''t be called by an app' AS what,
-       (SELECT count(*) = 3 AND NOT bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE') OR has_function_privilege('anon', p.oid, 'EXECUTE'))
-          FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('bw_339_lines', 'bw_event_night_from', 'bw_event_nights')) AS ok
+       (SELECT count(*) = 4 AND NOT bool_or(has_function_privilege('authenticated', p.oid, 'EXECUTE') OR has_function_privilege('anon', p.oid, 'EXECUTE'))
+          FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('bw_339_lines', 'bw_event_night_from', 'bw_event_nights', 'bw_live_pack_night_passed')) AS ok
 UNION ALL
 SELECT 'every changed line is in its live function: ' || string_agg(DISTINCT split_part(l.fn, '(', 1), ', '),
        bool_and(strpos(pg_get_functiondef(l.fn::regprocedure), l.now) > 0)
