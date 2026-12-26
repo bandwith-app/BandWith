@@ -23,6 +23,8 @@ describe('the band’s signs over a song', () => {
     expect(cues().sort()).toEqual(['Bass only', 'Stop', 'brushes · Hold'].sort());
     expect(document.querySelector('[data-line="0:1"]')!.textContent).toBe('Playing half of every song');
     expect(document.querySelector('[data-song-over]')!.className).toContain('pointer-events-none');
+    // The room made for a sign is there when it is measured, with Reduce Motion too (index.css).
+    expect(document.querySelector('[data-line="0:1"]')!.closest('[data-measured]')).toBe(document.querySelector('[data-song-over]')!.parentElement);
   });
   it('with a chart: its signs on the words it is played on, and how long the part nobody sings is', () => {
     draw({ chart });

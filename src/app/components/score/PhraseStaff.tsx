@@ -65,7 +65,7 @@ export const PhraseStaff: React.FC<{ xml: string; label: string; semitones?: num
     return () => { live = false; };
   }, [xml, look, semitones, zoom, min, grow, time]);
   return (
-    <div ref={root} data-staff={state} className={cn('relative min-w-0', className)}>
+    <div ref={root} data-measured data-staff={state} className={cn('relative min-w-0', className)}>
       <div ref={host} role="img" aria-label={label} className={cn('relative', !grow && 'overflow-hidden', state !== 'ready' && 'min-h-[40px]')} />
       {state === 'error' && <p role="alert" className="bw-body-sm">{t('These notes couldn’t be drawn.')}</p>}
     </div>

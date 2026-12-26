@@ -14,8 +14,10 @@
     scroll-behavior: auto !important;
   }
   /* A title that finds its own size takes it at once: over 0.01 ms it was still the
-     old one for a frame, and jumped (FitText, useWordFit). */
-  [data-fit-tier], [data-fit-tier] *, [data-word-fit], [data-word-fit] * {
+     old one for a frame, and jumped (FitText, useWordFit). So does what is measured right
+     after its room was changed (the signs over the words, a staff): measured too early, the
+     line and its sign moved at every frame, and never stopped. */
+  [data-fit-tier], [data-fit-tier] *, [data-word-fit], [data-word-fit] *, [data-measured], [data-measured] * {
     transition-property: none !important;
   }
 }
