@@ -2653,8 +2653,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const strongTabs = !!tab && !isPersonalGig && !isQuote;
   const strongGig = (detailTiles || strongTabs) && eventType === 'gig' && !laptopPose;
   // On its day the large thing is the time that comes next (GigDayCard), not the date.
-  // A rehearsal's page starts the same way.
-  const strongHero = (strongGig || (isRehearsal && !laptopPose)) && !dayView;
+  // A rehearsal's page and a gig not confirmed yet start the same way.
+  const strongHero = (strongGig || ((isRehearsal || isQuote) && !laptopPose)) && !dayView;
   // My answer to a rehearsal is a fact beside its hours, with Change (as "You're in" is on a gig); still to give, it is the bar.
   const answerBesideHours = strongHero && showRehearsalRsvp && !rehearsalPending && !sendingAnswer;
   const strongTitle = tab ? [40, 34, 28, 24, 21] : [28, 24, 21];
@@ -4135,7 +4135,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongTitle} maxLines={2} wholeWords expandable className="bw-display" />
                     <div className="-mt-1 flex flex-col items-start gap-1.5">
                       <Facts>{heroChips}</Facts>
-                      {isRehearsal && (
+                      {(isRehearsal || isQuote) && (
                         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 self-stretch @min-[640px]:justify-start">
                           {heroWhen}
                           {heroAnswer}

@@ -53,7 +53,7 @@ const orangesIn = (css: string): string[] => [
 describe('no orange among the elements', () => {
   it('the check itself sees an orange, and not the red, the lime or the warm grays', () => {
     expect(orangesIn('a{color:#FFB020} b{color:rgba(161, 92, 0, .5)}')).toHaveLength(2);
-    expect(orangesIn('a{color:#C41414} b{color:#D5FB46} c{color:#9A8878} /* #760 */')).toEqual([]);
+    expect(orangesIn('a{color:#C41414} b{color:#D5FB46} c{color:#858E9A} /* #760 */')).toEqual([]);
   });
 
   it('reads the whole app, its styles too', () => {
@@ -69,6 +69,20 @@ describe('no orange among the elements', () => {
   it('no orange written as a number', () => {
     const found = src.filter(({ path }) => !NOT_THE_APPS[path]).flatMap(({ path, text }) => orangesIn(text).map((c) => `${path}: ${c}`));
     expect(found).toEqual([]);
+  });
+
+  // The brown behind quotes and gigs not confirmed passed the test above, and the owner saw it as orange.
+  it('a quote and a gig not confirmed yet: a cool gray, its words at 4.5:1', () => {
+    const token = (name: string) => new RegExp(`--${name}: (#[0-9A-Fa-f]{6})`).exec(theme)![1];
+    const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+    const [r, g, b] = rgb(token('accent-quote'));
+    expect(b).toBeGreaterThan(r);
+    expect(b).toBeGreaterThanOrEqual(g);
+    const lum = (hex: string) => rgb(hex).map((c) => c / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+    expect((lum(token('accent-quote')) + 0.05) / (lum(token('accent-quote-fg')) + 0.05)).toBeGreaterThanOrEqual(4.5);
+    // Lighter than a gig that is past or called off: never the same gray.
+    expect((lum(token('accent-quote')) + 0.05) / (lum(token('accent-past')) + 0.05)).toBeGreaterThanOrEqual(1.8);
+    for (const { path, text } of src) expect(text, path).not.toMatch(/bg-accent-quote text-white/);
   });
 
   it('nothing tells itself apart by the warning color: it is the ink', () => {
