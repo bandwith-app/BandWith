@@ -14,6 +14,7 @@ interface Splash {
   /** The logo is finished and stands still. */
   still: boolean;
   open(): void;
+  loading(): void;
   hold(): void;
   release(): void;
   park(x: number, y: number, side: number): void;
@@ -71,6 +72,7 @@ export function splashAppMounted(): void {
 /** A page with nothing to show yet: the splash stays closed until the returned function is called. */
 export function splashWait(): () => void {
   waits += 1;
+  splash()?.loading();
   let over = false;
   return () => {
     if (over) return;

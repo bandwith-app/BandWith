@@ -93,11 +93,12 @@
         background: #050505; overflow: hidden; touch-action: none;
         -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
         /* Belt and braces: even if the script below stopped halfway, the app is
-           never covered for good. Not while the app lock holds it (data-held). */
+           never covered for good. Not while the app lock holds it (data-held) or the app
+           says it is loading (data-loading): the script has its own limit then. */
         animation: bw-splash-failsafe 0s linear 8s forwards;
       }
       #bw-splash[hidden] { display: none; }
-      #bw-splash[data-held] { animation: none; }
+      #bw-splash[data-held], #bw-splash[data-loading] { animation: none; }
       /* Parked: the app lock shows its choices under the logo, and its sheets over it. */
       #bw-splash[data-parked] { z-index: 0; }
       @keyframes bw-splash-failsafe { to { visibility: hidden; } }
@@ -397,9 +398,18 @@
         window.__bwSplash = {
           still: false,
           open: function () { wanted = true; tryOpen(); },
+          // The app is running and has nothing to show yet: the logo is better than an
+          // empty page, for 12 s at most (a list of bands that never comes).
+          loading: function () {
+            if (held || phase === 'dive') return;
+            overlay.setAttribute('data-loading', '');
+            wanted = false;
+            arm(12000);
+          },
           // The app lock: nothing opens, whatever happens, until release().
           hold: function () {
             held = true; wanted = false;
+            overlay.removeAttribute('data-loading');
             window.clearTimeout(cap4);
             overlay.setAttribute('data-held', '');
           },
@@ -433,7 +443,7 @@
             window.__bwSplash.still = true;
             window.dispatchEvent(new Event('bw:splash-still'));
           }, STILL);
-          arm(5000);
+          if (!cap4) arm(5000);
           tryOpen();
         }
         try {

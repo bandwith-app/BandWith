@@ -219,6 +219,25 @@ describe('launch splash timing', () => {
     expect(gone).toHaveBeenCalledTimes(1);
   });
 
+  it('a slow start keeps the logo up instead of an empty page, for 12 seconds at most', () => {
+    for (const loads of [true, false]) {
+      gone.mockClear();
+      laterToday();
+      resetSplashForTests();
+      launch();
+      vi.advanceTimersByTime(700);
+      const loaded = splashWait();
+      splashAppMounted();
+      vi.advanceTimersByTime(9000);
+      expect(gone).not.toHaveBeenCalled();
+      expect(frames.length).toBe(0);
+      if (loads) loaded();
+      vi.advanceTimersByTime(loads ? OPENING : 4500);
+      expect(gone).toHaveBeenCalledTimes(1);
+      frames = [];
+    }
+  });
+
   it('still lets the app in when frames never come', () => {
     vi.spyOn(window, 'requestAnimationFrame').mockImplementation(() => 0);
     launch();
@@ -326,7 +345,7 @@ describe('the unlock opens the app', () => {
 
   it('the page failsafe never uncovers a locked app', () => {
     expect(css).toMatch(/#bw-splash\s*\{[^}]*animation:\s*bw-splash-failsafe 0s linear 8s forwards/);
-    expect(css).toMatch(/#bw-splash\[data-held\]\s*\{[^}]*animation:\s*none/);
+    expect(css).toMatch(/#bw-splash\[data-held\], #bw-splash\[data-loading\]\s*\{[^}]*animation:\s*none/);
   });
 
   it('unlocked, but the app never gets ready: it opens anyway', () => {
@@ -335,7 +354,7 @@ describe('the unlock opens the app', () => {
     vi.advanceTimersByTime(20_000);
     release();
     splashWait();
-    vi.advanceTimersByTime(6000);
+    vi.advanceTimersByTime(14_000);
     expect(gone).toHaveBeenCalledTimes(1);
   });
 
