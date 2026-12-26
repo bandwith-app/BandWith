@@ -151,7 +151,7 @@ const business: AreaText = {
           title: "Voir qui est libre (admins)",
           items: [
             "Ouvre l’événement du devis dans le calendrier.",
-            "Sous **FORMATION**, chaque nom porte sa réponse sur la date : **DISPO**, **ABSENT** ou **SANS RÉPONSE**. Après la formation viennent les membres qui n’en font pas partie, avec **Pas dans la formation**.",
+            "Sous **FORMATION**, chaque nom porte sa réponse sur la date : **DISPO**, **PAS DISPO** ou **SANS RÉPONSE**. Après la formation viennent les membres qui n’en font pas partie, avec **Pas dans la formation**.",
             "La page du devis a à la place **Qui est libre**, comme un événement encore sans formation : les membres sont regroupés en **Libres ({count})**, **Indisponibles ({count})** et **Sans réponse ({count})**, et **Dans la formation** marque ceux que tu as mis sur le devis.",
             "Quelqu’un ne peut pas ? **Trouver un remplaçant** apparaît une fois le concert confirmé. Voir [[find-a-deputy]].",
           ],
@@ -226,7 +226,7 @@ const business: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Ouvre et modifie la grille tarifaire." },
-            { role: "member", text: "N’y a pas accès. S’il y arrive quand même, il voit **Accès admin requis** : « Seuls les admins du groupe peuvent voir et configurer les formules financières et logistiques de ce groupe. »" },
+            { role: "member", text: "N’y a pas accès. S’il y arrive quand même, il voit **Seulement les admins** : « Les prix et les devis sont gérés par les admins du groupe. »" },
           ],
         },
       ],
@@ -704,13 +704,13 @@ const business: AreaText = {
       related: ["create-a-contract", "send-a-contract", "contract-riders", "contract-statuses"],
       body: [
         { type: "p", text: "Sur l’accueil, touche **Contrats & docs** sous **Outils du groupe**, ou touche **Contrats & docs** dans la page **Groupe**." },
-        { type: "shot", id: "contracts-list", caption: "Contrats et documents : recherche, onglets, totaux et documents." },
+        { type: "shot", id: "contracts-list", caption: "Contrats et documents : recherche, onglets et documents dans leurs groupes." },
         {
           type: "list",
           items: [
             "**Rechercher des documents** par titre, client ou événement.",
             "Les onglets **Tout**, **Contrats** et **Fiches techniques**, chacun avec son compteur.",
-            "**Total docs**, **Signé** et **En attente** (brouillon, envoyé ou vu).",
+            "Les documents sont en trois groupes : **À toi** (à finir ou à envoyer), **En attente du client** et **OK**.",
             "Une carte par document dit en toutes lettres où il en est, avec le client, la date de l’événement et le concert lié. Ouvre-la pour les dates d’envoi, de consultation et de signature, ce qu’il faut faire ensuite, le document et un bouton lime pour cette étape ; **⋯** a ses actions.",
             "**Nouveau contrat** en bas ; dans l’onglet Fiches techniques, il devient **Nouvelle fiche technique**.",
           ],

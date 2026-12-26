@@ -1440,7 +1440,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Crée un concert (voir [[create-a-gig]]). Pour un concert existant, ouvre-le et utilise plutôt sa section **SETLIST**, qui fonctionne de la même façon.",
-            "Ouvre la section **Setlist et morceaux**.",
+            "Dans un nouveau concert, touche **Setlist** sous **À ajouter si besoin**.",
             "Pour partir d’une setlist enregistrée, touche **Partir d'une setlist enregistrée** et choisis-en une. Une fois qu’il y a des morceaux, le même bouton devient **Remplacer par une setlist enregistrée**.",
             "Pour ajouter des morceaux, touche **Ajouter morceaux**, coche-les, puis touche **Ajouter … morceaux**. Pour un morceau qui n’est pas encore dans la bibliothèque, saisis son titre et touche **+ Ajouter … comme nouveau morceau**.",
             "Pour un autre set, touche **Nouveau set** : **Ajouter morceaux** s’ouvre pour lui. Chaque set a son propre **Ajouter des morceaux au Set …** ; son bouton ••• le déplace ou le retire.",
@@ -1760,7 +1760,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Ouvre le Live sur le concert. Il s’ouvre sur le premier morceau, ou sur celui où tu étais si tu as fermé le Live ce soir : **Reprendre du début** ramène le groupe au premier. Ton bouton du milieu, en bas, indique **Play**.",
-            "Touche **Suivant** ou **Précédent**, ou fais glisser le morceau sur le côté, pour faire passer le groupe au morceau suivant ou précédent. Après un glissement, **Annuler : revenir à …** s’affiche pendant 3 secondes.",
+            "Touche **Suivant** ou **Précédent**, ou fais glisser le morceau sur le côté, pour faire passer le groupe au morceau suivant ou précédent. Après un glissement, **Groupe déplacé sur … · Annuler** s’affiche pendant 3 secondes.",
             "Touche **Play** pour lancer le morceau : chaque téléphone fait le décompte, puis suit le morceau à partir de la mesure 1. Le bouton devient **Arrêter** (voir [[count-in]] et [[follow-the-tempo]]).",
             "En répétition, le bouton devient **Pause**. Il arrête le morceau pour tout le monde, l’audio de la régie aussi, et laisse la ligne allumée : les membres lisent **En pause**. **Reprendre** donne le décompte au groupe et repart du début de cette mesure, écrite sous le bouton (« Refrain · Mesure 2 ») ; **Du début** repart de la mesure 1. Pour reprendre ailleurs, garde le doigt sur cette ligne et touche **Oui, d’ici**. Une section sur **Répéter** continue de se répéter après **Reprendre**. Un autre morceau, ou fermer Live, oublie la pause. En concert, il n’y a que **Arrêter**.",
             "Pour aller à n’importe quel morceau, touche le bandeau en haut pour ouvrir la setlist et touche le morceau (**Aller à …**).",

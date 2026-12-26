@@ -697,14 +697,14 @@ const basics: AreaText = {
           items: [
             "Touche la cloche en haut à droite de l’accueil. Les alertes (**Alertes**, **Activité et nouveautés**) s’ouvrent.",
             "Passe de **Tout** à **Non lues**. Les éléments non lus ont un point rouge. Ouvrir la cloche ne marque rien comme lu : quand tu ouvres un élément, il ne compte plus dans le nombre.",
-            "Les invitations de concert et les sondages de répétition auxquels tu n’as pas encore répondu restent en haut sous **En attente de ta réponse** tant que tu n’as pas répondu, même si tu les as déjà ouverts.",
+            "Les invitations de concert et les sondages de répétition auxquels tu n’as pas encore répondu restent en haut sous **À toi** tant que tu n’as pas répondu, même si tu les as déjà ouverts.",
             "Touche un élément. Une invitation de concert ouvre d’abord sa page de détail ; la plupart des autres ouvrent directement leur écran (un chat, un événement, un sondage, un devis). S’il s’agit d’une chose précise (une tâche, un morceau, une réponse à donner), cet endroit s’éclaire environ deux secondes. L’élément reste dans la cloche, mais plus comme non lu.",
             "Fais glisser un élément vers la gauche et touche **Supprimer** pour l’enlever.",
-            "Touche **Tout marquer lu** pour tout marquer comme lu, sauf ce qui attend encore ta réponse. Ou touche **Effacer**, puis **Tout effacer** : tout part sauf les invitations à des concerts et les sondages qui attendent encore ta réponse, et la liste dit ce qu’elle a fait, par exemple **Supprimées : 3. 2 attendent encore ta réponse.**",
+            "Touche **Tout marquer lu** pour tout marquer comme lu, sauf ce qui attend encore ta réponse. Ou touche **Effacer** à côté de la liste : tout part sauf les invitations à des concerts et les sondages qui attendent encore ta réponse, et un message dit combien, par exemple **Supprimées : 3.**, avec **Annuler**.",
           ],
         },
-        { type: "p", text: "La page de détail d’une invitation de concert montre les **Détails de l’événement** : date, **Horaires** (arrivée, balance, début), **Salle**, ton **Ton cachet** et tout **Conflit d’agenda** avec ton calendrier. Touche **Présent** pour répondre en un geste (si tu as un autre événement le même jour, la feuille de réponse s’ouvre d’abord), **Je ne peux pas** (la feuille de réponse s’ouvre avec ce choix déjà fait, pour ajouter une note avant d’envoyer) ou **Ajouter au calendrier**. Les sondages de répétition ont **Voter les dates**." },
-        { type: "note", tone: "warning", text: "**Effacer toutes les notifications ?** les retire définitivement de ta liste. C’est irréversible. Les invitations et sondages auxquels tu dois encore répondre restent." },
+        { type: "p", text: "La page de détail d’une invitation de concert montre les **Détails de l’événement** : date, **Horaires** (arrivée, balance, début), **Salle**, ton **Ton cachet** et tout **Conflit d’agenda** avec ton calendrier. Touche **Je viens** pour répondre en un geste (si tu as un autre événement le même jour, la feuille de réponse s’ouvre d’abord), **Je ne peux pas** (la feuille de réponse s’ouvre avec ce choix déjà fait, pour ajouter une note avant d’envoyer) ou **Ajouter au calendrier**. Les sondages de répétition ont **Voter les dates**." },
+        { type: "note", tone: "warning", text: "Une fois **Annuler** disparu, ce que tu as effacé quitte ta liste pour de bon. Les invitations et sondages auxquels tu dois encore répondre restent." },
         { type: "note", tone: "privacy", text: "Une invitation de concert montre seulement ton propre cachet et qui d’autre fait partie de la formation, jamais leurs cachets." },
         { type: "p", text: "Une notification d’un autre groupe demande d’abord s’il faut changer de groupe ([[several-bands]])." },
         {
@@ -1192,7 +1192,7 @@ const basics: AreaText = {
             { devices: ["phoneLand"], text: "Même mise en page qu’en portrait. Les écrans défilent d’un bloc quand le clavier laisse peu de place." },
             { devices: ["tablet"], text: "Liste et détail côte à côte ; les feuilles deviennent des cartes centrées ; la navigation est fixée : une barre à gauche en paysage, en bas en portrait." },
             { devices: ["duoClosed"], text: "Le rail latéral remplace la barre d’onglets ainsi que le Retour et la Recherche de chaque écran." },
-            { devices: ["duoBook"], text: "Listes sur la page de gauche, détails à droite ; une page de droite vide indique **Choisis un événement** ou **Choisis une discussion**, et sur l’accueil elle montre la prochaine date." },
+            { devices: ["duoBook"], text: "Listes sur la page de gauche, détails à droite ; tant que tu n’as rien ouvert, la page de droite indique **Les détails s’ouvrent de ce côté.**, et sur l’accueil elle montre la prochaine date." },
             { devices: ["duoLaptop"], text: "Le contenu à consulter d’un coup d’œil sur le Display, toutes les commandes sur le Deck, rien à cheval sur la charnière." },
             { devices: ["duoLand"], text: "Deux pages égales sur l’écran ouvert, comme le livre." },
             { devices: ["android"], text: "Retour suit les couches de l’app ; Retour sur l’accueil affiche **Touche encore pour quitter**." },
@@ -1275,7 +1275,7 @@ const basics: AreaText = {
       keywords: ["duo", "livre", "deux pages", "double écran", "étendu"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Ouvert comme un livre, l’app utilise les deux pages. Les listes restent sur la page de gauche et l’élément ouvert sur celle de droite. Sur l’accueil, la page de droite montre la prochaine date et ce qui a changé. Sur les autres écrans, tant que tu n’as rien ouvert, elle indique **Choisis un événement**, **Choisis une discussion** ou **Ton groupe, côte à côte**, avec **Les détails s’ouvrent de ce côté.**" },
+        { type: "p", text: "Ouvert comme un livre, l’app utilise les deux pages. Les listes restent sur la page de gauche et l’élément ouvert sur celle de droite. Sur l’accueil, la page de droite montre la prochaine date et ce qui a changé. Sur les autres écrans, tant que tu n’as rien ouvert, elle indique **Les détails s’ouvrent de ce côté.** ou, dans les discussions, **Touche une discussion pour la lire ici.**" },
         {
           type: "list",
           title: "Exemples",

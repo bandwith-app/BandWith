@@ -697,14 +697,14 @@ const basics: AreaText = {
           items: [
             "Tocca la campanella in alto a destra nella Home. Si aprono le notifiche (**In arrivo**, **Attività e aggiornamenti**).",
             "Passa da **Tutto** a **Non lette**. Le notifiche non lette hanno un pallino rosso. Aprire la campanella non segna nulla come letto: quando apri una notifica, esce dal numero.",
-            "Gli inviti ai gig e i sondaggi sulle prove a cui non hai ancora risposto restano in cima sotto **Da rispondere** finché non rispondi, anche se li hai già aperti.",
+            "Gli inviti ai gig e i sondaggi sulle prove a cui non hai ancora risposto restano in cima sotto **Tocca a te** finché non rispondi, anche se li hai già aperti.",
             "Tocca una notifica. Un invito a un gig apre prima la sua pagina di dettaglio; quasi tutte le altre aprono direttamente la loro schermata (una chat, un evento, un sondaggio, un preventivo). Se riguarda una cosa precisa (una cosa da fare, un brano, una risposta da dare), quel punto si illumina per circa due secondi. La notifica resta nella campanella, ma non più come non letta.",
             "Scorri una notifica verso sinistra e tocca **Elimina** per rimuoverla.",
-            "Tocca **Segna tutte lette** per segnare tutto come letto, tranne ciò che richiede ancora una tua risposta. Oppure tocca **Cancella** e poi **Svuota**: va via tutto tranne gli inviti ai gig e i sondaggi che aspettano ancora la tua risposta, e l’elenco dice cosa ha fatto, per esempio **Eliminate: 3. 2 aspettano ancora la tua risposta.**",
+            "Tocca **Segna tutte lette** per segnare tutto come letto, tranne ciò che richiede ancora una tua risposta. Oppure tocca **Cancella** accanto all’elenco: va via tutto tranne gli inviti ai gig e i sondaggi che aspettano ancora la tua risposta, e un messaggio dice quante, per esempio **Eliminate: 3.**, con **Annulla**.",
           ],
         },
         { type: "p", text: "La pagina di dettaglio di un invito a un gig mostra i **Dettagli evento**: data, **Orari** (carico, soundcheck, inizio), **Locale**, **Il tuo compenso** e un eventuale **Conflitto di calendario** con i tuoi impegni. Tocca **Ci sono** per rispondere con un tocco (se nello stesso giorno hai un altro evento, si apre prima il foglio della risposta), oppure **Non posso esserci** (si apre il foglio della risposta con quella scelta già fatta, per aggiungere una nota prima di inviare), oppure **Aggiungi al calendario**. I sondaggi sulle prove hanno **Vota le date**." },
-        { type: "note", tone: "warning", text: "**Cancellare tutte le notifiche?** le toglie dal tuo elenco per sempre. Non si può annullare. Inviti e sondaggi a cui devi ancora rispondere restano." },
+        { type: "note", tone: "warning", text: "Quando **Annulla** sparisce, quello che hai cancellato è fuori dal tuo elenco per sempre. Inviti e sondaggi a cui devi ancora rispondere restano." },
         { type: "note", tone: "privacy", text: "Un invito a un gig mostra solo il tuo compenso e chi altro c’è in formazione, mai i loro compensi." },
         { type: "p", text: "Una notifica da un’altra band ti chiede prima se vuoi cambiare band ([[several-bands]])." },
         {
@@ -1192,7 +1192,7 @@ const basics: AreaText = {
             { devices: ["phoneLand"], text: "Stesso layout del verticale. Le schermate scorrono come un blocco unico quando la tastiera lascia poco spazio." },
             { devices: ["tablet"], text: "Elenco e dettaglio affiancati; i fogli diventano schede centrate; la navigazione è ancorata: una barra a sinistra in orizzontale, in basso in verticale." },
             { devices: ["duoClosed"], text: "La barra laterale sostituisce la barra delle schede e Indietro e Cerca di ogni schermata." },
-            { devices: ["duoBook"], text: "Elenchi sulla pagina sinistra, dettagli a destra; la pagina destra vuota dice **Scegli un evento** o **Scegli una chat**, e nella Home mostra la prossima data." },
+            { devices: ["duoBook"], text: "Elenchi sulla pagina sinistra, dettagli a destra; finché non apri qualcosa la pagina destra dice **I dettagli si aprono su questo lato.**, e nella Home mostra la prossima data." },
             { devices: ["duoLaptop"], text: "I contenuti da guardare sul Display, tutti i comandi sul Deck, niente a cavallo della piega." },
             { devices: ["duoLand"], text: "Due pagine uguali su tutto il display aperto, come a libro." },
             { devices: ["android"], text: "Indietro segue i livelli dell’app; Indietro nella Home chiede **Tocca di nuovo per uscire**." },
@@ -1275,7 +1275,7 @@ const basics: AreaText = {
       keywords: ["duo", "libro", "due pagine", "doppio schermo", "esteso"],
       related: ["device-differences", "duo-closed", "duo-landscape"],
       body: [
-        { type: "p", text: "Aperta come un libro, l’app usa entrambe le pagine. Gli elenchi restano sulla pagina sinistra e l’elemento che apri è a destra. Nella Home la pagina destra mostra la prossima data e cosa è cambiato. Nelle altre schermate, finché non apri qualcosa, dice **Scegli un evento**, **Scegli una chat** o **La tua band, fianco a fianco**, con **I dettagli si aprono su questo lato.**" },
+        { type: "p", text: "Aperta come un libro, l’app usa entrambe le pagine. Gli elenchi restano sulla pagina sinistra e l’elemento che apri è a destra. Nella Home la pagina destra mostra la prossima data e cosa è cambiato. Nelle altre schermate, finché non apri qualcosa, dice **I dettagli si aprono su questo lato.** o, in Chat, **Tocca una chat per leggerla qui.**" },
         {
           type: "list",
           title: "Esempi",

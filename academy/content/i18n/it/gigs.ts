@@ -313,7 +313,7 @@ const gigs: AreaText = {
           items: [
             "**Inizio** e **Fine** delimitano lo show. Un orario di fine prima dell’inizio significa che lo show va oltre la mezzanotte: dalle 21:00 alle 02:00 è un unico gig che finisce la mattina dopo.",
             "Un gig resta in arrivo finché il suo giorno non è finito o, dopo mezzanotte, finché lo show non finisce davvero: nella Home, nell’elenco del Calendario e nella sua pagina. L’archivio degli eventi passati va per data.",
-            "**Carico (facolt.)** e **Soundcheck (facolt.)** sono orari di ritrovo. Compaiono sul gig come **CARICO** e **SOUNDCHECK**, sulla scheda Home del membro e in Live. Niente viene inventato: un orario che nessuno ha impostato dice **Da def.**.",
+            "**Carico (facolt.)** e **Soundcheck (facolt.)** sono orari di ritrovo. Compaiono sul gig come **Carico** e **Soundcheck**, sulla scheda Home del membro e in Live. Niente viene inventato: un orario che nessuno ha impostato dice **Da def.**.",
           ],
         },
         {
@@ -321,7 +321,7 @@ const gigs: AreaText = {
           title: "Locale",
           items: [
             "Scrivi in **Locale / luogo** e scegli un suggerimento: basta un tocco, anche con la tastiera aperta. Un luogo con un nome compila il locale e la via; un indirizzo semplice diventa il locale stesso. Vengono compilati anche città, regione, CAP e paese.",
-            "Sul gig, il nome del locale è un link: toccalo (o tocca **MAPPA**) per aprirlo nella tua app di mappe. **Logistica e note** ha **Copia** per l’indirizzo completo e **Mappe**.",
+            "Sul gig, il nome del locale è un link: toccalo (o tocca **MAPPA**) per aprirlo nella tua app di mappe. **Note** ha **Copia** per l’indirizzo completo e **Mappe**.",
             "Lascia il locale vuoto o scegli **Da def.** quando non lo sai ancora: la scheda avvisa allora **Manca il locale**.",
           ],
         },
@@ -1362,7 +1362,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Rispondi con un tocco",
           items: [
-            "Nella Home, in **Tocca a te**, o nella posta in arrivo (la campanella), in **Da rispondere**: tocca **Ci sono** o **Non posso** sulla riga del gig.",
+            "Nella Home o nella posta in arrivo (la campanella), in **Tocca a te**: tocca **Ci sono** o **Non posso** sulla riga del gig.",
             "La tua risposta compare lì, con **Annulla** e **Aggiungi una nota** per gli admin.",
           ],
         },
@@ -1522,7 +1522,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Rispondere",
           items: [
-            "In **Ci sarai?** il sostituto risponde **Ci sono**, **Non so ancora** o **Non posso**, con un eventuale messaggio alla band. La pagina che si apre dal link ha le stesse tre risposte.",
+            "In **Ci sei?** il sostituto risponde **Ci sono**, **Non so ancora** o **Non posso**, con un eventuale messaggio alla band. La pagina che si apre dal link ha le stesse tre risposte.",
             "Lo stato diventa allora **Il posto è tuo**, **Confermerai più avanti** o **Hai detto che non puoi**. **Cambia risposta** gli permette di cambiarla.",
             "Se in seguito la band cambia data, orari o locale, la richiesta mostra **Qualcosa è cambiato** con i valori vecchi e nuovi, e chiede **Va ancora bene**. Anche il sostituto viene avvisato: con un push nell’app, o con un’email se non ha un account.",
             "Il giorno prima del gig, un sostituto che ha detto sì riceve un promemoria con carico, orario di inizio e luogo (via email se non ha un account).",

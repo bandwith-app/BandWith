@@ -296,7 +296,7 @@ export const liveV2Texts: AreaText['articles'] = [
         rows: [
           {
             role: "admin",
-            text: "Cada passo move a banda toda. Depois de um deslize, **Desfazer: voltar para …** aparece por 3 segundos: toque para trazer a banda de volta para a música de antes. Enquanto a banda toca uma música, ou a música está em pausa, o pedal passa pelas seções dela (veja [[live-v2-lead-a-song]]).",
+            text: "Cada passo move a banda toda. Depois de um deslize, **Banda movida para … · Desfazer** aparece por 3 segundos: toque para trazer a banda de volta para a música de antes. Enquanto a banda toca uma música, ou a música está em pausa, o pedal passa pelas seções dela (veja [[live-v2-lead-a-song]]).",
           },
           { role: "member", text: "Um passo é uma olhada em outra música: a sua tela volta sozinha para a música do líder (veja [[live-v2-follow-the-leader]])." },
         ],

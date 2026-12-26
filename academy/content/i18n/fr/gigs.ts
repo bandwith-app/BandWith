@@ -39,7 +39,7 @@ const gigs: AreaText = {
           items: [
             "Le jour, le titre, les horaires et le lieu, et ce que c’est : **CONCERT**, **RÉPÉTITION**, **DEVIS**, **PERSO**, ou un brouillon que toi seul vois.",
             "Ta réponse : **Tu viens**, ou **Répondre** quand le groupe attend encore. Puis combien sont là, par exemple 5 sur 5.",
-            "Une date à laquelle tu as dit non reste dans la liste, en gris, avec **Tu ne peux pas venir** et **Je peux venir**. Voir [[drop-out-of-a-gig]].",
+            "Une date à laquelle tu as dit non reste dans la liste, en gris, avec **Tu ne viens pas** et **Je peux venir**. Voir [[drop-out-of-a-gig]].",
             "**Infos manquantes** quand il manque encore quelque chose, comme la salle ou le cachet. Touche-le pour voir la liste ; les admins touchent une ligne pour la compléter.",
             "Avec deux groupes ou plus, le nom du groupe avec sa couleur, sur les jours aussi. Un admin choisit la couleur dans les détails du groupe ([[band-logo-and-details]]).",
             "Une répétition récurrente et une résidence tiennent sur une ligne, avec la prochaine date et les suivantes. **Synchro** veut dire enregistré hors ligne et pas encore envoyé. Voir [[live-updates-and-offline]].",
@@ -313,7 +313,7 @@ const gigs: AreaText = {
           items: [
             "**Début** et **Fin** encadrent le concert. Une heure de fin plus tôt que le début signifie que le concert dépasse minuit : de 21:00 à 02:00, c’est un seul concert qui finit le lendemain matin.",
             "Un concert reste à venir jusqu’à la fin de sa journée ou, après minuit, jusqu’à la vraie fin du concert : sur l’accueil, dans la liste du calendrier et sur sa propre page. Les archives des événements suivent la date.",
-            "**Arrivée (facult.)** et **Balance (facult.)** sont des heures de rendez-vous. Elles apparaissent sur le concert comme **ARRIVÉE** et **BALANCE**, sur la carte d’accueil du membre et dans le Live. Rien n’est inventé : une heure que personne n’a fixée indique **À déf.**.",
+            "**Arrivée (facult.)** et **Balance (facult.)** sont des heures de rendez-vous. Elles apparaissent sur le concert comme **Arrivée** et **Balance**, sur la carte d’accueil du membre et dans le Live. Rien n’est inventé : une heure que personne n’a fixée indique **À déf.**.",
           ],
         },
         {
@@ -321,7 +321,7 @@ const gigs: AreaText = {
           title: "Salle",
           items: [
             "Tape dans **Salle / lieu** et choisis une suggestion : un seul toucher suffit, même avec le clavier ouvert. Un lieu nommé remplit la salle et sa rue ; une simple adresse devient la salle elle-même. La ville, la région, le code postal et le pays sont remplis aussi.",
-            "Sur le concert, le nom de la salle est un lien : touche-le (ou **CARTE**) pour l’ouvrir dans ton app de cartes. **Logistique & notes** a **Copier** pour l’adresse complète et **Plans**.",
+            "Sur le concert, le nom de la salle est un lien : touche-le (ou **CARTE**) pour l’ouvrir dans ton app de cartes. **Notes** a **Copier** pour l’adresse complète et **Plans**.",
             "Laisse la salle vide ou choisis **À déf.** quand tu ne la connais pas encore : la carte signale alors **Salle manquante**.",
           ],
         },
@@ -1362,7 +1362,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Réponds en un geste",
           items: [
-            "Sur l’accueil, dans **À toi**, ou dans les alertes (la cloche), dans **En attente de ta réponse** : touche **Je viens** ou **Je ne peux pas** sur la ligne du concert.",
+            "Sur l’accueil ou dans les alertes (la cloche), dans **À toi** : touche **Je viens** ou **Je ne peux pas** sur la ligne du concert.",
             "Ta réponse s’affiche à sa place, avec **Annuler** et **Ajouter une note** pour les admins.",
           ],
         },
@@ -1382,7 +1382,7 @@ const gigs: AreaText = {
           items: [
             "Un oui met le concert dans ton calendrier avec **Tu viens** et prévient les admins du groupe.",
             "Si tu as dit que tu ne pouvais pas et que le concert change de date, sa notification montre le nouveau jour et l’ancien (« Avant : … ») : touche **Je peux jouer** pour dire oui d’une seule touche, ou **Toujours pas**.",
-            "Si tu refuses, la date reste dans ton Calendrier, en gris, avec **Tu ne peux pas venir** et **Je peux venir**, au cas où ça change. Si tu ne l’avais pas encore accepté, les admins reçoivent un avis calme **Refusé** disant que tu ne peux pas venir, avec ta note. Si tu avais dit Présent, ils sont prévenus que tu t’es retiré et qu’il faut un remplaçant.",
+            "Si tu refuses, la date reste dans ton Calendrier, en gris, avec **Tu ne viens pas** et **Je peux venir**, au cas où ça change. Si tu ne l’avais pas encore accepté, les admins reçoivent un avis calme **Refusé** disant que tu ne peux pas venir, avec ta note. Si tu avais dit Je viens, ils sont prévenus que tu t’es retiré et qu’il faut un remplaçant.",
           ],
         },
         { type: "note", tone: "privacy", text: "L’invitation montre seulement ton propre cachet, ou « à discuter ». La liste de la formation montre les noms, les instruments et les réponses, jamais le cachet de quiconque." },
@@ -1406,7 +1406,7 @@ const gigs: AreaText = {
             "À **Tu te retires ?**, touche **Confirmer**, ou **Annuler** pour rester.",
           ],
         },
-        { type: "p", text: "Tu vois **Tu t’es retiré de cet événement.** La date reste dans ton Calendrier, en gris, avec **Tu ne peux pas venir** : elle ne compte plus parmi tes dates. Chaque admin actif du groupe reçoit une notification indiquant que tu t’es retiré et qu’il faut un remplaçant. S’ils ne peuvent pas être prévenus tout de suite (sans réseau, par exemple), tu vois **Ta réponse est enregistrée. Emma n’a pas encore reçu l’avis.** avec **Réessayer** ; l’app le renvoie aussi quand tu retrouves du réseau." },
+        { type: "p", text: "Tu vois **Tu t’es retiré de cet événement.** La date reste dans ton Calendrier, en gris, avec **Tu ne viens pas** : elle ne compte plus parmi tes dates. Chaque admin actif du groupe reçoit une notification indiquant que tu t’es retiré et qu’il faut un remplaçant. S’ils ne peuvent pas être prévenus tout de suite (sans réseau, par exemple), tu vois **Ta réponse est enregistrée. Emma n’a pas encore reçu l’avis.** avec **Réessayer** ; l’app le renvoie aussi quand tu retrouves du réseau." },
         { type: "note", tone: "tip", text: "Tu peux jouer finalement ? Ouvre **Calendrier** et touche **Je peux venir** sur cette date : les admins du groupe sont prévenus. Si un remplaçant joue déjà à ta place, touche la date pour écrire à l’admin. Une fois la date passée, il n’y a plus rien à changer." },
         { type: "p", text: "**Me retirer de ce concert** apparaît dans **Options** une fois ta propre réponse chargée. Avec une connexion faible, tu vois **Impossible de charger ta réponse. Vérifie ta connexion.**" },
       ],
@@ -1522,7 +1522,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Répondre",
           items: [
-            "Dans **Tu seras là ?**, le remplaçant répond **Je viens**, **Pas encore sûr** ou **Je ne peux pas**, avec un message au groupe facultatif. La page qui s’ouvre depuis le lien a les trois mêmes réponses.",
+            "Dans **Tu viens ?**, le remplaçant répond **Je viens**, **Pas encore sûr** ou **Je ne peux pas**, avec un message au groupe facultatif. La page qui s’ouvre depuis le lien a les trois mêmes réponses.",
             "L’état indique ensuite **La place est à toi**, **Tu confirmeras plus tard** ou **Tu as dit que tu ne pouvais pas**. **Modifier ta réponse** permet de la changer.",
             "Si le groupe change ensuite la date, les horaires ou la salle, la demande affiche **Quelque chose a changé** avec les anciennes et nouvelles valeurs, et propose **Toujours OK**. Le remplaçant est prévenu aussi : un push dans l’app, ou un email sans compte.",
             "La veille du concert, un remplaçant qui a dit oui reçoit un rappel avec l’installation, l’heure de début et le lieu (par email sans compte).",
@@ -1680,7 +1680,7 @@ const gigs: AreaText = {
             ["Un musicien est ajouté pendant une modification", "Ce musicien", "Une invitation de concert. Push."],
             ["Un musicien accepte", "Chaque admin actif du groupe", "Concert confirmé par ce musicien."],
             ["Un musicien refuse une invitation qu’il n’avait jamais acceptée", "Chaque admin actif du groupe", "**Refusé** : il ne peut pas venir, avec la date et sa note."],
-            ["Un musicien qui avait dit Présent se retire", "Chaque admin actif du groupe", "Il s’est retiré ; il faut un remplaçant. Push."],
+            ["Un musicien qui avait dit Je viens se retire", "Chaque admin actif du groupe", "Il s’est retiré ; il faut un remplaçant. Push."],
             ["La date change", "Ceux de la formation qui avaient dit oui ou peut-être (pas toi)", "« Nouvelle date » : tu es toujours disponible ? Leur réponse repasse à « sans réponse ». Push."],
             ["Seule l’heure de début bouge, le même jour", "Ceux de la formation qui avaient dit oui ou peut-être (pas toi)", "« Nouvel horaire : Rooftop Session », avec « C’était à 20:00 · maintenant à 21:00 ». La question cite l’ancien horaire : tu es toujours disponible ? Leur réponse repasse à « sans réponse ». Push."],
             ["La date ou l’heure de début change", "Ceux qui avaient refusé", "La nouvelle date, et de le dire au groupe si elle leur convient. Push."],
@@ -1761,7 +1761,7 @@ const gigs: AreaText = {
   faq: [
     { q: "Pourquoi je ne peux pas créer de concert ?", a: "Seuls les admins du groupe créent des concerts. En tant que membre, tu peux noter un concert perso ou proposer une répétition depuis **Créer**.", roles: ["member"] },
     { q: "Les membres voient-ils combien le groupe est payé ?", a: "Non. Les membres ne voient que leur propre cachet. Le cachet du groupe, le client, l’acompte et les cachets des autres musiciens n’arrivent jamais dans leur app.", roles: ["admin", "member"] },
-    { q: "Pourquoi un concert a disparu de mon calendrier ?", a: "Un admin t’a retiré de la formation ou a supprimé le concert. Un concert redevenu devis quitte aussi les calendriers des membres. Un concert que tu as refusé ne disparaît pas : il reste dans la liste en gris, avec **Tu ne peux pas venir**. S’il est annulé après ton refus, il s’en va aussi.", roles: ["member"] },
+    { q: "Pourquoi un concert a disparu de mon calendrier ?", a: "Un admin t’a retiré de la formation ou a supprimé le concert. Un concert redevenu devis quitte aussi les calendriers des membres. Un concert que tu as refusé ne disparaît pas : il reste dans la liste en gris, avec **Tu ne viens pas**. S’il est annulé après ton refus, il s’en va aussi.", roles: ["member"] },
     { q: "Mon concert finit à 2 h. Va-t-il passer dans les concerts passés à minuit ?", a: "Non. Un concert dont l’heure de fin est plus tôt que le début dépasse minuit et reste à venir sur l’accueil, dans la liste du calendrier et sur sa propre page jusqu’à la fin du concert. Seules les archives des événements suivent la date." },
     { q: "Comment confirmer la date avant d’avoir fixé le cachet ?", a: "Dans un nouveau concert, touche **Qui joue** et active **Cachet à définir**. Le concert est confirmé et les invitations disent que le cachet est à discuter. Fixe les cachets plus tard avec le crayon de la carte du cachet (**Modifier le cachet**).", roles: ["admin"] },
     { q: "Puis-je dupliquer un concert ?", a: "Pas pour l’instant. Crée un nouveau concert et charge la même setlist depuis **Partir d'une setlist enregistrée** et les mêmes tâches depuis une liste, sous **Ou utilise une liste**. Pour garder les tâches du premier concert comme liste, touche **Enregistrer comme liste** sur sa page.", roles: ["admin"] },

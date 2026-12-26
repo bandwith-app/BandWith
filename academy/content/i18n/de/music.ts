@@ -1440,7 +1440,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Leg einen Gig an (siehe [[create-a-gig]]). Bei einem bestehenden Gig öffnest du ihn und nutzt stattdessen seinen Bereich **SETLIST**, der genauso funktioniert.",
-            "Öffne den Bereich **Setlist & Songs**.",
+            "Tippe bei einem neuen Gig auf **Setlist** unter **Nur wenn du es brauchst**.",
             "Um mit einer gespeicherten Setlist zu starten, tippe auf **Mit einer gespeicherten Setlist starten** und wähle eine aus. Sobald Songs drin sind, heißt derselbe Button **Durch eine gespeicherte Setlist ersetzen**.",
             "Um Songs hinzuzufügen, tippe auf **Songs hinzufügen**, hake sie an und tippe dann auf **… Songs hinzufügen**. Ein Song, der noch nicht in der Bibliothek ist: Gib seinen Titel ein und tippe auf **+ … als neuen Song hinzufügen**.",
             "Für ein weiteres Set tippst du auf **Neues Set**: **Songs hinzufügen** öffnet sich dafür. Jedes Set hat sein eigenes **Songs zu Set … hinzufügen**; sein Button ••• verschiebt oder entfernt es.",
@@ -1760,7 +1760,7 @@ const music: AreaText = {
           type: "steps",
           items: [
             "Öffne Live beim Gig. Es öffnet sich auf dem ersten Song, oder auf dem Song, bei dem du warst, wenn du Live heute Abend geschlossen hast: **Von vorn beginnen** bringt die Band zum ersten zurück. Deine mittlere Taste unten zeigt **Play**.",
-            "Tippe auf **Weiter** oder **Zurück** oder wisch seitlich über den Song, um die Band zum nächsten oder vorigen Song zu bringen. Nach einem Wischen erscheint 3 Sekunden lang **Rückgängig: zurück zu …**.",
+            "Tippe auf **Weiter** oder **Zurück** oder wisch seitlich über den Song, um die Band zum nächsten oder vorigen Song zu bringen. Nach einem Wischen erscheint 3 Sekunden lang **Band zu … bewegt · Rückgängig**.",
             "Tippe auf **Play**, um den Song zu starten: Jedes Handy zählt ein und folgt dann dem Song ab Takt 1. Die Taste wird zu **Stopp** (siehe [[count-in]] und [[follow-the-tempo]]).",
             "In der Probe wird die Taste stattdessen zu **Pause**. Sie hält den Song für alle an, auch das Audio der Regie, und lässt die Zeile leuchten: Mitglieder lesen **Pausiert**. **Fortsetzen** zählt die Band ein und macht am Anfang dieses Takts weiter, der unter der Taste steht („Refrain · Takt 2“); **Von vorn** beginnt wieder bei Takt 1. Um an einer anderen Stelle weiterzumachen, halte diese Zeile gedrückt und tippe auf **Ja, von hier**. Ein Teil auf **Wiederholen** wiederholt sich nach **Fortsetzen** weiter. Ein anderer Song oder das Schließen von Live vergisst die Pause. Beim Gig gibt es nur **Stopp**.",
             "Um zu einem beliebigen Song zu springen, tippe auf die Leiste oben, um die Setlist zu öffnen, und tippe auf den Song (**Zu … wechseln**).",

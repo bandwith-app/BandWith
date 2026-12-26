@@ -313,7 +313,7 @@ const gigs: AreaText = {
           items: [
             "**Beginn** und **Ende** rahmen die Show ein. Liegt das Ende vor dem Beginn, geht die Show über Mitternacht: 21:00 bis 02:00 ist ein Gig, der am nächsten Morgen endet.",
             "Ein Gig bleibt anstehend, bis sein Tag vorbei ist, oder bei Shows über Mitternacht, bis die Show wirklich endet: auf Start, in der Liste im Kalender und auf seiner eigenen Seite. Das Archiv vergangener Termine richtet sich nach dem Datum.",
-            "**Load-in (optional)** und **Soundcheck (optional)** sind Treffzeiten. Sie erscheinen im Gig als **LOAD-IN** und **SOUNDCHECK**, auf der Startkarte der Mitglieder und in Live. Nichts wird erfunden: Eine Zeit, die niemand festgelegt hat, zeigt **Offen**.",
+            "**Load-in (optional)** und **Soundcheck (optional)** sind Treffzeiten. Sie erscheinen im Gig als **Load-in** und **Soundcheck**, auf der Startkarte der Mitglieder und in Live. Nichts wird erfunden: Eine Zeit, die niemand festgelegt hat, zeigt **Offen**.",
           ],
         },
         {
@@ -321,7 +321,7 @@ const gigs: AreaText = {
           title: "Location",
           items: [
             "Tippe in **Location / Ort** und wähle einen Vorschlag: Ein Tipp genügt, auch bei offener Tastatur. Ein benannter Ort füllt Location und Straße aus; eine reine Adresse wird selbst zur Location. Stadt, Region, Postleitzahl und Land werden ebenfalls eingetragen.",
-            "Im Gig ist der Name der Location ein Link: Tippe darauf (oder auf **KARTE**), um ihn in deiner Karten-App zu öffnen. **Logistik & Notizen** hat **Kopieren** für die vollständige Adresse und **Karten**.",
+            "Im Gig ist der Name der Location ein Link: Tippe darauf (oder auf **KARTE**), um ihn in deiner Karten-App zu öffnen. **Notizen** hat **Kopieren** für die vollständige Adresse und **Karten**.",
             "Lass die Location leer oder wähle **Offen**, wenn du sie noch nicht kennst: Die Karte warnt dann mit **Location fehlt**.",
           ],
         },
@@ -1357,7 +1357,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Mit einem Tipp antworten",
           items: [
-            "Auf Start unter **Du bist dran** oder im Posteingang (der Glocke) unter **Wartet auf deine Antwort**: Tippe direkt in der Zeile des Gigs auf **Bin dabei** oder **Ich kann nicht**.",
+            "Auf Start oder im Posteingang (der Glocke) unter **Du bist dran**: Tippe direkt in der Zeile des Gigs auf **Bin dabei** oder **Ich kann nicht**.",
             "Deine Antwort steht an derselben Stelle, mit **Rückgängig** und **Notiz hinzufügen** für die Admins.",
           ],
         },

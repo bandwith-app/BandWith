@@ -322,7 +322,7 @@ const gigs: AreaModule = {
           items: [
             '**Start time** and **End time** frame the show. An end time earlier than the start means the show runs past midnight: 9 PM to 2 AM is one gig that ends the next morning.',
             'A gig stays upcoming until its day is over, or, past midnight, until the show really ends: on Home, in the Calendar list and on its own page. The past events archive goes by the date.',
-            '**Load-in (optional)** and **Soundcheck (optional)** are call times. They appear on the gig as **LOAD IN** and **SOUNDCHECK**, on the member’s Home card and in Live. Nothing is invented: a time nobody set reads **TBD**.',
+            '**Load-in (optional)** and **Soundcheck (optional)** are call times. They appear on the gig as **Load-in** and **Soundcheck**, on the member’s Home card and in Live. Nothing is invented: a time nobody set reads **TBD**.',
           ],
         },
         {
@@ -330,7 +330,7 @@ const gigs: AreaModule = {
           title: 'Venue',
           items: [
             'Type in **Venue / location** and pick a suggestion: one tap is enough, even with the keyboard up. A named place fills in the venue and its street; a plain address becomes the venue itself. The city, region, postcode and country are filled in too.',
-            'On the gig, the venue name is a link: tap it (or **MAP**) to open it in your maps app. **Logistics & notes** has **Copy** for the full address and **Maps**.',
+            'On the gig, the venue name is a link: tap it (or **MAP**) to open it in your maps app. **Notes** has **Copy** for the full address and **Maps**.',
             'Leave the venue empty or pick **TBD** when you don’t know it yet: the card then warns **Missing venue**.',
           ],
         },
@@ -1371,7 +1371,7 @@ const gigs: AreaModule = {
           type: 'steps',
           title: 'Answer in one tap',
           items: [
-            'On Home, under **Your turn**, or in the inbox (the bell), under **Needs your answer**: tap **I\'m in** or **I can\'t** right on the gig’s row.',
+            'On Home or in the inbox (the bell), under **Your turn**: tap **I\'m in** or **I can\'t** right on the gig’s row.',
             'Your answer shows in its place, with **Undo** and **Add a note** for the admins.',
           ],
         },
