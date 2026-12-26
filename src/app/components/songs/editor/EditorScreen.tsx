@@ -41,6 +41,7 @@ import { useBars } from './useBars';
 import { useDraftSteps } from './useDraftSteps';
 import { useKeptFocus } from './useKeptFocus';
 import { useWordsBox } from './useWordsBox';
+import { keepEngraver } from '@/lib/score/engraver';
 import { ChordsOrSigns, LostChords, lostText, PutBack, SectionChords, WordSigns, WordsBar, WordsTools } from './WordsTools';
 
 /*
@@ -142,6 +143,8 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     if (!canPeek) setPeek(false);
   }, [canPeek]);
   const { draft, loaded, dirty, persist } = edit;
+  // A phrase can be written here also when the signal goes meanwhile.
+  React.useEffect(() => void keepEngraver(), []);
   const [tab, setTab] = React.useState<EditorTab>(() => placeOf(step).tab);
   const [opened, setOpened] = React.useState(() => toolsOpen || !!placeOf(step).more);
   const [tempoOpen, setTempoOpen] = React.useState(() => wide || !!placeOf(step).tempo);

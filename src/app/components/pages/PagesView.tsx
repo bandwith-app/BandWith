@@ -223,7 +223,7 @@ export const PagesView: React.FC<{
   return (
     <div ref={root} data-pages data-testid="score-pages" className={cn('w-full flex flex-col gap-3', className)}>
       {(quiet || outside) && (
-        <div className="bw-body-sm text-muted-foreground flex flex-wrap items-center gap-x-4">
+        <div className="-my-2 bw-body-sm text-muted-foreground flex flex-wrap items-center gap-x-4">
           {quiet && <span>{t('These pages stay still while it plays.')}</span>}
           {quiet && still?.onPlace && (
             <button type="button" onClick={still.onPlace} className={LINK}>
@@ -232,7 +232,7 @@ export const PagesView: React.FC<{
           )}
           {outside && (
             <button type="button" onClick={outside.open} className={LINK}>
-              {t('Open the score')}
+              {t('Open PDF')}
             </button>
           )}
         </div>

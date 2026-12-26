@@ -43,6 +43,7 @@ import type { RehearsalNote } from './rehearsalNotes';
 import { fetchStageKey, forgetStageKeys, stageBleAvailable } from './stageBleNative';
 import { forgetSignedMemory } from './stageSignedMemory';
 import { onDeviceAccountChange } from './deviceAccount';
+import { hasStaff, keepEngraver } from './score/engraver';
 import { dropScores, keepScores } from './score/store';
 import { keepPages } from './pages/store';
 
@@ -1093,6 +1094,9 @@ async function refreshOnce(args: RefreshArgs, ticket: Ticket): Promise<LivePack 
     // The scores on paper (336): the pages added to them, and in a browser their first file.
     if (!(await keepPages(args.userId, list.flatMap((s) => (s.songId ? [{ songId: s.songId, chart: s.score }] : [])), mayScores).catch(() => false))) complete = false;
   }
+
+  // A phrase is in the chart, kept with the song: in a browser, what draws it too.
+  if (canWrite(ticket) && hasStaff(list.map((s) => s.chart)) && !(await keepEngraver())) complete = false;
 
   // A newer request or "Delete all" meanwhile: nothing more is fetched; what came down is left over.
   if (!canWrite(ticket)) {

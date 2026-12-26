@@ -83,6 +83,8 @@ interface EventsViewProps {
   rawEvents?: EventData[];
   /** Dates I said no to (lib/declinedDates): shown quiet, never counted or colored. */
   declinedEvents?: EventData[];
+  /** The same in every band and of every type: what the search looks in, as `rawEvents` is. */
+  saidNoTo?: EventData[];
   /** Change my mind about one of them (the caller asks first whether my place is taken). */
   onChangeMind?: (event: EventData) => void;
   /** The one being asked about. */
@@ -199,7 +201,7 @@ const tagLabel = (tag: string): string => {
     case 'CANCELLED': return t('CANCELED');
     case 'SENT': return t('SENT');
     case 'VIEWED': return t('VIEWED');
-    case 'NEGOTIATING': return t('NEGOTIATING');
+    case 'NEGOTIATING': return t('DISCUSSING');
     case 'ARCHIVED': return t('ARCHIVED');
     case 'ACCEPTED': return t('ACCEPTED');
     case 'DECLINED': return t('DECLINED');
@@ -365,6 +367,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   onBandPillClick = () => {},
   allEvents,
   declinedEvents = NO_EVENTS,
+  saidNoTo = NO_EVENTS,
   onChangeMind,
   changingMind,
   onUndoAnswer,
@@ -623,7 +626,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
   const autocompleteResults = useMemo(() => {
     const query = eventSearch.trim().toLowerCase();
-    if (!query) return { upcomingMatches: [], pastMatches: [], totalCount: 0 };
+    if (!query) return { upcomingMatches: [], pastMatches: [], saidNo: new Set<EventData>(), totalCount: 0 };
 
     // The caller passes the events this user may see (lib/eventVisibility).
     const pool = rawEvents && rawEvents.length > 0 ? rawEvents : filteredAllEvents;
@@ -655,6 +658,18 @@ export const EventsView: React.FC<EventsViewProps> = ({
       }
     });
 
+    // A date to come I said no to is in the list: the search finds it too, and says so.
+    const saidNo = new Set<EventData>();
+    for (const e of saidNoTo) {
+      const key = String(e.eventId || e.id);
+      const next = (e as any).is_recurring ? (occurrenceOn(e as any, null, todayStr) as EventData | null) : e;
+      if (!next || seen.has(key) || (normalizeDateStr(next.date) || '') < todayStr) continue;
+      if (![e.title, e.location, e.venueName, e.venueAddress, e.venueCity].some((v) => (v || '').toLowerCase().includes(query))) continue;
+      seen.add(key);
+      saidNo.add(next);
+      matches.push(next);
+    }
+
     const upcomingMatches: EventData[] = [];
     const pastMatches: EventData[] = [];
 
@@ -675,9 +690,10 @@ export const EventsView: React.FC<EventsViewProps> = ({
     return {
       upcomingMatches,
       pastMatches,
+      saidNo,
       totalCount: upcomingMatches.length + pastMatches.length,
     };
-  }, [eventSearch, rawEvents, filteredAllEvents, isAdmin, adminOfBand, todayStr]);
+  }, [eventSearch, rawEvents, filteredAllEvents, isAdmin, adminOfBand, todayStr, saidNoTo]);
 
   const { upcomingEvents, pastEvents } = useMemo(() => {
     const past: EventData[] = [];
@@ -1300,7 +1316,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 <span className="truncate">{cadence}</span>
               </Fact>
             ) : event.seriesId ? (
-              <Fact data-residency-mark title={t('Residency')}>
+              <Fact data-residency-mark className="pointer-events-auto" title={t('Residency')}>
                 <Repeat className="w-2.5 h-2.5 shrink-0" aria-hidden />
                 <span className="sr-only">{t('Residency')}</span>
               </Fact>
@@ -2094,13 +2110,14 @@ export const EventsView: React.FC<EventsViewProps> = ({
                         {results.map((ev) => {
                           const evPast = isPastEv(ev);
                           const kind = calendarKind(ev, evPast);
+                          const saidNo = autocompleteResults.saidNo.has(ev);
                           const norm = normalizeDateStr(ev.date);
                           const d = norm ? parseLocalDate(norm) : null;
                           const valid = d && !isNaN(d.getTime());
                           const badge = getPrimaryBadge(ev);
                           const typeWord = badge === 'GIG' && !ev.band_id ? t('Personal') : badge === 'GIG' ? t('Gig') : badge === 'REHEARSAL' ? t('Rehearsal') : badge === 'QUOTE' ? t('Quote') : badge === 'CANCELLED' ? t('CANCELED') : t('Draft');
                           const sub = badge === 'QUOTE' ? ev.quoteStatus : evPast && badge === 'GIG' ? ev.paymentStatus : undefined;
-                          const over = [evPast && badge !== 'CANCELLED' ? t('Past') : typeWord, sub ? String(sub).charAt(0).toUpperCase() + String(sub).slice(1) : null].filter(Boolean).join(' · ');
+                          const over = [evPast && badge !== 'CANCELLED' ? t('Past') : typeWord, sub ? String(sub).charAt(0).toUpperCase() + String(sub).slice(1) : null, saidNo ? t("You can't make it") : null].filter(Boolean).join(' · ');
                           const meta = [ev.location?.split(',')[0] || ev.clientName, ev.time ? formatEventTime(ev.time) : null].filter(Boolean).join(' · ');
                           const value = feeTextOf(ev);
                           return (
@@ -2120,7 +2137,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                               >
                                 <span
                                   className="w-[52px] h-14 rounded-full flex flex-col items-center justify-center shrink-0"
-                                  style={{ backgroundColor: `var(--accent-${kind})`, color: `var(--accent-${kind}-fg)` }}
+                                  style={saidNo ? { backgroundColor: 'var(--muted)' } : { backgroundColor: `var(--accent-${kind})`, color: `var(--accent-${kind}-fg)` }}
                                 >
                                   <span className="bw-num">{valid ? String(d!.getDate()).padStart(2, '0') : '–'}</span>
                                   <span className="bw-label-xs">{valid ? dateName(d!, { month: 'short' }) : t('TBD')}</span>

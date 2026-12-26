@@ -32,7 +32,9 @@ async function readOne(picked: File): Promise<PickedFile> {
     open.close();
     return { file, count: open.count, w: open.w, h: open.h };
   } catch (e) {
-    throw new UserError((e as Error).message === 'password' ? t('“{name}” has a password. Save a copy without it and add that.', { name: picked.name }) : t('Couldn’t open “{name}”.', { name: picked.name }));
+    const why = (e as Error).message;
+    if (why === 'missing') throw new UserError(t('Couldn’t open “{name}”. Try again when you’re online.', { name: picked.name }));
+    throw new UserError(why === 'password' ? t('“{name}” has a password. Save a copy without it and add that.', { name: picked.name }) : t('Couldn’t open “{name}”.', { name: picked.name }));
   }
 }
 

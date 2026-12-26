@@ -114,6 +114,17 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     expect(deck()!.querySelector('[data-v2-now-next] [aria-label^="Now:"]')).toHaveAttribute('aria-label', `Now: ${lit}`);
   });
 
+  it('the big chords are in the key of the words above, when the setlist moves the key', () => {
+    tabletop();
+    const inD = [{ ...songs[0], key: 'D', ownKey: 'C' }, songs[1]];
+    const ui = (head: PlayheadState | null) => <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={inD} bandId="band-1" live={controls(head)} onClose={vi.fn()} />;
+    const { rerender } = render(ui(null));
+    expect(deck()!.querySelector('[data-v2-now-next]')).toHaveTextContent('First chordD');
+    rerender(ui(playing(2_500)));
+    expect(display()!.querySelector('[data-follow-chord="now"] .bw-chord')).toHaveTextContent('D');
+    expect(deck()!.querySelector('[data-v2-now-next] [aria-label^="Now:"]')).toHaveAttribute('aria-label', 'Now: D');
+  });
+
   it('the next song is read from the floor: large, whole, always just over the transport', () => {
     tabletop();
     const { rerender } = render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(null)} onClose={vi.fn()} />);

@@ -170,7 +170,7 @@ describe('tryStyles', () => {
     const { readFileSync } = (await import(/* @vite-ignore */ fs)) as { readFileSync: (p: string, enc: 'utf8') => string };
     const css = readFileSync(`${(globalThis as unknown as { process: { cwd: () => string } }).process.cwd()}/src/styles/index.css`, 'utf8');
     const reduce = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
-    expect(reduce.slice(0, reduce.indexOf('\n}'))).toMatch(/\[data-fit-tier\][^{]*\[data-word-fit\][^{]*\{\s*transition-property: none !important;/);
+    expect(reduce.slice(0, reduce.indexOf('\n}'))).toMatch(/\[data-fit-tier\][^{]*\[data-word-fit\][^{]*\[data-measured\], \[data-measured\] \*[^{]*\{\s*transition-property: none !important;/);
   });
 });
 

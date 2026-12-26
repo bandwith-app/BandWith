@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, renderHook } from '@testing-library/react';
 
 const m = vi.hoisted(() => ({ native: true, cellular: false, change: null as null | (() => void), choice: { auto: false, wifiOnly: false }, refresh: vi.fn(async () => true),
-  keep: vi.fn(async (_u: string, _b: string, _may: () => boolean) => true), kept: true }));
+  keep: vi.fn(async (_u: string, _b: string, _may: () => boolean) => true), kept: true, staff: vi.fn(async () => true) }));
 vi.mock('@capacitor/core', () => ({ Capacitor: { isNativePlatform: () => m.native } }));
 vi.mock('@/lib/appResume', () => ({ onAppResume: () => () => {} }));
 vi.mock('@/lib/livePackConsent', () => ({ LIVE_PACK_CHOICE_EVENT: 'x', readChoice: () => m.choice, waitsForWifi: () => m.choice.wifiOnly && m.cellular }));
 vi.mock('@/lib/offline/repertoire', () => ({ refreshKeptRepertoire: m.refresh }));
-vi.mock('@/lib/score/ahead', () => ({ keepRepertoireScores: m.keep, scoresKeptSince: () => () => m.kept }));
+vi.mock('@/lib/score/ahead', () => ({ keepRepertoireScores: m.keep, keepRepertoireStaff: m.staff, scoresKeptSince: () => () => m.kept }));
 vi.mock('@/lib/connection', () => ({ onConnectionChange: (fn: () => void) => ((m.change = fn), () => undefined) }));
 import { useRepertoirePrefetch } from '../useRepertoirePrefetch';
 
@@ -16,6 +16,7 @@ beforeEach(() => {
   Object.assign(m, { native: true, cellular: false, choice: { auto: false, wifiOnly: false } });
   m.refresh.mockReset().mockResolvedValue(true);
   m.kept = true;
+  m.staff.mockClear();
   m.keep.mockReset().mockResolvedValue(true);
 });
 afterEach(() => {
@@ -70,6 +71,8 @@ describe('songs and setlists kept on the phone by themselves (partner, Dec 23)',
     await vi.advanceTimersByTimeAsync(1000);
     expect(m.refresh.mock.calls).toEqual([['me', 'band-a'], ['me', 'band-b']]);
     expect(m.keep).not.toHaveBeenCalled();
+    // With what draws their phrases: the apps carry it inside.
+    expect(m.staff.mock.calls).toEqual([['me', 'band-a'], ['me', 'band-b']]);
   });
   it('in a browser asked to save data: nothing by itself', async () => {
     m.native = false;

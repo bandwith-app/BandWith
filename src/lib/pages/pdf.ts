@@ -11,8 +11,25 @@ export type PdfDoc = PDFDocumentProxy;
 
 const dataUrl = (dir: string) => new URL(`${import.meta.env.BASE_URL}pdfjs/${dir}/`, window.location.href).href;
 
-/** Throws an error named PasswordException for one with a password. `close` cancels what is being drawn and frees its memory. */
+let reader: Promise<unknown> | null = null;
+/**
+ * Its worker, read once before pdf.js asks for it: with no signal and none kept, pdf.js would fail and remember it
+ * until the app is opened again. Kept by the browser with the app once read (sw/shellWorker.ts), for a venue with no signal.
+ */
+export const warmPdf = (): Promise<unknown> =>
+  (reader ??= fetch(workerUrl)
+    .then((r) => {
+      if (!r.ok) throw new Error('missing');
+      return r.arrayBuffer();
+    })
+    .catch(() => {
+      reader = null;
+      throw new Error('missing');
+    }));
+
+/** Throws 'missing' when pdf.js itself isn't here, an error named PasswordException for one with a password. `close` cancels what is being drawn and frees its memory. */
 export async function openPdf(bytes: ArrayBuffer): Promise<{ doc: PdfDoc; close: () => void }> {
+  await warmPdf();
   const options = {
     data: new Uint8Array(bytes),
     isEvalSupported: false,
@@ -24,6 +41,3 @@ export async function openPdf(bytes: ArrayBuffer): Promise<{ doc: PdfDoc; close:
   const task = getDocument(options);
   return { doc: await task.promise, close: () => void task.destroy() };
 }
-
-/** Its worker too, for a venue with no signal: the browser keeps it with the app once read (sw/shellWorker.ts). */
-export const warmPdf = (): Promise<unknown> => fetch(workerUrl);

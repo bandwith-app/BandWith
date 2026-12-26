@@ -14,8 +14,10 @@
     scroll-behavior: auto !important;
   }
   /* A title that finds its own size takes it at once: over 0.01 ms it was still the
-     old one for a frame, and jumped (FitText, useWordFit). */
-  [data-fit-tier], [data-fit-tier] *, [data-word-fit], [data-word-fit] * {
+     old one for a frame, and jumped (FitText, useWordFit). So does what is measured right
+     after its room was changed (the signs over the words, a staff): measured too early, the
+     line and its sign moved at every frame, and never stopped. */
+  [data-fit-tier], [data-fit-tier] *, [data-word-fit], [data-word-fit] *, [data-measured], [data-measured] * {
     transition-property: none !important;
   }
 }
@@ -568,13 +570,10 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   min-height: var(--bw-deck-top);
   margin-bottom: 0;
 }
-/* What is brought into view (a button reached by keyboard, a notification's row) stops between the header and
-   the Deck's bar, not under one of them. */
+/* A field brought into view (tapped, or reached with Tab) stops on the Deck,
+   under that header and over the answers pinned at the bottom (Sub gigs). */
 :root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-fold-form.overflow-y-auto {
-  scroll-padding-top: calc(var(--bw-deck-top) + 8px);
-}
-:root[data-bw-rail-host][data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-pane-detail.bw-fold-form.overflow-y-auto {
-  scroll-padding-bottom: calc(var(--content-bottom-clearance) + 8px);
+  scroll-padding: calc(var(--bw-deck-top) + 8px) 0 88px;
 }
 /* The layer already keeps its bottom clear of the Deck bar (above). */
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-fold-form > :last-child {

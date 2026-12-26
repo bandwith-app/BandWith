@@ -118,9 +118,10 @@ export async function openEventHere(app: App, title: string) {
   await expectEventOpen(app, title);
 }
 
-/** The in-app Back of the top layer. */
+/** The in-app Back of the top layer ("Back, offline" while it carries the no-signal mark). */
 export async function back(app: App) {
-  await app.page.getByRole('button', { name: app.t('Back'), exact: true }).last().click();
+  const name = app.t('Back');
+  await app.page.getByRole('button', { name: new RegExp(`^(${escapeRe(name)}|${escapeRe(app.t('{name}, offline', { name }))})$`) }).last().click();
   await app.settle();
 }
 

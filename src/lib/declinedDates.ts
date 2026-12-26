@@ -1,7 +1,7 @@
 /**
  * App 2.0 · Calendar: the coming dates I said no to. They are shown there and
- * only there, quiet, with a way to change my mind. Every other place that
- * lists or counts my dates (Home, search, notices, conflicts, offline packs,
+ * only there (its list, its month, its search), quiet, with a way to change my
+ * mind. Every other place that lists or counts my dates (Home, notices, conflicts, offline packs,
  * busy days) goes on leaving them out: lib/eventVisibility is unchanged.
  */
 import { matchesBandFilter, type BandFilter } from '@/lib/bandFilter';

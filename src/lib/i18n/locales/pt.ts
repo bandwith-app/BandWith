@@ -519,7 +519,7 @@ const dict: Dictionary = {
   "DRAFT": "RASCUNHO",
   "SENT": "ENVIADO",
   "VIEWED": "VISTO",
-  "NEGOTIATING": "EM NEGOCIAÇÃO",
+  "DISCUSSING": "EM CONVERSA",
   "ARCHIVED": "ARQUIVADO",
   "ACCEPTED": "ACEITO",
   "DECLINED": "RECUSADO",
@@ -3390,6 +3390,7 @@ const dict: Dictionary = {
   "Continue editing": "Continuar editando",
   "No date yet": "Sem data ainda",
   "No venue yet": "Sem local ainda",
+  "No venue": "Sem local",
   "Saved {time}": "Salvo {time}",
   "Choose band": "Escolha a banda",
   "Pick the band this rehearsal proposal is for.": "Escolha a banda desta proposta de ensaio.",
@@ -9224,6 +9225,7 @@ const dict: Dictionary = {
   "This device can’t open “{name}”: it is a HEIC photo. Save it as JPEG and try again.": "Este dispositivo não consegue abrir “{name}”: é uma foto HEIC. Salve como JPEG e tente de novo.",
   "“{name}” has a password. Save a copy without it and add that.": "“{name}” tem senha. Salve uma cópia sem ela e adicione essa.",
   "Couldn’t open “{name}”.": "Não foi possível abrir “{name}”.",
+  "Couldn’t open “{name}”. Try again when you’re online.": "Não foi possível abrir “{name}”. Tente de novo quando estiver online.",
   "A song holds {max} pages. Take some out, or add fewer.": "Uma música comporta {max} páginas. Remova algumas ou adicione menos.",
   "The connection stopped at file {n} of {total}. Nothing was changed, your pages are still here: save again when you’re back online.": "A conexão caiu no arquivo {n} de {total}. Nada mudou e suas páginas ainda estão aqui: salve de novo quando voltar a ficar online.",
   "The connection stopped. Nothing was changed, your pages are still here: save again when you’re back online.": "A conexão caiu. Nada mudou e suas páginas ainda estão aqui: salve de novo quando voltar a ficar online.",
@@ -9270,6 +9272,13 @@ const dict: Dictionary = {
   "The lineup of {title} wasn’t told. Write to them.": "A formação de {title} não foi avisada. Escreva para eles.",
   "The lineup wasn’t told. Write to them.": "A formação não foi avisada. Escreva para eles.",
   "The gig is confirmed, but its lineup wasn’t told. Open the gig to try again.": "O show está confirmado, mas a formação não foi avisada. Abra o show para tentar de novo.",
+  "Ask the band: {title}": "Perguntar à banda: {title}",
+  "Ask the band about rehearsal dates": "Perguntar à banda sobre datas de ensaio",
+  "The band wasn’t asked about the rehearsal dates. Write to them.": "A banda não foi perguntada sobre as datas de ensaio. Escreva para eles.",
+  "Your rehearsal wasn’t created. Try again.": "Seu ensaio não foi criado. Tente de novo.",
+  "No signal. The other to-dos load by themselves when it’s back.": "Sem sinal. As outras tarefas carregam sozinhas quando ele voltar.",
+  "{name} can't make it": "{name} não pode ir",
+  "{count} can't make it": "{count} não podem ir",
 };
 
 export default dict;

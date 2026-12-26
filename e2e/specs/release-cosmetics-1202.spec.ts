@@ -13,6 +13,11 @@ import { openHubPage } from '../support/hub';
  */
 
 test('@smoke Contracts: the list scrolls under the pinned New contract', async ({ app }) => {
+  // More documents than fit.
+  await app.editDb((db) => {
+    const like = db.contracts[0];
+    for (let i = 1; i <= 6; i += 1) db.contracts.push({ ...like, id: `10001799-0000-4000-8000-00000000090${i}`, title: `Fall gala ${i} agreement`, event_id: null, view_token: null });
+  });
   await openHubPage(app, 'Contracts & docs');
   const cta = app.page.locator('.bw-sticky-cta').filter({ visible: true }).getByRole('button', { name: app.t('New contract'), exact: true });
   // Tablets keep the primary in the rail: nothing pinned over the list there.

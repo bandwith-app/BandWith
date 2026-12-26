@@ -15,6 +15,7 @@ import type { OwingClient } from '@/lib/moneyOverview';
 import { askWord } from '@/app/components/money/useAskClient';
 import type { ContextTone } from '@/app/components/bw/Screen';
 import { HomeLabel, ROW_TITLE } from './HomeLabel';
+import { FIND_SUB } from '@/app/components/event/EventSpots';
 import { MetaLine } from '@/app/components/ui/MetaLine';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 import { AnswerPair, type AskKind } from '@/app/components/answers/AnswerPair';
@@ -351,6 +352,18 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         action: h.onExtendSeries ? t('Extend') : t('Open', { context: 'verb' }),
         onAction: () => (h.onExtendSeries ? h.onExtendSeries(item.eventId) : h.onOpenEvent(item.eventId)),
       };
+    case 'out': {
+      const [one] = item.people;
+      return {
+        icon: <Users />,
+        title: item.event.title || t('Untitled Event'),
+        kind: item.people.length > 1 ? t("{count} can't make it", { count: item.people.length }) : one.me ? t("You can't make it") : t("{name} can't make it", { name: one.name.split(' ')[0] }),
+        meta: shortDate(item.event.date),
+        tone: eventTone(item.event.type),
+        action: t('Find a sub', { context: 'button' }),
+        onAction: () => openAt(item.event.id, { kind: 'lineup', id: one.userId, parts: [FIND_SUB] }, () => h.onOpenEvent(item.event.id, item.event.date ?? undefined)),
+      };
+    }
     case 'lineup':
       return {
         icon: <Users />,
@@ -438,6 +451,7 @@ type Lead = { day: string } | null;
 const leadOf = (item: TurnItem): Lead => {
   switch (item.kind) {
     case 'rsvp':
+    case 'out':
     case 'lineup':
       return item.event.date ? { day: item.event.date } : null;
     case 'todo': {
@@ -534,7 +548,7 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
   // Large only when it has a day or an amount to be large with.
   const lead = strong ? leadOf(item) : null;
   const large = !!strong && !calm && first && (!!lead || !!amountOf(item));
-  // The payout's button has three words: beside the amount, under the name.
+  // The payout's button has three words: beside the amount, under the name; under the amount too where that has no room (German at 360).
   const under = strong && !large && item.kind === 'payout' && isAdmin;
   const meta = withoutDay(row.meta, lead);
   const head = large ? <FirstHead item={item} row={row} lead={lead} /> : <RowHead row={strong ? { ...row, meta: under ? '' : meta } : row} lead={lead} />;
@@ -569,13 +583,13 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
     );
   }
   return (
-    <li {...card} className={cn('flex flex-wrap items-center gap-x-3 min-h-[72px]', strong ? 'px-5' : 'px-4', large ? 'py-5' : 'py-3', under && 'pb-2.5', under ? 'gap-y-1' : large ? 'gap-y-4' : 'gap-y-3')} data-turn={item.kind}>
+    <li {...card} className={cn('flex flex-wrap items-center gap-x-3 min-h-[72px]', strong ? 'px-5' : 'px-4', large ? 'py-5' : 'py-3', under && 'pb-2.5', under ? 'gap-y-2' : large ? 'gap-y-4' : 'gap-y-3')} data-turn={item.kind}>
       {/* As wide as the longest word at least: with large text the button goes under, instead of splitting it. */}
       {/* The payout's button has three words: on a phone it goes under the amount, not beside a name cut in two. */}
       <span className={cn('grow shrink min-w-0 max-w-full flex items-center gap-3', item.kind === 'payout' && isAdmin && !strong ? 'basis-[17rem]' : large || under ? 'basis-full' : 'basis-[min-content]')}>
         {head}
       </span>
-      {under && <MetaLine text={meta} className="flex-1 min-w-0 ml-14 bw-label-sm text-muted-foreground" />}
+      {under && <MetaLine text={meta} className="flex-[1_1_calc(7rem*var(--bw-text-scale,1))] min-w-0 ml-14 bw-label-sm text-muted-foreground" />}
       <button
         type="button"
         data-card-primary

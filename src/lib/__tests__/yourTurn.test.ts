@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { possibleGigs, yourTurn, type YourTurnInput } from '../yourTurn';
+import { coveredKey, possibleGigs, yourTurn, type YourTurnInput } from '../yourTurn';
 
 /**
  * Part U (U2.1): Home's "Your turn" merges what waits on the person into one
@@ -26,6 +26,20 @@ const gig = (id: string, date: string, extra: Record<string, unknown> = {}) => (
 });
 
 describe('yourTurn', () => {
+  it('somebody can\'t make a gig, however far off: the admin\'s turn until a sub says yes (journeys, Dec 26)', () => {
+    const lineups = { far: [{ name: 'Me', userId: ME, status: 'confirmed' }, { name: 'Gian Ferro', userId: 'u2', status: 'declined' }, { name: 'Marta Cole', userId: 'u3', status: 'confirmed' }] };
+    const events = [gig('far', '2027-03-23')];
+    const covered = new Set<string>();
+    expect(yourTurn(base({ events, lineups, covered }))).toMatchObject([{ kind: 'out', event: { id: 'far', date: '2027-03-23' }, people: [{ userId: 'u2', name: 'Gian Ferro', me: false }] }]);
+    expect(yourTurn(base({ events, lineups, covered: new Set([coveredKey('far', 'u2')]) }))).toEqual([]);
+    // Not read yet whether there is a sub, or not an admin: nobody is said to be missing.
+    expect(yourTurn(base({ events, lineups }))).toEqual([]);
+    expect(yourTurn(base({ events, lineups, covered, isAdmin: false }))).toEqual([]);
+    // A rehearsal goes on without them; one gone by asks nothing.
+    expect(yourTurn(base({ events: [gig('far', '2027-03-23', { event_type: 'rehearsal' })], lineups, covered }))).toEqual([]);
+    expect(yourTurn(base({ events: [gig('far', '2026-11-02')], lineups, covered }))).toEqual([]);
+  });
+
   it('is empty when nothing waits ("You\'re all caught up")', () => {
     expect(yourTurn(base())).toEqual([]);
   });

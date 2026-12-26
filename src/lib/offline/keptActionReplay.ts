@@ -15,7 +15,7 @@ import { deleteBandEvent, EventNotDeleted } from '@/lib/services/eventDelete';
 import { getEventPrivate } from '@/lib/services/eventPrivate';
 import { deletePersonalGig } from '@/lib/services/events';
 import { changeGigStatus } from '@/lib/services/gigStatus';
-import { clearPollUnavailable, markPollUnavailable, setPollVote, tellLockedInNow, type KeptLockedIn } from '@/lib/services/rehearsalPolls';
+import { clearPollUnavailable, markPollUnavailable, setPollVote, tellLockedInNow, tellPollNow, type KeptLockedIn, type KeptPoll } from '@/lib/services/rehearsalPolls';
 import { addGigExpense, correctSentExpense, type Transaction } from '@/lib/services/transactions';
 import { saveEventStageChecked } from '@/lib/services/eventStage';
 import { asKept, mineFields, sameSection, STAGE_FIELDS } from '@/lib/stageMerge';
@@ -28,12 +28,14 @@ import { beforeCutoff } from './cutoff';
 import type { KeptLineupNotice } from './lineupNotice';
 import { saveQueuedLineup, sendQueuedInvite } from './queuedInvite';
 import { sendQueuedRemoval } from './queuedRemoval';
+import { invitesSent } from '@/lib/eventInvites';
 import { realGigId } from './realGigIds';
 
-export const KEPT_ACTIONS = ['poll_vote', 'add_expense', 'cancel_gig', 'save_stage', 'tell_locked_in', 'tell_lineup'] as const;
+export const KEPT_ACTIONS = ['poll_vote', 'add_expense', 'cancel_gig', 'save_stage', 'tell_locked_in', 'tell_lineup', 'tell_poll'] as const;
 export type KeptActionType = (typeof KEPT_ACTIONS)[number];
-/** What someone is to be told of a save already made (lockedInNotice.ts, lineupNotice.ts): nothing to keep in "Not saved". */
-export const isKeptNotice = (type: string): type is 'tell_locked_in' | 'tell_lineup' => type === 'tell_locked_in' || type === 'tell_lineup';
+/** What someone is to be told of a save already made (lockedInNotice.ts, lineupNotice.ts, pollNotice.ts): nothing to keep in "Not saved". */
+export type KeptNoticeType = 'tell_locked_in' | 'tell_lineup' | 'tell_poll';
+export const isKeptNotice = (type: string): type is KeptNoticeType => type === 'tell_locked_in' || type === 'tell_lineup' || type === 'tell_poll';
 export const isKeptAction = (type: string): type is KeptActionType => (KEPT_ACTIONS as readonly string[]).includes(type);
 
 export interface KeptPollVote { pollId: string; userId: string; title?: string; overlay: VoteOverlay }
@@ -87,7 +89,7 @@ export interface KeptStage {
 /** The same thing done again before it was sent: only the last one goes. */
 export const actionKey = (type: string, payload: unknown): string | null => {
   const p = (payload ?? {}) as { pollId?: string; eventId?: string; requestId?: string; row?: { id?: string } };
-  if (type === 'poll_vote' || type === 'tell_locked_in') return `${type}:${p.pollId}`;
+  if (type === 'poll_vote' || type === 'tell_locked_in' || type === 'tell_poll') return `${type}:${p.pollId}`;
   if (type === 'tell_lineup') return p.requestId ?? null;
   if (type === 'add_expense') return `${type}:${p.row?.id}`;
   if (type === 'cancel_gig' || type === 'save_stage' || type === 'delete_event') return `${type}:${p.eventId && realGigId(p.eventId)}`;
@@ -316,11 +318,19 @@ export async function replayKeptAction(type: KeptActionType, payload: unknown): 
       const { error } = await tellLockedInNow(payload as KeptLockedIn);
       return error ? { ok: false, error } : { ok: true };
     }
+    case 'tell_poll': {
+      const { error } = await tellPollNow(payload as KeptPoll);
+      return error ? { ok: false, error } : { ok: true };
+    }
     case 'tell_lineup': {
       const { eventId, lineup, invite, removal } = payload as KeptLineupNotice;
       try {
         if (lineup) await saveQueuedLineup(eventId, lineup, invite?.actorId);
-        if (invite) await sendQueuedInvite(eventId, invite);
+        if (invite) {
+          await sendQueuedInvite(eventId, invite);
+          // The gig's page has nobody left to tell.
+          invitesSent(eventId, invite.ids);
+        }
         if (removal) await sendQueuedRemoval(eventId, removal);
         return { ok: true };
       } catch (error) {

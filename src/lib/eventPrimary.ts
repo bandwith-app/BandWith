@@ -49,7 +49,7 @@ export interface EventPrimaryInput {
   mine?: { todos: number; songs: number };
   /** An answer still to give: the answer bar takes the bottom instead. */
   answerPending: boolean;
-  /** A rehearsal with no songs, read, that this person can pick for. */
+  /** Tonight's gig or rehearsal has no songs, read, and this person can pick them. */
   pickSongs?: boolean;
 }
 

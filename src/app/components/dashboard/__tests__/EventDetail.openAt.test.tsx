@@ -430,11 +430,13 @@ describe('EventDetail opened from a notification', () => {
 
   it('no signal, and the tasks can\'t be read: their section is lit soon, nothing is called gone', async () => {
     const signal = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    mocks.tasks = [];
-    mocks.tasksError = 'Could not load the tasks.';
+    Object.assign(mocks, { tasks: [], loaded: false, tasksError: 'Could not load the tasks.' });
     ask({ kind: 'todo', id: 't-1' });
     render(page());
     await waitFor(() => expect(document.querySelector('[data-spotlight]')).toHaveAttribute('data-spot', 'todo'), { timeout: 5000 });
+    // Nothing went wrong: one quiet line, no button that can't help (it is read again by itself).
+    expect(document.querySelector('[data-spotlight] [data-bw-no-signal]')).toHaveTextContent('No signal.');
+    expect(document.querySelector('[data-spotlight] [role="alert"]')).toBeNull();
     expect(gone).not.toHaveBeenCalled();
     signal.mockRestore();
   }, 20_000);

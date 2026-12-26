@@ -101,7 +101,7 @@ export const PencilBar: React.FC<{
           aria-pressed={p.color === c}
           aria-label={colorName[c]}
           onClick={() => p.setColor(c)}
-          className={cn('h-11 rounded-full border-2 bw-label-sm normal-case text-foreground', short ? 'w-11' : 'flex-1', p.color === c ? 'border-foreground' : 'border-transparent')}
+          className={cn('h-11 rounded-full border-2 bw-label-sm normal-case text-black', short ? 'w-11' : 'flex-1', p.color === c ? 'border-foreground' : 'border-transparent')}
           style={{ background: colorOf(c) }}
         >
           {!short && colorName[c]}
@@ -125,7 +125,7 @@ export const PencilBar: React.FC<{
           >
             <span className="h-4 flex items-center" aria-hidden>
               {k === 'marker' ? (
-                <span className="block w-6 h-4 rounded-[4px] text-foreground text-[13px] leading-4 font-semibold text-center" style={{ background: colorOf(p.color) }}>
+                <span className="block w-6 h-4 rounded-[4px] text-black text-[13px] leading-4 font-semibold text-center" style={{ background: colorOf(p.color) }}>
                   A
                 </span>
               ) : k === 'text' ? (

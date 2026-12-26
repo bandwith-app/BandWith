@@ -6,8 +6,8 @@ import { dateName, useT } from '@/lib/i18n';
 import { parseLocalDate, showsYear } from '@/lib/dates';
 import { daysFromToday, relativeDays } from '@/app/components/duo/modes/shared';
 
-/** The words end where the number does: the line's own room over and under capital letters, taken away. */
-const WORD = 'bw-display !leading-[0.9] [margin-block:-0.09em_-0.1em]';
+/** The words end where the number does: the line's own room over and under capital letters, taken away; the second keeps its own, or at the phone's largest text the two touch. */
+const WORD = 'bw-display !leading-[0.9] [margin-block:-0.09em_-0.1em] [&:nth-child(2)]:mt-[0.04em]';
 
 /** Everything that says how the day reads: its number in dots, the weekday over the month beside it, as tall as it, and how far off it is. */
 export const BigDate: React.FC<{
