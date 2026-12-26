@@ -28,7 +28,8 @@
 --      when its time changes, someone says no from now on, it is called off to end it, a member leaves.
 --      At that moment event_member_nights keeps the nights a member's yes had already counted, and the
 --      day their present yes counts from; the numbers are those nights plus the ones since. Written only
---      by three triggers, on event_members, events and band_members; no app reads or writes it.
+--      by three triggers, on event_members, events and band_members; no app reads or writes it, but a
+--      person's own copy of their data (bw_my_kept_nights).
 --      Still not counted: a night taken out of the series, and the ones after its end. A series changed
 --      or called off the day it was written is being corrected: nothing is kept of it.
 --      With no row (what was there before 339) the count is the answer's of now, from the day they joined.
@@ -69,7 +70,7 @@
 -- DROP TRIGGER IF EXISTS bw_event_member_nights ON public.event_members;
 -- DROP TRIGGER IF EXISTS bw_event_0000_nights ON public.events;
 -- DROP TRIGGER IF EXISTS bw_band_member_00_nights ON public.band_members;
--- DROP FUNCTION IF EXISTS public.bw_trg_event_member_nights(), public.bw_trg_event_nights(), public.bw_trg_band_member_nights(), public.bw_keep_nights(public.events, uuid, date, date, date, date), public.bw_nights_day(uuid, time, timestamptz), public.bw_nights_rule(jsonb);
+-- DROP FUNCTION IF EXISTS public.bw_trg_event_member_nights(), public.bw_trg_event_nights(), public.bw_trg_band_member_nights(), public.bw_my_kept_nights(), public.bw_keep_nights(public.events, uuid[], date[], date, date, date), public.bw_nights_day(text, time, timestamptz), public.bw_nights_zone(uuid), public.bw_nights_rule(jsonb);
 -- DROP TABLE IF EXISTS public.event_member_nights;
 -- DROP FUNCTION IF EXISTS public.bw_339_lines(), public.bw_live_pack_downloaded(), public.bw_live_pack_night_passed(uuid), public.bw_event_nights(date, boolean, jsonb, date, date), public.bw_event_night_from(date, boolean, jsonb, date);
 -- COMMIT;
@@ -194,20 +195,39 @@ COMMENT ON TABLE public.event_member_nights IS 'A repeating rehearsal: the night
 ALTER TABLE public.event_member_nights ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.event_member_nights FROM PUBLIC, anon, authenticated;
 
--- The first day whose night hasn't started, by the band's clock: tonight's has once its start is past.
--- Null for a series written less than a day ago: whoever changes it is still correcting it.
-CREATE OR REPLACE FUNCTION public.bw_nights_day(p_band uuid, p_start time, p_created timestamptz)
-RETURNS date
-LANGUAGE sql
+-- The band's clock. bw_band_time_zone looks through every zone there is, 20 ms each time: too slow for one
+-- answer after the other. What the band has was checked when it was written; one that fails is New York, as there.
+CREATE OR REPLACE FUNCTION public.bw_nights_zone(p_band uuid)
+RETURNS text
+LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path TO 'public'
 AS $f$
-  SELECT CASE WHEN p_created > x.at - interval '1 day' THEN NULL
-              ELSE (x.at AT TIME ZONE x.zone)::date + CASE WHEN (x.at AT TIME ZONE x.zone)::time >= p_start THEN 1 ELSE 0 END END
-    FROM (SELECT now() AS at, public.bw_band_time_zone(p_band) AS zone) x;
+DECLARE
+  v_zone text := coalesce((SELECT b.time_zone FROM public.bands b WHERE b.id = p_band), 'America/New_York');
+BEGIN
+  PERFORM now() AT TIME ZONE v_zone;
+  RETURN v_zone;
+EXCEPTION WHEN others THEN
+  RETURN 'America/New_York';
+END;
 $f$;
-REVOKE ALL ON FUNCTION public.bw_nights_day(uuid, time, timestamptz) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_nights_zone(uuid) FROM PUBLIC, anon, authenticated;
+
+-- The first day whose night hasn't started, by the band's clock: tonight's has once its start is past.
+-- Null for a series written less than a day ago: whoever changes it is still correcting it.
+CREATE OR REPLACE FUNCTION public.bw_nights_day(p_zone text, p_start time, p_created timestamptz)
+RETURNS date
+LANGUAGE sql
+STABLE
+SET search_path TO 'public'
+AS $f$
+  SELECT CASE WHEN p_created > x.at - interval '1 day' THEN NULL
+              ELSE (x.at AT TIME ZONE p_zone)::date + CASE WHEN (x.at AT TIME ZONE p_zone)::time >= p_start THEN 1 ELSE 0 END END
+    FROM (SELECT now() AS at) x;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_nights_day(text, time, timestamptz) FROM PUBLIC, anon, authenticated;
 
 -- The rule without the nights taken out one by one: those change no other night.
 CREATE OR REPLACE FUNCTION public.bw_nights_rule(p_rule jsonb)
@@ -220,44 +240,52 @@ AS $f$
 $f$;
 REVOKE ALL ON FUNCTION public.bw_nights_rule(jsonb) FROM PUBLIC, anon, authenticated;
 
--- A member's nights up to now, by the series as it was (p_event): from the day they joined, or their yes
--- counts from, to the last one that started, or the day they left. p_day: bw_nights_day's. p_since: from
--- when their yes counts next.
-CREATE OR REPLACE FUNCTION public.bw_keep_nights(p_event public.events, p_user uuid, p_joined date, p_left date, p_day date, p_since date)
+-- The nights a yes has counted up to now, by the series as it was (p_event): for each member, from the day
+-- they joined, or their yes counts from, to the last night that started, or the day they left. The series'
+-- nights are worked out once for all of them. p_day: bw_nights_day's. p_since: from when their yes counts next.
+CREATE OR REPLACE FUNCTION public.bw_keep_nights(p_event public.events, p_users uuid[], p_joined date[], p_left date, p_day date, p_since date)
 RETURNS void
 LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO 'public'
 AS $f$
 DECLARE
-  v_since date;
   v_from date;
   v_to date := least(p_day - 1, p_left);
   v_nights date[] := '{}';
 BEGIN
-  IF p_day IS NULL THEN RETURN; END IF;
-  SELECT k.since INTO v_since FROM public.event_member_nights k WHERE k.event_id = p_event.id AND k.user_id = p_user;
-  IF coalesce(p_event.is_recurring, false) AND lower(coalesce(p_event.event_type::text, '')) = 'rehearsal'
-     AND NOT public.bw_event_status_cancelled(p_event.status::text) THEN
-    v_from := greatest(p_event.event_date, p_joined, v_since);
-    IF v_from <= v_to THEN
-      v_nights := coalesce(public.bw_event_nights(p_event.event_date, true, p_event.recurrence_rule, v_from, v_to), '{}');
-    END IF;
-  ELSIF v_since IS NULL THEN
-    -- It wasn't counting, and nothing was kept before: as it is.
+  IF p_day IS NULL OR coalesce(cardinality(p_users), 0) = 0 THEN RETURN; END IF;
+  IF NOT (coalesce(p_event.is_recurring, false) AND lower(coalesce(p_event.event_type::text, '')) = 'rehearsal')
+     OR public.bw_event_status_cancelled(p_event.status::text) THEN
+    -- It wasn't counting: only who has something kept counts from now on.
+    UPDATE public.event_member_nights k SET since = greatest(k.since, p_since) WHERE k.event_id = p_event.id AND k.user_id = ANY (p_users);
     RETURN;
   END IF;
+  SELECT min(greatest(p_event.event_date, u.joined, k.since)) INTO v_from
+    FROM unnest(p_users, p_joined) AS u(id, joined)
+    LEFT JOIN public.event_member_nights k ON k.event_id = p_event.id AND k.user_id = u.id;
+  -- bw_event_nights stops at 400: the last seven years and a half of a weekly one.
+  v_from := greatest(v_from, p_day - 2800);
+  IF v_from <= v_to THEN
+    v_nights := coalesce(public.bw_event_nights(p_event.event_date, true, p_event.recurrence_rule, v_from, v_to), '{}');
+  END IF;
   INSERT INTO public.event_member_nights AS k (event_id, user_id, nights, since)
-  VALUES (p_event.id, p_user, v_nights, p_since)
+  SELECT p_event.id, u.id,
+         ARRAY(SELECT n.night FROM unnest(v_nights) AS n(night)
+                WHERE n.night >= coalesce(u.joined, n.night)
+                  AND n.night >= coalesce((SELECT o.since FROM public.event_member_nights o WHERE o.event_id = p_event.id AND o.user_id = u.id), n.night)),
+         p_since
+    FROM unnest(p_users, p_joined) AS u(id, joined)
   ON CONFLICT (event_id, user_id) DO UPDATE
-     SET nights = (SELECT coalesce(array_agg(DISTINCT n.night ORDER BY n.night), '{}') FROM unnest(k.nights || excluded.nights) AS n(night)),
+     SET nights = ARRAY(SELECT DISTINCT n.night FROM unnest(k.nights || excluded.nights) AS n(night) ORDER BY n.night),
          since = greatest(k.since, excluded.since);
 END;
 $f$;
-REVOKE ALL ON FUNCTION public.bw_keep_nights(public.events, uuid, date, date, date, date) FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON FUNCTION public.bw_keep_nights(public.events, uuid[], date[], date, date, date) FROM PUBLIC, anon, authenticated;
 
--- An answer. A yes that ends keeps its nights; a yes after a no, or after one that ended, counts from now.
--- A first yes, however late, counts the nights since they joined, as before.
+-- An answer. A yes that ends keeps its nights. A yes after a no, even with something else in between, or
+-- after one that ended, counts from that day. A first yes, however late, counts the nights since they
+-- joined, as before. So no answers of theirs, in any order, count more than that first yes.
 CREATE OR REPLACE FUNCTION public.bw_trg_event_member_nights()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -265,15 +293,16 @@ SECURITY DEFINER
 SET search_path TO 'public'
 AS $f$
 DECLARE
-  v_was boolean := TG_OP <> 'INSERT' AND lower(btrim(coalesce(to_jsonb(OLD) ->> 'status', ''))) = 'confirmed';
-  v_is boolean := TG_OP <> 'DELETE' AND lower(btrim(coalesce(to_jsonb(NEW) ->> 'status', ''))) = 'confirmed';
+  v_old text := CASE WHEN TG_OP <> 'INSERT' THEN lower(btrim(coalesce(to_jsonb(OLD) ->> 'status', ''))) ELSE '' END;
+  v_new text := CASE WHEN TG_OP <> 'DELETE' THEN lower(btrim(coalesce(to_jsonb(NEW) ->> 'status', ''))) ELSE '' END;
   v_event uuid := CASE WHEN TG_OP = 'DELETE' THEN OLD.event_id ELSE NEW.event_id END;
   v_user uuid := CASE WHEN TG_OP = 'DELETE' THEN OLD.user_id ELSE NEW.user_id END;
   e public.events;
+  v_zone text;
   v_day date;
-  v_joined date;
+  v_joined timestamptz;
 BEGIN
-  IF v_was = v_is OR v_user IS NULL THEN RETURN NULL; END IF;
+  IF v_old = v_new OR v_user IS NULL THEN RETURN NULL; END IF;
   -- Its event, or the person, being deleted: their rows go too.
   SELECT * INTO e FROM public.events x WHERE x.id = v_event;
   IF NOT FOUND OR e.band_id IS NULL OR lower(coalesce(e.event_type::text, '')) <> 'rehearsal' THEN RETURN NULL; END IF;
@@ -282,19 +311,20 @@ BEGIN
      AND NOT EXISTS (SELECT 1 FROM public.event_member_nights k WHERE k.event_id = e.id AND k.user_id = v_user) THEN
     RETURN NULL;
   END IF;
-  v_day := public.bw_nights_day(e.band_id, coalesce(e.start_time, e."time"), e.created_at);
+  v_zone := public.bw_nights_zone(e.band_id);
+  v_day := public.bw_nights_day(v_zone, coalesce(e.start_time, e."time"), e.created_at);
   IF v_day IS NULL THEN RETURN NULL; END IF;
-  IF v_was THEN
+  IF v_old = 'confirmed' THEN
     -- Out of the band: kept when they left.
-    SELECT coalesce((bm.joined_at AT TIME ZONE public.bw_band_time_zone(e.band_id))::date, '-infinity') INTO v_joined
+    SELECT bm.joined_at INTO v_joined
       FROM public.band_members bm
      WHERE bm.band_id = e.band_id AND bm.user_id = v_user AND coalesce(bm.is_active, true) AND bm.left_at IS NULL
      LIMIT 1;
-    IF FOUND THEN PERFORM public.bw_keep_nights(e, v_user, v_joined, NULL, v_day, v_day); END IF;
-  ELSIF TG_OP = 'UPDATE' AND lower(btrim(coalesce(to_jsonb(OLD) ->> 'status', ''))) = 'declined' THEN
+    IF FOUND THEN PERFORM public.bw_keep_nights(e, ARRAY[v_user], ARRAY[(v_joined AT TIME ZONE v_zone)::date], NULL, v_day, v_day); END IF;
+  ELSIF 'declined' IN (v_old, v_new) THEN
     INSERT INTO public.event_member_nights AS k (event_id, user_id, since) VALUES (e.id, v_user, v_day)
     ON CONFLICT (event_id, user_id) DO UPDATE SET since = CASE WHEN k.since = 'infinity' THEN excluded.since ELSE greatest(k.since, excluded.since) END;
-  ELSE
+  ELSIF v_new = 'confirmed' THEN
     UPDATE public.event_member_nights k
        SET since = CASE WHEN k.since = 'infinity' THEN v_day ELSE greatest(k.since, v_day) END
      WHERE k.event_id = e.id AND k.user_id = v_user;
@@ -311,7 +341,8 @@ CREATE TRIGGER bw_event_member_nights
   AFTER INSERT OR UPDATE OF status OR DELETE ON public.event_members
   FOR EACH ROW EXECUTE FUNCTION public.bw_trg_event_member_nights();
 
--- The series: another day, time, rule or type, called off, or back on. The nights so far are the old series'.
+-- The series: another day, time, rule or type, called off, or back on. The nights so far are the old
+-- series'. Tonight's counts by the start it had; moved to one already past, it doesn't count.
 CREATE OR REPLACE FUNCTION public.bw_trg_event_nights()
 RETURNS trigger
 LANGUAGE plpgsql
@@ -319,24 +350,26 @@ SECURITY DEFINER
 SET search_path TO 'public'
 AS $f$
 DECLARE
-  v_day date;
   v_zone text;
-  r record;
+  v_day date;
+  v_users uuid[];
+  v_joined date[];
 BEGIN
   IF ROW(NEW.event_date, NEW.date, NEW.start_time, NEW."time", coalesce(NEW.is_recurring, false), public.bw_nights_rule(NEW.recurrence_rule), NEW.event_type::text, public.bw_event_status_cancelled(NEW.status::text))
      IS NOT DISTINCT FROM
      ROW(OLD.event_date, OLD.date, OLD.start_time, OLD."time", coalesce(OLD.is_recurring, false), public.bw_nights_rule(OLD.recurrence_rule), OLD.event_type::text, public.bw_event_status_cancelled(OLD.status::text)) THEN
     RETURN NULL;
   END IF;
-  v_day := public.bw_nights_day(OLD.band_id, coalesce(OLD.start_time, OLD."time"), OLD.created_at);
+  v_zone := public.bw_nights_zone(OLD.band_id);
+  v_day := public.bw_nights_day(v_zone, coalesce(OLD.start_time, OLD."time"), OLD.created_at);
   IF v_day IS NULL THEN RETURN NULL; END IF;
-  v_zone := public.bw_band_time_zone(OLD.band_id);
-  FOR r IN SELECT DISTINCT ON (em.user_id) em.user_id, (bm.joined_at AT TIME ZONE v_zone)::date AS joined
-             FROM public.event_members em
-             JOIN public.band_members bm ON bm.band_id = OLD.band_id AND bm.user_id = em.user_id AND coalesce(bm.is_active, true) AND bm.left_at IS NULL
-            WHERE em.event_id = OLD.id AND lower(btrim(em.status::text)) = 'confirmed' LOOP
-    PERFORM public.bw_keep_nights(OLD, r.user_id, r.joined, NULL, v_day, v_day);
-  END LOOP;
+  SELECT array_agg(m.user_id), array_agg(m.joined) INTO v_users, v_joined
+    FROM (SELECT DISTINCT ON (em.user_id) em.user_id, (bm.joined_at AT TIME ZONE v_zone)::date AS joined
+            FROM public.event_members em
+            JOIN public.band_members bm ON bm.band_id = OLD.band_id AND bm.user_id = em.user_id AND coalesce(bm.is_active, true) AND bm.left_at IS NULL
+           WHERE em.event_id = OLD.id AND lower(btrim(em.status::text)) = 'confirmed') m;
+  PERFORM public.bw_keep_nights(OLD, v_users, v_joined, NULL, v_day,
+                                greatest(v_day, public.bw_nights_day(v_zone, coalesce(NEW.start_time, NEW."time"), OLD.created_at)));
   RETURN NULL;
 EXCEPTION WHEN others THEN
   RAISE WARNING 'bw_trg_event_nights: %', SQLERRM;
@@ -364,25 +397,27 @@ DECLARE
   v_is boolean := false;
   v_zone text;
   v_day date;
+  v_joined date[];
   e public.events;
 BEGIN
   IF TG_OP = 'UPDATE' THEN v_is := coalesce(NEW.is_active, true) AND NEW.left_at IS NULL; END IF;
   IF v_was = v_is OR OLD.user_id IS NULL THEN RETURN NULL; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.profiles p WHERE p.id = OLD.user_id) THEN RETURN NULL; END IF;
-  v_zone := public.bw_band_time_zone(OLD.band_id);
+  v_zone := public.bw_nights_zone(OLD.band_id);
+  v_joined := ARRAY[(OLD.joined_at AT TIME ZONE v_zone)::date];
   FOR e IN SELECT x.* FROM public.events x
             WHERE x.band_id = OLD.band_id AND x.is_recurring AND lower(coalesce(x.event_type::text, '')) = 'rehearsal'
               AND EXISTS (SELECT 1 FROM public.event_members em WHERE em.event_id = x.id AND em.user_id = OLD.user_id AND lower(btrim(em.status::text)) = 'confirmed') LOOP
-    v_day := public.bw_nights_day(e.band_id, coalesce(e.start_time, e."time"), e.created_at);
+    v_day := public.bw_nights_day(v_zone, coalesce(e.start_time, e."time"), e.created_at);
     CONTINUE WHEN v_day IS NULL;
     IF v_was THEN
       -- A row deleted: the next one brings its own day. One only put aside: nothing counts until it is back.
-      PERFORM public.bw_keep_nights(e, OLD.user_id, (OLD.joined_at AT TIME ZONE v_zone)::date, NULL, v_day, CASE WHEN TG_OP = 'DELETE' THEN v_day ELSE 'infinity'::date END);
+      PERFORM public.bw_keep_nights(e, ARRAY[OLD.user_id], v_joined, NULL, v_day, CASE WHEN TG_OP = 'DELETE' THEN v_day ELSE 'infinity'::date END);
     ELSIF EXISTS (SELECT 1 FROM public.event_member_nights k WHERE k.event_id = e.id AND k.user_id = OLD.user_id) THEN
       UPDATE public.event_member_nights k SET since = v_day WHERE k.event_id = e.id AND k.user_id = OLD.user_id AND k.since = 'infinity';
     ELSIF OLD.left_at IS NOT NULL THEN
       -- Left before 339, with the day written.
-      PERFORM public.bw_keep_nights(e, OLD.user_id, (OLD.joined_at AT TIME ZONE v_zone)::date, (OLD.left_at AT TIME ZONE v_zone)::date, v_day, v_day);
+      PERFORM public.bw_keep_nights(e, ARRAY[OLD.user_id], v_joined, (OLD.left_at AT TIME ZONE v_zone)::date, v_day, v_day);
     END IF;
   END LOOP;
   RETURN NULL;
@@ -397,6 +432,19 @@ DROP TRIGGER IF EXISTS bw_band_member_00_nights ON public.band_members;
 CREATE TRIGGER bw_band_member_00_nights
   AFTER UPDATE OF is_active, left_at OR DELETE ON public.band_members
   FOR EACH ROW EXECUTE FUNCTION public.bw_trg_band_member_nights();
+
+-- A person's own copy of their data ("Export my data"): their kept nights, nobody else's.
+CREATE OR REPLACE FUNCTION public.bw_my_kept_nights()
+RETURNS TABLE (event_id uuid, nights date[], counts_from date)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO 'public'
+AS $f$
+  SELECT k.event_id, k.nights, nullif(k.since, 'infinity') FROM public.event_member_nights k WHERE k.user_id = auth.uid() ORDER BY k.event_id;
+$f$;
+REVOKE ALL ON FUNCTION public.bw_my_kept_nights() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.bw_my_kept_nights() TO authenticated;
 
 -- What changes in the live functions, line by line. Kept, so the undo and the check read the same list.
 CREATE OR REPLACE FUNCTION public.bw_339_lines()

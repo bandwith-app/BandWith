@@ -643,10 +643,12 @@ marker(m, f, txt) AS (VALUES
   ('339', 'bw_live_pack_night_passed', '(s.downloaded_at AT TIME ZONE z.zone)::date) < w.event_date'),
   ('339', 'bw_live_pack_downloaded', 'AND NEW.downloaded_at > o.created_at - interval ''1 hour'''),
   ('339', 'bw_nights_day', 'CASE WHEN p_created > x.at - interval ''1 day'' THEN NULL'),
+  ('339', 'bw_nights_zone', 'PERFORM now() AT TIME ZONE v_zone;'),
+  ('339', 'bw_my_kept_nights', 'FROM public.event_member_nights k WHERE k.user_id = auth.uid()'),
   ('339', 'bw_nights_rule', 'THEN p_rule - ''skip_dates'' ELSE p_rule END'),
-  ('339', 'bw_keep_nights', 'v_from := greatest(p_event.event_date, p_joined, v_since);'),
-  ('339', 'bw_trg_event_member_nights', 'THEN excluded.since ELSE greatest(k.since, excluded.since) END;'),
-  ('339', 'bw_trg_event_nights', 'PERFORM public.bw_keep_nights(OLD, r.user_id, r.joined, NULL, v_day, v_day);'),
+  ('339', 'bw_keep_nights', 'v_from := greatest(v_from, p_day - 2800);'),
+  ('339', 'bw_trg_event_member_nights', 'ELSIF ''declined'' IN (v_old, v_new) THEN'),
+  ('339', 'bw_trg_event_nights', 'PERFORM public.bw_keep_nights(OLD, v_users, v_joined, NULL, v_day,'),
   ('339', 'bw_trg_band_member_nights', 'CASE WHEN TG_OP = ''DELETE'' THEN v_day ELSE ''infinity''::date END);')
 ),
 -- Where each proof comes from: the PR that owns the migration
@@ -1650,13 +1652,14 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_remind' AND strpos(src, 'bw_live_pack_night_passed') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_stats' AND strpos(src, 'bw_event_nights') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_stats' AND strpos(src, 'event_member_nights') > 0)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_my_kept_nights()'), 'EXECUTE') AND NOT has_function_privilege('anon', to_regprocedure('public.bw_my_kept_nights()'), 'EXECUTE'), false)
           AND to_regclass('public.event_member_nights') IS NOT NULL
           AND coalesce(NOT has_table_privilege('authenticated', to_regclass('public.event_member_nights'), 'SELECT, INSERT, UPDATE, DELETE'), false)
           AND coalesce(NOT has_table_privilege('anon', to_regclass('public.event_member_nights'), 'SELECT, INSERT, UPDATE, DELETE'), false)
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_member_nights' AND tg.tgrelid = to_regclass('public.event_members'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_event_0000_nights' AND tg.tgrelid = to_regclass('public.events'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgname = 'bw_band_member_00_nights' AND tg.tgrelid = to_regclass('public.band_members')),
-          'functions bw_event_night_from, bw_event_nights, bw_live_pack_night_passed and bw_live_pack_downloaded (its trigger on live_pack_status), table event_member_nights (no app can touch it) kept by triggers on event_members, events and band_members, not callable by users; a line or two more in six live-pack bodies and in bw_member_stats'),
+          'functions bw_event_night_from, bw_event_nights, bw_live_pack_night_passed and bw_live_pack_downloaded (its trigger on live_pack_status), table event_member_nights (no app can touch it; bw_my_kept_nights gives a person their own) kept by triggers on event_members, events and band_members, not callable by users; a line or two more in six live-pack bodies and in bw_member_stats'),
   -- 340 (2.0): a setlist's keys saved with its songs, in one transaction.
   ('340', EXISTS (SELECT 1 FROM body WHERE n = 'bw_save_setlist_songs' AND strpos(src, 'key = CASE WHEN k.has_key THEN k.key ELSE ss.key END') > 0
                     AND strpos(src, '(setlist_id, song_id, position, set_number, notes, key)') > 0 AND strpos(src, 'jsonb_build_object(''key'', ss.key)') > 0)
