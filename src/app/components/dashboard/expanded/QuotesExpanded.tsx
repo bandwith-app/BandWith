@@ -60,6 +60,7 @@ import {
 } from '@/lib/services/quotes';
 import { clearQuoteConfirmFailed, markQuoteConfirmFailed } from '@/lib/quoteConfirmFailures';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from '@/lib/services/quoteLinks';
+import { rememberSend } from '@/lib/unfinishedSends';
 import { shareStepAfterEdit } from '@/lib/quoteUpdateStep';
 import { LINEUP_BY_HAND, clearLineupOwed, clearQuoteHoldFailed, lineupOwed, markLineupOwed, markQuoteHoldFailed, quoteHoldFailed } from '@/lib/quoteHoldFailed';
 import { quoteContractTerms } from '@/lib/contractForm';
@@ -696,6 +697,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         // Point 10: then the next step, once it does (the sheet would race
         // that publish): the update sheet for a quote the client already has,
         // emailing it by itself on Send to client.
+        if (opts?.send) rememberSend(saved, currentBandId, saved.status === 'DRAFT' ? 'sent' : 'updated');
         republishClientQuote(saved, currentBandId, selectedBand?.name || 'Band').then((republished) => {
           const { data: version, error: pubError, newRecipient } = republished;
           // Re-audit #1, round 3: the gig did not follow the quote: nothing published.
@@ -976,6 +978,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     setAnswerSteps(prev => ({ ...prev, [quote.id]: { gig: { eventId: data.eventId, confirmed: true }, undo: null } }));
     // A gig made just now comes with the quote's lineup.
     if (data.lineupError) notify(gigWithoutLineup(data.created), 'error');
+    else if (data.inviteError) notify(t('The gig is confirmed, but its lineup wasn’t told. Open the gig to try again.'), 'error');
     else notify(t('Gig confirmed'), 'success');
     onGigChanged?.(data.eventId);
     onQuotesChanged?.();
@@ -1090,10 +1093,12 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     notify(
       data.lineupError
         ? gigWithoutLineup(data.created)
+        : data.inviteError
+          ? t('The gig is confirmed, but its lineup wasn’t told. Open the gig to try again.')
         : data.created
           ? t('Gig created from the quote')
           : t('Gig confirmed'),
-      data.lineupError ? 'error' : 'success',
+      data.lineupError || data.inviteError ? 'error' : 'success',
     );
     onQuotesChanged?.();
     setSelectedQuote(null);
@@ -1513,6 +1518,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                   setSelectedQuote(null);
                   onOpenEvent?.(id);
                 }}
+                onGigMoved={(eventId) => onGigChanged?.(eventId)}
                 onDepositChanged={(q, eventId, confirmed) => {
                   dropUndo(q.id);
                   if (confirmed && eventId) setGigStep(q.id, { eventId, confirmed: true });

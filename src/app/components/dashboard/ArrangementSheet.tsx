@@ -44,8 +44,10 @@ export const ArrangementSheet: React.FC<{
   trackHas?: boolean;
   /** 'track': the sections a cut track plays (song form, D4); 'band' (default): the band's order. */
   mode?: 'band' | 'track';
+  /** Said otherwise than "Song parts on the recording". */
+  title?: string;
   onSave: (scope: ArrangementScope, value: Arrangement | null) => Promise<{ error: unknown }>;
-}> = ({ open, onClose, songTitle, sections, order, songHas, gigHas, backingTrack: lockedByTrack, gigScope: gigScopeIn = true, trackHas, mode = 'band', onSave }) => {
+}> = ({ open, onClose, songTitle, sections, order, songHas, gigHas, backingTrack: lockedByTrack, gigScope: gigScopeIn = true, trackHas, mode = 'band', title, onSave }) => {
   const t = useT();
   const onTrack = mode === 'track';
   const backingTrack = !onTrack && lockedByTrack;
@@ -106,7 +108,7 @@ export const ArrangementSheet: React.FC<{
     <BwSheet
       open={open}
       onClose={onClose}
-      title={onTrack ? t('Song parts on the recording') : t('Arrangement')}
+      title={title ?? (onTrack ? t('Song parts on the recording') : t('Arrangement'))}
       overline={songTitle}
       tone="dark"
       zIndex={150}

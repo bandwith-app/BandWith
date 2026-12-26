@@ -70,9 +70,9 @@ describe('YearEndSheet (plan F7)', () => {
     expect(mocks.rows).toHaveBeenCalledWith('band-1', '2026-01-01', '2026-12-31');
     expect(row('member:leo').textContent).toContain('$2,000.00');
     expect(row('member:marta').textContent).toContain('$250.50');
-    expect(row('member:marta').textContent).toContain('still to pay $250.00');
+    expect(row('member:marta').textContent).toContain('still owed $250.00');
     expect(row('deputy:d-dana').textContent).toContain('$220.00');
-    expect(row('deputy:d-dana').textContent).toContain('Subs are not marked paid');
+    expect(row('deputy:d-dana').textContent).toContain('BandWith does not record money sent to subs');
     expect(screen.getByTestId('year-end-paid').textContent).toBe('$2,250.50');
     fireEvent.click(screen.getByRole('button', { name: '2025' }));
     await waitFor(() => expect(mocks.rows).toHaveBeenCalledWith('band-1', '2025-01-01', '2025-12-31'));
@@ -191,7 +191,7 @@ describe('YearEndSheet (plan F7)', () => {
     await screen.findByTestId('year-end-us-note');
     expect(screen.getByTestId('year-end-paid').textContent).toBe('$2,000.00 · €2,500.00');
     const nina = row('member:nina');
-    expect(nina.textContent).toContain('Also on gigs in other currencies: Paid €2,500.00 · still to pay €0.00');
+    expect(nina.textContent).toContain('Also on gigs in other currencies: Received €2,500.00 · still owed €0.00');
     expect(nina.textContent).not.toContain('$');
     expect(within(nina).queryByText('1099-NEC')).toBeNull();
     fireEvent.click(screen.getByTestId('export-income'));
@@ -234,14 +234,14 @@ describe('YearEndSheet (plan F7)', () => {
     expect(nina.textContent).not.toContain('€3,000.00');
     const eur = within(nina).getByTestId('year-end-other');
     expect(eur.getAttribute('data-currency')).toBe('EUR');
-    expect(eur.textContent).toContain('Paid €2,500.00 · still to pay €300.00');
-    expect(within(eur).getByTestId('year-end-unconfirmed').textContent).toBe('Sent, not confirmed: €200.00');
+    expect(eur.textContent).toContain('Received €2,500.00 · still owed €300.00');
+    expect(within(eur).getByTestId('year-end-unconfirmed').textContent).toBe('Sent, not received yet: €200.00');
     expect(nina.textContent).not.toContain('$');
     const waiting = screen.getByTestId('year-end-waiting').textContent!;
     expect(waiting).toContain('$100.00 · €200.00');
   });
 
-  // Review 12-21 (4): only sent money in another currency: no "Paid €0.00 · still to pay €0.00" line.
+  // Review 12-21 (4): only sent money in another currency: no "Paid €0.00 · still owed €0.00" line.
   it('another currency with only sent-not-confirmed money shows just that line', async () => {
     const abroad = parseOverviewRows({
       gigs: [
@@ -259,8 +259,8 @@ describe('YearEndSheet (plan F7)', () => {
     open();
     await screen.findByTestId('year-end-us-note');
     const eur = within(row('member:nina')).getByTestId('year-end-other');
-    expect(eur.textContent).not.toContain('Paid €0.00');
-    expect(within(eur).getByTestId('year-end-unconfirmed').textContent).toBe('Sent, not confirmed: €200.00');
+    expect(eur.textContent).not.toContain('Received €0.00');
+    expect(within(eur).getByTestId('year-end-unconfirmed').textContent).toBe('Sent, not received yet: €200.00');
   });
 
   it('before 212 there is nothing to export yet, and it says so', async () => {

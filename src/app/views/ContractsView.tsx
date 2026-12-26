@@ -1766,16 +1766,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             <Loader2 className="w-8 h-8 animate-spin motion-reduce:animate-none text-muted-foreground" aria-hidden />
           </div>
         ) : loadError ? (
-          <Card className="items-center text-center py-10 gap-4" role="alert">
-            <FileText className="w-10 h-10 text-muted-foreground" />
-            <div className="flex flex-col gap-1">
-              <h2 className="bw-h3">{t('Couldn\'t load documents')}</h2>
-              <p className="bw-body-sm text-muted-foreground max-w-xs [overflow-wrap:anywhere]">{loadError}</p>
-            </div>
-            <PillButton size="md" fullWidth={false} icon={<RefreshCw className="w-4 h-4" />} onClick={loadContracts}>
-              {t('Try again')}
-            </PillButton>
-          </Card>
+          <LoadFailed message={t('Couldn\'t load documents')} onRetry={loadContracts} />
         ) : contracts.length === 0 ? (
           <Card className="items-center text-center py-10 gap-4">
             <FileText className="w-10 h-10 text-muted-foreground" />
@@ -1860,6 +1851,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                       aria-current={open ? 'true' : undefined}
                       // Read title first: that is what tells one row from the next.
                       aria-labelledby={`${said('title')} ${said('status')} ${said('meta')}${gigDay ? ` ${said('day')}` : ''}${moved ? ` ${said('moved')}` : ''}`}
+                      data-large-stack
                       className="min-w-0 min-h-11 flex items-start gap-3 text-left rounded-[16px] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-foreground after:absolute after:inset-0 after:content-['']"
                     >
                       {/* The gig's day, as in the quotes' and the calendar's rows. */}

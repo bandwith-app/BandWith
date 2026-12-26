@@ -25,7 +25,7 @@ const people: AreaText = {
           title: "Öffnen",
           items: [
             "Tippe auf Start unter **Band-Werkzeuge** auf **Mitglieder**.",
-            "Oder tippe oben rechts auf deinen Avatar, um Profil und Konto zu öffnen, und dann in der Karte der aktuellen Band auf **Mitglieder**.",
+            "Oder tippe auf der Seite **Band** auf **Mitglieder**.",
           ],
         },
         {
@@ -260,10 +260,10 @@ const people: AreaText = {
           type: "list",
           items: [
             "Oben: Foto, Name, Instrument und Rolle.",
-            "**Gigs dieses Jahr**: gespielte und kommende Gigs mit einer Punkteanzeige. **Bezahlt · {year}**: was die Person bekommen hat und wie viel noch offen ist. Auf deiner eigenen Seite öffnet **Mein Geld** direkt darunter deine Gigs, deine Gagen und deine Abrechnung ([[my-money]]).",
+            "**Gigs dieses Jahr**: gespielte und kommende Gigs mit einer Punkteanzeige. **Erhalten · {year}**: was die Person bekommen hat und wie viel noch offen ist. Auf deiner eigenen Seite öffnet **Mein Geld** direkt darunter deine Gigs, deine Gagen und deine Abrechnung ([[my-money]]).",
             "**Als Nächstes für {name}**: ihre kommenden Termine in dieser Band, jeweils mit ihrer Antwort (zugesagt, offen, abgesagt).",
             "**Kontakte**: E-Mail und Telefon, jeweils mit Kopier-Button. Tippe auf einen Eintrag, um zu schreiben oder anzurufen.",
-            "**Nachricht** öffnet einen Direktchat. **Zum Admin machen** / **Zum Mitglied machen** und **Aus der Band entfernen** sind für Admins.",
+            "**Nachricht** ganz unten öffnet einen Direktchat. Für Admins auf den Seiten der anderen: **In der Band** enthält Instrument und Standardgage, **Zugriff** enthält **Zum Admin machen** oder **Zum Mitglied machen**, und **Mehr** enthält **Aus der Band entfernen**.",
           ],
         },
         {
@@ -293,7 +293,7 @@ const people: AreaText = {
       keywords: ["Standardgage", "übliche Gage", "Satz", "Instrument", "Rolle", "Bezahlung"],
       related: ["who-sees-what", "deputies", "gig-workspace"],
       body: [
-        { type: "p", text: "Jede Person in einer Band kann eine Standardgage haben. Fügt ein Admin sie zu einem neuen Gig oder Angebot hinzu, ist ihre Gage damit vorausgefüllt (Proben haben keine Gage); ohne Standardgage gilt der Mitgliedersatz der Band aus **Preise, Gagen & Leistungen**. Hat die Band ihre Sätze nicht gespeichert, startet ein neuer Gig ohne Gage. Der Admin kann die Gage bei jedem Gig ändern." },
+        { type: "p", text: "Jede Person in einer Band kann eine Standardgage haben. Fügt ein Admin sie zu einem neuen Gig oder Angebot hinzu, ist ihre Gage damit vorausgefüllt (Proben haben keine Gage); ohne sie gilt der Mitgliedssatz aus **Preise & Angebote**. Hat die Band ihre Sätze nicht gespeichert, startet ein neuer Gig ohne Gage. Der Admin kann die Gage bei jedem Gig ändern." },
         {
           type: "steps",
           title: "Admins: Instrument oder Standardgage eines Mitglieds ändern",
@@ -304,7 +304,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Ein Mitglied, das die eigene Zeile öffnet, sieht „Deine Standardgage in dieser Band: {fee}“, wenn es eine gibt." },
-        { type: "p", text: "Dein eigenes Hauptinstrument steht in deinem Profil: Tippe auf deinen Avatar, dann in deiner Profilkarte auf **Ändern**, und wähle es unter **Instrumente / Rollen**. Es erscheint auf deiner Karte in Profil und Konto." },
+        { type: "p", text: "Dein eigenes Hauptinstrument steht in deinem Profil: Tippe auf der Seite **Band** unter **Nur du** auf deinen Namen und wähle es unter **Instrumente / Rollen**. Die Seite zeigt es neben deinem Namen." },
         { type: "p", text: "Das Instrument neben jedem Namen bei **Bandmitglieder** ist das, das für diese Person in dieser Band gespeichert ist. Die Karte **Wer vertritt wen** bei den Vertretungen gruppiert die Band nach diesen Instrumenten. Ein kleines Symbol zeigt jedes Instrument (Gitarre, Bass, Schlagzeug, Gesang, Keys, Sax, Trompete, Geige, Cello, Percussion und eine Note für alles andere) in den Mitgliederzeilen, auf der Seite jedes Mitglieds, in den Vertretungslisten und bei **Vertretung finden**." },
         { type: "note", tone: "privacy", text: "Standardgagen folgen der Geld-Regel: Admins sehen die aller, ein Mitglied nur die eigene." },
       ],
@@ -312,7 +312,7 @@ const people: AreaText = {
     {
       id: "band-details",
       title: "Name, Logo, Stadt und Bio der Band ändern",
-      summary: "Bearbeite die Bandkarte in Profil und Konto; das Logo erscheint auch auf Angebots-PDFs.",
+      summary: "Bearbeite die Banddaten auf der Seite Band; das Logo erscheint auch auf den Angebots-PDFs.",
       roles: ["admin"],
       kind: "task",
       keywords: ["Bandname", "Logo", "Bandfoto", "Heimatstadt", "Stadt", "Slogan", "Bio", "Band umbenennen"],
@@ -322,7 +322,7 @@ const people: AreaText = {
           type: "steps",
           items: [
             "Öffne die Seite **Band**.",
-            "Tippe auf der Karte der Band auf **Banddaten**.",
+            "Tippe unter **Die Band** auf **Banddaten**.",
             "Tippe unter **Band-Logo** auf **Hochladen** (oder **Ändern**) und wähle ein Bild. Tippe auf den Papierkorb (**Logo entfernen**), um es zu entfernen.",
             "Ändere **Bandname**, **Heimatstadt** (wähle einen der **Vorgeschlagene Orte**, damit Fahrtkosten seine Lage nutzen können) und **Band-Bio / Slogan (optional)**.",
             "Tippe auf **Speichern**. Tippst du mit ungespeicherten Änderungen auf **Abbrechen** oder **Schließen**, fragt zuerst **Änderungen speichern?**.",
@@ -538,7 +538,7 @@ const people: AreaText = {
           title: "Wo du sie findest",
           items: [
             "Ohne eigene Band: **Vertretungs-Gigs** ist dein Startbildschirm. **Spielst du auch in einer Band?** bietet **Band einrichten** und **Abmelden** an.",
-            "Mit Band: Tippe auf deinen Avatar und dann oben in Profil und Konto auf **Vertretungs-Gigs** („Anfragen von {count} Bands“).",
+            "Mit Band: Auf der Seite **Band** steht **Vertretungs-Gigs** unter **Nur du**, mit der Zahl der Bands, die angefragt haben („Anfragen von {count} Bands“).",
             "Ein Tippen auf eine Vertretungsmitteilung öffnet sie bei dieser Anfrage.",
           ],
         },
@@ -638,7 +638,7 @@ const people: AreaText = {
       keywords: ["band-dateien", "geteilte dateien", "dokumente", "load-in", "bühnenplan", "w-9", "pressefotos", "pdf", "hochladen", "herunterladen", "neue dateien", "mitteilung"],
       related: ["contracts-and-docs", "who-sees-what"],
       body: [
-        { type: "p", text: "Öffne dein Profil und tippe unter den Band-Ressourcen auf **Band-Dateien**. Tippe auf eine Datei, um sie zu öffnen: Sie wird erst dann geladen, nie nur weil die Liste offen ist." },
+        { type: "p", text: "Tippe auf der Seite **Band** auf **Band-Dateien**. Tippe auf eine Datei, um sie zu öffnen: Erst dann wird sie geladen, nie nur, weil die Liste offen ist." },
         { type: "list", items: ["Admins tippen auf **Dateien hinzufügen** und wählen eine oder mehrere: ein PDF, ein Bild, eine Aufnahme, eine Textdatei oder ein Word-Dokument, je bis 25 MB.", "Kommen Dateien dazu, bekommt der Rest der Band eine einzige Zeile im Posteingang, etwa „2 neue Banddateien“ mit den Dateinamen. Dateien, die innerhalb von 30 Minuten dazukommen, landen in derselben ungelesenen Zeile. Kein Push. Ein Tipp darauf öffnet **Band-Dateien** dieser Band.", "Admins können eine Datei umbenennen (der Stift) oder auf **Löschen** tippen. Löschen entfernt sie für die ganze Band und lässt sich nicht rückgängig machen.", "Offline zeigt die Seite die letzte Liste auf diesem Gerät; Dateien öffnen und laden wieder, sobald du online bist."] },
         {
           type: "roles",
@@ -666,7 +666,7 @@ const people: AreaText = {
           title: "Öffnen",
           items: [
             "Tippe auf Start unter **Band-Werkzeuge** auf **Equipment**.",
-            "Oder tippe auf deinen Avatar und dann unter **Die Band** auf **Equipment**.",
+            "Oder tippe auf der Seite **Band** auf **Equipment**.",
           ],
         },
         {
@@ -686,7 +686,7 @@ const people: AreaText = {
             { role: "member", text: "Sieht das gesamte Equipment und alle Kits der Band. Fügt mit **Meine Ausrüstung hinzufügen** eigenes Equipment hinzu und ändert oder löscht nur dieses." },
           ],
         },
-        { type: "p", text: "Die Kachel in Profil und Konto zeigt die Zahl der Teile und eine Statuszeile: „{count} in Reparatur“, „{count} verloren“ oder „Alles in Ordnung“." },
+        { type: "p", text: "Auf der Seite **Band** sagt die Zeile **Equipment**, wie es steht: „{count} in Reparatur“, „{count} verloren“ oder „Alles in Ordnung“." },
         { type: "shot", id: "people-gear", caption: "Das Equipment der Band: die Kits und die Artikel." },
         {
           type: "devices",
@@ -741,7 +741,7 @@ const people: AreaText = {
     {
       id: "gear-status",
       title: "Status und Ort des Equipments",
-      summary: "Was Verfügbar, Im Einsatz, In Reparatur und Fehlt bedeuten und wie sie in die Zähler von Kits und Profil und Konto einfließen.",
+      summary: "Was Verfügbar, Im Einsatz, In Reparatur und Fehlt bedeuten und wie sie in den Kits und auf der Seite Band erscheinen.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["Status", "in Reparatur", "Wartung", "verloren", "fehlt", "Ort", "wer es hat"],
@@ -877,7 +877,7 @@ const people: AreaText = {
           rows: [
             ["Gig-Details (Datum, Zeiten, Location, Adresse, Dresscode, Notizen, Rider und Bühnenplan)", "Alles, dazu Kunde, Preis des Gigs, Anzahlung, Zahlungsstatus, interne Notizen und Vertrag", "Die Logistik der Gigs, die die Person spielt und nicht abgesagt hat. Nie Kunde, Preis, Anzahlung, interne Notizen oder Vertrag"],
             ["Besetzung und Antworten eines Gigs", "Alle, mit Gagen und Auszahlungen", "Wer spielt und die Antworten, ohne Gagen"],
-            ["Eigene Gage", "Ja", "Ja: die eigene Gage pro Gig, bezahlt oder nicht, die Standardgage und das eigene **Bezahlt · {year}**"],
+            ["Eigene Gage", "Ja", "Ja: die eigene Gage pro Gig, bezahlt oder nicht, die Standardgage und das eigene **Erhalten · {year}**"],
             ["Gagen anderer", "Ja, für jedes Mitglied und jede Vertretung", "Nein"],
             ["Angebote und Angebotssummen", "Ja: erstellen, senden und alle sehen", "Nein. Ein Angebot bittet sie nur, sich den Termin freizuhalten, und zeigt Tag, Uhrzeit und Ort"],
             ["Bandfinanzen, Zahlungen und Statistiken", "Ja", "Nein. Nur die eigenen Einnahmen"],
@@ -921,7 +921,7 @@ const people: AreaText = {
     { q: "Die falsche Person hat einen Vertretungslink geöffnet. Was tue ich?", a: "Öffne die Vertretung bei Bandmitglieder, tippe auf „Konto trennen“ und bestätige (bei einer Vertretung ohne Konto „Gesendete Links widerrufen“). Alle alten Links funktionieren nicht mehr; schick die nächste Anfrage per Nachricht.", roles: ["admin"] },
     { q: "Können Mitglieder Equipment hinzufügen?", a: "Ja, ihr eigenes persönliches Equipment mit „Meine Ausrüstung hinzufügen“. Ändern oder löschen können sie nur dieses. Das Equipment der Band verwalten die Admins.", roles: ["member"] },
     { q: "Sehen Mitglieder die Vertretungen?", a: "Nein. Die Liste der Vertretungen und die Anfragen sind nur für Admins." },
-    { q: "Wo ändere ich das Band-Logo?", a: "Profil und Konto, Karte der aktuellen Band, Ändern, Band-Logo. Es erscheint auch auf deinen Angebots-PDFs.", roles: ["admin"] },
+    { q: "Wo ändere ich das Bandlogo?", a: "Tippe auf der Seite Band auf Banddaten, dann auf Band-Logo. Es erscheint auch auf deinen Angebots-PDFs.", roles: ["admin"] },
     { q: "Wo lege ich die Standardgage eines Mitglieds fest?", a: "Tippe bei **Bandmitglieder** auf die Person, dann unter **In der Band**: **Standardgage** und **Speichern**. Sie gilt für neue Gigs.", roles: ["admin"] },
     { q: "Wer sieht die Dateien der Band?", a: "Jedes Mitglied der Band kann sie öffnen; nur Admins fügen sie hinzu, benennen sie um oder löschen sie. Vertretungen und andere Bands sehen nichts. Siehe [[band-files]].", roles: ["admin", "member"] },
   ],

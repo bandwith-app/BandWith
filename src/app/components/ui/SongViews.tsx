@@ -315,7 +315,7 @@ const SongBodyDrawn: React.FC<SongBodyProps & { drawn: boolean }> = ({ drawn, so
   if (!shown) return <p className={cn('bw-body-lg', muted)}>{t('No lyrics for this song yet.')}</p>;
   if (shown === 'score' && song.digital) return <ScorePane song={{ ...song, digital: song.digital }} size={size} muted={muted} songId={songId} title={title} />;
   // The score uploaded to the song (case 46): the file itself.
-  if (shown === 'score' && song.score) return <ScoreView score={song.score} songId={songId} title={title} />;
+  if (shown === 'score' && song.score) return <ScoreView score={song.score} songId={songId} title={title} song={song} />;
   if (shown === 'structure') {
     return song.chart ? (
       <ChordChartView page={page || drawn} chart={full?.chart ?? song.chart} cells={full?.cells} size={size} muted={muted} line={line} className={chartClassName} showLegend={showLegend} showSummary={!page} />

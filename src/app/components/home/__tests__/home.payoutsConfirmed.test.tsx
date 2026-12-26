@@ -86,10 +86,10 @@ describe('Your turn: payouts sent and confirmed', () => {
     ];
     render(<YourTurnList items={items} isAdmin handlers={h} />);
     const rows = screen.getAllByRole('listitem');
-    expect(rows[0].textContent).toContain('2 payouts not confirmed');
+    expect(rows[0].textContent).toContain('2 payouts not received yet');
     expect(rows[0].textContent).toMatch(/500/);
-    expect(rows[1].textContent).toContain('1 payout not confirmed');
-    fireEvent.click(within(rows[0]).getByRole('button', { name: 'Open: Hudson Valley Wedding, 2 payouts not confirmed' }));
+    expect(rows[1].textContent).toContain('1 payout not received yet');
+    fireEvent.click(within(rows[0]).getByRole('button', { name: 'Open: Hudson Valley Wedding, 2 payouts not received yet' }));
     expect(h.onPay).toHaveBeenCalledWith('e1', '2026-12-06');
   });
 

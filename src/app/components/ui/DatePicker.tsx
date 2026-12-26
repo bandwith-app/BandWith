@@ -436,7 +436,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
   // One month's day cells (the month on screen and the two that peek while swiping).
   const heat = !!freeDays;
   const renderGrid = (year: number, month: number, active: boolean) => (
-    <div className="grid grid-cols-7 gap-x-1 gap-y-2" data-bw-heatmap={heat ? '' : undefined}>
+    <div data-month-days className="grid grid-cols-7 gap-x-1 gap-y-2" data-bw-heatmap={heat ? '' : undefined}>
       {monthCells(year, month).map(({ day, inMonth }, i) => {
         if (!inMonth) {
           return (
@@ -594,7 +594,7 @@ export const DatePicker: React.FC<DatePickerProps> = ({
         </div>
 
         {/* Weekdays */}
-        <div className="grid grid-cols-7 gap-x-1 py-1 rounded-full bg-foreground/[0.08]" aria-hidden>
+        <div data-month-days className="grid grid-cols-7 gap-x-1 py-1 rounded-full bg-foreground/[0.08]" aria-hidden>
           {weekdayInitials().map((d, i) => (
             <span key={i} className="text-center bw-label-xs text-muted-foreground">
               {d}
@@ -741,7 +741,7 @@ export const InlineMonthCalendar: React.FC<InlineMonthCalendarProps> = ({
           <ChevronRight className="w-5 h-5" />
         </button>
       </div>
-      <div className="grid grid-cols-7" aria-hidden>
+      <div data-month-days className="grid grid-cols-7" aria-hidden>
         {weekdayInitials().map((d, i) => (
           <span key={i} className="text-center bw-label-xs text-muted-foreground">
             {d}

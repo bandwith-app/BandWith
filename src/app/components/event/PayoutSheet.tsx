@@ -207,7 +207,7 @@ export const PayoutSheet: React.FC<{
           </p>
         )}
         {lines && lines.length > 0 ? (
-          <ul className="flex flex-col rounded-[20px] bg-foreground/[0.08] px-4 py-1" aria-label={t('Who is paid')}>
+          <ul className="flex flex-col rounded-[20px] bg-foreground/[0.08] px-4 py-1" aria-label={t('Who gets it')}>
             {(allLines || lines.length <= 2 ? lines : lines.slice(0, 1)).map((l, i) => (
               <li
                 key={i}
@@ -314,11 +314,11 @@ export const PayoutSheet: React.FC<{
         )}
 
         {bulk ? (
-          <p className="bw-body-sm text-muted-foreground">{t('Each musician’s payout is recorded without a method: edit one to add how you paid it.')}</p>
+          <p className="bw-body-sm text-muted-foreground">{t('Each musician’s payout is recorded without a method: edit one to add how you sent it.')}</p>
         ) : (
         <div className="flex flex-col gap-2">
           <span className="bw-label-sm text-muted-foreground" id="payout-method-label">
-            {t('How it was paid')}
+            {t('How it was sent')}
           </span>
           <div className="flex flex-wrap gap-2" role="group" aria-labelledby="payout-method-label">
             {shownMethods.map((m) => (
@@ -336,7 +336,7 @@ export const PayoutSheet: React.FC<{
         )}
 
         <PillField
-          label={t('Paid on')}
+          label={t('Sent on')}
           type="date"
           value={paidOn}
           max={today}

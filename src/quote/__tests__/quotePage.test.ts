@@ -131,6 +131,27 @@ describe('quote page: consent is given on one version (#9)', () => {
     expect((document.getElementById('acc-check') as HTMLInputElement).checked).toBe(false);
   });
 
+  // The quote journey, Q5 (Dec 26): refused for a change that has not left the band's phone yet.
+  it('an answer refused while the new version is not here yet says so, and the page shows it when it comes', async () => {
+    let current = base();
+    answers.bw_quote_link_seen = () => current;
+    answers.bw_quote_link_view = () => current;
+    answers.bw_quote_link_respond = () => ({ ...current, stale: true });
+    await openPage();
+    (document.getElementById('acc-name') as HTMLInputElement).value = 'Emma Carter';
+    (document.getElementById('acc-check') as HTMLInputElement).checked = true;
+    button(S.accept).click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(app().textContent).toContain('The band is updating this quote.');
+    expect(app().textContent).not.toContain(S.staleTitle);
+
+    current = base({ version: 2, quote: { ...base().quote, date: '2027-01-23' } });
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(app().textContent).toContain(S.staleTitle);
+    expect(app().textContent).not.toContain('The band is updating this quote.');
+    expect((document.getElementById('acc-name') as HTMLInputElement).value).toBe('Emma Carter');
+  });
+
   it('the same version on the next poll keeps what the client typed', async () => {
     let current = base();
     answers.bw_quote_link_seen = () => current;

@@ -3,6 +3,7 @@ import { ChevronDown, FileMusic, Link as LinkIcon, Mic, Minus, Music2, Plus, Sti
 import { PillButton, PillField, Selector } from '@/app/components/bw';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import { TempoKeyTools } from '@/app/components/rehearsal/TempoKeyTools';
+import { useFlag } from '@/lib/appFlags';
 import { useOnlyMine } from '@/lib/songBand';
 import { useT } from '@/lib/i18n';
 import { openLinkInApp } from '@/lib/openLink';
@@ -18,6 +19,7 @@ import { DurationField } from '../DurationField';
 import { KeyField } from '../KeyField';
 import { fileNameOf, type SongEdit } from '../useSongEdit';
 import { EditorTempo } from './EditorTempo';
+import { PagesBox } from './PagesBox';
 import { FindChords, FindPaste } from './FindPaste';
 import { Group, HasRow, OpenRow } from './parts';
 
@@ -65,6 +67,8 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
   const [ways, setWays] = React.useState<{ youtube?: boolean; spotify?: boolean; recordingLink?: boolean; scoreLink?: boolean }>({});
   const [newGenre, setNewGenre] = React.useState<string | null>(null);
   const mine = useOnlyMine();
+  /** The score's pages can be added and ordered (336). */
+  const withPages = useFlag('song_pages');
   const noteName = mine ? t('Song note') : t('Band note');
   const root = React.useRef<HTMLDivElement>(null);
   const hasWords = !!draft.lyrics.trim();
@@ -252,7 +256,7 @@ export const EditorDetails: React.FC<EditorDetailsProps> = ({ edit, wide, laptop
           {scoreLinkToAdd && add(t('Score link'), <LinkIcon className="w-4 h-4" />, () => openWay('scoreLink'))}
         </div>
       )}
-      {slotRow('score') ?? (!scoreLink && <OpenRow icon={<FileMusic />} label={t('Score', { context: 'song' })} hint={t('PDF or photo · max 20 MB')} onClick={() => edit.pick('score')} />)}
+      {withPages && !draft.score.link.trim() && (hasFile(draft.score) || !scoreLink) ? <PagesBox edit={edit} /> : (slotRow('score') ?? (!scoreLink && <OpenRow icon={<FileMusic />} label={t('Score', { context: 'song' })} hint={t('PDF or photo · max 20 MB')} onClick={() => edit.pick('score')} />))}
       {scoreLink && linkField('score')}
       {replacing(draft.score)}
       {edit.fileError && (

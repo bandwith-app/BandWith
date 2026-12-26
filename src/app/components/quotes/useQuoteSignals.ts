@@ -5,7 +5,9 @@ import type { QuoteSignals } from '@/lib/quoteTurn';
 /** The last answer of each band, so the list opens in its groups at once and is read again behind. */
 const last = new Map<string, Record<string, QuoteSignals>>();
 
-type Ref = { id: string; status: string; convertedToEventId?: string | null };
+type Ref = Parameters<typeof getQuoteSignals>[1][number];
+/** What a client reads first: a quote saved with another of these is asked about again at once. */
+const facts = (q: Ref) => [q.eventDate, q.eventTimeStart, q.eventTimeEnd, q.venueName, q.venueCity, q.total, q.validUntil, q.numberOfSets, q.specialTerms, q.clientNotes].join(':');
 
 /**
  * Where each quote stands with the client and its gig (lib/services/quoteSignals),
@@ -29,7 +31,7 @@ export function useQuoteSignals(bandId: string | null, quotes: readonly Ref[], r
     if (got) last.set(bandId, got);
     setState({ bandId, signals: got ?? last.get(bandId) ?? null, failed: !got });
   }, [bandId]);
-  const key = quotes.map((q) => `${q.id}:${q.status}:${q.convertedToEventId ?? ''}`).join('|');
+  const key = quotes.map((q) => `${q.id}:${q.status}:${q.convertedToEventId ?? ''}:${facts(q)}`).join('|');
   useEffect(() => {
     void read();
     return () => {

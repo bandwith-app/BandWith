@@ -16,9 +16,11 @@ import { validLineTiming } from '@/lib/lineTiming';
 import { retapLineNumbers } from '@/lib/lineTimingCarry';
 import { keptOnPhoneText, saveSongEditOrQueue } from '@/lib/offline/repertoireQueue';
 import { safeDecode } from '@/lib/safeDecode';
+import { pagesOf, withoutFiles } from '@/lib/pages/draft';
 import { NotSavedError, useSaveAction } from '@/lib/saveAction';
 import { linkFields } from '@/lib/services/quickAddSong';
-import { classifySongFile, prepareSongFile, removeSongFiles, safeHttpsUrl, songFileAccept, uploadSongFile } from '@/lib/services/songFiles';
+import { classifySongFile, isMovedCopy, prepareSongFile, removeSongFiles, safeHttpsUrl, songFileAccept, uploadSongFile } from '@/lib/services/songFiles';
+import { savePages, sendPageFiles, takeBack, type Sent } from '@/lib/services/songPages';
 import { getBandGenres, type Song } from '@/lib/services/songs';
 import {
   asEdited,
@@ -127,7 +129,7 @@ export function useDraftTools(draft: SongDraft, setDraft: React.Dispatch<React.S
     const kind = classifySongFile(p.file) ?? (pickFor.current === 'score' ? 'chart' : 'audio');
     const slot = pickFor.current === 'track' ? 'track' : 'audio';
     if (kind === 'audio') setDraft((d) => ({ ...d, [slot]: { ...d[slot], file: p.file } }));
-    else setDraft((d) => ({ ...d, score: { ...d.score, file: p.file } }));
+    else setDraft((d) => ({ ...d, score: { ...d.score, file: p.file }, pages: null }));
   };
 
   const fileInputEl = <input ref={fileInput} type="file" accept={songFileAccept()} onChange={(e) => void handleFile(e)} className="hidden" aria-hidden tabIndex={-1} data-files-input />;
@@ -309,6 +311,12 @@ export function useSongEdit({
       if (hasPickedFile(draft) && navigator.onLine === false) {
         throw new UserError(t('You’re offline. A new file needs a connection: nothing is lost, save again when you’re back online.'));
       }
+      // The score's pages are written beside the song, on the server (336): they don't wait on the phone.
+      const pages = changed.includes('pages') ? pagesOf(draft) : null;
+      if (pages && navigator.onLine === false) {
+        throw new UserError(t('You’re offline. The pages need a connection: nothing is lost, save again when you’re back online.'));
+      }
+      let pageFiles: Sent = new Map();
       // Picked files go up first; the song then points at them (removed again if the save fails).
       const uploaded: string[] = [];
       const up = async (slot: FileSlot, track?: boolean): Promise<FileSlot> => {
@@ -320,49 +328,76 @@ export function useSongEdit({
       };
       let result: Awaited<ReturnType<typeof saveSongDraft>>;
       try {
-        const toWrite: SongDraft = { ...draft, audio: await up(draft.audio), track: await up(draft.track, true), score: await up(draft.score), lyrics: changed.includes('lyrics') ? normalizeLyrics(keeps ? withoutEmptyNames(draft.lyrics) : draft.lyrics) : draft.lyrics };
+        const toWrite: SongDraft = { ...draft, audio: await up(draft.audio), track: await up(draft.track, true), score: await up(draft.score), pages: null, lyrics: changed.includes('lyrics') ? normalizeLyrics(keeps ? withoutEmptyNames(draft.lyrics) : draft.lyrics) : draft.lyrics };
+        if (pages) pageFiles = await sendPageFiles(loaded.band_id, loaded.id, pages);
         const chordsLabel = t('Chords');
-        const sent = await saveSongEditOrQueue({
-          loaded,
-          draft: toWrite,
-          owner: userId,
-          chordsLabel,
-          send: () => saveSongDraft(loaded, toWrite, chordsLabel, asEdited),
-        });
+        const send = () => saveSongDraft(loaded, toWrite, chordsLabel, asEdited);
+        const sent = pages ? { sent: await send() } : await saveSongEditOrQueue({ loaded, draft: toWrite, owner: userId, chordsLabel, send });
         if ('queued' in sent) {
           return { saved: { ...loaded, ...(draftChanges(loaded, toWrite, chordsLabel) as Partial<Song>) } as Song, chordsOnly, waits: sent.timedOut ? 'timedOut' : 'queued' };
         }
         result = sent.sent;
         if (result.conflict) {
           if (uploaded.length) await removeSongFiles(uploaded);
+          await takeBack(pageFiles);
           // Those uploads are gone again: the draft kept for the choice holds the picked files, uploaded on the next save.
           const back = (slot: FileSlot, picked: FileSlot) => (slot.ref && uploaded.includes(slot.ref) ? picked : slot);
           const kept = result.conflict.draft;
-          const open = { ...result.conflict, draft: { ...kept, audio: back(kept.audio, draft.audio), track: back(kept.track, draft.track), score: back(kept.score, draft.score) } };
+          const open = { ...result.conflict, draft: { ...kept, audio: back(kept.audio, draft.audio), track: back(kept.track, draft.track), score: back(kept.score, draft.score), pages: draft.pages } };
           conflictRef.current = open;
           setConflict(open);
           return null;
         }
       } catch (e) {
         if (uploaded.length) await removeSongFiles(uploaded);
+        await takeBack(pageFiles);
         throw e;
       }
       let saved = result.saved!;
+      /** The song is saved, a part of it isn't: that part stays in the draft for Try again, with what was typed meanwhile. */
+      const allBut = (left: (d: SongDraft) => Partial<SongDraft>) => {
+        // Which lines to tap again is said by the save that ends well.
+        if (result.timing) retapOwed.current = result.timing.retap;
+        setLoaded(saved);
+        // Everything else as saved: a bandmate's change that came in with it is not mine to undo.
+        setDraft((d) => {
+          const now = draftOf(saved);
+          const typed = Object.fromEntries(DRAFT_FIELDS.filter((k) => d[k] !== draft[k]).map((k) => [k, d[k]]));
+          return { ...now, ...typed, ...left(d) };
+        });
+        onSaved(saved);
+      };
+      if (pages) {
+        // A bandmate put another score there meanwhile: these are not its pages.
+        if (!saved.chart_url || (pages.chart !== null && pages.chart !== saved.chart_url && !isMovedCopy(pages.chart, saved.chart_url, saved.id))) {
+          await takeBack(pageFiles);
+          allBut((d) => ({ status: d.status, pages: null }));
+          throw new UserError(t('Someone changed the score of this song meanwhile: its pages are the new ones. The rest is saved.'));
+        }
+        const chart = saved.chart_url;
+        const wrote = await savePages(userId, { id: saved.id, band_id: saved.band_id, chart_url: chart }, pages, pageFiles).catch((e: unknown) => {
+          allBut((d) => ({ status: d.status, pages: { ...pages, chart } }));
+          throw e;
+        });
+        if (wrote.conflict) {
+          const { pages: left, were } = withoutFiles(pages, wrote.gone);
+          if (left.pages && !left.pages.length) {
+            allBut((d) => ({ status: d.status, pages: null }));
+            throw new UserError(t('Someone changed the pages of this song meanwhile and deleted yours: its pages are the new ones. The rest is saved.'));
+          }
+          allBut((d) => ({ status: d.status, pages: { ...left, chart, seen: wrote.theirs?.updatedAt ?? null } }));
+          if (were.length === 1) throw new UserError(t('Someone changed the pages of this song meanwhile and deleted your page {page}. Save again to keep the rest of yours, or discard to keep theirs.', { page: were[0] }));
+          if (were.length) throw new UserError(t('Someone changed the pages of this song meanwhile and deleted your pages {pages}. Save again to keep the rest of yours, or discard to keep theirs.', { pages: were.join(', ') }));
+          throw new UserError(t('Someone changed the pages of this song meanwhile. Save again to keep yours, or discard to keep theirs.'));
+        }
+      }
       let waits: 'queued' | 'timedOut' | undefined;
       // The status only when I changed it (a bandmate's status, taken in the merge, is never put back).
       if (draft.status !== loaded.status && draft.status !== saved.status) {
         const ok = await onSetStatus(saved, draft.status, { quiet: true });
         if (ok === false) {
-          // The rest is saved; the status stays in the draft, for Try again (which still names the lines to tap).
-          if (result.timing) retapOwed.current = result.timing.retap;
-          setLoaded(saved);
-          // Everything else as saved: a bandmate's change that came in with it is not mine to undo. What I typed meanwhile stays.
-          setDraft((d) => {
-            const now = draftOf(saved);
-            const typed = Object.fromEntries(DRAFT_FIELDS.filter((k) => d[k] !== draft[k]).map((k) => [k, d[k]]));
-            return { ...now, ...typed, status: d.status };
-          });
-          onSaved(saved);
+          // The rest is saved; the status stays in the draft, for Try again.
+          allBut((d) => ({ status: d.status }));
           throw new NotSavedError(t('Not saved. Nothing is lost.'));
         }
         if (ok === 'queued' || ok === 'timedOut') waits = ok;
@@ -465,6 +500,7 @@ export function useSongEdit({
     if (k === 'status') return v === 'ready' ? t('Ready') : v === 'learning' ? t('Learning') : t('Suggested');
     if (k === 'genres') return (v as string[]).join(', ');
     if (k === 'backingTrack') return v ? t('Yes') : t('No');
+    if (k === 'pages') return '';
     if (k === 'lineTimes') return v ? t('Times from a .lrc file') : t('Lines timed in the app');
     return String(v ?? '');
   };

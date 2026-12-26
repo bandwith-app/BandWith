@@ -32,5 +32,6 @@ describe('Home: a button’s name holds its words', () => {
     render(<BandTools title="Band tools" compact canSetUp tools={[{ key: 'inv', label: 'Gear & inventory', icon: Music, onOpen: () => {}, state: 'filled', line: '16 items · 2 in repair', attention: '2 in repair' }]} />);
     const tile = named().find((b) => b.getAttribute('aria-label')!.startsWith('Gear'))!;
     expect(said(tile.getAttribute('aria-label')!)).toContain(read(tile));
+    expect(said(tile.getAttribute('aria-label')!)).toContain(said(tile.textContent!));
   });
 });

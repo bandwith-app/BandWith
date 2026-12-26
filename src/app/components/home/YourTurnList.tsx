@@ -1,6 +1,6 @@
 import React from 'react';
 import { askSpot, type SpotFocus } from '@/lib/spotlight';
-import { AlertTriangle, Calendar, ChevronRight, FileText, ListChecks, ListMusic, Lock, MessageCircle, Music, Poll, Repeat, Users, Wallet } from '@/app/components/icons';
+import { AlertTriangle, Calendar, ChevronRight, FileText, ListChecks, ListMusic, Lock, MessageCircle, Music, Poll, Repeat, Send, Users, Wallet } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { EmptyState } from '@/app/components/ui/EmptyState';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
@@ -262,7 +262,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       return {
         icon: <Wallet />,
         title: item.title || t('Untitled Event'),
-        kind: item.userIds.length === 1 ? t('1 payout not confirmed') : t('{count} payouts not confirmed', { count: item.userIds.length }),
+        kind: item.userIds.length === 1 ? t('1 payout not received yet') : t('{count} payouts not received yet', { count: item.userIds.length }),
         meta: [gigMoney(item.total, item.currency), shortDate(item.date)].filter(Boolean).join(' · '),
         tone: 'muted',
         action: t('Open', { context: 'verb' }),
@@ -382,6 +382,16 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         meta: item.title ? item.client : '',
         tone: 'quote',
         action: t('Reply'),
+        onAction: () => h.onFollowUp(item.quoteId),
+      };
+    case 'quoteChanged':
+      return {
+        icon: <Send />,
+        kind: t('Changed, client not told'),
+        title: item.title || item.client || t('Quote'),
+        meta: item.title ? item.client : '',
+        tone: 'quote',
+        action: t('Send the update'),
         onAction: () => h.onFollowUp(item.quoteId),
       };
     case 'suggestions':

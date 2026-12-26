@@ -57,11 +57,11 @@ describe('member stats: money sent and not confirmed', () => {
     stats.rows = [{ ...row('me', 500), paid: 200, sent: 250 }, { ...row('u2', 400), paid: 400, sent: 0 }];
     render(<MemberStatsCard bandId="b1" isAdmin currentUserId="me" bandName="Velvet Static" />);
     const mine = (await screen.findByText('Marta C.')).closest('li')!;
-    expect(within(mine).getByText(/^[€$]250(\.00)? not confirmed$/)).toBeTruthy();
+    expect(within(mine).getByText(/^[€$]250(\.00)? not received yet$/)).toBeTruthy();
     // 500 earned - 200 paid - 250 sent.
     expect(within(mine).getByText(/^[€$]50(\.00)? owed$/)).toBeTruthy();
     const jonah = screen.getByText('Jonah R.').closest('li')!;
-    expect(within(jonah).queryByText(/not confirmed/)).toBeNull();
+    expect(within(jonah).queryByText(/not received yet/)).toBeNull();
     expect(within(jonah).queryByText(/ owed$/)).toBeNull();
   });
 
@@ -69,7 +69,7 @@ describe('member stats: money sent and not confirmed', () => {
     stats.rows = [{ ...row('me', 500), paid: 0, sent: 500 }];
     render(<MemberStatsCard bandId="b1" isAdmin={false} currentUserId="me" bandName="Velvet Static" />);
     const mine = (await screen.findByText('Marta C.')).closest('li')!;
-    expect(within(mine).getByText(/^[€$]500(\.00)? not confirmed$/)).toBeTruthy();
+    expect(within(mine).getByText(/^[€$]500(\.00)? not received yet$/)).toBeTruthy();
     expect(within(mine).queryByText(/ owed$/)).toBeNull();
   });
 });
@@ -99,7 +99,7 @@ describe('with the overview: one row a musician, their money and what they playe
     expect(screen.getAllByText('Jonah R.')).toHaveLength(1);
     const jonah = screen.getByText('Jonah R.').closest('li')!;
     expect(jonah.textContent).toMatch(/400/);
-    expect(jonah.textContent).toMatch(/Paid .100 · still to pay .300/);
+    expect(jonah.textContent).toMatch(/Received .100 · still owed .300/);
     expect(jonah.textContent).toContain('3 rehearsals');
     expect(within(jonah).queryByText(/ owed$/)).toBeNull();
   });
@@ -108,6 +108,6 @@ describe('with the overview: one row a musician, their money and what they playe
     render(<MemberStatsCard bandId="b1" isAdmin currentUserId="me" totals={totals} />);
     const kim = (await screen.findByText('Kim S.')).closest('li')!;
     expect(kim.textContent).toContain('1 gig');
-    expect(kim.textContent).toMatch(/Paid .150/);
+    expect(kim.textContent).toMatch(/Received .150/);
   });
 });

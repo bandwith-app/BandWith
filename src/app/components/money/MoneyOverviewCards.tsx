@@ -120,7 +120,7 @@ export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: b
       fold={fold}
       testId="money-overview"
     >
-      <dl className={cn('grid gap-2', threeAcross ? 'grid-cols-3' : 'grid-cols-2')}>
+      <dl data-large-stack className={cn('grid gap-2', threeAcross ? 'grid-cols-3' : 'grid-cols-2')}>
         <Tile id="booked" label={t('Booked', { context: 'money' })} value={totals.booked} />
         <Tile id="collected" label={t('Collected')} value={totals.collected} />
         <Tile id="toCollect" label={t('To collect')} value={totals.toCollect} />
@@ -156,7 +156,7 @@ const OtherCurrencyTiles: React.FC<{ totals: OtherCurrencyTotals; threeAcross?: 
   return (
     <section className="flex flex-col gap-2 min-w-0" data-testid={`money-other-${o.currency}`}>
       <h3 className="bw-label-sm text-muted-foreground">{t('Gigs in {currency}, not in the totals above', { currency: o.currency })}</h3>
-      <dl className={cn('grid gap-2', threeAcross ? 'grid-cols-3' : 'grid-cols-2')}>
+      <dl data-large-stack className={cn('grid gap-2', threeAcross ? 'grid-cols-3' : 'grid-cols-2')}>
         <Tile id="booked" label={t('Booked', { context: 'money' })} value={o.booked} {...tile} />
         <Tile id="collected" label={t('Collected')} value={o.collected} {...tile} />
         <Tile id="toCollect" label={t('To collect')} value={o.toCollect} {...tile} />
@@ -250,6 +250,7 @@ const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null
         data-card-primary
         onClick={openGig ?? (() => onAsk(c))}
         aria-label={openGig ? `${t('Open the gig')}: ${name}, ${overviewMoney(c.due, c.currency)}` : undefined}
+        data-large-stack
         className="w-full min-w-0 min-h-11 flex items-start gap-3 text-left rounded-[16px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
       >
         <span className="flex-1 min-w-0 flex flex-col gap-1">
@@ -266,7 +267,7 @@ const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null
             text={[c.client ? c.title : null, number, c.late && c.dueDate ? t('Due {date}', { date: shortDay(c.dueDate) }) : c.dueDate ? null : shortDay(c.gigDate)].filter(Boolean).join(' · ')}
           />
         </span>
-        <span className="shrink-0 flex items-center gap-1 pt-4">
+        <span className="shrink-0 flex items-center gap-1 pt-4 ml-auto">
           <span className="bw-label-md whitespace-nowrap tabular-nums">{overviewMoney(c.due, c.currency)}</span>
           {openGig && <ChevronRight className="w-5 h-5 text-muted-foreground" aria-hidden />}
         </span>
@@ -361,8 +362,8 @@ export const MusicianMoneyLines: React.FC<{ m: MusicianYear }> = ({ m }) => {
       {!only && (
         <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
           {m.sent > 0
-            ? t('Paid {paid} · sent, not confirmed {sent} · still to pay {due}', { paid: overviewMoney(m.paid), sent: overviewMoney(m.sent), due: overviewMoney(m.due) })
-            : t('Paid {paid} · still to pay {due}', { paid: overviewMoney(m.paid), due: overviewMoney(m.due) })}
+            ? t('Received {paid} · sent {sent} · still owed {due}', { paid: overviewMoney(m.paid), sent: overviewMoney(m.sent), due: overviewMoney(m.due) })
+            : t('Received {paid} · still owed {due}', { paid: overviewMoney(m.paid), due: overviewMoney(m.due) })}
         </p>
       )}
       {other && !only && (

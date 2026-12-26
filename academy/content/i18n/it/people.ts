@@ -25,7 +25,7 @@ const people: AreaText = {
           title: "Aprirla",
           items: [
             "Nella Home, sotto **Strumenti della band**, tocca **Membri**.",
-            "Oppure tocca il tuo avatar in alto a destra per aprire il menu Profilo e account, poi tocca **Membri** nella scheda della band attuale.",
+            "Oppure, nella pagina **Band**, tocca **Membri**.",
           ],
         },
         {
@@ -260,10 +260,10 @@ const people: AreaText = {
           type: "list",
           items: [
             "In alto: foto, nome, strumento e ruolo.",
-            "**Gig quest’anno**: i gig suonati più quelli in arrivo, con un indicatore a pallini. **Pagato · {year}**: quanto ha ricevuto, e quanto le si deve ancora. Nella tua pagina, **I miei compensi** lì sotto apre i tuoi gig, i tuoi compensi e il tuo estratto ([[my-money]]).",
+            "**Gig quest’anno**: i gig suonati più quelli in arrivo, con un indicatore a pallini. **Ricevuto · {year}**: quanto ha ricevuto, e quanto le si deve ancora. Nella tua pagina, **I miei compensi** lì sotto apre i tuoi gig, i tuoi compensi e il tuo estratto ([[my-money]]).",
             "**Prossimi per {name}**: i suoi prossimi eventi in questa band, ognuno con la sua risposta (confermato, in attesa, rifiutato).",
             "**Contatti**: email e telefono, ognuno con un pulsante per copiarlo. Toccane uno per scrivere o chiamare.",
-            "**Messaggio** apre una chat diretta. **Rendi admin** / **Rendi membro** e **Rimuovi dalla band** sono per gli admin.",
+            "**Messaggio**, in basso, apre una chat diretta. Per gli admin, sulle pagine degli altri: **Nella band** ha lo strumento e il compenso abituale, **Accesso** ha **Rendi admin** o **Rendi membro**, e **Altro** ha **Rimuovi dalla band**.",
           ],
         },
         {
@@ -293,7 +293,7 @@ const people: AreaText = {
       keywords: ["compenso abituale", "compenso di default", "tariffa", "strumento", "ruolo", "paga"],
       related: ["who-sees-what", "deputies", "gig-workspace"],
       body: [
-        { type: "p", text: "Ogni persona di una band può avere un compenso abituale. Quando un admin la aggiunge a un nuovo gig o preventivo, il suo compenso viene già compilato con quello (le prove non hanno compenso); se non c’è, si usa la tariffa del membro impostata in **Prezzi, compensi e servizi**. Se la band non ha salvato le sue tariffe, un nuovo gig parte senza compenso. L’admin può cambiare il compenso su ogni gig." },
+        { type: "p", text: "Ogni persona di una band può avere un compenso abituale. Quando un admin la aggiunge a un nuovo gig o preventivo, il compenso è già compilato con quello (le prove non hanno compenso); se non c’è, si usa la tariffa del membro impostata in **Prezzi e preventivi**. Se la band non ha salvato le sue tariffe, un nuovo gig parte senza compenso. L’admin può cambiare il compenso su ogni gig." },
         {
           type: "steps",
           title: "Admin: cambiare lo strumento o il compenso abituale di un membro",
@@ -304,7 +304,7 @@ const people: AreaText = {
           ],
         },
         { type: "p", text: "Un membro che apre la propria riga vede “Il tuo compenso abituale in questa band: {fee}” quando ne ha uno." },
-        { type: "p", text: "Il tuo strumento principale è nel tuo profilo: tocca il tuo avatar, poi **Modifica** sulla scheda del profilo, e sceglilo sotto **Strumenti / ruoli**. Compare sulla tua scheda nel menu Profilo e account." },
+        { type: "p", text: "Il tuo strumento principale è nel tuo profilo: nella pagina **Band**, tocca il tuo nome sotto **Solo tu**, poi sceglilo in **Strumenti / ruoli**. La pagina lo mostra accanto al tuo nome." },
         { type: "p", text: "Lo strumento accanto a ogni nome in **Membri della band** è quello salvato per quella persona in questa band. La scheda **Chi copre cosa** dei sostituti raggruppa la band secondo questi strumenti. Una piccola icona mostra ogni strumento (chitarra, basso, batteria, voce, tastiere, sax, tromba, violino, violoncello, percussioni e una nota per tutto il resto) nelle righe dei membri, nella pagina di ogni membro, negli elenchi dei sostituti e in **Trova un sostituto**." },
         { type: "note", tone: "privacy", text: "I compensi abituali seguono la regola dei soldi: gli admin vedono quelli di tutti, un membro vede solo il proprio." },
       ],
@@ -312,7 +312,7 @@ const people: AreaText = {
     {
       id: "band-details",
       title: "Cambia nome, logo, città e bio della band",
-      summary: "Modifica la scheda della band nel menu Profilo e account; il logo finisce anche sui PDF dei preventivi.",
+      summary: "Modifica i dati della band nella pagina Band; il logo finisce anche sui PDF dei preventivi.",
       roles: ["admin"],
       kind: "task",
       keywords: ["nome della band", "logo", "foto della band", "città di base", "città", "slogan", "bio", "rinominare band"],
@@ -322,7 +322,7 @@ const people: AreaText = {
           type: "steps",
           items: [
             "Apri la pagina **Band**.",
-            "Nella scheda della band, tocca **Dati della band**.",
+            "Sotto **La band**, tocca **Dati della band**.",
             "Sotto **Logo della band**, tocca **Carica** (o **Cambia**) e scegli un’immagine. Tocca il cestino (**Rimuovi logo**) per toglierlo.",
             "Cambia **Nome della band**, **Città di base** (scegli uno dei **Luoghi suggeriti**, così i costi di trasferta possono usarne la posizione) e **Bio / slogan della band (facoltativo)**.",
             "Tocca **Salva dettagli**. Se tocchi **Annulla** o **Chiudi** con modifiche non salvate, prima chiede **Salvare le modifiche?**.",
@@ -538,7 +538,7 @@ const people: AreaText = {
           title: "Dove trovarle",
           items: [
             "Senza una band tua: **Date da sostituto** è la tua schermata Home. **Suoni anche in una band?** offre **Crea la tua band** ed **Esci**.",
-            "Con una band: tocca il tuo avatar, poi **Date da sostituto** (“Richieste da {count} band”) in cima al menu Profilo e account.",
+            "Con una band: nella pagina **Band**, **Date da sostituto** è sotto **Solo tu**, con quante band ti hanno scritto (“Richieste da {count} band”).",
             "Toccando una notifica da sostituto si apre direttamente quella richiesta.",
           ],
         },
@@ -638,7 +638,7 @@ const people: AreaText = {
       keywords: ["file della band", "file condivisi", "documenti", "carico", "stage plot", "w-9", "foto stampa", "pdf", "caricare", "scaricare", "nuovi file", "notifica"],
       related: ["contracts-and-docs", "who-sees-what"],
       body: [
-        { type: "p", text: "Apri il tuo profilo e tocca **File della band** tra le risorse della band. Tocca un file per aprirlo: si scarica solo allora, mai solo perché l’elenco è aperto." },
+        { type: "p", text: "Nella pagina **Band**, tocca **File della band**. Tocca un file per aprirlo: si scarica solo allora, mai solo perché l’elenco è aperto." },
         { type: "list", items: ["Gli admin toccano **Aggiungi file** e ne scelgono uno o più: un PDF, un’immagine, una registrazione, un file di testo o un documento Word, fino a 25 MB ciascuno.", "Quando vengono aggiunti dei file, il resto della band riceve una sola riga tra le notifiche, per esempio “2 nuovi file della band” con i nomi dei file. I file aggiunti entro 30 minuti si uniscono alla stessa riga non letta. Nessun push. Toccandola si apre **File della band** per quella band.", "Gli admin possono rinominare un file (la matita) o toccare **Elimina**. Eliminarlo lo toglie a tutta la band e non si può annullare.", "Offline la pagina mostra l’ultimo elenco visto su questo dispositivo; i file si aprono e si caricano di nuovo quando torni online."] },
         {
           type: "roles",
@@ -666,7 +666,7 @@ const people: AreaText = {
           title: "Aprirla",
           items: [
             "Nella Home, sotto **Strumenti della band**, tocca **Attrezzatura**.",
-            "Oppure tocca il tuo avatar, poi il riquadro **Attrezzatura** sotto **La band**.",
+            "Oppure, nella pagina **Band**, tocca **Attrezzatura**.",
           ],
         },
         {
@@ -686,7 +686,7 @@ const people: AreaText = {
             { role: "member", text: "Vede tutta l’attrezzatura e i kit della band. Aggiunge la propria attrezzatura con **Aggiungi la mia attrezzatura** e cambia o elimina solo quella." },
           ],
         },
-        { type: "p", text: "Il riquadro nel menu Profilo e account mostra il numero di oggetti e una riga di stato: “{count} in riparazione”, “{count} smarriti” o “Tutto in ordine”." },
+        { type: "p", text: "Nella pagina **Band**, la riga **Attrezzatura** dice com’è la situazione: “{count} in riparazione”, “{count} smarriti” o “Tutto in ordine”." },
         { type: "shot", id: "people-gear", caption: "L’attrezzatura della band: i kit e gli oggetti." },
         {
           type: "devices",
@@ -741,7 +741,7 @@ const people: AreaText = {
     {
       id: "gear-status",
       title: "Stato e posizione dell’attrezzatura",
-      summary: "Cosa significano Disponibile, In uso, In riparazione e Mancante, e come alimentano i contatori dei kit e del menu.",
+      summary: "Cosa significano Disponibile, In uso, In riparazione e Mancante, e come si vedono nei kit e nella pagina Band.",
       roles: ["admin", "member"],
       kind: "reference",
       keywords: ["stato", "in riparazione", "manutenzione", "perso", "smarrito", "posizione", "chi ce l’ha"],
@@ -877,7 +877,7 @@ const people: AreaText = {
           rows: [
             ["Dettagli del gig (data, orari, locale, indirizzo, dress code, note, rider e stage plan)", "Tutto, più cliente, prezzo del gig, acconto, stato del pagamento, note interne e contratto", "La logistica dei gig che suona e non ha rifiutato. Mai cliente, prezzo, acconto, note interne o contratto"],
             ["Formazione del gig e risposte", "Tutti, con compensi e pagamenti", "Chi suona e le risposte, senza compensi"],
-            ["Il proprio compenso", "Sì", "Sì: il compenso per gig, pagato o no, il compenso abituale e il proprio **Pagato · {year}**"],
+            ["Il proprio compenso", "Sì", "Sì: il compenso per gig, pagato o no, il compenso abituale e il proprio **Ricevuto · {year}**"],
             ["Compensi degli altri", "Sì, per ogni membro e sostituto", "No"],
             ["Preventivi e totali dei preventivi", "Sì: crea, invia e vede tutto", "No. Un preventivo chiede loro solo di tenere libera la data, mostrando il giorno, l’orario e il luogo"],
             ["Finanze, pagamenti e statistiche della band", "Sì", "No. Solo i propri guadagni"],
@@ -921,7 +921,7 @@ const people: AreaText = {
     { q: "Il link da sostituto l’ha aperto la persona sbagliata. Cosa faccio?", a: "Apri il sostituto in Membri della band, tocca Scollega account e conferma (per un sostituto senza account, Revoca link inviati). Tutti i vecchi link smettono di funzionare; manda la prossima richiesta via messaggio.", roles: ["admin"] },
     { q: "I membri possono aggiungere attrezzatura?", a: "Sì, la propria attrezzatura personale con Aggiungi la mia attrezzatura. Possono cambiare o eliminare solo quella. L’attrezzatura della band la gestiscono gli admin.", roles: ["member"] },
     { q: "I membri vedono i sostituti?", a: "No. L’elenco dei sostituti e le richieste sono riservati agli admin." },
-    { q: "Dove cambio il logo della band?", a: "Menu Profilo e account, scheda della band attuale, Modifica, Logo della band. Finisce anche sui PDF dei tuoi preventivi.", roles: ["admin"] },
+    { q: "Dove cambio il logo della band?", a: "Nella pagina Band, tocca Dati della band, poi Logo della band. Finisce anche sui PDF dei preventivi.", roles: ["admin"] },
     { q: "Dove imposto il compenso abituale di un membro?", a: "In **Membri della band**, tocca la persona, poi **Nella band**: **Compenso abituale** e **Salva**. Viene usato per i nuovi gig.", roles: ["admin"] },
     { q: "Chi vede i file della band?", a: "Ogni membro della band può aprirli; solo gli admin li aggiungono, rinominano o eliminano. I sostituti e le altre band non vedono nulla. Vedi [[band-files]].", roles: ["admin", "member"] },
   ],
