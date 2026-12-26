@@ -74,7 +74,7 @@ test('@smoke an open editor stays open, with what was typed, when the screen gro
   }
 });
 
-test('@smoke the band’s count-in is set in Tempo & track, mine starts from it, and a track has none', async ({ app }) => {
+test('@smoke the band’s count-in is set in Tempo & track, mine starts from it, and a track can have it already', async ({ app }) => {
   await edit(app, 'Paper Boats');
   let part = await tempo(app);
   await part.getByRole('button', { name: app.t('2 bars'), exact: true }).click();
@@ -92,6 +92,9 @@ test('@smoke the band’s count-in is set in Tempo & track, mine starts from it,
   part = await tempo(app);
   await expect(part.getByRole('button', { name: app.t('2 bars'), exact: true })).toHaveAttribute('aria-pressed', 'true');
   await part.getByRole('tab', { name: app.t('With a track'), exact: true }).click();
-  await expect(part.getByRole('button', { name: app.t('2 bars'), exact: true })).toHaveCount(0);
-  await expect(part).toContainText(app.t('No count-in on stage: the track starts the band.'));
+  // Live counts in over a track too, unless the count is in it.
+  await expect(part.getByRole('button', { name: app.t('2 bars'), exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await part.getByRole('button', { name: app.t('Already in the track'), exact: true }).click();
+  await expect(part).toContainText(app.t('The app adds no clicks of its own.'));
+  await expect(part).toContainText(app.t('Count-in in the track'));
 });
