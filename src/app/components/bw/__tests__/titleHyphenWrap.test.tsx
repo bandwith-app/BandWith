@@ -16,9 +16,9 @@ import { BwSheet, ScreenHeader } from '../Screen';
 
 afterEach(cleanup);
 
-/** The nowrap span that holds `word`, if any (the title keeps it on one line). */
-const nowrapHolding = (heading: HTMLElement, word: string) =>
-  Array.from(heading.querySelectorAll('span')).find((s) => s.textContent === word && s.className.includes('whitespace-nowrap'));
+/** The box that holds `word`, if any: it moves to the next line whole, and breaks only when wider than a line ("Equipment-Kit" at 200% text, 320 px, ran off the screen). */
+const boxHolding = (heading: HTMLElement, word: string) =>
+  Array.from(heading.querySelectorAll('span')).find((s) => s.textContent === word && /\binline-block\b.*\bmax-w-full\b/.test(s.className));
 
 describe('a hyphenated word in a title stays on one line', () => {
   // On a closed Duo the sheet title read "EXPORTS & YEAR-" / "END".
@@ -29,16 +29,16 @@ describe('a hyphenated word in a title stays on one line', () => {
       </BwSheet>,
     );
     const h = screen.getByRole('heading', { name: 'Exports & year-end' });
-    expect(nowrapHolding(h, 'year-end')).toBeTruthy();
+    expect(boxHolding(h, 'year-end')).toBeTruthy();
     // The other words still wrap normally.
-    expect(nowrapHolding(h, 'Exports')).toBeUndefined();
+    expect(boxHolding(h, 'Exports')).toBeUndefined();
   });
 
   it('in a screen title', () => {
     render(<ScreenHeader title="Set-list & sound-check" />);
     const h = screen.getByRole('heading', { name: 'Set-list & sound-check' });
-    expect(nowrapHolding(h, 'Set-list')).toBeTruthy();
-    expect(nowrapHolding(h, 'sound-check')).toBeTruthy();
+    expect(boxHolding(h, 'Set-list')).toBeTruthy();
+    expect(boxHolding(h, 'sound-check')).toBeTruthy();
   });
 
   it('leaves a title without hyphens and a non-string title untouched', () => {
