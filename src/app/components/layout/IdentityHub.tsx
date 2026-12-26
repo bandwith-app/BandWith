@@ -1131,7 +1131,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           exit={{ y: '100%' }}
           transition={{ type: 'tween', duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
           onScroll={handleContainerScroll}
-          className="bw-pane-hub fixed inset-0 z-[60] bg-background text-foreground overflow-y-auto overflow-x-hidden flex flex-col min-h-screen"
+          className="bw-pane-hub fixed inset-0 z-[60] bg-background text-foreground overflow-y-auto overflow-x-hidden flex flex-col min-h-screen outline-none"
           style={{
             overscrollBehaviorX: 'none',
             touchAction: 'pan-y',
