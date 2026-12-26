@@ -17,6 +17,12 @@ import Capacitor
 /// - `setPlayback({ on })`: the "playback" category while the Regia is on
 ///   (the silent switch doesn't mute it, it keeps playing with the screen
 ///   locked thanks to the `audio` background mode), back to the default after.
+/// - `setQuiet({ on })`: Quiet Live. While Live is open or something plays, iOS is
+///   asked not to take the sound for ringtones and alerts. A preference: it holds when
+///   incoming calls show as a Banner; with Full Screen iOS doesn't follow it, and an
+///   answered call always takes the sound.
+/// - `interruption` event `{ state: began | ended, resume }`: the sound was taken all the
+///   same, and came back. The session is active again by then; what plays is JS's to say.
 @objc(AudioOutputPlugin)
 public class AudioOutputPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "AudioOutputPlugin"
@@ -24,9 +30,13 @@ public class AudioOutputPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "current", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "setPlayback", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "setQuiet", returnType: CAPPluginReturnPromise),
     ]
 
     private var observer: NSObjectProtocol?
+    private var interruptions: NSObjectProtocol?
+    /// The Regia holds the session: only then is it taken back after an interruption.
+    private var playback = false
 
     override public func load() {
         observer = NotificationCenter.default.addObserver(
@@ -35,10 +45,29 @@ public class AudioOutputPlugin: CAPPlugin, CAPBridgedPlugin {
             guard let self else { return }
             self.notifyListeners("change", data: Self.route())
         }
+        interruptions = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            self?.interrupted(note)
+        }
+    }
+
+    private func interrupted(_ note: Notification) {
+        guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+        if type == .began {
+            notifyListeners("interruption", data: ["state": "began", "resume": false])
+            return
+        }
+        let options = AVAudioSession.InterruptionOptions(
+            rawValue: note.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
+        if playback { try? AVAudioSession.sharedInstance().setActive(true) }
+        notifyListeners("interruption", data: ["state": "ended", "resume": options.contains(.shouldResume)])
     }
 
     deinit {
         if let observer { NotificationCenter.default.removeObserver(observer) }
+        if let interruptions { NotificationCenter.default.removeObserver(interruptions) }
     }
 
     @objc func current(_ call: CAPPluginCall) {
@@ -55,7 +84,18 @@ public class AudioOutputPlugin: CAPPlugin, CAPBridgedPlugin {
             } else {
                 try session.setCategory(.soloAmbient, mode: .default, options: [])
             }
+            playback = on
             call.resolve(Self.route())
+        } catch {
+            call.reject("audio session: \(error.localizedDescription)")
+        }
+    }
+
+    @objc func setQuiet(_ call: CAPPluginCall) {
+        let on = call.getBool("on") ?? false
+        do {
+            try AVAudioSession.sharedInstance().setPrefersNoInterruptionsFromSystemAlerts(on)
+            call.resolve()
         } catch {
             call.reject("audio session: \(error.localizedDescription)")
         }
