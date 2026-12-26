@@ -1160,7 +1160,7 @@ describe('opened from a setlist', () => {
     view('Lyrics');
     expect(said()).not.toContain('Pages in');
     view('Score');
-    order('(+2)', `Pages in ${own}`, 'BPM');
+    order('+2', `Pages in ${own}`, 'BPM');
     cleanup();
     // The setlist's, and mine on top.
     show({ song: paper, setlist: set({ key: setKeyAt(own, 2) }) });

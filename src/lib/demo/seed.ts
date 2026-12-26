@@ -259,7 +259,9 @@ export const buildSeed = (): DemoDB => {
 
   const bayRidge = songs.find((s) => s.id === id(354))!;
   const setlist_songs: Row[] = [
-    ...[...songs.slice(0, 10), bayRidge].map((s, i) => ({ id: id(500 + i), setlist_id: id(400), song_id: s.id, position: i + 1, set_number: i < 5 ? 1 : 2, notes: null, created_at: created })),
+    ...[...songs.slice(0, 10), bayRidge].map((s, i) => ({ id: id(500 + i), setlist_id: id(400), song_id: s.id, position: i + 1, set_number: i < 5 ? 1 : 2, notes: null, created_at: created,
+      // Two of them in a key only this setlist plays: up two semitones, down one (330).
+      ...(i === 1 ? { key: 'Bb' } : i === 2 ? { key: 'D' } : {}) })),
     ...[...songs.slice(4, 12), bayRidge].map((s, i) => ({ id: id(520 + i), setlist_id: id(401), song_id: s.id, position: i + 1, set_number: 1, notes: null, created_at: created })),
     // 120: the rehearsals have songs (before: "No songs yet").
     ...[...songs.slice(0, 3), bayRidge].map((s, i) => ({ id: id(540 + i), setlist_id: id(402), song_id: s.id, position: i + 1, set_number: 1, notes: null, created_at: created })),

@@ -363,7 +363,7 @@ describe('the views', () => {
     tap(page().querySelector('[data-q="key"]')!);
     tap(within(page()).getByRole('button', { name: 'Transpose up a semitone' }));
     expect(music().textContent).toContain('Em7');
-    expect(bar('top').textContent).toContain('Em (+1)');
+    expect(bar('top').textContent).toContain('Em +1');
     tap(within(page()).getByRole('button', { name: 'Done' }));
     expect(page().querySelector('[data-quick]')).toBeTruthy();
   });

@@ -17,6 +17,7 @@ import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
 import { HoldButton, RegiaRowPlay, RegiaTryAgain } from './StageRegia';
 import { usePedals, useSwipeNav } from './useSwipeNav';
 import type { Step } from '@/lib/swipeNav';
+import { KeyTag } from '@/app/components/songs/reading/SetKey';
 import type { StageSong } from './StageMode';
 
 /**
@@ -371,7 +372,13 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     ) : done ? null : !song.audio ? (
       <span className="bw-label-xs shrink-0 rounded-full border border-white/30 px-2 py-0.5 text-white/70">{t('Live')}</span>
     ) : null;
-    const songMeta = [song.key, song.duration].filter(Boolean).join(' · ');
+    const songMeta = (song.key || song.duration) && (
+      <>
+        {song.key && <KeyTag own={song.ownKey ?? song.key} inSet={song.key} />}
+        {song.key && song.duration ? ' · ' : ''}
+        {song.duration}
+      </>
+    );
     return (
       <li key={song.id ?? `${song.title}-${i}`} data-regia-row={i} className="flex items-center gap-1">
         <button

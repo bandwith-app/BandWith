@@ -1340,7 +1340,7 @@ const music: AreaModule = {
         {
           type: "list",
           items: [
-            "The row shows the new key with how far it moved. Opened from this setlist and in Live, the song shows its chords in that key.",
+            "The row shows the new key and, right after it, how many semitones it is from the song's own: **D +2**. So do the song's page, Live, rehearsals and the setlist's PDF. Opened from this setlist and in Live, the song shows its chords in that key.",
             "To go back to the song's own key, open the sheet again: a button under the key does it in one tap.",
             "Your own key (**My key**) counts from the key the setlist plays it in, and is still only yours.",
             "A recording, a backing track and an uploaded score can't change key: they stay as they are, and the sheet says so.",

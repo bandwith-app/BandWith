@@ -17,6 +17,7 @@ import { keyLabel, type SongChart } from '@/lib/ireal';
 import type { BandMarks } from '@/lib/songPage/bandMarks';
 import type { WithScore } from '@/lib/score/stage';
 import { useT } from '@/lib/i18n';
+import { KeyTag } from '@/app/components/songs/reading/SetKey';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { exitBrowserFullScreen, requestBrowserFullScreen, useStageBarHidden, useStageSongOnly } from '@/lib/stageChrome';
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from '@/app/components/dashboard/StageClick';
@@ -408,7 +409,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
               {song.key && (
                 <div>
                   <dt className="bw-label-sm uppercase text-white/50">{t('Key')}</dt>
-                  <dd className="bw-value-lg">{song.key}</dd>
+                  <dd className="bw-value-lg"><KeyTag own={song.ownKey ?? song.key} inSet={song.key} /></dd>
                 </div>
               )}
               {song.bpm ? (
@@ -660,7 +661,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
               was taller than the fold's lower half, and the rail covered the pads' edge. */}
           {(hasChords || (tempo.leader && tempo.shown)) && (
             <div data-deck-row="song-tools" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-w-0">
-              {hasChords ? <TransposeControl tone="stage" semitones={myShift} onChange={setMyShift} songKey={keyHere} /> : <span />}
+              {hasChords ? <TransposeControl tone="stage" semitones={myShift} onChange={setMyShift} songKey={keyHere} own={song?.ownKey} /> : <span />}
               {/* Too narrow for both (a 320 px Laptop pose): the buttons take the next line, at the end. */}
               <FollowLeaderButtons follow={tempo} accent="var(--accent)" big className="ml-auto" />
             </div>

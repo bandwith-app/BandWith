@@ -1337,7 +1337,7 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "A linha mostra o novo tom e quanto ele mudou. Aberta a partir deste setlist e no Live, a música mostra os acordes nesse tom.",
+            "A linha mostra o novo tom e, logo depois, a quantos semitons está do tom da música: **D +2**. O mesmo na página da música, no Live, nos ensaios e no PDF do setlist. Aberta a partir deste setlist e no Live, a música mostra os acordes nesse tom.",
             "Para voltar ao tom da própria música, abra o painel de novo: um botão embaixo do tom faz isso com um toque.",
             "O seu tom (**Meu tom**) conta a partir do tom do setlist e continua sendo só seu.",
             "Uma gravação, uma base e uma partitura enviada não mudam de tom: ficam como estão, e o painel avisa.",

@@ -8,6 +8,7 @@
  */
 import { FIT, FitText } from '@/app/components/bw/FitText';
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { semitoneLabel } from '@/lib/transpose';
 import { AccText } from '@/app/components/ui/Accidentals';
 import { ChevronDown, ChevronLeft, ChevronRight, Minus, Pause, Play, Plus, Square, X } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -598,7 +599,7 @@ export interface OptionsSheetProps {
   /** Big chords is offered when the song has chords to follow. */
   bigChords: boolean;
   size: { value: number; min: boolean; max: boolean; step: (d: 1 | -1) => void };
-  transpose?: { semitones: number; set: (n: number) => void; label: string | null } | null;
+  transpose?: { semitones: number; set: (n: number) => void; label: string | null; /** How far that key is from the song's own. */ by: number } | null;
   follow: FollowTempo;
   /** "Internet", "Bluetooth": what links this phone to the band now. */
   connection: { internet: boolean; bluetooth: boolean };
@@ -692,7 +693,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
                 <Minus className="w-5 h-5" />
               </button>
               <span className="bw-num min-w-12 text-center" style={MONO}>
-                <AccText text={[p.transpose.label, p.transpose.semitones > 0 ? `+${p.transpose.semitones}` : String(p.transpose.semitones)].filter(Boolean).join(' · ')} />
+                <AccText text={[p.transpose.label, semitoneLabel(p.transpose.by)].filter(Boolean).join(' ')} />
               </span>
               <button type="button" onClick={() => p.transpose!.set(p.transpose!.semitones + 1)} aria-label={t('Up a semitone')} className={round}>
                 <Plus className="w-5 h-5" />

@@ -44,10 +44,10 @@ export const PlaceSongRow: React.FC<{ song: Song; band?: string; mark?: BandMark
 /** One song in "All": the artist, then my version and each band that has it, with their keys (keysSaid). Only mine is only mine. */
 const OneSongRow: React.FC<{ row: OneSong; song: Song; nameOf: (id: string) => string; marks: Record<string, BandMark | undefined>; open: boolean; onOpen: () => void }> = ({ row, song, nameOf, marks, open, onOpen }) => {
   const t = useT();
-  const where = keysSaid(row).map(({ song: s, key }) => {
+  const where = keysSaid(row).map(({ song: s, key, own }) => {
     if (s !== row.mine) return <SongPlace key={s.id} name={nameOf(s.band_id)} icon={marks[s.band_id] && <BandDot color={marks[s.band_id]!.color} />} songKey={key} after={s.status === 'suggested' ? t('Suggested') : null} />;
     return row.bands.length
-      ? <SongPlace key={s.id} name={t('My version')} songKey={key} className={cn('px-1.5 rounded-[6px]', open ? 'bg-white/20 dark:bg-black/15' : 'bg-foreground/[0.1]')} />
+      ? <SongPlace key={s.id} name={t('My version')} songKey={key} own={own} className={cn('px-1.5 rounded-[6px]', open ? 'bg-white/20 dark:bg-black/15' : 'bg-foreground/[0.1]')} />
       : <SongPlace key={s.id} name={t('Only you')} icon={<Lock className="w-3.5 h-3.5 shrink-0" aria-hidden />} songKey={key} />;
   });
   return (

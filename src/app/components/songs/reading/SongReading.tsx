@@ -399,14 +399,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     const drawn = chartHere ? body.current?.querySelector<HTMLElement>('[data-chart-size]') : null;
     step(d, drawn ? Math.round(parseFloat(getComputedStyle(drawn).fontSize)) || undefined : fitted ? shownSize : undefined);
   };
-  // "Ebm" → "E♭m": drawn with the app's own flat and sharp.
-  const keyNow = songKey ? drawnKey(transposeKey(songKey, semitones)) : null;
-  const keyText = keyNow && (
-    <span className="whitespace-nowrap">
-      <AccText text={keyNow} />
-      {semitones !== 0 && ` (${semitoneLabel(semitones)})`}
-    </span>
-  );
+  // The key read now, the setlist's or mine, and how far it is from the song's own.
+  const keyText = songKey && <KeyTag own={p.written.key ?? songKey} inSet={transposeKey(songKey, semitones)} />;
   /** Played in another key in this setlist: that one, in bold, then mine; the setlist's name stays with the place in it. */
   const moved = set?.key && p.written.key && set.key !== p.written.key ? set.key : null;
   const keyFact = moved ? (
@@ -425,7 +419,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     ...(mine
       ? [
           <span key="mine" className="font-semibold text-foreground">
-            {t('My key')} <AccText text={keyNow!} />
+            {t('My key')} {keyText}
           </span>,
         ]
       : []),
@@ -470,8 +464,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
               {
                 id: 'key',
                 label: t('My key'),
-                value: keyNow ? keyText : semitoneLabel(semitones),
-                control: <TransposeControl semitones={semitones} songKey={songKey} onChange={p.onSemitones} />,
+                value: keyText || semitoneLabel(semitones),
+                control: <TransposeControl semitones={semitones} songKey={songKey} own={p.written.key} onChange={p.onSemitones} />,
               },
             ]
           : []),

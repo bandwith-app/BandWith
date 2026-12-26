@@ -67,8 +67,11 @@ describe('All: title, artist, then where it is with its key', () => {
 
   it('different keys: each with its own', () => {
     expect(third({ mine: null, bands: [of('n', 'no', 'A'), of('v', 'vs', 'G')] })).toEqual(['Night Owls · A', 'Velvet Static · G']);
-    expect(third({ mine: of('m', 'me', 'A'), bands: [of('v', 'vs', 'G')] })).toEqual(['My version · A', 'Velvet Static · G']);
-    expect(third({ mine: of('m', 'me', 'A'), bands: [of('n', 'no', 'G'), of('v', 'vs', 'G')] })).toEqual(['My version · A', 'Night Owls · G', 'Velvet Static · G']);
+    // Mine also says how far it is from the bands' key; from two different ones it is far from neither.
+    const mine = 'My version · A +2A, 2 semitones up from G';
+    expect(third({ mine: of('m', 'me', 'A'), bands: [of('v', 'vs', 'G')] })).toEqual([mine, 'Velvet Static · G']);
+    expect(third({ mine: of('m', 'me', 'A'), bands: [of('n', 'no', 'G'), of('v', 'vs', 'G')] })).toEqual([mine, 'Night Owls · G', 'Velvet Static · G']);
+    expect(third({ mine: of('m', 'me', 'A'), bands: [of('n', 'no', 'G'), of('v', 'vs', 'C')] })[0]).toBe('My version · A');
   });
 
   it('a key only some of them have never reads as everyone’s: the ones without go last', () => {
@@ -86,6 +89,11 @@ describe('My songs: title, artist, then where it stands with the key', () => {
   it('Only you, and the key', () => {
     const { container } = render(<SongStateLine links={[]} song={{ key: 'C' } as never} songKey="C" />);
     expect(container.textContent).toBe('Only you · C');
+  });
+  it('in another key than the band it comes from: by how much', () => {
+    const link = { id: 'l', band_id: 'vs', band_name: 'Velvet Static', base: { key: 'C' }, song: { key: 'C' }, member: true, proposal: null, files: null };
+    const { container } = render(<SongStateLine links={[link as never]} song={{ key: 'D' } as never} songKey="D" />);
+    expect(container.textContent).toMatch(/Velvet Static · D \+2/);
   });
 });
 

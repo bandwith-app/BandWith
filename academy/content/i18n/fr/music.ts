@@ -1337,7 +1337,7 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "La ligne montre la nouvelle tonalité et de combien elle a bougé. Ouvert depuis cette setlist et dans Live, le morceau montre ses accords dans cette tonalité.",
+            "La ligne montre la nouvelle tonalité et, juste après, à combien de demi-tons elle est de celle du morceau : **D +2**. De même sur la page du morceau, dans Live, en répétition et dans le PDF de la setlist. Ouvert depuis cette setlist et dans Live, le morceau montre ses accords dans cette tonalité.",
             "Pour revenir à la tonalité du morceau, rouvre le panneau : un bouton sous la tonalité le fait d’un toucher.",
             "Ta tonalité (**Ma tonalité**) part de celle de la setlist et reste à toi seul.",
             "Un enregistrement, une bande et une partition ajoutée ne peuvent pas changer de tonalité : ils restent comme ils sont, et le panneau le dit.",

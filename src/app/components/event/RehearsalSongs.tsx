@@ -56,7 +56,7 @@ export const RehearsalSongs: React.FC<{
                   <span className={SONG_TITLE}>{song.title}</span>
                   {song.setlistNotes && <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{song.setlistNotes}</span>}
                 </span>
-                <SongKey songKey={song.key} />
+                <SongKey songKey={song.key} own={song.ownKey} />
               </button>
               {(before.length > 0 || own.length > 0) && (
                 <div className="pb-2 flex flex-col">

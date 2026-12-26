@@ -1337,7 +1337,7 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "Die Zeile zeigt die neue Tonart und um wie viel sie verschoben ist. Aus dieser Setlist geöffnet und in Live zeigt der Song seine Akkorde in dieser Tonart.",
+            "Die Zeile zeigt die neue Tonart und gleich dahinter, wie viele Halbtöne sie von der des Songs entfernt ist: **D +2**. Ebenso die Seite des Songs, Live, die Proben und das PDF der Setlist. Aus dieser Setlist geöffnet und in Live zeigt der Song seine Akkorde in dieser Tonart.",
             "Zurück zur eigenen Tonart des Songs: Öffne das Fenster noch einmal, ein Button unter der Tonart macht es mit einem Tippen.",
             "Deine eigene Tonart (**Meine Tonart**) zählt ab der Tonart der Setlist und bleibt nur deine.",
             "Eine Aufnahme, ein Backing-Track und hochgeladene Noten können die Tonart nicht wechseln: Sie bleiben, wie sie sind, und das Fenster sagt es.",

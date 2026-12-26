@@ -48,7 +48,7 @@ import { TransposeControl, TransposeProvider, useKeyInSet } from '@/app/componen
 import { setShift } from '@/lib/songPage/setKeys';
 import { usePagesShown } from '@/lib/songPage/pagesShown';
 import { AccText } from '@/app/components/ui/Accidentals';
-import { accidentals, chordLabel, keyLabel, keyText } from '@/lib/ireal';
+import { accidentals, chordLabel, keyLabel } from '@/lib/ireal';
 import { firstChordOf, resolveStartCue } from '@/lib/setlistAware';
 import { transposeChord } from '@/lib/transpose';
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from './StageClick';
@@ -838,7 +838,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   const printedKey = lyricsSong?.ownKey ?? keyHere;
   const pagesShown = usePagesShown(lyricsSong?.score);
   const v2Pages = pagesShown && printedKey && v2Key && setShift(v2Key, printedKey) ? t('Pages in {key}', { key: drawnKey(printedKey) }) : null;
-  const v2KeySaid = !v2Key ? null : myShift ? `${t('My key')} ${accidentals(v2Key)}` : (setKey ?? accidentals(v2Key));
+  const v2KeySaid = !v2Key ? null : myShift ? `${t('My key')} ${spokenKey(printedKey!, v2Key)}` : (setKey ?? accidentals(v2Key));
   const v2Facts: V2Facts | null = v2KeySaid || v2Bpm ? {
     said: [v2KeySaid, v2Pages, v2Bpm].filter(Boolean).join(' · '),
     setKey,
@@ -846,7 +846,7 @@ export const StageMode: React.FC<StageModeProps> = ({
     shown: (
       <DotLine
         facts={[
-          setKey && !myShift ? <KeyTag key="key" own={lyricsSong!.ownKey!} inSet={lyricsSong!.key} /> : v2KeySaid && <AccText key="key" text={v2KeySaid} />,
+          v2Key && <React.Fragment key="key">{myShift ? `${t('My key')} ` : ''}<KeyTag own={printedKey!} inSet={v2Key} /></React.Fragment>,
           v2Pages && <AccText key="pages" text={v2Pages} />,
           v2Bpm,
         ]}
@@ -1792,7 +1792,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   className="min-w-0 -ml-1 overflow-x-auto scrollbar-hide"
                 />
                 <FollowTempoSwitch follow={follow} accent={accentColor} canEditSong={live ? !!live.isLeader || !!live.canReorder : true} />
-                {lyricsHasChords && <TransposeControl tone="stage" semitones={myShift} onChange={setMyShift} songKey={keyHere} className="ml-auto" />}
+                {lyricsHasChords && <TransposeControl tone="stage" semitones={myShift} onChange={setMyShift} songKey={keyHere} own={lyricsSong?.ownKey} className="ml-auto" />}
               </div>
               </>
               )}
@@ -1868,7 +1868,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   }}
                   bigChords={follow.chords && follow.canFollow && lyricsHasChordsAny}
                   size={{ value: lyricsSize.size, min: lyricsSize.min, max: lyricsSize.max, step: lyricsSize.step }}
-                  transpose={lyricsHasChordsAny ? { semitones: myShift, set: setMyShift, label: v2Key ? accidentals(v2Key) : null } : null}
+                  transpose={lyricsHasChordsAny ? { semitones: myShift, set: setMyShift, label: v2Key ? accidentals(v2Key) : null, by: v2Key ? setShift(v2Key, printedKey) : myShift } : null}
                   follow={follow}
                   connection={{ internet: !!live?.connected, bluetooth: live?.bluetooth === 'leading' || live?.bluetooth === 'connected' }}
                   onClick={click ? () => {
@@ -2102,7 +2102,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 renderRow={(row, { index, overlay }) => {
                   const isCurrent = index === current;
                   const struck = isStruck(row.song);
-                  const meta = [keyText(row.song.key), row.song.duration].filter(Boolean).join(' · ');
+                  const { key, ownKey, duration } = row.song;
                   return (
                     <>
                       <span
@@ -2120,9 +2120,11 @@ export const StageMode: React.FC<StageModeProps> = ({
                           {struck && <span className="sr-only"> · {t('struck off')}</span>}
                         </span>
                         {/* Under the title: beside it, long titles were cut ("Superstiti…"). */}
-                        {meta && !overlay && !struck && (
+                        {(key || duration) && !overlay && !struck && (
                           <span className="bw-num text-[14px] font-medium leading-none text-white/70 truncate" style={MONO}>
-                            <AccText text={meta} />
+                            {key && <KeyTag own={ownKey ?? key} inSet={key} />}
+                            {key && duration ? ' · ' : ''}
+                            {duration}
                           </span>
                         )}
                       </span>

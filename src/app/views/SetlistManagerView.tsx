@@ -115,7 +115,7 @@ import { isOnlyMine } from '@/lib/mySongs/onlyMine';
 import type { BandAsk } from '@/lib/mySongs/bandAsk';
 import { changedParts } from '@/lib/mySongs/versions';
 import { rowWith, versionsOf } from '@/lib/mySongs/oneList';
-import { SongStateLine } from '@/app/components/mysongs/state';
+import { SongStateLine, mainLink } from '@/app/components/mysongs/state';
 import { SongBandsSheet, SongStateRow } from '@/app/components/mysongs/SongBandsSheet';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { BringSheet } from '@/app/components/mysongs/BringSheet';
@@ -1287,7 +1287,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           title: song.title,
           artist: song.artist,
           // The key this setlist plays it in.
-          key: setShift(item.key, ownKeyOf(song)) ? item.key : song.key,
+          ...(setShift(item.key, ownKeyOf(song)) ? { key: item.key, moved: setShift(item.key, ownKeyOf(song)) } : { key: song.key }),
           bpm: song.bpm,
           durationSeconds: song.duration_seconds,
           setNumber: editorSets[fullIndex] ?? 1,
@@ -2284,7 +2284,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             </SongWords>
                             {hubShell === 'top' && (
                               <>
-                                <span className="w-14 shrink-0 text-center bw-label-sm">{song.key ? <KeyTag own={song.key} /> : '—'}</span>
+                                <span className="w-14 shrink-0 text-center bw-label-sm">{song.key ? <KeyTag own={(mine && mainLink(linksOf(song.id), song)?.link.song?.key) || song.key} inSet={song.key} /> : '—'}</span>
                                 <span className="w-16 shrink-0 text-center bw-label-sm">{song.bpm || '—'}</span>
                                 <span className={cn('w-24 shrink-0 text-right bw-label-xs', open ? '' : song.status === 'ready' ? 'text-muted-foreground' : 'text-foreground')}>{songStatusLabel(song.status)}</span>
                               </>
@@ -3079,12 +3079,12 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                               aria-haspopup="dialog"
                               aria-label={t('Key in this setlist: {key}, {title}', { key: own ? spokenKey(own, item.key) : t('No key yet'), title: song.title })}
                               onClick={() => setKeyRow({ rowId: item.rowId!, songId: item.songId, setlistId: editingSetlistId, name: editingSetlistName.trim() || t('Setlist') })}
-                              className="min-w-11 min-h-11 px-1 shrink-0 flex items-center justify-end bw-label-sm"
+                              className="min-w-11 min-h-11 px-1 shrink-0 flex items-center justify-end bw-label-md"
                             >
                               {tag}
                             </button>
                           ) : (
-                            <span className="min-w-11 px-1 shrink-0 flex items-center justify-end bw-label-sm">{tag}</span>
+                            <span className="min-w-11 px-1 shrink-0 flex items-center justify-end bw-label-md">{tag}</span>
                           );
                         } : undefined}
                         renderRow={(item, { number }) => {

@@ -1337,7 +1337,7 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "La riga mostra la nuova tonalità e di quanto si è spostata. Aperto da questa scaletta e in Live, il brano mostra gli accordi in quella tonalità.",
+            "La riga mostra la nuova tonalità e, subito dopo, di quanti semitoni è lontana da quella del brano: **D +2**. Lo stesso nella pagina del brano, in Live, nelle prove e nel PDF della scaletta. Aperto da questa scaletta e in Live, il brano mostra gli accordi in quella tonalità.",
             "Per tornare alla tonalità del brano, riapri il foglio: un pulsante sotto la tonalità lo fa con un tocco.",
             "La tua tonalità (**La mia tonalità**) parte da quella in cui la scaletta suona il brano, e resta solo tua.",
             "Una registrazione, una base e uno spartito caricato non possono cambiare tonalità: restano come sono, e il foglio lo dice.",

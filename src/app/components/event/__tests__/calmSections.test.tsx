@@ -5,6 +5,7 @@ import { PaidBadge, SectionTitle, StatusWord } from '../parts';
 import { FeePayoutsContent } from '../FeePayoutsContent';
 import { RsvpChoiceCard } from '../RsvpChoiceCard';
 import { SetlistReadOnly } from '../SetlistPreview';
+import { RehearsalSongs } from '../RehearsalSongs';
 
 afterEach(cleanup);
 const PILL = /rounded-full|\bh-5\b|\bbg-/;
@@ -59,5 +60,14 @@ describe('the calm sections of the gig and rehearsal pages', () => {
     expect(row('Night Ferry').textContent).toContain('Chart');
     expect(row('Sunnyside Jam').textContent).not.toMatch(/Lyrics|Chart/);
     expect(screen.getByText('Lyrics').className).not.toMatch(PILL);
+  });
+  it('a song played in another key says by how much, on the setlist to read and on a rehearsal', () => {
+    const songs = [{ id: 'a', title: 'Valerie', key: 'D', ownKey: 'E♭' }, { id: 'b', title: 'Night Ferry', key: 'G' }];
+    for (const page of [<SetlistReadOnly key="1" songs={songs} />, <RehearsalSongs key="2" songs={songs as never} onOpenSong={() => {}} onMore={() => {}} />]) {
+      const { container } = render(page);
+      expect(container.querySelectorAll('[data-moved]')).toHaveLength(1);
+      expect(container.querySelector('[data-moved="-1"]')!.textContent).toContain('D \u22121');
+      cleanup();
+    }
   });
 });

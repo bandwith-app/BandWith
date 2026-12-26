@@ -173,6 +173,17 @@ describe('where a song is', () => {
   });
 });
 
+describe('a song played in another key', () => {
+  it('says by how much at the end of its row, and where it is', () => {
+    const { container, rerender } = render(<SongKey songKey="D" own="C" />);
+    expect(container.querySelector('[data-moved="2"]')!.textContent).toContain('D +2');
+    rerender(<SongKey songKey="D" own="D" />);
+    expect(container.textContent).toBe('D');
+    rerender(<SongPlace name="My version" songKey="D" own="C" />);
+    expect(container.textContent).toMatch(/^My version · D \+2/);
+  });
+});
+
 describe('the song being learned', () => {
   it('title, artist, then its key and tempo', () => {
     const { container } = render(<LearningCard title="Superstition" artist="Stevie Wonder" songKey="Ebm" bpm={100} shape={null} count={2} onOpen={() => {}} />);

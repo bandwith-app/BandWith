@@ -52,6 +52,7 @@ export const SongStateLine: React.FC<{ links: SongLink[]; song: SongFields; song
       icon={<StateIcon state={main?.state ?? null} className="w-3.5 h-3.5 shrink-0" />}
       name={main ? stateText(main.state, main.link.band_name, t) : t('Only you')}
       songKey={songKey}
+      own={main?.link.song?.key}
     />
   );
 };

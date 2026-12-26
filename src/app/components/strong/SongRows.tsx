@@ -3,7 +3,9 @@ import { ArrowUpRight } from '@/app/components/icons';
 import { DotText } from '@/app/components/bw/DotText';
 import { FitText } from '@/app/components/bw/FitText';
 import { cn } from '@/app/components/ui/utils';
+import { KeyTag } from '@/app/components/songs/reading/SetKey';
 import { keyText } from '@/lib/ireal';
+import { setShift } from '@/lib/songPage/setKeys';
 import { formatDuration } from '@/lib/songFields';
 import { durationLabel } from '@/lib/gigDuration';
 import { useT } from '@/lib/i18n';
@@ -47,17 +49,19 @@ const keyAndTempo = (songKey?: string | null, bpm?: number | null) => {
   return key || bpm ? <span className="whitespace-nowrap">{key && <span className="normal-case">{key}</span>}{key && bpm ? ' · ' : ''}{!!bpm && `${bpm} BPM`}</span> : null;
 };
 
-/** A song's key at the end of its row: "E♭m", never "Ebm" or "EBM". */
-export const SongKey: React.FC<{ songKey?: string | null }> = ({ songKey }) => {
+/** A song's key at the end of its row: "E♭m", never "Ebm" or "EBM". `own`: the song's, when this setlist may play it in another. */
+export const SongKey: React.FC<{ songKey?: string | null; own?: string | null }> = ({ songKey, own }) => {
   const key = keyText(songKey ?? undefined);
+  if (setShift(songKey, own)) return <KeyTag own={own!} inSet={songKey} className="text-[15px]" />;
   return key ? <span className="bw-label-md normal-case shrink-0">{key}</span> : null;
 };
 
 /**
  * Where a song is, with its key: "Velvet Static · G", "Only you · C". The key goes with the name's last
  * word and is never alone; a name longer than the line wraps, whole. `after`: what is said of it there.
+ * `own`: the key it comes from (the band's, for my version), to say how far this one is.
  */
-export const SongPlace: React.FC<{ name: string; icon?: React.ReactNode; songKey?: string | null; after?: string | null; className?: string }> = ({ name, icon, songKey, after, className }) => {
+export const SongPlace: React.FC<{ name: string; icon?: React.ReactNode; songKey?: string | null; own?: string | null; after?: string | null; className?: string }> = ({ name, icon, songKey, own, after, className }) => {
   const key = keyText(songKey ?? undefined);
   const cut = name.lastIndexOf(' ') + 1;
   return (
@@ -67,7 +71,7 @@ export const SongPlace: React.FC<{ name: string; icon?: React.ReactNode; songKey
         {name.slice(0, cut)}
         <span className="inline-block max-w-full">
           {name.slice(cut)}
-          {key && <> · <span className="normal-case">{key}</span></>}
+          {key && <> · {setShift(songKey, own) ? <KeyTag own={own!} inSet={songKey} /> : <span className="normal-case">{key}</span>}</>}
           {after && ` · ${after}`}
         </span>
       </span>

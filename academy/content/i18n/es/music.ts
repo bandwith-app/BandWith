@@ -1296,7 +1296,7 @@ const music: AreaText = {
         {
           type: "list",
           items: [
-            "La fila muestra la nueva tonalidad y cuánto se movió. Abierta desde este setlist y en Live, la canción muestra los acordes en esa tonalidad.",
+            "La fila muestra la nueva tonalidad y, justo después, a cuántos semitonos está de la de la canción: **D +2**. Igual en la página de la canción, en Live, en los ensayos y en el PDF del setlist. Abierta desde este setlist y en Live, la canción muestra los acordes en esa tonalidad.",
             "Para volver a la tonalidad de la canción, abre de nuevo el panel: un botón bajo la tonalidad lo hace con un toque.",
             "Tu tonalidad (**Mi tonalidad**) cuenta desde la que usa el setlist, y sigue siendo solo tuya.",
             "Una grabación, una pista de acompañamiento y una partitura subida no pueden cambiar de tonalidad: se quedan como están, y el panel lo dice.",

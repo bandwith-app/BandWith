@@ -4,6 +4,7 @@
  * cue. Minimal chrome: the live redesign (plan part D) restyles them.
  */
 import React from 'react';
+import { KeyTag } from '@/app/components/songs/reading/SetKey';
 import { AccText } from '@/app/components/ui/Accidentals';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -24,6 +25,8 @@ interface LineSong {
   id?: string;
   title: string;
   key?: string;
+  /** The song's own key, when this setlist plays it in another. */
+  ownKey?: string;
   bpm?: number;
   startCue?: Record<string, unknown>;
   setlistStartCue?: Record<string, unknown>;
@@ -84,11 +87,11 @@ export const StageUpNext: React.FC<{
   const next = line?.next ? songs[line.next.index] : null;
   if (!next) return null;
   const cue = cueWords(resolveStartCue(next.startCue, next.setlistStartCue), me, crew, t);
-  const facts = [keyText(next.key) ? t('Key {key}', { key: keyText(next.key)! }) : null, next.bpm ? t('{bpm} BPM', { bpm: next.bpm }) : null].filter(Boolean);
+  const inKey = keyText(next.key) && t('Key {key}', { key: '|' }).split('|');
+  const bpm = next.bpm ? t('{bpm} BPM', { bpm: next.bpm }) : null;
   // One compact row (the strip already names the next song): its key, BPM and how it starts.
   // When the cue is mine it is the lime card, hard to miss on a dark stage.
-  const text = [facts.join(' · '), cue?.text].filter(Boolean).join(' · ');
-  if (!text) return null;
+  if (!inKey && !bpm && !cue?.text) return null;
   return (
     <div
       data-up-next
@@ -100,7 +103,8 @@ export const StageUpNext: React.FC<{
       <p className={cn('bw-label-xs', cue?.mine ? 'text-black/70' : 'text-white/60')}>
         {t('Up next')}
         {/* Keys keep their case: "Key E♭m", not "KEY EBM". */}
-        {facts.length > 0 && <span className="normal-case"> · <AccText text={facts.join(' · ')} /></span>}
+        {inKey && <span className="normal-case"> · {inKey[0]}<KeyTag own={next.ownKey ?? next.key!} inSet={next.key} />{inKey[1]}</span>}
+        {bpm && <span className="normal-case"> · {bpm}</span>}
       </p>
       {cue && (
         <p data-cue-mine={cue.mine || undefined} className={cn('text-base', cue.mine ? 'font-semibold' : 'text-white/85')}>

@@ -6,6 +6,7 @@
 import type { Song } from '@/lib/services/songs';
 import type { SongLink } from '@/lib/services/mySongs';
 import { keyText } from '@/lib/ireal';
+import { setShift } from '@/lib/songPage/setKeys';
 
 export interface OneSong {
   mine: Song | null;
@@ -86,9 +87,12 @@ export const rowWith = (rows: OneSong[], songId: string | null | undefined): One
 /**
  * A row's versions in the order they are said, each with the key to say beside it: the same key everywhere
  * once, on the last; else each its own, and one with no key goes last, or it would seem to have the next one's.
+ * `own`, on mine: the bands' key, to say how far mine is. Not when they have two: it would be far from neither.
  */
-export function keysSaid(row: OneSong): { song: Song; key: string | null }[] {
-  const all = versionsOf(row).map((song) => ({ song, key: keyText(song.key ?? undefined) ? song.key! : null }));
+export function keysSaid(row: OneSong): { song: Song; key: string | null; own?: string }[] {
+  const bandKeys = row.bands.flatMap((s) => (keyText(s.key ?? undefined) ? [s.key!] : []));
+  const own = bandKeys.every((k) => setShift(k, bandKeys[0]) === 0) ? bandKeys[0] : undefined;
+  const all = versionsOf(row).map((song) => ({ song, key: keyText(song.key ?? undefined) ? song.key! : null, ...(song === row.mine && own ? { own } : {}) }));
   const said = new Set(all.map((x) => keyText(x.key ?? undefined)));
   // "Suggested" is one band's: beside a key that is everyone's it would seem to be too.
   const onesOwn = row.bands.length > 1 && row.bands.some((s) => s.status === 'suggested');
