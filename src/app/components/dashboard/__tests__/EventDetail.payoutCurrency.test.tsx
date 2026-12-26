@@ -108,7 +108,7 @@ afterEach(() => {
 });
 
 const feeSheet = async () => {
-  fireEvent.click(screen.getByRole('button', { name: /fee & payouts/i }));
+  fireEvent.click(screen.getByTestId('open-money'));
   const header = /^MUSICIANS · 0 SENT · 0 RECEIVED OF 2$/;
   await screen.findByText(header);
   const found = screen.getAllByRole('dialog').find((d) => within(d).queryByText(header));

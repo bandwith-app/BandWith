@@ -115,7 +115,7 @@ afterEach(() => {
 });
 
 const feeSheet = async () => {
-  fireEvent.click(screen.getByRole('button', { name: /fee & payouts/i }));
+  fireEvent.click(screen.getByTestId('open-money'));
   await screen.findAllByRole('button', { name: 'Edit Parking' });
   const found = screen.getAllByRole('dialog').find((d) => within(d).queryByRole('button', { name: 'Edit Parking' }));
   if (!found) throw new Error('No Fee & payouts sheet');

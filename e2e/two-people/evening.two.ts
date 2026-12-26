@@ -212,7 +212,7 @@ test('the evening of a gig, and the day after', async () => {
     const lit = await litBy(gian, () => openNotice(gian, /250/));
     note(`  - lit: ${lit.join(' // ')}`);
     // What is lit is his button; the sheet around it names the gig and the amount.
-    const money = gian.page.getByRole('dialog').filter({ hasText: new RegExp(gian.t('Fee & payouts'), 'i') }).last();
+    const money = gian.page.getByRole('dialog').filter({ hasText: new RegExp(gian.t('Your fee'), 'i') }).last();
     await expect(money).toContainText(new RegExp(GIG, 'i'));
     await expect(money).toContainText('250');
     await expect(money.getByRole('button', { name: gian.t('Received') }).first()).toBeVisible();
@@ -234,11 +234,11 @@ test('the evening of a gig, and the day after', async () => {
     await toni.reopen();
     await openEvent(toni, GIG);
     await toni.shot('gig-paid');
-    await btn(toni, 'FEE & PAYOUTS').first().click();
+    await toni.page.getByTestId('open-money').filter({ visible: true }).first().click();
     await toni.settle();
     await toni.shot('who-has-it');
     // Gian said he has it, Marta hasn't yet.
-    const money = toni.page.getByRole('dialog').filter({ hasText: new RegExp(toni.t('Fee & payouts'), 'i') }).last();
+    const money = toni.page.getByRole('dialog').filter({ hasText: new RegExp(toni.t('Money'), 'i') }).last();
     await expect(money).toContainText(new RegExp(`Gian Ferro.*${toni.t('Received')} · .*Marta Cole.*${toni.t('Sent')} · .*${toni.t('Not received yet')}`, 'i'));
     note(`  - he reads: ${(await money.innerText()).replace(/\s+/g, ' ')}`);
   });
