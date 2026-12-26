@@ -87,7 +87,7 @@ describe('the band color palette', () => {
       for (const b of BAND_COLORS.slice(0, i)) expect(apart(a.hex, b.hex, sight), `${a.key} and ${b.key}`).toBeGreaterThan(6.9);
   });
 
-  // The calendar already speaks in colors: lime gig, blue rehearsal, taupe
+  // The calendar already speaks in colors: lime gig, blue rehearsal, slate
   // quote, pink personal, gray past. A band color must not pass for one.
   it('no band color is one of the event type colors', async () => {
     const themeCss = await readTheme();

@@ -946,7 +946,7 @@ const business: AreaModule = {
             { role: 'deputy', text: 'Sees only the fee offered in their request. Admins see the booked sub under **SUBS · {count}** on Fee & payouts, with that fee taken out of the band fund. Subs are not marked paid in BandWith: pay them outside the app.' },
           ],
         },
-        { type: 'devices', rows: [{ devices: ['tablet'], text: 'On a tablet the gig workspace has a **MONEY** tab (admins only) with the same fee and payouts list.' }] },
+        { type: 'devices', rows: [{ devices: ['tablet'], text: 'On a tablet the gig page has a **MONEY** tab (admins only) with the same fee and payouts list.' }] },
       ],
     },
     {

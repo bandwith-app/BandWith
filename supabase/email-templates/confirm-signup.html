@@ -6,7 +6,7 @@
 <meta name="x-apple-disable-message-reformatting">
 <meta name="color-scheme" content="light only">
 <meta name="supported-color-schemes" content="light only">
-<title>Your BandWith confirmation code</title>
+<title>Your BandWith code is {{ .Token }}</title>
 <style>
 :root { color-scheme: light only; supported-color-schemes: light only; }
 body { margin:0; padding:0; background:#E5E3E0; -webkit-text-size-adjust:100%; }
@@ -17,6 +17,9 @@ a { text-decoration:none; }
   .bw-card { padding:22px 24px !important; }
   .bw-h1 { font-size:40px !important; line-height:38px !important; }
   .bw-code { font-size:34px !important; letter-spacing:0.14em !important; }
+  .bw-tk { padding:28px 24px 26px 24px !important; }
+  .bw-stub { padding:22px 24px 26px 24px !important; }
+  .bw-amount { font-size:44px !important; line-height:44px !important; }
 }
 @media (max-width:374px) {
   .bw-h1 { font-size:33px !important; line-height:32px !important; }
@@ -24,7 +27,7 @@ a { text-decoration:none; }
 </style>
 </head>
 <body style="margin:0;padding:0;background:#E5E3E0;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">Enter the code in BandWith and your account is ready.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;">Your BandWith code is {{ .Token }}. Copy it and paste it in the app.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#E5E3E0;">
 <tr><td class="bw-wrap" align="center" style="padding:32px 12px 40px 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;">
@@ -37,8 +40,8 @@ a { text-decoration:none; }
 <div style="height:14px;line-height:14px;font-size:0;">&nbsp;</div>
 <h1 class="bw-h1" style="margin:0;font-family:'Neue Haas Grotesk Display Pro','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:52px;line-height:48px;font-weight:700;letter-spacing:-0.02em;word-spacing:0.06em;text-transform:uppercase;color:#000000;word-wrap:break-word;">One code<br>and you&rsquo;re in.</h1>
 <div style="height:18px;line-height:18px;font-size:0;">&nbsp;</div>
-<p style="margin:0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:17px;line-height:24px;color:#000000;">Enter this code in BandWith to confirm this address and finish setting up &mdash; gigs, rehearsals and your whole band in one calendar.</p>
-<div style="height:26px;line-height:26px;font-size:0;">&nbsp;</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="background:#1C1C1C;border-radius:24px;padding:26px 12px;"><div style="font-family:'SF Mono',Menlo,Consolas,'Courier New',monospace;font-size:11px;line-height:14px;letter-spacing:0.08em;text-transform:uppercase;color:#9A9A9A;">Your code</div><div class="bw-code" style="margin-top:10px;font-family:'SF Mono',Menlo,Consolas,'Courier New',monospace;font-size:44px;line-height:48px;font-weight:700;letter-spacing:0.22em;color:#D5FB46;">{{ .Token }}</div></td></tr></table><div style="height:32px;line-height:32px;font-size:0;">&nbsp;</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<p style="margin:0;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;font-size:17px;line-height:24px;color:#000000;">Copy this code and paste it in BandWith to finish creating your account.</p>
+<div style="height:26px;line-height:26px;font-size:0;">&nbsp;</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="background:#1C1C1C;border-radius:24px;padding:26px 12px;"><div style="font-family:'SF Mono',Menlo,Consolas,'Courier New',monospace;font-size:11px;line-height:14px;letter-spacing:0.08em;text-transform:uppercase;color:#9A9A9A;">Your BandWith code is</div><div class="bw-code" style="margin-top:10px;font-family:'SF Mono',Menlo,Consolas,'Courier New',monospace;font-size:44px;line-height:48px;font-weight:700;letter-spacing:0.22em;color:#D5FB46;">{{ .Token }}</div></td></tr></table><div style="height:32px;line-height:32px;font-size:0;">&nbsp;</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 <tr><td style="background:#FFFFFF;border-radius:999px;">
 <a href="{{ .ConfirmationURL }}" target="_blank" style="display:block;padding:20px 26px;font-family:'Neue Haas Grotesk Display Pro','Helvetica Neue',Helvetica,Arial,sans-serif;font-size:16px;line-height:20px;font-weight:700;letter-spacing:0.01em;text-transform:uppercase;color:#000000;text-decoration:none;">
 <span style="float:right;font-size:20px;line-height:20px;">&#8599;&#xFE0E;</span>Confirm with this link</a>

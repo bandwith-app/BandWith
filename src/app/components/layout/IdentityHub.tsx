@@ -43,13 +43,14 @@ import {
 import { requestDeleteBandSheet } from '@/app/components/notifications/InviteNoticeActions';
 import { openBandFiles } from '@/lib/bandFilesPage';
 import { BandAvatar } from '@/app/components/bw';
-import { HeaderAction, IconButton, SearchField } from '@/app/components/bw/Screen';
+import { IconButton, SearchField } from '@/app/components/bw/Screen';
 import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
 import { searchHub, type HubPlace } from '@/app/components/band/hub/hubSearch';
 import { appLockSupported } from '@/lib/appLock';
 import { analyticsAvailable } from '@/lib/appAnalytics';
 import { hubWords } from '@/app/components/band/hub/hubWords';
-import { useRailCover, useRailOwnsChrome } from '@/lib/railActions';
+import { useRailCover } from '@/lib/railActions';
+import { longestWord } from '@/lib/textScale';
 import { PillButton, PillField } from '@/app/components/bw/Form';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { Band } from '@/app/data/bands';
@@ -122,7 +123,6 @@ interface NotificationGroup {
 export interface IdentityHubProps {
   isOpen: boolean;
   onClose: () => void;
-  showCloseButton?: boolean;
   bands: Band[];
   selectedBand: Band;
   setSelectedBand: (band: Band) => void;
@@ -168,7 +168,6 @@ const initialsOf = (name: string, fallback = 'BW') =>
 export const IdentityHub: React.FC<IdentityHubProps> = ({
   isOpen,
   onClose,
-  showCloseButton = false,
   selectedBand,
   entityCounts,
   onEntityDetailClick,
@@ -223,7 +222,6 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   // iPhone Duo: the profile covers the screen beneath, so its Back/Search
   // leave the rail; the hub keeps its own close (Figma "Identity / Who you are").
   useRailCover(isOpen, false, false);
-  const railChrome = useRailOwnsChrome();
 
   const [isScrolled, setIsScrolled] = useState(false);
   const isScrolledRef = useRef(false);
@@ -1112,13 +1110,14 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   const headTall = !isSolo && onSwitchBand ? 92 : 72;
   const headTitle = (
     <motion.span
+      data-head-part
       initial={false}
       animate={{ scale: isScrolled ? 0.52 : 1, y: isScrolled ? 6 : 5 }}
       transition={HEADER_SPRING}
       style={{ willChange: 'transform' }}
       className="block origin-top-left"
     >
-      <FitText as="h1" text={headName} sizes={FIT.header} maxLines={1} className="bw-display text-foreground" />
+      <FitText as="h1" text={headName} sizes={FIT.header} maxLines={1} className="bw-display text-foreground" data-head-name="" style={{ '--longest': longestWord(headName) } as React.CSSProperties} />
     </motion.span>
   );
 
@@ -1131,7 +1130,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           exit={{ y: '100%' }}
           transition={{ type: 'tween', duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
           onScroll={handleContainerScroll}
-          className="bw-pane-hub fixed inset-0 z-[60] bg-background text-foreground overflow-y-auto overflow-x-hidden flex flex-col min-h-screen"
+          className="bw-pane-hub fixed inset-0 z-[60] bg-background text-foreground overflow-y-auto overflow-x-hidden flex flex-col min-h-screen outline-none"
           style={{
             overscrollBehaviorX: 'none',
             touchAction: 'pan-y',
@@ -1140,6 +1139,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           {/* ═══ STICKY HEADER (Expanded -> Compact Morph, Zero Layout Shift) ═══ */}
           <div
             className="bw-hub-head sticky top-0 z-30 shrink-0 pointer-events-none select-none"
+            data-band-head={laptop ? undefined : ''}
             style={{ height: `calc(${topInset} + ${headTall}px)`, overflowAnchor: 'none' }}
           >
             <div className="absolute top-0 left-0 right-0 px-4 pointer-events-auto bg-background" style={{ paddingTop: topInset }}>
@@ -1147,11 +1147,13 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                 initial={false}
                 animate={{ height: isScrolled ? 54 : headTall }}
                 transition={HEADER_SPRING}
-                style={{ willChange: 'height' }}
+                data-home-head=""
+                style={{ willChange: 'height', '--head-room': '0px' } as React.CSSProperties}
                 className="max-w-[34rem] mx-auto w-full relative overflow-hidden"
               >
-                <div className="flex flex-col pr-14">
+                <div className="flex flex-col bw-status-clear-shift">
                   <motion.span
+                    data-head-part
                     initial={false}
                     animate={{ y: isScrolled ? 4 : 0, scale: isScrolled ? 0.9 : 1 }}
                     transition={HEADER_SPRING}
@@ -1165,6 +1167,8 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                     <button type="button" onClick={onSwitchBand} className="text-left flex flex-col cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-[8px]">
                       {headTitle}
                       <motion.span
+                        data-head-part
+                        data-head-chevron
                         initial={false}
                         animate={{ y: isScrolled ? -14 : 11, opacity: isScrolled ? 0 : 1 }}
                         transition={HEADER_SPRING}
@@ -1178,21 +1182,7 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
                     headTitle
                   )}
                 </div>
-                {(showCloseButton || railChrome) && (
-                  <HeaderAction
-                    label={t('Close Account Hub')}
-                    railProminent={false}
-                    icon={<X />}
-                    // Review: Discard forgets the edit too, so no guard is left behind.
-                    onClick={() =>
-                      bandGuard.leave(() => {
-                        closeBandForm();
-                        onClose();
-                      })
-                    }
-                    className="absolute top-0 right-0 bw-status-clear-shift"
-                  />
-                )}
+                {/* No X (2.0): Band is a tab, and the tabs are the way out, as on Calendar and Chat. */}
               </motion.div>
             </div>
             {laptop && (

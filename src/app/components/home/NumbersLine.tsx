@@ -33,6 +33,8 @@ export const NumbersLine: React.FC<{ numbers: HomeNumber[]; title: string; child
         const body = (
           <>
             <span className="[font-family:var(--font-display)] font-bold text-[19px] leading-[1.1] tracking-[-0.02em] tabular-nums whitespace-nowrap">{n.value}</span>
+            {/* A space for text readers (none on screen: flex): "3 Gigs", as in the name. */}
+            {' '}
             <span className="flex items-center gap-1 bw-label-xs text-muted-foreground whitespace-nowrap">
               <span aria-hidden className={cn('w-1.5 h-1.5 rounded-full shrink-0', DOT[n.tone])} />
               {n.label}
