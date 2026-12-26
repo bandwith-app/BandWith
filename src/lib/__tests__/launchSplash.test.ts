@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import indexHtml from '../../../index.html?raw';
-import { resetSplashForTests, splashAppMounted, splashHold, splashWait, whenSplashStill } from '../splash';
+import { resetSplashForTests, splashAppMounted, splashHold, splashPark, splashWait, whenSplashStill } from '../splash';
 
 /**
  * The launch splash in index.html ("All in", chosen by the owner 12-25): the
@@ -287,6 +287,34 @@ describe('launch splash timing', () => {
       vi.advanceTimersByTime(loads ? OPENING : 4500);
       expect(gone).toHaveBeenCalledTimes(1);
       frames = [];
+    }
+  });
+
+  it('the keyboard closing under the right password does not make the logo jump', () => {
+    const film: Keyframe[][] = [];
+    const proto = HTMLElement.prototype as unknown as { animate?: unknown };
+    const height = window.innerHeight;
+    proto.animate = (f: Keyframe[]) => { film.push(f); return { currentTime: null, cancel() {}, pause() {}, play() {} }; };
+    try {
+      laterToday();
+      launch();
+      const release = splashHold();
+      vi.advanceTimersByTime(700);
+      splashPark({ x: 200, y: 100, side: 112 });
+      vi.advanceTimersByTime(600);
+      release();
+      vi.advanceTimersByTime(100);
+      film.length = 0;
+      (window as { innerHeight: number }).innerHeight = height + 300;
+      window.dispatchEvent(new Event('resize'));
+      expect(film.length).toBe(7); // it goes on moving, from where it is
+      const [x, y] = (/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(String(film[0][0].transform)) ?? []).slice(1).map(Number);
+      const end = (/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(String(film[0][24].transform)) ?? []).slice(1).map(Number);
+      expect(Number.isFinite(x) && Number.isFinite(y)).toBe(true);
+      expect(y).toBeLessThan(end[1] - 100);
+    } finally {
+      delete proto.animate;
+      (window as { innerHeight: number }).innerHeight = height;
     }
   });
 

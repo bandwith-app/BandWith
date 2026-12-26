@@ -275,8 +275,14 @@
             films.push(film);
           }
         }
+        var trip = null;                                   // the move under way: from where, how long
+        function between(a, b, k) {
+          return { x: lerp(a.x, b.x, k), y: lerp(a.y, b.y, k), s: lerp(a.s, b.s, k) };
+        }
         function current() {
-          return phase === 'intro' && started !== null ? introPose(clock() - LEAD) : pose;
+          if (phase === 'intro' && started !== null) return introPose(clock() - LEAD);
+          if (!trip || now() >= moving) return pose;
+          return between(trip.from, pose, easeInOut(1 - (moving - now()) / trip.ms));
         }
         // From where it stands to `to`, in one move.
         function glide(to, ms) {
@@ -288,23 +294,26 @@
           for (var n = 0; n < 7 && parts[n].animate; n++) {
             var frames = [];
             for (var i = 0; i <= 24; i++) {
-              var k = easeInOut(i / 24);
-              frames.push({ transform: css(n, { x: lerp(from.x, to.x, k), y: lerp(from.y, to.y, k), s: lerp(from.s, to.s, k) }) });
+              frames.push({ transform: css(n, between(from, to, easeInOut(i / 24))) });
             }
             play(n, frames, ms);
           }
+          trip = { from: from, ms: ms };
           moving = now() + ms;
         }
         function layout() {
           if (window.innerWidth === W && window.innerHeight === H) return;
           if (phase === 'dive') return finish();
+          var from = current(), left = moving - now();
           measure();
           mark.style.width = mark.style.height = base + 'px';
           still();
           if (phase === 'intro' && started !== null) phase = 'rest';
           rest = introPose(phase === 'rest' ? FIRST + 2400 : 0);
           // Parked, the app lock gives the new place itself.
-          if (!overlay.hasAttribute('data-parked')) place(rest);
+          if (overlay.hasAttribute('data-parked')) return;
+          // Under way to its place while the keyboard closes: it goes on to the new one.
+          if (left > 0 && phase === 'rest') { pose = from; trip = null; glide(rest, left); } else place(rest);
         }
 
         // Act two. The app is painted under the overlay: a canvas takes over the still
