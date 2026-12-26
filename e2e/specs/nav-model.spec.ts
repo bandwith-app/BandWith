@@ -259,7 +259,7 @@ test.describe('navigation model', () => {
 
   test('7: Cancel on a quote’s edit returns to that quote', async ({ app }) => {
     await openQuote(app);
-    await paneWith(app, /Rachel Kim/i).last().getByRole('button', { name: /^Edit/i }).first().click();
+    await quoteMore(app, 'Edit quote');
     await app.settle();
     await expect(app.page.locator('[data-wizard-type=quote]').filter({ visible: true })).not.toHaveCount(0);
     await app.page.getByRole('button', { name: new RegExp(`^(${app.t('Cancel')}|${app.t('Close quote wizard')})$`) }).filter({ visible: true }).first().click();

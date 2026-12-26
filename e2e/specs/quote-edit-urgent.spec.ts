@@ -172,7 +172,7 @@ test.describe('293, review: every way to another quote goes through the same que
     await editQuote(app, GALA);
     await titleField(app).fill('My edited title');
     // The list stays beside the editor: its birthday row.
-    await app.page.getByRole('button', { name: /40th birthday party.*Rachel Kim/ }).first().click();
+    await app.page.locator('.bw-pane-hub').last().getByRole('button', { name: /40th birthday party.*Rachel Kim/ }).first().click();
     const ask = app.page.getByRole('dialog', { name: app.t('Open another quote?') });
     await expect(ask).toBeVisible();
     await app.settle();
@@ -183,7 +183,7 @@ test.describe('293, review: every way to another quote goes through the same que
     await expect(titleField(app)).toHaveValue('My edited title');
     await expect(wizard(app)).toContainText('Q-2026-0013');
     // The open quote's own row: nothing to ask, the editor stays.
-    await app.page.getByRole('button', { name: /^Northwind Conferences Year-end gala/ }).first().click();
+    await app.page.locator('.bw-pane-hub').last().getByRole('button', { name: /Year-end gala.*Northwind Conferences/ }).first().click();
     await app.settle();
     await expect(ask).toBeHidden();
     await expect(titleField(app)).toHaveValue('My edited title');

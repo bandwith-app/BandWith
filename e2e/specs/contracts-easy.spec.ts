@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { test, expect, type App } from '../fixtures';
 import { openHubPage } from '../support/hub';
 import { openEvent, eventDetail, SEED } from '../support/flows';
+import { openReadiness } from '../support/event';
 import { setReadFaults, setWriteFaults, shot } from '../support/b2';
 import { cutText, largeText } from '../support/largeText';
 
@@ -154,6 +155,7 @@ test('@smoke @desktop Contracts: from a gig without a quote, what is missing is 
     for (const e of db.events as Row[]) if (e.title === SEED.gigToday) { e.client_name = null; e.client_email = null; }
   });
   await openEvent(app, SEED.gigToday);
+  await openReadiness(app);
   const row = eventDetail(app).getByRole('button', { name: new RegExp(app.t('No contract yet')) });
   await row.scrollIntoViewIfNeeded();
   await row.click();
