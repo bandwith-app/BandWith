@@ -544,7 +544,7 @@ const people: AreaModule = {
           title: 'Where to find it',
           items: [
             'No band, and no songs or dates of your own yet: **Sub gigs** is your home screen. **Playing in a band too?** offers **Set up your band** and **Sign out**.',
-            'On your own Home, a request is the first line of **Your turn**: **Answer** opens it here. A gig you said yes to is in **Next up** and **Coming up**.',
+            'On your own Home, a request is the first line of **Your turn**: **Answer** opens it here. A gig you said yes to is in **Next up** and **Coming up**. Your **Calendar** has both too, with the band’s name and your fee: a gig or rehearsal you said yes to, and a request you haven’t answered yet, with **Answer**. A day you said yes to counts as taken when you look at other dates; only you are told.',
             'With a band: on the **Band** page, **Sub gigs** is under **Only you**, with how many bands asked (“Requests from {count} bands”).',
             'Tapping a sub notification opens it at that request.',
           ],

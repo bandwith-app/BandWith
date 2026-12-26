@@ -535,7 +535,7 @@ const people: AreaText = {
           title: "Dónde encontrarlo",
           items: [
             "Sin banda, y aún sin canciones ni fechas tuyas: **Bolos como sustituto** es tu pantalla de inicio. **¿También tocas en una banda?** ofrece **Crea tu banda** y **Cerrar sesión**.",
-            "En tu propio Inicio, una solicitud es la primera línea de **Te toca**: **Responder** la abre aquí. Un concierto al que dijiste que sí está en **Siguiente** y en **Próximamente**.",
+            "En tu propio Inicio, una solicitud es la primera línea de **Te toca**: **Responder** la abre aquí. Un concierto al que dijiste que sí está en **Siguiente** y en **Próximamente**. Tu **Calendario** también los muestra, con el nombre de la banda y tu caché: un concierto o ensayo al que dijiste que sí, y una solicitud que aún no has respondido, con **Responder**. Un día al que dijiste que sí cuenta como ocupado cuando miras otras fechas; solo lo ves tú.",
             "Con una banda: en la página **Banda**, **Bolos como sustituto** está en **Solo tú**, con cuántas bandas te lo han pedido («Solicitudes de {count} bandas»).",
             "Al tocar una notificación de sustitución se abre en esa solicitud.",
           ],

@@ -49,7 +49,7 @@ const gigs: AreaText = {
           rows: [
             { role: "admin", text: "Todos los eventos de las bandas que gestionas, con presupuestos, borradores y los cachés de la banda." },
             { role: "member", text: "Los conciertos y ensayos en los que te puso un admin, más tus conciertos personales. Solo tu propio caché, nunca los presupuestos ni los borradores de los admins." },
-            { role: "deputy", text: "Un sustituto no está en el calendario de la banda. Sus conciertos están en **Bolos como sustituto**. Consulta [[deputies-on-a-gig]]." },
+            { role: "deputy", text: "Un sustituto no está en el calendario de la banda. Sus conciertos están en **Bolos como sustituto** y, cuando tiene su propio Inicio, también en su **Calendario**. Consulta [[deputies-on-a-gig]]." },
           ],
         },
         { type: "p", text: "Si las fechas no se cargan y no hay ninguna guardada en este dispositivo, la pantalla dice **No se pudo cargar tu calendario** con **Reintentar**, así nunca parece simplemente vacía." },
@@ -1489,7 +1489,7 @@ const gigs: AreaText = {
             "**Cancelar solicitud** retira una petición (con un sustituto que dijo que sí o que confirmará después, BandWith pregunta antes). Si cambias la fecha, los horarios o el lugar, BandWith escribe por email a los sustitutos sin cuenta y te lo dice. Para quien no recibe el email, prepara un mensaje para que lo envíes tú (**Avisar a …**). Al guardar te dice a cuántas personas se avisó en la app. Antes de eliminar un concierto con sustitutos confirmados sin cuenta ni email, BandWith te pide que les avises.",
           ],
         },
-        { type: "p", text: "**Buscar sustituto** solo aparece en los próximos conciertos de la banda. Si aún no hay sustitutos, la hoja dice **Aún no hay sustitutos. Añádelos en Miembros de la banda, en Sustitutos.** Consulta [[deputies]]." },
+        { type: "p", text: "**Buscar sustituto** solo aparece en los próximos conciertos de la banda, cuando están confirmados. Si aún no hay sustitutos, la hoja dice **Aún no hay sustitutos. Añádelos en Miembros de la banda, en Sustitutos.** Consulta [[deputies]]." },
       ],
     },
     {

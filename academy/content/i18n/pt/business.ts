@@ -150,11 +150,13 @@ const business: AreaText = {
           type: "steps",
           title: "Ver quem está livre (admins)",
           items: [
-            "Abra o evento do orçamento no calendário, ou o próprio orçamento.",
-            "Em **Quem está livre**, os membros aparecem agrupados em **Livres ({count})**, **Não podem ({count})** e **Sem resposta ({count})**. **Na formação** marca os que você colocou no orçamento.",
+            "Abra o evento do orçamento no calendário.",
+            "Em **FORMAÇÃO**, ao lado de cada nome está a resposta sobre a data: **LIVRE**, **NÃO POSSO** ou **SEM RESPOSTA**. Depois da formação vêm os membros que não estão nela, com **Fora da formação**.",
+            "A página do orçamento tem no lugar **Quem está livre**, assim como um evento ainda sem formação: os membros aparecem agrupados em **Livres ({count})**, **Não podem ({count})** e **Sem resposta ({count})**, e **Na formação** marca os que você colocou no orçamento.",
+            "Alguém não pode? **Achar substituto** aparece quando o show é confirmado. Veja [[find-a-deputy]].",
           ],
         },
-        { type: "shot", id: "quote-hold-answers", caption: "Quem está livre no evento do orçamento: quem está livre, quem não pode e quem ainda não respondeu." },
+        { type: "shot", id: "quote-hold-answers", caption: "A formação de um possível show: quem está livre, quem não pode e quem ainda não respondeu." },
         {
           type: "list",
           title: "O que acontece depois",

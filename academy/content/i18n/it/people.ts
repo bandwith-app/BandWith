@@ -538,7 +538,7 @@ const people: AreaText = {
           title: "Dove trovarle",
           items: [
             "Senza una band, e ancora senza brani o date tue: **Date da sostituto** è la tua schermata Home. **Suoni anche in una band?** offre **Crea la tua band** ed **Esci**.",
-            "Nella tua Home, una richiesta è la prima riga di **Tocca a te**: **Rispondi** la apre qui. Un gig a cui hai detto sì è in **A seguire** e in **In arrivo**.",
+            "Nella tua Home, una richiesta è la prima riga di **Tocca a te**: **Rispondi** la apre qui. Un gig a cui hai detto sì è in **A seguire** e in **In arrivo**. Anche il tuo **Calendario** li mostra, con il nome della band e il tuo compenso: un gig o una prova a cui hai detto sì, e una richiesta a cui non hai ancora risposto, con **Rispondi**. Un giorno a cui hai detto sì conta come occupato quando guardi altre date; lo vedi solo tu.",
             "Con una band: nella pagina **Band**, **Date da sostituto** è sotto **Solo tu**, con quante band ti hanno scritto (“Richieste da {count} band”).",
             "Toccando una notifica da sostituto si apre direttamente quella richiesta.",
           ],

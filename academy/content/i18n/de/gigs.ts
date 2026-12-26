@@ -50,7 +50,7 @@ const gigs: AreaText = {
           rows: [
             { role: "admin", text: "Alle Termine der Bands, die du leitest, mit Angeboten, Entwürfen und den Gagen der Band." },
             { role: "member", text: "Die Gigs und Proben, für die dich ein Admin eingeteilt hat, dazu deine privaten Gigs. Nur deine eigene Gage, nie Angebote oder Entwürfe der Admins." },
-            { role: "deputy", text: "Eine Vertretung ist nicht im Kalender der Band. Ihre Gigs stehen in **Vertretungs-Gigs**. Siehe [[deputies-on-a-gig]]." },
+            { role: "deputy", text: "Eine Vertretung ist nicht im Kalender der Band. Ihre Gigs stehen in **Vertretungs-Gigs** und, sobald sie einen eigenen Start hat, auch in ihrem **Kalender**. Siehe [[deputies-on-a-gig]]." },
           ],
         },
         { type: "p", text: "Lassen sich die Termine nicht laden und sind keine auf diesem Gerät gespeichert, steht dort **Dein Kalender konnte nicht geladen werden** mit **Erneut versuchen**. So wirkt der Kalender nie einfach leer." },
@@ -1492,7 +1492,7 @@ const gigs: AreaText = {
             "**Anfrage absagen** zieht eine Anfrage zurück (bei einer Vertretung, die zugesagt hat oder später Bescheid gibt, fragt BandWith zuerst). Änderst du Datum, Zeiten oder Ort, schreibt BandWith den Vertretungen ohne Konto per E-Mail und sagt es dir. Für alle, die die E-Mail nicht erreicht, bereitet BandWith eine Nachricht vor, die du selbst schickst (**… Bescheid geben**). Beim Speichern siehst du, wie viele Leute in der App informiert wurden. Bevor du einen Gig mit gebuchten Vertretungen ohne Konto und ohne E-Mail löschst, bittet dich BandWith, sie zuerst zu informieren.",
           ],
         },
-        { type: "p", text: "**Vertretung finden** gibt es nur bei anstehenden Band-Gigs. Gibt es noch keine Vertretungen, zeigt das Fenster **Noch keine Vertretungen. Füge sie unter Bandmitglieder bei Vertretungen hinzu.** Siehe [[deputies]]." },
+        { type: "p", text: "**Vertretung finden** gibt es nur bei anstehenden Band-Gigs, sobald sie bestätigt sind. Gibt es noch keine Vertretungen, zeigt das Fenster **Noch keine Vertretungen. Füge sie unter Bandmitglieder bei Vertretungen hinzu.** Siehe [[deputies]]." },
       ],
     },
     {
