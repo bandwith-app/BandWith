@@ -725,7 +725,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           ))}
         </ul>
       )}
-      {heard.audio_url && isStoredSongFile(heard.audio_url) && <SavedAudioRow key={heard.audio_url} audioUrl={heard.audio_url} />}
+      {heard.audio_url && isStoredSongFile(heard.audio_url) && <SavedAudioRow key={heard.audio_url} audioUrl={heard.audio_url} bandId={current.audio_url ? current.band_id : lent?.recordingBandId} />}
       {isAdmin && (
         <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<Plus className="w-4 h-4" />} onClick={() => edit('files')}>
           {t('Add a file')}

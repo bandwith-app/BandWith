@@ -8888,6 +8888,10 @@ const dict: Dictionary = {
   "The chords on the words sound in {found}, the song is in {expected}.": "Los acordes de la letra suenan en {found}, la canción está en {expected}.",
   "The chart is in {found}, the song is in {expected}.": "El cuadro está en {found}, la canción está en {expected}.",
   "Chart removed: {what}. Until you save, nothing is lost.": "Cuadro quitado: {what}. Hasta que guardes, no se pierde nada.",
+  "Who sings what changes on 1 line. Mark it again after you accept.": "Quién canta qué cambia en 1 línea. Vuelve a marcarlo después de aceptar.",
+  "Who sings what changes on {count} lines. Mark it again after you accept.": "Quién canta qué cambia en {count} líneas. Vuelve a marcarlo después de aceptar.",
+  "1 bar changed": "1 compás cambiado",
+  "{count} bars changed": "{count} compases cambiados",
 };
 
 export default dict;

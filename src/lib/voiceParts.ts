@@ -256,8 +256,13 @@ export function setLineVoice(line: string, voice: VoicePart, range?: { from: num
  * halves); anything else is lead. Markers typed by hand are kept. The server
  * does the same when a band takes a member's words (327 bw_keep_voice_parts).
  */
-export function keepVoiceParts(original: string | null | undefined, edited: string): string {
-  if (!edited || !hasVoiceMarkers(original)) return edited;
+export const keepVoiceParts = (original: string | null | undefined, edited: string): string => carryVoices(original, edited).text;
+
+/** On how many changed lines keepVoiceParts can't tell who sings what any more (only a few words were marked, or their place is gone). A line taken away isn't one. */
+export const voicesLost = (original: string | null | undefined, edited: string): number => carryVoices(original, edited).lost;
+
+function carryVoices(original: string | null | undefined, edited: string): { text: string; lost: number } {
+  if (!edited || !hasVoiceMarkers(original)) return { text: edited, lost: 0 };
   const old = normalizeVoiceLines((original || '').replace(/\r\n/g, '\n').split('\n'));
   const plainOld = old.map(stripVoiceMarkers);
   const next = edited.split('\n');
@@ -305,7 +310,17 @@ export function keepVoiceParts(original: string | null | undefined, edited: stri
       if (!found.has(j) && !used.has(at)) wrap(j, wholeVoice(old[at]));
     }
   }
-  return out.join('\n');
+  const marked = (i: number) => !used.has(i) && [...lineVoices(old[i])].some((v) => v !== 'lead');
+  let lost = 0;
+  let changed = 0;
+  for (let j = s; j < en; j++) if (!found.has(j) && !typed[j] && next[j].trim() && !isHeadingLine(next[j])) changed++;
+  for (let i = s; i < eo && lost < changed; i++) {
+    if (!marked(i)) continue;
+    if (oneLine) lost = wholeVoice(old[i]) ? 0 : 1;
+    else if (eo - s !== en - s) lost++;
+    else if (!found.has(i) && next[i].trim() && !isHeadingLine(next[i]) && !wholeVoice(old[i])) lost++;
+  }
+  return { text: out.join('\n'), lost };
 }
 
 // ── Suggestions on paste / import ──────────────────────────────────────────

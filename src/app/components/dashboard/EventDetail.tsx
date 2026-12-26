@@ -1414,6 +1414,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const stageRegia = useStageRegia({
     cue: regiaCue,
     eventId: isPersonalGig ? undefined : event.eventId,
+    bandId: isPersonalGig ? undefined : event.band_id,
     setlistId: event.setlistId,
     open: isStageOpen,
     isAdmin: canLead,
