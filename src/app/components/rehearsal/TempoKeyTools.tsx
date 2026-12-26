@@ -2,8 +2,9 @@ import React from 'react';
 import { Activity, Loader2, Minus, Plus } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { cn } from '@/app/components/ui/utils';
-import { detectBpmFromAudio, keepTaps, MAX_BPM, MIN_BPM, tapBpm } from '@/lib/tempo';
-import { resolveSongFileUrl, isStoredSongFile } from '@/lib/services/songFiles';
+import { keepTaps, MAX_BPM, MIN_BPM, tapBpm } from '@/lib/tempo';
+import { findTempoOf, notHeardText, useFoundTempo, whyNot } from '@/lib/tempoFinder/listen';
+import { isStoredSongFile } from '@/lib/services/songFiles';
 import { semitoneLabel } from '@/lib/transpose';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
@@ -38,28 +39,15 @@ export const TempoKeyTools: React.FC<{
   const [busy, setBusy] = React.useState(false);
   const [detected, setDetected] = React.useState<number | null>(null);
   const [note, setNote] = React.useState<string | null>(null);
-  const [proposed, setProposed] = React.useState<number | null>(null);
   const canAnalyse = !!audioFile || isStoredSongFile(storedAudio);
   // A new track for a song with no BPM: propose the one in the recording.
   const bpmEmpty = !(Number(bpm) > 0);
-  React.useEffect(() => {
-    setProposed(null);
-    if (!audioFile || !bpmEmpty) return;
-    let live = true;
-    void (async () => {
-      try {
-        const value = await detectBpmFromAudio(await audioFile.arrayBuffer());
-        if (live && value) setProposed(value);
-      } catch {
-        /* no proposal: the buttons are still there */
-      }
-    })();
-    return () => {
-      live = false;
-    };
-    // Once a track is picked, not again as the BPM is typed.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [audioFile]);
+  const [heard, setHeard] = React.useState<number | null>(null);
+  // Looked for once a track is picked, not again as the BPM is typed.
+  const emptyThen = React.useMemo(() => bpmEmpty, [audioFile]); // eslint-disable-line react-hooks/exhaustive-deps
+  const { found } = useFoundTempo(emptyThen ? audioFile : null);
+  React.useEffect(() => setHeard(null), [audioFile]);
+  const proposed = heard ?? (found && bpmEmpty ? Math.round(found.bpm) : null);
 
   const tap = () => {
     haptic.tap();
@@ -75,20 +63,16 @@ export const TempoKeyTools: React.FC<{
     setBusy(true);
     setNote(null);
     setDetected(null);
+    setHeard(null);
     try {
-      let data: ArrayBuffer | null = null;
-      if (audioFile) data = await audioFile.arrayBuffer();
-      else if (storedAudio) {
-        const url = await resolveSongFileUrl(storedAudio);
-        if (url) data = await (await fetch(url)).arrayBuffer();
-      }
-      const value = data ? await detectBpmFromAudio(data) : null;
-      if (value) {
+      const value = Math.round((await findTempoOf(audioFile ?? storedAudio ?? '', { known: { bpm: Number(bpm) || null } })).bpm);
+      if (bpmEmpty || value === Number(bpm)) {
         setDetected(value);
         onBpm(String(value));
-      } else setNote(t('No clear beat found in the recording.'));
-    } catch {
-      setNote(t('Could not read the recording.'));
+        // Never written over the band's own without asking.
+      } else setHeard(value);
+    } catch (e) {
+      setNote(notHeardText(whyNot(e), t));
     }
     setBusy(false);
   };
@@ -129,9 +113,9 @@ export const TempoKeyTools: React.FC<{
           </span>
         )}
       </div>
-      {proposed && bpmEmpty && !detected && (
+      {proposed && proposed !== Number(bpm) && !detected && (
         <div className="flex flex-wrap items-center gap-2" data-bpm-proposal>
-          <p className="bw-body-sm text-muted-foreground">{t('From the recording: about {bpm} BPM (estimated).', { bpm: proposed })}</p>
+          <p className="bw-body-sm text-muted-foreground">{bpmEmpty ? t('From the recording: about {bpm} BPM (estimated).', { bpm: proposed }) : t('The recording is about {bpm} BPM. The song says {now}.', { bpm: proposed, now: bpm })}</p>
           <PillButton
             size="sm"
             variant="outline"
@@ -140,6 +124,7 @@ export const TempoKeyTools: React.FC<{
             onClick={() => {
               haptic.tap();
               setDetected(proposed);
+              setHeard(null);
               onBpm(String(proposed));
             }}
           >

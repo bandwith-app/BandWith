@@ -2,6 +2,7 @@ import React from 'react';
 import { AccText } from '@/app/components/ui/Accidentals';
 import { createPortal } from 'react-dom';
 import { Pause, Play, Square, Timer, X } from '@/app/components/icons';
+import { regiaCueOf, type CueSong } from '@/app/components/event/useRegiaCue';
 import { countedIn, planPlay, planResume } from '@/lib/playSequence';
 import { firstBarBpm } from '@/lib/tempoMap';
 import { cn } from '@/app/components/ui/utils';
@@ -130,6 +131,8 @@ export function useCountInUi(opts: {
   song: CountInSong | null | undefined;
   isLeader: boolean;
   regiaPlaying?: boolean;
+  /** Some phone is the Regia: the song's file is played by the app, so its part before bar 1 is heard whole. */
+  regiaOn?: boolean;
   style: CountInStyle;
   /**
    * Live v2 (plan L4): one Play. Always counted in, also with a backing track
@@ -138,7 +141,7 @@ export function useCountInUi(opts: {
    */
   v2?: boolean;
 }) {
-  const { countIn, click, playhead, song, isLeader, regiaPlaying, style, v2 = false } = opts;
+  const { countIn, click, playhead, song, isLeader, regiaPlaying, regiaOn = false, style, v2 = false } = opts;
   // The kill switch (app_flags count_in, docs/flags.md): off, no Count in and nothing counting.
   const flagOn = useFlag('count_in');
   const state = (flagOn && countIn?.state) || null;
@@ -168,7 +171,7 @@ export function useCountInUi(opts: {
     haptic.medium();
     const meter = songMeter(song);
     if (v2) {
-      const plan = planPlay({
+      const args: Parameters<typeof planPlay>[0] = {
         from: playhead?.clientId ?? 'me',
         song: {
           id: song.id ?? null,
@@ -184,7 +187,10 @@ export function useCountInUi(opts: {
         style,
         now: wallNow(),
         prev: { countIn: state, playhead: playhead?.state },
-      });
+      };
+      let plan = planPlay(args);
+      // Sections in another order than the recording: the Regia plays no file, nothing to wait for.
+      if (regiaOn && song.id && song.firstDownbeatMs && regiaCueOf(plan.playhead, 0, [song as CueSong])) plan = planPlay({ ...args, song: { ...args.song, fileFromTop: true } });
       countIn.set(plan.countIn);
       playhead?.set(plan.playhead);
       const clickRunning = !!click?.state?.on && click.mine && (click.state.songId == null || click.state.songId === song.id);

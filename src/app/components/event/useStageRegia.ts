@@ -880,6 +880,8 @@ export function useStageRegia({
     cancelLeadAsk,
     /** What the Regia (another device) is playing, for the musicians' "Now playing". */
     nowPlaying: !on && otherRegia && otherRegia.state.songId ? otherRegia : null,
+    /** A phone plays the songs' files, this one or another. */
+    anywhere: on || !!otherRegia,
   };
 }
 

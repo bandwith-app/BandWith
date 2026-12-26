@@ -140,3 +140,17 @@ describe('a backing track', () => {
     expect('other_audio_url' in sent).toBe(false);
   });
 });
+
+describe('a new song with the tempo of its recording (12-26)', () => {
+  it('is saved with it, on the uploaded file', async () => {
+    const recording = new File(['x'], 'take.m4a');
+    await quickAddSong({ ...base, bpm: '117', recording, clock: { source: 'audio', segments: [{ at: 0, bpm: 117.4 }], bar1: 2040 } });
+    const row = svc.createSong.mock.calls[0][0] as { audio_url: string; bpm: number; first_downbeat_ms: number; tempo_map: { audio: string } };
+    expect(row).toMatchObject({ bpm: 117, first_downbeat_ms: 2040, tempo_map: { segments: [{ at: 0, bpm: 117.4 }] } });
+    expect(row.tempo_map.audio).toMatch(/^[0-9a-f]{8}$/);
+  });
+  it('without the file, without it', async () => {
+    await quickAddSong({ ...base, bpm: '117', clock: { source: 'audio', segments: [], bar1: 2040 } });
+    expect(svc.createSong.mock.calls[0][0]).not.toHaveProperty('first_downbeat_ms');
+  });
+});

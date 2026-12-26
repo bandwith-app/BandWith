@@ -5,7 +5,10 @@ import { render, screen, cleanup, fireEvent, waitFor, act } from '@testing-libra
 
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn() } }));
 const detect = vi.hoisted(() => ({ fn: vi.fn() }));
-vi.mock('@/lib/tempo', async (orig) => ({ ...(await orig<object>()), detectBpmFromAudio: detect.fn }));
+vi.mock('@/lib/tempoFinder/listen', async (orig) => {
+  const real = await orig<typeof import('@/lib/tempoFinder/listen')>();
+  return { ...real, findTempoOf: async () => { const bpm = await detect.fn(); if (!bpm) throw new real.SoundError('quiet'); return { bpm }; } };
+});
 
 import { TimesBpm, type Recording } from '../TimesBpm';
 
@@ -48,7 +51,7 @@ describe('the BPM a .lrc needs', () => {
   it('no clear beat, or no recording: the box is there to write it', async () => {
     detect.fn.mockResolvedValue(null);
     render(<Form recording={file()} />);
-    await waitFor(() => expect(screen.getByText('No clear beat found in the recording.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('No steady beat in this recording. Tap the tempo along with it.')).toBeTruthy());
     cleanup();
     detect.fn.mockClear();
     render(<Form />);

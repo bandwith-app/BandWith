@@ -1523,6 +1523,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     song: liveSong,
     isLeader: stageLive.isLeader,
     regiaPlaying: (stageRegia.on && stageRegia.status === 'playing') || !!stageRegia.nowPlaying?.state.playing,
+    regiaOn: stageRegia.anywhere,
     style: countStyle,
     v2: liveV2,
   });

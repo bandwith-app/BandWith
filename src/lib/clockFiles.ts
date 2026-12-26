@@ -1,0 +1,53 @@
+/**
+ * The tempo of a song read from a file made with it: its click track, or a MIDI file of its tempo. More exact than
+ * what is heard in the recording. Read on the device, never uploaded.
+ */
+import { decodeMono } from './audioDecode';
+import type { Meter } from './meter';
+import type { RecordingTime } from './songClock';
+import { clickBeats, clickSegments, guessDownbeat, midiBar1, midiSegments, parseMidiTempo } from './tempoSources';
+
+/** none: no clicks in it. notMidi: not a MIDI file. unreadable: this device can't open it. */
+export type ClockFileProblem = 'none' | 'notMidi' | 'unreadable';
+export type ClockFile = { time: RecordingTime; clicks: number } | { problem: ClockFileProblem };
+
+/** A picked file's bytes (FileReader where a File has no arrayBuffer: older WebViews). */
+export function fileBytes(f: File): Promise<ArrayBuffer> {
+  if (typeof f.arrayBuffer === 'function') return f.arrayBuffer();
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result as ArrayBuffer);
+    r.onerror = () => reject(r.error);
+    r.readAsArrayBuffer(f);
+  });
+}
+
+export async function clockFromClick(file: File, songBpm: number | null): Promise<ClockFile> {
+  try {
+    const dec = await decodeMono(await fileBytes(file), 22050);
+    if (!dec) return { problem: 'unreadable' };
+    const clicks = clickBeats(dec.samples, dec.sampleRate);
+    const segments = clickSegments(clicks, songBpm);
+    if (!segments.length) return { problem: 'none' };
+    return { time: { segments, source: 'click', bar1: Math.round(guessDownbeat(clicks) ?? segments[0].at) }, clicks: clicks.length };
+  } catch {
+    return { problem: 'unreadable' };
+  }
+}
+
+export async function clockFromMidi(file: File, meter: Meter): Promise<ClockFile> {
+  try {
+    const midi = parseMidiTempo(new Uint8Array(await fileBytes(file)));
+    if (!midi) return { problem: 'notMidi' };
+    return { time: { segments: midiSegments(midi, meter), source: 'midi', bar1: midiBar1(midi) }, clicks: 0 };
+  } catch {
+    return { problem: 'unreadable' };
+  }
+}
+
+export const clockFileText = (problem: ClockFileProblem, t: (key: string) => string): string =>
+  ({
+    none: t('No clicks found in that file. Pick the click track on its own.'),
+    notMidi: t('That is not a MIDI file we can read. Export it as a standard MIDI file.'),
+    unreadable: t('That file can’t be read here.'),
+  })[problem];

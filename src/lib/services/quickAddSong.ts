@@ -24,8 +24,10 @@ import { joinGenres } from '@/lib/songGenres';
 import { UserError } from '@/lib/userError';
 import { t } from '@/lib/i18n';
 import type { SongChart } from '@/lib/ireal';
-import { timingFromLineTimes, type LineTimes } from '@/lib/lrc';
-import { songMeter } from '@/lib/meter';
+import { carryLineTiming } from '@/lib/lineTimingCarry';
+import { audioKey } from '@/lib/tempoMap';
+import { clockOf, timingFromLineTimes, type LineTimes } from '@/lib/lrc';
+import { timeColumns, type DraftLines, type DraftParts, type RecordingTime } from '@/lib/songClock';
 
 /** A link sorted into the song's columns: Spotify, YouTube, or a recording link. */
 export function linkFields(input: string): Pick<Partial<Song>, 'spotify_id' | 'youtube_url' | 'audio_url'> {
@@ -95,6 +97,11 @@ export interface QuickAddInput {
   chordChart?: SongChart | null;
   /** Times read from a .lrc file: the song starts with its lines timed (it needs the BPM). */
   lineTimes?: LineTimes | null;
+  /** The tempo of the file the band plays it with, and where its bar 1 is. */
+  clock?: RecordingTime | null;
+  /** When each line starts, and the parts the file plays, set before it was added. */
+  lines?: DraftLines | null;
+  parts?: DraftParts | null;
   /** A recording to upload. */
   recording?: File | null;
   /** Its backing track to upload (the recording beside it stays its own file, 335). */
@@ -192,10 +199,15 @@ async function addSong(input: QuickAddInput): Promise<QuickAddResult> {
     const bpm = parseInt(input.bpm || '', 10);
     const suggested = !input.isAdmin;
     const fromCatalog = !!input.catalog && input.catalog.title === title && input.catalog.artist === artist;
-    // No bar 1 set yet on a new song: the times count from the start of the track, as tapped lines do.
-    const timing =
-      input.isAdmin && input.lineTimes && lyrics && bpm > 0
-        ? timingFromLineTimes(input.lineTimes, lyrics, { bpm, meter: songMeter({ timeSignature: input.more?.time_signature, chart: input.chordChart }), firstDownbeatMs: null, tempo: null })?.timing
+    const files = audio || track ? songFilesOf(input.more, audio, track) : {};
+    const front = files.audio_url ?? input.more?.audio_url;
+    const time = input.isAdmin && input.clock && front ? timeColumns(input.clock, front) : null;
+    // With no bar 1 set, the times count from the start of the track, as tapped lines do.
+    const set = input.isAdmin && lyrics && input.lines?.timing ? carryLineTiming(input.lines.lyrics, lyrics, input.lines.timing)?.timing : null;
+    const timing = set
+      ? { ...set, ...(input.lines?.on && front ? { audio: audioKey(front) } : {}) }
+      : input.isAdmin && input.lineTimes && lyrics && bpm > 0
+        ? timingFromLineTimes(input.lineTimes, lyrics, clockOf({ bpm, time_signature: input.more?.time_signature, chord_chart: input.chordChart, audio_url: front, ...time }))?.timing
         : null;
     const row: Partial<Song> = {
       band_id: input.bandId,
@@ -210,7 +222,9 @@ async function addSong(input: QuickAddInput): Promise<QuickAddResult> {
       ...(timing ? { line_timing: timing } : {}),
       ...link,
       ...(input.more ?? {}),
-      ...(audio || track ? songFilesOf(input.more, audio, track) : {}),
+      ...files,
+      ...((time ?? {}) as Partial<Song>),
+      ...((input.isAdmin && input.parts?.order && front ? { track_arrangement: { v: 1, audio: audioKey(front), order: input.parts.order } } : {}) as Partial<Song>),
       ...(chartRef ? { chart_url: chartRef } : {}),
       status: suggested ? 'suggested' : input.status ?? 'ready',
       priority: 'medium',

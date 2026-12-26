@@ -5,24 +5,17 @@
  */
 import React from 'react';
 import { useT } from '@/lib/i18n';
-import { detectBpmFromAudio } from '@/lib/tempo';
-import { isStoredSongFile, resolveSongFileUrl } from '@/lib/services/songFiles';
+import { findTempoOf, notHeardText, whyNot, type NotHeard } from '@/lib/tempoFinder/listen';
+import { isStoredSongFile } from '@/lib/services/songFiles';
 import { BpmField } from './BpmField';
 
 /** The song's recording: a file picked here, or songs.audio_url. */
 export type Recording = File | string | null | undefined;
 
-async function bpmOf(recording: File | string): Promise<number | null> {
-  if (typeof recording !== 'string') return detectBpmFromAudio(await recording.arrayBuffer());
-  const url = await resolveSongFileUrl(recording);
-  if (!url) return null;
-  const res = await fetch(url);
-  return res.ok ? detectBpmFromAudio(await res.arrayBuffer()) : null;
-}
-
 export const TimesBpm: React.FC<{ value: string; onChange: (bpm: string) => void; recording?: Recording; tone?: 'default' | 'sheet'; className?: string }> = ({ value, onChange, recording, tone, className }) => {
   const t = useT();
   const [state, setState] = React.useState<'idle' | 'reading' | 'found' | 'none'>('idle');
+  const [why, setWhy] = React.useState<NotHeard>('quiet');
   /** The estimate, to say so only while it's the one in the box. */
   const [estimate, setEstimate] = React.useState('');
   const latest = React.useRef({ value, onChange });
@@ -31,9 +24,14 @@ export const TimesBpm: React.FC<{ value: string; onChange: (bpm: string) => void
     setState('idle');
     if (!recording || latest.current.value.trim() || (typeof recording === 'string' && !isStoredSongFile(recording))) return;
     let gone = false;
+    const stop = new AbortController();
     setState('reading');
-    bpmOf(recording)
-      .catch(() => null)
+    findTempoOf(recording, { signal: stop.signal })
+      .then((found) => Math.round(found.bpm))
+      .catch((e: unknown) => {
+        if (!gone) setWhy(whyNot(e));
+        return null;
+      })
       .then((bpm) => {
         if (gone) return;
         // Written meanwhile by the person: theirs stays.
@@ -44,7 +42,10 @@ export const TimesBpm: React.FC<{ value: string; onChange: (bpm: string) => void
           latest.current.onChange(String(bpm));
         }
       });
-    return () => void (gone = true);
+    return () => {
+      gone = true;
+      stop.abort();
+    };
   }, [recording]);
   const note =
     state === 'reading' && !value.trim()
@@ -52,7 +53,7 @@ export const TimesBpm: React.FC<{ value: string; onChange: (bpm: string) => void
       : state === 'found' && value.trim() && value === estimate
         ? t('Estimated from the recording: check it by tapping along.')
         : state === 'none' && !value.trim()
-          ? t('No clear beat found in the recording.')
+          ? notHeardText(why, t)
           : null;
   return (
     <div className="flex flex-col gap-2">
