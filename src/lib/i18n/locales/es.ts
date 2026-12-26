@@ -9221,6 +9221,7 @@ const dict: Dictionary = {
   "This device can’t open “{name}”: it is a HEIC photo. Save it as JPEG and try again.": "Este dispositivo no puede abrir “{name}”: es una foto HEIC. Guárdala como JPEG e inténtalo de nuevo.",
   "“{name}” has a password. Save a copy without it and add that.": "“{name}” tiene contraseña. Guarda una copia sin ella y añade esa.",
   "Couldn’t open “{name}”.": "No se pudo abrir “{name}”.",
+  "Couldn’t open “{name}”. Try again when you’re online.": "No se pudo abrir “{name}”. Inténtalo de nuevo cuando tengas conexión.",
   "A song holds {max} pages. Take some out, or add fewer.": "Una canción admite {max} páginas. Quita algunas o añade menos.",
   "The connection stopped at file {n} of {total}. Nothing was changed, your pages are still here: save again when you’re back online.": "La conexión se cortó en el archivo {n} de {total}. No cambió nada y tus páginas siguen aquí: guarda de nuevo cuando vuelvas a tener conexión.",
   "The connection stopped. Nothing was changed, your pages are still here: save again when you’re back online.": "La conexión se cortó. No cambió nada y tus páginas siguen aquí: guarda de nuevo cuando vuelvas a tener conexión.",
