@@ -187,6 +187,7 @@ import { useEventStage } from '@/app/components/event/rider/useEventStage';
 import { RiderStageCard } from '@/app/components/event/rider/RiderParts';
 import { RiderStageContent, RiderStageScreen } from '@/app/components/event/rider/RiderStage';
 import { useRailLayout } from '@/lib/deviceRegions';
+import { songSeen, type GigInside } from '@/lib/offline/gigInside';
 import { waitingGigSetlist, withWaitingSongs } from '@/lib/offline/gigSetlistKept';
 import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
 import { quoteStands } from '@/lib/possibleGig';
@@ -248,7 +249,8 @@ interface EventDetailProps {
    * Delete. On a repeating rehearsal the admin picks: 'date' takes only this
    * date out of the series, 'series' deletes every date (audit 05 #4).
    */
-  onDelete?: (scope?: 'date' | 'series', subs?: DeputyRequestContext) => void;
+  /** `inside`: its to-dos and songs as they are here, for a delete that waits for the signal. */
+  onDelete?: (scope?: 'date' | 'series', subs?: DeputyRequestContext, inside?: GigInside) => void;
   /**
    * Admins: "Cancel gig" (Dec 20 feedback #75): the gig stays, with its lineup,
    * money and notes; the lineup is told. Undone with onRestoreGig.
@@ -1824,15 +1826,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       onSelect: () => setAsk('drop'),
     });
   }
+  const insideNow = (): GigInside => ({
+    todos: eventTasks.map((task) => task.id),
+    ...(todos.loaded || todos.savedAt ? { allTodos: true as const } : {}),
+    ...(event.setlistId && !setlistLoading && !setlistError ? { songs: setlistSongs.map(songSeen) } : {}),
+  });
   // M3: every "Confirm delete" goes through here, so the subs our email should
   // reach are checked once the gig is gone.
   const deleteGig = (scope?: 'series') => {
     const ctx = deputyCtx && (scope && isRehearsal ? { ...deputyCtx, series: true } : deputyCtx);
     if (event.eventId && ctx) armTellAfterDelete({ eventId: event.eventId, ctx, subs: emailSubs.current });
     // The subs are read again when it is sent, if it waits for the signal.
-    if (canTellSubs && ctx) onDelete?.(scope, ctx);
-    else if (scope) onDelete?.(scope);
-    else onDelete?.();
+    onDelete?.(scope, canTellSubs && ctx ? ctx : undefined, insideNow());
   };
   // Dec 20 feedback #74: what goes with it, and who hears of it. A past gig leaves
   // the archive quietly (290); an upcoming one tells its lineup and its subs (292).
@@ -1871,7 +1876,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     emailSubs.current = [];
     if (!canTellSubs || !event.eventId || !event.band_id) {
       setAsk(null);
-      return onDelete?.('series');
+      return onDelete?.('series', undefined, insideNow());
     }
     if (!online) {
       setAsk(null);
@@ -1888,7 +1893,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     setDeleteCheck('idle');
     if (!subs || subs.error) {
       onToast?.(t('Couldn’t check the booked subs: tell them about the change yourself.'), 'error');
-      return onDelete?.('series');
+      return onDelete?.('series', undefined, insideNow());
     }
     emailSubs.current = subs.byEmail ?? [];
     // They left the page meanwhile: the delete they chose goes on, and the subs

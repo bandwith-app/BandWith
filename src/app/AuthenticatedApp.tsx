@@ -175,7 +175,8 @@ import { errorFrom, isNoAnswer } from "@/lib/offline/networkErrors";
 import { subscribeNetworkStatus } from "@/lib/offline/networkState";
 import { isAnswerSending, enqueueMutation, eventChangeWaiting, OFFLINE_SAVE_FAILED, rereadSyncQueue, waitingFees, waitingGigs, type QueuedRsvp } from "@/lib/offline/syncQueue";
 import { requestSync } from "@/lib/offline/syncNow";
-import { lineupForOff, openedForOff, putBackByHand, sendOrKeep, undoGigOff, undoSettled, waitingAction, type Undone } from "@/lib/offline/keptActions";
+import type { GigInside } from "@/lib/offline/gigInside";
+import { insideForOff, lineupForOff, openedForOff, putBackByHand, sendOrKeep, undoGigOff, undoSettled, waitingAction, type Undone } from "@/lib/offline/keptActions";
 import { setGigOffTeller } from "@/lib/offline/keptActionReplay";
 import { madeOnWaiting } from "@/lib/services/eventFees";
 import { editedAs, isCancelledNow } from "@/lib/services/cancelledMeanwhile";
@@ -4730,7 +4731,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
     refetchDashboard?.();
   };
 
-  const handleEventDelete = async (scope?: 'date' | 'series', subs?: DeputyRequestContext) => {
+  const handleEventDelete = async (scope?: 'date' | 'series', subs?: DeputyRequestContext, inside?: GigInside) => {
     if (!selectedEvent?.eventId) return;
     // Another event opened while this one was being deleted stays open.
     const deletedId = selectedEvent.eventId;
@@ -4769,6 +4770,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
           {
             asSeen: true, at: new Date().toISOString(), eventId: deletedId, title, status, setlistId, subs,
             opened: await openedForOff(deletedId, openedRow(selectedEvent as EditableEvent), selectedEvent.fromPack),
+            inside: await insideForOff(deletedId, setlistId, inside),
             lineup: await lineupForOff(deletedId, eventMembersMap[deletedId]?.map((m) => m.userId) ?? (lineupsRead.ids.has(deletedId) ? [] : undefined)),
             ...(bandId ? {} : { personalOf: user?.id }),
           },
@@ -8153,7 +8155,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             onToast={(message, type) => setSaveToast({ message, type })}
             onEdit={() => inItemBand(selectedEvent.band_id, "edit this event", handleEventEdit)}
             onAddRehearsal={((gigId?: string) => gigId ? () => inItemBand(selectedEvent.band_id, "add a rehearsal", () => void handleAddRehearsalForGig(gigId)) : undefined)(selectedEvent.eventId)}
-            onDelete={(scope, subs) => inItemBand(selectedEvent.band_id, "delete this event", () => handleEventDelete(scope, subs))}
+            onDelete={(scope, subs, inside) => inItemBand(selectedEvent.band_id, "delete this event", () => handleEventDelete(scope, subs, inside))}
             onCancelGig={(ctx) => inItemBand(selectedEvent.band_id, "cancel this gig", () => handleGigCancel(ctx))}
             onRestoreGig={(ctx) => { const id = selectedEvent.eventId; if (id) inItemBand(selectedEvent.band_id, "put this gig back", () => handleGigRestore(id, ctx)); }}
             onRestoreDate={(day) => inItemBand(selectedEvent.band_id, "restore this date", () => handleRestoreDate(day))}
