@@ -1,10 +1,12 @@
 -- Is 325 live, whole? Read only, changes nothing. Every row must be ok = true.
 --   npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/325_my_songs.sql
 -- The last row is information: how many people have a My songs place.
-SELECT 'the owner is written on the band, and the apps can''t write it' AS what,
+-- A grant to write the whole bands table reaches the new column too: the two triggers refuse it then.
+SELECT 'the owner is written on the band, and the apps can''t read it or write it' AS what,
        EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'bands' AND column_name = 'personal_owner')
        AND NOT EXISTS (SELECT 1 FROM information_schema.column_privileges WHERE table_schema = 'public' AND table_name = 'bands'
-                          AND column_name = 'personal_owner' AND grantee IN ('anon', 'authenticated', 'PUBLIC')) AS ok,
+                          AND column_name = 'personal_owner' AND grantee IN ('anon', 'authenticated', 'PUBLIC') AND privilege_type = 'SELECT')
+       AND (SELECT count(*) = 2 FROM pg_trigger WHERE tgrelid = 'public.bands'::regclass AND tgname IN ('aa_bw_personal_owner', 'aa_bw_personal_owner_new') AND tgenabled <> 'D') AS ok,
        NULL::bigint AS n
 UNION ALL
 SELECT 'the four questions know the owner',

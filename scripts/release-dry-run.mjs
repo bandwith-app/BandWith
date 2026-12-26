@@ -135,8 +135,9 @@ CREATE TEMP TABLE dry_missing ON COMMIT DROP AS ${MISSING};
 ${first.length && knownBefore.length ? `DO $dry$
 DECLARE v text;
 BEGIN
-  -- The new app on the database of today: only what the list says may be missing.
-  SELECT string_agg(DISTINCT m.what || ' (' || m.problem || ')', ', ') INTO v FROM pg_temp.dry_missing m WHERE m.app = 'new' AND m.problem = 'not there' AND m.what <> ALL (${arr(knownBefore)});
+  -- The new app on the database of today: only what the list says may be missing, and what the old apps don't find either (code nobody calls any more).
+  SELECT string_agg(DISTINCT m.what || ' (' || m.problem || ')', ', ') INTO v FROM pg_temp.dry_missing m WHERE m.app = 'new' AND m.problem = 'not there' AND m.what <> ALL (${arr(knownBefore)})
+    AND NOT EXISTS (SELECT 1 FROM pg_temp.dry_missing b WHERE b.app = 'old' AND b.problem = m.problem AND b.what = m.what);
   IF v IS NOT NULL THEN RAISE EXCEPTION 'DRY RUN FAILED before the first migration, nothing saved: missing for the new app and not on the "until then" list: %', v; END IF;
 END $dry$;
 ` : ''}

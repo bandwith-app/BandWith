@@ -1474,10 +1474,10 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_band_member_changed' AND strpos(src, 'nullif(btrim(bi.invitee_name), '''')') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, '''FMHH12:MI AM''') > 0),
           'trigger bw_joined_name on profiles; the days and hours as the app writes them; the name on the invite'),
-  -- 325 (2.0): My songs, each person's own place. The column no app can write, the guard on every other table with a band_id, the four questions.
+  -- 325 (2.0): My songs, each person's own place. The column no app reads (nor writes: a grant on the whole table would let it, the two triggers don't), the guard on every other table with a band_id, the four questions.
   ('325', EXISTS (SELECT 1 FROM col WHERE t = 'bands' AND c = 'personal_owner')
           AND NOT EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.bands') AND a.attname = 'personal_owner'
-                         AND (has_column_privilege('authenticated', a.attrelid, a.attnum, 'SELECT, INSERT, UPDATE') OR has_column_privilege('anon', a.attrelid, a.attnum, 'SELECT, INSERT, UPDATE')))
+                         AND (has_column_privilege('authenticated', a.attrelid, a.attnum, 'SELECT') OR has_column_privilege('anon', a.attrelid, a.attnum, 'SELECT')))
           AND (SELECT count(*) = 4 FROM body WHERE n IN ('bw_is_band_member', 'bw_is_band_admin', 'bw_my_band_ids', 'bw_my_admin_band_ids') AND strpos(src, 'personal_owner') > 0)
           AND (SELECT count(*) = 3 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.bands') AND tg.tgname IN ('on_band_created', 'bw_plan_bands', 'bw_early_months_new_band')
                  AND strpos(pg_get_triggerdef(tg.oid), 'personal_owner IS NULL') > 0)
