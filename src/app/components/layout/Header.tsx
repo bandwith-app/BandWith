@@ -158,7 +158,7 @@ export const Header: React.FC<HeaderProps> = ({
       className={cn(
         "sticky top-0 z-40 -mx-4 px-4 select-none transition-[background-color,border-color,box-shadow] duration-200",
         isScrolled 
-          ? "bg-background/95 backdrop-blur-xl"
+          ? "bg-background"
           : "bg-background/80 backdrop-blur-md"
       )}
       animate={{ 
