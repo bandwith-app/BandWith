@@ -1,7 +1,7 @@
 import React from 'react';
 import { useT } from '@/lib/i18n';
 import { numbered } from '@/lib/songPage/anchors';
-import { keepScroll, spotsOf, wordsOf } from '@/lib/songPage/drawnWords';
+import { keepScroll, lettersOf, spotsOf, wordsOf } from '@/lib/songPage/drawnWords';
 import { useMyMarks } from '@/lib/songPage/myMarks';
 import { rowsOf, type NoteSpot, type Rect, type Shape } from '@/lib/songPage/noteShapes';
 import { putOn, rowsBetween, type PencilMark, type PencilPage } from '@/lib/songPage/pencil';
@@ -11,9 +11,10 @@ import type { NoteBox } from '@/app/components/score/ScoreSheet';
 import { usePersonalScope } from '@/app/components/songs/PersonalLayer';
 import { cn } from '@/app/components/ui/utils';
 import { Hand } from './Hand';
-import { colorOf, FreeLine, Highlight, Ink } from './ink';
+import { Again, colorOf, FreeLine, Highlight, Ink, letterOf, type Letter } from './ink';
 import { useToolName } from './toolName';
 import { PencilContext } from './usePencil';
+import '@/styles/song-reading.css';
 
 const NONE: PencilMark[] = [];
 const PINK = 'color-mix(in srgb, var(--accent-personal-ink) 22%, transparent)';
@@ -31,13 +32,23 @@ const widthOf = (px: number) => (text: string) => {
 };
 const fontOf = (el: Element) => parseFloat(getComputedStyle(el).fontSize) || 16;
 
-/** On the words or the chart: rendered as what SongOver lays over them. */
-export const MyMarks: React.FC = () => {
+/** The marks as they were while `still`: what comes in from my other device meanwhile waits. Another song shows its own. */
+function useStill(marks: PencilMark[], song: string | undefined, still: boolean): PencilMark[] {
+  const kept = React.useRef({ song, marks });
+  if (!still || kept.current.song !== song) kept.current = { song, marks };
+  return kept.current.marks;
+}
+
+/**
+ * On the words or the chart: rendered as what SongOver lays over them.
+ * `still`: the band plays (Live). A mark that takes room under a line would move the words being read.
+ */
+export const MyMarks: React.FC<{ still?: boolean }> = ({ still }) => {
   const over = useSongOver();
   if (!over) return null;
   const { root, lyrics, view, rev } = over;
   const px = Math.max(15, Math.min(view === 'chart' ? 20 : 26, Math.round(fontOf(root) * 0.5)));
-  return <Layer root={root} lyrics={lyrics} view={view} rev={rev} px={px} />;
+  return <Layer root={root} lyrics={lyrics} view={view} rev={rev} px={px} still={still} />;
 };
 
 /** A score that isn't laid on the song: its bars are its own, never taken for the song's when it is one day. */
@@ -79,15 +90,16 @@ interface LayerProps {
   notes?: NoteSpot[];
   part?: string | null;
   parts?: string[];
+  still?: boolean;
 }
 
 /** My marks over the page as it is drawn now; with the pencil in hand, what the finger writes. */
-const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_NOTES, part = null, parts = NO_PARTS }) => {
+const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_NOTES, part = null, parts = NO_PARTS, still = false }) => {
   const tr = useT();
   const nameOf = useToolName();
   const scope = usePersonalScope();
   const pencil = React.useContext(PencilContext);
-  const saved = useMyMarks(scope?.song?.id);
+  const saved = useStill(useMyMarks(scope?.song?.id), scope?.song?.id, still);
   const on = !!pencil?.on;
   // In hand they are all there, whatever the switch says.
   const marks = scope?.show || on ? saved : NONE;
@@ -198,6 +210,25 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
   }, [on, said, view, setUnder]); // eslint-disable-line react-hooks/exhaustive-deps
   React.useEffect(() => (on && setUnder ? () => setUnder(null) : undefined), [on, setUnder]);
 
+  const marking = pencil?.tool === 'marker';
+  // What is on a marker is read in black, on the dark page too. (A score turns its own ink over, in song-reading.css.)
+  const [letters, setLetters] = React.useState<Letter[]>([]);
+  const onMarker = React.useMemo(() => {
+    if (!page || !shown) return '';
+    const all = shown.drawn.filter((d) => d.k === 'marker' && d.on === 'place' && !off?.has(d.src)).map((d): [number, number] => [d.from, d.to]);
+    if (aim && marking && view !== 'score') all.push(aim);
+    return [...new Set(all.flatMap(([from, to]) => page.places.slice(from, to + 1).map((p) => p.a)))].join('\n');
+  }, [page, shown, view, off, aim, marking]);
+  React.useLayoutEffect(() => {
+    if (!onMarker) return setLetters((was) => (was.length ? [] : was));
+    const places = new Set(onMarker.split('\n'));
+    if (view === 'words') return setLetters(lettersOf(root, lyrics, places).map((r) => letterOf(r, root)));
+    const cells = spotsOf(root, lyrics).flatMap(({ a }, i) => (places.has(a) ? [i] : []));
+    const bars = [...root.querySelectorAll<HTMLElement>('[data-cell]')].filter((_, i) => cells.includes(i));
+    bars.forEach((e) => (e.dataset.onMarker = ''));
+    return () => bars.forEach((e) => delete e.dataset.onMarker);
+  }, [onMarker, root, lyrics, view, rev]);
+
   if (!page || !shown) return null;
   const drawn = off ? shown.drawn.filter((d) => !off.has(d.src)) : shown.drawn;
   const highlights = drawn.filter((d) => d.k === 'marker');
@@ -221,17 +252,25 @@ const Layer: React.FC<LayerProps> = ({ root, lyrics, view, rev, px, notes = NO_N
     const words = page.places[d.from].a.replace(/\|\d+\|\d+$/, '').split(' ');
     return words.slice(Number(word), Number(word) + 1 + d.to - d.from).join(' ');
   };
-  const marking = pencil?.tool === 'marker';
+  const overWords = view === 'words' ? '' : undefined;
+  const overInk = view === 'score' ? '' : undefined;
   return (
-    <div data-my-marks="" className="absolute inset-0 pointer-events-none">
+    // Live is black in light mode too.
+    <div data-my-marks="" className={cn('absolute inset-0 pointer-events-none', scope?.stage && 'dark')}>
       {highlights.length > 0 && (
-        <div aria-hidden className="absolute inset-0 bw-marker">
-          {highlights.map((d, i) => <Highlight key={`${d.src.id ?? ''} ${i}`} d={d} />)}
+        <div aria-hidden data-over-words={overWords} data-over-ink={overInk} className="absolute inset-0 bw-marker">
+          {highlights.map((d, i) => <Highlight key={`${d.src.id ?? ''} ${i}`} d={d} turn={view === 'score'} />)}
         </div>
       )}
-      <div aria-hidden className={cn('absolute inset-0', marking && 'bw-marker')}>
+      <div aria-hidden data-over-words={marking ? overWords : undefined} data-over-ink={marking ? overInk : undefined} className={cn('absolute inset-0', marking && 'bw-marker')}>
+        {aim && marking && overInk === '' && aimed(aim).map((s, i) => <span key={`turn ${i}`} data-turn className="absolute block rounded-[8px]" style={{ left: s.x, top: s.y, width: s.w, height: s.h }} />)}
         {aim && aimed(aim).map((s, i) => <span key={i} data-aim className="absolute block rounded-[8px]" style={{ left: s.x, top: s.y, width: s.w, height: s.h, background: marking ? colorOf(pencil?.color) : PINK }} />)}
       </div>
+      {letters.length > 0 && (
+        <div aria-hidden data-over-words="" className="absolute inset-0 bw-marker">
+          <Again letters={letters} />
+        </div>
+      )}
       <div aria-hidden className="absolute inset-0" style={{ color: 'var(--accent-personal-ink)' }}>
         {inks.map((d, i) => <Ink key={`${d.src.id ?? ''} ${i}`} d={d} px={px} />)}
         {line && <FreeLine pts={line} />}

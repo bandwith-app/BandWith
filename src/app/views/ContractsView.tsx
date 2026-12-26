@@ -1766,16 +1766,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             <Loader2 className="w-8 h-8 animate-spin motion-reduce:animate-none text-muted-foreground" aria-hidden />
           </div>
         ) : loadError ? (
-          <Card className="items-center text-center py-10 gap-4" role="alert">
-            <FileText className="w-10 h-10 text-muted-foreground" />
-            <div className="flex flex-col gap-1">
-              <h2 className="bw-h3">{t('Couldn\'t load documents')}</h2>
-              <p className="bw-body-sm text-muted-foreground max-w-xs [overflow-wrap:anywhere]">{loadError}</p>
-            </div>
-            <PillButton size="md" fullWidth={false} icon={<RefreshCw className="w-4 h-4" />} onClick={loadContracts}>
-              {t('Try again')}
-            </PillButton>
-          </Card>
+          <LoadFailed message={t('Couldn\'t load documents')} onRetry={loadContracts} />
         ) : contracts.length === 0 ? (
           <Card className="items-center text-center py-10 gap-4">
             <FileText className="w-10 h-10 text-muted-foreground" />
@@ -1838,7 +1829,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
               const moved = movedTo(contract);
               const rowBusy = isBusy(contract.id);
               const open = !!hubShell && viewingId === contract.id;
-              const said = (part: string) => `${menuId}-${part}-${contract.id}`;
               const next = place === 'done' ? null : nextStep(contract, today);
               const step =
                 next === 'send'
@@ -1858,12 +1848,23 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                       type="button"
                       onClick={() => handleView(contract)}
                       aria-current={open ? 'true' : undefined}
-                      // Read title first: that is what tells one row from the next.
-                      aria-labelledby={`${said('title')} ${said('status')} ${said('meta')}${gigDay ? ` ${said('day')}` : ''}${moved ? ` ${said('moved')}` : ''}`}
+                      data-large-stack
                       className="min-w-0 min-h-11 flex items-start gap-3 text-left rounded-[16px] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-foreground after:absolute after:inset-0 after:content-['']"
                     >
+                      {/* The title is written first, for who listens: it tells one row from the next. The day and the state are seen before it. */}
+                      <span className="flex-1 min-w-0 flex flex-col gap-1">
+                        <span role="heading" aria-level={3} className={cn(ROW_TITLE, 'line-clamp-2 [overflow-wrap:anywhere]')}>{contract.title}</span>
+                        <span className="order-first"><StatusLine contract={contract} status={status} words={statusWords(contract, today, t)} /></span>
+                        <span><MetaLine text={meta} className="bw-label-sm text-muted-foreground" /></span>
+                        {moved && (
+                          <span className="flex items-start gap-1.5 bw-body-sm font-medium">
+                            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
+                            {t('The gig moved to {date}.', { date: formatContractDate(moved, intlLocale()) })}
+                          </span>
+                        )}
+                      </span>
                       {/* The gig's day, as in the quotes' and the calendar's rows. */}
-                      <span id={said('day')} className="w-11 shrink-0 flex flex-col items-center gap-0.5 pt-0.5 text-center">
+                      <span className="order-first w-11 shrink-0 flex flex-col items-center gap-0.5 pt-0.5 text-center">
                         {gigDay ? (
                           <>
                             <span className="bw-label-xs text-muted-foreground">{dateName(gigDay, { month: 'short' })}</span>
@@ -1874,17 +1875,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                           <ScrollText className="w-[22px] h-[22px] mt-1" aria-hidden />
                         ) : (
                           <FileText className="w-[22px] h-[22px] mt-1" aria-hidden />
-                        )}
-                      </span>
-                      <span className="flex-1 min-w-0 flex flex-col gap-1">
-                        <span id={said('status')}><StatusLine contract={contract} status={status} words={statusWords(contract, today, t)} /></span>
-                        <span id={said('title')} role="heading" aria-level={3} className={cn(ROW_TITLE, 'line-clamp-2 [overflow-wrap:anywhere]')}>{contract.title}</span>
-                        <span id={said('meta')}><MetaLine text={meta} className="bw-label-sm text-muted-foreground" /></span>
-                        {moved && (
-                          <span id={said('moved')} className="flex items-start gap-1.5 bw-body-sm font-medium">
-                            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
-                            {t('The gig moved to {date}.', { date: formatContractDate(moved, intlLocale()) })}
-                          </span>
                         )}
                       </span>
                     </button>

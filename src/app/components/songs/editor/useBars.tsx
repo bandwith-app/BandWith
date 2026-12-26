@@ -50,6 +50,8 @@ export interface BarsBox {
   /** The tools of what is picked, for the foot of the page. */
   pad: React.ReactNode;
   picked: boolean;
+  /** Tools longer than a phone leaves room for: they scroll in the foot, which gives way to the picked bar. */
+  long: boolean;
   /** "section:bar", as the chart names its bars. */
   at: string | null;
   /** Picks a bar (a new section's first one). `signs`: at what is written on it, `time`: the time round it is played. */
@@ -72,6 +74,8 @@ export function useBars({ chart, stored: saved, song, words, songKey, shown, wid
   /** On a narrow pane the four D.S. and D.C. are behind one button. */
   const [back, setBack] = React.useState(false);
   const field = React.useRef<HTMLInputElement>(null);
+  /** Beside Done: what the phrase says comes next. */
+  const [lineAt, setLineAt] = React.useState<HTMLElement | null>(null);
   // Taken away by hand: it can come back also when Undo's steps are gone (another tab).
   const [gone, setGone] = React.useState<SongChart | null>(null);
   React.useEffect(() => {
@@ -334,12 +338,15 @@ export function useBars({ chart, stored: saved, song, words, songKey, shown, wid
       else if (now === 'phrase' || now === 'rhythm') {
         const Pad = now === 'phrase' ? PhrasePad : RhythmPad;
         pad = (
-          <div data-bars-pad={now} className="flex flex-col gap-3">
+          <div data-bars-pad={now} className="flex flex-col gap-3 min-h-0">
             {head}
-            <div data-pad-scroll className="flex flex-col gap-3 -mx-4 px-4 py-0.5 max-h-[max(180px,calc(100dvh-360px))] overflow-y-auto overflow-x-hidden overscroll-contain">
-              <Pad chart={chart} at={[s, b]} wide={wide} song={song} change={(f, j) => put(editBar(chart, s, j ?? b, f))} onPhrase={() => setMode('phrase')} />
+            <div data-pad-scroll className={cn('flex flex-col gap-3 -mx-4 px-4 py-0.5 overflow-y-auto overflow-x-hidden overscroll-contain', wide ? 'max-h-[max(180px,calc(100dvh-360px))]' : 'min-h-[120px]')}>
+              <Pad chart={chart} at={[s, b]} wide={wide} song={song} change={(f, j) => put(editBar(chart, s, j ?? b, f))} onPhrase={() => setMode('phrase')} lineAt={wide ? null : lineAt} />
             </div>
-            <div className="flex justify-end">{done}</div>
+            <div className="flex items-center justify-between gap-3">
+              <div ref={setLineAt} className="flex-1 min-w-0" />
+              {done}
+            </div>
           </div>
         );
       } else if (now === 'signs')
@@ -498,7 +505,7 @@ export function useBars({ chart, stored: saved, song, words, songKey, shown, wid
       }
     }
   }
-  return { pick, pad, picked: !!here, at: here ? `${here[0]}:${Math.max(0, here[1])}` : null, open, stop, removed: chart ? null : (gone ?? asSongChart(saved)), remove: () => put(null, null) };
+  return { pick, pad, picked: !!here, long: !wide && !!here && here[1] >= 0 && (mode === 'phrase' || mode === 'rhythm'), at: here ? `${here[0]}:${Math.max(0, here[1])}` : null, open, stop, removed: chart ? null : (gone ?? asSongChart(saved)), remove: () => put(null, null) };
 }
 
 /** The chords to tap: the chart's own as they are stored, then those over the words. */

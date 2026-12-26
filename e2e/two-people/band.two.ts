@@ -119,7 +119,11 @@ test('a new band: made, joined, and its first rehearsal agreed', async () => {
     await offerNextWeek(ada, [1, 2, 3]);
     await ada.shot('poll-ready');
     await btn(ada, 'Publish poll').last().click();
+    // Closed as soon as it is there, maybe before its dates are saved and the band is asked: done when the app opens again.
+    await onServer('the poll', () => sql(`select 1 from rehearsal_polls where title = '${REHEARSAL}'`).length, 1);
+    await ada.reopen();
     await onServer('three dates', () => days().length, 3);
+    await onServer('the two are asked, once each', () => sql<{ who: string }>(`select split_part(p.email, '@', 1) as who from notifications n join profiles p on p.id = n.user_id where n.type = 'rehearsal_poll' order by 1`).map((r) => r.who), ['ben', 'cleo']);
     // Nothing reloaded: it arrives by itself.
     for (const p of [ben, cleo]) await sees(p, { home: [new RegExp(`^vote: .*${REHEARSAL}`, 'i')], inbox: [new RegExp(`^poll\\*?: .*${REHEARSAL}`, 'i')], bell: 'some' }, note);
     await sees(ada, { home: [new RegExp(`^(vote|lock): .*${REHEARSAL}`, 'i')] }, note);
@@ -161,12 +165,12 @@ test('a new band: made, joined, and its first rehearsal agreed', async () => {
     await ada.shot('lock-in');
     await btn(ada, 'Confirm rehearsal').click();
     await onServer('the rehearsal, on that day', () => sql<{ d: string }>(`select extract(day from event_date)::int::text as d from events where title = '${REHEARSAL}'`), [{ d: two }]);
-    // Said when everything is done, the notices too: before that the page must not go.
-    await expect(ada.page.getByText(ada.t('Rehearsal scheduled and confirmed!')).first()).toBeVisible();
     expect(answers(), 'who voted for the day is in, and is not asked twice').toEqual({ ada: 'confirmed', ben: 'confirmed', cleo: 'confirmed' });
+    // Closed at once, maybe before the others are told: the app tells them when it opens again.
     await ada.reopen();
-    const told = sql<{ body: string }>(`select body from notifications where type = 'rehearsal_poll_finalized'`).map((r) => r.body);
-    expect(told.length, 'the two others are told').toBe(2);
+    const said = () => sql<{ body: string }>(`select body from notifications where type = 'rehearsal_poll_finalized'`).map((r) => r.body);
+    await onServer('the two others are told, once each', () => said().length, 2);
+    const told = said();
     for (const words of told) expect(words, 'the day in the notice').toMatch(new RegExp(`(^|\\D)${two}(\\D|$)`));
     const day = sql<{ d: string }>(`select event_date::text as d from events where title = '${REHEARSAL}'`)[0].d;
     for (const p of people) await sees(p, { calendar: [new RegExp(`${day} .*${REHEARSAL}`, 'i')], noHome: [new RegExp(`^(vote|lock|rsvp)`)] }, note);

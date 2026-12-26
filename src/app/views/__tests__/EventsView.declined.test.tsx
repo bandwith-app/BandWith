@@ -60,4 +60,21 @@ describe('dates I said no to', () => {
     const { container } = view([], [ev(2, 'Not me', day(0))]);
     expect(container.querySelector('[aria-label*="1 event"]')).toBeNull();
   });
+
+  it('the search finds one too, says so, and opens it (journeys, Dec 26)', () => {
+    const no = ev(2, 'Harborview Dinner', day(5));
+    render(
+      <EventsView
+        eventFilter="ALL" setEventFilter={() => {}} eventSearch="harborview" setEventSearch={() => {}} eventView="list" groupedEvents={[]}
+        allEvents={[]} rawEvents={[]} declinedEvents={[no]} saidNoTo={[no, ev(4, 'Harborview, long ago', day(-5))]} onEventClick={onEventClick} currentUserId="me"
+      />,
+    );
+    act(() => { window.dispatchEvent(new Event('bw:open-event-search')); });
+    const search = within(screen.getByRole('dialog', { name: 'Search events' }));
+    const row = search.getByRole('button', { name: /Harborview Dinner/ });
+    expect(row).toHaveTextContent("You can't make it");
+    expect(search.queryByText(/long ago/)).toBeNull();
+    fireEvent.click(row);
+    expect(onEventClick).toHaveBeenCalledTimes(1);
+  });
 });

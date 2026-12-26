@@ -106,3 +106,29 @@ describe('2.0: another band asks on this Home', () => {
     expect(screen.getByText('Rehearsal poll · Night Owls')).toBeTruthy();
   });
 });
+
+describe('somebody can\'t make a gig (journeys, Dec 26)', () => {
+  const event = { id: 'e1', title: 'Harborview Dinner', date: '2027-01-23', type: 'gig' as const };
+  const gian = { userId: 'u2', name: 'Gian Ferro', me: false };
+  const show = (people: { userId: string; name: string; me: boolean }[]) => {
+    const h = handlers();
+    render(<YourTurnList items={[{ kind: 'out', id: 'out-e1', event, people, sortKey: 'a' }]} isAdmin handlers={h} />);
+    return h;
+  };
+
+  it('says who, and Find a sub opens the lineup on their place', () => {
+    const h = show([gian]);
+    expect(screen.getByTestId('your-turn').textContent).toContain("Gian can't make it");
+    fireEvent.click(screen.getByRole('button', { name: /^Find a sub: Harborview Dinner/ }));
+    expect(h.onOpenEvent).toHaveBeenCalledWith('e1', '2027-01-23');
+    expect(askSpot).toHaveBeenLastCalledWith({ kind: 'lineup', id: 'u2', parts: ['find-sub'] }, { scope: 'e1' });
+  });
+
+  it('two of them are counted; it can be me', () => {
+    show([gian, { userId: 'u3', name: 'Marta Cole', me: false }]);
+    expect(screen.getByTestId('your-turn').textContent).toContain("2 can't make it");
+    cleanup();
+    show([{ userId: 'me', name: 'Toni', me: true }]);
+    expect(screen.getByTestId('your-turn').textContent).toContain("You can't make it");
+  });
+});

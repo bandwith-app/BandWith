@@ -170,8 +170,8 @@ describe('Analytics: money overview (plan F6)', () => {
     render(<AnalyticsView onClose={() => {}} dashboardData={dashboard} isAdmin onOpenMoneyFlow={onOpenMoneyFlow} />);
     const chart = await unfold('money-cash-chart');
     // 3,160 from clients + 140; 550.25 to musicians (250.25 not confirmed) + 500.33 of expenses.
-    for (const text of ['$3,300', '$1,050.58', '$2,249.42', 'Left', 'Money out includes $250.25 sent to musicians and not confirmed yet.']) expect(chart.textContent).toContain(text);
-    expect((await unfold('money-musicians')).textContent).toContain('sent, not confirmed $250.25 · still to pay $0');
+    for (const text of ['$3,300', '$1,050.58', '$2,249.42', 'Left', 'Money out includes $250.25 sent to musicians and not received yet.']) expect(chart.textContent).toContain(text);
+    expect((await unfold('money-musicians')).textContent).toContain('sent $250.25 · still owed $0');
     await unfold('money-overview');
     expect(tile('net').textContent).toContain('Expected profit');
     fireEvent.click(within(chart).getByRole('button', { name: 'Open Money flow' }));
@@ -213,7 +213,7 @@ describe('Analytics: money overview (plan F6)', () => {
       expect.stringContaining('Marta C.'),
     ]);
     expect(people[0].textContent).toContain('$600');
-    expect(people[0].textContent).toContain('Paid $300 · still to pay $300');
+    expect(people[0].textContent).toContain('Received $300 · still owed $300');
     expect(card.textContent).toContain(usd(expected.totals.musicians));
   });
 

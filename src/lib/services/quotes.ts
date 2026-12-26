@@ -10,7 +10,12 @@ import { normalizedQuoteOption, quoteMusicianFee, roundCents, roundPercent, tota
 import { saveEventLineup, type LineupRow } from './eventMemberMoney';
 import type { Event } from './events';
 import { notifyEventMembersCreated } from './notifications';
+import { acceptedPlaceBehind, giveGigAcceptedPlace } from './acceptedQuote';
+import { inviteFees, sendOrKeepInvites } from '@/lib/eventInvites';
+import { lineupNotice } from '@/lib/offline/lineupNotice';
+import { isNoAnswer, isOfflineError } from '@/lib/offline/networkErrors';
 import { personName } from '@/lib/personName';
+import { newUuid } from '@/lib/uuid';
 import { t } from '@/lib/i18n';
 import { acceptedQuoteTotals, pipelineCount, pipelineIn, quotePipeline, type PipelineTotal } from '@/lib/quotePipeline';
 import { bandCurrencyIfActive } from '@/lib/currency';
@@ -1272,6 +1277,8 @@ export interface QuoteGigResult {
   reason?: GigNotConfirmedReason;
   /** The gig was made (or confirmed, `created` false), but its lineup could not be saved. */
   lineupError?: boolean;
+  /** Made, with its lineup, but they were not told: the gig's page offers Try again. */
+  inviteError?: boolean;
 }
 
 export const convertQuoteToEvent = async (quoteId: string): Promise<{ data: QuoteGigResult | null; error: Error | null }> => {
@@ -1297,13 +1304,31 @@ export const convertQuoteToEvent = async (quoteId: string): Promise<{ data: Quot
       confirmedGig = st === 'confirmed' || st === 'completed';
     }
     let lineupError = false;
+    let inviteError = false;
     if (!eventId) {
       // The gig is the current user's (round 8, Claude): the quote's author
       // may have left, or be deleting their account.
       const { data: { user } } = await getSafeUser();
+      // 2.0: where the client accepted it, when the quote says another place now.
+      const at = await acceptedPlaceBehind(quoteId, quote);
+      // The quote's musicians and their fees become the gig's lineup.
+      const lineup = lineupFromQuoteMusicians(quote.musicians, user?.id);
+      const invited = user?.id ? lineup.filter((r) => r.user_id !== user.id) : [];
+      const { data: me } = invited.length > 0 ? await supabase.from('profiles').select('full_name').eq('id', user!.id).maybeSingle() : { data: null };
+      const actorName = personName({ full_name: (me as { full_name?: string } | null)?.full_name || user?.user_metadata?.full_name, email: user?.email }, 'Someone');
+      // Each musician's notification carries only their own fee.
+      const memberFees = Object.fromEntries(invited.map((r) => [r.user_id, r.fee ?? 0]));
+      const eventType = quote.event_type || 'gig';
+      // Kept on the device before the gig is made: closed in between, the lineup is saved and told at the next opening.
+      const newEventId = newUuid();
+      const notice = lineupNotice(newEventId, quote.event_name || quote.client_name || undefined);
+      if (user?.id && lineup.length > 0) {
+        await notice.keep({ lineup, ...(invited.length > 0 ? { invite: { bandId: quote.band_id, eventType, actorId: user.id, actorName, ids: invited.map((r) => r.user_id), memberFees } } : {}) });
+      }
       const { data: event, error: createError } = await supabase
         .from('events')
         .insert({
+          id: newEventId,
           band_id: quote.band_id,
           title: quote.event_name || (quote.client_name ? t('Gig for {client}', { client: quote.client_name }) : t('Quote Event')),
           event_type: quote.event_type || 'gig',
@@ -1311,9 +1336,9 @@ export const convertQuoteToEvent = async (quoteId: string): Promise<{ data: Quot
           event_date: quote.event_date,
           start_time: quote.event_time_start,
           end_time: quote.event_time_end,
-          venue_name: quote.venue_name,
-          venue_address: quote.venue_address,
-          venue_city: quote.venue_city,
+          venue_name: at ? at.venue : quote.venue_name,
+          venue_address: at ? null : quote.venue_address,
+          venue_city: at ? at.city : quote.venue_city,
           venue_country: quote.venue_country ?? null,
           indoor_outdoor: quote.indoor_outdoor,
           fee: quote.total,
@@ -1335,36 +1360,44 @@ export const convertQuoteToEvent = async (quoteId: string): Promise<{ data: Quot
         .select('id')
         .single();
 
-      if (createError) throw createError;
+      if (createError) {
+        // Refused, it was not made. With no answer it may have been: still kept.
+        if (!isOfflineError(createError) && !isNoAnswer(createError)) await notice.drop();
+        throw createError;
+      }
       eventId = event.id as string;
+      const gigId = eventId;
 
-      // The quote's musicians and their fees become the gig's lineup.
-      const lineup = lineupFromQuoteMusicians(quote.musicians, user?.id);
       if (lineup.length > 0) {
         const { error: saveError } = await saveEventLineup(eventId, lineup);
         if (saveError) {
           console.warn('[quotes] gig created, but its lineup was not saved:', saveError);
           lineupError = true;
-        } else if (user?.id) {
-          const invited = lineup.filter((r) => r.user_id !== user.id);
-          if (invited.length > 0) {
-            const { data: me } = await supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle();
-            const fees: Record<string, number> = {};
-            for (const r of invited) fees[r.user_id] = r.fee ?? 0;
-            const { error: notifyError } = await notifyEventMembersCreated(
-              quote.band_id,
-              eventId,
-              quote.event_name || quote.client_name || 'Gig',
-              quote.event_date || '',
-              (quote.event_time_start || '').slice(0, 5),
-              quote.event_type || 'gig',
-              user.id,
-              personName({ full_name: (me as { full_name?: string } | null)?.full_name || user.user_metadata?.full_name, email: user.email }, 'Someone'),
+        } else {
+          await notice.done('lineup');
+          if (user?.id && invited.length > 0) {
+            // Refused: kept on the gig's page, with Try again.
+            const told = await sendOrKeepInvites(
+              gigId,
               invited.map((r) => r.user_id),
-              // Each musician's notification carries only their own fee.
-              { venue: quote.venue_name ?? undefined, memberFees: fees },
+              (ids, now) =>
+                notice.tell('invite', () =>
+                  notifyEventMembersCreated(
+                    quote.band_id,
+                    gigId,
+                    now?.title ?? (quote.event_name || quote.client_name || 'Gig'),
+                    now?.date ?? (quote.event_date || ''),
+                    now ? now.time : (quote.event_time_start || '').slice(0, 5),
+                    eventType,
+                    user.id,
+                    actorName,
+                    ids,
+                    { venue: now ? now.venue : ((at ? at.venue : quote.venue_name) ?? undefined), ...inviteFees(memberFees, false, now), once: true },
+                  )),
+              user.id,
             );
-            if (notifyError) console.warn('[quotes] lineup saved, but not notified:', notifyError);
+            if (told) await notice.done('invite');
+            else inviteError = true;
           }
         }
       }
@@ -1378,7 +1411,7 @@ export const convertQuoteToEvent = async (quoteId: string): Promise<{ data: Quot
       .eq('id', quoteId);
     if (linkError) console.warn('[quotes] gig made, but not linked to the quote yet:', linkError);
 
-    return { data: { eventId: eventId as string, created: !found, confirmed: confirmedGig, ...(lineupError ? { lineupError } : {}) }, error: null };
+    return { data: { eventId: eventId as string, created: !found, confirmed: confirmedGig, ...(lineupError ? { lineupError } : {}), ...(inviteError ? { inviteError } : {}) }, error: null };
   } catch (error: any) {
     return { data: null, error };
   }
@@ -1415,6 +1448,7 @@ export const gigFromAcceptedQuote = (quoteId: string): Promise<{ data: QuoteGigR
       // 168: the shared step (also behind "Deposit received"): the quote's
       // gig, tentative → confirmed. No gig yet: made here with its lineup.
       const owed = await payOwedLineup(quoteId);
+      await giveGigAcceptedPlace(quoteId);
       const { data: confirmed, error } = await supabase.rpc('bw_quote_confirm_gig', { p_quote_id: quoteId });
       if (error) throw error;
       const res = (confirmed || {}) as { event_id?: string | null; confirmed?: boolean };
@@ -1467,6 +1501,10 @@ export const confirmQuoteEventAsGig = async (
     const quoteId = Array.isArray(ours) ? (ours[0] as { id?: string } | undefined)?.id : undefined;
     if (quoteId) owed = await payOwedLineup(quoteId);
   }
+  // The quote the client accepted for this date: the gig is where they accepted it.
+  const { data: yes } = await supabase.from('quotes').select('id').eq('converted_to_event_id', ev.eventId).eq('status', 'accepted').limit(1);
+  const yesId = Array.isArray(yes) ? (yes[0] as { id?: string } | undefined)?.id : undefined;
+  if (yesId) await giveGigAcceptedPlace(yesId);
   const { data, error } = await supabase.rpc('bw_event_confirm_as_gig', { p_event_id: ev.eventId });
   if (error) throw error;
   const res = (data || {}) as { event_id?: string; confirmed?: boolean; event_type?: string; changed?: boolean; undo?: GigConfirmUndo };
@@ -1498,6 +1536,7 @@ export interface QuoteDepositResult {
   /** The gig was made from the quote on the way. */
   created: boolean;
   lineupError?: boolean;
+  inviteError?: boolean;
 }
 
 /**
@@ -1520,14 +1559,17 @@ export const recordQuoteDeposit = async (
   type Row = { event_id?: string | null; received?: boolean; confirmed?: boolean; needs_gig?: boolean };
   try {
     let lineupError = opts.received !== false && (await payOwedLineup(quoteId));
+    if (opts.received !== false) await giveGigAcceptedPlace(quoteId);
     let { data, error } = await call();
     if (error) throw error;
     let created = false;
+    let inviteError = false;
     if ((data as Row | null)?.needs_gig) {
       const made = await gigFromAcceptedQuote(quoteId);
       if (made.error || !made.data) throw made.error || new Error('The gig was not created');
       created = made.data.created;
       lineupError = !!made.data.lineupError;
+      inviteError = !!made.data.inviteError;
       ({ data, error } = await call());
       if (error) throw error;
     }
@@ -1539,6 +1581,7 @@ export const recordQuoteDeposit = async (
         confirmed: !!row.confirmed,
         created,
         ...(lineupError && (created || row.confirmed) ? { lineupError } : {}),
+        ...(inviteError ? { inviteError } : {}),
       },
       error: null,
     };

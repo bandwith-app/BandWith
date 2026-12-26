@@ -220,32 +220,35 @@ export const MemberDetail: React.FC<{
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-      className="bw-pane-detail bw-member-detail fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+      className="bw-pane-detail bw-member-detail bw-fold-form fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
       role="dialog"
       aria-label={name}
     >
-      <ScreenHeader pane onBack={() => guard.leave(onClose)} overline={t('Member')} title={null} />
-
-      <div className="flex flex-col gap-6 px-4 pt-2 w-full max-w-2xl mx-auto" style={{ paddingBottom: onMessage ? 24 : 'calc(var(--safe-bottom) + 32px)' }}>
-        {/* Who */}
-        <div className="flex items-center gap-4 min-w-0">
-          <span className="w-[76px] h-[76px] rounded-full bg-white text-black flex items-center justify-center overflow-hidden shrink-0 bw-h2" aria-hidden>
-            {member.profile?.avatar_url ? <img src={member.profile.avatar_url} alt="" className="w-full h-full object-cover" /> : initials}
-          </span>
-          <div className="flex flex-col gap-1 min-w-0">
-            <h1 className="bw-display-lg uppercase [overflow-wrap:anywhere]">{name}</h1>
-            <Facts className="bw-label-sm text-muted-foreground">
-              {[instrument && (
-                <span key="instrument" className="inline-flex items-center gap-2">
-                  <InstrumentIcon instrumentId={instrument} className="w-4 h-4 shrink-0" aria-hidden />
-                  {instrumentText(instrument)}
-                </span>
-              ), <span key="role">{roleLabel}</span>].filter(Boolean)}
-            </Facts>
+      {/* Who. On the Duo in Laptop pose it holds the Display and the rest scrolls on the Deck: no row across the fold. */}
+      <div className="shrink-0 bg-background">
+        <ScreenHeader pane onBack={() => guard.leave(onClose)} overline={t('Member')} title={null} />
+        <div className="px-4 pt-2 w-full max-w-2xl mx-auto">
+          <div className="flex items-center gap-4 min-w-0">
+            <span className="w-[76px] h-[76px] rounded-full bg-white text-black flex items-center justify-center overflow-hidden shrink-0 bw-h2" aria-hidden>
+              {member.profile?.avatar_url ? <img src={member.profile.avatar_url} alt="" className="w-full h-full object-cover" /> : initials}
+            </span>
+            <div className="flex flex-col gap-1 min-w-0">
+              <h1 className="bw-display-lg uppercase [overflow-wrap:anywhere]">{name}</h1>
+              <Facts className="bw-label-sm text-muted-foreground">
+                {[instrument && (
+                  <span key="instrument" className="inline-flex items-center gap-2">
+                    <InstrumentIcon instrumentId={instrument} className="w-4 h-4 shrink-0" aria-hidden />
+                    {instrumentText(instrument)}
+                  </span>
+                ), <span key="role">{roleLabel}</span>].filter(Boolean)}
+              </Facts>
+            </div>
           </div>
         </div>
+      </div>
 
+      <div className="flex flex-col gap-6 px-4 pt-6 w-full max-w-2xl mx-auto" style={{ paddingBottom: onMessage ? 24 : 'calc(var(--safe-bottom) + 32px)' }}>
         {/* Bio: their own words, for everyone in the band */}
         {bio && (
           <section className="flex flex-col gap-1" aria-label={t('Bio')}>
@@ -276,17 +279,17 @@ export const MemberDetail: React.FC<{
                 className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1 px-4 py-3 min-w-0"
                 aria-label={
                   sent > 0
-                    ? t('Paid {year}: {amount}, {sent} not confirmed, {owed} owed', { year, amount: money(paid, 'auto'), sent: money(sent, 'auto'), owed: money(owed, 'auto') })
-                    : t('Paid {year}: {amount}, {owed} owed', { year, amount: money(paid, 'auto'), owed: money(owed, 'auto') })
+                    ? t('Received {year}: {amount}, {sent} not received yet, {owed} owed', { year, amount: money(paid, 'auto'), sent: money(sent, 'auto'), owed: money(owed, 'auto') })
+                    : t('Received {year}: {amount}, {owed} owed', { year, amount: money(paid, 'auto'), owed: money(owed, 'auto') })
                 }
               >
                 <span className="flex flex-col gap-1 min-w-0">
-                  <span className="bw-label-sm text-muted-foreground">{t('Paid · {year}', { year })}</span>
+                  <span className="bw-label-sm text-muted-foreground">{t('Received · {year}', { year })}</span>
                   <span className={ROW_TITLE}>{money(paid, 'auto')}</span>
                 </span>
                 {(sent > 0 || owed > 0) && (
                   <span className="flex flex-col gap-1 bw-label-sm sm:text-right">
-                    {sent > 0 && <span data-testid="paid-tile-sent">{t('{amount} not confirmed', { amount: money(sent, 'auto') })}</span>}
+                    {sent > 0 && <span data-testid="paid-tile-sent">{t('{amount} not received yet', { amount: money(sent, 'auto') })}</span>}
                     {owed > 0 && <span>{t('{amount} owed', { amount: money(owed, 'auto') })}</span>}
                   </span>
                 )}

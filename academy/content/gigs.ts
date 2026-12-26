@@ -170,7 +170,7 @@ const gigs: AreaModule = {
       keywords: ['availability', 'free slots', 'heatmap', 'conflict', 'busy', 'double booking', 'who is free'],
       related: ['create-a-gig', 'answer-a-gig-invitation', 'personal-gigs'],
       body: [
-        { type: 'p', text: 'When an admin picks a date in the gig wizard, the date picker counts how many active members of the band have nothing else on that day, in any of their calendars. It shows counts only: never who is busy or why.' },
+        { type: 'p', text: 'When an admin picks a date for a gig, the date picker counts how many active members of the band have nothing else on that day, in any of their calendars. It shows counts only: never who is busy or why.' },
         {
           type: 'list',
           title: 'In the date picker (**Event date**)',
@@ -338,7 +338,7 @@ const gigs: AreaModule = {
           type: 'list',
           title: 'Forecast and logistics',
           items: [
-            'For a gig in the next seven days with a city, the wizard shows **Forecast: {temp}° {sky}** with the sunset time. The gig’s header shows the weather too, until the day has passed.',
+            'For a gig in the next seven days with a city, the new gig shows **Forecast: {temp}° {sky}** with the sunset time. The gig’s header shows the weather too, until the day has passed.',
             '**Setting**: **Indoor** or **Outdoor**. Editing a gig keeps the saved setting (also **HYBRID** from quotes) unless you change it.',
             '**Estimated guests**: type a number or tap 50, 100, 150, 200 or 300. Every musician sees it on the gig, under **NOTES**.',
             '**Performance duration**, in minutes: it starts as the time from start to end (8 PM to 11:30 PM is 210, 3 h 30) and follows the times until you change it. If it is longer than that, a line under it says so.',
@@ -724,7 +724,7 @@ const gigs: AreaModule = {
           title: 'Set it up (admins)',
           items: [
             'Open the gig and tap **OPEN** next to **RIDER & STAGE**.',
-            'Under **Technical rider**, tap **CREATE RIDER** if the gig has none.',
+            'Under **Technical rider**, tap **CREATE RIDER** if the gig has none. The buttons to send it come after this.',
             'Under **Stage plot**, tap **EDIT**. Under the plot, the first row of chips (**Add a musician**) adds an instrument: Vocals, Guitar, Bass, Keys, Drums, Percussion, Sax or Trumpet. The second row (**Add gear**) adds **Other musician**, a wedge, a speaker or a DI box, and a riser, a power drop, a mic stand or an IEM pack ([[stage-plot-risers-and-power]]). Hold an empty spot to get the same choices right there.',
             'Hold an item until it lifts, then drag it and let go; a quick swipe still scrolls the page. Tap an item to change its short code and caption, or to remove it. An **Other musician** starts with no code: the field shows ?? in gray until you type one. With a keyboard: Tab to an item, Enter to edit it, arrow keys to move it. Set **Layout name** and the stage’s width and depth, in your band’s [[stage-units|stage units]], then **SAVE PLOT**. **+ NEW LAYOUT** and **DELETE LAYOUT** manage several layouts. A new layout starts as a copy with a name of its own (Trio, then Trio 2), which you can change. With changes not saved yet, **+ NEW LAYOUT** and the other layouts’ tabs ask first (**Save your changes?**); while you edit, a tab opens that layout. After **DELETE LAYOUT**, tap **Undo** to put it back.',
             'Saving the plot fills the input list for you: each instrument adds its usual channels in desk order (Drums: Kick, Snare, OH L and OH R; Bass: one DI channel; a DI box: its own line). Removing an item removes its channels.',
@@ -853,7 +853,7 @@ const gigs: AreaModule = {
           type: 'steps',
           title: 'Choose them yourself (admins)',
           items: [
-            'Tap your avatar at the top of Home, then **Band settings**.',
+            'On the **Band** page, tap **Prices & quotes**.',
             'Tap **Travel & sound**.',
             'Under **Rider & stage**, in **Stage units**, pick **Feet · 120 V** or **Meters · 230 V**.',
             'Tap **Save changes**.',
@@ -1025,7 +1025,7 @@ const gigs: AreaModule = {
           type: 'steps',
           title: 'Set it up (admins)',
           items: [
-            'Tap your avatar at the top of Home, then **Band settings**.',
+            'On the **Band** page, tap **Prices & quotes**.',
             'Tap **Travel & sound**.',
             'Under **Rider & stage**, in **Band rider**, tap **OPEN BAND RIDER**.',
             'Build it like the rider of a gig: the stage plot, the input list, the monitor mixes and who brings what ([[rider-and-stage]], [[monitor-mixes]]). With nothing saved yet, BandWith suggests a stage from the band’s members: check it and save it.',
@@ -1079,7 +1079,7 @@ const gigs: AreaModule = {
           ],
         },
         { type: 'note', tone: 'tip', text: 'A rider you already sent never changes on its own: the venue always answers the version it saw.' },
-        { type: 'shot', id: 'band-rider', caption: 'The band rider in Band settings: the usual stage plot, with Update gigs coming up at the top.' },
+        { type: 'shot', id: 'band-rider', caption: 'The band rider in Prices & quotes: the usual stage plot, with Update gigs coming up at the top.' },
       ],
     },
     {
@@ -1210,11 +1210,11 @@ const gigs: AreaModule = {
           title: 'Pay the musicians (admins)',
           items: [
             'Open the gig and tap **FEE & PAYOUTS** on the fee card. (On a tablet, open the **MONEY** tab.)',
-            'The sheet, marked **Admin only**, shows the **Band fee**, **PAYOUTS DUE · {count}** with the amount still owed, and **MUSICIANS · {sent} SENT · {paid} CONFIRMED OF {total}**: sent waits for the musician’s **Received**, confirmed has it.',
+            'The sheet, marked **Admin only**, shows the **Band fee**, **PAYOUTS DUE · {count}** with the amount still owed, and **MUSICIANS · {sent} SENT · {paid} RECEIVED OF {total}**: sent waits for the musician’s **Received**, received has it.',
             'Right under the fee, **The client** says **Paid** or **Not paid yet**. When the money arrives, open **FINAL BALANCE** if the gig comes from an accepted quote ([[final-balance]]), or tap **Mark as paid** if it has no quote (**Undo** takes it back).',
             'The musicians are paid after the client. Before the gig the sheet says **SHARES LOCKED** until the client has paid in full. After it, it says “The client hasn’t paid yet. Mark the payment, then pay the band.”',
             'Tap **Mark as sent** next to a musician who is still owed: the button is there once the client has paid. The sheet asks how and when ([[how-a-musician-was-paid]]).',
-            'The row then reads, for example, Sent · Zelle · Dec 6, with **Not confirmed yet** under it. It turns to Paid when the musician taps **Received**.',
+            'The row then reads, for example, Sent · Zelle · Dec 6, with **Not received yet** under it. It turns to Received when the musician taps **Received**.',
             'Or tap **Mark all as sent**, under the list, for every musician who confirmed, has a fee and is not paid yet. It records no method for them: edit a payout to add how you paid it.',
             'Tap the pencil (**Edit fee**) to change the fees, **Fee to be discussed (TBD)** or the extra band fee. A gig with no fee yet says **No fee set**, with a **Set the fee** button: until then no band fund is worked out.',
             'Tap **Add expense** for a cost of the gig, such as mileage or a rental: it comes out of the band fund ([[gig-expenses-and-mileage]]).',
@@ -1244,7 +1244,7 @@ const gigs: AreaModule = {
           items: [
             'After a band gig that took place, every confirmed musician with a fee above zero and not marked paid is due. Pending and declined musicians are not owed anything.',
             'Shows that end after midnight count once they are really over.',
-            'Admins see **Payouts due** under Your turn on Home with **Mark as sent**: a tap on the line opens the gig on this sheet. While the client has not paid, the line is **Still to collect** instead, with **Ask for the balance** or **Remind**. A payment a musician has not confirmed yet shows as **1 payout not confirmed**.',
+            'Admins see **Payouts due** under Your turn on Home with **Mark as sent**: a tap on the line opens the gig on this sheet. While the client has not paid, the line is **Still to collect** instead, with **Ask for the balance** or **Remind**. A payment a musician has not confirmed yet shows as **1 payout not received yet**.',
             'Members see **You\'re owed {amount}** with **Open**. Once an admin has paid, the line reads **{amount} sent to you** with **Confirm**.',
           ],
         },
@@ -1307,8 +1307,8 @@ const gigs: AreaModule = {
           items: [
             'Open the gig and tap **FEE & PAYOUTS** on the fee card. (On a tablet, open the **MONEY** tab.)',
             'Tap **Mark as sent** next to a musician. A sheet with the same name opens. When the musician has said how they want to be paid, it shows that on top, with **Open and pay** or **Copy and pay** to pay them in your own app.',
-            'Under **How it was paid**, pick **Zelle**, **Venmo**, **PayPal**, **Cash**, **Check** or **Bank transfer**. **More methods** shows the others.',
-            'Check **Paid on**: it starts on today. Pick an earlier day if you paid before. A later day is not accepted.',
+            'Under **How it was sent**, pick **Zelle**, **Venmo**, **PayPal**, **Cash**, **Check** or **Bank transfer**. **More methods** shows the others.',
+            'Check **Sent on**: it starts on today. Pick an earlier day if you paid before. A later day is not accepted.',
             'Add a **Note (optional)** of up to 120 characters, such as a check number.',
             'Tap **Mark as sent**. It becomes paid when the musician taps **Received**.',
           ],
@@ -1317,11 +1317,11 @@ const gigs: AreaModule = {
           type: 'list',
           title: 'After that',
           items: [
-            'The musician’s row reads, for example, Sent · Zelle · Dec 6, with the note and **Not confirmed yet** under it.',
-            'The musician taps **Received** when the money has arrived. The row then reads Paid · Zelle · Dec 6.',
+            'The musician’s row reads, for example, Sent · Zelle · Dec 6, with the note and **Not received yet** under it.',
+            'The musician taps **Received** when the money has arrived. The row then reads Received · Zelle · Dec 6.',
             'Tap that line (**Edit the payout of {name}**) to open **Payout details** and correct the method, the date or the note. Then tap **Save**.',
             '**Mark all as sent** opens the same sheet once, for every musician who is owed, without the methods: edit a payout afterwards to add how you paid it.',
-            'After 30 days with no answer, the row says **Not confirmed in 30 days** and you can tap **Close**. It then counts as paid, with **Closed by an admin, not confirmed**. If the musician said the money hasn’t arrived, the row says so, with the date and their note, and there is no **Close**: sort it out with them, then record the payout again.',
+            'After 30 days with no answer, the row says **No “Received” in 30 days** and you can tap **Close**. It is then closed, with **Closed by an admin, without “Received”**. If the musician said the money hasn’t arrived, the row says so, with the date and their note, and there is no **Close**: sort it out with them, then record the payout again.',
             'To undo a payout, open **Payout details** and tap **Undo this payout**, then confirm. The method, the date, the note and the musician’s **Received** are cleared.',
           ],
         },
@@ -1332,7 +1332,7 @@ const gigs: AreaModule = {
             'On the fee sheet, tap **Musician statements**. The **Payout statement** sheet opens.',
             'Pick the musician.',
             'Under **Period**, pick **This year**, **Last year** or **Custom**. For **Custom**, set **From** and **To**.',
-            'The sheet shows the **PAID** and **OWED** totals, **NOT CONFIRMED** when a payment still waits for its **Received**, and the gigs of the period.',
+            'The sheet shows the **RECEIVED** and **OWED** totals, **NOT RECEIVED YET** when a payment still waits for its **Received**, and the gigs of the period.',
             'Tap **Download PDF** (**Share PDF** in the phone and tablet apps).',
           ],
         },
@@ -1341,7 +1341,7 @@ const gigs: AreaModule = {
           title: 'What the statement lists',
           items: [
             'Each gig with its date and the musician’s fee.',
-            'Paid, sent and not confirmed yet, due or coming up, with the method and the day it was paid.',
+            'Received, sent and not received yet, due or coming up, with the method and the day it was paid.',
             'The totals for the period.',
             'It lists the payouts the band recorded in BandWith. It is not a tax form.',
           ],
@@ -1634,12 +1634,12 @@ const gigs: AreaModule = {
             'Tap an event to open it.',
           ],
         },
-        { type: 'p', text: 'Events are grouped by month, most recent first. Each row shows the date, title, place and a status: for gigs **Client paid** or **Client unpaid** (admins) and **Paid to you** or **Not paid yet** (members); **Rehearsal**, **Quote** or **Draft** for the rest. The filters above the list use the same words.' },
+        { type: 'p', text: 'Events are grouped by month, most recent first. Each row shows the date, title, place and a status: for gigs **Client paid** or **Client unpaid** (admins) and **Received** or **Owed** (members); **Rehearsal**, **Quote** or **Draft** for the rest. The filters above the list use the same words; for members, **Not received yet** holds what is owed and what was sent.' },
         {
           type: 'roles',
           rows: [
             { role: 'admin', text: '**Received in {year}** is what clients paid during the year, on the day it was recorded: deposits of gigs still to play count too, and so does a deposit you kept from a canceled gig. For one band, it is the part of **Money in {year}** in Analytics that comes from gigs: other income you typed is only there. **Still to collect** is the rest, unpaid gigs of earlier years included. **Client paid** and **Client unpaid** follow whether the client has paid the band.' },
-            { role: 'member', text: '**Received in {year}** adds up your own fees on band gigs once your payout is in and you confirmed it with **Received** in My money; a payout sent and not confirmed yet is still to collect. **Still to collect** is the rest, earlier years included. **Paid to you** and **Not paid yet** follow whether your own fee was sent. Quotes never appear.' },
+            { role: 'member', text: '**Received in {year}** adds up your own fees on band gigs once your payout is in and you confirmed it with **Received** in My money; a payout sent and not confirmed yet is still to collect. **Still to collect** is the rest, earlier years included. **Received** and **Owed** follow whether your own fee was sent. Quotes never appear.' },
           ],
         },
         { type: 'p', text: 'A gig saved in another currency than the band’s is never added into these figures: a line under them lists what came in and what is still to collect in each other currency.' },
@@ -1760,7 +1760,7 @@ const gigs: AreaModule = {
           rows: [
             { devices: ['tablet'], text: 'The calendar and the open event sit side by side; the open event is outlined in the list. Gigs get the **OVERVIEW / SETLIST / RIDER & STAGE / MONEY** tabs. **New gig** opens the composer.' },
             { devices: ['duoLaptop'], text: 'The calendar turns into the Planner. Top half: the month with a dot per kind of event and the counts **Gigs**, **Rehearsals**, **Fees** (admins only) and **Free weekends**. Bottom half: the filters, the selected day’s **Agenda** with **Previous day** and **Next day**, and **+ Gig** / **+ Rehearsal** for admins, **Personal gig** and **Propose rehearsal** for members, then **I can’t make this day** and **Who’s free**. Days with nothing read **Nothing on this day.**' },
-            { devices: ['duoBook', 'duoLand'], text: 'The calendar is on the left page and the event you open on the right page. Search keeps its results on the left. In the gig wizard the left page shows a live preview.' },
+            { devices: ['duoBook', 'duoLand'], text: 'The calendar is on the left page and the event you open on the right page. Search keeps its results on the left. For a new gig the left page shows a live preview.' },
             { devices: ['duoClosed'], text: 'Back, **Search**, **Close gig wizard**, **Open Live** and **Options** live in the side rail instead of each screen.' },
           ],
         },
@@ -1781,7 +1781,7 @@ const gigs: AreaModule = {
     { q: 'Who sees my gig drafts?', a: 'Only you. Drafts follow you to your other devices but nobody else gets them until you create the gig.', roles: ['admin'] },
     { q: 'A musician said no. How do I replace them?', a: 'Open **LINEUP**, tap **Find a sub** next to them and ask one of the band’s subs.', roles: ['admin'] },
     { q: 'Can I add my band gigs to my phone calendar?', a: 'Open the gig, tap **Options** and **Add to calendar**. From a gig invitation you can also tap **Add to calendar**. Subs can also **Subscribe to my gigs** for a live calendar feed.' },
-    { q: 'Do I have to draw the stage plot again for every gig?', a: 'No. Set up the band rider once in **Band settings**, under **Travel & sound**: every new gig starts from a copy of it.', roles: ['admin'] },
+    { q: 'Do I have to draw the stage plot again for every gig?', a: 'No. Set up the band rider once, in Prices & quotes on the Band page, under Travel & sound: every new gig starts from a copy of it.', roles: ['admin'] },
     { q: 'I changed the band rider. Did the rider I already sent change too?', a: 'No. Each gig keeps its own copy. **UPDATE GIGS COMING UP** asks gig by gig, and a rider already sent becomes a new version for you to share again.', roles: ['admin'] },
     { q: 'Can I edit the stage plot on my phone?', a: 'Yes, on every device: hold an item to move it, or hold an empty spot to add one there. The plot of a past gig is read-only.', roles: ['admin'] },
   ],
@@ -1823,7 +1823,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'gig-wizard-step1',
-      how: 'Open the web demo. Tap **Create** (the + in the bottom bar), then **New gig**. Type "Emma Parker" in **Client / promoter**, and pick **Wedding**: step 1 of the wizard.',
+      how: 'Open the web demo. Tap **Create** (the + in the bottom bar), then **New gig**. Type "Emma Parker" in **Client / promoter**, and pick **Wedding**: the one page.',
       role: 'admin',
       viewport: 'phone',
     },
@@ -1865,13 +1865,13 @@ const gigs: AreaModule = {
     },
     {
       id: 'payout-how-paid',
-      how: 'Open the web demo with the client of Hudson Valley Wedding marked as paid in full (capture.mjs sets it: until then the musicians’ shares are locked). Tap **Calendar**, then **Hudson Valley Wedding**, then **FEE & PAYOUTS** (on tablet, the **MONEY** tab). Tap **Pay** next to Lena P. and type a note.',
+      how: 'Open the web demo with the client of Hudson Valley Wedding marked as paid in full (capture.mjs sets it: until then the musicians’ shares are locked). Tap **Calendar**, then **Hudson Valley Wedding**, then **FEE & PAYOUTS** (on tablet, the **MONEY** tab). Tap **Mark as sent** next to Lena P. and type a note.',
       role: 'admin',
       viewport: 'phone',
     },
     {
       id: 'band-rider',
-      how: 'Open the web demo. Tap your avatar, then **Band settings**, then **Travel & sound**. Under **Rider & stage**, tap **OPEN BAND RIDER**: Velvet Static’s usual stage, with **UPDATE GIGS COMING UP** at the top.',
+      how: 'Open the web demo. Open the **Band** page, then **Prices & quotes**, then **Travel & sound**. Under **Rider & stage**, tap **OPEN BAND RIDER**: Velvet Static’s usual stage, with **UPDATE GIGS COMING UP** at the top.',
       role: 'admin',
       viewport: 'phone',
     },

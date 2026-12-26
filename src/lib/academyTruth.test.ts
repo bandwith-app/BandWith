@@ -109,8 +109,8 @@ describe('Academy: payouts are paid by an admin and confirmed by the musician (H
   });
 
   it('locked shares, the client who hasn’t paid and the Home lines are told', () => {
-    expect(labelsOf(bodyOf(english.get('fee-and-payouts-on-a-gig')!))).toEqual(expect.arrayContaining(['SHARES LOCKED', 'Not confirmed yet']));
-    expect(labelsOf(bodyOf(english.get('home-screen')!))).toEqual(expect.arrayContaining(['Still to collect', '1 payout not confirmed', '{amount} sent to you']));
+    expect(labelsOf(bodyOf(english.get('fee-and-payouts-on-a-gig')!))).toEqual(expect.arrayContaining(['SHARES LOCKED', 'Not received yet']));
+    expect(labelsOf(bodyOf(english.get('home-screen')!))).toEqual(expect.arrayContaining(['Still to collect', '1 payout not received yet', '{amount} sent to you']));
     expect(GLOSSARY.filter((g) => g.term === 'Payout').map((g) => g.definition).join(' ')).not.toMatch(/marks it paid|Marked paid by an admin/);
   });
 });
@@ -231,7 +231,7 @@ describe('Academy: Past events counts what came in (review M5)', () => {
 // currencies; the files now have one total per currency, a row per musician per currency, and
 // money in another currency never counts toward the 1099-NEC check.
 describe('Academy: exports, one total per currency (review L6)', () => {
-  it('English says so, and every language has the same lines with the app’s “Sent, not confirmed”', () => {
+  it('English says so, and every language has the same lines with the app’s “Sent, not received yet”', () => {
     const en = bodyOf(english.get('exports-and-year-end')!);
     expect(en).toMatch(/one total row for each currency/);
     expect(en).toMatch(/a row for each currency/);
@@ -240,7 +240,7 @@ describe('Academy: exports, one total per currency (review L6)', () => {
     for (const lang of Object.keys(ACADEMY)) {
       const tr = bodyOf(translated(lang).get('exports-and-year-end')!);
       if (tr.split('\n').length !== en.split('\n').length) hits.push(`${lang}: ${tr.split('\n').length} lines, English ${en.split('\n').length}`);
-      const sent = DICTS[lang]['Sent, not confirmed'];
+      const sent = DICTS[lang]['Sent, not received yet'];
       if (labelsOf(tr).filter((l) => l === sent).length !== 2) hits.push(`${lang}: “${sent}” not named twice`);
     }
     expect(hits).toEqual([]);

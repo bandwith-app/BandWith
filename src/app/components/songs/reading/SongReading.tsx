@@ -53,7 +53,7 @@ import { useBarsName } from './ListenSettings';
 import { SongOptions, type OptionsPage, type SongOptionsProps } from './SongOptions';
 import { PlayPointSheet } from './PlayPointSheet';
 import { CountCard, OutsideFrame, PlayError, SongTransport, usePlayButton, useSourceName } from './SongPlayParts';
-import { NextCard, SetRow, SoonCard, SwipeName, TurnButtons, usePlaceInSet } from './SetlistParts';
+import { DeckFoot, NextCard, SetRow, SoonCard, SwipeName, TurnButtons, usePlaceInSet } from './SetlistParts';
 import { DotLine, KeyTag, drawnKey } from './SetKey';
 import { useHeadRoom, useMenuRoom } from './useMenuRoom';
 import type { SetlistStart } from './useSetlistStart';
@@ -271,16 +271,14 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     if (picking) hideMenus();
   }, [picking]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // My pencil: the song stops, the menus go, and every tap on the page writes. An uploaded page can't be written on yet.
-  const writable = read.tabs.filter((x) => x !== 'score' || !!digital);
-  const canPencil = !empty && writable.length > 0;
+  // My pencil: the song stops, the menus go, and every tap on the page writes. The pages of a file can't be written on yet.
+  const canPencil = !empty && !paper;
   const takePencil = () => {
     // Options was opened from a menu that is about to go: the sheet would give the focus to the first button of the page, and bring it into view.
     root.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
     setSheet(null);
     if (live || phase === 'paused') play.stop();
     soon?.stop();
-    if (paper) read.show(writable.includes('structure') ? 'structure' : 'chords');
     mineHere?.setShow(true);
     menus.hide();
     pencil.start();
@@ -580,7 +578,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     </div>
   );
   const going = soon?.state === 'nothing';
-  const countCard = (cls?: string) => (soon && set ? <SoonCard set={set} start={{ ...soon, stop: () => { soon.stop(); menus.bring(); } }} className={cls} /> : <CountCard play={play} className={cls} stays={p.written.semitones && p.written.key && play.source !== 'none' && play.source !== 'track' ? drawnKey(p.written.key) : null} />);
+  const countCard = (cls?: string) => (soon && set ? <SoonCard set={set} start={{ ...soon, stop: () => { soon.stop(); menus.bring(); } }} className={cls} /> : <CountCard play={play} className={cls} bare={laptop} stays={p.written.semitones && p.written.key && play.source !== 'none' && play.source !== 'track' ? drawnKey(p.written.key) : null} />);
   const points: SheetAction | null = p.canPlay && play.timeline
     ? { key: 'points', label: t('Play from a point'), hint: t('A part, a line, or a bar'), icon: <Play />, more: true, onSelect: () => setSheet('points') }
     : null;
@@ -590,11 +588,20 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const onScore = read.tab === 'score' && !!digital && !content.chart;
   const ctx = play.follow.ctx;
   const scoreChords = React.useMemo(() => (onScore ? wordChords(ctx, content.lyrics) : null), [onScore, ctx, content.lyrics]);
+  /** Pages that don't move yet: the way to show where the parts start (admins). */
+  const edit = React.useRef(p.onEdit);
+  edit.current = p.onEdit;
+  // A band's file lent to a song of mine: the band shows where its parts start.
+  const canPlace = isAdmin && song.chart_url === content.score;
+  const still = React.useMemo(() => ({ onPlace: canPlace ? () => edit.current('files') : undefined }), [canPlace]);
   // The words, the chart or the score: drawn again when they change, not at every bar that lights in them.
   const music = React.useMemo(
     () =>
       read.tab === 'score' && digital ? (
         <ScorePane page={{ bars: scoreBars, full: !signs, chords: scoreChords }} song={{ ...content, digital }} size={size} muted="text-muted-foreground" songId={song.id} title={song.title} />
+      ) : read.tab === 'score' && content.score ? (
+        // The score on paper: its pages move with the song too.
+        <ScoreView score={content.score} songId={song.id} title={song.title} song={content} still={still} />
       ) : read.view ? (
         <VoiceAssignmentScope songId={song.id} songTitle={song.title} lyrics={content.lyrics}>
           <div data-fit={fits || undefined}>
@@ -611,7 +618,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           </div>
         </VoiceAssignmentScope>
       ) : null,
-    [read.tab, read.view, digital, scoreBars, scoreChords, signs, content, size, shownSize, chartHere, fits, live, song.id, song.title],
+    [read.tab, read.view, digital, scoreBars, scoreChords, signs, content, size, shownSize, chartHere, fits, live, song.id, song.title, still],
   );
   const followed = (
     <TransposeProvider semitones={p.written.semitones} songKey={p.written.key}>
@@ -638,7 +645,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           {!empty && (
             <span data-item style={{ ['--i' as string]: 2 }} className="shrink-0 flex gap-3">
               {/* A band's admin edits here, and has the pencil first in Options. */}
-              {isAdmin ? <IconButton label={t('Edit song')} size="sm" icon={<Pencil />} onClick={() => p.onEdit(null)} /> : canPencil && !paper && !pencil.on && <IconButton label={t('My pencil')} size="sm" icon={<MyPencilIcon />} onClick={takePencil} />}
+              {isAdmin ? <IconButton label={t('Edit song')} size="sm" icon={<Pencil />} onClick={() => p.onEdit(null)} /> : canPencil && !pencil.on && <IconButton label={t('My pencil')} size="sm" icon={<MyPencilIcon />} onClick={takePencil} />}
               <IconButton label={t('My setup')} size="sm" icon={<Sliders />} onClick={() => setSheet('setup')} aria-haspopup="dialog" />
             </span>
           )}
@@ -683,7 +690,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
             ) : read.tab === 'score' && content.score ? (
               <>
                 {moved && <p className="bw-body-sm text-muted-foreground py-2">{t('Printed in {own}, the setlist plays it in {key}.', { own: drawnKey(p.written.key!), key: drawnKey(moved) })}</p>}
-                <ScoreView score={content.score} songId={song.id} title={song.title} />
+                {followed}
               </>
             ) : read.view ? (
               followed
@@ -746,7 +753,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       )}
       {footer && !pencil.on && (
         <SongMenuBar ref={away ? undefined : toastClear} side="bottom" away={away} over={over} onTouch={menus.touched}>
-          <div data-song-foot className="px-4 pt-2 flex flex-col gap-1.5">
+          <div data-song-foot className={cn('px-4 pt-2 flex flex-col gap-1.5', laptop && 'flex-1 min-h-0 overflow-y-auto')}>
             {/* Over the words the count has its own place (data-song-dock): one card, never two while this menu goes. */}
             {counting && !(over && away) ? (
               countCard()
@@ -762,7 +769,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                 ) : quick.length > 0 ? <QuickRow items={quick} /> : null}
               </div>
             )}
-            {set && !counting && !middle && <SetRow set={set} onTurn={turn} />}
+            {set && !counting && !middle && !laptop && <SetRow set={set} onTurn={turn} />}
             <div data-item className={cn((counting || (empty && !p.canPlay)) && 'hidden')}>
               <SongMainRow
                 tabs={read.tabs}
@@ -770,11 +777,12 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
                 onPick={read.pick}
                 chords={read.tab === 'lyrics' && read.chordsHere ? read.chords : undefined}
                 onChords={read.setChords}
-                play={playButton}
+                play={laptop ? undefined : playButton}
                 panelId={panelId}
                 middle={middle}
               />
             </div>
+            {laptop && (playButton || set) && <DeckFoot set={set} onTurn={turn} play={playButton} waiting={!!soon} />}
           </div>
         </SongMenuBar>
       )}

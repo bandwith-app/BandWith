@@ -1,5 +1,5 @@
 import { keepCopy, readCopy, readUnanswered } from '@/lib/offline/keptCopy';
-import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -1937,17 +1937,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
             <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
           </div>
         ) : messages.length === 0 && loadError ? (
-          <div className="flex flex-col items-center justify-center h-full text-center gap-4" role="alert">
-            <div className="flex flex-col gap-1.5">
-              <h4 className="bw-h3 text-foreground">{t('Could not load the messages')}</h4>
-              <p className="bw-label-sm text-muted-foreground">
-                {t('Check your connection and try again.')}
-              </p>
-            </div>
-            <PillButton variant="outline" size="sm" fullWidth={false} onClick={() => void loadMessages()}>
-              {t('Try again')}
-            </PillButton>
-          </div>
+          <LoadFailed message={t('Could not load the messages')} onRetry={() => void loadMessages()} />
         ) : messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center gap-4">
             {chatType === 'event' ? (

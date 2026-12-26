@@ -271,7 +271,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                   : payKinds === 'client'
                   ? (f === 'Paid' ? t('Client paid') : t('Client unpaid'))
                   : payKinds === 'own'
-                  ? (f === 'Paid' ? t('Paid to you') : t('Not paid yet'))
+                  ? (f === 'Paid' ? t('Received') : t('Not received yet'))
                   : (f === 'Paid' ? t('Paid') : t('Unpaid'))}
               </Selector>
             ))}
@@ -294,7 +294,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                 const pay = payStateOf(event);
                 const isPaid = !!pay?.paid;
                 // The member's own payout sent by the band but not confirmed yet: not received
-                // (as "Received" above counts it, My money's rule), so not "Paid to you" either.
+                // (as "Received" above counts it, My money's rule), so not "Received" either.
                 const sentOnly = !!pay?.sentOnly;
                 const statusLabel = isCancelledGig(event)
                   ? t('CANCELED')
@@ -302,8 +302,8 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                   ? pay.kind === 'client'
                     ? (pay.paid ? t('Client paid') : t('Client unpaid'))
                     : sentOnly
-                    ? t('Sent, not confirmed')
-                    : (pay.paid ? t('Paid to you') : t('Not paid yet'))
+                    ? t('Sent, not received yet')
+                    : (pay.paid ? t('Received') : t('Owed', { context: 'payout' }))
                   : isGig ? '' : isRehearsal ? t('Rehearsal') : isQuote ? t('Quote') : t('Draft');
                 const norm = normalizeDateStr(event.date);
                 const d = norm ? parseLocalDate(norm) : null;

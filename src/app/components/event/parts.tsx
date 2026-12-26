@@ -199,10 +199,12 @@ export const StatusWord: React.FC<{ tone: StatusTone; className?: string; childr
   </span>
 );
 
-export const PaidBadge: React.FC<{ paid: boolean; sent?: boolean; ahead?: boolean }> = ({ paid, sent, ahead }) => {
+export const PaidBadge: React.FC<{ paid: boolean; sent?: boolean; closed?: boolean; ahead?: boolean }> = ({ paid, sent, closed, ahead }) => {
   const t = useT();
   if (sent && !paid) return <StatusWord tone="wait">{t('SENT', { context: 'payout' })}</StatusWord>;
-  if (paid) return <StatusWord tone="yes">{t('PAID')}</StatusWord>;
+  // Closed by an admin: nobody said it arrived.
+  if (paid && closed) return <span className="bw-label-xs text-muted-foreground">{t('CLOSED', { context: 'payout' })}</span>;
+  if (paid) return <StatusWord tone="yes">{t('RECEIVED', { context: 'payout' })}</StatusWord>;
   // Nothing to do about it yet: words, not a pill like a button's.
   if (ahead) return <span className="bw-label-xs text-muted-foreground">{t('COMING UP')}</span>;
   return <StatusWord tone="wait">{t('OWED', { context: 'payout' })}</StatusWord>;

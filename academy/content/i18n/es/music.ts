@@ -317,7 +317,7 @@ const music: AreaText = {
           items: [
             "La búsqueda mira en las canciones de la banda y en las tuyas, y las muestra en dos grupos, así siempre sabes de quién es cada una.",
             "¿Tocas en varias bandas? Toca el nombre de la banda para elegir de quién ver las canciones, o **Todas mis bandas** para verlas todas juntas. El resto de la app sigue en la banda actual.",
-            "Una grabación o una partitura de la banda se abre desde la copia de la banda. Si dejas la banda ya no está; tu letra, tus acordes y tus notas se quedan.",
+            "Una grabación o una partitura de la banda se abre desde la copia de la banda. Si dejas la banda, ya no está; tu letra, tus acordes y tus notas se quedan. Cuando tomas los cambios de la banda, sus señales vienen con su letra; cuando propones tu versión, tus señales se quedan en tu canción.",
           ],
         },
         { type: "note", tone: "privacy", text: "Una banda nunca ve lo que hay en **Mis canciones**. Ve una canción solo cuando la propones o la añades." },
@@ -381,7 +381,7 @@ const music: AreaText = {
           items: [
             "En el repertorio, toca la canción: su página se abre con la letra, el cifrado o la partitura.",
             "Toca la página para ver el menú, luego **Letra**, **Partitura** o **Archivo de partitura** para cambiar de vista, y **Acordes** para mostrar u ocultar los acordes sobre la letra.",
-            "**Tamaño** cambia el tamaño del texto. **Ajustado** hace una canción corta tan grande como permite la pantalla; una larga se desplaza a tu tamaño.",
+            "**Tamaño** cambia el tamaño del texto. **Ajustado** hace que una canción corta sea tan grande como permite la pantalla; una larga se desplaza a tu tamaño. Toca un acorde, sobre la letra o en el cuadro, para ver su posición en la guitarra.",
             "**Mi tonalidad** mueve los acordes solo para ti, en este dispositivo. La canción de la banda sigue en su tonalidad.",
           ],
         },
@@ -398,7 +398,7 @@ const music: AreaText = {
           type: "list",
           title: "My setup",
           items: [
-            "En el menú, toca **Mis ajustes**: cómo lees y escuchas, solo para ti. Tiene **Ajustar a la pantalla**, **Tamaño del texto**, **Mi tonalidad**, **Acordes**, **Signos de repetición** en un cifrado, y **Las canciones se abren en**.",
+            "En el menú, toca **Mis ajustes**: cómo lees y escuchas, solo para ti. Tiene **Ajustar a la pantalla**, **Tamaño del texto**, **Mi tonalidad**, **Acordes**, **Acordes de guitarra**, **Marcas de la banda**, **Frases y ritmo**, **Signos de repetición** en un cuadro y **Las canciones se abren en**. Solo ves lo que la canción tiene.",
             "**Las canciones se abren en** parte de lo que tocas: la letra si cantas, el cifrado para batería y percusión, y si no la letra. Si eliges la misma otra vista en varias canciones, la página empieza por ahí y te lo dice, con **Deshacer**.",
             "Debajo, lo que oyes y ves mientras suena: **Resaltado en movimiento**, **Cuenta**, **Sonido de la cuenta** y **Vibración de la cuenta**. Luego tus notas: **Añadir nota** y **Añadir archivo** (consulta [[my-notes-and-files]]).",
           ],
@@ -524,10 +524,28 @@ const music: AreaText = {
         },
         {
           type: "steps",
+          title: "Señales para la banda",
+          items: [
+            "En **Letra y acordes**, toca una palabra, o el nombre de una sección, y luego **Señales**.",
+            "Elige **Parar**, **Sostener**, **Crecer** o **Suave**, o escribe tus propias palabras, como «solo batería».",
+            "Una canción con cuadro lleva sus señales en los compases: toca un compás y luego **Señales**. Si una parte vuelve, elige si la señal vale siempre o solo la 1.ª, la 2.ª vez, etc.",
+            "La banda las lee sobre la letra, en el cuadro y en las casillas de acordes, no en una partitura. Cada uno puede apagarlas en **Mis ajustes**, con **Marcas de la banda**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Posiciones de acordes para guitarra",
+          items: [
+            "Toca **Posiciones**: hay una tarjeta por cada acorde de la canción. Las flechas pasan por las posiciones que la app conoce; **Dibujar** crea la tuya.",
+            "Activa **Mostrarlas en la canción** y toda la banda las ve con los acordes. Si está apagado, cualquiera puede tocar un acorde, sobre la letra o en el cuadro, para ver su posición.",
+          ],
+        },
+        {
+          type: "steps",
           title: "Compás a compás",
           items: [
             "Toca **Cuadro**. Si aún no hay cuadro, empieza con **De los acordes de la letra**, **Escribirlo a mano** o **Importar un cuadro de acordes**.",
-            "Toca un compás para cambiar sus acordes, sus repeticiones y lo que viene después. Toca el nombre de una sección para renombrarla, moverla, copiarla o eliminarla.",
+            "Toca un compás para cambiar sus acordes, sus repeticiones y lo que viene después, para ponerle una señal o para escribir encima un ritmo o una frase corta. Toca el nombre de una sección para renombrarla, moverla, copiarla o eliminarla.",
             "**Con repeticiones** muestra el cuadro corto, con sus signos; **Cada compás** lo muestra en el orden en que se toca.",
           ],
         },
@@ -539,7 +557,7 @@ const music: AreaText = {
             "El editor avisa cuando los acordes suenan en otro tono que el de la canción, con un botón para transportarlos, y qué acordes están sobre la letra pero no en el cuadro.",
           ],
         },
-        { type: "p", text: "Cuando termines, toca **Guardar**. La banda recibe una push que dice que los acordes han cambiado. La flecha de arriba deshace el último paso." },
+        { type: "p", text: "En una tableta o un ordenador, **Vista previa** muestra cómo se leerá la canción mientras escribes, junto al editor o en su lugar. Toca **Guardar** cuando termines: la banda recibe un aviso push de que los acordes han cambiado. La flecha de arriba deshace el último paso." },
         {
           type: "roles",
           rows: [
@@ -617,6 +635,14 @@ const music: AreaText = {
           ],
         },
         { type: "p", text: "En la letra, una línea entera entre paréntesis, como «(ooh, yeah)», parece de coros, y una que empieza por «Todos:» parece de todos juntos. El editor dice cuántas ha encontrado: **Marcar las partes vocales** las marca, **Ahora no** deja la letra como está." },
+        {
+          type: "list",
+          title: "Nombres y colores",
+          items: [
+            "**Poner nombre a los estilos** da a **Segunda voz**, **Coros**, **Todo** y **Hablado** los nombres que quieras para esta canción, por ejemplo «Theo y Sam». Los ven todos.",
+            "En una tableta o un ordenador también puedes dar color a las palabras que selecciones, a un acorde o a todos, y a cada estilo.",
+          ],
+        },
         {
           type: "roles",
           rows: [

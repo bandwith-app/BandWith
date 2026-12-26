@@ -31,7 +31,7 @@ const people: AreaModule = {
           title: 'Open it',
           items: [
             'On Home, under **Band tools**, tap **Members**.',
-            'Or tap your avatar at the top right to open the Account Hub, then tap **Members** in the current band card.',
+            'Or, on the **Band** page, tap **Members**.',
           ],
         },
         {
@@ -266,10 +266,10 @@ const people: AreaModule = {
           type: 'list',
           items: [
             'At the top: photo, name, instrument and role.',
-            '**Gigs this year**: gigs played plus gigs coming up, with a dot meter. **Paid · {year}**: what they were paid, and how much is still owed. On your own page, **My money** under it opens your gigs, your fees and your statement ([[my-money]]).',
+            '**Gigs this year**: gigs played plus gigs coming up, with a dot meter. **Received · {year}**: what they were paid, and how much is still owed. On your own page, **My money** under it opens your gigs, your fees and your statement ([[my-money]]).',
             '**Next for {name}**: their upcoming events in this band, each with their answer (confirmed, pending, declined).',
             '**Contacts**: email and phone, each with a copy button. Tap one to write or call.',
-            '**Message** opens a direct chat. **Make admin** / **Make member** and **Remove from band** are for admins.',
+            '**Message**, at the bottom, opens a direct chat. For admins, on other people’s pages: **In the band** has the instrument and the default fee, **Access** has **Make admin** or **Make member**, and **More** has **Remove from band**.',
           ],
         },
         {
@@ -299,7 +299,7 @@ const people: AreaModule = {
       keywords: ['default fee', 'usual fee', 'rate', 'instrument', 'role', 'pay'],
       related: ['who-sees-what', 'deputies', 'gig-workspace'],
       body: [
-        { type: 'p', text: 'Each person in a band can have a default fee. When an admin adds them to a new gig or quote, their fee is pre-filled with it (rehearsals carry no fee); without one, the band’s member rate from **Pricing, fees & services** is used. If the band has not saved its rates, a new gig starts with no fee. The admin can change the fee on each gig.' },
+        { type: 'p', text: 'Each person in a band can have a default fee. When an admin adds them to a new gig or quote, their fee is pre-filled with it (rehearsals carry no fee); without one, the band’s member rate from **Prices & quotes** is used. If the band has not saved its rates, a new gig starts with no fee. The admin can change the fee on each gig.' },
         {
           type: 'steps',
           title: 'Admins: change a member’s instrument or default fee',
@@ -310,7 +310,7 @@ const people: AreaModule = {
           ],
         },
         { type: 'p', text: 'A member who opens their own row sees “Your default fee in this band: {fee}” when they have one.' },
-        { type: 'p', text: 'Your own primary instrument is on your profile: tap your avatar, then **Edit** on your profile card, and pick it under **Instruments / roles**. It shows on your Account Hub card.' },
+        { type: 'p', text: 'Your own primary instrument is on your profile: on the **Band** page, tap your name under **Only you**, then pick it under **Instruments / roles**. The page shows it next to your name.' },
         { type: 'p', text: 'The instrument next to each name on **Band members** is the one stored for that person in this band. The subs’ **Who covers what** card groups the band by these instruments. A small icon shows each instrument (guitar, bass, drums, vocals, keys, sax, trumpet, violin, cello, percussion, and a note for anything else) on member rows, member pages, the sub lists and **Find a sub**.' },
         { type: 'note', tone: 'privacy', text: 'Default fees follow the money rule: admins see everyone’s, a member sees only their own.' },
       ],
@@ -318,7 +318,7 @@ const people: AreaModule = {
     {
       id: 'band-details',
       title: 'Change the band’s name, logo, city and bio',
-      summary: 'Edit the band card in the Account Hub; the logo also goes on quote PDFs.',
+      summary: 'Edit the band’s details on the Band page; the logo also goes on quote PDFs.',
       roles: ['admin'],
       kind: 'task',
       keywords: ['band name', 'logo', 'band photo', 'home base', 'city', 'tagline', 'bio', 'rename band'],
@@ -327,15 +327,15 @@ const people: AreaModule = {
         {
           type: 'steps',
           items: [
-            'Tap your avatar at the top right to open the Account Hub.',
-            'In the current band card, tap **Edit**.',
+            'Open the **Band** page.',
+            'Under **The band**, tap **Band details**.',
             'Under **Band logo**, tap **Upload** (or **Change**) and pick an image. Tap the bin (**Remove logo**) to take it off.',
             'Change **Band name**, **Home base city** (pick one of the **Suggested places** so travel fees can use its location) and **Band bio / tagline (optional)**.',
             'Tap **Save details**. If you tap **Cancel** or **Close** with changes not saved, **Save your changes?** asks first.',
           ],
         },
         { type: 'p', text: 'The logo shows on the band card, in the band switcher and on quote PDFs. The home base city also becomes the starting point for travel fees in your pricing. If another admin changes the same details while you edit, the form tells you.' },
-        { type: 'p', text: '**Band settings** under the band card opens the band’s branding and pricing (bank account, musician rates, quote services). See [[pricing-sheet]]. It shows the band’s name, tagline and logo with **Edit band details**, which brings you back here: this card is the one place to change them.' },
+        { type: 'p', text: '**Prices & quotes**, on the same page, holds the band’s rates, bank account and quote style: see [[pricing-sheet]]. Its **Edit band details** brings you back here: this is the one place to change the name, the tagline and the logo.' },
         { type: 'note', tone: 'privacy', text: 'Members see the band’s name, logo, city and bio, never its bank, tax or pricing details.' },
       ],
     },
@@ -544,7 +544,7 @@ const people: AreaModule = {
           title: 'Where to find it',
           items: [
             'No band of your own: **Sub gigs** is your home screen. **Playing in a band too?** offers **Set up your band** and **Sign out**.',
-            'With a band: tap your avatar, then **Sub gigs** (“Requests from {count} bands”) at the top of the Account Hub.',
+            'With a band: on the **Band** page, **Sub gigs** is under **Only you**, with how many bands asked (“Requests from {count} bands”).',
             'Tapping a sub notification opens it at that request.',
           ],
         },
@@ -644,7 +644,7 @@ const people: AreaModule = {
       keywords: ["band files", "shared files", "documents", "load-in", "stage plot", "w-9", "press photos", "pdf", "upload", "download", "new files", "notification"],
       related: ["contracts-and-docs", "who-sees-what"],
       body: [
-        { type: "p", text: "Open your account hub and tap **Band files** under the band's assets. Tap a file to open it; it downloads only then, never just because the list is open." },
+        { type: "p", text: "On the **Band** page, tap **Band files**. Tap a file to open it; it downloads only then, never just because the list is open." },
         { type: "list", items: ["Admins tap **Add files** and pick one or more: a PDF, a picture, a recording, a text file or a Word document, up to 25 MB each.", "When files are added, the rest of the band gets one line in the inbox, such as \"2 new band files\" with the file names. Files added within 30 minutes join the same unread line. No push. Tapping it opens **Band files** for that band.", "Admins can rename a file (the pencil) or **Delete** it. Deleting takes it away for the whole band and can't be undone.", "Offline, the page shows the last list seen on this device; files open and upload again when you're back online."] },
         {
           type: "roles",
@@ -672,7 +672,7 @@ const people: AreaModule = {
           title: 'Open it',
           items: [
             'On Home, under **Band tools**, tap **Gear**.',
-            'Or tap your avatar, then **Gear** under **The band**.',
+            'Or, on the **Band** page, tap **Gear**.',
           ],
         },
         {
@@ -692,7 +692,7 @@ const people: AreaModule = {
             { role: 'member', text: 'Sees all the band’s gear and kits. Adds their own gear with **Add my gear** and changes or deletes only that.' },
           ],
         },
-        { type: 'p', text: 'The Account Hub tile shows the item count and a status line: “{count} in repair”, “{count} missing” or “All in order”.' },
+        { type: 'p', text: 'On the **Band** page, the **Gear** row says how things are: “{count} in repair”, “{count} missing” or “All in order”.' },
         { type: 'shot', id: 'people-gear', caption: 'The band’s gear: the kits and the items.' },
         {
           type: 'devices',
@@ -747,7 +747,7 @@ const people: AreaModule = {
     {
       id: 'gear-status',
       title: 'Gear status and location',
-      summary: 'What Available, In use, In repair and Missing mean, and how they feed the kit and hub counters.',
+      summary: 'What Available, In use, In repair and Missing mean, and how they show in the kits and on the Band page.',
       roles: ['admin', 'member'],
       kind: 'reference',
       keywords: ['status', 'in repair', 'broken', 'lost', 'missing', 'location', 'who has it'],
@@ -883,7 +883,7 @@ const people: AreaModule = {
           rows: [
             ['Gig details (date, times, venue, address, dress code, notes, rider and stage plan)', 'Everything, plus client, gig price, deposit, payment status, internal notes and contract', 'The logistics of the gigs they play and haven’t declined. Never the client, price, deposit, internal notes or contract'],
             ['Gig lineup and answers', 'Everyone, with fees and payouts', 'Who plays and their answers, without fees'],
-            ['Own fee', 'Yes', 'Yes: their fee per gig, paid or not, their default fee, and their own **Paid · {year}**'],
+            ['Own fee', 'Yes', 'Yes: their fee per gig, paid or not, their default fee, and their own **Received · {year}**'],
             ['Other people’s fees', 'Yes, for every member and sub', 'No'],
             ['Quotes and quote totals', 'Yes: create, send and see all', 'No. A quote only asks them to keep the date free, showing the day, the time and the place'],
             ['Band finances, payments and analytics', 'Yes', 'No. Only their own earnings'],
@@ -927,7 +927,7 @@ const people: AreaModule = {
     { q: 'The wrong person opened a sub link. What do I do?', a: 'Open the sub on Band members, tap Unlink account and confirm (for a sub with no account, Revoke sent links). All old links stop working; send the next request by message.', roles: ['admin'] },
     { q: 'Can members add gear?', a: 'Yes, their own personal gear with Add my gear. They can change or delete only that. The band’s gear is managed by admins.', roles: ['member'] },
     { q: 'Do members see subs?', a: 'No. The subs list and the requests are admin-only.' },
-    { q: 'Where do I change the band logo?', a: 'Account Hub, current band card, Edit, Band logo. It also goes on your quote PDFs.', roles: ['admin'] },
+    { q: 'Where do I change the band logo?', a: 'On the Band page, tap Band details, then Band logo. It also goes on your quote PDFs.', roles: ['admin'] },
     { q: 'Where do I set a member’s default fee?', a: 'On **Band members**, tap the person, then **In the band**: **Default fee** and **Save**. It is used for new gigs.', roles: ['admin'] },
     { q: "Who can see the band's files?", a: "Every member of the band can open them; only admins add, rename or delete them. Subs and other bands see nothing. See [[band-files]].", roles: ["admin", "member"] },
   ],
@@ -974,7 +974,7 @@ const people: AreaModule = {
     },
     {
       id: 'people-deputy-gigs',
-      how: 'Enter demo. Tap the avatar at the top right to open the Account Hub, then tap Sub gigs (the request from The Late Shift).',
+      how: 'Enter demo. Tap the last tab, then Sub gigs (the request from The Late Shift).',
       role: 'admin',
       viewport: 'phone',
     },

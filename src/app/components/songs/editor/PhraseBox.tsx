@@ -3,6 +3,7 @@
  * screen on the staff itself (touch or keys), on a phone from a small piano.
  */
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { PillButton } from '@/app/components/bw/Form';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { ChevronDown, FileMusic, Minus, Pause, Play, Plus, Trash2, Upload } from '@/app/components/icons';
@@ -35,12 +36,14 @@ export interface PhraseBoxProps {
   /** The instrument it was last written for. */
   player: string;
   onPlayer: (x: string) => void;
+  /** Where the line that says what comes next goes (a phone: beside Done, so the piano keeps the room). */
+  lineAt?: HTMLElement | null;
 }
 
 /** Where the next note goes: the first empty place, or the end. */
 const nextFree = (notes: Note[], staff: Staff) => { for (let b = 0; b < staff.bars; b++) { const x = free(notes, staff, b); if (x != null) return x; } return total(staff); };
 
-export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, measure, bpm, wide, onChange, player, onPlayer }) => {
+export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, measure, bpm, wide, onChange, player, onPlayer, lineAt }) => {
   const t = useT();
   const bars = chart.sections[at[0]].bars, ph = bars[at[1]].phrase, room = Math.max(1, Math.min(MAX_BARS, roomAt(bars, at[1])));
   const [n0, setN0] = React.useState(() => Math.min(2, room));
@@ -177,6 +180,7 @@ export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, measure,
     ? t('{note}, {length}, bar {bar}, beat {beat}', { note: drums ? t('Hit') : pitchName(picked, staff.fifths), length: said(picked.len), ...where(picked.t) })
     : next != null ? t('Next: {length}, bar {bar}, beat {beat}', { length: said(size), ...where(next) })
       : cur >= total(staff) ? t('The phrase is full. Tap a note to change it.') : t('That length doesn’t fit there. Pick a shorter one.'));
+  const line = <p role="status" data-status className="bw-body-sm text-muted-foreground">{status}</p>;
   const open = async (xml: () => Promise<string>, fileName?: string) => {
     try { setBad(''); setTake({ xml: await xml(), name: fileName }); }
     catch (e) { setBad(!fileName && e instanceof Error && e.message === 'offline' ? t('The score isn’t on this device yet. It comes when you’re back online.') : t('Couldn’t read that file. It takes MusicXML (.musicxml or .mxl).')); }
@@ -243,7 +247,7 @@ export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, measure,
         </div>
       ) : (
         <>
-          <p role="status" data-status className="bw-body-sm text-muted-foreground">{status}</p>
+          {lineAt ? createPortal(line, lineAt) : line}
           {tools}
           {piano}
         </>

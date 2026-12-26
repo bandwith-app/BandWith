@@ -12,6 +12,9 @@ import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Minus, Plus, StickyNote, X } from '@/app/components/icons';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
+import { MyMarks } from '@/app/components/songs/pencil/MyMarks';
+import { useMyMarks } from '@/lib/songPage/myMarks';
+import { SongOverScope } from '@/app/components/ui/SongOver';
 import { ScoreWordsContext } from '@/app/components/score/ScoreJump';
 import { useWordsOnce } from '@/app/components/dashboard/useWordsOnce';
 import { SongBody, SongViewTabs, bodyChordSource, songViewLabel, useSongViewPreference } from '@/app/components/ui/SongViews';
@@ -49,7 +52,7 @@ import { firstChordOf, resolveStartCue } from '@/lib/setlistAware';
 import { transposeChord } from '@/lib/transpose';
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from './StageClick';
 import { FollowArea, FollowChordReadout, FollowStrip, FollowTempoSwitch, placeText, useFollowTempo, type StageFollowPlayhead } from './StageFollow';
-import { CountInButton, CountInSheet, StageCountInOverlay, useBandCountInStyle, useCountInUi, type StageCountInControls } from './StageCountIn';
+import { CountInAhead, CountInButton, CountInSheet, StageCountInOverlay, useBandCountInStyle, useCountInUi, type StageCountInControls } from './StageCountIn';
 import { StageOptionsSheet } from './StageOptions';
 import { countInAgain } from './countInRoom';
 import { useKeepAwake } from '@/lib/posture';
@@ -512,6 +515,12 @@ export const StageMode: React.FC<StageModeProps> = ({
     return { written, order, track: !!track, words: arrangementWords(order ?? written.map((_, i) => i), written) };
   }, [live?.v2, live?.canReorder, followSong]);
   const follow = useFollowTempo({ playhead: live?.playhead, song: followSong, isLeader: !!live?.isLeader, click, chords: !!live?.v2, countIn: live?.countIn?.state });
+  // What I drew on the song with my pencil. A song I never wrote on has no layer over it; while the band plays nothing comes in or goes.
+  const marked = useMyMarks(mine?.id).length > 0;
+  const markedWas = useRef({ song: mine?.id, marked });
+  if (!follow.running || markedWas.current.song !== mine?.id) markedWas.current = { song: mine?.id, marked };
+  const hasMarks = markedWas.current.marked;
+  const myMarks = useMemo(() => (hasMarks ? <MyMarks still={follow.running} /> : undefined), [hasMarks, follow.running]);
   // Live v2 (part T): the click ticks on the playhead's bars, so it follows a track whose tempo changes.
   const clickFollow = useMemo(
     () => (live?.v2 && follow.ctx ? { timeline: follow.ctx.timeline, playhead: live.playhead?.state, offset: live.playhead?.offset ?? 0 } : null),
@@ -1093,7 +1102,7 @@ export const StageMode: React.FC<StageModeProps> = ({
   // shrinks to one line, "Live · Fri · Show 9:00 PM", and the setlist gets the room (W-13).
   const showStep = shownSteps.findIndex((s) => s.kind === 'show');
   const setUnderWay = shownSteps.length > 0 && (current > 0 || (showStep >= 0 && isDone(showStep)));
-  const showTime = showStep >= 0 ? clockLabel(shownSteps[showStep].time) : '';
+  const showTime = showStep >= 0 ? clockLabel(shownSteps[showStep].time).replace(/ /g, '\u00a0') : ''; // "9 PM" stays on one line.
   // 2.0: one line always, the screen belongs to the setlist; only the two-pane split has a column for a big title.
   // The Duo folded like a laptop, the setlist open: what is read (the gig, its times) on the upright half,
   // what is tapped (the songs, Play) on the flat one, so no row lies across the fold.
@@ -1327,6 +1336,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         >
         {/* Header (live v2, a song open: the one-line strip instead; in Laptop pose the two halves carry it) */}
         {laptopSong ? null : v2Layout === 'topDeck' ? (
+          <TransposeProvider semitones={semitones} songKey={lyricsKey}>
           <StageV2TopDeck
             songs={songs}
             index={Math.max(0, current)}
@@ -1345,12 +1355,14 @@ export const StageMode: React.FC<StageModeProps> = ({
             onSetlist={() => setView('setlist')}
             className="bw-status-clear-shift"
           />
+          </TransposeProvider>
         ) : v2Layout === 'rail' ? (
           <>
             <div style={{ gridColumn: 2, gridRow: 1 }} className="bw-status-clear-shift">
               <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live?.isLeader} onStay={live?.stayHere} accent={accentColor} offline={v2Offline} facts={v2Facts} onSetlist={() => setView('setlist')} skipped={live?.skipped} />
             </div>
             <div style={{ gridColumn: 1, gridRow: '1 / span 3' }} className="min-h-0 flex flex-col">
+              <TransposeProvider semitones={semitones} songKey={lyricsKey}>
               <StageV2Rail
                 songs={songs}
                 index={Math.max(0, current)}
@@ -1364,6 +1376,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 chordSource={chordSource}
                 className="flex-1"
               />
+              </TransposeProvider>
             </div>
           </>
         ) : v2Song ? (
@@ -1809,6 +1822,8 @@ export const StageMode: React.FC<StageModeProps> = ({
                     : undefined
                 }
               >
+              {/* What I drew on the song with my pencil, to be read: on this device only, under the same My notes switch. */}
+              <SongOverScope over={myMarks}>
               {mine && !laptopSong && <MyNotesBar className="shrink-0 pb-2" parts={v2Song ? 'content' : 'all'} />}
               {/* Inside the scope: My notes' buttons live in Options (the sheet portals to body). */}
               {v2Song && (
@@ -1953,6 +1968,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                     </div>
                   }
                   deck={
+                    <TransposeProvider semitones={semitones} songKey={lyricsKey}>
                     <StageV2LaptopDeck songs={songs} index={Math.max(0, current)} skipped={live.skipped} follow={follow} me={v2Me} crew={crew} accent={accentColor} chordSource={chordSource} regia={regiaInDeck ? regiaBar : null}>
                       {resumeLine}
                       {/* The rehearsal's Pause, End and Summary (case 245): Live's timer bar is under the fold split. */}
@@ -1968,10 +1984,12 @@ export const StageMode: React.FC<StageModeProps> = ({
                       )}
                       {renderV2Transport({ onOptions: () => setOptionsOpen(true) })}
                     </StageV2LaptopDeck>
+                    </TransposeProvider>
                   }
                 />
               )}
               </VoiceAssignmentScope>
+              </SongOverScope>
               </PersonalLayerScope>
             </div>
           ) : (
@@ -2243,6 +2261,8 @@ export const StageMode: React.FC<StageModeProps> = ({
         />
         </VoiceAssignmentScope>
       )}
+      {/* Live v2: the song keeps clear of the count from the start, so Play moves no word (on its side the count lies beside them). */}
+      {live?.v2 && live.countIn && !sideways && !regiaFull && showLyrics && !!lyricsSong?.bpm && hasText(lyricsSong) && <CountInAhead />}
       {live?.countIn?.state?.on && (
         <StageCountInOverlay
           key={live.countIn.state.seq}
@@ -2254,7 +2274,8 @@ export const StageMode: React.FC<StageModeProps> = ({
           onStop={countUi.stop}
           // No lyrics or chart to read, or the floor wedge showing "Chorus in 4" instead of them.
           roomy={(!!countSong && !hasText(countSong)) || (laptop && !live.v2 && !regiaFull && (follow.active || !showLyrics))}
-          over={songOnly && !laptop && !regiaFull ? '.bw-song-only > div' : undefined}
+          over={songOnly && !laptop && !regiaFull ? '.bw-song-only > div' : live.v2 && sideways && !laptop && !regiaFull ? '[data-v2-strip]' : v2Layout === 'rail' && !regiaFull ? '[data-v2-title-row]' : undefined}
+          aside={!songOnly}
           firstChord={countFirst}
         />
       )}

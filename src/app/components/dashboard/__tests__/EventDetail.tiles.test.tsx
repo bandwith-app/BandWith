@@ -126,9 +126,15 @@ describe('Open Live says who follows whom, on the day', () => {
       layout.rail = false;
     }
   });
-  it('with none: No songs yet', async () => {
+  it('with none: who can pick them has that to do first, as in a rehearsal; Live stays at the top', async () => {
     songs.list = [];
     page({ event: { ...gig, date: today, time: '23:59' } as EventData });
+    await waitFor(() => expect(within(screen.getByTestId('ed-primary-bar')).getByRole('button', { name: 'Pick songs' })).toBeTruthy());
+    expect(screen.getAllByRole('button', { name: 'Open Live' })).toHaveLength(1);
+  });
+  it('with none, a member: Open Live, and No songs yet', async () => {
+    songs.list = [];
+    page({ isAdmin: false, event: { ...gig, date: today, time: '23:59' } as EventData });
     await waitFor(() => expect(sub()).toBe('No songs yet'));
   });
 });

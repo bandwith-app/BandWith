@@ -322,7 +322,7 @@ const music: AreaText = {
           items: [
             "La ricerca guarda nei brani della band e nei tuoi, e li mostra in due gruppi, così sai sempre di chi è un brano.",
             "Suoni in più band? Tocca il nome della band per scegliere di chi vedere i brani, o **Tutte le mie band** per vederli tutti insieme. Il resto dell’app resta sulla band attuale.",
-            "Una registrazione o uno spartito della band si apre dalla copia della band. Se lasci la band non c’è più; le tue parole, gli accordi e le note restano.",
+            "Una registrazione o uno spartito della band si apre dalla copia della band. Se lasci la band, non c’è più; parole, accordi e note tue restano. Quando prendi le modifiche della band, i suoi segni arrivano con le sue parole; quando proponi la tua versione, i tuoi segni restano nella tua canzone.",
           ],
         },
         { type: "note", tone: "privacy", text: "Una band non vede mai cosa c’è in **I miei brani**. Vede un brano solo quando lo proponi o lo aggiungi." },
@@ -393,7 +393,7 @@ const music: AreaText = {
           items: [
             "Nel Repertoire, tocca il brano: la sua pagina si apre sulle parole, sulla griglia o sullo spartito.",
             "Tocca la pagina per il menu, poi **Testo**, **Spartito** o **Partitura** per cambiare vista, e **Accordi** per mostrare o nascondere gli accordi sopra le parole.",
-            "**Dimensione** cambia la dimensione del testo. **Intero** ingrandisce un brano corto quanto lo schermo permette; uno lungo scorre alla tua dimensione.",
+            "**Spazio** cambia la dimensione del testo. **Intero** rende un brano corto grande quanto lo permette lo schermo; uno lungo scorre alla tua dimensione. Tocca un accordo, sopra le parole o nella griglia, per vederne la posizione sulla chitarra.",
             "**La mia tonalità** sposta gli accordi solo per te, su questo dispositivo. Il brano della band resta nella sua tonalità.",
           ],
         },
@@ -410,7 +410,7 @@ const music: AreaText = {
           type: "list",
           title: "My setup",
           items: [
-            "Nel menu, tocca **Le mie impostazioni**: come leggi e ascolti, solo per te. Ci sono **Adatta allo schermo**, **Dimensione testo**, **La mia tonalità**, **Accordi**, **Segni di ripetizione** su una griglia, e **I brani si aprono su**.",
+            "Nel menu, tocca **Le mie impostazioni**: come leggi e ascolti, solo per te. Ha **Adatta allo schermo**, **Dimensione testo**, **La mia tonalità**, **Accordi**, **Accordi per chitarra**, **Segni della band**, **Frasi e ritmo**, **Segni di ripetizione** su una griglia, e **I brani si aprono su**. Vedi solo ciò che il brano ha.",
             "**I brani si aprono su** parte da quello che suoni: il testo se canti, la griglia per batteria e percussioni, altrimenti il testo. Se scegli la stessa altra vista su qualche brano, la pagina parte da lì: “I brani ora si aprono su Griglia”, con **Annulla**.",
             "Sotto, quello che senti e vedi mentre il brano suona: **Evidenziazione mobile**, **Conteggio**, **Suono del conteggio** e **Vibrazione del conteggio**. Poi le tue note: **Aggiungi nota** e **Aggiungi file** (vedi [[my-notes-and-files]]).",
           ],
@@ -536,10 +536,28 @@ const music: AreaText = {
         },
         {
           type: "steps",
+          title: "Segni per la band",
+          items: [
+            "In **Testo e accordi**, tocca una parola, o il nome di una sezione, poi **Segni**.",
+            "Scegli **Stop**, **Tieni**, **Cresci** o **Piano**, oppure scrivi parole tue, come “solo batteria”.",
+            "Un brano con la griglia ha i segni sulle battute: tocca una battuta, poi **Segni**. Se una parte torna, scegli se il segno vale sempre o solo la 1ª, la 2ª volta e così via.",
+            "La band li legge sopra le parole, sulla griglia e sui riquadri degli accordi, non su uno spartito. Ognuno può spegnerli in **Le mie impostazioni**, con **Segni della band**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Posizioni degli accordi per chitarra",
+          items: [
+            "Tocca **Posizioni**: c’è una scheda per ogni accordo del brano. Le frecce scorrono le posizioni che l’app conosce; **Disegna** ne crea una tua.",
+            "Accendi **Mostrale nel brano** e tutta la band le vede con gli accordi. Se è spento, chiunque può comunque toccare un accordo, sopra le parole o nella griglia, per vederne la posizione.",
+          ],
+        },
+        {
+          type: "steps",
           title: "Battuta per battuta",
           items: [
             "Tocca **Griglia**. Se non c’è ancora una griglia, parti da **Dagli accordi sul testo**, **Scrivila a mano** o **Importa una griglia**.",
-            "Tocca una battuta per cambiarne gli accordi, le ripetizioni e quello che viene dopo. Tocca il nome di una sezione per rinominarla, spostarla, copiarla o eliminarla.",
+            "Tocca una battuta per cambiarne gli accordi, i ritornelli e ciò che viene dopo, per metterci un segno, o per scriverci sopra un ritmo o una breve frase. Tocca il nome di una sezione per rinominarla, spostarla, copiarla o eliminarla.",
             "**Con i ritornelli** mostra la griglia breve, con i suoi segni; **Ogni battuta** la mostra nell’ordine in cui si suona.",
           ],
         },
@@ -551,7 +569,7 @@ const music: AreaText = {
             "L’editor avvisa quando gli accordi suonano in una tonalità diversa da quella del brano, con un pulsante per trasportarli, e quali accordi sono sulle parole ma non nella griglia.",
           ],
         },
-        { type: "p", text: "Alla fine tocca **Salva**. La band riceve una push che dice che gli accordi sono cambiati. La freccia in alto annulla l’ultimo passo." },
+        { type: "p", text: "Su un tablet o un computer, **Anteprima** mostra come si leggerà il brano mentre scrivi, accanto all’editor o al suo posto. Tocca **Salva** quando hai finito: la band riceve una notifica push che gli accordi sono cambiati. La freccia in alto annulla l’ultimo passo." },
         {
           type: "roles",
           rows: [
@@ -629,6 +647,14 @@ const music: AreaText = {
           ],
         },
         { type: "p", text: "Nel testo, una riga tutta tra parentesi, come “(ooh, yeah)”, sembra un coro, e una che inizia con “Tutti:” sembra cantata da tutti insieme. L’editor dice quante ne ha trovate: **Segna le parti vocali** le segna, **Non ora** lascia il testo com’è." },
+        {
+          type: "list",
+          title: "Nomi e colori",
+          items: [
+            "**Dai un nome agli stili** dà a **Seconda voce**, **Cori**, **Tutto** e **Parlato** i nomi che vuoi per questo brano, per esempio “Theo e Sam”. Li vedono tutti.",
+            "Su un tablet o un computer puoi anche dare un colore alle parole che selezioni, a un accordo o a tutti gli accordi, e a ogni stile.",
+          ],
+        },
         {
           type: "roles",
           rows: [

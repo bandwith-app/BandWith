@@ -5,7 +5,7 @@ import { EVENT_IDS } from '../support/event';
 
 /**
  * Urgent 12-20: the quote editor's actions are never under the nav. On a
- * tablet in portrait the docked tab bar covered Cancel / Save / Save & share
+ * tablet in portrait the docked tab bar covered Save / Save & share
  * of the quote editor opened from a gig's options (it did not hide the bar,
  * as every other full-screen composer does). Checked on every profile, for
  * every way the editor opens: a gig's options, Quotes, and a new quote.
@@ -39,7 +39,7 @@ async function shot(app: App, name: string) {
   await app.page.screenshot({ path: `.urg-shots/${name}-${test.info().project.name}.png` });
 }
 
-test('@smoke the quote editor opened from a gig: Cancel, Save and Save & share can be tapped', async ({ app }) => {
+test('@smoke the quote editor opened from a gig: Save and Save & share can be tapped', async ({ app }) => {
   await app.editDb((db) => {
     db.events.find((e) => e.id === EVENT_IDS.wedding)!.status = 'tentative';
   });
@@ -47,20 +47,20 @@ test('@smoke the quote editor opened from a gig: Cancel, Save and Save & share c
   await eventOption(app, 'Edit quote');
   await expect(editor(app)).toBeVisible();
   await app.settle();
-  for (const name of ['Cancel', 'Save', 'Save & share']) {
+  for (const name of ['Save', 'Save & share']) {
     await tappable(app, editor(app).getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true }).last());
   }
   await shot(app, 'quote-editor-from-gig');
 });
 
-test('@smoke the quote editor opened from Quotes: Cancel, Save and Save & share can be tapped', async ({ app }) => {
+test('@smoke the quote editor opened from Quotes: Save and Save & share can be tapped', async ({ app }) => {
   await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), GALA);
   await expect(quotePage(app)).toBeVisible();
   await app.settle();
   await quoteMore(app, 'Edit quote');
   await expect(editor(app)).toBeVisible();
   await app.settle();
-  for (const name of ['Cancel', 'Save', 'Save & share']) {
+  for (const name of ['Save', 'Save & share']) {
     await tappable(app, editor(app).getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true }).last());
   }
   await shot(app, 'quote-editor-from-quotes');

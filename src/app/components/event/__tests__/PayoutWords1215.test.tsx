@@ -41,7 +41,7 @@ describe('D-5: sent is not paid', () => {
         member({ userId: 'u3', name: 'Dana K.', initials: 'DK' }),
       ]} />,
     );
-    expect(screen.getByText('MUSICIANS · 1 SENT · 1 CONFIRMED OF 3')).toBeTruthy();
+    expect(screen.getByText('MUSICIANS · 1 SENT · 1 RECEIVED OF 3')).toBeTruthy();
   });
 
   it('with receipts on, the sheet marks it sent', () => {
@@ -53,8 +53,8 @@ describe('D-5: sent is not paid', () => {
   it('marking everyone at once records no single method', () => {
     const onConfirm = vi.fn();
     render(<PayoutSheet open onClose={() => {}} who="4 musicians" amount="$1,000.00" today="2026-12-07" onConfirm={onConfirm} awaitsReceipt bulk />);
-    expect(screen.queryByText('How it was paid')).toBeNull();
-    expect(screen.getByText('Each musician’s payout is recorded without a method: edit one to add how you paid it.')).toBeTruthy();
+    expect(screen.queryByText('How it was sent')).toBeNull();
+    expect(screen.getByText('Each musician’s payout is recorded without a method: edit one to add how you sent it.')).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: 'Mark as sent' }).slice(-1)[0]);
     expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ method: null }));
   });
@@ -147,7 +147,7 @@ describe('2.0: the same words in the list and in the sheet, and one main button'
   it('who has no fee is in the list, and is not counted nor marked as sent', () => {
     render(<FeePayoutsContent {...base} isAdmin viewerId="me" onSetPaid={() => {}} members={[member({ userId: 'me', name: 'Leo M.', initials: 'LM', fee: 0 }), member({}), member({ userId: 'u2', name: 'Jonah R.', initials: 'JR', fee: 200 })]} />);
     expect(screen.getByTestId('payouts-total').textContent).toBe('PAYOUTS DUE · 2$450.00');
-    expect(screen.getByText('MUSICIANS · 0 SENT · 0 CONFIRMED OF 2')).toBeTruthy();
+    expect(screen.getByText('MUSICIANS · 0 SENT · 0 RECEIVED OF 2')).toBeTruthy();
     expect(screen.getByText(/Leo M\./)).toBeTruthy();
     expect(screen.getAllByRole('button', { name: /^Mark as sent: / }).map((b) => b.getAttribute('aria-label'))).toEqual(['Mark as sent: Marta C.', 'Mark as sent: Jonah R.']);
   });

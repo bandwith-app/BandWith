@@ -55,7 +55,8 @@ describe('Count-in in Laptop pose: the strip on the Display, the Deck free', () 
       expect(at, selector).toBeGreaterThan(-1);
       return css.slice(at, css.indexOf('}', at));
     };
-    const strip = rule(':root[data-bw-posture="tabletop"] .bw-countin');
+    // One rule for the strip and for its unseen copy, which keeps the room for it before Play.
+    const strip = rule(':root[data-bw-posture="tabletop"] :is(.bw-countin, .bw-countin-ahead)');
     expect(strip).toContain('max-height: var(--bw-display-h)');
     // Below the offline bar while it shows, as the wedge's Display.
     expect(strip).toContain('var(--bw-stage-display-top');

@@ -9,7 +9,7 @@
   <p class="steps-title">Come aprirla</p>
   <ol class="steps">
     <li>Dalla Home, in <b class="ui">Band tools</b>, si tocca <b class="ui">Members</b>.</li>
-    <li>In alternativa si tocca l'avatar in alto a destra per aprire l'Account Hub e poi <b class="ui">Members</b> nella scheda della band corrente.</li>
+    <li>Oppure, nella pagina <b class="ui">Band</b>, toccare <b class="ui">Members</b>.</li>
   </ol>
   <p class="steps-title">Cosa contiene</p>
   <ul>
@@ -135,10 +135,10 @@
   <p>Si apre toccando una persona in <b class="ui">Band members</b>.</p>
   <ul>
     <li>In alto: foto, nome, strumento e ruolo. Sotto, la <b class="ui">Bio</b> che la persona ha scritto nel profilo, se c'è: la vede tutta la band.</li>
-    <li><b class="ui">Gigs this year</b>: gig suonati più gig in programma, con un indicatore a punti. <b class="ui">Paid · {year}</b>: quanto è stato pagato e quanto è ancora dovuto. Nella propria pagina, <b class="ui">My money</b> lì sotto apre i propri gig, i compensi e l'estratto (<a data-ref="my-money">I miei compensi</a>).</li>
+    <li><b class="ui">Gigs this year</b>: gig suonati più gig in programma, con un indicatore a punti. <b class="ui">Received · {year}</b>: quanto è stato pagato e quanto è ancora dovuto. Nella propria pagina, <b class="ui">My money</b> lì sotto apre i propri gig, i compensi e l'estratto (<a data-ref="my-money">I miei compensi</a>).</li>
     <li><b class="ui">Next for {name}</b>: i prossimi eventi della persona in questa band, ciascuno con la sua risposta (confermato, in attesa, rifiutato).</li>
     <li><b class="ui">Contacts</b>: email e telefono, ciascuno con un pulsante per copiarlo; toccandoli si scrive o si chiama.</li>
-    <li><b class="ui">Message</b> apre una chat diretta. <b class="ui">Make admin</b> / <b class="ui">Make member</b> e <b class="ui">Remove from band</b> sono riservati agli admin.</li>
+    <li><b class="ui">Message</b>, in basso, apre una chat diretta. Per gli admin, sulle pagine degli altri: <b class="ui">In the band</b> ha lo strumento e il compenso abituale, <b class="ui">Access</b> ha <b class="ui">Make admin</b> o <b class="ui">Make member</b>, e <b class="ui">More</b> ha <b class="ui">Remove from band</b>.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Vede i contatori di gig e pagamenti di tutti e tutte le azioni, tranne sulla propria pagina.</div>
@@ -150,7 +150,7 @@
   <div class="devnote" data-devices="tablet">In orizzontale si apre accanto all'elenco; in verticale scorre sopra l'elenco da destra.</div>
 
   <h3 id="art-default-fees-and-instruments" data-roles="admin,member">Compensi predefiniti e strumenti</h3>
-  <p>Ogni persona può avere un compenso predefinito nella band. Quando un admin la aggiunge a un nuovo gig o preventivo, il compenso viene precompilato con quel valore (le prove non hanno compenso); in sua assenza si usa la tariffa per musicista impostata in <b class="ui">Pricing, fees &amp; services</b>. Se la band non ha salvato le sue tariffe, un nuovo gig parte senza compenso. L'admin può comunque modificare il compenso su ogni gig.</p>
+  <p>Ogni persona di una band può avere un compenso abituale. Quando un admin la aggiunge a un nuovo gig o preventivo, il compenso è già compilato con quello (le prove non hanno compenso); se non c’è, si usa la tariffa del membro impostata in <b class="ui">Prices &amp; quotes</b>. Se la band non ha salvato le sue tariffe, un nuovo gig parte senza compenso. L’admin può cambiare il compenso su ogni gig.</p>
   <p class="steps-title">Admin: cambiare strumento o compenso predefinito di un membro</p>
   <ol class="steps">
     <li>In <b class="ui">Band members</b> si tocca la riga della persona.</li>
@@ -158,20 +158,20 @@
     <li>Si tocca <b class="ui">Save</b>. Il compenso predefinito vale per i nuovi gig.</li>
   </ol>
   <p>Un member che apre la propria riga vede <b class="ui">Your default fee in this band: {fee}</b>, se ne ha uno.</p>
-  <p>Lo strumento principale personale si trova nel profilo: toccare l'avatar, poi <b class="ui">Edit</b> sulla scheda del profilo, e sceglierlo in <b class="ui">Instruments / roles</b>. Compare sulla scheda dell'Account Hub.</p>
+  <p>Il proprio strumento principale è nel profilo: nella pagina <b class="ui">Band</b>, toccare il proprio nome sotto <b class="ui">Only you</b>, poi sceglierlo in <b class="ui">Instruments / roles</b>. La pagina lo mostra accanto al nome.</p>
   <p>Lo strumento accanto a ogni nome in <b class="ui">Band members</b> è quello salvato per la persona in questa band; la scheda <b class="ui">Who covers what</b> dei sostituti raggruppa la band in base a questi strumenti. Una piccola icona mostra ogni strumento (chitarra, basso, batteria, voce, tastiere, sax, tromba, violino, violoncello, percussioni e una nota per tutto il resto) nelle righe dei membri, nella pagina di ogni membro, negli elenchi dei sostituti e in <b class="ui">Find a sub</b>.</p>
   <aside class="note privacy">I compensi predefiniti seguono la regola sul denaro: gli admin li vedono tutti, un member solo il proprio.</aside>
 
   <h3 id="art-band-details" data-roles="admin">Nome, logo, città e bio della band</h3>
   <ol class="steps">
-    <li>L'admin tocca l'avatar in alto a destra per aprire l'Account Hub.</li>
-    <li>Nella scheda della band corrente tocca <b class="ui">Edit</b>.</li>
+    <li>L’admin apre la pagina <b class="ui">Band</b>.</li>
+    <li>Sotto <b class="ui">The band</b>, toccare <b class="ui">Band details</b>.</li>
     <li>In <b class="ui">Band logo</b> tocca <b class="ui">Upload</b> (o <b class="ui">Change</b>) e sceglie un'immagine; il cestino (<b class="ui">Remove logo</b>) la toglie.</li>
     <li>Modifica <b class="ui">Band name</b>, <b class="ui">Home base city</b> (scegliendo uno dei <b class="ui">Suggested places</b>, così le spese di trasferta possono usarne la posizione) e <b class="ui">Band bio / tagline (optional)</b>.</li>
     <li>Toccare <b class="ui">Save details</b>. Toccando <b class="ui">Cancel</b> o <b class="ui">Close</b> con modifiche non salvate, prima compare <b class="ui">Save your changes?</b>.</li>
   </ol>
   <p>Il logo compare sulla scheda della band, nel selettore delle band e nei PDF dei preventivi. La città di riferimento diventa anche il punto di partenza per le spese di trasferta del listino. Se un altro admin cambia gli stessi dati durante la modifica, il modulo lo segnala.</p>
-  <p><b class="ui">Band settings</b>, sotto la scheda della band, apre branding e listino della band (conto bancario, tariffe dei musicisti, servizi dei preventivi): vedi <a data-ref="pricing-sheet">il listino</a>. Mostra nome, motto e logo della band con <b class="ui">Edit band details</b>, che riporta qui: questa scheda è l'unico posto in cui modificarli.</p>
+  <p><b class="ui">Prices &amp; quotes</b>, nella stessa pagina, contiene tariffe, conto bancario e stile dei preventivi: vedi <a data-ref="pricing-sheet">il listino prezzi (Prezzi e preventivi)</a>. Il suo <b class="ui">Edit band details</b> riporta qui: nome, motto e logo si cambiano solo in questo posto.</p>
   <aside class="note privacy">I member vedono nome, logo, città e bio della band, mai i dati bancari, fiscali o del listino.</aside>
 
   <h2>I sostituti</h2>
@@ -288,7 +288,7 @@
   <p class="steps-title">Dove si trova</p>
   <ul>
     <li>Senza una band propria, <b class="ui">Sub gigs</b> è la schermata Home. Il riquadro <b class="ui">Playing in a band too?</b> offre <b class="ui">Set up your band</b> e <b class="ui">Sign out</b>.</li>
-    <li>Con una band: avatar, poi <b class="ui">Sub gigs</b> (<b class="ui">Requests from {count} bands</b>) in cima all'Account Hub.</li>
+    <li>Con una band: nella pagina <b class="ui">Band</b>, <b class="ui">Sub gigs</b> è sotto <b class="ui">Only you</b>, con quante band hanno scritto (“Requests from {count} bands”).</li>
     <li>Toccando una notifica per sostituti si apre direttamente sulla richiesta.</li>
   </ul>
   <p class="steps-title">Ogni richiesta</p>
@@ -346,7 +346,7 @@
   <aside class="note tip">Le raffiche vengono unite: la stessa richiesta, lo stesso riepilogo o lo stesso avviso di modifica raggiunge un sostituto al massimo una volta ogni 2 minuti.</aside>
 
   <h3 id="art-band-files" data-roles="admin,member">File della band</h3>
-  <p>Un unico elenco condiviso per i documenti della band: schede di load-in, piani palco, il W-9, foto per la stampa. Aprire l'Account Hub e toccare <b class="ui">Band files</b> tra le risorse della band. Toccare un file per aprirlo: viene scaricato solo in quel momento, mai per il solo fatto che l'elenco è aperto.</p>
+  <p>Un unico elenco condiviso per i documenti della band: schede di load-in, piani palco, il W-9, foto per la stampa. Nella pagina <b class="ui">Band</b>, toccare <b class="ui">Band files</b>. Toccare un file per aprirlo: viene scaricato solo in quel momento, mai per il solo fatto che l'elenco è aperto.</p>
   <ul>
     <li>Gli admin toccano <b class="ui">Add files</b> e scelgono uno o più file: un PDF, un'immagine, una registrazione, un file di testo o un documento Word, fino a 25 MB ciascuno.</li>
     <li>Quando vengono aggiunti dei file, il resto della band riceve una riga nella posta in arrivo, come <b class="ui">2 new band files</b> con i nomi dei file. I file aggiunti entro 30 minuti si uniscono alla stessa riga non letta. Nessuna push. Toccandola si apre <b class="ui">Band files</b> per quella band.</li>
@@ -366,7 +366,7 @@
   <p class="steps-title">Come aprirlo</p>
   <ol class="steps">
     <li>Dalla Home, in <b class="ui">Band tools</b>, toccare <b class="ui">Gear</b>.</li>
-    <li>Oppure toccare l’avatar, poi <b class="ui">Gear</b> sotto <b class="ui">The band</b>.</li>
+    <li>Oppure, nella pagina <b class="ui">Band</b>, toccare <b class="ui">Gear</b>.</li>
   </ol>
   <p class="steps-title">Cosa contiene</p>
   <ul>
@@ -379,7 +379,7 @@
     <div data-role="admin">Aggiunge, modifica ed elimina qualsiasi oggetto, sia della band sia personale dei membri, e gestisce i kit.</div>
     <div data-role="member">Vede tutta l'attrezzatura e i kit della band. Aggiunge la propria attrezzatura con <b class="ui">Add my gear</b> e può modificare o eliminare solo quella.</div>
   </div>
-  <p>Il riquadro nell'Account Hub mostra il numero di oggetti e una riga di stato: <b class="ui">{count} in repair</b>, <b class="ui">{count} missing</b> o <b class="ui">All in order</b>.</p>
+  <p>Nella pagina <b class="ui">Band</b>, la riga <b class="ui">Gear</b> dice com’è la situazione: “{count} in repair”, “{count} missing” o “All in order”.</p>
   <figure class="shot" data-shot="people-gear" data-device="phone"><figcaption>L'elenco dell'attrezzatura della band, con i kit e gli oggetti.</figcaption></figure>
   <div class="devnote" data-devices="tablet">La schermata si chiama <b class="ui">Gear &amp; kits</b>. <b class="ui">Items</b> e <b class="ui">Kits</b> sono schede con i loro conteggi. In orizzontale una colonna a sinistra le contiene insieme alla ricerca, ai chip delle categorie, ai conteggi per stato e a un solo pulsante in fondo: <b class="ui">Add gear</b> (<b class="ui">Add my gear</b> per i membri), oppure <b class="ui">New kit</b> in <b class="ui">Kits</b>. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre accanto all'elenco; in verticale scorre sopra l'elenco da destra.</div>
   <div class="devnote" data-devices="duoBook,duoLand">L'elenco è la pagina sinistra, con la ricerca e il pulsante principale accanto, poi le schede <b class="ui">Items</b> e <b class="ui">Kits</b>. Un kit, o il modulo per aggiungere o modificare un oggetto, si apre sulla pagina destra.</div>
@@ -408,7 +408,7 @@
   <aside class="note privacy">Tutti i membri della band vedono ogni oggetto, il suo stato e dove si trova. <b class="ui">Serial number</b>, <b class="ui">Purchase date</b> e <b class="ui">Purchase price</b> sono visibili solo agli admin e, per l'attrezzatura personale, al proprietario.</aside>
 
   <h3 id="art-gear-status" data-roles="admin,member">Stato e posizione dell'attrezzatura</h3>
-  <p>Lo stato si sceglie modificando l'oggetto, tra <b class="ui">Available</b>, <b class="ui">In use</b>, <b class="ui">In repair</b> e <b class="ui">Missing</b>, e alimenta i contatori dei kit e dell'Account Hub.</p>
+  <p>Lo stato si sceglie modificando l'oggetto, tra <b class="ui">Available</b>, <b class="ui">In use</b>, <b class="ui">In repair</b> e <b class="ui">Missing</b>, e si vede nei kit e nella riga <b class="ui">Gear</b> della pagina <b class="ui">Band</b>.</p>
   <table class="grid">
     <thead><tr><th>Stato</th><th>Significato</th><th>Pronto per un gig?</th></tr></thead>
     <tbody>
@@ -487,7 +487,7 @@
     <tbody>
       <tr><td>Dettagli del gig (data, orari, locale, indirizzo, dress code, note, rider e piano palco)</td><td>Tutto, più cliente, prezzo del gig, acconto, stato del pagamento, note interne e contratto</td><td>La logistica dei gig in cui suona e che non ha rifiutato. Mai cliente, prezzo, acconto, note interne o contratto</td></tr>
       <tr><td>Formazione del gig e risposte</td><td>Tutti, con compensi e pagamenti</td><td>Chi suona e le risposte, senza compensi</td></tr>
-      <tr><td>Proprio compenso</td><td>Sì</td><td>Sì: compenso per gig, pagato o no, compenso predefinito e il proprio <b class="ui">Paid · {year}</b></td></tr>
+      <tr><td>Proprio compenso</td><td>Sì</td><td>Sì: compenso per gig, pagato o no, compenso predefinito e il proprio <b class="ui">Received · {year}</b></td></tr>
       <tr><td>Compensi altrui</td><td>Sì, per ogni membro e sostituto</td><td>No</td></tr>
       <tr><td>Preventivi e relativi totali</td><td>Sì: crea, invia e vede tutto</td><td>No. Un preventivo chiede loro solo di tenere libera la data, mostrando il giorno, l'orario e il luogo</td></tr>
       <tr><td>Finanze, pagamenti e statistiche della band</td><td>Sì</td><td>No. Solo i propri guadagni</td></tr>

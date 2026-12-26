@@ -53,7 +53,9 @@ interface QuoteDetailModalProps {
   /** Opens Pricing; `afterClose` runs when it closes (183: back to the balance sheet). */
   onOpenBandSettings?: (afterClose?: () => void) => void;
   /** The client answered on the quote page (migration 099): refresh the list. */
-  onClientStatus?: (quote: Quote, status: string) => void;
+  onClientStatus?: (quote: Quote, status: string, how?: { opening: boolean; byClient: boolean }) => void;
+  /** Changes when a notice about a quote comes in: the client's page is read again at once. */
+  newsKey?: string | null;
   /** After acceptance: confirm the quote's gig (or create it) and open it. */
   onCreateGig?: (quote: Quote) => void;
   /** Opens the quote's gig as it is, or the given one (a deposit retry may have made a new gig). */
@@ -65,6 +67,8 @@ interface QuoteDetailModalProps {
   notify?: (text: string, tone?: 'ok' | 'error') => void;
   /** 168: the deposit was recorded (the quote may have a gig now). */
   onDepositChanged?: (quote: Quote, eventId: string | null, confirmed?: boolean) => void;
+  /** The gig was moved to the quote's place, from the line that names the accepted one. */
+  onGigMoved?: (eventId: string) => void;
   /** An answer is being recorded (Accepted / Declined pressed). */
   answering?: boolean;
   /**
@@ -84,7 +88,7 @@ const getCurrencySym = (currency?: string): string => currencySymbol(currency ||
 
 /** Figma "Event detail" key/value row: Body/MD label, Label/MD value. */
 const KeyValueRow: React.FC<{ label: React.ReactNode; value: React.ReactNode; strong?: boolean; detail?: React.ReactNode }> = ({ label, value, strong, detail }) => (
-  <div className="flex items-baseline justify-between gap-3 min-w-0">
+  <div data-large-stack className="flex items-baseline justify-between gap-3 min-w-0">
     {strong ? (
       <span className="bw-label-sm text-foreground">{label}</span>
     ) : detail ? (
@@ -111,12 +115,14 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   onSent,
   onOpenBandSettings,
   onClientStatus,
+  newsKey,
   onCreateGig,
   onOpenGig,
   creatingGig,
   onPrepareContract,
   notify,
   onDepositChanged,
+  onGigMoved,
   answering,
   gigStep,
   onRetryGig,
@@ -131,6 +137,12 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [shareKind, setShareKind] = useState<QuoteMessageKind>('sent');
   const [linkRefresh, setLinkRefresh] = useState(0);
+  const newsSeen = useRef(newsKey);
+  useEffect(() => {
+    if (newsSeen.current === newsKey) return;
+    newsSeen.current = newsKey;
+    setLinkRefresh((n) => n + 1);
+  }, [newsKey]);
   // An answer or a "Try again" just ended: the gig is read again, so its row says what the answer's card says.
   const working = !!answering || !!retryingGig;
   const wasWorking = useRef(working);
@@ -499,7 +511,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 startReply={start === 'reply'}
                 onSend={openShare}
                 refreshKey={linkRefresh}
-                onStatusSeen={(status) => onClientStatus?.(quote, status)}
+                onStatusSeen={(status, how) => onClientStatus?.(quote, status, how)}
                 onCreateGig={onCreateGig ? () => onCreateGig(quote) : undefined}
                 onOpenGig={onOpenGig ? () => onOpenGig(quote) : undefined}
                 creatingGig={creatingGig}
@@ -514,6 +526,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 onCopy={onDuplicate ? () => onDuplicate(quote) : undefined}
                 answeredElsewhere={byPhone}
                 onGigStatus={setGigStatus}
+                onGigMoved={onGigMoved}
               >
                 {parts}
               </QuoteClientLink>

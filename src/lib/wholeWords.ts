@@ -1,4 +1,5 @@
 import { onFontsChanged } from '@/lib/fontsChanged';
+import { watchSize } from '@/lib/watchSize';
 
 /**
  * With the phone's text enlarged (lib/textScale.ts) a title goes on a new line
@@ -75,18 +76,21 @@ export function installWholeWords(scale: number): () => void {
   /** Measured already, at this width and with these words. */
   let known = new WeakMap<HTMLElement, string>();
   let tries = new WeakMap<HTMLElement, number>();
-  const titles = new Set<HTMLElement>();
+  /** Each title, and how to stop watching its size. */
+  const titles = new Map<HTMLElement, () => void>();
   const key = (el: HTMLElement) => `${(el.clientWidth ? el : el.parentElement)?.clientWidth}|${el.textContent}`;
   const see = () => {
-    for (const el of titles) {
+    for (const [el, stop] of titles) {
       if (el.isConnected) continue;
+      stop();
       titles.delete(el);
-      widths?.unobserve(el);
     }
     for (const el of Array.from(document.querySelectorAll<HTMLElement>(TITLES))) {
+      // A box that gets wider or narrower: its title is measured again. (What is told at once, here, is measured below.)
       if (!titles.has(el)) {
-        titles.add(el);
-        widths?.observe(el);
+        let started = false;
+        titles.set(el, watchSize(el, () => started && soon()));
+        started = true;
       }
       // Only read, not seen (sr-only), or not drawn now.
       if (el.offsetHeight < 8 || known.get(el) === key(el)) continue;
@@ -106,8 +110,6 @@ export function installWholeWords(scale: number): () => void {
     tries = new WeakMap();
     soon();
   };
-  // A box that gets wider or narrower: its title is measured again (in the next frame, never inside this call).
-  const widths = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(soon);
   const news = (all: MutationRecord[]) => {
     // Other words: a new start.
     for (const m of all) {
@@ -127,7 +129,8 @@ export function installWholeWords(scale: number): () => void {
   see();
   return () => {
     forget = () => {};
-    widths?.disconnect();
+    titles.forEach((stop) => stop());
+    titles.clear();
     if (frame) cancelAnimationFrame(frame);
     seen.disconnect();
     stopFonts();

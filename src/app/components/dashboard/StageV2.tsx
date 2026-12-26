@@ -100,7 +100,7 @@ export const StageV2SectionBar: React.FC<{ follow: FollowTempo; accent: string; 
 /** A phone, or the closed Duo, on its side: the song's name and the transport stand beside the music (StageMode's own grid). */
 export const useSideways = () => useMediaQuery('(max-height: 520px) and (min-width: 600px)');
 
-export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean; accent: string; className?: string; room?: string; /** Never cut: it wraps. */ whole?: boolean }> = ({ text, offline, lit, accent, className, room, whole }) => {
+export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean; accent: string; className?: string; room?: string; /** With `room`: its words at the left of it, right after what comes before (else at the right edge). */ start?: boolean; /** Never cut: it wraps. */ whole?: boolean }> = ({ text, offline, lit, accent, className, room, start, whole }) => {
   const words = (
     <>
       <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={lit && !offline ? { backgroundColor: accent } : { boxShadow: 'inset 0 0 0 1.5px rgba(255,255,255,0.7)' }} />
@@ -111,8 +111,8 @@ export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean
     <span data-v2-status {...(offline ? { 'data-v2-offline': '' } : {})} className={cn('min-w-0 max-w-full bw-label-xs text-white/80', !whole && 'whitespace-nowrap', room ? 'inline-grid items-center' : 'inline-flex items-center gap-1.5', className)} style={MONO}>
       {room ? (
         <>
-          {/* As wide as the longest of its words, so nothing wraps when they change; what is said stands at the right edge. */}
-          <span className="inline-flex items-center gap-1.5 min-w-0 justify-self-end max-w-full [grid-area:1/1]">{words}</span>
+          {/* As wide as the longest of its words, so nothing wraps when they change; what is said stands at the right edge (`start`: at the left). */}
+          <span className={cn('inline-flex items-center gap-1.5 min-w-0 max-w-full [grid-area:1/1]', !start && 'justify-self-end')}>{words}</span>
           <span aria-hidden data-room={room} className="invisible h-0 overflow-hidden pl-3.5 [grid-area:1/1] after:content-[attr(data-room)]" />
         </>
       ) : (
@@ -215,7 +215,7 @@ export const StageV2Strip: React.FC<{
                   </span>
                 )}
                 <span data-v2-strip-next className="flex items-center gap-1 min-w-0 max-w-full">
-                  <span className="truncate">{line.next ? `${t('Next')} · ${line.next.title}` : t('Last song')}</span>
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{line.next ? `${t('Next')} · ${line.next.title}` : t('Last song')}</span>
                   <ChevronDown className="w-4 h-4 shrink-0" aria-hidden />
                 </span>
               </span>

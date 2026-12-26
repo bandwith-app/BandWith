@@ -71,7 +71,7 @@ const saved = (musicians: SavedRow[], baseFee: number) => ({
 const openLineup = async (quote: object) => {
   render(<QuoteCreationWizard initialData={quote as never} bandMembers={roster as never} onClose={vi.fn()} onCreate={vi.fn()} />);
   await screen.findByText('Editing');
-  fireEvent.click(screen.getAllByRole('button', { name: /^03/ })[0]);
+  fireEvent.click(screen.getAllByRole('button', { name: /^Lineup & extra sets/ })[0]);
   // The roster's fees come from the band's list: Customize waits for it.
   const customize = await screen.findByRole('button', { name: /customize/i });
   await vi.waitFor(() => expect((customize as HTMLButtonElement).disabled).toBe(false));

@@ -55,7 +55,7 @@ export const MyEarningsCard: React.FC<{ bandId: string; bandName?: string | null
     return (
       <section className="flex flex-col gap-3">
         <MoneyHead title={t('Owed to you')} />
-        <LoadFailed compact message={t('Couldn’t load your numbers')} onRetry={reload} />
+        <LoadFailed compact message={t('Couldn’t load your numbers')} noSignal={t('Not loaded')} onRetry={reload} />
       </section>
     );
   const earned = moneyByCurrency(sums, (x) => Math.round((x.paid + x.sent + x.due) * 100) / 100, format);

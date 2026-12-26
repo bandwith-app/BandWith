@@ -52,7 +52,7 @@ const paper = (p: Person) => p.page.getByRole('article', { name: p.t('Quote prev
 const kind = (p: Person, name: string) => p.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last().getByRole('button', { name: p.t(name), exact: true }).filter({ visible: true }).first();
 /** A started quote opens in sections: the one that is closed is opened. */
 async function section(p: Person, title: string) {
-  const head = p.page.getByRole('button', { name: new RegExp(`^0\\d\\s*${escapeRe(p.t(title))}`, 'i') }).filter({ visible: true }).last();
+  const head = p.page.getByRole('button', { name: new RegExp(`^(0\\d\\s*)?${escapeRe(p.t(title))}`, 'i') }).filter({ visible: true }).last();
   if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
   await expect(head).toHaveAttribute('aria-expanded', 'true');
   await p.settle();
@@ -182,8 +182,7 @@ test('from a quote to the stage', async () => {
     await pickDay(toni, 23, 'same');
     await btn(toni, 'Save').last().click();
     await onServer('the 23rd', () => String(quote().event_date).slice(8, 10), '23');
-    // Her page follows once its PDF is made, from Toni's phone: until then it must not be closed.
-    await onServer('her page has the new version', () => Number(link().version), 2);
+    // Closed right there, before her page has the new version: the quote goes on saying she wasn't told.
     await openQuote(toni);
     // Her question first, then the news of the change.
     await main(toni).click();
@@ -196,6 +195,7 @@ test('from a quote to the stage', async () => {
     await copyLink(toni);
     await openQuote(toni);
     await expect(state(toni)).not.toContainText(saysChanged(toni));
+    await onServer('her page has the new version, once', () => Number(link().version), 2);
     await toni.shot('told');
     await toni.reopen();
     await sees(toni, { noHome: [/^question/] }, note);
@@ -228,16 +228,27 @@ test('from a quote to the stage', async () => {
     await onServer('accepted', () => [link().status, link().accepted_name], ['accepted', CLIENT]);
   });
   await step('Q7 Toni is told, the quote leads to the gig, and the two members are asked', async () => {
-    await sees(toni, { inbox: [/accepted/i], bell: 'some' }, note);
-    await openNotice(toni, /accepted/i);
+    // It comes over the page he is on, and leads to the quote.
+    const card = toni.page.getByTestId('finance-attention').filter({ visible: true }).last();
+    await expect(card).toContainText(toni.t('{name} accepted the quote', { name: CLIENT }), { ignoreCase: true });
+    await toni.shot('accepted-card');
+    await card.getByRole('button', { name: new RegExp(escapeRe(toni.t('Open the quote')), 'i') }).click();
     await expect(quotePage(toni)).toBeVisible();
     await expect(toni.page.getByText(new RegExp(escapeRe(toni.t('Accepted by {name}', { name: CLIENT })))).filter({ visible: true }).first()).toBeVisible();
     await toni.shot('accepted-quote');
     note(`  - the quote: ${await state(toni).innerText()} · ${await main(toni).innerText()}`);
     await main(toni).click();
+    await onServer('one gig, on the 23rd, confirmed', () => gigs().map((g) => [g.status, g.event_date.slice(8, 10)]), [['confirmed', '23']]);
+    // Closed as soon as the gig is on, the rest still on its way: the quote leads to it, and nobody is left out.
+    await openQuote(toni);
+    const steps = toni.page.getByTestId('quote-next-steps').filter({ visible: true }).last();
+    await steps.getByRole('listitem').filter({ hasText: new RegExp(`^\\s*${escapeRe(toni.t('Gig'))}`) }).getByRole('button', { name: toni.t('Open', { context: 'verb' }), exact: true }).click();
     await toni.settle();
     await expect(eventDetail(toni)).toContainText(new RegExp(TITLE, 'i'));
-    await onServer('one gig, on the 23rd, confirmed', () => gigs().map((g) => [g.status, g.event_date.slice(8, 10)]), [['confirmed', '23']]);
+    await onServer('still one gig', () => gigs().length, 1);
+    // Opened once, the card does not come again; the notice stays in the Inbox.
+    await toni.reopen();
+    await sees(toni, { inbox: [/accepted/i], calendar: [TITLE] }, note);
     for (const p of [gian, marta]) await sees(p, { home: [new RegExp(`^rsvp:.*${TITLE}`, 'i')], calendar: [TITLE], bell: 'some' }, note);
   });
   await step('Q8 Marta can, Gian can’t, each from Home; Toni sees that somebody is missing', async () => {
@@ -251,7 +262,7 @@ test('from a quote to the stage', async () => {
     await onServer('their answers', () => answers().filter((a) => a.who !== 'toni').map((a) => `${a.who} ${a.status}`), ['gian declined', 'marta confirmed']);
     for (const p of [gian, marta]) await sees(p, { noHome: [/^rsvp/] }, note);
     await toni.reopen();
-    await sees(toni, { home: [new RegExp(`^lineup:.*${TITLE}`, 'i')] }, note);
+    await sees(toni, { home: [new RegExp(`^out:.*Gian can't make it.*${TITLE}|^out:.*${TITLE}.*Gian can't make it`, 'i')] }, note);
   });
   await step('Q9 Toni asks a sub; Sam says yes on his phone, with no account', async () => {
     await toni.reopen();
@@ -272,7 +283,7 @@ test('from a quote to the stage', async () => {
     await sam.page.getByRole('button', { name: /^Yes/ }).first().click();
     await onServer('Sam plays', () => asked().map((r) => r.status), ['available']);
     await toni.reopen();
-    await sees(toni, { noHome: [/^lineup/], inbox: [/Sam Oduya/] }, note);
+    await sees(toni, { noHome: [/^(out|lineup)/], inbox: [/Sam Oduya/i] }, note);
     await openEvent(toni, TITLE);
     await expect(eventDetail(toni)).toContainText(/Sam/);
   });
@@ -292,11 +303,23 @@ test('from a quote to the stage', async () => {
     await expect(btn(marta, 'CREATE RIDER')).toHaveCount(0);
   });
   await step('Q11 what the client pays is nowhere on the members’ gig', async () => {
-    for (const p of [gian, marta]) {
-      await p.reopen();
-      await openEvent(p, TITLE);
-      await expect(eventDetail(p)).not.toContainText(Number(quote().total).toLocaleString('en-US'));
-    }
+    const total = Number(quote().total).toLocaleString('en-US');
+    await marta.reopen();
+    await openEvent(marta, TITLE);
+    await expect(eventDetail(marta)).not.toContainText(total);
+    // Gian said no: he finds it in the search, marked, and its sheet says who plays for him.
+    await gian.reopen();
+    await gian.tab('Calendar');
+    await btn(gian, 'Search events').first().click();
+    const search = gian.page.getByRole('dialog', { name: gian.t('Search events') });
+    await search.getByRole('textbox').or(search.getByRole('searchbox')).first().fill(TITLE);
+    const found = search.getByRole('button', { name: new RegExp(TITLE, 'i') });
+    await expect(found).toContainText(gian.t("You can't make it"));
+    await expect(search).not.toContainText(total);
+    await found.click();
+    const sheet = gian.page.getByRole('dialog').filter({ has: gian.page.getByTestId('declined-date') });
+    await expect(sheet).toContainText(/Sam/);
+    await expect(sheet).not.toContainText(total);
   });
   notices();
   expect(failed, 'steps that failed').toEqual([]);

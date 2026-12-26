@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { getClientQuestions } from '@/lib/services/quoteSignals';
+import { getClientAsks, type ClientAsks } from '@/lib/services/quoteSignals';
+import { listCoveredPlaces } from '@/lib/services/deputies';
 import { countSongSuggestions, SUGGESTIONS_CHANGED } from '@/lib/services/songSuggestions';
+import { QUOTE_SENDS_FINISHED } from '@/lib/unfinishedSends';
 
 /** Asks again when `key` changes and when the app comes back in front. A failed read keeps what was known. */
 function useAsked<T>(owner: string | null, key: string, ask: () => Promise<T | null>, onEvent?: string): T | null {
@@ -28,12 +30,15 @@ function useAsked<T>(owner: string | null, key: string, ask: () => Promise<T | n
   return owner && state?.owner === owner ? state.value : null;
 }
 
-const OPEN = new Set(['sent', 'viewed', 'negotiating']);
+/** The quotes whose client asked something nobody answered yet, or doesn't have what was changed (admins). `refresh`: ask again. */
+export function useClientAsks(bandId: string | null, refresh: unknown): ClientAsks | undefined {
+  return useAsked(bandId, String(refresh), () => getClientAsks(bandId!), QUOTE_SENDS_FINISHED) ?? undefined;
+}
 
-/** The quotes whose client asked something nobody answered yet (admins). `refresh`: ask again. */
-export function useClientQuestions(bandId: string | null, quotes: readonly { id: string; status?: string | null }[], refresh: unknown): ReadonlySet<string> | undefined {
-  const ids = quotes.filter((q) => OPEN.has(String(q.status || '').toLowerCase())).map((q) => q.id).sort();
-  return useAsked(bandId, `${ids.join(',')}|${String(refresh)}`, () => getClientQuestions(ids)) ?? undefined;
+/** Which of the gigs somebody can't make have a sub for them (admins). Undefined: not known yet. `gigs`: their ids. */
+export function useCoveredPlaces(bandId: string | null, gigs: string[], refresh: unknown): ReadonlySet<string> | undefined {
+  const ids = gigs.join();
+  return useAsked(bandId && ids ? bandId : null, `${ids}:${String(refresh)}`, () => listCoveredPlaces(gigs)) ?? undefined;
 }
 
 /** Members' song suggestions waiting for an admin. */

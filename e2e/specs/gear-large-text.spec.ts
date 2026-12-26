@@ -116,7 +116,8 @@ test('gear at 200% text: a gig’s kit, ticked, and another one picked @smoke', 
   expect.soft(await cutText(kit), 'the kit').toEqual([]);
   await kit.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await shot(app, 'gear-text-11-gig-kit');
-  await kit.getByRole('button', { name: new RegExp(`^${app.t('EDIT')}: `, 'i') }).first().click();
+  // A phone: the kit is a sheet, with the button at its foot; a big screen has EDIT beside its heading.
+  await kit.getByRole('button', { name: app.t('Change the kit'), exact: true }).or(kit.getByRole('button', { name: new RegExp(`^${app.t('EDIT')}: `, 'i') })).first().click();
   const pick = app.page.getByRole('dialog', { name: new RegExp(app.t('Kit for this gig')) }).last();
   await expect(pick.getByRole('checkbox').first()).toBeVisible();
   await app.settle();

@@ -1,7 +1,7 @@
 import React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
-import { CountInRoomArea, hideCut, setCountInStrip, showCut } from '../countInRoom';
+import { CountInRoomArea, hideCut, setCountInAhead, setCountInStrip, showCut } from '../countInRoom';
 
 const song = (songId: string, running: boolean, light = true) => (
   <CountInRoomArea songId={songId} running={running} light={light} accent="#fff">
@@ -17,6 +17,7 @@ const stop = () => act(() => setCountInStrip(null, true));
 afterEach(() => {
   cleanup();
   setCountInStrip(null);
+  setCountInAhead(null);
 });
 
 describe('the room under the count-in strip', () => {
@@ -53,6 +54,42 @@ describe('the room under the count-in strip', () => {
     expect(room(container)).toBe('112px');
     rerender(song('c', false));
     expect(room(container)).toBe('');
+  });
+
+  // 2.0: nothing that starts moves what is being read.
+  it('kept before Play too (Live): the words have one place, before the count, during, after GO and after Stop', () => {
+    act(() => setCountInAhead(100));
+    const { container, rerender } = render(song('a', false));
+    const seen = [room(container)];
+    const look = () => seen.push(room(container));
+    up();
+    look();
+    rerender(song('a', true));
+    go();
+    look();
+    rerender(song('a', false));
+    look();
+    up();
+    stop();
+    look();
+    rerender(song('b', false));
+    look();
+    expect(new Set(seen)).toEqual(new Set(['112px']));
+    act(() => setCountInAhead(null));
+    expect(room(container)).toBe('');
+  });
+
+  it('the strip over the column beside the song: no room, nothing moves', () => {
+    const rectOf = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = () => new DOMRect(366, 12, 400, 1000);
+    try {
+      const { container } = render(song('a', false));
+      act(() => setCountInStrip({ songId: 'a', bottom: 100, left: 75, right: 343 }));
+      expect(room(container)).toBe('');
+      expect(container.querySelector('[data-count-first]')?.textContent).toBe('First');
+    } finally {
+      Element.prototype.getBoundingClientRect = rectOf;
+    }
   });
 
   it('Stop or Hide before GO: the room goes with the strip', () => {

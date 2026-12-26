@@ -117,6 +117,8 @@ test('a client late to pay', async () => {
     await sees(toni, { noHome: [/^owing/] }, note);
     await client.page.reload();
     await expect(client.page.locator('body')).toContainText(/recorded the balance as received/);
+    // D3 left her on the gig's page, which has no tabs on a phone.
+    await marta.reopen();
     await sees(marta, { noHome: [/^owing/], noInbox: [new RegExp(CLIENT, 'i')] }, note);
     await toni.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), sql<{ id: string }>(`select id from quotes where band_id = '${BAND_ID}'`)[0].id);
     await expect(toni.page.getByTestId('quote-state').filter({ visible: true }).last()).toContainText(new RegExp(escapeRe(toni.t('Paid in full')), 'i'));

@@ -108,11 +108,23 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
   const nn = useNowNext(follow, source, always);
   if (!nn) return null;
   const big = size === 'lg' ? 'clamp(48px, 6vw, 88px)' : 'clamp(40px, 5vw, 64px)';
+  if (nn.starting && nn.next) {
+    return (
+      // Before Play and while it counts nothing sounds yet: the first chord stands where NOW lights up, and at GO
+      // the lime comes under it. The chord being read doesn't move.
+      <div data-v2-now-next className={cn('flex items-end gap-4 min-w-0', className)}>
+        <div className="px-4 pt-2 pb-3 min-w-0">
+          <p className="bw-label-xs text-white/60" style={MONO}>{t('First chord')}</p>
+          <p data-v2-next-chord className="font-semibold leading-none truncate normal-case" style={{ fontSize: big, color: accent }}>
+            <AccText text={nn.next.chord} />
+          </p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div data-v2-now-next className={cn('flex items-end gap-4 min-w-0', className)}>
-      {/* Counted in: nothing sounds yet. The box is lit from GO, and the chord beside it is the one to start on. */}
-      {/* Before Play (`always`) only its height is there: an empty box says nothing. */}
-      <div aria-hidden={nn.still} className={cn('rounded-[20px] px-4 pt-2 pb-3 shrink-0', nn.still && 'invisible w-0 px-0 -mr-4 overflow-hidden', nn.starting ? 'bg-white/10 text-white/60' : 'text-black')} style={nn.starting ? undefined : { backgroundColor: accent }} aria-label={nn.now ? t('Now: {chord}', { chord: nn.now }) : undefined}>
+      <div className={cn('rounded-[20px] px-4 pt-2 pb-3 shrink-0', nn.starting ? 'bg-white/10 text-white/60' : 'text-black')} style={nn.starting ? undefined : { backgroundColor: accent }} aria-label={nn.now ? t('Now: {chord}', { chord: nn.now }) : undefined}>
         <p className="bw-label-xs" style={MONO}>
           {t('Now', { context: 'chord' })}
         </p>
@@ -123,7 +135,7 @@ export const NowNextChord: React.FC<{ follow: FollowTempo; accent: string; size?
       {nn.next && (
         <div className="min-w-0 pb-1">
           <p className="bw-label-xs text-white/60" style={MONO}>
-            {nn.starting ? t('First chord') : nn.next.beats === 1 ? t('Next · 1 beat') : t('Next · {n} beats', { n: nn.next.beats })}
+            {nn.next.beats === 1 ? t('Next · 1 beat') : t('Next · {n} beats', { n: nn.next.beats })}
           </p>
           <p data-v2-next-chord className="font-semibold leading-none truncate normal-case" style={{ fontSize: `calc(${big} * 0.75)`, color: accent }}>
             <AccText text={nn.next.chord} />
@@ -219,7 +231,7 @@ export const NextSongCue: React.FC<{
     );
   }
   return (
-    <p data-v2-cue role="status" className={cn('bw-label-xs text-white/70 truncate', className)} style={MONO}>
+    <p data-v2-cue role="status" className={cn('bw-label-xs text-white/70', className)} style={MONO}>
       {t('Next song {n} {title}', { n: num, title: next.title })}
       {cue ? <> · <AccText text={cue.text} /></> : ''}
     </p>
@@ -253,15 +265,15 @@ export const StageV2TitleRow: React.FC<{
   const lit = leader || mode === 'following' || !mode;
   const next = setlistLine(songs, index, skipped)?.next;
   return (
-    // The title has priority: number + title take their whole width (truncated only past the
-    // row's own width); key · BPM and who leads (or "Offline") wrap to a second line
+    // The title has priority: number + title take their whole width, on more lines past the
+    // row's own (a name is never cut); key · BPM and who leads (or "Offline") wrap to a second line
     // when they don't fit beside it (the Duo's Laptop top half, narrow panes).
     <div data-v2-title-row className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0', className)}>
       <div data-v2-title className="relative flex items-center gap-3 min-h-11 min-w-0 max-w-full shrink-0">
         <span className="bw-num text-white/60 shrink-0" style={MONO}>
           {String(index + 1).padStart(2, '0')}/{String(songs.length).padStart(2, '0')}
         </span>
-        <h2 className="bw-h1 uppercase truncate min-w-0" aria-live="polite">
+        <h2 className="bw-h1 uppercase min-w-0 text-balance [overflow-wrap:anywhere]" aria-live="polite">
           {song.title}
         </h2>
         {onSetlist && (
@@ -289,7 +301,7 @@ export const StageV2TitleRow: React.FC<{
             {facts.shown}
           </span>
         )}
-        <LiveStatus text={offline ?? roleChip(mode, leader, t)} offline={!!offline} lit={lit} accent={accent} room={t('Offline · band via Bluetooth')} className="ml-auto justify-end min-h-9" />
+        <LiveStatus text={offline ?? roleChip(mode, leader, t)} offline={!!offline} lit={lit} accent={accent} room={t('Offline · band via Bluetooth')} start className="min-h-9" />
         <span role="status" className="sr-only">{offline ?? ''}</span>
         {mode === 'peeking' && onStay && (
           <button
@@ -359,7 +371,7 @@ export const StageV2Rail: React.FC<{
                 <span className="bw-num shrink-0 opacity-70" style={MONO}>
                   {String(i + 1).padStart(2, '0')}
                 </span>
-                <span className={cn('flex-1 min-w-0 line-clamp-2 py-1 text-lg leading-tight font-semibold [overflow-wrap:anywhere]', !current && !next && 'text-white', struck && 'line-through text-white/40')}>
+                <span className={cn('flex-1 min-w-0 py-1 text-lg leading-tight font-semibold [overflow-wrap:anywhere]', !current && !next && 'text-white', struck && 'line-through text-white/40')}>
                   {s.title}
                   {struck && <span className="sr-only"> · {t('struck off')}</span>}
                 </span>
@@ -379,11 +391,12 @@ export const StageV2Rail: React.FC<{
         })}
       </ol>
       <div className="shrink-0 flex flex-col gap-2 px-1">
-        <NowNextChord follow={follow} accent={accent} source={chordSource} />
-        {where && (
+        {/* Both are there before Play: what comes in with it takes no row from the setlist above. */}
+        <NowNextChord follow={follow} accent={accent} source={chordSource} always />
+        {(where || follow.canFollow) && (
           <p className="bw-label-xs flex flex-wrap gap-x-3" style={MONO}>
-            <span>{where.here}</span>
-            <span className="text-white/60">{where.then}</span>
+            <span>{where?.here ?? '\u00a0'}</span>
+            <span className="text-white/60">{where?.then}</span>
           </p>
         )}
         <SectionMap follow={follow} accent={accent} labels={false} />
@@ -440,11 +453,11 @@ export const StageV2TopDeck: React.FC<{
                   haptic.tap();
                   onSelect(i);
                 }}
-                className={cn('min-h-11 min-w-11 flex items-center justify-center rounded-full bw-label-xs', current && 'px-3 text-black max-w-[220px]')}
+                className={cn('min-h-11 min-w-11 flex items-center justify-center rounded-full bw-label-xs', current && 'px-3 text-black')}
                 style={{ ...MONO, ...(current ? { backgroundColor: accent } : null) }}
               >
                 {current ? (
-                  <span className="truncate">
+                  <span className="whitespace-nowrap">
                     {num} {s.title}
                   </span>
                 ) : next ? (

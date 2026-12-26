@@ -138,7 +138,7 @@ export const DateRow: React.FC<DateRowProps> = ({ domId, series, kind, neutral, 
         {/* What is missing stands beside the facts while there is room, else under them. */}
         <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
           <div className="grow min-w-0 max-w-full flex items-end gap-3">
-            <Facts className="grow min-w-0 bw-label-sm">
+            <Facts className="grow min-w-0 bw-label-sm pointer-events-none">
               <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                 <EventMark kind={kind} size={20} bare />
                 {typeLabel}

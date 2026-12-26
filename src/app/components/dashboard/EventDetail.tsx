@@ -148,7 +148,7 @@ import { computeReadiness, hasLyricsOrChart, notNeededOf, riderReadinessInput } 
 import { eventContractState } from '@/lib/services/contracts';
 import { keptRead } from '@/lib/offline/keptCopy';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
-import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { NoSignal, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { READINESS_ROW_ACTION, ReadinessSection } from '@/app/components/event/ReadinessSection';
 import { eventPrimary } from '@/lib/eventPrimary';
 import type { ReadinessKey } from '@/lib/readiness';
@@ -735,8 +735,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     setLeaveAction(() => proceed);
   });
   const onClose = () => guardUnsaved(onCloseProp);
+  // The Edit page's way in: only for who may change the event, an admin or the owner of a personal gig. Who asks is
+  // here once: everything below that offers to change something has nothing to offer to anybody else.
   // A rehearsal is edited from its own page (its cards); the old Edit page is gone (234).
-  const onEdit = onEditProp && eventType !== 'rehearsal' ? () => guardUnsaved(onEditProp) : undefined;
+  const onEdit = onEditProp && (isAdmin || isPersonalGig) && eventType !== 'rehearsal' ? () => guardUnsaved(onEditProp) : undefined;
   // Android Back with changes waiting: a sheet open over them closes first, then ask.
   useSystemBack(setlistDraft.dirty, () => {
     if (activeSheet) setActiveSheet(null);
@@ -920,10 +922,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     onTasks: reloadTasks,
     onSetlist: () => setSetlistReloadKey((k) => k + 1),
   });
-  // The signal is back while the songs on screen are the saved ones: ask the server again
+  // The signal is back while the songs on screen are the saved ones, or none could be read: ask the server again
   // (Live kept saying "Offline · content from 1:54 PM" with the band connected, Dec 25).
   const savedSongsShown = useRef(false);
-  savedSongsShown.current = !!songsFromPack;
+  savedSongsShown.current = !!songsFromPack || setlistError;
   useEffect(() => {
     if (online && savedSongsShown.current) setSetlistReloadKey((k) => k + 1);
   }, [online]);
@@ -2071,7 +2073,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // the maps link need it to find the place.
   const venueCityPart = event.venueCity && !venueAddress.toLowerCase().includes(event.venueCity.toLowerCase()) ? event.venueCity : '';
   const fullLocationQuery = [venueName !== 'TBD' ? venueName : '', venueAddress, venueCityPart].filter(Boolean).join(', ');
-  const venueShown = venueName === 'TBD' ? t('No venue yet') : venueName;
+  const venueShown = venueName === 'TBD' ? (isPast ? t('No venue') : t('No venue yet')) : venueName;
   // A personal gig never filled a place: no "TBD" line, an "Add a place" button instead (Dec 20 feedback 111).
   const personalNoPlace = isPersonalGig && !hasValidLocation;
 
@@ -2362,7 +2364,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     }
     const ok = await confirm({
       title: t('Close this payout?'),
-      body: t('{name} has not confirmed {amount} in 30 days. It will count as paid, on record as closed by an admin and not confirmed by the musician.', {
+      body: t('{name} has not tapped “Received” for {amount} in 30 days. It will be closed, on record as closed by an admin, without their “Received”.', {
         name: m.name,
         amount: formatMoneyCents(Number(m.fee) || 0),
       }),
@@ -2502,7 +2504,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Not loaded and no copy on the device (233): the cards on this page say
   // what the sheet says, never "no songs" or a count of 0 (233 review, item 6).
   const setlistUnloaded = setlistError && previewSongs.length === 0 && !setlistLoading;
-  const setlistLoadErrorCard = (
+  // With no signal nothing went wrong: said quietly, and read by itself when it is back.
+  const setlistNoSignal = <NoSignal className="py-4">{t('No signal. Open this setlist once with signal and it stays on this device.')}</NoSignal>;
+  const setlistLoadErrorCard = !online ? setlistNoSignal : (
     <div className="bg-card rounded-[16px] p-4 flex flex-wrap items-center justify-between gap-3" role="alert">
       <span className="bw-body-md inline-flex items-center gap-2 min-w-0">
         <AlertCircle className="w-4 h-4 text-foreground shrink-0" />
@@ -2588,7 +2592,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     // A member on the gig: their own to-dos, then the songs to go over.
     mine: !isAdmin && showReadiness && userResponse === 'accepted' ? { todos: myTodos.length, songs: onOpenSong ? numSongs : 0 } : undefined,
     answerPending: showAnswerBar,
-    pickSongs: isRehearsal && noSongsYet && shownSongs === 0 && canEditSetlist && !pollSongsLeft,
+    pickSongs: noSongsYet && shownSongs === 0 && canEditSetlist && !pollSongsLeft,
   });
   // iPhone Duo: Live joins the rail's Side Actions, unless it is the page's own button at the
   // bottom, as on every other device (2.0: on the day a play sign with no words was all there was).
@@ -2791,7 +2795,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           }}
           aria-label={openStageLabel}
           className="relative h-9 pl-2.5 pr-3.5 rounded-full border-[1.5px] border-current flex items-center justify-center gap-1 shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
-          // Quiet beside a rehearsal's Pick songs.
+          // Quiet beside Pick songs.
           style={isGigDay && primary?.kind !== 'pickSongs' ? heroChipStyle : undefined}
         >
           {/* A visible word (audit 12-15 C-9): a bare Play triangle read as "play the audio". */}
@@ -2918,7 +2922,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 testId="tile-setlist"
                 label={t('Setlist')}
                 value={setlistFact}
-                warn={setlistUnloaded}
+                warn={setlistUnloaded && online}
                 onOpen={() => openSetlistSheet(previewSongs.length > 0 ? 'view' : 'edit')}
               />
             )}
@@ -3575,7 +3579,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
             </div>
             <SavedCopyLine savedAt={todos.savedAt} />
-            {eventTasksError && (
+            {eventTasksError && !online && (
+              <NoSignal>{eventTasks.length > 0 ? t('No signal. The other to-dos load by themselves when it’s back.') : t('No signal. This page loads by itself when it’s back.')}</NoSignal>
+            )}
+            {eventTasksError && online && (
               <div role="alert" className="flex items-center justify-between gap-3">
                 <p className="bw-body-sm text-destructive">{eventTasksError}</p>
                 <PillButton size="sm" variant="outline" fullWidth={false} onClick={() => void reloadTasks()}>
@@ -3838,8 +3845,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   );
   // The place's name whole, on two lines if it needs them; what to do with it on the line of its address.
   const editPlace = canEditOverview ? () => openEdit('venue') : hasValidLocation ? undefined : onEdit;
-  // Nothing written yet: what to do about it is a button with its name, not a pencil alone on its line.
-  const askPlace = personalNoPlace ? onEdit : venueName === 'TBD' && !hasValidLocation ? editPlace : undefined;
+  // Nothing written yet: what to do about it is a button with its name, not a pencil alone on its line. A gig already
+  // played asks for nothing first: it says so in words, with the pencil for who may write it.
+  const askPlace = personalNoPlace ? onEdit : venueName === 'TBD' && !hasValidLocation && !isPast ? editPlace : undefined;
   const heroPlace = dayView ? null : personalNoPlace || askPlace ? (
     askPlace && (
       <button type="button" onClick={askPlace} className="relative self-start h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-sm cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']">
@@ -4640,6 +4648,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   <SetlistReadOnly songs={previewSongs} onOpenSong={openSongPage} />
                 ) : setlistLoading ? (
                   <p className="py-8 text-center bw-body-sm text-muted-foreground">{t('Loading…')}</p>
+                ) : setlistError && !online ? (
+                  setlistNoSignal
                 ) : setlistError ? (
                   // Not loaded and no copy on the device (233, L-A4): the setlist
                   // may well exist, so never "No setlist assigned", and no way to

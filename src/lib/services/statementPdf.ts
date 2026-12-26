@@ -74,7 +74,7 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
     return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString(tag, { day: 'numeric', month: 'short', year: 'numeric' });
   };
   const methods = payoutMethodLabels(tr);
-  const statusWord: Record<StatementStatus, string> = { paid: tr('Paid'), sent: tr('Sent, not confirmed'), due: tr('Due', { context: 'payout' }), upcoming: tr('Coming up') };
+  const statusWord: Record<StatementStatus, string> = { paid: tr('Received'), sent: tr('Sent, not received yet'), due: tr('Due', { context: 'payout' }), upcoming: tr('Coming up') };
   const totals = statementTotals(input.rows, input.today);
   // Final total audit #4: totals per currency, each fee in its gig's currency.
   const byCurrency = statementTotalsByCurrency(input.rows, input.today);
@@ -105,7 +105,7 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
     text(w(tr('GIG')), MARGIN + COL_GIG, 8, true, 0.45);
     right(w(tr('FEE')), MARGIN + COL_FEE_RIGHT, 8, true, 0.45);
     text(w(tr('STATUS')), MARGIN + COL_STATUS, 8, true, 0.45);
-    text(w(tr('PAID')), MARGIN + COL_PAID, 8, true, 0.45);
+    text(w(tr('SENT', { context: 'payout' })), MARGIN + COL_PAID, 8, true, 0.45);
     y -= 8;
     rule(0.6);
     y -= 18;
@@ -147,9 +147,9 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
   // Totals: gigs, paid, due, coming up.
   const cells: [string, string][] = [
     [tr('GIGS'), String(totals.gigs)],
-    [tr('PAID'), sum((x) => x.paid)],
+    [tr('RECEIVED', { context: 'payout' }), sum((x) => x.paid)],
     // Sent by the band, not confirmed by the musician (221): only when there is some.
-    ...(totals.sent > 0 ? ([[tr('NOT CONFIRMED'), sum((x) => x.sent)]] as [string, string][]) : []),
+    ...(totals.sent > 0 ? ([[tr('NOT RECEIVED YET'), sum((x) => x.sent)]] as [string, string][]) : []),
     [tr('DUE', { context: 'payout' }), sum((x) => x.due)],
     [tr('COMING UP'), sum((x) => x.upcoming)],
   ];
@@ -179,13 +179,13 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
       const status = statementStatus(r, input.today);
       const noteLines = r.note ? wrapText(w(r.note), 8, COL_FEE_RIGHT - COL_GIG - 70).slice(0, 2) : [];
       // Closed by an admin after 30 days with no "Received" (221): paid, and on record as such.
-      if (status === 'paid' && r.closedByAdmin) noteLines.push(fit(w(tr('Closed by an admin, not confirmed')), 8, COL_FEE_RIGHT - COL_GIG - 70));
+      if (status === 'paid' && r.closedByAdmin) noteLines.push(fit(w(tr('Closed by an admin, without “Received”')), 8, COL_FEE_RIGHT - COL_GIG - 70));
       const height = 16 + (r.venue ? 11 : 0) + noteLines.length * 11 + 10;
       ensure(height);
       text(w(date(r.date)), MARGIN, 9.5);
       text(fit(w(r.title || tr('Untitled')), 10, COL_FEE_RIGHT - COL_GIG - 70, true), MARGIN + COL_GIG, 10, true);
       right(w(moneyIn(input.formatMoney, r.currency, tag)(r.fee)), MARGIN + COL_FEE_RIGHT, 10);
-      text(w(statusWord[status]), MARGIN + COL_STATUS, 9.5, status !== 'upcoming', status === 'upcoming' ? 0.45 : 0);
+      text(w((status === 'paid' && r.closedByAdmin ? tr('Closed', { context: 'payout' }) : statusWord[status])), MARGIN + COL_STATUS, 9.5, status !== 'upcoming', status === 'upcoming' ? 0.45 : 0);
       if (status === 'paid' || status === 'sent') {
         if (r.method) text(w(methods[r.method]), MARGIN + COL_PAID, 9.5);
         // The date under the method (or alone, for a payout marked without one).

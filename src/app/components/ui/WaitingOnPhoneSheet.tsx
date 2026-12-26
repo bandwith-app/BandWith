@@ -46,6 +46,9 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
         group: 'event',
         text:
           m.type === 'poll_vote' ? t('Your votes on rehearsal dates')
+          : m.type === 'tell_poll' ? (title ? t('Ask the band: {title}', { title }) : t('Ask the band about rehearsal dates'))
+          : m.type === 'tell_lineup' ? (title ? t('Tell the band: {title}', { title }) : t('Tell the lineup'))
+          : m.type === 'tell_locked_in' ? (title ? t('Tell the band: {title}', { title }) : t('Tell the band about a rehearsal'))
           : m.type === 'add_expense' ? t('New expense: {what}', { what: m.payload?.words ?? '' })
           : m.type === 'cancel_gig' ? (title ? t('Canceled: {title}', { title }) : t('A gig canceled'))
           : title ? t('Stage & inputs of {title}', { title }) : t('A gig’s stage & inputs'),

@@ -100,7 +100,7 @@
    the song. The number is read from a music stand: sized on the strip's own
    width and the screen's height, twice as big when there is nothing to read
    under it (data-roomy). Its height never changes with the count. */
-.bw-countin {
+:is(.bw-countin, .bw-countin-ahead) {
   --countin-num: min(25vw, 19vh, 144px);
   container-type: inline-size;
   background: #161616;
@@ -226,11 +226,11 @@
   padding-left: max(var(--safe-left, 0px), var(--bw-status-clear-left, 0px));
   padding-right: max(var(--safe-right, 0px), var(--bw-status-clear-x, 0px));
 }
-:root[data-bw-rail][data-bw-rail-edge="right"]:not([data-bw-stage-full]) .bw-countin {
+:root[data-bw-rail][data-bw-rail-edge="right"]:not([data-bw-stage-full]) :is(.bw-countin, .bw-countin-ahead) {
   --countin-l: 0px;
   --countin-r: var(--bw-rail-w);
 }
-:root[data-bw-rail][data-bw-rail-edge="left"]:not([data-bw-stage-full]) .bw-countin {
+:root[data-bw-rail][data-bw-rail-edge="left"]:not([data-bw-stage-full]) :is(.bw-countin, .bw-countin-ahead) {
   --countin-l: var(--bw-rail-w);
   --countin-r: 0px;
 }
@@ -248,13 +248,13 @@
 /* Two panes (iPhone Duo open or as a book, a tablet with a list beside Live):
    on the trailing pane, where the song is, never across the fold. */
 :root[data-bw-rail][data-bw-two-pane]:not([data-bw-stage-full]) .bw-countin-sheet,
-:root[data-bw-two-pane] .bw-countin {
+:root[data-bw-two-pane] :is(.bw-countin, .bw-countin-ahead) {
   left: var(--bw-pane-trailing-x, 0px);
 }
 /* Laptop pose: on the Display, whole, from the clock block's top (below the
    offline bar while it shows, as the wedge); the Deck and the fold stay free.
    With nothing to read (the floor wedge) it fills the Display. */
-:root[data-bw-posture="tabletop"] .bw-countin {
+:root[data-bw-posture="tabletop"] :is(.bw-countin, .bw-countin-ahead) {
   --countin-num: calc(var(--bw-display-h) * 0.26);
   max-height: var(--bw-display-h);
   padding-top: calc(var(--bw-stage-display-top, var(--safe-top, 0px)) + 8px);
