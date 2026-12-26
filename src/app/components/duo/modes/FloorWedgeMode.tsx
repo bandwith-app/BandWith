@@ -433,7 +433,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
           <p className="mt-auto bw-h3 text-white/70 truncate">
             {next ? (
               <>
-                <span className="bw-label-sm uppercase text-white/45 mr-2">{t('Next')}</span>
+                <span className="bw-label-sm uppercase text-white/45 mr-2">{t('Next', { context: 'song' })}</span>
                 {next.title}
                 {/* Keys keep their case (Ab, not AB) inside the uppercase heading. */}
                 {next.key ? <> · <span className="normal-case"><KeyTag own={next.ownKey ?? next.key} inSet={next.key} /></span></> : null}

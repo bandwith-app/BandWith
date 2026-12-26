@@ -2592,7 +2592,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             bare
             testId="gig-setlist"
             title={t('Setlist')}
-            summary={totalSongCount === 0 && setlist.length === 0 ? t('None') : `${setsText(setlist.length)} · ${songsText(totalSongCount)}`}
+            summary={totalSongCount === 0 && setlist.length === 0 ? t('None', { context: 'setlist' }) : `${setsText(setlist.length)} · ${songsText(totalSongCount)}`}
           >
             {renderSetlistEditor()}
           </FoldCard>
@@ -2606,7 +2606,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             >
               <span className="flex-1 min-w-0 flex flex-col gap-1">
                 <span className={ROW_TITLE}>{t('Rider & stage')}</span>
-                <span className="bw-body-sm text-muted-foreground">{draftStage.edited || draftStage.riderWanted ? t('Ready') : t('None')}</span>
+                <span className="bw-body-sm text-muted-foreground">{draftStage.edited || draftStage.riderWanted ? t('Ready', { context: 'stage' }) : t('None', { context: 'stage' })}</span>
               </span>
               <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
             </button>
@@ -2616,7 +2616,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             bare
             testId="gig-todos"
             title={t('To-dos & band notes')}
-            summary={[tasks.length > 0 ? tasksText(tasks.length) : null, notes.trim() || null].filter(Boolean).join(' · ') || t('None')}
+            summary={[tasks.length > 0 ? tasksText(tasks.length) : null, notes.trim() || null].filter(Boolean).join(' · ') || t('None', { context: 'to-dos' })}
           >
             {renderTasksEditor()}
           </FoldCard>

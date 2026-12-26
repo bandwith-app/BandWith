@@ -72,6 +72,7 @@ import { canShareGig, isShareableGig, publicGigSource } from '@/lib/publicGig';
 import { haptic } from '@/lib/haptics';
 import { feeState } from '@/lib/feeSet';
 import { useT, dateName, intlLocale, getLocale } from '@/lib/i18n';
+import { instrumentText } from '@/lib/instruments';
 import { QuoteShareModal } from '@/app/components/quotes/QuoteShareModal';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { StageMode } from './StageMode';
@@ -4855,7 +4856,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                                   <span className={PERSON_NAME}>{r.deputy_name}</span>
                                   <span className="bw-body-sm text-muted-foreground truncate">
                                     {[
-                                      replaced ? t('for {name}', { name: replaced.name }) : r.role,
+                                      replaced ? t('for {name}', { name: replaced.name }) : instrumentText(r.role),
                                       deputyMessageMode(r) === 'update'
                                         ? t('Changed after their answer · send the update')
                                         : r.reply_note

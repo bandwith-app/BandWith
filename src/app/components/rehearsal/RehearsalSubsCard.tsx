@@ -4,6 +4,7 @@ import { cn } from '@/app/components/ui/utils';
 import { SelectPill } from '@/app/components/bw/SelectPill';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { t, intlLocale } from '@/lib/i18n';
+import { instrumentText } from '@/lib/instruments';
 import { personInitials } from '@/lib/personName';
 import { listGigSubsForRehearsal, listUpcomingGigs, type GigSub, type UpcomingGig } from '@/lib/services/rehearsalSubs';
 
@@ -172,7 +173,7 @@ export const RehearsalSubsCard: React.FC<RehearsalSubsCardProps> = ({ bandId, fi
                       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
                         <span className={cn(PERSON_NAME, !on && 'text-muted-foreground')}>{s.name}</span>
                         <span className="bw-body-sm text-muted-foreground truncate">
-                          {s.role ? t('{role} · booked for the gig', { role: s.role }) : t('Booked for the gig')}
+                          {s.role ? t('{role} · booked for the gig', { role: instrumentText(s.role) }) : t('Booked for the gig')}
                         </span>
                       </span>
                     </button>

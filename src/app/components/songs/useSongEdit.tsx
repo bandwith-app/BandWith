@@ -528,7 +528,7 @@ export function useSongEdit({
     }
     if (k === 'chart') {
       const c = v as SongChart | null;
-      return c ? [t('Chord chart'), chartSummary(c), t('{n} sections', { n: c.sections.length })].filter(Boolean).join(' · ') : t('None');
+      return c ? [t('Chord chart'), chartSummary(c), t('{n} sections', { n: c.sections.length })].filter(Boolean).join(' · ') : t('None', { context: 'chart' });
     }
     if (k === 'marks') return marksText(v as BandMarks | null, t) || t('None');
     if (k === 'status') return v === 'ready' ? t('Ready') : v === 'learning' ? t('Learning') : t('Suggested');

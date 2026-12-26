@@ -213,7 +213,7 @@ export const SongReadinessSheet: React.FC<SongReadinessProps & { open: boolean; 
 /** "Ready", or how many things are left to fix (the song page's Options). */
 export const songReadinessLabel = (song: SongRowLike, t: Translate): { ready: boolean; label: string } => {
   const r = readinessOfSong(song);
-  return { ready: r.ready, label: r.ready ? t('Ready') : countLabel(t, r.toFix) };
+  return { ready: r.ready, label: r.ready ? t('Ready', { context: 'live' }) : countLabel(t, r.toFix) };
 };
 
 /** The song page's row. */
@@ -233,7 +233,7 @@ export const SongReadinessRow: React.FC<SongReadinessProps> = (props) => {
       >
         {readiness.ready ? <CheckCircle2 className="w-[18px] h-[18px] shrink-0" aria-hidden /> : <AlertCircle className="w-[18px] h-[18px] shrink-0" aria-hidden />}
         <span className="bw-label-sm flex-1 min-w-0 truncate">{t('Ready for Live')}</span>
-        <span className={cn('bw-label-sm shrink-0', readiness.ready ? 'text-muted-foreground' : '')}>{readiness.ready ? t('Ready') : countLabel(t, readiness.toFix)}</span>
+        <span className={cn('bw-label-sm shrink-0', readiness.ready ? 'text-muted-foreground' : '')}>{readiness.ready ? t('Ready', { context: 'live' }) : countLabel(t, readiness.toFix)}</span>
         <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
       <SongReadinessSheet {...props} open={open} onClose={() => setOpen(false)} />

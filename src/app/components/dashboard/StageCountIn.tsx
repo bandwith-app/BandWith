@@ -767,7 +767,7 @@ export const CountInSheet: React.FC<{
             <span className="bw-body text-white">{t('Sound in headphones')}</span>
             <div className="flex flex-wrap gap-2" role="group" aria-label={t('Sound in headphones')}>
               <Chip on={prefs.sound === 'off'} onPress={() => setCountInPrefs({ sound: 'off' })}>
-                {t('Off')}
+                {t('Off', { context: 'choice' })}
               </Chip>
               <Chip
                 on={prefs.sound === 'click'}

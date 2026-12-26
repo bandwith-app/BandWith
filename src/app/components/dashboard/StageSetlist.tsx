@@ -10,6 +10,7 @@ import { AccText } from '@/app/components/ui/Accidentals';
 import { useSongTranspose } from '@/app/components/ui/Transpose';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
+import { instrumentText } from '@/lib/instruments';
 import { cueLength, isMyCue, playedCue, setlistLine, type CueHow, type StartCue } from '@/lib/setlistAware';
 import { accidentals, keyText } from '@/lib/ireal';
 import { useFollowFrame, type FollowTempo } from './StageFollow';
@@ -64,7 +65,7 @@ function cueWords(cue: StartCue | null, me: CrewMember | undefined, crew: CrewMe
   if (!cue) return null;
   const mine = isMyCue(cue, { userId: me?.userId, instrument: me?.instrument });
   const named = cue.who?.userId ? crew.find((m) => m.userId === cue.who!.userId)?.name : undefined;
-  const who = mine ? null : named ?? cue.who?.instrument ?? null;
+  const who = mine ? null : named ?? (instrumentText(cue.who?.instrument) || null);
   const parts = [cue.how ? howText(cue.how, t) : null, cue.first ? `${t('on {chord}', { chord: accidentals(cue.first) })}${inMyKey ? ` (${t('My key')})` : ''}` : null, lengthText(cue, t), cue.note ?? null].filter(
     (x): x is string => !!x,
   );

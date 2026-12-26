@@ -107,7 +107,7 @@ const PractiseScreen: React.FC<{ filter: PractiseFilter; bandId?: string | null 
       aria-label={t('To practice')}
     >
       <ScreenHeader pane onBack={closeToPractise} overline={bandName} title={t('To practice')} titleSize="h1">
-        <div className="flex flex-wrap gap-2 pb-1" role="group" aria-label={t('Show')}>
+        <div className="flex flex-wrap gap-2 pb-1" role="group" aria-label={t('Show', { context: 'choose' })}>
           <Selector size="md" selected={filter === 'home'} onClick={() => showToPractise('home')} count={lists.home.length}>
             {t('On Home')}
           </Selector>
