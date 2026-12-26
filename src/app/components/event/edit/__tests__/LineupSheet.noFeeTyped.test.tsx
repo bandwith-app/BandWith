@@ -64,4 +64,12 @@ describe('a musician added to a gig’s lineup', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Leo M.' }));
     await waitFor(() => expect(fee('Leo')).toBe('600'));
   });
+
+  it('a musician with no fee on the gig: an empty field, and a 0 typed stays', async () => {
+    render(<OverviewEditSheets card="lineup" onClose={() => {}} event={gig} kind="gig" api={{ saveFields: vi.fn(), saveLineup: vi.fn(async () => null), saveTasks: vi.fn(), moveDateOnly: vi.fn() } as any} lineup={[{ ...lineup[0], fee: 0 }]} />);
+    await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
+    expect(fee('Leo')).toBe('');
+    fireEvent.change(screen.getByRole('spinbutton', { name: /Leo/ }), { target: { value: '0' } });
+    expect(fee('Leo')).toBe('0');
+  });
 });

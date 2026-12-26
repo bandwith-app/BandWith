@@ -23,7 +23,7 @@ import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { DotAmount } from '@/app/components/strong/DotAmount';
 import { BwSheet, IconButton, FoldColumn, ScreenHeader } from '@/app/components/bw/Screen';
-import { FormSheet } from '@/app/components/bw/Sheets';
+import { ConfirmSheet, FormSheet } from '@/app/components/bw/Sheets';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { useBand } from '@/lib/BandContext';
@@ -2547,33 +2547,19 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
           {/* Every rate and service, not one part's: at the end of the page. */}
           {pricesReady && (
             <div className="pt-3 px-1">
-              {!confirmingReset ? (
-                <PillButton
-                  size="md"
-                  variant="outline"
-                  fullWidth={false}
-                  icon={<RotateCcw className="w-3.5 h-3.5" />}
-                  onClick={() => setConfirmingReset(true)}
-                >
-                  {t('Reset to recommended defaults')}
-                </PillButton>
-              ) : (
-                <div className="flex items-center justify-between w-full gap-3 py-1 flex-wrap">
-                  <span className="bw-body-sm font-medium text-destructive">{t('Reset rates and services to the recommended defaults? Currency, tax, payment and band details stay as they are.')}</span>
-                  <div className="flex items-center gap-2">
-                    <PillButton size="md" variant="ghost" fullWidth={false} onClick={() => setConfirmingReset(false)}>
-                      {t('Cancel')}
-                    </PillButton>
-                    <button
-                      type="button"
-                      onClick={handleReset}
-                      className="h-11 px-5 rounded-full bg-destructive-solid text-white bw-button-sm active:scale-[0.97] transition-transform"
-                    >
-                      {t('Confirm reset')}
-                    </button>
-                  </div>
-                </div>
-              )}
+              <PillButton size="md" variant="outline" fullWidth={false} icon={<RotateCcw className="w-3.5 h-3.5" />} onClick={() => setConfirmingReset(true)}>
+                {t('Reset to recommended defaults')}
+              </PillButton>
+              <ConfirmSheet
+                open={confirmingReset}
+                title={t('Reset rates and services?')}
+                body={t('They go back to the recommended defaults. Currency, tax, payment and band details stay as they are.')}
+                confirmLabel={t('Reset')}
+                destructive
+                onConfirm={handleReset}
+                onCancel={() => setConfirmingReset(false)}
+                zIndex={180}
+              />
             </div>
           )}
         </div>

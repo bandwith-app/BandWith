@@ -62,7 +62,8 @@ export interface ComposerShellProps {
   subline?: React.ReactNode;
   closeLabel: string;
   onClose: () => void;
-  ready: { done: number; total: number };
+  /** "3 of 4 ready"; a page that says what is missing in words leaves it out. */
+  ready?: { done: number; total: number };
   /** Centre of the header (e.g. Schedule directly | Poll availability). */
   headerCenter?: React.ReactNode;
   onSaveDraft?: () => void;
@@ -122,7 +123,7 @@ export const ComposerShell: React.FC<ComposerShellProps> = ({
             {subline && <p className="bw-label-xs text-muted-foreground truncate">{subline}</p>}
           </div>
           {headerCenter}
-          <ReadinessDashes done={ready.done} total={ready.total} color={accent} />
+          {ready && <ReadinessDashes done={ready.done} total={ready.total} color={accent} />}
           {onSaveDraft && (
             <PillButton variant="outline" size="md" fullWidth={false} onClick={onSaveDraft}>
               {t('Save draft')}

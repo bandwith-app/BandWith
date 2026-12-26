@@ -128,6 +128,7 @@ import { LIVE_STEP_OF_CHECK } from '@/app/components/songs/SongLiveSection';
 import type { SetlistPlace, SongTarget } from '@/lib/songEdit';
 import { OfflineMembersRow } from '@/app/components/event/OfflineMembersRow';
 import { LivePackConsentSheet, downloadPackNow } from '@/app/components/event/LivePackConsentSheet';
+import { AcceptedEarlierCard } from '@/app/components/quotes/AcceptedEarlier';
 import { useLinkedQuote, QuoteSummaryCard, QuoteLineItems, QuoteClientSection } from '@/app/components/event/QuoteSections';
 import { RsvpChoiceCard, type RsvpAnswer } from '@/app/components/event/RsvpChoiceCard';
 import { ResidencyAnswerBar } from '@/app/components/residency/ResidencyAnswerBar';
@@ -212,6 +213,8 @@ import { usePosture } from '@/lib/posture';
 
 interface EventDetailProps {
   event: EventData;
+  /** 2.0: the quote this gig comes from (admins): opened over it. */
+  onOpenQuote?: (quoteId: string) => void;
   /** This night is part of a residency (250): open the residency's page. */
   onOpenResidency?: (seriesId: string) => void;
   onClose: () => void;
@@ -531,6 +534,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   startOnLivePack,
   isAdmin = true,
   currentUserId,
+  onOpenQuote,
   onOpenResidency,
 }) => {
   const t = useT();
@@ -4369,6 +4373,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     </PillButton>
                   )}
                 </section>
+              )}
+              {/* ─── THE CLIENT ACCEPTED A VERSION BEHIND THE QUOTE (2.0) ─── */}
+              {canAskBalance && linkedQuote && (
+                <AcceptedEarlierCard quote={linkedQuote} onOpenQuote={onOpenQuote ? () => onOpenQuote(String(linkedQuote.id)) : undefined} />
               )}
               {/* ─── A DATE DELETED FROM THE SERIES (Claude #297 r5 minors 5, 6) ─── */}
               {cancelledDate && (

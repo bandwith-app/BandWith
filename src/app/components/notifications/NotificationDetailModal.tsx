@@ -38,6 +38,7 @@ import { answerNote, isLineupPaymentNotice, notificationBandId, notificationTarg
 import { InviteNoticeActions, inviteNoticeKind } from './InviteNoticeActions';
 import { SubNotEmailedActions, isSubNotEmailed } from './SubNotEmailedActions';
 import { InboxRow } from './InboxRow';
+import { useAcceptedEarlier } from '@/app/components/quotes/AcceptedEarlier';
 import { useInboxPolls } from '@/app/hooks/useInboxPolls';
 import { asks, eventIdOf, foldQuestions, isHoldNotice, pollIdOf, rowState, type RowState } from '@/lib/inboxAsk';
 import type { AnswerSeen } from '@/lib/inboxAnswerSeen';
@@ -402,6 +403,8 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     // 309: a notice written with "at 20:00" reads in the app's clock in English ("at 8 PM"); the musician's note is left as written.
     return getLocale() === 'en' && n.body ? shown.replace(n.body, englishClockInText(n.body)) : shown;
   };
+  // 2.0: they accepted a version behind the quote: which lines, right on the notice.
+  const earlier = useAcceptedEarlier(isOpen ? allNotifications.filter((n) => n.type === 'quote_accepted' && n.data?.quote_id).map((n) => String(n.data!.quote_id)) : []);
   const viewed = viewingId ? allNotifications.find((n) => n.id === viewingId) ?? null : null;
   // The open item left the list: back to the list (never a blank detail).
   useEffect(() => {
@@ -717,7 +720,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
         time={formatTime(notif.created_at)}
         title={title}
         facts={facts}
-        was={was}
+        was={was ?? (notif.type === 'quote_accepted' ? earlier[String(notif.data?.quote_id ?? '')] : undefined)}
         // The day, the time and the place say it for a question; the notice's own words for the rest.
         body={(named ? bodyAfterName(text, named.name) : text) || undefined}
         note={answerNote(notif.data)}

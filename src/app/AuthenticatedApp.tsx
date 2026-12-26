@@ -138,6 +138,7 @@ import { Header } from "@/app/components/layout/Header";
 import BottomNavigation from "@/app/components/layout/BottomNavigation";
 import { useRailLayout } from "@/lib/deviceRegions";
 import { syncOpenEvent } from '@/lib/openEventSync';
+import { tabOwnsSecondPage } from '@/lib/secondPage';
 import { whatChanged, type ChangesAbove, type Present } from "@/lib/whatChanged";
 import { isGigOver } from "@/lib/gigTiming";
 import { HeaderAction, NavBackButton } from "@/app/components/bw/Screen";
@@ -6819,13 +6820,14 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
 
   // ── Home on two panes: the band's day on the right (HomeDay), where a detail opens over it ──
   const [dayHost, setDayHost] = useState<HTMLElement | null>(null);
-  // A hub page (members, settings…) fills the list side: its details come from there.
-  const dayShown = twoPane && activeTab === 'Home' && !hubOpen && !isIdentityOpen;
+  // A hub page (members, settings…) or a list opened over the tab (Quotes, the ledger) fills the list side: its details come from there.
+  const ownsSecondPage = tabOwnsSecondPage({ twoPane, hubOpen: hubOpen || isIdentityOpen, card: expandedCard });
+  const dayShown = ownsSecondPage && activeTab === 'Home';
   const dayCovered = !!nav.top.detail || !!nav.top.over || !!selectedEvent || !!expandedCard || isNotificationsOpen || toPractiseOpen || !!bandFiles;
   useFocusReturn(dayHost, dayCovered || !dayShown);
   // ── Calendar on two panes: the whole month on the right (EventsView draws it), where a detail opens over it ──
   const [monthHost, setMonthHost] = useState<HTMLElement | null>(null);
-  const monthShown = twoPane && activeTab === 'Events' && !hubOpen && !isIdentityOpen;
+  const monthShown = ownsSecondPage && activeTab === 'Events';
   useFocusReturn(monthHost, dayCovered || !monthShown);
   // Someone answers, a fee or a payout changes: useDashboardData hears it live. The lineups
   // follow it here (they are otherwise read when an event changes).
@@ -7125,7 +7127,7 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
         <span className="bw-label-sm text-muted-foreground">{railLayout ? 'BandWith · Duo' : 'BandWith'}</span>
         <span className="bw-display-lg">
           {/* A hub page (members, repertoire…) fills the list side: its details come from there. */}
-          {(activeTab === 'More' || isIdentityOpen || hubOpen) ? t('Your band, side by side') : activeTab === 'Chat' ? t('Pick a chat') : t('Pick an event')}
+          {expandedCard === 'quotes' ? t('Tap a quote to open it here.') : (activeTab === 'More' || isIdentityOpen || hubOpen) ? t('Your band, side by side') : activeTab === 'Chat' ? t('Pick a chat') : t('Pick an event')}
         </span>
         <span className="bw-body-sm text-muted-foreground">{t('Details open on this side.')}</span>
       </div>}
@@ -8080,6 +8082,12 @@ export default function AuthenticatedApp({ left }: { left?: LeftBand | null }) {
             // carry over "Confirm delete", sheets or the previous setlist.
             key={`event-detail-${selectedEvent.eventId ?? selectedEvent.id}`}
             event={selectedEvent}
+            // The gig stays beneath: Back from the quote is this gig again.
+            onOpenQuote={isAdminOfBand(selectedEvent.band_id) ? (quoteId: string) => inItemBand(selectedEvent.band_id, "open it", () => {
+              window.dispatchEvent(new Event('bw:close-event-search'));
+              setQuoteFocus(quoteId);
+              setExpandedCard("quotes");
+            }) : undefined}
             // Over the gig, which stays with its edits beneath (review H2).
             onOpenResidency={(seriesId: string) => nav.openHub('residency', { seriesId, bandId: selectedEvent.band_id }, { over: true })}
             subNews={subNews}

@@ -21,7 +21,7 @@ import { quoteStateText, quoteTurn, signalsOf } from '@/lib/quoteTurn';
 import { PillButton } from '@/app/components/bw/Form';
 import { NamedLabel } from '@/app/components/bw/NamedLabel';
 import { cn } from '@/app/components/ui/utils';
-import { clockTime, useT, intlLocale } from '@/lib/i18n';
+import { clockTime, useT, intlLocale, loadLocale } from '@/lib/i18n';
 import { openExternal } from '@/lib/nativeFiles';
 import type { Quote } from '@/app/data/quotes';
 import {
@@ -38,7 +38,8 @@ import {
   type QuoteLinkRow,
   type QuoteMessageKind,
 } from '@/lib/services/quoteLinks';
-import { clientVersionDifferences, differenceText, untoldDifferences, type QuoteDifference } from '@/lib/services/quoteVersion';
+import { acceptedDifferences, canKeep, keepAccepted } from '@/lib/services/acceptedVersion';
+import { askAboutChange, differenceText, untoldDifferences, type QuoteDifference } from '@/lib/services/quoteVersion';
 import { samePlace } from '@/lib/services/acceptedQuote';
 import { updateEvent } from '@/lib/services/events';
 import { useAlive } from '@/lib/useAlive';
@@ -97,6 +98,8 @@ export interface QuoteClientLinkProps {
   onGigStatus?: (status: string) => void;
   /** The gig was moved from here to the quote's place. */
   onGigMoved?: (eventId: string) => void;
+  /** The quote went back to what the client accepted: it is read again. */
+  onQuoteChanged?: () => void;
   /** 2.0: the quote's own parts (prices, client), between its history and the link's tools. */
   children?: React.ReactNode;
 }
@@ -115,9 +118,9 @@ interface PageAct {
 const LINK_STEP: Record<string, number> = { sent: 1, viewed: 2, discussing: 3, accepted: 4, declined: 4 };
 const QUOTE_STEP: Record<string, number> = { SENT: 1, VIEWED: 2, NEGOTIATING: 3 };
 
-/** Not a fact of the gig: the title is the band's own, the guests are the client's. */
-const UNSAID = new Set<QuoteDifference['fact']>(['title', 'guests']);
 const NO_DIFFERENCE: QuoteDifference[] = [];
+/** A button among words: as wide as they are, on two lines when they need it. */
+const WRAPS = 'self-start mt-1 max-w-full h-auto min-h-11 py-3 whitespace-normal [overflow-wrap:anywhere] leading-tight';
 /** What is not the same, a line each. */
 const Differences: React.FC<{ lines: string[]; children?: React.ReactNode }> = ({ lines, children }) => (
   <div className="flex flex-col gap-1.5" data-testid="quote-differences">
@@ -158,6 +161,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   answeredElsewhere,
   onGigStatus,
   onGigMoved,
+  onQuoteChanged,
   children,
 }) => {
   const t = useT();
@@ -201,6 +205,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   }, [draftKey]);
   const [replying, setReplying] = useState(false);
   const [movingGig, setMovingGig] = useState(false);
+  const [keeping, setKeeping] = useState(false);
   // 2.0: the box to write in opens from the page's button; a draft waiting there keeps it open.
   const [replyOpen, setReplyOpen] = useState(!!startReply);
   const replyBox = useRef<HTMLTextAreaElement | null>(null);
@@ -354,9 +359,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     let current = true;
     void Promise.all([
       untoldDifferences(quote, link),
-      saidYes ? clientVersionDifferences(quote, { snapshot: link?.accepted_snapshot, lang: link?.lang }) : [],
+      acceptedDifferences(quote, saidYes ? { snapshot: link?.accepted_snapshot, lang: link?.lang } : null),
     ])
-      .then(([untold, accepted]) => current && setBehind({ quoteId: quote.id, untold, accepted: accepted.filter((d) => !UNSAID.has(d.fact)) }))
+      .then(([untold, accepted]) => current && setBehind({ quoteId: quote.id, untold, accepted }))
       .catch(() => current && setBehind(null));
     return () => {
       current = false;
@@ -923,6 +928,42 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     reloadGig();
   };
 
+  // An earlier version accepted (2.0): what they accepted holds. One tap puts the quote back to it; or
+  // the client is asked about the change in the conversation, since their yes can't be taken back here.
+  const acceptedVersion = { snapshot: link.accepted_snapshot, lang: link.lang };
+  const keepable = acceptedOther.length > 0 && canKeep(quote, acceptedVersion, acceptedOther);
+  const keepTheirs = async () => {
+    if (keeping) return;
+    setKeeping(true);
+    const { error } = await keepAccepted(quote, acceptedVersion, acceptedOther);
+    // The gig followed the quote to the other place: it goes back too.
+    const gigAtOurs = !!gig && samePlace(yours, { venue: isTbdVenue(gig.venue_name) ? null : gig.venue_name || null, city: gig.venue_city || null });
+    const placeDiffers = acceptedOther.some((d) => d.fact === 'place' || d.fact === 'city');
+    const moved = !error && gig && placeDiffers && gigAtOurs && !gigAtTheirs
+      ? await updateEvent(gig.id, { venue_name: theirs.venue, venue: theirs.venue, venue_city: theirs.city, venue_address: null } as Parameters<typeof updateEvent>[1])
+      : null;
+    if (!alive.current) return;
+    setKeeping(false);
+    if (error) {
+      notify?.(t('The quote was not changed. Try again.'), 'error');
+      return;
+    }
+    if (moved?.error) notify?.(t('Could not move the gig. Try again.'), 'error');
+    else notify?.(t('The quote says what the client accepted.'));
+    if (moved && !moved.error && gig) onGigMoved?.(gig.id);
+    onQuoteChanged?.();
+    reloadGig();
+  };
+  const askClient = () => {
+    void loadLocale(link.lang).catch(() => undefined).then(() => {
+      if (!alive.current) return;
+      if (!reply.trim()) editReply(askAboutChange(acceptedOther, link.lang));
+      openReply();
+    });
+  };
+  // Asked, or the client wrote since their yes: the change can be settled on the gig.
+  const spokenSince = messages.some((m) => !!link.responded_at && m.created_at > link.responded_at);
+
   const dayText = (iso: string | null | undefined) => (iso ? dayOf(iso) : '');
   const stateLine = (): React.ReactNode => {
     if (status === 'accepted') {
@@ -945,13 +986,22 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           )}
           {acceptedOther.length > 0 && (
             <Differences lines={acceptedOther.map((d) => differenceText(d, t, true))}>
-              {elsewhere && (gigConfirmed ? (
-                <PillButton size="md" variant="outline" fullWidth={false} className="self-start mt-1 max-w-full h-auto min-h-11 py-3 whitespace-normal [overflow-wrap:anywhere] leading-tight" loading={movingGig} disabled={movingGig} onClick={() => void moveGig()}>
+              {elsewhere && !gigConfirmed && <p className="bw-body-sm text-muted-foreground">{t('The gig takes the place they accepted.')}</p>}
+              {keepable && (
+                <PillButton size="md" variant="outline" fullWidth={false} className={WRAPS} loading={keeping} disabled={keeping || movingGig} onClick={() => void keepTheirs()}>
+                  {t('Keep what the client accepted')}
+                </PillButton>
+              )}
+              {!spokenSince && !revoked && (
+                <PillButton size="md" variant="ghost" fullWidth={false} className={WRAPS} onClick={askClient}>
+                  {t('Ask the client about the change')}
+                </PillButton>
+              )}
+              {spokenSince && elsewhere && gigConfirmed && (
+                <PillButton size="md" variant="ghost" fullWidth={false} className={WRAPS} loading={movingGig} disabled={movingGig || keeping} onClick={() => void moveGig()}>
                   {t('Move the gig to {place}', { place: elsewhere })}
                 </PillButton>
-              ) : (
-                <p className="bw-body-sm text-muted-foreground">{t('The gig takes the place they accepted.')}</p>
-              ))}
+              )}
             </Differences>
           )}
         </>

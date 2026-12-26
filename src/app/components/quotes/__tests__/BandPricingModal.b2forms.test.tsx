@@ -291,13 +291,13 @@ describe('Round 2 · L-3 a re-read keeps the open sections as they are', () => {
   it('the reset confirmation stays', async () => {
     await open({ initialTab: 'commercial' });
     fireEvent.click(screen.getByRole('button', { name: 'Reset to recommended defaults' }));
-    expect(screen.getByText(/Reset rates and services to the recommended defaults\?/)).toBeTruthy();
+    expect(await screen.findByText('Reset rates and services?')).toBeTruthy();
     h.answers.push({ ...BAND });
     act(() => {
       window.dispatchEvent(new Event('focus'));
     });
     await waitFor(() => expect(h.answers.length).toBe(0));
     await act(async () => {});
-    expect(screen.getByText(/Reset rates and services to the recommended defaults\?/)).toBeTruthy();
+    expect(screen.getByText('Reset rates and services?')).toBeTruthy();
   });
 });

@@ -36,11 +36,11 @@ async function stubPlaces(app: App) {
   });
 }
 
-/** The place, on the phone's one page or in the tablet's composer. */
+/** The place, the same row on the phone and in the tablet's columns. */
 const venueField = (app: App) =>
-  app.page.getByPlaceholder(app.t('Venue or address')).or(app.page.getByPlaceholder(app.t('Search venue or location…'))).filter({ visible: true }).first();
+  app.page.getByPlaceholder(app.t('Venue or address')).filter({ visible: true }).first();
 
-/** Where the distance is measured from: in the phone's Travel, sound and hotel; beside the venue in the tablet's composer. */
+/** Where the distance is measured from. */
 const openTravel = (app: App) => openRow(app, 'Travel, sound and hotel');
 
 async function openVenueStep(app: App) {
@@ -76,7 +76,7 @@ test('recent venues instead of made-up ones; each pick works the distance out ag
   await expect(pill).toContainText(/\d+(\.\d)? mi/);
   const first = await pill.textContent();
 
-  // On a phone the venues leave with the pick, as in New gig: an emptied field brings them back.
+  // The venues leave with the pick, as in New gig: an emptied field brings them back.
   const again = async () => { if (!(await chips.isVisible())) await venueField(app).fill(''); };
   await again();
   await chips.getByRole('button', { name: 'Pier 17 Loft' }).click();

@@ -38,6 +38,14 @@ globalThis.ResizeObserver = class {
 
 import { QuoteCreationWizard } from '../QuoteCreationWizard';
 
+/** Every folded row of the page opened (the lineup and "More tools"), as a person who looks at them all. */
+const unfold = () => {
+  for (const id of ['quote-lineup', 'quote-price', 'quote-tax', 'quote-deposit', 'quote-travel-sound', 'quote-event', 'quote-terms']) {
+    const head = document.querySelector<HTMLElement>(`[data-testid="${id}"] > h3 > button[aria-expanded="false"]`);
+    if (head) fireEvent.click(head);
+  }
+};
+
 afterEach(() => {
   cleanup();
   pricing.pending = false;
@@ -58,6 +66,7 @@ const quote = {
 async function livePdfText() {
   render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
   const total = await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+  unfold();
   // Let the band pricing load settle (the rate comes from it).
   await new Promise((r) => setTimeout(r, 50));
   const pdf = total.closest('[class*="rounded"]')?.parentElement ?? document.body;
@@ -82,7 +91,7 @@ describe('quote composer Live PDF: the tax line', () => {
 /** The composer with its billing sheet open (the fields a band edits). */
 async function openBilling() {
   await livePdfText();
-  fireEvent.click(await screen.findByRole('button', { name: 'Edit billing & terms' }));
+  unfold();
 }
 
 describe('quote composer fields: the tax word (follow-up 12-14)', () => {
@@ -133,6 +142,7 @@ describe('quote composer: the rates shown are the rates used', () => {
       />,
     );
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     await new Promise((r) => setTimeout(r, 50));
     const text = document.body.textContent || '';
     expect(text).not.toMatch(/8\.3125/);
@@ -148,6 +158,7 @@ describe('quote travel pill: a distance typed by hand', () => {
     pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0 };
     render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     const box = (await screen.findAllByLabelText('One-way travel distance in miles')).find((n) => n.tagName === 'INPUT') as HTMLInputElement;
     box.focus();
     fireEvent.change(box, { target: { value: '4' } });
@@ -163,6 +174,7 @@ describe('quote travel pill: a distance typed by hand', () => {
     pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0 };
     render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
+    unfold();
     const box = (await screen.findAllByLabelText('One-way travel distance in miles')).find((n) => n.tagName === 'INPUT') as HTMLInputElement;
     box.focus();
     // Each key goes after what the box shows, as on a phone.
@@ -174,11 +186,15 @@ describe('quote travel pill: a distance typed by hand', () => {
 });
 
 describe('tablet and computer: what is missing is said beside the button that waits for it', () => {
-  it('no date: Preview & send waits, and the words above it say for what', async () => {
+  it('no date: Preview & send says what it waits for, and sends nothing', async () => {
     pricing.settings = { country: 'US', currency: 'USD', default_vat_rate: 0 };
     render(<QuoteCreationWizard initialData={{ ...quote, eventDate: undefined } as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
     await screen.findByText('TOTAL:', undefined, { timeout: 10_000 });
-    expect((screen.getByRole('button', { name: 'Preview & send' }) as HTMLButtonElement).disabled).toBe(true);
+    unfold();
     expect(screen.getByTestId('quote-date-needed').textContent).toBe('Pick the date to send it. You can save it as a draft without one.');
+    // As on the phone: pressed with no date, it says so and sends nothing.
+    fireEvent.click(screen.getByRole('button', { name: 'Preview & send' }));
+    expect(screen.getByTestId('quote-date-needed').getAttribute('role')).toBe('alert');
+    expect(screen.queryByTestId('send-preview')).toBeNull();
   }, 20_000);
 });

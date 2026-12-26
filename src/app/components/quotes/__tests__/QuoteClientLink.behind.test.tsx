@@ -5,9 +5,10 @@ import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-const mocks = vi.hoisted(() => ({ state: vi.fn(), gig: vi.fn(), update: vi.fn() }));
+const mocks = vi.hoisted(() => ({ state: vi.fn(), gig: vi.fn(), update: vi.fn(), quote: vi.fn() }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn() } }));
 vi.mock('@/lib/services/events', async (orig) => ({ ...(await orig<typeof import('@/lib/services/events')>()), updateEvent: mocks.update }));
+vi.mock('@/lib/services/quotes', async (orig) => ({ ...(await orig<typeof import('@/lib/services/quotes')>()), updateQuote: mocks.quote }));
 vi.mock('@/lib/services/quoteLinks', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/quoteLinks')>()),
   getQuoteLinkState: mocks.state,
@@ -38,6 +39,7 @@ const state = (over: any = {}, answer: any[] = []) => ({
 beforeEach(() => {
   mocks.gig.mockResolvedValue({ data: null, error: null });
   mocks.update.mockResolvedValue({ data: {}, error: null });
+  mocks.quote.mockResolvedValue({ data: {}, error: null });
 });
 afterEach(() => {
   cleanup();
@@ -69,15 +71,51 @@ describe('an old version accepted', () => {
   const now = { ...quote, status: 'ACCEPTED', venueName: 'Harbor Hall', venueAddress: '5 Water St', convertedToEventId: 'g1' };
   const gig = (status: string) => ({ data: { id: 'g1', status, currency: 'USD', event_date: '2027-01-16', fee: 2400, deposit_amount: null, deposit_paid: false, payment_status: null, venue_name: 'Old Mill', venue_city: 'Beacon, NY' }, error: null });
 
-  it('names what was accepted; one tap moves the confirmed gig', async () => {
+  it('names what was accepted; one tap keeps it', async () => {
     mocks.state.mockResolvedValue(accepted(null));
+    mocks.gig.mockResolvedValue(gig('confirmed'));
+    const changed = vi.fn();
+    render(<QuoteClientLink quote={now} onSend={() => {}} onBalance={() => {}} onQuoteChanged={changed} />);
+    expect((await screen.findByTestId('quote-differences')).textContent).toContain('Accepted: Old Mill. Your quote says Harbor Hall.');
+    expect(screen.queryByRole('button', { name: /Move the gig/ })).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep what the client accepted' }));
+    await waitFor(() => expect(changed).toHaveBeenCalled());
+    expect(mocks.quote).toHaveBeenCalledWith(quote.id, expect.objectContaining({ venue_name: 'Old Mill', venue_address: null }));
+    // The gig is where they accepted it: left alone.
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it('a gig that followed the quote goes back too', async () => {
+    mocks.state.mockResolvedValue(accepted(null));
+    const g = gig('confirmed');
+    mocks.gig.mockResolvedValue({ ...g, data: { ...g.data, venue_name: 'Harbor Hall' } });
+    const moved = vi.fn();
+    render(<QuoteClientLink quote={now} onSend={() => {}} onBalance={() => {}} onGigMoved={moved} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep what the client accepted' }));
+    await waitFor(() => expect(moved).toHaveBeenCalledWith('g1'));
+    expect(mocks.update).toHaveBeenCalledWith('g1', { venue_name: 'Old Mill', venue: 'Old Mill', venue_city: 'Beacon, NY', venue_address: null });
+  });
+
+  it('or asks the client: written for them, sent only by the admin', async () => {
+    mocks.state.mockResolvedValue(accepted(null));
+    mocks.gig.mockResolvedValue(gig('confirmed'));
+    render(<QuoteClientLink quote={now} onSend={() => {}} onBalance={() => {}} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask the client about the change' }));
+    const box = (await screen.findByLabelText('Reply to the client')) as HTMLTextAreaElement;
+    expect(box.value).toBe('Something changed after you accepted the quote.\nYou accepted: Old Mill. It would be: Harbor Hall.\nIs that OK for you?');
+  });
+
+  it('once it was talked about, the confirmed gig can move', async () => {
+    const talked = accepted(null);
+    talked.data.activity.push({ id: 'a5', kind: 'client_message', body: 'Fine for us.', channel: null, version: 1, created_at: at(30) } as any);
+    mocks.state.mockResolvedValue(talked);
     mocks.gig.mockResolvedValue(gig('confirmed'));
     const moved = vi.fn();
     render(<QuoteClientLink quote={now} onSend={() => {}} onBalance={() => {}} onGigMoved={moved} />);
-    expect((await screen.findByTestId('quote-differences')).textContent).toContain('Accepted: Old Mill. Your quote says Harbor Hall.');
     fireEvent.click(await screen.findByRole('button', { name: 'Move the gig to Harbor Hall' }));
     await waitFor(() => expect(moved).toHaveBeenCalledWith('g1'));
     expect(mocks.update).toHaveBeenCalledWith('g1', { venue_name: 'Harbor Hall', venue: 'Harbor Hall', venue_city: 'Beacon, NY', venue_address: '5 Water St' });
+    expect(screen.queryByRole('button', { name: 'Ask the client about the change' })).toBeNull();
   });
 
   it('a gig still on hold: it takes the accepted place, nothing to tap', async () => {

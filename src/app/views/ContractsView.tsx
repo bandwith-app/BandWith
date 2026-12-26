@@ -120,6 +120,7 @@ import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { isRefusal, useSaveAction } from '@/lib/saveAction';
 import { clearFormDraft, formDraftKey, keepFormDraft, listFormDraftKeys, moveFormDraft, readFormDraft, useFormDraft, writeFormDraft } from '@/lib/formDraft';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /** Opens the new-contract form filled from an accepted quote (migration 099). */
@@ -1570,6 +1571,9 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     ];
   };
   // The sheet keeps its words while it goes down.
+  // The app's messages show above the button at the bottom, on the list and on a document.
+  const listBar = useToastClear();
+  const pageBar = useToastClear();
   const menuShown = useRef<Contract | null>(null);
   if (menuFor) menuShown.current = menuFor;
   const bothKinds = contracts.some(isRider) && contracts.some((c) => !isRider(c));
@@ -2481,7 +2485,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             />
             <div className="flex-1 px-4 pt-2 pb-4 w-full">{docInfo(viewingContract, true)}</div>
             {nextStep(viewingContract, today) && (
-              <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+              <div ref={pageBar} className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
                 {docActions(viewingContract, true, 'next')}
               </div>
             )}
@@ -2580,7 +2584,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
 
       {/* Part U · U1.1: the screen's one primary, pinned at the bottom (the empty state has its own). */}
       {showCreateCta && (
-        <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+        <div ref={listBar} className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
           <div className="max-w-2xl mx-auto w-full">
             <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={openCreate}>
               {selectedTab === 'Riders' ? t('New rider') : t('New contract')}

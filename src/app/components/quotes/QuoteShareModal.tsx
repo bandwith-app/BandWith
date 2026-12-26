@@ -78,6 +78,7 @@ import {
   type QuoteLinkStatus,
   type QuoteMessageKind,
 } from '@/lib/services/quoteLinks';
+import { acceptedPatch } from '@/lib/services/acceptedVersion';
 import { forgetSend, noteSendAsked, rememberSend } from '@/lib/unfinishedSends';
 import { useAlive } from '@/lib/useAlive';
 import { onTrialStarted, planLimitHit } from '@/lib/planLimit';
@@ -148,9 +149,11 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const isAccepted = String(quoteIn.status || '').toUpperCase() === 'ACCEPTED';
   const [gig, setGig] = useState<QuoteGigSchedule | null>(null);
   const [acceptedSchedule, setAcceptedSchedule] = useState<QuoteGigSchedule | null>(null);
+  // 2.0: and with the lineup, sets, notes, terms and validity they accepted, when the quote says others now.
+  const [acceptedParts, setAcceptedParts] = useState<Partial<Quote>>({});
   const quote = useMemo(
-    () => (isAccepted ? withAcceptedSchedule(baseQuote, acceptedSchedule) : baseQuote),
-    [isAccepted, baseQuote, acceptedSchedule],
+    () => (isAccepted ? { ...withAcceptedSchedule(baseQuote, acceptedSchedule), ...acceptedParts } : baseQuote),
+    [isAccepted, baseQuote, acceptedSchedule, acceptedParts],
   );
   const gigMismatch = !isAccepted && gigScheduleConflict(baseQuote, gig);
   // The server doesn't look at the day: a client could still accept a date gone by.
@@ -283,7 +286,11 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       if (!current()) return;
       if (accepted) setAcceptedSchedule(schedule);
       else setGig(schedule);
-      quoteRef.current = accepted ? withAcceptedSchedule(base, schedule) : base;
+      const asRead = accepted ? withAcceptedSchedule(base, schedule) : base;
+      const parts = accepted ? await acceptedPatch(asRead) : {};
+      if (!current()) return;
+      setAcceptedParts(parts);
+      quoteRef.current = { ...asRead, ...parts };
       setSettings(loadedSettings);
       setSettingsReady(true);
       // Paid plans §4.3: the mark when the band's plan has no branding.
@@ -1493,7 +1500,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
           {shareFeedback && (
             <p
               role="status"
-              className={`self-center inline-flex items-center gap-2 min-h-9 px-4 py-2 rounded-full bw-button-sm ${
+              className={`self-center inline-flex items-center gap-2 min-h-11 px-4 py-2 rounded-full bw-button-sm ${
                 shareFeedback.tone === 'ok' ? 'bg-success text-success-foreground' : 'bg-destructive-solid text-white'
               }`}
             >

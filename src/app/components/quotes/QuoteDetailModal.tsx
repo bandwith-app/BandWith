@@ -1,6 +1,7 @@
 import { useTravelCheck } from '@/lib/quoteTravelCheck';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useWayBack } from '@/app/hooks/useAfterClose';
+import { measureToastClear, useToastClear } from '@/app/hooks/useToastClear';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
 import { DepositReceivedSheet } from '@/app/components/quotes/DepositReceivedSheet';
 import { AnimatePresence, motion } from 'motion/react';
@@ -69,6 +70,8 @@ interface QuoteDetailModalProps {
   onDepositChanged?: (quote: Quote, eventId: string | null, confirmed?: boolean) => void;
   /** The gig was moved to the quote's place, from the line that names the accepted one. */
   onGigMoved?: (eventId: string) => void;
+  /** The quote went back to what the client accepted: read it again. */
+  onQuoteChanged?: (quote: Quote) => void;
   /** An answer is being recorded (Accepted / Declined pressed). */
   answering?: boolean;
   /**
@@ -123,6 +126,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   notify,
   onDepositChanged,
   onGigMoved,
+  onQuoteChanged,
   answering,
   gigStep,
   onRetryGig,
@@ -160,6 +164,12 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const [isDepositOpen, setIsDepositOpen] = useState(start === 'deposit' && quote.status === 'ACCEPTED');
   // The bar at the bottom: the client section puts its one main button there.
   const [bar, setBar] = useState<HTMLElement | null>(null);
+  // The app's messages ("Quote accepted") show above the next step, never over it.
+  const clearOfBar = useToastClear();
+  const barRef = useCallback((el: HTMLElement | null) => {
+    setBar(el);
+    clearOfBar(el);
+  }, [clearOfBar]);
   const [gigStatus, setGigStatus] = useState<string | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const topBarRef = useRef<HTMLDivElement>(null);
@@ -378,6 +388,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 40 }}
+        onAnimationComplete={measureToastClear}
         {...spotScope(String(quote.id))}
         onScroll={() => {
           if (topBarRef.current && factsRef.current) setHeadGone(factsRef.current.getBoundingClientRect().top <= topBarRef.current.getBoundingClientRect().bottom);
@@ -517,6 +528,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 answeredElsewhere={byPhone}
                 onGigStatus={setGigStatus}
                 onGigMoved={onGigMoved}
+                onQuoteChanged={onQuoteChanged ? () => onQuoteChanged(quote) : undefined}
               >
                 {parts}
               </QuoteClientLink>
@@ -531,7 +543,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
 
         {/* The one next step, always in reach */}
         <div
-          ref={setBar}
+          ref={barRef}
           role="region"
           aria-label={t('Next step')}
           data-testid="quote-bar"

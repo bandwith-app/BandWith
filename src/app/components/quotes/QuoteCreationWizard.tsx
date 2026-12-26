@@ -6,17 +6,11 @@ import {
   X,
   Plus,
   Minus,
-  Trash2,
-  Mail,
   Phone,
-  MapPin,
-  ChevronDown,
-  ArrowLeft,
   Sparkles,
   Check,
   Briefcase,
   Users,
-  User,
   Mic2,
   Sliders,
   Music,
@@ -94,6 +88,7 @@ import { calculateTravelDistance, venueFields } from '@/lib/services/location';
 import { lazyLayer } from '@/app/components/ui/lazyLayer';
 import { getRecentVenues, hqPlaceLabel, venueRouteQuery, type RecentVenue } from '@/lib/recentVenues';
 import { formatDistance, fromUnit, ratePerUnit, toUnit, useDistanceUnit } from '@/lib/units';
+import { useToastClear } from '@/app/hooks/useToastClear';
 import { useTitleBelow } from '@/app/components/bw/useTitleBelow';
 import { QuoteDeskMode, quoteDeskLinesFromQuote, useLaptopPose, useLeadingCompanion, type QuoteDeskLine } from '@/app/components/duo';
 import { LiveQuotePreview } from '@/app/components/duo/previews/LiveQuotePreview';
@@ -102,7 +97,7 @@ import { t, useT, intlLocale, getLocale, translate, dateName, useLocaleReady, ty
 import { docLanguageFor, rememberDocLanguage } from '@/lib/i18n/docLanguage';
 import { DocLanguagePicker } from '@/app/components/bw/DocLanguagePicker';
 import { BwSheet } from '@/app/components/bw/Screen';
-import { ComposerCard, ComposerPreview, ComposerShell, useComposerLayout } from '@/app/components/composer/Composer';
+import { ComposerPreview, ComposerShell, useComposerLayout } from '@/app/components/composer/Composer';
 import { neutralTaxText, quoteTaxCountry, quoteTaxLabel, quoteTaxNeutralLabel, quoteTaxText } from '@/lib/quoteTax';
 import { MiniNumber } from './MiniNumber';
 import { isSavedQuote, keptFee, localDatePlus, quoteAsOpened, quoteValidUntil } from './quoteEditOpen';
@@ -219,26 +214,17 @@ const FieldLabel: React.FC<{ children: React.ReactNode; className?: string; html
   </label>
 );
 
-/** Classes that turn the shared Date/Time pickers' trigger into a Figma Input pill. */
-const PICKER_PILL =
-  'h-[52px] px-4 pb-0 gap-3 rounded-full bg-field border border-border text-lg font-medium text-foreground hover:border-foreground focus:border-foreground';
-
-/** Pill wrapper for inputs that are not PillFields (venue search, inline numbers). */
-const PILL_WRAP =
-  'flex items-center gap-3 h-[52px] px-4 rounded-full bg-field border border-border text-foreground focus-within:border-2 focus-within:border-foreground transition-[border-color]';
-
 /** Choice chip (Figma Selector): selected is black with a check. */
 const Chip: React.FC<{
   selected: boolean;
   onClick: () => void;
   children: React.ReactNode;
-  size?: 'sm' | 'md';
   /** @deprecated Part U: every selected chip is black; kept so old call sites still type-check. */
   tone?: 'inverse' | 'accent';
   className?: string;
   title?: string;
   disabled?: boolean;
-}> = ({ selected, onClick, children, size = 'sm', className, title, disabled }) => (
+}> = ({ selected, onClick, children, className, title, disabled }) => (
   <button
     type="button"
     aria-pressed={selected}
@@ -248,7 +234,7 @@ const Chip: React.FC<{
     disabled={disabled}
     className={cn(
       'inline-flex items-center gap-1.5 rounded-full bw-label-sm whitespace-nowrap shrink-0 transition-colors active:scale-[var(--press-scale,0.97)] disabled:opacity-40',
-      size === 'sm' ? 'h-7 px-3' : 'h-9 px-4',
+      'min-h-11 px-4',
       selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border border-foreground/25 text-foreground',
       className,
     )}
@@ -284,7 +270,7 @@ const Segmented = <T extends string>({
         disabled={typeof disabled === 'function' ? disabled(opt.id) : disabled}
         onClick={() => onSelect(opt.id)}
         className={cn(
-          'flex-1 min-w-0 min-h-10 px-2 py-1.5 rounded-full bw-button-sm leading-tight text-center transition-colors disabled:opacity-40',
+          'flex-1 min-w-0 min-h-11 px-2 py-1.5 rounded-full bw-button-sm leading-tight text-center transition-colors disabled:opacity-40',
           value === opt.id ? 'bg-surface-inverse text-surface-inverse-foreground' : 'text-foreground',
         )}
       >
@@ -790,23 +776,6 @@ const QuoteWizardForm: React.FC<
       </div>
     ) : null;
 
-  // Accordion state for Edit mode (all 5 sections)
-  // Case 126: a quote with no date (a copy) opens on Date & venue, where it gets one.
-  // Case 156: startAt 'validity' opens on Pricing, logistics & billing instead.
-  const opensOnValidity = startAt === 'validity';
-  const opensOnDate = !initialData?.eventDate && !opensOnValidity;
-  const [expandedEditSections, setExpandedEditSections] = useState<Record<string, boolean>>({
-    client_event: !opensOnDate && !opensOnValidity,
-    date_venue: opensOnDate,
-    lineup_moments: false,
-    pricing_billing: opensOnValidity,
-    terms_notes: false,
-  });
-
-  const toggleEditSection = (key: string) => {
-    setExpandedEditSections(prev => ({ ...prev, [key]: !prev[key] }));
-  };
-
   // Case 156: the Validity field in view (and focused) when the editor opens on it.
   const validitySelectRef = useRef<HTMLSelectElement | null>(null);
   useEffect(() => {
@@ -820,7 +789,7 @@ const QuoteWizardForm: React.FC<
     return () => window.clearTimeout(id);
   }, [startAt]);
 
-  // The one-page form (2.0): a new quote opened on its validity (Renew) has Terms open.
+  // One page for a new quote and for an edit (2.0): opened on its validity (Renew), it has Terms open.
   const [termsOpen, setTermsOpen] = useState(startAt === 'validity' || !!initialData?.includeProposalSummary);
   // Preview & send pressed with no date: said by the button and on the date's row.
   const [dateNudge, setDateNudge] = useState(false);
@@ -2743,7 +2712,7 @@ const QuoteWizardForm: React.FC<
                 const isSelected =
                   selectedPackageId === pkg.id || (!selectedPackageId && performanceType === pkg.performanceType);
                 return (
-                  <Chip key={pkg.id} size="md" selected={isSelected} onClick={() => selectFlatPackage(pkg)} title={t('{count} musicians', { count: pkg.musiciansCount })}>
+                  <Chip key={pkg.id} selected={isSelected} onClick={() => selectFlatPackage(pkg)} title={t('{count} musicians', { count: pkg.musiciansCount })}>
                     {builtinText(pkg.name)}
                     <span className="opacity-60">
                       {currencySymbol}
@@ -2758,7 +2727,7 @@ const QuoteWizardForm: React.FC<
                 { label: t('Trio'), type: 'trio' as PerformanceType },
                 { label: t('Full band'), type: 'full_band' as PerformanceType },
               ].map(preset => (
-                <Chip key={preset.label} size="md" selected={performanceType === preset.type} onClick={() => selectPresetLineup(preset.type)}>
+                <Chip key={preset.label} selected={performanceType === preset.type} onClick={() => selectPresetLineup(preset.type)}>
                   {preset.label}
                 </Chip>
               ))}
@@ -2944,12 +2913,12 @@ const QuoteWizardForm: React.FC<
   };
 
   // Where the distance is measured from, and a way to change it. `distance`: said here too.
-  const renderTravelOrigin = (distance = false) => {
+  const renderTravelOrigin = () => {
     if (!showInlineTravelPill) return null;
     const hqPlace = hqPlaceLabel(pricingSettings.band_origin_address || (selectedBand as { location?: string } | null)?.location);
     return (
-      <p data-testid="quote-travel-line" className={cn('flex items-center gap-x-1 min-w-0 px-1 bw-body-sm text-muted-foreground', distance && 'flex-wrap')}>
-        {distance && travelDistanceKm != null && travelDistanceKm > 0 && (
+      <p data-testid="quote-travel-line" className="flex flex-wrap items-center gap-x-1 min-w-0 px-1 bw-body-sm text-muted-foreground">
+        {travelDistanceKm != null && travelDistanceKm > 0 && (
           <span className="w-full">
             {[t('{distance} one way', { distance: formatDistance(travelDistanceKm, distanceUnit) }), travelAllowance()].join(' · ')}
           </span>
@@ -2964,8 +2933,8 @@ const QuoteWizardForm: React.FC<
     );
   };
 
-  /** `quiet`: a line under the place of a new quote; how travel is charged and the band HQ are in its Travel, sound and hotel. */
-  const renderInlineTravelPill = (quiet = false) => {
+  /** A line under the place; how travel is charged and the band HQ are in Travel, sound and hotel. */
+  const renderInlineTravelPill = () => {
     if (!showInlineTravelPill) return null;
     const modeLabel =
       travelMode === 'included'
@@ -2976,19 +2945,16 @@ const QuoteWizardForm: React.FC<
 
     return (
       <div className="flex flex-col gap-2">
-        <div data-testid="quote-travel-pill" className={quiet ? 'flex items-center gap-2 text-muted-foreground' : 'flex items-center gap-3 min-h-11 px-4 py-2 rounded-full bg-[var(--wizard-accent)] text-[var(--wizard-accent-fg)]'}>
-          {!quiet && <MapPin className="w-4 h-4 shrink-0" />}
+        <div data-testid="quote-travel-pill" className="flex items-center gap-2 text-muted-foreground">
           <div className="flex-1 min-w-0">
             {isCalculatingDistance ? (
               <span className="bw-label-sm">{t('Calculating travel distance…')}</span>
             ) : travelDistanceKm != null && travelDistanceKm > 0 && distanceTyped?.box !== 'pill' ? (
-              <span className={cn('bw-label-sm block', !quiet && 'truncate')}>
+              <span className="bw-label-sm block">
                 {/* Measured from the band HQ (renderTravelOrigin). */}
                 {t('{distance} one way', { distance: formatDistance(travelDistanceKm, distanceUnit) })}
-                <span className={quiet ? undefined : 'opacity-85'}>
-                  {' · '}
-                  {quiet ? modeLabel : travelAllowance()}
-                </span>
+                {' · '}
+                {modeLabel}
               </span>
             ) : (
               <label className="flex items-center gap-2">
@@ -3000,7 +2966,7 @@ const QuoteWizardForm: React.FC<
                   {...distanceInput('pill')}
                   placeholder={distanceUnit}
                   aria-label={distanceUnit === 'mi' ? t('One-way travel distance in miles') : t('One-way travel distance in km')}
-                  className={cn('w-20 px-3 rounded-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none bw-body-sm font-medium outline-none placeholder:opacity-60', quiet ? 'min-h-11 bg-field text-foreground' : 'min-h-7 bg-[var(--wizard-accent-fg)]/10')}
+                  className="min-h-11 bg-field text-foreground w-20 px-3 rounded-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none bw-body-sm font-medium outline-none placeholder:opacity-60"
                 />
                 <NumberPickButton
                   size="sm"
@@ -3014,55 +2980,7 @@ const QuoteWizardForm: React.FC<
               </label>
             )}
           </div>
-          {!quiet && (
-            <span className="bw-label-xs whitespace-nowrap shrink-0">
-              {modeLabel}
-            </span>
-          )}
         </div>
-
-        {!quiet && renderTravelOrigin()}
-
-        {!quiet && <div className="flex flex-wrap gap-2">
-          <Chip
-            selected={travelMode === 'included'}
-            onClick={() => {
-              travelTouchedRef.current = true;
-              travelModeSinceVenueRef.current = true;
-              setTravelPending(p => (p === 'auto' ? 'manual' : p));
-              setTravelMode('included');
-              setTravelIncluded(true);
-            }}
-          >
-            {t('Included')}
-          </Chip>
-          <Chip
-            selected={travelMode === 'separate'}
-            onClick={() => {
-              travelTouchedRef.current = true;
-              travelModeSinceVenueRef.current = true;
-              setTravelPending(p => (p === 'auto' ? 'manual' : p));
-              setTravelMode('separate');
-              setTravelIncluded(false);
-              // Priced from the band's list (now, or when it lands).
-              if (travelFee === 0 && travelDistanceKm && travelDistanceKm > 0 && !travelFeeTypedRef.current) setTravelPending('manual');
-            }}
-          >
-            {t('Separate')}{travelFee > 0 ? ` (+${currencySymbol}${travelFee})` : ''}
-          </Chip>
-          <Chip
-            selected={travelMode === 'client_provided'}
-            onClick={() => {
-              travelTouchedRef.current = true;
-              travelModeSinceVenueRef.current = true;
-              setTravelPending(p => (p === 'auto' ? 'manual' : p));
-              setTravelMode('client_provided');
-              setTravelIncluded(true);
-            }}
-          >
-            {t('Client arranged')}
-          </Chip>
-        </div>}
       </div>
     );
   };
@@ -3081,11 +2999,7 @@ const QuoteWizardForm: React.FC<
     </div>
   );
 
-  // 149: the quote's other details (company, indoor or outdoor, special requests,
-  // meals, internal notes) were saved but had no field. Folded under More details,
-  // open when one is filled in.
-  const moreDetailsFilled = !!(clientCompany.trim() || specialRequests.trim() || internalNotes.trim() || mealsMode !== 'included' || indoorOutdoor !== 'indoor');
-  const [moreDetailsOpen, setMoreDetailsOpen] = useState(moreDetailsFilled);
+  // 149: the quote's other details (company, indoor or outdoor, special requests, meals, internal notes), under Kind of event and details.
   const TEXTAREA = 'w-full rounded-[24px] bg-field border border-border p-4 bw-body-md text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-foreground resize-none';
   const moreDetailsFields = () => (
         <div className="flex flex-col gap-4">
@@ -3134,7 +3048,6 @@ const QuoteWizardForm: React.FC<
               ).map(opt => (
                 <Chip
                   key={opt.id}
-                  size="md"
                   selected={mealsMode === opt.id}
                   onClick={() => {
                     setMealsMode(opt.id);
@@ -3168,21 +3081,6 @@ const QuoteWizardForm: React.FC<
             <span className="bw-body-sm text-muted-foreground">{t('Only admins see this. Never on the quote or the client page.')}</span>
           </div>
         </div>
-  );
-
-  const renderMoreDetails = () => (
-    <div className="flex flex-col gap-4" data-testid="quote-more-details">
-      <button
-        type="button"
-        aria-expanded={moreDetailsOpen}
-        onClick={() => setMoreDetailsOpen(o => !o)}
-        className="flex items-center justify-between gap-3 min-h-11 text-left cursor-pointer"
-      >
-        <span className="bw-label-sm text-foreground">{t('More details')}</span>
-        <ChevronDown className={cn('w-5 h-5 shrink-0 transition-transform', !moreDetailsOpen && '-rotate-90')} />
-      </button>
-      {moreDetailsOpen && moreDetailsFields()}
-    </div>
   );
 
   // ── STEP 02: DATE, VENUE & AUTO-TRAVEL ──────────────────────
@@ -3322,101 +3220,6 @@ const QuoteWizardForm: React.FC<
         trailing={<NumberPickButton label={t('Guest count')} value={guestCount} options={QUOTE_PICK.guests} onPick={setGuestCount} />}
       />
   );
-  // Where, when and the sets, as in the edit view and on the tablet.
-  const renderStep2 = () => (
-    <div className="flex flex-col gap-4 animate-in fade-in slide-in-from-right-4 duration-300 pb-2">
-      {/* Venue + inline travel pill */}
-      <div className="flex flex-col gap-2">
-        <FieldLabel>{t('Venue / location')}</FieldLabel>
-        <div className={PILL_WRAP}>
-          <MapPin className="w-5 h-5 shrink-0" />
-          <div className="flex-1 min-w-0" onBlur={settleTypedPlace}>
-            <VenueAutocomplete
-              value={venueName}
-              onChange={val => setVenueName(val)}
-              onSelect={selectPlace}
-              placeholder={t('Search venue or location…')}
-              className="border-0 pb-0 text-lg font-medium normal-case text-foreground placeholder:text-muted-foreground/60"
-            />
-          </div>
-        </div>
-        {/* The band's own recent venues (gigs and quotes, latest first), then "not known yet", as on a phone. */}
-        <div role="group" aria-label={t('Recent venues')} className="flex flex-wrap gap-2">
-          {recentVenues.map(v => (
-            <Chip
-              key={`${v.name}|${v.city || ''}`}
-              selected={!isTbdVenue && venueName === v.name && (!v.city || !venueCity || venueCity === v.city)}
-              title={[v.address, v.city].filter(Boolean).join(', ') || undefined}
-              onClick={() => pickRecentVenue(v)}
-            >
-              <span className="truncate max-w-[200px]">{v.name}</span>
-            </Chip>
-          ))}
-          <Chip selected={isTbdVenue} onClick={pickTbdVenue}>
-            {t('TBD')}
-          </Chip>
-        </div>
-      </div>
-
-      {countryField}
-
-      {renderInlineTravelPill()}
-      {travelChangedLine}
-      {hqSettings}
-
-      {/* Date */}
-      <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-3">
-          <FieldLabel>{t('Event date')}</FieldLabel>
-          {seasonLabel && <span className="bw-label-xs text-muted-foreground">{seasonLabel}</span>}
-        </div>
-        <DatePicker
-          value={eventDate}
-          onChange={d => setEventDate(d)}
-          accentColor={activeAccentColor}
-          placeholder={t('Pick a date')}
-          className={PICKER_PILL}
-          availability={{ bandId: selectedBand?.id, start: eventTimeStart, end: eventTimeEnd }}
-        />
-        {dateNotes}
-      </div>
-
-      {/* Start / end (no clock in the narrow columns of a tablet on its side: "11:30 PM" was cut) */}
-      <div className="grid grid-cols-2 gap-3 lg:max-xl:[&_button_svg]:hidden">
-        <div className="flex flex-col gap-2 min-w-0">
-          <FieldLabel>{t('Starts')}</FieldLabel>
-          <TimePicker
-            value={eventTimeStart}
-            onChange={val => setEventTimeStart(val)}
-            accentColor={activeAccentColor}
-            textSize="text-lg"
-            showIcon
-            className={PICKER_PILL}
-          />
-        </div>
-        <div className="flex flex-col gap-2 min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <FieldLabel>{t('Ends')}</FieldLabel>
-            {calculatedDurationBadge && <span className="bw-label-xs text-muted-foreground truncate">{calculatedDurationBadge}</span>}
-          </div>
-          <TimePicker
-            value={eventTimeEnd}
-            onChange={val => setEventTimeEnd(val)}
-            accentColor={activeAccentColor}
-            align="end"
-            textSize="text-lg"
-            showIcon
-            className={PICKER_PILL}
-          />
-        </div>
-      </div>
-
-      {setsFields}
-
-      {guestsField}
-    </div>
-  );
-
   // Shared Inner Controls for Drawer 1: Billing, Discounts, VAT & Deposit
   const maskedIban = maskedBankAccount(pricingSettings);
 
@@ -3609,23 +3412,6 @@ const QuoteWizardForm: React.FC<
           />
         </div>
   );
-  const renderBillingControls = () => (
-    <div className="flex flex-col gap-4">
-      {priceFields}
-      {/* Fields aligned at the bottom: a label that wraps (a long translation) doesn't push its own down.
-          Validity on its own row: "30 days · yours" was cut in a third of a phone. */}
-      <div className="grid grid-cols-2 gap-x-2 gap-y-4">
-        {taxField}
-        {depositField}
-        <div className="col-span-2">{validityField}</div>
-      </div>
-      {validityLine}
-      <div className="flex flex-col gap-2">
-        {taxExemptRow}
-        {bankDetailsRow}
-      </div>
-    </div>
-  );
 
   // Shared Inner Controls for Drawer 2: Production, Travel, Hotel & Custom Items
   const renderLogisticsAndCustomItemsControls = () => (
@@ -3757,7 +3543,6 @@ const QuoteWizardForm: React.FC<
           ).map(opt => (
             <Chip
               key={opt.id}
-              size="md"
               selected={accommodationMode === opt.id}
               onClick={() => {
                 setAccommodationMode(opt.id);
@@ -3936,7 +3721,6 @@ const QuoteWizardForm: React.FC<
             return (
               <Chip
                 key={m.id}
-                size="md"
                 selected={isChecked}
                 onClick={() => {
                   if (isChecked) {
@@ -4067,8 +3851,8 @@ const QuoteWizardForm: React.FC<
   const dayWords = (n: number) => (n === 1 ? t('{count} day', { count: n }) : t('{count} days', { count: n }));
   // 2.0: who, when, where and who plays; the band's price list does the rest. Everything
   // else keeps its place below, closed, saying what it holds now.
-  const renderOnePage = () => (
-    <div className="flex flex-col gap-6 pb-2" data-testid="quote-one-page">
+  const renderFormRows = () => (
+    <>
       {acceptedNote}
       <FormCard>
         <FormRow label={t('Client')} htmlFor="quote-client-name" cue="type">
@@ -4131,7 +3915,7 @@ const QuoteWizardForm: React.FC<
             )
           )}
           <div className="pt-1 pb-2 empty:hidden">
-            {renderInlineTravelPill(true)}
+            {renderInlineTravelPill()}
             {travelChangedLine}
           </div>
         </FormRow>
@@ -4153,7 +3937,10 @@ const QuoteWizardForm: React.FC<
           </div>
         </FoldCard>
       </FormCard>
-
+    </>
+  );
+  const renderMoreTools = () => (
+    <>
       <section className="flex flex-col gap-3">
         <HomeLabel>{t('More tools')}</HomeLabel>
         <FormCard testId="quote-extras">
@@ -4177,7 +3964,7 @@ const QuoteWizardForm: React.FC<
             {bankDetailsRow}
           </FoldCard>
           <FoldCard bare testId="quote-travel-sound" title={t('Travel, sound and hotel')} summary={<span className="block first-letter:uppercase">{logisticsSummary}</span>}>
-            <div className="pb-4 empty:hidden">{renderTravelOrigin(true)}</div>
+            <div className="pb-4 empty:hidden">{renderTravelOrigin()}</div>
             {renderLogisticsAndCustomItemsControls()}
           </FoldCard>
           <FoldCard
@@ -4219,111 +4006,17 @@ const QuoteWizardForm: React.FC<
         </FormCard>
       </section>
       {hqSettings}
+    </>
+  );
+  const renderOnePage = () => (
+    <div className="flex flex-col gap-6 pb-2" data-testid="quote-one-page">
+      {renderFormRows()}
+      {renderMoreTools()}
 
       {/* Date on hold (178): every member gets a hold card, no toggle. */}
       {!isEditing && holdsDate && (
         <p className="bw-body-sm text-muted-foreground">{t('Members are asked to keep the date free. They see only the day, time and place, not the client or the fee.')}</p>
       )}
-    </div>
-  );
-
-  // ── ACCORDION EDIT VIEW (ALL 5 SECTIONS FOR isEditing === true) ──
-  const renderEditAccordionView = () => (
-    <div className="rounded-[24px] bg-card divide-y divide-border">
-      {/* Client & Occasion */}
-      <FoldCard
-        bare
-        open={Boolean(expandedEditSections.client_event)}
-        onOpenChange={() => toggleEditSection('client_event')}
-        title={t('Client & occasion')}
-        summary={[clientName || t('No client'), eventTypeLabel(eventType), indoorOutdoor === 'indoor' ? t('indoor') : indoorOutdoor === 'outdoor' ? t('outdoor') : indoorOutdoor === 'hybrid' ? t('hybrid') : indoorOutdoor].filter(Boolean).join(' · ')}
-      >
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-wrap gap-2">
-            {EVENT_TYPE_OPTIONS.map(({ value, label }) => (
-              <Chip key={value} tone="accent" selected={eventType === value} onClick={() => pickEventType(value)}>
-                {label}
-              </Chip>
-            ))}
-          </div>
-          {acceptedNote}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <PillField label={t('Client name')} icon={<User className="w-5 h-5" />} value={clientName} onChange={e => setClientName(e.target.value)} />
-            <PillField label={t('Event title')} value={eventName} onChange={e => setEventName(e.target.value)} placeholder={getEffectiveTitle()} />
-            <PillField
-              label={t('Client email')}
-              type="email"
-              icon={<Mail className="w-5 h-5" />}
-              value={clientEmail}
-              onChange={e => setClientEmail(e.target.value)}
-              placeholder="client@example.com"
-            />
-            <PillField
-              label={t('Client phone')}
-              type="tel"
-              icon={<Phone className="w-5 h-5" />}
-              value={clientPhone}
-              onChange={e => setClientPhone(e.target.value)}
-              placeholder={t('Phone with country code')}
-            />
-          </div>
-          {renderMoreDetails()}
-        </div>
-      </FoldCard>
-
-      {/* Date & Venue */}
-      <FoldCard
-        bare
-        open={Boolean(expandedEditSections.date_venue)}
-        onOpenChange={() => toggleEditSection('date_venue')}
-        title={t('Date & venue')}
-        summary={[formattedDateStr, clockRange(eventTimeStart, eventTimeEnd), venueName || t('Venue TBD')].filter(Boolean).join(' · ')}
-      >
-        {renderStep2()}
-      </FoldCard>
-
-      {/* Lineup & Extra Sets */}
-      <FoldCard
-        bare
-        open={Boolean(expandedEditSections.lineup_moments)}
-        onOpenChange={() => toggleEditSection('lineup_moments')}
-        title={t('Lineup & extra sets')}
-        summary={`${
-          bandSize === 1 ? t('{count} musician', { count: bandSize }) : t('{count} musicians', { count: bandSize })
-        } · ${
-          customItems.length === 1 ? t('{count} extra', { count: customItems.length }) : t('{count} extras', { count: customItems.length })
-        } · ${currencySymbol}${(lineupBaseAmount + setsAndExtrasAmount).toLocaleString(intlLocale())}`}
-      >
-        {renderLineupAndExtraSetsSection()}
-      </FoldCard>
-
-      {/* Pricing, Logistics & Billing */}
-      <FoldCard
-        bare
-        open={Boolean(expandedEditSections.pricing_billing)}
-        onOpenChange={() => toggleEditSection('pricing_billing')}
-        title={t('Pricing, logistics & billing')}
-        summary={tax('Net {net} · VAT {rate}% · total {total}', 'Net {net} · Sales tax {rate}% · total {total}', {
-          net: formatQuoteMoney(totals.netAmount, currencySymbol, intlLocale()),
-          rate: vatRate,
-          total: formatQuoteMoney(totals.total, currencySymbol, intlLocale()),
-        })}
-      >
-        {renderBillingControls()}
-        <hr className="border-0 h-px bg-border" />
-        {renderLogisticsAndCustomItemsControls()}
-      </FoldCard>
-
-      {/* Multi-Option Proposal & Terms */}
-      <FoldCard
-        bare
-        open={Boolean(expandedEditSections.terms_notes)}
-        onOpenChange={() => toggleEditSection('terms_notes')}
-        title={t('Proposal options & terms')}
-        summary={proposalSummary}
-      >
-        {renderProposalAndTermsControls()}
-      </FoldCard>
     </div>
   );
 
@@ -4455,10 +4148,11 @@ const QuoteWizardForm: React.FC<
   // the iPhone Duo keep the steps. Same state, totals and save as the steps.
   const composerLayout = useComposerLayout();
   const titleBar = useTitleBelow();
+  // The app's messages show above the total and the buttons.
+  const footRef = useToastClear();
   // Laptop pose: the quote preview covers the wizard, whose form moves to the Deck.
   const laptopPose = useLaptopPose();
   const composerOn = composerLayout.composer && !isEditing;
-  const [quoteSheet, setQuoteSheet] = useState<null | 'production' | 'billing'>(null);
   // Preview & send: the client's PDF, page by page, before the quote goes out.
   const [sendPreviewOpen, setSendPreviewOpen] = useState(false);
   // An option below the extras can't be saved or sent (audit 12-17): the
@@ -4474,6 +4168,12 @@ const QuoteWizardForm: React.FC<
     }
     settleTypedPlace();
     setSendPreviewOpen(true);
+  };
+  /** Preview & send, on every size: with no date to send, it goes to the date and says so. */
+  const askSendPreview = () => {
+    if (eventDate && !datePassed) return openSendPreview();
+    setDateNudge(true);
+    document.querySelector('[data-testid="quote-row-date"]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
   };
   const docClientKey = clientEmail.trim() || clientName.trim();
   const [docLang, setDocLang] = useState<Locale>(() => docLanguageFor(docClientKey));
@@ -4703,8 +4403,7 @@ const QuoteWizardForm: React.FC<
   const requestClose = useCallback(() => requestCloseRef.current(), []);
   const requestEditClose = requestClose;
   useSystemBack(true, () => {
-    if (quoteSheet) setQuoteSheet(null);
-    else requestClose();
+    requestClose();
     return true;
   });
 
@@ -4827,10 +4526,10 @@ const QuoteWizardForm: React.FC<
         )}
 
         <PeekingScrollContainer className="flex-1 px-4 pt-2 pb-6 min-h-0">
-          <div className="max-w-xl mx-auto w-full">{!laptopPose && renderEditAccordionView()}</div>
+          <div className="max-w-xl mx-auto w-full">{!laptopPose && renderOnePage()}</div>
         </PeekingScrollContainer>
 
-        <div className="shrink-0">
+        <div ref={footRef} className="shrink-0">
           {renderLiveEstimateBar()}
           <div className="px-4 pt-4 bg-background" style={footerPadBottom}>
             <div className="max-w-xl mx-auto w-full">{!laptopPose && editActionsWithNotice}</div>
@@ -4843,7 +4542,7 @@ const QuoteWizardForm: React.FC<
             Save & share's left half closed the editor (urgent 12-20). */}
         {renderQuoteDesk(
           <>
-            {renderEditAccordionView()}
+            {renderOnePage()}
             <div className="bw-deck-actions sticky bottom-0 z-[1] mt-auto -mx-4 -mb-3 px-4 py-3 bg-background">
               <div ref={deckActionsRef}>{editActionsWithNotice}</div>
             </div>
@@ -4875,11 +4574,6 @@ const QuoteWizardForm: React.FC<
     const tr = (source: string, vars?: Record<string, string | number>) => translate(docLang, source, vars);
     const docTag = intlLocale(docLang);
     const money = (n: number) => formatQuoteMoney(n, currencySymbol, docTag);
-    const appMoney = (n: number) => formatQuoteMoney(n, currencySymbol, intlLocale());
-    const doneClient = !!clientName.trim();
-    const doneLineup = lineupBaseAmount > 0 || selectedMusicians.length > 0;
-    const doneDate = !!eventDate && !!venueName.trim();
-    const ready = [doneClient, doneLineup, doneDate, true, true].filter(Boolean).length;
     const canSend = !!eventDate && !datePassed;
     const productionAmount = effectiveSoundFee + effectiveLightsFee + effectiveBacklineFee;
     const docDate = eventDate
@@ -4939,127 +4633,6 @@ const QuoteWizardForm: React.FC<
     const vatLabel = taxKnown
       ? quoteTaxLabel(docLang, { vatExempt, reverseCharge, vatRate, currency: quoteCurrency }, bandCountry)
       : quoteTaxNeutralLabel(docLang, { vatExempt, reverseCharge, vatRate });
-
-    const clientCard = (
-      <ComposerCard n={1} title={t('Client & event')} done={doneClient}>
-        {acceptedNote}
-        <div className="flex flex-wrap gap-2" role="group" aria-label={t('Event type')}>
-          {EVENT_TYPE_OPTIONS.map(opt => (
-            <Chip key={opt.value} size="md" selected={eventType === opt.value} title={opt.subtitle} onClick={() => pickEventType(opt.value)}>
-              {opt.label}
-            </Chip>
-          ))}
-        </div>
-        <PillField
-          label={t('Event title')}
-          hideLabel
-          value={eventName}
-          onChange={e => setEventName(e.target.value)}
-          placeholder={getEffectiveTitle()}
-          autoComplete="off"
-        />
-        {/* Side by side only when each field has room for its placeholder (a
-            narrow tablet column stacks them instead of cutting the text). */}
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
-          <PillField
-            label={t('Client name')}
-            hideLabel
-            icon={<User className="w-5 h-5" />}
-            value={clientName}
-            onChange={e => setClientName(e.target.value)}
-            placeholder={t('Client full name')}
-            autoComplete="off"
-            className="min-w-0"
-          />
-          <PillField
-            label={t('Client email')}
-            hideLabel
-            type="email"
-            icon={<Mail className="w-5 h-5" />}
-            value={clientEmail}
-            onChange={e => setClientEmail(e.target.value)}
-            placeholder="client@example.com"
-            className="min-w-0"
-          />
-        </div>
-        <PillField
-          label={t('Client phone')}
-          hideLabel
-          type="tel"
-          icon={<Phone className="w-5 h-5" />}
-          value={clientPhone}
-          onChange={e => setClientPhone(e.target.value)}
-          placeholder={t('Phone with country code')}
-        />
-        {renderMoreDetails()}
-      </ComposerCard>
-    );
-
-    const lineupCard = (
-      <ComposerCard n={2} title={t('Lineup & rate')} done={doneLineup}>
-        {renderLineupAndExtraSetsSection()}
-      </ComposerCard>
-    );
-
-    const dateCard = (
-      <ComposerCard n={3} title={t('Date & venue')} done={doneDate}>
-        {renderStep2()}
-      </ComposerCard>
-    );
-
-    const row = (label: string, value: React.ReactNode) => (
-      <div className="flex items-baseline justify-between gap-3 py-2.5 border-b border-border last:border-b-0 min-w-0">
-        <span className="bw-body-md text-muted-foreground shrink-0 max-w-[60%] [overflow-wrap:break-word]">{label}</span>
-        <span className="bw-label-md text-foreground text-right min-w-0 [overflow-wrap:anywhere]">{value}</span>
-      </div>
-    );
-    const editButton = (key: 'production' | 'billing', label: string) => (
-      <PillButton variant="ghost" size="sm" fullWidth={false} className="px-0" icon={<Edit3 className="w-3.5 h-3.5" />} onClick={() => setQuoteSheet(key)} aria-label={label}>
-        {t('Edit')}
-      </PillButton>
-    );
-
-    const productionCard = (
-      <ComposerCard n={4} title={t('Production & travel')} done trailing={editButton('production', t('Edit production & travel'))}>
-        <div className="flex flex-col">
-          {row(
-            t('Sound & lights'),
-            productionTier === 'none'
-              ? t('Client PA')
-              : `${productionTier === 'pro' ? t('Pro PA') : productionTier === 'custom' ? t('Custom PA') : t('Standard PA')}${productionAmount > 0 ? ` · ${appMoney(productionAmount)}` : ''}`,
-          )}
-          {row(
-            travelDistanceKm ? `${t('Travel')} · ${formatDistance(travelDistanceKm)}` : t('Travel'),
-            travelMode === 'included'
-              ? t('Included')
-              : travelMode === 'separate'
-                ? `${t('Separate fee')} · ${appMoney(effectiveTravelFee)}`
-                : t('By client'),
-          )}
-          {row(t('Accommodation'), accommodationMode === 'separate' ? appMoney(effectiveAccommodationFee) : hotelLine)}
-          {customItems.length > 0 &&
-            row(
-              customItems.length === 1 ? t('{count} custom item', { count: 1 }) : t('{count} custom items', { count: customItems.length }),
-              appMoney(customItemsTotal),
-            )}
-        </div>
-      </ComposerCard>
-    );
-
-    const billingCard = (
-      <ComposerCard n={5} title={t('Billing & terms')} done trailing={editButton('billing', t('Edit billing & terms'))}>
-        <div className="flex flex-col">
-          {row(tax('VAT', 'Sales tax'), vatExempt || reverseCharge ? tax('VAT exempt', 'Sales tax exempt') : noTax ? t('None') : `${vatRate}%`)}
-          {row(t('Deposit'), depositRequired && depositPercentage > 0 ? `${depositPercentage}%` : t('No deposit'))}
-          {row(t('Valid for'), t('{count} days', { count: validityDays }))}
-          {row(
-            t('Cancellation'),
-            cancellationPolicy === 'flexible' ? t('Flexible') : cancellationPolicy === 'strict' ? t('Strict') : t('Moderate'),
-          )}
-          {totals.discountAmount > 0 && row(t('Discount'), `−${appMoney(totals.discountAmount)}`)}
-        </div>
-      </ComposerCard>
-    );
 
     const paper = (
       <article
@@ -5153,8 +4726,7 @@ const QuoteWizardForm: React.FC<
               size="lg"
               icon={<Send className="w-5 h-5" />}
               loading={busy}
-              disabled={!canSend}
-              onClick={openSendPreview}
+              onClick={askSendPreview}
               style={{ backgroundColor: 'var(--accent-gig)', color: 'var(--accent-gig-fg)' }}
             >
               {t('Preview & send')}
@@ -5186,7 +4758,6 @@ const QuoteWizardForm: React.FC<
           subline={[t('Draft'), selectedBand?.name].filter(Boolean).join(' · ')}
           closeLabel={t('Close')}
           onClose={requestClose}
-          ready={{ done: ready, total: 5 }}
           onSaveDraft={() => handleCreate(false)}
           accent="var(--accent-gig)"
           accentFg="var(--accent-gig-fg)"
@@ -5194,55 +4765,20 @@ const QuoteWizardForm: React.FC<
           {draftBanner && <div className="mb-4">{draftBanner}</div>}
           {landscape ? (
             <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.05fr)] gap-4 items-start">
-              <div className="flex flex-col gap-4 min-w-0">
-                {clientCard}
-                {lineupCard}
-              </div>
-              <div className="flex flex-col gap-4 min-w-0">
-                {dateCard}
-                {productionCard}
-                {billingCard}
-              </div>
+              <div className="flex flex-col gap-4 min-w-0">{renderFormRows()}</div>
+              <div className="flex flex-col gap-4 min-w-0">{renderMoreTools()}</div>
               {preview}
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-4 items-start">
-              <div className="flex flex-col gap-4 min-w-0">
-                {clientCard}
-                {lineupCard}
-                {dateCard}
-                {billingCard}
+              <div className="flex flex-col gap-6 min-w-0">
+                {renderFormRows()}
+                {renderMoreTools()}
               </div>
-              <div className="flex flex-col gap-4 min-w-0 sticky top-0">
-                {productionCard}
-                {preview}
-              </div>
+              <div className="min-w-0 sticky top-0">{preview}</div>
             </div>
           )}
         </ComposerShell>
-        <BwSheet
-          open={quoteSheet !== null}
-          onClose={() => setQuoteSheet(null)}
-          title={quoteSheet === 'production' ? t('Production & travel') : t('Billing & terms')}
-          overline={getEffectiveTitle()}
-          tone="light"
-          zIndex={106}
-          footer={
-            <PillButton variant="primary" size="lg" onClick={() => setQuoteSheet(null)}>
-              {t('Done')}
-            </PillButton>
-          }
-        >
-          <div className="flex flex-col gap-5">
-            {quoteSheet === 'production' && renderLogisticsAndCustomItemsControls()}
-            {quoteSheet === 'billing' && (
-              <>
-                {renderBillingControls()}
-                {renderProposalAndTermsControls()}
-              </>
-            )}
-          </div>
-        </BwSheet>
         {quoteDesk}
         {pricingMissingBanner}
         {pendingOverlay('screen')}
@@ -5275,11 +4811,7 @@ const QuoteWizardForm: React.FC<
           className="min-w-0"
           icon={<Send className="w-[18px] h-[18px]" />}
           loading={busy}
-          onClick={() => {
-            if (eventDate && !datePassed) return openSendPreview();
-            setDateNudge(true);
-            document.querySelector('[data-testid="quote-row-date"]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-          }}
+          onClick={askSendPreview}
         >
           {t('Preview & send')}
         </PillButton>
@@ -5334,7 +4866,7 @@ const QuoteWizardForm: React.FC<
       </PeekingScrollContainer>
 
       {/* Footer: the total, always in sight, and the one main action. */}
-      <div className="shrink-0 bg-background">
+      <div ref={footRef} className="shrink-0 bg-background">
         {renderLiveEstimateBar()}
         <div className="px-4 pt-3" style={footerPadBottom}>
           <div className="max-w-xl mx-auto w-full">{!laptopPose && stepActionsWithNotice}</div>
