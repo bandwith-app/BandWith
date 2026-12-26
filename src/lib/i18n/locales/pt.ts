@@ -975,6 +975,8 @@ const dict: Dictionary = {
   "Company": "Empresa",
   "Contact": "Contato",
   "CLIENT": "CLIENTE",
+  "No fee set": "Nenhum cachê definido",
+  "Set the fee": "Definir o cachê",
   "Edit fee": "Editar cachê",
   "Edit title, date & times": "Editar título, data e horários",
   "Edit date & times": "Editar data e horários",

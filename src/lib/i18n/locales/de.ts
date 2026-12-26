@@ -975,6 +975,8 @@ const dict: Dictionary = {
   "Company": "Firma",
   "Contact": "Kontakt",
   "CLIENT": "KUNDE",
+  "No fee set": "Keine Gage eingetragen",
+  "Set the fee": "Gage eintragen",
   "Edit fee": "Gage bearbeiten",
   "Edit title, date & times": "Titel, Datum und Zeiten bearbeiten",
   "Edit date & times": "Datum und Zeiten bearbeiten",

@@ -69,6 +69,7 @@ import { ShareGigSheet } from '@/app/components/event/ShareGigSheet';
 import { usePublicGig } from '@/app/components/event/usePublicGig';
 import { canShareGig, isShareableGig, publicGigSource } from '@/lib/publicGig';
 import { haptic } from '@/lib/haptics';
+import { feeState } from '@/lib/feeSet';
 import { useT, dateName, intlLocale, getLocale } from '@/lib/i18n';
 import { QuoteShareModal } from '@/app/components/quotes/QuoteShareModal';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
@@ -2228,8 +2229,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const feeTbd = event.paymentStatus === 'tbd';
   // My fee never loaded: neither "$0" nor "to be discussed".
   const myFeeNotRead = !isAdmin && !feeTbd && myResolvedFee == null && !!dbMembers?.find((m) => m.userId === currentUserId)?.feeNotRead;
+  // Never typed (0 in the data): said in words, not "$0" beside a loss as big as the payouts (Dec 26).
+  const feeSet = feeState(isAdmin ? event.price : myResolvedFee, event.paymentStatus) === 'set';
+  const noFeeSet = !feeTbd && !feeSet && (isAdmin || myResolvedFee != null);
   const feeExactValue = feeTbd
     ? 'TBD'
+    : noFeeSet
+    ? t('No fee set')
     : isAdmin
     ? formatCurrencyExact(event.price)
     : myResolvedFee != null
@@ -3060,9 +3066,13 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 </span>
               )}
               {feeTbd && <span className="bw-label-sm text-muted-foreground pt-0.5">{t('To be discussed')}</span>}
-              {canEditOverview && lineupReady && (
+              {canEditOverview && lineupReady && (noFeeSet ? (
+                <PillButton variant="outline" size="sm" fullWidth={false} type="button" icon={<Pencil className="w-4 h-4" />} onClick={() => openEdit('fee')}>
+                  {t('Set the fee')}
+                </PillButton>
+              ) : (
                 <IconButton label={t('Edit fee')} size="sm" icon={<Pencil />} onClick={() => openEdit('fee')} />
-              )}
+              ))}
             </div>
             {offQuote && agreed && (
               <span className="flex items-start gap-1.5 bw-body-sm text-foreground -mt-2" data-testid="fee-card-off-quote">
@@ -3087,7 +3097,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     value={`−${formatMoneyCents(expenseTotal)}`}
                   />
                 )}
-                {(activeMembers.length > 0 || expenseTotal > 0) && bandFund !== 0 && !fundNotRead && (
+                {feeSet && (activeMembers.length > 0 || expenseTotal > 0) && bandFund !== 0 && !fundNotRead && (
                   <KeyValueRow
                     label={bandFund < 0 ? t('Band fund · loss') : t('Band fund')}
                     value={bandFund < 0 ? `−${formatMoneyCents(-bandFund)}` : formatMoneyCents(bandFund)}
