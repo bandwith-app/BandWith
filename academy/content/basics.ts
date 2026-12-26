@@ -66,13 +66,13 @@ const basics: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open the email from BandWith and find the 6-digit code.",
-            "Back in the app, type it in **Confirmation code**. The sixth digit checks it on its own (or tap **Verify**), and the app goes on with your new account.",
+            "Tap **Open mail** to go to your inbox (it shows when the app knows where your mail is), open the email from BandWith and copy the 6-digit code.",
+            "Back in the app, tap **Paste code**: it is checked at once, and the app goes on with your new account. You can type it in **Confirmation code** instead.",
             "Used the link in the email instead? If the app is still on **Check your email**, tap **I’ve confirmed it: sign in**.",
             "No email? Look in your spam folder, then tap **Send a new code**. The button changes to **New code sent**, and the code sent before stops working.",
           ],
         },
-        { type: "p", text: "Closed the app before typing the code? Sign in with your email and password as usual: the app asks for the code there, and **Send a new code** works straight away." },
+        { type: "p", text: "The app closed while you were in your mail? Open it again within the hour: **Check your email** is as you left it. Later than that, sign in with your email and password as usual: the app asks for the code there, and **Send a new code** works straight away." },
         { type: "note", tone: "tip", text: "The email also has a link that confirms your address. Open it on the device where you signed up: a link opened on another device can't finish the sign-up there." },
       ],
     },

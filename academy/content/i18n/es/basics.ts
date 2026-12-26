@@ -58,13 +58,13 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre el email de BandWith y busca el código de 6 dígitos.",
-            "Vuelve a la app y escríbelo en **Código de confirmación**. Con el sexto dígito se comprueba solo (o toca **Verificar**) y la app sigue con tu cuenta nueva.",
+            "Toca **Abrir el correo** para ir a tu bandeja de entrada (aparece cuando la app sabe dónde está tu correo), abre el email de BandWith y copia el código de 6 dígitos.",
+            "Vuelve a la app y toca **Pegar código**: se comprueba al momento y la app sigue con tu cuenta nueva. También puedes escribirlo en **Código de confirmación**.",
             "¿Has usado el enlace del email? Si la app sigue en **Revisa tu email**, toca **Ya lo confirmé: iniciar sesión**.",
             "¿No te ha llegado? Mira en la carpeta de spam y toca **Enviar un código nuevo**. El botón cambia a **Código nuevo enviado** y el código anterior deja de funcionar.",
           ],
         },
-        { type: "p", text: "¿Cerraste la app antes de escribir el código? Entra con tu email y contraseña como siempre: la app te pide el código allí, y **Enviar un código nuevo** funciona al instante." },
+        { type: "p", text: "¿La app se cerró mientras mirabas el correo? Ábrela otra vez antes de una hora: **Revisa tu email** está como la dejaste. Más tarde, entra con tu email y contraseña como siempre: la app te pide el código allí, y **Enviar un código nuevo** funciona al instante." },
         { type: "note", tone: "tip", text: "El email también trae un enlace que confirma tu dirección. Ábrelo en el dispositivo donde te registraste: un enlace abierto en otro dispositivo no puede terminar el registro allí." },
       ],
     },

@@ -59,13 +59,13 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre l’e-mail de BandWith et repère le code à 6 chiffres.",
-            "Reviens dans l’app et saisis-le dans **Code de confirmation**. Au sixième chiffre, la vérification se lance toute seule (ou touche **Vérifier**) et l’app continue avec ton nouveau compte.",
+            "Touche **Ouvrir mes e-mails** pour aller dans ta boîte de réception (le bouton s’affiche quand l’app sait où est ta messagerie), ouvre l’e-mail de BandWith et copie le code à 6 chiffres.",
+            "Reviens dans l’app et touche **Coller le code** : il est vérifié tout de suite et l’app continue avec ton nouveau compte. Tu peux aussi le saisir dans **Code de confirmation**.",
             "Tu as utilisé le lien de l’e-mail ? Si l’app reste sur **Consulte tes e-mails**, touche **C’est confirmé : se connecter**.",
             "Pas d’e-mail ? Regarde dans tes spams, puis touche **Envoyer un nouveau code**. Le bouton devient **Nouveau code envoyé** et le code précédent ne fonctionne plus.",
           ],
         },
-        { type: "p", text: "Tu as fermé l’app avant de saisir le code ? Connecte-toi avec ton e-mail et ton mot de passe comme d’habitude : l’app te demande le code là, et **Envoyer un nouveau code** fonctionne tout de suite." },
+        { type: "p", text: "L’app s’est fermée pendant que tu étais dans ta messagerie ? Rouvre-la dans l’heure : **Consulte tes e-mails** est comme tu l’avais laissée. Plus tard, connecte-toi avec ton e-mail et ton mot de passe comme d’habitude : l’app te demande le code là, et **Envoyer un nouveau code** fonctionne tout de suite." },
         { type: "note", tone: "tip", text: "L’e-mail contient aussi un lien qui confirme ton adresse. Ouvre-le sur l’appareil où tu t’es inscrit : un lien ouvert sur un autre appareil ne peut pas y terminer l’inscription." },
       ],
     },

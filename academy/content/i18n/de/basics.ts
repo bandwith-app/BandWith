@@ -59,13 +59,13 @@ const basics: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne die E-Mail von BandWith und such den 6-stelligen Code.",
-            "Geh zurück in die App und gib ihn bei **Bestätigungscode** ein. Mit der sechsten Ziffer wird er von selbst geprüft (oder tippe auf **Bestätigen**), und die App macht mit deinem neuen Konto weiter.",
+            "Tippe auf **Mail öffnen**, um in dein Postfach zu kommen (der Button erscheint, wenn die App weiß, wo deine Mails sind), öffne die E-Mail von BandWith und kopiere den 6-stelligen Code.",
+            "Geh zurück in die App und tippe auf **Code einfügen**: Er wird sofort geprüft, und die App macht mit deinem neuen Konto weiter. Du kannst ihn auch bei **Bestätigungscode** eintippen.",
             "Hast du stattdessen den Link in der E-Mail benutzt? Steht die App noch auf **Sieh in dein Postfach**, tippe auf **Bestätigt: anmelden**.",
             "Keine E-Mail da? Schau im Spam-Ordner nach und tippe dann auf **Neuen Code senden**. Der Button wechselt zu **Neuer Code gesendet**, und der vorherige Code gilt nicht mehr.",
           ],
         },
-        { type: "p", text: "Die App geschlossen, bevor du den Code eingegeben hast? Melde dich wie gewohnt mit E-Mail und Passwort an: Die App fragt dort nach dem Code, und **Neuen Code senden** funktioniert sofort." },
+        { type: "p", text: "Die App wurde geschlossen, während du im Postfach warst? Öffne sie innerhalb einer Stunde wieder: **Sieh in dein Postfach** ist so, wie du es verlassen hast. Später meldest du dich wie gewohnt mit E-Mail und Passwort an: Die App fragt dort nach dem Code, und **Neuen Code senden** funktioniert sofort." },
         { type: "note", tone: "tip", text: "Die E-Mail enthält auch einen Link, der deine Adresse bestätigt. Öffne ihn auf dem Gerät, auf dem du dich registriert hast: Auf einem anderen Gerät lässt sich die Registrierung damit nicht abschließen." },
       ],
     },
