@@ -99,7 +99,7 @@
     <li>Personal gigs on the date of a band gig or rehearsal: <b class="ui">SCHEDULE CONFLICT</b>, with a button to tell that band’s admin (<a data-ref="personal-gigs">personal gigs</a>).</li>
   </ul>
   <aside class="note privacy">Personal gigs are private: bands only see that the person is busy, never the title, venue or fee.</aside>
-  <div class="devnote" data-devices="tablet">In the composer the month sits right in the <b class="ui">Date &amp; time</b> card, with the same counts under it.</div>
+  <div class="devnote" data-devices="tablet">In the composer the month is open in the <b class="ui">Date</b> row until you pick a day, with the same counts on it.</div>
   <div class="devnote" data-devices="duoLaptop">The Planner shows the month’s <b class="ui">Free weekends</b> on the top half (<a data-ref="calendar-on-tablet-and-duo">the calendar on iPad and Duo</a>).</div>
 
   <h2>Creating and managing a gig</h2>
@@ -131,10 +131,10 @@
     <li>The gig is saved as confirmed and appears on the calendar of the whole lineup.</li>
     <li>If the admin is on the lineup, they are confirmed; everyone else is pending and gets an invitation showing only their own fee (<a data-ref="gig-notifications">notifications</a>). The admin gets an inbox note: the gig is waiting for the others to confirm.</li>
     <li>If the save fails, the page stays open with what was typed, and the gig is kept in the drafts too.</li>
-    <li>With no connection the gig is saved on the device: <b class="ui">Saved offline • Will sync when connected</b>.</li>
+    <li>With no connection the gig is saved on the device: <b class="ui">Saved offline · Will sync when connected</b>.</li>
   </ul>
   <aside class="note tip">Closing it after typing something asks <b class="ui">Save this gig as a draft?</b> (<a data-ref="gig-drafts">drafts</a>).</aside>
-  <div class="devnote" data-devices="tablet">A new gig opens as a one-screen composer with a live preview instead of the one page (<a data-ref="create-a-gig-on-ipad">gigs on iPad</a>).</div>
+  <div class="devnote" data-devices="tablet">A new gig is one screen: the same rows as on a phone, in columns, with a live preview beside them (<a data-ref="create-a-gig-on-ipad">gigs on iPad</a>).</div>
   <div class="devnote" data-devices="duoBook,duoLand">The left page shows the gig as the band will see it, filling in as you type.</div>
   <div class="devnote" data-devices="duoClosed">Back closes the new gig: it sits in the rail, under the clock.</div>
   <div class="devnote" data-devices="android">The back gesture closes the open song picker first, then offers to save a draft.</div>
@@ -152,7 +152,7 @@
   </ul>
   <p class="steps-title">Band money</p>
   <ul>
-    <li><b class="ui">Extra band fee / services</b>: what the band charges on top of the fees; chips such as <b class="ui">+ Sound (€300)</b> add the active services from the pricing settings.</li>
+    <li><b class="ui">Extra band fee / services</b>: what the band charges on top of the fees; chips such as <b class="ui">+ Sound ($300)</b> add the active services from the pricing settings.</li>
     <li>Band fee = musicians’ fees + extra; whatever is not paid out to musicians is the <b class="ui">Band fund</b>.</li>
     <li><b class="ui">Fee to be discussed (TBD)</b>: the date is confirmed now, the money later. The fields hide, every fee is saved as 0, invitations say the fee is to be discussed and the gig shows <b class="ui">To be discussed</b>.</li>
   </ul>
@@ -163,10 +163,10 @@
   <ul>
     <li><b class="ui">Start time</b> and <b class="ui">End time</b> frame the show; an end earlier than the start means it runs past midnight (9 PM–2 AM is one gig that ends the next morning).</li>
     <li>A gig stays upcoming until its day is over, or, past midnight, until the show really ends: on Home, in the Calendar list and on its own page. The past events archive goes by the date.</li>
-    <li><b class="ui">Load-in (optional)</b> and <b class="ui">Soundcheck (optional)</b> are call times: they appear as <b class="ui">LOAD IN</b> and <b class="ui">SOUNDCHECK</b> on the gig, on the member’s Home card and in Live. Nothing is invented: a time nobody set reads <b class="ui">TBD</b>.</li>
+    <li><b class="ui">Load-in (optional)</b> and <b class="ui">Soundcheck (optional)</b> are call times: they appear as <b class="ui">Load-in</b> and <b class="ui">Soundcheck</b> on the gig, on the member’s Home card and in Live. Nothing is invented: a time nobody set reads <b class="ui">TBD</b>.</li>
     <li><b class="ui">Venue / location</b>: pick a suggestion, with one tap even with the keyboard up. A named place fills in the venue and its street; a plain address becomes the venue itself. City, region, ZIP code and country are filled in too.</li>
     <li>The search finds venues by name (a club, a hotel, a restaurant) as well as addresses, through Google Maps: picking one fills in its address and its position on the map. Places near the last venue you picked come first. When Google can't be reached, the search uses OpenStreetMap, which finds mostly addresses. The list's header says which one answered: <b class="ui">Google Maps</b> or <b class="ui">OpenStreetMap</b>.</li>
-    <li>On the gig, the venue name (or <b class="ui">MAP</b>) opens the maps app; <b class="ui">Logistics &amp; notes</b> has <b class="ui">Copy</b> for the full address and <b class="ui">Maps</b>.</li>
+    <li>On the gig, the venue name (or <b class="ui">MAP</b>) opens the maps app; <b class="ui">Notes</b> has <b class="ui">Copy</b> for the full address and <b class="ui">Maps</b>.</li>
     <li>Leave the venue empty or <b class="ui">TBD</b> when it isn’t known: the card warns <b class="ui">Missing venue</b>.</li>
     <li>For a gig in the next seven days with a city, the new gig shows <b class="ui">Forecast: {temp}° {sky}</b> and the sunset time; the gig’s header shows the weather until the day has passed.</li>
     <li><b class="ui">Setting</b>: <b class="ui">Indoor</b> or <b class="ui">Outdoor</b>; editing keeps the saved value (also <b class="ui">HYBRID</b>, from quotes) unless you change it.</li>
@@ -179,21 +179,19 @@
   </div>
 
   <h3 id="art-create-a-gig-on-ipad" data-roles="admin">Create a gig on iPad</h3>
-  <p>On a tablet (or another wide window without the dual-screen rail) <b class="ui">New gig</b> opens the composer: the same fields and the same gig as on a phone. Once created, the gig is changed right on its page (<a data-ref="edit-a-gig">edit a gig</a>).</p>
-  <figure class="shot" data-shot="ipad-gig-composer" data-device="tablet"><figcaption>The iPad composer: numbered cards on the left, the live preview on the right.</figcaption></figure>
+  <p>On a tablet or a computer, <b class="ui">New gig</b> opens the composer. It has the same fields as on a phone and saves the same gig. A gig is changed afterwards right on its page (<a data-ref="edit-a-gig">edit a gig</a>).</p>
+  <figure class="shot" data-shot="ipad-gig-composer" data-device="tablet"><figcaption>The tablet composer: the gig’s rows, what to add only if you need it, and the live preview on the right.</figcaption></figure>
   <ol class="steps">
     <li><b class="ui">Create</b> → <b class="ui">New gig</b>.</li>
-    <li><b class="ui">1 Event</b>: type, title, client.</li>
-    <li>Under <b class="ui">What does this gig need?</b>, turn off <b class="ui">Rider &amp; stage</b> or <b class="ui">Contract</b> if this gig goes without. What you turn off is listed above <b class="ui">Create gig</b>, and the next gig starts the same way.</li>
-    <li><b class="ui">2 Date &amp; time</b>: a day in the month, <b class="ui">Start time</b> and <b class="ui">End time</b>; under the month, how many members are free.</li>
-    <li><b class="ui">3 Venue</b>: the venue search.</li>
-    <li><b class="ui">4 Lineup</b>: a preset or ticked musicians, with their fees to check.</li>
-    <li><b class="ui">5 Fee</b>: <b class="ui">Fixed</b> or <b class="ui">TBD</b>; it shows <b class="ui">Musicians {amount}</b> and <b class="ui">Band {amount}</b>.</li>
-    <li>Extras from the buttons under the cards: <b class="ui">Setlist</b>, <b class="ui">Rider &amp; stage</b>, <b class="ui">Logistics</b> (call times, setting, guests, duration), <b class="ui">To-dos</b>; each opens a sheet that closes with <b class="ui">Done</b>.</li>
-    <li>Check the <b class="ui">Live preview</b> (<b class="ui">As the band sees it</b>) and the checklist under it.</li>
+    <li><b class="ui">Date</b>: tap a day in the month. The number on each day says how many members are free. Then set <b class="ui">Starts</b> and <b class="ui">Ends</b>.</li>
+    <li><b class="ui">Place</b>: search it, or tap one of the places your band played lately. <b class="ui">TBD</b> if you don’t know it yet.</li>
+    <li><b class="ui">Name</b> can stay empty: the app writes one from the client, the kind of gig or the place.</li>
+    <li>Tap <b class="ui">Who plays</b> to change the lineup and check the fees (<a data-ref="gig-lineup-and-fees">lineup and fees</a>).</li>
+    <li>Under <b class="ui">Add only if you need it</b>, tap what this gig needs: <b class="ui">Client</b>, <b class="ui">Kind of gig</b>, <b class="ui">Load-in and soundcheck</b>, <b class="ui">Setlist</b>, <b class="ui">Rider &amp; stage</b>, <b class="ui">To-dos &amp; band notes</b> or <b class="ui">What this gig needs</b>. <b class="ui">Rider &amp; stage</b> opens a sheet; tap <b class="ui">Done</b> to close it.</li>
+    <li>Check the <b class="ui">Live preview</b> (<b class="ui">As the band sees it</b>) and the line under it, which says what is still missing.</li>
     <li><b class="ui">Create gig</b>, or <b class="ui">Save draft</b> to finish later.</li>
   </ol>
-  <p><b class="ui">Create gig</b> needs a type and a date. In landscape the cards and the preview sit side by side.</p>
+  <p><b class="ui">Create gig</b> only needs a date. In landscape the rows, what you add and the preview are three columns; in portrait the preview is beside the rows.</p>
   <aside class="note tip">With <b class="ui">Rider &amp; stage</b> the stage plot and the rider are prepared before the gig exists, and saved with it when you create it (<a data-ref="rider-and-stage">rider and stage plot</a>).</aside>
 
   <h3 id="art-gig-drafts" data-roles="admin">Save and continue a gig draft</h3>
@@ -216,7 +214,7 @@
   <h3 id="art-gig-residency" data-roles="admin,member">Set up a residency</h3>
   <p>A residency is a run of gigs at the same venue on the same days (every Friday and Saturday at the Blue Note, December 19 to March 28). Every night is a real gig with its own lineup, setlist and payment.</p>
   <ol class="steps">
-    <li>In a new gig, tap <b class="ui">Repeats every week</b>; on a tablet or a computer, <b class="ui">Residency</b> (next to <b class="ui">One night</b>) at the top. Both open <b class="ui">New residency</b>.</li>
+    <li>In a new gig, tap <b class="ui">Repeats every week</b>: it opens <b class="ui">New residency</b>.</li>
     <li><b class="ui">Venue</b>, the days, start and end time; <b class="ui">From</b> starts today; then <b class="ui">A last date</b> or <b class="ui">A number of nights</b> (at most 104).</li>
     <li>Under <b class="ui">What does this gig need?</b>, turn off <b class="ui">Rider &amp; stage</b> or <b class="ui">Contract</b> if the nights go without. It counts for every night, and for the ones you add later with <b class="ui">Extend</b>.</li>
     <li>Lineup (it starts as the band’s usual one, as for a new gig) and fee per night; admins can set what the venue pays per night. A live summary counts the nights; one tap creates them all.</li>
@@ -652,7 +650,7 @@
   <h3 id="art-answer-a-gig-invitation" data-roles="member,admin">Answer a gig invitation</h3>
   <p>Anyone added to a gig gets a <b class="ui">Gig invitation</b> and answers on Home, in the inbox or on the gig itself: it is the same answer everywhere.</p>
   <ul>
-    <li>In one tap: on Home, under <b class="ui">Your turn</b>, or in the inbox (the bell), under <b class="ui">Needs your answer</b>, tap <b class="ui">I'm in</b> or <b class="ui">I can't</b> right on the gig’s row. The answer shows in its place, with <b class="ui">Undo</b> and <b class="ui">Add a note</b> for the admins.</li>
+    <li>In one tap: on Home or in the inbox (the bell), under <b class="ui">Your turn</b>, tap <b class="ui">I'm in</b> or <b class="ui">I can't</b> right on the gig’s row. The answer shows in its place, with <b class="ui">Undo</b> and <b class="ui">Add a note</b> for the admins.</li>
     <li>Looking first: tap the row to open the gig, with <b class="ui">Your fee</b>, who else plays and the setlist, then answer in the bar at the bottom, <b class="ui">Are you in?</b>, with <b class="ui">I'm in</b> or <b class="ui">I can't</b>. If something of yours is on the same day, the bar says so.</li>
     <li>With no connection, the answer and the note stay on the device and are sent when you are back online.</li>
   </ul>

@@ -99,7 +99,7 @@
     <li>Gig personali nella data di un gig o di una prova della band: <b class="ui">SCHEDULE CONFLICT</b>, con un pulsante per avvisare l'admin di quella band (<a data-ref="personal-gigs">gig personali</a>).</li>
   </ul>
   <aside class="note privacy">I gig personali sono privati: le band vedono solo che la persona è occupata, mai titolo, locale o compenso.</aside>
-  <div class="devnote" data-devices="tablet">Nel composer il mese è direttamente nella scheda <b class="ui">Date &amp; time</b>, con gli stessi conteggi sotto.</div>
+  <div class="devnote" data-devices="tablet">Nel composer il mese resta aperto nella riga <b class="ui">Date</b> finché non si sceglie un giorno, con gli stessi conteggi sui giorni.</div>
   <div class="devnote" data-devices="duoLaptop">Il Planner mostra i <b class="ui">Free weekends</b> del mese nella metà superiore (<a data-ref="calendar-on-tablet-and-duo">calendario su iPad e Duo</a>).</div>
 
   <h2>Creare e gestire un gig</h2>
@@ -131,10 +131,10 @@
     <li>Il gig è salvato come confermato e compare nel calendario di tutta la formazione.</li>
     <li>Se l'admin è in formazione, risulta confermato; gli altri sono in attesa e ricevono un invito con il solo proprio compenso (<a data-ref="gig-notifications">notifiche</a>). L'admin riceve in inbox una nota: il gig attende le conferme.</li>
     <li>Se il salvataggio fallisce, la pagina resta aperta con i dati e il gig finisce anche tra le bozze.</li>
-    <li>Senza connessione il gig è salvato sul dispositivo: <b class="ui">Saved offline • Will sync when connected</b>.</li>
+    <li>Senza connessione il gig è salvato sul dispositivo: <b class="ui">Saved offline · Will sync when connected</b>.</li>
   </ul>
   <aside class="note tip">Chiudendo dopo aver scritto qualcosa compare <b class="ui">Save this gig as a draft?</b> (<a data-ref="gig-drafts">bozze</a>).</aside>
-  <div class="devnote" data-devices="tablet">Un nuovo gig si apre come composer a schermata unica con anteprima dal vivo, al posto della pagina unica (<a data-ref="create-a-gig-on-ipad">gig su iPad</a>).</div>
+  <div class="devnote" data-devices="tablet">Un nuovo gig è una sola schermata: le stesse righe del telefono, in colonne, con l’anteprima dal vivo accanto (<a data-ref="create-a-gig-on-ipad">gig su iPad</a>).</div>
   <div class="devnote" data-devices="duoBook,duoLand">La pagina sinistra mostra il gig come lo vedrà la band, aggiornato mentre si scrive.</div>
   <div class="devnote" data-devices="duoClosed">Indietro chiude il nuovo gig: è nella barra laterale, sotto l'orologio.</div>
   <div class="devnote" data-devices="android">Il gesto Indietro chiude prima il selettore brani aperto, poi propone di salvare la bozza.</div>
@@ -152,7 +152,7 @@
   </ul>
   <p class="steps-title">Soldi della band</p>
   <ul>
-    <li><b class="ui">Extra band fee / services</b>: quanto la band chiede oltre ai compensi; chip come <b class="ui">+ Sound (€300)</b> aggiungono i servizi attivi delle impostazioni prezzi.</li>
+    <li><b class="ui">Extra band fee / services</b>: quanto la band chiede oltre ai compensi; chip come <b class="ui">+ Sound ($300)</b> aggiungono i servizi attivi delle impostazioni prezzi.</li>
     <li>Compenso della band = compensi dei musicisti + extra; ciò che non va ai musicisti è il <b class="ui">Band fund</b>.</li>
     <li><b class="ui">Fee to be discussed (TBD)</b>: data confermata ora, soldi dopo. I campi si nascondono, ogni compenso è salvato a 0, gli inviti indicano compenso da definire e il gig mostra <b class="ui">To be discussed</b>.</li>
   </ul>
@@ -163,10 +163,10 @@
   <ul>
     <li><b class="ui">Start time</b> ed <b class="ui">End time</b> delimitano lo spettacolo; una fine precedente all'inizio significa che si supera la mezzanotte (21:00–02:00 è un solo gig che finisce la mattina dopo).</li>
     <li>Un gig resta in arrivo fino a fine giornata o, oltre la mezzanotte, fino alla fine reale dello spettacolo: nella Home, nell'elenco del Calendar e nella sua pagina. L'archivio degli eventi passati segue la data.</li>
-    <li><b class="ui">Load-in (optional)</b> e <b class="ui">Soundcheck (optional)</b> sono convocazioni: appaiono come <b class="ui">LOAD IN</b> e <b class="ui">SOUNDCHECK</b> nel gig, nella scheda Home del membro e in Live. Nulla viene inventato: un orario non impostato è <b class="ui">TBD</b>.</li>
+    <li><b class="ui">Load-in (optional)</b> e <b class="ui">Soundcheck (optional)</b> sono convocazioni: appaiono come <b class="ui">Load-in</b> e <b class="ui">Soundcheck</b> nel gig, nella scheda Home del membro e in Live. Nulla viene inventato: un orario non impostato è <b class="ui">TBD</b>.</li>
     <li><b class="ui">Venue / location</b>: si sceglie un suggerimento, con un solo tocco anche a tastiera aperta. Un luogo con nome compila locale e via; un indirizzo semplice diventa il locale. Si compilano anche città, regione, CAP e paese.</li>
     <li>La ricerca trova i locali per nome (un club, un hotel, un ristorante) oltre agli indirizzi, tramite Google Maps: scegliendone uno si compilano l'indirizzo e la posizione sulla mappa. I luoghi vicini all'ultimo locale scelto vengono per primi. Quando Google non è raggiungibile, la ricerca usa OpenStreetMap, che trova soprattutto indirizzi. L'intestazione dell'elenco dice chi ha risposto: <b class="ui">Google Maps</b> o <b class="ui">OpenStreetMap</b>.</li>
-    <li>Nel gig il nome del locale (o <b class="ui">MAP</b>) apre l'app mappe; <b class="ui">Logistics &amp; notes</b> offre <b class="ui">Copy</b> per l'indirizzo completo e <b class="ui">Maps</b>.</li>
+    <li>Nel gig il nome del locale (o <b class="ui">MAP</b>) apre l'app mappe; <b class="ui">Notes</b> offre <b class="ui">Copy</b> per l'indirizzo completo e <b class="ui">Maps</b>.</li>
     <li>Locale vuoto o <b class="ui">TBD</b> se non è noto: la scheda avvisa <b class="ui">Missing venue</b>.</li>
     <li>Per un gig nei prossimi sette giorni con città, il nuovo gig mostra <b class="ui">Forecast: {temp}° {sky}</b> e l'ora del tramonto; l'intestazione del gig mostra il meteo fino a quando il giorno è passato.</li>
     <li><b class="ui">Setting</b>: <b class="ui">Indoor</b> o <b class="ui">Outdoor</b>; in modifica resta il valore salvato (anche <b class="ui">HYBRID</b>, dai preventivi) se non lo si cambia.</li>
@@ -179,22 +179,20 @@
   </div>
 
   <h3 id="art-create-a-gig-on-ipad" data-roles="admin">Creare un gig su iPad</h3>
-  <p>Su un tablet (o un'altra finestra ampia senza la barra laterale dual screen) <b class="ui">New gig</b> apre il composer: stessi campi e stesso gig del telefono. Dopo la creazione il gig si modifica direttamente dalla sua pagina (<a data-ref="edit-a-gig">modificare un gig</a>).</p>
-  <figure class="shot" data-shot="ipad-gig-composer" data-device="tablet"><figcaption>Il composer per iPad: schede numerate a sinistra, anteprima dal vivo a destra.</figcaption></figure>
+  <p>Su un tablet o un computer, <b class="ui">New gig</b> apre il composer: stessi campi del telefono, stesso gig salvato. Dopo la creazione il gig si modifica direttamente dalla sua pagina (<a data-ref="edit-a-gig">modificare un gig</a>).</p>
+  <figure class="shot" data-shot="ipad-gig-composer" data-device="tablet"><figcaption>Il composer su tablet: le righe del gig, quello che si aggiunge solo se serve e l’anteprima dal vivo a destra.</figcaption></figure>
   <ol class="steps">
     <li><b class="ui">Create</b> → <b class="ui">New gig</b>.</li>
-    <li><b class="ui">1 Event</b>: tipo, titolo, cliente.</li>
-    <li>In <b class="ui">What does this gig need?</b>, si spegne <b class="ui">Rider &amp; stage</b> o <b class="ui">Contract</b> se per questo gig non servono. Quello che si spegne è scritto sopra <b class="ui">Create gig</b>, e il gig dopo parte allo stesso modo.</li>
-    <li><b class="ui">2 Date &amp; time</b>: un giorno del mese, <b class="ui">Start time</b> ed <b class="ui">End time</b>; sotto il mese, il numero di membri liberi.</li>
-    <li><b class="ui">3 Venue</b>: ricerca del locale.</li>
-    <li><b class="ui">4 Lineup</b>: formazione predefinita o spunta dei musicisti, con verifica dei compensi.</li>
-    <li><b class="ui">5 Fee</b>: <b class="ui">Fixed</b> o <b class="ui">TBD</b>; mostra <b class="ui">Musicians {amount}</b> e <b class="ui">Band {amount}</b>.</li>
-    <li>Extra dai pulsanti sotto le schede: <b class="ui">Setlist</b>, <b class="ui">Rider &amp; stage</b>, <b class="ui">Logistics</b> (convocazioni, setting, ospiti, durata), <b class="ui">To-dos</b>; ognuno apre un pannello che si chiude con <b class="ui">Done</b>.</li>
-    <li>Controllare la <b class="ui">Live preview</b> (<b class="ui">As the band sees it</b>) e la checklist sotto.</li>
+    <li><b class="ui">Date</b>: toccare un giorno del mese. Il numero su ogni giorno dice quanti membri sono liberi. Poi impostare <b class="ui">Starts</b> ed <b class="ui">Ends</b>.</li>
+    <li><b class="ui">Place</b>: cercarlo, o toccare uno dei posti dove la band ha suonato di recente. <b class="ui">TBD</b> se non si conosce ancora.</li>
+    <li><b class="ui">Name</b> può restare vuoto: l’app lo scrive da sola con il cliente, il tipo di gig o il posto.</li>
+    <li>Toccare <b class="ui">Who plays</b> per cambiare la formazione e controllare i compensi (<a data-ref="gig-lineup-and-fees">formazione e compensi</a>).</li>
+    <li>Sotto <b class="ui">Add only if you need it</b>, toccare quello che serve a questo gig: <b class="ui">Client</b>, <b class="ui">Kind of gig</b>, <b class="ui">Load-in and soundcheck</b>, <b class="ui">Setlist</b>, <b class="ui">Rider &amp; stage</b>, <b class="ui">To-dos &amp; band notes</b> o <b class="ui">What this gig needs</b>. <b class="ui">Rider &amp; stage</b> apre un pannello che si chiude con <b class="ui">Done</b>.</li>
+    <li>Controllare la <b class="ui">Live preview</b> (<b class="ui">As the band sees it</b>) e la riga sotto, che dice cosa manca ancora.</li>
     <li><b class="ui">Create gig</b>, oppure <b class="ui">Save draft</b> per finire dopo.</li>
   </ol>
-  <p><b class="ui">Create gig</b> richiede tipo e data. In orizzontale schede e anteprima sono affiancate.</p>
-  <aside class="note tip">Con <b class="ui">Rider &amp; stage</b> stage plot e rider si preparano prima che il gig esista e vengono salvati alla creazione (<a data-ref="rider-and-stage">rider e stage plot</a>).</aside>
+  <p><b class="ui">Create gig</b> richiede solo una data. In orizzontale le righe, le aggiunte e l’anteprima sono tre colonne; in verticale l’anteprima sta accanto alle righe.</p>
+  <aside class="note tip">Con <b class="ui">Rider &amp; stage</b> pianta palco e rider si preparano prima che il gig esista e vengono salvati alla creazione (<a data-ref="rider-and-stage">rider e pianta palco</a>).</aside>
 
   <h3 id="art-gig-drafts" data-roles="admin">Bozze di gig</h3>
   <ol class="steps">
@@ -216,7 +214,7 @@
   <h3 id="art-gig-residency" data-roles="admin,member">Serate fisse</h3>
   <p>Le serate fisse sono una serie di gig nello stesso locale negli stessi giorni (ogni venerdì e sabato al Blue Note, dal 19 dicembre al 28 marzo). Ogni serata è un gig vero, con la sua formazione, la sua scaletta e il suo pagamento.</p>
   <ol class="steps">
-    <li>In un nuovo gig, toccare <b class="ui">Repeats every week</b>; su tablet e computer, <b class="ui">Residency</b> (accanto a <b class="ui">One night</b>) in alto. Entrambi aprono <b class="ui">New residency</b>.</li>
+    <li>In un nuovo gig, toccare <b class="ui">Repeats every week</b>: si apre <b class="ui">New residency</b>.</li>
     <li><b class="ui">Venue</b>, i giorni, inizio e fine; <b class="ui">From</b> parte da oggi; poi <b class="ui">A last date</b> o <b class="ui">A number of nights</b> (al massimo 104).</li>
     <li>In <b class="ui">What does this gig need?</b>, spegni <b class="ui">Rider &amp; stage</b> o <b class="ui">Contract</b> se per le serate non servono. Vale per tutte le serate, anche per quelle che aggiungi dopo con <b class="ui">Extend</b>.</li>
     <li>Formazione (parte da quella abituale della band, come per un nuovo gig) e compenso a serata; gli admin possono indicare quanto paga il locale a serata. Un riepilogo conta le serate; un tocco le crea tutte.</li>
@@ -323,7 +321,7 @@
     <li><b class="ui">LINEUP</b>: chi suona e le risposte. Gli admin toccano <b class="ui">EDIT</b> o <b class="ui">ADD MUSICIAN</b>.</li>
     <li><b class="ui">CLIENT &amp; NOTES</b> (per un membro, <b class="ui">NOTES</b>): dress code, ospiti e le note per la band.</li>
     <li><b class="ui">Rehearsals for this gig</b>, poi <b class="ui">SETLIST</b> (<a data-ref="gig-setlist">la scaletta nel gig</a>), e una riga che dice se i brani sono pronti per Live e senza segnale.</li>
-    <li><b class="ui">RIDER &amp; STAGE</b> (<a data-ref="rider-and-stage">rider e stage plot</a>), poi <b class="ui">MONEY</b> per gli admin, <b class="ui">DETAILS</b> per i membri.</li>
+    <li><b class="ui">RIDER &amp; STAGE</b> (<a data-ref="rider-and-stage">rider e pianta palco</a>), poi <b class="ui">MONEY</b> per gli admin, <b class="ui">DETAILS</b> per i membri.</li>
     <li><b class="ui">EVENT CHAT</b>, per gli admin e per chi ha detto sì (<a data-ref="event-and-rehearsal-chats">chat di evento e di prova</a>).</li>
   </ul>
   <p>In <b class="ui">Options</b> gli admin trovano <b class="ui">Edit title, date &amp; times</b>, <b class="ui">Add to calendar</b>, <b class="ui">Share this gig</b>, <b class="ui">Revert to quote</b>, <b class="ui">Cancel gig</b> e <b class="ui">Delete this gig</b> (<a data-ref="edit-a-gig">modificare un gig</a>, <a data-ref="delete-a-gig">annullare o eliminare un gig</a>). I membri trovano <b class="ui">Add to calendar</b> e <b class="ui">Drop out of this gig</b>.</p>
@@ -368,8 +366,8 @@
   <ul>
     <li>Numerazione continua tra i set (01, 02…), titolo, artista, tonalità, durata, <b class="ui">LYRICS</b> se c'è testo o accordi.</li>
     <li><b class="ui">SET FLOW · ENERGY</b>: una colonna di punti per brano, alta quanto la sua durata, da <b class="ui">OPENER → ENCORE</b> (da 2 a 24 brani); <b class="ui">{duration} TOTAL</b> per il set.</li>
-    <li>Nella panoramica la setlist è un'anteprima in sola lettura: i primi 5 brani (con più set, nome, numero di brani e primi brani di ogni set), poi <b class="ui">+ {count} more songs</b>, che apre <b class="ui">Setlist · {count}</b> in un pannello. Lì niente maniglie né X.</li>
-    <li><b class="ui">EDIT</b> accanto a <b class="ui">SETLIST</b> (admin) apre la modifica della setlist in quel pannello; in sola lettura il pannello ha <b class="ui">Edit setlist</b>.</li>
+    <li>Nella panoramica la scaletta è un'anteprima in sola lettura: i primi 5 brani (con più set, nome, numero di brani e primi brani di ogni set), poi <b class="ui">+ {count} more songs</b>, che apre <b class="ui">Setlist · {count}</b> in un pannello. Lì niente maniglie né X.</li>
+    <li><b class="ui">EDIT</b> accanto a <b class="ui">SETLIST</b> (admin) apre la modifica della scaletta in quel pannello; in sola lettura il pannello ha <b class="ui">Edit setlist</b>.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Modifica qui: riordina, <b class="ui">Add songs</b> in un set, <b class="ui">New set</b>, oppure <b class="ui">Start from a saved setlist</b> (anche su un gig passato, nel foglio). Se la scaletta è salvata ma il gig non può ancora mostrarla, l'editor dice <b class="ui">Saved, but not linked to the gig yet</b> con <b class="ui">Try again</b>, che collega quella stessa scaletta.</div>
@@ -378,8 +376,8 @@
   <aside class="note tip">In un locale senza segnale Live ha comunque i brani. Le app per telefono e tablet conservano brani e scalette della band, quindi vale anche per un gig mai aperto; sul web vale per ciò che si è aperto online. Senza segnale, le modifiche alla scaletta fatte da questa pagina aspettano sul dispositivo e partono dopo.</aside>
   <p>Scalette da zero, set e scalette salvate: <a data-ref="build-a-setlist">costruire una scaletta</a>.</p>
 
-  <h3 id="art-rider-and-stage" data-roles="admin,member">Rider e stage plot</h3>
-  <p>Ogni gig di band ha <b class="ui">RIDER &amp; STAGE</b>: <b class="ui">OPEN</b> mostra rider, stage plot, input list e chi porta cosa.</p>
+  <h3 id="art-rider-and-stage" data-roles="admin,member">Rider e pianta palco</h3>
+  <p>Ogni gig di band ha <b class="ui">RIDER &amp; STAGE</b>: <b class="ui">OPEN</b> mostra rider, pianta palco, input list e chi porta cosa.</p>
   <p>Un nuovo gig parte dal <a data-ref="band-rider">rider della band</a>, quando la band ne ha uno. Chi sente cosa sul palco sta nei <a data-ref="monitor-mixes">mix monitor</a>.</p>
   <p class="steps-title">Preparazione (admin)</p>
   <ol class="steps">
@@ -393,17 +391,17 @@
   </ol>
   <p class="steps-title">Invio al locale</p>
   <ul>
-    <li><b class="ui">SHARE</b> (su tablet, <b class="ui">SHARE LINK WITH THE VENUE</b>) o <b class="ui">Share rider link</b> per il link, <b class="ui">PDF</b> / <b class="ui">Share rider PDF</b> per un file la cui prima pagina è il <a data-ref="tech-pack-and-day-of-show">tech pack</a>, <b class="ui">CSV</b> sotto <b class="ui">Input list</b> per il mixer del fonico. Un palco che è ancora un suggerimento viene salvato prima (<b class="ui">Stage saved. Link shared</b>), così il locale vede la pianta e gli ingressi che vede la band.</li>
+    <li><b class="ui">SHARE</b> (su tablet, <b class="ui">SHARE LINK WITH THE VENUE</b>) o <b class="ui">Share rider link</b> per il link, <b class="ui">PDF</b> / <b class="ui">Share rider PDF</b> per un file la cui prima pagina è il <a data-ref="tech-pack-and-day-of-show">tech pack</a>, <b class="ui">CSV</b> sotto <b class="ui">Input list</b> per il mixer del fonico. Un palco che è ancora un suggerimento viene salvato prima (<b class="ui">Stage saved. Link shared</b>), così il locale vede la pianta e i canali che vede la band.</li>
     <li>Il rider mostra <b class="ui">SENT</b> con la data (su tablet, <b class="ui">SENT TO THE VENUE {date}</b>) e la preparazione passa a <b class="ui">Rider v{version} · sent to the venue</b>. Anche condividere il PDF conta come invio; salvarlo sul telefono no.</li>
-    <li>Il locale apre il link nel browser, senza account, e vede rider, orari e locale del gig, stage plot, input list (con asta, 48V e note di ogni canale) e chi porta cosa, nella sua lingua quando disponibile, con misure e corrente nelle unità del palco della band. Ha anche chi chiamare il giorno dello show, apertura porte e fine tassativa, e i pulsanti per scaricare il PDF e il CSV (<a data-ref="venue-rider-page">la pagina del rider per il locale</a>). Mai cliente né compensi.</li>
-    <li>Il locale può rispondere direttamente lì, <b class="ui">Looks good</b> o <b class="ui">Needs changes</b>, e la risposta compare sul gig (<a data-ref="venue-answers-the-rider">il locale risponde al rider</a>). L'approvazione vale per la versione che il locale ha visto: cambiando poi la pianta, gli ingressi o chi porta cosa, il gig mostra <b class="ui">Changed after the venue agreed</b>; toccare <b class="ui">Send the new version</b>.</li>
+    <li>Il locale apre il link nel browser, senza account, e vede rider, orari e locale del gig, pianta palco, input list (con asta, 48V e note di ogni canale) e chi porta cosa, nella sua lingua quando disponibile, con misure e corrente nelle unità del palco della band. Ha anche chi chiamare il giorno dello show, apertura porte e fine tassativa, e i pulsanti per scaricare il PDF e il CSV (<a data-ref="venue-rider-page">la pagina del rider per il locale</a>). Mai cliente né compensi.</li>
+    <li>Il locale può rispondere direttamente lì, <b class="ui">Looks good</b> o <b class="ui">Needs changes</b>, e la risposta compare sul gig (<a data-ref="venue-answers-the-rider">il locale risponde al rider</a>). L'approvazione vale per la versione che il locale ha visto: cambiando poi la pianta, i canali o chi porta cosa, il gig mostra <b class="ui">Changed after the venue agreed</b>; toccare <b class="ui">Send the new version</b>.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Crea e modifica tutto, stage plot compreso, su ogni dispositivo, e condivide il link. La pianta di un gig passato è in sola lettura. Se un altro admin ha salvato il palco durante la modifica, nulla viene scritto sopra: l'app mostra chi lo ha cambiato, con <b class="ui">See both</b> e <b class="ui">Use mine</b> (le proprie modifiche sopra le sue).</div>
+    <div data-role="admin">Crea e modifica tutto, pianta palco compreso, su ogni dispositivo, e condivide il link. La pianta di un gig passato è in sola lettura. Se un altro admin ha salvato il palco durante la modifica, nulla viene scritto sopra: l'app mostra chi lo ha cambiato, con <b class="ui">See both</b> e <b class="ui">Use mine</b> (le proprie modifiche sopra le sue).</div>
     <div data-role="member">Tutto in sola lettura, più <b class="ui">Share rider PDF</b>. Compare solo ciò che è compilato. Se nulla è pronto: <b class="ui">No rider yet. Your admins prepare it here.</b></div>
   </div>
   <div class="devnote" data-devices="tablet">Rider &amp; stage è una scheda del gig impaginata a bacheca; nel composer si prepara prima di creare il gig.</div>
-  <aside class="note tip">Senza segnale, rider e stage plot già aperti si leggono ancora, e gli admin possono modificarli: <b class="ui">Saved on this device, sent when you’re back online.</b> Se intanto un altro admin ha cambiato lo stesso palco, si apre e si sceglie cosa tenere. Il rider si condivide quando le modifiche sono partite.</aside>
+  <aside class="note tip">Senza segnale, rider e pianta palco già aperti si leggono ancora, e gli admin possono modificarli: <b class="ui">Saved on this device, sent when you’re back online.</b> Se intanto un altro admin ha cambiato lo stesso palco, si apre e si sceglie cosa tenere. Il rider si condivide quando le modifiche sono partite.</aside>
 
   <h3 id="art-input-list-for-the-engineer" data-roles="admin,member">Input list per il fonico</h3>
   <p>Oltre a sorgente, microfono o DI e chi suona, ogni canale dice quale asta serve, se serve l'alimentazione phantom a 48V e cosa deve sapere il fonico.</p>
@@ -434,8 +432,8 @@
     <li>Cambiare unità non sposta nulla: la pianta tiene le sue misure, cambiano solo i numeri letti e digitati, e un numero intero di piedi resta intero dopo il salvataggio.</li>
   </ul>
 
-  <h3 id="art-stage-plot-risers-and-power" data-roles="admin,member">Pedane, corrente e in-ear sulla pianta del palco</h3>
-  <p>La pianta del palco non dice solo chi sta dove: mostra una pedana in scala, dove serve la corrente, le aste dei microfoni e i bodypack in-ear. Il locale legge la stessa pianta nella sua pagina e nel PDF del rider.</p>
+  <h3 id="art-stage-plot-risers-and-power" data-roles="admin,member">Pedane, corrente e in-ear sulla pianta palco</h3>
+  <p>La pianta palco non dice solo chi sta dove: mostra una pedana in scala, dove serve la corrente, le aste dei microfoni e i bodypack in-ear. Il locale legge la stessa pianta nella sua pagina e nel PDF del rider.</p>
   <p class="steps-title">Aggiungerli alla pianta (admin)</p>
   <ol class="steps">
     <li><b class="ui">OPEN</b> accanto a <b class="ui">RIDER &amp; STAGE</b>, poi <b class="ui">EDIT</b> sotto <b class="ui">Stage plot</b>.</li>
@@ -454,7 +452,7 @@
     <div data-role="admin">Aggiunge, sposta e modifica questi elementi. La pianta di un gig passato è in sola lettura.</div>
     <div data-role="member">Li vede sulla pianta, in sola lettura.</div>
   </div>
-  <figure class="shot" data-shot="rider-stage-plot-extras" data-device="phone"><figcaption>La pianta del palco di un matrimonio: pedana della batteria, due prese di corrente, un bodypack in-ear e i canali di ogni musicista, con SR e SL.</figcaption></figure>
+  <figure class="shot" data-shot="rider-stage-plot-extras" data-device="phone"><figcaption>La pianta palco di un matrimonio: pedana della batteria, due prese di corrente, un bodypack in-ear e i canali di ogni musicista, con SR e SL.</figcaption></figure>
 
   <h3 id="art-tech-pack-and-day-of-show" data-roles="admin,member">Tech pack e giorno dello show</h3>
   <p>La prima pagina del PDF del rider è un tech pack: tutto quello che serve ai tecnici del locale su un solo foglio. Il giorno dello show si compila una volta; viene stampato lì e compare nella pagina del locale.</p>
@@ -490,7 +488,7 @@
   </ul>
   <aside class="note tip">La pagina mostra sempre il rider com'è adesso: il link si condivide una volta, e il locale vede il nuovo numero di versione dopo ogni modifica.</aside>
   <aside class="note privacy">La pagina non mostra mai il cliente né alcun compenso. Il locale vede il referente del giorno dello show scelto dalla band.</aside>
-  <figure class="shot" data-shot="rider-venue-page" data-device="phone"><figcaption>La pagina del locale per un matrimonio: versione, chi chiamare, orari e pianta del palco.</figcaption></figure>
+  <figure class="shot" data-shot="rider-venue-page" data-device="phone"><figcaption>La pagina del locale per un matrimonio: versione, chi chiamare, orari e pianta palco.</figcaption></figure>
 
   <h3 id="art-band-rider" data-roles="admin,member">Il rider della band: un rider per ogni nuovo gig</h3>
   <p>Quasi tutti i gig hanno bisogno dello stesso palco. Il rider della band contiene la pianta palco, la input list, i mix monitor, chi porta cosa e le note di ospitalità di sempre. Ogni nuovo gig ne riceve una copia tutta sua, così una modifica su un gig non ne tocca mai un altro.</p>
@@ -652,7 +650,7 @@
   <h3 id="art-answer-a-gig-invitation" data-roles="member,admin">Rispondere a un invito</h3>
   <p>Chi viene inserito in un gig riceve un <b class="ui">Gig invitation</b> e risponde dalla Home, dalla inbox o dal gig: la risposta è la stessa ovunque.</p>
   <ul>
-    <li>Con un tocco: nella Home, in <b class="ui">Your turn</b>, o nella inbox (la campanella), in <b class="ui">Needs your answer</b>, toccare <b class="ui">I'm in</b> o <b class="ui">I can't</b> sulla riga del gig. La risposta compare lì, con <b class="ui">Undo</b> e <b class="ui">Add a note</b> per gli admin.</li>
+    <li>Con un tocco: nella Home o nella inbox (la campanella), in <b class="ui">Your turn</b>, toccare <b class="ui">I'm in</b> o <b class="ui">I can't</b> sulla riga del gig. La risposta compare lì, con <b class="ui">Undo</b> e <b class="ui">Add a note</b> per gli admin.</li>
     <li>Guardandolo prima: un tocco sulla riga apre il gig, con <b class="ui">Your fee</b>, chi altro suona e la scaletta; poi si risponde nella barra in basso, <b class="ui">Are you in?</b>, con <b class="ui">I'm in</b> o <b class="ui">I can't</b>. Se quel giorno c'è già un altro impegno, la barra lo dice.</li>
     <li>Senza connessione, la risposta e la nota restano sul dispositivo e partono al ritorno online.</li>
   </ul>
@@ -714,7 +712,7 @@
       <tr><td>Compenso e stato di pagamento dei musicisti</td><td>Di tutti</td><td>Solo il proprio</td></tr>
       <tr><td>Nomi, strumenti e risposte della formazione</td><td>Sì</td><td>Sì</td></tr>
       <tr><td>Scaletta</td><td>Modifica</td><td>Lettura</td></tr>
-      <tr><td>Rider, stage plot, input list, chi porta cosa</td><td>Modifica</td><td>Lettura</td></tr>
+      <tr><td>Rider, pianta palco, input list, chi porta cosa</td><td>Modifica</td><td>Lettura</td></tr>
       <tr><td>Kit di attrezzatura</td><td>Sceglie e cambia</td><td>Lettura</td></tr>
       <tr><td>Cose da fare</td><td>Aggiunge, cambia, toglie, spunta</td><td>Spunta</td></tr>
       <tr><td>Preparazione del gig (cosa manca ancora)</td><td>Sì</td><td>No</td></tr>
@@ -810,8 +808,8 @@
     <li>I pagamenti segnati come effettuati aggiornano subito la Home.</li>
     <li>Un gig o una prova creati o modificati offline vengono salvati sul dispositivo con <b class="ui">Saved offline · Will sync when connected</b>; la scheda mostra <b class="ui">Sync</b> finché non arriva al server, con scaletta, cose da fare, formazione e rider.</li>
     <li>Le bozze stanno sul dispositivo e funzionano offline.</li>
-    <li>In un locale senza segnale Live ha i brani: nelle app per telefono e tablet anche per un gig mai aperto. Formazione, rider, stage plot e cose da fare già aperti si possono rileggere.</li>
-    <li>Anche le modifiche alla scaletta fatte dalla pagina del gig, quelle allo stage plot, una nuova spesa, <b class="ui">Cancel gig</b> e l'eliminazione di un gig aspettano sul dispositivo e partono una volta sola al ritorno del segnale.</li>
+    <li>In un locale senza segnale Live ha i brani: nelle app per telefono e tablet anche per un gig mai aperto. Formazione, rider, pianta palco e cose da fare già aperti si possono rileggere.</li>
+    <li>Anche le modifiche alla scaletta fatte dalla pagina del gig, quelle alla pianta palco, una nuova spesa, <b class="ui">Cancel gig</b> e l'eliminazione di un gig aspettano sul dispositivo e partono una volta sola al ritorno del segnale.</li>
     <li>Se intanto qualcun altro ha cambiato compensi, scaletta, palco o lo stesso campo del gig, o ha modificato un gig eliminato o annullato offline, la modifica non viene salvata sopra la sua. La si ritrova in <b class="ui">Settings &amp; account</b> › <b class="ui">Offline &amp; live</b>, dove si decide.</li>
   </ul>
 
@@ -836,7 +834,7 @@
     <dd>Non c'è una funzione di duplicazione: si crea un nuovo gig e si caricano la stessa scaletta da <b class="ui">Start from a saved setlist</b> e le stesse cose da fare da una lista, in <b class="ui">Or use a list</b>. Per tenere quelle del primo gig come lista, toccare <b class="ui">Save as a list</b> nella sua pagina.</dd>
     <dt>I gig della band si possono aggiungere al calendario del telefono?</dt>
     <dd>Aprire il gig, toccare <b class="ui">Options</b> e <b class="ui">Add to calendar</b>. Anche da un invito si può toccare <b class="ui">Add to calendar</b>. I sostituti possono anche usare <b class="ui">Subscribe to my gigs</b> per un feed sempre aggiornato. Ogni membro può abbonarsi a tutti i propri eventi in <b class="ui">Settings › Calendar sync</b> (<a data-ref="calendar-sync">Sincronizzare gli eventi con il calendario</a>).</dd>
-    <dt>Lo stage plot si modifica dal telefono?</dt>
+    <dt>Lo pianta palco si modifica dal telefono?</dt>
     <dd>Sì, su ogni dispositivo: si tiene premuto un elemento per spostarlo, o un punto vuoto per aggiungerne uno lì. La pianta di un gig passato è in sola lettura.</dd>
   </dl>
 </section>

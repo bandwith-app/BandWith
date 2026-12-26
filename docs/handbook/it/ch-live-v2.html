@@ -5,14 +5,14 @@
   <h2>La schermata</h2>
 
   <h3 id="art-live-v2-screen" data-roles="admin,member">La schermata Live: striscia, brano e pulsanti</h3>
-  <p>Live si apre sul brano. Una striscia in alto dice a che punto della setlist è la band, il brano occupa il centro e tre grandi pulsanti stanno in basso. Tutto il resto è in <b class="ui">Options</b> (vedi <a data-ref="live-v2-options">Options in Live: viste, dimensione del testo e strumenti</a>).</p>
-  <figure class="shot" data-shot="live-v2-screen" data-device="tablet"><figcaption>Live prima del primo brano: la setlist accanto, il brano con le sue righe di accordi, e Play con il tempo del count-in.</figcaption></figure>
+  <p>Live si apre sul brano. Una striscia in alto dice a che punto della scaletta è la band, il brano occupa il centro e tre grandi pulsanti stanno in basso. Tutto il resto è in <b class="ui">Options</b> (vedi <a data-ref="live-v2-options">Options in Live: viste, dimensione del testo e strumenti</a>).</p>
+  <figure class="shot" data-shot="live-v2-screen" data-device="tablet"><figcaption>Live prima del primo brano: la scaletta accanto, il brano con le sue righe di accordi, e Play con il tempo del count-in.</figcaption></figure>
   <p class="steps-title">La striscia in alto</p>
   <ul>
     <li>In alto, in piccolo, chi guida: <b class="ui">Leading</b> per l’admin, <b class="ui">Following</b> e il nome del leader per un membro. Sotto, il posto del brano in scaletta e il titolo, per esempio 04/12 Superstition. Un brano saltato stasera è barrato.</li>
     <li>Sotto il titolo, la tonalità e i BPM, poi <b class="ui">Next</b> e il titolo del brano dopo, o <b class="ui">Last song</b>. I brani saltati stasera non contano.</li>
     <li>Una barra sottile con un pezzo per ogni sezione del brano. Mentre la band suona, la sezione in corso è accesa.</li>
-    <li>Toccando la striscia si apre la setlist. Mentre la si legge si continua a seguire il leader.</li>
+    <li>Toccando la striscia si apre la scaletta. Mentre la si legge si continua a seguire il leader.</li>
     <li>A destra ci sono due pulsanti rotondi: <b class="ui">Options</b> e X (<b class="ui">Exit Live</b>). Su uno schermo molto stretto compare solo <b class="ui">Options</b>, con l'uscita al suo interno.</li>
     <li>Senza internet, un'etichetta indica <b class="ui">Offline</b>, <b class="ui">Offline · band via Bluetooth</b>, oppure “Offline · content from …” con l'ora in cui i brani sono stati salvati sul dispositivo.</li>
   </ul>
@@ -26,7 +26,15 @@
   <ul>
     <li><b class="ui">Up next</b>, verso la fine del brano (vedi <a data-ref="live-v2-up-next">Up next: il brano successivo e chi lo fa partire</a>).</li>
     <li>Le note personali sul brano, quando sono attive (vedi <a data-ref="my-notes-and-files">Le mie note e i miei file su un brano</a>).</li>
-    <li>Quando l'ultimo brano della setlist è finito, <b class="ui">End of the setlist</b> con il numero di brani suonati e <b class="ui">Exit Live</b>.</li>
+    <li>Quando l'ultimo brano della scaletta è finito, <b class="ui">End of the setlist</b> con il numero di brani suonati e <b class="ui">Exit Live</b>.</li>
+  </ul>
+  <p class="steps-title">Silenzio durante il Live</p>
+  <ul>
+    <li>Mentre il Live è aperto, le notifiche di BandWith non compaiono e non suonano: aspettano nell'inbox con il suo numero rosso, e alla chiusura una riga dice quante ne sono arrivate. Lo stesso vale mentre un brano, un click o un conteggio suona fuori dal Live.</li>
+    <li>Su Android si tocca una volta <b class="ui">Allow</b> accanto a <b class="ui">Silence calls and notifications during Live</b> e si dà l'accesso a BandWith. Da lì in poi Non disturbare si attiva con il Live e si disattiva dopo: chiamate e altre app restano mute. Su un telefono più vecchio una chiamata può ancora comparire sullo schermo, e se Non disturbare è già attivo sul telefono decide lui chi può suonare. Le sveglie suonano lo stesso.</li>
+    <li>Su iPhone e iPad un'app non può attivare Non disturbare. Si tocca <b class="ui">How</b> accanto a <b class="ui">Silence calls during Live</b>: i passaggi lo fanno attivare da solo ogni volta che BandWith è aperta. Su un iPad vanno spente anche le chiamate che arrivano dall'iPhone.</li>
+    <li>Su un computer Non disturbare si attiva a mano: una pagina web non può silenziare gli altri programmi.</li>
+    <li>La riga compare prima del primo brano, mai sopra uno già iniziato. Una volta chiusa, si trova in <b class="ui">Settings</b> › <b class="ui">Notifications</b>.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Guida. Il pulsante al centro è <b class="ui">Play</b> o <b class="ui">Stop</b> (in prova, <b class="ui">Pause</b>), e passare a un altro brano sposta tutta la band.</div>
@@ -34,7 +42,7 @@
   </div>
   <div class="devnote" data-devices="phone,phoneLand,duoClosed">La striscia, il brano e i pulsanti, come descritto sopra.</div>
   <div class="devnote" data-devices="tablet,web,duoBook">Su uno schermo largo in orizzontale e su un telefono a doppio schermo aperto a libro, una colonna accanto al brano contiene il locale, <b class="ui">Setlist</b> con tutti i brani (quello in corso evidenziato, il successivo cerchiato con il suo attacco sotto), l'accordo da suonare ora e il successivo in grande, il punto in cui è la band (“Verse 1 · Bar 7”) e una mappa delle sezioni. Toccando un brano nella colonna ci si va. Una riga del titolo sopra il brano indica <b class="ui">Leading</b>, <b class="ui">Following</b>, <b class="ui">Looking</b> oppure <b class="ui">On your own</b>. <b class="ui">Options</b> si sposta in fondo alla riga in basso.</div>
-  <div class="devnote" data-devices="tablet">Su un tablet in verticale, un deck sopra il brano contiene un punto per ogni brano della setlist, la riga del titolo, l'accordo di ora e il successivo in grande, il punto in cui è la band, le sezioni con il loro nome e l'attacco del brano successivo. Il testo va su due colonne quando lo schermo è abbastanza largo.</div>
+  <div class="devnote" data-devices="tablet">Su un tablet in verticale, un deck sopra il brano contiene un punto per ogni brano della scaletta, la riga del titolo, l'accordo di ora e il successivo in grande, il punto in cui è la band, le sezioni con il loro nome e l'attacco del brano successivo. Il testo va su due colonne quando lo schermo è abbastanza largo.</div>
   <div class="devnote" data-devices="duoLaptop">Il brano è sulla metà verticale. La metà piana contiene l'accordo di ora e il successivo, il punto in cui è la band, la mappa delle sezioni, l'attacco del brano successivo e i pulsanti.</div>
 
   <h3 id="art-live-v2-options" data-roles="admin,member">Options in Live: viste, dimensione del testo e strumenti</h3>
@@ -64,7 +72,7 @@
   <p>L'admin che guida fa partire ogni brano con un solo pulsante. La band riceve il count-in, poi ogni telefono segue il brano dalla battuta 1.</p>
   <p class="steps-title">Far partire un brano</p>
   <ol class="steps">
-    <li>L'admin va al brano con <b class="ui">Next</b>, <b class="ui">Prev</b> o dalla setlist.</li>
+    <li>L'admin va al brano con <b class="ui">Next</b>, <b class="ui">Prev</b> o dalla scaletta.</li>
     <li>Tocca <b class="ui">Play</b>. Sotto si legge il tempo del count-in, per esempio “Count-in · 100 BPM”.</li>
     <li>Il count-in scorre su ogni telefono. Sull'ultimo movimento lo schermo mostra <b class="ui">First chord</b> con l'accordo su cui partire.</li>
     <li>Il brano parte dalla battuta 1 per tutti. Il pulsante ora è <b class="ui">Stop</b>: toccandolo si ferma il count-in o il brano per tutta la band. In prova è <b class="ui">Pause</b>, poi <b class="ui">Resume</b> da quella battuta o <b class="ui">From the top</b>.</li>
@@ -98,7 +106,7 @@
   <p>Chi apre Live segue il leader. Il brano sullo schermo cambia quando il leader si sposta, e mentre la band suona l'evidenziazione si muove con la musica. Un solo interruttore vale per entrambe le cose: il pulsante al centro, <b class="ui">Following</b>.</p>
   <p class="steps-title">Guardare un altro brano</p>
   <ol class="steps">
-    <li>Il membro tocca <b class="ui">Next</b> o <b class="ui">Prev</b>, scorre il brano di lato, oppure tocca la striscia e sceglie un brano dalla setlist.</li>
+    <li>Il membro tocca <b class="ui">Next</b> o <b class="ui">Prev</b>, scorre il brano di lato, oppure tocca la striscia e sceglie un brano dalla scaletta.</li>
     <li>La striscia indica <b class="ui">Looking</b> e un anello fa il conto alla rovescia. Il pulsante al centro indica <b class="ui">Back now</b>, con i secondi rimasti sotto.</li>
     <li>Dopo 8 secondi lo schermo torna al brano del leader, nel punto in cui è la band. Ogni tocco fa ripartire gli 8 secondi.</li>
     <li>Toccando <b class="ui">Back now</b> si torna subito.</li>
@@ -137,10 +145,10 @@
     <li>Toccare <b class="ui">Next</b> o <b class="ui">Prev</b> in basso.</li>
     <li>Scorrere il brano di lato: verso sinistra per il brano successivo, verso destra per il precedente.</li>
     <li>Premere un pedale voltapagine o un tasto: → e Page Down vanno al brano successivo, ← e Page Up al precedente, in ogni vista.</li>
-    <li>Toccare la striscia e scegliere un brano dalla setlist.</li>
+    <li>Toccare la striscia e scegliere un brano dalla scaletta.</li>
   </ul>
   <div class="roles">
-    <div data-role="admin">Ogni passo sposta tutta la band. Dopo uno scorrimento, <b class="ui">Undo: back to …</b> resta per 3 secondi: toccandolo la band torna al brano di prima. Mentre la band suona un brano, o il brano è in pausa, il pedale passa invece da una sezione all'altra (vedi <a data-ref="live-v2-lead-a-song">Guidare un brano: Play, Sync here e tap tempo</a>).</div>
+    <div data-role="admin">Ogni passo sposta tutta la band. Dopo uno scorrimento, <b class="ui">Moved the band to … · Undo</b> resta per 3 secondi: toccandolo la band torna al brano di prima. Mentre la band suona un brano, o il brano è in pausa, il pedale passa invece da una sezione all'altra (vedi <a data-ref="live-v2-lead-a-song">Guidare un brano: Play, Sync here e tap tempo</a>).</div>
     <div data-role="member">Un passo è un'occhiata a un altro brano: lo schermo torna da solo al brano del leader (vedi <a data-ref="live-v2-follow-the-leader">Seguire il leader, guardare avanti e tornare</a>).</div>
   </div>
   <aside class="note tip">Uno scorrimento conta solo se è chiaramente laterale e non parte dal bordo dello schermo, così scorrere il testo non cambia brano. In una griglia di accordi che scorre di lato, lo scorrimento cambia brano solo quando la griglia è arrivata alla fine.</aside>
@@ -151,12 +159,12 @@
     <li>La tonalità e il BPM del brano successivo.</li>
     <li>Il suo attacco, quando il brano ne ha uno: chi parte, come (count-in, drum fill, a chord, single note, pad, the track o free start), su quale accordo, per quante battute e movimenti, e una breve nota. Per esempio “Sam starts: drum fill · on Em7 · 1 bar”.</li>
     <li>Quando l'attacco nomina chi guarda, per account o per lo strumento che suona, la scheda è piena del colore di evidenziazione e indica <b class="ui">You start</b>.</li>
-    <li>La setlist di un gig può avere un attacco proprio per un brano. Vince su quello del brano, dettaglio per dettaglio.</li>
+    <li>La scaletta di un gig può avere un attacco proprio per un brano. Vince su quello del brano, dettaglio per dettaglio.</li>
     <li>Sull'ultimo movimento del count-in, <b class="ui">First chord</b> mostra l'accordo dell'attacco, oppure il primo accordo del brano.</li>
     <li>I brani saltati stasera non contano: la scheda parla del prossimo brano che la band suonerà.</li>
     <li>L'ultimo brano non ha scheda. Quando è finito, lo schermo indica <b class="ui">End of the setlist</b>.</li>
   </ul>
-  <div class="devnote" data-devices="tablet,web,duoBook">In orizzontale, l'attacco sta anche sotto il brano successivo nella colonna della setlist.</div>
+  <div class="devnote" data-devices="tablet,web,duoBook">In orizzontale, l'attacco sta anche sotto il brano successivo nella colonna della scaletta.</div>
   <div class="devnote" data-devices="tablet,duoLaptop">Su un tablet in verticale e sulla metà piana del Duo, l'attacco del brano successivo è sul deck per tutto il brano: una scheda piena <b class="ui">You start</b> quando tocca a chi guarda, una riga negli altri casi.</div>
 
   <h2>Arrangiamenti e cambi di tempo</h2>
@@ -168,7 +176,7 @@
     <li>Tocca <b class="ui">Arrangement</b>. La riga mostra l'ordine suonato in quel momento.</li>
     <li>Sotto <b class="ui">Order</b> sposta una sezione in su o in giù con le frecce, oppure la toglie con ×.</li>
     <li>Sotto <b class="ui">Add a section</b> tocca il nome di una sezione per aggiungerla in fondo all'ordine. Toccandolo di nuovo la si suona un'altra volta.</li>
-    <li>Sotto <b class="ui">Save for</b> sceglie <b class="ui">Tonight only</b> (la setlist di questo gig) o <b class="ui">Every time</b> (il brano stesso).</li>
+    <li>Sotto <b class="ui">Save for</b> sceglie <b class="ui">Tonight only</b> (la scaletta di questo gig) o <b class="ui">Every time</b> (il brano stesso).</li>
     <li>Tocca <b class="ui">Save</b>.</li>
   </ol>
   <ul>
@@ -220,7 +228,7 @@
   <aside class="note privacy">La registrazione si ascolta sul dispositivo. Anche la traccia del click e il file MIDI scelti si leggono lì, e non vengono caricati.</aside>
 
   <h3 id="art-live-v2-ready-for-live" data-roles="admin,member">Ready for Live: cosa serve a un brano prima della data</h3>
-  <p>Prima del concerto, BandWith controlla ciò che serve a Live per seguire ogni brano con la band. Nel menu del brano, la riga <b class="ui">Ready for Live</b> mostra una spunta, o quante cose ci sono da sistemare. Toccandola si vede l’elenco. Per un admin, ogni cosa da sistemare è un pulsante che apre l’editor del brano in quel punto.</p>
+  <p>Prima del gig, BandWith controlla ciò che serve a Live per seguire ogni brano con la band. Nel menu del brano, la riga <b class="ui">Ready for Live</b> mostra una spunta, o quante cose ci sono da sistemare. Toccandola si vede l’elenco. Per un admin, ogni cosa da sistemare è un pulsante che apre l’editor del brano in quel punto.</p>
   <table class="grid">
     <thead><tr><th style="white-space: nowrap">Controllo</th><th>Pronto quando</th><th>Come lo sistema un admin</th></tr></thead>
     <tbody>
