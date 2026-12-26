@@ -521,6 +521,24 @@ describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => 
     expect(nowBox()).toBe(`Now: ${lit('now')}`);
   });
 
+  it.each([
+    ['iPad landscape', 1194, 834],
+    ['iPad portrait', 834, 1194],
+  ])('%s: the big chords are in the key of the words, set for this gig or moved by me', async (_, w, h) => {
+    size(w, h);
+    const inD = [{ ...cued[0], key: 'D', ownKey: 'C' }, cued[1]];
+    const ui = (l: StageLiveControls) => <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={inD} bandId="band-1" live={l} onClose={onClose} />;
+    const { rerender } = render(ui(live().controls));
+    expect(document.querySelector('[data-v2-now-next]')).toHaveTextContent('First chordD');
+    rerender(ui(live({}, playing(2_500)).controls));
+    await waitFor(() => expect(lit('now')).toBe('D'));
+    expect(nowBox()).toBe('Now: D');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Options' })[0]);
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Options' })).getByRole('button', { name: 'Up a semitone' }));
+    await waitFor(() => expect(lit('now')).toMatch(/^(D♯|E♭)$/));
+    expect(nowBox()).toBe(`Now: ${lit('now')}`);
+  });
+
   it('the outline in the lyrics is the NEXT chord the deck names (the change, not a repeat)', async () => {
     size(1194, 834);
     // The verse's second line starts on C again (bar 3, 4 s): a repeat, not a change.
@@ -561,6 +579,21 @@ describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => 
     // ♭ is drawn at the letters' size (Geist has no glyph for it); the character stays for text.
     expect(facts.querySelector('[data-acc] [data-acc-glyph="flat"]')).not.toBeNull();
     expect(railKey.querySelector('[data-acc] .bw-acc-char')?.textContent).toBe('♭');
+  });
+
+  it.each([[1194, 834], [834, 1194], [390, 844]])('a long name is never cut, now or next (%i × %i)', (w, h) => {
+    size(w, h);
+    const long = 'The Long Way Home Through Greenpoint on a Sunday Night';
+    const two = [cued[0], { ...cued[1], title: long }];
+    const { rerender } = render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={two} bandId="band-1" live={live().controls} onClose={onClose} />);
+    const cut = () =>
+      [...document.querySelectorAll('[data-v2-rail] *, [data-v2-top-deck] *, [data-v2-title-row] *, [data-v2-strip-next] *')]
+        .filter((e) => e.textContent?.includes(long) && /truncate|line-clamp/.test(e.getAttribute('class') ?? ''))
+        .map((e) => e.className);
+    expect(document.querySelector('[data-bw-stage]')).toHaveTextContent(long);
+    expect(cut()).toEqual([]);
+    rerender(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={two} bandId="band-1" live={live({ index: 1 }).controls} onClose={onClose} />);
+    expect(cut()).toEqual([]);
   });
 
   it('a phone keeps the strip', () => {

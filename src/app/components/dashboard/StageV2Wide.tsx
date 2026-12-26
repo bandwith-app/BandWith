@@ -231,7 +231,7 @@ export const NextSongCue: React.FC<{
     );
   }
   return (
-    <p data-v2-cue role="status" className={cn('bw-label-xs text-white/70 truncate', className)} style={MONO}>
+    <p data-v2-cue role="status" className={cn('bw-label-xs text-white/70', className)} style={MONO}>
       {t('Next song {n} {title}', { n: num, title: next.title })}
       {cue ? <> · <AccText text={cue.text} /></> : ''}
     </p>
@@ -265,15 +265,15 @@ export const StageV2TitleRow: React.FC<{
   const lit = leader || mode === 'following' || !mode;
   const next = setlistLine(songs, index, skipped)?.next;
   return (
-    // The title has priority: number + title take their whole width (truncated only past the
-    // row's own width); key · BPM and who leads (or "Offline") wrap to a second line
+    // The title has priority: number + title take their whole width, on more lines past the
+    // row's own (a name is never cut); key · BPM and who leads (or "Offline") wrap to a second line
     // when they don't fit beside it (the Duo's Laptop top half, narrow panes).
     <div data-v2-title-row className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0', className)}>
       <div data-v2-title className="relative flex items-center gap-3 min-h-11 min-w-0 max-w-full shrink-0">
         <span className="bw-num text-white/60 shrink-0" style={MONO}>
           {String(index + 1).padStart(2, '0')}/{String(songs.length).padStart(2, '0')}
         </span>
-        <h2 className="bw-h1 uppercase truncate min-w-0" aria-live="polite">
+        <h2 className="bw-h1 uppercase min-w-0 text-balance [overflow-wrap:anywhere]" aria-live="polite">
           {song.title}
         </h2>
         {onSetlist && (
@@ -371,7 +371,7 @@ export const StageV2Rail: React.FC<{
                 <span className="bw-num shrink-0 opacity-70" style={MONO}>
                   {String(i + 1).padStart(2, '0')}
                 </span>
-                <span className={cn('flex-1 min-w-0 line-clamp-2 py-1 text-lg leading-tight font-semibold [overflow-wrap:anywhere]', !current && !next && 'text-white', struck && 'line-through text-white/40')}>
+                <span className={cn('flex-1 min-w-0 py-1 text-lg leading-tight font-semibold [overflow-wrap:anywhere]', !current && !next && 'text-white', struck && 'line-through text-white/40')}>
                   {s.title}
                   {struck && <span className="sr-only"> · {t('struck off')}</span>}
                 </span>
@@ -453,11 +453,11 @@ export const StageV2TopDeck: React.FC<{
                   haptic.tap();
                   onSelect(i);
                 }}
-                className={cn('min-h-11 min-w-11 flex items-center justify-center rounded-full bw-label-xs', current && 'px-3 text-black max-w-[220px]')}
+                className={cn('min-h-11 min-w-11 flex items-center justify-center rounded-full bw-label-xs', current && 'px-3 text-black')}
                 style={{ ...MONO, ...(current ? { backgroundColor: accent } : null) }}
               >
                 {current ? (
-                  <span className="truncate">
+                  <span className="whitespace-nowrap">
                     {num} {s.title}
                   </span>
                 ) : next ? (
