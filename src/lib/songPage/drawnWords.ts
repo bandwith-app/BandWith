@@ -7,6 +7,13 @@ import { numbered } from './anchors';
  * reader's own (`data-line`, ui/LyricsViewer), the bars the chart's (`data-cell`).
  */
 
+/** Where the page is scrolled, to put it back: lines measured without their room make it shorter for a moment, and at the end of a song it would jump. */
+export function keepScroll(root: Element): () => void {
+  const at: [Element, number][] = [];
+  for (let e = root.parentElement; e; e = e.parentElement) if (e.scrollTop) at.push([e, e.scrollTop]);
+  return () => at.forEach(([e, top]) => { if (e.scrollTop !== top) e.scrollTop = top; });
+}
+
 /** Not the line's words: its chords, and who sings it. */
 const ASIDE = '.bw-chord, [data-singer], [data-chord-note]';
 
@@ -52,7 +59,9 @@ export interface DrawnSpot {
 export function spotsOf(root: Element, lyrics: string): DrawnSpot[] {
   const cells = [...root.querySelectorAll<HTMLElement>('[data-cell]')];
   if (cells.length) {
-    const keys = numbered(cells.map((e) => `c|${e.dataset.cell}`));
+    // The boxes made from the words' chords are not the bars of a chart: the day the song has one, nothing written on them lands on its bars.
+    const nameOf = (e: HTMLElement) => (e.closest('[data-structure-section]') ? e.dataset.cell!.replace(/^\d+/, (s) => String(800 + Number(s))) : e.dataset.cell);
+    const keys = numbered(cells.map((e) => `c|${nameOf(e)}`));
     return cells.map((e, i) => ({ a: keys[i], r: e.getBoundingClientRect() }));
   }
   const out: DrawnSpot[] = [];

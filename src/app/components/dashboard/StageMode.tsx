@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { StageSetEnd, StageUpNext, type CrewMember } from './StageSetlist';
 import { StageV2LaptopDeck, StageV2Rail, StageV2TitleRow, StageV2TopDeck, useLiveLayout } from './StageV2Wide';
 import { lyricColumns } from '@/lib/liveLayout';
-import { CloseWhenPicking, OptionsGlyph, V2LeaderTools, StageV2Options, StageV2Strip, StageV2Transport, useBigChords, type V2Facts, type V2View } from './StageV2';
+import { CloseWhenPicking, OptionsGlyph, V2LeaderTools, StageV2Options, StageV2Strip, StageV2Transport, useBigChords, useSideways, type V2Facts, type V2View } from './StageV2';
 import { KeyTag, useSetKeySpoken } from '@/app/components/songs/reading/SetKey';
 import { transportState } from '@/lib/liveTransport';
 import { usePedals, useSwipeNav } from './useSwipeNav';
@@ -1101,7 +1101,8 @@ export const StageMode: React.FC<StageModeProps> = ({
   const bigHead = !!split || deckList;
   const compactHead = !bigHead;
   const phone = usePhoneScreen();
-  const leadingLabel = phone && skipOffered ? t('Leading') : t('Leading · the band follows you');
+  const sideways = useSideways();
+  const leadingLabel = (phone || sideways) && skipOffered ? t('Leading') : t('Leading · the band follows you');
   // A phone or the closed Duo on its side: the Stage manager card scrolls with the song in one column,
   // and the follow scroll takes it off the top. Its head (Turn off, full screen, back to the card) then
   // pins atop the column, during playback and after Stop (release gate 3, D7-follow).
@@ -1237,6 +1238,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         hint={
           track && track.state.songId === currentSong?.id ? <TrackHint nowPlaying={fileTimed ?? track} clockOffset={trackOffset} /> : follow.paused && !live.isLeader ? t('Paused') : trackOn ? t('Track + band') : undefined
         }
+        leaderName={live.leaderName}
         onOptions={p.onOptions}
         style={p.style}
         accent={accentColor}
@@ -1388,7 +1390,7 @@ export const StageMode: React.FC<StageModeProps> = ({
           <div className={cn('flex flex-col min-w-0 flex-1', compactHead ? 'gap-1.5' : 'gap-2')}>
             <span className="flex items-center gap-2 bw-label-sm text-white min-w-0">
               <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: accentColor }} />
-              <span className={cn('min-w-0', compactHead && 'truncate')}>
+              <span className={cn('min-w-0', compactHead && !sideways && 'truncate')}>
               {appOffline && !barUp
                 ? `${t('Offline')} · ${dateLabel}`
                 : setUnderWay && showTime && !bigHead

@@ -22,6 +22,7 @@ import { peekSecondsLeft } from '@/lib/followPeek';
 import { FollowLeaderButtons, useChordAnticipation, useFollowFrame, useSimplifiedChords, type FollowTempo } from './StageFollow';
 import { usePersonalScope } from '@/app/components/songs/PersonalLayer';
 import { watchSize } from '@/lib/watchSize';
+import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -96,15 +97,18 @@ export const StageV2SectionBar: React.FC<{ follow: FollowTempo; accent: string; 
  * Who leads, or "Offline" ("Offline · band via Bluetooth", "Offline · content from 21:40"), in the one place
  * that is always there: when the signal drops only the words change, and the song under them stays where it is.
  */
-export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean; accent: string; className?: string; room?: string }> = ({ text, offline, lit, accent, className, room }) => {
+/** A phone, or the closed Duo, on its side: the song's name and the transport stand beside the music (StageMode's own grid). */
+export const useSideways = () => useMediaQuery('(max-height: 520px) and (min-width: 600px)');
+
+export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean; accent: string; className?: string; room?: string; /** Never cut: it wraps. */ whole?: boolean }> = ({ text, offline, lit, accent, className, room, whole }) => {
   const words = (
     <>
       <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={lit && !offline ? { backgroundColor: accent } : { boxShadow: 'inset 0 0 0 1.5px rgba(255,255,255,0.7)' }} />
-      <span className="truncate min-w-0">{text}</span>
+      <span className={cn('min-w-0', !whole && 'truncate')}>{text}</span>
     </>
   );
   return (
-    <span data-v2-status {...(offline ? { 'data-v2-offline': '' } : {})} className={cn('min-w-0 max-w-full bw-label-xs whitespace-nowrap text-white/80', room ? 'inline-grid items-center' : 'inline-flex items-center gap-1.5', className)} style={MONO}>
+    <span data-v2-status {...(offline ? { 'data-v2-offline': '' } : {})} className={cn('min-w-0 max-w-full bw-label-xs text-white/80', !whole && 'whitespace-nowrap', room ? 'inline-grid items-center' : 'inline-flex items-center gap-1.5', className)} style={MONO}>
       {room ? (
         <>
           {/* As wide as the longest of its words, so nothing wraps when they change; what is said stands at the right edge. */}
@@ -150,6 +154,7 @@ export const StageV2Strip: React.FC<{
 }> = ({ songs, index, skipped, mode, peekUntil, onStay, onSetlist, onOptions, onExit, follow, accent, offline, leader = false, leaderName, facts, className }) => {
   const t = useT();
   const root = useRef<HTMLDivElement>(null);
+  const sideways = useSideways();
   const line = setlistLine(songs, index, skipped);
   const titleLines = stripTitleLines(useContentWidth(root, !!line));
   if (!line) return null;
@@ -157,7 +162,7 @@ export const StageV2Strip: React.FC<{
   const where = `${pad2(line.position)}/${pad2(line.total)}`;
   return (
     <div ref={root} data-v2-strip className={cn('@container flex flex-col gap-2 shrink-0', className)}>
-      <div className="flex items-center gap-2 min-h-14">
+      <div className={cn('flex gap-2 min-h-14', sideways ? 'items-start' : 'items-center')}>
         {peeking && <PeekRing until={peekUntil!} accent={accent} size={36} />}
         <button
           type="button"
@@ -180,6 +185,7 @@ export const StageV2Strip: React.FC<{
               offline={!!offline}
               lit={leader || mode === 'following' || !mode}
               accent={accent}
+              whole={sideways}
             />
             {/* The title has priority: up to two lines; in a narrow strip (under 320 px, the
                 closed Duo on its side) the number goes above it so the title gets the width,
@@ -216,6 +222,8 @@ export const StageV2Strip: React.FC<{
             )}
           </span>
         </button>
+        {/* On its side there is no room beside the title, but plenty under Options. */}
+        <div className={cn('flex items-center gap-2', sideways && 'flex-col')}>
         {peeking && onStay ? (
           <button
             type="button"
@@ -242,11 +250,12 @@ export const StageV2Strip: React.FC<{
             // Not in a narrow strip (under 320 px, the closed Duo on its side): there the title needs the
             // width (CI 12-16: "SUPERSTITIO / N"), and Exit Live stays in Options.
             data-v2-strip-exit
-            className="shrink-0 w-11 h-11 flex items-center justify-center rounded-full border border-white/40 text-white @max-[320px]:hidden"
+            className={cn('shrink-0 w-11 h-11 flex items-center justify-center rounded-full border border-white/40 text-white', !sideways && '@max-[320px]:hidden')}
           >
             <X className="w-5 h-5" aria-hidden />
           </button>
         )}
+        </div>
       </div>
       <span role="status" className="sr-only">{offline ?? ''}</span>
       <StageV2SectionBar follow={follow} accent={accent} />
@@ -332,11 +341,13 @@ export const StageV2Transport: React.FC<{
   playHint?: string;
   /** Under Stop / Following: "Band follows", "Track + band". */
   hint?: React.ReactNode;
+  /** The leader's first name, as in the strip: "Leo leads" under Following. */
+  leaderName?: string | null;
   onOptions?: () => void;
   accent: string;
   className?: string;
   style?: React.CSSProperties;
-}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, hint, onOptions, accent, className, style }) => {
+}> = ({ state, canPrev, canNext, onPrev, onNext, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, hint, leaderName, onOptions, accent, className, style }) => {
   const t = useT();
   const side = 'min-h-16 min-w-0 px-3 rounded-[28px] bg-white/10 text-white flex items-center justify-center gap-2 bw-button-sm disabled:opacity-40';
   // Sized by its own width (a pane, a page of the Duo, the Deck), not the window's: under
@@ -370,7 +381,7 @@ export const StageV2Transport: React.FC<{
           {t('Prev')}
         </span>
       </button>
-      <StateButton state={state} onPlay={onPlay} onStop={onStop} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} playHint={playHint} hint={hint} accent={accent} />
+      <StateButton state={state} onPlay={onPlay} onStop={onStop} onPause={onPause} onResume={onResume} place={place} onFollow={onFollow} onStayOwn={onStayOwn} playHint={playHint} hint={hint} leaderName={leaderName} accent={accent} />
       <button
         type="button"
         disabled={!canNext}
@@ -414,8 +425,9 @@ const StateButton: React.FC<{
   onStayOwn: () => void;
   playHint?: string;
   hint?: React.ReactNode;
+  leaderName?: string | null;
   accent: string;
-}> = ({ state, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, hint, accent }) => {
+}> = ({ state, onPlay, onStop, onPause, onResume, place, onFollow, onStayOwn, playHint, hint, leaderName, accent }) => {
   const t = useT();
   const base = 'min-h-16 min-w-0 rounded-[28px] flex items-center justify-center gap-3 @max-[560px]:gap-2 px-3 @max-[300px]:px-2 text-left';
   // `wrap`: the main words wrap between words instead of being cut ("WAITIN…" on the closed Duo on
@@ -443,7 +455,8 @@ const StateButton: React.FC<{
         <button type="button" data-state="play" onClick={press(onPlay)} aria-label={t('Play: count in the band, then the song starts')} className={cn(base, 'text-black')} style={{ backgroundColor: accent }}>
           {/* Under 300 px (the closed Duo on its side) the words get the room; the name stays in aria-label. */}
           <Play className="w-6 h-6 shrink-0 @max-[300px]:hidden" />
-          {words(t('Play', { context: 'live' }), playHint)}
+          {/* In a narrow bar it wraps at the dot: never "120" on one line and "BPM" on the next. */}
+          {words(t('Play', { context: 'live' }), playHint?.replace(' BPM', '\u00a0BPM'))}
         </button>
       );
     case 'stop':
@@ -503,7 +516,7 @@ const StateButton: React.FC<{
           style={{ borderColor: `${accent}99` }}
         >
           <Toggle on accent={accent} className="@max-[560px]:hidden" />
-          {words(t('Following'), hint ?? t('The leader leads'), accent)}
+          {words(t('Following'), hint ?? (leaderName ? t('{name} leads', { name: leaderName }) : t('The leader leads')), accent)}
         </button>
       );
     case 'alone':
@@ -613,6 +626,13 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
       {p.regia}
     </div>
   ) : null;
+  // On its side the sheet is some 150 px of settings: pinned, Exit Live would take half of them. It is the last one there.
+  const sideways = useSideways();
+  const exit = (
+    <button type="button" onClick={p.onExit} className="w-full min-h-14 rounded-[20px] border border-white/40 text-white bw-button-sm" style={MONO}>
+      {t('Exit Live')}
+    </button>
+  );
   // Built on BwSheet (Part U's shared sheet family can restyle it later).
   return (
     <BwSheet
@@ -621,11 +641,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
       title={t('Options')}
       tone="dark"
       zIndex={140}
-      footer={
-        <button type="button" onClick={p.onExit} className="w-full min-h-14 rounded-[20px] border border-white/40 text-white bw-button-sm" style={MONO}>
-          {t('Exit Live')}
-        </button>
-      }
+      footer={sideways ? undefined : exit}
     >
       <div data-v2-options-sheet className="flex flex-col gap-1 text-white">
         {regiaBlock && p.regiaFirst && regiaBlock}
@@ -780,6 +796,7 @@ export const StageV2Options: React.FC<OptionsSheetProps> = (p) => {
             <Toggle on={p.full.on} accent={p.accent} />
           </button>
         )}
+        {sideways && <div className="pt-3">{exit}</div>}
       </div>
     </BwSheet>
   );

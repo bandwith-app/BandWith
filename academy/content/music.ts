@@ -38,8 +38,8 @@ const music: AreaModule = {
           type: "steps",
           title: "Open the Repertoire",
           items: [
-            "On Home, tap **Repertoire** under **Band tools**.",
-            "Or tap your avatar at the top (**Open Identity and Account Hub**) and tap **Repertoire** under **Band tools**.",
+            "On the **Band** page, tap **Repertoire**.",
+            "At the top, pick whose songs you see: the band's or **My songs**, yours alone (see [[my-songs]]). With more than one band, **All my bands** shows every song together.",
           ],
         },
         {
@@ -47,10 +47,10 @@ const music: AreaModule = {
           title: "What is on the screen",
           items: [
             "**Songs** and **Setlists** at the top switch between the two lists. Each shows how many there are.",
-            "The search field filters the list you are on: **Search songs, artists…** matches titles and artists, **Search setlists…** matches setlist names.",
-            "The line under the title gives the numbers: how many songs and setlists there are, how many songs are ready, and the total duration of all songs.",
-            "Each song row shows the title, the artist and key, the duration and the BPM. A **Suggested** or **Learning** tag shows when the song is not ready yet.",
-            "The round **Play** button at the left of a row plays the song's recording or opens its link. It is grayed out when the song has neither.",
+            "The search looks in the band's songs and in yours, and says where each one is. On **Setlists** it matches setlist names.",
+            "The large card shows a song the band is learning, to pick up where you left it.",
+            "Each row shows the title, the artist, the key, the BPM and the length. **Suggested** or **Learning** comes first when the song isn't ready yet.",
+            "On a phone, **Play** at the left of a row plays the song's recording or opens its link.",
             "Tap anywhere else on a song row to open the song's page (see [[song-menu-actions]]).",
             "Above the songs, admins see **Suggestions from members** when something waits for review; members always see **My suggestions** (see [[review-song-suggestions]] and [[suggest-a-change-to-a-song]]). A **To practice** row shows there too when songs have open rehearsal notes for you or the band: it opens the **To practice** page.",
           ],
@@ -59,8 +59,8 @@ const music: AreaModule = {
           type: "table",
           head: ["Status", "Meaning"],
           rows: [
-            ["**Ready**", "The band plays it. Songs an admin adds start here."],
-            ["**Learning**", "The band is working on it. An approved suggestion and an imported song list start here."],
+            ["**Ready**", "The band plays it."],
+            ["**Learning**", "The band is working on it. New songs, approved suggestions and an imported song list start here, unless **Ready** is picked."],
             ["**Suggested**", "A member proposed it. It waits for an admin to approve or reject it."],
           ],
         },
@@ -75,7 +75,7 @@ const music: AreaModule = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "In landscape, a rail on the left holds the title, the numbers line, the search, the **Songs** and **Setlists** tabs with their counts, the status filters (**All**, **Ready**, **Learning**, and **Suggested** when there are suggested songs), the suggestions row, the **Ready**, **Learning** and **Total duration** numbers, and **Add song** at its foot. Songs are flat rows with artist · key · BPM and a status dot. The open song or setlist shows beside the list, and its row is marked with a check. In portrait, the tabs run across the top, the songs are a table with **Key**, **Tempo** and **Status** columns, and the open song or setlist slides over the list from the right." },
+            { devices: ["tablet"], text: "In landscape, a column on the left holds the search, **Songs** and **Setlists**, the filters by status and **Add song**; the open song or setlist shows beside the list. In portrait, the songs are a table with **Key**, **Tempo**, **Status** and **Length**, and the open song slides over it." },
             { devices: ["duoBook", "duoLand"], text: "The Repertoire is the left page: the header, the search with **Add song** beside it, the tabs, the filters and the list. Song rows show artist · key · BPM on one line. The right page shows the open song or setlist; until you open one it says “Tap a song to play it, open its lyrics or edit it.”" },
             { devices: ["duoLaptop"], text: "The **Band repertoire** card moves to the top half (the Display), and the lists stay on the bottom half." },
           ],
@@ -361,7 +361,7 @@ const music: AreaModule = {
           items: [
             "A section starts with a heading line: `# Verse 1` or `[Chorus]`.",
             "A blank line separates stanzas.",
-            "A chord goes in brackets right before the word it falls on: `[Am]word`. In the reader it shows above that word.",
+            "A chord goes in brackets right before the word it falls on: `[Am]word`. On the song's page it shows above that word.",
             "A line of chords only (an intro, a solo) shows as one compact row of chords: `[A] [D] | [E]  x2`. A `|` draws a thin bar line, two spaces leave a wider gap between bars, and `x2` stays as a small note.",
             "`**bold**` and `*italic*` work inside a line.",
             "Voice parts are marks around the words: `{v2}…{/v2}` second voice, `{bv}…{/bv}` backing, `{all}…{/all}` all, `{sp}…{/sp}` spoken. See [[voice-parts]].",
@@ -385,7 +385,7 @@ const music: AreaModule = {
         {
           type: "note",
           tone: "tip",
-          text: "If the lyrics can't be drawn, the reader says “These lyrics can’t be shown. Check their format in Edit lyrics & chords.”",
+          text: "If the lyrics can't be drawn, the page says “These lyrics can’t be shown. Check their format in Edit lyrics & chords.”",
         },
       ],
     },
@@ -447,7 +447,7 @@ const music: AreaModule = {
       body: [
         {
           type: "p",
-          text: "Charts imported from iReal Pro or a MusicXML file show the form with the same signs everywhere: the song reader, the chord editor, Live. Under every chart, **What the symbols mean** opens this list.",
+          text: "Charts imported from iReal Pro or a MusicXML file show the form with the same signs everywhere: the song's page, the editor, Live. Under every chart, **What the symbols mean** opens this list.",
         },
         {
           type: "symbols",
@@ -490,7 +490,7 @@ const music: AreaModule = {
     {
       id: "transpose-and-tempo",
       title: "Transpose a song and find its tempo",
-      summary: "Change the key for the whole band or only on your screen, and set the BPM by tapping or from the recording.",
+      summary: "Change the key for the whole band or only on your screen, and find the BPM by tapping.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["transpose", "key change", "semitone", "bpm", "tap tempo", "tempo detection"],
@@ -500,44 +500,35 @@ const music: AreaModule = {
           type: "table",
           head: ["Where", "What it changes", "Who"],
           rows: [
-            ["The song's **Editor** › **Expert** › **Chords**, **Transpose for the band**", "The song's key, its chord chart and the chords in its lyrics, for everyone, once you save.", "Admins"],
-            ["The song's page (**Chords**, **Chart**), the reader and Live, − key +", "Only what your screen shows. The song stays in its key for the band. Kept per song on this device.", "Everyone"],
+            ["**Transpose**, in the song's editor", "The key, the chart and the chords on the words, for everyone, once you save.", "Admins"],
+            ["**My key**, on the song's page", "Only what your screen shows, kept on this device. The song stays in its key for the band.", "Everyone"],
+            ["**Key in this setlist**", "The key the band plays it in on that setlist only: see [[setlist-key]].", "Admins"],
           ],
         },
         {
           type: "steps",
           title: "Transpose for the whole band",
           items: [
-            "Open the song's page, tap **Editor**, then **Expert** and the **Chords** tab.",
-            "Under **Transpose for the band**, tap **Transpose down a semitone** (−) or **Transpose up a semitone** (+). The number between them shows how far you moved.",
-            "Tap **Save**. The band is notified that the key and chords changed.",
+            "On the song's page, tap **Edit song**. On a phone, open **More tools** at the end of **Details**.",
+            "Under **Transpose**, go down or up one semitone at a time. The key and the chords move together.",
+            "Tap **Save**. The band is told that the key and the chords changed.",
           ],
         },
         {
           type: "steps",
           title: "Find the BPM",
           items: [
-            "In **Add song**, or in the song's **Editor** › **Expert** › **Timing**, tap **Tap** in time with the song. After two taps the BPM fills in; the count of taps shows next to the button.",
-            "Or tap **BPM from the recording**, when the song has an uploaded recording. The tempo is worked out on your device. In the editor, tap **Save** to keep it.",
-            "If the result is half or double the real tempo, tap ÷2 or ×2.",
+            "In the editor's **Details**, tap **Tap** in time with the song. After two taps the BPM fills in.",
+            "If the number is half or double the real tempo, tap ÷2 or ×2.",
           ],
         },
-        {
-          type: "note",
-          tone: "tip",
-          text: "Picked a recording for a song with no BPM, in **Add song** or in the editor's **Easy**? The app proposes one, for example “From the recording: about 96 BPM (estimated).” Tap **Use it** to fill it in, then check it by tapping along.",
-        },
-        {
-          type: "note",
-          tone: "tip",
-          text: "A tempo from the recording is an estimate: the app says “Estimated from the recording: check it by tapping along.”",
-        },
+        { type: "p", text: "Does the song speed up or slow down? Its tempo changes are under **Tempo & track**: see [[song-live-settings]]." },
       ],
     },
     {
       id: "chord-editor",
       title: "Edit a song's chords",
-      summary: "Put chords on words by tapping, move them by dragging, and copy them between sections.",
+      summary: "Put chords on the words with a tap, copy them between sections, and edit the chart bar by bar.",
       roles: ["admin"],
       kind: "task",
       keywords: ["chord editor", "edit chords", "add chord", "move chord", "copy chords", "ireal"],
@@ -545,40 +536,37 @@ const music: AreaModule = {
       body: [
         {
           type: "steps",
+          title: "On the words",
           items: [
-            "In the Repertoire, tap the song, tap **Editor**, then **Expert** and the **Chords** tab. In **Easy** it works the same under **Lyrics and chords** (“Tap a word to add a chord”). You can also tap **Edit chords** in the song reader's header: the chord editor opens on its own.",
-            "Tap a word. The bar at the bottom shows **Chord on “…”** and the chords the song already uses.",
-            "Tap a chord to put it on the word, or type a new one in **New chord, e.g. F#m7** and tap **Add**. Tap **No chord** to remove it. Tap **Done** to close the bar.",
-            "To move a chord, drag it onto another word.",
-            "To mark who sings a line, use **Voice** in the same bar: see [[mark-voice-parts]].",
-            "To reuse a verse's chords, tap **Copy chords from…** above a section and pick the section to copy from.",
-            "If the song has an iReal chart, tap **From iReal (…)** above a section to lay the matching chart section's chords over its lines.",
-            "Tap **Undo** to step back (beside **Save** in the song's editor, at the top right in the chord editor on its own). When you are done, tap **Save**, or **Save chords** in the chord editor on its own.",
+            "On the song's page, tap **Edit song**, then **Lyrics & chords**.",
+            "Tap a word, then **Chord**. Pick one of the song's chords or type a new one. Tap another word to go on, and **Done** to go back to the words.",
+            "To change or remove a chord, tap it. To move it, drag it onto another word.",
+            "Same chords in the next verse? If a section has none yet, **Copy chords** takes them from another one.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Bar by bar",
+          items: [
+            "Tap **Chart**. With no chart yet, start **From the chords on the words**, **Write it by hand** or **Import a chart**.",
+            "Tap a bar to change its chords, its repeats and what comes after it. Tap a section's name to rename it, move it, copy it or delete it.",
+            "**With repeats** shows the chart short, with its signs; **Every bar** shows it in the order you play it.",
           ],
         },
         {
           type: "list",
           title: "Checks the editor makes",
           items: [
-            "**Tidy the format** shows when section names or chords are not in the band's format; one tap fixes them.",
-            "“Not in the iReal chart: …” lists chords in the lyrics that the chart never plays.",
-            "“The chords sound in …, the song is in ….” shows when the chords don't fit the song's key, with a button to transpose them.",
+            "**Tidy the format** shows when section names or chords can be tidied up; saving does it too.",
+            "The editor says when the chords sound in another key than the song's, with a button to transpose them, and which chords are on the words but not in the chart.",
           ],
         },
-        {
-          type: "p",
-          text: "Chords need lyrics. With none, the song's editor asks you to add the words in **Words** first; the chord editor on its own offers **Add the lyrics**, which opens the song page's **Editor** on the lyrics (or says “Add them on the song’s page, in its Editor, then come back for the chords.”). After you save, the band gets a push that the chords changed.",
-        },
-        {
-          type: "note",
-          tone: "tip",
-          text: "In the chord editor on its own, **Save chords** is always visible. After saving it says “Chords saved” and stays open; if the save fails, the error shows right above **Save chords** with **Try again**. Leaving with changes not saved asks “Save your changes?” with **Save**, **Discard** and **Keep editing**. If someone else saved the same lyrics while you were editing, the editor says so and keeps your changes: tap **Load the latest version** to see theirs (yours are dropped) or **Save mine instead** to save yours over theirs.",
-        },
+        { type: "p", text: "Tap **Save** when you are done. The band gets a push that the chords changed. The arrow at the top undoes the last step." },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Edits the band's chords for everyone." },
-            { role: "member", text: "Has no chord editor. Suggests a chord correction with **Suggest a change** (see [[suggest-a-change-to-a-song]])." },
+            { role: "member", text: "Suggests a chord correction with **Suggest a change** (see [[suggest-a-change-to-a-song]]), or edits a copy in **My songs** (see [[my-songs]])." },
           ],
         },
       ],
@@ -612,7 +600,7 @@ const music: AreaModule = {
           type: "list",
           title: "Where you see them",
           items: [
-            "In the song reader, in Live and on the floor wedge of a dual-screen device.",
+            "On the song's page, in Live and on the floor wedge of a dual-screen device.",
             "A legend at the top of the song names the parts it uses and who sings each one, for example “Backing · Sam, Alex”. It shows only when the song has parts.",
             "Without signal too: the parts travel with the setlist on your phone ([[live-mode-offline]]).",
             "A rehearsal note on a line names the part, for example “Backing · line 3”.",
@@ -635,7 +623,7 @@ const music: AreaModule = {
     {
       id: "mark-voice-parts",
       title: "Mark who sings which line",
-      summary: "In the song's editor or the chord editor, tap a line or a few words and pick Lead, 2nd voice, Backing, All or Spoken.",
+      summary: "In the song's editor, select a line or a few words and pick Lead, 2nd voice, Backing, All or Spoken.",
       roles: ["admin"],
       kind: "task",
       keywords: ["voice picker", "mark backing vocals", "harmony", "second voice", "edit parts", "voice"],
@@ -644,23 +632,13 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap the song, tap **Editor**, then **Expert** and the **Voices** tab (it works on **Chords** too). The chord editor from the song reader's **Edit chords** has it as well.",
-            "Tap a word in the line you want to mark. The bar at the bottom shows **Voice** above the chords.",
-            "Leave **Whole line** to mark the whole line. To mark only some words, tap **Just these words**, then tap the other words of the same line.",
-            "Tap a part: **Lead**, **2nd voice**, **Backing**, **All** or **Spoken**. The words take its look at once.",
-            "To remove a part, tap one of its words and pick **Lead**.",
-            "Tap **Save** (in the chord editor on its own, **Save chords**).",
+            "On the song's page, tap **Edit song**, then **Lyrics & chords**.",
+            "Select the words of one voice. For a whole line on a phone, tap in it and then **Mark**, over the keys; from a section's name, **Mark** takes the whole section.",
+            "Tap the voice. The words take its look at once. **Lead** takes a mark away.",
+            "Tap **Save**.",
           ],
         },
-        {
-          type: "list",
-          title: "Let the app suggest them",
-          items: [
-            "In pasted or imported lyrics, a line all in brackets, like “(ooh, yeah)”, looks like backing vocals. A line that starts with “All:” looks like everyone together.",
-            "The chord editor and the editor's **Words** tab then say, for example, “2 lines look like backing vocals or all together.”",
-            "Tap **Mark the voice parts** to mark them. Nothing changes until you tap.",
-          ],
-        },
+        { type: "p", text: "In the lyrics, a line all in brackets, like “(ooh, yeah)”, looks like backing vocals, and one that starts with “All:” looks like everyone together. The editor says how many it found: **Mark the voice parts** marks them, **Not now** leaves the lyrics as they are." },
         {
           type: "roles",
           rows: [
@@ -668,7 +646,7 @@ const music: AreaModule = {
             { role: "member", text: "Sees the parts. To ask for a change, uses **Suggest a change** (see [[suggest-a-change-to-a-song]])." },
           ],
         },
-        { type: "shot", id: "voice-picker", caption: "Marking a voice part in the editor: Whole line or Just these words, then the five parts." },
+        { type: "shot", id: "voice-picker", caption: "Marking who sings: the words selected, then the five voices." },
       ],
     },
     {
@@ -683,7 +661,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open a song that has voice parts: in the song reader, or in Live. For a song with no voice parts yet, open it on its song page: **Who sings what** is under the last line.",
+            "Open the song's page, or Live. If nobody has a part yet, **Who sings what** is under the last line of the lyrics.",
             "In the legend at the top of the lyrics, tap **Who sings what**. Each singer has a row in their own color, for example “Lena P. · Lead” or “Sam O. · Backing”.",
             "To add a singer, tap **Add a voice**, tap a member, type their part in **Their part**, for example “Harmony above”, and tap **Add**. A song can have as many voices as it needs.",
             "Tap a name, then tap the parts they sing under it and the lyric lines they sing: each line you tap takes that singer's color. Tap a line again to take it back.",
@@ -723,7 +701,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open a song with voice parts in the song reader, or in Live.",
+            "Open a song with voice parts, on its page or in Live.",
             "**My part** in the legend is on: your lines stay bright and the others are dimmed a little.",
             "The first time, a hint says “Lines you don’t sing are dimmed. Tap Everyone to see them all.” Tap **Got it**.",
             "To see every line the same, tap **Everyone**. Tap **My part** to dim the others again.",
@@ -743,7 +721,7 @@ const music: AreaModule = {
     {
       id: "import-chords-and-lyrics",
       title: "Import chords and lyrics into a song",
-      summary: "Bring in a chord chart and lyrics from the iReal Pro forum, a file, or the clipboard.",
+      summary: "Paste the lyrics, or import a file or an iReal Pro link: the editor shows what is inside and you take what you want.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["import lyrics", "paste lyrics", "chordpro", "musicxml", "lrc", "timed lyrics", "chord chart", "file import"],
@@ -751,42 +729,40 @@ const music: AreaModule = {
       body: [
         {
           type: "steps",
+          title: "Find and paste the lyrics",
           items: [
-            "In **Add song**, tap **More options**, then **Add lyrics & chords**. On a song's page, tap **Editor**, then **Expert**, the **Structure** tab and **Import chords and lyrics**.",
-            "Pick a tab: **From the forum**, **From file** or **Lyrics**.",
-            "**From file**: tap **Choose a file** and pick a MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro), text (.txt) or timed lyrics (.lrc) file. **From a file**, right above the words, opens the same place.",
-            "**Lyrics**: tap **Find lyrics** for a web search with the title and artist already in it. Copy the words, come back and tap **Paste from clipboard**, or paste them into the box and tap **Preview**. **Find lyrics** and **Paste lyrics** are also right above the words in **Add song** and in the song's **Editor**.",
-            "Check the preview and tap **Use these lyrics**, or **Back**. In **Add song** the button then reads **Lyrics & chords added**; in the editor a **Lyrics** card shows the first line and how many lines there are, with **Preview lyrics** and an X to remove them.",
-            "Tap **Add song**, or **Save** in the editor.",
+            "In the editor's **Details**, tap **Find lyrics**: a web search opens with the title and the artist already in it. It needs signal.",
+            "Copy the words, come back and tap **Paste lyrics**. The app reads the clipboard only on that tap.",
+            "Check the preview, then tap **Use these lyrics**. If the song already has lyrics, the preview says these replace them.",
+          ],
+        },
+        { type: "p", text: "**Lyrics & chords** has the same two buttons, **Find** and **Paste**, for lyrics with their chords." },
+        {
+          type: "steps",
+          title: "Import a file or a link",
+          items: [
+            "In **Lyrics & chords**, tap **Import**. In **Details** the button is **Import chords**, and in **Chart**, with no chart yet, **Import a chart**.",
+            "**Choose a file**: MusicXML, ChordPro, text, a PDF or a photo. Or paste chords over the words, or an iReal Pro link, and tap **Read**.",
+            "**What’s inside** lists what was found, each with its switch: the lyrics and chords, the chart, the score, the recording. Each one says if it replaces what the song has or keeps it.",
+            "Tap **Add to the song**, then **Save**.",
           ],
         },
         {
           type: "list",
           title: "Good to know",
           items: [
-            "Lyrics always show in a preview first. If the song already has lyrics, the preview says these replace them. If you close the sheet with lyrics you haven't used yet, it asks first.",
-            "A chord chart on its own is attached straight away, without a preview.",
-            "Whatever the import brings fills in empty fields only: title, artist, key and tempo you already typed stay.",
-            "When pasting, empty lines separate sections; chords above the words or in [brackets] stay with them.",
-            "What the page left around the words (such as credits, links and buttons) is taken out, and the preview says what. Words with no section names are split into verses, pre-choruses and choruses. Tap **Edit the words** in the preview to correct anything.",
-            "**Undo** puts back the lyrics from before, until you change the words again.",
-            "BandWith reads the clipboard only when you tap paste. What you were typing is kept on this device while you search, even if the phone closes the app; a file you picked has to be chosen again.",
-            "A **.lrc** file has the words with a time for each line. The preview offers **Use lyrics and times**, **Use only the words** and, when the song has these words already, **Add only the times**: your words and chords stay. After you save, Live lights each line at its time with nobody tapping.",
-            "Live counts in beats, so the times need the song's BPM: when it's missing the app asks for it, or estimates it from the song's recording for you to check. The times belong to one recording: if yours has another length, or the lines are timed already, the preview says so first.",
-            "**Find lyrics** needs signal. Pasting works without it; so does adding a new song. A change to a song made with no signal is kept on your device and sent when the signal is back.",
-            "From iReal Pro on your device: Share › Export › MusicXML, save it to Files, then use **From file**.",
+            "When pasting, empty lines separate sections; chords above the words or in [brackets] stay with them. Words with no section names are split into verses, pre-choruses and choruses.",
+            "What the page left around the words (credits, links, buttons) is taken out, and the preview says what.",
+            "A .lrc file also has a time for each line, for one recording: import it from **Lyrics & chords**. Live then lights each line by itself. The times need the song's BPM: if it's missing, the app asks for it.",
+            "From iReal Pro on your device: Share › Export › MusicXML, save it to Files, then **Choose a file**.",
           ],
         },
-        {
-          type: "note",
-          tone: "privacy",
-          text: "Only your band sees the lyrics and charts you import. Import only what you have the right to use.",
-        },
+        { type: "note", tone: "privacy", text: "Only your band sees the lyrics and charts you import. Import only what you have the right to use." },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Imports into any song while adding it or from its **Editor**." },
-            { role: "member", text: "Has no import. Sends lyrics or chords to the admin with **Suggest a change** (see [[suggest-a-change-to-a-song]])." },
+            { role: "admin", text: "Imports into any song of the band." },
+            { role: "member", text: "Imports into the songs of **My songs**. For a band's song, uses **Suggest a change** (see [[suggest-a-change-to-a-song]])." },
           ],
         },
       ],
@@ -802,46 +778,29 @@ const music: AreaModule = {
       body: [
         {
           type: "steps",
-          title: "In the phone and tablet apps",
+          title: "Into one song",
           items: [
-            "In **Add song**, tap **More options**, then **Add lyrics & chords** (on a song's page, **Editor** › **Expert** › **Structure** › **Import chords and lyrics**) and stay on **From the forum**. To add new songs straight from the forum, tap **From iReal Pro** in **Add song** instead.",
-            "Check the title in **Search the forum** and tap **Search the iReal Pro forum** (with no title, the button reads **Browse the iReal Pro forum**). The forum opens inside the app, already on its own search for the song.",
-            "Tap a song or a playlist link. Its chords come straight back.",
-            "Or paste an irealb:// link into **iReal Pro link**.",
+            "In the song's editor, open **Import chords** in **Details**, then **Look for it in the iReal Pro forum**.",
+            "Check the title and tap **Search the iReal Pro forum**. The forum opens on that search: tap a song, and its chords come straight back.",
+            "Check **What’s inside**, tap **Add to the song**, then **Save**.",
           ],
         },
         {
           type: "steps",
-          title: "On the web",
+          title: "Several songs at once",
           items: [
-            "In **Add song**, tap **More options**, then **Add lyrics & chords** (on a song's page, **Editor** › **Expert** › **Structure** › **Import chords and lyrics**) and stay on **From the forum**. To add new songs straight from the forum, tap **From iReal Pro** in **Add song** instead.",
-            "Check the title in **Search the forum** and tap **Search the iReal Pro forum** (with no title, the button reads **Open the iReal Pro forum**). The forum opens in a window beside the app, already on its own search for the song.",
-            "Drag a song or playlist link from the forum window onto the box (it says **Drop the link here**).",
-            "Or copy the link and tap **Paste link**, or paste it into **iReal Pro link**. The forum window closes once the link is in.",
+            "In **Add song**, tap **Several songs from iReal Pro** and search the forum.",
+            "A playlist opens as its whole list. The songs named like your search come ticked: tick others, or type in **Find a song** to narrow a long list.",
+            "Tap the button at the bottom: it says how many songs come in.",
           ],
         },
-        {
-          type: "p",
-          text: "A playlist link opens as the whole list (“… · 12 songs”), never narrowed to your title; type in **Find a song** to narrow a long list. In a song's own import, tap the song to use. In **Add song** › **From iReal Pro**, the songs named like your search come ticked: tick others too, and **Import 2 songs** brings the ticked ones in together. **Change** goes back to the link.",
-        },
-        {
-          type: "list",
-          title: "What comes in",
-          items: [
-            "The chords and the form (sections, bars, repeats), plus key, style, tempo and time signature. No melody, no lyrics.",
-            "The title, composer (as artist), key and BPM fill the song's empty fields.",
-            "The chart shows in the song reader's **Lyrics & chords** and **Chord chart** views, and the chord editor can use it to place chords.",
-          ],
-        },
-        {
-          type: "note",
-          tone: "tip",
-          text: "If your browser blocks the forum window, allow pop-ups for BandWith and try again.",
-        },
+        { type: "p", text: "You can also paste an irealb:// link into **iReal Pro link**, in both places." },
+        { type: "p", text: "What comes in: the chords and the form (sections, bars, repeats), with the key, the style, the tempo and the time signature. No melody and no lyrics." },
+        { type: "note", tone: "tip", text: "If your browser blocks the forum window, allow pop-ups for BandWith and try again." },
         {
           type: "devices",
           rows: [
-            { devices: ["web"], text: "The forum can't open inside the page, so it opens in a window beside the app, on its search. Bring the link back by dragging it onto the box, with **Paste link**, or with a paste." },
+            { devices: ["web"], text: "The forum opens in a window beside the app. Drag a song's link from it onto the box, or copy the link and tap **Paste link**." },
           ],
         },
       ],
@@ -869,7 +828,7 @@ const music: AreaModule = {
           items: [
             "For a new song, add the song first: the file waits in **Import chords and lyrics** › **From file** › **Received file**, where **Use it** attaches it.",
             "Tap **Discard the file** if you don't want it.",
-            "A score with lyrics but no chord symbols gives no chart; to use its lyrics, open the song's **Editor** › **Expert** › **Structure** › **Import chords and lyrics** › **From file**.",
+            "A score with lyrics but no chord symbols gives no chart; to use its lyrics, import the file in **Lyrics & chords** (see [[import-chords-and-lyrics]]).",
             "If your songs can't load, the sheet says “Couldn’t load your songs” with **Try again**. It never tells you the repertoire is empty when it just couldn't read it.",
           ],
         },
@@ -918,7 +877,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Pick from our song list",
           items: [
-            "In **Add song**, tap **Write it**, then type a few letters of the title or the artist: songs from our list show up under the field.",
+            "In **Add song**, type a few letters of the title or the artist: songs from our list show up under the field.",
             "Tap one to fill in the title, artist, genre and duration. Nothing goes into your library until you add the song.",
           ],
         },
@@ -939,7 +898,7 @@ const music: AreaModule = {
           type: "roles",
           rows: [
             { role: "admin", text: "Sees **Import song list** and **Delete songs**." },
-            { role: "member", text: "Doesn't see these buttons." },
+            { role: "member", text: "Sees them only in **My songs**, for a list of their own." },
           ],
         },
       ],
@@ -994,10 +953,10 @@ const music: AreaModule = {
           type: "steps",
           title: "Add a note",
           items: [
-            "Open the song in the reader (**Lyrics** or **Chord chart**) or in Live.",
-            "Tap **Add note** (in Live, **Note**). **My notes** turn on by themselves; the first time a sheet explains what they are: tap **Got it**.",
+            "Open the song's page or Live. Hold a line, or a bar of the chart, for half a second, then tap **Note for me**.",
+            "Or tap **Add note**: in **My setup**, in the song's menu (in Live the button is **Note**). **My notes** turn on by themselves; the first time a sheet explains what they are: tap **Got it**.",
             "A bar at the bottom of the screen says **Tap the line for your note**: tap the line you want, or **Whole song** for a note on the whole song. **Cancel** stops.",
-            "Quicker: hold a line for half a second. **Note on this line** opens: tap **Note for me**. While you lead a song in Live, holding a line asks to move the band instead: tap **Options**, then **Note**.",
+            "While you lead a song in Live, holding a line asks to move the band instead: tap **Options**, then **Note**.",
             "The same menu copies the words: **Copy line** or **Copy all lyrics** (with My notes on, holding a line opens this menu instead of selecting the text).",
             "For a line, choose what the note is on: **Whole line**, one of its words, or one of its chords.",
             "Type in **My note** and tap **Save note**.",
@@ -1078,7 +1037,7 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "In the Repertoire, tap the song, then tap **Suggest a change** at the bottom of its page. On a narrow screen it is in **Options** (•••).",
+            "In the Repertoire, tap the song, open the menu, then **Options** and **Suggest a change**.",
             "Choose **Lyrics or chords**, **Key, tempo or length** or **Note for the band**. You can fill in more than one: each tab you filled shows a count on its button, like **Note for the band · 1**.",
             "For a new key, tempo or length, set **Key**, **BPM** or **Duration**: the line under them says what changes, for example “BPM: 96 to 104”. The admin sees the new values and taps **Apply in Song info** to set them.",
             "For lyrics or chords, change the text in **Lyrics with chords**. Chords go in brackets before the word: [Am]word. The line under the box says what you changed, for example “Chords changed on 2 lines”.",
@@ -1476,7 +1435,7 @@ const music: AreaModule = {
           head: ["Action", "Admin", "Member"],
           rows: [
             ["Read every song, lyrics, chords and files", "Yes", "Yes"],
-            ["Add a song to the library", "Yes, as Ready", "Suggests it, as Suggested"],
+            ["Add a song to the library", "Yes, as Learning or Ready", "Suggests it, as Suggested"],
             ["Edit, transpose for the band, edit chords, delete a song", "Yes", "No: suggests a change"],
             ["Import a song list", "Yes", "No"],
             ["Review suggestions", "Yes, all of the band's", "Sees only their own"],
@@ -1548,7 +1507,7 @@ const music: AreaModule = {
           type: "list",
           title: "In Options",
           items: [
-            "The song's view: **Lyrics**, **Lyrics & chords**, **Chord chart** or **Big chords**. Only the views the song has are offered. The first three are shared with the song reader; **Big chords** shows only the chord to play now and the next one, very large, on a song with chords and a BPM.",
+            "The song's view: **Lyrics**, **Lyrics & chords**, **Chord chart** or **Big chords**. Only the views the song has are offered. The first three are the same as on the song's page; **Big chords** shows only the chord to play now and the next one, very large, on a song with chords and a BPM.",
             "**Text size**: − and + make the song's text smaller or bigger.",
             "**My key**: − and + move the chords a semitone, only for you.",
             "**Moving highlight**: while the band plays, the chord to play now and the line being sung light up. It is on to start with; turn it off to hide it on this device (see [[follow-the-tempo]]).",
@@ -1750,7 +1709,7 @@ const music: AreaModule = {
           items: [
             "The beat light is visual only: there is no sound. It doesn't block taps on the screen.",
             "The beats in a bar come from the song's **Time signature**, else from its chord chart, else 4/4. In 6/8 and 12/8 it flashes on the dotted beats. To count the band in, see [[count-in]].",
-            "A song without BPM can't start the beat light (**No BPM for this song**). Add the BPM in the song's **Editor** › **Expert** › **Timing**.",
+            "A song without BPM can't start the beat light (**No BPM for this song**). Add the BPM in the song's editor, in **Details**.",
             "Moving to another song hides the beat light for the song before.",
             "When the leader closes Live, the band's beat light stops on every phone, over the internet and over Bluetooth.",
             "Phones keep in time to about 20–40 ms: right for a count-in and a tempo reference, not for an in-ear click.",
@@ -1771,12 +1730,12 @@ const music: AreaModule = {
         {
           type: "steps",
           items: [
-            "Open the song's page, tap **Editor**, then **Expert** and the **Timing** tab. If the song has no BPM yet, set it under **BPM**.",
+            "On the song's page, tap **Edit song**, then **Tempo & track** in **Details**. The BPM is just above it.",
             "Pick the **Time signature**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8.",
-            "Under **Count-in: clicks before you start**, pick **1 bar** or **2 bars**. Two bars suit slow songs: the first bar counts in half time.",
-            "The line below says where the band comes in. **First note on beat 1** is the first beat of the bar. If the song starts earlier, tap − (**One beat earlier**): in 4/4, **First note on beat 4** is one beat before the bar. Tap + (**One beat later**) to go back.",
-            "If the song is played with a backing track, turn on **Played with a backing track**: the band follows the recording's order, and the track starts lined up with bar 1 after the count-in.",
-            "Tap **Save** at the bottom: the BPM, the time signature and the count-in are saved together.",
+            "Under **Count-in**, pick **1 bar** or **2 bars**. Two bars suit slow songs: the first bar counts in half time.",
+            "**Where the song starts** says where the band comes in. **First note on beat 1** is the first beat of the bar. If the song starts earlier, tap **One beat earlier**: in 4/4, **First note on beat 4** is one beat before the bar.",
+            "Under **How you play it**, pick **With a track** if a backing track plays along, then **Add a backing track**: it sits beside the song's recording, which stays for practice. On stage the band follows the track's order, and the track starts lined up with bar 1 after the count-in.",
+            "**Following the recording** (or **Following the track**) has the tempo changes, the song parts and the lyrics timing (on a phone, tap **More tools** first, at the end of **Details**). Each has its own window and saves right away. For the rest, tap **Save** at the top.",
           ],
         },
         {
@@ -1795,7 +1754,7 @@ const music: AreaModule = {
             { role: "member", text: "Sees the result in Live. Can't change it." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "The editor's Timing tab: the BPM, the time signature, the count-in, the beat the song starts on and Played with a backing track." },
+        { type: "shot", id: "song-live-fields", caption: "Tempo & track in the editor: the time signature, how you play it, the count-in and where the song starts." },
       ],
     },
     {
@@ -1853,9 +1812,9 @@ const music: AreaModule = {
           type: "list",
           title: "Backing tracks and songs with no BPM",
           items: [
-            "A song set as **Played with a backing track** is counted in like any other: **Play** is there, and the track starts lined up with the band's bar 1.",
+            "A song set to **With a track** is counted in like any other: **Play** is there, and the track starts lined up with the band's bar 1.",
             "While the stage manager plays the songs' audio, **Play** is still there: the stage manager's file starts with the band, after the count.",
-            "A song without a BPM can't be counted in: the leader's button says **Leading**. Add the BPM in the song's **Editor** › **Expert** › **Timing**.",
+            "A song without a BPM can't be counted in: the leader's button says **Leading**. Add the BPM in the song's editor, in **Details**.",
           ],
         },
         {
@@ -1966,7 +1925,7 @@ const music: AreaModule = {
           type: "steps",
           title: "Get ready before the gig",
           items: [
-            "Give each song a **Recording** (an audio file) in its **Editor**: in **Easy**, or **Expert** › **Words** › **Files**. Songs without one still move the band, but nothing plays.",
+            "Give each song a **Recording** (an audio file) in its editor, in **Details** › **Files**. Songs without one still move the band, but nothing plays.",
             "Plug the device into the mixer (see the cable tips below) and turn on Do Not Disturb, so notifications don't come out of the PA.",
             "Days before, with internet, open the gig or the rehearsal: under the setlist, **Audio on this device** counts the songs already on this device (for example 3/11). Tap **Download audio** to get the rest. In the phone app it starts by itself when you open the app with internet in the 3 days before a confirmed gig or a rehearsal. With **Wi-Fi only** on, it waits for Wi-Fi. The files stay on the device and aren't in the phone's backup.",
             "Open the gig while online, open Live and tap **Options** › **Stage manager: play audio here** (with a setlist that has no lyrics or charts, the same button is a bar on the Live screen). The device downloads tonight's audio: a bar shows how far it is, and the ring around each song's :play: fills up as it comes down.",
@@ -2327,8 +2286,8 @@ const music: AreaModule = {
       a: "Only you. Not the band, not the admins. To share one, open it and tap Suggest to the band.",
     },
     {
-      q: "I transposed a song in the reader. Did it change for everyone?",
-      a: "No. Transposing in the reader or in Live changes only your screen. To change the key for the band, an admin uses Transpose for the band in the song's Editor, under Expert › Chords.",
+      q: "I transposed a song on my screen. Did it change for everyone?",
+      a: "No. My key, on the song's page or in Live, changes only your screen. To change the key for the band, an admin uses Key and chords in the song's editor.",
     },
     {
       q: "Why can't I import a song list?",
@@ -2381,7 +2340,7 @@ const music: AreaModule = {
     },
     {
       q: "Why is there no Play button on a song in Live?",
-      a: "Play is the leader's button: members see Following instead. For the leader, a song with no BPM can't be counted in, so the button says Leading: add the BPM in the song's Editor, under Expert › Timing. Songs played with a backing track are counted in like the others.",
+      a: "Play is the leader's button: members see Following instead. For the leader, a song with no BPM can't be counted in, so the button says Leading: add the BPM in the song's editor, in Details. Songs played with a backing track are counted in like the others.",
     },
   ],
 
@@ -2399,7 +2358,7 @@ const music: AreaModule = {
     { term: "Song view", definition: "How a song is shown: Lyrics, Lyrics & chords or Chord chart. Remembered per device.", see: "read-a-song" },
     { term: "Chord chart", definition: "The chords only: the song's sections with their chords in boxes, or the iReal chart bar by bar.", see: "read-a-song" },
     { term: "Big chords", definition: "A view of the song in Live: only the chord to play now and the next one, very large.", see: "stage-mode" },
-    { term: "Transpose for the band", definition: "Moving a song's key, chart and chords for everyone, from the song's Editor (Expert › Chords).", see: "transpose-and-tempo" },
+    { term: "Transpose for the band", definition: "Moving a song's key, chart and chords for everyone, from the song's editor, under Key and chords.", see: "transpose-and-tempo" },
     { term: "My notes", definition: "Private notes and files on a band song, visible only to you.", see: "my-notes-and-files" },
     { term: "Suggestion", definition: "A member's proposal: a new song, a lyrics or chords correction, or a note for the band.", see: "review-song-suggestions" },
     { term: "Live", definition: "The black screen for playing, at a gig or a rehearsal: the current song, the setlist and, on gig day, the run of show.", see: "stage-mode" },

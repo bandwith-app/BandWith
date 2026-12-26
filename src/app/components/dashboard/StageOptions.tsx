@@ -5,7 +5,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useFlag } from '@/lib/appFlags';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
-import { Toggle } from './StageV2';
+import { Toggle, useSideways } from './StageV2';
 
 /**
  * Live's Options with the setlist on screen (2.0; with a song open live v2 has
@@ -30,6 +30,13 @@ export const StageOptionsSheet: React.FC<{
   const t = useT();
   const countOn = useFlag('count_in');
   const row = 'w-full flex items-center justify-between gap-3 min-h-14 border-b border-white/10 text-left';
+  // As in the song's Options: on its side it is the last row, not pinned over them.
+  const sideways = useSideways();
+  const exit = (
+    <button type="button" onClick={onExit} className="w-full min-h-14 rounded-[20px] border border-white/40 text-white bw-button-sm">
+      {t('Exit Live')}
+    </button>
+  );
   return (
     <BwSheet
       open={open}
@@ -37,11 +44,7 @@ export const StageOptionsSheet: React.FC<{
       title={t('Options')}
       tone="dark"
       zIndex={140}
-      footer={
-        <button type="button" onClick={onExit} className="w-full min-h-14 rounded-[20px] border border-white/40 text-white bw-button-sm">
-          {t('Exit Live')}
-        </button>
-      }
+      footer={sideways ? undefined : exit}
     >
       <div data-stage-options className="flex flex-col gap-1 text-white">
         {countOn && onCountIn && (
@@ -88,6 +91,7 @@ export const StageOptionsSheet: React.FC<{
             <Toggle on={full.on} accent={accent} />
           </button>
         )}
+        {sideways && <div className="pt-3">{exit}</div>}
       </div>
     </BwSheet>
   );

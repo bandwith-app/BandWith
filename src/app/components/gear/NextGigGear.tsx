@@ -3,11 +3,10 @@
  * and the ticks are the gig's own (GigKitSection), the same as on its page. Before the kit, what of it is
  * broken or missing, so nobody finds out at the venue; the rest that is broken comes last.
  */
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowUpRight, Box, Loader2 } from '@/app/components/icons';
+import { ArrowUpRight, Box, Calendar, Loader2 } from '@/app/components/icons';
 import { FitText } from '@/app/components/bw/FitText';
-import { Selector } from '@/app/components/bw/Form';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { BigDate } from '@/app/components/strong/BigDate';
 import { HubRow } from '@/app/components/band/hub/HubGroup';
@@ -19,6 +18,11 @@ import type { InventoryItem } from '@/lib/services/inventory';
 import { todayLocal } from '@/lib/dates';
 import { daysTo } from '@/lib/bandTodoList';
 import { useT } from '@/lib/i18n';
+
+/** The page back to its start: the gig just picked is on top, under a header that stays. */
+const toTop = (from: HTMLElement | null) => {
+  for (let el = from?.parentElement; el; el = el.parentElement) if (el.scrollTop > 0) el.scrollTop = 0;
+};
 
 /** Gigs to pick from, the soonest first. */
 const GIGS = 4;
@@ -44,6 +48,7 @@ export const NextGigGear: React.FC<{
 }> = ({ bandId, canEdit, gigs, uses, links, loading, failed, onRetry, onKits, needsLook, ownerName, onOpenItem, onOpenGig, display }) => {
   const t = useT();
   const [picked, setPicked] = useState<string | null>(null);
+  const head = useRef<HTMLElement>(null);
   const today = todayLocal();
   const dated = gigs.filter((g) => g.date);
   const near = dated.slice(0, GIGS);
@@ -99,16 +104,7 @@ export const NextGigGear: React.FC<{
           <p className="rounded-[24px] bg-card px-4 py-5 bw-body-md text-muted-foreground">{t('No gigs coming up. When there is one, what to take shows here.')}</p>
         )
       ) : (
-        <section className="flex flex-col gap-4" aria-label={t('For the next gig')} data-testid="next-gig-gear">
-          {near.length > 1 && (
-            <div role="group" aria-label={t('Which gig')} className="flex gap-2 overflow-x-auto scrollbar-hide -mx-4 px-4 py-1 -my-1">
-              {near.map((g) => (
-                <Selector key={g.id} size="md" selected={g.id === gig.id} onClick={() => setPicked(g.id)}>
-                  {day(g)}
-                </Selector>
-              ))}
-            </div>
-          )}
+        <section ref={head} className="flex flex-col gap-4" aria-label={t('For the next gig')} data-testid="next-gig-gear">
           {display ? createPortal(name, display) : name}
           {inKit.length > 0 && (
             <div role="group" aria-label={t('Fix before this gig')} className="flex flex-col gap-3 py-2" data-testid="kit-needs-look">
@@ -120,6 +116,26 @@ export const NextGigGear: React.FC<{
           {!hasKit && !canEdit && !failed && (
             <p className="rounded-[24px] bg-card px-4 py-5 bw-body-md text-muted-foreground">{t('No kit for this gig yet. The admins choose what goes.')}</p>
           )}
+        </section>
+      )}
+      {/* One gig at a time is on top; the others are rows to open, as in Riders & stage. */}
+      {!loading && near.length > 1 && (
+        <section aria-label={t('Coming gigs')} className="flex flex-col gap-3">
+          <HomeLabel>{t('Coming gigs')}</HomeLabel>
+          <ul className="flex flex-col rounded-[24px] overflow-hidden bg-card divide-y divide-border">
+            {near.filter((g) => g !== gig).map((g) => (
+              <HubRow
+                key={g.id}
+                icon={<Calendar />}
+                title={g.title}
+                line={day(g)}
+                onClick={() => {
+                  setPicked(g.id);
+                  toTop(head.current);
+                }}
+              />
+            ))}
+          </ul>
         </section>
       )}
       {!loading && others.length > 0 && (

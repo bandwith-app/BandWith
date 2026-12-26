@@ -227,3 +227,14 @@
 :root[data-bw-song-full][data-bw-two-pane] body::after {
   display: none;
 }
+/* My pencil (songs/pencil). The highlighter lies under the ink, on the page itself: its color is its own. */
+[data-marked] {
+  isolation: isolate;
+}
+.bw-marker {
+  z-index: -1;
+}
+/* Words written under a word in the middle of a long line: its rows part. */
+[data-marks-room] {
+  line-height: var(--marks-line);
+}

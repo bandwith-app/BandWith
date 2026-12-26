@@ -29,6 +29,7 @@ const api: LiveOutboxApi = {
   note: async (op) => (sent.push(`note:${op.body}`), { error: null }),
   noteDelete: async (op) => (sent.push(`delete:${op.id}`), { error: null }),
   suggestion: async () => ({ error: null }),
+  marks: async () => ({ error: null }),
   order: async () => ({ error: null }),
 };
 

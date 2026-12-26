@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SongLink } from '@/lib/services/mySongs';
 import { SongBandsSheet, SongStateRow } from '../SongBandsSheet';
@@ -71,6 +71,30 @@ describe('the bands of a song', () => {
     await waitFor(() => expect(on.onSaved).toHaveBeenCalledWith({ id: 's', bpm: 80 }));
     // What I was looking at goes with it: the server writes nothing if it changed.
     expect(calls.take).toHaveBeenCalledWith('s', 'a', ['tempo'], { ...base, bpm: 80 });
+  });
+
+  it('says that my signs stay in my song, only where the band has a song without them', () => {
+    const band_marks = { signs: [{ a: 'one|0|0', w: 'One', l: 0, t: 'Stop' }] };
+    const said = () => screen.queryByText('Your signs stay in your song');
+    const see = (l: SongLink[], over: object) => { show(l, over); return within(screen.getByTestId('song-bands-sheet')); };
+    band.list = [BANDS[0]];
+    see([link('a')], { bpm: 92, band_marks });
+    expect(said()?.closest('ul')).toBe(screen.getByText('Tempo').closest('ul'));
+    cleanup();
+    see([link('a', { song: { ...base, band_marks } })], { bpm: 92, band_marks });
+    expect(said()).toBeNull();
+    cleanup();
+    see([link('a')], { bpm: 92 });
+    expect(said()).toBeNull();
+    cleanup();
+    // The band's news: nothing of mine is sent.
+    see([link('a', { song: { ...base, bpm: 80 } })], { band_marks });
+    expect(said()).toBeNull();
+    // Taking theirs leaves what I wrote: said there, and only if I wrote something.
+    expect(screen.getByText('Your own signs stay').closest('ul')).toBe(screen.getByText('Tempo').closest('ul'));
+    cleanup();
+    see([link('a', { base: { ...base, band_marks }, song: { ...base, band_marks, bpm: 80 } } as never)], { band_marks });
+    expect(screen.queryByText('Your own signs stay')).toBeNull();
   });
 
   it('never proposed: each band says what it needs, a member proposes and an admin adds', () => {

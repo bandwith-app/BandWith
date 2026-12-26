@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SongChart } from '@/lib/ireal';
-import { barOf, fromBars, ownOnWords, signsOf, signsOnBoxes, signsOnWords, signToks, toBars, type Sign } from '../bandSigns';
+import { barOf, chartSigns, fromBars, ownOnWords, signsOf, signsOnBoxes, signsOnWords, signToks, toBars, type Sign } from '../bandSigns';
 import { change, placed, read } from '../words';
 
 const chart = (sections: unknown[]) => ({ v: 1, source: 'ireal', title: 'x', sections }) as SongChart;
@@ -26,6 +26,24 @@ describe('signs on the words', () => {
     expect(r.before).toEqual({ 0: [{ name: 'Intro', bars: 4, from: 0, t: 'Bass only, bar 4 Stop' }], 1: [{ name: 'Solo', bars: 2, from: 8, t: 'bar 1 Build' }] });
   });
   it('no chart, no signs', () => expect(signsOnWords(null, words)).toEqual({ bars: [], sections: {}, before: {} }));
+});
+
+describe('the chart’s signs in the words editor', () => {
+  it('each on its word, with the bar it is written on', () => {
+    const r = chartSigns(chart([{ label: 'Verse 1', cue: 'Bass only', bars: bars(4, { 1: { cue: 'Stop' }, 3: { cue: 'Build', fermata: true } }) }]), words);
+    expect(r).toEqual([{ l: 0, w: -1, t: 'Bass only', at: [0, -1, 0] }, { l: 1, w: 3, t: 'Stop', at: [0, 1, 0] }, { l: 2, w: 3, t: 'Build', hold: true, at: [0, 3, 0] }]);
+  });
+  it('written for one time only: it opens on that time', () => {
+    const c = chart([{ label: 'Chorus', bars: bars(2, { 0: { times: { 2: 'Build' } } }) }, { label: 'Verse 2', bars: bars(1) }, { label: 'Chorus', bars: bars(2) }]);
+    const twice = chart([{ label: 'Verse 1', bars: [{ chords: ['C'], repeatStart: true, times: { 2: 'Build' } }, { chords: ['G'], repeatEnd: true }] }]);
+    expect(chartSigns(c, words)).toEqual([]);
+    expect(chartSigns(twice, words)).toEqual([{ l: 2, w: 0, t: 'Build', at: [0, 0, 2] }]);
+  });
+  it('two bars on one line: both are there, and still are on the words once the chart goes', () => {
+    const c = chart([{ label: 'Verse 2', bars: bars(8, { 1: { cue: 'Soft' }, 2: { cue: 'Stop' }, 3: { cue: 'Stop' } }) }]);
+    expect(chartSigns(c, words)).toEqual([{ l: 6, w: 0, t: 'Soft · Stop', at: [0, 1, 0] }]);
+    expect(fromBars(c, words)).toEqual([{ l: 6, w: 0, t: 'Soft · Stop' }]);
+  });
 });
 
 const N: Sign[] = [{ l: 0, w: -1, t: 'Guitar only' }, { l: 1, w: 1, t: 'Stop' }, { l: 2, w: 3, t: 'Build', hold: true }];

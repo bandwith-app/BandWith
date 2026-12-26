@@ -17,6 +17,7 @@ import {
   type SongView,
 } from '@/lib/songFormat';
 import { ChordChartView } from './ChordChart';
+import { useChordTap } from './ChordShapes';
 import { ScoreView } from './ScoreView';
 import { ScorePane } from '@/app/components/score/ScorePane';
 import type { SongScore } from '@/lib/score/parts';
@@ -27,7 +28,7 @@ import { LyricsText } from './LyricsViewer';
 import { useTranspose } from './Transpose';
 import { signsNow, tintsNow } from '@/lib/songPage/bandMarks';
 import { hasPhrases, hasSigns, withoutHolds, withoutSigns } from '@/lib/songPage/charts';
-import { SIGN, SongOverScope, useBandSigns } from './SongOver';
+import { SIGN, SongOverLayer, SongOverScope, useBandSigns } from './SongOver';
 import { signsOnBoxes } from '@/lib/songPage/bandSigns';
 import { signText } from '@/lib/songPage/signWords';
 import { StyleNamesProvider } from './VoiceParts';
@@ -198,6 +199,7 @@ const LyricsStructure: React.FC<{ lyrics: string; size: number; muted: string; l
 }) => {
   const t = useT();
   const { semitones, flats } = useTranspose();
+  const tapOn = useChordTap(true);
   const sections = React.useMemo(() => sectionProgressions(lyrics), [lyrics]);
   // "Drums out" is written for who reads this page.
   const own = useBandSigns();
@@ -215,7 +217,7 @@ const LyricsStructure: React.FC<{ lyrics: string; size: number; muted: string; l
     return `calc(${n * 100}% - 4px)`;
   };
   return (
-    <div className={className ?? 'w-full flex flex-col gap-6 pt-4'} style={{ fontSize: size, lineHeight: 1.2 }}>
+    <div className={cn('relative', className ?? 'w-full flex flex-col gap-6 pt-4')} style={{ fontSize: size, lineHeight: 1.2 }}>
       {sections.map((s, i) => (
         <section key={i} data-structure-section={s.index} className="flex flex-col gap-2">
           {s.name && (
@@ -232,7 +234,9 @@ const LyricsStructure: React.FC<{ lyrics: string; size: number; muted: string; l
                 <span key={j} className="min-w-0 flex flex-col justify-end items-start gap-1 font-semibold whitespace-nowrap">
                   {signs[s.index]?.boxes[j] && sign(signs[s.index].boxes[j], roomOf(signs[s.index].boxes, j))}
                   <span data-chord={j} data-cell={page ? `${s.index}:${j}` : undefined} className={cn('self-stretch border-l px-[0.4em] min-h-[1.6em] flex items-center', line)}>
-                    <ChordToken token={transposeChord(c, semitones, flats)} />
+                    <span {...tapOn(transposeChord(c, semitones, flats), true)}>
+                      <ChordToken token={transposeChord(c, semitones, flats)} />
+                    </span>
                   </span>
                 </span>
               ))}
@@ -242,6 +246,7 @@ const LyricsStructure: React.FC<{ lyrics: string; size: number; muted: string; l
           )}
         </section>
       ))}
+      {page && <SongOverLayer lyrics="" view="chart" size={size} />}
     </div>
   );
 };

@@ -7,7 +7,7 @@ import { BwSheet, Card, ScreenHeader } from '@/app/components/bw/Screen';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
-import { FileText, Flag, Folder, Pencil, Trash2, Upload } from '@/app/components/icons';
+import { FileText, Flag, Folder, Pencil, Plus, Trash2 } from '@/app/components/icons';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useT } from '@/lib/i18n';
 import { openReport, type Person } from '@/lib/moderation';
@@ -273,26 +273,18 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-      className="bw-pane-detail bw-fold-form fixed inset-0 z-[74] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+      className="bw-pane-detail bw-fold-form outline-none fixed inset-0 z-[74] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
       role="dialog"
       aria-label={t('Band files')}
     >
-      <ScreenHeader pane onBack={closeBandFiles} overline={bandName} title={t('Band files')} titleSize="h1" actions={<AcademyHelpButton article="band-files" />} />
-      <div className="flex flex-col gap-3 px-4 pt-3 w-full" style={{ paddingBottom: 'calc(var(--safe-bottom) + 32px)' }}>
+      <ScreenHeader pane sticky onBack={closeBandFiles} overline={bandName} title={t('Band files')} actions={<AcademyHelpButton article="band-files" />} />
+      <div className="flex-1 flex flex-col gap-3 px-4 pt-3 w-full" style={{ paddingBottom: isAdmin ? 24 : 'calc(var(--safe-bottom) + 32px)' }}>
         <p className="bw-body-sm text-muted-foreground">
           {isAdmin
             ? t('Files for the whole band: load-in sheets, stage plots, the W-9, press photos. Every member can open them; subs can’t.')
             : t('Files your admins shared with the band.')}
         </p>
-        {isAdmin && !(cached && files.length === 0) && (
-          <div className="flex flex-col gap-2">
-            <input ref={input} type="file" multiple accept={BAND_FILE_ACCEPT} className="hidden" onChange={(e) => void pick(e.target.files)} data-testid="band-files-input" />
-            <PillButton icon={<Upload className="w-4 h-4" />} onClick={() => input.current?.click()} disabled={!online || busy || !loaded} loading={busy && !renaming && !deleting}>
-              {t('Add files')}
-            </PillButton>
-          </div>
-        )}
         {!online && <p className="bw-body-sm text-muted-foreground">{t('You’re offline. Files open and upload when you’re back online.')}</p>}
         {cached && files.length === 0 && <LoadFailed message={t('Couldn’t load your files')} onRetry={() => void retry()} retrying={retrying} />}
         {cached && online && files.length > 0 && <StaleCopyNote savedAt={lastSyncedAt()} onRetry={() => void retry()} />}
@@ -368,6 +360,14 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
           </ul>
         )}
       </div>
+      {isAdmin && !(cached && files.length === 0) && (
+        <div className="bw-sticky-cta sticky bottom-0 z-20 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+          <input ref={input} type="file" multiple accept={BAND_FILE_ACCEPT} className="hidden" onChange={(e) => void pick(e.target.files)} data-testid="band-files-input" />
+          <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={() => input.current?.click()} disabled={!online || busy || !loaded} loading={busy && !renaming && !deleting}>
+            {t('Add files')}
+          </PillButton>
+        </div>
+      )}
       {/* The last file rests above the mini player (12-20 case 26). */}
       <BwSheet
         open={!!renaming}

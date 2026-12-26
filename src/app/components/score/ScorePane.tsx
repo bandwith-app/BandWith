@@ -13,7 +13,8 @@ import { scoreText, type SongScore } from '@/lib/score/store';
 import type { SongContent } from '@/lib/songFormat';
 import { ScoreJumpContext, ScoreJumpSheet, ScoreWordsContext } from './ScoreJump';
 import { DressedScore } from './DressedScore';
-import { ScoreSheet } from './ScoreSheet';
+import { ScoreSheet, type Box, type NoteBox } from './ScoreSheet';
+import { ScoreMarks } from '@/app/components/songs/pencil/MyMarks';
 
 /** What the Score view shows: a part's id, the whole score, or the PDF or picture the song also has. */
 const FULL = '*full';
@@ -107,6 +108,13 @@ export const ScorePane: React.FC<{
   const linked = React.useMemo(() => (paged && text ? link(text, own, plays ?? 0, said) : null), [paged, text, own, plays, said]);
   const whole = React.useMemo(() => (linked?.follows ? fileCells(linked) : undefined), [linked]);
 
+  // My pencil, on the song's page: on the notes of one part, or on the bars of the whole score.
+  const follows = !!linked?.follows;
+  const partIds = digital.parts.map((p) => p.id).join('\n');
+  const mineOn = (one: string | null) => (boxes: Box[], host: HTMLElement, notes: NoteBox[], cells: string[]) => <ScoreMarks host={host} boxes={boxes} notes={notes} cells={cells} follows={follows} part={one} parts={partIds.split('\n')} />;
+  const onPart = React.useCallback(mineOn(shown), [shown, follows, partIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onWhole = React.useCallback((boxes: Box[], host: HTMLElement, notes: NoteBox[]) => mineOn(null)(boxes, host, notes, whole ?? []), [whole, follows, partIds]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const gone = (
     // The file no longer has this part.
     <p role="alert" className="bw-body-md py-4">
@@ -189,6 +197,7 @@ export const ScorePane: React.FC<{
           follows={linked.follows}
           label={(bars) => t('Score: {title}, {part}, {bars} bars', { title: title ?? digital.fileName ?? '', part: name, bars })}
           muted={muted}
+          mine={onPart}
           gone={gone}
         />
       ) : drawn ? (
@@ -201,6 +210,7 @@ export const ScorePane: React.FC<{
           form={linked ? null : form}
           cells={linked ? whole : undefined}
           page={paged}
+          over={paged ? onWhole : undefined}
           muted={muted}
         />
       ) : text ? (

@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { App } from '../fixtures';
 
 /**
@@ -162,4 +162,11 @@ export function brokenWords(root: Locator): Promise<string[]> {
     }
     return broken;
   });
+}
+
+/** The titles in sight, and the words of theirs that go on on the next line ("SUPERS / TITION"). */
+export async function brokenTitles(page: Page): Promise<string[]> {
+  const out: string[] = [];
+  for (const title of await page.locator('h1, h2, h3, .bw-row-title, .bw-whole-words').filter({ visible: true }).all()) out.push(...(await brokenWords(title)));
+  return Array.from(new Set(out));
 }

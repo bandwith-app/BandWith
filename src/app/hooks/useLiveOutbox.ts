@@ -4,6 +4,7 @@ import { flushOutbox, readOutbox, type OutboxApi } from '@/lib/rehearsalNotesOut
 import { liveOutboxApi } from '@/lib/services/liveOutboxApi';
 import { deleteNote, saveNote, setNoteHidden, setNoteOk, setPractised } from '@/lib/services/rehearsalNotes';
 import { sessionUserId } from '@/lib/sessionUser';
+import { readMyMarks } from '@/lib/songPage/myMarks';
 import { isOfflineError } from '@/lib/offline/networkErrors';
 import type { RehearsalNote } from '@/lib/rehearsalNotes';
 
@@ -144,17 +145,24 @@ export function useLiveOutboxFlush(userId?: string | null) {
       if (readLiveOutbox(userId).length) void flushLiveOutbox(userId, liveOutboxApi);
       if (readOutbox(userId).length) void flushOutbox(userId, ownedRehearsalApi(userId));
     };
+    // My pencil marks, all of them: written on another device, or read here before the signal goes.
+    const read = () => void readMyMarks();
     const onVisible = () => {
-      if (document.visibilityState === 'visible') go();
+      if (document.visibilityState !== 'visible') return;
+      go();
+      read();
     };
     go();
+    read();
     window.addEventListener('online', go);
+    window.addEventListener('online', read);
     document.addEventListener('visibilitychange', onVisible);
     const timer = window.setInterval(() => {
       if (waitingChanges(userId) > 0) go();
     }, RETRY_MS);
     return () => {
       window.removeEventListener('online', go);
+      window.removeEventListener('online', read);
       document.removeEventListener('visibilitychange', onVisible);
       window.clearInterval(timer);
     };

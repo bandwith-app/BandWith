@@ -57,7 +57,7 @@ INSERT INTO songs (id, band_id, title, lyrics) VALUES ('${SONG}', '${VELVET}', '
 
 const early = await db.exec(MIG).then(() => 'ran', (e) => e.message);
 await db.exec('ROLLBACK').catch(() => {});
-ok(/333 needs/.test(early), `333 before 215, 235, 284 and 326 is refused (${early.slice(0, 60)})`);
+ok(/333 needs/.test(early), `333 before 215, 235, 284, 326 and 327 is refused (${early.slice(0, 60)})`);
 await db.exec(file('215_live_track_sections.sql'));
 const s235 = file('235_live_pack_stale.sql');
 await db.exec(s235.match(/CREATE OR REPLACE FUNCTION public\.bw_trg_live_pack_stale_song\(\)[\s\S]*?\n\$\$;/)[0]);
@@ -67,6 +67,12 @@ const s326 = file('326_my_songs_links.sql');
 const fn = (name) => s326.match(new RegExp(`CREATE OR REPLACE FUNCTION public\\.${name}\\([\\s\\S]*?\\n\\$\\$;`))[0];
 await db.exec(fn('bw_vocal_parts_of'));
 await db.exec(fn('bw_copy_song_row'));
+// What 333 reads and changes of My songs' links (used on the whole schema in song_band_marks_take.pglite.mjs).
+await db.exec('CREATE TABLE public.song_links (id uuid, song_id uuid, owner_id uuid, band_id uuid, source_song_id uuid, base jsonb, recording boolean, updated_at timestamptz)');
+// The last two are only patched here (run in song_band_marks_take.pglite.mjs): their tables aren't there.
+await db.exec('SET check_function_bodies = off');
+for (const f of ['bw_song_fields', 'bw_song_part_fields', 'bw_same_song_part', 'bw_song_as_seen', 'bw_write_song_parts', 'bw_take_band_song', 'bw_bring_songs']) await db.exec(fn(f));
+await db.exec(file('327_my_songs_proposals.sql').match(/CREATE OR REPLACE FUNCTION public\.bw_propose_song\([\s\S]*?\n\$\$;/)[0]);
 
 const before = JSON.stringify((await db.query('SELECT * FROM songs ORDER BY id')).rows);
 const schemaBefore = await schemaOf(db);

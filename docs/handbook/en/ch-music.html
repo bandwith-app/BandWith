@@ -8,24 +8,24 @@
   <p>The Repertoire is the band's song library. Every song in it belongs to the band, and every active member of the band can read every song. Setlists are built from these songs.</p>
   <p class="steps-title">Open the Repertoire</p>
   <ol class="steps">
-    <li>On Home, tap the <b class="ui">Repertoire</b> tile under <b class="ui">Band tools</b>.</li>
-    <li>Or tap your avatar at the top (<b class="ui">Open Identity and Account Hub</b>) and tap <b class="ui">Repertoire</b> under <b class="ui">Band tools</b>.</li>
+    <li>On the <b class="ui">Band</b> page, tap <b class="ui">Repertoire</b>.</li>
+    <li>At the top, pick whose songs you see: the band's or <b class="ui">My songs</b>, yours alone (see <a data-ref="my-songs">my songs: your own repertoire</a>). With more than one band, <b class="ui">All my bands</b> shows every song together.</li>
   </ol>
   <p class="steps-title">What is on the screen</p>
   <ul>
     <li><b class="ui">Songs</b> and <b class="ui">Setlists</b> at the top switch between the two lists. Each shows how many there are.</li>
-    <li>The search field filters the list you are on: <b class="ui">Search songs, artists…</b> matches titles and artists, <b class="ui">Search setlists…</b> matches setlist names.</li>
-    <li>The line under the title gives the numbers: how many songs and setlists there are, how many songs are ready, and the total duration of all songs.</li>
-    <li>Each song row shows the title, the artist and key, the duration and the BPM. A <b class="ui">Suggested</b> or <b class="ui">Learning</b> tag shows when the song is not ready yet.</li>
-    <li>The round <b class="ui">Play</b> button at the left of a row plays the song's recording or opens its link. It is grayed out when the song has neither.</li>
+    <li>The search looks in the band's songs and in yours, and says where each one is. On <b class="ui">Setlists</b> it matches setlist names.</li>
+    <li>The large card shows a song the band is learning, to pick up where you left it.</li>
+    <li>Each row shows the title, the artist, the key, the BPM and the length. <b class="ui">Suggested</b> or <b class="ui">Learning</b> comes first when the song isn't ready yet.</li>
+    <li>On a phone, <b class="ui">Play</b> at the left of a row plays the song's recording or opens its link.</li>
     <li>Tap anywhere else on a song row to open the song's page (see <a data-ref="song-menu-actions">The song page: every action</a>).</li>
     <li>Above the songs, admins see <b class="ui">Suggestions from members</b> when something waits for review; members always see <b class="ui">My suggestions</b> (see <a data-ref="review-song-suggestions">Review members' suggestions</a> and <a data-ref="suggest-a-change-to-a-song">Suggest a change to a song</a>). A <b class="ui">To practice</b> row shows there too when songs have open rehearsal notes for you or the band: it opens the <b class="ui">To practice</b> page.</li>
   </ul>
   <table class="grid">
     <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
     <tbody>
-      <tr><td><b class="ui">Ready</b></td><td>The band plays it. Songs an admin adds start here.</td></tr>
-      <tr><td><b class="ui">Learning</b></td><td>The band is working on it. An approved suggestion and an imported song list start here.</td></tr>
+      <tr><td><b class="ui">Ready</b></td><td>The band plays it.</td></tr>
+      <tr><td><b class="ui">Learning</b></td><td>The band is working on it. New songs, approved suggestions and an imported song list start here, unless <b class="ui">Ready</b> is picked.</td></tr>
       <tr><td><b class="ui">Suggested</b></td><td>A member proposed it. It waits for an admin to approve or reject it.</td></tr>
     </tbody>
   </table>
@@ -34,7 +34,7 @@
     <div data-role="member">Reads every song and setlist. The button at the bottom of the Songs list is <b class="ui">Suggest a song</b>; there is no button on the Setlists list.</div>
     <div data-role="deputy">A sub is not a band member and has no Repertoire. Subs see only the gigs they were asked to play and, once booked, their rehearsals (see <a data-ref="deputy-gigs">Sub gigs</a>).</div>
   </div>
-  <div class="devnote" data-devices="tablet">In landscape, a rail on the left holds the title, the numbers line, the search, the <b class="ui">Songs</b> and <b class="ui">Setlists</b> tabs with their counts, the status filters (<b class="ui">All</b>, <b class="ui">Ready</b>, <b class="ui">Learning</b>, <b class="ui">Suggested</b> when there are suggested songs), the suggestions row, the <b class="ui">Ready</b>, <b class="ui">Learning</b> and <b class="ui">Total duration</b> numbers, and <b class="ui">Add song</b> at its foot. Songs are flat rows with artist · key · BPM and a status dot. The open song or setlist shows beside the list, and its row is marked with a check. In portrait, the tabs run across the top, the songs are a table with <b class="ui">Key</b>, <b class="ui">Tempo</b> and <b class="ui">Status</b> columns, and the open song or setlist slides over the list from the right.</div>
+  <div class="devnote" data-devices="tablet">In landscape, a column on the left holds the search, <b class="ui">Songs</b> and <b class="ui">Setlists</b>, the filters by status and <b class="ui">Add song</b>; the open song or setlist shows beside the list. In portrait, the songs are a table with <b class="ui">Key</b>, <b class="ui">Tempo</b>, <b class="ui">Status</b> and <b class="ui">Length</b>, and the open song slides over it.</div>
   <div class="devnote" data-devices="duoBook,duoLand">The Repertoire is the left page: the header, the search with <b class="ui">Add song</b> beside it, the tabs, the filters and the list. Song rows show artist · key · BPM on one line. The right page shows the open song or setlist; until you open one it says “Tap a song to play it, open its lyrics or edit it.”</div>
   <div class="devnote" data-devices="duoLaptop">The <b class="ui">Band repertoire</b> card moves to the top half (the Display), and the lists stay on the bottom half.</div>
   <figure class="shot" data-shot="music-repertoire" data-device="phone"><figcaption>The Repertoire on the Songs list.</figcaption></figure>
@@ -198,7 +198,7 @@
   <ul>
     <li>A section starts with a heading line: <code># Verse 1</code> or <code>[Chorus]</code>.</li>
     <li>A blank line separates stanzas.</li>
-    <li>A chord goes in brackets right before the word it falls on: <code>[Am]word</code>. In the reader it shows above that word.</li>
+    <li>A chord goes in brackets right before the word it falls on: <code>[Am]word</code>. On the song's page it shows above that word.</li>
     <li>A line of chords only (an intro, a solo) shows as one compact row of chords: <code>[A] [D] | [E]&nbsp; x2</code>. A <code>|</code> draws a thin bar line, two spaces leave a wider gap between bars, and <code>x2</code> stays as a small note.</li>
     <li><code>**bold**</code> and <code>*italic*</code> work inside a line.</li>
     <li>Voice parts are marks around the words: <code>{v2}…{/v2}</code> second voice, <code>{bv}…{/bv}</code> backing, <code>{all}…{/all}</code> all, <code>{sp}…{/sp}</code> spoken (see <a data-ref="voice-parts">Voice parts in the lyrics</a>).</li>
@@ -212,7 +212,7 @@
     <li>A chord standing before a space is attached to the next word.</li>
   </ul>
   <p>Section names are written in English in the text, but each person sees them in their own app language.</p>
-  <aside class="note tip">If the lyrics can't be drawn, the reader says <b class="ui">“These lyrics can’t be shown. Check their format in Edit lyrics &amp; chords.”</b></aside>
+  <aside class="note tip">If the lyrics can't be drawn, the page says <b class="ui">“These lyrics can’t be shown. Check their format in Edit lyrics &amp; chords.”</b></aside>
 
   <h3 id="art-read-a-song" data-roles="admin,member">Read lyrics and chords</h3>
   <ol class="steps">
@@ -241,7 +241,7 @@
   <figure class="shot" data-shot="music-reader" data-device="phone"><figcaption>A song's page on the words, with its chords above them.</figcaption></figure>
 
   <h3 id="art-chart-symbols" data-roles="admin,member">Symbols in a chord chart</h3>
-  <p>Charts imported from iReal Pro or a MusicXML file show the form with the same signs everywhere: the song reader, the chord editor, Live. Under every chart, <b class="ui">What the symbols mean</b> opens this list.</p>
+  <p>Charts imported from iReal Pro or a MusicXML file show the form with the same signs everywhere: the song's page, the editor, Live. Under every chart, <b class="ui">What the symbols mean</b> opens this list.</p>
   <table class="grid symbols">
     <thead><tr><th>Symbol</th><th>Meaning</th></tr></thead>
     <tbody>
@@ -271,52 +271,50 @@
   <p>Screen readers say each sign's name in the app's language. Words written on a bar that are not a sign stay as written. Charts imported before this update show the signs too; a fermata, slash or two-bar repeat they missed comes back when the chart is imported again.</p>
 
   <h3 id="art-transpose-and-tempo" data-roles="admin,member">Transpose a song and find its tempo</h3>
-  <p>Change the key for the whole band or only on your screen, and set the BPM by tapping or from the recording.</p>
   <table class="grid">
     <thead><tr><th>Where</th><th>What it changes</th><th>Who</th></tr></thead>
     <tbody>
-      <tr><td>The song's <b class="ui">Editor</b> › <b class="ui">Expert</b> › <b class="ui">Chords</b>, <b class="ui">Transpose for the band</b></td><td>The song's key, its chord chart and the chords in its lyrics, for everyone, once you save.</td><td>Admins</td></tr>
-      <tr><td>The song's page (<b class="ui">Chords</b>, <b class="ui">Chart</b>), the reader and Live, − key +</td><td>Only what your screen shows. The song stays in its key for the band. Kept per song on this device.</td><td>Everyone</td></tr>
+      <tr><td><b class="ui">Transpose</b>, in the song's editor</td><td>The key, the chart and the chords on the words, for everyone, once you save.</td><td>Admins</td></tr>
+      <tr><td><b class="ui">My key</b>, on the song's page</td><td>Only what your screen shows, kept on this device. The song stays in its key for the band.</td><td>Everyone</td></tr>
+      <tr><td><b class="ui">Key in this setlist</b></td><td>The key the band plays it in on that setlist only: see <a data-ref="setlist-key">play a song in another key in one setlist</a>.</td><td>Admins</td></tr>
     </tbody>
   </table>
   <p class="steps-title">Transpose for the whole band</p>
   <ol class="steps">
-    <li>Open the song's page, tap <b class="ui">Editor</b>, then <b class="ui">Expert</b> and the <b class="ui">Chords</b> tab.</li>
-    <li>Under <b class="ui">Transpose for the band</b>, tap <b class="ui">Transpose down a semitone</b> (−) or <b class="ui">Transpose up a semitone</b> (+). The number between them shows how far you moved.</li>
-    <li>Tap <b class="ui">Save</b>. The band is notified that the key and chords changed.</li>
+    <li>On the song's page, tap <b class="ui">Edit song</b>. On a phone, open <b class="ui">More tools</b> at the end of <b class="ui">Details</b>.</li>
+    <li>Under <b class="ui">Transpose</b>, go down or up one semitone at a time. The key and the chords move together.</li>
+    <li>Tap <b class="ui">Save</b>. The band is told that the key and the chords changed.</li>
   </ol>
   <p class="steps-title">Find the BPM</p>
   <ol class="steps">
-    <li>In <b class="ui">Add song</b>, or in the song's <b class="ui">Editor</b> › <b class="ui">Expert</b> › <b class="ui">Timing</b>, tap <b class="ui">Tap</b> in time with the song. After two taps the BPM fills in; the count of taps shows next to the button.</li>
-    <li>Or tap <b class="ui">BPM from the recording</b>, when the song has an uploaded recording. The tempo is worked out on your device. In the editor, tap <b class="ui">Save</b> to keep it.</li>
-    <li>If the result is half or double the real tempo, tap ÷2 or ×2.</li>
+    <li>In the editor's <b class="ui">Details</b>, tap <b class="ui">Tap</b> in time with the song. After two taps the BPM fills in.</li>
+    <li>If the number is half or double the real tempo, tap ÷2 or ×2.</li>
   </ol>
-  <aside class="note tip">Picked a recording for a song with no BPM, in <b class="ui">Add song</b> or in the editor's <b class="ui">Easy</b>? The app proposes one, for example <b class="ui">From the recording: about 96 BPM (estimated).</b> Tap <b class="ui">Use it</b> to fill it in, then check it by tapping along.</aside>
-  <aside class="note tip">A tempo from the recording is an estimate: the app says <b class="ui">“Estimated from the recording: check it by tapping along.”</b></aside>
+  <p>Does the song speed up or slow down? Its tempo changes are under <b class="ui">Tempo &amp; track</b>: see <a data-ref="song-live-settings">set a song up for the count-in</a>.</p>
 
   <h3 id="art-chord-editor" data-roles="admin">Edit a song's chords</h3>
-  <p>In the chord editor you put chords on words by tapping, move them by dragging and copy them between sections.</p>
+  <p class="steps-title">On the words</p>
   <ol class="steps">
-    <li>In the Repertoire, tap the song, tap <b class="ui">Editor</b>, then <b class="ui">Expert</b> and the <b class="ui">Chords</b> tab. In <b class="ui">Easy</b> it works the same under <b class="ui">Lyrics and chords</b> (“Tap a word to add a chord”). You can also tap <b class="ui">Edit chords</b> in the song reader's header: the chord editor opens on its own.</li>
-    <li>Tap a word. The bar at the bottom shows <b class="ui">Chord on “…”</b> and the chords the song already uses.</li>
-    <li>Tap a chord to put it on the word, or type a new one in <b class="ui">New chord, e.g. F#m7</b> and tap <b class="ui">Add</b>. Tap <b class="ui">No chord</b> to remove it. Tap <b class="ui">Done</b> to close the bar.</li>
-    <li>To move a chord, drag it onto another word.</li>
-    <li>To mark who sings a line, use <b class="ui">Voice</b> in the same bar (see <a data-ref="mark-voice-parts">Mark who sings which line</a>).</li>
-    <li>To reuse a verse's chords, tap <b class="ui">Copy chords from…</b> above a section and pick the section to copy from.</li>
-    <li>If the song has an iReal chart, tap <b class="ui">From iReal (…)</b> above a section to lay the matching chart section's chords over its lines.</li>
-    <li>Tap <b class="ui">Undo</b> to step back (beside <b class="ui">Save</b> in the song's editor, at the top right in the chord editor on its own). When you are done, tap <b class="ui">Save</b>, or <b class="ui">Save chords</b> in the chord editor on its own.</li>
+    <li>On the song's page, tap <b class="ui">Edit song</b>, then <b class="ui">Lyrics &amp; chords</b>.</li>
+    <li>Tap a word, then <b class="ui">Chord</b>. Pick one of the song's chords or type a new one. Tap another word to go on, and <b class="ui">Done</b> to go back to the words.</li>
+    <li>To change or remove a chord, tap it. To move it, drag it onto another word.</li>
+    <li>Same chords in the next verse? If a section has none yet, <b class="ui">Copy chords</b> takes them from another one.</li>
+  </ol>
+  <p class="steps-title">Bar by bar</p>
+  <ol class="steps">
+    <li>Tap <b class="ui">Chart</b>. With no chart yet, start <b class="ui">From the chords on the words</b>, <b class="ui">Write it by hand</b> or <b class="ui">Import a chart</b>.</li>
+    <li>Tap a bar to change its chords, its repeats and what comes after it. Tap a section's name to rename it, move it, copy it or delete it.</li>
+    <li><b class="ui">With repeats</b> shows the chart short, with its signs; <b class="ui">Every bar</b> shows it in the order you play it.</li>
   </ol>
   <p class="steps-title">Checks the editor makes</p>
   <ul>
-    <li><b class="ui">Tidy the format</b> shows when section names or chords are not in the band's format; one tap fixes them.</li>
-    <li><b class="ui">“Not in the iReal chart: …”</b> lists chords in the lyrics that the chart never plays.</li>
-    <li><b class="ui">“The chords sound in …, the song is in ….”</b> shows when the chords don't fit the song's key, with a button to transpose them.</li>
+    <li><b class="ui">Tidy the format</b> shows when section names or chords can be tidied up; saving does it too.</li>
+    <li>The editor says when the chords sound in another key than the song's, with a button to transpose them, and which chords are on the words but not in the chart.</li>
   </ul>
-  <p>Chords need lyrics. With none, the song's editor asks you to add the words in <b class="ui">Words</b> first; the chord editor on its own offers <b class="ui">Add the lyrics</b>, which opens the song page's <b class="ui">Editor</b> on the lyrics (or says “Add them on the song’s page, in its Editor, then come back for the chords.”). After you save, the band gets a push that the chords changed.</p>
-  <aside class="note tip">In the chord editor on its own, <b class="ui">Save chords</b> is always visible. After saving it says “Chords saved” and stays open; if the save fails, the error shows right above <b class="ui">Save chords</b> with <b class="ui">Try again</b>. Leaving with changes not saved asks <b class="ui">“Save your changes?”</b> with <b class="ui">Save</b>, <b class="ui">Discard</b> and <b class="ui">Keep editing</b>. If someone else saved the same lyrics while you were editing, the editor says so and keeps your changes: tap <b class="ui">Load the latest version</b> to see theirs (yours are dropped) or <b class="ui">Save mine instead</b> to save yours over theirs.</aside>
+  <p>Tap <b class="ui">Save</b> when you are done. The band gets a push that the chords changed. The arrow at the top undoes the last step.</p>
   <div class="roles">
     <div data-role="admin">Edits the band's chords for everyone.</div>
-    <div data-role="member">Has no chord editor. Suggests a chord correction with <b class="ui">Suggest a change</b> (see <a data-ref="suggest-a-change-to-a-song">Suggest a change to a song</a>).</div>
+    <div data-role="member">Suggests a chord correction with <b class="ui">Suggest a change</b> (see <a data-ref="suggest-a-change-to-a-song">suggest a change to a song</a>), or edits a copy in <b class="ui">My songs</b> (see <a data-ref="my-songs">my songs: your own repertoire</a>).</div>
   </div>
 
   <h2>Voice parts</h2>
@@ -335,7 +333,7 @@
   </table>
   <p class="steps-title">Where you see them</p>
   <ul>
-    <li>In the song reader, in Live and on the floor wedge of a dual-screen device.</li>
+    <li>On the song's page, in Live and on the floor wedge of a dual-screen device.</li>
     <li>A legend at the top of the song names the parts it uses and who sings each one, for example “Backing · Sam, Alex”. It shows only when the song has parts.</li>
     <li>Without signal too: the parts travel with the setlist on the phone (see <a data-ref="live-mode-offline">Use Live without signal</a>).</li>
     <li>A rehearsal note on a line names the part, for example “Backing · line 3”.</li>
@@ -351,31 +349,24 @@
   <!-- SCREENSHOT PLACEHOLDER: voice-parts-stage@phone (integrated pass) -->
 
   <h3 id="art-mark-voice-parts" data-roles="admin">Mark who sings which line</h3>
-  <p>In the song's editor or the chord editor, tap a line or a few words and pick Lead, 2nd voice, Backing, All or Spoken.</p>
   <ol class="steps">
-    <li>In the Repertoire, tap the song, tap <b class="ui">Editor</b>, then <b class="ui">Expert</b> and the <b class="ui">Voices</b> tab (it works on <b class="ui">Chords</b> too). The chord editor from the song reader's <b class="ui">Edit chords</b> has it as well.</li>
-    <li>Tap a word in the line to mark. The bar at the bottom shows <b class="ui">Voice</b> above the chords.</li>
-    <li>Leave <b class="ui">Whole line</b> to mark the whole line. To mark only some words, tap <b class="ui">Just these words</b>, then the other words of the same line.</li>
-    <li>Tap a part: <b class="ui">Lead</b>, <b class="ui">2nd voice</b>, <b class="ui">Backing</b>, <b class="ui">All</b> or <b class="ui">Spoken</b>. The words take its look at once.</li>
-    <li>To remove a part, tap one of its words and pick <b class="ui">Lead</b>.</li>
-    <li>Tap <b class="ui">Save</b> (in the chord editor on its own, <b class="ui">Save chords</b>).</li>
+    <li>On the song's page, tap <b class="ui">Edit song</b>, then <b class="ui">Lyrics &amp; chords</b>.</li>
+    <li>Select the words of one voice. For a whole line on a phone, tap in it and then <b class="ui">Mark</b>, over the keys; from a section's name, <b class="ui">Mark</b> takes the whole section.</li>
+    <li>Tap the voice. The words take its look at once. <b class="ui">Lead</b> takes a mark away.</li>
+    <li>Tap <b class="ui">Save</b>.</li>
   </ol>
-  <p class="steps-title">Let the app suggest them</p>
-  <ul>
-    <li>In pasted or imported lyrics, a line all in brackets, like “(ooh, yeah)”, looks like backing vocals. A line that starts with “All:” looks like everyone together.</li>
-    <li>The chord editor and the editor's <b class="ui">Words</b> tab then say, for example, <b class="ui">“2 lines look like backing vocals or all together.”</b></li>
-    <li><b class="ui">Mark the voice parts</b> marks them. Nothing changes until it is tapped.</li>
-  </ul>
+  <p>In the lyrics, a line all in brackets, like “(ooh, yeah)”, looks like backing vocals, and one that starts with “All:” looks like everyone together. The editor says how many it found: <b class="ui">Mark the voice parts</b> marks them, <b class="ui">Not now</b> leaves the lyrics as they are.</p>
   <div class="roles">
     <div data-role="admin">Marks the parts for the whole band.</div>
-    <div data-role="member">Sees the parts. To ask for a change, uses <b class="ui">Suggest a change</b> (see <a data-ref="suggest-a-change-to-a-song">Suggest a change to a song</a>).</div>
+    <div data-role="member">Sees the parts. To ask for a change, uses <b class="ui">Suggest a change</b> (see <a data-ref="suggest-a-change-to-a-song">suggest a change to a song</a>).</div>
   </div>
+
   <!-- SCREENSHOT PLACEHOLDER: voice-picker@phone (integrated pass) -->
 
   <h3 id="art-who-sings-what" data-roles="admin">Say who sings what</h3>
   <p>Give each singer a color, their part and the lines they sing, for every gig or only for one setlist.</p>
   <ol class="steps">
-    <li>Open a song that has voice parts: in the song reader, or in Live. For a song with no voice parts yet, open it on its song page: <b class="ui">Who sings what</b> is under the last line.</li>
+    <li>Open the song's page, or Live. If nobody has a part yet, <b class="ui">Who sings what</b> is under the last line of the lyrics.</li>
     <li>In the legend at the top of the lyrics, tap <b class="ui">Who sings what</b>. Each singer has a row in their own color, for example “Lena P. · Lead” or “Sam O. · Backing”.</li>
     <li>To add a singer, tap <b class="ui">Add a voice</b>, tap a member, type their part in <b class="ui">Their part</b>, for example “Harmony above”, and tap <b class="ui">Add</b>. A song can have as many voices as it needs.</li>
     <li>Tap a name, then tap the parts they sing under it and the lyric lines they sing: each line you tap takes that singer's color. Tap a line again to take it back.</li>
@@ -398,7 +389,7 @@
   <h3 id="art-highlight-my-part" data-roles="admin,member">See only your part</h3>
   <p>Choose Everyone to see every line alike, or My part to keep your lines bright and dim the others a little, on your own device.</p>
   <ol class="steps">
-    <li>Open a song with voice parts in the song reader, or in Live.</li>
+    <li>Open a song with voice parts, on its page or in Live.</li>
     <li><b class="ui">My part</b> in the legend is on: your lines stay bright and the others are dimmed a little.</li>
     <li>The first time, a hint says “Lines you don’t sing are dimmed. Tap Everyone to see them all.” Tap <b class="ui">Got it</b>.</li>
     <li>To see every line the same, tap <b class="ui">Everyone</b>; tap <b class="ui">My part</b> to dim the others again.</li>
@@ -413,59 +404,50 @@
   <h2>Import, listen and annotate</h2>
 
   <h3 id="art-import-chords-and-lyrics" data-roles="admin,member">Import chords and lyrics into a song</h3>
-  <p>Chords and lyrics can come from the iReal Pro forum, a file or the clipboard.</p>
+  <p class="steps-title">Find and paste the lyrics</p>
   <ol class="steps">
-    <li>In <b class="ui">Add song</b>, tap <b class="ui">More options</b>, then <b class="ui">Add lyrics &amp; chords</b>. On a song's page, tap <b class="ui">Editor</b>, then <b class="ui">Expert</b>, the <b class="ui">Structure</b> tab and <b class="ui">Import chords and lyrics</b>.</li>
-    <li>Pick a tab: <b class="ui">From the forum</b>, <b class="ui">From file</b> or <b class="ui">Lyrics</b>.</li>
-    <li><b class="ui">From file</b>: tap <b class="ui">Choose a file</b> and pick a MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro), text (.txt) or timed lyrics (.lrc) file. <b class="ui">From a file</b>, right above the words, opens the same place.</li>
-    <li><b class="ui">Lyrics</b>: tap <b class="ui">Find lyrics</b> for a web search with the title and artist already in it. Copy the words, come back and tap <b class="ui">Paste from clipboard</b>, or paste them into the box and tap <b class="ui">Preview</b>. <b class="ui">Find lyrics</b> and <b class="ui">Paste lyrics</b> are also right above the words in <b class="ui">Add song</b> and in the song's <b class="ui">Editor</b>.</li>
-    <li>Check the preview and tap <b class="ui">Use these lyrics</b>, or <b class="ui">Back</b>. In <b class="ui">Add song</b> the button then reads <b class="ui">Lyrics &amp; chords added</b>; in the editor a <b class="ui">Lyrics</b> card shows the first line and how many lines there are, with <b class="ui">Preview lyrics</b> and an X to remove them. Closing the import sheet with lyrics not used yet asks first.</li>
-    <li>Tap <b class="ui">Add song</b>, or <b class="ui">Save</b> in the editor.</li>
+    <li>In the editor's <b class="ui">Details</b>, tap <b class="ui">Find lyrics</b>: a web search opens with the title and the artist already in it. It needs signal.</li>
+    <li>Copy the words, come back and tap <b class="ui">Paste lyrics</b>. The app reads the clipboard only on that tap.</li>
+    <li>Check the preview, then tap <b class="ui">Use these lyrics</b>. If the song already has lyrics, the preview says these replace them.</li>
   </ol>
+  <p><b class="ui">Lyrics &amp; chords</b> has the same two buttons, <b class="ui">Find</b> and <b class="ui">Paste</b>, for lyrics with their chords.</p>
+  <p class="steps-title">Import a file or a link</p>
+  <ol class="steps">
+    <li>In <b class="ui">Lyrics &amp; chords</b>, tap <b class="ui">Import</b>. In <b class="ui">Details</b> the button is <b class="ui">Import chords</b>, and in <b class="ui">Chart</b>, with no chart yet, <b class="ui">Import a chart</b>.</li>
+    <li><b class="ui">Choose a file</b>: MusicXML, ChordPro, text, a PDF or a photo. Or paste chords over the words, or an iReal Pro link, and tap <b class="ui">Read</b>.</li>
+    <li><b class="ui">What’s inside</b> lists what was found, each with its switch: the lyrics and chords, the chart, the score, the recording. Each one says if it replaces what the song has or keeps it.</li>
+    <li>Tap <b class="ui">Add to the song</b>, then <b class="ui">Save</b>.</li>
+  </ol>
+  <p class="steps-title">Good to know</p>
   <ul>
-    <li>Lyrics always show in a preview first. If the song already has lyrics, the preview says these replace them.</li>
-    <li>A chord chart on its own is attached straight away, without a preview.</li>
-    <li>Whatever the import brings fills in empty fields only: a title, artist, key and tempo you already typed stay.</li>
-    <li>When pasting, empty lines separate sections; chords above the words or in [brackets] stay with them.</li>
-    <li>What the page left around the words (such as credits, links and buttons) is taken out, and the preview says what. Words with no section names are split into verses, pre-choruses and choruses. Tap <b class="ui">Edit the words</b> in the preview to correct anything.</li>
-    <li><b class="ui">Undo</b> puts back the lyrics from before, until you change the words again.</li>
-    <li>BandWith reads the clipboard only when you tap paste. What you were typing is kept on this device while you search, even if the phone closes the app; a file you picked has to be chosen again.</li>
-    <li>A <b class="ui">.lrc</b> file has the words with a time for each line. The preview offers <b class="ui">Use lyrics and times</b>, <b class="ui">Use only the words</b> and, when the song has these words already, <b class="ui">Add only the times</b>: your words and chords stay. After you save, Live lights each line at its time with nobody tapping.</li>
-    <li>Live counts in beats, so the times need the song's BPM: when it's missing the app asks for it, or estimates it from the song's recording for you to check. The times belong to one recording: if yours has another length, or the lines are timed already, the preview says so first.</li>
-    <li><b class="ui">Find lyrics</b> needs signal. Pasting works without it; so does adding a new song. A change to a song made with no signal is kept on your device and sent when the signal is back.</li>
-    <li>From iReal Pro on your device: Share › Export › MusicXML, save it to Files, then use <b class="ui">From file</b>.</li>
+    <li>When pasting, empty lines separate sections; chords above the words or in [brackets] stay with them. Words with no section names are split into verses, pre-choruses and choruses.</li>
+    <li>What the page left around the words (credits, links, buttons) is taken out, and the preview says what.</li>
+    <li>A .lrc file also has a time for each line, for one recording: import it from <b class="ui">Lyrics &amp; chords</b>. Live then lights each line by itself. The times need the song's BPM: if it's missing, the app asks for it.</li>
+    <li>From iReal Pro on your device: Share › Export › MusicXML, save it to Files, then <b class="ui">Choose a file</b>.</li>
   </ul>
   <aside class="note privacy">Only your band sees the lyrics and charts you import. Import only what you have the right to use.</aside>
   <div class="roles">
-    <div data-role="admin">Imports into any song while adding it or from its <b class="ui">Editor</b>.</div>
-    <div data-role="member">Has no import. Sends lyrics or chords to the admin with <b class="ui">Suggest a change</b> (see <a data-ref="suggest-a-change-to-a-song">Suggest a change to a song</a>).</div>
+    <div data-role="admin">Imports into any song of the band.</div>
+    <div data-role="member">Imports into the songs of <b class="ui">My songs</b>. For a band's song, uses <b class="ui">Suggest a change</b> (see <a data-ref="suggest-a-change-to-a-song">suggest a change to a song</a>).</div>
   </div>
 
   <h3 id="art-import-from-ireal-pro" data-roles="admin,member">Import a chord chart from iReal Pro</h3>
-  <p>Search the iReal Pro forum for your song and bring a song's or a playlist's chords, form, key and tempo into BandWith.</p>
-  <p class="steps-title">In the iPhone, iPad and Android apps</p>
+  <p class="steps-title">Into one song</p>
   <ol class="steps">
-    <li>In <b class="ui">Add song</b>, tap <b class="ui">More options</b>, then <b class="ui">Add lyrics &amp; chords</b> (on a song's page, <b class="ui">Editor</b> › <b class="ui">Expert</b> › <b class="ui">Structure</b> › <b class="ui">Import chords and lyrics</b>) and stay on <b class="ui">From the forum</b>. To add new songs straight from the forum, tap <b class="ui">From iReal Pro</b> in <b class="ui">Add song</b> instead.</li>
-    <li>Check the title in <b class="ui">Search the forum</b> and tap <b class="ui">Search the iReal Pro forum</b> (with no title, the button reads <b class="ui">Browse the iReal Pro forum</b>). The forum opens inside the app, already on its own search for the song.</li>
-    <li>Tap a song or a playlist link. Its chords come straight back.</li>
-    <li>Or paste an irealb:// link into <b class="ui">iReal Pro link</b>.</li>
+    <li>In the song's editor, open <b class="ui">Import chords</b> in <b class="ui">Details</b>, then <b class="ui">Look for it in the iReal Pro forum</b>.</li>
+    <li>Check the title and tap <b class="ui">Search the iReal Pro forum</b>. The forum opens on that search: tap a song, and its chords come straight back.</li>
+    <li>Check <b class="ui">What’s inside</b>, tap <b class="ui">Add to the song</b>, then <b class="ui">Save</b>.</li>
   </ol>
-  <p class="steps-title">On the web</p>
+  <p class="steps-title">Several songs at once</p>
   <ol class="steps">
-    <li>In <b class="ui">Add song</b>, tap <b class="ui">More options</b>, then <b class="ui">Add lyrics &amp; chords</b> (on a song's page, <b class="ui">Editor</b> › <b class="ui">Expert</b> › <b class="ui">Structure</b> › <b class="ui">Import chords and lyrics</b>) and stay on <b class="ui">From the forum</b>. To add new songs straight from the forum, tap <b class="ui">From iReal Pro</b> in <b class="ui">Add song</b> instead.</li>
-    <li>Check the title in <b class="ui">Search the forum</b> and tap <b class="ui">Search the iReal Pro forum</b> (with no title, the button reads <b class="ui">Open the iReal Pro forum</b>). The forum opens in a window beside the app, already on its own search for the song.</li>
-    <li>Drag a song or playlist link from the forum window onto the box (it says <b class="ui">Drop the link here</b>).</li>
-    <li>Or copy the link and tap <b class="ui">Paste link</b>, or paste it into <b class="ui">iReal Pro link</b>. The forum window closes once the link is in.</li>
+    <li>In <b class="ui">Add song</b>, tap <b class="ui">Several songs from iReal Pro</b> and search the forum.</li>
+    <li>A playlist opens as its whole list. The songs named like your search come ticked: tick others, or type in <b class="ui">Find a song</b> to narrow a long list.</li>
+    <li>Tap the button at the bottom: it says how many songs come in.</li>
   </ol>
-  <p>A playlist link opens as the whole list (<b class="ui">“… · 12 songs”</b>), never narrowed to your title; type in <b class="ui">Find a song</b> to narrow a long list. In a song's own import, tap the song to use. In <b class="ui">Add song</b> › <b class="ui">From iReal Pro</b>, the songs named like your search come ticked: tick others too, and <b class="ui">Import 2 songs</b> brings the ticked ones in together. <b class="ui">Change</b> goes back to the link.</p>
-  <p class="steps-title">What comes in</p>
-  <ul>
-    <li>The chords and the form (sections, bars, repeats), plus key, style, tempo and time signature. No melody, no lyrics.</li>
-    <li>The title, composer (as artist), key and BPM fill the song's empty fields.</li>
-    <li>The chart shows in the song reader's <b class="ui">Lyrics &amp; chords</b> and <b class="ui">Chord chart</b> views, and the chord editor can use it to place chords.</li>
-  </ul>
+  <p>You can also paste an irealb:// link into <b class="ui">iReal Pro link</b>, in both places.</p>
+  <p>What comes in: the chords and the form (sections, bars, repeats), with the key, the style, the tempo and the time signature. No melody and no lyrics.</p>
   <aside class="note tip">If your browser blocks the forum window, allow pop-ups for BandWith and try again.</aside>
-  <div class="devnote" data-devices="web">The forum can't open inside the page, so it opens in a window beside the app, on its search. Bring the link back by dragging it onto the box, with <b class="ui">Paste link</b>, or with a paste.</div>
+  <div class="devnote" data-devices="web">The forum opens in a window beside the app. Drag a song's link from it onto the box, or copy the link and tap <b class="ui">Paste link</b>.</div>
 
   <h3 id="art-open-a-chart-from-another-app" data-roles="admin,member">Open a MusicXML chart from another app</h3>
   <ol class="steps">
@@ -477,7 +459,7 @@
   <ul>
     <li>For a new song, add the song first: the file waits in <b class="ui">Import chords and lyrics</b> › <b class="ui">From file</b> › <b class="ui">Received file</b>, where <b class="ui">Use it</b> attaches it.</li>
     <li>Tap <b class="ui">Discard the file</b> if you don't want it.</li>
-    <li>A score with lyrics but no chord symbols gives no chord chart; to use its lyrics, open the song's <b class="ui">Editor</b> › <b class="ui">Expert</b> › <b class="ui">Structure</b> › <b class="ui">Import chords and lyrics</b> › <b class="ui">From file</b>.</li>
+    <li>A score with lyrics but no chord symbols gives no chart; to use its lyrics, import the file in <b class="ui">Lyrics &amp; chords</b> (see <a data-ref="import-chords-and-lyrics">import chords and lyrics into a song</a>).</li>
     <li>If your songs can't load, the sheet says “Couldn’t load your songs” with <b class="ui">Try again</b>. It never tells you the repertoire is empty when it just couldn't read it.</li>
   </ul>
   <div class="roles">
@@ -508,13 +490,13 @@
   </ol>
   <p class="steps-title">Pick from our song list</p>
   <ol class="steps">
-    <li>In <b class="ui">Add song</b>, tap <b class="ui">Write it</b>, then type a few letters of the title or the artist: songs from our list show up under the field.</li>
+    <li>In <b class="ui">Add song</b>, type a few letters of the title or the artist: songs from our list show up under the field.</li>
     <li>Tap one to fill in the title, artist, genre and duration. Nothing goes into the library until you add the song.</li>
   </ol>
   <aside class="note privacy">Importing a song list is admin-only, because it goes straight into the band's library. Members suggest songs one at a time, and an admin reviews each one.</aside>
   <div class="roles">
     <div data-role="admin">Sees <b class="ui">Import song list</b> and <b class="ui">Delete songs</b>.</div>
-    <div data-role="member">Doesn't see these buttons.</div>
+    <div data-role="member">Sees them only in <b class="ui">My songs</b>, for a list of their own.</div>
   </div>
 
   <h3 id="art-play-a-song-recording" data-roles="admin,member">Play a recording, open a score or a link</h3>
@@ -539,10 +521,10 @@
   <aside class="note privacy">Your notes and files are yours only: nobody else in the band sees them, admins included. The band's song doesn't change for the others.</aside>
   <p class="steps-title">Add a note</p>
   <ol class="steps">
-    <li>Open the song in the reader (<b class="ui">Lyrics</b> or <b class="ui">Lyrics &amp; chords</b>) or in Live.</li>
-    <li>Tap <b class="ui">Add note</b> (in Live, <b class="ui">Note</b>). <b class="ui">My notes</b> turn on by themselves; the first time a sheet explains what they are: tap <b class="ui">Got it</b>.</li>
+    <li>Open the song's page or Live. Hold a line, or a bar of the chart, for half a second, then tap <b class="ui">Note for me</b>.</li>
+    <li>Or tap <b class="ui">Add note</b>: in <b class="ui">My setup</b>, in the song's menu (in Live the button is <b class="ui">Note</b>). <b class="ui">My notes</b> turn on by themselves; the first time a sheet explains what they are: tap <b class="ui">Got it</b>.</li>
     <li>A bar at the bottom of the screen says <b class="ui">Tap the line for your note</b>: tap the line you want, or <b class="ui">Whole song</b> for a note on the whole song. <b class="ui">Cancel</b> stops.</li>
-    <li>Quicker: hold a line for half a second (on a computer, right-click it). <b class="ui">Note on this line</b> opens: tap <b class="ui">Note for me</b>. While you lead a song in Live, holding a line asks to move the band instead: tap <b class="ui">Options</b>, then <b class="ui">Note</b>.</li>
+    <li>While you lead a song in Live, holding a line asks to move the band instead: tap <b class="ui">Options</b>, then <b class="ui">Note</b>.</li>
     <li>The same menu copies the words: <b class="ui">Copy line</b> or <b class="ui">Copy all lyrics</b>. With My notes on, holding a line opens this menu instead of selecting the text.</li>
     <li>For a line, choose what the note is on: <b class="ui">Whole line</b>, one of its words, or one of its chords.</li>
     <li>Type in <b class="ui">My note</b> and tap <b class="ui">Save note</b>.</li>
@@ -584,7 +566,7 @@
   <p>A member sends the admin a correction to the lyrics or chords, a new key, tempo or length, or a note for the whole band.</p>
   <figure class="shot" data-shot="music-suggestions" data-device="phone"><figcaption>A lyrics correction with Changes, Before and After, and the review buttons.</figcaption></figure>
   <ol class="steps">
-    <li>In the Repertoire, tap the song, then tap <b class="ui">Suggest a change</b> at the bottom of its page. On a narrow screen it is in <b class="ui">Options</b> (•••).</li>
+    <li>In the Repertoire, tap the song, open the menu, then <b class="ui">Options</b> and <b class="ui">Suggest a change</b>.</li>
     <li>Choose <b class="ui">Lyrics or chords</b>, <b class="ui">Key, tempo or length</b> or <b class="ui">Note for the band</b>. You can fill in more than one: each tab you filled shows a count on its button, like <b class="ui">Note for the band · 1</b>.</li>
     <li>For a new key, tempo or length, set <b class="ui">Key</b>, <b class="ui">BPM</b> or <b class="ui">Duration</b>: the line under them says what changes, for example <b class="ui">“BPM: 96 to 104”</b>. The admin sees the new values and taps <b class="ui">Apply in Song info</b> to set them.</li>
     <li>For lyrics or chords, change the text in <b class="ui">Lyrics with chords</b>. Chords go in brackets before the word: [Am]word. The line under the box says what you changed, for example <b class="ui">“Chords changed on 2 lines”</b>.</li>
@@ -782,7 +764,7 @@
     <thead><tr><th>Action</th><th>Admin</th><th>Member</th></tr></thead>
     <tbody>
       <tr><td>Read every song, lyrics, chords and files</td><td>Yes</td><td>Yes</td></tr>
-      <tr><td>Add a song to the library</td><td>Yes, as Ready</td><td>Suggests it, as Suggested</td></tr>
+      <tr><td>Add a song to the library</td><td>Yes, as Learning or Ready</td><td>Suggests it, as Suggested</td></tr>
       <tr><td>Edit, transpose for the band, edit chords, delete a song</td><td>Yes</td><td>No: suggests a change</td></tr>
       <tr><td>Import a song list</td><td>Yes</td><td>No</td></tr>
       <tr><td>Review suggestions</td><td>Yes, all of the band's</td><td>Sees only their own</td></tr>
@@ -828,7 +810,7 @@
   </ul>
   <p class="steps-title">In Options</p>
   <ul>
-    <li>The song's view: <b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Chord chart</b> or <b class="ui">Big chords</b>. Only the views the song has are offered. The first three are shared with the song reader; <b class="ui">Big chords</b> shows only the chord to play now and the next one, very large, on a song with chords and a BPM.</li>
+    <li>The song's view: <b class="ui">Lyrics</b>, <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Chord chart</b> or <b class="ui">Big chords</b>. Only the views the song has are offered. The first three are the same as on the song's page; <b class="ui">Big chords</b> shows only the chord to play now and the next one, very large, on a song with chords and a BPM.</li>
     <li><b class="ui">Text size</b>: − and + make the song's text smaller or bigger.</li>
     <li><b class="ui">My key</b>: − and + move the chords a semitone, only for you.</li>
     <li><b class="ui">Moving highlight</b>: while the band plays, the chord to play now and the line being sung light up. It is on to start with; turn it off to hide it on this device (see <a data-ref="follow-the-tempo">Follow the tempo</a>).</li>
@@ -957,7 +939,7 @@
   <ul>
     <li>The beat light is visual only: there is no sound. It doesn't block taps on the screen.</li>
     <li>The beats in a bar come from the song's <b class="ui">Time signature</b>, else from its chord chart, else 4/4. In 6/8 and 12/8 it flashes on the dotted beats. To count the band in, see <a data-ref="count-in">Count the band in</a>.</li>
-    <li>A song without a BPM can't start the beat light (<b class="ui">No BPM for this song</b>). Add the BPM in the song's <b class="ui">Editor</b> › <b class="ui">Expert</b> › <b class="ui">Timing</b>.</li>
+    <li>A song without BPM can't start the beat light (<b class="ui">No BPM for this song</b>). Add the BPM in the song's editor, in <b class="ui">Details</b>.</li>
     <li>Moving to another song hides the beat light for the song before.</li>
     <li>When the leader closes Live, the band's beat light stops on every phone, over the internet and over Bluetooth.</li>
     <li>Phones keep in time to about 20–40 ms: right for a count-in and a tempo reference, not for an in-ear click.</li>
@@ -969,12 +951,12 @@
   <h3 id="art-song-live-settings" data-roles="admin">Set a song up for the count-in</h3>
   <p>Give a song its time signature, how long the count-in lasts, the beat the band comes in on, and whether a backing track starts it.</p>
   <ol class="steps">
-    <li>Open the song's page, tap <b class="ui">Editor</b>, then <b class="ui">Expert</b> and the <b class="ui">Timing</b> tab. If the song has no BPM yet, set it under <b class="ui">BPM</b>.</li>
+    <li>On the song's page, tap <b class="ui">Edit song</b>, then <b class="ui">Tempo &amp; track</b> in <b class="ui">Details</b>. The BPM is just above it.</li>
     <li>Pick the <b class="ui">Time signature</b>: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8.</li>
-    <li>Under <b class="ui">Count-in: clicks before you start</b>, pick <b class="ui">1 bar</b> or <b class="ui">2 bars</b>. Two bars suit slow songs: the first bar counts in half time.</li>
-    <li>The line below says where the band comes in. <b class="ui">First note on beat 1</b> is the first beat of the bar. If the song starts earlier, tap − (<b class="ui">One beat earlier</b>): in 4/4, <b class="ui">First note on beat 4</b> is one beat before the bar. Tap + (<b class="ui">One beat later</b>) to go back.</li>
-    <li>If the song is played with a backing track, turn on <b class="ui">Played with a backing track</b>: the band follows the recording's order, and the track starts lined up with bar 1 after the count-in.</li>
-    <li>Tap <b class="ui">Save</b> at the bottom: the BPM, the time signature and the count-in are saved together.</li>
+    <li>Under <b class="ui">Count-in</b>, pick <b class="ui">1 bar</b> or <b class="ui">2 bars</b>. Two bars suit slow songs: the first bar counts in half time.</li>
+    <li><b class="ui">Where the song starts</b> says where the band comes in. <b class="ui">First note on beat 1</b> is the first beat of the bar. If the song starts earlier, tap <b class="ui">One beat earlier</b>: in 4/4, <b class="ui">First note on beat 4</b> is one beat before the bar.</li>
+    <li>Under <b class="ui">How you play it</b>, pick <b class="ui">With a track</b> if a backing track plays along, then <b class="ui">Add a backing track</b>: it sits beside the song's recording, which stays for practice. On stage the band follows the track's order, and the track starts lined up with bar 1 after the count-in.</li>
+    <li><b class="ui">Following the recording</b> (or <b class="ui">Following the track</b>) has the tempo changes, the song parts and the lyrics timing (on a phone, tap <b class="ui">More tools</b> first, at the end of <b class="ui">Details</b>). Each has its own window and saves right away. For the rest, tap <b class="ui">Save</b> at the top.</li>
   </ol>
   <ul>
     <li>With no time signature picked, the song uses its chord chart's (the editor says <b class="ui">From the chord chart.</b>), else 4/4.</li>
@@ -1013,9 +995,9 @@
     <li>The band counts down (4 3 2 1, the default) or up (1 2 3 4). The leader picks it under <b class="ui">For the whole band</b> in the count-in options, and every phone in the band counts that way.</li>
     <li>As the count ends, the song starts from bar 1 on every phone (after <b class="ui">Resume</b>, from the bar where it was paused) and the highlight moves with the band (see <a data-ref="follow-the-tempo">Follow the tempo</a>). If the beat light is running, it goes on in time. The count-in never starts the beat light by itself.</li>
     <li>Each phone has its own options, kept on the device: in Live, tap <b class="ui">Options</b>, then <b class="ui">Count-in</b> under <b class="ui">For rehearsals</b> (in the setlist, <b class="ui">Count-in</b> is on the same row as <b class="ui">Setlist</b>). <b class="ui">Vibrate on every beat</b> is stronger on the first beat of the bar. <b class="ui">Sound in headphones</b> is <b class="ui">Off</b> or <b class="ui">Click</b>: the click plays in headphones or in-ear monitors only, unless <b class="ui">Also through the phone’s speaker</b> is on (in a browser it needs that switch to be heard at all).</li>
-    <li>A song set as <b class="ui">Played with a backing track</b> is counted in like any other: <b class="ui">Play</b> is there, and the track starts lined up with the band's bar 1.</li>
+    <li>A song set to <b class="ui">With a track</b> is counted in like any other: <b class="ui">Play</b> is there, and the track starts lined up with the band's bar 1.</li>
     <li>While the stage manager plays the songs' audio, <b class="ui">Play</b> is still there: the stage manager's file starts with the band, after the count.</li>
-    <li>A song without a BPM can't be counted in: the leader's button says <b class="ui">Leading</b>. Add the BPM in the song's <b class="ui">Editor</b> › <b class="ui">Expert</b> › <b class="ui">Timing</b>.</li>
+    <li>A song without a BPM can't be counted in: the leader's button says <b class="ui">Leading</b>. Add the BPM in the song's editor, in <b class="ui">Details</b>.</li>
     <li>A phone that gets the message late joins on the right beat. Phones keep in time to about 20–40 ms. A member can close the countdown on their own screen with <b class="ui">Hide</b>.</li>
     <li>A phone that shows the setlist when the count starts goes to the song by itself, if there are lyrics or a chart to read. A member on their own stays where they are, and the stage manager keeps the setlist.</li>
     <li>Moving to another song, or closing Live, ends a count still running, on every phone.</li>
@@ -1075,7 +1057,7 @@
   <p>An admin can let a member be the stage manager for one gig or rehearsal: open the event, tap <b class="ui">Stage manager</b> under the setlist (on a tablet it is on the first tab too), then the member's name: they get a notification on their phone. That member turns the stage manager on in Live like an admin, for that event only, and leaves its full screen with <b class="ui">Back to Live</b>. They play the audio and move everyone's screen; playing a song that isn't in the setlist and saving a new order stay with the admins. <b class="ui">Admins only</b> takes it back, and so does that member leaving the band. Changing it needs internet.</p>
   <p class="steps-title">Get ready before the gig</p>
   <ol class="steps">
-    <li>Give each song a <b class="ui">Recording</b> (an audio file) in its <b class="ui">Editor</b>: in <b class="ui">Easy</b>, or <b class="ui">Expert</b> › <b class="ui">Words</b> › <b class="ui">Files</b>. Songs without one still move the band, but nothing plays.</li>
+    <li>Give each song a <b class="ui">Recording</b> (an audio file) in its editor, in <b class="ui">Details</b> › <b class="ui">Files</b>. Songs without one still move the band, but nothing plays.</li>
     <li>Plug the device into the mixer (cable tips below) and turn on Do Not Disturb, so notifications don't come out of the PA.</li>
     <li>Days before, with internet, open the gig or the rehearsal: under the setlist, <b class="ui">Audio on this device</b> counts the songs already on this device (for example 3/11). Tap <b class="ui">Download audio</b> to get the rest. In the phone app it starts by itself when you open the app with internet in the 3 days before a confirmed gig or a rehearsal. With <b class="ui">Wi-Fi only</b> on, it waits for Wi-Fi. The files stay on the device and aren't in the phone's backup.</li>
     <li>Open the gig while online, open Live and tap <b class="ui">Options</b> › <b class="ui">Stage manager: play audio here</b>. The device downloads the night's audio: a bar shows how far it is, and the ring around each song's ▶ fills up as it comes down.</li>
@@ -1273,8 +1255,8 @@
     <dd>No. Members read every song and setlist. They suggest new songs and changes to lyrics, chords or notes, and an admin reviews them. Setlists are admin-only to edit.</dd>
     <dt>Who sees my notes on a song?</dt>
     <dd>Only you. Not the band, not the admins. To share one, open it and tap <b class="ui">Suggest to the band</b>.</dd>
-    <dt>I transposed a song in the reader. Did it change for everyone?</dt>
-    <dd>No. Transposing in the reader or in Live changes only your screen. To change the key for the band, an admin uses <b class="ui">Transpose for the band</b> in the song's <b class="ui">Editor</b>, under <b class="ui">Expert</b> › <b class="ui">Chords</b>.</dd>
+    <dt>I transposed a song on my screen. Did it change for everyone?</dt>
+    <dd>No. <b class="ui">My key</b>, on the song's page or in Live, changes only your screen. To change the key for the band, an admin uses <b class="ui">Key and chords</b> in the song's editor.</dd>
     <dt>Why can't I import a song list?</dt>
     <dd>Importing a list goes straight into the band's library, so it is admin-only. Members suggest songs one at a time.</dd>
     <dt>Does changing a gig's setlist change the saved setlist I loaded it from?</dt>
@@ -1298,6 +1280,6 @@
     <dt>Why don't I see the iReal Pro forum inside the app on the web?</dt>
     <dd>The forum can't be shown inside a web page, so it opens in its own window. Copy a link there and tap <b class="ui">Paste link</b>, or drag the link onto the box.</dd>
     <dt>Why is there no Play button on a song in Live?</dt>
-    <dd>Play is the leader's button: members see <b class="ui">Following</b> instead. For the leader, a song with no BPM can't be counted in, so the button says <b class="ui">Leading</b>: add the BPM in the song's <b class="ui">Editor</b>, under <b class="ui">Expert</b> › <b class="ui">Timing</b>. Songs played with a backing track are counted in like the others.</dd>
+    <dd>Play is the leader's button: members see <b class="ui">Following</b> instead. For the leader, a song with no BPM can't be counted in, so the button says <b class="ui">Leading</b>: add the BPM in the song's editor, in <b class="ui">Details</b>. Songs played with a backing track are counted in like the others.</dd>
   </dl>
 </section>

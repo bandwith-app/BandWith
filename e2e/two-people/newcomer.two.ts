@@ -191,6 +191,7 @@ test('a new person joins, and the band asks and answers', async () => {
     })).toBe(true);
     await btn(toni, 'Confirm rehearsal').click();
     await onServer('locked', () => sql(`select 1 from events where title = 'Extra night'`).length, 1);
+    await expect(toni.page.getByText(toni.t('Rehearsal scheduled and confirmed!')).first()).toBeVisible();
     for (const p of [toni, marta]) {
       await p.reopen();
       await openEvent(p, 'Extra night');

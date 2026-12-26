@@ -273,6 +273,24 @@ export function mergeMarks(base: BandMarks | null, mine: BandMarks | null, their
   return { marks, clash };
 }
 
+// ── "Take their changes" in My songs ───────────────────────────────────────
+
+/** All that is said, to compare: each sign and color by its word, without the line's number, capitals and punctuation. */
+const allSaid = (m: BandMarks | null): string => {
+  const list = (all: Hook[] = []) => all.map((x) => stable({ ...x, l: undefined, w: undefined, a: x.a.toLowerCase().replace(/[^\p{L}\p{N}|]+/gu, '') })).sort();
+  return stable({ ...tidy({ ...m, bars: undefined }), signs: list(m?.signs), tints: list(m?.tints) });
+};
+/** Did I touch the signs of my version of a band's song? In doubt (the very line a sign is on was rewritten), yes. */
+export const touchedMarks = (base: BandMarks | null, mine: BandMarks | null): boolean => allSaid(base) !== allSaid(mine);
+/**
+ * My version takes the band's words: signs I never touched are the band's,
+ * whole; once I touched one, all of mine stay and nothing is added. As 333's
+ * bw_take_band_marks: one list of cases runs in both
+ * (supabase/tests/fixtures/marks-take.json). Not the chart's own (`bars`): they
+ * go with the chart.
+ */
+export const takeMarks = (base: BandMarks | null, mine: BandMarks | null, band: BandMarks | null): BandMarks | null => tidy({ ...(touchedMarks(base, mine) ? mine : band), bars: undefined });
+
 /** Is anything of the band's on the song, besides the styles in its words. */
 export const hasMarks = (song: { chart?: SongChart | null; marks?: BandMarks | null }): boolean =>
   hasSigns(song.chart) || !!song.marks?.signs?.length || !!song.marks?.tints?.length || !!song.marks?.inks || !!song.marks?.showShapes;

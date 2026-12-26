@@ -1,15 +1,17 @@
 import React from 'react';
-import { AlertTriangle, Check, FileText, Lock, Pencil, Plus, X } from '@/app/components/icons';
+import { AlertTriangle, ArrowUpRight, Check, FileText, Lock, Pencil, Plus, X } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { canCloseUnconfirmed, payoutState } from '@/lib/payouts';
 import { isOwedPayout } from '@/lib/payoutsDue';
+import { StatusDot } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { PaidBadge, memberRoleLabel, type ResolvedMember } from './parts';
 import { useT } from '@/lib/i18n';
 import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { spot } from '@/lib/spotlight';
+import type { FeeState } from '@/lib/feeSet';
 import { differsFromAgreed, type AgreedAmount } from '@/lib/gigAmount';
 import type { GigExpense } from '@/lib/services/transactions';
 import { onceWords, type CountedOnce } from '@/lib/moneyFlow';
@@ -57,9 +59,17 @@ export const FeePayoutsContent: React.FC<{
   /** The gig is still ahead: not paid yet reads COMING UP, not OWED (D-7). */
   gigAhead?: boolean;
   /** Members: how and when they were paid (their own row only). */
+  /** Whether the gig has a fee (lib/feeSet): without one there is no profit or loss. */
+  feeState?: FeeState;
   ownPayout?: Pick<ResolvedMember, 'paidAt' | 'paidMethod' | 'paidOn' | 'paidNote' | 'receivedAt' | 'closedByAdmin' | 'feeNotRead'> | null;
   /** The database has receipts (221): "Pay", "Sent" and "Received". */
   receiptsOn?: boolean;
+  /**
+   * Admins: whether the client has paid, right under the fee. `onBalance` opens the final balance of
+   * an accepted quote; with none, `onMarkPaid` and `onUndo` record it here. Absent: nothing to pay
+   * (no fee set, or a gig that is not booked).
+   */
+  client?: { paid: boolean; onBalance?: () => void; onMarkPaid?: () => void; onUndo?: () => void; busy?: boolean; offline?: boolean } | null;
   /** Admins: the client has not paid the gig in full, nobody can be paid yet. */
   locked?: boolean;
   /** The rows could not be read again: they stay, and nothing is paid or confirmed from them. */
@@ -118,12 +128,14 @@ export const FeePayoutsContent: React.FC<{
   paidSupported,
   formatMoney,
   onEditFee,
+  feeState = 'set',
   onSetPaid,
   settingPaid,
   ownPaidAt,
   gigAhead,
   ownPayout,
   receiptsOn = false,
+  client,
   locked = false,
   old = false,
   viewerId,
@@ -180,9 +192,15 @@ export const FeePayoutsContent: React.FC<{
       <div className="flex items-end justify-between gap-3 pb-2">
         <div className="flex flex-col gap-1 min-w-0">
           <span className="bw-label-sm">{feeLabel}</span>
-          <span role={ownPayout?.feeNotRead && feeValue === '-' ? 'img' : undefined} aria-label={ownPayout?.feeNotRead && feeValue === '-' ? t("Couldn't load this") : undefined} className="bw-h1 tabular-nums">{feeValue}</span>
+          <span role={ownPayout?.feeNotRead && feeValue === '-' ? 'img' : undefined} aria-label={ownPayout?.feeNotRead && feeValue === '-' ? t("Couldn't load this") : undefined} className={cn('tabular-nums', feeState === 'none' ? 'bw-h3' : 'bw-h1')}>{feeValue}</span>
         </div>
-        {isAdmin && onEditFee && <IconButton label={t('Edit fee')} size="sm" icon={<Pencil />} onClick={onEditFee} />}
+        {isAdmin && onEditFee && (feeState === 'none' ? (
+          <PillButton variant="outline" size="md" fullWidth={false} className="shrink-0" icon={<Pencil className="w-4 h-4" />} onClick={onEditFee}>
+            {t('Set the fee')}
+          </PillButton>
+        ) : (
+          <IconButton label={t('Edit fee')} size="sm" icon={<Pencil />} onClick={onEditFee} />
+        ))}
         {!isAdmin && paidSupported && !ownPayout?.feeNotRead && (ownPaidAt !== undefined || ownPayout) && (
           <PaidBadge paid={ownState ? ownState === 'paid' : !!ownPaidAt} sent={ownState === 'sent'} ahead={gigAhead} />
         )}
@@ -214,6 +232,45 @@ export const FeePayoutsContent: React.FC<{
         </div>
       )}
 
+      {isAdmin && client && (
+        <section className="flex flex-col gap-3 rounded-[20px] bg-foreground/[0.08] px-4 py-3" data-testid="client-payment" aria-label={t('The client')}>
+          <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <span className="flex flex-col gap-1 min-w-0">
+              <span className="bw-label-xs text-muted-foreground">{t('The client')}</span>
+              <span className="flex items-center gap-2 bw-label-md">
+                <StatusDot tone={client.paid ? 'yes' : 'wait'} />
+                {client.paid ? t('Paid') : t('Not paid yet')}
+              </span>
+            </span>
+            {client.onBalance ? (
+              <PillButton variant={client.paid || gigAhead ? 'outline' : 'primary'} size="md" fullWidth={false} onClick={client.onBalance}>
+                {client.paid ? t('BALANCE · PAID') : t('FINAL BALANCE')}
+                <ArrowUpRight className="w-4 h-4" aria-hidden />
+              </PillButton>
+            ) : client.paid ? (
+              client.onUndo && (
+                <PillButton variant="outline" size="md" fullWidth={false} disabled={client.offline} loading={client.busy} onClick={client.onUndo}>
+                  {t('Undo')}
+                </PillButton>
+              )
+            ) : (
+              client.onMarkPaid && (
+                <PillButton variant={gigAhead ? 'outline' : 'primary'} size="md" fullWidth={false} disabled={client.offline} loading={client.busy} onClick={client.onMarkPaid}>
+                  {t('Mark as paid')}
+                </PillButton>
+              )
+            )}
+          </span>
+          {client.offline && !client.onBalance ? (
+            <span className="bw-body-sm text-muted-foreground">{t('Needs internet: you’re offline.')}</span>
+          ) : (
+            lockedNow && !gigAhead && !allSent && withShare.length > 0 && (
+              <span className="bw-body-sm text-muted-foreground">{t('The client hasn’t paid yet. Mark the payment, then pay the band.')}</span>
+            )
+          )}
+        </section>
+      )}
+
       {old && paidSupported && (
         <p role="status" className="bw-body-sm text-foreground" data-testid="payouts-old">
           {payoutWords.old}
@@ -242,7 +299,7 @@ export const FeePayoutsContent: React.FC<{
           <span className="bw-label-sm">{t('ALL SENT')}</span>
         </div>
       )}
-      {lockedNow && !allSent && members.length > 0 && (
+      {lockedNow && gigAhead && !allSent && members.length > 0 && (
         <div className="flex items-start gap-3 rounded-[20px] border-[1.5px] border-foreground/30 px-4 py-3" data-testid="shares-locked">
           <Lock className="w-4 h-4 mt-0.5 shrink-0" />
           <span className="flex flex-col gap-0.5 min-w-0">
@@ -275,11 +332,11 @@ export const FeePayoutsContent: React.FC<{
           {members.map((m, idx) => {
             const paid = !!m.paidAt;
             const noShare = !paid && !m.feeNotRead && !(Number(m.fee) > 0);
-            const canToggle = !noShare && paidSupported && !!onSetPaid && !!m.userId && !m.feeNotRead && !(gigAhead && lockedNow && !paid);
+            const canToggle = !noShare && paidSupported && !!onSetPaid && !!m.userId && !m.feeNotRead && !(lockedNow && !paid);
             const state = payoutState(m);
-            // 221: who is still owed gets "Pay" (off while locked); the tick stays to undo a payout.
-            // Until the gig has been played it can be paid ahead (a quieter button); locked too, there is nothing to press.
-            const payButton = receiptsOn && canToggle && !paid && !(gigAhead && lockedNow);
+            // 221: who is still owed gets "Mark as sent"; the tick stays to undo a payout.
+            // Until the client has paid there is nothing to press: names and amounts only.
+            const payButton = receiptsOn && canToggle && !paid;
             const ownSent = receiptsOn && state === 'sent' && !!viewerId && m.userId === viewerId && !!onConfirmReceived;
             // 30 days with no "Received": the admin may close it (never their own: they confirm it).
             const flag = receiptsOn && state === 'sent' && m.userId ? flags?.[m.userId] : undefined;
@@ -343,7 +400,7 @@ export const FeePayoutsContent: React.FC<{
                         fullWidth={false}
                         // No money moves in the app: the same words as "Mark all as sent".
                         aria-label={`${t('Mark as sent')}: ${m.name}`}
-                        disabled={!!settingPaid || lockedNow || old}
+                        disabled={!!settingPaid || old}
                         onClick={() => {
                           haptic.tap();
                           onSetPaid!(m.userId!, true);
@@ -510,7 +567,7 @@ export const FeePayoutsContent: React.FC<{
         </div>
       )}
 
-      {isAdmin && (members.length > 0 || expenses.length > 0 || subs.length > 0) && bandFund !== 0 && !someNotRead && !expensesUnread && !expensesSavedAt && (
+      {isAdmin && feeState === 'set' && (members.length > 0 || expenses.length > 0 || subs.length > 0) && bandFund !== 0 && !someNotRead && !expensesUnread && !expensesSavedAt && (
         <div
           className="flex items-center justify-between gap-3 px-1 py-2 min-h-12"
         >

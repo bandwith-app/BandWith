@@ -9,7 +9,7 @@ import { useT } from '@/lib/i18n';
 import type { SongChart } from '@/lib/ireal';
 import { chartSectionChords, copySectionChords, matchChartSection, normalizeLyrics, parseLine, proposeChordsFromChart, textSections, type TextSection } from '@/lib/songFormat';
 import { sameMarks, signsNow, tidy as tidyMarks, tintsNow, withSigns, withTints, type BandMarks, type SignMark } from '@/lib/songPage/bandMarks';
-import { said, signAt, signsOf, signToks, withSign, type Sign } from '@/lib/songPage/bandSigns';
+import { chartSigns, said, signAt, signsOf, signToks, withSign, type ChartSign, type Sign } from '@/lib/songPage/bandSigns';
 import { inkVar, tintAt, tintsOf, tintToks, withTint, type Ink } from '@/lib/songPage/inks';
 import { caretAt, emptyName, hide, isName as isHead, settle } from '@/lib/songPage/shownWords';
 import { signText } from '@/lib/songPage/signWords';
@@ -36,7 +36,7 @@ interface Spot {
 interface Box extends Spot {
   key: string;
   /** sign: what the band wrote on a word, or on a section's name (word -1). chord: tapped and dragged. word, row (a chord of a line of chords), add (one more there): tapped while a chord is placed. head: a section's name. */
-  kind: 'chord' | 'word' | 'row' | 'add' | 'head' | 'sign';
+  kind: 'chord' | 'word' | 'row' | 'add' | 'head' | 'sign' | 'bar';
   /** Which chord of the word, or of the line. */
   n: number;
   label: string;
@@ -159,6 +159,7 @@ export function useWordsBox({
   chart,
   shown,
   onUndo,
+  onChartSign,
 }: {
   text: string;
   /** What the band wrote on the words (songs.band_marks). */
@@ -171,6 +172,8 @@ export function useWordsBox({
   shown: boolean;
   /** The phone's own Undo (a shake, the Edit menu): the editor's, which knows the chords. */
   onUndo?: () => void;
+  /** A sign of the chart tapped among the words: they are changed on its bar. */
+  onChartSign?: (at: ChartSign['at']) => void;
 }): WordsBox {
   const t = useT();
   const voicesOn = useFlag('voice_parts');
@@ -219,6 +222,8 @@ export function useWordsBox({
   const hasWords = parsed.some((p) => p && (p.words.length > 0 || p.row));
   const hasChords = chords.length > 0 || parsed.some((p) => p?.row);
   const signs = placed(m).filter((k) => k.sign);
+  /** With a chart the signs live on its bars: here they are only read, never part of the words. */
+  const onBars = React.useMemo(() => (chart ? chartSigns(chart, text) : []), [chart, text]);
 
   const take = (r: Edited, { typing = false, keepLost = true } = {}) => {
     const next: Model = { plain: r.plain, toks: keepLost ? r.toks : r.toks.filter((k) => !k.lost) };
@@ -513,7 +518,7 @@ export function useWordsBox({
       stop();
     };
   }, [shown]);
-  const chordKey = [...chords.map((k) => `${k.o}${k.c}`), ...signs.map((k) => `${k.o}${said(k.sign!)}`)].join();
+  const chordKey = [...chords.map((k) => `${k.o}${k.c}`), ...signs.map((k) => `${k.o}${said(k.sign!)}`), ...onBars.map((k) => `${k.l}:${k.w}${said(k)}`)].join();
   React.useLayoutEffect(() => {
     const el = drawn.current;
     if (!shown || !el || typeof document.createRange !== 'function' || !('getClientRects' in Range.prototype)) return;
@@ -546,6 +551,7 @@ export function useWordsBox({
     const out: Box[] = [];
     if (nodes.length) {
       let c = 0;
+      const counted = lines.map((_, i) => nth(i));
       lines.forEach((l, i) => {
         const p = parsed[i];
         const end = starts[i] + l.length;
@@ -603,6 +609,11 @@ export function useWordsBox({
           const q = w < 0 ? rect(starts[i], end) : words[w] ? rect(words[w].s, words[w].e) : null;
           if (q) out.push({ key: `sign${i}:${w}`, kind: 'sign', line: i, word: w, n: 0, label: signText(said(k.sign!), t), x: w < 0 ? q.r + 6 : q.x, y: w < 0 ? q.y - 2 : q.y - 25, w: 0, h: 28 });
         }
+        if (l.trim()) onBars.forEach((k, n) => {
+          if (k.l !== counted[i]) return;
+          const q = k.w < 0 ? rect(starts[i], end) : words[k.w] ? rect(words[k.w].s, words[k.w].e) : null;
+          if (q) out.push({ key: `bar${i}:${k.w}`, kind: 'bar', line: i, word: k.w, n, label: signText(said(k), t), x: k.w < 0 ? q.r + 6 : q.x, y: k.w < 0 ? q.y - 2 : q.y - 25, w: 0, h: 28 });
+        });
       });
     }
     setBoxes((was) => (JSON.stringify(was) === JSON.stringify(out) ? was : out));
@@ -613,7 +624,7 @@ export function useWordsBox({
   React.useLayoutEffect(() => {
     const L = layer.current;
     if (!L) return;
-    const els = [...L.querySelectorAll<HTMLElement>('[data-chord], [data-sign]')].map((el) => ({ el, x: Number(el.dataset.x), y: Number(el.dataset.y), w: el.offsetWidth })).sort((a, b) => a.y - b.y);
+    const els = [...L.querySelectorAll<HTMLElement>('[data-chord], [data-sign], [data-chart-sign]')].map((el) => ({ el, x: Number(el.dataset.x), y: Number(el.dataset.y), w: el.offsetWidth })).sort((a, b) => a.y - b.y);
     const max = L.offsetWidth;
     for (let i = 0; i < els.length; ) {
       let j = i;
@@ -632,7 +643,8 @@ export function useWordsBox({
       for (const c of row) c.el.style.left = `${c.x}px`;
       i = j;
     }
-  }, [boxes]);
+    // Also when its tab comes back (the names are drawn anew, in the same places) and when its width changes.
+  }, [boxes, shown, rev]);
   const isPicked = (b: Box) => (b.kind === 'head' ? headAt === b.line : b.kind !== 'chord' && !!placer.picked && placer.picked.line === b.line && placer.picked.word === b.word && (b.kind === 'word' || (placer.picked.chord ?? 0) === b.n));
   const seen = React.useRef('');
   React.useEffect(() => {
@@ -694,7 +706,7 @@ export function useWordsBox({
   const writingRow = parsed[caretLine]?.row ? caretLine : -1;
   const face = cn(
     'm-0 p-0 text-[20px] font-medium tracking-[-0.005em] whitespace-pre-wrap [overflow-wrap:break-word] [word-break:normal]',
-    hasChords || signs.length || placing ? 'leading-[42px]' : 'leading-[32px]',
+    hasChords || signs.length || onBars.length || placing ? 'leading-[42px]' : 'leading-[32px]',
   );
   const words = React.useMemo(
     () =>
@@ -893,7 +905,7 @@ export function useWordsBox({
                 data-y={b.y}
                 aria-label={t('Sign: {sign}', { sign: b.label })}
                 tabIndex={-1}
-                className="absolute pointer-events-auto flex items-center h-7 px-0.5 whitespace-nowrap rounded-[6px] hover:bg-foreground/10 before:absolute before:-inset-y-2 before:inset-x-0 before:content-['']"
+                className={SIGN_SPOT}
                 style={{ left: b.x, top: b.y }}
                 onClick={() => {
                   setSigning(true);
@@ -901,6 +913,23 @@ export function useWordsBox({
                 }}
               >
                 {/* No taller than the row of the chords: never over the words, nor the line above. */}
+                <span className={cn(SIGN, 'text-[12px] leading-[14px]')}>{b.label}</span>
+              </button>
+            );
+          if (b.kind === 'bar')
+            return (
+              <button
+                key={b.key}
+                type="button"
+                data-chart-sign={`${b.line}:${b.word}`}
+                data-x={b.x}
+                data-y={b.y}
+                aria-label={t('Sign: {sign}. Change it on the chart', { sign: b.label })}
+                tabIndex={-1}
+                className={SIGN_SPOT}
+                style={{ left: b.x, top: b.y }}
+                onClick={() => onBars[b.n] && onChartSign?.(onBars[b.n].at)}
+              >
                 <span className={cn(SIGN, 'text-[12px] leading-[14px]')}>{b.label}</span>
               </button>
             );
@@ -1005,6 +1034,7 @@ export function useWordsBox({
 }
 /** Every chord there is to tap while writing: over the words, and in a line of chords. */
 const CHORDS = '[data-chord], [data-row-chord]';
+const SIGN_SPOT = "absolute pointer-events-auto flex items-center h-7 px-0.5 whitespace-nowrap rounded-[6px] hover:bg-foreground/10 before:absolute before:-inset-y-2 before:inset-x-0 before:content-['']";
 const PLACE = 'absolute pointer-events-auto rounded-[8px] scroll-my-6 hover:bg-foreground/5';
 // No frame: the words are too close for one.
 const ON = 'outline-none bg-foreground/15 border-b-[3px] border-foreground rounded-b-[3px]';

@@ -873,7 +873,6 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                         src={member.profile?.avatar_url}
                         alt={personName(member.profile)}
                         initials={getInitials(member)}
-                        accent={member.role === 'admin'}
                       />
                       <div className="flex-1 min-w-0 flex flex-col gap-1">
                         <div className="flex items-center gap-2 min-w-0">

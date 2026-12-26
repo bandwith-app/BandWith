@@ -199,17 +199,27 @@ export function toBars(chart: SongChart, lyrics: string, signs: Sign[]): { chart
   }
   return { chart: { ...chart, sections }, lost };
 }
-/** The chart goes: its signs stay on the words. */
-export function fromBars(chart: SongChart, lyrics: string): Sign[] {
-  const secs = layout(lyrics), { take } = match(chart, secs); let out: Sign[] = [];
+/** A sign of the chart on the words it is played on. `at`: the section, the bar (-1: the section itself) and the time it is written for (0: every time). */
+export interface ChartSign extends Sign { at: [number, number, number] }
+/** The chart's signs by word. Two bars on one line of words: both, in order. */
+export function chartSigns(chart: SongChart, lyrics: string): ChartSign[] {
+  const secs = layout(lyrics), { take } = match(chart, secs), out: ChartSign[] = [];
+  const add = (l: number, w: number, at: ChartSign['at'], t?: string, hold?: boolean) => {
+    const was = out.find((x) => x.l === l && x.w === w);
+    if (!was) return void out.push({ l, w, ...(t ? { t } : {}), ...(hold ? { hold } : {}), at });
+    if (t && !was.t?.split(' · ').includes(t)) was.t = was.t ? `${was.t} · ${t}` : t;
+    if (hold) was.hold = true;
+  };
   secs.forEach((s, i) => {
     const c = take[i]; if (!c) return;
-    const cue = cueAt(chart.sections[c.s], c.n); if (cue && s.head >= 0) out = withSign(out, s.head, -1, { t: cue });
+    const cue = cueAt(chart.sections[c.s], c.n); if (cue && s.head >= 0) add(s.head, -1, [c.s, -1, chart.sections[c.s].times?.[c.n] ? c.n : 0], cue);
     const spots = barSpots(s, c.bars.length);
-    c.bars.forEach((y, j) => { const x = spots[j], b = chart.sections[y.s].bars[y.b], t = cueAt(b, y.n); if (x && (t || b.fermata)) out = withSign(out, x.l, x.word, { ...(t ? { t } : {}), ...(b.fermata ? { hold: true } : {}) }); });
+    c.bars.forEach((y, j) => { const x = spots[j], b = chart.sections[y.s].bars[y.b], t = cueAt(b, y.n); if (x && (t || b.fermata)) add(x.l, x.word, [y.s, y.b, b.times?.[y.n] ? y.n : 0], t, b.fermata); });
   });
-  return out;
+  return out.sort((a, b) => a.l - b.l || a.w - b.w);
 }
+/** The chart goes: its signs stay on the words. */
+export const fromBars = (chart: SongChart, lyrics: string): Sign[] => chartSigns(chart, lyrics).map(({ at: _, ...s }) => s);
 /** How many times a bar (or a whole section, bar -1) is played in the song. */
 export function timesPlayed(chart: SongChart, [s, b]: readonly [number, number]): number {
   return playOut(chart).reduce((n, p) => Math.max(n, b < 0 ? (p.s === s ? p.n : 0) : p.bars.reduce((m, x) => (x.s === s && x.b === b ? Math.max(m, x.n) : m), 0)), 0);

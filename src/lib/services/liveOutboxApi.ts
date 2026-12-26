@@ -10,6 +10,7 @@ import { diffSetlist } from '../setlistChanges';
 import { flushLiveOutbox, isDefiniteRefusal, queueLiveOp, type LiveOp, type LiveOutboxApi, type OrderRow } from '../liveOutbox';
 import { isOfflineError } from '../offline/networkErrors';
 import { sessionUserId } from '../sessionUser';
+import { saveMarks } from '../songPage/myMarks';
 import { replaceSetlistSongs } from './songs';
 import { notifySetlistSaved } from './setlistNotify';
 import { notifyPersonalChanged } from './personalLayer';
@@ -55,6 +56,12 @@ export const liveOutboxApi: LiveOutboxApi = {
     }
     notifyPersonalChanged(op.songId);
     return { error: null };
+  },
+
+  // Mine by row and by session, like the notes: a rubbed out mark that isn't there is gone already.
+  async marks(op, userId) {
+    const other = await notOwner(userId);
+    return other ? { error: other } : saveMarks(op, userId);
   },
 
   async suggestion(op, userId) {

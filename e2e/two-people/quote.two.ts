@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { escapeRe, eventDetail, openCreate, openEvent, quoteMore, quotePage } from '../support/flows';
-import { openNotice, sees, turnRow } from './sees';
+import { answerOn, openNotice, sees, turnRow } from './sees';
 import { BAND_ID, asToni, diary, notices, onServer, person, sql, visitor, type Person } from './people';
 
 /**
@@ -14,7 +14,7 @@ const FIRST_PLACE = 'Corner Room Nobody Knows';
 const PLACE = 'Old Mill Nobody Knows';
 const btn = (p: Person, name: string | RegExp) => p.page.getByRole('button', { name: typeof name === 'string' ? p.t(name) : name, exact: typeof name === 'string' }).filter({ visible: true });
 const quote = () => sql<Record<string, unknown>>(`select * from quotes where band_id = '${BAND_ID}'`)[0];
-const link = () => sql<{ token: string; status: string; accepted_name: string | null }>(`select l.token, l.status, l.accepted_name from quote_links l join quotes q on q.id = l.quote_id where q.band_id = '${BAND_ID}' order by l.created_at desc`)[0];
+const link = () => sql<{ token: string; status: string; accepted_name: string | null; version: number }>(`select l.token, l.status, l.accepted_name, l.version from quote_links l join quotes q on q.id = l.quote_id where q.band_id = '${BAND_ID}' order by l.created_at desc`)[0];
 const gigs = () => sql<{ status: string; event_date: string }>(`select status, event_date::text from events where band_id = '${BAND_ID}' and title = '${TITLE}'`);
 const answers = () => sql<{ who: string; status: string }>(`select split_part(p.email, '@', 1) as who, em.status from event_members em join profiles p on p.id = em.user_id join events e on e.id = em.event_id where e.band_id = '${BAND_ID}' and e.title = '${TITLE}' order by 1`);
 const money = (s: string) => Number((s.match(/\$\s?([\d,]+(?:\.\d+)?)/)?.[1] ?? 'NaN').replace(/,/g, ''));
@@ -178,9 +178,12 @@ test('from a quote to the stage', async () => {
     await expect(main(toni)).toContainText(toni.t('Reply to {name}', { name: CLIENT }));
     await quoteMore(toni, 'Edit quote');
     await toni.settle();
+    await section(toni, 'Date & venue');
     await pickDay(toni, 23, 'same');
     await btn(toni, 'Save').last().click();
     await onServer('the 23rd', () => String(quote().event_date).slice(8, 10), '23');
+    // Her page follows once its PDF is made, from Toni's phone: until then it must not be closed.
+    await onServer('her page has the new version', () => Number(link().version), 2);
     await openQuote(toni);
     // Her question first, then the news of the change.
     await main(toni).click();
@@ -205,7 +208,8 @@ test('from a quote to the stage', async () => {
     const total = money(await page.getByTestId('ticket-total').innerText());
     note(`  - she reads: total ${total}; ${(await page.getByTestId('accept-deposit').allInnerTexts()).join(' ') || 'no deposit'}`);
     expect(total).toBe(Number(quote().total));
-    const accept = page.getByRole('button', { name: /^Accept/ }).last();
+    // The lime one: the bar's small "Accept" only goes to the form, and leaves once it is on screen.
+    const accept = { click: () => page.getByRole('button', { name: 'Accept the quote', exact: true }).tap() };
     await accept.click();
     await expect(page.getByText('Type your full name to accept.')).toBeVisible();
     await page.locator('#acc-name').fill(CLIENT);
@@ -237,8 +241,8 @@ test('from a quote to the stage', async () => {
     for (const p of [gian, marta]) await sees(p, { home: [new RegExp(`^rsvp:.*${TITLE}`, 'i')], calendar: [TITLE], bell: 'some' }, note);
   });
   await step('Q8 Marta can, Gian can’t, each from Home; Toni sees that somebody is missing', async () => {
-    await (await turnRow(marta, 'rsvp', new RegExp(TITLE, 'i'))).getByRole('button', { name: marta.t("I'm in"), exact: true }).first().click();
-    await (await turnRow(gian, 'rsvp', new RegExp(TITLE, 'i'))).getByRole('button', { name: gian.t("I can't"), exact: true }).first().click();
+    await answerOn(marta, await turnRow(marta, 'rsvp', new RegExp(TITLE, 'i')), "I'm in").click();
+    await answerOn(gian, await turnRow(gian, 'rsvp', new RegExp(TITLE, 'i')), "I can't").click();
     await gian.settle();
     await gian.shot('cannot');
     // Asked once more, with a word for the band, where the app does.

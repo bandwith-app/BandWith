@@ -397,14 +397,14 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Abrir Cambios de tempo",
         items: [
-          "En el Repertorio, toca la canción, luego **Editor**, **Experto** y la pestaña **Tiempos**.",
+          "Abre la página de la canción y toca **Editar tema**. En **Detalles**, abre **Tempo y pista**: la fila está en **Seguir la grabación**. En el teléfono toca antes **Más herramientas**, al final de **Detalles**.",
           "Toca **Cambios de tempo**. La fila muestra lo que hay guardado: **Ninguno**, **Un solo tempo en toda la canción**, el número de cambios de tempo, o **Hecho para otra pista**.",
         ],
       },
       {
         type: "note",
         tone: "tip",
-        text: "**Cambios de tempo** necesita una grabación subida y guardada con la canción. Añádela en **Grabación** (en **Fácil**, o en **Experto** › **Palabras** › **Archivos**) y toca antes **Guardar**; luego vuelve a abrir el **Editor**.",
+        text: "**Cambios de tempo** necesita una grabación subida y guardada con la canción. Añádela en **Detalles** › **Archivos** y toca antes **Guardar**; luego vuelve a abrir **Editar tema**.",
       },
       {
         type: "steps",
@@ -469,13 +469,13 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Antes del bolo, BandWith comprueba lo que Live necesita para seguir cada canción con la banda. En la página de la canción, la fila **Lista para Live** muestra una marca, o cuántas cosas hay por arreglar. Tócala para ver la lista. Para un admin, cada arreglo es un botón que abre el **Editor** de la canción en ese paso.",
+        text: "Antes del bolo, BandWith comprueba lo que Live necesita para seguir cada canción con la banda. En el menú de la canción, la fila **Lista para Live** muestra una marca, o cuántas cosas hay por arreglar. Tócala para ver la lista. Para un admin, cada arreglo es un botón que abre el editor de la canción en ese paso.",
       },
       {
         type: "table",
         head: ["Comprobación", "Lista cuando", "Cómo lo arregla un admin"],
         rows: [
-          ["**Tempo**", "La canción tiene un BPM. Sin él, Live no puede seguirla.", "«Fija el tempo: márcalo con toques o tómalo de la grabación.» abre el **BPM** en **Experto** › **Tiempos**."],
+          ["**Tempo**", "La canción tiene un BPM. Sin él, Live no puede seguirla.", "«Fija el tempo: márcalo con toques o tómalo de la grabación.» abre el **BPM** en **Detalles**."],
           ["**Compás 1**", "La canción no tiene pista, o el compás 1 está fijado en su pista (ver [[live-v2-tempo-map]]). Sin él, la pista y las pantallas pueden ir desfasadas por la cuenta.", "«Indica dónde está el compás 1, en Cambios de tempo.» abre **Cambios de tempo**. La app puede encontrarlo en la pista."],
           ["**Acordes**", "La canción tiene una tabla de acordes, acordes sobre la letra o filas de acordes (ver [[live-v2-chords-on-the-beat]]). Con solo la letra, Live muestra la letra. Sin nada escrito es solo información: Live reproduce igualmente la pista y la luz del pulso, y la canción no cuenta como no lista.", "Nada que arreglar. Para encender acordes en Live, escríbelos sobre la letra o en filas, o importa una tabla de acordes."],
           ["**Tiempos de la letra**", "Marcados con [[live-v2-sync-lines]], o estimados a partir de la duración de la canción (solo información). Editar la letra conserva el tiempo de cada línea que sigue ahí (una palabra corregida los conserva todos); una línea nueva hay que marcarla otra vez: eso hay que arreglarlo, por ejemplo “Línea 9 · Marca su tiempo de nuevo”.", "«Vuelve a sincronizar la letra, en Tiempos de la letra.» abre **Tiempos de la letra**."],
@@ -495,7 +495,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Los admins ven cómo arreglar cada comprobación, y cada arreglo abre el **Editor** de la canción en ese paso. Los miembros solo ven el estado, con **Avisar al administrador** para contarle al admin lo que falta. En un setlist leen “Tus admins pueden arreglarlos antes del bolo.”",
+        text: "Los admins ven cómo arreglar cada punto, y cada arreglo abre el editor de la canción en ese paso. Los miembros solo ven el estado, con **Avisar al administrador** para enviar al admin lo que falta. En una setlist leen «Tus admins pueden arreglarlos antes del bolo.»",
       },
     ],
   },
@@ -516,7 +516,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Abre Tiempos de la letra",
         items: [
-          "En el Repertorio, toca la canción, luego **Editor**, **Experto** y la pestaña **Tiempos**.",
+          "Abre la página de la canción y toca **Editar tema**. En **Detalles**, abre **Tempo y pista**: la fila está en **Seguir la grabación**. En el teléfono toca antes **Más herramientas**, al final de **Detalles**.",
           "Toca **Tiempos de la letra**. La fila muestra lo que hay guardado: **Estimadas a partir de la duración de la canción.**, **Sincronizadas: marcadas al ritmo de la pista**, **Sincronizadas: compases por línea** o **Sincronizadas: tiempos de un archivo .lrc** (consulta [[import-chords-and-lyrics]]).",
         ],
       },
@@ -586,7 +586,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Marcar las partes de la canción",
         items: [
-          "En el Repertorio, toca la canción, luego **Editor**, **Experto** y la pestaña **Tiempos**.",
+          "Abre la página de la canción y toca **Editar tema**. En **Detalles**, abre **Tempo y pista**: la fila está en **Seguir la grabación**. En el teléfono toca antes **Más herramientas**, al final de **Detalles**.",
           "Toca **Partes de la canción en la grabación**. La fila muestra **Como está escrito** o las secciones marcadas.",
           "En **Orden**, quita con × las secciones que la grabación se salta y mueve las demás con las flechas al orden de la grabación.",
           "En **Añadir una sección**, toca el nombre de una sección para añadirla al final, por ejemplo un estribillo que la grabación repite.",
@@ -609,7 +609,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Marca las partes de la canción en el **Editor** de la canción, en **Experto** › **Tiempos**." },
+          { role: "admin", text: "Marca las partes de la canción en su editor, en **Tempo y pista**." },
           { role: "member", text: "Las sigue en Live. Ve si el paso está hecho, con **Avisar al administrador**." },
         ],
       },

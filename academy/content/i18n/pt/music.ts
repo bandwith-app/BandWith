@@ -28,8 +28,8 @@ const music: AreaText = {
           type: "steps",
           title: "Abrir o Repertório",
           items: [
-            "Na tela Início, toque em **Repertório** em **Ferramentas da banda**.",
-            "Ou toque no seu avatar no alto (**Abrir perfil e conta**) e toque em **Repertório** em **Ferramentas da banda**.",
+            "Na página **Banda**, toque em **Repertório**.",
+            "No alto você escolhe de quem são as músicas: da banda ou **Minhas músicas**, só suas (veja [[my-songs]]). Com mais de uma banda, **Todas as minhas bandas** mostra todas as músicas juntas.",
           ],
         },
         {
@@ -37,10 +37,10 @@ const music: AreaText = {
           title: "O que tem na tela",
           items: [
             "**Músicas** e **Setlists**, no alto, alternam entre as duas listas. Cada uma mostra quantos itens tem.",
-            "O campo de busca filtra a lista em que você está: **Buscar músicas, artistas…** procura em títulos e artistas, **Buscar setlists…** procura nos nomes das setlists.",
-            "A linha abaixo do título traz os números: quantas músicas e setlists existem, quantas músicas estão prontas e a duração total de todas as músicas.",
-            "Cada linha de música mostra o título, o artista e o tom, a duração e o BPM. Uma etiqueta **Sugerida** ou **Aprendendo** aparece quando a música ainda não está pronta.",
-            "O botão redondo **Tocar**, à esquerda da linha, toca a gravação da música ou abre o link dela. Ele fica cinza quando a música não tem nenhum dos dois.",
+            "A busca olha nas músicas da banda e nas suas, e diz onde está cada uma. Em **Setlists**, ela procura pelo nome da setlist.",
+            "O cartão grande mostra uma música que a banda está aprendendo, para retomar na hora.",
+            "Cada linha mostra o título, o artista, o tom, o BPM e a duração. **Sugerida** ou **Aprendendo** vem primeiro quando a música ainda não está pronta.",
+            "No celular, **Reproduzir** à esquerda da linha toca a gravação da música ou abre o link dela.",
             "Toque em qualquer outro ponto da linha para abrir a página da música (veja [[song-menu-actions]]).",
             "Acima das músicas, os admins veem **Sugestões dos membros** quando há algo para revisar; os membros sempre veem **Minhas sugestões** (veja [[review-song-suggestions]] e [[suggest-a-change-to-a-song]]). Uma linha **Para praticar** também aparece ali quando há músicas com notas de ensaio abertas para você ou para a banda: ela abre a página **Para praticar**.",
           ],
@@ -49,8 +49,8 @@ const music: AreaText = {
           type: "table",
           head: ["Status", "Significado"],
           rows: [
-            ["**Pronta**", "A banda toca. As músicas que um admin adiciona começam aqui."],
-            ["**Aprendendo**", "A banda está trabalhando nela. Uma sugestão aprovada e uma lista de músicas importada começam aqui."],
+            ["**Pronta**", "A banda toca essa música."],
+            ["**Aprendendo**", "A banda está trabalhando nela. Músicas novas, sugestões aprovadas e uma lista importada começam aqui, a não ser que se escolha **Pronta**."],
             ["**Sugerida**", "Um membro propôs. Espera um admin aprovar ou recusar."],
           ],
         },
@@ -65,7 +65,7 @@ const music: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Deitado, uma coluna à esquerda traz o título, a linha de números, a busca, as abas **Músicas** e **Setlists** com suas contagens, os filtros por status (**Tudo**, **Pronta**, **Aprendendo** e **Sugerida** quando há músicas sugeridas), a linha das sugestões, os números **Pronta**, **Aprendendo** e **Duração total** e, no pé, **Adicionar música**. As músicas são linhas simples com artista · tom · BPM e um ponto de status. A música ou a setlist aberta aparece ao lado da lista, e a linha dela fica marcada com um visto. Em pé, as abas ficam no alto, as músicas viram uma tabela com as colunas **Tom**, **Andamento** e **Status**, e a música ou a setlist aberta desliza sobre a lista a partir da direita." },
+            { devices: ["tablet"], text: "Na horizontal, uma coluna à esquerda tem a busca, **Músicas** e **Setlists**, os filtros por status e **Adicionar música**; a música ou a setlist aberta fica ao lado da lista. Na vertical, as músicas são uma tabela com **Tom**, **Andamento**, **Status** e **Duração**, e a música aberta desliza por cima." },
             { devices: ["duoBook", "duoLand"], text: "O Repertório é a página da esquerda: o cabeçalho, a busca com **Adicionar música** ao lado, as abas, os filtros e a lista. As linhas de música mostram artista · tom · BPM numa linha só. A página da direita mostra a música ou a setlist aberta; até você abrir uma, ela diz “Toque em uma música para ouvi-la, abrir a letra ou editá-la.”" },
             { devices: ["duoLaptop"], text: "O cartão **Repertório da banda** vai para a metade de cima (o Display), e as listas ficam na metade de baixo." },
           ],
@@ -351,7 +351,7 @@ const music: AreaText = {
           items: [
             "Uma seção começa com uma linha de título: `# Verse 1` ou `[Chorus]`.",
             "Uma linha em branco separa as estrofes.",
-            "Um acorde vai entre colchetes logo antes da palavra em que cai: `[Am]word`. No leitor, ele aparece em cima dessa palavra.",
+            "Um acorde vai entre colchetes logo antes da palavra em que cai: `[Am]word`. Na página da música, ele aparece em cima dessa palavra.",
             "Uma linha só de acordes (uma introdução, um solo) aparece como uma única fileira compacta de acordes: `[A] [D] | [E]  x2`. Um `|` desenha uma barra de compasso fina, dois espaços deixam um intervalo maior entre compassos e `x2` fica como uma pequena nota.",
             "`**bold**` e `*italic*` funcionam dentro de uma linha.",
             "As partes vocais são marcas em volta das palavras: `{v2}…{/v2}` segunda voz, `{bv}…{/bv}` coro, `{all}…{/all}` todos, `{sp}…{/sp}` falado. Veja [[voice-parts]].",
@@ -375,7 +375,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Se a letra não puder ser desenhada, o leitor diz “Esta letra não pode ser exibida. Confira o formato em Editar letra e acordes.”",
+          text: "Se a letra não puder ser desenhada, a página diz “Esta letra não pode ser exibida. Confira o formato em Editar letra e acordes.”",
         },
       ],
     },
@@ -437,7 +437,7 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "As cifras importadas do iReal Pro ou de um arquivo MusicXML mostram a forma com os mesmos sinais em todo lugar: o leitor da música, o editor de acordes, o Live. Embaixo de cada cifra, **O que significam os símbolos** abre esta lista.",
+          text: "Grades importadas do iReal Pro ou de um arquivo MusicXML mostram a forma com os mesmos sinais em todo lugar: na página da música, no editor, no Live. Embaixo de cada grade, **O que significam os símbolos** abre esta lista.",
         },
         {
           type: "symbols",
@@ -480,7 +480,7 @@ const music: AreaText = {
     {
       id: "transpose-and-tempo",
       title: "Transpor uma música e achar o andamento",
-      summary: "Mude o tom para a banda toda ou só na sua tela, e defina o BPM marcando o tempo ou pela gravação.",
+      summary: "Mude o tom para a banda toda ou só na sua tela, e ache o BPM batendo o ritmo.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["transpor", "mudar tom", "semitom", "bpm", "tap tempo", "detectar andamento"],
@@ -490,16 +490,17 @@ const music: AreaText = {
           type: "table",
           head: ["Onde", "O que muda", "Quem"],
           rows: [
-            ["O **Editor** da música › **Avançado** › **Acordes**, **Transpor para a banda**", "O tom da música, a grade de acordes e os acordes da letra, para todos, quando você salva.", "Admins"],
-            ["A página da música (**Acordes**, **Partitura**), o leitor e o Live, − tom +", "Só o que a sua tela mostra. A música continua no tom dela para a banda. Fica guardado por música neste dispositivo.", "Todos"],
+            ["**Transpor**, no editor da música", "O tom, a grade e os acordes sobre a letra, para todos, depois de salvar.", "Admins"],
+            ["**Meu tom**, na página da música", "Só o que a sua tela mostra, guardado neste aparelho. Para a banda a música continua no tom dela.", "Todos"],
+            ["**Tom nesta setlist**", "O tom em que a banda toca só naquela setlist: veja [[setlist-key]].", "Admins"],
           ],
         },
         {
           type: "steps",
           title: "Transpor para a banda toda",
           items: [
-            "Abra a página da música, toque em **Editor**, depois em **Avançado** e na aba **Acordes**.",
-            "Em **Transpor para a banda**, toque em **Descer um semitom** (−) ou **Subir um semitom** (+). O número entre eles mostra quanto você mudou.",
+            "Na página da música, toque em **Editar música**. No celular, abra **Mais ferramentas** no fim de **Detalhes**.",
+            "Em **Transpor**, desça ou suba um semitom por vez. O tom e os acordes mudam juntos.",
             "Toque em **Salvar**. A banda é avisada de que o tom e os acordes mudaram.",
           ],
         },
@@ -507,27 +508,17 @@ const music: AreaText = {
           type: "steps",
           title: "Achar o BPM",
           items: [
-            "Em **Adicionar música**, ou no **Editor** da música › **Avançado** › **Tempos**, toque em **Tap** no tempo da música. Depois de dois toques, o BPM é preenchido; o número de toques aparece ao lado do botão.",
-            "Ou toque em **BPM da gravação**, quando a música tem uma gravação enviada. O andamento é calculado no seu dispositivo. No editor, toque em **Salvar** para guardá-lo.",
-            "Se o resultado for metade ou o dobro do andamento real, toque em ÷2 ou ×2.",
+            "Em **Detalhes**, no editor, toque em **Tap** no ritmo da música. Depois de dois toques o BPM é preenchido.",
+            "Se o número for a metade ou o dobro do andamento real, toque em ÷2 ou ×2.",
           ],
         },
-        {
-          type: "note",
-          tone: "tip",
-          text: "Escolheu uma gravação para uma música sem BPM, em **Adicionar música** ou em **Fácil** no editor? O app propõe um, por exemplo “Da gravação: cerca de 96 BPM (estimado).” Toque em **Usar** para preenchê-lo e confira batendo o pulso.",
-        },
-        {
-          type: "note",
-          tone: "tip",
-          text: "Um andamento tirado da gravação é uma estimativa: o app diz “Estimado pela gravação: confira marcando o tempo.”",
-        },
+        { type: "p", text: "A música acelera ou desacelera? As mudanças de andamento ficam em **Andamento e base**: veja [[song-live-settings]]." },
       ],
     },
     {
       id: "chord-editor",
       title: "Editar os acordes de uma música",
-      summary: "Coloque acordes nas palavras com um toque, mova-os arrastando e copie-os entre seções.",
+      summary: "Ponha os acordes nas palavras com um toque, copie entre seções e edite a grade compasso a compasso.",
       roles: ["admin"],
       kind: "task",
       keywords: ["editor de acordes", "editar acordes", "adicionar acorde", "mover acorde", "copiar acordes", "ireal"],
@@ -535,40 +526,37 @@ const music: AreaText = {
       body: [
         {
           type: "steps",
+          title: "Sobre a letra",
           items: [
-            "No Repertório, toque na música, depois em **Editor**, **Avançado** e na aba **Acordes**. Em **Fácil** funciona igual em **Letra e acordes** (“Toque numa palavra para adicionar um acorde”). Você também pode tocar em **Editar acordes** no cabeçalho do leitor: o editor de acordes abre sozinho.",
-            "Toque numa palavra. A barra embaixo mostra **Acorde em “…”** e os acordes que a música já usa.",
-            "Toque num acorde para colocá-lo na palavra, ou digite um novo em **Novo acorde, p. ex. F#m7** e toque em **Adicionar**. Toque em **Sem acorde** para removê-lo. Toque em **Pronto** para fechar a barra.",
-            "Para mover um acorde, arraste-o para outra palavra.",
-            "Para marcar quem canta uma linha, use **Voz** na mesma barra: veja [[mark-voice-parts]].",
-            "Para reaproveitar os acordes de uma estrofe, toque em **Copiar acordes de…** acima de uma seção e escolha a seção de onde copiar.",
-            "Se a música tem uma grade do iReal, toque em **Do iReal (…)** acima de uma seção para pôr os acordes da seção correspondente da grade sobre as linhas dela.",
-            "Toque em **Desfazer** para voltar um passo (ao lado de **Salvar** no editor da música, no canto superior direito no editor de acordes sozinho). Quando terminar, toque em **Salvar**, ou em **Salvar acordes** no editor de acordes sozinho.",
+            "Na página da música, toque em **Editar música** e depois em **Letra e acordes**.",
+            "Toque em uma palavra e depois em **Acorde**. Escolha um dos acordes da música ou escreva um novo. Toque em outra palavra para continuar, e em **Pronto** para voltar à letra.",
+            "Para mudar ou tirar um acorde, toque nele. Para mover, arraste até outra palavra.",
+            "Os mesmos acordes na próxima estrofe? Se uma seção ainda não tem, **Copiar acordes** pega de outra.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Compasso a compasso",
+          items: [
+            "Toque em **Grade**. Se ainda não há grade, comece por **Dos acordes da letra**, **Escrever à mão** ou **Importar uma grade**.",
+            "Toque em um compasso para mudar os acordes, as repetições e o que vem depois. Toque no nome de uma seção para renomear, mover, copiar ou excluir.",
+            "**Com repetições** mostra a grade curta, com os sinais; **Cada compasso** mostra na ordem em que se toca.",
           ],
         },
         {
           type: "list",
-          title: "Verificações do editor",
+          title: "O que o editor confere",
           items: [
-            "**Arrumar o formato** aparece quando nomes de seções ou acordes não estão no formato da banda; um toque corrige.",
-            "“Não estão na grade do iReal: …” lista os acordes da letra que a grade nunca toca.",
-            "“Os acordes soam em …, a música está em ….” aparece quando os acordes não combinam com o tom da música, com um botão para transpô-los.",
+            "**Arrumar o formato** aparece quando nomes de seção ou acordes podem ser arrumados; salvar também faz isso.",
+            "O editor avisa quando os acordes soam em outro tom que não o da música, com um botão para transpor, e quais acordes estão na letra mas não na grade.",
           ],
         },
-        {
-          type: "p",
-          text: "Os acordes precisam de letra. Sem letra, o editor da música pede para você adicionar primeiro as palavras em **Palavras**; o editor de acordes sozinho oferece **Adicionar a letra**, que abre o **Editor** da página da música na letra (ou diz “Adicione-a na página da música, no Editor dela, e volte para os acordes.”). Depois que você salva, a banda recebe um push dizendo que os acordes mudaram.",
-        },
-        {
-          type: "note",
-          tone: "tip",
-          text: "No editor de acordes sozinho, **Salvar acordes** fica sempre visível. Depois de salvar, ele diz “Acordes salvos” e continua aberto; se não der para salvar, o erro aparece logo acima de **Salvar acordes** com **Tentar de novo**. Sair com alterações não salvas pergunta “Salvar as alterações?”, com **Salvar**, **Descartar** e **Continuar editando**. Se outra pessoa salvou a mesma letra enquanto você editava, o editor avisa e mantém as suas alterações: toque em **Carregar a versão mais recente** para ver as dela (as suas se perdem) ou em **Salvar a minha** para salvar as suas por cima.",
-        },
+        { type: "p", text: "Quando terminar, toque em **Salvar**. A banda recebe uma push avisando que os acordes mudaram. A seta do alto desfaz o último passo." },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Edita os acordes da banda para todos." },
-            { role: "member", text: "Não tem editor de acordes. Sugere uma correção de acordes com **Sugerir uma alteração** (veja [[suggest-a-change-to-a-song]])." },
+            { role: "member", text: "Sugere uma correção de acordes com **Sugerir uma alteração** (veja [[suggest-a-change-to-a-song]]), ou edita uma cópia em **Minhas músicas** (veja [[my-songs]])." },
           ],
         },
       ],
@@ -602,7 +590,7 @@ const music: AreaText = {
           type: "list",
           title: "Onde você as vê",
           items: [
-            "No leitor da música, no Live e no retorno de chão de um dispositivo de duas telas.",
+            "Na página da música, no Live e no monitor de chão de um aparelho de tela dupla.",
             "Uma legenda no alto da música mostra as partes que ela usa e quem canta cada uma, por exemplo “Coro · Sam, Alex”. Ela só aparece quando a música tem partes.",
             "Sem sinal também: as partes vão junto com a setlist no seu celular ([[live-mode-offline]]).",
             "Uma nota de ensaio numa linha mostra a parte, por exemplo “Coro · linha 3”.",
@@ -625,7 +613,7 @@ const music: AreaText = {
     {
       id: "mark-voice-parts",
       title: "Marcar quem canta cada linha",
-      summary: "No editor da música ou no editor de acordes, toque numa linha ou em algumas palavras e escolha Voz principal, Segunda voz, Coro, Todos ou Falado.",
+      summary: "No editor da música, selecione uma linha ou algumas palavras e escolha Voz principal, Segunda voz, Coro, Todos ou Falado.",
       roles: ["admin"],
       kind: "task",
       keywords: ["escolher a voz", "marcar coro", "marcar backing vocal", "harmonia", "segunda voz", "editar partes", "voz"],
@@ -634,23 +622,13 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, toque na música, depois em **Editor**, **Avançado** e na aba **Vozes** (também funciona em **Acordes**). O editor de acordes que **Editar acordes** abre no leitor também tem isso.",
-            "Toque numa palavra da linha que você quer marcar. A barra embaixo mostra **Voz** acima dos acordes.",
-            "Deixe **Linha inteira** para marcar a linha toda. Para marcar só algumas palavras, toque em **Só estas palavras** e depois nas outras palavras da mesma linha.",
-            "Toque numa parte: **Voz principal**, **Segunda voz**, **Coro**, **Todos** ou **Falado**. As palavras ganham o visual dela na hora.",
-            "Para tirar uma parte, toque numa das palavras dela e escolha **Voz principal**.",
-            "Toque em **Salvar** (no editor de acordes sozinho, **Salvar acordes**).",
+            "Na página da música, toque em **Editar música** e depois em **Letra e acordes**.",
+            "Selecione as palavras de uma voz. Para uma linha inteira no celular, toque na linha e depois em **Marcar**, acima do teclado; a partir do nome de uma seção, **Marcar** pega a seção toda.",
+            "Toque na voz. As palavras ganham o visual dela na hora. **Principal** tira uma marca.",
+            "Toque em **Salvar**.",
           ],
         },
-        {
-          type: "list",
-          title: "Deixe o app sugerir",
-          items: [
-            "Numa letra colada ou importada, uma linha toda entre parênteses, como “(ooh, yeah)”, parece coro. Uma linha que começa com “All:” parece todos juntos.",
-            "O editor de acordes e a aba **Palavras** do editor então dizem, por exemplo, “2 linhas parecem de coro ou de todos juntos.”",
-            "Toque em **Marcar as partes vocais** para marcá-las. Nada muda até você tocar.",
-          ],
-        },
+        { type: "p", text: "Na letra, uma linha toda entre parênteses, como “(ooh, yeah)”, parece de coro, e uma que começa com “Todos:” parece de todos juntos. O editor diz quantas achou: **Marcar as partes vocais** marca essas linhas, **Agora não** deixa a letra como está." },
         {
           type: "roles",
           rows: [
@@ -658,7 +636,7 @@ const music: AreaText = {
             { role: "member", text: "Vê as partes. Para pedir uma mudança, usa **Sugerir uma alteração** (veja [[suggest-a-change-to-a-song]])." },
           ],
         },
-        { type: "shot", id: "voice-picker", caption: "Uma parte vocal marcada no editor: Linha inteira ou Só estas palavras, depois as cinco partes." },
+        { type: "shot", id: "voice-picker", caption: "Marcar quem canta: as palavras selecionadas e depois as cinco vozes." },
       ],
     },
     {
@@ -673,7 +651,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra uma música que tenha partes vocais: no leitor da música, ou no Live. Para uma música que ainda não tem partes de voz, abra a página dela: **Quem canta o quê** fica abaixo da última linha.",
+            "Abra a página da música, ou o Live. Se ninguém tem uma parte ainda, **Quem canta o quê** fica embaixo da última linha da letra.",
             "Na legenda no alto da letra, toque em **Quem canta o quê**. Cada cantor tem uma linha com a cor dele, por exemplo “Lena P. · Principal” ou “Sam O. · Coro”.",
             "Para adicionar um cantor, toque em **Adicionar uma voz**, toque num membro, escreva a parte dele em **A parte dele**, por exemplo “Harmonia acima”, e toque em **Adicionar**. Uma música pode ter quantas vozes precisar.",
             "Toque num nome, depois toque embaixo nas partes que ele canta e nas linhas da letra que ele canta: cada linha tocada fica com a cor desse cantor. Toque numa linha de novo para tirá-la.",
@@ -713,7 +691,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra uma música com partes vocais no leitor da música, ou no Live.",
+            "Abra uma música com partes de voz, na página dela ou no Live.",
             "**Minha parte** na legenda está ligado: as suas linhas ficam bem visíveis e as outras um pouco esmaecidas.",
             "Na primeira vez, uma dica diz “As linhas que você não canta ficam esmaecidas. Toque em Todos para ver todas.” Toque em **Entendi**.",
             "Para ver todas as linhas iguais, toque em **Todos**. Toque em **Minha parte** para esmaecer as outras de novo.",
@@ -733,7 +711,7 @@ const music: AreaText = {
     {
       id: "import-chords-and-lyrics",
       title: "Importar acordes e letra para uma música",
-      summary: "Traga uma grade de acordes e a letra do fórum do iReal Pro, de um arquivo ou da área de transferência.",
+      summary: "Cole a letra, ou importe um arquivo ou um link do iReal Pro: o editor mostra o que há dentro e você pega o que quiser.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["importar letra", "colar letra", "chordpro", "musicxml", "grade de acordes", "importar arquivo"],
@@ -741,42 +719,40 @@ const music: AreaText = {
       body: [
         {
           type: "steps",
+          title: "Achar e colar a letra",
           items: [
-            "Em **Adicionar música**, toque em **Mais opções** e depois em **Adicionar letra e acordes**. Na página de uma música, toque em **Editor**, depois em **Avançado**, na aba **Estrutura** e em **Importar acordes e letras**.",
-            "Escolha uma aba: **Do fórum**, **De um arquivo** ou **Letra**.",
-            "**De um arquivo**: toque em **Escolher um arquivo** e escolha um arquivo MusicXML (.musicxml, .mxl), ChordPro (.cho, .chordpro, .pro), de texto (.txt) ou de letra com tempos (.lrc). **De um arquivo**, logo acima da letra, abre o mesmo lugar.",
-            "**Letra**: toque em **Buscar a letra** para uma busca na web com o título e o artista já escritos. Copie a letra, volte e toque em **Colar da área de transferência**, ou cole-a na caixa e toque em **Prévia**. **Buscar a letra** e **Colar a letra** também ficam logo acima da letra em **Adicionar música** e no **Editor** da música.",
-            "Confira a prévia e toque em **Usar esta letra** ou em **Voltar**. Em **Adicionar música** o botão passa a dizer **Letra e acordes adicionados**; no editor um cartão **Letra** mostra a primeira linha e quantas linhas há, com **Prévia da letra** e um X para remover.",
-            "Toque em **Adicionar música**, ou em **Salvar** no editor.",
+            "Em **Detalhes**, no editor, toque em **Buscar a letra**: abre uma busca na web com o título e o artista já escritos. Precisa de sinal.",
+            "Copie a letra, volte e toque em **Colar a letra**. O app só lê a área de transferência nesse toque.",
+            "Confira a prévia e toque em **Usar esta letra**. Se a música já tem letra, a prévia avisa que esta substitui a outra.",
+          ],
+        },
+        { type: "p", text: "**Letra e acordes** tem os mesmos dois botões, **Buscar** e **Colar**, para a letra com os acordes." },
+        {
+          type: "steps",
+          title: "Importar um arquivo ou um link",
+          items: [
+            "Em **Letra e acordes**, toque em **Importar**. Em **Detalhes** o botão é **Importar os acordes**, e em **Grade**, se ainda não há grade, **Importar uma grade**.",
+            "**Escolher um arquivo**: MusicXML, ChordPro, texto, um PDF ou uma foto. Ou cole os acordes sobre a letra, ou um link do iReal Pro, e toque em **Ler**.",
+            "**O que tem dentro** lista o que foi encontrado, cada item com o seu botão: a letra e os acordes, a grade, a partitura, a gravação. Cada um diz se substitui o que a música já tem ou se mantém.",
+            "Toque em **Adicionar à música** e depois em **Salvar**.",
           ],
         },
         {
           type: "list",
           title: "Bom saber",
           items: [
-            "A letra sempre aparece primeiro numa prévia. Se a música já tem letra, a prévia avisa que a nova vai substituí-la. Se você fechar a folha com uma letra ainda não usada, ela pergunta antes.",
-            "Uma grade de acordes sozinha é anexada na hora, sem prévia.",
-            "O que a importação traz só preenche campos vazios: o título, o artista, o tom e o andamento que você já digitou ficam.",
-            "Ao colar, as linhas vazias separam as seções; os acordes em cima das palavras ou entre [colchetes] ficam com elas.",
-            "O que a página deixa em volta da letra (como créditos, links e botões) é removido, e a prévia diz o quê. Uma letra sem nomes de seções é dividida em estrofes, pré-refrões e refrões. Toque em **Editar a letra** na prévia para corrigir algo.",
-            "**Desfazer** traz de volta a letra de antes, até você mudar a letra de novo.",
-            "O BandWith lê a área de transferência só quando você toca em colar. O que você estava digitando fica neste dispositivo enquanto você busca, mesmo se o celular fechar o app; um arquivo escolhido precisa ser escolhido de novo.",
-            "Um arquivo **.lrc** tem a letra com um tempo para cada linha. A prévia oferece **Usar letra e tempos**, **Usar só a letra** e, quando a música já tem esta letra, **Adicionar só os tempos**: sua letra e seus acordes ficam. Depois de salvar, o Live acende cada linha no seu momento sem ninguém tocar.",
-            "O Live conta em batidas, então os tempos precisam do BPM da música: se faltar, o app pede, ou o estima pela gravação da música para você conferir. Os tempos são de uma gravação: se a sua tem outra duração, ou se as linhas já têm seus tempos, a prévia avisa antes.",
-            "**Buscar a letra** precisa de sinal. Colar funciona sem ele, assim como adicionar uma música nova. Uma mudança numa música feita sem sinal fica no aparelho e é enviada quando o sinal volta.",
-            "Do iReal Pro no seu dispositivo: Compartilhar › Exportar › MusicXML, salve no app Arquivos e depois use **De um arquivo**.",
+            "Ao colar, as linhas vazias separam as seções; os acordes sobre a letra ou entre [colchetes] ficam com ela. Uma letra sem nomes de seção é dividida em estrofes, pré-refrões e refrões.",
+            "O que a página deixou em volta da letra (créditos, links, botões) é retirado, e a prévia diz o quê.",
+            "Um arquivo .lrc também traz o momento de cada linha, para uma gravação: importe-o em **Letra e acordes**. Aí o Live acende cada linha sozinho. Os tempos precisam do BPM da música: se faltar, o app pede.",
+            "Do iReal Pro no seu aparelho: Compartilhar › Exportar › MusicXML, salve em Arquivos e depois **Escolher um arquivo**.",
           ],
         },
-        {
-          type: "note",
-          tone: "privacy",
-          text: "Só a sua banda vê as letras e cifras que você importa. Importe só o que você tem direito de usar.",
-        },
+        { type: "note", tone: "privacy", text: "Só a sua banda vê as letras e as grades que você importa. Importe só o que você tem o direito de usar." },
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Importa para qualquer música ao adicioná-la ou pelo **Editor** dela." },
-            { role: "member", text: "Não tem importação. Envia letra ou acordes ao admin com **Sugerir uma alteração** (veja [[suggest-a-change-to-a-song]])." },
+            { role: "admin", text: "Importa em qualquer música da banda." },
+            { role: "member", text: "Importa nas músicas de **Minhas músicas**. Para uma música da banda, usa **Sugerir uma alteração** (veja [[suggest-a-change-to-a-song]])." },
           ],
         },
       ],
@@ -792,46 +768,29 @@ const music: AreaText = {
       body: [
         {
           type: "steps",
-          title: "Nos apps de celular e tablet",
+          title: "Em uma música",
           items: [
-            "Em **Adicionar música**, toque em **Mais opções** e depois em **Adicionar letra e acordes** (na página de uma música, **Editor** › **Avançado** › **Estrutura** › **Importar acordes e letras**) e fique em **Do fórum**. Para adicionar músicas novas direto do fórum, toque em vez disso em **Do iReal Pro** em **Adicionar música**.",
-            "Confira o título em **Buscar no fórum** e toque em **Buscar no fórum do iReal Pro** (sem título, o botão diz **Explorar o fórum do iReal Pro**). O fórum abre dentro do app, já na própria busca pela música.",
-            "Toque no link de uma música ou playlist. Os acordes voltam direto.",
-            "Ou cole um link irealb:// em **Link do iReal Pro**.",
+            "No editor da música, abra **Importar os acordes** em **Detalhes** e depois **Procure no fórum do iReal Pro**.",
+            "Confira o título e toque em **Buscar no fórum do iReal Pro**. O fórum abre nessa busca: toque em uma música e os acordes chegam na hora.",
+            "Confira **O que tem dentro**, toque em **Adicionar à música** e depois em **Salvar**.",
           ],
         },
         {
           type: "steps",
-          title: "Na web",
+          title: "Várias músicas de uma vez",
           items: [
-            "Em **Adicionar música**, toque em **Mais opções** e depois em **Adicionar letra e acordes** (na página de uma música, **Editor** › **Avançado** › **Estrutura** › **Importar acordes e letras**) e fique em **Do fórum**. Para adicionar músicas novas direto do fórum, toque em vez disso em **Do iReal Pro** em **Adicionar música**.",
-            "Confira o título em **Buscar no fórum** e toque em **Buscar no fórum do iReal Pro** (sem título, o botão diz **Abrir o fórum do iReal Pro**). O fórum abre numa janela ao lado do app, já na própria busca pela música.",
-            "Arraste o link de uma música ou playlist da janela do fórum para a caixa (ela diz **Solte o link aqui**).",
-            "Ou copie o link e toque em **Colar link**, ou cole em **Link do iReal Pro**. A janela do fórum fecha assim que o link entra.",
+            "Em **Adicionar música**, toque em **Várias músicas do iReal Pro** e busque no fórum.",
+            "Uma playlist abre com a lista inteira. As músicas com o nome buscado chegam marcadas: marque outras, ou digite em **Buscar uma música** para encurtar uma lista longa.",
+            "Toque no botão de baixo: ele diz quantas músicas entram.",
           ],
         },
-        {
-          type: "p",
-          text: "O link de uma playlist abre com a lista inteira (“… · 12 músicas”), nunca filtrada pelo seu título; digite em **Buscar uma música** para filtrar uma lista longa. Na importação para uma música só, toque na música que vai usar. Em **Adicionar música** › **Do iReal Pro**, as músicas com o nome que você buscou já vêm marcadas: marque outras também, e **Importar 2 músicas** traz as marcadas juntas. **Trocar** volta ao link.",
-        },
-        {
-          type: "list",
-          title: "O que vem",
-          items: [
-            "Os acordes e a forma (seções, compassos, repetições), mais tom, estilo, andamento e fórmula de compasso. Sem melodia, sem letra.",
-            "O título, o compositor (como artista), o tom e o BPM preenchem os campos vazios da música.",
-            "A grade aparece nas visualizações **Letra e acordes** e **Grade de acordes** do leitor, e o editor de acordes pode usá-la para posicionar os acordes.",
-          ],
-        },
-        {
-          type: "note",
-          tone: "tip",
-          text: "Se o seu navegador bloquear a janela do fórum, permita pop-ups para o BandWith e tente de novo.",
-        },
+        { type: "p", text: "Nos dois lugares você também pode colar um link irealb:// em **Link do iReal Pro**." },
+        { type: "p", text: "O que chega: os acordes e a forma (seções, compassos, repetições), com o tom, o estilo, o andamento e a fórmula de compasso. Sem melodia e sem letra." },
+        { type: "note", tone: "tip", text: "Se o seu navegador bloquear a janela do fórum, permita pop-ups para o BandWith e tente de novo." },
         {
           type: "devices",
           rows: [
-            { devices: ["web"], text: "O fórum não pode abrir dentro da página, então abre numa janela ao lado do app, na busca dele. Você traz o link de volta arrastando para a caixa, com **Colar link** ou colando." },
+            { devices: ["web"], text: "O fórum abre em uma janela ao lado do app. Arraste o link de uma música para o quadro, ou copie o link e toque em **Colar link**." },
           ],
         },
       ],
@@ -859,7 +818,7 @@ const music: AreaText = {
           items: [
             "Para uma música nova, adicione a música primeiro: o arquivo espera em **Importar acordes e letras** › **De um arquivo** › **Arquivo recebido**, onde **Usar** o anexa.",
             "Toque em **Descartar o arquivo** se não quiser usá-lo.",
-            "Uma partitura com letra mas sem cifras não gera grade; para usar a letra, abra o **Editor** da música › **Avançado** › **Estrutura** › **Importar acordes e letras** › **De um arquivo**.",
+            "Uma partitura com letra mas sem cifra não gera grade; para usar a letra, importe o arquivo em **Letra e acordes** (veja [[import-chords-and-lyrics]]).",
             "Se as suas músicas não carregarem, a janela diz “Não foi possível carregar suas músicas” com **Tentar de novo**. Ela nunca diz que o repertório está vazio quando só não conseguiu lê-lo.",
           ],
         },
@@ -913,7 +872,7 @@ const music: AreaText = {
           type: "steps",
           title: "Escolher da nossa lista de músicas",
           items: [
-            "Em **Adicionar música**, toque em **Escrever** e digite algumas letras do título ou do artista: músicas da nossa lista aparecem abaixo do campo.",
+            "Em **Adicionar música**, digite algumas letras do título ou do artista: músicas da nossa lista aparecem embaixo do campo.",
             "Toque numa para preencher título, artista, gênero e duração. Nada entra na sua biblioteca até você adicionar a música.",
           ],
         },
@@ -934,7 +893,7 @@ const music: AreaText = {
           type: "roles",
           rows: [
             { role: "admin", text: "Vê **Importar lista de músicas** e **Excluir músicas**." },
-            { role: "member", text: "Não vê esses botões." },
+            { role: "member", text: "Só vê esses botões em **Minhas músicas**, para uma lista própria." },
           ],
         },
       ],
@@ -989,10 +948,10 @@ const music: AreaText = {
           type: "steps",
           title: "Adicionar uma nota",
           items: [
-            "Abra a música no leitor (**Letra** ou **Grade de acordes**) ou no Live.",
-            "Toque em **Adicionar nota** (no Live, **Nota**). **Minhas notas** ligam sozinhas; na primeira vez, uma janela explica o que são: toque em **Entendi**.",
+            "Abra a página da música ou o Live. Segure uma linha, ou um compasso da grade, por meio segundo e toque em **Nota para mim**.",
+            "Ou toque em **Adicionar nota**: fica em **Meus ajustes**, no menu da música (no Live o botão é **Nota**). **Minhas notas** ligam sozinhas; na primeira vez uma folha explica o que são: toque em **Entendi**.",
             "Uma barra embaixo da tela diz **Toque na linha onde você quer a nota**: toque na linha que você quer, ou em **Música inteira** para uma nota na música toda. **Cancelar** sai.",
-            "Mais rápido: segure uma linha por meio segundo. Abre **Nota nesta linha**: toque em **Nota para mim**. Enquanto você conduz uma música no Live, segurar uma linha pergunta se é para mover a banda: toque em **Opções** e depois em **Nota**.",
+            "Enquanto você conduz uma música no Live, segurar uma linha pergunta se quer mover a banda: toque em **Opções** e depois em **Nota**.",
             "O mesmo menu copia a letra: **Copiar a linha** ou **Copiar toda a letra** (com Minhas notas ativadas, segurar uma linha abre este menu em vez de selecionar o texto).",
             "Numa linha, escolha onde fica a nota: **Linha inteira**, uma das palavras ou um dos acordes dela.",
             "Digite em **Minha nota** e toque em **Salvar nota**.",
@@ -1073,7 +1032,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "No Repertório, toque na música e depois em **Sugerir uma alteração**, embaixo na página dela. Em uma tela estreita, fica em **Opções** (•••).",
+            "No repertório, toque na música, abra o menu, depois **Opções** e **Sugerir uma alteração**.",
             "Escolha **Letra ou cifras**, **Tom, andamento ou duração** ou **Nota para a banda**. Você pode preencher mais de uma: cada aba preenchida mostra um número no botão, como **Nota para a banda · 1**.",
             "Para um novo tom, andamento ou duração, ajuste **Tom**, **BPM** ou **Duração**: a linha embaixo diz o que muda, por exemplo “BPM: de 96 para 104”. O admin vê os novos valores e os aplica com **Aplicar em Informações da música**.",
             "Para letra ou cifras, mude o texto em **Letra com cifras**. Os acordes vão entre colchetes antes da palavra: [Am]palavra. A linha embaixo da caixa diz o que você mudou, por exemplo “Acordes alterados em 2 linhas”.",
@@ -1473,7 +1432,7 @@ const music: AreaText = {
           head: ["Ação", "Admin", "Membro"],
           rows: [
             ["Ler todas as músicas, letras, acordes e arquivos", "Sim", "Sim"],
-            ["Adicionar uma música à biblioteca", "Sim, como Pronta", "Sugere, como Sugerida"],
+            ["Adicionar uma música à biblioteca", "Sim, como aprendendo ou pronta", "Sugere, como Sugerida"],
             ["Editar, transpor para a banda, editar acordes, excluir uma música", "Sim", "Não: sugere uma alteração"],
             ["Importar uma lista de músicas", "Sim", "Não"],
             ["Revisar sugestões", "Sim, todas as da banda", "Vê só as próprias"],
@@ -1545,7 +1504,7 @@ const music: AreaText = {
           type: "list",
           title: "Em Opções",
           items: [
-            "A visualização da música: **Letra**, **Letra e acordes**, **Grade de acordes** ou **Acordes grandes**. Só aparecem as visualizações que a música tem. As três primeiras são compartilhadas com o leitor da música; **Acordes grandes** mostra só o acorde a tocar agora e o próximo, bem grandes, numa música com acordes e BPM.",
+            "A visualização da música: **Letra**, **Letra e acordes**, **Grade de acordes** ou **Acordes grandes**. Só aparecem as que a música tem. As três primeiras são as mesmas da página da música; **Acordes grandes** mostra só o acorde de agora e o próximo, bem grandes, em uma música com acordes e BPM.",
             "**Tamanho do texto**: − e + deixam o texto da música menor ou maior.",
             "**Meu tom**: − e + mudam os acordes um semitom, só para você.",
             "**Destaque em movimento**: enquanto a banda toca, o acorde a tocar agora e a linha que está sendo cantada ficam acesos. Ele começa ligado; desligue para escondê-lo neste dispositivo (veja [[follow-the-tempo]]).",
@@ -1743,7 +1702,7 @@ const music: AreaText = {
           items: [
             "A luz do tempo é só visual: não tem som. Ela não bloqueia os toques na tela.",
             "Os tempos do compasso vêm do **Compasso** da música; se não houver, da grade de acordes; se não, 4/4. Em 6/8 e 12/8 ele pisca nos tempos pontuados. Para fazer a contagem da banda, veja [[count-in]].",
-            "Uma música sem BPM não pode iniciar a luz do tempo (**Sem BPM para esta música**). Adicione o BPM no **Editor** da música › **Avançado** › **Tempos**.",
+            "Uma música sem BPM não pode ligar a luz do tempo (**Sem BPM para esta música**). Adicione o BPM no editor da música, em **Detalhes**.",
             "Passar para outra música esconde a luz do tempo da música anterior.",
             "Quando o líder fecha o Live, a luz do tempo da banda para em todos os celulares, pela internet e por Bluetooth.",
             "Os celulares ficam no tempo com cerca de 20–40 ms de diferença: bom para uma contagem e como referência de andamento, não para um clique no ouvido.",
@@ -1764,12 +1723,12 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra a página da música, toque em **Editor**, depois em **Avançado** e na aba **Tempos**. Se a música ainda não tem BPM, defina-o em **BPM**.",
+            "Na página da música, toque em **Editar música** e depois em **Andamento e base**, em **Detalhes**. O BPM fica logo acima.",
             "Escolha o **Compasso**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8.",
-            "Em **Contagem: cliques antes de começar**, escolha **1 compasso** ou **2 compassos**. Dois compassos combinam com músicas lentas: o primeiro compasso conta em meio tempo.",
-            "A linha embaixo diz onde a banda entra. **Primeira nota no tempo 1** é o primeiro tempo do compasso. Se a música começa antes, toque em − (**Um tempo antes**): em 4/4, **Primeira nota no tempo 4** é um tempo antes do compasso. Toque em + (**Um tempo depois**) para voltar.",
-            "Se a música é tocada com playback, ative **Tocada com playback**: a banda segue a ordem da gravação, e o playback começa alinhado com o compasso 1 depois da contagem.",
-            "Toque em **Salvar**, embaixo: o BPM, o compasso e a contagem são salvos juntos.",
+            "Em **Contagem**, escolha **1 compasso** ou **2 compassos**. Dois compassos combinam com músicas lentas: o primeiro conta em meio tempo.",
+            "**Onde a música começa** diz onde a banda entra. **Primeira nota no tempo 1** é o primeiro tempo do compasso. Se a música começa antes, toque em **Um tempo antes**: em 4/4, **Primeira nota no tempo 4** é um tempo antes do compasso.",
+            "Em **Como vocês tocam**, escolha **Com uma base** se uma base toca junto, e depois **Adicionar um playback**: ela fica ao lado da gravação da música, que continua ali para praticar. No palco, a banda segue a ordem da base, que começa alinhada com o compasso 1 depois da contagem.",
+            "**Seguir a gravação** (ou **Seguir o playback**) tem as mudanças de andamento, as partes da música e o tempo da letra (no celular, toque antes em **Mais ferramentas**, no fim de **Detalhes**). Cada um tem sua janela e salva na hora. Para o resto, toque em **Salvar** no alto.",
           ],
         },
         {
@@ -1788,7 +1747,7 @@ const music: AreaText = {
             { role: "member", text: "Vê o resultado no Live. Não pode mudá-lo." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "A aba Tempos do editor: o BPM, o compasso, a contagem, o tempo em que a música começa e Tocada com playback." },
+        { type: "shot", id: "song-live-fields", caption: "Andamento e base no editor: o compasso, como vocês tocam, a contagem e onde a música começa." },
       ],
     },
     {
@@ -1846,9 +1805,9 @@ const music: AreaText = {
           type: "list",
           title: "Playbacks e músicas sem BPM",
           items: [
-            "Uma música definida como **Tocada com playback** tem contagem como qualquer outra: **Play** está lá, e o playback começa alinhado com o compasso 1 da banda.",
+            "Uma música em **Com uma base** tem contagem como as outras: **Reproduzir** está lá, e a base começa alinhada com o compasso 1 da banda.",
             "Enquanto a cabine toca o áudio das músicas, **Play** continua lá: o arquivo da cabine começa com a banda, depois da contagem.",
-            "Uma música sem BPM não pode ter contagem: o botão do líder diz **Você conduz**. Adicione o BPM no **Editor** da música › **Avançado** › **Tempos**.",
+            "Uma música sem BPM não pode ter contagem: o botão de quem conduz diz **Você conduz**. Adicione o BPM no editor da música, em **Detalhes**.",
           ],
         },
         {
@@ -1959,7 +1918,7 @@ const music: AreaText = {
           type: "steps",
           title: "Antes do show",
           items: [
-            "Dê a cada música uma **Gravação** (um arquivo de áudio) no **Editor** dela: em **Fácil**, ou em **Avançado** › **Palavras** › **Arquivos**. Músicas sem gravação movem a banda do mesmo jeito, mas nada toca.",
+            "Dê a cada música uma **Gravação** (um arquivo de áudio) no editor dela, em **Detalhes** › **Arquivos**. As que não têm ainda movem a banda, mas nada toca.",
             "Ligue o aparelho na mesa (veja as dicas de cabo abaixo) e ative o Não perturbe, para as notificações não saírem no PA.",
             "Nos dias antes, com internet, abra o show ou o ensaio: embaixo do setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/11). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado ou de um ensaio. Com **Só com Wi-Fi** ativado, espera o Wi-Fi. Os arquivos ficam no aparelho e não vão para o backup do celular.",
             "Abra o show com internet, abra o Live e toque em **Opções** › **Cabine: áudio daqui** (com uma setlist sem letras nem grades, o mesmo botão é uma barra na tela do Live). O aparelho baixa o áudio da noite: uma barra mostra o andamento, e o anel em volta do :play: de cada música se enche enquanto baixa.",
@@ -2322,8 +2281,8 @@ const music: AreaText = {
       a: "Só você. Nem a banda, nem os admins. Para compartilhar uma, abra-a e toque em Sugerir à banda.",
     },
     {
-      q: "Transpus uma música no leitor. Mudou para todos?",
-      a: "Não. Transpor no leitor ou no Live muda só a sua tela. Para mudar o tom para a banda, um admin usa Transpor para a banda no Editor da música, em Avançado › Acordes.",
+      q: "Transpus uma música na minha tela. Mudou para todo mundo?",
+      a: "Não. Meu tom, na página da música ou no Live, muda só a sua tela. Para mudar o tom da banda, um admin usa Tom e acordes no editor da música.",
     },
     {
       q: "Por que não consigo importar uma lista de músicas?",
@@ -2376,7 +2335,7 @@ const music: AreaText = {
     },
     {
       q: "Por que uma música não tem o botão Play no Live?",
-      a: "Play é o botão do líder: os membros veem Seguindo no lugar. Para o líder, uma música sem BPM não pode ter contagem, então o botão diz Você conduz: adicione o BPM no Editor da música, em Avançado › Tempos. As músicas tocadas com playback têm contagem como as outras.",
+      a: "Play é o botão do líder: os membros veem Seguindo no lugar. Para o líder, uma música sem BPM não pode ter contagem, então o botão diz Você conduz: adicione o BPM no editor da música, em Detalhes. As músicas tocadas com playback têm contagem como as outras.",
     },
   ],
 
@@ -2394,7 +2353,7 @@ const music: AreaText = {
     { term: "Visualização da música", definition: "Como uma música é mostrada: Letra, Letra e acordes ou Grade de acordes. Lembrada por dispositivo.", see: "read-a-song" },
     { term: "Grade de acordes", definition: "Só os acordes: as seções da música com os acordes em caixas, ou a grade do iReal compasso por compasso.", see: "read-a-song" },
     { term: "Acordes grandes", definition: "Uma visualização da música no Live: só o acorde a tocar agora e o próximo, bem grandes.", see: "stage-mode" },
-    { term: "Transpor para a banda", definition: "Mudar o tom, a grade e os acordes de uma música para todos, pelo Editor da música (Avançado › Acordes).", see: "transpose-and-tempo" },
+    { term: "Transpor para a banda", definition: "Mudar o tom, a grade e os acordes de uma música para todos, pelo editor da música, em Tom e acordes.", see: "transpose-and-tempo" },
     { term: "Minhas notas", definition: "Notas e arquivos privados numa música da banda, visíveis só para você.", see: "my-notes-and-files" },
     { term: "Sugestão", definition: "A proposta de um membro: uma música nova, uma correção de letra ou de acordes, ou uma nota para a banda.", see: "review-song-suggestions" },
     { term: "Live", definition: "A tela preta para tocar, num show ou num ensaio: a música atual, a setlist e, no dia do show, o roteiro.", see: "stage-mode" },

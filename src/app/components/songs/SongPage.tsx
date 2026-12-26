@@ -369,7 +369,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const read = useReadingView(song.id, readable);
   // Playing, in the page itself (Repertoire 2.0): nothing of it runs on today's page, nor under the editor.
   const play = useSongPlay({ song: heard, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !(editing && isAdmin), onEnd: setlist?.ended, goesOn: !!setlist?.goesOn });
-  // The editor is beside the list again.
+  // Closing the editor finds the list there again.
   React.useEffect(() => {
     if (editing) setSongFull(false);
   }, [editing]);

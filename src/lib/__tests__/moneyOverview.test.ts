@@ -102,19 +102,33 @@ describe('profit per gig matches the gig card', () => {
 });
 
 describe('clients who owe', () => {
-  it('lists gigs with money still due, late ones first', () => {
+  it('lists gigs with money still due, the longest waiting first, those not due yet after', () => {
     expect(o.owing.map((c) => c.eventId)).toEqual(['wedding', 'gala']);
     expect(o.owing[0]).toMatchObject({ client: 'Emma Parker', title: 'Hudson Valley Wedding', due: 2640.05, dueDate: '2026-11-21', late: true, daysLate: 10, asked: true, quoteId: 'q-wedding' });
     expect(o.owing[0].invoice).toEqual({ year: 2026, seq: 14, issuedOn: '2026-11-10' });
-    expect(o.owing[1]).toMatchObject({ client: 'Northwind Conferences', due: 4700, dueDate: '2026-12-19', late: false, daysLate: 0, asked: false, quoteId: 'q-gala' });
+    expect(o.owing[1]).toMatchObject({ client: 'Northwind Conferences', due: 4700, dueDate: null, state: 'notYet', late: false, daysLate: 0, asked: false, quoteId: 'q-gala' });
   });
   it('due today is not late yet; the day after it is', () => {
     expect(moneyOverview(rows, { year: 2026, today: '2026-11-21' }).owing.find((c) => c.eventId === 'wedding')!.late).toBe(false);
     expect(moneyOverview(rows, { year: 2026, today: '2026-11-22' }).owing.find((c) => c.eventId === 'wedding')).toMatchObject({ late: true, daysLate: 1 });
   });
-  it('a gig with no balance asked is late once its date has passed', () => {
-    const later = moneyOverview(rows, { year: 2026, today: '2026-12-25' });
-    expect(later.owing.find((c) => c.eventId === 'gala')).toMatchObject({ late: true, daysLate: 6 });
+  // Dec 26: a bar gig read "1 day late" the morning after, and nobody had ever asked for the money.
+  it('never asked: still to collect once the gig has passed, never late', () => {
+    const owed = (today: string) => moneyOverview(rows, { year: 2026, today }).owing.find((c) => c.eventId === 'gala');
+    expect(owed('2026-12-19')).toMatchObject({ state: 'notYet', late: false });
+    expect(owed('2026-12-20')).toMatchObject({ state: 'collect', late: false, daysLate: 0, dueDate: null, since: '2026-12-19' });
+  });
+  it('asked with no due date: still to collect; a due date not sent does not count', () => {
+    const asked = (balance: Partial<NonNullable<(typeof rows.gigs)[number]['balance']>>) =>
+      moneyOverview({ ...rows, gigs: rows.gigs.map((g) => (g.id === 'gala' ? { ...g, balance: { amount: 4700, dueDate: null, invoice: null, sentAt: '2026-12-20T10:00:00Z', paidAt: null, ...balance } } : g)) }, { year: 2026, today: '2027-01-10' }).owing.find((c) => c.eventId === 'gala');
+    expect(asked({})).toMatchObject({ state: 'collect', asked: true, late: false });
+    expect(asked({ dueDate: '2026-12-22', sentAt: null })).toMatchObject({ state: 'collect', dueDate: null, late: false });
+    expect(asked({ dueDate: '2027-01-20' })).toMatchObject({ state: 'notYet', dueDate: '2027-01-20' });
+  });
+  it('the longest waiting leads, late or not', () => {
+    const gala = { ...rows.gigs.find((g) => g.id === 'gala')!, date: '2026-11-02' };
+    const o2 = moneyOverview({ ...rows, gigs: [...rows.gigs.filter((g) => g.id !== 'gala'), gala] }, { year: 2026, today: '2026-12-01' });
+    expect(o2.owing.map((c) => [c.eventId, c.state])).toEqual([['gala', 'collect'], ['wedding', 'late']]);
   });
 });
 
@@ -202,5 +216,23 @@ describe('edges', () => {
     expect(r.gigs[0]).toMatchObject({ fee: 1200.5, status: 'confirmed', type: 'club', paymentStatus: 'paid' });
     expect(r.expenses[0].amount).toBe(10.1);
     expect(r.payouts).toEqual([]);
+  });
+});
+
+// Dec 26: a fee never entered is 0 in the data: a gig is not a loss for that.
+describe('a gig whose fee was never entered', () => {
+  const none = { ...rows.gigs.find((g) => g.id === 'gala')!, id: 'bar', fee: 0, balance: null };
+  const pay = { ...rows.payouts[0], eventId: 'bar', fee: 200, status: 'confirmed' };
+  const got = moneyOverview({ ...rows, gigs: [...rows.gigs, none, { ...none, id: 'talk', paymentStatus: 'tbd' }], payouts: [...rows.payouts, pay] }, { year: 2026, today: '2026-12-01' });
+  it('its line says there is no fee; what its musicians get still counts', () => {
+    expect(got.gigs.find((g) => g.id === 'bar')).toMatchObject({ feeState: 'none', musicians: 200 });
+    expect(got.gigs.find((g) => g.id === 'talk')!.feeState).toBe('tbd');
+    expect(got.gigs.find((g) => g.id === 'fest')!.feeState).toBe('set');
+    expect(got.totals.musicians).toBe(o.totals.musicians + 200);
+  });
+  it('the year says how many are missing, and nobody owes for them', () => {
+    expect(got.noFee).toBe(2);
+    expect(o.noFee).toBe(0);
+    expect(got.owing.some((c) => c.eventId === 'bar')).toBe(false);
   });
 });

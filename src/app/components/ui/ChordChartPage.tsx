@@ -1,10 +1,13 @@
 import React from 'react';
+import { withoutPhrases } from '@/lib/songPage/charts';
+import { usePhrases } from '@/lib/songPage/prefs';
 import { chordLabel, type ChartBar, type SongChart } from '@/lib/ireal';
 import { chordTokenSymbol, textSymbols, type MusicSymbolId } from '@/lib/musicSymbols';
 import { unrollChart } from '@/lib/unrollChart';
 import { cuesOf } from '@/lib/songPage/play';
 import { signText } from '@/lib/songPage/signWords';
 import { inkStyle, SongOverLayer, useBandInks } from './SongOver';
+import { useChordTap } from './ChordShapes';
 import { MusicSymbol, useMusicSymbolName } from './MusicSymbol';
 import { ChevronDown } from '@/app/components/icons';
 import { RhythmMarks } from '@/app/components/score/RhythmMarks';
@@ -69,6 +72,7 @@ interface Around extends Row {
  */
 const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string; around: Around; /** Ticks figures are joined in: a beat. */ beat?: number; pick?: ChartPick }> = ({ bar, muted, line, cell, around: a, beat, pick }) => {
   const tr = useT();
+  const tapOn = useChordTap(true);
   const closing = closingSign(bar);
   const marks = textSymbols(bar.text);
   const foot = marks.filter((m) => m.id !== 'to-coda');
@@ -136,9 +140,10 @@ const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string;
               );
             }
             const label = chordLabel(c);
+            const tap = tapOn(c, bar.chords.length === 1);
             return (
               // Chord-level follow (chordSync.ts): "section:bar" on the cell + the token index here.
-              <span key={i} data-chord={i} className="font-semibold whitespace-nowrap" style={{ fontSize: chordFontSize(label, bar) }}>
+              <span key={i} data-chord={i} {...tap} className={cn('font-semibold whitespace-nowrap', tap.className)} style={{ fontSize: chordFontSize(label, bar) }}>
                 {label}
               </span>
             );
@@ -159,7 +164,7 @@ const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string;
 };
 
 /** Four bars a row: what each bar shares with its row, and the ending it is in. */
-function rowsOf(bars: ChartBar[]) {
+export function rowsOf(bars: ChartBar[]) {
   const rows: number[] = [], cols: number[] = [];
   let row = 0, col = 0;
   for (const b of bars) {
@@ -191,7 +196,7 @@ function aroundOf(bars: ChartBar[], words: string[][], leaves: boolean[]): Aroun
 }
 
 /** Phrases on the staff: after the last bar of each row, the pieces that lie under it. */
-function stripsOf(bars: ChartBar[]): Map<number, { on: number; from: number; bars: number; col: number }[]> {
+export function stripsOf(bars: ChartBar[]): Map<number, { on: number; from: number; bars: number; col: number }[]> {
   const out = new Map<number, { on: number; from: number; bars: number; col: number }[]>();
   if (!bars.some((b) => b.phrase)) return out;
   const { rows, cols } = rowsOf(bars);
@@ -256,7 +261,9 @@ export const ChordChartPage: React.FC<ChordChartProps> = ({ chart: original, cel
   const tr = useT();
   // Transposed for this reader (TransposeProvider), otherwise as saved.
   const { semitones } = useTranspose();
-  const chart = React.useMemo(() => transposeChart(original, semitones), [original, semitones]);
+  // The editor shows what it writes, whatever this reader hides.
+  const shown = usePhrases() || !!pick;
+  const chart = React.useMemo(() => transposeChart(shown ? original : withoutPhrases(original), semitones), [original, semitones, shown]);
   const summary = chartSummary(chart);
   const nameOf = useMusicSymbolName();
   const played = React.useMemo(() => {

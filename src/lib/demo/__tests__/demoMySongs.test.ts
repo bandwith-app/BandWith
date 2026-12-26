@@ -64,4 +64,29 @@ describe('My songs in the demo', () => {
     expect(rpc('bw_take_band_song', { p_song_id: id, p_band_id: 'v', p_parts: ['key'], p_seen: looked })).toEqual({ status: 'conflict' });
     expect(rpc('bw_take_band_song', { p_song_id: id, p_band_id: 'v', p_parts: ['key'], p_seen: linkOf('h').song })).toMatchObject({ status: 'taken', song: { key: 'A' } });
   });
+
+  it('a song of mine by the same name never had the band’s signs: the first take brings them (333)', () => {
+    const band_marks = { signs: [{ a: 'one|0|0', w: 'One', l: 0, t: 'Stop' }] };
+    song('h').band_marks = band_marks;
+    db.songs.push({ id: 'my-h', band_id: 'mine', title: 'Harbor Lights', artist: null, key: 'G', bpm: 88, lyrics: 'My words', status: 'ready' });
+    rpc('bw_bring_songs', { p_band_id: 'v', p_song_ids: ['h'] });
+    expect(linkOf('h')).toMatchObject({ song_id: 'my-h', base: { band_marks: null } });
+    rpc('bw_take_band_song', { p_song_id: 'my-h', p_band_id: 'v', p_parts: ['words'], p_seen: linkOf('h').song });
+    expect(song('my-h')).toMatchObject({ lyrics: 'One', band_marks });
+  });
+
+  it('the band’s signs come with its words, mine stay; a proposal leaves them (333)', () => {
+    const sign = (w: number, t: string) => ({ a: `one more time|0|${w}`, w: ['One', 'more', 'time'][w], l: 0, t });
+    Object.assign(song('h'), { lyrics: 'One more time', band_marks: { signs: [sign(0, 'Stop')] } });
+    rpc('bw_bring_songs', { p_band_id: 'v', p_song_ids: ['h'] });
+    const id = linkOf('h').song_id;
+    expect(song(id).band_marks).toEqual({ signs: [sign(0, 'Stop')] });
+    song(id).band_marks = { signs: [sign(0, 'Stop'), sign(2, 'Soft')] };
+    Object.assign(song('h'), { key: 'A', band_marks: { signs: [sign(1, 'Build')] } });
+    const took = rpc('bw_take_band_song', { p_song_id: id, p_band_id: 'v', p_parts: ['key'], p_seen: linkOf('h').song });
+    expect(took.song.band_marks.signs.map((x: { t: string }) => x.t).sort()).toEqual(['Soft', 'Stop']);
+    song(id).bpm = 92;
+    rpc('bw_propose_song', { p_song_id: id, p_band_id: 'v', p_seen: linkOf('h').song });
+    expect(JSON.stringify(db.song_suggestions[0].proposed)).not.toContain('Soft');
+  });
 });

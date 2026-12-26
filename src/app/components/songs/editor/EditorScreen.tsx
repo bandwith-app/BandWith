@@ -194,6 +194,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   const [shaping, setShaping] = React.useState(false);
   /** Signs, for the word or the section picked: with a chart they are on its bars. */
   const openSigns = React.useRef(() => {});
+  const openBar = React.useRef((_at: [number, number, number]) => {});
   const placer = useChordPlacer({
     text: draft.lyrics,
     onChange: (lyrics) => steps.change({ lyrics }),
@@ -205,8 +206,8 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     fade: true,
     side: <ChordsOrSigns signs={false} onChange={(on) => on && openSigns.current()} />,
   });
-  const words = useWordsBox({ text: draft.lyrics, marks, onChange: (lyrics, typing, wrote) => steps.change({ lyrics, ...(wrote !== undefined ? { marks: wrote } : {}) }, typing), placer, chart: draft.chart, shown: tab === 'words' && !shaping, onUndo: steps.undo });
-  const bars = useBars({ chart: draft.chart, stored: loaded.chord_chart as typeof draft.chart, words: draft.lyrics, songKey: draft.key || null, shown: tab === 'chart' && !shaping, wide, onChange: (chart, typing) => (chart ? steps.change({ chart }, typing) : setChart(null)) });
+  const words = useWordsBox({ text: draft.lyrics, marks, onChange: (lyrics, typing, wrote) => steps.change({ lyrics, ...(wrote !== undefined ? { marks: wrote } : {}) }, typing), placer, chart: draft.chart, shown: tab === 'words' && !shaping, onUndo: steps.undo, onChartSign: (at) => openBar.current(at) });
+  const bars = useBars({ chart: draft.chart, stored: loaded.chord_chart as typeof draft.chart, song: { id: loaded.id, band_id: loaded.band_id, bpm: draft.bpm }, words: draft.lyrics, songKey: draft.key || null, shown: tab === 'chart' && !shaping, wide, onChange: (chart, typing) => (chart ? steps.change({ chart }, typing) : setChart(null)) });
 
   const go = (to: EditorTab, first?: Parameters<typeof steps.reset>[0]) => {
     words.stop(false);
@@ -223,6 +224,11 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     body.current?.scrollTo?.(0, 0);
   };
   const used = React.useMemo(() => (shaping ? chordsUsed({ lyrics: draft.lyrics, chart: draft.chart }) : []), [shaping, draft.lyrics, draft.chart]);
+  openBar.current = ([s, b, time]) => {
+    go('chart');
+    // It is there, picked, with its signs open: a word over them would only cover them.
+    bars.open([s, b], 'signs', time);
+  };
   openSigns.current = () => {
     const { sign } = words;
     if (!sign) return;
