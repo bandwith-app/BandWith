@@ -4,6 +4,7 @@ import { BwSheet, IconButton } from '@/app/components/bw/Screen';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { Toggle } from '@/app/components/bw/Toggle';
 import { useT } from '@/lib/i18n';
+import { keepDarkPages, PAGE_SIZE, stepPageSize, useDarkPages, usePageSize } from '@/lib/songPage/pageLook';
 import { setShift } from '@/lib/songPage/setKeys';
 import { semitoneLabel } from '@/lib/transpose';
 import { drawnKey } from './SetKey';
@@ -40,6 +41,21 @@ export const SizeControl: React.FC<{ value: React.ReactNode; onStep: (d: 1 | -1)
   );
 };
 
+/** The pages of a PDF or photos: as wide as the screen, up to three times that. */
+export const PageSizeControl: React.FC<{ score: string }> = ({ score }) => {
+  const t = useT();
+  const size = usePageSize(score);
+  return (
+    <div role="group" aria-label={t('Page size')} className="flex items-center gap-1">
+      <IconButton label={t('Smaller page')} icon={<Minus />} className="border-border" disabled={size <= PAGE_SIZE.min} onClick={() => stepPageSize(score, -1)} />
+      <span data-page-size aria-live="polite" className="min-w-[3rem] text-center bw-label-sm normal-case">
+        {Math.round(size * 100)}%
+      </span>
+      <IconButton label={t('Bigger page')} icon={<Plus />} className="border-border" disabled={size >= PAGE_SIZE.max} onClick={() => stepPageSize(score, 1)} />
+    </div>
+  );
+};
+
 /** Adding a note asks for a line of the song: the sheet over it goes. */
 const CloseWhilePicking: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const picking = !!usePersonalScope()?.picking;
@@ -57,6 +73,8 @@ export interface SongSetupProps {
   read: ReadingView;
   /** Null: the size does nothing here (an uploaded score). */
   size: { value: React.ReactNode; step: (d: 1 | -1) => void; min: boolean; max: boolean } | null;
+  /** A PDF or photos on the page, by its file: their size and "Dark pages". */
+  pages?: string | null;
   fit: { on: boolean; tooLong: boolean; /** The lyrics, not a chart. */ words?: boolean; set: (on: boolean) => void } | null;
   /** The chart on the page has repeat signs. */
   repeats?: { on: boolean; set: (on: boolean) => void } | null;
@@ -76,9 +94,10 @@ export interface SongSetupProps {
 }
 
 /** My setup: how this person reads, on this device. Nothing here changes the band's song. */
-export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, size, fit, repeats, band, guitar, phrases, songKey, play, isAdmin, hasBpm, goesOn }) => {
+export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, size, pages, fit, repeats, band, guitar, phrases, songKey, play, isAdmin, hasBpm, goesOn }) => {
   const t = useT();
   const label = useTabLabel();
+  const dark = useDarkPages();
   const opensOn = nearestTab(read.tabs, read.usual);
   const why = !read.tabs.length
     ? null
@@ -112,6 +131,16 @@ export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, 
           <Setting label={t('Text size')}>
             <SizeControl value={size.value} onStep={size.step} min={size.min} max={size.max} />
           </Setting>
+        )}
+        {pages && (
+          <>
+            <Setting label={t('Page size')} hint={t('Or two fingers on the page')}>
+              <PageSizeControl score={pages} />
+            </Setting>
+            <Setting label={t('Dark pages')} hint={t('White on black, for the stage')}>
+              <Toggle aria-label={t('Dark pages')} checked={dark} onCheckedChange={keepDarkPages} />
+            </Setting>
+          </>
         )}
         {songKey && (
           <Setting label={t('My key')} hint={songKey.own && songKey.key ? t('The setlist plays it in {key}. Yours, only on this device', { key: `${drawnKey(songKey.key)} ${semitoneLabel(setShift(songKey.key, songKey.own))}` }) : t('This song, only on this device')}>

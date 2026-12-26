@@ -221,7 +221,8 @@ export const ScorePane: React.FC<{
       ) : failed ? (
         <div role="alert" className="flex flex-col items-start gap-3 py-4">
           <p className="bw-body-md">{t('This score isn’t on this device yet. It opens as soon as you’re online.')}</p>
-          <PillButton size="md" fullWidth={false} onClick={() => setAgain((n) => n + 1)}>
+          {/* Never lime: beside it there is Play, the first thing on the page. */}
+          <PillButton size="md" variant="outline" fullWidth={false} onClick={() => setAgain((n) => n + 1)}>
             {t('Try again')}
           </PillButton>
         </div>

@@ -21,6 +21,14 @@
 [data-pages] [data-strip][data-lit] {
   opacity: 1;
 }
+/* "Dark pages": white on black, for the stage. Only the paper turns; what is laid over it has its own colors. */
+[data-dark-pages] [data-paper-page] > canvas {
+  filter: invert(1) hue-rotate(180deg);
+}
+[data-dark-pages] [data-strip] {
+  background: color-mix(in srgb, var(--bw-follow, #d5fb46) 16%, transparent);
+  mix-blend-mode: screen;
+}
 @media (prefers-reduced-motion: no-preference) {
   [data-pages] [data-strip] {
     transition: opacity 120ms ease-out;

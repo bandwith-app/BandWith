@@ -241,6 +241,7 @@ const NOT_PERSONAL: Record<string, string> = {
   'src/lib/songPage/pagesShown.ts': 'the score drawn on screen now, gone when its view closes',
   'src/lib/playerDock.ts': 'the place of a mounted page and its setlist id, given back when the page closes',
   'src/lib/units.ts': 'device setting',
+  'src/lib/songPage/pageLook.ts': 'the size of the pages on screen, and a choice of this device (Dark pages)',
   'src/app/components/event/useRehearsalSession.ts': 'reads whose session it is: the account is in its key',
 };
 
