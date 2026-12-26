@@ -4973,7 +4973,7 @@ const dict: Dictionary = {
   "Chords on “{word}”": "Acordes em “{word}”",
   "Chords of the song": "Acordes da música",
   "No chord": "Sem acorde",
-  "New chord, e.g. F#m7": "Novo acorde, p. ex. F#m7",
+  "New chord, e.g. F#m7": "Acorde, ex. F#m7",
   "New chord": "Novo acorde",
   "Save chords": "Salvar acordes",
   "Add a note on this line": "Adicionar uma nota nesta linha",

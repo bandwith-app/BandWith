@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { installStaleBuildReload } from '@/lib/staleBuildReload';
@@ -7,6 +7,11 @@ import { installStaleBuildReload } from '@/lib/staleBuildReload';
 const Boom: React.FC<{ value: unknown }> = ({ value }) => <p>{value as React.ReactNode}</p>;
 
 describe('ErrorBoundary', () => {
+  // The crash is made on purpose here: the browser doesn't report it as one of the app's.
+  const expected = (e: ErrorEvent) => e.preventDefault();
+  beforeEach(() => window.addEventListener('error', expected));
+  afterEach(() => window.removeEventListener('error', expected));
+
   it('shows the fallback instead of blanking, and tries again on new data', () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const { rerender } = render(
