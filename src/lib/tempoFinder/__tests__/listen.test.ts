@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const files = vi.hoisted(() => ({ saved: null as string | null, signed: 'https://files.test/a.mp3' as string | null }));
-vi.mock('../../regiaAudio', () => ({ savedAudioUrl: async () => files.saved }));
+const files = vi.hoisted(() => ({ saved: null as string | null, cut: null as string | null, signed: 'https://files.test/a.mp3' as string | null }));
+vi.mock('../../regiaAudio', () => ({ savedAudioUrl: async (_ref: string, linkFailed?: boolean) => files.saved ?? (linkFailed ? files.cut : null) }));
 vi.mock('../../services/songFiles', () => ({ isStoredSongFile: (r: string) => r.startsWith('sb://'), resolveSongFileUrl: async () => files.signed }));
 
-import { findIn, forListening, openSound, soundBytes, whyNot } from '../listen';
+import { findIn, forListening, openSound, playableUrl, soundBytes, whyNot } from '../listen';
 import { LISTEN_RATE } from '../hear';
 import { Tape } from '../synth.testkit';
 
@@ -14,6 +14,7 @@ const line = (on: boolean) => vi.spyOn(navigator, 'onLine', 'get').mockReturnVal
 
 beforeEach(() => {
   files.saved = null;
+  files.cut = null;
   files.signed = 'https://files.test/a.mp3';
   line(true);
 });
@@ -44,6 +45,17 @@ describe('opening a song’s recording', () => {
     expect(await why(soundBytes(REF))).toBe('gone');
     files.signed = null;
     expect(await why(soundBytes(REF))).toBe('gone');
+  });
+
+  it('the link fails and the copy here is cut: what there is of it, not "gone"', async () => {
+    files.cut = 'capacitor://localhost/half.mp3';
+    vi.stubGlobal('fetch', async (url: string) => new Response(new Uint8Array(url === files.cut ? 3 : 5)));
+    // The link answers: all of it.
+    expect((await soundBytes(REF)).byteLength).toBe(5);
+    expect(await playableUrl(REF)).toBe(files.signed);
+    files.signed = null;
+    expect((await soundBytes(REF)).byteLength).toBe(3);
+    expect(await playableUrl(REF)).toBe(files.cut);
   });
 
   it('a kind of file this device can’t play', async () => {
