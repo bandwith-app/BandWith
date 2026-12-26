@@ -58,8 +58,10 @@ describe('calendar visibility (calendar and its search)', () => {
 
 describe('card warnings', () => {
   const gig = { status: 'CONFIRMED', location: 'Blue Note', date: '2026-12-12', price: '' };
-  it('shows Missing fee only to who manages the gig (the fee is admin-only)', () => {
-    expect(eventWarningKeys(gig, true)).toEqual(['Missing fee']);
+  it('shows No fee set only to who manages the gig (the fee is admin-only)', () => {
+    expect(eventWarningKeys(gig, true)).toEqual(['No fee set']);
+    // "Fee TBD" was said on purpose: nothing is missing.
+    expect(eventWarningKeys({ ...gig, paymentStatus: 'tbd' }, true)).toEqual([]);
     expect(eventWarningKeys(gig, false)).toEqual([]);
   });
   it('keeps venue and date warnings for everyone, and no fee warning on rehearsals', () => {
