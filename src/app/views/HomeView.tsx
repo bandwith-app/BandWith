@@ -1241,7 +1241,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <HomeLabel>{t('Drafts')}</HomeLabel>
         <p className="bw-body-sm text-muted-foreground -mt-1 flex items-start gap-2">
           <EyeOff className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
-          <span>{t('Only you can see these. Members get nothing until you create them. Dated drafts are on the calendar too.')}</span>
+          <span>{/* A quote's draft is the band's: its other admins see it too. */}
+            {quoteDrafts.length > 0
+              ? t('Members get nothing until you create or send these. The band’s other admins see the quotes too. Dated drafts are on the calendar too.')
+              : t('Only you can see these. Members get nothing until you create them. Dated drafts are on the calendar too.')}</span>
         </p>
         {/* The rows of "Coming up", paler: nobody else has them yet. */}
         <ComingUpList

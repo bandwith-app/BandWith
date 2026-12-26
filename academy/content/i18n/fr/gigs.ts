@@ -1650,7 +1650,7 @@ const gigs: AreaText = {
             "**À suivre** montre ton prochain concert ou ta prochaine répétition : quand, où, l’arrivée et la balance, et combien en sont. Les admins voient aussi ce qui est prêt et ce qui manque. Un concert qui dépasse minuit reste ici jusqu’à sa fin.",
             "Le jour du concert, le grand bouton est **Live**, qui ouvre le concert directement en Live, avec **Itinéraire** à côté. Les autres jours, **Ouvrir** ouvre le concert, comme un toucher sur la carte.",
             "**À toi** liste **Paiements à faire** pour les admins ou **On te doit {amount}** pour les membres. Voir [[fee-and-payouts-on-a-gig]].",
-            "**Brouillons** (admins) : tes concerts, répétitions et devis inachevés. **Toi seul les vois.**",
+            "**Brouillons** (admins) : tes concerts, répétitions et devis inachevés. Toi seul vois les concerts et les répétitions ; un devis, les autres admins du groupe aussi.",
           ],
         },
         {

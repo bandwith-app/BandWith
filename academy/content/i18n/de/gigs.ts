@@ -1645,7 +1645,7 @@ const gigs: AreaText = {
             "**Als Nächstes** zeigt deinen nächsten Gig oder deine nächste Probe: wann, wo, Load-in und Soundcheck, und wie viele dabei sind. Admins sehen auch, wie viel bereit ist und was fehlt. Ein Auftritt über Mitternacht bleibt hier, bis er endet.",
             "Am Tag des Gigs ist der große Button **Live**: Er öffnet den Gig direkt in Live, mit **Route** daneben. An anderen Tagen öffnet **Öffnen** den Gig, genau wie ein Tipp auf die Karte.",
             "**Du bist dran** listet **Offene Auszahlungen** für Admins oder **Dir stehen {amount} zu** für Mitglieder auf. Siehe [[fee-and-payouts-on-a-gig]].",
-            "**Entwürfe** (Admins): deine unfertigen Gigs, Proben und Angebote. **Nur du siehst sie.**",
+            "**Entwürfe** (Admins): deine unfertigen Gigs, Proben und Angebote. Gigs und Proben siehst nur du, ein Angebot auch die anderen Admins der Band.",
           ],
         },
         {

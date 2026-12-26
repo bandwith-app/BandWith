@@ -1650,7 +1650,7 @@ const gigs: AreaText = {
             "**A seguire** mostra il tuo prossimo gig o la prossima prova: quando, dove, il load-in e il soundcheck, e quanti ci sono. Gli admin vedono anche quanto è pronto e cosa manca. Uno show che supera la mezzanotte resta qui finché non finisce.",
             "Il giorno del gig il pulsante grande è **Live**, che apre il gig direttamente in Live, con **Indicazioni** accanto. Negli altri giorni **Apri** apre il gig, come un tocco sulla scheda.",
             "**Tocca a te** elenca **Pagamenti da fare** per gli admin o **Ti spettano {amount}** per i membri. Vedi [[fee-and-payouts-on-a-gig]].",
-            "**Bozze** (admin): i tuoi gig, prove e preventivi non finiti. **Le vedi solo tu.**",
+            "**Bozze** (admin): i tuoi gig, prove e preventivi non finiti. Gig e prove le vedi solo tu, un preventivo anche gli altri admin della band.",
           ],
         },
         {
