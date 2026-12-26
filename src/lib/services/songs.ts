@@ -5,6 +5,7 @@ import { supabase, getSafeUser } from '../supabase';
 import { removeSongFiles } from './songFiles';
 import type { SongChart } from '../ireal';
 import { voicesKey } from '@/lib/voicesKey';
+import { withMyKeys } from '@/lib/songPage/setKeyOutbox';
 
 /**
  * RLS refused the write (0 rows): an error the UI maps to a translated
@@ -541,14 +542,16 @@ export const getSetlists = async (
     const ids = (data || []).map((s: Setlist) => s.id);
     if (ids.length > 0) {
       // Page by page: past 1,000 rows in all, no setlist was kept with its songs, so none opened offline (Dec 23).
-      const { data: rows, error: rowsError } = await readAllPages<unknown>((from, to) =>
+      const asked = Date.now();
+      const { data: read, error: rowsError } = await readAllPages<{ id: string }>((from, to) =>
         supabase
           .from('setlist_songs')
           .select(options?.withRows ? '*, song:songs (duration_seconds)' : 'id, setlist_id, song:songs (duration_seconds)')
           .in('setlist_id', ids)
           .order('id')
           .range(from, to));
-      if (!rowsError && rows) {
+      if (!rowsError && read) {
+        const rows = withMyKeys(read, asked);
         const totals = new Map<string, { count: number; seconds: number }>();
         const all = rows as unknown as Array<{ setlist_id: string; song?: { duration_seconds?: number | null } | null }>;
         const inOrder = (id: string) =>
@@ -613,6 +616,7 @@ export const getSetlist = async (setlistId: string): Promise<{ data: SetlistWith
     if (setlistError) throw setlistError;
 
     // Get setlist songs with song data
+    const asked = Date.now();
     // The songs' full columns, not songs(*): no tempo map (egress).
     const { data: songs, error: songsError } = await withFullColumns((cols) =>
       supabase
@@ -628,7 +632,8 @@ export const getSetlist = async (setlistId: string): Promise<{ data: SetlistWith
     return {
       data: {
         ...setlist,
-        songs: songs || [],
+        // A key changed here and not there yet (330): as it will be.
+        songs: withMyKeys(songs || [], asked),
       },
       error: null,
     };

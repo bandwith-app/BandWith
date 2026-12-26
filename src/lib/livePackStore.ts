@@ -46,6 +46,7 @@ import { onDeviceAccountChange } from './deviceAccount';
 import { hasStaff, keepEngraver } from './score/engraver';
 import { dropScores, keepScores } from './score/store';
 import { keepPages } from './pages/store';
+import { withMyKeys } from './songPage/setKeyOutbox';
 
 export const LIVE_PACK_CHANGED = 'bw:live-pack-changed';
 const PACK = 'live_pack:';
@@ -755,10 +756,11 @@ export async function fetchSetlistRows(setlistId: string): Promise<{ rows: any[]
       .order('set_number', { ascending: true })
       .order('position', { ascending: true });
   if (extrasMissingAt !== null && Date.now() - extrasMissingAt > EXTRAS_RETRY_MS) resetExtrasProbe();
+  const asked = Date.now();
   for (;;) {
     const extras = EXTRA_COLUMNS.filter((c) => !missingExtras.has(c));
     const { data, error } = await ask(extras.length ? `${BASE_SONG_COLUMNS}, ${extras.join(', ')}` : BASE_SONG_COLUMNS);
-    if (!error) return { rows: data ?? [], error: null };
+    if (!error) return { rows: withMyKeys((data ?? []) as { id: string }[], asked), error: null };
     // No signal says nothing about the columns: the next pack asks for all of them.
     if (isOfflineError(error) || isNoAnswer(error) || !extras.length) return { rows: null, error };
     const named = missingColumn(error);

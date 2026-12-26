@@ -37,13 +37,14 @@ const MUTATIONS = [
 
 describe('what waits on this phone (C-18)', () => {
   it('names each change', () => {
-    const items = waitingItems(MUTATIONS, [{ kind: 'order', setlistId: 'l1', rows: [], before: [] }] as never[], t);
+    const items = waitingItems(MUTATIONS, [{ kind: 'order', setlistId: 'l1', rows: [], before: [] }, { kind: 'setKey', rowId: 'r1', title: 'Ferry Lights', own: 'C', was: null, key: 'D' }] as never[], t);
     expect(items.map((i) => i.text)).toEqual([
       'New: Friday at The Loft',
       'Changed: Hoboken wedding',
       'Changes to a gig or rehearsal',
       'A gig or rehearsal deleted',
       'A new setlist order',
+      'Key in this setlist: D, Ferry Lights',
     ]);
   });
 
