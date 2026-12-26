@@ -158,11 +158,11 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     expect(screen.queryByRole('button', { name: /^(Complete:|See what)/ })).toBeNull();
   });
 
-  it('after the gig, everyone paid: no primary bar', async () => {
+  it('after the gig, the client and everyone paid: no primary bar', async () => {
     members.list = [
       { userId: 'u-c', name: 'Theo Brooks', initials: 'TB', role: 'Guitar', fee: 450, status: 'confirmed', paidAt: '2026-11-29T10:00:00Z' },
     ];
-    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={gig('2020-11-28')} />);
+    render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={{ ...gig('2020-11-28'), paymentStatus: 'paid' }} />);
     await waitFor(() => expect(screen.getByRole('heading', { name: /Harbor Lights/i })).toBeTruthy());
     expect(bar()).toBeNull();
   });

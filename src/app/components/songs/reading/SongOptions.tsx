@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChevronDown, FileMusic, Lock, MoreHorizontal, StickyNote } from '@/app/components/icons';
 import { BwSheet } from '@/app/components/bw/Screen';
+import { MyPencilIcon } from '@/app/components/songs/pencil/ink';
 import { OptionsSheet, type SheetAction } from '@/app/components/bw/Sheets';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { cn } from '@/app/components/ui/utils';
@@ -55,7 +56,7 @@ const NoteGroup: React.FC<{ icon: React.ReactNode; who: string; what: string; te
  * Options of the song page, short: what is done often is a row, the two notes are one, the rare
  * things are behind More, and the status is changed where it is read.
  */
-export const SongOptions: React.FC<SongOptionsProps & { page: OptionsPage | null; go: (page: OptionsPage | null) => void }> = ({ page, go, overline, title, facts, status, main, notes, files, more }) => {
+export const SongOptions: React.FC<SongOptionsProps & { page: OptionsPage | null; go: (page: OptionsPage | null) => void; /** Null: nothing here can be written on. */ pencil?: { count: number; onlyHere: number; onTake: () => void } | null }> = ({ page, go, pencil, overline, title, facts, status, main, notes, files, more }) => {
   const t = useT();
   const nameOf = useStatusName();
   const [changing, setChanging] = React.useState(false);
@@ -64,7 +65,9 @@ export const SongOptions: React.FC<SongOptionsProps & { page: OptionsPage | null
     if (page !== 'options') setChanging(false);
   }, [page]);
   const has = [...(notes.band ? [t('Band note')] : []), ...(notes.count === 1 ? [t('My note')] : notes.count > 1 ? [t('{n} notes of mine', { n: notes.count })] : [])];
+  const written = !pencil ? '' : pencil.count === 0 ? t('Write on the song. Only you see it') : [pencil.count === 1 ? t('1 mark, only you see it') : t('{n} marks, only you see them', { n: pencil.count }), ...(pencil.onlyHere ? [t('{n} only on this device', { n: pencil.onlyHere })] : [])].join(' · ');
   const rows: SheetAction[] = [
+    ...(pencil ? [{ key: 'pencil', label: t('My pencil'), hint: written, icon: <MyPencilIcon />, more: true, onSelect: pencil.onTake }] : []),
     ...main,
     notes.onlyMine
       ? { key: 'notes', label: t('My note'), hint: notes.mine ? <span className="line-clamp-1">{notes.mine}</span> : (has.join(' · ') || t('Nothing yet')), icon: <StickyNote />, more: true, onSelect: notes.onMine }

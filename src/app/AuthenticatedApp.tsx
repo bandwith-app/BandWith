@@ -3080,7 +3080,7 @@ export default function AuthenticatedApp() {
       else if (diffDays > 1) timeStr = dateName(lastTime, { weekday: 'short' });
       else if (diffDays === 1) timeStr = t("Yesterday");
       else if (diffHours > 0) timeStr = clockTime(lastTime);
-      else if (diffMins > 0) timeStr = t("{count}m", { count: diffMins });
+      else if (diffMins > 0) timeStr = t("{count} min", { count: diffMins });
 
       const bandName = currentBandName || "";
       let subtitle = "";

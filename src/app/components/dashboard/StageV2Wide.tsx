@@ -182,7 +182,7 @@ export const SectionMap: React.FC<{ follow: FollowTempo; accent: string; labels?
 
 // ── The cue ────────────────────────────────────────────────────────────────
 
-/** The next song and how it starts: a lime card when the cue is mine, one mono line otherwise. */
+/** The next song and how it starts: a lime card when the cue is mine, one mono line otherwise. `large`: its name is read from the floor (the Duo's flat half). */
 export const NextSongCue: React.FC<{
   songs: WideSong[];
   index: number;
@@ -190,8 +190,9 @@ export const NextSongCue: React.FC<{
   me?: CrewMember;
   crew?: CrewMember[];
   accent: string;
+  large?: boolean;
   className?: string;
-}> = ({ songs, index, skipped, me, crew = [], accent, className }) => {
+}> = ({ songs, index, skipped, me, crew = [], accent, large, className }) => {
   const t = useT();
   const line = setlistLine(songs, index, skipped);
   const next = line?.next ? songs[line.next.index] : null;
@@ -205,6 +206,15 @@ export const NextSongCue: React.FC<{
           {t('Up next · {n} {title}', { n: num, title: next.title })}
         </p>
         <p className="text-xl font-semibold"><AccText text={cue.text} /></p>
+      </div>
+    );
+  }
+  if (large) {
+    return (
+      <div data-v2-cue role="status" className={cn('flex flex-col gap-1 min-w-0', className)}>
+        <p className="bw-label-xs text-white/60" style={MONO}>{t('Next song')}</p>
+        <p className="bw-h2 break-words">{`${num} ${next.title}`}</p>
+        {cue && <p className="bw-label-xs text-white/70" style={MONO}><AccText text={cue.text} /></p>}
       </div>
     );
   }
@@ -493,11 +503,13 @@ export const StageV2LaptopDeck: React.FC<{
   // (gate 2, 12-03: "NEXT · VERSE 2 IN 17 BARS" showed cut in half above the transport).
   const musicRef = useRef<HTMLDivElement>(null);
   useWholeOrHidden(musicRef, !!regia);
+  // The next song has its fixed place, over the transport; beside the Regia's card there is room for its one line only.
+  const cue = <NextSongCue songs={songs} index={index} skipped={skipped} me={me} crew={crew} accent={accent} large={!regia} />;
   const music = (
     <>
       <div className="flex items-end justify-between gap-4">
         <div data-whole className="min-w-0">
-          <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} />
+          <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} always={!regia} />
         </div>
         {where && (
           <p className="bw-label-xs text-right shrink-0" style={MONO}>
@@ -509,9 +521,7 @@ export const StageV2LaptopDeck: React.FC<{
       <div data-whole>
         <SectionMap follow={follow} accent={accent} />
       </div>
-      <div data-whole>
-        <NextSongCue songs={songs} index={index} skipped={skipped} me={me} crew={crew} accent={accent} />
-      </div>
+      {regia && <div data-whole>{cue}</div>}
     </>
   );
   if (regia) {
@@ -528,7 +538,10 @@ export const StageV2LaptopDeck: React.FC<{
   return (
     <div data-v2-laptop-deck className="flex flex-col gap-3 px-4 py-3 min-h-full text-white">
       {music}
-      <div className="mt-auto">{children}</div>
+      <div data-v2-deck-bottom className="mt-auto flex flex-col gap-3">
+        {cue}
+        <div>{children}</div>
+      </div>
     </div>
   );
 };

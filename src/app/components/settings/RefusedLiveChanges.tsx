@@ -5,6 +5,7 @@ import { sendMineAgain } from '@/lib/offline/mineAgain';
 import { sendActionAgain } from '@/lib/offline/keptActions';
 import { queueRefusedAgain } from '@/lib/offline/repertoireQueue';
 import { requestSync } from '@/lib/offline/syncNow';
+import { sendAgain } from '@/lib/songPage/myMarks';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import {
@@ -72,6 +73,9 @@ export function refusedText(op: LiveOp | RefusedLiveOp, t: T, titles: Record<str
       return op.body;
     case 'noteDelete':
       return t('Deleting one of my notes');
+    case 'marks':
+      // What was written with words; a drawing has none to copy.
+      return [titles[op.songId] ? t('Your pencil on “{title}”', { title: titles[op.songId] }) : t('Your pencil on a song'), ...Object.values(op.set).flatMap((m) => (m?.k === 'text' && m.t ? [m.t] : []))].join('\n');
     case 'suggestion': {
       const proposed = (op.row.proposed ?? {}) as { note?: unknown; lyrics?: unknown; chord_chart?: unknown };
       const parts = [proposed.note, proposed.lyrics, chartText(proposed.chord_chart), op.row.message].filter(
@@ -145,7 +149,7 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
 
   // An order names its songs (best effort: without a connection it says "A new setlist order").
   const orderSongs = ops
-    .flatMap((op) => (op.kind === 'order' ? op.rows.map((r) => r.song_id) : op.kind === 'gigSetlist' ? op.songs.map((r) => r.song_id) : []))
+    .flatMap((op) => (op.kind === 'marks' ? [op.songId] : op.kind === 'order' ? op.rows.map((r) => r.song_id) : op.kind === 'gigSetlist' ? op.songs.map((r) => r.song_id) : []))
     .filter((id) => !titles[id]);
   const orderKey = [...new Set(orderSongs)].sort().join(',');
   useEffect(() => {
@@ -275,6 +279,7 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
               {op.kind === 'eventChange' && op.reason === 'changed' && !op.clash && (
                 <span className="bw-body-sm text-muted-foreground">{t('Someone else changed the fees of this gig meanwhile, so yours weren’t saved.')}</span>
               )}
+              {op.kind === 'marks' && <span className="bw-body-sm text-muted-foreground">{t('Still on the song, but only on this device. Remove takes it off the page.')}</span>}
               {actionWhy(op, t) && <span className="bw-body-sm text-muted-foreground">{actionWhy(op, t)}</span>}
               {op.kind === 'eventChange' && op.reason === 'cancelled' && (
                 <span className="bw-body-sm text-muted-foreground">{t('This event was canceled meanwhile, so your changes weren’t saved.')}</span>
@@ -286,6 +291,11 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
                 {pick && (
                   <button type="button" className={pill} aria-label={`${t('Use mine')}: ${short}`} onClick={() => void (songClash ? songMine(op) : keepMine(op))}>
                     {t('Use mine')}
+                  </button>
+                )}
+                {op.kind === 'marks' && (
+                  <button type="button" className={pill} aria-label={`${t('Try again')}: ${short}`} onClick={() => sendAgain(op.songId)}>
+                    {t('Try again')}
                   </button>
                 )}
                 {actionAgain(op, t) && (

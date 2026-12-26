@@ -20,8 +20,8 @@
 -- A song brought to My songs (326) brings the author's marks with their notes:
 -- one statement more in the live body of bw_bring_songs.
 --
--- Additive, idempotent, no row is written. Needs 109 and 326. The app without
--- it keeps the marks on the device and sends them when it is there.
+-- Additive, idempotent, no row is written. Needs 109 and 326. Apply it before the app that
+-- writes the marks goes out.
 -- Quiet hour; on lock timeout nothing is applied, run it again.
 --
 -- To take it off (every pencil mark goes with it; the notes of 109 stay). Quiet hour too: for a moment

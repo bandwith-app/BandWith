@@ -7,6 +7,7 @@ import {
   Edit,
 } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
+import { PillButton } from '@/app/components/bw/Form';
 import { MARK_AT_THE_EDGE, OfflineDot, useOfflineNamed } from '@/app/components/bw/OfflineDot';
 import { cn } from '@/app/components/ui/utils';
 import { Band } from '@/app/data/bands';
@@ -56,6 +57,26 @@ interface HeaderProps {
   isSolo?: boolean;
 }
 
+
+/** The Chat page's one action, with its words; a long one (French) goes on two lines. Its icon is not a "+": that one is the menu's. */
+const NewChatButton: React.FC = () => {
+  const t = useT();
+  const { name, off } = useOfflineNamed(t('New chat'), true);
+  return (
+    <PillButton
+      size="md"
+      fullWidth={false}
+      icon={<Edit className="w-[18px] h-[18px] shrink-0" />}
+      aria-label={name}
+      onClick={() => window.dispatchEvent(new CustomEvent('bw:new-chat'))}
+      data-new-chat
+      className="min-w-0 whitespace-normal text-left leading-none"
+    >
+      {t('New chat')}
+      {off && <OfflineDot className={MARK_AT_THE_EDGE} />}
+    </PillButton>
+  );
+};
 
 export const Header: React.FC<HeaderProps> = ({
   activeTab,
@@ -161,6 +182,7 @@ export const Header: React.FC<HeaderProps> = ({
         transition={HEADER_SPRING}
         // The phone's larger text (src/styles/large-text.css): as tall as its words.
         data-home-head={activeTab === 'Chat' || activeTab === 'Events' ? undefined : ''}
+        data-tab-head={activeTab === 'Chat' || activeTab === 'Events' ? '' : undefined}
         style={{ willChange: 'height' }}
         className="relative w-full overflow-hidden"
       >
@@ -176,7 +198,9 @@ export const Header: React.FC<HeaderProps> = ({
                 }}
                 transition={HEADER_SPRING}
                 style={{ willChange: 'transform, opacity' }}
-                className="bw-label-sm text-muted-foreground leading-none origin-top-left truncate h-[13px]"
+                data-head-part
+                data-held-size
+                className="bw-label-sm [--held-size:11px] text-muted-foreground leading-none origin-top-left truncate h-[13px]"
               >
                 {t('Messages')}
               </motion.span>
@@ -187,7 +211,9 @@ export const Header: React.FC<HeaderProps> = ({
                   y: isScrolled ? -12 : 0,
                 }}
                 transition={HEADER_SPRING}
-                style={{ willChange: 'transform' }}
+                style={{ willChange: 'transform', '--longest': longestWord(t('Chat')) } as React.CSSProperties}
+                data-head-part
+                data-chat-title
                 className="bw-display-lg text-foreground origin-top-left"
               >
                 {t('Chat')}
@@ -204,6 +230,7 @@ export const Header: React.FC<HeaderProps> = ({
                 }}
                 transition={HEADER_SPRING}
                 style={{ willChange: 'transform, opacity' }}
+                data-head-part
                 className="flex items-center gap-1.5 min-w-0 h-[15px] leading-none origin-top-left"
               >
                 {/* Band eyebrow: which band's calendar this is, at a glance. */}
@@ -217,6 +244,7 @@ export const Header: React.FC<HeaderProps> = ({
                   y: isScrolled ? -12 : 0,
                 }}
                 transition={HEADER_SPRING}
+                data-head-part
                 className="origin-top-left"
                 style={{ willChange: 'transform' }}
               >
@@ -341,14 +369,7 @@ export const Header: React.FC<HeaderProps> = ({
               <AcademyHelpButton
                 article={activeTab === 'Chat' ? 'the-chat-inbox' : activeTab === 'Events' ? 'calendar-overview' : 'home-screen'}
               />
-              {activeTab === 'Chat' ? (
-                <IconButton
-                  label={t('New chat')}
-                  variant="filled"
-                  icon={<Edit />}
-                  onClick={() => window.dispatchEvent(new CustomEvent('bw:new-chat'))}
-                />
-              ) : activeTab === 'Events' ? null : (
+              {activeTab === 'Chat' || activeTab === 'Events' ? null : (
                 <IconButton
                   // The rail adds the badge's count to the name itself
                   // ("Notifications, 3 unread"): with it here too it was read twice.
@@ -363,21 +384,17 @@ export const Header: React.FC<HeaderProps> = ({
           )}
 
           {/* ═══ RIGHT: Stationary Bell & Identity Actions (Pinned at top-right, 0px vertical shift) ═══ */}
-          {!railOwnsChrome && <div className="absolute top-[3px] right-0 flex items-center gap-2 z-20">
+          {/* The Duo's rail holds icons only: this one keeps its words, in the page. */}
+          {railOwnsChrome && activeTab === 'Chat' && (
+            <div className="absolute top-[3px] right-0 left-[124px] flex justify-end z-20"><NewChatButton /></div>
+          )}
+          {!railOwnsChrome && <div className={cn('absolute top-[3px] right-0 flex items-center gap-2 z-20', activeTab === 'Chat' && 'left-[124px] justify-end')}>
             {/* "?" opens the Academy guide for the tab; Home too, as on the Duo rail (UX audit A-14). */}
             {(activeTab === 'Chat' || activeTab === 'Events' || activeTab === 'Home') && (
               <AcademyHelpButton article={activeTab === 'Chat' ? 'the-chat-inbox' : activeTab === 'Events' ? 'calendar-overview' : 'home-screen'} />
             )}
             {activeTab === 'Chat' ? (
-              /* Figma "Chat / Inbox": one filled button starts a new conversation.
-                 Part U · U1.1: the compose icon, so the nav's "+" is the only "+". */
-              <IconButton
-                label={t('New chat')}
-                variant="filled"
-                icon={<Edit />}
-                onClick={() => window.dispatchEvent(new CustomEvent('bw:new-chat'))}
-                offlineMark="edge"
-              />
+              <NewChatButton />
             ) : activeTab === 'Events' ? (
               /* Figma "Calendar": a single Outline search button opens "Search events" */
               railOwnsChrome ? null : <IconButton

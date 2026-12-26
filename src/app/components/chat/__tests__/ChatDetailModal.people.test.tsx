@@ -177,9 +177,9 @@ describe('band chat: people, read by, composer, mentions', () => {
     render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
     await settle();
     const people = screen.getByRole('button', { name: 'People in this chat' });
-    expect(people.className).toMatch(/min-h-11/);
-    // Its 24 px of extra height overlaps the title and the row's padding.
-    expect(people.className).toMatch(/-my-3/);
+    // Its tap area, 44 px at least, reaches over the title and the row's padding.
+    expect(people.className).toMatch(/after:min-h-11/);
+    expect(people.className).toMatch(/after:-inset-y-3/);
     expect(people).toHaveTextContent(/3 members/);
   });
 
@@ -248,7 +248,7 @@ describe('the sender\u2019s name', () => {
     render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
     await settle();
   };
-  const names = (name: string) => screen.queryAllByText(name, { selector: 'p' }).length;
+  const names = (name: string) => screen.queryAllByText(name, { selector: '[data-sender]' }).length;
 
   it('after a reload: a deleted account is a former member, bubble and quote', async () => {
     const gone = row('g1', null, 'See you there', 1);
@@ -277,5 +277,20 @@ describe('the sender\u2019s name', () => {
     expect(names('Member') + names('Unknown')).toBe(0);
     fireEvent.click(screen.getAllByRole('button', { name: 'Reply to message' })[0]);
     expect(screen.getByText('Replying to Jos\u00e9 R.')).toBeTruthy();
+  });
+});
+
+describe('the look of 2.0', () => {
+  it('my messages are black, not lime; Send turns lime once there is something to send', async () => {
+    svc.getMessages.mockResolvedValue({ data: [m('a9', 'me', 'Will do', 2)], error: null });
+    render(<ChatDetailModal chat={bandProp} onClose={() => {}} />);
+    await settle();
+    const bubble = screen.getByText('Will do').closest('.rounded-\\[20px\\]')!;
+    expect(bubble.className).toContain('bg-surface-inverse');
+    expect(bubble.className).not.toContain('bg-accent');
+    const send = () => screen.getByRole('button', { name: 'Send message' }).className;
+    expect(send()).not.toContain('bg-accent');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), { target: { value: 'On my way' } });
+    expect(send()).toContain('bg-accent');
   });
 });

@@ -3,6 +3,7 @@ import { cn } from '@/app/components/ui/utils';
 import { onFontsChanged } from '@/lib/fontsChanged';
 import { watchSize } from '@/lib/watchSize';
 import { tryStyles } from '@/lib/tryStyles';
+import { ownSizeFirst } from '@/lib/wholeWords';
 
 /**
  * Fit tiers — the type steps a long name walks down before it is clamped.
@@ -90,6 +91,7 @@ export const FitText: React.FC<FitTextProps> = ({
       lastWidth = width;
       let chosen = steps.length - 1;
       let fits = false;
+      ownSizeFirst(el);
       tryStyles(el, () => {
         el.style.display = 'block';
         el.style.webkitLineClamp = 'unset';

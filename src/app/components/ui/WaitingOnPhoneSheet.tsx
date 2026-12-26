@@ -70,6 +70,8 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
         ? t('A note on a song')
         : op.kind === 'noteDelete'
           ? t('A note deleted')
+          : op.kind === 'marks'
+            ? t('Your pencil on a song')
           : op.kind === 'suggestion'
             ? t('A suggestion to the band')
             : t('A new setlist order');

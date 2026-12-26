@@ -34,7 +34,6 @@ export function useMenuRoom(root: React.RefObject<HTMLElement | null>, body: Rea
     const see = () => {
       el.style.height = `${Math.max(0, menu.offsetHeight + 12 - (parseFloat(getComputedStyle(page).paddingBottom) || 0))}px`;
     };
-    see();
     return watchSize(menu, see);
   }, [root, body, over, away]);
   return room;
@@ -50,7 +49,6 @@ export function useHeadRoom(root: React.RefObject<HTMLElement | null>, over: boo
     const head = over ? r?.querySelector<HTMLElement>('[data-menu="top"] > header') : null;
     if (!r || !head) return;
     const see = () => r.style.setProperty('--head-h', `${head.offsetHeight}px`);
-    see();
     const stop = watchSize(head, see);
     return () => {
       stop();
