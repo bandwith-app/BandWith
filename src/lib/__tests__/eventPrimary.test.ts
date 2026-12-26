@@ -51,6 +51,15 @@ describe('eventPrimary: the bottom button follows the date', () => {
     expect(eventPrimary({ ...base, openable: new Set() })).toBeNull();
   });
 
+  it('a rehearsal today with no songs: Pick songs for whoever can, Live for the others; an answer still comes first', () => {
+    const today = { ...base, liveDay: true, bandGig: false };
+    expect(eventPrimary({ ...today, pickSongs: true })).toEqual({ kind: 'pickSongs' });
+    expect(eventPrimary({ ...today, isAdmin: false })).toEqual({ kind: 'live' });
+    expect(eventPrimary({ ...today, pickSongs: true, answerPending: true })).toBeNull();
+    expect(eventPrimary({ ...today, pickSongs: true, canStage: false })).toEqual({ kind: 'pickSongs' });
+    expect(eventPrimary({ ...today, pickSongs: true, liveDay: false })).toBeNull();
+  });
+
   it('before, a member on the gig: their own to-dos, then the songs; never what only an admin can do', () => {
     const member = { ...base, isAdmin: false };
     expect(eventPrimary({ ...member, mine: { todos: 2, songs: 11 } })).toEqual({ kind: 'todos', count: 2 });
