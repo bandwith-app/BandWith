@@ -153,7 +153,6 @@ import { DetailTile, DetailTiles } from '@/app/components/event/DetailTiles';
 import { CardGrow, cardLeft } from '@/app/components/strong/CardGrow';
 import { BigDate } from '@/app/components/strong/BigDate';
 import { MusicDisplay } from '@/app/components/strong/MusicDisplay';
-import { useStrongLook } from '@/lib/strongLook';
 import { GigKitSection } from '@/app/components/event/GigKitSection';
 import {
   dayBefore,
@@ -417,7 +416,7 @@ const TimeTile: React.FC<{ label: string; value: string; text?: boolean; onEdit?
 };
 
 /** The date and hours in the hero; with onEdit (a rehearsal's admins) a tap changes them. */
-/** strong_look: what is only to read, one line of words with a dot between them. */
+/** What is only to read, one line of words with a dot between them. */
 const FACTS = "flex items-center gap-x-1.5 gap-y-1 flex-wrap [&>span:not(:last-child)]:after:content-['·'] [&>span:not(:last-child)]:after:pl-0.5";
 
 const HeroWhen: React.FC<React.HTMLAttributes<HTMLElement> & { onEdit?: () => void }> = ({ onEdit, children, ...rest }) => {
@@ -537,8 +536,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const formatMoneyCents = (amount: number): string => formatMoneyCentsIn(eventSymbol, amount);
   const railChrome = useRailOwnsChrome();
   const { selectedBand, bands } = useBand();
-  const strong = useStrongLook(event.band_id);
-  const [grownFrom] = useState(() => (strong ? cardLeft([event.eventId, event.id]) : null));
+  const [grownFrom] = useState(() => cardLeft([event.eventId, event.id]));
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Counts the times this detail was closed. ACCEPT / DECLINE close it at
   // once and then wait for the background sync: by then the user may have
@@ -2630,8 +2628,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // A rehearsal, and a gig on its day, say who is coming in one line: names only for who is missing.
   const lineupInLine = (isRehearsal || dayView) && !isPersonalGig;
 
-  // The stronger look (strong_look): a band's gig on a phone. The date is the page's one large thing, the times and the setlist share a display.
-  const strongGig = strong && detailTiles && eventType === 'gig' && !laptopPose;
+  // The look of 2.0: a band's gig on a phone. The date is the page's one large thing, the times and the setlist share a display.
+  const strongGig = detailTiles && eventType === 'gig' && !laptopPose;
   // On its day the large thing is the time that comes next (GigDayCard), not the date.
   const strongHero = strongGig && !dayView;
   const heroChipStyle: React.CSSProperties = { backgroundColor: theme.accentFg, color: theme.accentColor };
@@ -2673,17 +2671,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // A repeating rehearsal: this date only, or the whole series (audit 05 #4).
   const repeatingRehearsal = isRehearsal && !!event.is_recurring && !!event.recurrence_rule;
 
-  const chip = (label: React.ReactNode, style: React.CSSProperties, key?: React.Key, extra?: string) => strongGig ? (
-    // A fact, not a button: words, no pill.
+  // A fact, not a button: words, no pill (2.0). They take the hero's own text color.
+  const chip = (label: React.ReactNode, key?: React.Key, extra?: string) => (
     <span key={key} className={cn('bw-label-sm inline-flex items-center gap-1 whitespace-nowrap', extra)}>
-      {label}
-    </span>
-  ) : (
-    <span
-      key={key}
-      className={cn('h-4 px-1.5 rounded-full bw-label-xs inline-flex items-center gap-1 whitespace-nowrap', extra)}
-      style={style}
-    >
       {label}
     </span>
   );
@@ -2761,11 +2751,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             setIsStageOpen(true);
           }}
           aria-label={openStageLabel}
-          className={cn('rounded-full flex items-center justify-center gap-1 shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer', strongHero ? "relative h-9 pl-2.5 pr-3.5 border-[1.5px] border-current after:absolute after:-inset-1.5 after:content-['']" : 'min-h-11 pl-2 pr-3 -mr-1')}
+          className="relative h-9 pl-2.5 pr-3.5 rounded-full border-[1.5px] border-current flex items-center justify-center gap-1 shrink-0 active:scale-[var(--press-scale)] transition-transform cursor-pointer after:absolute after:-inset-1.5 after:content-['']"
           style={isGigDay ? heroChipStyle : undefined}
         >
           {/* A visible word (audit 12-15 C-9): a bare Play triangle read as "play the audio". */}
-          <Play className={strongHero ? 'w-4 h-4' : 'w-5 h-5'} />
+          <Play className="w-4 h-4" />
           <span aria-hidden className="bw-label-sm">{t('Live')}</span>
         </button>
       )}
@@ -3718,17 +3708,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // ─── The hero's pieces, each written once (the stronger look places them its own way) ───
   const heroChips = (
     <>
-      {strongGig && !isPersonalGig && event.band_name && chip(<span className="truncate">{event.band_name}</span>, heroTintStyle, 'band', 'min-w-0 max-w-full')}
-      {chip(primaryChip, heroChipStyle)}
+      {!isPersonalGig && event.band_name && chip(<span className="truncate">{event.band_name}</span>, 'band', 'min-w-0 max-w-full')}
+      {chip(primaryChip)}
       {/* On the day "You're in" says it: a gig still open to be called off has its own chip. */}
-      {statusChips.filter((tag) => !(dayView && answerInHero && tag === t('CONFIRMED'))).map((tag, i) => chip(tag, heroChipStyle, `s-${i}`))}
+      {statusChips.filter((tag) => !(dayView && answerInHero && tag === t('CONFIRMED'))).map((tag, i) => chip(tag, `s-${i}`))}
       {isPast
         ? chip(
             <>
               <Check className="w-3 h-3" />
               {t('COMPLETED')}
             </>,
-            heroChipStyle,
           )
         : showPendingChip
           ? chip(
@@ -3736,95 +3725,74 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
                 {t('INVITE PENDING')}
               </>,
-              heroChipStyle,
             )
           : null}
       {answerInHero && (
-        <span data-testid="ed-gig-answered" {...spot('answer')} className={cn('inline-flex items-center gap-1 whitespace-nowrap', strongGig ? 'bw-label-sm' : 'h-4 px-1.5 rounded-full bw-label-xs')} style={strongGig ? undefined : heroChipStyle}>
+        <span data-testid="ed-gig-answered" {...spot('answer')} className="bw-label-sm inline-flex items-center gap-1 whitespace-nowrap">
           <Check className="w-3 h-3" aria-hidden />
           {t("You're in")}
         </span>
       )}
-      {!isPersonalGig && subTypeEyebrow && chip(subTypeEyebrow, heroTintStyle)}
-      {!strongGig && !isPersonalGig && event.band_name && chip(event.band_name, heroTintStyle, undefined, 'truncate max-w-[140px]')}
+      {!isPersonalGig && subTypeEyebrow && chip(subTypeEyebrow)}
     </>
   );
-  const heroSettingAsk = (
-    <>
-      {/* Indoor or outdoor not chosen: asked, never assumed (Dec 20 feedback 92). */}
-      {eventType === 'gig' && !isPersonalGig && !isPast && !dayView && !gigCancelled && !event.indoorOutdoor && canEditOverview && (
-        <button
-          type="button"
-          onClick={() => openEdit('venue')}
-          data-testid="ed-setting-ask"
-          className={cn("relative rounded-full inline-flex items-center gap-1 whitespace-nowrap cursor-pointer border border-current after:absolute after:content-['']", strongHero ? 'h-7 px-2.5 bw-label-sm after:-inset-2' : 'h-4 px-1.5 bw-label-xs after:-inset-3')}
-        >
-          <Plus className="w-2.5 h-2.5" aria-hidden />
-          {t('Indoor or outdoor?')}
-        </button>
-      )}
-    </>
+  // Indoor or outdoor not chosen: asked, never assumed (Dec 20 feedback 92).
+  const heroSettingAsk = eventType === 'gig' && !isPersonalGig && !isPast && !dayView && !gigCancelled && !event.indoorOutdoor && canEditOverview && (
+    <button
+      type="button"
+      onClick={() => openEdit('venue')}
+      data-testid="ed-setting-ask"
+      className="relative h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 whitespace-nowrap bw-label-sm cursor-pointer after:absolute after:-inset-2 after:content-['']"
+    >
+      <Plus className="w-2.5 h-2.5" aria-hidden />
+      {t('Indoor or outdoor?')}
+    </button>
   );
-  const heroAddress = venueAddress && !dayView && <span {...spot('details', null, 'address')} data-spot-around className="bw-label-xs opacity-85 truncate max-w-full">{venueAddress}</span>;
-  const heroVenue = (
-    <>
-      {!dayView && (
-      <div {...spot('details', null, 'venue')} data-spot-around className="flex items-center gap-1.5 max-w-full">
-      {personalNoPlace ? (
-        onEdit && (
+  // The place's name whole, on two lines if it needs them; what to do with it on the line of its address.
+  const heroPlace = dayView ? null : personalNoPlace ? (
+    onEdit && (
+      <button type="button" onClick={onEdit} className="relative self-start h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-sm cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']">
+        <Plus className="w-2.5 h-2.5" aria-hidden />
+        {t('Add a place')}
+      </button>
+    )
+  ) : (
+    <span {...spot('details', null, 'venue')} data-spot-around className="flex items-start gap-1.5 bw-label-md">
+      {hasValidLocation && <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden />}
+      <span className="min-w-0 [overflow-wrap:anywhere]">{venueShown}</span>
+    </span>
+  );
+  const editPlace = canEditOverview ? () => openEdit('venue') : hasValidLocation ? undefined : onEdit;
+  const heroPlaceDo = dayView || personalNoPlace ? null : (
+    <div className="flex flex-col items-start gap-2 empty:hidden">
+      <span className="max-w-full flex items-center gap-2 empty:hidden">
+        {venueAddress && <span {...spot('details', null, 'address')} data-spot-around className="min-w-0 bw-label-xs [overflow-wrap:anywhere]">{venueAddress}</span>}
+        {hasValidLocation && (
           <button
             type="button"
-            onClick={onEdit}
-            className="inline-flex items-center gap-1 text-left max-w-full cursor-pointer active:opacity-70 bw-label-md underline decoration-dotted decoration-1 underline-offset-[3px]"
+            onClick={handleOpenMaps}
+            aria-label={t('Open {place} in Maps', { place: fullLocationQuery })}
+            title={t('Open {place} in Maps', { place: fullLocationQuery })}
+            className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
           >
-            {t('Add a place')}
-          </button>
-        )
-      ) : (
-      <button
-        type="button"
-        onClick={hasValidLocation ? handleOpenMaps : canEditOverview ? () => openEdit('venue') : onEdit}
-        disabled={!hasValidLocation && !onEdit && !canEditOverview}
-        title={hasValidLocation ? t('Open {place} in Maps', { place: fullLocationQuery }) : t('Venue TBD')}
-        className={cn(
-          'group inline-flex items-center gap-1 text-left max-w-full',
-          hasValidLocation ? 'cursor-pointer active:opacity-70' : 'cursor-default opacity-75'
-        )}
-      >
-        {hasValidLocation && <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden />}
-        <span
-          className={cn(
-            'bw-label-md truncate',
-            hasValidLocation && 'underline decoration-dotted decoration-1 underline-offset-[3px]'
-          )}
-        >
-          {venueShown}
-        </span>
-        {hasValidLocation && (
-          <span className="inline-flex items-center gap-0.5 shrink-0 px-1.5 h-[18px] rounded-full border border-current/40 bw-label-xs opacity-85">
             {t('MAP')}
             <ArrowUpRight className="w-2.5 h-2.5" aria-hidden />
-          </span>
+          </button>
         )}
-      </button>
-      )}
-      {canEditOverview && (
-        <button
-          type="button"
-          onClick={() => openEdit('venue')}
-          aria-label={t('Edit venue')}
-          title={t('Edit venue')}
-          className="w-8 h-8 -my-2 shrink-0 rounded-full inline-flex items-center justify-center cursor-pointer active:opacity-70"
-        >
-          <span className="w-[22px] h-[22px] rounded-full inline-flex items-center justify-center" style={heroTintStyle}>
-            <Pencil className="w-3 h-3" aria-hidden />
-          </span>
-        </button>
-      )}
-      </div>
-      )}
-      {heroAddress}
-    </>
+        {editPlace && (
+          <button
+            type="button"
+            onClick={editPlace}
+            aria-label={t('Edit venue')}
+            title={t('Edit venue')}
+            className="relative shrink-0 w-7 h-7 inline-flex items-center justify-center cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
+          >
+            <Pencil className="w-4 h-4" aria-hidden />
+          </button>
+        )}
+      </span>
+      {heroSettingAsk}
+    </div>
   );
   const heroAside = (
     <>
@@ -3951,56 +3919,21 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   <BigDate date={hasHeroDate ? event.date : null} label={hasHeroDate ? formatEventDateFull(event.date) : t('Date TBD')} size={100} />
                   <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={[28, 24, 21]} maxLines={2} wholeWords expandable className="bw-display" />
                   <div className={cn('-mt-1', FACTS)}>{heroChips}</div>
-                  {personalNoPlace ? heroVenue : (
-                    <div className="flex flex-col gap-1.5">
-                      {/* The place's name whole, on two lines if it needs them; what to do with it on the line of its address. */}
-                      <span {...spot('details', null, 'venue')} data-spot-around className="flex items-start gap-1.5 bw-label-md">
-                        {hasValidLocation && <MapPin className="w-3.5 h-3.5 shrink-0" aria-hidden />}
-                        <span className="min-w-0 [overflow-wrap:anywhere]">{venueShown}</span>
-                      </span>
-                      <div className="flex items-end justify-between gap-3">
-                        <div className="flex-1 min-w-0 flex flex-col items-start gap-2">
-                          <span className="max-w-full flex items-center gap-2 empty:hidden">
-                            {venueAddress && <span {...spot('details', null, 'address')} data-spot-around className="min-w-0 bw-label-xs [overflow-wrap:anywhere]">{venueAddress}</span>}
-                            {hasValidLocation && (
-                              <button
-                                type="button"
-                                onClick={handleOpenMaps}
-                                aria-label={t('Open {place} in Maps', { place: fullLocationQuery })}
-                                title={t('Open {place} in Maps', { place: fullLocationQuery })}
-                                className="relative shrink-0 h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-xs cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
-                              >
-                                {t('MAP')}
-                                <ArrowUpRight className="w-2.5 h-2.5" aria-hidden />
-                              </button>
-                            )}
-                            {(canEditOverview || (!hasValidLocation && onEdit)) && (
-                              <button
-                                type="button"
-                                onClick={canEditOverview ? () => openEdit('venue') : onEdit}
-                                aria-label={t('Edit venue')}
-                                title={t('Edit venue')}
-                                className="relative shrink-0 w-7 h-7 inline-flex items-center justify-center cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']"
-                              >
-                                <Pencil className="w-4 h-4" aria-hidden />
-                              </button>
-                            )}
-                          </span>
-                          {heroSettingAsk}
-                        </div>
-                        <div className="shrink-0">{heroAside}</div>
-                      </div>
+                  <div className="flex flex-col gap-1.5">
+                    {heroPlace}
+                    <div className="flex items-end justify-between gap-3">
+                      <div className="flex-1 min-w-0">{heroPlaceDo}</div>
+                      <div className="shrink-0">{heroAside}</div>
                     </div>
-                  )}
+                  </div>
                 </>
               ) : (
                 <>
               {/* Chips + title | dot-matrix date */}
               <div className="flex items-start justify-between gap-3">
                 <div className="flex-1 min-w-0 flex flex-col gap-2">
-                  <div className={strongGig ? FACTS : 'flex items-center gap-1 flex-wrap'}>
+                  <div className={FACTS}>
                     {heroChips}
-                    {heroSettingAsk}
                   </div>
 
                   <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongGig ? [28, 24, 21] : FIT.stage} maxLines={3} wholeWords expandable className={strongGig ? 'bw-display' : 'bw-display-lg'} />
@@ -4027,13 +3960,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               {/* Venue + date·time | weather */}
               <div className="flex items-end justify-between gap-3">
                 <div className="flex-1 min-w-0 flex flex-col items-start gap-1">
-                  {heroVenue}
+                  {heroPlace}
+                  {heroPlaceDo}
                   <HeroWhen
                     {...spot('details', null, 'date')}
                     // A rehearsal has no time tiles: its hours are changed here.
                     onEdit={isRehearsal ? editTimes : undefined}
                     // Only to read: no pill around it.
-                    style={strongGig ? { padding: 0 } : heroTintStyle}
+                    style={isRehearsal && editTimes ? heroTintStyle : { padding: 0 }}
                   >
                     <span className="whitespace-nowrap">{heroDatePart}</span>
                     {/* On the day the card right under it has the times. */}
