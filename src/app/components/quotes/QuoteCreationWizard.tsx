@@ -5322,6 +5322,7 @@ const QuoteWizardForm: React.FC<
           <div ref={titleBar.row} className={cn('flex items-center gap-3 min-h-11', titleBar.below && 'flex-wrap justify-between')}>
             <NavBackButton
               pane
+              size="sm"
               onClick={requestClose}
             />
             <h1 data-testid="quote-wizard-title" className={cn('min-w-0 bw-h2', titleBar.below ? 'order-last basis-full' : 'flex-1 truncate')}>

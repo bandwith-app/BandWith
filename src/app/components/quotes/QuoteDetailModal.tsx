@@ -408,13 +408,14 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         <div ref={topBarRef} className="bw-quote-top sticky top-0 z-20 shrink-0 w-full bg-accent-quote text-accent-quote-foreground" data-testid="quote-top-bar">
           <div className="max-w-[640px] mx-auto w-full px-4 pb-2" style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}>
             <div className="flex items-center justify-between gap-2 min-h-11 empty:hidden">
-              <NavBackButton pane variant="event" onClick={onClose} />
+              <NavBackButton pane variant="event" size="sm" onClick={onClose} />
               {/* The name once the page's own has gone under the bar, as on the gig. */}
               {headGone && <span aria-hidden className="flex-1 min-w-0 truncate bw-h3" data-testid="quote-bar-title">{displayTitle}</span>}
               <HeaderAction
                 pane
                 label={t('More')}
                 variant="event"
+                size="sm"
                 icon={<MoreHorizontal />}
                 aria-haspopup="menu"
                 aria-expanded={!!menuAnchor}
