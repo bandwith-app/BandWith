@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect, closeUrgentPopup, type App } from '../fixtures';
-import { openHub } from '../support/hub';
+import { hubRow, openHub } from '../support/hub';
 import { escapeRe, openEvent, SEED } from '../support/flows';
 import { settle } from '../support/settle';
 import { pressItself, tabScreenUp, type TabName } from '../support/tabs';
@@ -17,7 +17,7 @@ import { openLiveSteps, saveSongSection } from '../support/songs';
 async function openLive(app: App, title: string) {
   // The hub's Repertoire row ("Repertoire: 17 songs…"), not Home's quick action behind it.
   await openHub(app);
-  await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Repertoire'))}:`) }).first().click();
+  await hubRow(app, 'Repertoire').click();
   await app.settle();
   return openLiveSteps(app, title);
 }

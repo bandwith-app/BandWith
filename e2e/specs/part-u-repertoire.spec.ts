@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openHub } from '../support/hub';
+import { hubRow, openHub } from '../support/hub';
 import { isWide } from '../support/flows';
 
 /**
@@ -12,7 +12,7 @@ import { isWide } from '../support/flows';
 
 const openRepertoire = async (app: App) => {
   await openHub(app);
-  await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).filter({ visible: true }).first().click();
+  await hubRow(app, 'Repertoire').click();
   await app.settle();
 };
 
