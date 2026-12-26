@@ -41,7 +41,7 @@ describe('a digital score added from the song page', () => {
     const song = { id: 'song-1', band_id: 'band-1', title: 'Harbor Lights', status: 'ready', lyrics: 'Harbor lights' } as unknown as Song;
     const nothing = () => {};
     render(<SongPage song={song} isAdmin pane={false} onClose={nothing} onPlay={nothing} onOpenChart={nothing} onEdit={nothing} onSuggestChange={nothing} onSetStatus={nothing} onDelete={nothing} onOpenExternal={nothing} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Open the menu: play, edit, and more' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show the menu' }));
     fireEvent.click(screen.getByRole('button', { name: 'Options' }));
     fireEvent.click(await screen.findByRole('button', { name: /^Files/ }));
     const files = await screen.findByRole('dialog', { name: 'Files' });

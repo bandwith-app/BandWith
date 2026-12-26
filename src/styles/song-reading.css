@@ -133,6 +133,28 @@
 .bw-song-reading [data-song-body][data-dock] {
   padding-bottom: calc(var(--song-clear) + 24px);
 }
+/* The two buttons while the menus are away (reading/ReadingButtons.tsx): 16 px from the edges. */
+.bw-song-reading [data-reading-buttons] {
+  bottom: calc(var(--song-clear) + 8px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bw-song-reading [data-reading-buttons] {
+    animation: bw-song-buttons var(--duration-normal) var(--ease-out);
+  }
+}
+@keyframes bw-song-buttons {
+  from {
+    opacity: 0;
+  }
+}
+/* The line being sung stays above them (FollowArea reads it). */
+.bw-song-reading [data-song-body][data-dock] {
+  scroll-padding-bottom: calc(var(--song-clear) + 124px);
+}
+/* The song's end goes up past them. A page that is all in sight and clear of them has nothing to scroll. */
+.bw-song-reading [data-song-body][data-clear] > [data-slide] {
+  padding-bottom: 104px;
+}
 /* The part being played: its name in ink, not in the accent, which can't be read on the light page. */
 .bw-song-reading [data-follow-on] :is([data-chart-section], [data-structure-section])[data-follow-now] > h3 {
   color: var(--fg);

@@ -215,7 +215,7 @@
     overflow: visible;
   }
 
-  /* ── A song's page: its name has the whole line, how to open the menu goes under it ── */
+  /* ── A song's page: its name has the whole line; how to open the menu, in the corner, on two lines if it needs them ── */
   .bw-large-text [data-song-head] > div {
     height: auto !important;
     min-height: max(60px, calc(var(--head-h, 0px) - var(--safe-top)));
@@ -244,20 +244,14 @@
   .bw-large-text [data-song-facts] {
     max-height: none;
   }
-  .bw-large-text [data-song-head] > div:has(> [data-way-in="words"]) {
-    flex-wrap: wrap;
-  }
-  .bw-large-text [data-song-head] > div:has(> [data-way-in="words"]) > :first-child {
-    flex-basis: 100%;
-  }
   .bw-large-text [data-way-in="words"] {
     height: auto;
-    min-height: 44px;
-    max-width: 100%;
+    min-height: 48px;
     padding-block: 6px;
   }
   .bw-large-text [data-way-in="words"] > span {
-    max-width: none;
+    white-space: normal;
+    text-align: end;
   }
 
   /* ── A title with a word too long for its line (src/lib/wholeWords.ts): smaller, the word whole ── */

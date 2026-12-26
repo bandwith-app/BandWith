@@ -155,7 +155,7 @@ describe('the flag', () => {
 });
 
 describe('the song opens on the music', () => {
-  it('menus away: only the title, the way in, the notes and the song; nothing floats over the words', () => {
+  it('menus away: only the title, the notes, the song and its two buttons', () => {
     known();
     render(<SongPage {...props()} />);
     expect(away()).toBe(true);
@@ -167,9 +167,8 @@ describe('the song opens on the music', () => {
     expect(within(page()).getByRole('heading', { level: 1 }).textContent).toContain('Harbor Lights');
     expect(page().textContent).toContain('Capo 2 on acoustic.');
     expect(page().textContent).toContain('Breathe before the bridge, all of it');
-    // The one button outside the song.
-    expect(within(page()).getByRole('button', { name: 'Open the menu: play, edit, and more' }).textContent).toBe('');
-    expect(within(page()).queryByRole('button', { name: 'Play' })).toBeNull();
+    expect(within(page()).getByRole('button', { name: 'Show the menu' }).textContent).toBe('');
+    expect(within(page()).getAllByRole('button', { name: 'Play' })).toHaveLength(1);
   });
 
   it('a tap on the page brings the menus, another puts them away, a tap on a button does neither', () => {
@@ -205,7 +204,8 @@ describe('the song opens on the music', () => {
     render(<SongPage {...props()} />);
     expect(away()).toBe(true);
     for (const time of [1, 2]) {
-      const words = within(page()).getByRole('button', { name: 'Tap for play and edit' });
+      const words = within(page()).getByRole('button', { name: 'Show the menu' });
+      expect(words.textContent).toBe('Show the menu');
       expect(words.getAttribute('aria-expanded'), `time ${time}`).toBe('false');
       tap(words);
       expect(away()).toBe(false);
@@ -214,7 +214,7 @@ describe('the song opens on the music', () => {
       tap(within(music()).getByRole('tabpanel'));
       expect(away()).toBe(true);
     }
-    expect(within(page()).getByRole('button', { name: 'Open the menu: play, edit, and more' }).textContent).toBe('');
+    expect(within(page()).getByRole('button', { name: 'Show the menu' }).textContent).toBe('');
   });
 
   it('the pencil opens the editor on what is being read; closed with changes, the page says a draft waits and goes back to it', async () => {
@@ -244,9 +244,9 @@ describe('the song opens on the music', () => {
     await waitFor(() => expect(within(page()).queryByText('Draft kept')).toBeNull());
   });
 
-  it('a member’s way in never promises editing', () => {
+  it('a member’s way in is the same, and there is nothing to edit behind it', () => {
     render(<SongPage {...props({ isAdmin: false })} />);
-    tap(within(page()).getByRole('button', { name: 'Tap for play and more' }));
+    tap(within(page()).getByRole('button', { name: 'Show the menu' }));
     expect(within(page()).queryByRole('button', { name: 'Edit song' })).toBeNull();
   });
 
@@ -259,7 +259,7 @@ describe('the song opens on the music', () => {
     tap(within(music()).getByRole('tabpanel'));
     expect(away()).toBe(true);
     // A screen reader's click.
-    fireEvent.click(within(page()).getByRole('button', { name: /^Open the menu/ }), { detail: 0 });
+    fireEvent.click(within(page()).getByRole('button', { name: 'Show the menu' }), { detail: 0 });
     expect(away()).toBe(false);
     await waitFor(() => expect(document.activeElement?.getAttribute('aria-label')).toBe('Back'));
   });
