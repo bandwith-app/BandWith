@@ -55,7 +55,7 @@ const SPOTS: Record<Exclude<SpotKind, 'readiness'>, Row[]> = {
   ],
   answer: [
     {
-      name: 'an invitation', says: /can.t make it|not free/i, notice: (i) => ({ type: 'event_invite', data: { event_id: i.jazz } }),
+      name: 'an invitation', says: /i can.t/i, notice: (i) => ({ type: 'event_invite', data: { event_id: i.jazz } }),
       act: async (app, spot) => {
         // From the Inbox it is answered on the invitation's own page: Going, then Send.
         await spot.getByRole('button', { name: /^(accept|going)/i }).first().click();
