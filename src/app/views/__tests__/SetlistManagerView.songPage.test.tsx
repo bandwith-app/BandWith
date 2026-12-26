@@ -19,6 +19,9 @@ vi.mock('@/app/nav/useNav', async (orig) => ({
   useNavOptional: () => (gig.key == null ? null : { top: { hub: { id: 'repertoire' }, detail: { id: 'event', key: gig.key } }, twoPane: { current: true } }),
 }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
+// Resume, as the app calls the page back.
+const music = vi.hoisted(() => ({ back: (_place: string) => {} }));
+vi.mock('@/lib/musicPlace', async (orig) => ({ ...(await orig<object>()), useMusicBack: (f: (place: string) => void) => { music.back = f; } }));
 vi.mock('@/lib/haptics', () => ({ haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn(), light: vi.fn() } }));
 vi.mock('@/lib/services/personalLayer', async (orig) => ({ ...(await orig<typeof import('@/lib/services/personalLayer')>()), usePersonalLayer: () => ({ notes: [], files: [] }) }));
 vi.mock('@/lib/services/practiceTiming', () => ({ loadPracticeTiming: vi.fn(async () => null) }));
@@ -53,7 +56,7 @@ globalThis.ResizeObserver = class {
 
 import { SetlistManagerView } from '../SetlistManagerView';
 import { openSongAt, takeSongTarget } from '@/lib/songEdit';
-import { __resetPracticeSession, practiceSession } from '@/lib/practiceSession';
+import { __resetPracticeSession, practiceSession, returnToPractice, startPractice } from '@/lib/practiceSession';
 import { currentLyricsDoc } from '@/lib/lyrics';
 
 vi.setConfig({ testTimeout: 20_000 });
@@ -179,6 +182,28 @@ describe('two columns, a gig opened over the page', () => {
     view.rerender(<SetlistManagerView onClose={() => {}} />);
     fireEvent.click(await row('Ferry Lights'));
     await waitFor(() => expect(screen.getAllByTestId('song-page').some((p) => p.getAttribute('aria-label') === 'Ferry Lights' && z(p) > 90)).toBe(true));
+  });
+
+  it('Resume brings back its song, then its setlist: the song is in front', async () => {
+    Element.prototype.getClientRects = () => [{}] as unknown as DOMRectList;
+    render(<SetlistManagerView onClose={() => {}} />);
+    await screen.findAllByTestId('rep-song-row');
+    act(() => {
+      music.back('setlist:sl-1');
+      startPractice(['s2', 's1', 's3'].map((id) => songs.find((s) => s.id === id)!), 1, { name: 'Rooftop set', setlistId: 'sl-1', page: true });
+      returnToPractice(practiceSession()!, () => {});
+    });
+    await page();
+    const set = await waitFor(() => {
+      const el = document.querySelector<HTMLElement>('[data-under-song]');
+      expect(el?.textContent).toContain('3 songs');
+      return el!;
+    });
+    // The setlist, arrived last, isn't lifted over its own song (its level is the class's).
+    expect(set.style.zIndex).toBe('');
+    fireEvent.click(within(await page()).getByRole('button', { name: 'Back', hidden: true }));
+    await waitFor(() => expect(document.querySelector('[data-under-song]')).toBeNull());
+    expect(document.querySelector('[data-repertoire-row]')).toBeTruthy();
   });
 
   it('its setlist tapped in the list comes back in front', async () => {

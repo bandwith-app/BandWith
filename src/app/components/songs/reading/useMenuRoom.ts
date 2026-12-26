@@ -41,3 +41,25 @@ export function useMenuRoom(root: React.RefObject<HTMLElement | null>, body: Rea
   }, [root, body, over, away]);
   return room;
 }
+
+/**
+ * The menu over the head is taller with a long name on a small phone. The head under it has the
+ * same height, so the first line is in sight and opening the menu still moves nothing.
+ */
+export function useHeadRoom(root: React.RefObject<HTMLElement | null>, over: boolean) {
+  React.useLayoutEffect(() => {
+    const r = root.current;
+    const head = over ? r?.querySelector<HTMLElement>('[data-menu="top"] > header') : null;
+    if (!r || !head) return;
+    const see = () => r.style.setProperty('--head-h', `${head.offsetHeight}px`);
+    see();
+    const drop = () => r.style.removeProperty('--head-h');
+    if (typeof ResizeObserver === 'undefined') return () => void drop();
+    const ro = new ResizeObserver(see);
+    ro.observe(head);
+    return () => {
+      ro.disconnect();
+      drop();
+    };
+  }, [root, over]);
+}

@@ -150,7 +150,7 @@ export const SongBandsSheet: React.FC<{
     r.state === 'left'
       ? null
       : r.state === 'accepted' || r.state === 'same'
-        ? { label: t('Open'), run: () => onOpenInBand(r.id, r.link!.source_song_id!) }
+        ? { label: t('Open the song'), run: () => onOpenInBand(r.id, r.link!.source_song_id!) }
         : { label: r.state === 'news' || r.state === 'waiting' ? t('See') : sendLabel(r), run: () => go(r.id) };
 
   const footer = !at ? null : state === 'news' ? (

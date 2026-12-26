@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installIdbStub } from './idbStub';
 
 // A band I left: what this device kept of it goes, and nothing else ever does.
@@ -19,21 +19,25 @@ const h = vi.hoisted(() => ({
   stays: null as string | null,
   packs: [] as string[],
   onRemove: null as null | ((ref: string) => void),
+  onPage: null as null | (() => void),
 }));
 vi.mock('../../supabase', () => {
   const error = { message: 'TypeError: Failed to fetch' };
   const chain = (table: string) => {
-    let [places, from, to] = [[] as string[], 0, 0];
+    let [places, after] = [[] as string[], ''];
     const answer = () => {
       h.asked++;
       if (table === 'songs') {
-        const rows = h.songs.filter((s) => places.includes(s.band_id));
-        return h.fails === 'songs' ? { data: null, error, count: null } : { data: rows.slice(from, Math.min(to + 1, from + 2)), error: null, count: rows.length + h.short };
+        // Two at a time, by id, as the server gives them.
+        const rows = h.songs.filter((s) => places.includes(s.band_id) && s.id > after).sort((a, b) => (a.id < b.id ? -1 : 1));
+        const page = h.fails === 'songs' ? { data: null, error, count: null } : { data: rows.slice(0, 2), error: null, count: rows.length + h.short };
+        h.onPage?.();
+        return page;
       }
       if (table === 'band_members') return h.fails === 'members' ? { data: null, error } : { data: h.members.map((band_id) => ({ band_id })), error: null };
       return h.fails === 'me' ? { data: null, error } : { data: h.me ? { id: 'aaaaaaaa-0000-4000-8000-000000000001' } : null, error: null };
     };
-    const c = { select: () => c, eq: () => c, not: () => c, order: () => c, in: (_: string, v: string[]) => ((places = v), c), range: (a: number, b: number) => (([from, to] = [a, b]), c), maybeSingle: async () => answer(), then: (r: (v: unknown) => void) => r(answer()) };
+    const c = { select: () => c, eq: () => c, not: () => c, order: () => c, in: (_: string, v: string[]) => ((places = v), c), gt: (_: string, v: string) => ((after = v), c), limit: () => c, maybeSingle: async () => answer(), then: (r: (v: unknown) => void) => r(answer()) };
     return c;
   };
   return { isDemoMode: false, supabase: { from: chain } };
@@ -45,6 +49,7 @@ vi.mock('../../regiaAudio', () => ({
   removeSavedAudio: async (ref: string) => ref !== h.stays && (h.onRemove?.(ref), h.audio.delete(ref), true),
   audioBandsNow: () => undefined,
   stopAudioOf: (bands: Iterable<string>) => (h.stopped.push(...bands), !h.coming),
+  audioEnds: async () => h.coming,
 }));
 vi.mock('../../livePackStore', () => ({ isPackKey: (k: string) => k.includes(':live_pack:'), dropPacksOf: async (_u: string, bands: string[]) => void h.packs.push(...bands) }));
 vi.mock('../../score/store', async () => {
@@ -58,12 +63,13 @@ vi.mock('../../score/store', async () => {
 
 const data = installIdbStub();
 import { getCacheKey, syncCachedRoles } from '../storage';
-import { noteAudioBand, savedAudioBands } from '../../savedAudioBands';
+import { changeReplacedAudio, noteAudioBand, replacedAudio, savedAudioBands } from '../../savedAudioBands';
+import { SAVED_AUDIO_CHANGED } from '../../savedAudioEvent';
 import { holdKeepAwake } from '../../keepAwake';
 import { bandsMissing, clearLeftBands, noteLent } from '../leftBands';
 
 const key = (scope: string, what: string) => getCacheKey(ME, scope, what);
-const kept = () => [...data.keys()].filter((k) => k.startsWith(`bw:${ME}:`) && !/:(cache_roles|saved_audio_bands|left_bands|replaced_audio|my_space)$/.test(k)).sort();
+const kept = () => [...data.keys()].filter((k) => k.startsWith(`bw:${ME}:`) && !/:(cache_roles|saved_audio_bands|left_bands|replaced_audio|audio_bands_noted|my_space)$/.test(k)).sort();
 const ref = (band: string, name: string) => `sb://song-files/${band}/audio/${name}.mp3`;
 const song = (band: string, name: string, audio_url: string | null = ref(band, name)) => ({ id: name, band_id: band, title: name, audio_url });
 const has = (band_id: string, audio_url: string) => ({ id: `${band_id}-${audio_url}`, band_id, audio_url });
@@ -74,11 +80,19 @@ const read = async (bands: string[], roles: Record<string, string> = Object.from
   return clearLeftBands(ME, missing);
 };
 
+/** A moment after what was in the way has ended. */
+const quiet = () => vi.advanceTimersByTimeAsync(5000);
+afterEach(async () => {
+  Object.assign(h, { who: null, coming: false });
+  await quiet(); // nothing is left waiting for the next one
+  vi.useRealTimers();
+});
 beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true, advanceTimeDelta: 5 });
   data.clear();
   localStorage.clear();
   localStorage.setItem('bw-device-account', ME);
-  Object.assign(h, { who: ME, members: [VELVET, OWLS], me: true, fails: null, space: SPACE, asked: 0, stays: null, packs: [], short: 0, coming: false, stopped: [], onRemove: null, songs: [has(VELVET, ref(VELVET, 'one')), has(OWLS, ref(OWLS, 'two')), has(SPACE, ref(SPACE, 'mine'))], audio: new Set([ref(VELVET, 'one'), ref(OWLS, 'two'), ref(SPACE, 'mine')]) });
+  Object.assign(h, { who: ME, members: [VELVET, OWLS], me: true, fails: null, space: SPACE, asked: 0, stays: null, packs: [], short: 0, coming: false, stopped: [], onRemove: null, onPage: null, songs: [has(VELVET, ref(VELVET, 'one')), has(OWLS, ref(OWLS, 'two')), has(SPACE, ref(SPACE, 'mine'))], audio: new Set([ref(VELVET, 'one'), ref(OWLS, 'two'), ref(SPACE, 'mine')]) });
   data.set(key('global', 'cache_roles'), { [VELVET]: 'member', [OWLS]: 'member' });
   data.set(key('global', 'my_space'), SPACE);
   data.set(key(VELVET, 'repertoire'), { songs: [song(VELVET, 'one')], setlists: [], savedAt: 1 });
@@ -188,6 +202,75 @@ describe('a band I am no longer in', () => {
     expect(await read([OWLS])).toEqual([VELVET]);
     expect(h.audio.size).toBe(2);
   });
+  it('put off, it is done when that ends, without my bands being read again', async () => {
+    h.members = [OWLS];
+    const release = holdKeepAwake();
+    await read([OWLS]);
+    await quiet();
+    expect(h.audio.has(ref(VELVET, 'one'))).toBe(true);
+    h.coming = true;
+    release();
+    await quiet();
+    expect(h.audio.has(ref(VELVET, 'one'))).toBe(true);
+    h.coming = false;
+    await quiet();
+    expect([h.audio.has(ref(VELVET, 'one')), data.has(key(VELVET, 'repertoire')), data.has(key('global', 'left_bands'))]).toEqual([false, false, false]);
+    // From one song to the next in Live there is a moment with nobody holding: not then.
+    data.set(key('global', 'left_bands'), [VELVET]);
+    const [first, second] = [holdKeepAwake(), () => holdKeepAwake()];
+    await clearLeftBands(ME, []);
+    first();
+    await vi.advanceTimersByTimeAsync(300);
+    const live = second();
+    await quiet();
+    expect(data.has(key('global', 'left_bands'))).toBe(true);
+    live();
+    await quiet();
+    expect(data.has(key('global', 'left_bands'))).toBe(false);
+  });
+  it('a band that waits is not forgotten by a clean-up for something else, and goes with it', async () => {
+    h.members = [OWLS];
+    const release = holdKeepAwake();
+    await read([OWLS]);
+    h.members = []; // the server doesn't answer for me yet
+    h.me = false;
+    release();
+    await clearLeftBands(ME, []);
+    expect(data.get(key('global', 'left_bands'))).toEqual([VELVET]);
+    Object.assign(h, { me: true, members: [OWLS] });
+    expect(await clearLeftBands(ME, [])).toEqual([VELVET]);
+    expect([h.audio.has(ref(VELVET, 'one')), data.has(key('global', 'left_bands'))]).toEqual([false, false]);
+  });
+  it('a song deleted while the songs are read, page by page, hides nobody else’s link', async () => {
+    const link = 'https://example.com/z.mp3';
+    h.audio.add(link);
+    data.set(key(VELVET, 'repertoire'), { songs: [song(VELVET, 's', link)], setlists: [], savedAt: 1 });
+    h.songs = [has(OWLS, 'https://example.com/a.mp3'), has(OWLS, 'https://example.com/b.mp3'), has(OWLS, link), has(OWLS, 'https://example.com/zz.mp3')];
+    h.onPage = () => {
+      h.onPage = null;
+      h.songs.shift();
+    };
+    h.members = [OWLS];
+    await read([OWLS]);
+    expect(h.audio.has(link)).toBe(true);
+  });
+  it('a link I added with no signal and not sent yet, or turned down, is one I use', async () => {
+    const [waits, refused, only] = ['waits', 'refused', 'only'].map((n) => `https://example.com/${n}.mp3`);
+    for (const r of [waits, refused, only]) h.audio.add(r);
+    data.set(key(VELVET, 'repertoire'), { songs: [song(VELVET, 'a', waits), song(VELVET, 'b', refused), song(VELVET, 'c', only)], setlists: [], savedAt: 1 });
+    data.set(`bw:offline_queue:${ME}`, [{ id: 'm', type: 'edit_song', payload: { songId: 'x', draft: { audio: waits } } }]);
+    localStorage.setItem(`bw:live_refused:actions:${ME}`, JSON.stringify([{ mutation: { payload: { row: { audio_url: refused } } } }]));
+    h.members = [OWLS];
+    await read([OWLS]);
+    expect([waits, refused, only].map((r) => h.audio.has(r))).toEqual([true, true, false]);
+  });
+  it('saved by an app before this one, then a change of role took the copies: it still goes with the band', async () => {
+    await read([VELVET, OWLS], { [VELVET]: 'member', [OWLS]: 'admin' });
+    expect(data.has(key(VELVET, 'repertoire'))).toBe(false);
+    h.members = [OWLS];
+    await read([OWLS], { [OWLS]: 'admin' });
+    expect([h.audio.has(ref(VELVET, 'one')), h.audio.has(ref(OWLS, 'two'))]).toEqual([false, true]);
+  });
   it('someone else signs in half way through: it stops there', async () => {
     h.audio.add(ref(VELVET, 'more'));
     await noteAudioBand(ME, ref(VELVET, 'more'), VELVET);
@@ -201,6 +284,7 @@ describe('a band I am no longer in', () => {
     data.set(key('global', 'events_fallback_{}'), [gone, stays]);
     data.set(key('global', 'event_detail_e1'), gone);
     data.set(key('global', 'event_detail_e2'), stays);
+    data.set(key('all', 'events_{}'), [gone, stays]);
     data.set(key('global', 'dashboard_data_fallback'), { bandId: VELVET, upcomingEvents: [gone] });
     data.set(key('global', 'event_members_map'), { e1: [{ name: 'Jonah', fee: 200 }], e2: [{ name: 'Priya' }] });
     data.set(key('global', 'kept:sub-gigs'), { v: { bands: [{ band_name: 'Velvet Static' }], gigs: [] }, at: 1 });
@@ -214,6 +298,7 @@ describe('a band I am no longer in', () => {
     expect(at('events_fallback_{}')).toEqual([stays]);
     expect([at('event_detail_e1'), at('dashboard_data_fallback'), at('kept:chat:c1')]).toEqual([undefined, undefined, undefined]);
     expect(at('event_detail_e2')).toEqual(stays);
+    expect(data.get(key('all', 'events_{}'))).toEqual([stays]);
     expect(at('event_members_map')).toEqual({ e2: [{ name: 'Priya' }] });
     expect(at('kept:sub-gigs')).toBeTruthy();
     expect(at('kept:notifications')).toEqual({ v: [{ id: 'n', band_id: OWLS }], at: 1 });
@@ -273,18 +358,80 @@ describe('a band I am no longer in', () => {
 });
 
 describe('a recording lent to a song of mine', () => {
-  const link = (audio_url: string | null, over: object = {}) => ({ id: 'l', band_id: VELVET, song_id: 'mine', member: true, files: { audio_url }, ...over }) as never;
+  const link = (audio_url: string | null, over: object = {}) => ({ id: 'l', band_id: VELVET, song_id: 'mine', source_song_id: 'theirs', member: true, files: { audio_url }, ...over }) as never;
+  const other = (audio_url: string | null) => link(audio_url, { id: 'l2', song_id: 'mine2', source_song_id: 'theirs2' });
   const [was, is] = [ref(VELVET, 'was'), ref(VELVET, 'is')];
   beforeEach(() => void h.audio.add(was));
   const again = async (before: never[], now: never[]) => {
     const some = await noteLent(ME, before, now);
+    data.set(key(SPACE, 'song_links'), now); // as keepLinks does
     if (some) await clearLeftBands(ME, []);
     return some;
   };
-  it('replaced by the band: the old file goes, once', async () => {
+  it('replaced by the band: the old file stays until the new one is here, then goes by itself', async () => {
     expect(await again([link(was)], [link(is)])).toBe(true);
-    expect(h.audio.has(was)).toBe(false);
+    expect(h.audio.has(was)).toBe(true);
+    await read([VELVET, OWLS]);
+    expect(h.audio.has(was)).toBe(true);
+    h.audio.add(is);
+    window.dispatchEvent(new Event(SAVED_AUDIO_CHANGED));
+    await quiet();
+    expect([h.audio.has(was), h.audio.has(is)]).toEqual([false, true]);
+    expect(await replacedAudio(ME)).toEqual({});
     expect(await again([link(is)], [link(is)])).toBe(false);
+  });
+  it('replaced twice: the one here stands in for the last; back to the first, it is simply the recording', async () => {
+    const third = ref(VELVET, 'third');
+    await again([link(was)], [link(is)]);
+    await again([link(is)], [link(third)]);
+    expect(await replacedAudio(ME)).toEqual({ l: { songs: ['mine', 'theirs'], was: [was], is: third } }); // `is` was never here, and nothing asks for it
+    await again([link(third)], [link(was)]);
+    expect(await replacedAudio(ME)).toEqual({});
+    expect(h.audio.has(was)).toBe(true);
+  });
+  it('a recording moved from one song to another: each song keeps its own, whatever the order they are read in', async () => {
+    const third = ref(VELVET, 'third');
+    await again([link(was), other(is)], [link(is), other(third)]);
+    const own = { l: { songs: ['mine', 'theirs'], was: [was], is }, l2: { songs: ['mine2', 'theirs2'], was: [is], is: third } };
+    expect(await replacedAudio(ME)).toEqual(own);
+    await changeReplacedAudio(ME, (all) => Object.keys(all).forEach((k) => delete all[k]));
+    await again([link(was), other(is)], [link(is), other(is)]);
+    await again([link(is), other(is)], [link(is), other(third)]);
+    expect(await replacedAudio(ME)).toEqual(own);
+  });
+  it('one link on two songs, replaced on one: nothing is chained past it, and it stays for the other', async () => {
+    const [one, two] = [ref(VELVET, 'one-more'), 'https://drive.example.com/rehearsal'];
+    await again([link(one), other(two)], [link(two), other(two)]);
+    await again([link(two), other(two)], [link(is), other(two)]);
+    expect((await replacedAudio(ME)).l).toMatchObject({ was: [two], is });
+    h.audio.add(two).add(is);
+    h.songs.push(has(VELVET, two));
+    await clearLeftBands(ME, []);
+    expect(h.audio.has(two)).toBe(true);
+  });
+  it('the new one here, the old one gone: known for as long as a gig pack still asks for the old one', async () => {
+    const pack = key(VELVET, 'live_pack:e1');
+    data.set(pack, { songs: [{ id: 'r', songId: 'theirs', audio: was }] });
+    await again([link(was)], [link(is)]);
+    h.audio.add(is);
+    await clearLeftBands(ME, []);
+    expect(h.audio.has(was)).toBe(false);
+    expect(await replacedAudio(ME)).toEqual({ l: { songs: ['mine', 'theirs'], was: [was], is } });
+    data.set(pack, { songs: [{ id: 'r', songId: 'theirs', audio: is }] });
+    await clearLeftBands(ME, []);
+    expect(await replacedAudio(ME)).toEqual({});
+  });
+  it('replaced, and then I delete my song: nothing kept here plays it any more, it goes', async () => {
+    await again([link(was)], [link(is)]);
+    data.set(key(SPACE, 'song_links'), []);
+    await read([VELVET, OWLS]);
+    expect(h.audio.has(was)).toBe(false);
+  });
+  it('replaced, and then I am out of the band: it goes with the band, new one here or not', async () => {
+    await again([link(was)], [link(is)]);
+    h.members = [OWLS];
+    await read([OWLS]);
+    expect(h.audio.has(was)).toBe(false);
   });
   it.each([
     ['my copy was deleted', [] as never[]],
@@ -299,6 +446,7 @@ describe('a recording lent to a song of mine', () => {
     expect(h.audio.has(was)).toBe(false);
   });
   it('still played somewhere of mine, or by a band in Live now: it stays', async () => {
+    h.audio.add(is);
     h.songs.push(has(OWLS, was));
     await again([link(was)], [link(is)]);
     expect(h.audio.has(was)).toBe(true);
@@ -307,7 +455,7 @@ describe('a recording lent to a song of mine', () => {
     await again([link(was)], [link(is)]);
     expect(h.audio.has(was)).toBe(true);
     release();
-    await read([VELVET, OWLS]); // the next time my bands are read
+    await quiet();
     expect(h.audio.has(was)).toBe(false);
   });
 });

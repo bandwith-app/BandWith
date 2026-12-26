@@ -76,6 +76,43 @@ describe('the room under the count-in strip', () => {
   });
 });
 
+// A phone on its side: rows of buttons above the song left one line on screen, the rest of the column below.
+describe('what can be read while the band is counted in', () => {
+  const rectOf = Element.prototype.getBoundingClientRect;
+  afterEach(() => void (Element.prototype.getBoundingClientRect = rectOf));
+  /** A scrolling column 0–390 with the song's lines (60 px each) from `from`. */
+  const lay = (from: number) => {
+    const { container } = render(
+      <div data-testid="col" style={{ overflowY: 'auto' }}>
+        <CountInRoomArea songId="a" running={false} light accent="#fff">
+          {['First', 'Second', 'Third', 'Fourth'].map((w, i) => <p key={w} data-line={`0:${i}`}>{w}</p>)}
+        </CountInRoomArea>
+      </div>,
+    );
+    const col = container.querySelector<HTMLElement>('[data-testid="col"]')!;
+    Object.defineProperty(col, 'clientHeight', { value: 390 });
+    Object.defineProperty(col, 'scrollHeight', { value: 2000 });
+    const lines = Array.from(container.querySelectorAll('[data-line]'));
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      if (this === col) return new DOMRect(0, 0, 400, 390);
+      const i = lines.indexOf(this);
+      return i < 0 ? new DOMRect(0, from - col.scrollTop, 400, 1000) : new DOMRect(0, from + i * 60 - col.scrollTop, 400, 55);
+    };
+    up();
+    return col.scrollTop;
+  };
+
+  it('only the first line fits: the song comes up, two more lines are read under it', () => {
+    const by = lay(294);
+    expect(294 - by, 'the first line is clear of the strip').toBeGreaterThanOrEqual(112);
+    expect(294 + 2 * 60 + 55 - by, 'the third line is whole').toBeLessThanOrEqual(390);
+  });
+
+  it('they fit already: nothing moves', () => {
+    expect(lay(200)).toBe(0);
+  });
+});
+
 describe('rows the strip would show cut in half', () => {
   const at = (top: number, bottom: number, inner = '', tag = 'div', id = '') => `<${tag} id="${id}" data-at="${top},${bottom}">${inner}</${tag}>`;
   const lay = (html: string) => {

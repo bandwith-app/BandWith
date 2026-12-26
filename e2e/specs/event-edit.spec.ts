@@ -240,7 +240,7 @@ test.describe('admin edits a gig from its overview', () => {
     await app.check('to-dos, none yet');
     await todos.getByRole('button', { name: /Wedding day checklist/i }).click();
     await expect(todoRow(app, 'Contract signed')).toBeVisible();
-    await expect(eventDetail(app).getByText(app.t('{done} of {total} done', { done: 0, total: 6 }), { exact: false }).first()).toBeVisible();
+    await expect(eventDetail(app).getByText(app.t('{done} of {total} done', { done: 0, total: 6 }), { exact: false }).filter({ visible: true }).first()).toBeVisible();
     await addTodo(app, 'Print the setlist');
     await expect(todoRow(app, 'Print the setlist')).toBeVisible();
   });
@@ -283,7 +283,7 @@ test.describe('admin edits a rehearsal from its overview', () => {
   });
 
   test('roster: you can untick yourself, but not everyone', async ({ app }) => {
-    const sheet = await openEditor(app, sectionEdit(app, 'ATTENDANCE'), 'Band roster');
+    const sheet = await openLineupEditor(app, 'ATTENDANCE', 'Band roster');
     for (const name of [SEED.me, ...SEED.members]) await sheet.getByRole('checkbox', { name, exact: true }).click();
     // A rehearsal for nobody isn't one.
     await expect(sheet.getByRole('button', { name: app.t('Save'), exact: true })).toBeDisabled();

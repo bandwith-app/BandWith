@@ -59,6 +59,12 @@
 .bw-song-reading [data-song-dock] {
   bottom: var(--song-clear);
 }
+/* Only the music scrolls: a line brought into view (a notification, the keyboard) never pushes the title off the top. */
+@supports (overflow: clip) {
+  .bw-song-reading {
+    overflow: clip;
+  }
+}
 /* From a setlist: the page follows the finger, and the other song's name comes in (useSwipe.ts). */
 .bw-song-reading {
   --dx: 0px;
@@ -70,7 +76,7 @@
 }
 .bw-song-reading[data-side] :is([data-slide], [data-song-head]) {
   transform: translateX(var(--dx));
-  opacity: calc(1 - var(--dim) * 0.88);
+  opacity: calc(1 - var(--dim));
 }
 .bw-song-reading[data-dragging] {
   user-select: none;

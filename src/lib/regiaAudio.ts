@@ -32,7 +32,7 @@ import { transferHttpStatus } from './fileTransferError';
 import { playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
 import { SAVED_AUDIO_CHANGED } from './savedAudioEvent';
 import { sessionUserId } from './sessionUser';
-import { folderOf, noteSavedAudio } from './savedAudioBands';
+import { folderOf, noteSavedAudio, replacedAudio } from './savedAudioBands';
 
 /** Older builds' folder (one for everybody, no owner): moved to its account at the first launch (#296 round 6). */
 const DIR = 'regia-audio';
@@ -270,6 +270,15 @@ export function stopAudioOf(bands: Iterable<string>): boolean {
   }
   return inflight.size === 0;
 }
+/** When what is coming down now has ended, well or not. False: nothing was. */
+export async function audioEnds(): Promise<boolean> {
+  const runs = [...inflight.values()].map((r) => r.promise.catch(() => undefined));
+  await Promise.all(runs);
+  return runs.length > 0;
+}
+
+/** The last download started for each file: one stopped before it that ends later leaves the file alone, it is this one's. */
+const newest = new Map<string, symbol>();
 
 /** Downloads running now, by song file reference (one per song, whoever asked). */
 const inflight = new Map<string, { promise: Promise<DownloadResult>; listeners: Set<(fraction: number | null) => void>; bands: Set<string>; stop: AbortController }>();
@@ -717,6 +726,10 @@ async function downloadOnce(ref: string, onProgress: (fraction: number | null) =
   if (!url) return { ok: false, reason: isOnline() || !ref.startsWith('sb://') ? 'link' : 'offline' };
   try {
     const key = await audioKey(ref);
+    const file = webKey(owner, key);
+    const run = Symbol(file);
+    newest.set(file, run);
+    const mine = () => newest.get(file) === run;
     if (Capacitor.isNativePlatform()) {
       const { Filesystem } = await fs();
       const { FileTransfer } = await import('@capacitor/file-transfer');
@@ -739,6 +752,7 @@ async function downloadOnce(ref: string, onProgress: (fraction: number | null) =
         void listener.remove();
       }
       if (await gone()) {
+        if (!mine()) return { ok: false, reason: 'failed' };
         // Signed out while it came down: not kept. The delete is checked; one that failed
         // stays marked for the next launch (#296 round 4).
         await Filesystem.deleteFile(loc).catch(() => undefined);
@@ -783,7 +797,7 @@ async function downloadOnce(ref: string, onProgress: (fraction: number | null) =
     await idb('readwrite', (s) => s.put({ type, data, owner } satisfies StoredAudio, webKey(owner, key)));
     if (await gone()) {
       // Signed out while it was being written (another tab): taken back out.
-      await idb('readwrite', (s) => s.delete(webKey(owner, key))).catch(() => addPending(owner));
+      if (mine()) await idb('readwrite', (s) => s.delete(webKey(owner, key))).catch(() => addPending(owner));
       return { ok: false, reason: 'failed' };
     }
     return { ok: true };
@@ -815,8 +829,35 @@ async function readBody(res: Response, onProgress?: (fraction: number | null) =>
   return out.buffer;
 }
 
-/** The copy on this device, as a URL a player can use; null when the song isn't saved here. Never the network. */
-export async function savedAudioUrl(ref: string): Promise<string | null> {
+/**
+ * The copy on this device, as a URL a player can use; null when the song isn't saved here. Never the network.
+ * Offline, or when its link gave nothing (`noAnswer`): with a recording its band replaced, the one of the two
+ * that is here. Only for the song asking (`songId`, of the songs table): two songs can share a link.
+ */
+export async function savedAudioUrl(ref: string, songId: string | null | undefined, noAnswer = false): Promise<string | null> {
+  return (await copyUrl(ref)) ?? (isOnline() && !noAnswer ? null : standInUrl(ref, songId));
+}
+
+/** The same song's recording after this one, or else the last before it, of those here. */
+async function standInUrl(ref: string, songId: string | null | undefined): Promise<string | null> {
+  try {
+    const owner = songId ? await readOwner() : null;
+    if (!owner) return null;
+    for (const { songs, was, is } of Object.values(await replacedAudio(owner))) {
+      const all = [is, ...was];
+      if (!songs.includes(songId!) || !all.includes(ref)) continue;
+      for (const other of all.filter((r) => r !== ref)) {
+        const url = await copyUrl(other);
+        if (url) return url;
+      }
+    }
+  } catch {
+    /* not known: none */
+  }
+  return null;
+}
+
+async function copyUrl(ref: string): Promise<string | null> {
   try {
     const key = await audioKey(ref);
     const owner = await readOwner();
@@ -833,12 +874,17 @@ export async function savedAudioUrl(ref: string): Promise<string | null> {
   }
 }
 
-/** A URL the player can use: the copy on the device, or else streamed from the network. */
-export async function playableUrl(ref: string): Promise<{ url: string; local: boolean } | null> {
-  const saved = await savedAudioUrl(ref);
-  if (saved) return { url: saved, local: true };
-  const url = await remoteUrl(ref);
-  return url ? { url, local: false } : null;
+/** A URL the player can use: the copy on the device, or else streamed from the network. `noAnswer`: that was tried, and nothing came. */
+export async function playableUrl(ref: string, songId: string | null | undefined, noAnswer = false): Promise<{ url: string; local: boolean } | null> {
+  const saved = await savedAudioUrl(ref, songId, noAnswer);
+  if (saved || noAnswer) return saved ? { url: saved, local: true } : null;
+  // No answer for the link (a weak signal): the song's other recording, if it was replaced.
+  const [url, failed] = await remoteUrl(ref).then((u) => [u, null] as const, (e: unknown) => [null, e] as const);
+  if (url) return { url, local: false };
+  const other = await standInUrl(ref, songId);
+  if (other) return { url: other, local: true };
+  if (failed) throw failed;
+  return null;
 }
 
 // ── What is kept, and taking it off the device ────────────────────────────

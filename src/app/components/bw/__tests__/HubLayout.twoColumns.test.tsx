@@ -149,3 +149,21 @@ describe('another tab closes the detail (case 14)', () => {
     }
   });
 });
+
+describe('whose page it is', () => {
+  afterEach(() => void Object.assign(layout, { wide: true, rail: false, twoPane: true, navDock: 'left' }));
+  it.each([
+    ['tablet held upright', { wide: true, rail: false, twoPane: false, navDock: 'bottom' as const }],
+    ['Duo held like a book', { wide: false, rail: true, twoPane: true, navDock: 'left' as const }],
+  ])('%s: chosen before the tabs, the search and the filters it decides', (_n, window) => {
+    Object.assign(layout, window);
+    render(
+      <HubLayout title="Repertoire" onBack={() => {}} lead={<button>My songs</button>} tabs={TABS} tab="all" onTab={() => {}} search={{ value: '', onChange: () => {}, placeholder: 'Search songs' }} extra={<div>Filters</div>}>
+        <p>List</p>
+      </HubLayout>,
+    );
+    const lead = screen.getByText('My songs');
+    for (const after of [screen.getByRole('tablist'), screen.getByRole('searchbox'), screen.getByText('Filters'), screen.getByText('List')])
+      expect(lead.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});

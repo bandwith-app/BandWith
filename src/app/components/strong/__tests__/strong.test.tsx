@@ -6,7 +6,7 @@ import { cardLeft, leaveCard } from '../CardGrow';
 import { MusicDisplay, type DisplaySong } from '../MusicDisplay';
 import { Facts } from '../Facts';
 import { NextStep } from '../NextStep';
-import { LearningCard, SetlistDisplay, SongFacts } from '../SongRows';
+import { LearningCard, SetlistDisplay, SongFactsRow } from '../SongRows';
 
 const songs = (known: number): DisplaySong[] => Array.from({ length: 12 }, (_, i) => ({ title: `Song ${i + 1}`, seconds: i < known ? 200 : 0 }));
 /** What a screen reader gets: the names of the pictures and the words not hidden. */
@@ -99,10 +99,21 @@ describe('Facts', () => {
   });
 });
 
-describe('SongFacts in a list', () => {
-  it('keeps the key and the tempo whole when the artist is long', () => {
-    render(<SongFacts row artist="Marvin Gaye & Tammi Terrell" songKey="Eb" bpm={130} />);
-    expect(screen.getByText('Marvin Gaye & Tammi Terrell').className).toContain('truncate');
-    expect(screen.getByText(/130 BPM/).className).toContain('shrink-0');
+describe('a song in a list', () => {
+  it('its facts are never cut: a long artist sends the key and the tempo, together, to the next line', () => {
+    render(<SongFactsRow before="Learning" artist="Marvin Gaye & Tammi Terrell" songKey="Eb" bpm={130} />);
+    expect(screen.getByText('Marvin Gaye & Tammi Terrell').className).not.toContain('truncate');
+    const rest = screen.getByText(/130 BPM/);
+    expect(rest.textContent).toBe('E♭ · 130 BPM');
+    expect(rest.className).toContain('whitespace-nowrap');
+    expect(rest.parentElement).toBe(screen.getByText('Learning').parentElement);
+  });
+});
+
+describe('MusicDisplay where the setlist is open already', () => {
+  it('is only to read: no button and no arrow', () => {
+    render(<MusicDisplay songs={songs(12)} fact="12 songs · 40 min" />);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.getByTestId('tile-setlist').textContent).toContain('12 songs · 40 min');
   });
 });
