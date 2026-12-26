@@ -88,6 +88,16 @@ describe('Fee & payouts for admins: pay, sent, confirmed', () => {
     expect(onSetPaid).not.toHaveBeenCalled();
   });
 
+  it('every share sent: "All sent", never "Shares locked", also while the client still owes', () => {
+    const page = render(<FeePayoutsContent {...base} isAdmin locked members={[member({ ...sent }), member({ userId: 'u2', name: 'Jonah R.', initials: 'JR', ...sent })]} onSetPaid={() => {}} />);
+    expect(screen.getByTestId('shares-all-sent')).toHaveTextContent('ALL SENT');
+    expect(screen.queryByTestId('shares-locked')).toBeNull();
+    page.unmount();
+    render(<FeePayoutsContent {...base} isAdmin locked members={[member({ ...sent }), member({ userId: 'u2', name: 'Jonah R.', initials: 'JR' })]} onSetPaid={() => {}} />);
+    expect(screen.queryByTestId('shares-all-sent')).toBeNull();
+    expect(screen.getByTestId('shares-locked')).toBeTruthy();
+  });
+
   it('a payout already sent stays correctable while the gig is locked (D-6: from Payout details)', () => {
     const onEditPayout = vi.fn();
     render(<FeePayoutsContent {...base} isAdmin locked members={[member({ ...sent })]} onSetPaid={() => {}} onEditPayout={onEditPayout} />);
