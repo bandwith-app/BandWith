@@ -220,6 +220,8 @@ const writeSkipped = (eventId: string | undefined, ids: string[]) => {
 const SAVE_DELAY_MS = 700;
 /** A song put back takes its old place in the saved setlist too: later, so whoever put it back can still move it. */
 const PUT_BACK_SAVE_MS = 20_000;
+/** The songs both have, in the same order: nobody has moved one since. */
+const stillOn = (on: string[], now: string[]) => sameOrder(now.filter((id) => on.includes(id)), on.filter((id) => now.includes(id)));
 
 /**
  * Live Stage mode for everyone in the band ("follow the leader").
@@ -448,6 +450,17 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
   }, [live]);
   /** The order made here for a song put back (adding puts it last): it, its row and set, and the setlist it was made on. */
   const placedRef = useRef<{ ids: string[]; row: string; set: number | undefined; on: string[] } | null>(null);
+  /** The live order as drawn, for the save that comes later. */
+  const orderRef = useRef(order);
+  orderRef.current = order;
+  /** That place is nobody's business any more (the setlist has it, or another order won): its save goes too. */
+  const dropPlace = useCallback(() => {
+    const placed = placedRef.current;
+    placedRef.current = null;
+    if (!placed || pendingOrder.current !== placed.ids) return;
+    clearTimeout(saveTimer.current);
+    pendingOrder.current = null;
+  }, []);
   const inSetlist = useMemo(() => {
     const list = applyOrder(songs, order);
     const back = placedRef.current;
@@ -807,12 +820,14 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
     const saved = songs.map((s) => s.id ?? '');
     // The songs of it removed meanwhile are not waited for.
     const removedIds = new Set(seenRef.current.rows.map((s) => s.id).filter((id) => !saved.includes(id ?? '')));
-    if (sameOrder(saved, order.filter((id) => !removedIds.has(id)))) return setOrder(null);
+    if (sameOrder(saved, order.filter((id) => !removedIds.has(id)))) {
+      if (placedRef.current?.ids === order) dropPlace();
+      return setOrder(null);
+    }
     // Someone has changed the order since a song put back got its old place here: theirs, for everyone.
     const placed = placedRef.current;
-    if (!placed || order !== placed.ids || sameOrder(saved.filter((id) => placed.on.includes(id)), placed.on.filter((id) => saved.includes(id)))) return;
-    placedRef.current = null;
-    if (pendingOrder.current === placed.ids) pendingOrder.current = null;
+    if (!placed || order !== placed.ids || stillOn(placed.on, saved)) return;
+    dropPlace();
     setOrder(null);
     if (leads) send({ songId: songId ?? ordered[index]?.id ?? null, order: saved });
     // `send` and the song are read as they are then.
@@ -1472,6 +1487,11 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       let inOrder = ids.map((id) => byId.get(id)).filter((s): s is NonNullable<typeof s> => !!s);
       // A song put back in its old place: nobody moved it by hand, so nothing is said, and if it can't be saved Live goes on as it is.
       const auto = placedRef.current?.ids === ids ? placedRef.current : null;
+      // Only on the setlist it was made on, and while Live still goes by it: any other order since is somebody's.
+      if (auto && (orderRef.current !== ids || !byId.has(auto.row) || !stillOn(auto.on, saved.map((s) => s.id)))) {
+        placedRef.current = null;
+        return;
+      }
       if (auto) inOrder = [...inOrder, ...saved.filter((s) => !ids.includes(s.id))];
       if (inOrder.length !== saved.length) {
         if (!closing) setSaveState('error');

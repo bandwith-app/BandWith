@@ -119,9 +119,9 @@ describe('Live follow scroll under a pinned title (Duo laptop, N2)', () => {
 
 describe('the count starts (Live)', () => {
   // On a phone held sideways, in a rehearsal, the first line went up 21 px under the eyes of who was reading it.
-  const start = (top: number, height = 46) => {
+  const start = (top: number, height = 46, held?: number) => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      return this.hasAttribute('data-box') ? rect(0, 366) : this.getAttribute('data-line') === '0:2' ? rect(top, height) : rect(0, 0);
+      return this.hasAttribute('data-box') ? rect(0, 366) : this.getAttribute('data-line') === '0:2' ? rect(top, height) : held != null && this.getAttribute('data-line') === '0:1' ? rect(held, height) : rect(0, 0);
     });
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => 366);
     vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => 2000);
@@ -130,7 +130,8 @@ describe('the count starts (Live)', () => {
     } as typeof HTMLElement.prototype.scrollTo;
     render(
       <div data-box="" style={{ overflowY: 'auto' }}>
-        <FollowArea follow={followAt({ ...FRAME, chords: null })} accent="#d4ff3a">
+        <FollowArea follow={followAt({ ...FRAME, chords: null, ...(held != null ? { held: '0:1' } : {}) })} accent="#d4ff3a">
+          {held != null && <p data-line="0:1">Ferry horns in the fog</p>}
           <p data-line="0:2">Staten Island fading slow</p>
         </FollowArea>
       </div>,
@@ -139,6 +140,7 @@ describe('the count starts (Live)', () => {
   };
 
   it('the first line can be read, and the one after it: nothing moves', () => expect(start(154)).toBeNull());
+  it('joined with two lines lit: the second one is brought on screen too', () => expect(start(350, 46, 154)).toBeGreaterThan(0));
   it('at the foot of the screen, or out of it: it comes up', () => {
     expect(start(300)).toBeGreaterThan(0);
     cleanup();

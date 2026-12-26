@@ -96,12 +96,8 @@ function moveChords(text: string, by: number, flats: boolean): string {
   const plain = (x: string) => x.replace(/♭/g, 'b').replace(/♯/g, '#');
   const isChord = (x: string) => isChordToken(plain(x));
   const moved = (x: string) => (isChord(x) ? transposeChord(plain(x), by, flats) : x);
-  // "D.C.", "D.S.", "N.C.": signs of the score, not chords. A chord at the end of a sentence is one.
-  const isSign = (x: string) => /^\(*[A-Z]\.[A-Z]\b/.test(x);
-  return text.replace(/\S+/g, (run) =>
-    isSign(run)
-      ? run
-      : isChord(run)
+  const words = (run: string) =>
+    isChord(run)
       ? moved(run)
       : run
           .split(/([,;:.|·>\u2192–—()[\]]+)/)
@@ -110,7 +106,13 @@ function moveChords(text: string, by: number, flats: boolean): string {
             const parts = piece.split(/([-/+]+)/);
             return isChord(piece) || parts.some((x, i) => i % 2 === 0 && !isChord(x)) ? moved(piece) : parts.map(moved).join('');
           })
-          .join(''),
+          .join('');
+  // "D.C.", "D.S.", "N.C.", also after "intro:": signs of the score, not chords. A chord at the end of a sentence is one.
+  return text.replace(/\S+/g, (run) =>
+    run
+      .split(/(\b[A-Z]\.[A-Z]\b\.?)/)
+      .map((x, i) => (i % 2 ? x : words(x)))
+      .join(''),
   );
 }
 

@@ -395,6 +395,38 @@ describe('…and put back while the band is still on it', () => {
     expect(at(sax)).toBe('row-5');
   });
 
+  it('its old place given back by hand, then the setlist changed again: nothing is saved over it', async () => {
+    const { both, lead } = band();
+    both({ songs: without('row-3') });
+    both({ songs: last });
+    wait(4_000);
+    both({ songs: inPlace });
+    wait(4_000);
+    const theirs = [BACK, SONGS[0], SONGS[1], SONGS[3], SONGS[4]];
+    both({ songs: theirs });
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(saves.rows).toEqual([]);
+    expect(ids(lead)).toEqual(theirs.map((s) => s.id));
+  });
+
+  it('…changed while the leader is on another removed song, or removed again for good: nothing either', async () => {
+    const { both, lead } = band();
+    both({ songs: without('row-3') });
+    both({ songs: last });
+    next(lead);
+    // Row 4, now on screen, goes; somebody moves another song.
+    both({ songs: [SONGS[1], SONGS[0], SONGS[4], BACK] });
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(saves.rows).toEqual([]);
+
+    const again = band();
+    again.both({ songs: without('row-3') });
+    again.both({ songs: last });
+    again.both({ songs: without('row-3') });
+    await act(() => vi.advanceTimersByTimeAsync(25_000));
+    expect(saves.rows).toEqual([]);
+  });
+
   it('a song added after it before the save goes last; the save refused: Live goes on as it is, with nothing said', async () => {
     const { both, lead } = band();
     both({ songs: without('row-3') });

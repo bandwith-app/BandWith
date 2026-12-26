@@ -95,6 +95,8 @@ describe('the cue as this setlist plays it (330)', () => {
     ['D.S. al coda', 'D.S. al coda'],
     ['(D.C. Fine), G', '(D.C. Fine), A'],
     ['N.C. then E', 'N.C. then F#'],
+    ['intro:D.C.', 'intro:D.C.'],
+    ['intro:D.C.,G', 'intro:D.C.,A'],
     ['A.J., then D.', 'A.J., then E.'],
     ['On E. Then G.', 'On F#. Then A.'],
   ])('every chord moves, whatever is between them: %s', (written, played) => {
