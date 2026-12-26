@@ -208,5 +208,11 @@ export async function openSet(app: App, name: string) {
   await expect(app.page.getByRole('button', { name: app.t('Play setlist'), exact: true })).toBeVisible();
   await app.settle();
 }
+/** A song of the setlist open now, from its row (its name is also in what the setlist says of itself). */
+export async function openFromSet(app: App, title: string) {
+  await app.page.getByRole('list', { name: app.t('Setlist'), exact: true }).filter({ visible: true }).getByRole('button', { name: new RegExp(`^\\d+\\s+${title}`) }).first().click();
+  await expect(songPage(app)).toBeVisible();
+  await app.settle();
+}
 /** The chords over the words on the song's page, in the order they are read. */
 export const chordsRead = async (app: App) => (await songPage(app).locator('[data-line] .bw-chord').filter({ visible: true }).allInnerTexts()).map((c) => c.trim());

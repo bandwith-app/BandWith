@@ -6,7 +6,7 @@ import { backToSong, exitLive, expectSong, openSetlistView } from '../support/li
 import { openSong, openSongMenus, openSongOptions, pagePlay, playOnPage, songPage, turnTo } from '../support/songs';
 import { asPerson, asToni, BAND, BAND_ID, diary, notices, onServer, person, sql, type Person } from './people';
 import { closeInbox, openInbox, openNotice } from './sees';
-import { addPages, addSounds, AUDIO, bandsSheet, chordsRead, CLICK, inEditor, openAdd, openPencil, openSet, openView, pad, PAGES, part, penDown, putChord, putSign, shiftKey, songState, starts, tapBar, tapWord, tool, toRepertoire, writeWords, writing } from './songDay';
+import { addPages, addSounds, AUDIO, bandsSheet, chordsRead, CLICK, inEditor, openAdd, openFromSet, openPencil, openSet, openView, pad, PAGES, part, penDown, putChord, putSign, shiftKey, songState, starts, tapBar, tapWord, tool, toRepertoire, writeWords, writing } from './songDay';
 
 /**
  * The songs of a band for a week. Leo (the admin) writes one, Marta (a member) makes it hers and sends
@@ -406,8 +406,7 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     await gian.reopen();
     await openSet(gian, SET);
     await gian.shot('gian-setlist');
-    await gian.page.getByText(SONG, { exact: true }).filter({ visible: true }).first().click();
-    await gian.settle();
+    await openFromSet(gian, SONG);
     await chordsOn(gian);
     expect((await chordsRead(gian))[0]).toBe('D');
     await gian.shot('gian-in-d');
@@ -418,8 +417,7 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     // Marta moved it two semitones for herself: on top of the setlist's.
     await marta.reopen();
     await openSet(marta, SET);
-    await marta.page.getByText(SONG, { exact: true }).filter({ visible: true }).first().click();
-    await marta.settle();
+    await openFromSet(marta, SONG);
     await chordsOn(marta);
     expect((await chordsRead(marta))[0]).toBe('E');
     await marta.shot('marta-in-e');
@@ -562,6 +560,7 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
   await step('P2 Leo adds a photo to it and makes it Ready: the three pages are still there, for everybody', async () => {
     await leo.reopen();
     await edit(leo, NEW);
+    await part(leo, 'details');
     await expect(writing(leo).getByTestId('slot-score').locator('[data-page]')).toHaveCount(2, { timeout: 30_000 });
     await addPages(leo, [PAGES[1]], 3);
     await leo.shot('pages-on-a-suggestion');
