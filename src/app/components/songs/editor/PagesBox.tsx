@@ -1,9 +1,14 @@
 import React from 'react';
+import { DndContext, MouseSensor, TouchSensor, closestCenter, useSensor, useSensors, type Announcements, type DragEndEvent, type Modifier } from '@dnd-kit/core';
+import { SortableContext, arrayMove, horizontalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { IconButton } from '@/app/components/bw/Screen';
 import { ActionSheet, type SheetAction } from '@/app/components/bw/Sheets';
-import { ArrowLeft, ArrowRight, FileMusic, Loader2, Plus, RotateCw, Trash2 } from '@/app/components/icons';
+import { ArrowLeft, ArrowRight, FileMusic, Loader2, Plus, RotateCw, Sun, Trash2 } from '@/app/components/icons';
 import { PlaceStarts, usePartNames } from '@/app/components/pages/PlaceStarts';
 import { troubleOf, usePageFiles, type FileTrouble } from '@/app/components/pages/usePageFiles';
+import { cn } from '@/app/components/ui/utils';
+import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
 import { lookAt, type Looked } from '@/lib/pages/draw';
 import { draftOfPaper, firstPicked, pagesOf, withPages, withPicked, type PagesDraft } from '@/lib/pages/draft';
@@ -16,6 +21,31 @@ import type { SongEdit } from '../useSongEdit';
 import { OpenRow, SideRow } from './parts';
 
 const TILE = 'relative shrink-0 w-[88px] h-[116px] rounded-[12px] overflow-hidden flex items-center justify-center active:scale-[var(--press-scale,0.97)] transition-transform';
+
+const sideways: Modifier = ({ transform }) => ({ ...transform, y: 0 });
+/** A click this soon after a drop is the drop itself, not a tap. */
+const CLICK_AFTER_DROP_MS = 350;
+/** A page and how it is shown: whiter, it is looked at again. */
+const lookOf = (p: Page) => (p.white ? `${p.id}:white` : p.id);
+
+/** One small page: a tap opens what can be done with it; held and dragged, it goes to another place. */
+const PageTile: React.FC<{ id: string; label: string; onOpen: () => void; fixed: boolean; children: React.ReactNode }> = ({ id, label, onOpen, fixed, children }) => {
+  const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({ id, disabled: fixed });
+  return (
+    <span ref={setNodeRef} role="listitem" data-page-at={id} style={{ transform: CSS.Translate.toString(transform), transition }} className={cn('shrink-0', isDragging && 'relative z-10')}>
+      <button
+        type="button"
+        data-page={id}
+        onClick={onOpen}
+        aria-label={label}
+        {...listeners}
+        className={cn(TILE, 'bg-white text-black select-none [-webkit-touch-callout:none]', !fixed && 'cursor-grab', isDragging && 'cursor-grabbing outline-2 outline-foreground')}
+      >
+        {children}
+      </button>
+    </span>
+  );
+};
 
 /** The page as it was seen: its true size, and its margins to leave out. */
 const asLooked = (p: Page, l: Looked | undefined): Page => {
@@ -79,27 +109,28 @@ export const PagesBox: React.FC<{ edit: Pick<SongEdit, 'draft' | 'setDraft' | 'l
     if (asked.current.of !== files) asked.current = { of: files, ids: new Set() };
     const { ids } = asked.current;
     for (const p of pages ?? []) {
-      if (ids.has(p.id)) continue;
-      ids.add(p.id);
+      const look = lookOf(p);
+      if (ids.has(look)) continue;
+      ids.add(look);
       void files
         .open(p.file)
         .then((f) => lookAt(f, p, () => here.current && asked.current.of === files))
         .catch(() => null)
-        .then((l) => here.current && setLooks((was) => ({ of: files, by: { ...(was.of === files ? was.by : {}), [p.id]: l } })));
+        .then((l) => here.current && setLooks((was) => ({ of: files, by: { ...(was.of === files ? was.by : {}), [look]: l } })));
     }
   }, [files, pages]);
 
   const change = (how: (d: PagesDraft) => PagesDraft) =>
     setDraft((d) => {
       const at = nowIn(d);
-      return at ? { ...d, pages: how({ ...at, pages: (at.pages ?? []).map((p) => asLooked(p, by[p.id] ?? undefined)) }) } : d;
+      return at ? { ...d, pages: how({ ...at, pages: (at.pages ?? []).map((p) => asLooked(p, by[lookOf(p)] ?? undefined)) }) } : d;
     });
   // Pages just added are saved with their true size and margins, once seen. Never while a save is under way.
   const saving = edit.persist.saving;
   const touched = pagesOf(draft)?.pages;
   React.useEffect(() => {
     if (saving || !touched) return;
-    const next = touched.map((p) => asLooked(p, by[p.id] ?? undefined));
+    const next = touched.map((p) => asLooked(p, by[lookOf(p)] ?? undefined));
     if (next.some((p, i) => p !== touched[i])) setDraft((d) => (d.pages?.pages === touched ? { ...d, pages: { ...d.pages, pages: next } } : d));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `by` is in `looks`
   }, [looks, touched, saving]);
@@ -141,8 +172,45 @@ export const PagesBox: React.FC<{ edit: Pick<SongEdit, 'draft' | 'setDraft' | 'l
       [list[i], list[i + by]] = [list[i + by], list[i]];
       return withPages(d, list);
     });
+  // ── Dragged ──
+  const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 4 } }), useSensor(TouchSensor, { activationConstraint: { delay: 400, tolerance: 8 } }));
+  const dropped = React.useRef(0);
+  const placeOf = (id: string | number) => (pages?.findIndex((p) => p.id === id) ?? -1) + 1;
+  const drop = ({ active, over }: DragEndEvent) => {
+    dropped.current = Date.now();
+    if (!over || over.id === active.id) return;
+    haptic.selection();
+    change((d) => {
+      const list = d.pages ?? [];
+      const [from, to] = [active.id, over.id].map((id) => list.findIndex((p) => p.id === id));
+      return from < 0 || to < 0 ? d : withPages(d, arrayMove(list, from, to));
+    });
+  };
+  const announcements: Announcements = {
+    onDragStart: ({ active }) => t('Page {n} of {total}', { n: placeOf(active.id), total }),
+    onDragOver: ({ over }) => (over ? t('Page {n} of {total}', { n: placeOf(over.id), total }) : undefined),
+    onDragEnd: ({ over }) => (over ? t('Page {n} of {total}', { n: placeOf(over.id), total }) : undefined),
+    onDragCancel: ({ active }) => t('Page {n} of {total}', { n: placeOf(active.id), total }),
+  };
+  const opened = pages?.[at];
+  const seen = opened && by[lookOf(opened)];
+  /** From the page as it was taken, or back to it. Where the parts start stays: they are placed on the whole photo. */
+  const setWhite = (white: boolean) =>
+    change((d) => ({
+      ...d,
+      pages: (d.pages ?? []).map((p) => {
+        if (p.id !== open) return p;
+        const { white: _, box: __, ...rest } = p;
+        return white ? { ...rest, white: true as const } : rest;
+      }),
+    }));
   const actions: SheetAction[] = [
     { key: 'turn', label: t('Turn right'), icon: <RotateCw />, onSelect: () => change((d) => withPages(d, (d.pages ?? []).map((p) => (p.id === open ? turnedPage(p) : p)))) },
+    ...(opened?.white
+      ? [{ key: 'white', label: t('Photo as taken'), icon: <Sun />, onSelect: () => setWhite(false) }]
+      : seen?.photo
+        ? [{ key: 'white', label: t('Whiter paper'), hint: t('Takes shadows away, ink stays'), icon: <Sun />, onSelect: () => setWhite(true) }]
+        : []),
     ...(total > 1
       ? [
           { key: 'before', label: t('Move before'), icon: <ArrowLeft />, disabled: shown === 1, onSelect: () => move(-1) },
@@ -197,32 +265,45 @@ export const PagesBox: React.FC<{ edit: Pick<SongEdit, 'draft' | 'setDraft' | 'l
           <span className="flex-1 min-w-0 flex flex-col gap-0.5">
             <span className="bw-body-lg">{t('Score', { context: 'song' })}</span>
             <span className="bw-body-sm text-muted-foreground">
-              {total ? (total === 1 ? t('1 page') : t('{n} pages', { n: total })) : trouble === 'missing' ? t('Its pages show when you’re online.') : trouble === 'password' ? t('This PDF has a password. Save a copy without it.') : trouble ? t('Its pages can’t be shown here.') : t('Opening…')}
+              {total ? (total === 1 ? t('1 page') : `${t('{n} pages', { n: total })} · ${t('hold and drag to change the order')}`) : trouble === 'missing' ? t('Its pages show when you’re online.') : trouble === 'password' ? t('This PDF has a password. Save a copy without it.') : trouble ? t('Its pages can’t be shown here.') : t('Opening…')}
             </span>
           </span>
           <IconButton label={t('Remove the score')} icon={<Trash2 />} variant="ghost" size="sm" onClick={removeAll} />
         </div>
         {!!total && (
-          <SideRow role="list" aria-label={t('Pages')} className="px-4">
-            {pages!.map((p, i) => (
-              <span key={p.id} role="listitem" className="shrink-0">
-                <button type="button" data-page={p.id} onClick={() => setOpen(p.id)} aria-label={t('Page {n} of {total}', { n: i + 1, total })} className={`${TILE} bg-white text-black`}>
-                  {by[p.id] ? <img src={by[p.id]!.thumb} alt="" className="w-full h-full object-contain" /> : by[p.id] === undefined && <Loader2 className="w-5 h-5 animate-spin opacity-50" aria-hidden />}
-                  <span aria-hidden className="absolute left-1.5 bottom-1.5 min-w-6 h-6 px-1.5 rounded-full bg-black text-white bw-label-sm flex items-center justify-center">
-                    {i + 1}
+          <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[sideways]} autoScroll={{ threshold: { x: 0.15, y: 0 } }} accessibility={{ announcements, screenReaderInstructions: { draggable: '' } }} onDragStart={() => haptic.tap()} onDragEnd={drop} onDragCancel={() => void (dropped.current = Date.now())}>
+            <SortableContext items={pages!.map((p) => p.id)} strategy={horizontalListSortingStrategy}>
+              <SideRow role="list" aria-label={t('Pages')} className="px-4">
+                {pages!.map((p, i) => {
+                  const l = by[lookOf(p)];
+                  return (
+                    <PageTile
+                      key={p.id}
+                      id={p.id}
+                      fixed={total < 2}
+                      label={t('Page {n} of {total}', { n: i + 1, total })}
+                      onOpen={() => {
+                        if (Date.now() - dropped.current > CLICK_AFTER_DROP_MS) setOpen(p.id);
+                      }}
+                    >
+                      {l ? <img src={l.thumb} alt="" draggable={false} className="w-full h-full object-contain pointer-events-none" /> : l === undefined && <Loader2 className="w-5 h-5 animate-spin opacity-50" aria-hidden />}
+                      <span aria-hidden className="absolute left-1.5 bottom-1.5 min-w-6 h-6 px-1.5 rounded-full bg-black text-white bw-label-sm flex items-center justify-center">
+                        {i + 1}
+                      </span>
+                    </PageTile>
+                  );
+                })}
+                {total < MOST_PAGES && (
+                  <span role="listitem" className="shrink-0">
+                    <button type="button" onClick={pick} disabled={!!reading} className={`${TILE} flex-col gap-2 px-2 border border-foreground/40 bw-label-sm normal-case text-center disabled:opacity-60`}>
+                      <Plus className="w-5 h-5" aria-hidden />
+                      {t('Add pages')}
+                    </button>
                   </span>
-                </button>
-              </span>
-            ))}
-            {total < MOST_PAGES && (
-              <span role="listitem" className="shrink-0">
-                <button type="button" onClick={pick} disabled={!!reading} className={`${TILE} flex-col gap-2 px-2 border border-foreground/40 bw-label-sm normal-case text-center disabled:opacity-60`}>
-                  <Plus className="w-5 h-5" aria-hidden />
-                  {t('Add pages')}
-                </button>
-              </span>
-            )}
-          </SideRow>
+                )}
+              </SideRow>
+            </SortableContext>
+          </DndContext>
         )}
       </div>
       {says}
