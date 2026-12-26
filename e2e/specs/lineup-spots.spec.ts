@@ -33,7 +33,7 @@ async function shot(app: App, name: string) {
 }
 
 const dialog = (app: App, title: string): Locator =>
-  app.page.getByRole('dialog').filter({ has: app.page.getByText(app.t(title), { exact: true }) }).filter({ visible: true }).last();
+  app.page.locator('[role="dialog"]:not([data-bw-page])').filter({ has: app.page.getByText(app.t(title), { exact: true }) }).filter({ visible: true }).last();
 
 async function openMembers(app: App) {
   await openHub(app);

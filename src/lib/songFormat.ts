@@ -5,6 +5,7 @@
  * reads it word by word for the chord editor, and checks it against the
  * song's iReal chart and key. Pure: no React, no network.
  */
+import type { BandMarks } from './songPage/bandMarks';
 import type { SongScore } from './score/parts';
 import { chordLabel, keyLabel, type ChartSection, type SongChart } from './ireal';
 import { chordRow, chordRowText, isChordToken, parseJsonLyrics, parseLyrics, sungVowels, withRowChords, type ChordRowPart, type LyricsSection } from './lyrics';
@@ -812,6 +813,8 @@ export interface SongContent {
   score?: string | null;
   /** Its digital score, with a part per player (320): the Score view, before the uploaded one. */
   digital?: SongScore | null;
+  /** What the band wrote on it (songs.band_marks, songPage/bandMarks.ts). */
+  marks?: BandMarks | null;
 }
 
 /** Which views a song can show. */
