@@ -4056,7 +4056,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           data-testid="ed-primary-bar"
           data-primary={primary.kind}
           aria-label={t('Next step')}
-          className={cn('@container', !tabletop && '-mt-6', 'bw-ed-primary-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]')}
+          className={cn('@container', !tabletop && '-mt-6', 'bw-ed-primary-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3')}
           style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
         >
           <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
