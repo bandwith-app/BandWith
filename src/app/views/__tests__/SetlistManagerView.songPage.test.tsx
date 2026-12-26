@@ -83,7 +83,7 @@ afterEach(() => {
 
 const openSet = async (soonSetlists?: string[]) => {
   render(<SetlistManagerView onClose={() => {}} soonSetlists={soonSetlists} />);
-  fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+  fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
   fireEvent.click(await screen.findByText('Rooftop set'));
   await screen.findAllByText(/^3 songs/);
 };
@@ -255,7 +255,7 @@ describe('two columns, a gig opened over the page', () => {
 
   it('its setlist tapped in the list comes back in front', async () => {
     const view = render(<SetlistManagerView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop set'));
     const total = async () => (await screen.findAllByText(/^3 songs/)).map((x) => x.closest<HTMLElement>('.bw-pane-detail')).filter((x): x is HTMLElement => !!x);
     await total();

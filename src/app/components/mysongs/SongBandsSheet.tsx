@@ -11,6 +11,7 @@ import type { Song } from '@/lib/services/songs';
 import { withdrawSongSuggestion } from '@/lib/services/songSuggestions';
 import { mySongsChanged, proposeSong, stateOfLink, takeBandSong, type SongLink } from '@/lib/services/mySongs';
 import { recordingStopped } from '@/lib/mySongs/files';
+import { mayAskAgain } from '@/lib/mySongs/onlyMine';
 import { changesFor, newsFrom, samePart, type SongFields, type SongPart } from '@/lib/mySongs/versions';
 import { asBandMarks, sameMarks, tidy, touchedMarks } from '@/lib/songPage/bandMarks';
 import { PartValue, partLabel, isLong, shortValue } from './PartValue';
@@ -18,7 +19,7 @@ import { bandStateText, mainLink, ORDER, StateIcon, stateText } from './state';
 
 const day = (iso?: string | null) => (iso ? new Intl.DateTimeFormat(intlLocale(), { day: 'numeric', month: 'short' }).format(new Date(iso)) : '');
 
-/** My song's line on its page: where it stands, and the way to propose it. */
+/** My song's line on its page: where it stands, and the way to suggest it. */
 export const SongStateRow: React.FC<{ song: Song; links: SongLink[]; onOpen: () => void; canPropose: boolean }> = ({ song, links, onOpen, canPropose }) => {
   const t = useT();
   const { bands } = useBand();
@@ -26,27 +27,30 @@ export const SongStateRow: React.FC<{ song: Song; links: SongLink[]; onOpen: () 
   // What a tap leads to, when there is something to do.
   const next =
     links.length > 1 ? t('{count} bands', { count: links.length })
-    : !main ? t('Propose')
+    : !main ? t('Suggest')
     : main.state === 'news' ? t('See')
-    : main.state === 'mine' ? (bands.find((b) => b.id === main.link.band_id)?.user_role === 'admin' ? t('Update') : t('Propose'))
+    : main.state === 'mine' ? (bands.find((b) => b.id === main.link.band_id)?.user_role === 'admin' ? t('Update') : t('Suggest'))
     : null;
   const text = main ? stateText(main.state, main.link.band_name, t) : t('Only you see this song');
   const body = (
-    <>
+    // Large text: the band's name keeps its line, what a tap leads to goes under it.
+    <span className="bw-body-md flex-[1_1_9em] min-w-0 flex items-center gap-3">
       <StateIcon state={main?.state ?? null} className="w-5 h-5 shrink-0" />
       <span className="flex-1 min-w-0 flex flex-col">
-        <span className="bw-body-md line-clamp-2 [overflow-wrap:anywhere]">{text}</span>
+        <span className="[overflow-wrap:anywhere]">{text}</span>
         {recordingStopped(song, links) && <span className="bw-body-sm text-muted-foreground">{t('The band’s recording is no longer available')}</span>}
       </span>
-    </>
+    </span>
   );
-  const look = 'w-full min-h-11 px-4 py-1 rounded-[20px] bg-card text-card-foreground flex items-center gap-3 text-left';
+  const look = 'w-full min-h-11 px-4 py-1 rounded-[20px] bg-card text-card-foreground flex flex-wrap items-center gap-x-3 text-left';
   if (!canPropose && !main) return <div className={look}>{body}</div>;
   return (
     <button type="button" onClick={onOpen} aria-haspopup="dialog" className={look} data-testid="my-song-state">
       {body}
-      <span className="shrink-0 bw-label-sm">{next}</span>
-      <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
+      <span className="shrink-0 ml-auto inline-flex items-center gap-3 bw-label-sm">
+        {next}
+        <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
+      </span>
     </button>
   );
 };
@@ -62,7 +66,9 @@ export const SongBandsSheet: React.FC<{
   onClose: () => void;
   onSaved: (song: Song) => void;
   onOpenInBand: (bandId: string, songId: string) => void;
-}> = ({ open, song, links, onClose, onSaved, onOpenInBand }) => {
+  /** Opened about this band. */
+  about?: string | null;
+}> = ({ open, song, links, onClose, onSaved, onOpenInBand, about = null }) => {
   const t = useT();
   const { bands } = useBand();
   /** The band looked at; null: the list of them. */
@@ -87,7 +93,7 @@ export const SongBandsSheet: React.FC<{
     setError(null);
   };
   // In one band only, its own page at once: the line on the song was about it.
-  const first = links.length === 1 ? links[0].band_id : null;
+  const first = about ?? (links.length === 1 ? links[0].band_id : null);
   React.useEffect(() => {
     if (open) go(first);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- where it opens, not where it goes
@@ -124,6 +130,7 @@ export const SongBandsSheet: React.FC<{
     if (!data) return;
     if (data.status === 'conflict') return stale();
     if (data.status === 'linked') return setError(t('{band} already has a song with this title. Look at what’s different, then send yours.', { band: at.name }));
+    mayAskAgain(song.id);
     showAppToast(data.status === 'added' ? t('{band} has your version now.', { band: at.name }) : t('Sent to {band}’s admins.', { band: at.name }), 'success');
     onClose();
   };
@@ -151,7 +158,7 @@ export const SongBandsSheet: React.FC<{
   };
 
   type BandRow = (typeof rows)[number];
-  const sendLabel = (r: BandRow) => (r.admin ? (r.link?.song ? t('Update') : t('Add')) : t('Propose'));
+  const sendLabel = (r: BandRow) => (r.admin ? (r.link?.song ? t('Update') : t('Add')) : t('Suggest'));
   /** What the line's button does. The band has it as mine: to its song; else to the page about it. */
   const action = (r: BandRow): { label: string; run: () => void } | null =>
     r.state === 'left'
@@ -173,7 +180,7 @@ export const SongBandsSheet: React.FC<{
     <PillButton variant="outline" onClick={() => void withdraw()} loading={busy}>{t('Withdraw suggestion')}</PillButton>
   ) : state === 'left' ? null : (
     <PillButton onClick={() => void send()} loading={busy} disabled={!canSend}>
-      {at.admin ? (link?.song ? t('Update {band}’s song', { band: at.name }) : t('Add to {band}', { band: at.name })) : t('Propose to {band}', { band: at.name })}
+      {at.admin ? (link?.song ? t('Update {band}’s song', { band: at.name }) : t('Add to {band}', { band: at.name })) : t('Suggest to {band}', { band: at.name })}
     </PillButton>
   );
   const title = at
@@ -182,7 +189,7 @@ export const SongBandsSheet: React.FC<{
       ? t('In {count} bands', { count: links.length })
       : rows.length > 0 && rows.every((r) => r.admin)
         ? t('Add to a band')
-        : t('Propose to a band');
+        : t('Suggest to a band');
   const changes = state === 'news' ? news : canSend && link ? mine : [];
 
   return (
@@ -198,7 +205,7 @@ export const SongBandsSheet: React.FC<{
       headerAction={at && rows.length > 1 ? <IconButton label={t('All my bands')} icon={<ArrowLeft />} variant="outline" size="sm" onClick={() => !busy && go(null)} /> : undefined}
     >
       <div className="flex flex-col gap-5" data-testid="song-bands-sheet">
-        {!rows.length && <p className="bw-body-md text-muted-foreground">{t('When you play in a band, you can propose it from here.')}</p>}
+        {!rows.length && <p className="bw-body-md text-muted-foreground">{t('When you play in a band, you can suggest it from here.')}</p>}
         {!at && rows.length > 0 && (
           <ul aria-label={t('Your bands')} className="flex flex-col">
             {rows.map((r) => {

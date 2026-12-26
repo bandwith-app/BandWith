@@ -29,7 +29,7 @@ const music: AreaText = {
           title: "Abrir o Repertório",
           items: [
             "Na página **Banda**, toque em **Repertório**.",
-            "No alto você escolhe de quem são as músicas: da banda ou **Minhas músicas**, só suas (veja [[my-songs]]). Com mais de uma banda, **Todas as minhas bandas** mostra todas as músicas juntas.",
+            "No alto você escolhe de quem são as músicas: de uma banda, **Minhas músicas**, só suas (veja [[my-songs]]), ou **Tudo**, onde uma música que você toca em duas bandas é uma linha só.",
           ],
         },
         {
@@ -195,7 +195,7 @@ const music: AreaText = {
             ["O status, com **Mudar**", "Escolha **Aprendendo** ou **Pronta**. Em uma música sugerida, escolher um a aprova para a banda.", "Admins"],
             ["**Editar música**", "Abre o editor, para a banda toda: veja [[edit-or-delete-a-song]].", "Admins"],
             ["**Sugerir uma alteração**", "Manda aos admins uma correção, um novo tom, andamento ou duração, ou uma nota: veja [[suggest-a-change-to-a-song]].", "Membros"],
-            ["**Adicionar às minhas músicas**", "A sua versão, só você vê. Quando ela já está lá, a linha diz **Abrir nas minhas músicas** (veja [[my-songs]]).", "Todos"],
+            ["**Criar minha versão**", "A sua versão, só você vê. Quando ela já existe, a linha diz **Abrir minha versão** (veja [[my-songs]]).", "Todos"],
             ["**Notas**", "A nota da banda (**Toda a banda**) e a sua (**Só você**), cada uma com o seu botão para escrever. Só os admins mudam a nota da banda.", "Todos"],
             ["**Arquivos**", "A gravação, a partitura, o vídeo do YouTube, o Spotify e o link dos acordes, cada um com o seu botão. **Salvar no dispositivo** guarda a gravação para quando não houver internet. Admins também têm **Adicionar um arquivo**.", "Todos, quando há arquivos"],
             ["**Mais**", "**Tocar de um ponto**, **Pronta para o Live**, **Abrir no Ultimate Guitar** e, para admins, **Copiar para minhas bandas** e **Excluir** (dá para desfazer por 10 segundos). Quando falta algo para o palco, **Pronta para o Live** fica entre as primeiras linhas.", "Todos"],
@@ -279,7 +279,7 @@ const music: AreaText = {
     {
       id: "my-songs",
       title: "Minhas músicas: o seu repertório",
-      summary: "Músicas e setlists que só você vê, que acompanham você em todas as bandas, e como propor uma a uma banda.",
+      summary: "Músicas e setlists que só você vê, que acompanham você em todas as bandas, e como sugerir uma a uma banda.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["minhas músicas", "músicas privadas", "repertório próprio", "trazer músicas", "propor uma música"],
@@ -293,7 +293,7 @@ const music: AreaText = {
             "No repertório, toque em **Minhas músicas** ao lado do nome da banda, no alto. Também fica em **Só você**, na página **Banda**.",
             "Toque em **Adicionar música** (**Adicionar às minhas músicas** quando a lista já tem músicas) para escrever uma nova: veja [[add-a-song]].",
             "Para trazer músicas de uma banda, toque em **Trazer de uma banda** (depois fica em **Opções**). Escolha a banda, marque as músicas ou um setlist inteiro e traga. Uma música que você já tem avisa e fica como está.",
-            "Em uma música de uma banda, toque em **Opções** e depois em **Adicionar às minhas músicas**.",
+            "Em uma música de uma banda, toque em **Opções** e depois em **Criar minha versão**.",
           ],
         },
         {
@@ -301,7 +301,7 @@ const music: AreaText = {
           title: "Dar uma música a uma banda",
           items: [
             "Abra a sua música. A linha embaixo do título diz como ela está, por exemplo **Só você vê esta música**. Toque nela.",
-            "Escolha a banda, escreva uma mensagem se ajudar e proponha. Os admins da banda a encontram em **Sugestões dos membros**. Em uma banda em que você é admin não há a quem pedir: você mesmo a adiciona.",
+            "Escolha a banda, escreva uma mensagem se ajudar e sugira. Os admins da banda a encontram em **Sugestões dos membros**. Em uma banda em que você é admin não há a quem pedir: você mesmo a adiciona.",
             "Você pode continuar mudando a sua enquanto eles decidem, ou tocar em **Retirar a sugestão**.",
           ],
         },
@@ -310,8 +310,8 @@ const music: AreaText = {
           head: ["O que a linha diz", "Significado"],
           rows: [
             ["**Só você vê esta música**", "Nenhuma banda a recebeu de você."],
-            ["“Alterada por você”, com o nome da banda", "A sua é diferente da versão da banda. Proponha as mudanças ou fique com elas."],
-            ["“Aguardando”, com o nome da banda", "Você a propôs; os admins ainda não responderam."],
+            ["“Alterada por você”, com o nome da banda", "A sua é diferente da versão da banda. Sugira as mudanças ou fique com elas."],
+            ["“Aguardando”, com o nome da banda", "Você a sugeriu; os admins ainda não responderam."],
             ["“Tem a sua versão”, com o nome da banda", "Um admin aceitou: agora a banda toda toca do seu jeito."],
             ["“Mudou”, com o nome da banda", "A música da banda mudou depois que você a trouxe. Toque na linha para ver o quê e fique com as mudanças deles ou com as suas, parte por parte onde os dois mudaram."],
           ],
@@ -321,16 +321,19 @@ const music: AreaText = {
           title: "Bom saber",
           items: [
             "A busca procura nas músicas da banda e nas suas, e mostra em dois grupos, assim você sempre sabe de quem é cada uma.",
-            "Toca em mais de uma banda? Toque no nome da banda para escolher de quem ver as músicas, ou em **Todas as minhas bandas** para ver todas juntas. O resto do app continua na banda atual.",
-            "Uma gravação ou partitura da banda abre pela cópia da banda. Se você sair da banda, ela não estará mais lá; sua letra, seus acordes e suas notas ficam. Quando você usa as alterações da banda, os sinais dela vêm com a letra dela; quando propõe a sua versão, os seus sinais ficam na sua música.",
+            "Uma música com mais de uma versão diz embaixo do título qual você está lendo. Toque nela para ver as outras e o que muda.",
+            "Salvar a sua versão nunca muda a música de uma banda. Quando ela é diferente, perguntamos se a banda também deve tê-la: um admin a atualiza, um membro a sugere aos admins. **Só a minha versão** encerra a pergunta para essa música; em **Versões** o botão continua.",
+            "Quando você e a banda mudaram a mesma parte, **Versões** avisa. Toque nessa linha para escolher uma das duas.",
+            "Toca em mais de uma banda? No alto, toque no nome de uma banda para ver as músicas dela, ou em **Tudo** para ver cada música uma vez só, suas e delas. O resto do app continua na banda atual.",
+            "Uma gravação ou partitura da banda abre pela cópia da banda. Se você sair da banda, ela não estará mais lá; sua letra, seus acordes e suas notas ficam. Quando você usa as alterações da banda, os sinais dela vêm com a letra dela; quando sugere a sua versão, os seus sinais ficam na sua música.",
           ],
         },
-        { type: "note", tone: "privacy", text: "Uma banda nunca vê o que há em **Minhas músicas**. Ela só vê uma música quando você a propõe ou adiciona." },
+        { type: "note", tone: "privacy", text: "Uma banda nunca vê o que há em **Minhas músicas**. Ela só vê uma música quando você a sugere ou adiciona." },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Tem o mesmo **Minhas músicas** que todos. Adiciona uma música à sua banda sem pedir." },
-            { role: "member", text: "Edita livremente em **Minhas músicas** e propõe uma música aos admins da banda." },
+            { role: "member", text: "Edita livremente em **Minhas músicas** e sugere uma música aos admins da banda." },
           ],
         },
       ],
@@ -1103,7 +1106,7 @@ const music: AreaText = {
     {
       id: "suggest-a-song",
       title: "Sugerir uma música nova",
-      summary: "Proponha uma música para o repertório; um admin aprova ou recusa.",
+      summary: "Sugira uma música para o repertório; um admin aprova ou recusa.",
       roles: ["member"],
       kind: "task",
       keywords: ["propor música", "sugerir música", "pedido de música", "ideia de música"],
@@ -1210,7 +1213,7 @@ const music: AreaText = {
     {
       id: "review-song-suggestions",
       title: "Revisar as sugestões dos membros",
-      summary: "Aceite, aceite com alterações ou recuse o que os membros propõem, com um motivo opcional.",
+      summary: "Aceite, aceite com alterações ou recuse o que os membros sugerem, com um motivo opcional.",
       roles: ["admin"],
       kind: "task",
       keywords: ["revisar", "aprovar", "recusar", "sugestões dos membros", "moderar"],
@@ -2453,7 +2456,7 @@ const music: AreaText = {
 
   glossary: [
     { term: "Repertório", definition: "A biblioteca de músicas da banda. Todos os membros ativos leem todas as músicas.", see: "repertoire-overview" },
-    { term: "Pronta / Aprendendo / Sugerida", definition: "O status de uma música: tocada pela banda, em aprendizado, ou proposta por um membro e à espera de um admin.", see: "song-menu-actions" },
+    { term: "Pronta / Aprendendo / Sugerida", definition: "O status de uma música: tocada pela banda, em aprendizado, ou sugerida por um membro e à espera de um admin.", see: "song-menu-actions" },
     { term: "Setlist", definition: "Uma lista ordenada de músicas da banda para um show ou uma ocasião, feita pelos admins.", see: "build-a-setlist" },
     { term: "Set", definition: "Uma parte de uma setlist, por exemplo antes e depois de um intervalo (Set 1, Set 2).", see: "setlists-and-sets" },
     { term: "Setlist salva", definition: "Uma setlist do Repertório com a qual você começa um show; o show ganha uma cópia própria.", see: "setlists-and-sets" },

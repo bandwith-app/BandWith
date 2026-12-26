@@ -96,6 +96,10 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
   const { step, failed, note } = diary(() => people);
   const { p: leo } = await person('leo', 'toni@two.test');
   const { p: marta } = await person('marta', 'marta@two.test');
+  // Her own version saved while the band plays the song too: asked once if the band should have it. Here she says no; what goes to the band is proposed below.
+  await marta.page.addLocatorHandler(marta.page.getByTestId('update-bands-sheet').filter({ visible: true }), async () => {
+    await marta.page.getByRole('button', { name: marta.t('Only my version'), exact: true }).click();
+  });
   const { p: gian } = await person('gian', 'gian@two.test');
   people.push(leo, marta, gian);
 
@@ -278,9 +282,8 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
   await step('V1 Marta takes the song into My songs, with what she wrote on it', async () => {
     await marta.reopen();
     await openIt(marta, SONG);
-    await (await openSongOptions(marta)).getByRole('button', { name: starts(marta.t('Add to My songs')) }).click();
-    await expect(marta.page.getByText(marta.t('Added to My songs'), { exact: true })).toBeVisible();
-    await (await openSongOptions(marta)).getByRole('button', { name: starts(marta.t('Open in My songs')) }).click();
+    await (await openSongOptions(marta)).getByRole('button', { name: starts(marta.t('Make my version')) }).click();
+    await expect(marta.page.getByText(marta.t('Your version is in My songs'), { exact: true })).toBeVisible();
     await expect(songState(marta)).toContainText(marta.t('Same as {band}', { band: BAND }));
     await expect(songPage(marta).locator('[data-my-marks]').first()).toBeAttached();
     await marta.shot('in-my-songs');
@@ -306,7 +309,7 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     await marta.settle();
     await marta.shot('what-she-changed');
     await bandsSheet(marta).getByRole('textbox').first().fill('Softer into the chorus?');
-    await bandsSheet(marta).getByRole('button', { name: marta.t('Propose to {band}', { band: BAND }), exact: true }).click();
+    await bandsSheet(marta).getByRole('button', { name: marta.t('Suggest to {band}', { band: BAND }), exact: true }).click();
     await marta.reopen();
     await marta.page.waitForTimeout(3_000);
     await openIt(marta, SONG, 'mine');
@@ -315,7 +318,7 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
       note('  - closed before it went: she proposes it again');
       await songState(marta).click();
       await marta.settle();
-      await bandsSheet(marta).getByRole('button', { name: marta.t('Propose to {band}', { band: BAND }), exact: true }).click();
+      await bandsSheet(marta).getByRole('button', { name: marta.t('Suggest to {band}', { band: BAND }), exact: true }).click();
     }
     await expect(waits).toBeVisible({ timeout: 20_000 });
     await onServer('one proposal', () => sql(`select status from song_suggestions where kind = 'version'`), [{ status: 'pending' }]);
@@ -355,8 +358,8 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
   await step('V6 a sign on a word of hers stays hers, when the band changes the song after', async () => {
     await marta.reopen();
     await openIt(marta, OLD);
-    await (await openSongOptions(marta)).getByRole('button', { name: starts(marta.t('Add to My songs')) }).click();
-    await expect(marta.page.getByText(marta.t('Added to My songs'), { exact: true })).toBeVisible();
+    await (await openSongOptions(marta)).getByRole('button', { name: starts(marta.t('Make my version')) }).click();
+    await expect(marta.page.getByText(marta.t('Your version is in My songs'), { exact: true })).toBeVisible();
     await edit(marta, OLD, 'mine');
     await part(marta, 'words');
     await putSign(marta, '1:1', 'Soft');
@@ -595,7 +598,7 @@ test('a song, from the admin who writes it to the member who makes it hers', asy
     await openIt(marta, SONG, 'mine');
     await songState(marta).click();
     await marta.settle();
-    await bandsSheet(marta).getByRole('button', { name: marta.t('Propose to {band}', { band: BAND }), exact: true }).click();
+    await bandsSheet(marta).getByRole('button', { name: marta.t('Suggest to {band}', { band: BAND }), exact: true }).click();
     await onServer('waiting', () => sql(`select 1 from song_suggestions where kind = 'version' and status = 'pending'`).length, 1);
     await marta.reopen();
     await openHub(marta);

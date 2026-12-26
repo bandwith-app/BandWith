@@ -66,7 +66,7 @@ afterEach(() => {
 
 const openSetlist = async () => {
   render(<SetlistManagerView onClose={() => {}} />);
-  fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+  fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
   fireEvent.click(await screen.findByText('Rooftop Session'));
   await screen.findByText('Brooklyn Bridge');
 };

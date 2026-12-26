@@ -65,7 +65,7 @@ afterEach(() => {
 describe('SetlistManagerView: a slow load never lands on another setlist', () => {
   it('A answered after B: the editor shows B and Save writes B', async () => {
     render(<SetlistManagerView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop Session'));
     fireEvent.click(await screen.findByText('Brooklyn Wedding'));
     await waitFor(() => expect(pending.size).toBe(2));
@@ -88,7 +88,7 @@ describe('SetlistManagerView: a slow load never lands on another setlist', () =>
   it('A, B, A again: the first A answer, arriving last, never replaces the edits', async () => {
     svc.replaceSetlistSongs.mockClear();
     render(<SetlistManagerView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop Session'));
     fireEvent.click(await screen.findByText('Brooklyn Wedding'));
     fireEvent.click((await screen.findAllByText('Rooftop Session'))[0]);

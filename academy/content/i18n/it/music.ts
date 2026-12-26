@@ -29,7 +29,7 @@ const music: AreaText = {
           title: "Aprire il Repertorio",
           items: [
             "Nella pagina **Band**, tocca **Repertorio**.",
-            "In alto scegli di chi sono i brani che vedi: della band o **I miei brani**, solo tuoi (vedi [[my-songs]]). Con più di una band, **Tutte le mie band** mostra tutti i brani insieme.",
+            "In alto scegli di chi sono i brani che vedi: di una band, **I miei brani**, solo tuoi (vedi [[my-songs]]), oppure **Tutto**, dove un brano che suoni in due band è una riga sola.",
           ],
         },
         {
@@ -39,7 +39,7 @@ const music: AreaText = {
             "**Brani** e **Scalette** in alto passano da un elenco all’altro. Ognuno mostra quanti elementi contiene.",
             "La ricerca guarda nei brani della band e nei tuoi, e dice dove si trova ognuno. In **Scalette** cerca i nomi delle scalette.",
             "La scheda grande mostra un brano che la band sta imparando, per riprenderlo subito.",
-            "Ogni riga mostra titolo, artista, tonalità, BPM e durata. **Proposto** o **In studio** viene per primo quando il brano non è ancora pronto.",
+            "Ogni riga mostra titolo, artista, tonalità, BPM e durata. **Suggerito** o **In studio** viene per primo quando il brano non è ancora pronto.",
             "Sul telefono, **Riproduci** a sinistra della riga suona la registrazione del brano o apre il suo link.",
             "Tocca un altro punto della riga per aprire la pagina del brano (vedi [[song-menu-actions]]).",
             "Sopra i brani, gli admin vedono **Suggerimenti dei membri** quando c’è qualcosa da rivedere; i membri vedono sempre **I miei suggerimenti** (vedi [[review-song-suggestions]] e [[suggest-a-change-to-a-song]]). Lì compare anche una riga **Da studiare** quando ci sono brani con note di prova aperte per te o per la band: apre la pagina **Da studiare**.",
@@ -51,7 +51,7 @@ const music: AreaText = {
           rows: [
             ["**Pronto**", "La band lo suona."],
             ["**In studio**", "La band ci sta lavorando. I brani nuovi, le proposte approvate e una lista importata partono da qui, se non si sceglie **Pronto**."],
-            ["**Proposto**", "L’ha proposto un membro. Aspetta che un admin lo approvi o lo rifiuti."],
+            ["**Suggerito**", "L’ha suggerito un membro. Aspetta che un admin lo approvi o lo rifiuti."],
           ],
         },
         {
@@ -195,7 +195,7 @@ const music: AreaText = {
             ["Lo stato, con **Cambia**", "Scegli **In studio** o **Pronto**. Su un brano suggerito, sceglierne uno lo approva per la band.", "Admin"],
             ["**Modifica**", "Apre l’editor, per tutta la band: vedi [[edit-or-delete-a-song]].", "Admin"],
             ["**Suggerisci una modifica**", "Manda agli admin una correzione, una nuova tonalità, tempo o durata, o una nota: vedi [[suggest-a-change-to-a-song]].", "Membri"],
-            ["**Aggiungi ai miei brani**", "La tua versione, la vedi solo tu. Quando c’è già, la riga dice **Apri nei miei brani** (vedi [[my-songs]]).", "Tutti"],
+            ["**Crea la mia versione**", "La tua versione, la vedi solo tu. Quando c’è già, la riga dice **Apri la mia versione** (vedi [[my-songs]]).", "Tutti"],
             ["**Note**", "La nota della band (**Tutta la band**) e la tua (**Solo tu**), ognuna con il suo pulsante per scriverla. La nota della band la cambiano solo gli admin.", "Tutti"],
             ["**File**", "La registrazione, lo spartito, il video YouTube, Spotify e il link agli accordi, ognuno con il suo pulsante. **Salva sul dispositivo** tiene la registrazione per quando non c’è internet. Gli admin hanno anche **Aggiungi un file**.", "Tutti, quando ci sono file"],
             ["**Altro**", "**Suona da un punto**, **Pronto per Live**, **Apri in Ultimate Guitar** e, per gli admin, **Copia nelle mie band** e **Elimina** (hai 10 secondi per annullare). Quando manca qualcosa per il palco, **Pronto per Live** è tra le prime righe.", "Tutti"],
@@ -279,7 +279,7 @@ const music: AreaText = {
     {
       id: "my-songs",
       title: "I miei brani: il tuo repertorio",
-      summary: "Brani e scalette che vedi solo tu, che ti seguono in ogni band, e come proporne uno a una band.",
+      summary: "Brani e scalette che vedi solo tu, che ti seguono in ogni band, e come suggerirne uno a una band.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["le mie canzoni", "brani privati", "repertorio personale", "portare brani", "proporre un brano"],
@@ -293,7 +293,7 @@ const music: AreaText = {
             "Nel Repertoire, tocca **I miei brani** accanto al nome della band, in alto. C’è anche sotto **Solo tu** nella pagina **Band**.",
             "Tocca **Aggiungi brano** (**Aggiungi ai miei brani** quando la lista ha già dei brani) per scriverne uno nuovo: vedi [[add-a-song]].",
             "Per prendere brani da una band, tocca **Porta da una band** (poi è in **Opzioni**). Scegli la band, spunta i brani o scegli una scaletta intera, poi portali. Un brano che hai già lo dice e resta com’è.",
-            "Da un brano di una band, tocca **Opzioni**, poi **Aggiungi ai miei brani**.",
+            "Da un brano di una band, tocca **Opzioni**, poi **Crea la mia versione**.",
           ],
         },
         {
@@ -301,7 +301,7 @@ const music: AreaText = {
           title: "Dare un brano a una band",
           items: [
             "Apri il tuo brano. La riga sotto il titolo dice a che punto è, per esempio **Questo brano lo vedi solo tu**. Toccala.",
-            "Scegli la band, aggiungi un messaggio se serve, e proponilo. Gli admin della band lo trovano in **Suggerimenti dei membri**. In una band dove sei admin non c’è nessuno a cui chiedere: lo aggiungi direttamente.",
+            "Scegli la band, aggiungi un messaggio se serve, e suggeriscilo. Gli admin della band lo trovano in **Suggerimenti dei membri**. In una band dove sei admin non c’è nessuno a cui chiedere: lo aggiungi direttamente.",
             "Puoi continuare a cambiare il tuo mentre decidono, oppure toccare **Ritira il suggerimento**.",
           ],
         },
@@ -310,8 +310,8 @@ const music: AreaText = {
           head: ["Cosa dice la riga", "Significato"],
           rows: [
             ["**Questo brano lo vedi solo tu**", "Nessuna band l’ha da te."],
-            ["“Cambiato da te”, con il nome della band", "Il tuo è diverso da quello della band. Proponi le modifiche, o tienile per te."],
-            ["“In attesa di”, con il nome della band", "L’hai proposto; gli admin non hanno ancora risposto."],
+            ["“Cambiato da te”, con il nome della band", "Il tuo è diverso da quello della band. Suggerisci le modifiche, o tienile per te."],
+            ["“In attesa di”, con il nome della band", "L’hai suggerito; gli admin non hanno ancora risposto."],
             ["“Ha la tua versione”, con il nome della band", "Un admin l’ha accettato: ora tutta la band lo suona a modo tuo."],
             ["“L’ha cambiato”, con il nome della band", "Il brano della band è cambiato dopo che l’hai preso. Tocca la riga per vedere cosa, poi prendi le loro modifiche o tieni le tue, parte per parte dove l’avete cambiata tutti e due."],
           ],
@@ -321,16 +321,19 @@ const music: AreaText = {
           title: "Buono a sapersi",
           items: [
             "La ricerca guarda nei brani della band e nei tuoi, e li mostra in due gruppi, così sai sempre di chi è un brano.",
-            "Suoni in più band? Tocca il nome della band per scegliere di chi vedere i brani, o **Tutte le mie band** per vederli tutti insieme. Il resto dell’app resta sulla band attuale.",
-            "Una registrazione o uno spartito della band si apre dalla copia della band. Se lasci la band, non c’è più; parole, accordi e note tue restano. Quando prendi le modifiche della band, i suoi segni arrivano con le sue parole; quando proponi la tua versione, i tuoi segni restano nella tua canzone.",
+            "Un brano con più versioni dice sotto il titolo quale stai leggendo. Toccala per vedere le altre e cosa cambia.",
+            "Salvare la tua versione non cambia mai il brano di una band. Quando è diversa, ti viene chiesto se la band deve averla: un admin la aggiorna, un membro la suggerisce agli admin. **Solo la mia versione** ferma la domanda per quel brano; in **Versioni** il pulsante resta.",
+            "Quando tu e la band avete cambiato la stessa parte, **Versioni** lo dice. Tocca quella riga per scegliere una delle due.",
+            "Suoni in più band? In alto tocca il nome di una band per vedere i suoi brani, o **Tutto** per vedere ogni brano una volta sola, tuoi e loro. Il resto dell’app resta sulla band attuale.",
+            "Una registrazione o uno spartito della band si apre dalla copia della band. Se lasci la band, non c’è più; parole, accordi e note tue restano. Quando prendi le modifiche della band, i suoi segni arrivano con le sue parole; quando suggerisci la tua versione, i tuoi segni restano nella tua canzone.",
           ],
         },
-        { type: "note", tone: "privacy", text: "Una band non vede mai cosa c’è in **I miei brani**. Vede un brano solo quando lo proponi o lo aggiungi." },
+        { type: "note", tone: "privacy", text: "Una band non vede mai cosa c’è in **I miei brani**. Vede un brano solo quando lo suggerisci o lo aggiungi." },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Ha lo stesso **I miei brani** di tutti. Aggiunge un brano alla sua band senza chiedere." },
-            { role: "member", text: "Modifica liberamente in **I miei brani**, e propone un brano agli admin della band." },
+            { role: "member", text: "Modifica liberamente in **I miei brani**, e suggerisce un brano agli admin della band." },
           ],
         },
       ],
@@ -1103,7 +1106,7 @@ const music: AreaText = {
     {
       id: "suggest-a-song",
       title: "Suggerisci un nuovo brano",
-      summary: "Proponi un brano per il repertorio; un admin lo approva o lo rifiuta.",
+      summary: "Suggerisci un brano per il repertorio; un admin lo approva o lo rifiuta.",
       roles: ["member"],
       kind: "task",
       keywords: ["proporre brano", "suggerire brano", "richiesta brano", "idea per un nuovo brano"],
@@ -1121,7 +1124,7 @@ const music: AreaText = {
           type: "list",
           title: "Cosa succede dopo",
           items: [
-            "Il brano compare nel Repertorio con l’etichetta **Proposto**, per tutti nella band.",
+            "Il brano compare nel Repertorio con l’etichetta **Suggerito**, per tutti nella band.",
             "Gli admin della band ricevono una push: “Brano suggerito · …”. Più brani suggeriti nello stesso minuto mandano una sola push.",
             "Quando un admin lo approva, passa a **In studio** e ricevi una push. Se viene rifiutato, il brano e i suoi file vengono eliminati e ricevi una push con il motivo dell’admin, se l’ha scritto.",
           ],
@@ -1210,7 +1213,7 @@ const music: AreaText = {
     {
       id: "review-song-suggestions",
       title: "Rivedi i suggerimenti dei membri",
-      summary: "Accetta, accetta con modifiche o rifiuta quello che propongono i membri, con un motivo se vuoi.",
+      summary: "Accetta, accetta con modifiche o rifiuta quello che suggeriscono i membri, con un motivo se vuoi.",
       roles: ["admin"],
       kind: "task",
       keywords: ["rivedere", "approvare", "rifiutare", "suggerimenti dei membri", "moderare"],
@@ -1544,7 +1547,7 @@ const music: AreaText = {
           head: ["Azione", "Admin", "Membro"],
           rows: [
             ["Leggere tutti i brani, testi, accordi e file", "Sì", "Sì"],
-            ["Aggiungere un brano alla libreria", "Sì, come In studio o Pronto", "Lo suggerisce, come Proposto"],
+            ["Aggiungere un brano alla libreria", "Sì, come In studio o Pronto", "Lo suggerisce, come Suggerito"],
             ["Modificare, trasporre per la band, modificare gli accordi, eliminare un brano", "Sì", "No: suggerisce una modifica"],
             ["Importare una lista di brani", "Sì", "No"],
             ["Rivedere i suggerimenti", "Sì, tutti quelli della band", "Vede solo i propri"],
@@ -2457,7 +2460,7 @@ const music: AreaText = {
 
   glossary: [
     { term: "Repertorio", definition: "La libreria dei brani della band. Ogni membro attivo legge tutti i brani.", see: "repertoire-overview" },
-    { term: "Pronto / In studio / Proposto", definition: "Lo stato di un brano: suonato dalla band, in fase di studio, oppure proposto da un membro e in attesa di un admin.", see: "song-menu-actions" },
+    { term: "Pronto / In studio / Suggerito", definition: "Lo stato di un brano: suonato dalla band, in fase di studio, oppure suggerito da un membro e in attesa di un admin.", see: "song-menu-actions" },
     { term: "Scaletta", definition: "Un elenco ordinato di brani della band per un gig o un’occasione, scritto dagli admin.", see: "build-a-setlist" },
     { term: "Set", definition: "Una parte di una scaletta, per esempio prima e dopo una pausa (Set 1, Set 2).", see: "setlists-and-sets" },
     { term: "Scaletta salvata", definition: "Una scaletta del Repertorio da cui fai partire un gig; il gig riceve una sua copia.", see: "setlists-and-sets" },

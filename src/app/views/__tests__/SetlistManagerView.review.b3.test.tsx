@@ -100,7 +100,7 @@ afterEach(cleanup);
 const view = () => <SetlistManagerView onClose={() => {}} />;
 const lists = async () => {
   const r = render(view());
-  fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+  fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
   await screen.findByText('Rooftop set');
   return r;
 };
@@ -312,7 +312,7 @@ describe('a new song from the setlist’s picker', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back to repertoire' }));
     vi.mocked(getSong).mockResolvedValue({ data: song('s9', 'Hoboken Rain'), error: null } as never);
     await act(async () => pick({ id: 's9', title: 'Hoboken Rain', artist: '' }));
-    fireEvent.click(screen.getByRole('button', { name: /^songs/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^songs/i }));
     expect(await screen.findByText('Hoboken Rain')).toBeTruthy();
   });
 

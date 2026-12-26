@@ -80,7 +80,7 @@ afterEach(() => {
 
 const open = async () => {
   render(<SetlistManagerView onClose={() => {}} />);
-  fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+  fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
   fireEvent.click(await screen.findByText('Rooftop set'));
   return screen.findByRole('button', { name: 'Practice setlist' });
 };
@@ -122,7 +122,7 @@ describe('the setlist being practiced', () => {
   const session = (over: object = {}) => ({ songs: [songs[1], songs[0], songs[2]], index: 1, name: 'Rooftop set', setlistId: 'sl-1', ...over });
   const show = async () => {
     render(<SetlistManagerView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop set'));
     await screen.findByTestId('setlist-display');
   };
@@ -169,7 +169,7 @@ describe('a setlist that can’t be loaded', () => {
     band.isAdmin = true;
     vi.mocked(getSetlist).mockResolvedValueOnce({ data: null, error: new Error('nope') } as never);
     render(<SetlistManagerView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop set'));
     const again = await screen.findByRole('button', { name: 'Try again' });
     expect(screen.getByText(/Could not load this setlist/)).toBeTruthy();

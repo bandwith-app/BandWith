@@ -1342,6 +1342,7 @@ html[data-keyboard="open"] .bw-poll-cta {
 @media (orientation: landscape) and (max-height: 500px) {
   .bw-rep-find {
     display: flex !important;
+    flex-direction: row;
     align-items: center;
     gap: 8px;
   }
@@ -1352,9 +1353,15 @@ html[data-keyboard="open"] .bw-poll-cta {
   .bw-rep-find > .bw-rep-kind {
     flex: none;
   }
-  /* The band's name has the room it needs; the search takes what is left. */
-  .bw-rep-find > [role="tablist"] {
-    flex: 0 1 auto;
+  /* As wide as their words: in halves of the narrowest row "Songs" was cut. */
+  .bw-rep-kind > * {
+    flex: none;
+  }
+  /* The chips scroll sideways in what is left; the search stays wide enough to write in. */
+  .bw-rep-find > [role="tablist"]:not(.bw-rep-kind) {
+    flex: 1 1 0;
+    margin-inline: 0;
+    padding-inline: 0;
   }
   .bw-rep-find > :last-child {
     min-width: 130px;

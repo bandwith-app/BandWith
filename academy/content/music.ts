@@ -39,7 +39,7 @@ const music: AreaModule = {
           title: "Open the Repertoire",
           items: [
             "On the **Band** page, tap **Repertoire**.",
-            "At the top, pick whose songs you see: the band's or **My songs**, yours alone (see [[my-songs]]). With more than one band, **All my bands** shows every song together.",
+            "At the top, pick whose songs you see: a band's, **My songs**, yours alone (see [[my-songs]]), or **All**, where a song you play in two bands is one row.",
           ],
         },
         {
@@ -61,7 +61,7 @@ const music: AreaModule = {
           rows: [
             ["**Ready**", "The band plays it."],
             ["**Learning**", "The band is working on it. New songs, approved suggestions and an imported song list start here, unless **Ready** is picked."],
-            ["**Suggested**", "A member proposed it. It waits for an admin to approve or reject it."],
+            ["**Suggested**", "A member suggested it. It waits for an admin to approve or reject it."],
           ],
         },
         {
@@ -205,7 +205,7 @@ const music: AreaModule = {
             ["The status, with **Change**", "Pick **Learning** or **Ready**. On a suggested song, picking one approves it for the band.", "Admins"],
             ["**Edit song**", "Opens the editor, for the whole band: see [[edit-or-delete-a-song]].", "Admins"],
             ["**Suggest a change**", "Sends the admins a correction, a new key, tempo or length, or a note: see [[suggest-a-change-to-a-song]].", "Members"],
-            ["**Add to My songs**", "Your own version, only you see it. Once it is there, the row reads **Open in My songs** (see [[my-songs]]).", "Everyone"],
+            ["**Make my version**", "Your own version, only you see it. Once you have it, the row reads **Open my version** (see [[my-songs]]).", "Everyone"],
             ["**Notes**", "The band's note (**Everyone in the band**) and yours (**Only you**), each with its button to write it. Only admins change the band's note.", "Everyone"],
             ["**Files**", "The recording, the score, the YouTube video, Spotify and the chords link, each with its button. **Save on this device** keeps the recording for when there is no internet. Admins also have **Add a file**.", "Everyone, when there are files"],
             ["**More**", "**Play from a point**, **Ready for Live**, **Open in Ultimate Guitar** and, for admins, **Copy to my bands** and **Delete** (you can undo for 10 seconds). When something is missing for the stage, **Ready for Live** is one of the first rows instead.", "Everyone"],
@@ -289,10 +289,10 @@ const music: AreaModule = {
     {
       id: "my-songs",
       title: "My songs: your own repertoire",
-      summary: "Songs and setlists only you see, that follow you in every band, and how to propose one to a band.",
+      summary: "Songs and setlists only you see, that follow you in every band, and how to suggest one to a band.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["my songs", "private songs", "own repertoire", "bring songs", "propose a song"],
+      keywords: ["my songs", "private songs", "own repertoire", "bring songs", "propose a song", "suggest a song", "my version"],
       related: ["repertoire-overview", "edit-or-delete-a-song", "suggest-a-change-to-a-song", "build-a-setlist"],
       body: [
         { type: "p", text: "**My songs** is yours, not a band's. Nobody else sees it, admins included, and it stays the same when you switch band. There you do everything an admin does: add, edit, play, write notes, add files and build setlists." },
@@ -303,7 +303,7 @@ const music: AreaModule = {
             "In the Repertoire, tap **My songs** beside the band's name at the top. It is also under **Only you** on the **Band** page.",
             "Tap **Add song** (**Add to My songs** once the list has songs) to write a new one: see [[add-a-song]].",
             "To take songs from a band, tap **Bring from a band** (later it is in **Options**). Pick the band, tick the songs or choose a whole setlist, then bring them in. A song you already have says so and stays as yours.",
-            "From a band's song, tap **Options**, then **Add to My songs**.",
+            "From a band's song, tap **Options**, then **Make my version**.",
           ],
         },
         {
@@ -311,7 +311,7 @@ const music: AreaModule = {
           title: "Give a song to a band",
           items: [
             "Open your song. The line under the title says where it stands, for example **Only you see this song**. Tap it.",
-            "Pick the band, add a message if it helps, and propose it. The band's admins find it under **Suggestions from members**. In a band where you are an admin there is nobody to ask: you add it yourself.",
+            "Pick the band, add a message if it helps, and suggest it. The band's admins find it under **Suggestions from members**. In a band where you are an admin there is nobody to ask: you add it yourself.",
             "You can keep changing yours while they decide, or tap **Withdraw suggestion**.",
           ],
         },
@@ -320,8 +320,8 @@ const music: AreaModule = {
           head: ["What the line says", "Meaning"],
           rows: [
             ["**Only you see this song**", "No band has it from you."],
-            ["“Changed by you”, with the band's name", "Yours differs from the band's. Propose your changes, or keep them for you."],
-            ["“Waiting for”, with the band's name", "You proposed it; the admins haven't answered yet."],
+            ["“Changed by you”, with the band's name", "Yours differs from the band's. Suggest your changes, or keep them for you."],
+            ["“Waiting for”, with the band's name", "You suggested it; the admins haven't answered yet."],
             ["“Has your version”, with the band's name", "An admin accepted it: the whole band now plays it your way."],
             ["“Changed it”, with the band's name", "The band's song changed after you took it. Tap the line to see what, then take their changes or keep yours, part by part where you both changed it."],
           ],
@@ -331,16 +331,19 @@ const music: AreaModule = {
           title: "Good to know",
           items: [
             "The search looks in the band's songs and in yours, and shows them in two groups, so you always know whose song it is.",
-            "In more than one band? Tap the band's name to pick whose songs to see, or **All my bands** for all of them together. The rest of the app stays on your current band.",
-            "A recording or a score that belongs to the band plays from the band's own copy. If you leave the band, it is no longer there; your words, chords and notes stay. When you take the band's changes, its signs come with its words; when you propose your version, your own signs stay in your song.",
+            "A song with more than one version says which one you are reading, under its title. Tap it to see the others and what differs.",
+            "Saving your version never changes a band's song. When yours is different, you are asked if the band should have it too: an admin updates it, a member suggests it to the admins. **Only my version** stops the question for that song; **Versions** still has the button.",
+            "When you and the band both changed the same part, **Versions** says so. Tap that line to pick one of the two.",
+            "In more than one band? Tap a band's name at the top to see its songs, or **All** for every song once, yours and theirs. The rest of the app stays on your current band.",
+            "A recording or a score that belongs to the band plays from the band's own copy. If you leave the band, it is no longer there; your words, chords and notes stay. When you take the band's changes, its signs come with its words; when you suggest your version, your own signs stay in your song.",
           ],
         },
-        { type: "note", tone: "privacy", text: "A band never sees what is in **My songs**. It sees a song only when you propose it or add it." },
+        { type: "note", tone: "privacy", text: "A band never sees what is in **My songs**. It sees a song only when you suggest it or add it." },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Has the same **My songs** as everyone. Adds a song to their own band without asking." },
-            { role: "member", text: "Edits freely in **My songs**, and proposes a song to the band's admins." },
+            { role: "member", text: "Edits freely in **My songs**, and suggests a song to the band's admins." },
           ],
         },
       ],
@@ -1108,7 +1111,7 @@ const music: AreaModule = {
     {
       id: "suggest-a-song",
       title: "Suggest a new song",
-      summary: "Propose a song for the repertoire; an admin approves or rejects it.",
+      summary: "Suggest a song for the repertoire; an admin approves or rejects it.",
       roles: ["member"],
       kind: "task",
       keywords: ["propose song", "suggest song", "song request", "new song idea"],
@@ -1215,7 +1218,7 @@ const music: AreaModule = {
     {
       id: "review-song-suggestions",
       title: "Review members' suggestions",
-      summary: "Accept, accept with changes or reject what members propose, with an optional reason.",
+      summary: "Accept, accept with changes or reject what members suggest, with an optional reason.",
       roles: ["admin"],
       kind: "task",
       keywords: ["review", "approve", "reject", "suggestions from members", "moderate"],
@@ -2458,7 +2461,7 @@ const music: AreaModule = {
 
   glossary: [
     { term: "Repertoire", definition: "The band's song library. Every active member reads every song.", see: "repertoire-overview" },
-    { term: "Ready / Learning / Suggested", definition: "A song's status: played by the band, being learned, or proposed by a member and waiting for an admin.", see: "song-menu-actions" },
+    { term: "Ready / Learning / Suggested", definition: "A song's status: played by the band, being learned, or suggested by a member and waiting for an admin.", see: "song-menu-actions" },
     { term: "Setlist", definition: "An ordered list of band songs for a gig or an occasion, written by admins.", see: "build-a-setlist" },
     { term: "Set", definition: "A part of a setlist, for example before and after a break (Set 1, Set 2).", see: "setlists-and-sets" },
     { term: "Saved setlist", definition: "A setlist in the Repertoire you start a gig from; the gig gets its own copy.", see: "setlists-and-sets" },
@@ -2472,7 +2475,7 @@ const music: AreaModule = {
     { term: "Big chords", definition: "A view of the song in Live: only the chord to play now and the next one, very large.", see: "stage-mode" },
     { term: "Transpose for the band", definition: "Moving a song's key, chart and chords for everyone, from the song's editor, under Key and chords.", see: "transpose-and-tempo" },
     { term: "My notes", definition: "Private notes and files on a band song, visible only to you.", see: "my-notes-and-files" },
-    { term: "Suggestion", definition: "A member's proposal: a new song, a lyrics or chords correction, or a note for the band.", see: "review-song-suggestions" },
+    { term: "Suggestion", definition: "What a member suggests: a new song, a lyrics or chords correction, or a note for the band.", see: "review-song-suggestions" },
     { term: "Live", definition: "The black screen for playing, at a gig or a rehearsal: the current song, the setlist and, on gig day, the run of show.", see: "stage-mode" },
     { term: "Leader", definition: "In Live, the band admin whose song changes and order reach every member.", see: "lead-stage-mode" },
     { term: "Following", definition: "A member's state in Live: the screen stays on the leader's song and place. After a look at another song, Back now or Follow brings it back.", see: "follow-in-stage-mode" },

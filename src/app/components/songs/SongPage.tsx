@@ -172,6 +172,12 @@ export interface SongPageProps {
   mySongs?: { own?: boolean; action?: SheetAction | null; state?: React.ReactNode; files?: BandFiles | null };
   /** A song of another of my bands than the open one: whose it is, over the words. */
   owner?: React.ReactNode;
+  /** More than one version of the song (mine, a band's): whose this is, and the way to the others. */
+  version?: { name: string; onOpen: () => void } | null;
+  /** The song the page was opened on: another version of it shown there is the same page. */
+  pageOf?: string;
+  /** The editor closed on something saved: the song as it was, and as it is now. */
+  onEdited?: (before: Song, after: Song) => void;
 }
 
 /** The openAt requests already followed (a page opened again doesn't follow it again). */
@@ -216,7 +222,7 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
       {(song || waiting) && (
         <motion.div
           // A setlist is one page: its songs change inside it.
-          key={props.setlist || waiting?.inSetlist ? 'setlist' : (song ?? waiting)!.id}
+          key={props.setlist || waiting?.inSetlist ? 'setlist' : (props.pageOf ?? (song ?? waiting)!.id)}
           initial={pane ? { x: '100%' } : { opacity: 0, y: 24 }}
           animate={pane ? { x: 0 } : { opacity: 1, y: 0 }}
           exit={pane ? { x: '100%' } : { opacity: 0, y: 24 }}
@@ -235,7 +241,7 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
             </span>
           )}
           {song && <SongBandScope band={band}>
-            <SongPageBody key={props.setlist ? `${song.id}:${props.setlist.index}` : undefined} {...props} song={song} isAdmin={band ? band.isAdmin : props.isAdmin} />
+            <SongPageBody key={props.setlist ? `${song.id}:${props.setlist.index}` : song.id} {...props} song={song} isAdmin={band ? band.isAdmin : props.isAdmin} />
           </SongBandScope>}
         </motion.div>
       )}
@@ -289,6 +295,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   extraActions,
   mySongs,
   owner,
+  version,
+  onEdited,
   setlist,
   practise,
   beneath,
@@ -310,13 +318,19 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const [liveOpen, setLiveOpen] = React.useState(false);
   const edit = React.useCallback((step: SongStep | null) => {
     setFilesOpen(false);
+    before.current ??= now.current;
     setEditing((e) => ({ step, rev: (e?.rev ?? 0) + 1 }));
   }, []);
   // The page shows what the editor just saved, before the list catches up.
   const [local, setLocal] = React.useState<Song>(song);
   React.useEffect(() => setLocal(song), [song]);
   const current = local.id === song.id ? local : song;
+  const now = React.useRef(current);
+  now.current = current;
+  /** The song when its editor was opened. */
+  const before = React.useRef<Song | null>(null);
   const saved = (s: Song) => {
+    now.current = s;
     setLocal(s);
     onSaved?.(s);
   };
@@ -641,7 +655,12 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
 
   if (editing && isAdmin) {
     // The new page has its own editor; off, today's.
-    const props = { song: current, pane, step: editing.step, stepRev: editing.rev, onDone: () => setEditing(null), onSaved: saved, onSetStatus, liveV2 };
+    const props = { song: current, pane, step: editing.step, stepRev: editing.rev, onDone: () => {
+      setEditing(null);
+      const was = before.current;
+      before.current = null;
+      if (was && was !== now.current) onEdited?.(was, now.current);
+    }, onSaved: saved, onSetStatus, liveV2 };
     return reading ? <SongEditorPage {...props} mine={mySongs?.own} /> : <SongEditor {...props} />;
   }
 
@@ -839,6 +858,7 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
           written={{ key: ownKey, semitones: written }}
           hasChords={hasChords}
           statusLabel={statusLabel}
+          version={version}
           state={
             draftKept || mySongs?.state || owner ? (
               <div className="flex flex-col gap-2">

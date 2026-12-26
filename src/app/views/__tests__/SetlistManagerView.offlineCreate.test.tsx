@@ -96,7 +96,7 @@ describe('317: Repertoire with no signal', () => {
   it('New setlist: the editor opens, songs go in, Save keeps it waiting to send', async () => {
     render(<SetlistManagerView onClose={() => {}} />);
     await screen.findByText('Harlem Nocturne');
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     await screen.findByText('Rooftop Session');
     const newBtn = screen.getAllByRole('button').filter((b) => /new setlist/i.test(b.textContent || '') || /new setlist/i.test(b.getAttribute('aria-label') || ''));
     fireEvent.click(newBtn[0]);
@@ -128,7 +128,7 @@ describe('317: Repertoire with no signal', () => {
   it('Save setlist (an existing one): the editor closes and the new name shows, waiting to send', async () => {
     render(<SetlistManagerView onClose={() => {}} />);
     await screen.findByText('Harlem Nocturne');
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop Session'));
     // An opened setlist is read first; the admin edits it apart (case 51).
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
@@ -151,7 +151,7 @@ describe('317: Repertoire with no signal', () => {
     localStorage.setItem('bw:live_refused:me', JSON.stringify([refused]));
     render(<SetlistManagerView onClose={() => {}} />);
     await screen.findByText('Harlem Nocturne');
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     await waitFor(() => expect(rowOf('Rooftop Session').dataset.repertoireRow).toBe('notSaved'));
     fireEvent.click(rowOf('Rooftop Session'));
     expect(await screen.findByRole('button', { name: 'Edit' })).toBeTruthy();

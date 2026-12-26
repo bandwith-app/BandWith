@@ -49,7 +49,7 @@ afterEach(() => {
 
 async function createWedding() {
   render(<SetlistManagerView onClose={() => {}} />);
-  fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+  fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
   await screen.findByText('Rooftop Session');
   fireEvent.click(screen.getAllByRole('button', { name: /new setlist/i })[0]);
   fireEvent.change(await screen.findByLabelText(/setlist name/i), { target: { value: 'Brooklyn wedding' } });

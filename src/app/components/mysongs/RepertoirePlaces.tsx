@@ -4,13 +4,14 @@ import { useAuth } from '@/lib/AuthContext';
 import { isRealBand } from '@/lib/bandFeatures';
 import { useMySongsOn } from '@/lib/mySongs/flag';
 import { listOf, usePlaceLists, type Lists } from '@/lib/mySongs/lists';
+import { hasAll, oneList, type OneSong } from '@/lib/mySongs/oneList';
 import type { Setlist, Song } from '@/lib/services/songs';
 import { keepLinks, keepMySpace, keptLinks, keptMySpace } from '@/lib/mySongs/kept';
 import { getMySpace, getSongLinks, mySpace, MY_SONGS_CHANGED, type SongLink } from '@/lib/services/mySongs';
 import type { BandWithMembers } from '@/lib/services/bands';
 import { useSpotAsk } from '@/lib/spotlight';
 
-/** Whose songs the Repertoire shows: one band's, all my bands' together, or mine. */
+/** Whose songs the Repertoire shows: one band's, all of them together (mine too), or mine. */
 export type Place = 'band' | 'all' | 'mine';
 /** What to open there. */
 export interface PlaceTarget {
@@ -19,20 +20,27 @@ export interface PlaceTarget {
 }
 export interface RepertoirePlace {
   place: Place;
-  /** What the band half says and leads to: a band, or all of them (null). No band at all: undefined. */
+  /** The band shown, or shown last; all of them: null. No band at all: undefined. */
   band: BandWithMembers | null | undefined;
   bands: BandWithMembers[];
   /** The band open in the rest of the app. */
   openBand: BandWithMembers | null;
-  /** Show a place (a band's: which one), on one of its things when given. In "all", `bandId` is that thing's band. */
+  /** "All" shows something the other places don't. */
+  canAll: boolean;
+  /** My own place, once there is one. */
+  mineId: string | null;
+  /** Show a place (a band's: which one), on one of its things when given. In "all", `bandId` is that thing's place. */
   go: (place: Place, opts?: { bandId?: string; open?: PlaceTarget }) => void;
   open: (PlaceTarget & { n: number }) | null;
   links: SongLink[];
   lists: Lists;
+  /** Every song once: mine and the bands' own of it together. Whole once every band was read (`readAll`). */
+  one: OneSong[];
+  readAll: () => void;
   /** The other place's songs, for a search in both. */
   others: Song[];
   nameOf: (bandId: string) => string;
-  /** Read again what is older than a minute (the list of bands is opening). */
+  /** Read again what is older than a minute ("All" is opening). */
   refresh: () => void;
   failed: boolean;
   retry: () => void;
@@ -42,11 +50,9 @@ export const useRepertoirePlace = () => React.useContext(Ctx);
 
 const NONE: Song[] = [];
 const songsOf = (lists: Lists, ids: string[]): Song[] => ids.flatMap((id) => listOf(lists, id)?.songs ?? NONE);
-/** Every band's songs or setlists, A–Z; the same one in two bands is there twice. */
-export const allSongs = (lists: Lists, bands: BandWithMembers[]): Song[] =>
-  songsOf(lists, bands.map((b) => b.id)).sort((a, b) => a.title.localeCompare(b.title));
-export const allSetlists = (lists: Lists, bands: BandWithMembers[]): Setlist[] =>
-  bands.flatMap((b) => listOf(lists, b.id)?.setlists ?? []).sort((a, b) => a.name.localeCompare(b.name));
+/** Every band's setlists and mine, A–Z: never two as one. */
+export const allSetlists = (lists: Lists, bands: BandWithMembers[], mineId: string | null): Setlist[] =>
+  [...bands.map((b) => b.id), ...(mineId ? [mineId] : [])].flatMap((id) => listOf(lists, id)?.setlists ?? []).sort((a, b) => a.name.localeCompare(b.name));
 
 /**
  * My songs beside the bands' in the Repertoire (flag `my_songs`): the same
@@ -71,7 +77,7 @@ export const RepertoirePlaces: React.FC<{
   }
   /** The bands' half: null, the open band; 'all'; or another band's id. */
   const [picked, setPicked] = React.useState<string | null>(null);
-  /** In "all": the band of the song or setlist opened. */
+  /** In "all": the place (a band's, or mine) of the song or setlist opened. */
   const [within, setWithin] = React.useState<string | null>(null);
   const [open, setOpen] = React.useState<RepertoirePlace['open']>(null);
   const [space, setSpace] = React.useState<BandWithMembers | null>(null);
@@ -93,10 +99,7 @@ export const RepertoirePlaces: React.FC<{
     }
   }
 
-  const place: Place = !openBand || mine ? 'mine' : picked === 'all' && bands.length > 1 ? 'all' : 'band';
-  const shown = picked === 'all' && bands.length > 1 ? null : (bands.find((b) => b.id === picked) ?? openBand);
-
-  const create = place === 'mine';
+  const create = !openBand || mine;
   const has = !!space;
   React.useEffect(() => {
     if (!on || !userId || has) return;
@@ -117,9 +120,16 @@ export const RepertoirePlaces: React.FC<{
 
   // Beside what is shown: mine, the band's to search in from My songs, every band once "All" or the list of bands is opened.
   const [every, setEvery] = React.useState(false);
-  const bandIds = every || picked === 'all' ? bands.map((b) => b.id) : place === 'mine' && shown ? [shown.id] : [];
+  const besideMine = bands.find((b) => b.id === picked) ?? openBand;
+  const bandIds = every || picked === 'all' ? bands.map((b) => b.id) : create && besideMine ? [besideMine.id] : [];
   const { lists, read } = usePlaceLists(on ? [...(space ? [space.id] : []), ...bandIds] : [], userId, space?.id);
   const spaceId = space?.id;
+  const mySongs = listOf(lists, spaceId)?.songs ?? NONE;
+  const canAll = hasAll(bands.length, mySongs.length);
+  const together = picked === 'all' && canAll;
+  const place: Place = create ? 'mine' : together ? 'all' : 'band';
+  const shown = together ? null : besideMine;
+  const one = React.useMemo(() => oneList(mySongs, bands.map((b) => ({ id: b.id, name: b.name, songs: listOf(lists, b.id)?.songs ?? NONE })), links), [mySongs, bands, lists, links]);
   React.useEffect(() => {
     if (!on || !userId || spaceId) return;
     // The first song brought from a band's page makes my place: read it then.
@@ -162,15 +172,16 @@ export const RepertoirePlaces: React.FC<{
     setEvery(true);
     void read();
   }, [read]);
-  const otherIds = place === 'mine' ? (shown ? [shown.id] : bands.map((b) => b.id)) : space ? [space.id] : [];
+  const readAll = React.useCallback(() => setEvery(true), []);
+  const otherIds = place === 'mine' ? (shown ? [shown.id] : bands.map((b) => b.id)) : place === 'band' && space ? [space.id] : [];
   const others = songsOf(lists, openBand ? otherIds : []);
   const value: RepertoirePlace | null = on
-    ? { place, band: openBand ? shown : undefined, bands, openBand, go, open, links, lists, others, nameOf: (id) => bands.find((b) => b.id === id)?.name ?? '', refresh, failed, retry: () => setTries((n) => n + 1) }
+    ? { place, band: openBand ? shown : undefined, bands, openBand, canAll, mineId: spaceId ?? null, go, open, links, lists, one, readAll, others, nameOf: (id) => bands.find((b) => b.id === id)?.name ?? '', refresh, failed, retry: () => setTries((n) => n + 1) }
     : null;
-  const scope = place === 'mine' ? space : place === 'all' ? (bands.find((b) => b.id === within) ?? openBand) : shown;
+  const scope = place === 'mine' ? space : place === 'all' ? (within && within === spaceId ? space : (bands.find((b) => b.id === within) ?? openBand)) : shown;
   return (
     <Ctx.Provider value={value}>
-      <BandScope on={on && (place === 'mine' || scope?.id !== openBand?.id)} band={scope} role={place === 'mine' ? 'admin' : scope?.user_role}>
+      <BandScope on={on && (place === 'mine' || scope?.id !== openBand?.id)} band={scope} role={place === 'mine' || scope === space ? 'admin' : scope?.user_role}>
         {children}
       </BandScope>
     </Ctx.Provider>

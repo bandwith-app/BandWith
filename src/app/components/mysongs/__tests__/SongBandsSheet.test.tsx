@@ -25,8 +25,8 @@ const show = (links: SongLink[], over: object = {}) => {
 describe('the line at the top of my song', () => {
   beforeEach(() => void (band.list = BANDS));
   it.each([
-    ['only mine', [], {}, 'Only you see this songPropose'],
-    ['changed by me, I am a member there', [link('a')], { bpm: 92 }, 'Changed by you · Velvet StaticPropose'],
+    ['only mine', [], {}, 'Only you see this songSuggest'],
+    ['changed by me, I am a member there', [link('a')], { bpm: 92 }, 'Changed by you · Velvet StaticSuggest'],
     ['changed by me, I am an admin there', [link('b')], { bpm: 92 }, 'Changed by you · Night OwlsUpdate'],
     ['changed by the band', [link('a', { song: { ...base, bpm: 80 } })], {}, 'Velvet Static changed itSee'],
     ['nothing to do', [link('a')], {}, 'Same as Velvet Static'],
@@ -97,9 +97,9 @@ describe('the bands of a song', () => {
     expect(screen.queryByText('Your own signs stay')).toBeNull();
   });
 
-  it('never proposed: each band says what it needs, a member proposes and an admin adds', () => {
+  it('never sent: each band says what it needs, a member suggests and an admin adds', () => {
     show([]);
-    expect(screen.getByRole('button', { name: 'Propose · Velvet Static' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Suggest · Velvet Static' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add · Night Owls' }));
     expect(screen.getByRole('button', { name: 'Add to Night Owls' })).toBeTruthy();
     expect(screen.queryByText('Message (optional)')).toBeNull();
@@ -108,7 +108,13 @@ describe('the bands of a song', () => {
   it('in one band only: straight to what differs there', () => {
     show([link('a')], { bpm: 92 });
     expect(screen.getByText('What you changed')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Propose to Velvet Static' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Suggest to Velvet Static' })).toBeTruthy();
+  });
+
+  it('opened about one band of several: its page, not the list', () => {
+    render(<SongBandsSheet open about="a" song={song} links={[link('a', { song: { ...base, bpm: 80 } }), link('b')]} onClose={vi.fn()} onSaved={vi.fn()} onOpenInBand={vi.fn()} />);
+    expect(screen.getByText('What they changed')).toBeTruthy();
+    expect(screen.queryByRole('list', { name: 'Your bands' })).toBeNull();
   });
 
   it('waiting: it can be taken back', async () => {
@@ -123,7 +129,7 @@ describe('the bands of a song', () => {
     calls.propose.mockResolvedValue({ data: { status: 'linked' }, error: null });
     band.list = [BANDS[0]];
     const on = show([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Propose to Velvet Static' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest to Velvet Static' }));
     await screen.findByText(/already has a song with this title/);
     expect(on.onClose).not.toHaveBeenCalled();
   });

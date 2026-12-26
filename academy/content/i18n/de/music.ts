@@ -29,7 +29,7 @@ const music: AreaText = {
           title: "Repertoire öffnen",
           items: [
             "Tippe auf der Seite **Band** auf **Repertoire**.",
-            "Oben wählst du, wessen Songs du siehst: die der Band oder **Meine Songs**, nur deine (siehe [[my-songs]]). Mit mehreren Bands zeigt **Alle meine Bands** alle Songs zusammen.",
+            "Oben wählst du, wessen Songs du siehst: die einer Band, **Meine Songs**, nur deine (siehe [[my-songs]]), oder **Alle**, wo ein Song, den du in zwei Bands spielst, eine einzige Zeile ist.",
           ],
         },
         {
@@ -195,7 +195,7 @@ const music: AreaText = {
             ["Der Status, mit **Ändern**", "Wähle **Wird geübt** oder **Bereit**. Bei einem vorgeschlagenen Song nimmt die Wahl ihn für die Band an.", "Admins"],
             ["**Song ändern**", "Öffnet den Editor, für die ganze Band: siehe [[edit-or-delete-a-song]].", "Admins"],
             ["**Änderung vorschlagen**", "Schickt den Admins eine Korrektur, eine neue Tonart, ein neues Tempo oder eine neue Länge oder eine Notiz: siehe [[suggest-a-change-to-a-song]].", "Mitglieder"],
-            ["**Zu meinen Songs hinzufügen**", "Deine eigene Version, nur du siehst sie. Ist sie schon da, steht dort **In meinen Songs öffnen** (siehe [[my-songs]]).", "Alle"],
+            ["**Meine Version erstellen**", "Deine eigene Version, nur du siehst sie. Hast du sie schon, steht dort **Meine Version öffnen** (siehe [[my-songs]]).", "Alle"],
             ["**Notizen**", "Die Bandnotiz (**Die ganze Band**) und deine (**Nur du**), jede mit eigenem Button zum Schreiben. Die Bandnotiz ändern nur Admins.", "Alle"],
             ["**Dateien**", "Die Aufnahme, die Noten, das YouTube-Video, Spotify und der Akkord-Link, jeweils mit Button. **Auf dem Gerät speichern** behält die Aufnahme für den Fall ohne Internet. Admins haben auch **Datei hinzufügen**.", "Alle, wenn es Dateien gibt"],
             ["**Mehr**", "**Ab einer Stelle spielen**, **Bereit für Live**, **In Ultimate Guitar öffnen** und für Admins **In meine Bands kopieren** und **Löschen** (10 Sekunden zum Rückgängigmachen). Fehlt etwas für die Bühne, steht **Bereit für Live** in den ersten Zeilen.", "Alle"],
@@ -293,7 +293,7 @@ const music: AreaText = {
             "Tippe im Repertoire oben neben dem Bandnamen auf **Meine Songs**. Es steht auch unter **Nur du** auf der Seite **Band**.",
             "Tippe auf **Song hinzufügen** (**Zu meinen Songs hinzufügen**, sobald die Liste Songs hat), um einen neuen zu schreiben: siehe [[add-a-song]].",
             "Um Songs aus einer Band zu holen, tippe auf **Von einer Band übernehmen** (später in **Optionen**). Wähle die Band, hake die Songs an oder nimm eine ganze Setlist, dann hol sie. Ein Song, den du schon hast, sagt es und bleibt, wie er ist.",
-            "Tippe bei einem Song einer Band auf **Optionen**, dann auf **Zu meinen Songs hinzufügen**.",
+            "Tippe bei einem Song einer Band auf **Optionen**, dann auf **Meine Version erstellen**.",
           ],
         },
         {
@@ -321,7 +321,10 @@ const music: AreaText = {
           title: "Gut zu wissen",
           items: [
             "Die Suche schaut in den Songs der Band und in deinen und zeigt sie in zwei Gruppen, damit du immer weißt, wem ein Song gehört.",
-            "In mehreren Bands? Tippe auf den Bandnamen, um zu wählen, wessen Songs du siehst, oder auf **Alle meine Bands** für alle zusammen. Der Rest der App bleibt bei der aktuellen Band.",
+            "Ein Song mit mehreren Versionen sagt unter dem Titel, welche du gerade liest. Tippe darauf, um die anderen und die Unterschiede zu sehen.",
+            "Deine Version zu speichern ändert nie den Song einer Band. Ist deine anders, wirst du gefragt, ob die Band sie auch bekommen soll: Ein Admin aktualisiert sie, ein Mitglied schlägt sie den Admins vor. **Nur meine Version** beendet die Frage für diesen Song; unter **Versionen** bleibt der Button.",
+            "Habt ihr beide, du und die Band, denselben Teil geändert, sagt **Versionen** es. Tippe auf diese Zeile, um eine der beiden zu wählen.",
+            "In mehreren Bands? Tippe oben auf den Namen einer Band für ihre Songs oder auf **Alle** für jeden Song einmal, deine und ihre. Der Rest der App bleibt bei der aktuellen Band.",
             "Eine Aufnahme oder Noten der Band öffnen sich aus der Kopie der Band. Verlässt du die Band, sind sie nicht mehr da; dein Text, deine Akkorde und deine Notizen bleiben. Übernimmst du die Änderungen der Band, kommen ihre Zeichen mit ihrem Text; schlägst du deine Version vor, bleiben deine Zeichen in deinem Song.",
           ],
         },
