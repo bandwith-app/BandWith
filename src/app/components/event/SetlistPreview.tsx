@@ -1,5 +1,4 @@
-import { SONG_TITLE, SongKey } from '@/app/components/strong/SongRows';
-import { Facts } from '@/app/components/strong/Facts';
+import { SongWords } from '@/app/components/strong/SongRows';
 import React from 'react';
 import { ArrowUpRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -58,7 +57,7 @@ export const SetlistPreviewCard: React.FC<{
             {set.shown.map(({ song, number }) => (
               <span key={number} className="flex items-center gap-3 w-full min-w-0">
                 <span className="bw-label-md text-muted-foreground w-5 shrink-0 tabular-nums">{two(number)}</span>
-                <span className={cn(SONG_TITLE, 'flex-1 min-w-0')}>{song.title}</span>
+                <SongWords title={song.title} artist={song.artist} songKey={song.key} own={song.ownKey} />
                 {song.duration && <span className="bw-label-sm text-muted-foreground shrink-0 tabular-nums">{song.duration}</span>}
               </span>
             ))}
@@ -127,20 +126,11 @@ export const SetlistReadOnly: React.FC<{
               {...(songId ? { type: 'button' as const, onClick: () => onOpenSong?.(songId) } : {})}
               className={cn('w-full min-h-14 text-left flex items-center justify-between gap-3 rounded-[16px] bg-foreground/[0.08] px-4 py-3', songId && 'cursor-pointer active:opacity-70')}
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex-1 flex items-center gap-3 min-w-0">
                 <span className="bw-label-sm text-muted-foreground w-5 shrink-0 tabular-nums">{two(number)}</span>
-                <div className="flex flex-col min-w-0">
-                  <span className={SONG_TITLE}>{song.title}</span>
-                  {(song.artist || song.reads) && (
-                    <Facts className="bw-label-xs text-muted-foreground mt-1">
-                      {song.artist && <span className="min-w-0 max-w-full truncate">{song.artist}</span>}
-                      {song.reads && <span className="whitespace-nowrap">{song.reads === 'lyrics' ? t('Lyrics') : t('Chart')}</span>}
-                    </Facts>
-                  )}
-                </div>
+                <SongWords title={song.title} artist={song.artist} songKey={song.key} own={song.ownKey} state={song.reads && (song.reads === 'lyrics' ? t('Lyrics') : t('Chart'))} />
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <SongKey songKey={song.key} own={song.ownKey} />
                 {song.duration && <span className="bw-label-sm text-muted-foreground tabular-nums">{song.duration}</span>}
                 {songId && <ArrowUpRight className="w-4 h-4 text-muted-foreground" aria-hidden />}
               </div>

@@ -4,7 +4,7 @@ import { render, screen, cleanup } from '@testing-library/react';
 import { PaidBadge, SectionTitle, StatusWord } from '../parts';
 import { FeePayoutsContent } from '../FeePayoutsContent';
 import { RsvpChoiceCard } from '../RsvpChoiceCard';
-import { SetlistReadOnly } from '../SetlistPreview';
+import { SetlistPreviewCard, SetlistReadOnly } from '../SetlistPreview';
 import { RehearsalSongs } from '../RehearsalSongs';
 
 afterEach(cleanup);
@@ -56,7 +56,7 @@ describe('the calm sections of the gig and rehearsal pages', () => {
       { title: 'Sunnyside Jam', artist: 'Velvet Static' },
     ]} />);
     const row = (title: string) => screen.getByText(title).closest('.min-h-14')!;
-    expect(row('Valerie').textContent).toContain('The ZutonsLyrics');
+    expect(row('Valerie').textContent).toMatch(/The Zutons.*Lyrics/);
     expect(row('Night Ferry').textContent).toContain('Chart');
     expect(row('Sunnyside Jam').textContent).not.toMatch(/Lyrics|Chart/);
     expect(screen.getByText('Lyrics').className).not.toMatch(PILL);
@@ -68,6 +68,20 @@ describe('the calm sections of the gig and rehearsal pages', () => {
       expect(container.querySelectorAll('[data-moved]')).toHaveLength(1);
       expect(container.querySelector('[data-moved="-1"]')!.textContent).toContain('D \u22121');
       cleanup();
+    }
+  });
+  it('a song reads title, artist, then its key, wherever a gig or a rehearsal lists it (owner, Dec 26)', () => {
+    const songs = [{ id: 'a', title: 'Avenue C', artist: 'June Calloway', key: 'Bb', ownKey: 'Ab', duration: '3:35' }];
+    const lines = (page: React.ReactElement) => {
+      const { container } = render(page);
+      const said = [...container.querySelector('[data-song-lines]')!.children].map((l) => l.textContent!.replace(/\s+/g, ''));
+      cleanup();
+      return said;
+    };
+    for (const page of [<SetlistPreviewCard songs={songs} onMore={() => {}} />, <SetlistReadOnly songs={songs} />, <RehearsalSongs songs={songs as never} onOpenSong={() => {}} onMore={() => {}} />]) {
+      const [title, artist, key] = lines(page);
+      expect([title, artist]).toEqual(['AvenueC', 'JuneCalloway']);
+      expect(key).toMatch(/^B♭\+2/);
     }
   });
 });
