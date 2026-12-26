@@ -39,7 +39,8 @@ export async function openEvent(app: App, title: string) {
   // passed on that button, Home then went away, and the click waited on the
   // Calendar's own card, which lies under the Planner there (CI 11-23).
   await expect(app.page.getByRole('button', { name: app.t('Search events'), exact: true }).filter({ visible: true }).first()).toBeVisible();
-  const card = app.page.getByRole('button', { name: new RegExp(escapeRe(title), 'i') }).first();
+  // Never the month's day of wide screens (2.0): it names its events, and opens the day, not the event.
+  const card = eventCard(app, title);
   // Duo Laptop pose shows the Planner (month grid + one day's agenda): an
   // event on another day is not on screen there, so find it like a user,
   // with Search.
@@ -107,9 +108,13 @@ async function expectEventOpen(app: App, title: string) {
   await app.settle();
 }
 
+/** An event's card: any button with its title that isn't a day of the month. */
+const eventCard = (app: App, title: string): Locator =>
+  app.page.getByRole('button', { name: new RegExp(escapeRe(title), 'i') }).and(app.page.locator(':not([data-month-day])')).first();
+
 /** Opens an event whose card is already on screen. */
 export async function openEventHere(app: App, title: string) {
-  await app.page.getByRole('button', { name: new RegExp(escapeRe(title), 'i') }).first().click();
+  await eventCard(app, title).click();
   await expectEventOpen(app, title);
 }
 

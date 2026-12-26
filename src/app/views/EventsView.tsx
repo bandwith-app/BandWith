@@ -1408,6 +1408,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
       <button
         key={`${d.year}-${d.month}-${d.day}`}
         type="button"
+        data-month-day
         disabled={!d.isInteractive}
         aria-current={d.isToday ? 'date' : undefined}
         onClick={d.pick}

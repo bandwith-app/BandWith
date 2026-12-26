@@ -6066,6 +6066,7 @@ const dict: Dictionary = {
   "Your pay vs previous period": "Seu pagamento vs. período anterior",
   "Mark all as sent": "Marcar todos como enviados",
   "Mark all as paid": "Marcar todos como pagos",
+  "MUSICIANS · {paid} CONFIRMED OF {total}": "MÚSICOS · {paid} CONFIRMADOS DE {total}",
   "MUSICIANS · {sent} SENT · {paid} CONFIRMED OF {total}": "MÚSICOS · {sent} ENVIADOS · {paid} CONFIRMADOS DE {total}",
   "Each musician’s payout is recorded without a method: edit one to add how you paid it.": "O pagamento de cada músico é registrado sem método: edite um para adicionar como você pagou.",
   "Undo this payout": "Desfazer este pagamento",
