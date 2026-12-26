@@ -17,5 +17,8 @@ export const ACC_EM = { height: 0.8, below: 0.04, margin: 0.02 };
 /** Stroke in the box's units; bold for bold text. */
 export const accStroke = (bold: boolean) => (bold ? 2.6 : 2.1);
 
+/** The pitch inside a name, to read: "Trumpet in Bb", "Eb Alto Sax". */
+export const drawnPitches = (name: string) => name.replace(/(^|[^\p{L}\d])([A-G])([b#])(?![\p{L}\d])/gu, (_, before: string, note: string, acc: string) => `${before}${note}${acc === 'b' ? '♭' : '♯'}`);
+
 /** "Ebm" → "E♭m", "F#" → "F♯": a key (not a title) to read. */
 export const drawnKey = (key: string) => key.replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯');

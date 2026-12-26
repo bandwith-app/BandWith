@@ -78,7 +78,7 @@ export const Preview: React.FC<{
     <aside data-preview-page={view ?? 'empty'} aria-label={t('Preview')} className={cn('min-h-0 min-w-0 flex flex-col bg-background', className)}>
       {back && (
         <div className="shrink-0 px-4 pt-3">
-          <PillButton size="md" variant="outline" fullWidth={false} icon={<ChevronLeft className="w-4 h-4" />} onClick={back.onClick}>
+          <PillButton size="md" variant="outline" fullWidth={false} className="max-w-full h-auto min-h-11 py-2 text-left whitespace-normal" icon={<ChevronLeft className="w-4 h-4 shrink-0" />} onClick={back.onClick}>
             {back.label}
           </PillButton>
         </div>

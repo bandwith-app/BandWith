@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check, ChevronDown, FileMusic, FileText, Loader2, Trash2, Upload } from '@/app/components/icons';
 import { FormSheet, PillButton, useConfirm } from '@/app/components/bw';
+import { PartName } from '@/app/components/ui/Accidentals';
 import { cn } from '@/app/components/ui/utils';
 import { useMemberNames } from '@/app/components/ui/VoiceParts';
 import { useOptionalAuth } from '@/lib/AuthContext';
@@ -256,7 +257,7 @@ export const ScorePartsSheet: React.FC<{
                       >
                         <FileMusic className="w-5 h-5 shrink-0" aria-hidden />
                         <span className="flex-1 min-w-0 flex flex-col">
-                          <span className="bw-body-lg font-medium truncate">{p.name}</span>
+                          <span className="bw-body-lg font-medium truncate"><PartName name={p.name} /></span>
                           <span className={cn('bw-body-sm truncate', who.length ? 'text-muted-foreground' : 'text-primary')}>
                             {who.length ? who.map((m) => m.name).join(', ') : t('Choose a player')}
                           </span>

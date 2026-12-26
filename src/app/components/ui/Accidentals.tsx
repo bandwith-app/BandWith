@@ -8,7 +8,7 @@
  * screen readers and textContent still read "E♭m".
  */
 import React from 'react';
-import { ACC_H, ACC_SPLIT, ACCIDENTALS, type AccidentalChar } from '@/lib/accidentalShapes';
+import { ACC_H, ACC_SPLIT, ACCIDENTALS, drawnPitches, type AccidentalChar } from '@/lib/accidentalShapes';
 import '@/styles/accidentals.css';
 
 /** One accidental: the hidden character for text, the drawn one for the eye. */
@@ -20,6 +20,9 @@ export const Accidental: React.FC<{ kind: AccidentalChar }> = ({ kind }) => (
     </svg>
   </span>
 );
+
+/** A part's name as the file wrote it, its pitch drawn: "Trumpet in B♭". */
+export const PartName: React.FC<{ name: string }> = ({ name }) => <AccText text={drawnPitches(name)} />;
 
 /** Text with its ♭ / ♯ drawn ("E♭m", "F♯7/C♯"); plain text passes through. */
 export const AccText: React.FC<{ text: string | null | undefined }> = ({ text }) => {

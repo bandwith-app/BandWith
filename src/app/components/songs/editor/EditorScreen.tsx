@@ -491,7 +491,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
             <span className="shrink-0 flex empty:hidden">
               <NavBackButton pane={pane} onClick={back} label={t('Close the editor')} icon={<X />} size="sm" />
             </span>
-            <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+            <span className="flex-1 min-w-[88px] flex flex-col gap-0.5">
               <h1 className={cn('bw-h3 !leading-[1.05] line-clamp-3 [overflow-wrap:anywhere]', name.length > 30 && '!text-[17px]')}>{name}</h1>
               <span className="bw-label-xs normal-case text-muted-foreground line-clamp-2">{mine ? t('Only you') : isNew ? t('New, for the band') : t('Editing for the band')}</span>
             </span>
@@ -575,7 +575,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
             )}
             {shaping && (
               <div className="flex flex-col gap-5 max-w-3xl" data-shapes={tab}>
-                <PillButton size="md" variant="outline" fullWidth={false} className="self-start" icon={<ChevronLeft className="w-4 h-4" />} onClick={() => setShaping(false)}>
+                <PillButton size="md" variant="outline" fullWidth={false} className="self-start max-w-full h-auto min-h-11 py-2 text-left whitespace-normal" icon={<ChevronLeft className="w-4 h-4 shrink-0" />} onClick={() => setShaping(false)}>
                   {tab === 'chart' ? t('Back to the chart') : t('Back to the words')}
                 </PillButton>
                 <ShapesBox
