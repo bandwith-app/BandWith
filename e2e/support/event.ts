@@ -66,9 +66,12 @@ export async function addTodo(app: App, title: string, host: Locator = todosOf(a
   await expect(field).toHaveValue('');
 }
 
-/** An overview edit sheet by its title (e.g. "Venue & location"): never the page under it, a dialog too, which has the same words. */
+/** The sheets over a gig or rehearsal: on a phone its page is a dialog too, and says "Lineup" and "Setlist · 11" itself. */
+export const sheets = (app: App): Locator => app.page.locator('[role="dialog"]:not([data-bw-page]):not(.bw-event-detail)');
+
+/** An overview edit sheet by its title (e.g. "Venue & location"). */
 export function editSheet(app: App, title: string): Locator {
-  return app.page.locator('[role="dialog"]:not([data-bw-page])').filter({ has: app.page.getByText(app.t(title), { exact: true }) }).last();
+  return sheets(app).filter({ has: app.page.getByText(app.t(title), { exact: true }) }).last();
 }
 
 /** Opens an overview editor and returns its sheet. */
@@ -105,7 +108,7 @@ export async function openLineupEditor(app: App, section = 'LINEUP', title = 'Li
 /** Who is in the lineup, read where everybody is listed: the sheet the page's lineup opens. */
 export async function expectLineup(app: App, who: { has?: string[]; not?: string[] }) {
   await lineupList(app).or(eventDetail(app).getByTestId('tile-lineup')).first().click();
-  const sheet = app.page.getByRole('dialog').last();
+  const sheet = sheets(app).last();
   await expect(sheet).toBeVisible();
   for (const name of who.has ?? []) await expect(sheet).toContainText(name, { ignoreCase: true });
   for (const name of who.not ?? []) await expect(sheet).not.toContainText(name, { ignoreCase: true });
@@ -145,7 +148,7 @@ export function savedSetlistButton(app: App, host: Locator) {
 /** The gig's setlist sheet ("Setlist · 10"), where phones edit the setlist (12-11). */
 export function gigSetlistSheet(app: App): Locator {
   const title = escapeRe(app.t('Setlist · {count}', { count: 999 })).replace('999', '\\d+');
-  return app.page.locator('[role="dialog"]:not([data-bw-page])').filter({ hasText: new RegExp(title) }).last();
+  return sheets(app).filter({ hasText: new RegExp(title) }).last();
 }
 
 /**

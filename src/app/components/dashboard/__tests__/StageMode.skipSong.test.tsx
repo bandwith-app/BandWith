@@ -59,13 +59,13 @@ describe('Skip a song', () => {
     render(<Live />);
     tap('Skip a song');
     tap('Skip Paper Boats tonight');
-    expect(screen.getByText('Paper Boats skipped tonight, for everyone · Undo')).toBeTruthy();
-    fireEvent.click(screen.getByText('Paper Boats skipped tonight, for everyone · Undo'));
+    expect(screen.getByText('Paper Boats skipped tonight, for everyone')).toHaveAttribute('role', 'status');
+    fireEvent.click(screen.getByRole('button', { name: 'Paper Boats skipped tonight, for everyone · Undo' }));
     expect(button('Bring back Paper Boats')).toBeNull();
     tap('Skip a song');
     tap('Skip Paper Boats tonight');
     act(() => void vi.advanceTimersByTime(8_100));
-    expect(screen.queryByText(/· Undo$/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /· Undo$/ })).toBeNull();
     expect(button('Bring back Paper Boats')).toBeTruthy();
   });
 
