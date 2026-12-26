@@ -12,11 +12,12 @@
 import { isQuoteExpired } from './quoteExpiry';
 import { occurrenceOn } from './recurrenceSkips';
 import { seriesEndingSoon } from './seriesEnds';
+import type { OwingClient } from './moneyOverview';
 
-export type TurnKind = 'untold' | 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'question' | 'received' | 'notArrived' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'suggestions' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
+export type TurnKind = 'untold' | 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'question' | 'received' | 'notArrived' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'late' | 'suggestions' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
 
 /** Order of the kinds: answers others wait on first, then money, then the rest. */
-export const TURN_ORDER: TurnKind[] = ['untold', 'accepted', 'confirmed', 'rsvp', 'hold', 'question', 'received', 'notArrived', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'suggestions', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
+export const TURN_ORDER: TurnKind[] = ['untold', 'accepted', 'confirmed', 'rsvp', 'hold', 'question', 'received', 'notArrived', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'late', 'suggestions', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
 
 export interface TurnEvent {
   id: string;
@@ -39,7 +40,7 @@ export type TurnItem =
   // 246, members: the date of an accepted quote (day, time, place; no money), until Got it.
   | { kind: 'confirmed'; id: string; quoteId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
   // possible: a gig not confirmed yet, an admin asked if they're free (members have a hold).
-  | { kind: 'rsvp'; id: string; event: TurnEvent; possible?: boolean; sortKey: string }
+  | { kind: 'rsvp'; id: string; event: TurnEvent; possible?: boolean; /** The band asking, when it isn't the one on screen. */ bandName?: string; sortKey: string }
   | { kind: 'hold'; id: string; eventId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
   // currency: the gig's own (final total audit #4); absent: the band's.
   | { kind: 'payout'; id: string; eventId: string; title: string; date: string | null; total: number; people: number; locked?: boolean; sortKey: string; currency?: string }
@@ -49,7 +50,7 @@ export type TurnItem =
   | { kind: 'notArrived'; id: string; eventId: string; userId: string; name: string; title: string; date: string | null; amount: number; since: string; sortKey: string; currency?: string }
   // M1, admins: payouts sent 3 days ago or more that the musicians have not confirmed.
   | { kind: 'unconfirmed'; id: string; eventId: string; title: string; date: string | null; total: number; userIds: string[]; sortKey: string; currency?: string }
-  | { kind: 'vote'; id: string; pollId: string; title: string; voted: number; invited: number; closesAt: string | null; sortKey: string }
+  | { kind: 'vote'; id: string; pollId: string; title: string; voted: number; invited: number; closesAt: string | null; bandName?: string; sortKey: string }
   /** Admins: a poll with votes in and nothing left for them to vote, to lock in a date. */
   | { kind: 'lock'; id: string; pollId: string; title: string; voted: number; invited: number; sortKey: string }
   | { kind: 'proposal'; id: string; pollId: string; title: string; sortKey: string }
@@ -65,9 +66,16 @@ export type TurnItem =
   | { kind: 'suggestions'; id: string; count: number; sortKey: string }
   // The to-dos given to me on one event: `first` is the one its page lights.
   | { kind: 'todo'; id: string; event: TurnEvent; count: number; first: { id: string; title: string; due: string | null }; /** The first due day that has passed. */ late: string | null; sortKey: string }
+  // Admins: the client latest to pay (as in Money), and how many more are late. One row: the rest is in Money.
+  | { kind: 'late'; id: string; client: OwingClient; more: number; sortKey: string }
   | { kind: 'practise'; id: string; songId: string; title: string; notes: number; lastDate: string; sortKey: string };
 
 export interface YourTurnInput {
+  /** What the person's other bands ask: their own answer on a gig or a rehearsal, their vote (lib/otherBands). */
+  elsewhere?: {
+    events: Array<YourTurnInput['events'][number] & { bandName: string }>;
+    polls: Array<NonNullable<YourTurnInput['polls']>[number] & { bandName: string }>;
+  };
   /** Saved answers the admins were not told about yet (lib/answerNotice). */
   untold?: Array<{ eventId: string; title?: string; date?: string }>;
   /** The open to-dos given to this person in this band (useMyTodos), each with its event. */
@@ -132,6 +140,8 @@ export interface YourTurnInput {
   quotes?: Array<{ id: string; status: string; client_name?: string | null; event_name?: string | null; event_date?: string | null; sent_at?: string | null; viewed_at?: string | null }>;
   /** The quotes whose client is waiting for an answer (useClientQuestions). */
   questions?: ReadonlySet<string>;
+  /** The clients who owe the band, latest to pay first (moneyOverview). Read for admins only. */
+  owing?: OwingClient[];
   /** Members' song suggestions still to review (admins). */
   suggestions?: number;
   practise?: Array<{ songId: string; title?: string | null; notes: unknown[]; lastDate: string }>;
@@ -207,7 +217,11 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
   // A residency (250) asks once: its first night still to answer stands for all.
   if (userId) {
     const askedSeries = new Set<string>();
-    for (const { id, e } of upcoming) {
+    // The other bands' too, under their name: only this one's have a band's work on them (line-ups, a series to extend).
+    const others = (input.elsewhere?.events ?? [])
+      .map((e) => ({ id: String(e.eventId || e.id || ''), e, bandName: e.bandName }))
+      .filter(({ id, e }) => !!id && !seen.has(id) && !!seen.add(id) && !['cancelled', 'canceled'].includes(String(e.status || '').toLowerCase()) && !(eventDay(e) && eventDay(e) < today));
+    for (const { id, e, bandName } of [...upcoming.map((u) => ({ ...u, bandName: '' })), ...others]) {
       const me = input.lineups?.[id]?.find((m) => m.userId === userId);
       if (me?.status !== 'pending') continue;
       const sid = seriesOf(e);
@@ -219,6 +233,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
         kind: 'rsvp',
         id: `rsvp-${id}`,
         event: { id, title: e.title || '', date: eventDay(e) || null, type: typeOf(e), ...whenWhere(e), ...(sid ? { seriesId: sid } : {}) },
+        ...(bandName ? { bandName } : {}),
         sortKey: eventDay(e) || '9999',
       });
     }
@@ -341,7 +356,9 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
 
   // Rehearsal polls: vote where invited and not voted yet; then, for admins, lock in a date once
   // votes are in (the Duo's Band desk shows this list: UX audit 12-15 A-2). Proposals wait on admins.
-  for (const p of input.polls ?? []) {
+  // Another band's: the vote only.
+  const allPolls = [...(input.polls ?? []).map((p) => ({ ...p, bandName: '' })), ...(input.elsewhere?.polls ?? []).filter((p) => p.status === 'polling')];
+  for (const p of allPolls) {
     if (p.status === 'polling') {
       const voters = new Set<string>();
       for (const o of p.options ?? []) for (const v of o.votes ?? []) if (v.user_id) voters.add(v.user_id);
@@ -352,7 +369,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       const voted = !input.voting?.has(p.id) && ((p.options ?? []).some((o) => o.has_voted) || !!p.declined_all);
       if (voted || (input.canVote && !input.canVote(p))) {
         // Lock in needs a vote for a date.
-        if (isAdmin && voters.size > 0) {
+        if (isAdmin && !p.bandName && voters.size > 0) {
           const closes = day(p.vote_deadline || p.vote_by);
           items.push({ kind: 'lock', id: `lock-${p.id}`, pollId: p.id, title: p.title || '', voted: answered.size, invited, sortKey: closes || '9999' });
         }
@@ -366,6 +383,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
         voted: answered.size,
         invited,
         closesAt: p.vote_deadline || p.vote_by || null,
+        ...(p.bandName ? { bandName: p.bandName } : {}),
         sortKey: day(p.vote_deadline || p.vote_by) || '9999',
       });
     } else if (p.status === 'proposed' && isAdmin && p.created_by !== userId) {
@@ -453,6 +471,10 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       });
     }
   }
+
+  // Not the ones only due soon: nothing to do for them yet.
+  const lateClients = isAdmin ? (input.owing ?? []).filter((c) => c.late) : [];
+  if (lateClients.length > 0) items.push({ kind: 'late', id: 'late-client', client: lateClients[0], more: lateClients.length - 1, sortKey: '0000' });
 
   if (isAdmin && input.suggestions) items.push({ kind: 'suggestions', id: 'suggestions', count: input.suggestions, sortKey: '9999' });
 

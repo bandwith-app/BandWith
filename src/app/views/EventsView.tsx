@@ -1409,6 +1409,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     );
   };
 
+  const nameInDay = (e: EventData) => (e.holdOf && e.title === t('Possible gig – keep the date free') ? t('Possible gig') : e.title);
   /** A day with room for the names of what is on it (the month on a wide pane). */
   const renderNamedDay = (d: {
     year: number; month: number; day: number; isInteractive: boolean; events: EventData[]; isToday: boolean; isSelected: boolean; iAmBusy: boolean; isPastDay: boolean; label: string; pick: () => void;
@@ -1423,20 +1424,24 @@ export const EventsView: React.FC<EventsViewProps> = ({
         aria-current={d.isToday ? 'date' : undefined}
         onClick={d.pick}
         className={cn(
-          'rounded-[16px] p-1.5 flex flex-col items-stretch gap-1 min-w-0 text-left select-none cursor-pointer bg-foreground/[0.08]',
+          'rounded-[16px] px-1 py-1.5 flex flex-col items-stretch gap-1 min-w-0 text-left select-none cursor-pointer bg-foreground/[0.08]',
           (d.isSelected || d.isToday) && 'ring-2 ring-foreground ring-offset-1 ring-offset-background',
         )}
       >
         {/* Its name: the whole date and what is on it, then the titles as they show. */}
         <span className="sr-only">{d.label}</span>
-        <span aria-hidden className={cn('bw-label-md px-1', d.iAmBusy && 'line-through text-muted-foreground')}>{d.day}</span>
+        <span aria-hidden className="bw-label-md px-1.5 flex items-center justify-between">
+          <span className={cn(d.iAmBusy && 'line-through text-muted-foreground')}>{d.day}</span>
+          {/* Its band beside the number: the name under it needs the whole width. */}
+          {d.events.length === 1 && bandMarkOf(d.events[0]) && <BandDot color={bandMarkOf(d.events[0])!.color} size={8} />}
+        </span>
         {shown.map((e) => {
           const kind = calendarKind(e, d.isPastDay);
           const plain = !!e.holdOf || isCancelledGig(e);
           return (
             <span
               key={String(e.id)}
-              className={cn('px-1.5 flex items-center gap-1 min-w-0 bw-label-xs', d.events.length === 1 ? 'min-h-5 py-1 rounded-[12px]' : 'h-5 rounded-full')}
+              className={cn('flex items-center gap-1 min-w-0 bw-label-xs', d.events.length === 1 ? 'min-h-5 px-1 py-1 rounded-[12px]' : 'h-5 px-1.5 rounded-full')}
               style={{
                 backgroundColor: e.holdOf ? HOLD_CELL_BG : e.seriesRepeat ? 'transparent' : `var(--accent-${kind})`,
                 color: plain && e.holdOf ? 'var(--fg)' : e.seriesRepeat ? 'var(--fg)' : `var(--accent-${kind}-fg)`,
@@ -1446,8 +1451,17 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 ...(isCancelledGig(e) ? { textDecoration: 'line-through' } : null),
               }}
             >
-              {bandMarkOf(e) && <BandDot color={bandMarkOf(e)!.color} size={7} />}
-              <span className={cn('min-w-0', d.events.length === 1 ? 'line-clamp-2 [overflow-wrap:anywhere]' : 'truncate', e.holdOf && 'hyphens-auto')}>{e.holdOf && e.title === t('Possible gig – keep the date free') ? t('Possible gig') : e.title}</span>
+              {d.events.length > 1 && bandMarkOf(e) && <BandDot color={bandMarkOf(e)!.color} size={7} />}
+              {d.events.length > 1 ? (
+                <span className="min-w-0 truncate">{nameInDay(e)}</span>
+              ) : (
+                // Two lines of whole words; a word wider than the day ends in "…", never on the next line.
+                <span className="min-w-0 line-clamp-2">
+                  {nameInDay(e).split(/\s+/).map((word, i) => (
+                    <React.Fragment key={i}>{i > 0 && ' '}<span className="inline-block max-w-full truncate align-top">{word}</span></React.Fragment>
+                  ))}
+                </span>
+              )}
               {/* Struck through, for who hears it (a day with nothing else says it in its name). */}
               {isCancelledGig(e) && d.events.some((x) => !isCancelledGig(x)) && <span className="sr-only">, {t('CANCELED')}</span>}
             </span>

@@ -1,4 +1,5 @@
 import { test, expect, type App } from '../fixtures';
+import { leaveSong } from '../support/practice';
 import { openRepertoire, openSong, openSongMenus, playRecording, songPage } from '../support/songs';
 
 /**
@@ -49,9 +50,12 @@ test('@smoke a Drive recording that can’t play: the whole message, inside the 
   await expect(said.getByRole('button', { name: app.t('Open the link') })).toBeInViewport({ ratio: 0.99 });
   await expect(player).toHaveCount(0);
   await app.check('song page, Drive error');
-  await songPage(app).getByRole('button', { name: app.t('Back'), exact: true }).first().click();
+  await leaveSong(app);
   await app.settle();
-  await expect(songPage(app)).toHaveCount(0);
+  if ((await player.count()) === 0) {
+    // One page at a time: a song closed is over. The list's own Play button plays it in the mini player.
+    await app.page.getByRole('button', { name: app.t('Play {title}', { title: 'Paper Boats' }), exact: true }).filter({ visible: true }).first().click();
+  }
   const alert = player.getByRole('alert');
   await expect(alert).toHaveText(msg, { timeout: 15_000 });
   await app.settle();

@@ -8,7 +8,8 @@ import { LOCALES } from '../support/i18n';
  * email" takes the 6-digit code from the email and the person is in the
  * onboarding, without leaving the app for a link and without a second
  * password prompt. "I’ve confirmed it: sign in" stays for whoever used the
- * link in the email instead.
+ * link in the email instead. "Open mail" and "Paste code" make the trip to the
+ * mail app two taps, and the page is as it was left on the way back.
  *
  * The demo confirms email only when asked (bw-demo-confirm-email = 1,
  * src/lib/demo/demoClient.ts); its code is DEMO_SIGNUP_CODE.
@@ -34,6 +35,24 @@ async function asNewPerson(app: App) {
     { k: DB_KEY, me: DEMO_USER_ID },
   );
 }
+
+/** The clipboard as the browser would give it on the tap; `null`: the person says no. */
+const onClipboard = (app: App, text: string | null) =>
+  app.page.evaluate((text) => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { readText: async () => (text === null ? Promise.reject(new DOMException('no', 'NotAllowedError')) : text) },
+    });
+  }, text);
+/** A browser that can read the clipboard (WebKit and Chromium on localhost both can; the content is each test's). */
+const withClipboard = (app: App) =>
+  app.page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: async () => '' } });
+  });
+/** A phone with these mail apps (src/lib/openMail.ts, demo only). */
+const withMailApps = (app: App, names: string) => app.page.addInitScript((n) => localStorage.setItem('bw-demo-mail-apps', n), names);
+const paste = (app: App) => app.page.getByRole('button', { name: app.t('Paste code'), exact: true });
+const openMail = (app: App) => app.page.getByRole('button', { name: app.t('Open mail'), exact: true });
 
 const heading = (app: App, source: string) => app.page.getByRole('heading', { name: new RegExp(app.t(source), 'i') }).first();
 const codeField = (app: App) => app.page.getByLabel(app.t('Confirmation code'), { exact: true });
@@ -117,6 +136,59 @@ test('the whole code pasted at once verifies too', async ({ app }) => {
   await expect(howToStart(app)).toBeVisible();
 });
 
+test('Paste code: the email’s whole line is enough; a phone number is not a code', async ({ app }) => {
+  await withClipboard(app);
+  await signUp(app);
+  await onClipboard(app, '(917) 555-0142');
+  await codeField(app).fill('48');
+  await paste(app).click();
+  await expect(app.page.getByRole('alert')).toHaveText(
+    app.t('There’s no {digits}-digit code to paste. Copy it from the email and try again.', { digits: 6 }),
+  );
+  await expect(codeField(app)).toHaveValue('48');
+  await app.check('Check your email, nothing to paste');
+
+  // Saying no to the browser's question is not an error.
+  await codeField(app).fill('482');
+  await onClipboard(app, null);
+  await paste(app).click();
+  await expect(codeField(app)).toBeFocused();
+  await expect(app.page.getByRole('alert')).toHaveCount(0);
+
+  await onClipboard(app, `Your BandWith code is ${CODE}`);
+  await paste(app).click();
+  await expect(howToStart(app)).toBeVisible();
+});
+
+test('Open mail: not there when nothing can be opened; with two mail apps the person chooses', async ({ app }) => {
+  await signUp(app);
+  await expect(openMail(app)).toHaveCount(0);
+
+  await withMailApps(app, 'Mail,Gmail');
+  await app.page.reload();
+  await expect(codeField(app)).toBeVisible();
+  await openMail(app).click();
+  await expect(app.page.getByRole('button', { name: 'Mail', exact: true })).toBeVisible();
+  await app.check('Open mail, two mail apps');
+  await app.page.getByRole('button', { name: 'Gmail', exact: true }).click();
+  await expect(app.page.getByRole('button', { name: 'Gmail', exact: true })).toHaveCount(0);
+  await expect(heading(app, 'Check your email')).toBeVisible();
+});
+
+test('the app closed while in the mail app: the same page, address and digits, and the code still works', async ({ app }) => {
+  await signUp(app);
+  await codeField(app).fill('482');
+  await app.page.reload();
+  await expect(heading(app, 'Check your email')).toBeVisible();
+  await expect(app.page.getByRole('status').filter({ hasText: EMAIL })).toBeVisible();
+  await expect(codeField(app)).toHaveValue('482');
+  await codeField(app).fill(CODE);
+  await expect(howToStart(app)).toBeVisible();
+
+  // Over: nothing of it is left on the device.
+  expect(await app.page.evaluate(() => JSON.stringify({ ...sessionStorage, ...localStorage }).includes('bw:pending-signup'))).toBe(false);
+});
+
 test('confirmed through the link instead: "I’ve confirmed it: sign in" opens the sign-in screen', async ({ app }) => {
   await signUp(app);
   await usedTheLink(app).click();
@@ -132,6 +204,8 @@ for (const lang of LOCALES) {
     test('the code field and its buttons fit', async ({ app }) => {
       test.skip(test.info().project.name !== 'phone-portrait', 'a small-phone check: one profile is enough');
       expect(app.page.viewportSize()?.width).toBe(320);
+      await withClipboard(app);
+      await withMailApps(app, 'Mail,Gmail');
       await signUp(app);
       // With the longest state on screen: a refused code and its message.
       await codeField(app).fill('000000');
@@ -139,7 +213,7 @@ for (const lang of LOCALES) {
         app.page.getByRole('alert').filter({ hasText: app.t('That code doesn’t match. Check it and try again, or send a new one.') }),
       ).toBeVisible();
 
-      for (const control of [codeField(app), verify(app), sendNewAny(app), usedTheLink(app)]) {
+      for (const control of [codeField(app), paste(app), verify(app), openMail(app), sendNewAny(app), usedTheLink(app)]) {
         await control.scrollIntoViewIfNeeded();
         const box = await control.boundingBox();
         expect(box, 'on screen').not.toBeNull();
@@ -147,7 +221,7 @@ for (const lang of LOCALES) {
         expect(box!.x + box!.width).toBeLessThanOrEqual(320);
       }
       // No label wider than its button (labels never wrap: they would be cut).
-      for (const button of [verify(app), sendNewAny(app), usedTheLink(app)]) {
+      for (const button of [paste(app), verify(app), openMail(app), sendNewAny(app), usedTheLink(app)]) {
         const cut = await button.evaluate((el) => {
           const label = el.firstElementChild as HTMLElement;
           const s = getComputedStyle(el);

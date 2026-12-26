@@ -666,7 +666,7 @@ const people: AreaText = {
           title: "Öffnen",
           items: [
             "Tippe auf Start unter **Band-Werkzeuge** auf **Equipment**.",
-            "Oder tippe auf deinen Avatar und dann unter **Band-Werkzeuge** auf die Kachel **Equipment**.",
+            "Oder tippe auf deinen Avatar und dann unter **Die Band** auf **Equipment**.",
           ],
         },
         {

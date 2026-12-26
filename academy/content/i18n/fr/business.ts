@@ -1271,7 +1271,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Une liste de tâches est un ensemble de tâches qui porte un nom, écrit une fois et utilisé souvent : ce qu’il faut faire, qui s’en charge et quand, en comptant depuis le jour de l’événement. Utiliser une liste sur un concert, une répétition ou un devis copie ses tâches sur cet événement, avec de vraies dates. Elles appartiennent ensuite à l’événement : les modifier là ne change pas la liste." },
-        { type: "p", text: "Ouvre **Tâches** depuis Accueil > **Outils du groupe** > **Tâches**, ou depuis ton profil. Au-dessus du titre, tu lis **Prêtes pour chaque concert**." },
+        { type: "p", text: "Ouvre **Listes de tâches** depuis Accueil > **Outils du groupe** > **Tâches** > **Listes de tâches**, ou depuis la page **Groupe** > **Tâches**. Au-dessus du titre, tu lis **Prêtes pour chaque concert**." },
         {
           type: "list",
           items: [

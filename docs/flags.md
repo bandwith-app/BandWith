@@ -215,11 +215,3 @@ My songs (Repertoire 2.0): each musician's own songs and setlists beside the ban
 On: the Repertoire has two places, the band's and My songs; a search looks in both; songs and setlists can be brought from a band and proposed back; admins review a member's version part by part. Off: the Repertoire as before; what was saved stays.
 
 **Test devices**: `localStorage.setItem('bw-my-songs', 'on')`. In a development build: the demo with `?demo-fixture=my-songs` (or `my-songs-empty`).
-
-## Rollout flag: `strong_look` (per band, OFF by default)
-
-The stronger look (2.0): on phones, Home and the Repertoire have one large thing each (what comes next, the song being learned), and a setlist is drawn as a line of dots, each song as wide as it lasts with its number under it. A band's gig (phones, tablets, computers) and the Calendar have this look for everyone: they are not under the flag. Still under it, besides those: the same start on a rehearsal's page. Same functions and same ways in; Home and the Repertoire on tablets keep their layout. Same system and statements as `song_page_v2`, key `strong_look`; no migration. On a test device: localStorage `bw-strong-look` = `on` or `off`.
-
-- What can be touched: a filled or outlined button does something; an arrow opens a page; a pencil changes that thing; everything else is words to read.
-- Bands are told apart only where they are mixed (Home, the Calendar with all bands, "All my bands"), by a small mark beside the name, from a calm set (`src/lib/bandColor.ts`). Not under the flag. The keys saved in `bands.settings.color` are the old ones; only what they look like, and their names in the band's settings, changed.
-- Too few lengths for a line (more than one song in five without): the songs are counted instead. A song's parts are shown only when the band named them (chart, or headings of the lyrics). Nothing is guessed.

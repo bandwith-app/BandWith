@@ -2,7 +2,7 @@
  * App 2.0 · Calendar: a rehearsal poll or proposal as one row with its one
  * next step (it was a card of about 335 px over the month). The row opens the
  * poll's sheet, where everything the card had is: the dates and who voted,
- * the notes, place and cost, None work, Lock in, Decline, Withdraw, Delete.
+ * the notes, place and cost, None of these dates, Lock in, Decline, Withdraw, Delete.
  */
 import React from 'react';
 import { Poll } from '@/app/components/icons';
@@ -58,7 +58,7 @@ export const PollRow: React.FC<{
       ? t('Your rehearsal proposal')
       : t('Rehearsal proposal');
   const title = poll.title || t('Untitled rehearsal');
-  const mine = poll.declined_all ? t('None work') : picked.length ? t('You picked {dates}', { dates: picked.join(', ') }) : null;
+  const mine = poll.declined_all ? t('None of these dates') : picked.length ? t('You picked {dates}', { dates: picked.join(', ') }) : null;
   const meta = proposed
     ? [isAdmin ? personName(poll.creator_profile, t('Band member')) : t('Pending admin')]
     : step === 'vote'

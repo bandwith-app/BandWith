@@ -4922,6 +4922,19 @@ const QuoteWizardForm: React.FC<
   }
 
   // ── TABLET COMPOSER (Figma iPad · 06 "Quote / New") ─────────
+  // What is still missing, never in the way: only the day is needed to send. On every layout, above the button that waits.
+  const missingLine = !eventDate ? (
+    <p role={dateNudge ? 'alert' : undefined} data-testid="quote-date-needed" className={cn('bw-body-sm', dateNudge ? 'text-foreground' : 'text-muted-foreground')}>
+      {t('Pick the date to send it. You can save it as a draft without one.')}
+    </p>
+  ) : datePassed ? (
+    <p role={dateNudge ? 'alert' : undefined} data-testid="quote-date-gone" className={cn('bw-body-sm', dateNudge ? 'text-foreground' : 'text-muted-foreground')}>
+      {t('This date has already passed. Change it to send the quote.')}
+    </p>
+  ) : !clientName.trim() ? (
+    <p data-testid="quote-still-missing" className="bw-body-sm text-muted-foreground">{t('Still missing: the client’s name.')}</p>
+  ) : null;
+
   const renderComposer = () => {
     const landscape = composerLayout.landscape;
     const tr = (source: string, vars?: Record<string, string | number>) => translate(docLang, source, vars);
@@ -5061,7 +5074,7 @@ const QuoteWizardForm: React.FC<
 
     const row = (label: string, value: React.ReactNode) => (
       <div className="flex items-baseline justify-between gap-3 py-2.5 border-b border-border last:border-b-0 min-w-0">
-        <span className="bw-body-md text-muted-foreground min-w-0 truncate">{label}</span>
+        <span className="bw-body-md text-muted-foreground shrink-0 max-w-[60%] [overflow-wrap:break-word]">{label}</span>
         <span className="bw-label-md text-foreground text-right min-w-0 [overflow-wrap:anywhere]">{value}</span>
       </div>
     );
@@ -5117,7 +5130,7 @@ const QuoteWizardForm: React.FC<
       <article
         lang={docLang}
         aria-label={t('Quote preview')}
-        className="rounded-[20px] bg-white text-black p-5 flex flex-col gap-3 shadow-[0_8px_30px_rgba(0,0,0,0.12)] min-w-0"
+        className="rounded-[20px] bg-white text-black p-5 flex flex-col gap-3 min-w-0"
       >
         <div className="flex items-start justify-between gap-3">
           <span className="w-9 h-9 rounded-[10px] bg-black text-[var(--accent-gig)] flex items-center justify-center bw-label-sm shrink-0">
@@ -5189,6 +5202,8 @@ const QuoteWizardForm: React.FC<
         footer={
           // Figma iPad · 06: Share (PDF, link, any channel) and Send quote
           // (the client's link by email, straight away). Both save first.
+          <div className="flex flex-col gap-3">
+          {missingLine}
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] gap-3">
             <PillButton
               size="lg"
@@ -5209,6 +5224,7 @@ const QuoteWizardForm: React.FC<
             >
               {t('Preview & send')}
             </PillButton>
+          </div>
           </div>
         }
       >
@@ -5312,18 +5328,7 @@ const QuoteWizardForm: React.FC<
   );
   const stepActions = (
     <div className="flex flex-col gap-3">
-      {/* What is still missing, never in the way: only the day is needed to send. */}
-      {!eventDate ? (
-        <p role={dateNudge ? 'alert' : undefined} data-testid="quote-date-needed" className={cn('bw-body-sm', dateNudge ? 'text-foreground' : 'text-muted-foreground')}>
-          {t('Pick the date to send it. You can save it as a draft without one.')}
-        </p>
-      ) : datePassed ? (
-        <p role={dateNudge ? 'alert' : undefined} data-testid="quote-date-gone" className={cn('bw-body-sm', dateNudge ? 'text-foreground' : 'text-muted-foreground')}>
-          {t('This date has already passed. Change it to send the quote.')}
-        </p>
-      ) : !clientName.trim() ? (
-        <p data-testid="quote-still-missing" className="bw-body-sm text-muted-foreground">{t('Still missing: the client’s name.')}</p>
-      ) : null}
+      {missingLine}
       <div className={cn(laptopPose && 'grid grid-cols-[minmax(0,1fr)_minmax(0,1.8fr)] gap-3')}>
         {/* In the laptop pose the header with Save draft is under the quote's preview. */}
         {laptopPose && (

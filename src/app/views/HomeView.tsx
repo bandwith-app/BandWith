@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { BarChart3, Box, CheckSquare, EyeOff, FileSignature, Music, Users } from '@/app/components/icons';
@@ -31,6 +31,8 @@ import { openToPractise } from '@/lib/toPractisePage';
 import { openPracticeSong } from '@/lib/practiceOpen';
 import { repeatDates } from '@/lib/recurrence';
 import { usePayoutsStatus } from '@/app/hooks/usePayoutsDue';
+import { useMoneyOverview } from '@/app/hooks/useMoneyOverview';
+import { useAskClient } from '@/app/components/money/useAskClient';
 import { money } from '@/lib/currency';
 import { isSkippedOccurrence } from '@/lib/recurrenceSkips';
 import { LaunchNoticeCard } from '@/app/components/plans/LaunchNoticeCard';
@@ -47,7 +49,6 @@ import { DATE_HOLDS_CHANGED } from '@/lib/dateHolds';
 import { YourTurnList, type YourTurnHandlers } from '@/app/components/home/YourTurnList';
 import { NextUpCard, NextUpEmpty, type NextUpKind } from '@/app/components/home/NextUpCard';
 import { bandMarks } from '@/lib/bandColor';
-import { useStrongLook } from '@/lib/strongLook';
 import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpList';
 import { GetStarted, useBandSongCount, useWaitingInvites } from '@/app/components/home/GetStarted';
 import { feeCurrency } from '@/lib/homeMoney';
@@ -68,6 +69,7 @@ import { clockLabel } from '@/lib/clock';
 import { endsAfterMidnightNow, onePerEvent, stillOn } from '@/lib/upcomingList';
 import { collapseResidencyNights } from '@/lib/residency';
 import { useResidencyProblems } from '@/app/components/residency/useResidencyProblems';
+import type { OtherBands } from '@/lib/otherBands';
 import type { PipelineTotal } from '@/lib/quotePipeline';
 
 
@@ -160,6 +162,8 @@ interface HomeViewProps {
   rehearsalPolls?: RehearsalPoll[];
   onConvertProposal?: (poll: RehearsalPoll) => void;
   onPollUpdated?: () => void;
+  /** What the person's other bands ask: rows of Your turn too, with their name. */
+  elsewhere?: OtherBands | null;
   onShowToast?: (message: string, type: 'success' | 'error' | 'info') => void;
   currentUserId?: string;
   /** Member's own fee per event id (event_members.fee). Empty for admins. */
@@ -199,6 +203,8 @@ interface HomeViewProps {
   onOpenMyMoney?: (eventId?: string, date?: string) => void;
   /** Admins: a series ending in two weeks, 3 more months (owner request Dec 15). */
   onExtendSeries?: (eventId: string) => void;
+  /** The band's rates and payment details, from the sheet that asks a late client (admins). */
+  onOpenBandSettings?: (afterClose?: () => void) => void;
   /** Two panes: the next date and the numbers move to the right side, with what changed (HomeDay). */
   day?: {
     /** Where it is drawn; null until it is on the page. */
@@ -362,6 +368,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   rehearsalPolls = [],
   onConvertProposal,
   onPollUpdated,
+  elsewhere,
   onShowToast,
   currentUserId,
   userFeeMap,
@@ -383,6 +390,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenQuote,
   onOpenMyMoney,
   onExtendSeries,
+  onOpenBandSettings,
   day,
   unread,
   onRetryUnread,
@@ -391,7 +399,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const t = useT();
   // Use the band context for role, fall back to prop for backwards compatibility
   const { isAdmin: isAdminFromContext, selectedBand: contextBand, bands: myBands } = useBand();
-  const strong = useStrongLook(contextBand?.id);
   // People in several bands: whose event it is, on Next up and Coming up (lib/bandColor).
   const myBandMarks = useMemo(() => bandMarks(myBands), [myBands]);
   const bandMarkOf = (event: any) => (event?.band_id ? myBandMarks[event.band_id] : undefined);
@@ -716,6 +723,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const asksOf = isAdmin && !isSolo ? contextBand?.id ?? null : null;
   const questions = useClientQuestions(asksOf, dashboardData?.recentQuotes || [], `${_expandedCard ?? ''}:${newsKey ?? ''}`);
   const suggestions = useSuggestionsToReview(asksOf, newsKey);
+  // Admins: a client late to pay, asked from its row with Money's own sheet. Read again when a notice comes in ("paid").
+  const { overview: money, reload: reloadMoney } = useMoneyOverview(asksOf);
+  const owing = money?.owing;
+  const lastNews = useRef(newsKey);
+  useEffect(() => {
+    // The first list of notices is not news: the money is being read already.
+    if (lastNews.current && newsKey !== lastNews.current) reloadMoney();
+    lastNews.current = newsKey;
+  }, [newsKey, reloadMoney]);
+  const { ask: askClient, layer: askClientLayer } = useAskClient({
+    bandId: asksOf ?? '',
+    bandName: contextBand?.name || '',
+    wayBack: 'home',
+    onChanged: reloadMoney,
+    onOpenEvent: (id) => onSelectEvent?.(id),
+    onOpenBandSettings,
+  });
   const allTurnItems = useMemo(
     () =>
       yourTurn({
@@ -737,11 +761,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
         payouts: payoutGigs,
         awaiting: payoutsAwaitingReceipt.map((a) => (a.flaggedAt ? { ...a, name: payoutName(a) } : a)),
         polls: activePolls,
+        elsewhere: elsewhere ?? undefined,
         voting,
         canVote: (p) => canVoteInPoll(p as RehearsalPoll, currentUserId),
         quotes: isAdmin ? dashboardData?.recentQuotes || [] : [],
         questions,
         suggestions,
+        owing,
         practise: practiseGroups,
         todos: myTodos,
         accepted: dueReminders
@@ -752,13 +778,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
           .map((r) => ({ quoteId: r.quoteId, date: r.date as string, place: holdPlace(r), time: holdTime(r), bandName: r.bandName, eventId: r.eventId })),
         confirmedEventIds: confirmedIds,
       }),
-    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, dashboardData?.recentQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, questions, suggestions],
+    [dueReminders, confirmedIds, todayIso, currentUserId, isAdmin, isSolo, dashboardData?.upcomingEvents, dashboardData?.possibleEvents, dashboardData?.recentQuotes, eventMembersMap, contextBand?.members, dateHolds, payoutGigs, payoutsAwaitingReceipt, activePolls, voting, practiseGroups, myTodos, untold, questions, suggestions, owing, elsewhere],
   );
   // Sent: off the list at once, whatever is still being read again.
   const turnItems = useMemo(
     () => allTurnItems.filter((i) => given[i.kind === 'rsvp' ? i.event.id : i.kind === 'hold' ? i.eventId : '']?.state !== 'sent'),
     [allTurnItems, given],
   );
+  const pollOf = (id: string) => activePolls.find((p) => p.id === id) ?? elsewhere?.polls.find((p) => p.id === id);
   const turnHandlers: YourTurnHandlers = {
     // Its page shows the answer given: sent before it opens.
     onOpenEvent: (id, date) => {
@@ -777,7 +804,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       : {}),
     onTellAdmins,
     renderPoll: (pollId) => {
-      const poll = activePolls.find((p) => p.id === pollId);
+      const poll = pollOf(pollId);
       if (!poll || !currentUserId || !poll.options?.length) return null;
       return (
         <PollPads
@@ -787,7 +814,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           onTouched={() => setVoting((v) => (v.has(pollId) ? v : new Set(v).add(pollId)))}
           onDone={() => {
             setVoting((v) => new Set([...v].filter((id) => id !== pollId)));
-            onPollRead?.(pollId, activePolls.find((p) => p.id === pollId) ?? null);
+            onPollRead?.(pollId, pollOf(pollId) ?? null);
           }}
           onOpen={() => onOpenPoll?.(poll)}
           onUpdated={onPollUpdated}
@@ -798,7 +825,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     // A member's own pay opens My money (per gig, status, Received); admins the gig's payouts.
     onPay: (id, date) => (!isAdmin && onOpenMyMoney ? onOpenMyMoney(id, date) : (onReviewPayouts ?? onSelectEvent)?.(id)),
     onVote: (pollId) => {
-      const poll = activePolls.find((p) => p.id === pollId);
+      const poll = pollOf(pollId);
       if (poll) onOpenPoll?.(poll);
     },
     onBuildPoll: (pollId) => {
@@ -814,6 +841,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     onOpenQuote: (quoteId) => (onOpenQuote ? onOpenQuote(quoteId) : setExpandedCard('quotes')),
     onAckDate: (quoteId) => void ackDate(quoteId),
     onExtendSeries,
+    onAskClient: askClient,
     onOpenResidency: (seriesId) => onOpenResidency?.(seriesId),
     // Case 57: the reader opens at once (loading, then the song; offline, the copy on this phone; or why not).
     onPractise: (songId, title) => {
@@ -892,8 +920,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const QUICK_LABELS: Record<string, string> = {
     'Setlist & Repertoire': t('Repertoire'),
     'Band Members': t('Members'),
-    Inventory: t('Gear & inventory'),
-    'Task Templates': t('To-do lists'),
+    // The names of the Band page: the same place has the same name.
+    Inventory: t('Gear'),
+    'Task Templates': t('To-dos'),
     'Contracts & Riders': t('Contracts & docs'),
     'View Analytics': t('Analytics'),
   };
@@ -910,11 +939,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
       if (bandMembers === 1 && isAdmin) return { ...base, state: 'empty', line: t('Invite the people you play with') };
       return { ...base, state: 'filled', line: bandMembers === 1 ? t('1 member') : t('{count} members', { count: bandMembers }) };
     }
+    // The to-dos of every gig: nothing to set up, only what is due.
+    if (label === 'Task Templates') {
+      if (assetCounts?.templates === undefined || assetCounts.unread?.includes('TEMPLATES')) return { ...base, state: 'unknown' };
+      const due = assetParts?.TEMPLATES ?? [];
+      const words = due.map(statusPartText).join(' · ');
+      return { ...base, state: 'filled', line: words || t('What each gig still needs'), attention: due.filter((p) => p.attention).map(statusPartText).join(' · ') || undefined };
+    }
     const tool = (
       {
         'Setlist & Repertoire': ['REPERTOIRE', assetCounts?.repertoire, t('songs'), t('1 song'), t('The songs you play, with keys and lyrics')],
         Inventory: ['INVENTORY', assetCounts?.inventory, t('items'), t('1 item'), t('What you bring to every gig')],
-        'Task Templates': ['TEMPLATES', assetCounts?.templates, t('lists'), t('1 list'), t('Checklists to reuse for every gig')],
         'Contracts & Riders': ['DOCUMENTS', assetCounts?.documents, t('files'), t('1 file'), t('Contracts and riders, ready to sign')],
       } as Record<string, [AssetId, number | undefined, string, string, string]>
     )[label];
@@ -1032,7 +1067,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
           event={{ ...nextEvent, eventId: nextId, date: nextDate, event_type: isRehearsalEvent(nextEvent) ? 'rehearsal' : nextEvent.event_type || nextEvent.eventType }}
           kind={upcomingKind(nextEvent)}
           band={bandMarkOf(nextEvent)}
-          strong={strong}
           isAdmin={!!isAdmin && upcomingKind(nextEvent) !== 'personal'}
           isToday={nextIsToday}
           until={onPastMidnight ? clockLabel(nextEvent.end_time || nextEvent.endTime) || undefined : undefined}
@@ -1087,8 +1121,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const setUpKnown = setUpTools.every((tool) => tool.state !== 'unknown');
   const noSongs = setUpTools.some((tool) => tool.key === 'Setlist & Repertoire' && tool.state === 'empty');
   const newEngine = !!isAdmin && setUpKnown && (noSongs || !!getStartedSteps);
+  // To-dos come with the dates: nothing to set up there.
+  const toSetUp = setUpTools.filter((tool) => tool.key !== 'Task Templates');
   const setUpProgress = newEngine && !getStartedSteps
-    ? { done: setUpTools.filter((tool) => tool.state === 'filled').length, total: setUpTools.length }
+    ? { done: toSetUp.filter((tool) => tool.state === 'filled').length, total: toSetUp.length }
     : null;
 
   // Unread numbers show "—" with an empty meter.
@@ -1362,7 +1398,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {!twoCol && !day && gigDay && <div className="-mt-6 -mb-4">{nextUpSection}</div>}
           {/* A-5: under Get started, no "You're all caught up" for a band with nothing in it yet. */}
           {(turnItems.length > 0 || turnUnread || (!getStartedSteps && !isSolo)) && (
-            <YourTurnList className={strong && !twoCol && !day && !gigDay && !getStartedSteps ? '-mt-3' : undefined} items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} strong={strong && !twoCol} calm={gigDay} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} onRetry={retryTurn} />
+            <YourTurnList className={!twoCol && !day && !gigDay && !getStartedSteps ? '-mt-3' : undefined} items={turnItems} isAdmin={!!isAdmin} handlers={turnHandlers} strong={!twoCol} calm={gigDay} limit={twoCol ? undefined : TURN_PHONE_LIMIT} unread={turnUnread} onRetry={retryTurn} />
           )}
           {practiseAll.length > 0 && contextBand?.id && (
             // Q4: every song to practise, the hidden ones too (Show on Home there).
@@ -1410,6 +1446,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </>
         ),
       })}
+
+      {askClientLayer}
 
       {/* Bottom clearance spacer ensuring last card cleanly clears floating navbar */}
       <div

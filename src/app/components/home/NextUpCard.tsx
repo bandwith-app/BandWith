@@ -97,9 +97,7 @@ export const NextUpCard: React.FC<{
    * their own sections there.
    */
   day?: { when: string };
-  /** strong_look: one large thing on the card, its day, or on the day what comes next. */
-  strong?: boolean;
-}> = ({ event, kind: kindProp, isAdmin, isToday, lineup, myFee, feeCurrency, onOpen, onLive, onOpenReadiness, band, until, day, strong: strongOn }) => {
+}> = ({ event, kind: kindProp, isAdmin, isToday, lineup, myFee, feeCurrency, onOpen, onLive, onOpenReadiness, band, until, day }) => {
   const t = useT();
   const read = eventKindOf({ event_type: event.event_type ?? undefined, status: event.status ?? undefined });
   const kind: NextUpKind = kindProp ?? (read === 'past' ? 'gig' : read);
@@ -120,7 +118,7 @@ export const NextUpCard: React.FC<{
   const soundcheck = clockLabel(event.soundcheck_time).replace(' ', '\u00a0');
   const where = day
     ? [event.venue_name, event.venue_address, event.venue_city && !(event.venue_address || '').includes(event.venue_city) ? event.venue_city : ''].filter(Boolean).join(', ')
-    : strongOn && isToday && !until
+    : isToday && !until
       ? [event.venue_name, event.venue_city].filter(Boolean).join(' · ')
     : [place, loadIn ? t('Load-in {time}', { time: loadIn }) : '', soundcheck ? t('Soundcheck {time}', { time: soundcheck }) : ''].filter(Boolean).join(' · ');
   const mapQuery = [event.venue_address, event.venue_name, event.venue_city].filter(Boolean).join(', ');
@@ -139,11 +137,12 @@ export const NextUpCard: React.FC<{
   // A tap anywhere on the card opens the event (Live and Directions keep theirs).
   const article = useRef<HTMLElement | null>(null);
   const open = () => {
-    if (strongOn) leaveCard(event.eventId ?? (event as { id?: string }).id, article.current);
+    leaveCard(event.eventId ?? (event as { id?: string }).id, article.current);
     onOpen();
   };
   const card = useCardOpen(open);
-  const strong = !!strongOn && !day && valid;
+  // One large thing on the card: its day, or on the day what comes next.
+  const strong = !day && valid;
   const steps = strong && isToday && !until ? daySteps(event.date, { loadIn: event.load_in_time, soundcheck: event.soundcheck_time, show: event.start_time, end: event.end_time }) : [];
 
   const shareLine = steps.length > 0 && going.length > 0;
@@ -171,7 +170,7 @@ export const NextUpCard: React.FC<{
       data-date={event.date || undefined}
     >
       <div className="flex items-start gap-3">
-        <div className="flex-1 min-w-0 flex flex-col gap-3" data-day-head={day ? '' : undefined}>
+        <div className={cn('flex-1 min-w-0 flex flex-col', strong ? 'gap-3.5' : 'gap-3')} data-day-head={day ? '' : undefined}>
           {strong ? (
             // Facts, not buttons: words on one line.
             <Facts className="bw-label-sm">
@@ -196,7 +195,7 @@ export const NextUpCard: React.FC<{
             )}
           </div>
           )}
-          {strong && (steps.length > 0 ? <NextStep steps={steps} rehearsal={isRehearsal} personal={kind === 'personal'} /> : <BigDate date={event.date} size={84} grid={false} />)}
+          {strong && (steps.length > 0 ? <NextStep steps={steps} rehearsal={isRehearsal} personal={kind === 'personal'} /> : <BigDate date={event.date} size={84} />)}
           <FitText as="h3" text={event.title || t('Untitled Event')} sizes={day ? DAY_TITLE : strong ? STRONG_TITLE : FIT.display} maxLines={2} wholeWords className="bw-display-lg uppercase leading-[0.95]" data-day-title={day ? '' : undefined} style={day ? ({ '--longest': longestWord(event.title || t('Untitled Event')) } as React.CSSProperties) : undefined} />
         </div>
         {valid && !strong && (

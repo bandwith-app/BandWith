@@ -16,7 +16,8 @@ import { supabase } from '@/lib/supabase';
 import { Capacitor } from '@capacitor/core';
 import { authErrorMessage, authErrorKind } from '@/lib/authErrors';
 import { leaveQuickSignInOffer } from '@/lib/quickSignInOffer';
-import { ConfirmEmailCode } from './ConfirmEmailCode';
+import { ConfirmEmailCode, type KeepWithCode } from './ConfirmEmailCode';
+import { loadPendingSignup } from '@/lib/pendingSignup';
 import { AcceptTerms } from './AcceptTerms';
 import { quickSignInDeclined } from '@/lib/quickSignInPrompt';
 import { BackButton, FormError, Kicker, OrDivider, PillButton, PillField } from '@/app/components/bw/Form';
@@ -29,6 +30,8 @@ interface SignInScreenProps {
   onForgotPassword: (email?: string) => void;
   /** "New here? Create an account" */
   onCreateAccount?: () => void;
+  /** An invite being joined: kept with the code's page if the phone closes the app. */
+  keepWithCode?: KeepWithCode;
 }
 
 export const SignInScreen: React.FC<SignInScreenProps> = ({
@@ -36,11 +39,17 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
   onSuccess,
   onForgotPassword,
   onCreateAccount,
+  keepWithCode,
 }) => {
   const t = useT();
   const { signIn, signInWithGoogle, signInWithApple, isAuthenticated, authError, clearAuthError } = useAuth();
 
-  const [email, setEmail] = useState('');
+  /** The phone closed the app while the code was awaited: straight to its page again. */
+  const [waiting] = useState(() => {
+    const entry = loadPendingSignup();
+    return entry?.from === 'sign-in' ? entry.email : null;
+  });
+  const [email, setEmail] = useState(waiting ?? '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -48,7 +57,7 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
   /** Wrong email or password: the hint for people who signed up with Google or Apple (E-16). */
   const [oauthHint, setOauthHint] = useState(false);
   /** The address is not confirmed yet: its 6-digit code is asked here (E-13). */
-  const [confirmEmail, setConfirmEmail] = useState<string | null>(null);
+  const [confirmEmail, setConfirmEmail] = useState<string | null>(waiting);
 
   // A sign-in that came back to the app and failed (expired link, Google /
   // Apple cancelled): say it here.
@@ -259,6 +268,8 @@ export const SignInScreen: React.FC<SignInScreenProps> = ({
     return (
       <ConfirmEmailCode
         email={confirmEmail}
+        from="sign-in"
+        keep={keepWithCode}
         codeSentEarlier
         onBack={() => {
           setConfirmEmail(null);

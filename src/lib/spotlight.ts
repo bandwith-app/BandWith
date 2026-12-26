@@ -569,6 +569,14 @@ function dropMessages(which: (m: HTMLElement, was: { words: string; there: () =>
   clearInterval(watch);
   watch = null;
 }
+/** Where the bars at the bottom of the screen begin: a message never goes over them. The Duo's laptop pose has the hinge. */
+function footOf(bottom: number): number {
+  if (document.documentElement.dataset.bwPosture === 'tabletop') return 0;
+  return Math.min(bottom, ...[...document.querySelectorAll<HTMLElement>('.bw-nav-bar,.bw-mini-player,.bw-ed-answer-bar,.bw-ed-primary-bar')]
+    .map((bar) => bar.getBoundingClientRect())
+    .filter((bar) => bar.height > 0 && bar.top > bottom / 2)
+    .map((bar) => bar.top));
+}
 /**
  * A message still over the item (the last row of a page: nothing left to scroll) goes just above it,
  * and stays there once the light is out: it never jumps back over what was just shown. Back to its own
@@ -594,8 +602,10 @@ function liftMessages(el: HTMLElement, again: () => HTMLElement[]) {
       // The one above a lifted one (a delete's Undo) goes up with it.
       const edge: number | null = floor ?? (over ? r.top - GAP : null);
       const want = edge === null ? 0 : Math.max(0, Math.round(own.bottom - edge));
-      // No room above: it stays in its own place.
-      const lift = own.top - want < top ? 0 : want;
+      // No room above: under it, if there is room (a phone on its side, the date at the page's top).
+      // Else the page went up and down between the head and the message. Neither: its own place.
+      const under = Math.round(own.bottom - (r.bottom + GAP + (own.bottom - own.top)));
+      const lift = own.top - want >= top ? want : floor === null && under < 0 && own.bottom - under <= footOf(bottom) - GAP ? under : 0;
       if (!lift) return dropMessages((one) => one === m);
       if (lift !== up) m.style.setProperty(LIFT, `${lift}px`);
       lifted.set(m, { words: wordsOf(m), there: () => again().some((e) => e.isConnected && onScreen(e)) });

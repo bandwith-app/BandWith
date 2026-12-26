@@ -1271,7 +1271,7 @@ const business: AreaText = {
       related: ["create-a-todo-list", "use-a-todo-list", "event-tasks"],
       body: [
         { type: "p", text: "Una checklist è un insieme di cose da fare con un nome, scritto una volta e usato tante volte: che cosa fare, chi lo fa e quando, contando dal giorno dell’evento. Usando una checklist su un gig, una prova o un preventivo, le sue cose da fare vengono copiate su quell’evento, con date reali. Da quel momento sono dell’evento: cambiarle lì non cambia la checklist." },
-        { type: "p", text: "Apri **Checklist** dalla Home > **Strumenti della band** > **Checklist**, oppure dal tuo profilo. Sopra il titolo c’è scritto **Pronte per ogni gig**." },
+        { type: "p", text: "Apri **Checklist** dalla Home > **Strumenti della band** > **Cose da fare** > **Checklist**, oppure dalla pagina **Band** > **Cose da fare**. Sopra il titolo c’è scritto **Pronte per ogni gig**." },
         {
           type: "list",
           items: [

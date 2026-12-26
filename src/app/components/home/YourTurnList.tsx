@@ -11,6 +11,8 @@ import { moneyWithCents } from '@/lib/gigExpenses';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { holdDay } from '@/lib/dateHolds';
 import type { TurnEvent, TurnItem } from '@/lib/yourTurn';
+import type { OwingClient } from '@/lib/moneyOverview';
+import { askWord } from '@/app/components/money/useAskClient';
 import type { ContextTone } from '@/app/components/bw/Screen';
 import { HomeLabel, ROW_TITLE } from './HomeLabel';
 import { MetaLine } from '@/app/components/ui/MetaLine';
@@ -46,6 +48,8 @@ export interface YourTurnHandlers {
   onBuildPoll: (pollId: string) => void;
   /** The members' song suggestions, to review (admins). */
   onReviewSuggestions?: () => void;
+  /** A client late to pay (admins): the same sheet as in Money. */
+  onAskClient?: (client: OwingClient) => void;
   onFollowUp: (quoteId: string) => void;
   onPractise: (songId: string, title?: string | null) => void;
   /** 246: an accepted quote, to make its gig (admins). */
@@ -158,7 +162,8 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       return {
         // A date to keep free has the calendar's icon, as in a member's row.
         icon: item.possible ? <Calendar /> : <Users />,
-        kind: item.possible ? t('Possible gig') : item.event.seriesId ? t('Are you in for the residency?') : t('Are you in?'),
+        // Another band's: its name, as on a possible gig.
+        kind: [item.possible ? t('Possible gig') : item.event.seriesId ? t('Are you in for the residency?') : t('Are you in?'), item.bandName].filter(Boolean).join(' · '),
         title: item.event.title || t('Untitled Event'),
         // Answered as it is: the day, the time and the place are on the row.
         meta: [item.event.date ? holdDay(item.event.date) : '', clockRange(item.event.start, item.event.end), item.event.place].filter(Boolean).join(' · '),
@@ -266,7 +271,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       return {
         icon: <Poll />,
         // The poll's own title: with two polls open (or on the Duo's Band desk) it says which.
-        kind: t('Rehearsal poll'),
+        kind: [t('Rehearsal poll'), item.bandName].filter(Boolean).join(' · '),
         title: item.title || t('Pick a rehearsal date'),
         meta: [
           item.invited ? t('{done} of {total} voted', { done: item.voted, total: item.invited }) : '',
@@ -315,6 +320,22 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         // "3 to-dos" on two gigs would read the same.
         subject: [title, item.event.title].filter(Boolean).join(', '),
         onAction: () => openAt(item.event.id, { kind: 'todo', id: item.first.id }, () => h.onOpenEvent(item.event.id, item.event.date ?? undefined)),
+      };
+    }
+    case 'late': {
+      const c = item.client;
+      return {
+        icon: <Wallet />,
+        kind: c.daysLate === 1 ? t('{count} day late', { count: 1 }) : t('{count} days late', { count: c.daysLate }),
+        title: c.client || c.title || t('Untitled Event'),
+        meta: [
+          gigMoney(c.due, c.currency ?? undefined),
+          c.client ? c.title : '',
+          item.more === 0 ? '' : item.more === 1 ? t('1 more client is late') : t('{count} more clients are late', { count: item.more }),
+        ].filter(Boolean).join(' · '),
+        tone: 'danger',
+        action: askWord(c, t),
+        onAction: () => h.onAskClient?.(c),
       };
     }
     case 'seriesEnds':
@@ -398,7 +419,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
 }
 
 /**
- * strong_look: what leads the row, instead of an icon: the day it is about, as
+ * On one column, what leads the row instead of an icon: the day it is about, as
  * in Coming up. An icon only where there is no such fact.
  */
 type Lead = { day: string } | null;
@@ -429,7 +450,7 @@ const leadOf = (item: TurnItem): Lead => {
 };
 /** The amount a row is about, when money is what waits. */
 const amountOf = (item: TurnItem): string | null =>
-  item.kind === 'payout' || item.kind === 'unconfirmed' ? gigMoney(item.total, item.currency) : item.kind === 'received' ? gigMoney(item.amount, item.currency) : null;
+  item.kind === 'payout' || item.kind === 'unconfirmed' ? gigMoney(item.total, item.currency) : item.kind === 'received' ? gigMoney(item.amount, item.currency) : item.kind === 'late' ? gigMoney(item.client.due, item.client.currency ?? undefined) : null;
 
 const RowLead: React.FC<{ lead: { day: string } }> = ({ lead }) => {
   const d = parseLocalDate(lead.day);
@@ -445,6 +466,8 @@ const RowLead: React.FC<{ lead: { day: string } }> = ({ lead }) => {
 /** The facts without the day, when it leads the row already. */
 const withoutDay = (meta: string, lead: Lead): string => (lead ? meta.split(' · ').filter((x) => x !== shortDate(lead.day) && x !== holdDay(lead.day)).join(' · ') : meta);
 
+const FIRST_DAY = 56;
+
 /** The first thing that waits, large: its day in dots, or the money. */
 const FirstHead: React.FC<{ item: TurnItem; row: RowView; lead: Lead }> = ({ item, row, lead }) => {
   const amount = amountOf(item);
@@ -459,12 +482,15 @@ const FirstHead: React.FC<{ item: TurnItem; row: RowView; lead: Lead }> = ({ ite
   // A question about a day has no other name: the day is its title.
   const named = row.title !== (lead ? holdDay(lead.day) : '');
   return (
-    <span className="flex-1 min-w-0 flex flex-col gap-2">
-      {amount ? <>{kind}<DotText text={amount} size={64} /></> : lead ? <BigDate date={lead.day} size={74} grid={false} top={kind} under={meta ? <MetaLine text={meta} className="bw-label-xs text-muted-foreground" /> : undefined} /> : null}
-      {(named || amount) && <span className="flex flex-col gap-1.5">
-        {named && <FitText as="span" text={row.title} sizes={[28, 24, 20]} maxLines={2} wholeWords className="bw-display !leading-[0.95]" data-part="title" />}
-        {amount && meta && <MetaLine text={meta} className="bw-label-sm text-muted-foreground" />}
-      </span>}
+    <span className="flex-1 min-w-0 flex flex-col gap-3.5">
+      {kind}
+      {amount ? <DotText text={amount} size={56} air={1.5} /> : lead ? <BigDate date={lead.day} size={FIRST_DAY} plain /> : null}
+      {(named || meta) && (
+        <span className="flex flex-col gap-1.5">
+          {named && <FitText as="span" text={row.title} sizes={[28, 24, 20]} maxLines={2} wholeWords className="bw-display !leading-[0.95]" data-part="title" />}
+          {meta && <MetaLine text={meta} className="bw-label-sm text-muted-foreground" />}
+        </span>
+      )}
     </span>
   );
 };
@@ -502,7 +528,7 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
   const head = large ? <FirstHead item={item} row={row} lead={lead} /> : <RowHead row={strong ? { ...row, meta: under ? '' : meta } : row} lead={lead} />;
   if (row.ask || row.body) {
     return (
-      <li {...card} className={cn('flex flex-col px-4 pt-3 @min-[560px]:flex-row @min-[560px]:items-center', large ? 'gap-2.5 pb-3.5' : 'gap-3 pb-4')} data-turn={item.kind}>
+      <li {...card} className={cn('flex flex-col @min-[560px]:flex-row @min-[560px]:items-center', large ? 'p-5 gap-4' : strong ? 'px-5 pt-3 gap-3 pb-4' : 'px-4 pt-3 gap-3 pb-4')} data-turn={item.kind}>
         <button
           type="button"
           data-card-primary
@@ -531,7 +557,7 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
     );
   }
   return (
-    <li {...card} className={cn('flex flex-wrap items-center gap-x-3 px-4 py-3 min-h-[72px]', under && 'pb-2.5', under ? 'gap-y-1' : 'gap-y-3')} data-turn={item.kind}>
+    <li {...card} className={cn('flex flex-wrap items-center gap-x-3 min-h-[72px]', strong ? 'px-5' : 'px-4', large ? 'py-5' : 'py-3', under && 'pb-2.5', under ? 'gap-y-1' : large ? 'gap-y-4' : 'gap-y-3')} data-turn={item.kind}>
       {/* As wide as the longest word at least: with large text the button goes under, instead of splitting it. */}
       {/* The payout's button has three words: on a phone it goes under the amount, not beside a name cut in two. */}
       <span className={cn('grow shrink min-w-0 max-w-full flex items-center gap-3', item.kind === 'payout' && isAdmin && !strong ? 'basis-[17rem]' : large || under ? 'basis-full' : 'basis-[min-content]')}>
@@ -567,7 +593,7 @@ export const YourTurnList: React.FC<{
   /** Something that could wait on me could not be read: never "all caught up". */
   unread?: boolean;
   onRetry?: () => void;
-  /** strong_look: the first one large, the others led by their day. */
+  /** One column: the first one large, the others led by their day. */
   strong?: boolean;
   /** Something else is the page's large thing (the day of a gig): none here. */
   calm?: boolean;

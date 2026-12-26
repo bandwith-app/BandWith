@@ -12,6 +12,7 @@ import {
   SIGNUP_CODE_TTL_MS,
   resendWaitSeconds,
   codeDigits,
+  codeFromText,
   signupCodeErrorKind,
   signupCodeErrorMessage,
 } from '../signupCode';
@@ -44,6 +45,51 @@ describe('codeDigits', () => {
 
   it('never keeps more than the code length', () => {
     expect(codeDigits('1234567890')).toBe('123456');
+  });
+});
+
+// "Paste code" takes whatever is on the clipboard: often the email's whole line, sometimes
+// something else altogether.
+describe('codeFromText: the code standing alone in a copied text', () => {
+  it.each([
+    ['482913', '482913'],
+    [' 482 913 ', '482913'],
+    ['482-913', '482913'],
+    ['4 8 2 9 1 3', '482913'],
+    ['482\u00a0913\n', '482913'],
+    ['Your BandWith code is 482913', '482913'],
+    ['Your BandWith code is 482913.', '482913'],
+    ['Your BandWith code is 482913. It works for 60 minutes.', '482913'],
+    ['YOUR CODE\n482913\nConfirm with this link', '482913'],
+    ['Code: 482913 (valid 1 hour)', '482913'],
+    ['Dec 25, 2026\nYour code\n482913\n482913', '482913'],
+  ])('%j gives %s', (text, code) => {
+    expect(codeFromText(text)).toBe(code);
+  });
+
+  it.each([
+    ['', 'nothing copied'],
+    ['Confirm your email', 'words only'],
+    ['48291', 'five digits'],
+    ['4829137', 'seven digits'],
+    ['(917) 555-0142', 'a phone number'],
+    ['9175550142', 'a phone number in one piece'],
+    ['+1 917 555 0142', 'a phone number with its country'],
+    ['+39 333 123456', 'a phone number whose last group has six digits'],
+    ['555-0142', 'a local number'],
+    ['2026-12-25', 'a date'],
+    ['12/25/26', 'a short date'],
+    ['12-25-26', 'a short date with dashes'],
+    ['12 25 26', 'a short date with spaces'],
+    ['20261225', 'a date in one piece'],
+    ['482913.50', 'an amount'],
+    ['1,482,913', 'a large number'],
+    ['https://app.example.com/verify?token=482913', 'a link'],
+    ['https://app.example.com/482913', 'a link that ends in digits'],
+    ['a482913f', 'part of a longer id'],
+    ['482913 or 135790', 'two different codes: which one is not for us to guess'],
+  ])('%j gives nothing (%s)', (text) => {
+    expect(codeFromText(text)).toBeNull();
   });
 });
 
