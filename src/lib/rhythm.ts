@@ -15,7 +15,14 @@ export const writeRhythm = (l: Hit[]): string | undefined => l.map((h) => `${h.n
 export const hitLen = (h: Hit) => { const l = 48 / h.n; return h.dot ? l * 1.5 : h.tri ? (l * 2) / 3 : l; };
 export const rhythmLen = (l: Hit[]) => l.reduce((n, h) => n + hitLen(h), 0);
 const NAME = { 1: 'whole', 2: 'half', 4: 'quarter', 8: 'eighth', 16: 'sixteenth' };
-export const sayRhythm = (l: Hit[]) => l.map((h) => `${h.dot ? 'dotted ' : ''}${NAME[h.n]}${h.tri ? ' triplet' : ''}${h.rest ? ' rest' : ''}${h.tie ? ' tied' : ''}`).join(', ');
+/** For a screen reader: "dotted quarter, eighth, half". `t`: in the reader's language. */
+export const sayRhythm = (l: Hit[], t: (s: string, vars?: Record<string, string>) => string = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v?.[k] ?? '')) => l.map((h) => {
+  let x = t(NAME[h.n], { context: 'note' });
+  if (h.dot) x = t('dotted {note}', { note: x });
+  if (h.tri) x = t('{note} triplet', { note: x });
+  if (h.rest) x = t('{note} rest', { note: x });
+  return h.tie ? t('{note} tied', { note: x }) : x;
+}).join(', ');
 
 /* Drawing: where each figure stands, in px at its own size. */
 export interface Drawn { x: number; t: number; h: Hit; /** Joined to the next by one beam, or two. */ beam: number; /** Has a beam on some side: no flag. */ joined: boolean; hook?: number }

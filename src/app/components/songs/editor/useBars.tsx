@@ -12,6 +12,7 @@ import { chartChords, sectionLabel, songChords } from '@/lib/songFormat';
 import { addBar, asTyped, copySection, dropBar, dropSection, editBar, EMPTY, MAX_CHORDS, moveSection, nameSection, nextBar, setBarChords, typedChords } from '@/lib/songPage/build';
 import { signAtTime, timesPlayed, withCue } from '@/lib/songPage/bandSigns';
 import { nthTime, signText } from '@/lib/songPage/signWords';
+import { PhrasePad, RhythmButton, RhythmPad, type BarMusicProps } from './barMusic';
 import { SideRow } from './parts';
 import { Segments, SignPad } from './SignPad';
 import { barText, toToken } from '@/lib/songPage/charts';
@@ -23,7 +24,7 @@ import { counts, JUMPS, marksOf, onBar, orderOf, playOut, roadIssue, sectionPlay
  * step Undo takes back.
  */
 
-type Mode = 'chords' | 'signs' | 'road' | 'bar';
+type Mode = 'chords' | 'rhythm' | 'signs' | 'phrase' | 'road' | 'bar';
 /** Bar -1 is the section itself. */
 type At = [section: number, bar: number];
 
@@ -59,7 +60,7 @@ export interface BarsBox {
   removed: SongChart | null;
 }
 
-export function useBars({ chart, stored: saved, words, songKey, shown, wide, onChange }: { chart: SongChart | null; /** The song's saved chart. */ stored: SongChart | null; words: string; songKey: string | null; shown: boolean; wide: boolean; /** `typing`: letters typed in one go are one step ('first': the first in this place). */ onChange: (next: SongChart | null, typing?: boolean | 'first') => void }): BarsBox {
+export function useBars({ chart, stored: saved, song, words, songKey, shown, wide, onChange }: { chart: SongChart | null; /** The song's saved chart. */ stored: SongChart | null; /** For the rhythm and the phrases: the tempo to play at, the score to take bars from. */ song?: BarMusicProps['song']; words: string; songKey: string | null; shown: boolean; wide: boolean; /** `typing`: letters typed in one go are one step ('first': the first in this place). */ onChange: (next: SongChart | null, typing?: boolean | 'first') => void }): BarsBox {
   const t = useT();
   const nameOf = useMusicSymbolName();
   const [at, setAt] = React.useState<At | null>(null);
@@ -293,8 +294,10 @@ export function useBars({ chart, stored: saved, words, songKey, shown, wide, onC
         </div>
       );
     } else if (bar) {
-      const modes: [Mode, string][] = [['chords', t('Chords')], ['signs', t('Signs', { context: 'band' })], ['road', t('Repeats', { context: 'bars' })], ...(wide ? [] : ([['bar', t('Bar')]] as [Mode, string][]))];
+      const modes: [Mode, string][] = [['chords', t('Chords')], ['signs', t('Signs', { context: 'band' })], ['phrase', t('Phrase')], ['road', t('Repeats', { context: 'bars' })], ...(wide ? [] : ([['bar', t('Bar')]] as [Mode, string][]))];
       const now = wide && mode === 'bar' ? 'chords' : mode;
+      // The rhythm is opened from the chords' row, and is part of it.
+      const tab = now === 'rhythm' ? 'chords' : now;
       const works = (
         <>
           <PillButton size={wide ? 'sm' : 'md'} variant="outline" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={() => { put(addBar(chart, s, b), [s, b + 1]); setMode('chords'); }}>
@@ -309,9 +312,9 @@ export function useBars({ chart, stored: saved, words, songKey, shown, wide, onC
         <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
           {title(`${t('Bar {n}', { n: b + 1 })} · ${secName(s)}`)}
           {wide && <span className="flex items-center gap-2">{works}</span>}
-          <span role="group" aria-label={t('What to change')} className="flex rounded-full bg-card p-1">
+          <span role="group" aria-label={t('What to change')} className={cn('flex bg-card p-1', wide ? 'rounded-full' : 'w-full flex-wrap gap-y-2 rounded-[22px]')}>
             {modes.map(([m, l]) => (
-              <button key={m} type="button" aria-pressed={now === m} onClick={() => setMode(m)} className={cn('relative min-h-9 px-3 rounded-full bw-label-sm whitespace-nowrap after:absolute after:-inset-1 after:content-[""]', now === m ? 'bg-surface-inverse text-surface-inverse-foreground' : 'text-muted-foreground')}>
+              <button key={m} type="button" aria-pressed={tab === m} onClick={() => setMode(m)} className={cn('relative min-h-9 px-3 rounded-full bw-label-sm whitespace-nowrap after:absolute after:-inset-1 after:content-[""]', !wide && 'flex-auto', tab === m ? 'bg-surface-inverse text-surface-inverse-foreground' : 'text-muted-foreground')}>
                 {l}
               </button>
             ))}
@@ -328,7 +331,18 @@ export function useBars({ chart, stored: saved, words, songKey, shown, wide, onC
             </div>
           </div>
         );
-      else if (now === 'signs')
+      else if (now === 'phrase' || now === 'rhythm') {
+        const Pad = now === 'phrase' ? PhrasePad : RhythmPad;
+        pad = (
+          <div data-bars-pad={now} className="flex flex-col gap-3">
+            {head}
+            <div data-pad-scroll className="flex flex-col gap-3 -mx-4 px-4 py-0.5 max-h-[max(180px,calc(100dvh-360px))] overflow-y-auto overflow-x-hidden overscroll-contain">
+              <Pad chart={chart} at={[s, b]} wide={wide} song={song} change={(f, j) => put(editBar(chart, s, j ?? b, f))} onPhrase={() => setMode('phrase')} />
+            </div>
+            <div className="flex justify-end">{done}</div>
+          </div>
+        );
+      } else if (now === 'signs')
         pad = (
           <div data-bars-pad="signs" className="flex flex-col gap-3">
             {head}
@@ -434,6 +448,7 @@ export function useBars({ chart, stored: saved, words, songKey, shown, wide, onC
           <div data-bars-pad="chords" className="flex flex-col gap-3">
             {head}
             <Row label={t('Chord of the bar')}>
+              <RhythmButton rhythm={bar.rhythm} onClick={() => setMode('rhythm')} />
               {chips.map((c) => (
                 <Chip key={c} on={bar.chords.length === 1 && barText(bar.chords) === barText([c])} onClick={() => set([c])}>
                   <ChordToken token={c} />
