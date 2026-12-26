@@ -49,6 +49,8 @@ export interface ReadingView {
   usual: SongTab;
   setUsual: (tab: SongTab) => void;
   because: OpensBecause;
+  /** What this person does in this band, from their instrument. */
+  role: Role;
   learned: SongTab | null;
   undoLearned: () => void;
 }
@@ -172,6 +174,7 @@ export function useReadingView(songId: string, song: SongContent): ReadingView {
       keepUsual(next);
     },
     because,
+    role,
     learned: learned?.tab ?? null,
     undoLearned: () => {
       if (!learned) return;

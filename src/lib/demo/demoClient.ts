@@ -660,7 +660,7 @@ class DemoQuery implements PromiseLike<Result> {
     if (this.name === 'notifications' && out.read === undefined) out.read = false;
     if (this.name === 'messages' && out.deleted === undefined) out.deleted = false;
     // 109: my notes and files are mine (user_id default auth.uid()).
-    if ((this.name === 'song_personal_notes' || this.name === 'song_personal_files') && !out.user_id) out.user_id = demoUid();
+    if ((this.name === 'song_personal_notes' || this.name === 'song_personal_files' || this.name === 'song_personal_marks') && !out.user_id) out.user_id = demoUid();
     // 226: the code is the database's, the link starts off, the venue shows.
     if (this.name === 'public_gigs') {
       out.code = randomHex(16);

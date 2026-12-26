@@ -15,7 +15,14 @@ import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { TransposeControl, TransposeProvider } from '@/app/components/ui/Transpose';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { FromRehearsalStrip } from '@/app/components/songs/FromRehearsalStrip';
-import { MyNotesBar, usePersonalScope } from '@/app/components/songs/PersonalLayer';
+import { MyNotesBar, openNoteFor, usePersonalScope } from '@/app/components/songs/PersonalLayer';
+import { SongOverScope } from '@/app/components/ui/SongOver';
+import { MyMarks } from '@/app/components/songs/pencil/MyMarks';
+import { PencilBar } from '@/app/components/songs/pencil/PencilBar';
+import { PencilContext, usePencil } from '@/app/components/songs/pencil/usePencil';
+import { MyPencilIcon } from '@/app/components/songs/pencil/ink';
+import { PencilInHand } from '@/lib/songPage/pencilInHand';
+import { songLineRefs } from '@/lib/personalNotes';
 import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { useRailLayout } from '@/lib/deviceRegions';
@@ -131,6 +138,8 @@ let left: { dir: 1 | -1; open: boolean; assist: boolean } | null = null;
 /** The page leans once towards the next song: the only hint of the swipe. */
 let hinted = false;
 const calm = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+/** What I write on a song, over its words and its bars. One element for good: the page isn't drawn again for it. */
+const MARKS = <MyMarks />;
 /** A tap on something that does something of its own is not a tap on the page. */
 const ON_ITS_OWN = 'button, a, input, textarea, select, summary, label, iframe, [role="button"], [role="tab"], [role="switch"]';
 
@@ -156,7 +165,10 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   /** Another song's player is over the list beside this page, not over it. */
   const { can: canFull, full: wholeWindow } = useSongFull(pane);
   const beside = usePlayerSide() === 'lead' && pane && twoPane && !wholeWindow;
-  const picking = !!usePersonalScope()?.picking;
+  const mineHere = usePersonalScope();
+  const picking = !!mineHere?.picking;
+  const voice = read.role === 'sings';
+  const pencil = usePencil(song.id, voice ? 'breath' : 'circle');
   // Back to two columns: the song stops, and its menus are there again. In a setlist the arrow is Back, as on
   // a phone: it closes the song on its setlist, which goes on playing.
   const backToList = () => {
@@ -201,7 +213,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   };
   const signs = useRepeatSigns();
   // Lyrics never get smaller than the size this person reads at, and nothing changes size while the song plays.
-  const fit = useFit(body, fitOn && fits, `${song.id}|${read.view}|${signs}|${p.written.semitones}|${song.updated_at ?? ''}|${wordsHere ? size : ''}|${wholeWindow}`, live || phase === 'paused', over, wordsHere ? { from: size, max: WORDS_MAX } : undefined);
+  const fit = useFit(body, fitOn && fits, `${song.id}|${read.view}|${signs}|${p.written.semitones}|${song.updated_at ?? ''}|${wordsHere ? size : ''}|${wholeWindow}`, live || phase === 'paused' || pencil.on, over, wordsHere ? { from: size, max: WORDS_MAX } : undefined);
   const shownSize = fits && fit != null ? fit : size;
   /** Larger (or a chart smaller) than the size this person keeps: the page found it. */
   const fitted = fit != null && (chartHere || fit !== size);
@@ -250,6 +262,30 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     if (picking) hideMenus();
   }, [picking]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // My pencil: the song stops, the menus go, and every tap on the page writes. An uploaded page can't be written on yet.
+  const writable = read.tabs.filter((x) => x !== 'score' || !!digital);
+  const canPencil = !empty && writable.length > 0;
+  const takePencil = () => {
+    setSheet(null);
+    if (live || phase === 'paused') play.stop();
+    soon?.stop();
+    if (paper) read.show(writable.includes('structure') ? 'structure' : 'chords');
+    mineHere?.setShow(true);
+    menus.hide();
+    pencil.start();
+  };
+  useSystemBack(pencil.on, () => {
+    pencil.stop();
+    return true;
+  });
+  /** What is being typed outgrew the page: it goes on in a note of mine, under the same line. */
+  const longer = (text: string) => {
+    const at = pencil.ask?.m.a.replace(/\|\d+$/, '');
+    if (!mineHere?.song) return;
+    openNoteFor(mineHere.song, songLineRefs(mineHere.song.lyrics).find((l) => `${l.key}|${l.occ}` === at) ?? null, undefined, text);
+    pencil.dropAsk();
+  };
+
   // From a setlist: the song before or after, by swipe, by arrow or from the menu.
   const turn = (dir: 1 | -1) => {
     if (!set || !(dir > 0 ? set.next : set.prev)) return;
@@ -257,7 +293,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     left = { dir, open: menus.shown && phase !== 'playing', assist: menus.assist };
     set.go(dir, live && !soon);
   };
-  const resting = !live && !sheet && !p.filesOpen && !picking;
+  const resting = !live && !sheet && !p.filesOpen && !picking && !pencil.on;
   const swipe = useSwipe(root, { on: !!set && resting, prev: !!set?.prev, next: !!set?.next, go: turn });
   React.useLayoutEffect(() => {
     if (!came) return;
@@ -487,7 +523,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     } else menus.toggle();
   };
   const tapPage = (e: React.MouseEvent) => {
-    if ((!over && (!canFull || empty)) || picking || counting || (e.target as HTMLElement).closest(ON_ITS_OWN)) return;
+    if ((!over && (!canFull || empty)) || picking || pencil.on || counting || (e.target as HTMLElement).closest(ON_ITS_OWN)) return;
     // Words selected with the mouse: they were copying, not calling the menus.
     if (window.getSelection?.()?.toString()) return;
     // Beside its list: the page takes the whole window first, and nothing is over it.
@@ -522,7 +558,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           className={cn(
             'shrink-0 h-11 rounded-full border border-border flex items-center justify-center active:scale-[var(--press-scale,0.97)] transition-transform',
             // The count has its own button; the room stays, so the title never wraps anew.
-            counting && 'invisible',
+            (counting || pencil.on) && 'invisible',
             menus.words ? 'pl-3.5 pr-3 gap-2 text-left' : 'w-11 text-muted-foreground',
           )}
         >
@@ -569,12 +605,14 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const followed = (
     <TransposeProvider semitones={p.written.semitones} songKey={p.written.key}>
       <FollowArea page follow={play.follow} accent={FOLLOW_ACCENT}>
-        <HoldToPlay>{music}</HoldToPlay>
+        <SongOverScope over={MARKS}>
+          <HoldToPlay>{music}</HoldToPlay>
+        </SongOverScope>
       </FollowArea>
     </TransposeProvider>
   );
-  return (
-    <div ref={root} data-testid="song-reading" data-player-beside={beside || undefined} data-whole-window={wholeWindow || undefined} className="bw-song-reading relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
+  const page = (
+    <div ref={root} data-testid="song-reading" data-pencil={pencil.on || undefined} data-player-beside={beside || undefined} data-whole-window={wholeWindow || undefined} className="bw-song-reading relative flex-1 min-h-0 w-full flex flex-col overflow-hidden">
       <SongMenuBar ref={top} side="top" away={away} over={over} onTouch={menus.touched}>
         <header className="px-4 pb-1 flex items-center gap-3" style={{ paddingTop: 'var(--safe-top)', minHeight: 'calc(var(--safe-top) + 60px)' }}>
           <span data-item style={{ ['--i' as string]: 1 }} className="shrink-0 flex empty:hidden">
@@ -586,7 +624,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           </div>
           {!empty && (
             <span data-item style={{ ['--i' as string]: 2 }} className="shrink-0 flex gap-3">
-              {isAdmin && <IconButton label={t('Edit song')} size="sm" icon={<Pencil />} onClick={() => p.onEdit(null)} />}
+              {/* A band's admin edits here, and has the pencil first in Options. */}
+              {isAdmin ? <IconButton label={t('Edit song')} size="sm" icon={<Pencil />} onClick={() => p.onEdit(null)} /> : canPencil && !paper && !pencil.on && <IconButton label={t('My pencil')} size="sm" icon={<MyPencilIcon />} onClick={takePencil} />}
               <IconButton label={t('My setup')} size="sm" icon={<Sliders />} onClick={() => setSheet('setup')} aria-haspopup="dialog" />
             </span>
           )}
@@ -667,20 +706,32 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
               </div>
             )}
           </div>
+          {/* At the end: taking the pencil never moves the page under the finger. */}
+          {pencil.on && mineHere?.song && !mineHere.placed.song.length && (
+            <button type="button" onClick={() => openNoteFor(mineHere.song!, null)} className="self-start mt-8 min-h-11 inline-flex items-center gap-2 px-4 rounded-full border-[1.5px] border-current bw-label-sm normal-case" style={{ color: 'var(--accent-personal-ink)' }}>
+              <Plus className="w-4 h-4" aria-hidden />
+              {t('Write a note on the whole song')}
+            </button>
+          )}
           {/* Where the menu is always there (computer, two panes, a song with nothing to read) its row is enough. */}
-          {set && !live && over && <NextCard set={set} onTurn={turn} inMenu={menus.shown} />}
+          {set && !live && over && !pencil.on && <NextCard set={set} onTurn={turn} inMenu={menus.shown} />}
         </div>
         <div ref={room} aria-hidden data-menu-room />
       </div>
 
-      {over && !menus.shown && (
+      {over && !menus.shown && !pencil.on && (
         // The words fade before the edge; during the count its card is there.
         <div data-song-dock ref={counting ? toastClear : undefined} className="absolute inset-x-0 z-20 px-4 pointer-events-none">
           {counting && countCard('relative pointer-events-auto')}
         </div>
       )}
 
-      {footer && (
+      {pencil.on && (
+        <SongMenuBar ref={toastClear} side="bottom" away={false} over={false}>
+          <PencilBar pencil={pencil} voice={voice} short={short} onNote={longer} />
+        </SongMenuBar>
+      )}
+      {footer && !pencil.on && (
         <SongMenuBar ref={away ? undefined : toastClear} side="bottom" away={away} over={over} onTouch={menus.touched}>
           <div data-song-foot className="px-4 pt-2 flex flex-col gap-1.5">
             {/* Over the words the count has its own place (data-song-dock): one card, never two while this menu goes. */}
@@ -744,11 +795,16 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         hasBpm={!!song.bpm}
         goesOn={set ? { on: set.goesOn, set: set.setGoesOn } : null}
       />
-      <SongOptions {...p.options} more={points ? [points, ...p.options.more] : p.options.more} title={song.title} page={sheet === 'options' || sheet === 'notes' || sheet === 'more' ? sheet : null} go={setSheet} />
+      <SongOptions {...p.options} pencil={canPencil ? { count: pencil.marks.length, onlyHere: pencil.onlyHere, onTake: takePencil } : null} more={points ? [points, ...p.options.more] : p.options.more} title={song.title} page={sheet === 'options' || sheet === 'notes' || sheet === 'more' ? sheet : null} go={setSheet} />
       <PlayPointSheet open={sheet === 'points'} onClose={() => setSheet(null)} play={play} title={song.title} byBars={read.tab !== 'lyrics'} />
       <BwSheet open={p.filesOpen} onClose={p.onFilesClose} title={t('Files')} overline={song.title} zIndex={110}>
         <div className="dark text-foreground flex flex-col gap-3 pb-2">{p.files}</div>
       </BwSheet>
     </div>
+  );
+  return (
+    <PencilContext.Provider value={pencil}>
+      <PencilInHand.Provider value={pencil.on}>{page}</PencilInHand.Provider>
+    </PencilContext.Provider>
   );
 };

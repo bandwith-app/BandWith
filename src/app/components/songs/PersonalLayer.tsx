@@ -7,7 +7,7 @@ import { Check, Copy, FileText, Info, Lock, Music2, Paperclip, Pencil, Play, Sen
 import { stripVoiceMarkers } from '@/lib/voiceParts';
 import { haptic } from '@/lib/haptics';
 import { cn } from '@/app/components/ui/utils';
-import { useT } from '@/lib/i18n';
+import { t, useT } from '@/lib/i18n';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { newLocalId } from '@/lib/sessionUser';
 import { userMessage } from '@/lib/userError';
@@ -87,7 +87,7 @@ export interface HeldPlace {
 export type BandNoteAt = { section: string | null; line: string };
 
 type SheetState =
-  | { kind: 'note'; song: PersonalSong; anchor: NoteAnchor; line?: string; note?: PersonalNote }
+  | { kind: 'note'; song: PersonalSong; anchor: NoteAnchor; line?: string; note?: PersonalNote; body?: string }
   | { kind: 'line'; song: PersonalSong; ref: LineRef; section: string | null; onBandNote?: (at: BandNoteAt) => void; play?: PlayFrom | null }
   | { kind: 'bar'; song: PersonalSong; play: PlayFrom }
   | { kind: 'info'; then?: () => void }
@@ -144,9 +144,36 @@ const withInfo = (then: () => void) => {
   else setSheet({ kind: 'info', then });
 };
 
+/** It leaves at once with "Note deleted · Undo"; the real delete runs when the Undo time is up (or the app goes to the background). */
+const deleteNote = (songId: string, note: PersonalNote, message: string) => {
+  setNoteHidden(note.id, true);
+  haptic.delete();
+  scheduleDelete({
+    key: `personal-note:${note.id}`,
+    label: note.body.length > 40 ? `${note.body.slice(0, 39)}…` : note.body,
+    message,
+    run: async () => {
+      const { error } = await deletePersonalNote(songId, note.id);
+      return { error: (error as Error | null) ?? null };
+    },
+    restore: () => setNoteHidden(note.id, false),
+  });
+};
+/** The pencil on one of my notes: Text opens it, the eraser takes it away. */
+export const openMyNote = (scope: ScopeValue, id: string) => {
+  const note = scope.notes.find((n) => n.id === id);
+  if (!note || !scope.song) return;
+  const at = [...scope.placed.byLine].find(([, all]) => all.includes(note))?.[0];
+  openNoteFor(scope.song, songLineRefs(scope.song.lyrics).find((l) => `${l.section}:${l.index}` === at) ?? null, note);
+};
+export const rubMyNote = (scope: ScopeValue, id: string) => {
+  const note = scope.notes.find((n) => n.id === id);
+  if (note && scope.song) deleteNote(scope.song.id, note, t('Note deleted'));
+};
+
 // ── scope ──
 
-interface ScopeValue {
+export interface ScopeValue {
   song: PersonalSong | null;
   stage: boolean;
   /** At a rehearsal (Live mode): holding a line can also write a band note there. */
@@ -207,9 +234,9 @@ export const useLineRefs = (lyrics?: string | null) => {
   }, [scope?.song, lyrics]);
 };
 
-export const openNoteFor = (song: PersonalSong, ref: LineRef | null, note?: PersonalNote) => {
+export const openNoteFor = (song: PersonalSong, ref: LineRef | null, note?: PersonalNote, /** Already written, on the page: a new note goes on from there. */ body?: string) => {
   const anchor: NoteAnchor = note?.anchor ?? (ref ? { type: 'line', line: ref.key, occ: ref.occ } : { type: 'song' });
-  setSheet({ kind: 'note', song, anchor, line: ref?.text, note });
+  setSheet({ kind: 'note', song, anchor, line: ref?.text, note, body });
 };
 
 /** Hold this long on a line for "Note on this line". */
@@ -330,15 +357,14 @@ const NoteCard: React.FC<{ note: PersonalNote; line?: string; stage: boolean; on
     <button
       type="button"
       onClick={onOpen}
+      data-my-note={note.id}
       aria-label={t('My note: {text}', { text: note.body })}
-      className={cn(
-        'w-full text-left flex gap-2 items-start border-l-[3px] border-accent pl-3 pr-2 py-1 my-1 rounded-r-lg text-[0.62em] leading-snug font-normal',
-        stage ? 'bg-white/10 text-white' : 'bg-accent/15 text-foreground',
-      )}
+      // Mine, as everything I write on a song: pink, slanted, whole. Live is black in light mode too.
+      className={cn('w-full min-h-11 text-left flex items-center py-1 text-[max(15px,0.62em)] leading-snug font-semibold italic', stage && 'dark')}
+      style={{ color: 'var(--accent-personal-ink)' }}
     >
-      <StickyNote className="w-[1.1em] h-[1.1em] shrink-0 mt-[0.15em]" aria-hidden />
-      <span className="min-w-0 break-words whitespace-pre-wrap">
-        {label && <strong className="font-bold mr-1">{note.anchor.type === 'chord' ? chordLabel(label) : `“${label}”`}</strong>}
+      <span className="min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap">
+        {label && <span className="not-italic font-bold mr-1.5">{note.anchor.type === 'chord' ? chordLabel(label) : `“${label}”`}</span>}
         {note.body}
       </span>
     </button>
@@ -668,7 +694,7 @@ const Sheets: React.FC = () => {
   React.useEffect(() => {
     if (s?.kind !== 'note') return;
     newIdRef.current = newLocalId();
-    setBody(s.note?.body ?? '');
+    setBody(s.note?.body ?? s.body ?? '');
     setAnchor(s.anchor);
     setError(null);
   }, [s]);
@@ -864,24 +890,11 @@ const Sheets: React.FC = () => {
     }
   };
   saveRef.current = save;
-  // Case 62: the note leaves at once with "Note deleted · Undo"; the real
-  // delete runs when the Undo time is up (or the app goes to the background).
+  // Case 62: with Undo.
   const remove = () => {
     if (!note || busy) return;
-    const id = note.id;
-    setNoteHidden(id, true);
-    haptic.delete();
     setSheet(null);
-    scheduleDelete({
-      key: `personal-note:${id}`,
-      label: note.body.length > 40 ? `${note.body.slice(0, 39)}…` : note.body,
-      message: t('Note deleted'),
-      run: async () => {
-        const { error: err } = await deletePersonalNote(song.id, id);
-        return { error: (err as Error | null) ?? null };
-      },
-      restore: () => setNoteHidden(id, false),
-    });
+    deleteNote(song.id, note, t('Note deleted'));
   };
   const suggest = () => {
     setSheet(null);

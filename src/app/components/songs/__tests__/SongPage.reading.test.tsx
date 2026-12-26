@@ -370,7 +370,7 @@ describe('Options', () => {
     const chips = within(sheet).getByRole('list', { name: 'Song details' }).textContent;
     for (const c of ['E♭m', '88 BPM', '4/4', '3:48', 'Learning']) expect(chips).toContain(c);
     await waitFor(() => expect(sheet.textContent).toContain('Nora Whitfield · In 2 setlists'));
-    expect(rows(sheet)).toEqual(['edit', 'live', 'notes', 'files', 'more']);
+    expect(rows(sheet)).toEqual(['pencil', 'edit', 'live', 'notes', 'files', 'more']);
     expect(within(sheet).getByRole('button', { name: /^More/ }).textContent).toBe('MorePlay from a point · Open in Ultimate Guitar · Delete');
     const rest = more(sheet);
     expect(rows(rest)).toEqual(['points', 'ug', 'delete']);
@@ -383,12 +383,12 @@ describe('Options', () => {
     localStorage.setItem('bw-live-v2', 'on');
     render(<SongPage {...props({ song: { ...song, bpm: undefined } as Song })} />);
     const sheet = await options();
-    expect(rows(sheet)).toEqual(['edit', 'live', 'notes', 'files', 'more']);
+    expect(rows(sheet)).toEqual(['pencil', 'edit', 'live', 'notes', 'files', 'more']);
     expect(within(sheet).getByRole('button', { name: /^Ready for Live/ }).textContent).toMatch(/things? to fix/);
     cleanup();
     render(<SongPage {...props({ song: { ...song, audio_url: undefined, lyrics: '## Verse\n♪ [C] [F]\nHarbor lights are\nburning low' } as Song })} />);
     const fine = await options();
-    expect(rows(fine)).toEqual(['edit', 'notes', 'files', 'more']);
+    expect(rows(fine)).toEqual(['pencil', 'edit', 'notes', 'files', 'more']);
     expect(within(more(fine)).getByRole('button', { name: /^Ready for Live/ }).textContent).toContain('Ready');
   });
 
@@ -433,12 +433,12 @@ describe('Options', () => {
     expect(within(mine).getByRole('button', { name: 'Edit my note' })).toBeTruthy();
   });
 
-  it('members: Suggest a change is the first thing there; they read the band’s note and the status', async () => {
+  it('members: my pencil, then Suggest a change; they read the band’s note and the status', async () => {
     known();
     const p = props({ isAdmin: false });
     render(<SongPage {...p} />);
     const sheet = await options();
-    expect(rows(sheet)).toEqual(['suggest', 'live', 'notes', 'files', 'more']);
+    expect(rows(sheet)).toEqual(['pencil', 'suggest', 'live', 'notes', 'files', 'more']);
     expect(within(sheet).getByRole('list', { name: 'Song details' }).textContent).toContain('Learning');
     expect(within(sheet).queryByRole('button', { name: /status/ })).toBeNull();
     fireEvent.click(within(sheet).getByRole('button', { name: /^Suggest a change/ }));
@@ -467,7 +467,7 @@ describe('Options', () => {
     const card = within(music()).getByRole('button', { name: 'Only you' });
     expect(card.compareDocumentPosition(within(music()).getByRole('note')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const sheet = await options();
-    expect(rows(sheet)).toEqual(['edit', 'mine', 'live', 'notes', 'files', 'more']);
+    expect(rows(sheet)).toEqual(['pencil', 'edit', 'mine', 'live', 'notes', 'files', 'more']);
     expect(within(sheet).getByRole('button', { name: /^Edit song/ }).textContent).toContain('Only you see this song');
     expect(sheet.textContent).not.toMatch(/whole band|band note|suggest/i);
     // One note left: no page in between.
