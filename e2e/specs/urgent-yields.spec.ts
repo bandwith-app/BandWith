@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, SEED, systemBack, gigTitle } from '../support/flows';
+import { escapeRe, leaveForm, SEED, systemBack, gigTitle } from '../support/flows';
 import { launchedOnCalendar, waitingInvite } from '../support/launchAsk';
 import { tabScreenUp } from '../support/tabs';
 
@@ -76,9 +76,9 @@ test('@smoke system Back with the pop-up waiting closes the sheet, not the hidde
 });
 
 for (const w of [
-  { item: 'New gig', close: 'Close gig wizard', field: 'Event title' },
-  { item: 'New quote', close: 'Close quote wizard', field: 'Client full name' },
-]) {
+  { item: 'New gig', kind: 'gig', field: 'Event title' },
+  { item: 'New quote', kind: 'quote', field: 'Client full name' },
+] as const) {
   test(`@smoke the urgent pop-up waits while the ${w.item === 'New gig' ? 'gig editor' : 'quote wizard'} is open`, async ({ app }) => {
     await waitingInvite(app);
     // Create (+) under the pop-up's scrim: a programmatic click; the menu is a sheet, so the pop-up steps aside.
@@ -99,13 +99,7 @@ for (const w of [
     await app.check(`${w.item} open, urgent pop-up waiting`);
 
     // Closed (untouched: it just closes): the pop-up is back.
-    // ✕ on phones; Cancel where the wizard sits beside its preview (Duo book, iPad).
-    await app.page
-      .getByRole('button', { name: app.t(w.close), exact: true })
-      .or(app.page.getByRole('button', { name: app.t('Cancel'), exact: true }))
-      .filter({ visible: true })
-      .first()
-      .click();
+    await leaveForm(app, w.kind);
     await expect(urgent(app)).toBeVisible({ timeout: 10_000 });
   });
 }
