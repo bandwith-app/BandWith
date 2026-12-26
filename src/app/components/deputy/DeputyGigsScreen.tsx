@@ -191,7 +191,7 @@ export const DeputyGigsScreen: React.FC<{
       aria-modal="true"
       aria-label={t('Sub gigs')}
     >
-      <ScreenHeader sticky onBack={onClose} title={t('Sub gigs')} actions={<AcademyHelpButton article="deputy-gigs" />} className="max-w-[960px] mx-auto w-full" />
+      <ScreenHeader sticky collapseTitle={t('Sub gigs')} onBack={onClose} title={t('Sub gigs')} actions={<AcademyHelpButton article="deputy-gigs" />} className="max-w-[960px] mx-auto w-full" />
       {body}
     </div>
   );

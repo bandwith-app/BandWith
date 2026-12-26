@@ -2594,6 +2594,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     >
       <ScreenHeader
         sticky
+        collapseTitle={t('Contracts & docs')}
         onBack={onBack}
         backLabel={t('Go back')}
         overline={bandName || undefined}

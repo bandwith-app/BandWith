@@ -278,7 +278,7 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
       role="dialog"
       aria-label={t('Band files')}
     >
-      <ScreenHeader pane sticky onBack={closeBandFiles} overline={bandName} title={t('Band files')} actions={<AcademyHelpButton article="band-files" />} />
+      <ScreenHeader pane sticky collapseTitle={t('Band files')} onBack={closeBandFiles} overline={bandName} title={t('Band files')} actions={<AcademyHelpButton article="band-files" />} />
       <div className="flex-1 flex flex-col gap-3 px-4 pt-3 w-full" style={{ paddingBottom: isAdmin ? 24 : 'calc(var(--safe-bottom) + 32px)' }}>
         <p className="bw-body-sm text-muted-foreground">
           {isAdmin
