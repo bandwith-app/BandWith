@@ -331,15 +331,18 @@
           later(finish, DIVE + 1500);
           var canvas = document.createElement('canvas'), c = null;
           try { c = !reduced && canvas.getContext('2d'); } catch (e) { c = null; }
-          var last = null, t = 0;
+          var last = null, t = 0, late = false;
           if (c) {
             var dpr = Math.min(window.devicePixelRatio || 1, android ? 2 : 3);
             canvas.id = 'bw-door';
             canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
           }
           function run(at) {
-            // A late frame slows the opening down, it never skips it.
-            t += last === null ? 0 : Math.min(at - last, 34);
+            // A late frame slows the opening down, it never skips it. A phone that is always
+            // late takes longer steps: it must see the end too, before finish() cuts it.
+            var gap = last === null ? 0 : at - last;
+            t += Math.min(gap, late ? 110 : 34);
+            late = gap > 70;
             last = at;
             var length = c ? DIVE : 200;
             if (t >= length) {
@@ -495,7 +498,7 @@
           if (!android) return up();
           // Android takes its launch screen away in its own time (seconds, on a slow phone), and
           // nothing in the page tells: LaunchScreen.java calls shown().
-          later(up, 4000);
+          later(up, 6000);
         }
         var seen = false;
         function up() {

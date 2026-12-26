@@ -55,7 +55,7 @@ final class LaunchScreen {
         }
         // Nothing is drawn while the launch screen is up. Before Android 12 the first drawing is
         // the end of it; later versions may start the app without one (from a notification).
-        final long wait = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? 1000 : 150;
+        final long wait = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ? 2000 : 150;
         final View root = activity.getWindow().getDecorView();
         root.getViewTreeObserver().addOnDrawListener(new ViewTreeObserver.OnDrawListener() {
             private boolean drawn = false;

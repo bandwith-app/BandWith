@@ -229,9 +229,9 @@ describe('launch splash timing', () => {
       const opened = frames.filter((f) => f.length).length;
       launch({ platform: 'android' }); // SHORT, and never told
       splashAppMounted();
-      vi.advanceTimersByTime(3000);
+      vi.advanceTimersByTime(5500);
       expect(frames.filter((f) => f.length).length).toBe(opened); // not under the launch screen
-      vi.advanceTimersByTime(2200); // it starts by itself
+      vi.advanceTimersByTime(1700); // it starts by itself
       expect(gone).toHaveBeenCalledTimes(2);
     } finally {
       delete proto.animate;
@@ -417,6 +417,19 @@ describe('the bar opens onto the app', () => {
     expect(holes[0]!.w).toBeLessThan(window.innerWidth * 0.2);
     expect(holes[holes.length - 1]!.w).toBeGreaterThanOrEqual(window.innerWidth);
     expect(holes[holes.length - 1]!.h).toBeGreaterThanOrEqual(window.innerHeight);
+  });
+
+  it('a phone at four frames a second still sees the bar open, all the way, in under two seconds', () => {
+    launch();
+    splashAppMounted();
+    while (!frames.length) vi.advanceTimersByTime(8);
+    const before = frames.length;
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => window.setTimeout(() => cb(performance.now()), 250));
+    vi.advanceTimersByTime(1900);
+    expect(gone).toHaveBeenCalledTimes(1);
+    expect(frames.length - before).toBeGreaterThanOrEqual(5);
+    const width = (n: number) => Math.max(...frames[n].map((s) => s.w));
+    expect(width(frames.length - 1)).toBeGreaterThanOrEqual(window.innerWidth); // not cut halfway
   });
 
   it('a frame that comes late does not skip the opening', () => {
