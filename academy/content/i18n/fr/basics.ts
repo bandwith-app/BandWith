@@ -1213,7 +1213,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Sur un téléphone, tu vois un écran à la fois, avec la barre d’onglets en bas. Les feuilles montent depuis le bas ; tu les fermes avec leur bouton de fermeture, en les faisant glisser vers le bas, ou avec Retour sur Android." },
         { type: "p", text: "Si tu tournes le téléphone, la mise en page reste celle du téléphone : un téléphone en paysage n’est jamais assez large pour deux volets. La barre d’onglets se masque quand le clavier est sorti, pour ne pas cacher ce que tu tapes." },
-        { type: "p", text: "Live, le retour de scène et la page d’un morceau gardent l’écran allumé tant qu’ils sont ouverts, et un enregistrement aussi pendant qu’il joue. En arrière-plan, l’écran se met en veille comme d’habitude." },
+        { type: "p", text: "Tant que BandWith est ouvert devant toi, l’écran ne se met jamais en veille, sur toutes les pages et tous les appareils. En arrière-plan, il se met en veille comme d’habitude. Sur un ordinateur ou dans un navigateur, une batterie faible peut quand même l’éteindre." },
         { type: "p", text: "Quand une version plus récente est dans la boutique, une feuille indique **Une nouvelle version de BandWith est disponible**, avec **Mettre à jour** et **Plus tard**. Mettre à jour ne fait rien perdre." },
       ],
     },
@@ -1364,7 +1364,7 @@ const basics: AreaText = {
             "Le bouton Retour du système et le geste retour ferment d’abord la couche du dessus ; sur l’accueil, **Touche encore pour quitter** puis un deuxième Retour ferment l’app ([[back-behaviour]]).",
             "La connexion rapide utilise ton empreinte (ou l’iris, si le téléphone le permet). Le verrouillage peut aussi se rabattre sur le code PIN ou le schéma du téléphone.",
             "À l’étape des invitations de l’accueil, **Importer des contacts** te permet de choisir des membres dans ton carnet d’adresses.",
-            "Le Live garde l’écran allumé.",
+            "Tant que BandWith est ouvert, l’écran reste allumé.",
             "Les notifications push passent par les services Google Play ([[push-notifications]]).",
           ],
         },

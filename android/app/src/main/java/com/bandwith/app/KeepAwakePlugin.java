@@ -9,10 +9,10 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * Keep the screen on (Stage mode, floor wedge). The Android twin of the iOS
+ * Keep the screen on while the app is open. The Android twin of the iOS
  * shell's keep-awake (BandWithBridgeViewController): the page sets
  * <html data-bw-keep-awake="1"> and, in the Android app, calls
- * BwKeepAwake.set({ on }) along with it (src/lib/posture.ts setKeepAwake).
+ * BwKeepAwake.set({ on }) along with it (src/lib/keepAwake.ts).
  * FLAG_KEEP_SCREEN_ON only holds while the window is visible, so nothing
  * stays on once the app is in the background.
  */

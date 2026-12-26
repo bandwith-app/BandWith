@@ -1213,7 +1213,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "No celular, você vê uma tela de cada vez com a barra de abas embaixo. Os painéis sobem da parte de baixo; você os fecha com o botão de fechar, deslizando para baixo ou com Voltar no Android." },
         { type: "p", text: "Se você girar o celular, o layout continua o de celular: em paisagem, um celular nunca é largo o bastante para dois painéis. A barra de abas some enquanto o teclado está aberto, para não cobrir o que você digita." },
-        { type: "p", text: "O Live, o monitor de chão e a página de uma música mantêm a tela ligada enquanto estão abertos, e uma gravação também enquanto toca. Em segundo plano a tela apaga como sempre." },
+        { type: "p", text: "Enquanto o BandWith está aberto na sua frente, a tela nunca apaga, em nenhuma página e em nenhum aparelho. Em segundo plano ela apaga como sempre. No computador ou no navegador, a bateria fraca ainda pode apagá-la." },
         { type: "p", text: "Quando há uma versão mais nova na loja, uma folha diz **Saiu uma nova versão do BandWith**, com **Atualizar** e **Mais tarde**. Nada se perde ao atualizar." },
       ],
     },
@@ -1364,7 +1364,7 @@ const basics: AreaText = {
             "O botão Voltar do sistema e o gesto de voltar fecham primeiro a camada de cima; na tela Início, aparece **Toque de novo para sair** e um segundo Voltar fecha o app ([[back-behaviour]]).",
             "O acesso rápido usa a sua impressão digital (ou a íris, se o celular tiver). O bloqueio do app também pode recorrer ao PIN ou ao padrão do celular.",
             "Na etapa dos convites dos primeiros passos, **Importar dos contatos** escolhe os colegas de banda na sua agenda de contatos.",
-            "O Live mantém a tela acesa.",
+            "Enquanto o BandWith está aberto, a tela fica acesa.",
             "As notificações push chegam pelos serviços do Google Play ([[push-notifications]]).",
           ],
         },

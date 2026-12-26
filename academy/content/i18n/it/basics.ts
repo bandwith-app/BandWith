@@ -1213,7 +1213,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Sul telefono vedi una schermata alla volta, con la barra delle schede in basso. I fogli salgono dal basso; li chiudi con il loro pulsante di chiusura, trascinandoli giù o con Indietro su Android." },
         { type: "p", text: "Se giri il telefono, il layout resta quello del telefono: un telefono in orizzontale non è mai abbastanza largo per due riquadri. La barra delle schede si nasconde quando la tastiera è aperta, così non copre quello che scrivi." },
-        { type: "p", text: "Live, il leggio a terra e la pagina di un brano tengono acceso lo schermo mentre sono aperti, e così una registrazione mentre suona. In background lo schermo si spegne come sempre." },
+        { type: "p", text: "Finché BandWith è aperto davanti a te, lo schermo non si spegne mai, in ogni pagina e su ogni dispositivo. In secondo piano si spegne come al solito. Sul computer o in un browser la batteria scarica può spegnerlo lo stesso." },
         { type: "p", text: "Quando nello store c’è una versione più recente, un pannello dice **È uscita una nuova versione di BandWith**, con **Aggiorna** e **Più tardi**. Aggiornando non si perde nulla." },
       ],
     },
@@ -1364,7 +1364,7 @@ const basics: AreaText = {
             "Il pulsante Indietro di sistema e il gesto indietro chiudono prima il livello in cima; nella Home, **Tocca di nuovo per uscire** e poi un secondo Indietro chiude l’app ([[back-behaviour]]).",
             "L’accesso rapido usa la tua impronta digitale (o l’iride, se il telefono la supporta). Il blocco app può anche ripiegare sul PIN o sulla sequenza del telefono.",
             "Nel passaggio degli inviti della configurazione iniziale, **Importa dai contatti** ti fa scegliere i compagni di band dalla rubrica.",
-            "Live tiene lo schermo acceso.",
+            "Finché BandWith è aperto, lo schermo resta acceso.",
             "Le notifiche push arrivano tramite i servizi Google Play ([[push-notifications]]).",
           ],
         },

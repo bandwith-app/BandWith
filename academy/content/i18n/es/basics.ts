@@ -1202,7 +1202,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "En un móvil ves una pantalla cada vez, con la barra de pestañas abajo. Las hojas suben desde abajo; se cierran con su botón de cerrar, deslizándolas hacia abajo o con Atrás en Android." },
         { type: "p", text: "Si giras el móvil, el diseño sigue siendo el de móvil: un móvil en horizontal nunca es lo bastante ancho para dos paneles. La barra de pestañas se oculta mientras el teclado está abierto para no tapar lo que escribes." },
-        { type: "p", text: "Live, el atril de suelo y la página de una canción mantienen la pantalla encendida mientras están abiertos, y también una grabación mientras suena. En segundo plano la pantalla se apaga como siempre." },
+        { type: "p", text: "Mientras BandWith está abierto delante de ti, la pantalla nunca se apaga, en ninguna página ni dispositivo. En segundo plano se apaga como siempre. En un ordenador o en un navegador, la batería baja puede apagarla igualmente." },
         { type: "p", text: "Cuando hay una versión más nueva en la tienda, una hoja dice **Hay una nueva versión de BandWith**, con **Actualizar** y **Más tarde**. Al actualizar no se pierde nada." },
       ],
     },
@@ -1353,7 +1353,7 @@ const basics: AreaText = {
             "El botón Atrás del sistema y el gesto de volver cierran primero la capa de arriba; en Inicio, **Toca otra vez para salir** y un segundo Atrás cierra la app ([[back-behaviour]]).",
             "El inicio rápido usa tu huella (o el iris, si el móvil lo tiene). El bloqueo de la app también puede recurrir al PIN o al patrón del móvil.",
             "En el paso de las invitaciones de la bienvenida, **Importar de contactos** elige a tus compañeros de la agenda.",
-            "El Live mantiene la pantalla encendida.",
+            "Mientras BandWith está abierto, la pantalla sigue encendida.",
             "Las notificaciones push llegan a través de los servicios de Google Play ([[push-notifications]]).",
           ],
         },
