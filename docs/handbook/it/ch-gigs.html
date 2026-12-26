@@ -139,7 +139,7 @@
   <div class="devnote" data-devices="duoClosed"><b class="ui">Close gig wizard</b> è nella barra laterale, sotto l'orologio.</div>
   <div class="devnote" data-devices="android">Il gesto Indietro chiude prima il selettore brani aperto, poi propone di salvare la bozza.</div>
 
-  <h3 id="art-gig-lineup-and-fees" data-roles="admin">Formazione e compensi nella procedura</h3>
+  <h3 id="art-gig-lineup-and-fees" data-roles="admin">Formazione e compensi su un nuovo gig</h3>
   <ul>
     <li>In <b class="ui">Who’s playing</b>, <b class="ui">Solo</b>, <b class="ui">Duo</b> e <b class="ui">Trio</b> scelgono le prime 1, 2 o 3 persone dell'elenco, e <b class="ui">Full band</b> sceglie tutti; l'admin è sempre incluso. La sua riga, <b class="ui">You · {role}</b>, parte spuntata: la si deseleziona quando l'admin non suona. Continua comunque a gestire il gig, senza compenso, invito o risposta propri.</li>
     <li>Un tocco su un musicista lo aggiunge o lo toglie; accanto a ogni nome ci sono lo strumento dell'elenco della band (o <b class="ui">Admin</b> / <b class="ui">Member</b> se manca) e il compenso.</li>
@@ -430,7 +430,7 @@
   <p>Misure del palco, corrente richiesta e testo standard del rider usano un solo sistema per tutta la band: piedi con circuiti da 20 A a 120 V, oppure metri con circuiti da 16 A a 230 V. Band e locale leggono le stesse unità su qualsiasi telefono.</p>
   <ul>
     <li>Una band che fattura dagli Stati Uniti ha i piedi, qualsiasi altro paese i metri; senza paese impostato, una band che fa i prezzi in dollari USA ha i piedi.</li>
-    <li>Un admin può scegliere: <b class="ui">Band settings</b> → <b class="ui">Travel &amp; sound</b> → <b class="ui">3. Rider &amp; stage</b>, <b class="ui">Stage units</b>: <b class="ui">Feet · 120 V</b> o <b class="ui">Meters · 230 V</b>, poi <b class="ui">Save changes</b>.</li>
+    <li>Un admin può scegliere: <b class="ui">Band settings</b> → <b class="ui">Travel &amp; sound</b> → <b class="ui">Rider &amp; stage</b>, <b class="ui">Stage units</b>: <b class="ui">Feet · 120 V</b> o <b class="ui">Meters · 230 V</b>, poi <b class="ui">Save changes</b>.</li>
     <li>Cambiare unità non sposta nulla: la pianta tiene le sue misure, cambiano solo i numeri letti e digitati, e un numero intero di piedi resta intero dopo il salvataggio.</li>
   </ul>
 
@@ -497,7 +497,7 @@
   <p class="steps-title">Prepararlo (admin)</p>
   <ol class="steps">
     <li>L'avatar in alto su Home → <b class="ui">Band settings</b> → <b class="ui">Travel &amp; sound</b>.</li>
-    <li>In <b class="ui">3. Rider &amp; stage</b>, alla voce <b class="ui">Band rider</b>, toccare <b class="ui">OPEN BAND RIDER</b>.</li>
+    <li>In <b class="ui">Rider &amp; stage</b>, alla voce <b class="ui">Band rider</b>, toccare <b class="ui">OPEN BAND RIDER</b>.</li>
     <li>Si costruisce come il rider di un gig: la pianta palco, la input list, i <a data-ref="monitor-mixes">mix monitor</a> e chi porta cosa. Se non c'è ancora niente di salvato, BandWith propone un palco a partire dai membri della band, da controllare e salvare.</li>
     <li><b class="ui">EDIT</b> accanto a <b class="ui">HOSPITALITY &amp; NOTES</b> raccoglie le richieste di sempre (pasti, camerino, parcheggio, load-in), poi <b class="ui">SAVE</b>. Il nuovo documento di rider di un gig parte da questo testo.</li>
   </ol>
@@ -596,7 +596,7 @@
     <li>Scheda compenso, admin: <b class="ui">Band fee</b>, <b class="ui">Musician payouts ({count})</b>, le spese, <b class="ui">Band fund</b> (quanto resta alla band dopo compensi e spese), <b class="ui">Deposit</b> con quota e <b class="ui">paid</b>; etichette <b class="ui">DEPOSIT DUE</b> e <b class="ui">To be discussed</b> (compenso TBD).</li>
     <li>Membri: <b class="ui">Your fee</b> e <b class="ui">PAYOUT DETAILS</b>, che apre <b class="ui">Your fee</b> con il pagamento: come e quando è stato fatto, e <b class="ui">Received</b> da toccare quando i soldi sono arrivati.</li>
     <li>Dopo un gig di band avvenuto, è dovuto il compenso a ogni musicista confermato, con importo sopra zero e non segnato pagato; a chi è in attesa o ha rifiutato non spetta nulla. Gli spettacoli oltre mezzanotte contano solo quando sono finiti.</li>
-    <li>In Home gli admin vedono <b class="ui">Payouts due</b> in Your turn con <b class="ui">Mark as sent</b> (un tocco sulla riga apre il gig su questo pannello), o <b class="ui">Payouts locked</b> finché il cliente non ha pagato tutto; i membri <b class="ui">You're owed {amount}</b> con <b class="ui">Open</b>.</li>
+    <li>In Home gli admin vedono <b class="ui">Payouts due</b> in Your turn con <b class="ui">Mark as sent</b> (un tocco sulla riga apre il gig su questo pannello), o <b class="ui">Still to collect</b> finché il cliente non ha pagato, con <b class="ui">Ask for the balance</b> o <b class="ui">Remind</b>; i membri <b class="ui">You're owed {amount}</b> con <b class="ui">Open</b>.</li>
   </ul>
   <aside class="note privacy">Il membro vede solo il proprio compenso e pagamento; compenso della band, compensi altrui, fondo della band e acconto sono per gli admin.</aside>
   <aside class="note tip">Qui la band paga i musicisti. Il pagamento del cliente alla band, fatture e registro sono in <a data-ref="payouts-due">pagamenti e incassi</a>.</aside>

@@ -545,7 +545,7 @@ const basics: AreaText = {
             ["**Tu en es ?**", "Les musiciens prévus qui n’ont pas encore répondu", "**Répondre** ouvre le concert ou la répétition"],
             ["**Concert possible**", "Les musiciens à qui on a demandé de garder une date libre et qui n’ont pas répondu", "**Répondre** ouvre la carte avec **Je suis libre** et **Je ne peux pas**"],
             ["**Paiements à faire**", "Les admins, une fois que le client a tout payé", "**Marquer comme envoyé** ouvre le cachet et les paiements du concert"],
-            ["**Cachets bloqués**", "Admins, tant que le client n’a pas tout payé", "**Ouvrir** ouvre le cachet et les paiements du concert"],
+            ["**Encore à encaisser**", "Les admins, quand un client n’a pas payé un concert déjà joué. Les jours de retard ne comptent qu’après une échéance que tu as envoyée", "**Demander le solde** ou **Rappeler** ([[money-overview]])"],
             ["**1 cachet non confirmé**", "Admins, quand un musicien n’a pas encore confirmé un paiement", "**Ouvrir** ouvre le cachet et les paiements du concert"],
             ["**On te doit {amount}**", "Membres", "**Ouvrir** montre ton propre paiement"],
             ["**{amount} envoyés pour toi**", "Membres qu’un admin a payés", "**Confirmer** ouvre ton paiement, où tu touches **Reçu**"],

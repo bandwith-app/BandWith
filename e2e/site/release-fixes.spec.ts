@@ -165,7 +165,7 @@ test.describe('Money demo: Mark as sent, Received, and the log in the page’s l
     await demo.scrollIntoViewIfNeeded();
     const phone = demo.locator('[data-md-phone]');
     await expect(phone).toContainText('Your turn · 1');
-    await expect(phone).toContainText('Payouts locked');
+    await expect(phone).toContainText('Still to collect');
     await expect(phone).toContainText('The client hasn’t paid yet. Mark the payment, then pay the band.');
     await expect(phone).not.toContainText(/Action center|MARK ALL AS PAID|Ivo|Deputy|\bSubs?\b/i);
     const pay = (id: string) => phone.locator(`[data-md-act="pay"][data-id="${id}"]`);

@@ -1734,8 +1734,8 @@ const music: AreaModule = {
             "Pick the **Time signature**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 or 7/8.",
             "Under **Count-in**, pick **1 bar** or **2 bars**. Two bars suit slow songs: the first bar counts in half time.",
             "**Where the song starts** says where the band comes in. **First note on beat 1** is the first beat of the bar. If the song starts earlier, tap **One beat earlier**: in 4/4, **First note on beat 4** is one beat before the bar.",
-            "Under **How you play it**, pick **With a track** if a backing track plays along: the band then follows the recording's order, and the track starts lined up with bar 1 after the count-in.",
-            "**Following the recording** has the tempo changes, the song parts and the lyrics timing (on a phone, tap **More tools** first, at the end of **Details**). Each has its own window and saves right away. For the rest, tap **Save** at the top.",
+            "Under **How you play it**, pick **With a track** if a backing track plays along, then **Add a backing track**: it sits beside the song's recording, which stays for practice. On stage the band follows the track's order, and the track starts lined up with bar 1 after the count-in.",
+            "**Following the recording** (or **Following the track**) has the tempo changes, the song parts and the lyrics timing (on a phone, tap **More tools** first, at the end of **Details**). Each has its own window and saves right away. For the rest, tap **Save** at the top.",
           ],
         },
         {

@@ -545,7 +545,7 @@ const basics: AreaText = {
             ["**Bist du dabei?**", "Alle in der Besetzung, die noch nicht geantwortet haben", "**Antworten** öffnet den Gig oder die Probe"],
             ["**Möglicher Gig**", "Musiker, die sich einen Termin freihalten sollen und noch nicht geantwortet haben", "**Antworten** öffnet die Karte mit **Ich habe Zeit** und **Ich kann nicht**"],
             ["**Offene Auszahlungen**", "Admins, sobald der Kunde alles bezahlt hat", "**Als gesendet markieren** öffnet Gage und Auszahlungen des Gigs"],
-            ["**Gagen gesperrt**", "Admins, bis der Kunde alles bezahlt hat", "**Öffnen** öffnet Gage und Auszahlungen des Gigs"],
+            ["**Noch offen**", "Admins, wenn ein Kunde einen gespielten Gig nicht bezahlt hat. Tage im Verzug zählen erst nach einem Termin, den du geschickt hast", "**Restbetrag anfordern** oder **Erinnern** ([[money-overview]])"],
             ["**1 Gage nicht bestätigt**", "Admins, wenn ein Musiker eine Zahlung noch nicht bestätigt hat", "**Öffnen** öffnet Gage und Auszahlungen des Gigs"],
             ["**Dir stehen {amount} zu**", "Mitglieder", "**Öffnen** zeigt deine eigene Auszahlung"],
             ["**{amount} an dich gesendet**", "Mitglieder, die ein Admin bezahlt hat", "**Bestätigen** öffnet deine Auszahlung, dort tippst du auf **Erhalten**"],

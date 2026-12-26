@@ -1727,8 +1727,8 @@ const music: AreaText = {
             "Wähle die **Taktart**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 oder 7/8.",
             "Wähle unter **Einzählen** **1 Takt** oder **2 Takte**. Zwei Takte passen zu langsamen Songs: Der erste zählt im halben Tempo.",
             "**Wo der Song einsetzt** sagt, wo die Band einsetzt. **Erster Ton auf Schlag 1** ist der erste Schlag des Takts. Beginnt der Song früher, tippe auf **Einen Schlag früher**: Im 4/4 ist **Erster Ton auf Schlag 4** ein Schlag vor dem Takt.",
-            "Wähle unter **So spielt ihr ihn** **Mit Playback**, wenn ein Playback mitläuft: Die Band folgt dann der Reihenfolge der Aufnahme, und das Playback startet nach dem Einzähler genau auf Takt 1.",
-            "**Der Aufnahme folgen** enthält Tempowechsel, Songteile und Text-Timing (auf dem Handy tippst du vorher auf **Weitere Werkzeuge**, am Ende von **Details**). Jedes hat ein eigenes Fenster und speichert sofort. Für den Rest tippst du oben auf **Speichern**.",
+            "Wähle unter **So spielt ihr ihn** **Mit Playback**, wenn ein Playback mitläuft, dann **Playback hinzufügen**: Es liegt neben der Aufnahme des Songs, die zum Üben bleibt. Auf der Bühne folgt die Band dem Ablauf des Playbacks, das nach dem Einzähler genau auf Takt 1 beginnt.",
+            "**Der Aufnahme folgen** (oder **Dem Playback folgen**) enthält die Tempowechsel, die Songteile und das Timing des Textes (auf dem Handy tippst du vorher auf **Weitere Werkzeuge**, am Ende von **Details**). Jedes hat ein eigenes Fenster und wird sofort gespeichert. Für den Rest tippe oben auf **Speichern**.",
           ],
         },
         {

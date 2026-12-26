@@ -1730,9 +1730,9 @@ const music: AreaText = {
             "Nella pagina del brano, tocca **Modifica**, poi **Tempo e base** in **Dettagli**. Il BPM è poco sopra.",
             "Scegli il **Tempo (metro)**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8.",
             "In **Conteggio**, scegli **1 battuta** o **2 battute**. Due battute vanno bene per i brani lenti: la prima conta a metà tempo.",
-            "**Dove parte il brano** dice dove entra la band. **Prima nota sul battito 1** è il primo battito della battuta. Se il brano parte prima, tocca **Un movimento prima**: in 4/4, **Prima nota sul battito 4** è un battito prima della battuta.",
-            "In **Come lo suonate**, scegli **Con una base** se si suona su una base: la band segue l’ordine della registrazione, e la base parte allineata alla battuta 1 dopo il conteggio.",
-            "**Seguire la registrazione** ha i cambi di tempo, le parti del brano e i tempi del testo (sul telefono tocca prima **Altri strumenti**, in fondo a **Dettagli**). Ognuno ha la sua finestra e salva subito. Per il resto, tocca **Salva** in alto.",
+            "**Dove parte il brano** dice dove entra la band. **Prima nota sul tempo 1** è il primo battito della battuta. Se il brano parte prima, tocca **Un movimento prima**: in 4/4, **Prima nota sul tempo 4** è un battito prima della battuta.",
+            "In **Come lo suonate**, scegli **Con una base** se suonate con una base, poi **Aggiungi una base**: sta accanto alla registrazione del brano, che resta per studiare. Sul palco la band segue l’ordine della base, che parte allineata alla battuta 1 dopo il conteggio.",
+            "**Seguire la registrazione** (o **Seguire la base**) ha i cambi di tempo, le parti del brano e i tempi del testo (sul telefono tocca prima **Altri strumenti**, in fondo a **Dettagli**). Ognuno ha la sua finestra e si salva subito. Per il resto tocca **Salva** in alto.",
           ],
         },
         {

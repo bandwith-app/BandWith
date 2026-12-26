@@ -1727,8 +1727,8 @@ const music: AreaText = {
             "Escolha o **Compasso**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8.",
             "Em **Contagem**, escolha **1 compasso** ou **2 compassos**. Dois compassos combinam com músicas lentas: o primeiro conta em meio tempo.",
             "**Onde a música começa** diz onde a banda entra. **Primeira nota no tempo 1** é o primeiro tempo do compasso. Se a música começa antes, toque em **Um tempo antes**: em 4/4, **Primeira nota no tempo 4** é um tempo antes do compasso.",
-            "Em **Como vocês tocam**, escolha **Com uma base** se vocês tocam com uma base: a banda segue a ordem da gravação, e a base começa alinhada com o compasso 1 depois da contagem.",
-            "**Seguir a gravação** tem as mudanças de andamento, as partes da música e os tempos da letra (no celular, toque antes em **Mais ferramentas**, no fim de **Detalhes**). Cada um tem a sua janela e salva na hora. Para o resto, toque em **Salvar** no alto.",
+            "Em **Como vocês tocam**, escolha **Com uma base** se uma base toca junto, e depois **Adicionar um playback**: ela fica ao lado da gravação da música, que continua ali para praticar. No palco, a banda segue a ordem da base, que começa alinhada com o compasso 1 depois da contagem.",
+            "**Seguir a gravação** (ou **Seguir o playback**) tem as mudanças de andamento, as partes da música e o tempo da letra (no celular, toque antes em **Mais ferramentas**, no fim de **Detalhes**). Cada um tem sua janela e salva na hora. Para o resto, toque em **Salvar** no alto.",
           ],
         },
         {

@@ -1666,8 +1666,8 @@ const music: AreaText = {
             "Elige el **Compás**: 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 o 7/8.",
             "En **Cuenta**, elige **1 compás** o **2 compases**. Dos compases van bien para canciones lentas: el primero cuenta a medio tiempo.",
             "**Dónde empieza la canción** dice dónde entra la banda. **Primera nota en el tiempo 1** es el primer tiempo del compás. Si la canción empieza antes, toca **Un tiempo antes**: en 4/4, **Primera nota en el tiempo 4** es un tiempo antes del compás.",
-            "En **Cómo la tocáis**, elige **Con una pista** si se toca sobre una pista: la banda sigue el orden de la grabación, y la pista empieza alineada con el compás 1 tras la cuenta.",
-            "**Seguir la grabación** tiene los cambios de tempo, las partes de la canción y los tiempos de la letra (en el teléfono toca antes **Más herramientas**, al final de **Detalles**). Cada uno tiene su ventana y se guarda al momento. Para lo demás, toca **Guardar** arriba.",
+            "En **Cómo la tocáis**, elige **Con una pista** si tocáis con una pista, y luego **Añadir una pista**: queda junto a la grabación de la canción, que sigue ahí para practicar. En el escenario, la banda sigue el orden de la pista, que empieza alineada con el compás 1 después de la cuenta.",
+            "**Seguir la grabación** (o **Seguir la pista**) tiene los cambios de tempo, las partes de la canción y los tiempos de la letra (en el teléfono toca antes **Más herramientas**, al final de **Detalles**). Cada uno tiene su ventana y se guarda al momento. Para lo demás, toca **Guardar** arriba.",
           ],
         },
         {

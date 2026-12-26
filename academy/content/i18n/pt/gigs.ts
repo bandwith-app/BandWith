@@ -846,7 +846,7 @@ const gigs: AreaText = {
           items: [
             "Toque no seu avatar no alto da tela Início e depois em **Ajustes da banda**.",
             "Toque em **Viagem e som**.",
-            "Em **3. Rider e palco**, em **Unidades do palco**, escolha **Pés · 120 V** ou **Metros · 230 V**.",
+            "Em **Rider e palco**, em **Unidades do palco**, escolha **Pés · 120 V** ou **Metros · 230 V**.",
             "Toque em **Salvar alterações**.",
           ],
         },
@@ -1018,7 +1018,7 @@ const gigs: AreaText = {
           items: [
             "Toque no seu avatar no alto da tela Início e depois em **Ajustes da banda**.",
             "Toque em **Viagem e som**.",
-            "Em **3. Rider e palco**, em **Rider da banda**, toque em **ABRIR RIDER DA BANDA**.",
+            "Em **Rider e palco**, em **Rider da banda**, toque em **ABRIR RIDER DA BANDA**.",
             "Monte como o rider de um show: o mapa de palco, a lista de canais, os mixes de monitor e quem leva o quê ([[rider-and-stage]], [[monitor-mixes]]). Se ainda não há nada salvo, o BandWith sugere um palco a partir dos membros da banda: confira e salve.",
             "Ao lado de **HOSPITALIDADE E NOTAS**, toque em **EDITAR** e escreva os pedidos de sempre: refeições, camarim, estacionamento, carga. Toque em **SALVAR**. Um novo documento de rider para um show começa com esse texto.",
           ],
@@ -1235,7 +1235,7 @@ const gigs: AreaText = {
           items: [
             "Depois de um show da banda que já aconteceu, todo músico confirmado com cachê acima de zero e não marcado como pago tem um pagamento pendente. Músicos pendentes e que recusaram não têm nada a receber.",
             "Shows que terminam depois da meia-noite contam quando acabam de fato.",
-            "Os admins veem **Pagamentos pendentes** em Sua vez, no Início, com **Marcar como enviado**: um toque na linha abre o show neste painel. Enquanto o cliente não pagou tudo, a linha é **Pagamentos bloqueados**. Um pagamento que um músico ainda não confirmou aparece como **1 pagamento não confirmado**.",
+            "Os admins veem **Pagamentos pendentes** em Sua vez, no Início, com **Marcar como enviado**: um toque na linha abre o show neste painel. Enquanto o cliente não pagou, a linha é **Ainda a receber**, com **Pedir o saldo** ou **Lembrar**. Um pagamento que um músico ainda não confirmou aparece como **1 pagamento não confirmado**.",
             "Os membros veem **Você tem {amount} a receber** com **Abrir**. Depois que um admin paga, a linha diz **{amount} enviados para você** com **Confirmar**.",
           ],
         },

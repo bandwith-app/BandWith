@@ -855,7 +855,7 @@ const gigs: AreaModule = {
           items: [
             'Tap your avatar at the top of Home, then **Band settings**.',
             'Tap **Travel & sound**.',
-            'Under **3. Rider & stage**, in **Stage units**, pick **Feet · 120 V** or **Meters · 230 V**.',
+            'Under **Rider & stage**, in **Stage units**, pick **Feet · 120 V** or **Meters · 230 V**.',
             'Tap **Save changes**.',
           ],
         },
@@ -1027,7 +1027,7 @@ const gigs: AreaModule = {
           items: [
             'Tap your avatar at the top of Home, then **Band settings**.',
             'Tap **Travel & sound**.',
-            'Under **3. Rider & stage**, in **Band rider**, tap **OPEN BAND RIDER**.',
+            'Under **Rider & stage**, in **Band rider**, tap **OPEN BAND RIDER**.',
             'Build it like the rider of a gig: the stage plot, the input list, the monitor mixes and who brings what ([[rider-and-stage]], [[monitor-mixes]]). With nothing saved yet, BandWith suggests a stage from the band’s members: check it and save it.',
             'Next to **HOSPITALITY & NOTES**, tap **EDIT** and write your usual requests: meals, green room, parking, load-in. Tap **SAVE**. A new rider document for a gig starts with this text.',
           ],
@@ -1244,7 +1244,7 @@ const gigs: AreaModule = {
           items: [
             'After a band gig that took place, every confirmed musician with a fee above zero and not marked paid is due. Pending and declined musicians are not owed anything.',
             'Shows that end after midnight count once they are really over.',
-            'Admins see **Payouts due** under Your turn on Home with **Mark as sent**: a tap on the line opens the gig on this sheet. While the client has not paid in full, the line is **Payouts locked** instead. A payment a musician has not confirmed yet shows as **1 payout not confirmed**.',
+            'Admins see **Payouts due** under Your turn on Home with **Mark as sent**: a tap on the line opens the gig on this sheet. While the client has not paid, the line is **Still to collect** instead, with **Ask for the balance** or **Remind**. A payment a musician has not confirmed yet shows as **1 payout not confirmed**.',
             'Members see **You\'re owed {amount}** with **Open**. Once an admin has paid, the line reads **{amount} sent to you** with **Confirm**.',
           ],
         },
@@ -1871,7 +1871,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'band-rider',
-      how: 'Open the web demo. Tap your avatar, then **Band settings**, then **Travel & sound**. Under **3. Rider & stage**, tap **OPEN BAND RIDER**: Velvet Static’s usual stage, with **UPDATE GIGS COMING UP** at the top.',
+      how: 'Open the web demo. Tap your avatar, then **Band settings**, then **Travel & sound**. Under **Rider & stage**, tap **OPEN BAND RIDER**: Velvet Static’s usual stage, with **UPDATE GIGS COMING UP** at the top.',
       role: 'admin',
       viewport: 'phone',
     },

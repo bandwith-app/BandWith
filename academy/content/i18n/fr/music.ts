@@ -1727,8 +1727,8 @@ const music: AreaText = {
             "Choisis la **Mesure** : 4/4, 3/4, 2/4, 5/4, 6/8, 9/8, 12/8, 5/8 ou 7/8.",
             "Sous **Décompte**, choisis **1 mesure** ou **2 mesures**. Deux mesures conviennent aux morceaux lents : la première compte à demi-tempo.",
             "**Où commence le morceau** dit où le groupe entre. **Première note sur le temps 1** est le premier temps de la mesure. Si le morceau commence plus tôt, touche **Un temps plus tôt** : en 4/4, **Première note sur le temps 4** est un temps avant la mesure.",
-            "Sous **Comment vous le jouez**, choisis **Avec une bande-son** si une bande-son vous accompagne : le groupe suit l’ordre de l’enregistrement, et la bande démarre calée sur la mesure 1 après le décompte.",
-            "**Suivre l’enregistrement** contient les changements de tempo, les parties du morceau et le calage des paroles (sur téléphone, touche d’abord **Plus d’outils**, à la fin de **Détails**). Chacun a sa fenêtre et s’enregistre tout de suite. Pour le reste, touche **Enregistrer** en haut.",
+            "Sous **Comment vous le jouez**, choisis **Avec une bande-son** si une bande-son vous accompagne, puis **Ajouter une bande-son** : elle se place à côté de l’enregistrement du morceau, qui reste pour travailler. Sur scène, le groupe suit l’ordre de la bande-son, qui démarre calée sur la mesure 1 après le décompte.",
+            "**Suivre l’enregistrement** (ou **Suivre la bande-son**) contient les changements de tempo, les parties du morceau et le calage des paroles (sur téléphone, touche d’abord **Plus d’outils**, à la fin de **Détails**). Chacun a sa fenêtre et s’enregistre aussitôt. Pour le reste, touche **Enregistrer** en haut.",
           ],
         },
         {

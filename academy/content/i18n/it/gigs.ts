@@ -846,7 +846,7 @@ const gigs: AreaText = {
           items: [
             "Tocca il tuo avatar in alto nella Home, poi **Impostazioni band**.",
             "Tocca **Viaggio e audio**.",
-            "Sotto **3. Rider e palco**, in **Unità del palco**, scegli **Piedi · 120 V** o **Metri · 230 V**.",
+            "Sotto **Rider & palco**, in **Unità del palco**, scegli **Piedi · 120 V** o **Metri · 230 V**.",
             "Tocca **Salva modifiche**.",
           ],
         },
@@ -1018,7 +1018,7 @@ const gigs: AreaText = {
           items: [
             "Tocca il tuo avatar in alto nella Home, poi **Impostazioni band**.",
             "Tocca **Viaggio e audio**.",
-            "In **3. Rider e palco**, alla voce **Rider della band**, tocca **APRI IL RIDER DELLA BAND**.",
+            "In **Rider & palco**, alla voce **Rider della band**, tocca **APRI IL RIDER DELLA BAND**.",
             "Costruiscilo come il rider di un gig: la pianta palco, la input list, i mix monitor e chi porta cosa ([[rider-and-stage]], [[monitor-mixes]]). Se non c’è ancora niente di salvato, BandWith propone un palco a partire dai membri della band: controllalo e salvalo.",
             "Accanto a **OSPITALITÀ E NOTE**, tocca **MODIFICA** e scrivi le richieste di sempre: pasti, camerino, parcheggio, carico. Tocca **SALVA**. Il nuovo documento di rider di un gig parte da questo testo.",
           ],
@@ -1235,7 +1235,7 @@ const gigs: AreaText = {
           items: [
             "Dopo un gig della band che si è svolto, ogni musicista confermato con un compenso sopra zero e non segnato come pagato è da pagare. Ai musicisti in attesa o che hanno rifiutato non spetta nulla.",
             "Gli show che finiscono dopo mezzanotte contano quando sono davvero finiti.",
-            "Gli admin vedono **Pagamenti da fare** sotto Tocca a te nella Home con **Segna come inviato**: un tocco sulla riga apre il gig su questo pannello. Finché il cliente non ha pagato tutto, la riga è invece **Compensi bloccati**. Un pagamento che un musicista non ha ancora confermato compare come **1 compenso non confermato**.",
+            "Gli admin vedono **Pagamenti da fare** sotto Tocca a te nella Home con **Segna come inviato**: un tocco sulla riga apre il gig su questo pannello. Finché il cliente non ha pagato, la riga è invece **Ancora da incassare**, con **Chiedi il saldo** o **Ricorda**. Un pagamento che un musicista non ha ancora confermato compare come **1 compenso non confermato**.",
             "I membri vedono **Ti spettano {amount}** con **Apri**. Quando un admin ha pagato, la riga dice **Ti hanno inviato {amount}** con **Conferma**.",
           ],
         },

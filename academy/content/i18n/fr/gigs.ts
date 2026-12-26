@@ -846,7 +846,7 @@ const gigs: AreaText = {
           items: [
             "Touche ton avatar en haut de l’accueil, puis **Réglages du groupe**.",
             "Touche **Trajet et son**.",
-            "Sous **3. Fiche technique et scène**, dans **Unités de la scène**, choisis **Pieds · 120 V** ou **Mètres · 230 V**.",
+            "Sous **Fiche technique & scène**, dans **Unités de la scène**, choisis **Pieds · 120 V** ou **Mètres · 230 V**.",
             "Touche **Enregistrer les modifications**.",
           ],
         },
@@ -1018,7 +1018,7 @@ const gigs: AreaText = {
           items: [
             "Touche ton avatar en haut de l’accueil, puis **Réglages du groupe**.",
             "Touche **Trajet et son**.",
-            "Sous **3. Fiche technique et scène**, dans **Fiche technique du groupe**, touche **OUVRIR LA FICHE DU GROUPE**.",
+            "Sous **Fiche technique & scène**, dans **Fiche technique du groupe**, touche **OUVRIR LA FICHE DU GROUPE**.",
             "Construis-la comme la fiche d’un concert : le plan de scène, le patch, les mix retours et qui apporte quoi ([[rider-and-stage]], [[monitor-mixes]]). Tant que rien n’est enregistré, BandWith propose une scène d’après les membres du groupe : vérifie-la et enregistre-la.",
             "À côté de **ACCUEIL & NOTES**, touche **MODIFIER** et écris tes demandes habituelles : repas, loge, parking, chargement. Touche **ENREGISTRER**. Le document de fiche technique d’un nouveau concert commence par ce texte.",
           ],
@@ -1235,7 +1235,7 @@ const gigs: AreaText = {
           items: [
             "Après un concert du groupe qui a eu lieu, chaque musicien confirmé avec un cachet supérieur à zéro et non marqué payé est à payer. Les musiciens en attente ou qui ont refusé ne sont dus de rien.",
             "Les concerts qui finissent après minuit comptent une fois vraiment terminés.",
-            "Les admins voient **Paiements à faire** dans À vous, sur l’accueil, avec **Marquer comme envoyé** : toucher la ligne ouvre le concert sur ce panneau. Tant que le client n’a pas tout payé, la ligne est **Cachets bloqués**. Un paiement qu’un musicien n’a pas encore confirmé apparaît comme **1 cachet non confirmé**.",
+            "Les admins voient **Paiements à faire** dans À vous, sur l’accueil, avec **Marquer comme envoyé** : toucher la ligne ouvre le concert sur ce panneau. Tant que le client n’a pas payé, la ligne est **Encore à encaisser**, avec **Demander le solde** ou **Rappeler**. Un paiement qu’un musicien n’a pas encore confirmé apparaît comme **1 cachet non confirmé**.",
             "Les membres voient **On te doit {amount}** avec **Ouvrir**. Une fois qu’un admin a payé, la ligne indique **{amount} envoyés pour toi** avec **Confirmer**.",
           ],
         },

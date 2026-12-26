@@ -139,7 +139,7 @@
   <div class="devnote" data-devices="duoClosed"><b class="ui">Close gig wizard</b> sits in the rail, under the clock.</div>
   <div class="devnote" data-devices="android">The back gesture closes the open song picker first, then offers to save a draft.</div>
 
-  <h3 id="art-gig-lineup-and-fees" data-roles="admin">Lineup and fees in the gig wizard</h3>
+  <h3 id="art-gig-lineup-and-fees" data-roles="admin">Lineup and fees on a new gig</h3>
   <ul>
     <li>Under <b class="ui">Who’s playing</b>, <b class="ui">Solo</b>, <b class="ui">Duo</b> and <b class="ui">Trio</b> pick the first 1, 2 or 3 people of the roster, and <b class="ui">Full band</b> picks everyone; the admin is always included. Their row, <b class="ui">You · {role}</b>, starts ticked: untick it when the admin doesn’t play. They still manage the gig, with no fee, invitation or RSVP of their own.</li>
     <li>Tap a musician to add them or take them off; next to each name are the instrument from the band roster (or <b class="ui">Admin</b> / <b class="ui">Member</b> when none is set) and the fee.</li>
@@ -430,7 +430,7 @@
   <p>The stage size, the power the band needs and the standard rider text use one set of units for the whole band: feet with 20 A circuits at 120 V, or meters with 16 A circuits at 230 V. The band and the venue read the same units on any phone.</p>
   <ul>
     <li>A band that invoices from the United States gets feet, any other country meters; with no country yet, a band that prices in US dollars gets feet.</li>
-    <li>An admin can choose: <b class="ui">Band settings</b> → <b class="ui">Travel &amp; sound</b> → <b class="ui">3. Rider &amp; stage</b>, <b class="ui">Stage units</b>: <b class="ui">Feet · 120 V</b> or <b class="ui">Meters · 230 V</b>, then <b class="ui">Save changes</b>.</li>
+    <li>An admin can choose: <b class="ui">Band settings</b> → <b class="ui">Travel &amp; sound</b> → <b class="ui">Rider &amp; stage</b>, <b class="ui">Stage units</b>: <b class="ui">Feet · 120 V</b> or <b class="ui">Meters · 230 V</b>, then <b class="ui">Save changes</b>.</li>
     <li>Switching moves nothing: the plot keeps its size, only the numbers read and typed change, and a whole number of feet stays whole after saving.</li>
   </ul>
 
@@ -497,7 +497,7 @@
   <p class="steps-title">Set it up (admins)</p>
   <ol class="steps">
     <li>The avatar at the top of Home → <b class="ui">Band settings</b> → <b class="ui">Travel &amp; sound</b>.</li>
-    <li>Under <b class="ui">3. Rider &amp; stage</b>, in <b class="ui">Band rider</b>, tap <b class="ui">OPEN BAND RIDER</b>.</li>
+    <li>Under <b class="ui">Rider &amp; stage</b>, in <b class="ui">Band rider</b>, tap <b class="ui">OPEN BAND RIDER</b>.</li>
     <li>It is built like the rider of a gig: the stage plot, the input list, the <a data-ref="monitor-mixes">monitor mixes</a> and who brings what. With nothing saved yet, BandWith suggests a stage from the band’s members, to check and save.</li>
     <li><b class="ui">EDIT</b> next to <b class="ui">HOSPITALITY &amp; NOTES</b> holds the usual requests (meals, green room, parking, load-in), then <b class="ui">SAVE</b>. A new rider document for a gig starts with this text.</li>
   </ol>
@@ -596,7 +596,7 @@
     <li>Fee card, admins: <b class="ui">Band fee</b>, <b class="ui">Musician payouts ({count})</b>, the expenses, <b class="ui">Band fund</b> (what stays with the band after payouts and expenses), <b class="ui">Deposit</b> with its share and <b class="ui">paid</b>; tags <b class="ui">DEPOSIT DUE</b> and <b class="ui">To be discussed</b> (Fee TBD).</li>
     <li>Members: <b class="ui">Your fee</b> and <b class="ui">PAYOUT DETAILS</b>, which opens <b class="ui">Your fee</b> with the payout: how and when it was paid, and <b class="ui">Received</b> to tap when the money has arrived.</li>
     <li>After a band gig has taken place, every confirmed musician with a fee above zero and not marked paid is due; pending and declined musicians are owed nothing. Shows that end after midnight count only once they are over.</li>
-    <li>On Home, admins see <b class="ui">Payouts due</b> under Your turn with <b class="ui">Mark as sent</b> (a tap on the line opens the gig on this sheet), or <b class="ui">Payouts locked</b> while the client has not paid in full; members see <b class="ui">You're owed {amount}</b> with <b class="ui">Open</b>.</li>
+    <li>On Home, admins see <b class="ui">Payouts due</b> under Your turn with <b class="ui">Mark as sent</b> (a tap on the line opens the gig on this sheet), or <b class="ui">Still to collect</b> while the client has not paid, with <b class="ui">Ask for the balance</b> or <b class="ui">Remind</b>; members see <b class="ui">You're owed {amount}</b> with <b class="ui">Open</b>.</li>
   </ul>
   <aside class="note privacy">A member only ever sees their own fee and payout; the band fee, other musicians’ fees, the band fund and the deposit are for admins.</aside>
   <aside class="note tip">Here the band pays its musicians. The client paying the band, invoices and the ledger are in <a data-ref="payouts-due">payments and income</a>.</aside>

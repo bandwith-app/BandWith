@@ -841,7 +841,7 @@ const gigs: AreaText = {
           items: [
             "Toca tu avatar en la parte superior de Inicio y luego **Ajustes de la banda**.",
             "Toca **Viaje y sonido**.",
-            "En **3. Rider y escenario**, en **Unidades del escenario**, elige **Pies · 120 V** o **Metros · 230 V**.",
+            "En **Rider y escenario**, en **Unidades del escenario**, elige **Pies · 120 V** o **Metros · 230 V**.",
             "Toca **Guardar cambios**.",
           ],
         },
@@ -1013,7 +1013,7 @@ const gigs: AreaText = {
           items: [
             "Toca tu avatar en la parte superior de Inicio y luego **Ajustes de la banda**.",
             "Toca **Viaje y sonido**.",
-            "En **3. Rider y escenario**, en **Rider de la banda**, toca **ABRIR RIDER DE LA BANDA**.",
+            "En **Rider y escenario**, en **Rider de la banda**, toca **ABRIR RIDER DE LA BANDA**.",
             "Móntalo como el rider de un concierto: el plano de escenario, la lista de canales, las mezclas de monitores y quién trae qué ([[rider-and-stage]], [[monitor-mixes]]). Si aún no hay nada guardado, BandWith propone un escenario a partir de los miembros de la banda: revísalo y guárdalo.",
             "Junto a **HOSPITALIDAD Y NOTAS**, toca **EDITAR** y escribe lo que pides siempre: comidas, camerino, aparcamiento, carga. Toca **GUARDAR**. El documento de rider nuevo de un concierto empieza con este texto.",
           ],
@@ -1230,7 +1230,7 @@ const gigs: AreaText = {
           items: [
             "Después de un concierto de la banda que ya se ha celebrado, se debe a cada músico confirmado con un caché mayor que cero que no esté marcado como pagado. A los pendientes y a los que rechazaron no se les debe nada.",
             "Los shows que acaban después de medianoche cuentan cuando terminan de verdad.",
-            "Los admins ven **Pagos pendientes** en Te toca, en Inicio, con **Marcar como enviado**: un toque en la línea abre el concierto en este panel. Mientras el cliente no haya pagado todo, la línea es **Pagos bloqueados**. Un pago que un músico aún no ha confirmado aparece como **1 pago sin confirmar**.",
+            "Los admins ven **Pagos pendientes** en Te toca, en Inicio, con **Marcar como enviado**: un toque en la línea abre el concierto en este panel. Mientras el cliente no haya pagado, la línea es **Por cobrar**, con **Pedir el saldo** o **Recordar**. Un pago que un músico aún no ha confirmado aparece como **1 pago sin confirmar**.",
             "Los miembros ven **Te deben {amount}** con **Abrir**. Cuando un admin ha pagado, la línea dice **Te han enviado {amount}** con **Confirmar**.",
           ],
         },

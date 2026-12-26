@@ -846,7 +846,7 @@ const gigs: AreaText = {
           items: [
             "Tippe oben auf Start auf deinen Avatar und dann auf **Band-Einstellungen**.",
             "Tippe auf **Anfahrt & Ton**.",
-            "Wähle unter **3. Rider und Bühne** bei **Bühneneinheiten** **Fuß · 120 V** oder **Meter · 230 V**.",
+            "Wähle unter **Rider & Bühne** bei **Bühneneinheiten** **Fuß · 120 V** oder **Meter · 230 V**.",
             "Tippe auf **Änderungen sichern**.",
           ],
         },
@@ -1018,7 +1018,7 @@ const gigs: AreaText = {
           items: [
             "Tippe oben auf Start auf deinen Avatar und dann auf **Band-Einstellungen**.",
             "Tippe auf **Anfahrt & Ton**.",
-            "Tippe unter **3. Rider und Bühne** bei **Band-Rider** auf **BAND-RIDER ÖFFNEN**.",
+            "Tippe unter **Rider & Bühne** bei **Band-Rider** auf **BAND-RIDER ÖFFNEN**.",
             "Bau ihn wie den Rider eines Gigs: Bühnenplan, Kanalliste, Monitor-Mixe und „Wer bringt was“ ([[rider-and-stage]], [[monitor-mixes]]). Ist noch nichts gesichert, schlägt BandWith eine Bühne aus den Mitgliedern der Band vor: Prüfe sie und sichere sie.",
             "Tippe neben **HOSPITALITY & NOTIZEN** auf **ÄNDERN** und schreib deine üblichen Wünsche: Essen, Backstage, Parken, Load-in. Tippe auf **SICHERN**. Ein neues Rider-Dokument für einen Gig beginnt mit diesem Text.",
           ],
@@ -1233,7 +1233,7 @@ const gigs: AreaText = {
           items: [
             "Nach einem stattgefundenen Band-Gig ist jeder bestätigte Musiker mit einer Gage über null fällig, der nicht als bezahlt markiert ist. Offene und abgesagte Musiker bekommen nichts.",
             "Shows, die nach Mitternacht enden, zählen erst, wenn sie wirklich vorbei sind.",
-            "Admins sehen auf Start unter Du bist dran **Offene Auszahlungen** mit **Als gesendet markieren**: Ein Tipp auf die Zeile öffnet den Gig bei diesem Fenster. Solange der Kunde nicht alles bezahlt hat, steht dort stattdessen **Gagen gesperrt**. Eine Zahlung, die ein Musiker noch nicht bestätigt hat, erscheint als **1 Gage nicht bestätigt**.", "Mitglieder sehen **Dir stehen {amount} zu** mit **Öffnen**. Sobald ein Admin bezahlt hat, lautet die Zeile **{amount} an dich gesendet** mit **Bestätigen**.",
+            "Admins sehen auf Start unter Du bist dran **Offene Auszahlungen** mit **Als gesendet markieren**: Ein Tipp auf die Zeile öffnet den Gig bei diesem Fenster. Solange der Kunde nicht bezahlt hat, steht dort stattdessen **Noch offen**, mit **Restbetrag anfordern** oder **Erinnern**. Eine Zahlung, die ein Musiker noch nicht bestätigt hat, erscheint als **1 Gage nicht bestätigt**.", "Mitglieder sehen **Dir stehen {amount} zu** mit **Öffnen**. Sobald ein Admin bezahlt hat, lautet die Zeile **{amount} an dich gesendet** mit **Bestätigen**.",
           ],
         },
         { type: "note", tone: "privacy", text: "Ein Mitglied sieht immer nur seine eigene Gage und Auszahlung. Band-Gage, Gagen anderer Musiker, Bandkasse und Anzahlung sind für Admins." },
