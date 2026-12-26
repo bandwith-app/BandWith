@@ -1213,7 +1213,7 @@ const basics: AreaModule = {
       body: [
         { type: "p", text: "On a phone you see one screen at a time with the tab bar at the bottom. Sheets slide up from the bottom; you close them with their close button, by swiping them down, or with Back on Android." },
         { type: "p", text: "Turn the phone sideways and the layout stays the phone layout: a phone in landscape is never wide enough for two panes. The tab bar hides while the keyboard is up so it doesn't cover what you type." },
-        { type: "p", text: "Live, the floor wedge, a song’s page and the song reader keep the screen awake while they are open, and so does a recording while it plays. In the background the screen sleeps as usual." },
+        { type: "p", text: "Live, the floor wedge and a song’s page keep the screen awake while they are open, and so does a recording while it plays. In the background the screen sleeps as usual." },
         { type: "p", text: "When a newer version is in the store, a sheet says **A new version of BandWith is out**, with **Update** and **Later**. Nothing is lost by updating." },
       ],
     },

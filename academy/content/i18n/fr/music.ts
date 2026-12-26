@@ -351,7 +351,7 @@ const music: AreaText = {
           items: [
             "Une section commence par une ligne de titre : `# Verse 1` ou `[Chorus]`.",
             "Une ligne vide sépare les strophes.",
-            "Un accord se met entre crochets juste avant le mot sur lequel il tombe : `[Am]word`. Dans le lecteur, il s’affiche au-dessus de ce mot.",
+            "Un accord se met entre crochets juste avant le mot sur lequel il tombe : `[Am]word`. Sur la page du morceau, il s’affiche au-dessus de ce mot.",
             "Une ligne d’accords seuls (une intro, un solo) s’affiche comme une seule rangée compacte d’accords : `[A] [D] | [E]  x2`. Un `|` trace une fine barre de mesure, deux espaces laissent un écart plus large entre les mesures et `x2` reste une petite note.",
             "`**bold**` et `*italic*` fonctionnent à l’intérieur d’une ligne.",
             "Les parties vocales sont des repères autour des mots : `{v2}…{/v2}` seconde voix, `{bv}…{/bv}` chœurs, `{all}…{/all}` tous, `{sp}…{/sp}` parlé. Voir [[voice-parts]].",
@@ -375,7 +375,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Si les paroles ne peuvent pas être affichées, le lecteur indique « Ces paroles ne peuvent pas être affichées. Vérifie leur format dans Modifier paroles et accords. »",
+          text: "Si les paroles ne peuvent pas être affichées, la page indique « Ces paroles ne peuvent pas être affichées. Vérifie leur format dans Modifier paroles et accords. »",
         },
       ],
     },
@@ -437,7 +437,7 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "Les grilles importées d’iReal Pro ou d’un fichier MusicXML montrent la forme avec les mêmes signes partout : le lecteur du morceau, l’éditeur d’accords, le Live. Sous chaque grille, **Ce que veulent dire les symboles** ouvre cette liste.",
+          text: "Les grilles importées d’iReal Pro ou d’un fichier MusicXML montrent la forme avec les mêmes signes partout : la page du morceau, l’éditeur, Live. Sous chaque grille, **Ce que veulent dire les symboles** ouvre cette liste.",
         },
         {
           type: "symbols",
@@ -590,7 +590,7 @@ const music: AreaText = {
           type: "list",
           title: "Où tu les vois",
           items: [
-            "Dans le lecteur de morceau, dans le Live et sur le retour de scène d’un appareil à double écran.",
+            "Sur la page du morceau, dans Live et sur le retour de scène d’un appareil à double écran.",
             "Une légende en haut du morceau nomme les parties qu’il utilise et qui chante chacune, par exemple « Chœurs · Sam, Alex ». Elle n’apparaît que si le morceau a des parties.",
             "Sans réseau aussi : les parties voyagent avec la setlist sur ton téléphone ([[live-mode-offline]]).",
             "Une note de répétition sur une ligne nomme la partie, par exemple « Chœurs · ligne 3 ».",
@@ -651,7 +651,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre un morceau qui a des parties vocales : dans le lecteur de morceau, ou dans le Live. Pour un morceau qui n’a pas encore de parties vocales, ouvre-le sur sa page : **Qui chante quoi** se trouve sous la dernière ligne.",
+            "Ouvre la page du morceau, ou Live. Si personne n’a encore de voix, **Qui chante quoi** est sous la dernière ligne des paroles.",
             "Dans la légende en haut des paroles, touche **Qui chante quoi**. Chaque chanteur a une ligne à sa couleur, par exemple « Lena P. · Lead » ou « Sam O. · Chœurs ».",
             "Pour ajouter un chanteur, touche **Ajouter une voix**, touche un membre, écris sa partie dans **Sa partie**, par exemple « Harmonie au-dessus », et touche **Ajouter**. Un morceau peut avoir autant de voix qu’il en faut.",
             "Touche un nom, puis touche dessous les parties qu’il chante et les lignes des paroles qu’il chante : chaque ligne touchée prend la couleur de ce chanteur. Touche de nouveau une ligne pour la lui retirer.",
@@ -691,7 +691,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre un morceau avec des parties vocales dans le lecteur de morceau, ou dans le Live.",
+            "Ouvre un morceau avec des voix, sur sa page ou dans Live.",
             "**Ma partie** est activé dans la légende : tes lignes restent bien visibles et les autres sont un peu atténuées.",
             "La première fois, un message indique « Les lignes que vous ne chantez pas sont atténuées. Touchez Tout le monde pour toutes les voir. » Touche **Compris**.",
             "Pour voir toutes les lignes de la même façon, touche **Tout le monde**. Touche **Ma partie** pour atténuer de nouveau les autres.",
@@ -818,7 +818,7 @@ const music: AreaText = {
           items: [
             "Pour un nouveau morceau, ajoute d’abord le morceau : le fichier t’attend dans **Importer accords et paroles** › **Depuis un fichier** › **Fichier reçu**, où **L’utiliser** l’associe.",
             "Touche **Ignorer le fichier** si tu n’en veux pas.",
-            "Une partition avec des paroles mais sans symboles d’accords ne donne pas de grille ; pour utiliser ses paroles, ouvre l’**Éditeur** du morceau › **Expert** › **Structure** › **Importer accords et paroles** › **Depuis un fichier**.",
+            "Une partition avec des paroles mais sans accords chiffrés ne donne pas de grille ; pour garder ses paroles, importe le fichier dans **Paroles et accords** (voir [[import-chords-and-lyrics]]).",
             "Si tes morceaux ne se chargent pas, la fiche affiche « Impossible de charger tes morceaux » avec **Réessayer**. Elle ne dit jamais que le répertoire est vide quand elle n’a simplement pas pu le lire.",
           ],
         },
@@ -1504,7 +1504,7 @@ const music: AreaText = {
           type: "list",
           title: "Dans Options",
           items: [
-            "La vue du morceau : **Paroles**, **Paroles et accords**, **Grille d’accords** ou **Gros accords**. Seules les vues que le morceau possède sont proposées. Les trois premières sont partagées avec le lecteur de morceau ; **Gros accords** n’affiche que l’accord à jouer maintenant et le suivant, en très grand, sur un morceau avec des accords et un BPM.",
+            "La vue du morceau : **Paroles**, **Paroles et accords**, **Grille d’accords** ou **Gros accords**. Seules les vues que le morceau a sont proposées. Les trois premières sont les mêmes que sur sa page ; **Gros accords** montre seulement l’accord à jouer maintenant et le suivant, en très grand, sur un morceau avec accords et BPM.",
             "**Taille du texte** : − et + réduisent ou agrandissent le texte du morceau.",
             "**Ma tonalité** : − et + décalent les accords d’un demi-ton, seulement pour toi.",
             "**Surlignage mobile** : pendant que le groupe joue, l’accord à jouer maintenant et la ligne chantée s’allument. Il est activé au départ ; désactive-le pour le masquer sur cet appareil (voir [[follow-the-tempo]]).",
@@ -1702,7 +1702,7 @@ const music: AreaText = {
           items: [
             "La lumière du tempo est uniquement visuelle : il n’y a pas de son. Elle ne bloque pas les touchers à l’écran.",
             "Le nombre de temps par mesure vient de la **Mesure** du morceau, sinon de sa grille d’accords, sinon 4/4. En 6/8 et 12/8, il clignote sur les temps pointés. Pour décompter le groupe, voir [[count-in]].",
-            "Un morceau sans BPM ne peut pas lancer la lumière du tempo (**Pas de BPM pour ce morceau**). Ajoute le BPM dans l’**Éditeur** du morceau › **Expert** › **Minutage**.",
+            "Un morceau sans BPM ne peut pas lancer la lumière de tempo (**Pas de BPM pour ce morceau**). Ajoute le BPM dans l’éditeur du morceau, dans **Détails**.",
             "Passer à un autre morceau masque la lumière du tempo du morceau précédent.",
             "Quand le leader ferme le Live, la lumière du tempo du groupe s’arrête sur tous les téléphones, par internet et en Bluetooth.",
             "Les téléphones restent synchronisés à environ 20–40 ms près : parfait pour un décompte et une référence de tempo, pas pour un clic dans les oreillettes.",
@@ -1728,7 +1728,7 @@ const music: AreaText = {
             "Sous **Décompte**, choisis **1 mesure** ou **2 mesures**. Deux mesures conviennent aux morceaux lents : la première compte à demi-tempo.",
             "**Où commence le morceau** dit où le groupe entre. **Première note sur le temps 1** est le premier temps de la mesure. Si le morceau commence plus tôt, touche **Un temps plus tôt** : en 4/4, **Première note sur le temps 4** est un temps avant la mesure.",
             "Sous **Comment vous le jouez**, choisis **Avec une bande-son** si une bande-son vous accompagne : le groupe suit l’ordre de l’enregistrement, et la bande démarre calée sur la mesure 1 après le décompte.",
-            "**Suivre l’enregistrement** contient les changements de tempo, les parties du morceau et le calage des paroles. Chacun a sa fenêtre et s’enregistre tout de suite. Pour le reste, touche **Enregistrer** en haut.",
+            "**Suivre l’enregistrement** contient les changements de tempo, les parties du morceau et le calage des paroles (sur téléphone, touche d’abord **Plus d’outils**, à la fin de **Détails**). Chacun a sa fenêtre et s’enregistre tout de suite. Pour le reste, touche **Enregistrer** en haut.",
           ],
         },
         {
@@ -1747,7 +1747,7 @@ const music: AreaText = {
             { role: "member", text: "Voit le résultat dans le Live. Ne peut pas le changer." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "L’onglet Minutage de l’éditeur : le BPM, la mesure, le décompte, le temps sur lequel le morceau commence et Joué avec une bande." },
+        { type: "shot", id: "song-live-fields", caption: "Tempo et bande-son dans l’éditeur : la mesure, comment vous le jouez, le décompte et où commence le morceau." },
       ],
     },
     {
@@ -1805,9 +1805,9 @@ const music: AreaText = {
           type: "list",
           title: "Bandes et morceaux sans BPM",
           items: [
-            "Un morceau réglé sur **Joué avec une bande** se décompte comme les autres : **Play** est là, et la bande démarre calée sur la mesure 1 du groupe.",
+            "Un morceau réglé sur **Avec une bande-son** se décompte comme les autres : **Lire** est là, et la bande démarre calée sur la mesure 1 du groupe.",
             "Pendant que la régie lit l’audio des morceaux, **Play** est toujours là : le fichier de la régie démarre avec le groupe, après le décompte.",
-            "Un morceau sans BPM ne peut pas être décompté : le bouton du leader indique **Tu mènes**. Ajoute le BPM dans l’**Éditeur** du morceau › **Expert** › **Minutage**.",
+            "Un morceau sans BPM ne peut pas être décompté : le bouton de celui qui mène affiche **Tu mènes**. Ajoute le BPM dans l’éditeur du morceau, dans **Détails**.",
           ],
         },
         {
@@ -1918,7 +1918,7 @@ const music: AreaText = {
           type: "steps",
           title: "Avant le concert",
           items: [
-            "Donnez à chaque morceau un **Enregistrement** (un fichier audio) dans son **Éditeur** : dans **Simple**, ou dans **Expert** › **Paroles** › **Fichiers**. Les morceaux sans enregistrement font quand même avancer le groupe, mais rien ne joue.",
+            "Donne à chaque morceau un **Enregistrement** (un fichier audio) dans son éditeur, dans **Détails** › **Fichiers**. Les morceaux sans fichier font quand même avancer le groupe, mais rien ne joue.",
             "Branchez l’appareil à la console (voir les conseils sur le câble plus bas) et activez Ne pas déranger, pour que les notifications ne sortent pas dans la sono.",
             "Les jours d’avant, avec internet, ouvrez le concert ou la répétition : sous la setlist, **Audio sur cet appareil** compte les morceaux déjà là (par exemple 3/11). Touchez **Télécharger l’audio** pour récupérer les autres. Dans l’app sur le téléphone, ça démarre tout seul quand vous ouvrez l’app avec internet dans les 3 jours avant un concert confirmé ou une répétition. Avec **Wi-Fi uniquement** activé, il attend le Wi-Fi. Les fichiers restent sur l’appareil et ne vont pas dans la sauvegarde du téléphone.",
             "Ouvrez le concert en ligne, ouvrez le Live et touchez **Options** › **Régie : audio d’ici** (avec une setlist sans paroles ni grilles, le même bouton est une barre sur l’écran du Live). L’appareil télécharge l’audio de la soirée : une barre montre où il en est, et l’anneau autour du :play: de chaque morceau se remplit pendant le téléchargement.",
@@ -2281,8 +2281,8 @@ const music: AreaText = {
       a: "Toi seul. Ni le groupe, ni les admins. Pour en partager une, ouvre-la et touche Suggérer au groupe.",
     },
     {
-      q: "J’ai transposé un morceau dans le lecteur. Ça a changé pour tout le monde ?",
-      a: "Non. Transposer dans le lecteur ou dans le Live ne change que ton écran. Pour changer la tonalité pour le groupe, un admin utilise Transposer pour le groupe dans l’Éditeur du morceau, sous Expert › Accords.",
+      q: "J’ai transposé un morceau sur mon écran. Est-ce que ça change pour tout le monde ?",
+      a: "Non. Ma tonalité, sur la page du morceau ou dans Live, ne change que ton écran. Pour changer la tonalité du groupe, un admin utilise Tonalité et accords dans l’éditeur du morceau.",
     },
     {
       q: "Pourquoi je ne peux pas importer une liste de morceaux ?",
@@ -2335,7 +2335,7 @@ const music: AreaText = {
     },
     {
       q: "Pourquoi n’y a-t-il pas de bouton Play sur un morceau dans le Live ?",
-      a: "Play est le bouton du leader : les membres voient Tu suis à la place. Pour le leader, un morceau sans BPM ne peut pas être décompté, le bouton indique donc Tu mènes : ajoute le BPM dans l’Éditeur du morceau, sous Expert › Minutage. Les morceaux joués avec une bande se décomptent comme les autres.",
+      a: "Play est le bouton du leader : les membres voient Tu suis à la place. Pour le leader, un morceau sans BPM ne peut pas être décompté, le bouton indique donc Tu mènes : ajoute le BPM dans l’éditeur du morceau, dans Détails. Les morceaux joués avec une bande se décomptent comme les autres.",
     },
   ],
 
@@ -2353,7 +2353,7 @@ const music: AreaText = {
     { term: "Vue du morceau", definition: "La façon d’afficher un morceau : Paroles, Paroles et accords ou Grille d’accords. Mémorisée par appareil.", see: "read-a-song" },
     { term: "Grille d’accords", definition: "Les accords seuls : les sections du morceau avec leurs accords dans des cases, ou la grille iReal mesure par mesure.", see: "read-a-song" },
     { term: "Gros accords", definition: "Une vue du morceau dans le Live : seulement l’accord à jouer maintenant et le suivant, en très grand.", see: "stage-mode" },
-    { term: "Transposer pour le groupe", definition: "Changer la tonalité, la grille et les accords d’un morceau pour tout le monde, depuis l’Éditeur du morceau (Expert › Accords).", see: "transpose-and-tempo" },
+    { term: "Transposer pour le groupe", definition: "Changer la tonalité, la grille et les accords d’un morceau pour tout le monde, depuis l’éditeur du morceau, sous Tonalité et accords.", see: "transpose-and-tempo" },
     { term: "Mes notes", definition: "Des notes et fichiers privés sur un morceau du groupe, visibles par toi seul.", see: "my-notes-and-files" },
     { term: "Suggestion", definition: "La proposition d’un membre : un nouveau morceau, une correction de paroles ou d’accords, ou une note pour le groupe.", see: "review-song-suggestions" },
     { term: "Live", definition: "L’écran noir pour jouer, à un concert ou à une répétition : le morceau en cours, la setlist et, le jour du concert, le déroulé.", see: "stage-mode" },

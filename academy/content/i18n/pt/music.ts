@@ -351,7 +351,7 @@ const music: AreaText = {
           items: [
             "Uma seção começa com uma linha de título: `# Verse 1` ou `[Chorus]`.",
             "Uma linha em branco separa as estrofes.",
-            "Um acorde vai entre colchetes logo antes da palavra em que cai: `[Am]word`. No leitor, ele aparece em cima dessa palavra.",
+            "Um acorde vai entre colchetes logo antes da palavra em que cai: `[Am]word`. Na página da música, ele aparece em cima dessa palavra.",
             "Uma linha só de acordes (uma introdução, um solo) aparece como uma única fileira compacta de acordes: `[A] [D] | [E]  x2`. Um `|` desenha uma barra de compasso fina, dois espaços deixam um intervalo maior entre compassos e `x2` fica como uma pequena nota.",
             "`**bold**` e `*italic*` funcionam dentro de uma linha.",
             "As partes vocais são marcas em volta das palavras: `{v2}…{/v2}` segunda voz, `{bv}…{/bv}` coro, `{all}…{/all}` todos, `{sp}…{/sp}` falado. Veja [[voice-parts]].",
@@ -375,7 +375,7 @@ const music: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Se a letra não puder ser desenhada, o leitor diz “Esta letra não pode ser exibida. Confira o formato em Editar letra e acordes.”",
+          text: "Se a letra não puder ser desenhada, a página diz “Esta letra não pode ser exibida. Confira o formato em Editar letra e acordes.”",
         },
       ],
     },
@@ -437,7 +437,7 @@ const music: AreaText = {
       body: [
         {
           type: "p",
-          text: "As cifras importadas do iReal Pro ou de um arquivo MusicXML mostram a forma com os mesmos sinais em todo lugar: o leitor da música, o editor de acordes, o Live. Embaixo de cada cifra, **O que significam os símbolos** abre esta lista.",
+          text: "Grades importadas do iReal Pro ou de um arquivo MusicXML mostram a forma com os mesmos sinais em todo lugar: na página da música, no editor, no Live. Embaixo de cada grade, **O que significam os símbolos** abre esta lista.",
         },
         {
           type: "symbols",
@@ -590,7 +590,7 @@ const music: AreaText = {
           type: "list",
           title: "Onde você as vê",
           items: [
-            "No leitor da música, no Live e no retorno de chão de um dispositivo de duas telas.",
+            "Na página da música, no Live e no monitor de chão de um aparelho de tela dupla.",
             "Uma legenda no alto da música mostra as partes que ela usa e quem canta cada uma, por exemplo “Coro · Sam, Alex”. Ela só aparece quando a música tem partes.",
             "Sem sinal também: as partes vão junto com a setlist no seu celular ([[live-mode-offline]]).",
             "Uma nota de ensaio numa linha mostra a parte, por exemplo “Coro · linha 3”.",
@@ -651,7 +651,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra uma música que tenha partes vocais: no leitor da música, ou no Live. Para uma música que ainda não tem partes de voz, abra a página dela: **Quem canta o quê** fica abaixo da última linha.",
+            "Abra a página da música, ou o Live. Se ninguém tem uma parte ainda, **Quem canta o quê** fica embaixo da última linha da letra.",
             "Na legenda no alto da letra, toque em **Quem canta o quê**. Cada cantor tem uma linha com a cor dele, por exemplo “Lena P. · Principal” ou “Sam O. · Coro”.",
             "Para adicionar um cantor, toque em **Adicionar uma voz**, toque num membro, escreva a parte dele em **A parte dele**, por exemplo “Harmonia acima”, e toque em **Adicionar**. Uma música pode ter quantas vozes precisar.",
             "Toque num nome, depois toque embaixo nas partes que ele canta e nas linhas da letra que ele canta: cada linha tocada fica com a cor desse cantor. Toque numa linha de novo para tirá-la.",
@@ -691,7 +691,7 @@ const music: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra uma música com partes vocais no leitor da música, ou no Live.",
+            "Abra uma música com partes de voz, na página dela ou no Live.",
             "**Minha parte** na legenda está ligado: as suas linhas ficam bem visíveis e as outras um pouco esmaecidas.",
             "Na primeira vez, uma dica diz “As linhas que você não canta ficam esmaecidas. Toque em Todos para ver todas.” Toque em **Entendi**.",
             "Para ver todas as linhas iguais, toque em **Todos**. Toque em **Minha parte** para esmaecer as outras de novo.",
@@ -818,7 +818,7 @@ const music: AreaText = {
           items: [
             "Para uma música nova, adicione a música primeiro: o arquivo espera em **Importar acordes e letras** › **De um arquivo** › **Arquivo recebido**, onde **Usar** o anexa.",
             "Toque em **Descartar o arquivo** se não quiser usá-lo.",
-            "Uma partitura com letra mas sem cifras não gera grade; para usar a letra, abra o **Editor** da música › **Avançado** › **Estrutura** › **Importar acordes e letras** › **De um arquivo**.",
+            "Uma partitura com letra mas sem cifra não gera grade; para usar a letra, importe o arquivo em **Letra e acordes** (veja [[import-chords-and-lyrics]]).",
             "Se as suas músicas não carregarem, a janela diz “Não foi possível carregar suas músicas” com **Tentar de novo**. Ela nunca diz que o repertório está vazio quando só não conseguiu lê-lo.",
           ],
         },
@@ -1504,7 +1504,7 @@ const music: AreaText = {
           type: "list",
           title: "Em Opções",
           items: [
-            "A visualização da música: **Letra**, **Letra e acordes**, **Grade de acordes** ou **Acordes grandes**. Só aparecem as visualizações que a música tem. As três primeiras são compartilhadas com o leitor da música; **Acordes grandes** mostra só o acorde a tocar agora e o próximo, bem grandes, numa música com acordes e BPM.",
+            "A visualização da música: **Letra**, **Letra e acordes**, **Grade de acordes** ou **Acordes grandes**. Só aparecem as que a música tem. As três primeiras são as mesmas da página da música; **Acordes grandes** mostra só o acorde de agora e o próximo, bem grandes, em uma música com acordes e BPM.",
             "**Tamanho do texto**: − e + deixam o texto da música menor ou maior.",
             "**Meu tom**: − e + mudam os acordes um semitom, só para você.",
             "**Destaque em movimento**: enquanto a banda toca, o acorde a tocar agora e a linha que está sendo cantada ficam acesos. Ele começa ligado; desligue para escondê-lo neste dispositivo (veja [[follow-the-tempo]]).",
@@ -1702,7 +1702,7 @@ const music: AreaText = {
           items: [
             "A luz do tempo é só visual: não tem som. Ela não bloqueia os toques na tela.",
             "Os tempos do compasso vêm do **Compasso** da música; se não houver, da grade de acordes; se não, 4/4. Em 6/8 e 12/8 ele pisca nos tempos pontuados. Para fazer a contagem da banda, veja [[count-in]].",
-            "Uma música sem BPM não pode iniciar a luz do tempo (**Sem BPM para esta música**). Adicione o BPM no **Editor** da música › **Avançado** › **Tempos**.",
+            "Uma música sem BPM não pode ligar a luz do tempo (**Sem BPM para esta música**). Adicione o BPM no editor da música, em **Detalhes**.",
             "Passar para outra música esconde a luz do tempo da música anterior.",
             "Quando o líder fecha o Live, a luz do tempo da banda para em todos os celulares, pela internet e por Bluetooth.",
             "Os celulares ficam no tempo com cerca de 20–40 ms de diferença: bom para uma contagem e como referência de andamento, não para um clique no ouvido.",
@@ -1728,7 +1728,7 @@ const music: AreaText = {
             "Em **Contagem**, escolha **1 compasso** ou **2 compassos**. Dois compassos combinam com músicas lentas: o primeiro conta em meio tempo.",
             "**Onde a música começa** diz onde a banda entra. **Primeira nota no tempo 1** é o primeiro tempo do compasso. Se a música começa antes, toque em **Um tempo antes**: em 4/4, **Primeira nota no tempo 4** é um tempo antes do compasso.",
             "Em **Como vocês tocam**, escolha **Com uma base** se vocês tocam com uma base: a banda segue a ordem da gravação, e a base começa alinhada com o compasso 1 depois da contagem.",
-            "**Seguir a gravação** tem as mudanças de andamento, as partes da música e os tempos da letra. Cada um tem a sua janela e salva na hora. Para o resto, toque em **Salvar** no alto.",
+            "**Seguir a gravação** tem as mudanças de andamento, as partes da música e os tempos da letra (no celular, toque antes em **Mais ferramentas**, no fim de **Detalhes**). Cada um tem a sua janela e salva na hora. Para o resto, toque em **Salvar** no alto.",
           ],
         },
         {
@@ -1747,7 +1747,7 @@ const music: AreaText = {
             { role: "member", text: "Vê o resultado no Live. Não pode mudá-lo." },
           ],
         },
-        { type: "shot", id: "song-live-fields", caption: "A aba Tempos do editor: o BPM, o compasso, a contagem, o tempo em que a música começa e Tocada com playback." },
+        { type: "shot", id: "song-live-fields", caption: "Andamento e base no editor: o compasso, como vocês tocam, a contagem e onde a música começa." },
       ],
     },
     {
@@ -1805,9 +1805,9 @@ const music: AreaText = {
           type: "list",
           title: "Playbacks e músicas sem BPM",
           items: [
-            "Uma música definida como **Tocada com playback** tem contagem como qualquer outra: **Play** está lá, e o playback começa alinhado com o compasso 1 da banda.",
+            "Uma música em **Com uma base** tem contagem como as outras: **Reproduzir** está lá, e a base começa alinhada com o compasso 1 da banda.",
             "Enquanto a cabine toca o áudio das músicas, **Play** continua lá: o arquivo da cabine começa com a banda, depois da contagem.",
-            "Uma música sem BPM não pode ter contagem: o botão do líder diz **Você conduz**. Adicione o BPM no **Editor** da música › **Avançado** › **Tempos**.",
+            "Uma música sem BPM não pode ter contagem: o botão de quem conduz diz **Você conduz**. Adicione o BPM no editor da música, em **Detalhes**.",
           ],
         },
         {
@@ -1918,7 +1918,7 @@ const music: AreaText = {
           type: "steps",
           title: "Antes do show",
           items: [
-            "Dê a cada música uma **Gravação** (um arquivo de áudio) no **Editor** dela: em **Fácil**, ou em **Avançado** › **Palavras** › **Arquivos**. Músicas sem gravação movem a banda do mesmo jeito, mas nada toca.",
+            "Dê a cada música uma **Gravação** (um arquivo de áudio) no editor dela, em **Detalhes** › **Arquivos**. As que não têm ainda movem a banda, mas nada toca.",
             "Ligue o aparelho na mesa (veja as dicas de cabo abaixo) e ative o Não perturbe, para as notificações não saírem no PA.",
             "Nos dias antes, com internet, abra o show ou o ensaio: embaixo do setlist, **Áudio neste dispositivo** conta as músicas que já estão aqui (por exemplo 3/11). Toque em **Baixar o áudio** para baixar o resto. No app do celular começa sozinho quando você abre o app com internet nos 3 dias antes de um show confirmado ou de um ensaio. Com **Só com Wi-Fi** ativado, espera o Wi-Fi. Os arquivos ficam no aparelho e não vão para o backup do celular.",
             "Abra o show com internet, abra o Live e toque em **Opções** › **Cabine: áudio daqui** (com uma setlist sem letras nem grades, o mesmo botão é uma barra na tela do Live). O aparelho baixa o áudio da noite: uma barra mostra o andamento, e o anel em volta do :play: de cada música se enche enquanto baixa.",
@@ -2281,8 +2281,8 @@ const music: AreaText = {
       a: "Só você. Nem a banda, nem os admins. Para compartilhar uma, abra-a e toque em Sugerir à banda.",
     },
     {
-      q: "Transpus uma música no leitor. Mudou para todos?",
-      a: "Não. Transpor no leitor ou no Live muda só a sua tela. Para mudar o tom para a banda, um admin usa Transpor para a banda no Editor da música, em Avançado › Acordes.",
+      q: "Transpus uma música na minha tela. Mudou para todo mundo?",
+      a: "Não. Meu tom, na página da música ou no Live, muda só a sua tela. Para mudar o tom da banda, um admin usa Tom e acordes no editor da música.",
     },
     {
       q: "Por que não consigo importar uma lista de músicas?",
@@ -2335,7 +2335,7 @@ const music: AreaText = {
     },
     {
       q: "Por que uma música não tem o botão Play no Live?",
-      a: "Play é o botão do líder: os membros veem Seguindo no lugar. Para o líder, uma música sem BPM não pode ter contagem, então o botão diz Você conduz: adicione o BPM no Editor da música, em Avançado › Tempos. As músicas tocadas com playback têm contagem como as outras.",
+      a: "Play é o botão do líder: os membros veem Seguindo no lugar. Para o líder, uma música sem BPM não pode ter contagem, então o botão diz Você conduz: adicione o BPM no editor da música, em Detalhes. As músicas tocadas com playback têm contagem como as outras.",
     },
   ],
 
@@ -2353,7 +2353,7 @@ const music: AreaText = {
     { term: "Visualização da música", definition: "Como uma música é mostrada: Letra, Letra e acordes ou Grade de acordes. Lembrada por dispositivo.", see: "read-a-song" },
     { term: "Grade de acordes", definition: "Só os acordes: as seções da música com os acordes em caixas, ou a grade do iReal compasso por compasso.", see: "read-a-song" },
     { term: "Acordes grandes", definition: "Uma visualização da música no Live: só o acorde a tocar agora e o próximo, bem grandes.", see: "stage-mode" },
-    { term: "Transpor para a banda", definition: "Mudar o tom, a grade e os acordes de uma música para todos, pelo Editor da música (Avançado › Acordes).", see: "transpose-and-tempo" },
+    { term: "Transpor para a banda", definition: "Mudar o tom, a grade e os acordes de uma música para todos, pelo editor da música, em Tom e acordes.", see: "transpose-and-tempo" },
     { term: "Minhas notas", definition: "Notas e arquivos privados numa música da banda, visíveis só para você.", see: "my-notes-and-files" },
     { term: "Sugestão", definition: "A proposta de um membro: uma música nova, uma correção de letra ou de acordes, ou uma nota para a banda.", see: "review-song-suggestions" },
     { term: "Live", definition: "A tela preta para tocar, num show ou num ensaio: a música atual, a setlist e, no dia do show, o roteiro.", see: "stage-mode" },

@@ -1219,7 +1219,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Sur un téléphone, tu vois un écran à la fois, avec la barre d’onglets en bas. Les feuilles montent depuis le bas ; tu les fermes avec leur bouton de fermeture, en les faisant glisser vers le bas, ou avec Retour sur Android." },
         { type: "p", text: "Si tu tournes le téléphone, la mise en page reste celle du téléphone : un téléphone en paysage n’est jamais assez large pour deux volets. La barre d’onglets se masque quand le clavier est sorti, pour ne pas cacher ce que tu tapes." },
-        { type: "p", text: "Le Live, le retour de scène, la page d’un morceau et le lecteur de morceaux gardent l’écran allumé tant qu’ils sont ouverts, tout comme un enregistrement pendant sa lecture. Quand l’app passe en arrière-plan, l’écran se met en veille comme d’habitude." },
+        { type: "p", text: "Live, le retour de scène et la page d’un morceau gardent l’écran allumé tant qu’ils sont ouverts, et un enregistrement aussi pendant qu’il joue. En arrière-plan, l’écran se met en veille comme d’habitude." },
         { type: "p", text: "Quand une version plus récente est dans la boutique, une feuille indique **Une nouvelle version de BandWith est disponible**, avec **Mettre à jour** et **Plus tard**. Mettre à jour ne fait rien perdre." },
       ],
     },

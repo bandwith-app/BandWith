@@ -1219,7 +1219,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Auf dem Handy siehst du einen Bildschirm nach dem anderen, mit der Tab-Leiste unten. Fenster gleiten von unten herein; du schließt sie mit ihrem Schließen-Button, durch Wischen nach unten oder unter Android mit Zurück." },
         { type: "p", text: "Drehst du das Handy quer, bleibt es beim Handy-Layout: Ein Handy im Querformat ist nie breit genug für zwei Bereiche. Die Tab-Leiste verschwindet, solange die Tastatur offen ist, damit sie nicht verdeckt, was du tippst." },
-        { type: "p", text: "Live, Bühnenmonitor, die Seite eines Songs und der Song-Reader halten den Bildschirm wach, solange sie offen sind, ebenso eine Aufnahme, solange sie läuft. Im Hintergrund geht der Bildschirm wie gewohnt aus." },
+        { type: "p", text: "Live, der Bodenmonitor und die Seite eines Songs halten den Bildschirm wach, solange sie offen sind, ebenso eine Aufnahme, während sie läuft. Im Hintergrund geht der Bildschirm wie gewohnt aus." },
         { type: "p", text: "Gibt es im Store eine neuere Version, meldet ein Fenster **Eine neue Version von BandWith ist da**, mit **Aktualisieren** und **Später**. Durch das Aktualisieren geht nichts verloren." },
       ],
     },
