@@ -627,6 +627,27 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   /* The header runs to the Deck: the summary ends 12px above the hinge band. */
   padding-bottom: calc(var(--bw-deck-top) - var(--bw-display-h) + 12px);
 }
+/* Quotes and Home's other full lists, like the hubs: the title holds the Display and
+   the rows scroll on the Deck under it, so no row or button lies across the fold. */
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page .bw-expanded-bar {
+  min-height: var(--bw-deck-top);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: calc(var(--bw-deck-top) - var(--bw-display-h) + 12px);
+}
+/* Read from a distance: the title is what the upright half says. */
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page .bw-expanded-bar h1 {
+  font-size: 64px;
+  line-height: 1;
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page .bw-expanded-bar > .h-14 {
+  height: auto;
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page {
+  scroll-padding-top: var(--bw-deck-top);
+  scroll-padding-bottom: var(--content-bottom-clearance);
+}
 /* The Chat tab in Laptop pose, like the hubs: its header holds the Display
    and the filters and chats scroll on the Deck under it, so no chat lies
    across the fold (five chats put the fifth on it, emulator pass 11-28). */
@@ -1131,15 +1152,30 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 .bw-dot-in   { animation: bw-dot-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: var(--d, 0ms); }
 .bw-dot-rise { animation: bw-dot-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: var(--d, 0ms); }
 .bw-dot-pop  { animation: bw-dot-pop 520ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards; animation-delay: var(--d, 0ms); }
+/* The stronger look (strong_look): a line of music lights up once, in steps like the numerals. */
+@keyframes bw-music-in {
+  from { clip-path: inset(0 100% 0 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+.bw-music-in { animation: bw-music-in 620ms steps(28) backwards; animation-delay: 160ms; }
+.bw-roll-in { animation: bw-roll-in 300ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.bw-roll-out { animation: bw-roll-out 300ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.bw-check-disc { animation: bw-check-disc 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.bw-check-draw { animation: bw-check-draw 220ms 140ms ease-out both; }
+@keyframes bw-check-disc { from { transform: scale(0.4); } }
+@keyframes bw-check-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes bw-roll-in { from { transform: translateY(var(--from)); } }
+@keyframes bw-roll-out { to { transform: translateY(var(--to)); } }
 .bw-dot-cell {
   transition: background-color 240ms ease-out;
   transition-delay: var(--d, 0ms);
 }
 @media (prefers-reduced-motion: reduce) {
-  .bw-dot-in, .bw-dot-rise, .bw-dot-pop, .bw-dot-cell {
+  .bw-dot-in, .bw-dot-rise, .bw-dot-pop, .bw-music-in, .bw-roll-in, .bw-roll-out, .bw-check-disc, .bw-check-draw, .bw-dot-cell {
     animation: none !important;
     transition: none !important;
   }
+  .bw-roll-out { display: none !important; }
 }
 
 /* Messages sit above the tab bar, and above a bar of answers when the page has one

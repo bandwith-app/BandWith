@@ -127,8 +127,8 @@ test.describe('member', () => {
     await accept.click();
     const line = eventDetail(app).getByTestId('ed-gig-answered');
     await expect(line).toContainText(app.t('{answer} · sends when you’re online', { answer: app.t("I'm in") }));
-    // Not the green pill of a saved answer.
-    await expect(line.locator('.bg-success')).toHaveCount(0);
+    // Not the words of a saved answer.
+    await expect(line.getByTestId('rsvp-answer')).toHaveCount(0);
     await shot(app, '77-offline');
     // The admin moves the gig meanwhile: back online the yes is refused, and the page asks again.
     await app.page.evaluate((title) => {

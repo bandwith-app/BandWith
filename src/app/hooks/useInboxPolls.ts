@@ -5,9 +5,11 @@ import { getRehearsalPoll, type RehearsalPoll } from '@/lib/services/rehearsalPo
 
 /**
  * The polls the inbox asks about, whichever band they are of. A poll not read
- * yet is absent (never "gone"); null: deleted. `reload` after a vote.
+ * yet is absent (never "gone"); null: deleted. `reload` after a vote. They are
+ * read before the inbox opens and again when it does (`open`): dates that came
+ * in after the list was drawn pushed the rows under them away from the finger.
  */
-export function useInboxPolls(ids: readonly string[], userId: string | null | undefined) {
+export function useInboxPolls(ids: readonly string[], userId: string | null | undefined, open: boolean) {
   const [polls, setPolls] = useState<Record<string, RehearsalPoll | null>>({});
   const key = [...new Set(ids)].sort().join(',');
   const alive = useRef(true);
@@ -30,6 +32,6 @@ export function useInboxPolls(ids: readonly string[], userId: string | null | un
   );
   useEffect(() => {
     if (key) key.split(',').forEach((id) => void read(id));
-  }, [key, read]);
+  }, [key, read, open]);
   return { polls, reload: read };
 }

@@ -63,14 +63,16 @@ test('@laptop Live after full screen: the bar has Live\'s buttons only', async (
   await expect.poll(() => barButtons(app)).toContain('Options');
   await app.button('Open Live', { exact: true }).first().click();
   await app.settle();
-  expect(await barButtons(app)).not.toContain('Options');
   await clockGoesAndComes(app);
   await shot(app, 'live-bar');
   const live = await barButtons(app);
   expect(live, 'Live keeps its own way out').toContain('Exit Live');
-  expect(live, "the gig's Options would open behind Live").not.toContain('Options');
+  // Live has Options of its own (2.0). One only, and it opens Live's: the gig's would open behind Live.
+  expect(live.filter((n) => n === 'Options'), "Live's Options, not the gig's beside it").toHaveLength(1);
   expect(live, 'Live is open already').not.toContain('Open Live');
-  await app.button('Exit Live', { exact: true }).last().click();
+  await app.page.locator('.bw-duo-rail').getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true }).click();
+  await expect(app.page.locator('[data-stage-options]').filter({ visible: true })).toBeVisible();
+  await app.page.getByRole('dialog', { name: app.t('Options') }).last().getByRole('button', { name: app.t('Exit Live'), exact: true }).click();
   await app.settle();
   // Out of Live the gig has its own again.
   await expect.poll(() => barButtons(app)).toContain('Options');
@@ -131,7 +133,9 @@ test.describe('a gig answered yes, as a member', () => {
         const page = el.closest('.bw-ed-sheet')!.firstElementChild!;
         // The rows above the tabs share one block on tablets and computers.
         const cards = [...page.children].flatMap((c) => (c.contains(el) && c !== el ? [...c.children] : [c])).filter((c) => (c as HTMLElement).offsetHeight > 0);
-        const at = cards.map((c) => ({ r: c.getBoundingClientRect(), what: (c.textContent || '').trim().slice(0, 30) }));
+        // Each piece as drawn: in two columns WebKit adds pieces with no height, and the box around them all
+        // starts under the first card for every card (3 px at 1440, while the cards are 24 px apart).
+        const at = cards.flatMap((c) => [...c.getClientRects()].filter((r) => r.height > 1).map((r) => ({ r, what: (c.textContent || '').trim().slice(0, 30) })));
         const touching: string[] = [];
         // The tiles sit 8 px under the card they belong to; anything closer touches.
         for (const a of at)

@@ -56,8 +56,8 @@ import { RehearsalPollModal } from '../RehearsalPollModal';
 const fillAndPublish = async () => {
   render(<RehearsalPollModal isOpen onClose={() => {}} bandId="bA" adminId="admin" onShowToast={toast} />);
   await act(async () => {});
+  fireEvent.click(screen.getByRole('button', { name: /^Name and notes/ }));
   for (const f of screen.getAllByLabelText('Poll title') as HTMLInputElement[]) fireEvent.change(f, { target: { value: 'Extra rehearsal' } });
-  await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Add selected days to poll' })[0]); });
   const btn = (screen.getAllByRole('button', { name: /Publish poll/ }) as HTMLButtonElement[]).find((b) => !b.disabled)!;
   await act(async () => { fireEvent.click(btn); });
   return btn;

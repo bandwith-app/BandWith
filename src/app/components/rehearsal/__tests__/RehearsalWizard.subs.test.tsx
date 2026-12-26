@@ -90,27 +90,19 @@ afterEach(() => {
 
 const sent = (onCreate: ReturnType<typeof vi.fn>) => (onCreate.mock.calls[0] as any[])[0];
 
-/** Phone steps: from step 1, past date and place, to who is coming (the gig and its subs). */
-async function toWho() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
-  fireEvent.change(screen.getByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-}
-const toLastStep = async () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-};
+/** The phone's page: the row with the gig it prepares and its subs. */
+const openGigRow = async () => fireEvent.click(await screen.findByRole('button', { name: /^For a gig/ }));
 
 describe('189: the gig’s subs come to its rehearsal', () => {
   it('phone: pick the gig, its booked sub is ticked, Create and invite sends them', async () => {
     const onCreate = vi.fn(async () => true);
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} />);
-    await toWho();
+    await openGigRow();
     fireEvent.change(await screen.findByLabelText('For a gig (optional)'), { target: { value: 'gig-1' } });
     const group = await screen.findByRole('group', { name: 'Subs' });
     const nina = await within(group).findByRole('button', { name: /Nina Alvarez/ });
     expect(nina.getAttribute('aria-pressed')).toBe('true');
     expect(within(group).getByText('Keys · booked for the gig')).toBeTruthy();
-    await toLastStep();
     fireEvent.click(screen.getByRole('button', { name: 'Create and invite' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(sent(onCreate)).toMatchObject({ forEventId: 'gig-1', subIds: ['d-nina'] });
@@ -119,10 +111,9 @@ describe('189: the gig’s subs come to its rehearsal', () => {
   it('a sub unticked is not invited, and the button says Create rehearsal again', async () => {
     const onCreate = vi.fn(async () => true);
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} />);
-    await toWho();
+    await openGigRow();
     fireEvent.change(await screen.findByLabelText('For a gig (optional)'), { target: { value: 'gig-1' } });
     fireEvent.click(await within(await screen.findByRole('group', { name: 'Subs' })).findByRole('button', { name: /Nina Alvarez/ }));
-    await toLastStep();
     fireEvent.click(screen.getByRole('button', { name: 'Create rehearsal' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(sent(onCreate)).toMatchObject({ forEventId: 'gig-1', subIds: [] });
@@ -135,7 +126,7 @@ describe('189: the gig’s subs come to its rehearsal', () => {
     fireEvent.change(await screen.findByLabelText('For a gig (optional)'), { target: { value: 'gig-1' } });
     expect(await within(await screen.findByRole('group', { name: 'Subs' })).findByRole('button', { name: /Nina Alvarez/ })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Schedule and invite' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create and invite' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(sent(onCreate)).toMatchObject({ forEventId: 'gig-1', subIds: ['d-nina'] });
   });
@@ -151,10 +142,10 @@ describe('190: a rehearsal started from the gig is already filled in', () => {
         forGig={{ id: 'gig-1', title: 'Rooftop Session', date: '2027-01-23', memberIds: ['u1', 'u2'], songIds: ['s3', 's1'] }}
       />,
     );
-    await toWho();
+    // Started from a gig: its row is open.
+    expect((await screen.findByRole('button', { name: /^For a gig/ })).getAttribute('aria-expanded')).toBe('true');
     expect(((await screen.findByLabelText('For a gig (optional)')) as HTMLSelectElement).value).toBe('gig-1');
     expect(await within(await screen.findByRole('group', { name: 'Subs' })).findByRole('button', { name: /Nina Alvarez/ })).toBeTruthy();
-    await toLastStep();
     fireEvent.click(screen.getByRole('button', { name: 'Create and invite' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     const data = sent(onCreate);
@@ -165,15 +156,13 @@ describe('190: a rehearsal started from the gig is already filled in', () => {
 });
 
 describe('231: start from a saved setlist', () => {
-  it('phone, last step: the saved setlist’s songs enter the rehearsal', async () => {
+  it('phone: the saved setlist’s songs enter the rehearsal', async () => {
     const onCreate = vi.fn(async () => true);
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} />);
-    await toWho();
-    await toLastStep();
-    fireEvent.click(await screen.findByRole('button', { name: /^Setlist/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^What to practice/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Start from a saved setlist' }));
     fireEvent.click(await screen.findByRole('button', { name: /Friday set/ }));
-    await waitFor(() => expect(screen.getByText('3 songs')).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole('button', { name: /^What to practice/ }).textContent).toContain('3 songs'));
     fireEvent.click(screen.getByRole('button', { name: 'Create rehearsal' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(sent(onCreate).setlist.map((s: { title: string }) => s.title)).toEqual(['Superstition', 'Ferry Lights', 'Valerie']);
@@ -186,7 +175,7 @@ describe('231: start from a saved setlist', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Start from a saved setlist' }));
     fireEvent.click(await screen.findByRole('button', { name: /Friday set/ }));
     fireEvent.change(screen.getByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Schedule rehearsal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create rehearsal' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(sent(onCreate).setlist.map((s: { title: string }) => s.title)).toEqual(['Superstition', 'Ferry Lights', 'Valerie']);
   });

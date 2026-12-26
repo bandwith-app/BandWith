@@ -10,9 +10,8 @@ import { defineLifecycle } from './lifecycle.ts';
  *   first date along (owner L1, Dec 15: rehearsal ↔ poll is one flow). It asks
  *   "Discard this poll?" (Keep editing / Discard) only when something can't
  *   come along: more than one date, a room cost, or members left out.
- *   Publish needs at least one slot: added with "Add selected days to poll",
- *   or the days picked when none was added (an empty title publishes with
- *   the suggested one). Publishing toasts "Rehearsal availability poll published to band!".
+ *   Publish needs at least one day: the free days of the week are offered already,
+ *   a tap adds or takes one away (an empty title publishes with the suggested one). Publishing toasts "Rehearsal availability poll published to band!".
  * - Votes (src/lib/pollVoteSync.ts, setPollVote): each tap sets the vote to
  *   the pad's new state, so fast taps end on the last one.
  * - Lock in (src/lib/services/rehearsalPolls.ts finalizePollIntoRehearsal):
@@ -37,7 +36,7 @@ export const poll = defineLifecycle({
       on: { OPEN_BUILDER: 'builderEmpty', RESTRICT_INVITEES: 'restrictedPoll' },
     },
     builderEmpty: {
-      see: '"Availability poll" with its default title (nothing typed); Publish poll offers the days picked (phone) or stays off with no slot (tablet).',
+      see: '"Ask the band" with its suggested title (nothing typed) and the free days of the week already offered.',
       on: { BACK: 'wizard', TYPE_TITLE: 'builderTyped' },
     },
     builderTyped: {
@@ -57,7 +56,7 @@ export const poll = defineLifecycle({
       see: 'The rehearsal wizard\'s first step, no "Discard this poll?" and no poll saved.',
     },
     builderReady: {
-      see: '"Candidate slots · 4" (Mon–Thu next week) and Publish poll enabled.',
+      see: '"The band votes on · 4" (Mon–Thu next week) and Publish poll enabled.',
       on: { PUBLISH: 'published', BACK: 'discardPrompt' },
     },
     published: {
@@ -91,12 +90,12 @@ export const poll = defineLifecycle({
     },
   },
   events: {
-    OPEN_BUILDER: { do: 'Create → New rehearsal → Poll availability.' },
+    OPEN_BUILDER: { do: 'Create → New rehearsal → Not sure of the day?' },
     BACK: { do: 'Tap the builder\'s Back.' },
     TYPE_TITLE: { do: 'Type a poll title.' },
     KEEP_EDITING: { do: 'Tap Keep editing.' },
     DISCARD: { do: 'Tap Discard.' },
-    ADD_SLOTS: { do: 'Next week, then Add selected days to poll.' },
+    ADD_SLOTS: { do: 'Next week, then tap Monday to Thursday.' },
     PUBLISH: { do: 'Tap Publish poll.' },
     MEMBER_VOTES_FAST: { do: 'As a member, tap Mon, Tue, Mon, Tue, Mon on the poll in quick succession.' },
     LOCK_IN: { do: 'As the admin: Open the poll → Lock in on the top pick → Confirm rehearsal.' },

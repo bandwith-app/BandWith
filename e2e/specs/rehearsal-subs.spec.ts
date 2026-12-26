@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, openCreate, eventDetail, eventOption, escapeRe, SEED } from '../support/flows';
+import { escapeRe, eventDetail, eventOption, openCreate, openEvent, openPollBuilder, openRow, SEED } from '../support/flows';
 import { songsEdit } from '../support/event';
 import { openPoll } from '../models/poll.steps.ts';
 import { openHubPage } from '../support/hub';
@@ -48,18 +48,8 @@ test('190: the wedding lists its rehearsal and Add a rehearsal starts one filled
   await shot(app, '190-gig');
   await section.getByRole('button', { name: app.t('Add a rehearsal'), exact: true }).click();
   await app.settle();
-  // Phones: the gig and its subs are with who is coming.
-  const next = app.button('Next', { exact: true }).last();
+  // Started from the gig: its row is open.
   const forGig = app.page.getByLabel(app.t('For a gig (optional)')).filter({ visible: true }).first();
-  // The wizard is up (isVisible does not wait).
-  await expect(next.or(forGig).first()).toBeVisible();
-  if (await next.isVisible()) {
-    await next.click();
-    await app.settle();
-    await app.button('Not booked yet', { exact: true }).first().click();
-    await app.button('Next', { exact: true }).last().click();
-    await app.settle();
-  }
   await expect(forGig).toHaveValue(/.+/);
   // The pill's own look, not WebKit's square select.
   await expect(forGig).toHaveCSS('appearance', 'none');
@@ -91,17 +81,7 @@ test('191: the sub reads the rehearsal for the gig and answers it (285 poll) @sm
 
 test('231: New rehearsal starts from a saved setlist @smoke', async ({ app }) => {
   await openCreate(app, 'New rehearsal');
-  const next = app.button('Next', { exact: true }).last();
-  if (await next.isVisible()) {
-    await next.click();
-    await app.settle();
-    await app.button('Not booked yet', { exact: true }).first().click();
-    await app.button('Next', { exact: true }).last().click();
-    await app.settle();
-    await app.button('Next', { exact: true }).last().click();
-    await app.settle();
-    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Setlist'))}`) }).first().click();
-  }
+  await openRow(app, 'What to practice');
   await app.page.getByRole('button', { name: app.t('Start from a saved setlist') }).filter({ visible: true }).first().click();
   await app.page.getByRole('button', { name: /Rooftop set/ }).filter({ visible: true }).first().click();
   await app.settle();
@@ -125,9 +105,8 @@ test('234: a rehearsal is edited on its own page @smoke', async ({ app }) => {
 });
 
 test('285: the poll form asks the gig’s subs too, and the band sees their answers @smoke', async ({ app }) => {
-  await openCreate(app, 'New rehearsal');
-  await app.page.getByRole('radio', { name: app.t('Poll availability') }).click();
-  await app.settle();
+  await openPollBuilder(app);
+  await openRow(app, 'For a gig');
   const forGig = app.page.getByLabel(app.t('For a gig (optional)')).filter({ visible: true }).first();
   await forGig.scrollIntoViewIfNeeded();
   const wedding = await forGig.locator('option', { hasText: SEED.wedding }).first().getAttribute('value');

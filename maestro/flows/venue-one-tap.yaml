@@ -9,7 +9,7 @@ tags: [ios, android]
 ---
 - runFlow: ../subflows/start.yaml
 - runFlow: ../subflows/open-poll-builder.yaml
-- tapOn: "e.g. Blackbox Studios · room 2|Location / studio"
+- tapOn: "Studio or address|Place"
 - inputText: "Villa Necchi"
 - extendedWaitUntil:
     visible: "(?i)villa necchi studios.*"

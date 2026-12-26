@@ -36,12 +36,12 @@ stateDiagram-v2
 | State | The user sees |
 | --- | --- |
 | `home` | Home with the seeded poll "Extra rehearsal next week". |
-| `builderEmpty` | "Availability poll" with its default title (nothing typed); Publish poll offers the days picked (phone) or stays off with no slot (tablet). |
+| `builderEmpty` | "Ask the band" with its suggested title (nothing typed) and the free days of the week already offered. |
 | `builderTyped` | The builder with the typed title. |
 | `wizardKeepsTitle` | The rehearsal wizard with the poll's title in its title field, no "Discard this poll?" and no poll saved. *(RehearsalPollModal.tsx toWizard / carryOut (owner L1))* |
 | `discardPrompt` | "Discard this poll?" with Keep editing and Discard (4 dates would be lost). *(RehearsalPollModal.tsx leave(), losesTyping)* |
 | `wizard` | The rehearsal wizard's first step, no "Discard this poll?" and no poll saved. |
-| `builderReady` | "Candidate slots · 4" (Mon–Thu next week) and Publish poll enabled. |
+| `builderReady` | "The band votes on · 4" (Mon–Thu next week) and Publish poll enabled. |
 | `published` | "Rehearsal availability poll published to band!"; the Calendar lists the poll, "0 of 5 answered"; the database has it as polling with everyone invited. |
 | `voted` | As a member, after taps Mon, Tue, Mon, Tue, Mon: Mon pressed, Tue not, and the database keeps only the Mon vote. *(pollVoteSync.ts)* |
 | `lockedIn` | "Rehearsal scheduled and confirmed!"; the rehearsal is on the calendar; the admin (publisher, so invited) is on its roster as confirmed; the poll is confirmed. *(rehearsalPolls.ts finalizePollIntoRehearsal)* |
@@ -54,12 +54,12 @@ stateDiagram-v2
 
 | Event | The user does |
 | --- | --- |
-| `OPEN_BUILDER` | Create → New rehearsal → Poll availability. |
+| `OPEN_BUILDER` | Create → New rehearsal → Not sure of the day? |
 | `BACK` | Tap the builder's Back. |
 | `TYPE_TITLE` | Type a poll title. |
 | `KEEP_EDITING` | Tap Keep editing. |
 | `DISCARD` | Tap Discard. |
-| `ADD_SLOTS` | Next week, then Add selected days to poll. |
+| `ADD_SLOTS` | Next week, then tap Monday to Thursday. |
 | `PUBLISH` | Tap Publish poll. |
 | `MEMBER_VOTES_FAST` | As a member, tap Mon, Tue, Mon, Tue, Mon on the poll in quick succession. |
 | `LOCK_IN` | As the admin: Open the poll → Lock in on the top pick → Confirm rehearsal. |

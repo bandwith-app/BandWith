@@ -39,7 +39,8 @@ export async function openEvent(app: App, title: string) {
   // passed on that button, Home then went away, and the click waited on the
   // Calendar's own card, which lies under the Planner there (CI 11-23).
   await expect(app.page.getByRole('button', { name: app.t('Search events'), exact: true }).filter({ visible: true }).first()).toBeVisible();
-  const card = app.page.getByRole('button', { name: new RegExp(escapeRe(title), 'i') }).first();
+  // Never the month's day of wide screens (2.0): it names its events, and opens the day, not the event.
+  const card = eventCard(app, title);
   // Duo Laptop pose shows the Planner (month grid + one day's agenda): an
   // event on another day is not on screen there, so find it like a user,
   // with Search.
@@ -107,9 +108,13 @@ async function expectEventOpen(app: App, title: string) {
   await app.settle();
 }
 
+/** An event's card: any button with its title that isn't a day of the month. */
+const eventCard = (app: App, title: string): Locator =>
+  app.page.getByRole('button', { name: new RegExp(escapeRe(title), 'i') }).and(app.page.locator(':not([data-month-day])')).first();
+
 /** Opens an event whose card is already on screen. */
 export async function openEventHere(app: App, title: string) {
-  await app.page.getByRole('button', { name: new RegExp(escapeRe(title), 'i') }).first().click();
+  await eventCard(app, title).click();
   await expectEventOpen(app, title);
 }
 
@@ -244,6 +249,46 @@ export async function openRow(app: App, name: string) {
   await row.click();
   await app.settle();
 }
+
+/** The name of a new rehearsal, on the one page and in the tablet's composer. */
+export const rehearsalTitle = (app: App) =>
+  app.page.getByRole('textbox', { name: app.t('Name'), exact: true }).filter({ visible: true }).first();
+
+/** The place of a new rehearsal or of its poll. */
+export const rehearsalPlace = (app: App) => app.page.getByPlaceholder(app.t('Studio or address')).filter({ visible: true }).first();
+
+/** Create, whatever it says: "Create rehearsal", or "Create and invite" when a gig's subs are asked too. */
+export const createRehearsal = (app: App) =>
+  app.page
+    .getByRole('button', { name: new RegExp(`^(${['Create rehearsal', 'Create and invite'].map((w) => escapeRe(app.t(w))).join('|')})$`, 'i') })
+    .filter({ visible: true })
+    .last();
+
+/** New rehearsal, then "Not sure of the day?": the band votes. Its name is behind a row on phones: opened too. */
+export async function openPollBuilder(app: App) {
+  await openCreate(app, 'New rehearsal');
+  await askTheBand(app);
+}
+export async function askTheBand(app: App) {
+  await app.page.getByTestId('rehearsal-ask-band').filter({ visible: true }).last().click();
+  await expect(app.page.getByRole('heading', { name: app.t('Ask the band'), exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await app.settle();
+  await openRow(app, 'Name and notes');
+}
+
+/** The poll offers these days of the week after this one, and no other (0: Monday). */
+export async function offerNextWeek(app: App, days: number[]) {
+  await app.page.getByRole('button', { name: app.t('Next week'), exact: true }).filter({ visible: true }).first().click();
+  const week = app.page.getByRole('group', { name: app.t('Days to vote on'), exact: true }).filter({ visible: true }).first().getByRole('button');
+  await expect(week).toHaveCount(7);
+  for (let i = 0; i < 7; i++) {
+    if (((await week.nth(i).getAttribute('aria-pressed')) === 'true') !== days.includes(i)) await week.nth(i).click();
+  }
+  await expect(pollDays(app)).toHaveCount(days.length);
+}
+/** What the band will vote on, one line per day. */
+export const pollDays = (app: App) =>
+  app.page.getByRole('list', { name: app.t('The band votes on'), exact: true }).filter({ visible: true }).first().getByRole('listitem');
 
 /** The residency form of a new gig: "Repeats every week" on the phone's one page, the Residency switch in the composer. */
 export async function openResidency(app: App) {

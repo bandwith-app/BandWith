@@ -3425,7 +3425,7 @@ const QuoteWizardForm: React.FC<
       {/* Start / end (no clock in the narrow columns of a tablet on its side: "11:30 PM" was cut) */}
       <div className="grid grid-cols-2 gap-3 lg:max-xl:[&_button_svg]:hidden">
         <div className="flex flex-col gap-2 min-w-0">
-          <FieldLabel>{t('Start')}</FieldLabel>
+          <FieldLabel>{t('Starts')}</FieldLabel>
           <TimePicker
             value={eventTimeStart}
             onChange={val => setEventTimeStart(val)}
@@ -3437,7 +3437,7 @@ const QuoteWizardForm: React.FC<
         </div>
         <div className="flex flex-col gap-2 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <FieldLabel>{t('End')}</FieldLabel>
+            <FieldLabel>{t('Ends')}</FieldLabel>
             {calculatedDurationBadge && <span className="bw-label-xs text-muted-foreground truncate">{calculatedDurationBadge}</span>}
           </div>
           <TimePicker
@@ -4117,10 +4117,10 @@ const QuoteWizardForm: React.FC<
     <div className="flex flex-col gap-6 pb-2" data-testid="quote-one-page">
       {acceptedNote}
       <FormCard>
-        <FormRow label={t('Client')} htmlFor="quote-client-name">
+        <FormRow label={t('Client')} htmlFor="quote-client-name" cue="type">
           <RowInput id="quote-client-name" value={clientName} onChange={e => setClientName(e.target.value)} placeholder={t('Client full name')} />
         </FormRow>
-        <FormRow label={t('Client email')} htmlFor="quote-client-email">
+        <FormRow label={t('Client email')} htmlFor="quote-client-email" cue="type">
           <RowInput
             id="quote-client-email"
             type="email"
@@ -4131,7 +4131,7 @@ const QuoteWizardForm: React.FC<
             placeholder={t('Where the quote goes')}
           />
         </FormRow>
-        <FormRow label={t('Date')} side={seasonLabel ? <Tag variant="quote">{seasonLabel}</Tag> : undefined} testId="quote-row-date">
+        <FormRow label={t('Date')} side={seasonLabel ? <Tag variant="quote">{seasonLabel}</Tag> : undefined} testId="quote-row-date" cue="pick">
           <DatePicker
             value={eventDate}
             onChange={d => {
@@ -4140,6 +4140,7 @@ const QuoteWizardForm: React.FC<
             }}
             accentColor={activeAccentColor}
             placeholder={t('Pick a date')}
+            lead
             className={ROW_FIELD}
             showIcon={false}
             availability={{ bandId: selectedBand?.id, start: eventTimeStart, end: eventTimeEnd }}
@@ -4147,14 +4148,14 @@ const QuoteWizardForm: React.FC<
           <div className="pb-1 empty:hidden">{dateNotes}</div>
         </FormRow>
         <div className="grid grid-cols-2 divide-x divide-border">
-          <FormRow label={t('Starts')}>
+          <FormRow label={t('Starts')} cue="pick">
             <TimePicker value={eventTimeStart} onChange={val => setEventTimeStart(val)} accentColor={activeAccentColor} textSize="text-[19px]" showIcon={false} className={ROW_FIELD} />
           </FormRow>
-          <FormRow label={t('Ends')} side={calculatedDurationBadge ? <span className="bw-label-sm text-muted-foreground">{calculatedDurationBadge}</span> : undefined}>
+          <FormRow label={t('Ends')} side={calculatedDurationBadge ? <span className="bw-label-sm text-muted-foreground">{calculatedDurationBadge}</span> : undefined} cue="pick">
             <TimePicker value={eventTimeEnd} onChange={val => setEventTimeEnd(val)} accentColor={activeAccentColor} align="end" textSize="text-[19px]" showIcon={false} className={ROW_FIELD} />
           </FormRow>
         </div>
-        <FormRow label={t('Place')} testId="quote-row-place">
+        <FormRow label={t('Place')} testId="quote-row-place" cue="type">
           <div onBlur={settleTypedPlace}>
             <VenueAutocomplete value={venueName} onChange={val => setVenueName(val)} onSelect={selectPlace} placeholder={t('Venue or address')} className={ROW_FIELD} />
           </div>
