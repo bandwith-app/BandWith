@@ -340,7 +340,7 @@ test('#75 a cancelled gig reads CANCELED in the month, the day, search and past 
   const result = search.getByRole('listitem').filter({ hasText: SEED.wedding });
   await expect(result).toContainText(word);
   await expect(result).not.toContainText(app.t('Draft'));
-  await expect(result).not.toContainText(app.t('Quote'));
+  await expect(result).not.toContainText(app.t('Possible gig'));
   await shot(app, '75-cancelled-search');
   await search.getByPlaceholder(app.t('Search title, venue, city, client…')).fill('Montauk');
   await expect(search.getByRole('listitem').filter({ hasText: 'Montauk' })).toContainText(word);

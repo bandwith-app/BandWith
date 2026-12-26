@@ -1229,7 +1229,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               key: q.id,
               kind: 'quote',
               title: q.event_name || q.client_name || t('New quote'),
-              meta: [t('Quote · Draft'), q.quote_number, q.client_name].filter(Boolean).join(' · '),
+              meta: [t('Possible gig'), t('Quote not sent yet'), q.quote_number, q.client_name].filter(Boolean).join(' · '),
               date: q.event_date || undefined,
               onOpen: () => (onOpenQuote ? onOpenQuote(q.id) : setExpandedCard('quotes')),
             })),

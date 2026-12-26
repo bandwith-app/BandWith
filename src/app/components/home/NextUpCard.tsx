@@ -133,7 +133,7 @@ export const NextUpCard: React.FC<{
   const ghost = 'border-[1.5px] border-[color:color-mix(in_srgb,var(--nu-fg)_40%,transparent)]';
   const btn =
     'min-h-12 px-5 rounded-full inline-flex items-center justify-center gap-2 bw-label-sm whitespace-nowrap transition-transform active:scale-[var(--press-scale,0.97)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nu-fg)]';
-  const typeLabel = kind === 'rehearsal' ? t('Rehearsal') : kind === 'personal' ? t('Personal') : kind === 'quote' ? t('Quote') : t('Gig');
+  const typeLabel = kind === 'rehearsal' ? t('Rehearsal') : kind === 'personal' ? t('Personal') : kind === 'quote' ? t('Possible gig') : t('Gig');
   // A tap anywhere on the card opens the event (Live and Directions keep theirs).
   const article = useRef<HTMLElement | null>(null);
   const open = () => {

@@ -536,7 +536,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
                               {event.title}
                             </p>
                             <Facts className="bw-label-sm text-foreground/70">
-                              <span>{event.event_type === 'rehearsal' ? t('Rehearsal') : isCancelledGig(event as { status?: string }) ? t('Canceled') : !event.band_id ? t('Personal') : isQuoteRow(event as { status?: string }) ? t('Quote') : t('Gig')}</span>
+                              <span>{event.event_type === 'rehearsal' ? t('Rehearsal') : isCancelledGig(event as { status?: string }) ? t('Canceled') : !event.band_id ? t('Personal') : isQuoteRow(event as { status?: string }) ? t('Possible gig') : t('Gig')}</span>
                               <span>{formatEventDate(event.event_date)}</span>
                               {event.bandName && allBands.length > 1 && <span>{event.bandName}</span>}
                             </Facts>

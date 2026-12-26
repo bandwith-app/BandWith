@@ -98,8 +98,8 @@ test.describe('E4 home and calendar (admin)', () => {
     await expect(app.page.getByRole('button', { name: new RegExp(SEED.rehearsalTomorrow, 'i') }).filter({ visible: true }).first()).toBeVisible();
     await shot(app, '86-calendar-all');
     // Quotes → confirm the quote → the Calendar shows it, on All.
-    await pickType(app, 'Quotes');
-    await shows(app, 'Quotes');
+    await pickType(app, 'Possible gigs');
+    await shows(app, 'Possible gigs');
     await app.settle();
     // Duo Laptop pose shows one day's agenda (the Planner): the quote's day is not on it.
     const quoteCard = app.page.getByRole('button', { name: new RegExp(SEED.tentativeGig, 'i') }).filter({ visible: true }).first();
