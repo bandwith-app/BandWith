@@ -179,7 +179,7 @@ const business: AreaText = {
     {
       id: "quote-drafts",
       title: "Enregistrer un devis comme brouillon",
-      summary: "Garde un devis inachevé et reprends-le plus tard ; personne d’autre ne le voit.",
+      summary: "Garde un devis inachevé et reprends-le plus tard ; ni le client ni les membres ne le voient.",
       roles: ["admin"],
       kind: "task",
       keywords: ["brouillon", "enregistrer pour plus tard", "modifications non enregistrées", "abandonner"],

@@ -179,7 +179,7 @@ const business: AreaText = {
     {
       id: "quote-drafts",
       title: "Ein Angebot als Entwurf speichern",
-      summary: "Behalte ein unfertiges Angebot und mach später weiter; niemand sonst sieht es.",
+      summary: "Behalte ein unfertiges Angebot und mach später weiter; Kunde und Mitglieder sehen es nicht.",
       roles: ["admin"],
       kind: "task",
       keywords: ["Entwurf", "für später speichern", "ungespeicherte Änderungen", "verwerfen"],

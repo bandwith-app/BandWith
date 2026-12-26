@@ -23,6 +23,8 @@ import { compare } from './guides/compare';
 import { compareBandhelper } from './guides/compareBandhelper';
 import { splitBandPay } from './guides/splitBandPay';
 import { songsInASetlist } from './guides/songsInASetlist';
+import { sheetMusicApp } from './guides/sheetMusicApp';
+import { transposeASong } from './guides/transposeASong';
 import { setlistMaker } from './guides/setlistMaker';
 import { stagePlotMaker } from './guides/stagePlotMaker';
 import { templates } from './guides/templates';
@@ -256,6 +258,7 @@ export const GENERATED: Record<string, (arg?: string) => string> = {
   'home-academy': homeAcademy,
   'foot-tools': H.footTools,
   'home-what': H.homeWhat,
+  'home-new': H.homeNew,
   feature: (slug) => featurePage(slug ?? ''),
   'app-acts': appActs,
   'academy-count': () => String(ACADEMY_COUNT),
@@ -268,6 +271,8 @@ export const GENERATED: Record<string, (arg?: string) => string> = {
   'compare-bandhelper': compareBandhelper,
   'split-band-pay': splitBandPay,
   'songs-in-a-setlist': songsInASetlist,
+  'sheet-music-app': () => sheetMusicApp(),
+  'transpose-a-song': transposeASong,
   'stage-plot-maker': stagePlotMaker,
   templates, 'tech-rider': techRider, 'band-contract': bandContract, 'band-invoice': bandInvoice, 'start-a-band': startABand, 'compare-onsong': compareOnsong, 'bring-your-band': bringYourBand,
   'setlist-maker': setlistMaker,

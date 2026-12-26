@@ -205,7 +205,7 @@ const gigs: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'In the tablet composer the month is shown inline in card **Date & time**, with the same counts under it.' },
+            { devices: ['tablet'], text: 'In the tablet composer the month is open in the **Date** row until you pick a day, with the same counts on it.' },
             { devices: ['duoLaptop'], text: 'The Planner shows **Free weekends** for the month on the top half. See [[calendar-on-tablet-and-duo]].' },
           ],
         },
@@ -260,7 +260,7 @@ const gigs: AreaModule = {
         {
           type: 'devices',
           rows: [
-            { devices: ['tablet'], text: 'On a tablet or a computer, a new gig is one screen with five cards and a live preview. See [[create-a-gig-on-ipad]].' },
+            { devices: ['tablet'], text: 'On a tablet or a computer, a new gig is one screen: the same rows in columns, with a live preview beside them. See [[create-a-gig-on-ipad]].' },
             { devices: ['duoBook', 'duoLand'], text: 'The left page shows the gig as the band will see it, filling in as you type.' },
           ],
         },
@@ -357,30 +357,28 @@ const gigs: AreaModule = {
     {
       id: 'create-a-gig-on-ipad',
       title: 'Create a gig on iPad',
-      summary: 'On a tablet, a new gig is one screen with five numbered cards, extra sheets and a live preview.',
+      summary: 'On a tablet, a new gig is one screen: the same rows as on a phone, in columns, with a live preview beside them.',
       roles: ['admin'],
       kind: 'task',
       keywords: ['ipad', 'tablet', 'composer', 'live preview', 'new gig ipad'],
       related: ['create-a-gig', 'rider-and-stage', 'gig-drafts'],
       body: [
         { type: 'p', text: 'On a tablet or a computer, **New gig** opens the composer. It has the same fields as on a phone and saves the same gig. You change a gig afterwards right on its page ([[edit-a-gig]]).' },
-        { type: 'shot', id: 'ipad-gig-composer', caption: 'The tablet composer: numbered cards on the left, the live preview on the right.' },
+        { type: 'shot', id: 'ipad-gig-composer', caption: 'The tablet composer: the gig’s rows, what to add only if you need it, and the live preview on the right.' },
         {
           type: 'steps',
           items: [
             'Tap **Create** and pick **New gig**.',
-            'In card **1 Event**, pick the event type and fill in the title and client.',
-            'Under **What does this gig need?**, turn off **Rider & stage** or **Contract** if this gig goes without. What you turn off is listed above **Create gig**, and the next gig starts the same way.',
-            'In card **2 Date & time**, tap a day in the month and set **Start time** and **End time**. The free count shows under the month.',
-            'In card **3 Venue**, search the venue.',
-            'In card **4 Lineup**, pick a preset or tick musicians and check their fees.',
-            'In card **5 Fee**, choose **Fixed** or **TBD**. The card shows **Musicians {amount}** and **Band {amount}**.',
-            'Add extras with the buttons under the cards: **Setlist**, **Rider & stage**, **Logistics** (call times, setting, guests, duration) and **To-dos**. Each opens a sheet; tap **Done** to close it.',
-            'Check the **Live preview** (**As the band sees it**) and the checklist under it.',
+            '**Date**: tap a day in the month. The number on each day says how many members are free. Then set **Starts** and **Ends**.',
+            '**Place**: search it, or tap one of the places your band played lately. **TBD** if you don’t know it yet.',
+            '**Name** can stay empty: the app writes one from the client, the kind of gig or the place.',
+            'Tap **Who plays** to change the lineup and check the fees ([[gig-lineup-and-fees]]).',
+            'Under **Add only if you need it**, tap what this gig needs: **Client**, **Kind of gig**, **Load-in and soundcheck**, **Setlist**, **Rider & stage**, **To-dos & band notes** or **What this gig needs**. **Rider & stage** opens a sheet; tap **Done** to close it.',
+            'Check the **Live preview** (**As the band sees it**) and the line under it, which says what is still missing.',
             'Tap **Create gig**, or **Save draft** to finish later.',
           ],
         },
-        { type: 'p', text: '**Create gig** only needs a date; the checklist under the preview says what else is still open. In landscape the cards and the preview sit side by side.' },
+        { type: 'p', text: '**Create gig** only needs a date. In landscape the rows, what you add and the preview are three columns; in portrait the preview is beside the rows.' },
         { type: 'note', tone: 'tip', text: '**Rider & stage** lets you prepare the stage plot and the rider before the gig exists. They are saved with the gig when you create it. See [[rider-and-stage]].' },
       ],
     },
@@ -1436,7 +1434,7 @@ const gigs: AreaModule = {
           type: 'steps',
           title: 'Create a residency (admins)',
           items: [
-            'Start a new gig ([[create-a-gig]]) and tap **Repeats every week**. On a tablet or a computer, pick **Residency** at the top (**One night** is a single gig).',
+            'Start a new gig ([[create-a-gig]]) and tap **Repeats every week**.',
             'Search the **Venue**, pick the days (for example Friday and Saturday) and set the start and end time.',
             'The first night starts today; change **From** if needed. Then pick when it ends: **A last date** or **A number of nights**.',
             'Under **What does this gig need?**, turn off **Rider & stage** or **Contract** if the nights go without. It counts for every night, and for the ones you add later with **Extend**.',
@@ -1540,7 +1538,7 @@ const gigs: AreaModule = {
             'A deleted gig shows **Gig canceled**; a withdrawn request **Request withdrawn**; a finished gig **Gig over**.',
           ],
         },
-        { type: 'note', tone: 'privacy', text: 'A sub sees only their own fee and the logistics. They never see the client, the band fee, other musicians’ fees or the band’s finances.' },
+        { type: 'note', tone: 'privacy', text: 'A sub sees only their own fee and the logistics and, once booked, the setlist of that gig and the rehearsals made for it. They never see the client, the band fee, other musicians’ fees or the band’s finances.' },
       ],
     },
     {
@@ -1895,7 +1893,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'ipad-gig-composer',
-      how: 'Open the web demo at tablet size (1180×820, landscape). Tap **Create**, then **New gig**. Pick **Club**, tap a day next week in card **2 Date & time**, search a venue, tap **Full band**.',
+      how: 'Open the web demo at tablet size (1180×820, landscape). Tap **Create**, then **New gig**. Tap a day next week in the **Date** row, tap a recent venue in **Place**, open **Who plays** and tap **Full band**.',
       role: 'admin',
       viewport: 'tablet',
     },

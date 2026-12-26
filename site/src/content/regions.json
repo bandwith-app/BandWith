@@ -344,6 +344,14 @@
 ]
 },
 "songs/1": {
+"shot": "music-reader",
+"device": "phone",
+"region": [
+0.0699,
+0.6078
+]
+},
+"songs/2": {
 "shot": "music-suggestions",
 "device": "phone",
 "region": [
@@ -351,20 +359,12 @@
 0.699
 ]
 },
-"songs/2": {
+"songs/3": {
 "shot": "music-setlist-editor",
 "device": "phone",
 "region": [
 0.2734,
 0.7127
-]
-},
-"songs/3": {
-"shot": "music-reader",
-"device": "phone",
-"region": [
-0.0699,
-0.6078
 ]
 },
 "songs/f0": {

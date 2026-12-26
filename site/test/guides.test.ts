@@ -20,7 +20,7 @@ import { PAPERS } from '../src/ui/paper/view';
 import { RESULTS, initCalculators, parseAmount } from '../src/ui/guideCalc';
 
 const GUIDES = ['band-management-app/index.html', 'compare/index.html', 'compare/bandhelper/index.html', 'guides/split-band-pay/index.html', 'guides/how-many-songs-in-a-setlist/index.html', 'stage-plot-maker/index.html', 'setlist-maker/index.html',
-  'templates/index.html', 'templates/tech-rider/index.html', 'templates/band-contract/index.html', 'templates/band-invoice/index.html', 'guides/how-to-start-a-band/index.html', 'compare/onsong/index.html', 'bring-your-band/index.html'];
+  'templates/index.html', 'templates/tech-rider/index.html', 'templates/band-contract/index.html', 'templates/band-invoice/index.html', 'guides/how-to-start-a-band/index.html', 'compare/onsong/index.html', 'bring-your-band/index.html', 'sheet-music-app/index.html', 'guides/transpose-a-song/index.html'];
 /** Not in the footer: the page that leads to each. */
 const FROM: Record<string, string> = { 'compare/bandhelper/index.html': 'compare/index.html', 'compare/onsong/index.html': 'compare/index.html', 'templates/tech-rider/index.html': 'templates/index.html', 'templates/band-contract/index.html': 'templates/index.html', 'templates/band-invoice/index.html': 'templates/index.html' };
 const page = (rel: string, lang: 'en' | 'it' | 'es' = 'en') => new JSDOM(finalizePage(englishPage(rel), rel, lang)).window.document;

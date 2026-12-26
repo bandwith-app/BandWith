@@ -196,7 +196,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Nel composer per tablet il mese compare direttamente nella scheda **Data e ora**, con gli stessi conteggi sotto." },
+            { devices: ["tablet"], text: "Nel composer per tablet il mese è aperto nella riga **Data** finché non scegli un giorno, con gli stessi conteggi." },
             { devices: ["duoLaptop"], text: "Il Planner mostra i **Weekend liberi** del mese nella metà alta. Vedi [[calendar-on-tablet-and-duo]]." },
           ],
         },
@@ -251,7 +251,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Su tablet e computer, un nuovo gig è una schermata con cinque schede e un’anteprima dal vivo. Vedi [[create-a-gig-on-ipad]]." },
+            { devices: ["tablet"], text: "Su tablet e computer, un nuovo gig è una schermata: le stesse righe in colonne, con accanto un’anteprima dal vivo. Vedi [[create-a-gig-on-ipad]]." },
             { devices: ["duoBook", "duoLand"], text: "La pagina sinistra mostra il gig come lo vedrà la band, e si riempie mentre scrivi." },
           ],
         },
@@ -348,30 +348,28 @@ const gigs: AreaText = {
     {
       id: "create-a-gig-on-ipad",
       title: "Crea un gig su iPad",
-      summary: "Su un tablet, un nuovo gig è un’unica schermata con cinque schede numerate, fogli extra e un’anteprima dal vivo.",
+      summary: "Su un tablet, un nuovo gig è un’unica schermata: le stesse righe del telefono, in colonne, con accanto un’anteprima dal vivo.",
       roles: ["admin"],
       kind: "task",
       keywords: ["ipad", "tablet", "composer", "anteprima live", "nuovo gig su ipad"],
       related: ["create-a-gig", "rider-and-stage", "gig-drafts"],
       body: [
         { type: "p", text: "Su tablet e computer, **Nuovo gig** apre il composer. Ha gli stessi campi del telefono e salva lo stesso gig. Dopo, un gig si modifica direttamente nella sua pagina ([[edit-a-gig]])." },
-        { type: "shot", id: "ipad-gig-composer", caption: "Il composer per tablet: schede numerate a sinistra, anteprima dal vivo a destra." },
+        { type: "shot", id: "ipad-gig-composer", caption: "Il composer per tablet: le righe del gig, cosa aggiungere solo se ti serve e, a destra, l’anteprima dal vivo." },
         {
           type: "steps",
           items: [
             "Tocca **Crea** e scegli **Nuovo gig**.",
-            "Nella scheda **1 Evento**, scegli il tipo di evento e compila titolo e cliente.",
-            "In **Di cosa ha bisogno questo gig?**, spegni **Rider & palco** o **Contratto** se per questo gig non servono. Quello che spegni è scritto sopra **Crea gig**, e il gig dopo parte allo stesso modo.",
-            "Nella scheda **2 Data e ora**, tocca un giorno del mese e imposta **Inizio** e **Fine**. Il numero di liberi compare sotto il mese.",
-            "Nella scheda **3 Locale**, cerca il locale.",
-            "Nella scheda **4 Formazione**, scegli una formazione tipo o spunta i musicisti e controlla i loro compensi.",
-            "Nella scheda **5 Compenso**, scegli **Fisso** o **Da def.**. La scheda mostra **Musicisti {amount}** e **Band {amount}**.",
-            "Aggiungi gli extra con i pulsanti sotto le schede: **Scaletta**, **Rider & palco**, **Logistica** (orari di ritrovo, ambiente, ospiti, durata) e **Cose da fare**. Ognuno apre un foglio; tocca **Fatto** per chiuderlo.",
-            "Controlla l’**Anteprima live** (**Come la vede la band**) e la checklist sotto.",
+            "**Data**: tocca un giorno del mese. Il numero su ogni giorno dice quanti membri sono liberi. Poi imposta **Inizia** e **Termina**.",
+            "**Luogo**: cercalo, o tocca uno dei posti in cui la band ha suonato di recente. **Da def.** se non lo sai ancora.",
+            "**Nome** può restare vuoto: l’app ne scrive uno dal cliente, dal tipo di gig o dal luogo.",
+            "Tocca **Chi suona** per cambiare la formazione e controllare i compensi ([[gig-lineup-and-fees]]).",
+            "In **Aggiungi solo se ti serve**, tocca quello che serve a questo gig: **Cliente**, **Tipo di gig**, **Carico e soundcheck**, **Scaletta**, **Rider & palco**, **Cose da fare e note per la band** o **Cosa serve per questo gig**. **Rider & palco** apre un foglio; tocca **Fatto** per chiuderlo.",
+            "Controlla l’**Anteprima live** (**Come la vede la band**) e la riga sotto, che dice cosa manca ancora.",
             "Tocca **Crea gig**, oppure **Salva bozza** per finire più tardi.",
           ],
         },
-        { type: "p", text: "**Crea gig** ha bisogno solo di una data; la checklist sotto l’anteprima dice cos’altro manca. In orizzontale le schede e l’anteprima stanno affiancate." },
+        { type: "p", text: "**Crea gig** ha bisogno solo di una data. In orizzontale le righe, le aggiunte e l’anteprima sono tre colonne; in verticale l’anteprima sta accanto alle righe." },
         { type: "note", tone: "tip", text: "**Rider & palco** ti permette di preparare la pianta del palco e il rider prima che il gig esista. Vengono salvati con il gig quando lo crei. Vedi [[rider-and-stage]]." },
       ],
     },
@@ -1427,7 +1425,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Crea le serate fisse (admin)",
           items: [
-            "Inizia un nuovo gig ([[create-a-gig]]) e tocca **Si ripete ogni settimana**. Su tablet e computer, scegli **Serate fisse** in alto (**Una serata** è un gig singolo).",
+            "Inizia un nuovo gig ([[create-a-gig]]) e tocca **Si ripete ogni settimana**.",
             "Cerca il **Locale**, scegli i giorni (per esempio venerdì e sabato) e imposta l’orario di inizio e di fine.",
             "La prima serata parte da oggi; cambia **Dal** se serve. Poi scegli quando finiscono: **Un'ultima data** o **Un numero di serate**.",
             "In **Di cosa ha bisogno questo gig?**, spegni **Rider & palco** o **Contratto** se per le serate non servono. Vale per tutte le serate, anche per quelle che aggiungi dopo con **Prolunga**.",
@@ -1531,7 +1529,7 @@ const gigs: AreaText = {
             "Un gig eliminato mostra **Gig annullato**; una richiesta ritirata **Richiesta ritirata**; un gig concluso **Gig finito**.",
           ],
         },
-        { type: "note", tone: "privacy", text: "Un sostituto vede solo il proprio compenso e la logistica. Non vede mai il cliente, il compenso della band, i compensi degli altri musicisti né le finanze della band." },
+        { type: "note", tone: "privacy", text: "Un sostituto vede solo il proprio compenso e la logistica e, una volta ingaggiato, la scaletta di quel gig e le prove fatte per il gig. Non vede mai il cliente, il compenso della band, i compensi degli altri musicisti né le finanze della band." },
       ],
     },
     {
