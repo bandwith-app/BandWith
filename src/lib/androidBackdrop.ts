@@ -85,7 +85,7 @@ export function resyncBackdropAfterSplash(find: ElementsAtTop = atTop): void {
 /**
  * Android puts a light veil behind the three navigation buttons. Over the black
  * launch splash it was a gray band, so the app starts without it
- * (LaunchScreen.java) and asks for it back here, as the splash opens.
+ * (LaunchScreen.java) and asks for it back here, once the splash is gone.
  */
 export function navigationScrimBack(): void {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;

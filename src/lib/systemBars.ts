@@ -116,11 +116,10 @@ export async function enableEdgeToEdge(): Promise<void> {
  */
 export function lightBarsOverSplash(): void {
   if (splashGone()) return navigationScrimBack();
-  const release = setStatusBarTone('dark', true);
-  const restore = () => {
-    release();
-    navigationScrimBack();
-  };
+  const restore = setStatusBarTone('dark', true);
   window.addEventListener('bw:splash-open', () => window.setTimeout(restore, 260), { once: true });
-  onSplashGone(restore);
+  onSplashGone(() => {
+    restore();
+    navigationScrimBack();
+  });
 }
