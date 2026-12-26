@@ -41,6 +41,7 @@ import { quoteBrandOf } from '@/lib/quoteBrand';
 import { quoteTaxLabel } from '@/lib/quoteTax';
 import { lineupName } from '@/lib/clientText';
 import { chosenOption, hasProductionLine, quoteBandSize, quoteOccasion, quoteSets } from '@/lib/quoteFacts';
+import { quoteChanged } from '@/lib/quoteChanged';
 import { unpricedProposalOption } from '@/lib/quoteOptionFloor';
 import { QUOTE_EMAIL_INTERVAL_MS, quoteEmailWaitMs } from '../../../supabase/functions/_shared/quote-email-claim';
 
@@ -566,7 +567,7 @@ export async function publishQuoteLink(
   }
   if (error) return { data: null, error: asError(error) };
   const row = (Array.isArray(data) ? data[0] : data) as { token: string; status: QuoteLinkStatus; version: number; revoked: boolean } | null;
-  return row?.token ? { data: row, error: null } : { data: null, error: new Error('No link') };
+  return row?.token ? quoteChanged({ data: row, error: null }) : { data: null, error: new Error('No link') };
 }
 
 /**
@@ -588,7 +589,7 @@ export async function markQuoteLinkSent(
   };
   let { data, error } = await supabase.rpc('bw_quote_link_mark_sent', { ...args, ...extra });
   if (error && Object.keys(extra).length && missingParam(error)) ({ data, error } = await supabase.rpc('bw_quote_link_mark_sent', args));
-  return error ? { data: null, error: asError(error) } : { data: data as QuoteLinkStatus, error: null };
+  return error ? { data: null, error: asError(error) } : quoteChanged({ data: data as QuoteLinkStatus, error: null });
 }
 
 /**
@@ -600,7 +601,7 @@ export async function markQuoteLinkSent(
  */
 export async function undoQuoteLinkEmailSend(quoteId: string, version: number): Promise<Result<boolean>> {
   const { data, error } = await supabase.rpc('bw_quote_link_send_failed', { p_quote_id: quoteId, p_version: version });
-  return error ? { data: null, error: asError(error) } : { data: data === true, error: null };
+  return error ? { data: null, error: asError(error) } : quoteChanged({ data: data === true, error: null });
 }
 
 /**
@@ -612,17 +613,17 @@ export async function replyToQuoteClient(quoteId: string, body: string, token?: 
   const args = { p_quote_id: quoteId, p_body: body };
   let { data, error } = await supabase.rpc('bw_quote_reply', token ? { ...args, p_token: token } : args);
   if (error && token && missingParam(error)) ({ data, error } = await supabase.rpc('bw_quote_reply', args));
-  return error ? { data: null, error: asError(error) } : { data: String(data), error: null };
+  return error ? { data: null, error: asError(error) } : quoteChanged({ data: String(data), error: null });
 }
 
 export async function rotateQuoteLink(quoteId: string): Promise<Result<string>> {
   const { data, error } = await supabase.rpc('bw_quote_link_rotate', { p_quote_id: quoteId });
-  return error ? { data: null, error: asError(error) } : { data: String(data), error: null };
+  return error ? { data: null, error: asError(error) } : quoteChanged({ data: String(data), error: null });
 }
 
 export async function revokeQuoteLink(quoteId: string): Promise<Result<boolean>> {
   const { data, error } = await supabase.rpc('bw_quote_link_revoke', { p_quote_id: quoteId });
-  return error ? { data: null, error: asError(error) } : { data: Boolean(data), error: null };
+  return error ? { data: null, error: asError(error) } : quoteChanged({ data: Boolean(data), error: null });
 }
 
 const LINK_COLUMNS =
@@ -936,6 +937,7 @@ export async function publishQuoteBalance(
   const row = data as { token?: string; balance_version?: number; changed?: boolean; kind?: string | null; pending?: boolean } | null;
   if (!row?.token) return { data: null, error: new Error('No link') };
   const recorded = checked && !!send && row.kind != null;
+  if (recorded) quoteChanged(null);
   return {
     data: {
       token: row.token,
@@ -992,7 +994,7 @@ export async function markQuoteBalanceSent(
   }
   return error
     ? { data: null, error: asError(error) }
-    : { data: data == null ? null : String(data), error: null, ...(pending != null ? { pending: usedPending && pending === true } : {}) };
+    : quoteChanged({ data: data == null ? null : String(data), error: null, ...(pending != null ? { pending: usedPending && pending === true } : {}) });
 }
 
 /**
@@ -1002,7 +1004,7 @@ export async function markQuoteBalanceSent(
  */
 export async function undoQuoteBalanceSend(quoteId: string, balanceVersion: number): Promise<Result<boolean>> {
   const { data, error } = await supabase.rpc('bw_quote_balance_send_failed', { p_quote_id: quoteId, p_balance_version: balanceVersion });
-  return error ? { data: null, error: asError(error) } : { data: data === true, error: null };
+  return error ? { data: null, error: asError(error) } : quoteChanged({ data: data === true, error: null });
 }
 
 /**
@@ -1029,7 +1031,7 @@ export async function markQuoteBalancePaid(quoteId: string, paid: boolean): Prom
   const { data, error } = await supabase.rpc('bw_quote_balance_mark_paid', { p_quote_id: quoteId, p_paid: paid });
   if (error) return { data: null, error: asError(error) };
   const row = (data || {}) as { paid?: boolean; event_id?: string | null };
-  return { data: { paid: !!row.paid, event_id: row.event_id ?? null }, error: null };
+  return quoteChanged({ data: { paid: !!row.paid, event_id: row.event_id ?? null }, error: null });
 }
 
 /**

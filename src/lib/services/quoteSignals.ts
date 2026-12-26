@@ -29,6 +29,8 @@ type QuoteRef = { id: string; status: string; convertedToEventId?: string | null
 type VersionRow = ClientVersion & { quote_id: string; status: string | null; revoked_at: string | null };
 const VERSION_COLUMNS = 'quote_id, status, lang, revoked_at, snapshot';
 
+const GIG_COLUMNS = 'id, quote_id, status, event_date, date, start_time, time, end_time, created_at';
+
 const KINDS = ['sent', 'resent', 'reminded', 'updated', 'client_message', 'band_reply', 'link_rotated'];
 
 const byQuoteId = (rows: readonly ActivityRow[]) => {
@@ -54,20 +56,25 @@ export async function getQuoteSignals(bandId: string, quotes: readonly QuoteRef[
   const live = quotes.filter((q) => !['DECLINED', 'ARCHIVED'].includes(String(q.status).toUpperCase()));
   if (!live.length) return {};
   const ids = live.map((q) => q.id);
+  // A quote made in the app is tied to its gig from its own side only (converted_to_event_id): the event's quote_id is the
+  // older way, and empty on those. Read by the second alone, every such gig was "unknown" and its quote never the band's turn.
+  const linked = [...new Set(live.map((q) => q.convertedToEventId).filter((id): id is string => !!id))];
   try {
-    const [links, activity, gigs, versions] = await Promise.all([
+    const [links, activity, gigs, own, versions] = await Promise.all([
       supabase.from('quote_links').select('id, quote_id, status, first_viewed_at, revoked_at, balance_sent_at, balance_paid_at, deposit_received_amount').eq('band_id', bandId),
       readInChunks<ActivityRow>(ids, (chunk) =>
         supabase.from('quote_activity').select('quote_id, kind, body, created_at').in('quote_id', chunk).in('kind', KINDS).order('created_at', { ascending: true }) as unknown as PromiseLike<{ data: ActivityRow[] | null; error: unknown }>, 60),
-      supabase.from('events').select('id, quote_id, status, event_date, date, start_time, time, end_time, created_at').eq('band_id', bandId).not('quote_id', 'is', null),
+      supabase.from('events').select(GIG_COLUMNS).eq('band_id', bandId).not('quote_id', 'is', null),
+      readInChunks<GigRow>(linked, (chunk) =>
+        supabase.from('events').select(GIG_COLUMNS).eq('band_id', bandId).in('id', chunk) as unknown as PromiseLike<{ data: GigRow[] | null; error: unknown }>, 60),
       // What each client has: the quote saved and never published reads "Changed" too.
       supabase.from('quote_links').select(VERSION_COLUMNS).eq('band_id', bandId).in('status', LIVE_LINKS),
     ]);
-    if (links.error || activity.error || gigs.error || !Array.isArray(links.data) || !Array.isArray(activity.data) || !Array.isArray(gigs.data)) return null;
+    if (links.error || activity.error || gigs.error || own.error || !Array.isArray(links.data) || !Array.isArray(activity.data) || !Array.isArray(gigs.data)) return null;
     const byQuote = new Map((links.data as unknown as (QuoteLinkLike & { quote_id: string; deposit_received_amount?: number | string | null })[]).map((l) => [l.quote_id, l]));
     const lines = byQuoteId(activity.data);
     const behind = await notTold(live, versions.error || !Array.isArray(versions.data) ? [] : (versions.data as unknown as VersionRow[]));
-    const events = gigs.data as unknown as GigRow[];
+    const events = [...own.data, ...(gigs.data as unknown as GigRow[])];
     // The quote's gig as the database picks it: the one it became, else the oldest made from it.
     const gigOf = (q: QuoteRef) =>
       events.find((e) => e.id === q.convertedToEventId) ??

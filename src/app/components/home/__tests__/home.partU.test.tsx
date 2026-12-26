@@ -68,7 +68,7 @@ describe('Your turn', () => {
     fireEvent.click(within(list).getByRole('button', { name: /^Build poll: .*, Rehearsal proposal$/ }));
     expect(h.onBuildPoll).toHaveBeenCalledWith('poll2');
     fireEvent.click(within(list).getByRole('button', { name: /^Remind: .*, Opened, no answer yet$/ }));
-    expect(h.onOpenQuote).toHaveBeenCalledWith('quote1');
+    expect(h.onOpenQuote).toHaveBeenCalledWith('quote1', expect.objectContaining({ step: expect.any(String) }));
     fireEvent.click(within(list).getByRole('button', { name: 'Open: So What, To practice' }));
     expect(h.onPractise).toHaveBeenCalledWith('song1', 'So What');
   });

@@ -505,8 +505,9 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       if (told.some((a) => a.quoteId === q.id)) continue;
       const turn = quoteTurn(q, input.quoteSignals?.[q.id] ?? null, today);
       if (turn.group !== 'turn' && turn.step !== 'remind') continue;
-      const owed = turn.state === 'balance_due' ? unpaid.find((c) => c.quoteId === q.id) ?? null : null;
-      if (turn.state === 'balance_due') onQuoteRow.add(q.id);
+      // Never asked, or the rest of a price raised after it was paid: the same money as the client's own row.
+      const owed = turn.step === 'balance' ? unpaid.find((c) => c.quoteId === q.id) ?? null : null;
+      if (turn.step === 'balance') onQuoteRow.add(q.id);
       const date = day(q.eventDate) || null;
       items.push({
         kind: 'quote', id: `quote-${q.id}`, quoteId: q.id, turn, title: q.eventName || '', client: q.clientName || '', date, sentAt: q.sentAt ?? null,

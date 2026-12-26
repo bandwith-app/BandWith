@@ -428,6 +428,12 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
     say(t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.'), 'error');
   };
 
+  /** Asked, reminded, paid, or put back: Home's row and the late client read again, wherever they show. */
+  const balanceMoved = () => {
+    onChanged?.();
+    window.dispatchEvent(new Event(PAYOUTS_CHANGED));
+  };
+
   /** Run-4 #3: true when the link moved on since the balance was worked out (nothing is sent then). */
   const linkMoved = async (): Promise<boolean> => {
     const fresh = await getQuoteLinkState(quoteId);
@@ -550,6 +556,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
       if (state.data?.link) setLink(state.data.link);
       // As it was at the tap: what was typed while it went out is still to send.
       setUntouched(typedNow);
+      balanceMoved();
       say(
         plan.mode === 'remind'
           ? t('Reminder sent to {email}', { email: quote.clientEmail })
@@ -593,6 +600,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
           const r = await job;
           if (r?.pending) await markQuoteBalanceSent(quoteId, plan.mode === 'remind' ? 'reminded' : 'sent', 'copy', r.version, false);
           setUntouched(typedNow);
+          balanceMoved();
           say(t('Balance link copied'));
         },
         async () => {
@@ -647,6 +655,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
         pending.location.href = url;
       } else await openExternal(url);
       setUntouched(typedNow);
+      balanceMoved();
       say(plan.mode === 'remind' ? t('Reminder sent') : t('Balance request shared'));
     }).finally(() => setBusy(null));
   };
@@ -716,9 +725,7 @@ export const BalanceRequestSheet: React.FC<BalanceRequestSheetProps> = ({
       if (paid) depositBeforePaid.current = !!gig.deposit_paid;
       setGig({ ...gig, payment_status: paid ? 'paid' : deposit ? 'partial' : 'pending', deposit_paid: deposit });
     }
-    onChanged?.();
-    // Home's late client and the shares it locks: read again wherever they show.
-    window.dispatchEvent(new Event(PAYOUTS_CHANGED));
+    balanceMoved();
     window.dispatchEvent(new Event(GIG_PAID_CHANGED));
     say(paid ? t('Balance marked as received') : t('Balance open again'));
   };
