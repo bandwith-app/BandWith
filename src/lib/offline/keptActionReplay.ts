@@ -25,10 +25,15 @@ import type { RefusedAction } from '@/lib/liveOutbox';
 import { EXPENSE_LABELS } from '@/lib/gigExpenses';
 import { shortDay } from '@/lib/pollDay';
 import { beforeCutoff } from './cutoff';
+import type { KeptLineupNotice } from './lineupNotice';
+import { saveQueuedLineup, sendQueuedInvite } from './queuedInvite';
+import { sendQueuedRemoval } from './queuedRemoval';
 import { realGigId } from './realGigIds';
 
-export const KEPT_ACTIONS = ['poll_vote', 'add_expense', 'cancel_gig', 'save_stage', 'tell_locked_in'] as const;
+export const KEPT_ACTIONS = ['poll_vote', 'add_expense', 'cancel_gig', 'save_stage', 'tell_locked_in', 'tell_lineup'] as const;
 export type KeptActionType = (typeof KEPT_ACTIONS)[number];
+/** What someone is to be told of a save already made (lockedInNotice.ts, lineupNotice.ts): nothing to keep in "Not saved". */
+export const isKeptNotice = (type: string): type is 'tell_locked_in' | 'tell_lineup' => type === 'tell_locked_in' || type === 'tell_lineup';
 export const isKeptAction = (type: string): type is KeptActionType => (KEPT_ACTIONS as readonly string[]).includes(type);
 
 export interface KeptPollVote { pollId: string; userId: string; title?: string; overlay: VoteOverlay }
@@ -81,8 +86,9 @@ export interface KeptStage {
 
 /** The same thing done again before it was sent: only the last one goes. */
 export const actionKey = (type: string, payload: unknown): string | null => {
-  const p = (payload ?? {}) as { pollId?: string; eventId?: string; row?: { id?: string } };
+  const p = (payload ?? {}) as { pollId?: string; eventId?: string; requestId?: string; row?: { id?: string } };
   if (type === 'poll_vote' || type === 'tell_locked_in') return `${type}:${p.pollId}`;
+  if (type === 'tell_lineup') return p.requestId ?? null;
   if (type === 'add_expense') return `${type}:${p.row?.id}`;
   if (type === 'cancel_gig' || type === 'save_stage' || type === 'delete_event') return `${type}:${p.eventId && realGigId(p.eventId)}`;
   return null;
@@ -309,6 +315,17 @@ export async function replayKeptAction(type: KeptActionType, payload: unknown): 
     case 'tell_locked_in': {
       const { error } = await tellLockedInNow(payload as KeptLockedIn);
       return error ? { ok: false, error } : { ok: true };
+    }
+    case 'tell_lineup': {
+      const { eventId, lineup, invite, removal } = payload as KeptLineupNotice;
+      try {
+        if (lineup) await saveQueuedLineup(eventId, lineup, invite?.actorId);
+        if (invite) await sendQueuedInvite(eventId, invite);
+        if (removal) await sendQueuedRemoval(eventId, removal);
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, error };
+      }
     }
   }
 }

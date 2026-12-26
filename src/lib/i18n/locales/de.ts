@@ -9201,6 +9201,9 @@ const dict: Dictionary = {
   "No signal. You can bring songs when it’s back.": "Kein Netz. Du kannst Songs übernehmen, sobald es wieder da ist.",
   "No signal. Anything else waiting for you shows when it’s back.": "Kein Netz. Was sonst noch auf dich wartet, erscheint, sobald es wieder da ist.",
   "No signal. This page loads by itself when it’s back.": "Kein Netz. Diese Seite lädt von selbst, sobald es wieder da ist.",
+  "Tell the lineup": "Der Besetzung Bescheid geben",
+  "The lineup of {title} wasn’t told. Write to them.": "Die Besetzung von {title} weiß nicht Bescheid. Schreib ihnen.",
+  "The lineup wasn’t told. Write to them.": "Die Besetzung weiß nicht Bescheid. Schreib ihnen.",
 };
 
 export default dict;

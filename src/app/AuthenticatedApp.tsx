@@ -357,6 +357,7 @@ import { throwIfRehearsalOff } from '@/lib/rehearsalRefusal';
 import { dropUnsavedPart, putUnsavedPart, type UnsavedPart, tasksPart, tasksSavedByHand } from '@/lib/unsavedEventParts';
 import { newLocalId } from '@/lib/sessionUser';
 import { inviteFees, sendOrKeepInvites } from '@/lib/eventInvites';
+import { lineupNotice } from '@/lib/offline/lineupNotice';
 import { linkSetlistIfNone } from '@/lib/services/linkSetlist';
 import { lineupRetry, readLineup } from '@/lib/lineupRetry';
 import { mapEventStatus, isQuoteRow, isCancelledGig, isCancelledStatus } from '@/lib/eventStatus';
@@ -919,6 +920,12 @@ export default function AuthenticatedApp() {
     // The notice of a rehearsal locked in (the app closed before it left): the server would not take it.
     if (dropped.every((d) => d.mutation.type === 'tell_locked_in')) {
       setSaveToast({ message: t('Rehearsal scheduled. The band wasn’t told.'), type: 'error', duration: 8000 });
+      return;
+    }
+    // The same for who a lineup saved added or took off (lineupNotice.ts).
+    if (dropped.every((d) => d.mutation.type === 'tell_lineup')) {
+      const title = dropped[0].mutation.payload?.title;
+      setSaveToast({ message: title ? t('The lineup of {title} wasn’t told. Write to them.', { title }) : t('The lineup wasn’t told. Write to them.'), type: 'error', duration: 10000 });
       return;
     }
     // Gear ticked with no signal (310): off the lineup since, or the gig or the item is gone.
@@ -5847,6 +5854,8 @@ export default function AuthenticatedApp() {
     // event was silently lost).
     // Edit: tells who was taken off by a save that then failed.
     let tellTakenOff = async () => {};
+    // Who is to be told is kept on the device before the save, in case the app closes in between.
+    let notice: ReturnType<typeof lineupNotice> | null = null;
     let saveEventOffline: ((isEdit: boolean, editingId?: string, online?: boolean) => Promise<void>) | null = null;
 
     try {
@@ -6282,6 +6291,8 @@ export default function AuthenticatedApp() {
             });
           }
         }
+        // It waits with its own notices.
+        await notice?.drop();
         setSaveToast(closedToast(online ? t('Saved here · Sent as soon as the server answers') : t('Saved offline · Will sync when connected'), 'info'));
         if (online) requestSync();
         setMembersRefreshKey(k => k + 1);
@@ -6381,7 +6392,15 @@ export default function AuthenticatedApp() {
         // Who was taken off leaves before the new date or time is saved (final audit #14: the new
         // date asked them again, 258, then they got the removal notice).
         const lineupPlan = lineupToSave(true);
-        const lineup = 'skip' in lineupPlan ? null : pageLineupSave(data._editingEventId, lineupPlan.members, loadedMemberIds, user?.id);
+        const kept = (notice = lineupNotice(data._editingEventId, title));
+        const toInvite = offlineExtras(true)?.invite;
+        if (toInvite && !('skip' in lineupPlan)) await kept.keep({ invite: toInvite });
+        const keepLeaving = async (ids: string[]) => {
+          if (!user?.id) return;
+          const actorName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone");
+          await kept.keep({ removal: newQueuedRemoval({ bandId: realBand.id, eventType, actorId: user.id, actorName, ids, noticeId: removalNoticeId }) });
+        };
+        const lineup = 'skip' in lineupPlan ? null : pageLineupSave(data._editingEventId, lineupPlan.members, loadedMemberIds, user?.id, keepLeaving);
         pageLineup = lineup;
         if (lineup && !movedHere) {
           await withFastTimeout(lineup.takeOut(), 4500).catch((err) => console.warn('Lineup removal before the update not saved:', err));
@@ -6399,7 +6418,7 @@ export default function AuthenticatedApp() {
           const takenOff = lineup.toldOff().filter((id) => !toldOff.has(id));
           if (takenOff.length === 0) return;
           takenOff.forEach((id) => toldOff.add(id));
-          void notifyEventMembersRemoved(realBand.id, data._editingEventId, title || "Event", editingEventData?.date || date, eventType, user.id, creatorName, takenOff, removalNoticeId)
+          void kept.tell('removal', () => notifyEventMembersRemoved(realBand.id, data._editingEventId, title || "Event", editingEventData?.date || date, eventType, user.id, creatorName, takenOff, removalNoticeId))
             .catch((err) => console.error("Notify error:", err));
         };
         const out = await saveRowAsking(data._editingEventId, title || '', row, { timed: (step) => withFastTimeout(step, 6000), picked: (next) => { row = next; } });
@@ -6437,17 +6456,18 @@ export default function AuthenticatedApp() {
             // Each new musician's own fee, as on a new gig.
             const perMemberFees: Record<string, number> = {};
             (data.members || []).forEach((m: any) => { if (m.id && m.fee) perMemberFees[m.id] = parseFloat(m.fee) || 0; });
-            return sendOrKeepInvites(editId, added, (ids, now) => notifyEventMembersCreated(realBand.id, editId, now?.title ?? told.title, now?.date ?? told.date, now ? now.time : told.time, eventType, user.id, creatorName, ids, { venue: now ? now.venue : told.venue, ...inviteFees(perMemberFees, !!data.feeTbd, now), once: true }), user.id, { epoch });
+            return sendOrKeepInvites(editId, added, (ids, now) => kept.tell('invite', () => notifyEventMembersCreated(realBand.id, editId, now?.title ?? told.title, now?.date ?? told.date, now ? now.time : told.time, eventType, user.id, creatorName, ids, { venue: now ? now.venue : told.venue, ...inviteFees(perMemberFees, !!data.feeTbd, now), once: true })), user.id, { epoch });
           };
           const tellRemovedOnEdit = async (removed: string[]): Promise<void> => {
             if (removed.length === 0 || !user?.id) return;
             try {
               const creatorName = personName({ full_name: profile?.full_name || user.user_metadata?.full_name, email: user.email }, "Someone");
-              await notifyEventMembersRemoved(realBand.id, editId, told.title, told.date, eventType, user.id, creatorName, removed, removalNoticeId);
+              await kept.tell('removal', () => notifyEventMembersRemoved(realBand.id, editId, told.title, told.date, eventType, user.id, creatorName, removed, removalNoticeId));
             } catch (err) { console.error("Notify error:", err); }
           };
           // Dec 20 feedback 78: who was added is invited only once the lineup is saved.
           const invited = lineupSaved?.error ? true : await tellAddedOnEdit(addedOnEdit);
+          if (invited && !lineupSaved?.error) await kept.done('invite');
           await tellRemovedOnEdit(removedOnEdit);
           // One push to the lineup with what changed in the setlist (the gig now points at it).
           if (setlistChange.current) void notifySetlistSaved({ setlistId: setlistChange.current.id, eventId: data._editingEventId, change: setlistChange.current.change });
@@ -6524,11 +6544,15 @@ export default function AuthenticatedApp() {
           return false;
         }
       } else {
+        const kept = (notice = lineupNotice(newEventId, title));
+        const toInvite = offlineExtras(false)?.invite;
+        if (toInvite) await kept.keep({ invite: toInvite, ...(queuedMembers.length > 0 ? { lineup: queuedMembers.map((m: any) => ({ user_id: m.id, role: m.role, fee: m.fee, status: m.status })) } : {}) });
         createSent = true;
         const { data: saved, error } = await withFastTimeout(createEvent({ ...eventData, id: newEventId }), 4500);
         if (!error && saved) {
           closeWizard();
           const memberResult = await persistMembers(saved.id);
+          if (!lineupSaveFailed(memberResult)) await kept.done('lineup');
           const tasksSaved = await persistTasks(saved.id);
           // 189: the gig's subs asked to this rehearsal (they hear it, with or without an account).
           // Each is told once, so a try again after a lost answer never asks twice.
@@ -6567,7 +6591,8 @@ export default function AuthenticatedApp() {
               // The whole band is listed here, so who is still to be told can be kept.
               const wholeBand = invitedIds.length === 0;
               const to: string[] = wholeBand ? (realBand.members || []).map((m: any) => m.user_id).filter(Boolean) : invitedIds;
-              const told = !invites.send || await sendOrKeepInvites(createdId, to, (ids, now) => notifyEventMembersCreated(realBand.id, createdId, now?.title ?? (title || "Event"), now?.date ?? date, now ? now.time : time || null, eventType, user.id, creatorName, ids, { venue: now ? now.venue : location, ...inviteFees(perMemberFees, !!data.feeTbd, now), once: true }), user.id, { wholeBand, epoch });
+              const told = !invites.send || await sendOrKeepInvites(createdId, to, (ids, now) => kept.tell('invite', () => notifyEventMembersCreated(realBand.id, createdId, now?.title ?? (title || "Event"), now?.date ?? date, now ? now.time : time || null, eventType, user.id, creatorName, ids, { venue: now ? now.venue : location, ...inviteFees(perMemberFees, !!data.feeTbd, now), once: true })), user.id, { wholeBand, epoch });
+              if (told) await kept.done('invite');
               const invitedCount = invites.pendingCount;
               if (told && invitedCount > 0) await notifyEventPendingConfirmations(user.id, realBand.id, createdId, title || "Event", eventType, invitedCount);
               return told;
@@ -6590,7 +6615,11 @@ export default function AuthenticatedApp() {
                 eventId: createdId,
                 ours: 'skip' in plan ? [] : plan.members.map((m: any) => ({ user_id: m.id, role: m.role || null })),
                 before: [],
-                write: async () => !lineupSaveFailed(await persistMembers(createdId)),
+                write: async () => {
+                  const ok = !lineupSaveFailed(await persistMembers(createdId));
+                  if (ok) await kept.done('lineup');
+                  return ok;
+                },
                 after: async () => {
                   await inviteLineup();
                   setMembersRefreshKey(k => k + 1);
@@ -6642,6 +6671,7 @@ export default function AuthenticatedApp() {
           closeWizard();
           return true;
         } else {
+          await notice?.drop();
           // The setlist was created for this gig: a retry makes a new one.
           if (setlistId) deleteSetlist(setlistId).catch(() => {});
           setSaveToast({ message: userMessage(error, t('Not created')), type: 'error' });
