@@ -2,6 +2,7 @@ import React from 'react';
 import { useT } from '@/lib/i18n';
 import { numbered } from '@/lib/songPage/anchors';
 import { keepScroll, lettersOf, spotsOf, wordsOf } from '@/lib/songPage/drawnWords';
+import { widthOf } from '@/lib/songPage/inkWidth';
 import { useMyMarks } from '@/lib/songPage/myMarks';
 import { rowsOf, type NoteSpot, type Rect, type Shape } from '@/lib/songPage/noteShapes';
 import { putOn, rowsBetween, type PencilMark, type PencilPage } from '@/lib/songPage/pencil';
@@ -19,17 +20,6 @@ import '@/styles/song-reading.css';
 const NONE: PencilMark[] = [];
 const PINK = 'color-mix(in srgb, var(--accent-personal-ink) 22%, transparent)';
 
-let pad: CanvasRenderingContext2D | null | undefined;
-const widthOf = (px: number) => (text: string) => {
-  try {
-    pad ??= document.createElement('canvas').getContext('2d');
-  } catch {
-    pad = null;
-  }
-  if (!pad?.measureText) return Math.ceil(text.length * px * 0.55);
-  pad.font = `italic 600 ${px}px ${getComputedStyle(document.body).fontFamily}`;
-  return Math.ceil(pad.measureText(text).width) + 2;
-};
 const fontOf = (el: Element) => parseFloat(getComputedStyle(el).fontSize) || 16;
 
 /** The marks as they were while `still`: what comes in from my other device meanwhile waits. Another song shows its own. */
