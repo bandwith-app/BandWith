@@ -1,3 +1,4 @@
+import { useTravelCheck } from '@/lib/quoteTravelCheck';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { useWayBack } from '@/app/hooks/useAfterClose';
 import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
@@ -155,6 +156,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   // The open menu first: Back and Escape close it, not the quote under it.
   useSystemBack(!!menuAnchor, () => setMenuAnchor(null));
   // Editable until the client accepts or declines; a sent quote's edit is a new version of the client's page.
+  const travelCheck = useTravelCheck(quote.id);
   const canEdit = ['DRAFT', 'SENT', 'VIEWED', 'NEGOTIATING'].includes(quote.status);
   // 12-20 #144: why Edit is off, and the way to change it.
   // Not while the answer is still being written: the optimistic state is no answer yet.
@@ -482,6 +484,17 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                   </PillButton>
                 )}
               </section>
+            )}
+
+            {travelCheck && canEdit && (
+              <div className="flex items-center gap-3">
+                <p data-testid="quote-travel-changed" className="flex-1 min-w-0 bw-body-md font-bold text-foreground">{t('Travel fee: check it, the place changed')}</p>
+                {onEdit && (
+                  <PillButton size="sm" variant="outline" fullWidth={false} className="shrink-0" onClick={() => onEdit(quote)}>
+                    {t('Edit quote')}
+                  </PillButton>
+                )}
+              </div>
             )}
 
             {/* Online deposit (Stripe / PayPal): nothing while ONLINE_DEPOSITS_ENABLED is off */}

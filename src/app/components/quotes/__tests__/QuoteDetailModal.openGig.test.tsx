@@ -46,6 +46,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { QuoteDetailModal } from '../QuoteDetailModal';
+import { setTravelCheck } from '@/lib/quoteTravelCheck';
 
 const accepted = {
   id: '00000000-0000-4000-8000-000000000156', bandId: 'b1', quoteNumber: 'Q-2026-0009', status: 'ACCEPTED',
@@ -103,5 +104,20 @@ describe('QuoteDetailModal: More', () => {
       screen.getByRole('button', { name: 'More' }).click();
     });
     expect(screen.getByRole('menu')).toBeTruthy();
+  });
+});
+
+// Dec 25: the place changed and the travel fee was not checked: said again before the quote is sent from here.
+describe('QuoteDetailModal: travel fee to check', () => {
+  it('says it on a quote still to send, with Edit quote beside it; not on one accepted', () => {
+    setTravelCheck(accepted.id, true);
+    const onEdit = vi.fn();
+    const { rerender } = render(<QuoteDetailModal quote={{ ...accepted, status: 'DRAFT' }} onClose={() => {}} onEdit={onEdit} />);
+    expect(screen.getByTestId('quote-travel-changed').textContent).toBe('Travel fee: check it, the place changed');
+    fireEvent.click(screen.getByRole('button', { name: 'Edit quote' }));
+    expect(onEdit).toHaveBeenCalled();
+    rerender(<QuoteDetailModal quote={accepted} onClose={() => {}} onEdit={onEdit} />);
+    expect(screen.queryByTestId('quote-travel-changed')).toBeNull();
+    setTravelCheck(accepted.id, false);
   });
 });

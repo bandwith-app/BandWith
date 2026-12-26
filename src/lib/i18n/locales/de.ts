@@ -8878,6 +8878,9 @@ const dict: Dictionary = {
   "The chords on the words sound in {found}, the song is in {expected}.": "Die Akkorde im Text klingen nach {found}, der Song steht in {expected}.",
   "The chart is in {found}, the song is in {expected}.": "Das Chart steht in {found}, der Song in {expected}.",
   "Chart removed: {what}. Until you save, nothing is lost.": "Chart entfernt: {what}. Solange du nicht speicherst, geht nichts verloren.",
+  "Travel fee: check it, the place changed": "Fahrtkosten bitte prüfen: Der Ort hat sich geändert",
+  "The place changed: travel is worked out again": "Der Ort hat sich geändert: Die Anfahrt wurde neu berechnet",
+  "Keep {amount}": "{amount} behalten",
 };
 
 export default dict;
