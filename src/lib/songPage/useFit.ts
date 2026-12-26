@@ -14,10 +14,12 @@ const start = (key: string, again = 0, max: number = FIT.max, min: number = FIT.
 /** Lines on the page, in half lines: one more means that a line broke at this size. */
 const rows = (lines: HTMLElement[], size: number) => lines.reduce((n, l) => n + Math.round((2 * l.offsetHeight) / (size * 1.45)), 0);
 
+/** Under a closed summary: not on the page, though it has its place. */
+const FOLDED = 'details:not([open]) > :not(summary)';
 /** The letters of a line or of the page, wherever they are inside it: a box is as wide as the page. */
-const inkOf = (l: Element): DOMRect[] => {
+export const inkOf = (l: Element): DOMRect[] => {
   const w = document.createTreeWalker(l, 4 /* text */), out: DOMRect[] = [];
-  for (let n = w.nextNode(); n; n = w.nextNode()) if (n.textContent?.trim()) { const r = document.createRange(); r.selectNodeContents(n); out.push(...(r.getClientRects?.() ?? [])); }
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (n.textContent?.trim() && !n.parentElement?.closest(FOLDED)) { const r = document.createRange(); r.selectNodeContents(n); out.push(...(r.getClientRects?.() ?? [])); }
   return out;
 };
 /** Something at the page's end lies where the two buttons are. */

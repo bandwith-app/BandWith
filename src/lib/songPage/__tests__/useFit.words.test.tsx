@@ -1,7 +1,7 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
-import { useFit } from '../useFit';
+import { inkOf, useFit } from '../useFit';
 
 /** A page 600 px tall; each line wraps when its letters, at this size, are wider than 360 px. */
 const PAGE = 600;
@@ -129,6 +129,12 @@ describe('a song’s words, fitted to the page', () => {
     });
     afterEach(() => {
       delete (Range.prototype as { getClientRects?: unknown }).getClientRects;
+    });
+    it('what is folded away (the symbols of a chart) is not on the page', () => {
+      const { container } = render(<div data-size="20"><p data-chars="4">words</p><details><summary data-chars="6">more</summary><div><p data-chars="30">folded</p></div></details></div>);
+      expect(inkOf(container).map((r) => r.right)).toEqual([40, 60]);
+      container.querySelector('details')!.open = true;
+      expect(inkOf(container)).toHaveLength(3);
     });
     it('short lines beside them: the same size as without', () => {
       expect(size(render(<Song id="a" lines={Array(12).fill(10)} corner={corner} />).container)).toBe(33);

@@ -54,7 +54,7 @@ import { SongOptions, type OptionsPage, type SongOptionsProps } from './SongOpti
 import { PlayPointSheet } from './PlayPointSheet';
 import { CountCard, OutsideFrame, PlayError, SongTransport, usePlayButton, useSourceName } from './SongPlayParts';
 import { DeckFoot, NextCard, SetRow, SoonCard, SwipeName, TurnButtons, usePlaceInSet } from './SetlistParts';
-import { CORNER, ReadingButtons } from './ReadingButtons';
+import { CORNER, ReadingButtons, useWordsClear } from './ReadingButtons';
 import { DotLine, KeyTag, drawnKey } from './SetKey';
 import { useHeadRoom, useMenuRoom } from './useMenuRoom';
 import type { SetlistStart } from './useSetlistStart';
@@ -229,9 +229,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const fit = useFit(body, fitOn && fits, `${song.id}|${read.view}|${signs}|${bandOn}|${notesOn}|${guitar}|${p.written.semitones}|${song.updated_at ?? ''}|${wordsHere ? size : ''}|${wholeWindow}`, live || phase === 'paused' || pencil.on, over, wordsHere ? { from: size, max: WORDS_MAX } : undefined, over ? corner : undefined);
   const shownSize = fits && fit != null ? fit : size;
   // Whole on the page and clear of the two buttons: nothing to scroll, so no room under its end.
-  // (The first times the arrow is as wide as its words; the next song's card is as wide as the page;
-  // YouTube's or Spotify's player pushes the words down.)
-  const roomy = over && !(fits && fit != null && !under && !menus.words && !(set && !live) && !play.outside.src);
+  // (YouTube's or Spotify's player pushes the words down. The next song's card stands beside the buttons.)
+  const roomy = over && !(fits && fit != null && !under && !play.outside.src);
   /** Larger (or a chart smaller) than the size this person keeps: the page found it. */
   const fitted = fit != null && (chartHere || fit !== size);
   // An uploaded page has its own size and key.
@@ -567,6 +566,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const video = play.source === 'youtube' && !!play.outside.src;
   const frame = <OutsideFrame play={play} title={song.title} video={song.youtube_url} />;
   const reading = over && away && !counting && !pencil.on && !picking && !sheet && !p.filesOpen;
+  const wordsClear = useWordsClear(reading && menus.words, root, body, `${song.id}|${read.view}|${shownSize}|${roomy}`);
   const pressHere = (e: React.MouseEvent) => {
     quietly.current = live;
     // The keyboard and the screen reader keep the same button in the menu, and it stays.
@@ -670,7 +670,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
 
       {title}
       {/* Before the words, for who hears the page. */}
-      {reading && <ReadingButtons words={menus.words} onMenu={openMenus} play={playButton && { ...playButton, onPress: pressHere }} />}
+      {reading && <ReadingButtons words={menus.words && wordsClear} onMenu={openMenus} play={playButton && { ...playButton, onPress: pressHere }} />}
       {video && over && frame}
       {set && <SwipeName side="prev" set={set} />}
       {set && <SwipeName side="next" set={set} />}
@@ -746,7 +746,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
             </button>
           )}
           {/* Where the menu is always there (computer, two panes, a song with nothing to read) its row is enough. */}
-          {set && !live && over && !pencil.on && <NextCard set={set} onTurn={turn} inMenu={menus.shown} />}
+          {set && !live && over && !pencil.on && <NextCard set={set} onTurn={turn} inMenu={menus.shown} beside={!roomy} />}
         </div>
         <div ref={room} aria-hidden data-menu-room />
       </div>

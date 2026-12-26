@@ -471,6 +471,82 @@ describe('two buttons while reading (2.0, part D)', () => {
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Pause');
   });
 
+  it('in words only where they lie over no line; else the arrow alone, which still says it', () => {
+    localStorage.removeItem('bw-song-menus');
+    const rect = (left: number, top: number, width: number, height: number) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+    // A phone of 390: the buttons end at 374, the words of the arrow are 154 px wide.
+    let end = 200;
+    const tall = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) { return this.dataset.wayIn ? 48 : 0; });
+    const wide = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.dataset.wayIn === 'words' ? 154 : 48; });
+    const boxes = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) { return this.dataset.readingButtons !== undefined ? rect(16, 686, 358, 108) : rect(0, 0, 0, 0); });
+    // Every line of the song ends there, beside the arrow's words.
+    Range.prototype.getClientRects = () => [rect(16, 690, end - 16, 30)] as unknown as DOMRectList;
+    try {
+      show();
+      expect(arrow()!.textContent).toBe('Show the menu');
+      // Scrolled, a longer line comes under it.
+      end = 300;
+      fireEvent.scroll(page().querySelector('[data-song-body]')!);
+      wait(50);
+      expect(arrow()!.textContent).toBe('');
+      expect(arrow()!.getAttribute('aria-label')).toBe('Show the menu');
+      cleanup();
+      show();
+      expect(arrow()!.textContent).toBe('');
+      expect(play()).toBeTruthy();
+    } finally {
+      cleanup();
+      for (const m of [tall, wide, boxes]) m.mockRestore();
+      delete (Range.prototype as { getClientRects?: unknown }).getClientRects;
+    }
+  });
+
+  it('a setlist’s next song: beside the buttons on a page that is all in sight, above them at the end of a longer one', () => {
+    const songs = { id: 's', name: 'Rooftop set', index: 1, total: 3, prev: { id: 'p', title: 'Ferry Lights' }, next: { id: 'n', title: 'Paper Boats', key: 'D', bpm: 104 }, go: vi.fn() };
+    const card = () => page().querySelector<HTMLElement>('[data-next-card]')!;
+    const body = () => page().querySelector('[data-song-body]')!;
+    show({ setlist: songs as never });
+    expect(card()).not.toHaveAttribute('data-beside');
+    expect(body()).toHaveAttribute('data-clear');
+    cleanup();
+    const high = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(700);
+    try {
+      show({ setlist: songs as never });
+      expect(card()).toHaveAttribute('data-beside');
+      expect(card().className).toMatch(/\bmr-15\b/);
+      expect(card().textContent).toContain('Paper Boats');
+      expect(card().textContent).toContain('104 BPM');
+      // Nothing more to scroll than before.
+      expect(body()).not.toHaveAttribute('data-clear');
+    } finally {
+      cleanup();
+      high.mockRestore();
+    }
+  });
+
+  it('Spotify: Play and Pause drive its player; when it doesn’t answer, the menu says where to press', () => {
+    show({ song: { ...song, spotify_id: '4uLU6hMCjMI75M1A2tKUQC' } as Song });
+    press1();
+    const player = page().querySelector<HTMLIFrameElement>('iframe')!;
+    expect(player.src).toContain('open.spotify.com/embed');
+    const asked = vi.spyOn(player.contentWindow!, 'postMessage').mockImplementation(() => {});
+    const says = (isPaused: boolean) =>
+      act(() => {
+        window.dispatchEvent(new MessageEvent('message', { origin: 'https://open.spotify.com', source: player.contentWindow, data: { type: 'playback_update', payload: { isPaused, position: 1000, duration: 60000 } } }));
+      });
+    says(false);
+    expect(play()!.dataset.readPlay).toBe('playing');
+    press1();
+    expect(asked).toHaveBeenLastCalledWith({ command: 'pause' }, 'https://open.spotify.com');
+    says(true);
+    expect(away()).toBe(true);
+    press1();
+    expect(asked).toHaveBeenLastCalledWith({ command: 'resume' }, 'https://open.spotify.com');
+    wait(4100);
+    expect(away()).toBe(false);
+    expect(page().textContent).toContain('Press Play in the player.');
+  });
+
   it('YouTube: Play asks its player', () => {
     show({ song: { ...song, youtube_url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' } as Song });
     press1();
