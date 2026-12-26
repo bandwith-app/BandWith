@@ -110,7 +110,7 @@ export interface QuickAddInput {
   /** A song waiting to be sent (317), edited: its waiting copy takes these values. */
   waitingId?: string;
   /** The new editor's Add song (song_page_v2): the rest of what it can say at once, as the song's own columns. */
-  more?: Partial<Pick<Song, 'genre' | 'notes' | 'time_signature' | 'count_in_bars' | 'pickup_beats' | 'backing_track' | 'youtube_url' | 'spotify_id' | 'audio_url' | 'other_audio_url' | 'chart_url'>>;
+  more?: Partial<Pick<Song, 'genre' | 'notes' | 'time_signature' | 'count_in_bars' | 'pickup_beats' | 'backing_track' | 'youtube_url' | 'spotify_id' | 'audio_url' | 'other_audio_url' | 'chart_url' | 'band_marks'>>;
 }
 
 export interface QuickAddResult {

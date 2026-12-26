@@ -31,8 +31,8 @@ interface KeptNew {
   from: string;
 }
 
-/** A song that isn't one yet. A band learns a new song: Ready is said when it is. */
-const blankSong = (bandId: string): Song => ({ id: '', band_id: bandId, title: '', status: 'learning' }) as Song;
+/** A song that isn't one yet. A band learns a new song: Ready is said when it is. Marks: none, and known to be none (what is on its chart is written beside it). */
+const blankSong = (bandId: string): Song => ({ id: '', band_id: bandId, title: '', status: 'learning', band_marks: null }) as Song;
 
 /** Songs being saved right now: their draft is not offered to another opening. */
 const saving = new Set<string>();
@@ -173,6 +173,8 @@ export function useSongAdd({
             ...(draft.countInBars !== empty.countInBars ? { count_in_bars: draft.countInBars } : {}),
             ...(draft.pickupBeats ? { pickup_beats: draft.pickupBeats } : {}),
             ...(draft.backingTrack ? { backing_track: true } : {}),
+            // Signs, style names, colors and shapes: the band's, from the first save.
+            ...(cols.band_marks ? { band_marks: cols.band_marks } : {}),
             ...(cols.youtube_url ? { youtube_url: cols.youtube_url } : {}),
             ...(cols.spotify_id ? { spotify_id: cols.spotify_id } : {}),
             ...(link(draft.audio) ? { audio_url: link(draft.audio)! } : {}),

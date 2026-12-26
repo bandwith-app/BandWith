@@ -110,6 +110,37 @@ describe('Add song', () => {
     expect(net.rows[0]).toMatchObject({ artist: 'Nora Whitfield', bpm: 104, notes: 'Capo 2', youtube_url: 'https://youtu.be/abc123', time_signature: '3/4', count_in_bars: 2 });
   });
 
+  it('a sign on a word goes with it; on its chart it is written beside the chart too, for the day an older app writes the chart over', async () => {
+    const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+    const write = () => {
+      open();
+      type('Title', 'River Lamps');
+      fireEvent.click(screen.getByRole('tab', { name: 'Lyrics & chords' }));
+      const box = screen.getByRole('textbox', { name: 'Lyrics' }) as HTMLTextAreaElement;
+      act(() => box.focus());
+      fireEvent.change(box, { target: { value: '[Verse 1]\n[C]The river [F]keeps' } });
+      const i = box.value.indexOf('river') + 1;
+      act(() => box.setSelectionRange(i, i));
+      fireEvent(document, new Event('selectionchange'));
+      press('Chord');
+      press('Signs');
+      press('Stop');
+      press('Done');
+      act(() => box.blur());
+    };
+    write();
+    await save();
+    await waitFor(() => expect(net.rows).toHaveLength(1));
+    expect(net.rows[0].band_marks).toEqual({ signs: [expect.objectContaining({ w: 'river', t: 'Stop' })] });
+    cleanup();
+    write();
+    fireEvent.click(screen.getByRole('tab', { name: 'Chart' }));
+    press('From the chords on the words');
+    await save();
+    await waitFor(() => expect(net.rows).toHaveLength(2));
+    expect(net.rows[1].band_marks).toEqual({ bars: [expect.objectContaining({ s: 'verse 1', cue: 'Stop' })] });
+  });
+
   it('the band has it already: said, opened in one tap with nothing kept, never blocking', async () => {
     open();
     type('Title', 'paper  boats');
