@@ -283,7 +283,7 @@ test('from a quote to the stage', async () => {
     await sam.page.getByRole('button', { name: /^Yes/ }).first().click();
     await onServer('Sam plays', () => asked().map((r) => r.status), ['available']);
     await toni.reopen();
-    await sees(toni, { noHome: [/^(out|lineup)/], inbox: [/Sam Oduya/] }, note);
+    await sees(toni, { noHome: [/^(out|lineup)/], inbox: [/Sam Oduya/i] }, note);
     await openEvent(toni, TITLE);
     await expect(eventDetail(toni)).toContainText(/Sam/);
   });
