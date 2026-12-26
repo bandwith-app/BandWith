@@ -18,6 +18,9 @@
 
 import type { FlagKey } from './flags';
 
+/** What can keep a card back: a band flag, or My songs, which is the person's (its app flag). */
+export type CardFlag = FlagKey | 'my_songs';
+
 /** Places that can carry a "New" badge (each badge names one). */
 export type NewPlace = 'to-practise' | 'add-song' | 'tour';
 
@@ -88,8 +91,8 @@ export interface WhatsNewItem {
   more?: boolean;
   /** Shown only once this feature is on main (SHIPPED). */
   feature?: WhatsNewFeature;
-  /** …and only where this band flag is on (e.g. live_v2). */
-  flag?: FlagKey;
+  /** …and only where this flag is on (e.g. live_v2). */
+  flag?: CardFlag;
   /** Academy article behind "Learn more". */
   article?: string;
   /** The place that changed: it carries a "New" badge until opened. */
@@ -133,6 +136,13 @@ export const RELEASES: WhatsNewRelease[] = [
         title: 'A new look, and your next step first',
         body: 'The whole app is redrawn, with the next thing to do in plain sight. Home starts with what waits on you, then shows your next date.',
         article: 'home-screen',
+      },
+      {
+        id: 'my-songs',
+        title: 'My songs, a repertoire of your own',
+        body: 'Your own songs and setlists: only you see them, and they stay the same when you switch band. Bring songs from your bands, and propose yours when they’re ready.',
+        article: 'my-songs',
+        flag: 'my_songs',
       },
       {
         id: 'song-ready',
@@ -442,8 +452,8 @@ export function isExistingAccount(createdAt: string | null | undefined, release:
 /** What decides which cards an account sees. */
 export interface WhatsNewContext {
   hasBand: boolean;
-  /** Band flags that are on for this account's band (e.g. live_v2). */
-  flags?: Partial<Record<FlagKey, boolean>>;
+  /** Flags that are on for this account and its band (e.g. live_v2). */
+  flags?: Partial<Record<CardFlag, boolean>>;
   /** Defaults to SHIPPED; tests pass their own. */
   shipped?: Partial<Record<WhatsNewFeature, boolean>>;
 }
@@ -505,7 +515,7 @@ export function demoPreview(demo: boolean | undefined): Pick<WhatsNewContext, 's
   if (!demo || read(DEMO_ON_KEY) !== 'all') return null;
   return {
     shipped: Object.fromEntries(Object.keys(SHIPPED).map((k) => [k, true])) as Record<WhatsNewFeature, boolean>,
-    flags: { live_v2: true, digital_scores: true },
+    flags: { live_v2: true, digital_scores: true, my_songs: true },
   };
 }
 

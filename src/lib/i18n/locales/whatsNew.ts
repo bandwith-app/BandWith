@@ -9,6 +9,20 @@ import type { Dictionary } from '../index';
 type Locale = 'it' | 'es' | 'fr' | 'de' | 'pt';
 
 const rows: Record<string, Record<Locale, string>> = {
+  'My songs, a repertoire of your own': {
+    it: 'I miei brani, un repertorio tutto tuo',
+    es: 'Mis canciones, un repertorio solo tuyo',
+    fr: 'Mes morceaux, un répertoire rien qu’à toi',
+    de: 'Meine Songs, dein eigenes Repertoire',
+    pt: 'Minhas músicas, um repertório só seu',
+  },
+  'Your own songs and setlists: only you see them, and they stay the same when you switch band. Bring songs from your bands, and propose yours when they’re ready.': {
+    it: 'I tuoi brani e le tue scalette: li vedi solo tu, e restano gli stessi quando cambi band. Porta i brani dalle tue band, e proponi i tuoi quando sono pronti.',
+    es: 'Tus canciones y tus setlists: solo tú las ves, y siguen igual cuando cambias de banda. Trae canciones de tus bandas y propón las tuyas cuando estén listas.',
+    fr: 'Tes morceaux et tes setlists : tu es seul à les voir, et ils restent les mêmes quand tu changes de groupe. Apporte des morceaux de tes groupes, et propose les tiens quand ils sont prêts.',
+    de: 'Deine eigenen Songs und Setlists: Nur du siehst sie, und sie bleiben gleich, wenn du die Band wechselst. Hol Songs aus deinen Bands dazu, und schlag deine vor, wenn sie fertig sind.',
+    pt: 'Suas músicas e setlists: só você vê, e elas continuam iguais quando você troca de banda. Traga músicas das suas bandas e proponha as suas quando estiverem prontas.',
+  },
   'A new look, and your next step first': {
     it: 'Un nuovo aspetto, e prima il prossimo passo',
     es: 'Un nuevo aspecto, y primero tu siguiente paso',

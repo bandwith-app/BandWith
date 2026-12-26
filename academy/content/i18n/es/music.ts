@@ -313,11 +313,20 @@ const music: AreaText = {
         },
         {
           type: "list",
+          title: "Lo que sigue siendo tuyo",
+          items: [
+            "Las grabaciones y partituras de una banda no se copian: en **Mis canciones** suenan y se abren mientras estés en esa banda.",
+            "Si dejas una banda, las canciones que tomaste se quedan contigo, con su letra, sus acordes y sus notas. Solo se paran las grabaciones y partituras de la banda, y puedes añadir las tuyas.",
+            "**Mis canciones** es para todos, con todas las canciones que quieras. Los archivos que añades ahí cuentan en tu espacio, no en el de una banda.",
+          ],
+        },
+        {
+          type: "list",
           title: "Conviene saber",
           items: [
             "La búsqueda mira en las canciones de la banda y en las tuyas, y las muestra en dos grupos, así siempre sabes de quién es cada una.",
             "¿Tocas en varias bandas? Toca el nombre de la banda para elegir de quién ver las canciones, o **Todas mis bandas** para verlas todas juntas. El resto de la app sigue en la banda actual.",
-            "Una grabación o una partitura de la banda se abre desde la copia de la banda. Si dejas la banda, ya no está; tu letra, tus acordes y tus notas se quedan. Cuando tomas los cambios de la banda, sus señales vienen con su letra; cuando propones tu versión, tus señales se quedan en tu canción.",
+            "Cuando tomas los cambios de la banda, sus señales vienen con su letra; cuando propones tu versión, tus señales se quedan en tu canción.",
           ],
         },
         { type: "note", tone: "privacy", text: "Una banda nunca ve lo que hay en **Mis canciones**. Ve una canción solo cuando la propones o la añades." },

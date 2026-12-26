@@ -328,11 +328,20 @@ const music: AreaModule = {
         },
         {
           type: "list",
+          title: "What stays yours",
+          items: [
+            "A band's recordings and scores aren't copied: they play in **My songs** while you're in that band.",
+            "If you leave a band, the songs you took from it stay with you, with their words, chords and notes. Only the band's recordings and scores stop, and you can add your own.",
+            "**My songs** is for everyone, with as many songs as you want. The files you add there count in your own storage, not in a band's.",
+          ],
+        },
+        {
+          type: "list",
           title: "Good to know",
           items: [
             "The search looks in the band's songs and in yours, and shows them in two groups, so you always know whose song it is.",
             "In more than one band? Tap the band's name to pick whose songs to see, or **All my bands** for all of them together. The rest of the app stays on your current band.",
-            "A recording or a score that belongs to the band plays from the band's own copy. If you leave the band, it is no longer there; your words, chords and notes stay. When you take the band's changes, its signs come with its words; when you propose your version, your own signs stay in your song.",
+            "When you take the band's changes, its signs come with its words; when you propose your version, your own signs stay in your song.",
           ],
         },
         { type: "note", tone: "privacy", text: "A band never sees what is in **My songs**. It sees a song only when you propose it or add it." },

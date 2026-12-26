@@ -318,11 +318,20 @@ const music: AreaText = {
         },
         {
           type: "list",
+          title: "Ce qui reste à toi",
+          items: [
+            "Les enregistrements et partitions d’un groupe ne sont pas copiés : dans **Mes morceaux**, ils se lisent tant que tu es dans ce groupe.",
+            "Si tu quittes un groupe, les morceaux que tu as pris restent à toi, avec leurs paroles, leurs accords et leurs notes. Seuls les enregistrements et partitions du groupe s’arrêtent, et tu peux ajouter les tiens.",
+            "**Mes morceaux** est pour tout le monde, avec autant de morceaux que tu veux. Les fichiers que tu y ajoutes comptent dans ton espace, pas dans celui d’un groupe.",
+          ],
+        },
+        {
+          type: "list",
           title: "Bon à savoir",
           items: [
             "La recherche regarde dans les morceaux du groupe et dans les tiens, et les montre en deux groupes, pour que tu saches toujours à qui est un morceau.",
             "Tu joues dans plusieurs groupes ? Touche le nom du groupe pour choisir de qui voir les morceaux, ou **Tous mes groupes** pour tous ensemble. Le reste de l’app reste sur le groupe actuel.",
-            "Un enregistrement ou une partition du groupe s’ouvre depuis la copie du groupe. Si tu quittes le groupe, il n’est plus là ; tes paroles, tes accords et tes notes restent. Quand tu prends les modifications du groupe, ses indications arrivent avec ses paroles ; quand tu proposes ta version, tes indications restent dans ta chanson.",
+            "Quand tu prends les modifications du groupe, ses indications arrivent avec ses paroles ; quand tu proposes ta version, tes indications restent dans ta chanson.",
           ],
         },
         { type: "note", tone: "privacy", text: "Un groupe ne voit jamais ce qu’il y a dans **Mes morceaux**. Il voit un morceau seulement quand tu le proposes ou l’ajoutes." },

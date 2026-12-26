@@ -288,6 +288,7 @@ const basics: AreaModule = {
           title: "In this version",
           items: [
             "**A new look, and your next step first**: The whole app is redrawn, with the next thing to do in plain sight. Home starts with what waits on you, then shows your next date (see [[home-screen]]).",
+            "**My songs, a repertoire of your own**: Your own songs and setlists: only you see them, and they stay the same when you switch band. Bring songs from your bands, and propose yours when they’re ready (see [[my-songs]]).",
             "**Open a song and play**: The words, the chart or the score, at your size and in your key. Play counts you in and the page follows the song. What you write with My pencil, only you see (see [[read-a-song]]).",
             "**Write a song the way you play it**: For admins: signs such as Stop or Build, rhythms and short phrases over the bars, and colors on a bigger screen. A score can be PDF pages and photos, in the order you choose (see [[chord-editor]]).",
             "**One Play, and everybody follows**: In Live, the admin taps Play: every screen counts in and follows the song. A setlist can have its own key for a song, and Play setlist runs through it before the gig (see [[stage-mode]]).",

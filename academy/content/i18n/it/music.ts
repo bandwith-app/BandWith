@@ -318,11 +318,20 @@ const music: AreaText = {
         },
         {
           type: "list",
+          title: "Cosa resta tuo",
+          items: [
+            "Le registrazioni e gli spartiti di una band non vengono copiati: in **I miei brani** suonano e si aprono finché sei in quella band.",
+            "Se lasci una band, i brani che hai preso restano tuoi, con parole, accordi e note. Si fermano solo le registrazioni e gli spartiti della band, e puoi aggiungere i tuoi.",
+            "**I miei brani** è per tutti, con tutti i brani che vuoi. I file che aggiungi lì contano nel tuo spazio, non in quello di una band.",
+          ],
+        },
+        {
+          type: "list",
           title: "Buono a sapersi",
           items: [
             "La ricerca guarda nei brani della band e nei tuoi, e li mostra in due gruppi, così sai sempre di chi è un brano.",
             "Suoni in più band? Tocca il nome della band per scegliere di chi vedere i brani, o **Tutte le mie band** per vederli tutti insieme. Il resto dell’app resta sulla band attuale.",
-            "Una registrazione o uno spartito della band si apre dalla copia della band. Se lasci la band, non c’è più; parole, accordi e note tue restano. Quando prendi le modifiche della band, i suoi segni arrivano con le sue parole; quando proponi la tua versione, i tuoi segni restano nella tua canzone.",
+            "Quando prendi le modifiche della band, i suoi segni arrivano con le sue parole; quando proponi la tua versione, i tuoi segni restano nella tua canzone.",
           ],
         },
         { type: "note", tone: "privacy", text: "Una band non vede mai cosa c’è in **I miei brani**. Vede un brano solo quando lo proponi o lo aggiungi." },

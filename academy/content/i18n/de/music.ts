@@ -318,11 +318,20 @@ const music: AreaText = {
         },
         {
           type: "list",
+          title: "Was dir bleibt",
+          items: [
+            "Aufnahmen und Noten einer Band werden nicht kopiert: Unter **Meine Songs** laufen und öffnen sie sich, solange du in dieser Band bist.",
+            "Verlässt du eine Band, bleiben dir die übernommenen Songs mit Text, Akkorden und Notizen. Nur die Aufnahmen und Noten der Band fallen weg, und du kannst eigene hinzufügen.",
+            "**Meine Songs** ist für alle da, mit so vielen Songs, wie du willst. Dateien, die du dort hinzufügst, zählen zu deinem Speicher, nicht zu dem einer Band.",
+          ],
+        },
+        {
+          type: "list",
           title: "Gut zu wissen",
           items: [
             "Die Suche schaut in den Songs der Band und in deinen und zeigt sie in zwei Gruppen, damit du immer weißt, wem ein Song gehört.",
             "In mehreren Bands? Tippe auf den Bandnamen, um zu wählen, wessen Songs du siehst, oder auf **Alle meine Bands** für alle zusammen. Der Rest der App bleibt bei der aktuellen Band.",
-            "Eine Aufnahme oder Noten der Band öffnen sich aus der Kopie der Band. Verlässt du die Band, sind sie nicht mehr da; dein Text, deine Akkorde und deine Notizen bleiben. Übernimmst du die Änderungen der Band, kommen ihre Zeichen mit ihrem Text; schlägst du deine Version vor, bleiben deine Zeichen in deinem Song.",
+            "Übernimmst du die Änderungen der Band, kommen ihre Zeichen mit ihrem Text; schlägst du deine Version vor, bleiben deine Zeichen in deinem Song.",
           ],
         },
         { type: "note", tone: "privacy", text: "Eine Band sieht nie, was in **Meine Songs** steht. Sie sieht einen Song erst, wenn du ihn vorschlägst oder hinzufügst." },
