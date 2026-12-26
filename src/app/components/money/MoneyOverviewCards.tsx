@@ -12,6 +12,7 @@ import { moneyWithCents } from '@/lib/gigExpenses';
 import { invoiceNumber } from '@/lib/invoice';
 import { getLocale } from '@/lib/i18n';
 import type { MoneyOverview, MusicianYear, OtherCurrencyTotals, OverviewGigLine, OwingClient, OverviewTotals } from '@/lib/moneyOverview';
+import { DotAmount } from '@/app/components/strong/DotAmount';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 import { askWord, canAsk, useAskClient } from './useAskClient';
 
@@ -44,15 +45,25 @@ const shortDay = (ymd: string): string => {
   return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
 };
 
-/** A section of the money page: what it is, small, and its total, big (2.0). */
+const FirstAmount: React.FC<{ total: string }> = ({ total }) => {
+  const [first, ...others] = total.split(' · ');
+  return (
+    <div className="pt-1 flex flex-col gap-2 min-w-0">
+      <DotAmount text={first} size={52} className="bw-display-xl tabular-nums [overflow-wrap:anywhere]" />
+      {others.length > 0 && <span className="bw-h2 tabular-nums [overflow-wrap:anywhere]">{others.join(' · ')}</span>}
+    </div>
+  );
+};
+
 /**
  * A part of Money: its name small, its total big. One total is the first thing on the page (what
- * clients owe, or what is owed to musicians when no client owes), the next one is second, the rest is calm.
+ * clients owe, or what is owed to musicians when no client owes) and is in dots, the next one is second,
+ * the rest is calm. In more than one currency the first one is in dots, the others are words under it.
  */
 export const MoneyHead: React.FC<{ title: string; total?: string | null; rank?: 1 | 2 | 3 }> = ({ title, total, rank = 1 }) => (
   <div className="flex flex-col gap-1 min-w-0" data-testid="money-head">
     <h2 className="bw-label-md">{title}</h2>
-    {total && <span className={cn('tabular-nums [overflow-wrap:anywhere]', rank === 1 ? (total.length > 9 ? 'bw-h1' : 'bw-display-xl') : rank === 2 ? 'bw-h2' : ROW_TITLE)}>{total}</span>}
+    {total && (rank === 1 ? <FirstAmount total={total} /> : <span className={cn('tabular-nums [overflow-wrap:anywhere]', rank === 2 ? 'bw-h2' : ROW_TITLE)}>{total}</span>)}
   </div>
 );
 

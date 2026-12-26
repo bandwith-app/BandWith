@@ -35,7 +35,9 @@ async function litInView(app: App, words: string | RegExp, name: string) {
     .toBe(true);
   const seen = await lit(app).evaluate((el) => {
     const r = el.getBoundingClientRect();
-    const tall = r.height > window.innerHeight * 0.55;
+    // The room it scrolls in, as lib/spotlight measures it: half the screen in the Duo's Laptop pose.
+    const room = document.documentElement.dataset.bwPosture === 'tabletop' ? window.innerHeight / 2 : window.innerHeight;
+    const tall = r.height > room * 0.55;
     const at = (y: number) => {
       const hit = document.elementFromPoint(r.left + r.width / 2, y);
       return !!hit && (el.contains(hit) || hit.contains(el));

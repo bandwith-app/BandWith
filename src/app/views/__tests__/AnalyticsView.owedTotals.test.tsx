@@ -248,6 +248,8 @@ describe('review L3 and L7: the musicians card', () => {
     const card = await screen.findByTestId('money-owing');
     const head = within(card).getByTestId('money-head');
     expect(within(head).getByRole('heading', { name: 'Clients owe you' })).toBeTruthy();
+    // The first currency in dots, the next in words under it: both told.
+    expect(within(head).getByRole('img').getAttribute('aria-label')).toMatch(/^\$/);
     expect(head.textContent).toContain('€1,500');
     expect(head.innerHTML).not.toContain('truncate');
   });

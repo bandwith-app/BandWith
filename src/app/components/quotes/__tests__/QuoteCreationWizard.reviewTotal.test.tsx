@@ -3,7 +3,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent, act, waitFor, within } from '@testing-library/react';
 
 // Part U · U1.8: the Review step shows the quote total once (the breakdown
-// ends on it; the black "Total estimate" bar steps aside there).
+// ends on it; the "Total estimate" bar steps aside there).
 // Made-up client (New York).
 
 vi.mock('@/lib/haptics', () => ({
@@ -55,6 +55,10 @@ describe('quote: the total is always in sight', () => {
     render(<QuoteCreationWizard initialData={quote as never} onClose={vi.fn()} onCreate={vi.fn()} holdsDate={false} />);
     await screen.findByText('Total estimate', undefined, { timeout: 10_000 });
     expect(screen.queryByTestId('quote-breakdown')).toBeNull();
+    // On the page's own ground: black is for music.
+    const foot = screen.getByTestId('quote-estimate');
+    expect(foot.closest('.dark, .bg-sheet, .bg-surface-inverse')).toBeNull();
+    expect(foot.querySelectorAll('circle[fill="var(--dot-off)"]')).toHaveLength(0);
     fireEvent.click(within(screen.getByTestId('quote-price')).getAllByRole('button')[0]);
     const total = (await screen.findByTestId('quote-breakdown')).lastElementChild!.lastElementChild!.textContent!;
     expect(total).toMatch(/^[$€][\d,.]+$/);
