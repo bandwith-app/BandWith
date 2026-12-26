@@ -170,7 +170,7 @@ export const NextUpCard: React.FC<{
       data-date={event.date || undefined}
     >
       <div className="flex items-start gap-3">
-        <div className={cn('flex-1 min-w-0 flex flex-col', strong ? 'gap-4' : 'gap-3')} data-day-head={day ? '' : undefined}>
+        <div className={cn('flex-1 min-w-0 flex flex-col', strong ? 'gap-3.5' : 'gap-3')} data-day-head={day ? '' : undefined}>
           {strong ? (
             // Facts, not buttons: words on one line.
             <Facts className="bw-label-sm">
