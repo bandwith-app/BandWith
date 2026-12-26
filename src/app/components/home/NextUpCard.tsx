@@ -8,6 +8,7 @@ import { useT, dateName } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
 import { money } from '@/lib/currency';
 import { openMaps } from '@/app/components/ui/MapsLink';
+import { coverOf, type CoveredBy } from '@/lib/covers';
 import { useGigReadiness } from '@/app/hooks/useGigReadiness';
 import { leftOutCount, lineupPlaces } from '@/lib/readiness';
 import { lineupNo, readinessItemLabel } from '@/app/components/event/ReadinessSection';
@@ -78,7 +79,7 @@ export const NextUpCard: React.FC<{
   kind?: NextUpKind;
   isAdmin: boolean;
   isToday: boolean;
-  lineup?: { name: string; userId?: string; status?: string }[];
+  lineup?: { name: string; userId?: string; status?: string; coveredBy?: CoveredBy | null }[];
   /** Member: their own fee for this event. */
   myFee?: number;
   /** The gig's own; none: the band's. */
@@ -121,7 +122,8 @@ export const NextUpCard: React.FC<{
       ? [event.venue_name, event.venue_city].filter(Boolean).join(' · ')
     : [place, loadIn ? t('Load-in {time}', { time: loadIn }) : '', soundcheck ? t('Soundcheck {time}', { time: soundcheck }) : ''].filter(Boolean).join(' · ');
   const mapQuery = [event.venue_address, event.venue_name, event.venue_city].filter(Boolean).join(', ');
-  const going = (lineup ?? []).filter((m) => m.status !== 'declined');
+  // A sub's face is in the place of who can't.
+  const going = (lineup ?? []).flatMap((m) => { const sub = coverOf(m); return sub ? [{ ...m, name: sub.name }] : m.status !== 'declined' ? [m] : []; });
   // The same count as the readiness line: a place left empty by a "no" is in it.
   const places = readiness?.items.find((i) => i.key === 'lineup')?.count ?? lineupPlaces(lineup ?? []);
   const statusLabel = (event.status || '').toLowerCase() === 'confirmed' ? t('Confirmed') : null;
