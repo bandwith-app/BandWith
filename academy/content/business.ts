@@ -1051,7 +1051,7 @@ const business: AreaModule = {
             'Save or send the PDF the usual way.',
           ],
         },
-        { type: 'p', text: 'The statement lists the payouts the band recorded in BandWith. It is not a tax form.' },
+        { type: 'p', text: 'Received adds up only what the musician confirmed. If an admin closed a payout without that, a line apart says so, such as $350 closed by the admin: here, in the statement and in the year’s totals. The statement lists the payouts the band recorded in BandWith. It is not a tax form.' },
         {
           type: 'roles',
           rows: [

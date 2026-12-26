@@ -1038,7 +1038,7 @@ const business: AreaText = {
             "Guarda o envía el PDF como siempre.",
           ],
         },
-        { type: "p", text: "El extracto recoge los pagos que la banda registró en BandWith. No es un documento fiscal." },
+        { type: "p", text: "Recibido suma solo lo que el músico confirmó. Si un admin cerró un pago sin esa confirmación, lo dice una línea aparte, por ejemplo 350 $ cerrados por el admin: aquí, en el extracto y en los totales del año. El extracto recoge los pagos que la banda registró en BandWith. No es un documento fiscal." },
         {
           type: "roles",
           rows: [

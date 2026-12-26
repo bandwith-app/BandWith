@@ -1043,7 +1043,7 @@ const business: AreaText = {
             "Enregistre ou envoie le PDF comme d’habitude.",
           ],
         },
-        { type: "p", text: "Le relevé liste les paiements que le groupe a enregistrés dans BandWith. Ce n’est pas un document fiscal." },
+        { type: "p", text: "Reçu ne compte que ce que le musicien a confirmé. Si un admin a clôturé un paiement sans cette confirmation, une ligne à part le dit, par exemple 350 $ clôturés par l’admin : ici, dans le relevé et dans les totaux de l’année. Le relevé liste les paiements que le groupe a enregistrés dans BandWith. Ce n’est pas un document fiscal." },
         {
           type: "roles",
           rows: [

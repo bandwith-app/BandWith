@@ -1042,7 +1042,7 @@ const business: AreaText = {
             "Sichere oder verschicke das PDF wie gewohnt.",
           ],
         },
-        { type: "p", text: "Die Abrechnung listet die Auszahlungen, die die Band in BandWith festgehalten hat. Sie ist kein Steuerdokument." },
+        { type: "p", text: "Erhalten zählt nur, was der Musiker bestätigt hat. Hat ein Admin eine Auszahlung ohne Bestätigung abgeschlossen, sagt das eine eigene Zeile, zum Beispiel 350 $ vom Admin abgeschlossen: hier, in der Abrechnung und in den Summen des Jahres. Die Abrechnung listet die Auszahlungen, die die Band in BandWith festgehalten hat. Sie ist kein Steuerdokument." },
         {
           type: "roles",
           rows: [
