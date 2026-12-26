@@ -19,8 +19,8 @@ export const PlayPointSheet: React.FC<{ open: boolean; onClose: () => void; play
     onClose();
   };
   return (
-    <BwSheet open={open && !!ctx} onClose={onClose} overline={title} title={t('Play from a point')} zIndex={110}>
-      <div data-play-points className="dark text-foreground flex flex-col gap-5 pb-2">
+    <BwSheet open={open && !!ctx} onClose={onClose} overline={title} title={t('Play from a point')} tone="light" zIndex={110}>
+      <div data-play-points className="flex flex-col gap-5 pb-2">
         {open &&
           ctx?.timeline.sections.map((sec, k) => {
             const name = sec.label ? sectionLabel(cleanLabel(sec.label) ?? sec.label, t) : t('Bar {n}', { n: sec.start + 1 });

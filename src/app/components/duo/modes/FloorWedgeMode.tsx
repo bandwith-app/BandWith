@@ -16,6 +16,7 @@ import { normalizeLyrics, resolveView } from '@/lib/songFormat';
 import { keyLabel, type SongChart } from '@/lib/ireal';
 import type { BandMarks } from '@/lib/songPage/bandMarks';
 import type { WithScore } from '@/lib/score/stage';
+import { useBeOnStage } from '@/lib/onStage';
 import { useT } from '@/lib/i18n';
 import { KeyTag } from '@/app/components/songs/reading/SetKey';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
@@ -189,6 +190,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
   onShowSummary,
   notes: notesProp,
 }) => {
+  useBeOnStage();
   const t = useT();
   const exitLabel = exitLabelProp ?? t('Exit Live');
   // Stage mode full screen hides the rail, which holds Exit and Full screen:

@@ -41,8 +41,8 @@ export interface AnalyzeAudioSheetProps {
   onApply: (chart: SongChart) => void;
 }
 
-/** A Selector on this dark sheet: the sheet's inverse when chosen, an outline otherwise (as in the song picker). */
-const onSheet = (active: boolean) => (active ? 'bg-sheet-foreground text-sheet' : 'border-sheet-foreground/85 text-sheet-foreground');
+/** A Selector here: inverse when chosen, an outline otherwise (as in the song picker). */
+const onSheet = (active: boolean) => (active ? 'bg-foreground text-background' : 'border-foreground/85 text-foreground');
 
 export const AnalyzeAudioSheet: React.FC<AnalyzeAudioSheetProps> = ({ open, onClose, title, bpm: songBpm, timeSignature, hasChart, onApply }) => {
   const t = useT();
@@ -176,7 +176,7 @@ export const AnalyzeAudioSheet: React.FC<AnalyzeAudioSheetProps> = ({ open, onCl
     ) : undefined;
 
   return (
-    <BwSheet open={open} onClose={onClose} overline={title} title={t('Chords from a recording')} footer={footer} zIndex={140}>
+    <BwSheet open={open} onClose={onClose} overline={title} title={t('Chords from a recording')} footer={footer} tone="light" zIndex={140}>
       <div className="flex flex-col gap-4" data-testid="analyze-audio">
         {error && <FormError>{error}</FormError>}
 
@@ -199,12 +199,12 @@ export const AnalyzeAudioSheet: React.FC<AnalyzeAudioSheetProps> = ({ open, onCl
 
         {(step === 'beat' || step === 'analyzing') && audio && (
           <>
-            <BpmField value={bpm} onChange={setBpm} tone="sheet" />
+            <BpmField value={bpm} onChange={setBpm} />
             <div className="flex flex-col gap-2">
-              <span className="bw-label-sm text-sheet-foreground/70">{t('Tap the first downbeat')}</span>
+              <span className="bw-label-sm text-muted-foreground">{t('Tap the first downbeat')}</span>
               <button
                 type="button"
-                className="relative h-24 w-full rounded-[16px] bg-sheet-foreground/10 overflow-hidden flex items-center gap-px px-1"
+                className="relative h-24 w-full rounded-[16px] bg-foreground/10 overflow-hidden flex items-center gap-px px-1"
                 aria-label={t('First downbeat at {s} s. Tap the waveform to move it.', { s: (downbeatMs / 1000).toFixed(2) })}
                 onClick={(e) => {
                   const r = e.currentTarget.getBoundingClientRect();
@@ -213,12 +213,12 @@ export const AnalyzeAudioSheet: React.FC<AnalyzeAudioSheetProps> = ({ open, onCl
                 data-waveform
               >
                 {peaks.map((p, i) => (
-                  <span key={i} className="flex-1 rounded-full bg-sheet-foreground/50" style={{ height: `${Math.max(4, p * 100)}%` }} aria-hidden />
+                  <span key={i} className="flex-1 rounded-full bg-foreground/50" style={{ height: `${Math.max(4, p * 100)}%` }} aria-hidden />
                 ))}
                 {grid?.edgesMs
                   .filter((_, i) => i % 4 === 0)
                   .map((ms) => (
-                    <span key={ms} className="absolute top-0 bottom-0 w-px bg-sheet-foreground/40" style={{ left: `${(ms / audio.durationMs) * 100}%` }} aria-hidden />
+                    <span key={ms} className="absolute top-0 bottom-0 w-px bg-foreground/40" style={{ left: `${(ms / audio.durationMs) * 100}%` }} aria-hidden />
                   ))}
                 <span className="absolute top-0 bottom-0 w-[3px] bg-accent" style={{ left: `${(downbeatMs / audio.durationMs) * 100}%` }} aria-hidden data-downbeat />
               </button>
@@ -237,7 +237,7 @@ export const AnalyzeAudioSheet: React.FC<AnalyzeAudioSheetProps> = ({ open, onCl
               </div>
             </div>
             {grid && (
-              <p className="bw-body-sm text-sheet-foreground/70" role="status">
+              <p className="bw-body-sm text-muted-foreground" role="status">
                 {grid.edgesMs.length
                   ? t('{bars} bars of 4/4. Left out: {before} s before, {after} s after.', {
                       bars: (grid.edgesMs.length - 1) / 4,
@@ -258,14 +258,14 @@ export const AnalyzeAudioSheet: React.FC<AnalyzeAudioSheetProps> = ({ open, onCl
                 {t('This replaces the chord chart in the sheet. Undo in the sheet puts the old one back.')}
               </p>
             ) : (
-              <p className="bw-body-sm text-sheet-foreground/70">
+              <p className="bw-body-sm text-muted-foreground">
                 {t('A question mark is a beat the sound didn’t make clear, a dash a quiet one: choose a chord, or No chord, for each.')}
               </p>
             )}
             <div className="flex flex-col gap-2" role="grid" aria-label={t('Chords, one a beat')}>
               {Array.from({ length: cells.length / 4 }, (_, b) => (
                 <div key={b} role="row" className="grid grid-cols-[2rem_repeat(4,1fr)] gap-1 items-center">
-                  <span className="bw-label-sm text-sheet-foreground/60">{b + 1}</span>
+                  <span className="bw-label-sm text-muted-foreground">{b + 1}</span>
                   {cells.slice(b * 4, b * 4 + 4).map((c, k) => {
                     const i = b * 4 + k;
                     const label = c.token ? (c.token === NO_CHORD ? t('No chord') : chordLabel(c.token)) : c.state === 'quiet' ? '–' : '?';
@@ -279,8 +279,8 @@ export const AnalyzeAudioSheet: React.FC<AnalyzeAudioSheetProps> = ({ open, onCl
                         onClick={() => setSelected(i)}
                         className={cn(
                           'h-11 rounded-[12px] border bw-label-md normal-case',
-                          c.token ? 'border-sheet-foreground/30' : 'border-accent border-dashed',
-                          selected === i && 'bg-sheet-foreground text-sheet',
+                          c.token ? 'border-foreground/30' : 'border-accent border-dashed',
+                          selected === i && 'bg-foreground text-background',
                         )}
                         data-cell={c.token ? 'set' : c.state}
                       >

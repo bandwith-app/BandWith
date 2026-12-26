@@ -2,6 +2,8 @@ import React from 'react';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw';
 import { BookOpen, CheckCircle2, Send, StickyNote } from '@/app/components/icons';
+import { cn } from '@/app/components/ui/utils';
+import { useSheetTone } from '@/lib/onStage';
 import { useT } from '@/lib/i18n';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { userMessage } from '@/lib/userError';
@@ -139,6 +141,7 @@ const OldDraftCard: React.FC<{ onUse: () => void; onDelete: () => void; message?
 
 export const SuggestSongChangeSheet: React.FC = () => {
   const t = useT();
+  const tone = useSheetTone();
   const song = useSuggestChangeTarget();
   const userId = useOptionalAuth()?.user?.id ?? 'me';
   const dKey = song ? draftKey(userId, song.id) : null;
@@ -339,6 +342,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
       overline={t('Suggest to the band')}
       title={song?.title || ''}
       closeLabel={t('Close')}
+      tone={tone}
       zIndex={160}
       portal
       footer={
@@ -354,7 +358,7 @@ export const SuggestSongChangeSheet: React.FC = () => {
         )
       }
     >
-      <div className="dark flex flex-col gap-4">
+      <div className={cn(tone === 'dark' && 'dark', 'flex flex-col gap-4')}>
         <p className="bw-body-sm text-muted-foreground">
           {t('The band’s song stays the same for everyone until the admin accepts your suggestion.')}
         </p>

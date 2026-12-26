@@ -845,8 +845,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       <SongOptions {...p.options} pencil={canPencil ? { count: pencil.marks.length, onlyHere: pencil.onlyHere, onTake: takePencil } : null} more={[...(points ? [points] : []), ...signsHelp, ...p.options.more]} title={song.title} page={sheet === 'options' || sheet === 'notes' || sheet === 'more' ? sheet : null} go={setSheet} />
       <AcademySheet target={help} onClose={() => setHelp(undefined)} />
       <PlayPointSheet open={sheet === 'points'} onClose={() => setSheet(null)} play={play} title={song.title} byBars={read.tab !== 'lyrics'} />
-      <BwSheet open={p.filesOpen} onClose={p.onFilesClose} title={t('Files')} overline={song.title} zIndex={110}>
-        <div className="dark text-foreground flex flex-col gap-3 pb-2">{p.files}</div>
+      <BwSheet open={p.filesOpen} onClose={p.onFilesClose} title={t('Files')} overline={song.title} tone="light" zIndex={110}>
+        <div className="flex flex-col gap-3 pb-2">{p.files}</div>
       </BwSheet>
     </div>
   );

@@ -32,11 +32,11 @@ const useStatusName = () => {
   return (s: SongStatus) => (s === 'ready' ? t('Ready') : s === 'learning' ? t('Learning') : t('Suggested'));
 };
 
-const STATUS = 'min-h-9 px-3 rounded-full border-[1.5px] text-sheet-foreground bw-label-sm normal-case flex items-center gap-1.5';
+const STATUS = 'min-h-9 px-3 rounded-full border-[1.5px] text-foreground bw-label-sm normal-case flex items-center gap-1.5';
 
 /** One of the two notes: who sees it is its title. */
 const NoteGroup: React.FC<{ icon: React.ReactNode; who: string; what: string; text: string | null; add: string; edit: string; onOpen?: () => void; id: string }> = ({ icon, who, what, text, add, edit, onOpen, id }) => (
-  <section data-notes={id} aria-label={who} className="flex flex-col gap-3 rounded-[20px] bg-sheet-foreground/[0.08] p-4">
+  <section data-notes={id} aria-label={who} className="flex flex-col gap-3 rounded-[20px] bg-card p-4">
     <h3 className="flex items-center gap-2 bw-body-lg font-medium">
       <span className="shrink-0 [&_svg]:w-5 [&_svg]:h-5" aria-hidden>
         {icon}
@@ -77,14 +77,14 @@ export const SongOptions: React.FC<SongOptionsProps & { page: OptionsPage | null
   ];
   return (
     <>
-      <OptionsSheet open={page === 'options'} onClose={() => go(null)} overline={overline} title={title} actions={rows} zIndex={110}>
+      <OptionsSheet open={page === 'options'} onClose={() => go(null)} overline={overline} title={title} actions={rows} tone="light" zIndex={110}>
         <div className="flex flex-col gap-3 pb-4">
           {/* Facts are words on one line; only the status, where it can be changed, is a button. */}
-          <ul className="flex flex-wrap items-center gap-y-2 bw-label-sm normal-case text-sheet-foreground" aria-label={t('Song details')}>
+          <ul className="flex flex-wrap items-center gap-y-2 bw-label-sm normal-case text-foreground" aria-label={t('Song details')}>
             {facts.map((c, i) => (
               <li key={c}>
                 <span>{c}</span>
-                {(i < facts.length - 1 || !status.set) && <span aria-hidden className="px-2 text-sheet-foreground/60">·</span>}
+                {(i < facts.length - 1 || !status.set) && <span aria-hidden className="px-2 text-muted-foreground">·</span>}
               </li>
             ))}
             <li className={cn('flex', status.set && facts.length > 0 && 'ml-3')}>
@@ -96,7 +96,7 @@ export const SongOptions: React.FC<SongOptionsProps & { page: OptionsPage | null
                   aria-expanded={changing}
                   aria-controls={pick}
                   onClick={() => setChanging((x) => !x)}
-                  className={cn(STATUS, "relative border-sheet-foreground/60 after:absolute after:-inset-y-1 after:inset-x-0 after:content-['']")}
+                  className={cn(STATUS, "relative border-foreground/60 after:absolute after:-inset-y-1 after:inset-x-0 after:content-['']")}
                 >
                   {nameOf(status.now)}
                   <span className="opacity-70">{t('Change', { context: 'status' })}</span>
@@ -107,7 +107,7 @@ export const SongOptions: React.FC<SongOptionsProps & { page: OptionsPage | null
               )}
             </li>
           </ul>
-          <div id={pick} hidden={!changing} className="dark text-foreground">
+          <div id={pick} hidden={!changing}>
             {changing && status.set && (
               <SegmentedTabs
                 label={t('Status')}
@@ -118,12 +118,12 @@ export const SongOptions: React.FC<SongOptionsProps & { page: OptionsPage | null
                 tabs={(['learning', 'ready'] as const).map((value) => ({ value, label: nameOf(value) }))}
               />
             )}
-            {changing && status.now === 'suggested' && <p className="pt-2 bw-body-sm text-sheet-foreground/70">{t('Pick one to approve it for the band.')}</p>}
+            {changing && status.now === 'suggested' && <p className="pt-2 bw-body-sm text-muted-foreground">{t('Pick one to approve it for the band.')}</p>}
           </div>
         </div>
       </OptionsSheet>
-      <BwSheet open={page === 'notes'} onClose={() => go(null)} overline={title} title={t('Notes')} zIndex={110}>
-        <div className="dark text-foreground flex flex-col gap-3 pb-2">
+      <BwSheet open={page === 'notes'} onClose={() => go(null)} overline={title} title={t('Notes')} tone="light" zIndex={110}>
+        <div className="flex flex-col gap-3 pb-2">
           <NoteGroup
             id="band"
             icon={<StickyNote />}
@@ -155,7 +155,7 @@ export const SongOptions: React.FC<SongOptionsProps & { page: OptionsPage | null
           />
         </div>
       </BwSheet>
-      <OptionsSheet open={page === 'more'} onClose={() => go(null)} overline={title} title={t('More', { context: 'song' })} actions={more} zIndex={110} />
+      <OptionsSheet open={page === 'more'} onClose={() => go(null)} overline={title} title={t('More', { context: 'song' })} actions={more} tone="light" zIndex={110} />
     </>
   );
 };
