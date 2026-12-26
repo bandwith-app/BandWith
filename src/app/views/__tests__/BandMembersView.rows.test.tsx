@@ -58,7 +58,7 @@ describe('member rows', () => {
 it('one member: Message is the page’s main action, lime on every device', async () => {
   document.documentElement.setAttribute('data-bw-two-pane', '');
   vi.stubGlobal('innerWidth', 1280);
-  render(<MemberDetail member={rows[1] as never} bandId="b1" bandName="Velvet Static" viewerId="me" viewerIsAdmin initials="SL" onClose={() => {}} onMessage={() => {}} />);
+  render(<MemberDetail member={rows[1] as never} bandId="b1" bandName="Velvet Static" viewerId="me" viewerIsAdmin canBeAdmin initials="SL" onClose={() => {}} onMessage={() => {}} />);
   expect((await screen.findByRole('button', { name: 'Message' })).className).toMatch(/bg-(accent|lime|primary)/);
   document.documentElement.removeAttribute('data-bw-two-pane');
   vi.unstubAllGlobals();

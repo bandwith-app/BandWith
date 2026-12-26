@@ -36,12 +36,14 @@ export interface HubRowProps {
   trailing?: React.ReactNode;
   /** Faces: whole beside the words, or not at all where the column is narrow (tablet 1024). */
   faces?: React.ReactNode;
+  /** Instead of the arrow at the end: a spinner while the tap is being done. */
+  arrow?: React.ReactNode;
   ariaLabel?: string;
   testId?: string;
   onClick?: () => void;
 }
 
-export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, attention, trailing, faces, ariaLabel, testId, onClick }) => {
+export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, attention, trailing, faces, arrow, ariaLabel, testId, onClick }) => {
   const inside = (
     <>
       {leading ?? (
@@ -65,7 +67,7 @@ export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, atte
         </span>
       )}
       {trailing}
-      {onClick && <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />}
+      {onClick && (arrow ?? <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />)}
     </>
   );
   const box = 'w-full min-w-0 min-h-[72px] flex items-center gap-3 px-4 py-3 text-left text-foreground';

@@ -1,10 +1,12 @@
 /* The band pages wait and take a finger as the best ones do (Dec 26: no section weaker than another). */
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const APP = join(__dirname, '../..');
-const read = (p: string) => readFileSync(join(APP, p), 'utf8');
+const FILES = import.meta.glob<string>(['../*.tsx', '../../components/{band,deputy,residency,rehearsal,event/rider}/*.tsx'], { query: '?raw', import: 'default', eager: true });
+const read = (p: string) => {
+  const src = FILES[p.startsWith('views/') ? `../${p.slice(6)}` : `../../${p}`];
+  if (!src) throw new Error(`no such file: ${p}`);
+  return src;
+};
 
 describe('a page that is loading shows its rows, not a spinner', () => {
   it.each([
@@ -28,7 +30,9 @@ describe('a page that is loading shows its rows, not a spinner', () => {
 
 describe('rider and stage: a finger finds every button', () => {
   const dir = 'components/event/rider';
-  it.each(readdirSync(join(APP, dir)).filter((f) => f.endsWith('.tsx')))('%s', (file) => {
+  const files = Object.keys(FILES).filter((f) => f.startsWith(`../../${dir}/`)).map((f) => f.split('/').pop()!);
+  it('there are some', () => expect(files.length).toBeGreaterThan(3));
+  it.each(files)('%s', (file) => {
     // A small one (h-7, h-8, h-9) says how its tap grows to 44 px.
     // Up to the tag's own first class list; "=>" in a handler is not its end.
     const small = (read(`${dir}/${file}`).match(/<(?:button|input|select)\b(?:=>|[^>])*?className=(?:"[^"]*"|\{(?:[^{}]|\{[^{}]*\})*\})/g) ?? [])
