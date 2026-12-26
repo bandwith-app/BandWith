@@ -39,6 +39,7 @@ type T = ReturnType<typeof useT>;
 export interface WideSong {
   id?: string;
   title: string;
+  artist?: string;
   key?: string;
   /** The song's own key, when this setlist plays it in another. */
   ownKey?: string;
@@ -377,6 +378,7 @@ export const StageV2Rail: React.FC<{
                 <span className={cn('flex-1 min-w-0 py-1 text-lg leading-tight font-semibold [overflow-wrap:anywhere]', !current && !next && 'text-white', struck && 'line-through text-white/40')}>
                   {s.title}
                   {struck && <span className="sr-only"> · {t('struck off')}</span>}
+                  {s.artist && !struck && <span className="block bw-body-sm font-normal opacity-70">{s.artist}</span>}
                 </span>
                 {keyText(s.key) && (
                   <span className="bw-label-xs normal-case shrink-0 opacity-70" style={MONO}>
