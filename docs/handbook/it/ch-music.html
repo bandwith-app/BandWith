@@ -948,7 +948,7 @@
     <li>Una setlist senza testi né griglie non ha un brano su cui aprirsi: Live mostra il programma della serata e la setlist, con <b class="ui">Full screen</b> e la X (<b class="ui">Exit Live</b>) in alto a destra. <b class="ui">Exit full screen</b> o Indietro lasciano lo schermo intero.</li>
     <li>Senza setlist compare <b class="ui">“No setlist attached to this gig.”</b></li>
     <li>Nelle app per telefono e tablet le setlist dei prossimi 7 giorni restano sul dispositivo, così Live funziona senza segnale (vedi <a data-ref="live-mode-offline">Live senza segnale</a>).</li>
-    <li>Sul web non si scarica nulla da sé, ma un gig aperto mentre si era online viene conservato: Live si apre da quella copia senza segnale.</li>
+    <li>Sul web non si scarica nulla da sé, ma un gig aperto mentre si era online viene conservato: Live si apre da quella copia senza segnale. Uno spartito oltre i 5 MB aspetta che si tocchi <b class="ui">Download for offline</b> nella pagina del gig.</li>
     <li>Senza internet e senza copia sul dispositivo compare <b class="ui">“Offline: the setlist couldn’t be loaded.”</b> con <b class="ui">Try again</b>.</li>
   </ul>
   <div class="roles">
@@ -1207,7 +1207,7 @@
     <li>Il count-in passa via Bluetooth solo tra telefoni con l'ultima versione di BandWith: un telefono con una versione precedente continua a seguire i brani e la luce del tempo, e senza internet non mostra il conto alla rovescia (vedi <a data-ref="count-in">Contare l'attacco della band</a>).</li>
   </ul>
   <aside class="note privacy">Ogni gig ha una propria chiave segreta, consegnata solo ai membri attivi della band. Solo i telefoni con la chiave trovano il leader e ne accettano i messaggi.</aside>
-  <div class="devnote" data-devices="web">Niente sincronizzazione Bluetooth, e gli admin non vedono un browser come pronto. Non si scarica nulla da sé, ma un gig aperto mentre si era online viene conservato: Live si apre da quella copia senza segnale.</div>
+  <div class="devnote" data-devices="web">Niente sincronizzazione Bluetooth, e gli admin non vedono un browser come pronto. Non si scarica nulla da sé, ma un gig aperto mentre si era online viene conservato: Live si apre da quella copia senza segnale. Uno spartito oltre i 5 MB aspetta che si tocchi <b class="ui">Download for offline</b> nella pagina del gig.</div>
 
   <h3 id="art-stage-mode-on-devices" data-roles="admin,member">Live su telefoni, tablet e dispositivi a doppio schermo</h3>
   <p>La disposizione di Live cambia secondo il dispositivo e la postura.</p>
@@ -1216,7 +1216,7 @@
   <div class="devnote" data-devices="tablet">In verticale, una fascia sopra il brano contiene un pallino per ogni brano della setlist, l'accordo di adesso e il successivo in grande, il punto in cui è la band, le sezioni per nome e l'attacco del brano successivo. Il testo va su due colonne quando lo schermo è abbastanza largo.</div>
   <div class="devnote" data-devices="duoClosed"><b class="ui">Open Live</b> si trova nella barra laterale e il giorno del gig ne è l'azione principale. Live nasconde la barra.</div>
   <div class="devnote" data-devices="duoLaptop">Spia da palco: il dispositivo si appoggia sul pavimento del palco come un monitor. Il brano sta sulla metà verticale. La metà in piano contiene l'accordo di adesso e il successivo, il punto in cui è la band, la mappa delle sezioni, l'attacco del brano successivo e i pulsanti. Anche frecce e Pagina su/giù fanno avanzare, quindi funzionano le pedaliere Bluetooth voltapagina.</div>
-  <div class="devnote" data-devices="web">Funzionano la sincronizzazione via internet e la luce del tempo. Niente sincronizzazione Bluetooth, e non si scarica nulla da sé: un gig aperto mentre si era online si apre comunque in Live dalla sua copia. <b class="ui">Full screen</b> nasconde anche le barre del browser, dove il browser lo permette.</div>
+  <div class="devnote" data-devices="web">Funzionano la sincronizzazione via internet e la luce del tempo. Niente sincronizzazione Bluetooth, e non si scarica nulla da sé: un gig aperto mentre si era online si apre comunque in Live dalla sua copia. Uno spartito oltre i 5 MB aspetta che si tocchi <b class="ui">Download for offline</b> nella pagina del gig. <b class="ui">Full screen</b> nasconde anche le barre del browser, dove il browser lo permette.</div>
   <p>Una setlist senza testi né griglie mantiene su ogni dispositivo una disposizione più semplice: il programma della serata e la setlist, con <b class="ui">Full screen</b> ed <b class="ui">Exit full screen</b>. Il tasto Indietro di Android ed Esc chiudono prima Live, non il gig sottostante.</p>
 
   <h2>Senza segnale</h2>
@@ -1264,7 +1264,7 @@
     <div data-role="member">Dice sì una volta; poi le setlist arrivano da sole.</div>
     <div data-role="deputy">Per i sostituti non si scarica nulla in anticipo: chi è confermato legge la scaletta del gig con la connessione, e può rileggere senza segnale una data già aperta.</div>
   </div>
-  <div class="devnote" data-devices="web">Sul web l'app si apre anche senza segnale, su un computer dove è già stata usata. Non si scarica nulla da sé, ma un gig aperto mentre si era online viene conservato, e Live si apre da quella copia. I propri file, la sincronizzazione Bluetooth e il download automatico ci sono solo nelle app per telefono e tablet: sul palco usare quelle.</div>
+  <div class="devnote" data-devices="web">Sul web l'app si apre anche senza segnale, su un computer dove è già stata usata. Non si scarica nulla da sé, ma un gig aperto mentre si era online viene conservato, e Live si apre da quella copia. Uno spartito oltre i 5 MB aspetta che si tocchi <b class="ui">Download for offline</b> nella pagina del gig. I propri file, la sincronizzazione Bluetooth e il download automatico ci sono solo nelle app per telefono e tablet: sul palco usare quelle.</div>
   <!-- SCREENSHOT PLACEHOLDER: live-pack-consent@phone (integrated pass) -->
   <!-- SCREENSHOT PLACEHOLDER: live-offline-ready@phone (integrated pass) -->
 
@@ -1276,7 +1276,7 @@
     <li>Con <b class="ui">Wi-Fi only</b> acceso, quello che si scarica da solo aspetta il Wi-Fi: le scalette con i loro file, le registrazioni, i brani e i file e le registrazioni che si scaricano aprendo un gig. La rete mobile, un hotspot personale e un Wi-Fi che il dispositivo segna come a consumo non contano come Wi-Fi. Aprendo un gig con la rete mobile si salvano comunque testi, accordi e note (pochi KB). Quello che si chiede a mano arriva sempre. Nel browser nessun file viene scaricato in anticipo; quando non sa dire se si è in Wi-Fi, <b class="ui">Download what’s missing</b> chiede prima.</li>
     <li><b class="ui">Space used</b> mostra quante setlist sono conservate e quanto spazio occupano, ad es. “2 setlists · 1.4 MB”.</li>
     <li>Per liberare spazio si tocca <b class="ui">Delete all</b> e di nuovo <b class="ui">Delete all</b> per confermare. Le setlist tornano quando si apre il gig con segnale. <b class="ui">Recordings</b> mostra gli audio dei brani salvati sul dispositivo (dalla scheda <b class="ui">Audio</b> di un brano o da una setlist); <b class="ui">Delete recordings</b> li toglie solo da lì.</li>
-    <li><b class="ui">Your next 7 days</b> elenca i gig e le prove in arrivo, ognuno con ciò che c'è sul dispositivo: per esempio <b class="ui">Ready with no signal</b>, <b class="ui">Songs not downloaded yet</b> o <b class="ui">No setlist yet</b>. <b class="ui">Download what’s missing</b> scarica il resto. Con <b class="ui">Wi-Fi only</b> attivo e un Wi-Fi non certo, mostra quanto pesa e chiede: <b class="ui">Download now</b> o <b class="ui">Wait for Wi-Fi</b>.</li>
+    <li><b class="ui">Your next 7 days</b> elenca i gig e le prove in arrivo, ognuno con ciò che c'è sul dispositivo: per esempio <b class="ui">Ready with no signal</b>, <b class="ui">Songs not downloaded yet</b> o <b class="ui">No setlist yet</b>. <b class="ui">Download what’s missing</b> scarica il resto: quanto pesa, circa, è scritto sotto il pulsante. Con <b class="ui">Wi-Fi only</b> attivo e un Wi-Fi non certo, chiede prima: <b class="ui">Download now</b> o <b class="ui">Wait for Wi-Fi</b>.</li>
   </ol>
   <ul>
     <li><b class="ui">Automatic download</b> segue l'account su tutti i dispositivi; <b class="ui">Wi-Fi only</b> e ciò che è conservato valgono solo per quel dispositivo.</li>
@@ -1348,7 +1348,7 @@
     <dt>La band riceve una notifica per ogni brano spostato?</dt>
     <dd>No. Nulla viene inviato prima del salvataggio; poi ognuno riceve un'unica push che riassume le modifiche.</dd>
     <dt>Live funziona senza internet?</dt>
-    <dd>Sì. Le app per telefono e tablet conservano brani e scalette della band, così Live li ha anche senza segnale; si dice sì una volta al download per tenere anche le proprie note e i propri file dei prossimi 7 giorni. Il telefono del leader tiene la band sullo stesso brano via Bluetooth, con luce del tempo e count-in. Sul web non si scarica nulla da sé e non c'è la sincronizzazione Bluetooth, ma ciò che si è aperto online si apre comunque in Live.</dd>
+    <dd>Sì. Le app per telefono e tablet conservano brani e scalette della band, così Live li ha anche senza segnale; si dice sì una volta al download per tenere anche le proprie note e i propri file dei prossimi 7 giorni. Il telefono del leader tiene la band sullo stesso brano via Bluetooth, con luce del tempo e count-in. Sul web non si scarica nulla da sé e non c'è la sincronizzazione Bluetooth, ma ciò che si è aperto online si apre comunque in Live. Uno spartito oltre i 5 MB aspetta che si tocchi <b class="ui">Download for offline</b> nella pagina del gig.</dd>
     <dt>Il telefono scarica le setlist senza chiedere?</dt>
     <dd>No. La prima volta lo chiede un foglio. Con <b class="ui">Download and keep it automatic</b> le setlist successive arrivano da sole; si cambia quando si vuole in Settings › <b class="ui">Offline &amp; live</b>.</dd>
     <dt>Le setlist sul telefono contengono compensi o contratti?</dt>

@@ -11,7 +11,7 @@
  *   through dropScores.
  * - With `digital_scores` off for the band, nothing is asked and nothing shows.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { fetchBandFlags, knownFlags, resolveFlag, useBandFlag } from '@/lib/flags';
 import { keepEngraver } from './engraver';
@@ -22,6 +22,8 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { musicXmlText } from '@/lib/musicxml';
 import { playableChart } from '@/lib/practiceFollow';
+import { noteRoomMade } from '@/lib/deviceRoom';
+import { onReadChange, readAWhile, readNow } from '@/lib/readNow';
 import type { ScoreForm, ScorePart, SongScore } from './parts';
 
 export type { SongScore };
@@ -101,12 +103,18 @@ export async function scoresMissing(userId: string, bandId: string, songIds: rea
   return false;
 }
 
+/** What was read again and is the same stays the same object: nobody showing it draws it again. */
+const sameAs = <V,>(had: V | null | undefined, now: V): V => (had && JSON.stringify(had) === JSON.stringify(now) ? had : now);
+
 /**
  * Reads these songs' scores: the device's own first (a venue's signal can hang
  * for a minute), then the server's. True when the server answered and every
  * file that took the place of one kept here is here too. `may`: as keepScores'.
  */
-export async function loadScores(userId: string | null | undefined, bandId: string, songIds: string[], may: () => boolean = () => true): Promise<boolean> {
+export const loadScores = async (...asked: Parameters<typeof askScores>): Promise<boolean> => (await askScores(...asked)) === true;
+
+/** loadScores, telling a corrected score whose file isn't here (false) from a server that didn't answer (null). */
+export async function askScores(userId: string | null | undefined, bandId: string, songIds: readonly string[], may: () => boolean = () => true): Promise<boolean | null> {
   const ids = [...new Set(songIds)];
   if (!ids.length) return true;
   const kept = stillKept(userId, bandId);
@@ -123,21 +131,24 @@ export async function loadScores(userId: string | null | undefined, bandId: stri
   try {
     found = new Map((await fetchScores(ids)).map((s) => [s.songId, s]));
   } catch {
-    return false;
+    return null;
   }
+  let news = false;
   const renewed: Promise<boolean>[] = [];
   for (const id of ids) {
-    const score = found.get(id) ?? null;
     const had = known.get(seen(userId, id));
+    const read = found.get(id);
+    const score = read ? sameAs(had, read) : null;
     if (score && had && had.path !== score.path && (await hasFile(userId, had))) {
       renewed.push(may() ? renew(userId, had, score) : Promise.resolve(false));
       continue;
     }
+    if (had !== score) news = true;
     known.set(seen(userId, id), score);
     if (score) await setOfflineItem(rowKey(userId, bandId, id), score, kept);
     else if (had) await forget(userId, bandId, id);
   }
-  tell();
+  if (news) tell();
   return (await Promise.all(renewed)).every(Boolean);
 }
 
@@ -155,7 +166,8 @@ async function renew(userId: string | null | undefined, had: SongScore, score: S
   if (known.get(k)?.path !== had.path) return known.get(k)?.path === score.path;
   known.set(k, score);
   await setOfflineItem(rowKey(userId, score.bandId, score.songId), score, kept);
-  await dropFiles(userId, score.bandId, score.songId, score.path);
+  // Read in Live now, the old one stays with its file until the next look (keepScores).
+  if (!readNow(score.songId)) await dropFiles(userId, score.bandId, score.songId, score.path);
   tell();
   return true;
 }
@@ -180,6 +192,7 @@ export async function scoresSpace(userId: string): Promise<number> {
 export async function dropScores(userId: string): Promise<void> {
   drops.set(`${userId}:*`, (drops.get(`${userId}:*`) ?? 0) + 1);
   for (const k of (await listOfflineKeys(`bw:${userId}:`)).filter(isScoreKey)) await removeOfflineItem(k);
+  noteRoomMade();
 }
 
 /** Those of these bands, left: a download still on its way keeps nothing either. */
@@ -188,6 +201,7 @@ export async function dropScoresOf(userId: string, bands: readonly string[]): Pr
     drops.set(`${userId}:${b}`, (drops.get(`${userId}:${b}`) ?? 0) + 1);
     for (const k of (await listOfflineKeys(getCacheKey(userId, b, ''))).filter(isScoreKey)) await removeOfflineItem(k);
   }
+  noteRoomMade();
 }
 
 /** The song has no score any more: its copies go. */
@@ -220,7 +234,10 @@ export const scoresOn = async (bandId: string): Promise<boolean> => resolveFlag(
 
 const NONE: ReadonlyMap<string, SongScore> = new Map();
 
-/** The digital scores of these songs. Empty while `digital_scores` is off for the band. */
+/**
+ * The digital scores of these songs. Empty while `digital_scores` is off for the band.
+ * The song being read in Live keeps the one it has, or none, until it is left (readNow.ts).
+ */
 export function useSongScores(bandId: string | null | undefined, songIds: (string | null | undefined)[]): ReadonlyMap<string, SongScore> {
   const userId = useOptionalAuth()?.user?.id;
   const on = useBandFlag(bandId, 'digital_scores');
@@ -230,8 +247,10 @@ export function useSongScores(bandId: string | null | undefined, songIds: (strin
     if (!on) return;
     const l = () => setVersion((v) => v + 1);
     listeners.add(l);
+    const off = onReadChange(l);
     return () => {
       listeners.delete(l);
+      off();
     };
   }, [on]);
   useEffect(() => {
@@ -247,14 +266,19 @@ export function useSongScores(bandId: string | null | undefined, songIds: (strin
       document.removeEventListener('visibilitychange', back);
     };
   }, [on, bandId, userId, key]);
+  /** What each song was given last. */
+  const given = useRef(new Map<string, SongScore | null | undefined>());
+  const last = useRef(NONE);
   return useMemo(() => {
     if (!on || !key) return NONE;
-    const out = new Map<string, SongScore>();
-    for (const id of key.split(',')) {
-      const s = known.get(seen(userId, id));
-      if (s) out.set(id, s);
-    }
-    return out.size ? out : NONE;
+    const ids = key.split(',');
+    // Not known yet (undefined) isn't none (null): the first answer shows, unless it comes late.
+    const held = (id: string) => given.current.has(id) && (given.current.get(id) === undefined ? readAWhile(id) : readNow(id));
+    given.current = new Map(ids.map((id) => [id, held(id) ? given.current.get(id) : known.get(seen(userId, id))]));
+    const out = new Map([...given.current].flatMap(([id, s]) => (s ? [[id, s] as const] : [])));
+    // The same ones: the same answer, and nothing that shows them is drawn again.
+    if (out.size === last.current.size && [...out].every(([id, s]) => last.current.get(id) === s)) return last.current;
+    return (last.current = out.size ? out : NONE);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- version: `known` changed
   }, [on, key, userId, version]);
 }
@@ -386,7 +410,7 @@ export async function keepScores(userId: string, bandId: string, songIds: string
       }
     }
     // The song's older files.
-    for (const k of files) if (k !== key && k.startsWith(`${prefix}${id}/`)) await removeOfflineItem(k);
+    if (!readNow(id)) for (const k of files) if (k !== key && k.startsWith(`${prefix}${id}/`)) await removeOfflineItem(k);
   }
   return all && kept();
 }

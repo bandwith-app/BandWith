@@ -1671,7 +1671,7 @@ const music: AreaText = {
             "Una setlist sin letras ni cuadros de acordes no tiene canción en la que abrirse: el Live muestra el horario y la setlist, con **Pantalla completa** y la X (**Salir de Live**) arriba a la derecha. **Salir de pantalla completa** o Atrás sale de la pantalla completa.",
             "Sin setlist, dice «Este concierto no tiene setlist.»",
             "En las apps de móvil y tablet, las setlists de tus próximos 7 días se quedan en el dispositivo, así que el Live funciona sin señal. Consulta [[live-mode-offline]].",
-            "En la web no se descarga nada por sí solo, pero un concierto que abriste con conexión se guarda: el Live se abre desde esa copia sin señal.",
+            "En la web no se descarga nada por sí solo, pero un concierto que abriste con conexión se guarda: el Live se abre desde esa copia sin señal. Una partitura de más de 5 MB espera a que toques **Descargar para usar sin conexión** en la página del concierto.",
             "Sin internet y sin copia en el dispositivo, dice «Sin conexión: no se pudo cargar la setlist.» con **Reintentar**.",
           ],
         },
@@ -2124,7 +2124,7 @@ const music: AreaText = {
         { type: "note", tone: "privacy", text: "Cada concierto tiene su propia clave secreta, que solo reciben los miembros activos de la banda. Solo los teléfonos con la clave encuentran al líder y aceptan sus mensajes." },
         {
           type: "devices",
-          rows: [{ devices: ["web"], text: "Sin sincronización por Bluetooth, y los admins no ven un navegador como listo. No se descarga nada por sí solo, pero un concierto que abriste con conexión se guarda: el Live se abre desde esa copia sin señal." }],
+          rows: [{ devices: ["web"], text: "Sin sincronización por Bluetooth, y los admins no ven un navegador como listo. No se descarga nada por sí solo, pero un concierto que abriste con conexión se guarda: el Live se abre desde esa copia sin señal. Una partitura de más de 5 MB espera a que toques **Descargar para usar sin conexión** en la página del concierto." }],
         },
       ],
     },
@@ -2207,7 +2207,7 @@ const music: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["web"], text: "En la web la app también se abre sin señal, en un ordenador donde ya la usaste. No se descarga nada por sí solo, pero un concierto que abriste con conexión se guarda, y el Live se abre desde esa copia. Tus archivos, la sincronización por Bluetooth y la descarga automática solo están en las apps de móvil y tablet: en el escenario, usa esas." }],
+          rows: [{ devices: ["web"], text: "En la web la app también se abre sin señal, en un ordenador donde ya la usaste. No se descarga nada por sí solo, pero un concierto que abriste con conexión se guarda, y el Live se abre desde esa copia. Una partitura de más de 5 MB espera a que toques **Descargar para usar sin conexión** en la página del concierto. Tus archivos, la sincronización por Bluetooth y la descarga automática solo están en las apps de móvil y tablet: en el escenario, usa esas." }],
         },
         { type: "shot", id: "live-pack-consent", caption: "La pregunta de la primera vez: Descargar y dejarlo automático, Solo este concierto o Ahora no." },
         { type: "shot", id: "live-offline-ready", caption: "Debajo de la setlist: Listo sin conexión y, para los admins, cuántos miembros están listos." },
@@ -2229,7 +2229,7 @@ const music: AreaText = {
             "Activa **Descarga automática** para recibir solas todas las setlists de tus próximos 7 días, con sus archivos. Desactívala para que se te pregunte en cada concierto.",
             "Activa **Solo con Wi-Fi** si lo que se descarga solo debe esperar al Wi-Fi: las setlists con sus archivos, las grabaciones, las canciones y los archivos y grabaciones que bajan al abrir un concierto. Los datos móviles, un punto de acceso personal y un Wi-Fi que el dispositivo marca como de uso medido no cuentan como Wi-Fi. Al abrir un concierto con datos móviles se guardan igualmente la letra, los acordes y las notas (unos pocos KB). Lo que pides a mano llega siempre. En el navegador no se descarga ningún archivo por adelantado; cuando no sabe si estás en Wi-Fi, **Descargar lo que falta** pregunta antes.",
             "Para liberar el espacio, toca **Borrar todo** y luego otra vez **Borrar todo** para confirmar. Las setlists vuelven cuando abres el concierto con señal. **Grabaciones** muestra el audio de las canciones guardado en este dispositivo; **Borrar grabaciones** lo quita solo de aquí.",
-            "**Tus próximos 7 días** muestra los conciertos y ensayos que vienen, cada uno con lo que hay en este dispositivo: por ejemplo **Listo sin conexión**, **Canciones aún sin descargar** o **Aún no hay setlist**. Toca **Descargar lo que falta** para bajar el resto. Con **Solo con Wi-Fi** activado y sin un Wi-Fi seguro, muestra el tamaño y pregunta: **Descargar ahora** o **Esperar al Wi-Fi**.",
+            "**Tus próximos 7 días** muestra los conciertos y ensayos que vienen, cada uno con lo que hay en este dispositivo: por ejemplo **Listo sin conexión**, **Canciones aún sin descargar** o **Aún no hay setlist**. Toca **Descargar lo que falta** para bajar el resto: cuánto ocupa, más o menos, lo dice debajo del botón. Con **Solo con Wi-Fi** activado y sin un Wi-Fi seguro, pregunta antes: **Descargar ahora** o **Esperar al Wi-Fi**.",
           ],
         },
         {
@@ -2353,7 +2353,7 @@ const music: AreaText = {
             { devices: ["tablet"], text: "En vertical, un deck encima de la canción tiene un punto por cada canción de la setlist, el acorde de ahora y el siguiente en grande, por dónde va la banda, las secciones con su nombre y la entrada de la canción siguiente. La letra va en dos columnas cuando la pantalla es lo bastante ancha." },
             { devices: ["duoClosed"], text: "**Abrir Live** está en la barra lateral; el día del concierto es la acción principal de la barra. El propio Live oculta la barra." },
             { devices: ["duoLaptop"], text: "Monitor de suelo: pon el dispositivo de pie en el suelo del escenario como un monitor. La canción está en la mitad vertical. La mitad plana tiene el acorde de ahora y el siguiente, por dónde va la banda, el mapa de las secciones, la entrada de la canción siguiente y los botones. Las flechas y Re Pág/Av Pág también avanzan, así que funcionan los pedales pasapáginas Bluetooth." },
-            { devices: ["web"], text: "Funcionan la sincronización en directo por internet y la luz del pulso. Sin sincronización por Bluetooth, y nada se descarga por sí solo: un concierto que abriste con conexión se sigue abriendo en el Live desde su copia. **Pantalla completa** también oculta las barras del propio navegador, donde el navegador lo permite." },
+            { devices: ["web"], text: "Funcionan la sincronización en directo por internet y la luz del pulso. Sin sincronización por Bluetooth, y nada se descarga por sí solo: un concierto que abriste con conexión se sigue abriendo en el Live desde su copia. Una partitura de más de 5 MB espera a que toques **Descargar para usar sin conexión** en la página del concierto. **Pantalla completa** también oculta las barras del propio navegador, donde el navegador lo permite." },
           ],
         },
         { type: "p", text: "Una setlist sin letras ni cuadros de acordes mantiene un diseño más sencillo en todos los dispositivos: el horario y la setlist, con **Pantalla completa** y **Salir de pantalla completa**. Atrás en Android y Escape salen primero del Live, no del concierto que hay debajo." },
@@ -2392,7 +2392,7 @@ const music: AreaText = {
     },
     {
       q: "¿El Live funciona sin internet?",
-      a: "Sí. Las apps de móvil y tablet guardan las canciones y setlists de tu banda, así que el Live las tiene incluso sin señal; di que sí una vez a la descarga para guardar también tus notas y archivos de los próximos 7 días. El teléfono del líder mantiene a la banda en la misma canción por Bluetooth, con la luz del pulso y la cuenta de entrada. En la web no se descarga nada por sí solo y no hay sincronización por Bluetooth, pero lo que abriste con conexión se sigue abriendo en el Live.",
+      a: "Sí. Las apps de móvil y tablet guardan las canciones y setlists de tu banda, así que el Live las tiene incluso sin señal; di que sí una vez a la descarga para guardar también tus notas y archivos de los próximos 7 días. El teléfono del líder mantiene a la banda en la misma canción por Bluetooth, con la luz del pulso y la cuenta de entrada. En la web no se descarga nada por sí solo y no hay sincronización por Bluetooth, pero lo que abriste con conexión se sigue abriendo en el Live. Una partitura de más de 5 MB espera a que toques **Descargar para usar sin conexión** en la página del concierto.",
     },
     {
       q: "¿Mi teléfono descarga las setlists sin preguntar?",

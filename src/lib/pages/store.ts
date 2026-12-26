@@ -11,15 +11,18 @@
  * - Without 336 (app_flags `song_pages`) nothing is asked: a score's pages are
  *   its file's.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { isFlagOn, useFlag } from '@/lib/appFlags';
 import { useOptionalAuth } from '@/lib/AuthContext';
+import { onStageNow } from '@/lib/onStage';
+import { SETTLES_MS } from '@/lib/readNow';
 import { beforeCutoff } from '@/lib/offline/cutoff';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { getCacheKey, getOfflineItem, getOfflineItemStrict, listOfflineKeys, removeOfflineItem, setOfflineItem } from '@/lib/offline/storage';
 import { isOwnFile } from '@/lib/livePack';
 import { packFilesAvailable, remoteFileSize } from '@/lib/livePackFiles';
+import { noteRoomMade, roomsMade } from '@/lib/deviceRoom';
 import { retryWait } from '@/lib/retryWait';
 import { resolveSongFileUrl } from '@/lib/services/songFiles';
 import { patiently, scoresKeptSince } from '@/lib/score/store';
@@ -93,14 +96,19 @@ export async function loadPapers(userId: string | null | undefined, refs: readon
   } catch {
     return false;
   }
-  for (const [ref, papers] of found) {
+  let news = false;
+  for (const [ref, read] of found) {
+    const had = known.get(seen(userId, ref));
     // Saved here while this was on its way: that is the newer one.
-    if ((known.get(seen(userId, ref))?.at ?? 0) > from) continue;
+    if ((had?.at ?? 0) > from) continue;
+    // The same as before stays the same object: nobody showing it draws it again.
+    const papers = had && JSON.stringify(had.papers) === JSON.stringify(read) ? had.papers : read;
+    if (had?.papers !== papers) news = true;
     known.set(seen(userId, ref), { papers, at: from });
     if (papers.length) await setOfflineItem(rowKey(userId, ref), papers, keepsSince(userId, ref));
     else await removeOfflineItem(rowKey(userId, ref));
   }
-  tell();
+  if (news) tell();
   return true;
 }
 
@@ -119,7 +127,14 @@ export async function notePaper(userId: string | null | undefined, ref: string, 
   else await removeOfflineItem(rowKey(userId, ref));
 }
 
-/** `ready`: it is known whether there are any (the device's copy, or the server's answer; with no signal, none). */
+/** The pages being read in Live, one entry per view: they stay as they are, and so do their files, until the view goes. */
+const reading = new Set<{ paper: SongPaper }>();
+const filesRead = () => [...reading].flatMap((r) => r.paper.files.map((f) => pageRef(f.path)));
+
+/**
+ * `ready`: it is known whether there are any (the device's copy, or the server's answer; with no signal, none).
+ * In Live the pages on the screen don't change while they are there: what is new shows the next time.
+ */
 export function useSongPaper(songId: string | null | undefined, ref: string | null | undefined): { paper: SongPaper | null; ready: boolean } {
   const userId = useOptionalAuth()?.user?.id;
   const on = useFlag('song_pages');
@@ -135,17 +150,31 @@ export function useSongPaper(songId: string | null | undefined, ref: string | nu
     let live = true;
     const read = () => void loadPapers(userId, [ref]).finally(() => live && setAsked(ref));
     read();
+    const settles = window.setTimeout(() => known.has(seen(userId, ref)) && setAsked(ref), SETTLES_MS);
     const back = () => document.visibilityState === 'visible' && read();
     window.addEventListener('online', read);
     document.addEventListener('visibilitychange', back);
     return () => {
       live = false;
+      window.clearTimeout(settles);
       window.removeEventListener('online', read);
       document.removeEventListener('visibilitychange', back);
     };
   }, [on, ref, userId]);
+  const shown = useRef<{ of: string; paper: SongPaper | null } | null>(null);
+  const of = `${seen(userId, ref ?? '')}|${songId ?? ''}`;
+  const now = on && ref ? heldPaper(userId, ref, songId) : null;
+  if (!on || !ref || asked !== ref || !onStageNow()) shown.current = null;
+  else if (shown.current?.of !== of) shown.current = { of, paper: now };
+  const still = shown.current?.paper ?? null;
+  useEffect(() => {
+    if (!still) return;
+    const mine = { paper: still };
+    reading.add(mine);
+    return () => void reading.delete(mine);
+  }, [still]);
   if (!on || !ref) return { paper: null, ready: true };
-  return { paper: heldPaper(userId, ref, songId), ready: known.has(seen(userId, ref)) || asked === ref };
+  return { paper: shown.current ? still : now, ready: known.has(seen(userId, ref)) || asked === ref };
 }
 
 // ── The files ──
@@ -262,14 +291,16 @@ export async function scoresToCome(userId: string, songs: readonly ScoreOf[]): P
 /**
  * A score that came down and found no room, or was given up on a slow line: when it is tried again (in memory, as the
  * pack's own files: livePackStore.ts). 20 MB at every look would be a phone's whole data plan.
+ * `noRoom`: how often room had been made then (deviceRoom.ts): once there is more, it waits no longer.
  */
-const retries = new Map<string, { at: number; tries: number; noRoom: boolean }>();
+const retries = new Map<string, { at: number; tries: number; noRoom: number | null }>();
 /** Asked for by hand: at once. */
 export const resetScoreTries = () => retries.clear();
-if (typeof window !== 'undefined')
-  window.addEventListener('online', () => {
-    for (const [k, r] of retries) if (!r.noRoom) retries.delete(k);
-  });
+/** The line may be another one now (the signal is back, the app is opened): those given up on a slow one, at once. */
+export const resetSlowScores = () => {
+  for (const [k, r] of retries) if (r.noRoom === null) retries.delete(k);
+};
+if (typeof window !== 'undefined') window.addEventListener('online', resetSlowScores);
 
 /**
  * The device is full: the scores of no gig kept here, nor of `now`, go. True when something went. Rejects, and nothing
@@ -278,7 +309,7 @@ if (typeof window !== 'undefined')
 async function makeRoom(userId: string, now: readonly { songId: string; ref: string }[]): Promise<boolean> {
   const { withPackSongs } = await import('@/lib/livePackStore');
   return withPackSongs(userId, async (songs) => {
-    const keep = new Set<string>();
+    const keep = new Set(filesRead().map((f) => fileKey(userId, f)));
     for (const { ref } of [...now, ...stored(songs.map((s) => ({ songId: s.songId ?? '', chart: s.score })))]) {
       // Also with `song_pages` off: it may be on again before the gig.
       const papers = known.get(seen(userId, ref))?.papers ?? (await getOfflineItemStrict<SongPaper[]>(rowKey(userId, ref)));
@@ -287,6 +318,7 @@ async function makeRoom(userId: string, now: readonly { songId: string; ref: str
     }
     const spare = [...(await keptKeys(userId))].filter((k) => !keep.has(k));
     for (const k of spare) await removeOfflineItem(k);
+    if (spare.length) noteRoomMade();
     return spare.length > 0;
   });
 }
@@ -313,7 +345,7 @@ export async function keepPages(userId: string, songs: readonly ScoreOf[], may: 
       if (here.has(key)) continue;
       const kept = keepsSince(userId, f);
       const last = retries.get(key);
-      if (!may() || !kept() || (last && last.at > Date.now()) || !(large || ((await sizeOf(f)) ?? Infinity) <= LARGE_SCORE_BYTES)) {
+      if (!may() || !kept() || (last && last.at > Date.now() && (last.noRoom === null || last.noRoom === roomsMade())) || !(large || ((await sizeOf(f)) ?? Infinity) <= LARGE_SCORE_BYTES)) {
         all = false;
         continue;
       }
@@ -332,7 +364,7 @@ export async function keepPages(userId: string, songs: readonly ScoreOf[], may: 
       all = false;
       // With no signal nothing came down: it is tried as soon as there is one.
       const tries = (last?.tries ?? 0) + 1;
-      if (kept() && (got || getIsNetworkOnline())) retries.set(key, { at: Date.now() + retryWait(tries), tries, noRoom: !!got });
+      if (kept() && (got || getIsNetworkOnline())) retries.set(key, { at: Date.now() + retryWait(tries), tries, noRoom: got ? roomsMade() : null });
     }
     await dropLeft(userId, songId, files.filter((f) => f.startsWith(pageRef(''))));
   }
@@ -343,7 +375,7 @@ export async function keepPages(userId: string, songs: readonly ScoreOf[], may: 
 async function dropLeft(userId: string | null | undefined, songId: string, files: readonly string[]) {
   const band = files.length ? bandOfRef(files[0]) : null;
   if (!band) return;
-  const mine = new Set(files.map((f) => fileKey(userId, f)));
+  const mine = new Set([...files, ...filesRead()].map((f) => fileKey(userId, f)));
   for (const k of await listOfflineKeys(getCacheKey(userId, band, `score_page:${pageRef(`${band}/${songId}/`)}`))) if (!mine.has(k)) await removeOfflineItem(k);
 }
 
