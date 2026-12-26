@@ -19,6 +19,9 @@ vi.mock('@/lib/services/pricing', async (importOriginal) => {
   };
 });
 
+const laptop = vi.fn(() => false);
+vi.mock('@/app/components/duo/FoldSplit', async (orig) => ({ ...(await orig<typeof import('@/app/components/duo/FoldSplit')>()), useLaptopPose: () => laptop() }));
+
 import { BandPricingModal } from '../BandPricingModal';
 
 beforeAll(() => {
@@ -35,5 +38,17 @@ describe('Prices & quotes header and branding hints', () => {
     const text = document.body.textContent || '';
     expect(text).not.toMatch(/A4/);
     expect(text).not.toMatch(/authorised/i);
+  });
+
+  // Run 10: a part's button lay on the hinge, where it can't be tapped.
+  it('on the Duo as a laptop the title and the sample quote are held over the fold, the parts scroll under it', async () => {
+    laptop.mockReturnValue(true);
+    render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" />);
+    const sample = await screen.findByTestId('pricing-sample');
+    const form = sample.closest('.bw-fold-form.overflow-y-auto')!;
+    expect(form.firstElementChild!.contains(sample)).toBe(true);
+    expect(form.firstElementChild!.contains(screen.getByRole('heading', { name: 'Prices & quotes' }))).toBe(true);
+    expect(form.firstElementChild!.contains(screen.getByTestId('pricing-rates'))).toBe(false);
+    laptop.mockReturnValue(false);
   });
 });
