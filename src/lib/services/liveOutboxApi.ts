@@ -8,7 +8,7 @@
 import { supabase } from '../supabase';
 import { diffSetlist } from '../setlistChanges';
 import { deviceAccount } from '../deviceAccount';
-import { flushLiveOutbox, isDefiniteRefusal, queueLiveOp, readLiveOutbox, readRefusedLiveOps, refusedId, removeRefusedLiveOp, type DeletedWhat, type LiveOp, type LiveOutboxApi, type OrderRow, type RefusedLiveOp } from '../liveOutbox';
+import { flushLiveOutbox, isDefiniteRefusal, queueLiveOp, readLiveOutbox, readRefusedLiveOps, refusedId, removeRefusedLiveOp, type DeletedWhat, type LiveOp, type LiveOutboxApi, type OrderRow, type RefusedLiveOp, type UsedSince } from '../liveOutbox';
 import { causeOf, isOfflineError } from '../offline/networkErrors';
 import { showAppToast } from '../appToast';
 import { answerDateHold, DATE_HOLDS_CHANGED } from '../dateHolds';
@@ -26,6 +26,8 @@ import { deleteKit } from './gearKits';
 import { deleteInventoryItem } from './inventory';
 import { deleteTemplate } from './taskTemplates';
 import { deleteTodo } from './eventTasks';
+import { usedSince, usesNow } from './deleteUses';
+import { deleteNote } from './rehearsalNotes';
 import { notifySetlistSaved } from './setlistNotify';
 import { notifyPersonalChanged } from './personalLayer';
 import { notifySuggestionsChanged } from './songSuggestions';
@@ -144,7 +146,8 @@ export const liveOutboxApi: LiveOutboxApi = {
   },
 
   // Deleted with Undo, and the app closed (or no signal) before it was sent. Read first: gone already is
-  // done; changed by somebody else since it was on screen, it is not deleted and asked about.
+  // done; changed by somebody else since it was on screen, or put on a gig or in a setlist, it is not
+  // deleted and asked about.
   async delete(op, userId) {
     const other = await notOwner(userId);
     if (other) return { error: other };
@@ -156,12 +159,22 @@ export const liveOutboxApi: LiveOutboxApi = {
       const { error } = await deleteTodo(op.ids[0], op.todo ?? { eventId: '' });
       return { error: error && !(error as { code?: string }).code ? causeOf(error) : error };
     }
+    if (op.what === 'rehearsalNote') return deleteNote(op.ids[0]);
     const { table, remove } = DELETES[op.what];
     const { data, error } = await supabase.from(table).select('id, updated_at').in('id', op.ids);
     if (error) return { error };
     const row = ((data ?? []) as { id: string; updated_at?: string | null }[])[0];
     if (!row) return { error: null };
-    if (op.seen && row.updated_at && Date.parse(row.updated_at) !== Date.parse(op.seen)) return { error: Object.assign(new Error('Changed since.'), { code: 'BW_CHANGED_SINCE' }) };
+    if (!op.anyway) {
+      let since: UsedSince | null;
+      try {
+        since = usedSince(op.uses, await usesNow(op.what, row.id));
+      } catch (e) {
+        return { error: e };
+      }
+      const changed = !!op.seen && !!row.updated_at && Date.parse(row.updated_at) !== Date.parse(op.seen);
+      if (since || changed) return { error: Object.assign(new Error('Changed since.'), { code: 'BW_CHANGED_SINCE', ...(since ? { since } : {}) }) };
+    }
     const { error: failed } = await remove(row.id);
     if (failed) return { error: isRefusal(failed) ? Object.assign(new Error(failed.message), { code: '42501' }) : causeOf(failed) };
     if (op.what === 'song') await removeQueuedMutations((m) => m.type === 'edit_song' && m.payload?.songId === row.id);
@@ -182,7 +195,7 @@ export const liveOutboxApi: LiveOutboxApi = {
   },
 };
 
-const DELETES: Record<Exclude<DeletedWhat, 'notices' | 'todo'>, { table: string; remove: (id: string) => Promise<{ error: Error | null }> }> = {
+const DELETES: Record<Exclude<DeletedWhat, 'notices' | 'todo' | 'rehearsalNote'>, { table: string; remove: (id: string) => Promise<{ error: Error | null }> }> = {
   song: { table: 'songs', remove: (id) => deleteSong(id) },
   setlist: { table: 'setlists', remove: (id) => deleteSetlist(id) },
   gear: { table: 'inventory', remove: (id) => deleteInventoryItem(id) },
@@ -193,8 +206,8 @@ const DELETES: Record<Exclude<DeletedWhat, 'notices' | 'todo'>, { table: string;
 /** "Delete anyway", "Try again": whatever changed. False: not kept on this device. */
 export async function sendDeleteAgain(userId: string, item: RefusedLiveOp): Promise<boolean> {
   if (item.kind !== 'delete') return false;
-  const { rid: _rid, why: _why, reason: _reason, seen: _seen, todo, ...op } = item;
-  if (!queueLiveOp(userId, { ...op, ...(todo ? { todo: { eventId: todo.eventId } } : {}) } as LiveOp)) return false;
+  const { rid: _rid, why: _why, reason: _reason, seen: _seen, uses: _uses, since: _since, todo, ...op } = item;
+  if (!queueLiveOp(userId, { ...op, anyway: true, ...(todo ? { todo: { eventId: todo.eventId } } : {}) } as LiveOp)) return false;
   removeRefusedLiveOp(userId, refusedId(item));
   await flushLiveOutbox(userId, liveOutboxApi, { force: true });
   return true;

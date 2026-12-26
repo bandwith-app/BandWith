@@ -1461,7 +1461,7 @@ export function useStageLive<T extends LiveSongRef>({ eventId, setlistId, songs,
       }
       if (closing) {
         // Stage is gone and nothing else would say it (final audit M7).
-        if (error && !listed) showAppToast(t('Couldn’t save your order. Try again.'), 'error');
+        if (error && !listed) showAppToast(t('Couldn’t save your order. Try again.'), 'error', undefined, { inLive: true });
         return;
       }
       if (error) {

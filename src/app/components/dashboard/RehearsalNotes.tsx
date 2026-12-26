@@ -228,6 +228,7 @@ export const NoteEditorSheet: React.FC<{
   // deleted for the band when the Undo time is up.
   const remove = () => {
     const id = draft.id;
+    const was = controls.noteSeen?.(id);
     haptic.tap();
     hideNote(id);
     onClose();
@@ -235,9 +236,9 @@ export const NoteEditorSheet: React.FC<{
       key: `rehearsal-note:${id}`,
       label: noteHeadline(note ?? draft, t, lyrics),
       message: t('Note deleted'),
-      keep: { kind: 'tap', key: `rehearsal-note:${id}`, type: 'rehearsalNoteDelete', payload: { id } },
+      keep: { kind: 'tap', key: `rehearsal-note:${id}`, type: 'rehearsalNoteDelete', payload: { id, ...(was?.length ? { was } : {}) } },
       run: async () => {
-        const gone = await controls.remove(id);
+        const gone = await (was?.length ? controls.remove(id, was) : controls.remove(id));
         // The waiting delete hides it from here on; refused, it shows again (review 12-21 M2).
         setTimeout(() => hideNote(id, false), 1000);
         // Neither kept nor sent: the note is still there (final audit M7).

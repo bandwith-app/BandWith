@@ -9,7 +9,8 @@ vi.mock('@/app/components/duo/FoldSplit', () => ({ useLaptopPose: () => laptop.o
 const h = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/services/bandTodos', () => ({ useBandTodos: () => h.state }));
-vi.mock('@/lib/services/gigTodos', () => ({ useGigTodos: () => ({}), reloadGigTodos: vi.fn() }));
+vi.mock('@/lib/services/gigTodos', () => ({ useGigTodos: () => ({ tasks: [] }), reloadGigTodos: vi.fn() }));
+vi.mock('@/app/components/tasks/useBandLists', () => ({ useBandLists: () => [[], () => {}] }));
 vi.mock('@/lib/haptics', () => ({ haptic: { confirm: vi.fn(), tap: vi.fn(), selection: vi.fn() } }));
 vi.mock('@/app/components/event/GigTodos', () => ({ GigTodos: () => null }));
 
@@ -94,6 +95,17 @@ describe('To-dos', () => {
     show({}, { todos: null, failed: true });
     expect(screen.getByText('Couldn’t load the to-dos')).toBeTruthy();
     expect(screen.queryByText('Nothing to do yet')).toBeNull();
+  });
+
+  it('a gig to add a to-do to: a long name gives way, its date never', async () => {
+    Element.prototype.scrollIntoView = vi.fn(); // not in jsdom
+    show({ targets: [{ id: 'g1', title: 'Hudson Valley Winter Wedding', date: '2099-01-06', kind: 'gig' }] as never });
+    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: /Add a to-do/ })[0]); });
+    const chip = screen.getByRole('button', { name: /Hudson Valley Winter Wedding · Tue, Jan 6/ });
+    const date = within(chip).getByText(/Jan 6/);
+    expect(date).toHaveClass('shrink-0');
+    expect(date.closest('.truncate')).toBeNull();
+    expect(within(chip).getByText('Hudson Valley Winter Wedding')).toHaveClass('truncate');
   });
 });
 

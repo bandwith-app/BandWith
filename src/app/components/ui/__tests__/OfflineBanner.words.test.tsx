@@ -123,7 +123,7 @@ describe('the bar’s own look', () => {
   });
 });
 
-describe('in Live, the bar waits for the next song', () => {
+describe('in Live, the bar neither comes nor goes', () => {
   const Live = ({ song }: { song: string }) => (useShowsStageSong(song), null);
   const page = (online: boolean, song: string | null) => (
     <>
@@ -133,17 +133,30 @@ describe('in Live, the bar waits for the next song', () => {
   );
   const pushed = () => document.documentElement.style.getPropertyValue('--offline-h');
 
-  it('signal lost in a song: nothing moves until the next one', () => {
+  it('signal lost in a song, and still lost at the next ones: nothing ever moves', () => {
     const { rerender } = render(page(true, 'song 1'));
     rerender(page(false, 'song 1'));
     expect(screen.queryByRole('status')).toBeNull();
     expect(pushed()).toBe('');
+    // On stage the next song is read at once too: 42 px lower was a line lost (Quiet Live, Dec 26).
     rerender(page(false, 'song 2'));
-    expect(screen.getByRole('status')).toHaveTextContent('You’re offline');
-    // Back in the middle of song 2: the bar stays where it is, with the true words.
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(pushed()).toBe('');
+    rerender(page(true, 'song 2'));
+    rerender(page(true, 'song 3'));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(pushed()).toBe('');
+  });
+  it('Live opened with no signal: the bar stays to the end, only its words change', () => {
+    const { rerender } = render(page(false, 'song 1'));
+    const room = pushed();
+    expect(room).not.toBe('');
+    rerender(page(true, 'song 1'));
     rerender(page(true, 'song 2'));
     expect(screen.getByRole('status')).toHaveTextContent('Back online');
-    expect(pushed()).not.toBe('');
+    expect(pushed()).toBe(room);
+    rerender(page(true, null));
+    expect(pushed()).toBe('');
   });
   it('out of Live it shows at once', () => {
     const { rerender } = render(page(true, 'song 1'));

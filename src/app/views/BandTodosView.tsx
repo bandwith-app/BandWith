@@ -3,6 +3,7 @@
  * rehearsal and by when. The to-dos stay each gig's own: here they are read together, and "Add a to-do"
  * writes on the gig picked, with the same editor as its page. The band's ready lists are one tap away.
  */
+import type { TodoTarget } from '@/lib/todoTargets';
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import { AlertCircle, ChevronDown, ChevronRight, ListChecks, Plus, LayoutTemplate } from '@/app/components/icons';
@@ -28,13 +29,6 @@ import { haptic } from '@/lib/haptics';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { intlLocale, useT } from '@/lib/i18n';
 import { NoteText } from '@/app/components/ui/Accidentals';
-
-export interface TodoTarget {
-  id: string;
-  title: string;
-  date: string;
-  kind: 'gig' | 'rehearsal' | 'quote';
-}
 
 const MANY = 8;
 
@@ -315,8 +309,8 @@ export const BandTodosView: React.FC<{
               <span aria-hidden className="bw-label-sm text-muted-foreground">{t('For which one')}</span>
               <div className="flex flex-wrap gap-2">
                 {(moreTargets ? targets : targets.slice(0, 3)).map((x) => (
-                  <Selector key={x.id} size="md" selected={x.id === target.id} onClick={() => setTargetId(x.id)}>
-                    {[x.title, x.date ? shortDay(x.date) : null].filter(Boolean).join(' · ')}
+                  <Selector key={x.id} size="md" selected={x.id === target.id} end={x.date ? shortDay(x.date) : null} onClick={() => setTargetId(x.id)}>
+                    {x.title}
                   </Selector>
                 ))}
                 {!moreTargets && targets.length > 3 && (

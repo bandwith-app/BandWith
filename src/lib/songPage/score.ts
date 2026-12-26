@@ -1,5 +1,6 @@
 import { buildChordSync } from '@/lib/chordSync';
 import { borrowedRows, rowLoop } from '@/lib/chordRows';
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import type { FollowContext } from '@/lib/followTempo';
 import { parseLyrics } from '@/lib/lyrics';
 import { normalizeLyrics } from '@/lib/songFormat';
@@ -32,6 +33,9 @@ export interface Linked {
 }
 const flat = (c: SongChart) => playOut(c).flatMap((p) => p.bars);
 const cache = new Map<string, { form: ReturnType<typeof musicXmlForm>; parts: ScorePart[] } | null>();
+onDeviceAccountLeaves(() => {
+  cache.clear();
+});
 const readXml = (xml: string) => {
   if (!cache.has(xml)) { try { cache.set(xml, { form: musicXmlForm(xml), parts: scoreParts(xml) }); } catch { cache.set(xml, null); } }
   return cache.get(xml)!;

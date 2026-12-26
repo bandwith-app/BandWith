@@ -2082,7 +2082,7 @@ const music: AreaText = {
           title: "Prima del gig",
           items: [
             "Dai a ogni brano una **Registrazione** (un file audio) nel suo editor, in **Dettagli** › **File**. I brani senza spostano comunque la band, ma non suona nulla.",
-            "Collega il dispositivo al mixer (vedi i consigli sul cavo più sotto) e attiva Non disturbare, così le notifiche non escono dall’impianto.",
+            "Collega il dispositivo al mixer (vedi i consigli sul cavo più sotto) e silenzialo: tocca **Consenti** o **Come** nella riga sopra il player, oppure attiva Non disturbare su un computer. Una sveglia suona comunque: spegni le tue per la serata. Poi fai chiamare il dispositivo due volte, prima che la band inizi.",
             "Nei giorni prima, con internet, apri il gig o le prove: sotto la scaletta, **Audio su questo dispositivo** conta i brani già qui (per esempio 3/11). Tocca **Scarica l’audio** per scaricare gli altri. Nell’app sul telefono parte da solo quando apri l’app con internet nei 3 giorni prima di un gig confermato o delle prove. Con **Solo con Wi-Fi** attivo aspetta il Wi-Fi. I file restano sul dispositivo e non finiscono nel backup del telefono.",
             "Apri il gig mentre sei online, apri Live e tocca **Opzioni** › **Regia: audio da qui** (con una scaletta senza testi né griglie, lo stesso pulsante è una barra nella schermata Live). Il dispositivo scarica l’audio della serata: una barra mostra a che punto è, e l’anello attorno al :play: di ogni brano si riempie mentre scarica.",
             "Aspetta che **Audio pronto** conti tutti i brani (per esempio 11/11): da lì suona anche senza internet. Se un brano non si scarica, la regia te lo dice (vedi sotto).",

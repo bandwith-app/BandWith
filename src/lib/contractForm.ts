@@ -7,6 +7,8 @@ import type { QuoteDifference } from '@/lib/services/quoteVersion';
 import { t, intlLocale, LANGUAGES } from '@/lib/i18n';
 import { clockRange } from '@/lib/clock';
 import { parseLocalDate } from '@/lib/dates';
+import { nextNight, type NightRow } from '@/lib/nextNight';
+import { occursOn } from '@/lib/recurrenceSkips';
 import { currencySymbol } from '@/lib/currency';
 import { calculateDepositAmount, formatQuoteMoney, quoteDepositPercent, totalsForQuote } from '@/lib/services/quoteMath';
 import type { Quote } from '@/app/data/quotes';
@@ -33,7 +35,16 @@ export interface GigLike {
   client_company?: string | null;
   client_email: string | null;
   venue_name: string | null;
+  /** It repeats: which nights it is on. */
+  series?: NightRow;
 }
+
+/** A gig's day; one that repeats: its nights. */
+export type GigDate = string | null | NightRow;
+const onNight = (gig: NightRow, day: string | null | undefined): boolean => !!day && occursOn({ date: gig.event_date, is_recurring: true, recurrence_rule: gig.recurrence_rule }, day);
+
+/** A gig that repeats, beside a document for one of its nights: on that night. */
+export const gigOnNight = <G extends GigLike>(gig: G, day: string | null | undefined): G => (gig.series && onNight(gig.series, day) ? { ...gig, event_date: day!.slice(0, 10) } : gig);
 
 /** Who a contract is with: the client's company, else the person. The one rule of every way into a contract. */
 export const contractClient = (who: Pick<GigLike, 'client_name' | 'client_company'>): string => (who.client_company ?? '').trim() || (who.client_name ?? '').trim();
@@ -234,10 +245,13 @@ export const riderOfGig = <C extends Pick<Contract, 'event_id' | 'type' | 'creat
  */
 export const gigMovedTo = (
   c: Pick<Contract, 'event_id' | 'event_date'> & Partial<Pick<Contract, 'gig_date_kept'>>,
-  gigDates: Record<string, string | null | undefined>,
+  gigDates: Record<string, GigDate | undefined>,
 ): string | null => {
   if (!c.event_id || !c.event_date) return null;
-  const gig = gigDates[c.event_id];
+  const at = gigDates[c.event_id];
+  // One of the nights it repeats on is its own.
+  if (at && typeof at === 'object' && onNight(at, c.event_date)) return null;
+  const gig = at && typeof at === 'object' ? nextNight(at) : at;
   if (!gig) return null;
   const a = c.event_date.slice(0, 10);
   const b = gig.slice(0, 10);

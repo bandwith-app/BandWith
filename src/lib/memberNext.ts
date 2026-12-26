@@ -3,6 +3,7 @@
  * detail – stats"): the member's next events in this band and their answer.
  * Logistics only (title, day, start, part): no fee, no client.
  */
+import { nextNight, type NightRow } from './nextNight';
 import { lineupStatus, type LineupStatus } from './lineupSoFar';
 
 export interface MemberNextRow {
@@ -11,7 +12,7 @@ export interface MemberNextRow {
   role?: string | null;
 }
 
-export interface MemberNextEvent {
+export interface MemberNextEvent extends NightRow {
   id: string;
   band_id?: string | null;
   title?: string | null;
@@ -38,15 +39,15 @@ const hhmm = (v?: string | null) => (v && /^\d{1,2}:\d{2}/.test(v) ? v.slice(0, 
 export function memberNext(
   rows: MemberNextRow[],
   events: MemberNextEvent[],
-  opts: { bandId: string; today: string; limit?: number },
+  opts: { bandId: string; today: Date | string; limit?: number },
 ): MemberNextItem[] {
   const answerOf = new Map(rows.map((r) => [r.event_id, r]));
   const out: MemberNextItem[] = [];
   for (const e of events) {
     const row = answerOf.get(e.id);
     if (!row || e.band_id !== opts.bandId) continue;
-    const day = (e.event_date || '').slice(0, 10);
-    if (!day || day < opts.today) continue;
+    const day = nextNight(e, opts.today);
+    if (!day) continue;
     const status = (e.status || '').toLowerCase();
     if (CANCELLED.has(status)) continue;
     const answer = lineupStatus(row.status);

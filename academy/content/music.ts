@@ -2085,7 +2085,7 @@ const music: AreaModule = {
           title: "Get ready before the gig",
           items: [
             "Give each song a **Recording** (an audio file) in its editor, in **Details** › **Files**. Songs without one still move the band, but nothing plays.",
-            "Plug the device into the mixer (see the cable tips below) and turn on Do Not Disturb, so notifications don't come out of the PA.",
+            "Plug the device into the mixer (see the cable tips below) and silence it: tap **Allow** or **How** on the row over the player, or turn on Do Not Disturb on a computer. An alarm still rings: turn yours off for the night. Then have someone call the device twice, before the band starts.",
             "Days before, with internet, open the gig or the rehearsal: under the setlist, **Audio on this device** counts the songs already on this device (for example 3/11). Tap **Download audio** to get the rest. In the phone app it starts by itself when you open the app with internet in the 3 days before a confirmed gig or a rehearsal. With **Wi-Fi only** on, it waits for Wi-Fi. The files stay on the device and aren't in the phone's backup.",
             "Open the gig while online, open Live and tap **Options** › **Stage manager: play audio here** (with a setlist that has no lyrics or charts, the same button is a bar on the Live screen). The device downloads tonight's audio: a bar shows how far it is, and the ring around each song's :play: fills up as it comes down.",
             "Wait until **Audio ready** counts every song (for example 11/11): from then on it plays with no internet. If a song can't be downloaded, the stage manager says so (see below).",

@@ -11,6 +11,7 @@ import { barForCell, barForLine, barForSection } from '@/lib/followTempo';
 import { haptic } from '@/lib/haptics';
 import type { SongChart } from '@/lib/ireal';
 import { unlockAudio } from '@/lib/liveAudio';
+import { useHoldSound } from '@/lib/liveMode';
 import { songMeter } from '@/lib/meter';
 import { useOnline } from '@/lib/offline/useOnline';
 import { barStarts, movePause, pausePlayhead, playheadAt, startPlayhead, type PlayheadState, type Timeline } from '@/lib/playhead';
@@ -203,6 +204,7 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
   const [tempo, setTempo] = React.useState<PlayheadState | null>(null);
   const [click, setClick] = React.useState<ClickState | null>(null);
   const outside = useOutsidePlayer(outsideMode && on ? source : null, source === 'spotify' ? song.spotify_id : song.youtube_url, onEnd);
+  useHoldSound(outside.playing);
   const end = React.useRef(onEnd);
   end.current = onEnd;
 

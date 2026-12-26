@@ -9,6 +9,7 @@ import { sendAgain } from '@/lib/songPage/myMarks';
 import type { SetKeyOp } from '@/lib/songPage/setKeyOutbox';
 import { sendDeleteAgain, sendKeyAgain } from '@/lib/services/liveOutboxApi';
 import { drawnKey } from '@/app/components/songs/reading/SetKey';
+import { named } from '@/lib/deleteImpact';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import {
@@ -50,6 +51,8 @@ export function actionText(op: RefusedAction, t: T): string {
 /** Why it is asked again: someone changed the same gig meanwhile. */
 export function actionWhy(op: RefusedLiveOp, t: T): string | null {
   if ((op.kind !== 'action' && op.kind !== 'delete') || op.reason !== 'changed') return null;
+  if (op.kind === 'delete' && op.since?.by) return t('It’s now used in {list}, so it wasn’t deleted. Check it, then decide.', { list: named(op.since.by) });
+  if (op.kind === 'delete' && op.since?.inside) return t('Someone changed what’s in it meanwhile, so it wasn’t deleted. Check it, then decide.');
   if (op.kind === 'delete' || op.what === 'delete') return t('Someone changed it meanwhile, so it wasn’t deleted. Check it, then decide.');
   if (op.what === 'cancel') return t('Someone changed it meanwhile, so it wasn’t canceled. Check it, then decide.');
   if (op.what === 'expense') {

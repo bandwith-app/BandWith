@@ -1,3 +1,5 @@
+import { nextNight, type NightRow } from './nextNight';
+
 /** A sub who plays a gig in the place of a member who can't: a name and a part, never the fee. */
 export interface Cover {
   userId: string;
@@ -27,10 +29,10 @@ export const placeTaken = (m: CoverableMember): boolean => String(m.status || ''
 
 /** The dates to come where somebody can't: the only ones to ask about subs (the Calendar's rows, Home). */
 export const datesWithANo = (
-  events: readonly { id: string; event_date?: string | null; date?: string | null }[],
+  events: readonly (NightRow & { id: string })[],
   lineups: Readonly<Record<string, readonly CoverableMember[]>>,
-  today: string,
-): string[] => events.filter((e) => (e.event_date || e.date || '').slice(0, 10) >= today && !!lineups[e.id]?.some(isOut)).map((e) => String(e.id));
+  now: Date | string,
+): string[] => events.filter((e) => !!lineups[e.id]?.some(isOut) && !!nextNight(e, now)).map((e) => String(e.id));
 
 /** The lineup with who plays for whom, as just read: what it said before is replaced. */
 export const withCovers = <M extends CoverableMember>(lineup: readonly M[], covers: readonly Cover[]): M[] =>

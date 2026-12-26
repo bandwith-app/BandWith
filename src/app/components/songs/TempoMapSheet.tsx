@@ -22,6 +22,7 @@ import { audioKey, tempoMapFor, TEMPO_MAX_BPM, TEMPO_MIN_BPM, type TempoMap, typ
 import { clockFileText, clockFromClick, clockFromMidi, type ClockFile } from '@/lib/clockFiles';
 import { waveformPeaks } from '@/lib/audioDecode';
 import { decodeWithin } from '@/lib/audioLength';
+import { useHoldSound } from '@/lib/liveMode';
 import { listenPlan, playSong, songBeats, type Playing } from '@/lib/songSound';
 import { detectBar1, type Bar1Guess } from '@/lib/trackBar1';
 
@@ -125,6 +126,7 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
   // ── Preview: the track with a click on the map's beats ──
   const preview = React.useRef<Playing | null>(null);
   const [playing, setPlaying] = React.useState(false);
+  useHoldSound(playing);
   const stopPreview = React.useCallback(() => {
     preview.current?.stop();
     preview.current = null;

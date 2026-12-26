@@ -1,3 +1,4 @@
+import { FitText } from '@/app/components/bw/FitText';
 import React from 'react';
 import { AlertCircle, ArrowLeft, Check, Loader2 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
@@ -109,6 +110,18 @@ export const BackButton: React.FC<{ onClick: () => void; label?: string; classNa
   );
 };
 
+const TITLE_LOOK = { xl: 'leading-[0.88] tracking-[-0.03em]', lg: 'leading-[0.9] tracking-[-0.03em]', md: 'leading-[0.95] tracking-[-0.02em]' };
+/** A long word ("ZURÜCKSETZEN" on a small phone, any with the phone's text enlarged) takes a smaller step, never cut. */
+export const TITLE_STEPS = { xl: [56, 48, 40, 34, 28, 24, 20, 17, 14], lg: [44, 38, 32, 28, 24, 20, 17, 14], md: [28, 24, 20, 17, 14] } as const;
+
+/** An entry page's title, on as many lines as it takes: whole words, a smaller step when one doesn't fit. */
+export const WholeTitle: React.FC<{ title: React.ReactNode; size?: 'xl' | 'lg' | 'md'; as?: 'h1' | 'h2'; className?: string }> = ({ title, size = 'lg', as: Tag = 'h1', className }) => {
+  const look = cn('font-[family-name:var(--font-display)] font-bold uppercase', TITLE_LOOK[size], className ?? 'text-foreground');
+  return typeof title === 'string'
+    ? <FitText as={Tag} text={title} sizes={TITLE_STEPS[size]} maxLines={99} wholeWords className={look} />
+    : <Tag className={look} style={{ fontSize: TITLE_STEPS[size][0] }}>{title}</Tag>;
+};
+
 /** Overline in micro caps + display title (Figma "Kicker"). */
 export const Kicker: React.FC<{
   overline?: React.ReactNode;
@@ -119,16 +132,7 @@ export const Kicker: React.FC<{
 }> = ({ overline, title, size = 'lg', className, as: Tag = 'h1' }) => (
   <div className={cn('flex flex-col gap-1', className)}>
     {overline && <p className="bw-label-sm text-muted-foreground">{overline}</p>}
-    <Tag
-      className={cn(
-        'font-[family-name:var(--font-display)] font-bold uppercase text-foreground',
-        size === 'xl' && 'text-[56px] leading-[0.88] tracking-[-0.03em]',
-        size === 'lg' && 'text-[44px] leading-[0.9] tracking-[-0.03em]',
-        size === 'md' && 'text-[28px] leading-[0.95] tracking-[-0.02em]',
-      )}
-    >
-      {title}
-    </Tag>
+    <WholeTitle as={Tag} size={size} title={title} />
   </div>
 );
 
@@ -275,7 +279,10 @@ export const Selector: React.FC<{
   icon?: React.ReactElement<{ className?: string }>;
   /** Does something once (adds, opens) instead of being on or off: not said as a toggle. */
   action?: boolean;
-}> = ({ children, selected = true, size = 'sm', onClick, count, className, ariaLabel, icon, action }) => {
+  /** Words after the label that are never cut (a gig's date): the label is what gives way. */
+  end?: string | null;
+}> = ({ children, selected = true, size = 'sm', onClick, count, className, ariaLabel: said, icon, action, end }) => {
+  const ariaLabel = said ?? (end && typeof children === 'string' ? `${children} · ${end}` : undefined);
   const cls = cn(
     // max-w-full + min-w-0: a label wider than the row (a long medley title) truncates instead of pushing the sheet sideways.
     'inline-flex items-center gap-1.5 rounded-full bw-label-sm whitespace-nowrap shrink-0 max-w-full min-w-0 transition-colors',
@@ -295,6 +302,7 @@ export const Selector: React.FC<{
       {onClick && selected && <Check className="w-3.5 h-3.5 shrink-0" aria-hidden />}
       {icon && React.cloneElement(icon, { className: cn(icon.props.className, 'shrink-0') })}
       <span className="truncate min-w-0">{children}</span>
+      {end && <span className="shrink-0">· {end}</span>}
       {count != null && <span className="opacity-60 shrink-0">{count}</span>}
     </>
   );

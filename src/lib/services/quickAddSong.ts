@@ -11,6 +11,7 @@
  *     again when the song isn't saved.
  */
 import { filesOf, placeFiles } from '@/lib/songAudio';
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
 import { supabase } from '@/lib/supabase';
 import { NOT_ARCHIVED, type Song } from '@/lib/services/songs';
@@ -45,6 +46,9 @@ export function linkFields(input: string): Pick<Partial<Song>, 'spotify_id' | 'y
  * the server can't see it yet. band + identity → title.
  */
 const addingNow = new Map<string, { title: string; at: number }>();
+onDeviceAccountLeaves(() => {
+  addingNow.clear();
+});
 /** An add stuck longer than this (a file upload that never ends) no longer blocks the same song. */
 const ADDING_HOLD_MS = 30_000;
 /** Tests: forget the adds still running. */

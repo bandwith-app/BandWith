@@ -11,6 +11,7 @@ const srv = vi.hoisted(() => ({
   lineup: [] as { user_id: string }[],
   inBand: true,
   fee: 1200 as number | null,
+  added: {} as Record<string, Record<string, string>[]>,
   poll: { status: 'polling' } as { status: string } | null,
   ledger: new Map<string, Record<string, unknown>>(),
   full: false,
@@ -30,7 +31,7 @@ vi.mock('@/lib/supabase', () => ({
     rpc: async () => ({ data: [{ event_id: 'g1', private: { fee: srv.fee } }], error: null }),
     from: (table: string) => ({
       select: () => table === 'band_members' ? { eq: () => ({ eq: () => ({ eq: () => ({ limit: async () => ({ data: srv.inBand ? [{ id: 'm1' }] : [], error: null }) }) }) }) } : ({
-        eq: () => table === 'event_members' ? Promise.resolve({ data: srv.lineup, error: null }) : ({ maybeSingle: async () => ({ data: srv.readError ? null : structuredClone(table === 'events' ? srv.gig : srv.poll), error: srv.readError }) }),
+        eq: () => ['event_gear_kits', 'transactions', 'contracts'].includes(table) ? { gt: async (_c: string, at: string) => ({ data: (srv.added[table] ?? []).filter((r) => r.created_at > at), error: null }) } : table === 'event_members' ? Promise.resolve({ data: srv.lineup, error: null }) : ({ maybeSingle: async () => ({ data: srv.readError ? null : structuredClone(table === 'events' ? srv.gig : srv.poll), error: srv.readError }) }),
       }),
     }),
   },
@@ -98,6 +99,7 @@ beforeEach(() => {
   srv.lineup = [{ user_id: 'u-1' }];
   srv.inBand = true;
   srv.fee = 1200;
+  srv.added = {};
   srv.full = false;
   srv.poll = { status: 'polling' };
   srv.ledger.clear();
@@ -248,6 +250,30 @@ describe('sent later', () => {
   it('decided again ("Delete anyway" sends no opened): done', async () => {
     srv.gig = { ...GIG, event_date: '2027-01-02' };
     expect(await replayDelete({ eventId: 'g1', asSeen: true })).toEqual({ ok: true });
+  });
+
+  // Review of Dec 26: none of these moves the gig's own row, and they went with it without a word.
+  const AT = '2026-12-26T10:00:00.000Z';
+  const LATER = '2026-12-26T18:00:00.000Z';
+  it.each([
+    ['a kit', () => (srv.added.event_gear_kits = [{ assigned_by: 'u-2', created_at: LATER }])],
+    ['an expense', () => (srv.added.transactions = [{ created_by: 'u-2', created_at: LATER }])],
+    ['a contract', () => (srv.added.contracts = [{ created_by: 'u-2', created_at: LATER }])],
+    ['a setlist', () => (srv.gig = { ...GIG, setlist_id: 'sl2' })],
+  ] as [string, () => unknown][])('somebody else adds %s after it is deleted here: asked again, then deleted', async (_, meanwhile) => {
+    setDeviceAccount('u-1');
+    const p = { eventId: 'g1', opened, asSeen: true as const, at: AT, setlistId: null };
+    meanwhile();
+    await expect(replayDelete(p)).rejects.toMatchObject({ code: CHANGED_SINCE, refused: true });
+    expect(srv.deleted).not.toHaveBeenCalled();
+    expect(await replayDelete({ ...p, opened: undefined })).toEqual({ ok: true });
+  });
+
+  it('what I added myself, or was there before, is no reason to ask', async () => {
+    setDeviceAccount('u-1');
+    srv.gig = { ...GIG, setlist_id: 'sl1' };
+    srv.added = { transactions: [{ created_by: 'u-1', created_at: LATER }, { created_by: 'u-2', created_at: '2026-12-20T10:00:00.000Z' }] };
+    expect(await replayDelete({ eventId: 'g1', opened, asSeen: true, at: AT, setlistId: 'sl1' })).toEqual({ ok: true });
   });
   it('a gig cancelled: once; already cancelled by another admin, nobody is told twice', async () => {
     expect(await replayKeptAction('cancel_gig', { eventId: 'g1', opened })).toEqual({ ok: true });

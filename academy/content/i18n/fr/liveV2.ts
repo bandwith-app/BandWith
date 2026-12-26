@@ -47,6 +47,17 @@ export const liveV2Texts: AreaText['articles'] = [
         ],
       },
       {
+        type: "list",
+        title: "Silence pendant le Live",
+        items: [
+          "Tant que le Live est ouvert, les notifications de BandWith ne s’affichent pas et ne sonnent pas : elles attendent dans Alertes avec leur nombre en rouge, et une ligne dit combien sont arrivées une fois le Live fermé. Hors du Live, c’est pareil pendant qu’un morceau, un clic ou un décompte joue.",
+          "Sur Android, touchez **Autoriser** à côté de **Couper les appels et les notifications pendant le Live**, une seule fois, et activez l’accès pour BandWith. Ensuite, Ne pas déranger s’active avec le Live et se désactive après : les appels et les autres apps restent muets et hors de l’écran. Les alarmes sonnent quand même.",
+          "Sur iPhone et iPad, une app ne peut pas activer Ne pas déranger. Touchez **Comment faire** à côté de **Couper les appels pendant le Live** : avec ces étapes, il s’active tout seul dès que BandWith est ouvert. Sur un iPad, désactivez aussi les appels qui viennent de votre iPhone.",
+          "Sur un ordinateur, activez vous-même Ne pas déranger : une page web ne peut pas couper les autres programmes.",
+          "La ligne s’affiche avant le premier morceau, jamais au-dessus d’un morceau commencé. Une fois fermée, elle reste dans **Réglages** › **Notifications**.",
+        ],
+      },
+      {
         type: "roles",
         rows: [
           { role: "admin", text: "Mène. Le bouton du milieu est **Play** ou **Arrêter** (en répétition, **Pause**), et passer à un autre morceau déplace tout le groupe." },

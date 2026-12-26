@@ -3,11 +3,12 @@
  * "Wedding Rossi · Sat 12 Dec · Load-in 17:00 · Villa Clara".
  * Only logistics that every lineup member can read (no fee, no client).
  */
-import { parseLocalDate, todayLocal } from '@/lib/dates';
+import { parseLocalDate, toLocalDateString } from '@/lib/dates';
+import { nextNight } from '@/lib/nextNight';
 
 /** Public event columns the strip needs (see EVENT_PUBLIC_COLUMNS). */
 export const CHAT_EVENT_COLUMNS =
-  'id, band_id, title, event_type, status, event_date, date, start_time, end_time, time, load_in_time, soundcheck_time, venue_name, venue, venue_address, venue_city';
+  'id, band_id, title, event_type, status, event_date, date, start_time, end_time, time, load_in_time, soundcheck_time, venue_name, venue, venue_address, venue_city, is_recurring, recurrence_rule';
 
 export interface ChatEventRow {
   id: string;
@@ -26,6 +27,8 @@ export interface ChatEventRow {
   venue?: string | null;
   venue_address?: string | null;
   venue_city?: string | null;
+  is_recurring?: boolean | null;
+  recurrence_rule?: unknown;
 }
 
 /**
@@ -60,14 +63,18 @@ export interface ChatEventContext {
 
 const hhmm = (v?: string | null) => (v && /^\d{1,2}:\d{2}/.test(v) ? v.slice(0, v.indexOf(':') + 3).padStart(5, '0') : null);
 
-export function chatEventContext(row: ChatEventRow, today = todayLocal()): ChatEventContext {
-  const day = (row.event_date || row.date || '').slice(0, 10) || null;
+export function chatEventContext(row: ChatEventRow, now: Date | string = new Date()): ChatEventContext {
+  const today = typeof now === 'string' ? now : toLocalDateString(now);
+  // One that repeats: its next night, the first when it is over.
+  const night = nextNight(row, now);
+  const day = night || (row.event_date || row.date || '').slice(0, 10) || null;
   let when: ChatEventContext['when'] = null;
   if (day) {
     const tomorrow = parseLocalDate(today);
     tomorrow.setDate(tomorrow.getDate() + 1);
     const tm = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`;
-    when = day === today ? 'today' : day === tm ? 'tomorrow' : day < today ? 'past' : 'later';
+    // Still on past midnight: tonight's.
+    when = day === today || (night && day < today) ? 'today' : day === tm ? 'tomorrow' : day < today ? 'past' : 'later';
   }
   const loadIn = hhmm(row.load_in_time);
   const start = hhmm(row.start_time) || hhmm(row.time);

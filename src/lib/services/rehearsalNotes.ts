@@ -6,6 +6,9 @@
 import { supabase } from '@/lib/supabase';
 import { assignedTo, changedNoteFields, EDITABLE_NOTE_FIELDS, fromNoteRow, noteField, toNoteRow, type NoteField, type RehearsalNote } from '@/lib/rehearsalNotes';
 import type { NoteEdit } from '@/lib/rehearsalNotesOutbox';
+import { deviceAccount } from '@/lib/deviceAccount';
+import { t } from '@/lib/i18n';
+import { keepRefused } from '@/lib/liveOutbox';
 
 /** Must match the SELECT grants in 132 + 167 (rehearsalNotesMigration.test.ts). */
 export const NOTE_COLUMNS =
@@ -172,7 +175,23 @@ async function saveWhole(note: RehearsalNote, before: string[], people?: string[
   return saveAssignees(note, before, people);
 }
 
-export async function deleteNote(id: string): Promise<WriteResult> {
+const sameNote = (a: RehearsalNote, b: RehearsalNote): boolean => !changedNoteFields(a, b).length && [...assignedTo(a)].sort().join() === [...assignedTo(b)].sort().join();
+
+/** `was`: as it was here when it was deleted. Changed by somebody else since, it stays, and is asked about in "Not saved". */
+export async function deleteNote(id: string, was?: RehearsalNote[]): Promise<WriteResult> {
+  if (was?.length) {
+    const { data, error, status } = await supabase.from('rehearsal_notes').select(SELECT).eq('id', id).maybeSingle();
+    if (error) return { error, status };
+    if (!data) return { error: null };
+    const now = fromNoteRow(data);
+    const me = deviceAccount();
+    if (me && now && !was.some((w) => sameNote(w, now))) {
+      const title = now.body?.trim().slice(0, 60) || now.songTitle || t('Rehearsal note');
+      const asked = keepRefused(me, { kind: 'delete', key: `rehearsalNote:${id}`, what: 'rehearsalNote', ids: [id], title }, 'refused', 'changed');
+      // No room to ask: it waits, and is not deleted.
+      return { error: { code: 'BW_CHANGED_SINCE', message: 'Changed since.' }, status: asked ? 409 : 503 };
+    }
+  }
   return result(await supabase.from('rehearsal_notes').delete().eq('id', id));
 }
 

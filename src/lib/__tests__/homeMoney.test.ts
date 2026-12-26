@@ -29,6 +29,13 @@ describe('bandMoneyStats (admin tiles)', () => {
     expect(s.personalGigs).toBe(2);
   });
 
+  it('a gig that repeats is one to come while it goes on; its money stays the year’s own', () => {
+    const weekly = { id: 'fridays', band_id: BAND, status: 'confirmed', event_type: 'gig', event_date: '2026-10-02', fee: 300, is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1 } } as MoneyEvent;
+    expect(bandMoneyStats([weekly], { bandId: BAND, userId: ME, today: TODAY })).toMatchObject({ confirmedGigs: 1, revenue: 300 });
+    expect(memberPayStats([weekly], { fridays: [{ userId: ME, status: 'confirmed', fee: 80 }] as never }, { bandId: BAND, userId: ME, today: TODAY })).toMatchObject({ comingUpCount: 1, comingUp: 0, played: 80 });
+    expect(bandMoneyStats([{ ...weekly, recurrence_rule: { frequency: 'weekly', until: '2026-12-01' } } as MoneyEvent], { bandId: BAND, userId: ME, today: TODAY }).confirmedGigs).toBe(0);
+  });
+
   it('never counts another band, a hold, a rehearsal or last year', () => {
     const s = bandMoneyStats(events, { bandId: BAND, userId: ME, today: TODAY });
     expect(s.revenue).not.toBeGreaterThan(5400);

@@ -13,6 +13,7 @@ import { personalFromPacks } from '../livePackStore';
 import { isOfflineError } from '../offline/networkErrors';
 import { applyNoteOps, queueLiveOp, readLiveOutbox } from '../liveOutbox';
 import { newLocalId, sessionUserId } from '../sessionUser';
+import { deviceAccount, onDeviceAccountChange, sameAccount } from '../deviceAccount';
 import { notKeptError, wordsNotKeptError } from '../notKept';
 import { t } from '@/lib/i18n';
 
@@ -68,11 +69,18 @@ export const fetchPersonalLayer = async (songId: string) => {
   };
 };
 
-/** Read before its page opens, so my notes are on it from the start. */
-let ahead: { songId: string; notes: PersonalNote[]; files: PersonalFile[] } | null = null;
+/** Read before its page opens, so my notes are on it from the start. `owner`: whose they are. */
+let ahead: { owner: string | null | undefined; songId: string; notes: PersonalNote[]; files: PersonalFile[] } | null = null;
+// Only mine: the next account on this device never opens a song on them.
+onDeviceAccountChange(() => {
+  ahead = null;
+});
+const aheadOf = (songId: string) => (ahead?.songId === songId && ahead.owner === deviceAccount() ? ahead : null);
 export const readLayerAhead = async (songId: string): Promise<void> => {
+  const owner = deviceAccount();
+  const same = sameAccount();
   const r = await fetchPersonalLayer(songId).catch(() => null);
-  if (r && !r.error) ahead = { songId, notes: r.notes, files: r.files };
+  if (r && !r.error && same()) ahead = { owner, songId, notes: r.notes, files: r.files };
 };
 
 /** A note written with no signal and not sent yet: it lives only in the outbox. */
@@ -200,23 +208,25 @@ export function usePersonalLayer(songId?: string | null) {
   React.useEffect(() => {
     if (!songId) return;
     let alive = true;
-    const load = () =>
-      fetchPersonalLayer(songId).then(async (r) => {
-        if (!alive) return;
+    const load = () => {
+      const same = sameAccount();
+      return fetchPersonalLayer(songId).then(async (r) => {
+        if (!alive || !same()) return;
         // My changes still waiting on this phone show as done (plan §3.5).
         const me = await sessionUserId();
         const mine = (notes: PersonalNote[]) => applyNoteOps(notes, readLiveOutbox(me), songId);
         if (!r.error) {
-          if (alive) setState({ songId, notes: mine(r.notes), files: r.files });
+          if (alive && same()) setState({ songId, notes: mine(r.notes), files: r.files });
           return;
         }
         // No signal: my notes and files kept in a live pack (plan §3.1).
-        const kept = (await packedLayer(songId)) ?? (ahead?.songId === songId ? ahead : null);
-        if (alive) {
+        const kept = (await packedLayer(songId)) ?? aheadOf(songId);
+        if (alive && same()) {
           if (kept) setState({ songId, notes: mine(kept.notes as PersonalNote[]), files: kept.files as PersonalFile[] });
           else setState((prev) => ({ songId, notes: mine(prev.songId === songId ? prev.notes : []), files: prev.songId === songId ? prev.files : [] }));
         }
       });
+    };
     load();
     const on = (e: Event) => {
       if ((e as CustomEvent).detail?.songId === songId) load();
@@ -227,7 +237,8 @@ export function usePersonalLayer(songId?: string | null) {
       window.removeEventListener(PERSONAL_CHANGED, on);
     };
   }, [songId]);
-  if (songId && state.songId !== songId && ahead?.songId === songId) return ahead;
+  const early = songId && state.songId !== songId ? aheadOf(songId) : null;
+  if (early) return early;
   return state.songId === songId ? state : { songId: songId ?? null, notes: [], files: [] };
 }
 
