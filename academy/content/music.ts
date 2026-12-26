@@ -1353,7 +1353,7 @@ const music: AreaModule = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet"], text: "The gig workspace has its own **SETLIST** tab next to **OVERVIEW**, **RIDER & STAGE** and **MONEY**. For an admin that tab is the editor itself: drag, remove and add songs right there, then **Save**." }],
+          rows: [{ devices: ["tablet"], text: "The gig page has its own **SETLIST** tab next to **OVERVIEW**, **RIDER & STAGE** and **MONEY**. For an admin that tab is the editor itself: drag, remove and add songs right there, then **Save**." }],
         },
       ],
     },

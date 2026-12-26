@@ -1356,7 +1356,7 @@ const music: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet"], text: "O espaço de trabalho do show tem uma aba **SETLIST** própria ao lado de **VISÃO GERAL**, **RIDER E PALCO** e **DINHEIRO**. Para um admin, essa aba é o próprio editor: arraste, remova e adicione músicas ali mesmo e depois toque em **Salvar**." }],
+          rows: [{ devices: ["tablet"], text: "A página do show tem uma aba **SETLIST** própria ao lado de **VISÃO GERAL**, **RIDER E PALCO** e **DINHEIRO**. Para um admin, essa aba é o próprio editor: arraste, remova e adicione músicas ali mesmo e depois toque em **Salvar**." }],
         },
       ],
     },

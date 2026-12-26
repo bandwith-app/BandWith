@@ -1356,7 +1356,7 @@ const music: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet"], text: "Lo spazio di lavoro del gig ha una sua scheda **SCALETTA** accanto a **PANORAMICA**, **RIDER & PALCO** e **SOLDI**. Per un admin quella scheda è l’editor stesso: trascina, togli e aggiungi brani direttamente lì, poi **Salva**." }],
+          rows: [{ devices: ["tablet"], text: "La pagina del gig ha una sua scheda **SCALETTA** accanto a **PANORAMICA**, **RIDER & PALCO** e **SOLDI**. Per un admin quella scheda è l’editor stesso: trascina, togli e aggiungi brani direttamente lì, poi **Salva**." }],
         },
       ],
     },

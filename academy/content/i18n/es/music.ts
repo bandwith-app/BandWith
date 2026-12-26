@@ -1305,7 +1305,7 @@ const music: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet"], text: "El espacio de trabajo del concierto tiene su propia pestaña **SETLIST** junto a **RESUMEN**, **RIDER Y ESCENARIO** y **DINERO**. Para un admin esa pestaña es el propio editor: arrastra, quita y añade canciones ahí mismo, y luego **Guardar**." }],
+          rows: [{ devices: ["tablet"], text: "La página del concierto tiene su propia pestaña **SETLIST** junto a **RESUMEN**, **RIDER Y ESCENARIO** y **DINERO**. Para un admin esa pestaña es el propio editor: arrastra, quita y añade canciones ahí mismo, y luego **Guardar**." }],
         },
       ],
     },

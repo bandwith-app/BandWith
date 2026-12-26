@@ -1356,7 +1356,7 @@ const music: AreaText = {
         },
         {
           type: "devices",
-          rows: [{ devices: ["tablet"], text: "Der Gig-Arbeitsbereich hat einen eigenen Tab **SETLIST** neben **ÜBERSICHT**, **RIDER & BÜHNE** und **GELD**. Für einen Admin ist dieser Tab selbst der Editor: Zieh, entferne und ergänze Songs gleich dort und tippe dann auf **Speichern**." }],
+          rows: [{ devices: ["tablet"], text: "Die Gig-Seite hat einen eigenen Tab **SETLIST** neben **ÜBERSICHT**, **RIDER & BÜHNE** und **GELD**. Für einen Admin ist dieser Tab selbst der Editor: Zieh, entferne und ergänze Songs gleich dort und tippe dann auf **Speichern**." }],
         },
       ],
     },
