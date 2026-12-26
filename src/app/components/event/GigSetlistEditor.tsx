@@ -357,7 +357,9 @@ export const GigSetlistEditor: React.FC<{
   templatesBandId?: string | null;
   /** The gig's own setlist: not offered as a saved one. */
   ownSetlistId?: string | null;
-}> = ({ draft, className, layerZ = 120, templatesBandId, ownSetlistId }) => {
+  /** Opens a song's own page, in this setlist. */
+  onOpenSong?: (songId: string) => void;
+}> = ({ draft, className, layerZ = 120, templatesBandId, ownSetlistId, onOpenSong }) => {
   const t = useT();
   const { sets } = draft;
   const [saved, setSaved] = useState<Setlist[]>([]);
@@ -419,6 +421,8 @@ export const GigSetlistEditor: React.FC<{
         onNewSet={() => openPicker(draft.addSet())}
         onMoveSet={draft.moveSet}
         onRemoveSet={draft.removeSet}
+        onOpenSong={onOpenSong ? (song) => onOpenSong(song.songId) : undefined}
+        openWhileEditing
       />
       {hasSaved && (
         <PillButton

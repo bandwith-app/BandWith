@@ -213,7 +213,7 @@ test.describe('admin edits a gig from its overview', () => {
     await expect(preview).toBeVisible();
     await expect(detail.getByRole('button', { name: /^Reorder / })).toHaveCount(0);
     await expect(detail.getByRole('button', { name: app.t('Remove song') })).toHaveCount(0);
-    await expect(detail.getByText(app.t('Long-press a song and drag to reorder'))).toHaveCount(0);
+    await expect(detail.getByText(app.t('Tap a song to open it, long-press and drag to reorder'))).toHaveCount(0);
     await app.check('setlist preview');
 
     // "+ N more songs" opens the whole setlist, read-only, with Edit setlist.

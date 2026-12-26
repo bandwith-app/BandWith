@@ -92,7 +92,7 @@ describe('EventDetail: the setlist in the overview is a preview', () => {
     // Read-only: no drag handles, no remove, no hint, no Add songs.
     expect(screen.queryAllByRole('button', { name: /^Reorder / })).toHaveLength(0);
     expect(screen.queryAllByRole('button', { name: 'Remove song' })).toHaveLength(0);
-    expect(screen.queryByText(/Long-press a song and drag to reorder/i)).toBeNull();
+    expect(screen.queryByText(/long-press.*drag to reorder/i)).toBeNull();
     expect(screen.queryByRole('button', { name: /^Add songs/ })).toBeNull();
 
     // Header: the count by the title, EDIT on the right; "7 SONGS" is gone.
@@ -141,5 +141,17 @@ describe('EventDetail: the setlist in the overview is a preview', () => {
     fireEvent.click(within(overview()).getByRole('button', { name: '+ 2 more songs' }));
     expect(within(sheet()).getByText('Bronx Bounce')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Edit setlist' })).toBeNull();
+  });
+
+  it('admin: in the editor too, a tap on a song opens its page (2.0)', async () => {
+    rows.current = oneSet();
+    const onOpenSong = vi.fn();
+    render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="u-1" onOpenSong={onOpenSong} />);
+    await waitFor(() => expect(within(overview()).getByText('Empire State')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'EDIT: SETLIST' }));
+    // (Its place in the sheet, not in the preview behind it.)
+    const row = await waitFor(() => screen.getAllByText('Hudson Line').map((el) => el.closest('li')?.querySelector('button')).find((b) => b?.closest('ol')?.querySelector('[aria-label^="Reorder"]'))!);
+    fireEvent.click(row);
+    expect(onOpenSong).toHaveBeenCalledWith({ id: 's1', page: true });
   });
 });

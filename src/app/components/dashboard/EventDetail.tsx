@@ -698,6 +698,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (setlistDraft.dirty) setLeaveAction(() => action);
     else action();
   };
+  /** A song of the setlist on its own page; its Back is this one. Changes not saved: asked first. */
+  const openSongPage = onOpenSong ? (id: string) => guardUnsaved(() => onOpenSong({ id, page: true })) : undefined;
   // The tab bar or another event in the list (iPad, Duo open) ask first too.
   const navCancel = useRef<(() => void) | null>(null);
   useUnsavedGuard(setlistDraft.dirty, (proceed, cancel) => {
@@ -3278,7 +3280,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 notes={rehearsalNotes.enabled ? rehearsalNotes.notes : undefined}
                 userId={currentUserId}
                 // The song itself, to go over it; the way back is this page.
-                onOpenSong={(song) => (onOpenSong && song.songId ? guardUnsaved(() => onOpenSong({ id: song.songId!, page: true })) : setActiveSheet('setlist'))}
+                onOpenSong={(song) => (openSongPage && song.songId ? openSongPage(song.songId) : setActiveSheet('setlist'))}
                 onMore={() => setActiveSheet('setlist')}
               />
             ) : setlistUnloaded ? (
@@ -4077,24 +4079,30 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     setlistLoadErrorCard
                   ) : canEditSetlist ? (
                     <div className="bg-card rounded-[16px] p-4">
-                      <GigSetlistEditor draft={setlistDraft} templatesBandId={event.band_id} ownSetlistId={event.setlistId} />
+                      <GigSetlistEditor draft={setlistDraft} templatesBandId={event.band_id} ownSetlistId={event.setlistId} onOpenSong={openSongPage} />
                     </div>
                   ) : numSongs > 0 ? (
                     <ol className="bg-card rounded-[16px] px-4 py-1 flex flex-col">
-                      {setlistSongs.map((song, i) => (
-                        <li key={song.id || i} className={cn('flex items-center gap-4 py-3', i > 0 && 'border-t border-border')}>
-                          <span className="bw-label-sm text-muted-foreground w-6 shrink-0 tabular-nums">{String(i + 1).padStart(2, '0')}</span>
-                          <span className="flex-1 min-w-0 flex flex-col">
-                            <span className="bw-body-md truncate">{song.title}</span>
-                            {song.artist && <span className="bw-label-xs text-muted-foreground truncate mt-1">{song.artist}</span>}
-                          </span>
-                          {song.key && <span className="bw-label-sm normal-case text-muted-foreground shrink-0">{song.key}</span>}
-                          {hasLyricsOrChart(song.lyrics, song.chart) && (
-                            <span className="bw-label-xs text-muted-foreground shrink-0">{t('LYRICS')}</span>
-                          )}
-                          {song.duration && <span className="bw-label-sm tabular-nums shrink-0 w-12 text-right">{song.duration}</span>}
-                        </li>
-                      ))}
+                      {setlistSongs.map((song, i) => {
+                        const open = openSongPage && song.songId ? () => openSongPage(song.songId!) : undefined;
+                        const Row = open ? 'button' : 'div';
+                        return (
+                          <li key={song.id || i} className={cn(i > 0 && 'border-t border-border')}>
+                            <Row {...(open ? { type: 'button' as const, onClick: open } : {})} className="w-full flex items-center gap-4 py-3 text-left">
+                              <span className="bw-label-sm text-muted-foreground w-6 shrink-0 tabular-nums">{String(i + 1).padStart(2, '0')}</span>
+                              <span className="flex-1 min-w-0 flex flex-col">
+                                <span className="bw-body-md truncate">{song.title}</span>
+                                {song.artist && <span className="bw-label-xs text-muted-foreground truncate mt-1">{song.artist}</span>}
+                              </span>
+                              {song.key && <span className="bw-label-sm normal-case text-muted-foreground shrink-0">{song.key}</span>}
+                              {hasLyricsOrChart(song.lyrics, song.chart) && (
+                                <span className="bw-label-xs text-muted-foreground shrink-0">{t('LYRICS')}</span>
+                              )}
+                              {song.duration && <span className="bw-label-sm tabular-nums shrink-0 w-12 text-right">{song.duration}</span>}
+                            </Row>
+                          </li>
+                        );
+                      })}
                     </ol>
                   ) : (
                     <p className="bw-body-md text-muted-foreground">{t('No setlist yet')}</p>
@@ -4400,11 +4408,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               />
             )}
 
-            {activeSheet === 'setlist' && setlistEditorShown && <GigSetlistEditor draft={setlistDraft} layerZ={120} templatesBandId={event.band_id} ownSetlistId={event.setlistId} />}
+            {activeSheet === 'setlist' && setlistEditorShown && <GigSetlistEditor draft={setlistDraft} layerZ={120} templatesBandId={event.band_id} ownSetlistId={event.setlistId} onOpenSong={openSongPage} />}
             {activeSheet === 'setlist' && !setlistEditorShown && (
               <>
                 {previewSongs.length > 0 ? (
-                  <SetlistReadOnly songs={previewSongs} onOpenSong={onOpenSong ? (id) => guardUnsaved(() => onOpenSong({ id, page: true })) : undefined} />
+                  <SetlistReadOnly songs={previewSongs} onOpenSong={openSongPage} />
                 ) : setlistLoading ? (
                   <p className="py-8 text-center bw-body-sm text-muted-foreground">{t('Loading…')}</p>
                 ) : setlistError ? (

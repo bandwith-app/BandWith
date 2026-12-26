@@ -41,6 +41,18 @@ describe('SetBlocks · move a song to another set', () => {
     expect(within(sheet).queryByText('New set')).toBeNull();
   });
 
+  it('a gig’s setlist: a tap opens the song while editing, and the hint says so; the Repertoire’s editor does not', () => {
+    const onOpenSong = vi.fn();
+    const { rerender } = render(<SetBlocks sets={sets} canEdit onMoveSong={vi.fn()} onOpenSong={onOpenSong} openWhileEditing />);
+    expect(screen.getByText('Tap a song to open it, long-press and drag to reorder')).toBeTruthy();
+    fireEvent.click(screen.getByText('September').closest('button')!);
+    expect(onOpenSong.mock.calls[0][0]).toEqual(sets[0].songs[1]);
+    rerender(<SetBlocks sets={sets} canEdit onMoveSong={vi.fn()} onOpenSong={onOpenSong} />);
+    fireEvent.click(screen.getByText('September'));
+    expect(onOpenSong).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Long-press a song and drag to reorder')).toBeTruthy();
+  });
+
   it('no ⇄ for members, or for a single song alone in a single set', () => {
     const { rerender } = render(<SetBlocks sets={sets} canEdit={false} onMoveSong={vi.fn()} />);
     expect(screen.queryByRole('button', { name: /to another set/ })).toBeNull();
