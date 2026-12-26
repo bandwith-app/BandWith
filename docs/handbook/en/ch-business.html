@@ -520,16 +520,16 @@
   <p>A payout is due when a band gig is over (confirmed or completed), the musician confirmed, has a fee above zero and has not been paid yet. This is the band paying its musicians, not the client paying the band. The client comes first: mark the client’s payment, then pay the band.</p>
   <p class="steps-title">Pay one musician or all of them (admins)</p>
   <ol class="steps">
-    <li>On Home, under Your turn, tap <b class="ui">Payouts due</b> (or its <b class="ui">Mark as sent</b> button). You can also open the gig and tap <b class="ui">FEE &amp; PAYOUTS</b>.</li>
-    <li>The <b class="ui">Fee &amp; payouts</b> sheet shows the <b class="ui">Band fee</b>, whether <b class="ui">The client</b> has paid, <b class="ui">PAYOUTS DUE · {count}</b> with the amount, and each musician with their fee. If the client hasn’t paid yet, close that first, with <b class="ui">FINAL BALANCE</b> or <b class="ui">Mark as paid</b>: until then the musicians have no button.</li>
+    <li>On Home, under Your turn, tap <b class="ui">Payouts due</b> (or its <b class="ui">Mark as sent</b> button). You can also open the gig and tap <b class="ui">MONEY</b>.</li>
+    <li>The <b class="ui">Money</b> sheet shows the <b class="ui">Band fee</b>, whether <b class="ui">The client</b> has paid, <b class="ui">PAYOUTS DUE · {count}</b> with the amount, and each musician with their fee. If the client hasn’t paid yet, close that first, with <b class="ui">FINAL BALANCE</b> or <b class="ui">Mark as paid</b>: until then the musicians have no button.</li>
     <li>Tap <b class="ui">Mark as sent</b> next to a musician: a sheet asks how and when (<a data-ref="how-a-musician-was-paid">record how and when a musician was paid</a>). The row then reads “Sent” with the method and the day, and <b class="ui">Not received yet</b>. It becomes “Received” when the musician taps <b class="ui">Received</b>. After 30 days with no answer, you can <b class="ui">Close</b> it yourself.</li>
     <li>Or tap <b class="ui">Mark all as sent</b>, under the list. It records the payment for the musicians who are owed: those who confirmed, have a fee above zero and are not paid yet. Musicians who have not confirmed stay as they are.</li>
   </ol>
   <p><b class="ui">Money</b> has the same list, under <b class="ui">You owe musicians</b>, with <b class="ui">Mark as sent</b> for each gig: it shows who gets what, asks how and when, and <b class="ui">Confirm and tell them</b> records it. The message that follows has <b class="ui">Undo</b>. A musician you paid leaves the list at once; on Home, <b class="ui">1 payout not received yet</b> stays under Your turn until they confirm. See <a data-ref="analytics">money (Analytics)</a>.</p>
   <div class="roles">
     <div data-role="admin">Sees every musician owed on every gig, records each payment and sees who confirmed it.</div>
-    <div data-role="member">Sees only their own payout: <b class="ui">You're owed {amount}</b> under <b class="ui">Your turn</b> on Home, with <b class="ui">Open</b>. Once an admin has paid, the line reads <b class="ui">{amount} sent to you</b> with <b class="ui">Confirm</b>. On the gig, <b class="ui">PAYOUT DETAILS</b> shows <b class="ui">Your fee</b> and the payout, with <b class="ui">Received</b> to tap when the money has arrived. <b class="ui">My money</b> lists every gig and payout of the year (<a data-ref="my-money">My money</a>). Members can't change fees or payouts.</div>
-    <div data-role="deputy">Sees only the fee offered in their request. Admins see the booked sub under <b class="ui">SUBS · {count}</b> on Fee &amp; payouts, with that fee taken out of the band fund. Subs are not marked paid in BandWith: pay them outside the app.</div>
+    <div data-role="member">Sees only their own payout: <b class="ui">You're owed {amount}</b> under <b class="ui">Your turn</b> on Home, with <b class="ui">Open</b>. Once an admin has paid, the line reads <b class="ui">{amount} sent to you</b> with <b class="ui">Confirm</b>. On the gig, <b class="ui">DETAILS</b> shows <b class="ui">Your fee</b> and the payout, with <b class="ui">Received</b> to tap when the money has arrived. <b class="ui">My money</b> lists every gig and payout of the year (<a data-ref="my-money">My money</a>). Members can't change fees or payouts.</div>
+    <div data-role="deputy">Sees only the fee offered in their request. Admins see the booked sub under <b class="ui">SUBS · {count}</b> on Money, with that fee taken out of the band fund. Subs are not marked paid in BandWith: pay them outside the app.</div>
   </div>
   <div class="devnote" data-devices="tablet">On a tablet the gig page has a <b class="ui">MONEY</b> tab (admins only) with the same fee and payouts list.</div>
 
@@ -772,7 +772,7 @@
     <dt>Why does Booked on Home differ from Money in?</dt>
     <dd>Booked adds up the fees of this year’s confirmed gigs, paid or not. Money in, in Money flow and in Analytics, is what has already arrived this year.</dd>
     <dt>How do I pay a sub or a member?</dt>
-    <dd>Pay them outside the app, then mark them paid on the gig's <b class="ui">Fee &amp; payouts</b> sheet or with <b class="ui">Mark all as sent</b>.</dd>
+    <dd>Pay them outside the app, then mark them paid on the gig's <b class="ui">Money</b> sheet or with <b class="ui">Mark all as sent</b>.</dd>
     <dt>Can a member change their own fee?</dt>
     <dd>No. Only admins change fees and payouts.</dd>
     <dt>Why can't I revert a rehearsal to a quote?</dt>

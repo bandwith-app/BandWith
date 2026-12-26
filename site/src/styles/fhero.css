@@ -87,7 +87,7 @@
 .hs-convo { display: grid; gap: .8em; }
 .hs-bubble { position: relative; display: grid; gap: .5em; max-width: 92%; padding: .85em 1em; border-radius: 1.1em 1.1em 1.1em .3em; background: #3b3b3b; line-height: 1.3; }
 
-/* Fees (basics-home-admin → Fee & payouts) */
+/* Fees (basics-home-admin → Money) */
 .hs-pay { position: relative; display: grid; }
 .hs-pay li { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: .65em; padding: .5em 0; border-bottom: 1px solid rgba(255,255,255,.1); }
 .hs-pay li:last-child { border-bottom: 0; }

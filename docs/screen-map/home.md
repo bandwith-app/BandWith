@@ -10,7 +10,7 @@ _Leo M., admin of the demo band Velvet Static_ · source: [home.admin.mmd](home.
 flowchart LR
   s0["Home ⌂<br/><small>Home</small>"]
   s1["Your bands<br/><small>Your bands</small>"]
-  s2["Fee & payouts<br/><small>Summer Fest Openi… › Fee & payouts</small>"]
+  s2["Money<br/><small>Summer Fest Openi… › Money</small>"]
   s3["Stage mode: Rooftop Session<br/><small>Rooftop Session › Stage mode: Rooft…</small>"]
   s4["Repertoire<br/><small>Repertoire</small>"]
   s5["Band members<br/><small>Band members</small>"]

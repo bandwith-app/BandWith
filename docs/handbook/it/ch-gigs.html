@@ -323,14 +323,14 @@
     <li><b class="ui">LINEUP</b>: chi suona e le risposte. Gli admin toccano <b class="ui">EDIT</b> o <b class="ui">ADD MUSICIAN</b>.</li>
     <li><b class="ui">CLIENT &amp; NOTES</b> (per un membro, <b class="ui">NOTES</b>): dress code, ospiti e le note per la band.</li>
     <li><b class="ui">Rehearsals for this gig</b>, poi <b class="ui">SETLIST</b> (<a data-ref="gig-setlist">la scaletta nel gig</a>), e una riga che dice se i brani sono pronti per Live e senza segnale.</li>
-    <li><b class="ui">RIDER &amp; STAGE</b> (<a data-ref="rider-and-stage">rider e stage plot</a>), poi i soldi: <b class="ui">FEE &amp; PAYOUTS</b> per gli admin, <b class="ui">PAYOUT DETAILS</b> per i membri.</li>
+    <li><b class="ui">RIDER &amp; STAGE</b> (<a data-ref="rider-and-stage">rider e stage plot</a>), poi <b class="ui">MONEY</b> per gli admin, <b class="ui">DETAILS</b> per i membri.</li>
     <li><b class="ui">EVENT CHAT</b>, per gli admin e per chi ha detto sì (<a data-ref="event-and-rehearsal-chats">chat di evento e di prova</a>).</li>
   </ul>
   <p>In <b class="ui">Options</b> gli admin trovano <b class="ui">Edit title, date &amp; times</b>, <b class="ui">Add to calendar</b>, <b class="ui">Share this gig</b>, <b class="ui">Revert to quote</b>, <b class="ui">Cancel gig</b> e <b class="ui">Delete this gig</b> (<a data-ref="edit-a-gig">modificare un gig</a>, <a data-ref="delete-a-gig">annullare o eliminare un gig</a>). I membri trovano <b class="ui">Add to calendar</b> e <b class="ui">Drop out of this gig</b>.</p>
   <p>Un gig passato dice <b class="ui">PAST GIG</b> e conserva <b class="ui">VIEW SETLIST</b> ed <b class="ui">EVENT CHAT</b>. Gli admin lo modificano ancora nelle sue parti, o lo tolgono con <b class="ui">Remove from archive</b> in <b class="ui">Options</b>.</p>
   <div class="devnote" data-devices="tablet">Le parti sono schede: <b class="ui">OVERVIEW</b>, <b class="ui">SETLIST</b>, <b class="ui">RIDER &amp; STAGE</b> e, per gli admin, <b class="ui">MONEY</b>. Il gig si apre accanto al calendario.</div>
   <div class="devnote" data-devices="duoClosed">Indietro e <b class="ui">Open Live</b> sono nella barra laterale. Il giorno del gig Live è la sua azione principale.</div>
-  <div class="devnote" data-devices="duoBook,duoLand">Il gig si apre sulla pagina destra. Un foglio come <b class="ui">Fee &amp; payouts</b> prende la pagina destra e il gig passa a sinistra.</div>
+  <div class="devnote" data-devices="duoBook,duoLand">Il gig si apre sulla pagina destra. Un foglio come <b class="ui">Money</b> prende la pagina destra e il gig passa a sinistra.</div>
   <div class="devnote" data-devices="duoLaptop">Il titolo e gli orari stanno nella metà alta, il resto in quella bassa. Live diventa una spia da palco.</div>
 
   <h3 id="art-show-readiness" data-roles="admin,member">Preparazione dello spettacolo</h3>
@@ -580,7 +580,7 @@
 
   <h3 id="art-fee-and-payouts-on-a-gig" data-roles="admin,member">Compenso e pagamenti dei musicisti</h3>
   <ol class="steps">
-    <li>L'admin tocca <b class="ui">FEE &amp; PAYOUTS</b> sulla scheda del compenso (su iPad, scheda <b class="ui">MONEY</b>).</li>
+    <li>L'admin tocca <b class="ui">MONEY</b> sulla scheda del compenso (su iPad, scheda <b class="ui">MONEY</b>).</li>
     <li>Il pannello <b class="ui">Admin only</b> mostra <b class="ui">Band fee</b>, <b class="ui">PAYOUTS DUE · {count}</b> con l'importo ancora dovuto e <b class="ui">MUSICIANS · {sent} SENT · {paid} RECEIVED OF {total}</b>. Subito sotto il compenso, <b class="ui">The client</b> dice <b class="ui">Paid</b> o <b class="ui">Not paid yet</b>: un gig nato da un preventivo accettato apre <b class="ui">FINAL BALANCE</b> (<a data-ref="final-balance">chiedere al cliente il saldo finale</a>), uno senza preventivo ha <b class="ui">Mark as paid</b> (<b class="ui">Undo</b> annulla).</li>
     <li>I musicisti si pagano dopo il cliente: prima del gig il pannello dice <b class="ui">SHARES LOCKED</b> finché il cliente non ha pagato tutto, dopo “The client hasn’t paid yet. Mark the payment, then pay the band.” Poi <b class="ui">Mark as sent</b> accanto a un musicista chiede come e quando (<a data-ref="how-a-musician-was-paid">registrare come e quando è stato pagato un musicista</a>); <b class="ui">Mark all as sent</b>, sotto la lista, lo fa per tutti i musicisti che hanno confermato, hanno un compenso e non sono ancora pagati.</li>
     <li>Toccare la matita (<b class="ui">Edit fee</b>) per cambiare i compensi, <b class="ui">Fee to be discussed (TBD)</b> o il compenso extra della band. Un gig ancora senza compenso dice <b class="ui">No fee set</b>, con il pulsante <b class="ui">Set the fee</b>: fino ad allora il fondo band non viene calcolato.</li>
@@ -590,11 +590,11 @@
   <ul>
     <li>Quando il gig nasce da un preventivo accettato dal cliente, il pannello del compenso mostra <b class="ui">Accepted quote</b> con numero e importo.</li>
     <li>Un importo diverso chiede il motivo in <b class="ui">Why it differs (required)</b>, per esempio uno sconto per contanti o la commissione di un'agenzia; <b class="ui">Match the quote</b> torna all'importo accettato dal cliente.</li>
-    <li>Finché i due sono diversi, la scheda del compenso lo segnala in arancione con il motivo e <b class="ui">FEE &amp; PAYOUTS</b> propone <b class="ui">Match the quote or say why</b>. Quando coincidono, il pannello mostra <b class="ui">As agreed with the client</b> e il numero del preventivo.</li>
+    <li>Finché i due sono diversi, la scheda del compenso lo segnala in arancione con il motivo e <b class="ui">MONEY</b> propone <b class="ui">Match the quote or say why</b>. Quando coincidono, il pannello mostra <b class="ui">As agreed with the client</b> e il numero del preventivo.</li>
   </ul>
   <ul>
     <li>Scheda compenso, admin: <b class="ui">Band fee</b>, <b class="ui">Musician payouts ({count})</b>, le spese, <b class="ui">Band fund</b> (quanto resta alla band dopo compensi e spese), <b class="ui">Deposit</b> con quota e <b class="ui">paid</b>; etichette <b class="ui">DEPOSIT DUE</b> e <b class="ui">To be discussed</b> (compenso TBD).</li>
-    <li>Membri: <b class="ui">Your fee</b> e <b class="ui">PAYOUT DETAILS</b>, che apre <b class="ui">Your fee</b> con il pagamento: come e quando è stato fatto, e <b class="ui">Received</b> da toccare quando i soldi sono arrivati.</li>
+    <li>Membri: <b class="ui">Your fee</b> e <b class="ui">DETAILS</b>, che apre <b class="ui">Your fee</b> con il pagamento: come e quando è stato fatto, e <b class="ui">Received</b> da toccare quando i soldi sono arrivati.</li>
     <li>Dopo un gig di band avvenuto, è dovuto il compenso a ogni musicista confermato, con importo sopra zero e non segnato pagato; a chi è in attesa o ha rifiutato non spetta nulla. Gli spettacoli oltre mezzanotte contano solo quando sono finiti.</li>
     <li>In Home gli admin vedono <b class="ui">Payouts due</b> in Your turn con <b class="ui">Mark as sent</b> (un tocco sulla riga apre il gig su questo pannello), o <b class="ui">Still to collect</b> finché il cliente non ha pagato, con <b class="ui">Ask for the balance</b> o <b class="ui">Remind</b>; i membri <b class="ui">You're owed {amount}</b> con <b class="ui">Open</b>.</li>
   </ul>
@@ -604,7 +604,7 @@
   <h3 id="art-gig-expenses-and-mileage" data-roles="admin">Spese e chilometri di un gig</h3>
   <p>I costi di un gig escono dalla cassa della band: inseriti sul gig, mostrano quanto resta davvero alla band dopo aver pagato musicisti e costi.</p>
   <ol class="steps">
-    <li><b class="ui">FEE &amp; PAYOUTS</b> sulla scheda del compenso (su iPad, scheda <b class="ui">MONEY</b>), poi <b class="ui">Add expense</b>.</li>
+    <li><b class="ui">MONEY</b> sulla scheda del compenso (su iPad, scheda <b class="ui">MONEY</b>), poi <b class="ui">Add expense</b>.</li>
     <li>Il tipo: <b class="ui">Mileage</b>, <b class="ui">Rental</b>, <b class="ui">Commission</b>, <b class="ui">Parking &amp; tolls</b>, <b class="ui">Food</b>, <b class="ui">Gear</b> o <b class="ui">Other</b>.</li>
     <li><b class="ui">Mileage</b>: <b class="ui">Miles</b> e <b class="ui">Rate per mile</b> (<b class="ui">Kilometers</b> e <b class="ui">Rate per km</b> fuori dagli Stati Uniti). <b class="ui">Commission</b>: una percentuale del compenso del gig. Gli altri: l'<b class="ui">Amount</b>.</li>
     <li>Una <b class="ui">Note (optional)</b>, poi il pulsante con l'importo, per esempio Add $91.20.</li>
@@ -622,7 +622,7 @@
   <p>Quando la band paga un musicista, BandWith chiede come e quando, e il musicista conferma che i soldi sono arrivati. Il dato resta sul gig e finisce nell'estratto del musicista. BandWith tiene traccia del pagamento; non invia denaro.</p>
   <p class="steps-title">Segnare un musicista come pagato (admin)</p>
   <ol class="steps">
-    <li><b class="ui">FEE &amp; PAYOUTS</b> sulla scheda del compenso (su tablet, scheda <b class="ui">MONEY</b>), poi <b class="ui">Mark as sent</b> accanto a un musicista: si apre un pannello con lo stesso nome. Se il musicista ha detto come vuole essere pagato, è in alto, con <b class="ui">Open and pay</b> o <b class="ui">Copy and pay</b>.</li>
+    <li><b class="ui">MONEY</b> sulla scheda del compenso (su tablet, scheda <b class="ui">MONEY</b>), poi <b class="ui">Mark as sent</b> accanto a un musicista: si apre un pannello con lo stesso nome. Se il musicista ha detto come vuole essere pagato, è in alto, con <b class="ui">Open and pay</b> o <b class="ui">Copy and pay</b>.</li>
     <li><b class="ui">How it was sent</b>: <b class="ui">Zelle</b>, <b class="ui">Venmo</b>, <b class="ui">PayPal</b>, <b class="ui">Cash</b>, <b class="ui">Check</b> o <b class="ui">Bank transfer</b>.</li>
     <li><b class="ui">Sent on</b> parte da oggi; si può scegliere un giorno precedente, non uno futuro. <b class="ui">Note (optional)</b>: fino a 120 caratteri, per esempio il numero dell'assegno.</li>
     <li><b class="ui">Mark as sent</b>. Diventa pagato quando il musicista tocca <b class="ui">Received</b>.</li>

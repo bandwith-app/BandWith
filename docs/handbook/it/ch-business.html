@@ -520,16 +520,16 @@
   <p>Un pagamento è da fare quando un gig della band è finito (confermato o completato), il musicista ha confermato, ha un compenso sopra zero e non è ancora stato pagato. È la band che paga i musicisti, non il cliente che paga la band. Prima viene il cliente: si segna il suo pagamento, poi si paga la band.</p>
   <p class="steps-title">Pagare un musicista o tutti (admin)</p>
   <ol class="steps">
-    <li>Nella Home, in Your turn, toccare <b class="ui">Payouts due</b> (o il suo pulsante <b class="ui">Mark as sent</b>). Si può anche aprire il gig e toccare <b class="ui">FEE &amp; PAYOUTS</b>.</li>
-    <li>Il pannello <b class="ui">Fee &amp; payouts</b> mostra il <b class="ui">Band fee</b>, se <b class="ui">The client</b> ha pagato, <b class="ui">PAYOUTS DUE · {count}</b> con l’importo e ogni musicista con il suo compenso. Se il cliente non ha ancora pagato, si chiude prima quello, con <b class="ui">FINAL BALANCE</b> o <b class="ui">Mark as paid</b>: fino ad allora i musicisti non hanno il pulsante.</li>
+    <li>Nella Home, in Your turn, toccare <b class="ui">Payouts due</b> (o il suo pulsante <b class="ui">Mark as sent</b>). Si può anche aprire il gig e toccare <b class="ui">MONEY</b>.</li>
+    <li>Il pannello <b class="ui">Money</b> mostra il <b class="ui">Band fee</b>, se <b class="ui">The client</b> ha pagato, <b class="ui">PAYOUTS DUE · {count}</b> con l’importo e ogni musicista con il suo compenso. Se il cliente non ha ancora pagato, si chiude prima quello, con <b class="ui">FINAL BALANCE</b> o <b class="ui">Mark as paid</b>: fino ad allora i musicisti non hanno il pulsante.</li>
     <li>Toccare <b class="ui">Mark as sent</b> accanto a un musicista: un pannello chiede come e quando (<a data-ref="how-a-musician-was-paid">registrare come e quando è stato pagato un musicista</a>). La riga poi dice “Sent” con il metodo e il giorno, e <b class="ui">Not received yet</b>. Diventa “Received” quando il musicista tocca <b class="ui">Received</b>. Dopo 30 giorni senza risposta, un admin può chiuderlo con <b class="ui">Close</b>.</li>
     <li>Oppure toccare <b class="ui">Mark all as sent</b>, sotto la lista. Registra il pagamento per i musicisti che devono essere pagati: quelli che hanno confermato, hanno un compenso sopra zero e non sono ancora pagati. Chi non ha confermato resta com’è.</li>
   </ol>
   <p><b class="ui">Money</b> ha la stessa lista, sotto <b class="ui">You owe musicians</b>, con <b class="ui">Mark as sent</b> per ogni gig: mostra chi riceve cosa, chiede come e quando, e <b class="ui">Confirm and tell them</b> lo registra. Il messaggio che segue ha <b class="ui">Undo</b>. Un musicista pagato esce subito dalla lista; nella Home, <b class="ui">1 payout not received yet</b> resta in Your turn finché non conferma. Vedere <a data-ref="analytics">money (Analytics)</a>.</p>
   <div class="roles">
     <div data-role="admin">Vede tutti i musicisti da pagare su ogni gig, registra ogni pagamento e vede chi l'ha confermato.</div>
-    <div data-role="member">Vede solo il proprio pagamento: <b class="ui">You're owed {amount}</b> in <b class="ui">Your turn</b> su Home, con <b class="ui">Open</b>. Quando un admin ha pagato, la riga dice <b class="ui">{amount} sent to you</b> con <b class="ui">Confirm</b>. Sul gig, <b class="ui">PAYOUT DETAILS</b> mostra <b class="ui">Your fee</b> e il pagamento, con <b class="ui">Received</b> da toccare quando i soldi sono arrivati. <b class="ui">My money</b> elenca ogni gig e ogni pagamento dell'anno (<a data-ref="my-money">I miei compensi</a>). Non può modificare compensi o pagamenti.</div>
-    <div data-role="deputy">Vede solo il compenso offerto nella richiesta. Gli admin vedono il sostituto prenotato in <b class="ui">SUBS · {count}</b> su Fee &amp; payouts, con quel compenso tolto dal fondo band. I sostituti non vengono segnati come pagati in BandWith: pagarli fuori dall'app.</div>
+    <div data-role="member">Vede solo il proprio pagamento: <b class="ui">You're owed {amount}</b> in <b class="ui">Your turn</b> su Home, con <b class="ui">Open</b>. Quando un admin ha pagato, la riga dice <b class="ui">{amount} sent to you</b> con <b class="ui">Confirm</b>. Sul gig, <b class="ui">DETAILS</b> mostra <b class="ui">Your fee</b> e il pagamento, con <b class="ui">Received</b> da toccare quando i soldi sono arrivati. <b class="ui">My money</b> elenca ogni gig e ogni pagamento dell'anno (<a data-ref="my-money">I miei compensi</a>). Non può modificare compensi o pagamenti.</div>
+    <div data-role="deputy">Vede solo il compenso offerto nella richiesta. Gli admin vedono il sostituto prenotato in <b class="ui">SUBS · {count}</b> su Money, con quel compenso tolto dal fondo band. I sostituti non vengono segnati come pagati in BandWith: pagarli fuori dall'app.</div>
   </div>
   <div class="devnote" data-devices="tablet">Su tablet la pagina del gig ha una scheda <b class="ui">MONEY</b> (solo admin) con lo stesso elenco di compensi e pagamenti.</div>
 
@@ -772,7 +772,7 @@
     <dt>Perché Booked su Home è diverso da Money in?</dt>
     <dd>Quel totale somma i compensi dei gig confermati di quest’anno, pagati o no. I soldi entrati, nel flusso di cassa e nelle statistiche, sono quelli già arrivati quest’anno.</dd>
     <dt>Come si paga un sostituto o un membro?</dt>
-    <dd>Il pagamento avviene fuori dall'app; poi lo si segna come pagato nel pannello <b class="ui">Fee &amp; payouts</b> del gig o con <b class="ui">Mark all as sent</b>.</dd>
+    <dd>Il pagamento avviene fuori dall'app; poi lo si segna come pagato nel pannello <b class="ui">Money</b> del gig o con <b class="ui">Mark all as sent</b>.</dd>
     <dt>Un membro può cambiare il proprio compenso?</dt>
     <dd>No. Solo gli admin cambiano compensi e pagamenti.</dd>
     <dt>Perché una prova non si può riportare a preventivo?</dt>

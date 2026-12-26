@@ -603,7 +603,7 @@ const gigs: AreaText = {
             "**LINE-UP** : qui joue et les réponses. Les admins touchent **MODIFIER** ou **AJOUTER UN MUSICIEN**.",
             "**CLIENT & NOTES** (pour un membre, **NOTES**) : tenue, invités et les notes pour le groupe.",
             "**Répétitions pour ce concert**, puis **SETLIST** ([[gig-setlist]]), et une ligne qui dit si ses morceaux sont prêts pour Live et sans réseau.",
-            "**FICHE TECHNIQUE & SCÈNE** ([[rider-and-stage]]), puis l’argent : **CACHET & PAIEMENTS** pour les admins, **DÉTAILS DU PAIEMENT** pour les membres.",
+            "**FICHE TECHNIQUE & SCÈNE** ([[rider-and-stage]]), puis **ARGENT** pour les admins, **DÉTAILS** pour les membres.",
             "**CHAT ÉVÉNEMENT**, pour les admins et ceux qui ont dit oui ([[event-and-rehearsal-chats]]).",
           ],
         },
@@ -614,7 +614,7 @@ const gigs: AreaText = {
           rows: [
             { devices: ["tablet"], text: "Les parties sont des onglets : **APERÇU**, **SETLIST**, **FICHE TECHNIQUE & SCÈNE** et, pour les admins, **ARGENT**. Le concert s’ouvre à côté du calendrier." },
             { devices: ["duoClosed"], text: "Retour et **Ouvrir Live** sont dans la barre latérale. Le jour du concert, Live en est l’action principale." },
-            { devices: ["duoBook", "duoLand"], text: "Le concert s’ouvre sur la page de droite. Une feuille comme **Cachet & paiements** prend la page de droite et le concert passe à gauche." },
+            { devices: ["duoBook", "duoLand"], text: "Le concert s’ouvre sur la page de droite. Une feuille comme **Argent** prend la page de droite et le concert passe à gauche." },
             { devices: ["duoLaptop"], text: "Le titre et les horaires sont sur la moitié haute, le reste sur la moitié basse. Live devient un retour de scène." },
           ],
         },
@@ -1200,7 +1200,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Payer les musiciens (admins)",
           items: [
-            "Ouvre le concert et touche **CACHET & PAIEMENTS** sur la carte du cachet. (Sur une tablette, ouvre l’onglet **ARGENT**.)",
+            "Ouvre le concert et touche **ARGENT** sur la carte du cachet. (Sur une tablette, ouvre l’onglet **ARGENT**.)",
             "La feuille, marquée **Admins seulement**, montre le **Cachet du groupe**, **PAIEMENTS À FAIRE · {count}** avec le montant encore dû, et **MUSICIENS · {sent} ENVOYÉS · {paid} REÇUS SUR {total}** : « envoyés » attendent le **Reçu** du musicien, « reçus » l’ont déjà.",
             "Juste sous le cachet, **Le client** indique **Payé** ou **Pas encore payé**. Quand l’argent arrive, ouvre **SOLDE FINAL** si le concert vient d’un devis accepté ([[final-balance]]), ou touche **Marquer comme payé** s’il n’a pas de devis (**Annuler** revient en arrière).",
             "Les musiciens sont payés après le client. Avant le concert, le panneau indique **PARTS BLOQUÉES** tant que le client n’a pas tout payé. Après, il dit « Le client n’a pas encore payé. Note le paiement, puis paie le groupe. »",
@@ -1217,7 +1217,7 @@ const gigs: AreaText = {
           items: [
             "Quand le concert vient d’un devis accepté par le client, la feuille du cachet montre le **Devis accepté** avec son numéro et son montant.",
             "Saisis un autre montant et la feuille demande pourquoi : remplis **Pourquoi il diffère (obligatoire)**, par exemple une remise pour paiement en espèces ou une commission d’agence. Ou touche **Aligner sur le devis** pour revenir au montant accepté par le client.",
-            "Tant que les deux diffèrent, la carte du cachet le signale en orange, avec ta raison, et **CACHET & PAIEMENTS** propose **Alignez sur le devis ou dites pourquoi**.",
+            "Tant que les deux diffèrent, la carte du cachet le signale en orange, avec ta raison, et **ARGENT** propose **Alignez sur le devis ou dites pourquoi**.",
             "Quand ils concordent, la feuille affiche **Comme convenu · …** avec le numéro du devis, ou **Comme convenu avec le client** quand le devis n’a pas de numéro.",
           ],
         },
@@ -1226,7 +1226,7 @@ const gigs: AreaText = {
           title: "Ce que montre la carte du cachet",
           items: [
             "Admins : le **Cachet du groupe**, **Paiements des musiciens ({count})**, les dépenses, la **Caisse du groupe** (ce qui reste au groupe, après les paiements et les dépenses) et l’**Acompte** avec sa part et **payé**. Étiquettes : **ACOMPTE DÛ** et **À discuter** (cachet à définir).",
-            "Membres : **Ton cachet**, et **DÉTAILS DU PAIEMENT**, qui ouvre **Ton cachet** avec ton paiement : **À VENIR** avant le concert, **DÛ** après. Une fois qu’un admin t’a payé, il montre comment et quand, avec un bouton **Reçu** : touche-le quand l’argent est arrivé.",
+            "Membres : **Ton cachet**, et **DÉTAILS**, qui ouvre **Ton cachet** avec ton paiement : **À VENIR** avant le concert, **DÛ** après. Une fois qu’un admin t’a payé, il montre comment et quand, avec un bouton **Reçu** : touche-le quand l’argent est arrivé.",
           ],
         },
         {
@@ -1258,7 +1258,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Ajouter une dépense",
           items: [
-            "Ouvre le concert et touche **CACHET & PAIEMENTS** sur la carte du cachet. (Sur une tablette, ouvre l’onglet **ARGENT**.)",
+            "Ouvre le concert et touche **ARGENT** sur la carte du cachet. (Sur une tablette, ouvre l’onglet **ARGENT**.)",
             "Touche **Ajouter une dépense**.",
             "Choisis le type : **Kilométrage**, **Location**, **Commission**, **Parking et péages**, **Repas**, **Matériel** ou **Autre**.",
             "Pour **Kilométrage**, saisis les **Miles** et vérifie le **Tarif par mile** (**Kilomètres** et **Tarif par km** hors des États-Unis). Pour **Commission**, saisis le pourcentage du cachet du concert. Pour le reste, saisis le **Montant**.",
@@ -1296,7 +1296,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Marquer un musicien comme payé (admins)",
           items: [
-            "Ouvre le concert et touche **CACHET & PAIEMENTS** sur la carte du cachet. (Sur une tablette, ouvre l’onglet **ARGENT**.)",
+            "Ouvre le concert et touche **ARGENT** sur la carte du cachet. (Sur une tablette, ouvre l’onglet **ARGENT**.)",
             "Touche **Marquer comme envoyé** à côté d’un musicien. Un panneau du même nom s’ouvre. Quand le musicien a dit comment il veut être payé, il l’affiche en haut, avec **Ouvrir et payer** ou **Copier et payer** pour le payer dans ta propre appli.",
             "Sous **Mode d’envoi**, choisis **Zelle**, **Venmo**, **PayPal**, **Espèces**, **Chèque** ou **Virement**. **Autres moyens** affiche les autres.",
             "Vérifie **Envoyé le** : la date part d’aujourd’hui. Choisis un jour antérieur si tu as payé avant. Un jour à venir n’est pas accepté.",

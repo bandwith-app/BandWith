@@ -603,7 +603,7 @@ const gigs: AreaText = {
             "**FORMAZIONE**: chi suona e le risposte. Gli admin toccano **MODIFICA** o **AGGIUNGI MUSICISTA**.",
             "**CLIENTE E NOTE** (per un membro, **NOTE**): dress code, ospiti e le note per la band.",
             "**Prove per questo gig**, poi **SCALETTA** ([[gig-setlist]]), e una riga che dice se i brani sono pronti per Live e senza segnale.",
-            "**RIDER & PALCO** ([[rider-and-stage]]), poi i soldi: **COMPENSI E PAGAMENTI** per gli admin, **DETTAGLI PAGAMENTO** per i membri.",
+            "**RIDER & PALCO** ([[rider-and-stage]]), poi **SOLDI** per gli admin, **DETTAGLI** per i membri.",
             "**CHAT EVENTO**, per gli admin e per chi ha detto sì ([[event-and-rehearsal-chats]]).",
           ],
         },
@@ -614,7 +614,7 @@ const gigs: AreaText = {
           rows: [
             { devices: ["tablet"], text: "Le parti sono schede: **PANORAMICA**, **SCALETTA**, **RIDER & PALCO** e, per gli admin, **SOLDI**. Il gig si apre accanto al calendario." },
             { devices: ["duoClosed"], text: "Indietro e **Apri Live** sono nella barra laterale. Il giorno del gig Live è la sua azione principale." },
-            { devices: ["duoBook", "duoLand"], text: "Il gig si apre sulla pagina destra. Un foglio come **Compensi e pagamenti** prende la pagina destra e il gig passa a sinistra." },
+            { devices: ["duoBook", "duoLand"], text: "Il gig si apre sulla pagina destra. Un foglio come **Soldi** prende la pagina destra e il gig passa a sinistra." },
             { devices: ["duoLaptop"], text: "Il titolo e gli orari stanno nella metà alta, il resto in quella bassa. Live diventa una spia da palco." },
           ],
         },
@@ -1200,7 +1200,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Pagare i musicisti (admin)",
           items: [
-            "Apri il gig e tocca **COMPENSI E PAGAMENTI** sulla scheda del compenso. (Su un tablet, apri la scheda **SOLDI**.)",
+            "Apri il gig e tocca **SOLDI** sulla scheda del compenso. (Su un tablet, apri la scheda **SOLDI**.)",
             "Il foglio, segnato **Solo admin**, mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo ancora dovuto e **MUSICISTI · {sent} INVIATI · {paid} RICEVUTI SU {total}**: “inviati” aspettano il **Ricevuto** del musicista, “ricevuti” l’hanno già.",
             "Subito sotto il compenso, **Il cliente** dice **Pagato** o **Non ancora pagato**. Quando arrivano i soldi, apri **SALDO FINALE** se il gig nasce da un preventivo accettato ([[final-balance]]), oppure tocca **Segna come pagato** se non ha un preventivo (**Annulla** annulla).",
             "I musicisti si pagano dopo il cliente. Prima del gig il pannello dice **QUOTE BLOCCATE** finché il cliente non ha pagato tutto. Dopo dice “Il cliente non ha ancora pagato. Segna il pagamento, poi paga la band.”",
@@ -1217,7 +1217,7 @@ const gigs: AreaText = {
           items: [
             "Quando il gig nasce da un preventivo che il cliente ha accettato, il foglio dei compensi mostra il **Preventivo accettato** con il suo numero e l’importo.",
             "Se scrivi un altro importo, il foglio chiede il motivo: compila **Perché è diverso (obbligatorio)**, per esempio uno sconto per il pagamento in contanti o la commissione di un’agenzia. Oppure tocca **Allinea al preventivo** per tornare all’importo accettato dal cliente.",
-            "Finché i due importi sono diversi, la scheda del compenso lo dice in arancione, con il tuo motivo, e **COMPENSI E PAGAMENTI** propone **Allinea al preventivo o spiega perché**.",
+            "Finché i due importi sono diversi, la scheda del compenso lo dice in arancione, con il tuo motivo, e **SOLDI** propone **Allinea al preventivo o spiega perché**.",
             "Quando coincidono, il foglio mostra **Come concordato · …** con il numero del preventivo, oppure **Come concordato con il cliente** quando il preventivo non ha un numero.",
           ],
         },
@@ -1226,7 +1226,7 @@ const gigs: AreaText = {
           title: "Cosa mostra la scheda del compenso",
           items: [
             "Admin: il **Compenso band**, **Pagamenti musicisti ({count})**, le spese, la **Cassa della band** (quello che resta alla band, dopo i pagamenti e le spese) e l’**Acconto** con la sua quota e **pagato**. Etichette: **ACCONTO DOVUTO** e **Da discutere** (compenso da definire).",
-            "Membri: **Il tuo compenso** e **DETTAGLI PAGAMENTO**, che apre **Il tuo compenso** con il tuo pagamento: **IN ARRIVO** prima del gig, **DA RICEVERE** dopo. Quando un admin ti ha pagato, mostra come e quando, con un pulsante **Ricevuto**: toccalo quando i soldi sono arrivati.",
+            "Membri: **Il tuo compenso** e **DETTAGLI**, che apre **Il tuo compenso** con il tuo pagamento: **IN ARRIVO** prima del gig, **DA RICEVERE** dopo. Quando un admin ti ha pagato, mostra come e quando, con un pulsante **Ricevuto**: toccalo quando i soldi sono arrivati.",
           ],
         },
         {
@@ -1258,7 +1258,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Aggiungere una spesa",
           items: [
-            "Apri il gig e tocca **COMPENSI E PAGAMENTI** sulla scheda del compenso. (Su un tablet, apri la scheda **SOLDI**.)",
+            "Apri il gig e tocca **SOLDI** sulla scheda del compenso. (Su un tablet, apri la scheda **SOLDI**.)",
             "Tocca **Aggiungi spesa**.",
             "Scegli il tipo: **Chilometraggio**, **Noleggio**, **Commissione**, **Parcheggio e pedaggi**, **Cibo**, **Attrezzatura** o **Altro**.",
             "Per **Chilometraggio**, scrivi le **Miglia** e controlla la **Tariffa al miglio** (**Chilometri** e **Tariffa al km** fuori dagli Stati Uniti). Per **Commissione**, scrivi la percentuale del compenso del gig. Per il resto, scrivi l’**Importo**.",
@@ -1296,7 +1296,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Segnare un musicista come pagato (admin)",
           items: [
-            "Apri il gig e tocca **COMPENSI E PAGAMENTI** sulla scheda del compenso. (Su un tablet, apri la scheda **SOLDI**.)",
+            "Apri il gig e tocca **SOLDI** sulla scheda del compenso. (Su un tablet, apri la scheda **SOLDI**.)",
             "Tocca **Segna come inviato** accanto a un musicista. Si apre un pannello con lo stesso nome. Quando il musicista ha detto come vuole essere pagato, lo mostra in alto, con **Apri e paga** o **Copia e paga** per pagarlo nella tua app.",
             "Sotto **Come è stato inviato**, scegli **Zelle**, **Venmo**, **PayPal**, **Contanti**, **Assegno** o **Bonifico**. **Altri metodi** mostra gli altri.",
             "Controlla **Inviato il**: parte da oggi. Scegli un giorno precedente se hai pagato prima. Un giorno futuro non è accettato.",

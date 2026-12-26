@@ -603,7 +603,7 @@ const gigs: AreaText = {
             "**BESETZUNG**: wer spielt, und die Antworten. Admins tippen auf **ÄNDERN** oder **MUSIKER HINZUFÜGEN**.",
             "**KUNDE & NOTIZEN** (für Mitglieder **NOTIZEN**): Dresscode, Gäste und die Notizen für die Band.",
             "**Proben für diesen Gig**, dann **SETLIST** ([[gig-setlist]]) und eine Zeile, die sagt, ob die Songs für Live und ohne Netz bereit sind.",
-            "**RIDER & BÜHNE** ([[rider-and-stage]]), dann das Geld: **GAGE & AUSZAHLUNGEN** für Admins, **AUSZAHLUNGSDETAILS** für Mitglieder.",
+            "**RIDER & BÜHNE** ([[rider-and-stage]]), dann **GELD** für Admins, **DETAILS** für Mitglieder.",
             "**EVENT-CHAT**, für Admins und alle, die zugesagt haben ([[event-and-rehearsal-chats]]).",
           ],
         },
@@ -614,7 +614,7 @@ const gigs: AreaText = {
           rows: [
             { devices: ["tablet"], text: "Die Teile sind Tabs: **ÜBERSICHT**, **SETLIST**, **RIDER & BÜHNE** und, für Admins, **GELD**. Der Gig öffnet sich neben dem Kalender." },
             { devices: ["duoClosed"], text: "Zurück und **Live öffnen** sitzen in der Leiste. Am Gig-Tag ist Live ihre Hauptaktion." },
-            { devices: ["duoBook", "duoLand"], text: "Der Gig öffnet sich auf der rechten Seite. Ein Fenster wie **Gage & Auszahlungen** nimmt die rechte Seite, der Gig rückt nach links." },
+            { devices: ["duoBook", "duoLand"], text: "Der Gig öffnet sich auf der rechten Seite. Ein Fenster wie **Geld** nimmt die rechte Seite, der Gig rückt nach links." },
             { devices: ["duoLaptop"], text: "Titel und Zeiten stehen auf der oberen Hälfte, der Rest auf der unteren. Live wird zum Bodenmonitor." },
           ],
         },
@@ -1200,7 +1200,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Die Musiker bezahlen (Admins)",
           items: [
-            "Öffne den Gig und tippe auf der Gagenkarte auf **GAGE & AUSZAHLUNGEN**. (Auf einem Tablet öffne den Tab **GELD**.)",
+            "Öffne den Gig und tippe auf der Gagenkarte auf **GELD**. (Auf einem Tablet öffne den Tab **GELD**.)",
             "Das Fenster mit dem Hinweis **Nur Admins** zeigt die **Band-Gage**, **OFFENE AUSZAHLUNGEN · {count}** mit dem noch geschuldeten Betrag und **MUSIKER · {sent} GESENDET · {paid} ERHALTEN VON {total}**: „gesendet“ wartet noch auf das **Erhalten** des Musikers, „erhalten“ hat es schon.",
             "Direkt unter der Gage steht bei **Der Kunde** **Bezahlt** oder **Noch nicht bezahlt**. Wenn das Geld da ist, öffne **RESTBETRAG**, falls der Gig aus einem angenommenen Angebot stammt ([[final-balance]]), oder tippe auf **Als bezahlt markieren**, falls es kein Angebot gibt (**Rückgängig** macht es rückgängig).",
             "Die Musiker werden nach dem Kunden bezahlt. Vor dem Gig steht dort **ANTEILE GESPERRT**, bis der Kunde alles bezahlt hat. Danach steht dort „Der Kunde hat noch nicht bezahlt. Markiere die Zahlung, dann bezahle die Band.“", "Tippe neben einem Musiker, dem noch etwas zusteht, auf **Als gesendet markieren**: Der Button ist da, sobald der Kunde bezahlt hat. Es wird gefragt, wie und wann ([[how-a-musician-was-paid]]).", "In der Zeile steht dann zum Beispiel Gesendet · Zelle · 6. Dez., darunter **Noch nicht erhalten**. Sie wechselt zu Erhalten, wenn der Musiker auf **Erhalten** tippt.",
@@ -1215,7 +1215,7 @@ const gigs: AreaText = {
           items: [
             "Stammt der Gig aus einem Angebot, das der Kunde angenommen hat, zeigt das Gagenfenster **Angenommenes Angebot** mit Nummer und Betrag.",
             "Gibst du einen anderen Betrag ein, fragt das Fenster nach dem Grund: Fülle **Warum es abweicht (Pflicht)** aus, zum Beispiel ein Barzahlungsrabatt oder eine Agenturprovision. Oder tippe auf **Ans Angebot angleichen**, um zum Betrag zurückzukehren, den der Kunde angenommen hat.",
-            "Solange die beiden abweichen, sagt die Gagenkarte das in Orange, mit deinem Grund, und **GAGE & AUSZAHLUNGEN** bietet **Ans Angebot angleichen oder Grund nennen** an.",
+            "Solange die beiden abweichen, sagt die Gagenkarte das in Orange, mit deinem Grund, und **GELD** bietet **Ans Angebot angleichen oder Grund nennen** an.",
             "Stimmen sie überein, zeigt das Fenster **Wie vereinbart · …** mit der Nummer des Angebots oder **Wie mit dem Kunden vereinbart**, wenn das Angebot keine Nummer hat.",
           ],
         },
@@ -1224,7 +1224,7 @@ const gigs: AreaText = {
           title: "Was die Gagenkarte zeigt",
           items: [
             "Admins: die **Band-Gage**, **Auszahlungen an Musiker ({count})**, die Ausgaben, die **Bandkasse** (was bei der Band bleibt, nach Auszahlungen und Ausgaben) und die **Anzahlung** mit ihrem Anteil und **bezahlt**. Tags: **ANZAHLUNG FÄLLIG** und **Noch offen** (Gage noch offen).",
-            "Mitglieder: **Deine Gage** und **AUSZAHLUNGSDETAILS**, das **Deine Gage** mit deiner Auszahlung öffnet: **DEMNÄCHST** vor dem Gig, **OFFEN** danach. Sobald ein Admin dich bezahlt hat, steht dort wie und wann, mit einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist.",
+            "Mitglieder: **Deine Gage** und **DETAILS**, das **Deine Gage** mit deiner Auszahlung öffnet: **DEMNÄCHST** vor dem Gig, **OFFEN** danach. Sobald ein Admin dich bezahlt hat, steht dort wie und wann, mit einem Button **Erhalten**: Tippe darauf, wenn das Geld angekommen ist.",
           ],
         },
         {
@@ -1255,7 +1255,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Eine Ausgabe hinzufügen",
           items: [
-            "Öffne den Gig und tippe auf der Gagenkarte auf **GAGE & AUSZAHLUNGEN**. (Auf einem Tablet öffne den Tab **GELD**.)",
+            "Öffne den Gig und tippe auf der Gagenkarte auf **GELD**. (Auf einem Tablet öffne den Tab **GELD**.)",
             "Tippe auf **Ausgabe hinzufügen**.",
             "Wähle die Art: **Fahrtkosten**, **Miete**, **Provision**, **Parken und Maut**, **Essen**, **Equipment** oder **Sonstiges**.",
             "Gib bei **Fahrtkosten** die **Meilen** ein und prüfe den **Satz pro Meile** (**Kilometer** und **Satz pro km** außerhalb der USA). Gib bei **Provision** den Prozentsatz der Gig-Gage ein. Beim Rest gibst du den **Betrag** ein.",
@@ -1293,7 +1293,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Einen Musiker als bezahlt markieren (Admins)",
           items: [
-            "Öffne den Gig und tippe auf der Gagenkarte auf **GAGE & AUSZAHLUNGEN**. (Auf einem Tablet öffne den Tab **GELD**.)",
+            "Öffne den Gig und tippe auf der Gagenkarte auf **GELD**. (Auf einem Tablet öffne den Tab **GELD**.)",
             "Tippe neben einem Musiker auf **Als gesendet markieren**. Ein Fenster mit demselben Namen öffnet sich. Wenn der Musiker angegeben hat, wie er bezahlt werden möchte, steht das oben, mit **Öffnen und bezahlen** oder **Kopieren und bezahlen**, um in deiner eigenen App zu bezahlen.",
             "Wähle unter **Wie gesendet wurde** **Zelle**, **Venmo**, **PayPal**, **Bar**, **Scheck** oder **Überweisung**. **Weitere Methoden** zeigt die anderen.",
             "Prüfe **Gesendet am**: Es steht auf heute. Wähle einen früheren Tag, wenn du vorher bezahlt hast. Ein späterer Tag wird nicht angenommen.",

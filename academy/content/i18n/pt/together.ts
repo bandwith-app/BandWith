@@ -481,7 +481,7 @@ const together: AreaText = {
           title: "O que você vê ao votar",
           items: [
             "Se o ensaio se repete, como: por exemplo “Repete toda semana até 16 de mar.”. Seu voto vale só para a primeira data.",
-            "O lugar e a sua parte da sala (“Blackbox Studios · $12 cada um”) e as músicas em foco.",
+            "O lugar e a sua parte da sala (“Blackbox Studios · $12 cada um”) e as músicas do ensaio.",
             "“{answered} de {total} responderam” e o prazo de votação, quando houver.",
             "Em **Respostas**, quem votou em qual data, assim que alguém tiver votado.",
           ],
@@ -526,7 +526,7 @@ const together: AreaText = {
           title: "O que acontece",
           items: [
             "É criado um ensaio confirmado nessa data e horário, com o título, o lugar e a nota da enquete.",
-            "O custo da sala vira o custo do estúdio do ensaio, e as músicas em foco viram a setlist dele. Se as músicas não puderam ser salvas, a página do ensaio diz quantas faltam, com **Tentar de novo**.",
+            "O custo da sala vira o custo do estúdio do ensaio, e as músicas viram a setlist dele. Se as músicas não puderam ser salvas, a página do ensaio diz quantas faltam, com **Tentar de novo**.",
             "Os membros convidados entram no ensaio. Quem votou na data escolhida já fica marcado como presente e não recebe a pergunta de novo; os outros respondem normalmente ([[answer-a-rehearsal-invite]]). Você fica marcado como presente. Se a enquete era para um show, o ensaio é para esse show e os substitutos reservados são convidados.",
             "Se o ensaio se repete, um voto não é um sim para a série inteira: todos menos você são consultados uma vez para todas as datas, e a notificação diz com que frequência ele se repete e até quando.",
             "A enquete é fechada e sai da tela Início e do Calendário. Todos do ensaio recebem uma notificação “Ensaio confirmado!” e um push.",
@@ -1018,7 +1018,7 @@ const together: AreaText = {
     { term: "Nenhuma destas datas", definition: "Uma resposta em uma enquete: nenhum dia oferecido funciona. Apaga os seus votos e avisa o admin.", see: "vote-in-a-rehearsal-poll" },
     { term: "Fixar", definition: "Escolher a data vencedora de uma enquete, o que cria o ensaio.", see: "lock-in-a-poll-date" },
     { term: "Número de livres", definition: "Quantos membros não têm nada no calendário num horário, por exemplo “4 de 5 livres”. Só aparece o número.", see: "create-a-rehearsal-poll" },
-    { term: "Músicas em foco", definition: "As músicas a trabalhar num ensaio. Elas viram a setlist do ensaio.", see: "rehearsal-songs-and-prep-tasks" },
+    { term: "Músicas de um ensaio", definition: "As músicas a trabalhar naquele dia. Na página do ensaio, o título diz o dia, como **MÚSICAS DE AMANHÃ**.", see: "rehearsal-songs-and-prep-tasks" },
     { term: "Tipo de sessão", definition: "Banda completa, Vozes, Ritmo, Acústico ou Outro: dá o nome ao ensaio e pré-seleciona o elenco.", see: "create-a-rehearsal" },
     { term: "Conversa da banda", definition: "A conversa única de que todos os membros ativos de uma banda participam.", see: "start-a-chat" },
     { term: "Conversa do evento", definition: "A conversa de um show ou ensaio, para a formação e os admins.", see: "event-and-rehearsal-chats" },

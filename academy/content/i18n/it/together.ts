@@ -481,7 +481,7 @@ const together: AreaText = {
           title: "Cosa vedi mentre voti",
           items: [
             "Se la prova si ripete, come: per esempio “Si ripete ogni settimana fino al 16 mar”. Il tuo voto vale solo per la prima data.",
-            "Il luogo e la tua quota della sala (“Blackbox Studios · $12 a testa”) e i brani da provare.",
+            "Il luogo e la tua quota della sala (“Blackbox Studios · $12 a testa”) e i brani della prova.",
             "“{answered} di {total} hanno risposto”, e la scadenza del voto quando c’è.",
             "Sotto **Risposte**, chi ha votato quale data, appena qualcuno ha votato.",
           ],
@@ -526,7 +526,7 @@ const together: AreaText = {
           title: "Cosa succede",
           items: [
             "Viene creata una prova confermata in quella data e a quell’ora, con titolo, luogo e nota del sondaggio.",
-            "Il costo della sala diventa il costo sala della prova, e i brani su cui lavorare diventano la sua scaletta. Se i brani non si sono salvati, la pagina della prova dice quanti ne mancano, con **Riprova**.",
+            "Il costo della sala diventa il costo sala della prova, e i brani diventano la sua scaletta. Se i brani non si sono salvati, la pagina della prova dice quanti ne mancano, con **Riprova**.",
             "I membri invitati vengono messi nella prova. Chi ha votato per la data scelta risulta già presente e non riceve di nuovo la domanda; gli altri rispondono come al solito ([[answer-a-rehearsal-invite]]). Tu risulti presente. Se il sondaggio era per un gig, la prova è per quel gig e i suoi sostituti prenotati vengono invitati.",
             "Se la prova si ripete, un voto non è un sì per tutta la serie: a tutti tranne te viene chiesto una volta per tutte le date, e la notifica dice ogni quanto si ripete e fino a quando.",
             "Il sondaggio viene chiuso ed esce dalla Home e dal Calendario. Tutti quelli nella prova ricevono una notifica “Prova confermata!” e una push.",
@@ -1018,7 +1018,7 @@ const together: AreaText = {
     { term: "Nessuna di queste date", definition: "Una risposta a un sondaggio: nessun giorno proposto va bene. Toglie i tuoi voti e avvisa l’admin.", see: "vote-in-a-rehearsal-poll" },
     { term: "Conferma", definition: "La scelta della data vincente di un sondaggio, che crea la prova.", see: "lock-in-a-poll-date" },
     { term: "Conteggio dei liberi", definition: "Quanti membri non hanno altri impegni in calendario a una certa ora, per esempio “4 su 5 liberi”. Si vede solo il numero.", see: "create-a-rehearsal-poll" },
-    { term: "Brani su cui lavorare", definition: "I brani da provare in una prova. Diventano la scaletta della prova.", see: "rehearsal-songs-and-prep-tasks" },
+    { term: "Brani di una prova", definition: "I brani su cui lavorare quel giorno. Nella pagina della prova il titolo dice il giorno, come **BRANI DI DOMANI**.", see: "rehearsal-songs-and-prep-tasks" },
     { term: "Tipo di sessione", definition: "Band al completo, Voci, Ritmica, Acustica o Altro: dà il nome alla prova e preseleziona l’organico.", see: "create-a-rehearsal" },
     { term: "Chat della band", definition: "L’unica chat in cui ci sono tutti i membri attivi di una band.", see: "start-a-chat" },
     { term: "Chat evento", definition: "La chat di un gig o di una prova, per la sua formazione e gli admin.", see: "event-and-rehearsal-chats" },
