@@ -613,6 +613,22 @@ describe('what the band writes on the song (block 9)', () => {
     expect(await saved()).toEqual({ band_marks: { signs: [{ a: 'paper lamps on canal|0|1', w: 'lamps', l: 1, hold: true }] } });
   });
 
+  it('back from another tab, a sign still stands beside its chord, not over it', () => {
+    laidOut();
+    const wide = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return this.matches('[data-chord], [data-sign]') ? 40 : 400; });
+    try {
+      open({ lyrics: '[Verse]\n[G]Paper lamps on Canal', band_marks: { signs: [{ a: 'paper lamps on canal|0|0', w: 'Paper', l: 0, t: 'Soft' }] } }, 'words');
+      const lefts = () => [...document.querySelectorAll<HTMLElement>('[data-spots] [data-chord], [data-spots] [data-sign]')].map((e) => e.style.left);
+      const first = lefts();
+      expect(first).toEqual(['-4px', '36px']);
+      fireEvent.click(screen.getByRole('tab', { name: 'Details' }));
+      fireEvent.click(screen.getByRole('tab', { name: 'Lyrics & chords' }));
+      expect(lefts()).toEqual(first);
+    } finally {
+      wide.mockRestore();
+    }
+  });
+
   it('its tools take room at the foot: the word picked comes back into sight', () => {
     const told: { el: Element; cb: () => void }[] = [];
     vi.stubGlobal('ResizeObserver', class {
