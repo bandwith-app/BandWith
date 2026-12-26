@@ -5105,6 +5105,17 @@ export default function AuthenticatedApp() {
     if (livePackOnOpen && selectedEvent?.eventId === livePackOnOpen) setLivePackOnOpen(null);
   }, [stageOnOpen, feeOnOpen, livePackOnOpen, selectedEvent]);
 
+  // The offline bar pushes the page down: it comes and goes with the next one. With two pages side by
+  // side, the one on the left: a row tapped there opens the other and stays where it is.
+  const barPage = placeKey(twoPane ? { ...nav.top, detail: null, aside: null } : nav.top);
+  const saidOverPage = useRef<string | null>(null);
+  const sayOverPage = useCallback((message: string | null) => {
+    const last = saidOverPage.current;
+    saidOverPage.current = message;
+    if (message) setSaveToast({ message, type: 'info', minimal: true, duration: 6000 });
+    else setSaveToast((now) => (now?.message === last ? null : now));
+  }, [setSaveToast]);
+
   const toPractise = useToPractisePage();
   const toPractiseOpen = !!toPractise;
   const bandFiles = useBandFilesPage();
@@ -6955,6 +6966,8 @@ export default function AuthenticatedApp() {
         pendingCount={pendingSyncCount}
         retryLaterCount={retryLaterCount}
         onSyncNow={triggerSync}
+        page={barPage}
+        onSay={sayOverPage}
       />
       <div className="fixed inset-0 z-0 bg-background" />
       {/* iPhone Duo, open: the trailing pane shows details; this fills it until
