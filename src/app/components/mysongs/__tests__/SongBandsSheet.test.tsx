@@ -57,8 +57,8 @@ describe('the bands of a song', () => {
     const on = show([link('a', { song: { ...base, bpm: 80 } }), link('b')]);
     expect(screen.queryByRole('radio')).toBeNull();
     const lines = within(screen.getByRole('list', { name: 'Your bands' })).getAllByRole('listitem');
-    expect(lines.map((l) => l.textContent)).toEqual(['Velvet StaticChanged its songSee', 'Night OwlsSame as yoursOpen']);
-    fireEvent.click(screen.getByRole('button', { name: 'Open · Night Owls' }));
+    expect(lines.map((l) => l.textContent)).toEqual(['Velvet StaticChanged its songSee', 'Night OwlsSame as yoursOpen the song']);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the song · Night Owls' }));
     expect(on.onOpenInBand).toHaveBeenCalledWith('b', 'b-song');
     // The other one opens its own page, and there is a way back.
     fireEvent.click(screen.getByRole('button', { name: 'See · Velvet Static' }));

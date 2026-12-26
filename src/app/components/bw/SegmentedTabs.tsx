@@ -27,7 +27,7 @@ export interface SegmentedTabsProps<V extends string> {
   onChange: (value: V) => void;
   /** Name of the group, read out first ("Repertoire views"). */
   label: string;
-  /** `segmented` (equal widths, in a track) or `chips` (a scrolling row). */
+  /** `segmented` (equal widths, in a track; by their words when one opens a list of names) or `chips` (a scrolling row). */
   variant?: 'segmented' | 'chips';
   /** Each tab's panel id, when the tabs drive panels (aria-controls). */
   panelId?: (value: V) => string;
@@ -51,6 +51,7 @@ export function SegmentedTabs<V extends string>({
     refs.current[to]?.focus();
   };
   const chips = variant === 'chips';
+  const named = tabs.some((x) => x.menu);
   return (
     <div
       role="tablist"
@@ -90,7 +91,8 @@ export function SegmentedTabs<V extends string>({
               'min-h-11 inline-flex items-center justify-center gap-1.5 rounded-full bw-label-sm whitespace-nowrap',
               'transition-[background-color,color,transform] active:scale-[var(--press-scale,0.97)]',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',
-              chips ? 'shrink-0 px-4' : 'flex-1 min-w-0 px-3',
+              // A name that can be long, beside a short one: the room goes where it is needed.
+              chips ? 'shrink-0 px-4' : named ? 'flex-auto min-w-0 px-3' : 'flex-1 min-w-0 px-3',
               selected
                 ? 'bg-surface-inverse text-surface-inverse-foreground'
                 : chips
