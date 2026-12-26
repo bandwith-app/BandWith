@@ -22,6 +22,7 @@ import {
   Loader2,
   UserPlus,
   Check,
+  ChevronRight,
   Send,
   Search,
   X,
@@ -858,14 +859,14 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                         </span>
                       </div>
                       </button>
-                      {hubShell && detailId === member.id && <Check className="w-5 h-5 shrink-0" aria-hidden />}
-                      <RowMenu
+                      {/* The row opens the person: the arrow says so. "…" is the admins' shortcut; a member's email and Leave band are on the page. */}
+                      {isAdmin && <RowMenu
                         label={t('Actions for {name}', { name })}
                         name={name}
                         actions={[
                           ...(member.profile?.email ? [{ label: t('Email'), icon: <Mail />, run: () => handleEmailMember(member.profile!.email) }] : []),
                           ...(isMe ? [{ label: aloneInBand ? t('Delete band') : t('Leave band'), icon: aloneInBand ? <Trash2 /> : <LogOut />, danger: true, run: handleLeave }] : []),
-                          ...(isAdmin && !isMe
+                          ...(!isMe
                             ? [
                                 member.role === 'admin'
                                   ? { label: t('Make member'), icon: <UserCog />, run: () => void handleToggleRole(member) }
@@ -882,7 +883,8 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                               ]
                             : []),
                         ]}
-                      />
+                      />}
+                      {hubShell && detailId === member.id ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />}
                     </div>
                   </motion.li>
                 );

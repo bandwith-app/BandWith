@@ -80,7 +80,9 @@ for (const mode of ['light', 'dark'] as const) {
       test.use({ role: 'member' });
       test('Leave band: Cancel and Leave band both read on the black sheet', async ({ app }) => {
         await openMembers(app);
-        await openMemberMenu(app, 'Leo M.');
+        // A member's row has no "…": Leave band is on their own page.
+        await app.page.getByRole('button', { name: app.t('Open {name}', { name: 'Leo M.' }) }).filter({ visible: true }).first().click();
+        await app.settle();
         await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Leave band'))) }).filter({ visible: true }).first().click();
         await expect(app.page.getByRole('dialog').filter({ visible: true }).last()).toContainText(app.t('Cancel'));
         await expectReadable(app);

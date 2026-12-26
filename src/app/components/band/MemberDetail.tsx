@@ -27,7 +27,6 @@ import type { BandMember } from '@/lib/services/bands';
 import { clockLabel } from '@/lib/clock';
 import { instrumentText } from '@/lib/instruments';
 import { memberInstrument, parseFeeInput } from '@/lib/bandMembership';
-import { useRailLayout } from '@/lib/deviceRegions';
 
 /**
  * Member detail (Figma "Phone · Next / Band / Member detail – stats",
@@ -82,7 +81,6 @@ export const MemberDetail: React.FC<{
   actionError?: { message: string; onRetry?: () => void } | null;
 }> = ({ member, bandId, bandName, viewerId, viewerIsAdmin, initials, onClose, onMessage, onToggleRole, onRemove, onLeave, leaveDeletesBand, onHandOver, onSaveBandDetails, canBeAdmin, adminLimit, onReport, onBlock, onUnblock, actionError }) => {
   const t = useT();
-  const { twoPane } = useRailLayout();
   const isSelf = !!viewerId && member.user_id === viewerId;
   const canSeeMoney = viewerIsAdmin || isSelf;
   const year = new Date().getFullYear();
@@ -460,7 +458,7 @@ export const MemberDetail: React.FC<{
             {actionError && <ActionError message={actionError.message} onRetry={actionError.onRetry} />}
             {onMessage && (
               // Beside the list, that page's own button is the lime one.
-              <PillButton variant={twoPane ? 'dark' : 'primary'} icon={<MessageCircle className="w-[18px] h-[18px]" />} onClick={onMessage}>
+              <PillButton icon={<MessageCircle className="w-[18px] h-[18px]" />} onClick={onMessage}>
                 {t('Message')}
               </PillButton>
             )}
