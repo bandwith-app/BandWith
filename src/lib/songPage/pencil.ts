@@ -8,8 +8,8 @@ import { shapesOf, type NoteSpot, type Rect, type Shape } from './noteShapes';
  * which one is under a finger, and what a tool does. Pure: the page is measured by who draws it.
  */
 export type Kind = 'marker' | 'breath' | 'stop' | 'circle' | 'hold' | 'louder' | 'softer' | 'text' | 'draw';
-/** `w`, `l`: the word it is on and its line's number, so it is found again when the words are corrected (hooks.ts). */
-export interface PencilMark extends Mark { id?: string; w?: string; l?: number }
+/** `w`, `l`, `o`: the word it is on, its line's number and the lines that read alike, so it is found again when the words are corrected (hooks.ts). */
+export interface PencilMark extends Mark { id?: string; w?: string; l?: number; o?: string[] }
 
 /** A few words on the page; longer ones are a note, whole, under their line. */
 export const TEXT_MAX = 28;
@@ -122,8 +122,8 @@ export function putOn(marks: PencilMark[], page: PencilPage, lyrics: string): On
   if (page.view === 'words') {
     const mine = known.filter((m) => viewOf(m) === 'words');
     // The words may have been corrected since: each mark is looked for again, and never put on another word.
-    const { on, lost } = rehook(mine.map((m, i) => ({ a: m.a, w: m.w, l: m.l, i })), lyrics);
-    const ends = new Map(rehook(mine.flatMap((m, i) => (m.to ? [{ a: m.to, i }] : [])) as (Hook & { i: number })[], lyrics).on.map((x) => [x.i, x.a]));
+    const { on, lost } = rehook(mine.map((m, i) => ({ a: m.a, w: m.w, l: m.l, o: m.o, i })), lyrics);
+    const ends = new Map(rehook(mine.flatMap((m, i) => (m.to ? [{ a: m.to, o: m.o, i }] : [])) as (Hook & { i: number })[], lyrics).on.map((x) => [x.i, x.a]));
     const at = onWords(on.map((x) => ({ a: x.a, k: mine[x.i].k, to: ends.get(x.i), src: mine[x.i] })), page.places);
     out.lost = [...lost.map((x) => mine[x.i]), ...at.lost.map((x) => x.src)];
     const under = new Set(at.held.filter((h) => HAIR(h.m.k)).flatMap((h) => Array.from({ length: h.to - h.from + 1 }, (_, i) => h.from + i)));
@@ -198,8 +198,10 @@ export function nearest(list: Spot[], x: number, y: number, d = 32): number {
 /** With its word and its line's number, when it is on words. */
 const hooked = (m: PencilMark, lyrics: string): PencilMark => {
   if (viewOf(m) !== 'words' || m.w !== undefined) return m;
-  const at = rehook<Hook>([{ a: m.a }], lyrics).on[0];
-  return at ? { ...m, a: at.a, w: at.w, l: at.l } : m;
+  const [at, end] = [m.a, m.to].map((a) => (a ? rehook<Hook>([{ a }], lyrics).on[0] : undefined));
+  // Both of its lines: the one it starts on and the one it ends on.
+  const o = [...new Set([...(at?.o ?? []), ...(end?.o ?? [])])];
+  return at ? { ...m, a: at.a, w: at.w, l: at.l, ...(o.length ? { o } : {}) } : m;
 };
 const heldOn = (o: OnPage, on: 'place' | 'note'): Held<PencilMark>[] => o.drawn.filter((d) => d.on === on).map((d) => ({ m: d.src, from: d.from, to: d.to }));
 

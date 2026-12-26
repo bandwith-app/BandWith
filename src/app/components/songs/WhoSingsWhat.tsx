@@ -409,7 +409,7 @@ export const WhoSingsWhatSheet: React.FC<{
             </div>
           )}
           {error && <FormError>{error}</FormError>}
-          <PillButton variant="white" icon={<Check className="w-4 h-4" />} loading={saving} disabled={!known}
+          <PillButton icon={<Check className="w-4 h-4" />} loading={saving} disabled={!known}
             onClick={() => void saveShown()}>
             {t('Save')}
           </PillButton>

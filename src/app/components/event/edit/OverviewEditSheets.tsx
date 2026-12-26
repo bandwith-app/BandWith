@@ -904,7 +904,7 @@ const LineupSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; currentUserI
                 />
                 <Avatar initials={p.initials} />
                 <span className="min-w-0 flex flex-col">
-                  <span className={cn('bw-label-md truncate', on ? 'text-foreground' : 'text-muted-foreground')}>{p.name}</span>
+                  <span className={cn(PERSON_NAME, on ? 'text-foreground' : 'text-muted-foreground')}>{p.name}</span>
                   <span className={cn('bw-body-sm truncate', cant ? 'text-destructive' : 'text-muted-foreground')}>
                     {cant ? answerWord(answer) : [p.label, answerWord(answer)].filter(Boolean).join(' · ')}
                   </span>

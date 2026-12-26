@@ -23,7 +23,7 @@ import { Toggle } from '@/app/components/bw';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { DotAmount } from '@/app/components/strong/DotAmount';
-import { IconButton, ScreenHeader } from '@/app/components/bw/Screen';
+import { IconButton, FoldColumn, ScreenHeader } from '@/app/components/bw/Screen';
 import { FormSheet } from '@/app/components/bw/Sheets';
 import { PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
@@ -1100,8 +1100,9 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     >
       {/* bw-fold-form: on the Duo as a laptop the title and the sample quote hold the upright half, the parts scroll on the flat one. */}
       <div ref={pageRef} className="bw-fold-form @container flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
-        <div className="max-w-2xl mx-auto w-full bg-background">
-          <ScreenHeader pane onBack={close} backLabel={t('Close pricing')} overline={selectedBand?.name} title={t('Prices & quotes')} titleSize="h1" />
+        <FoldColumn split={laptop}>
+        <div className={laptop ? 'max-w-2xl mx-auto w-full bg-background' : 'contents'}>
+          <ScreenHeader pane onBack={close} backLabel={t('Close pricing')} overline={selectedBand?.name} title={t('Prices & quotes')} titleSize="h1" collapseTitle={laptop ? undefined : t('Prices & quotes')} />
           {laptop && <div className="px-4 pt-6">{sample}</div>}
         </div>
 
@@ -2584,6 +2585,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
             </div>
           )}
         </div>
+        </FoldColumn>
       </div>
 
       {/* What a quote comes to with these prices, always in sight, and Save: the same foot as New quote. */}

@@ -2507,6 +2507,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const maxSongSeconds = Math.max(0, ...songSeconds);
   const showSetFlow = numSongs >= 2 && numSongs <= 24 && maxSongSeconds > 0;
   // Band admin: reorder, add and remove songs right here (setlists are admin-only, 074).
+  /** A rehearsal's songs, by the same name on the page and in the sheet. */
+  const songsTitle = rehearsalSongsTitle(isPast ? null : occurrenceDate(event.date) ?? null, event.time, t);
   // Rehearsals (focus songs) and past gigs too, in the setlist sheet.
   const canEditSetlist =
     isAdmin && !isPersonalGig && !isQuote && !!event.band_id && !!event.eventId && !setlistError &&
@@ -2671,7 +2673,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 : t('{amount} to {count} musicians', { amount: formatCurrencyExact(primary.amount), count: primary.count }),
           }
         : primary.kind === 'clientPay'
-        ? { title: t('Fee & payouts'), sub: `${t('The client')} · ${t('Not paid yet')}` }
+        ? { title: t('Money'), sub: `${t('The client')} · ${t('Not paid yet')}` }
         : primary.kind === 'todos'
         ? {
             title: primary.count === 1 ? t('1 to-do for you') : t('{count} to-dos for you', { count: primary.count }),
@@ -2721,8 +2723,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const strongTabs = !!tab && !isPersonalGig && !isQuote;
   const strongGig = (detailTiles || strongTabs) && eventType === 'gig';
   // On its day the large thing is the time that comes next (GigDayCard), not the date.
-  // A rehearsal's page and a gig not confirmed yet start the same way, on the folded Duo too.
-  const strongHero = (strongGig || isRehearsal || isQuote) && !dayView;
+  // A rehearsal's page, a gig not confirmed yet and a personal gig start the same way, on the folded Duo too.
+  const strongHero = (strongGig || isRehearsal || isQuote || isPersonalGig) && !dayView;
   // My answer to a rehearsal is a fact beside its hours, with Change (as "You're in" is on a gig); still to give, it is the bar.
   const answerBesideHours = strongHero && showRehearsalRsvp && !rehearsalPending && !sendingAnswer;
   const strongTitle = tab ? [40, 34, 28, 24, 21] : [28, 24, 21];
@@ -3175,11 +3177,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               </div>
             )}
             {/* Outlined: the lime one is the page's main action, at the bottom. */}
-            <PillButton variant="outline" size="md" type="button" onClick={() => setActiveSheet('fee')}>
-              {isAdmin ? t('FEE & PAYOUTS') : t('PAYOUT DETAILS')}
+            <PillButton variant="outline" size="md" type="button" data-testid="open-money" aria-haspopup="dialog" onClick={() => setActiveSheet('fee')}>
+              {isAdmin ? t('MONEY') : t('DETAILS')}
               <ArrowUpRight className="w-4 h-4" />
             </PillButton>
-            {/* On the card itself: inside Fee & payouts it was not found, and parking became a to-do (two phones, 12-25). */}
+            {/* On the card itself: inside Money it was not found, and parking became a to-do (two phones, 12-25). */}
             {canAddExpense && (
               <button type="button" onClick={() => setExpenseOpen(true)} className="self-start flex items-center gap-2 min-h-11 bw-label-sm underline underline-offset-4 cursor-pointer">
                 <Plus className="w-4 h-4" aria-hidden />
@@ -3452,7 +3454,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         {isRehearsal && !isPersonalGig && (
           <section className="flex flex-col gap-6" {...spot('setlist')} data-spot-around>
             <SectionTitle
-              title={rehearsalSongsTitle(isPast ? null : occurrenceDate(event.date) ?? null, event.time, t)}
+              title={songsTitle}
               action={!setlistLoading && canEditSetlist ? 'edit' : 'open'}
               actionLabel={!setlistLoading && canEditSetlist ? t('EDIT') : t('SETLIST')}
               onAction={() => setActiveSheet('setlist')}
@@ -4200,7 +4202,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongTitle} maxLines={2} wholeWords expandable className="bw-display" />
                     <div className="-mt-1 flex flex-col items-start gap-1.5">
                       <Facts>{heroChips}</Facts>
-                      {(isRehearsal || isQuote) && (
+                      {(isRehearsal || isQuote || isPersonalGig) && (
                         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 self-stretch @min-[720px]:justify-start">
                           {heroWhen}
                           {heroAnswer}
@@ -4495,7 +4497,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               )}
 
               {tab === 'money' && (
-                <section className="bg-card rounded-[24px] p-6 flex flex-col gap-3 w-full" aria-label={t('Fee & payouts')}>
+                <section className="bg-card rounded-[24px] p-6 flex flex-col gap-3 w-full" aria-label={t('Money')}>
                   <span className="bw-label-xs text-muted-foreground">{t('Admin only')}</span>
                   <FeePayoutsContent
                     isAdmin
@@ -4591,15 +4593,22 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           onClose={() => setActiveSheet(null)}
           closeLabel={t('Close sheet')}
           zIndex={110}
-          overline={activeSheet === 'fee' && isAdmin ? t('Admin only') : event.title}
+          overline={
+            activeSheet === 'fee' && isAdmin
+              ? t('Admin only')
+              : activeSheet === 'setlist' && isRehearsal && shownSongs > 0
+                ? `${event.title} · ${shownSongs === 1 ? t('1 song') : t('{count} songs', { count: shownSongs })}`
+                : event.title
+          }
           title={
             <>
-              {activeSheet === 'fee' && t('Fee & payouts')}
+              {/* The names of what opens them: the page's tab or tile, and the title over the rehearsal's songs. */}
+              {activeSheet === 'fee' && (isAdmin ? t('Money') : t('Your fee'))}
               {activeSheet === 'setlist' &&
-                // Not loaded (233): no count, "0" would say it is empty.
-                ((setlistError || setlistLoading) && previewSongs.length === 0
-                  ? isRehearsal ? t('Focus songs') : t('Setlist')
-                  : isRehearsal ? `${t('Focus songs')} · ${shownSongs}` : t('Setlist · {count}', { count: shownSongs }))}
+                (isRehearsal
+                  ? songsTitle
+                  : // Not loaded (233): no count, "0" would say it is empty.
+                    (setlistError || setlistLoading) && previewSongs.length === 0 ? t('Setlist') : t('Setlist · {count}', { count: shownSongs }))}
               {activeSheet === 'lineup' &&
                 (isQuote ? t('Availability · {count}', { count: memberCount }) : t('Lineup · {count}', { count: memberCount }))}
               {activeSheet === 'notes' && (clientName && !isPersonalGig ? t('Client & notes') : t('Notes'))}
@@ -4642,7 +4651,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {activeSheet === 'fee' && (
               <FeePayoutsContent
                 isAdmin={isAdmin}
-                feeLabel={isAdmin ? t('Band fee') : t('Your fee')}
+                // A member's sheet is their fee: its title says it.
+                feeLabel={isAdmin ? t('Band fee') : undefined}
                 feeValue={feeShownValue}
                     feeState={feeSet ? 'set' : feeTbd ? 'tbd' : noFeeSet ? 'none' : 'set'}
                 members={activeMembers}

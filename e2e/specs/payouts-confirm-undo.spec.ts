@@ -97,15 +97,15 @@ test.describe('Mark as paid, a gig with no quote', () => {
 
     await row.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Open the gig'))}`) }).click();
     await app.settle();
-    const money = app.page.getByRole('button', { name: app.t('FEE & PAYOUTS') }).filter({ visible: true }).first();
+    const money = app.page.getByTestId('open-money').filter({ visible: true }).first();
     if (await money.count()) await money.click();
     const client = app.page.getByTestId('client-payment').filter({ visible: true }).first();
     await expect(client).toContainText(app.t('Not paid yet'));
-    await app.check('Fee & payouts, the client has not paid');
+    await app.check('Money, the client has not paid');
     await client.getByRole('button', { name: app.t('Mark as paid'), exact: true }).click();
     await expect.poll(() => paidWord(app)).toBe('paid');
     await expect(client.getByRole('button', { name: app.t('Undo'), exact: true })).toBeVisible();
-    await app.check('Fee & payouts, the client has paid');
+    await app.check('Money, the client has paid');
   });
 });
 

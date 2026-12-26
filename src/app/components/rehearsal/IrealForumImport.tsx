@@ -1,4 +1,5 @@
 import React from 'react';
+import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { Check, FileText, Globe, Search, X } from '@/app/components/icons';
 import { PillButton, PillField } from '@/app/components/bw';
 import { chartSummary } from '@/app/components/ui/ChordChart';
@@ -230,7 +231,7 @@ export const IrealForumImport: React.FC<{
                       </span>
                     )}
                     <span className="flex-1 min-w-0 flex flex-col">
-                      <span className="bw-label-md truncate">{s.title}</span>{' '}
+                      <span className={LIST_TITLE}>{s.title}</span>{' '}
                       {detail && <span className={cn('bw-body-sm truncate', soft)}>{detail}</span>}
                     </span>
                   </button>

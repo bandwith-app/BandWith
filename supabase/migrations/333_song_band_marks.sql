@@ -6,7 +6,7 @@
 -- shapes, and a copy of the signs that are on the chart's bars. One jsonb
 -- object, read and written by the app (src/lib/songPage/bandMarks.ts); NULL =
 -- nothing written. Each sign carries the words of its line, which line with
--- those words, its word and the line's number, so it is found again when the
+-- those words, its word, the line's number and the lines that read alike, so it is found again when the
 -- lyrics change somewhere else, and is never shown on another word.
 --
 -- Who: whoever reads and writes the song (its table's own RLS): admins write a
@@ -176,7 +176,7 @@ CREATE TRIGGER bw_live_pack_song
   EXECUTE FUNCTION public.bw_trg_live_pack_song();
 
 -- ── The band's version of a song of mine (326) ──────────────────────────────
-/** All that is said on a song, to compare: each sign and color by its word, without the line's number.
+/** All that is said on a song, to compare: each sign and color by its word, without what helps to find it again.
     p_same_words: my words are still the base's, so any other place is a move; if not, capitals and punctuation don't count.
     What isn't as the app writes it is not there. The copy of the chart's signs (bars) goes with the chart. */
 CREATE OR REPLACE FUNCTION public.bw_said_marks(p jsonb, p_same_words boolean)
@@ -186,7 +186,7 @@ AS $$
     FROM (SELECT e.key, CASE
                    WHEN e.key IN ('signs', 'tints') THEN
                      (SELECT coalesce(jsonb_agg(o.v ORDER BY o.v), '[]')
-                        FROM (SELECT i - 'l' - 'w' || jsonb_build_object('a', CASE WHEN p_same_words THEN i ->> 'a' ELSE regexp_replace(lower(i ->> 'a'), '[^[:alnum:]|-]+', '', 'g') END) AS v
+                        FROM (SELECT i - 'l' - 'w' - 'o' || jsonb_build_object('a', CASE WHEN p_same_words THEN i ->> 'a' ELSE regexp_replace(lower(i ->> 'a'), '[^[:alnum:]|-]+', '', 'g') END) AS v
                                 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(e.value) = 'array' THEN e.value ELSE '[]' END) i
                                WHERE jsonb_typeof(i) = 'object' AND jsonb_typeof(i -> 'a') = 'string') o)
                    WHEN e.key IN ('names', 'inks', 'shapes') AND jsonb_typeof(e.value) <> 'object' THEN 'null'

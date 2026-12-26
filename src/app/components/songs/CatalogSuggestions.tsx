@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { loadCatalog, searchCatalog, catalogKey, type CatalogSong } from '@/lib/songCatalog';
@@ -49,7 +50,7 @@ export const CatalogSuggestions: React.FC<{
               className="w-full min-h-12 flex items-center gap-3 px-4 py-2 text-left cursor-pointer active:bg-foreground/[0.06]"
             >
               <span className="flex-1 min-w-0 flex flex-col">
-                <span className="bw-label-md truncate normal-case">{s.title}</span>
+                <span className={LIST_TITLE}>{s.title}</span>
                 <span className="bw-body-sm text-muted-foreground truncate">{s.artist}</span>
               </span>
               {s.duration_seconds ? <span className="bw-num text-muted-foreground shrink-0">{duration(s.duration_seconds)}</span> : null}

@@ -134,7 +134,7 @@ test('the two-phone test', async () => {
   await step('A5 Toni sees Gian’s expense; Gian sees the message', async () => {
     await toni.reopen();
     await openEvent(toni, GIG);
-    const fee = btn(toni, new RegExp(escapeRe(toni.t('FEE & PAYOUTS')))).first();
+    const fee = toni.page.getByTestId('open-money').filter({ visible: true }).first();
     await fee.scrollIntoViewIfNeeded();
     await fee.click();
     await expect(toni.page.getByText('Parking').filter({ visible: true }).first()).toBeVisible();
@@ -219,7 +219,7 @@ test('the two-phone test', async () => {
     await whole(tempo);
     await klein.reopen();
     await openEvent(klein, GIG);
-    await btn(klein, new RegExp(escapeRe(klein.t('FEE & PAYOUTS')), 'i')).first().click();
+    await klein.page.getByTestId('open-money').filter({ visible: true }).first().click();
     // The name, and what they do under it: both whole.
     const row = klein.page.getByRole('dialog').getByRole('group', { name: 'Toni Reyes', exact: true });
     const role = row.getByText(/ · /).first();

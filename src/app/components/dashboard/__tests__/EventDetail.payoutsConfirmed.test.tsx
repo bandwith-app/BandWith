@@ -110,7 +110,7 @@ afterEach(() => {
 });
 
 const feeSheet = async () => {
-  fireEvent.click(screen.getByRole('button', { name: /fee & payouts/i }));
+  fireEvent.click(screen.getByTestId('open-money'));
   // UX audit 12-15 D-5: with receipts on the header counts sent and confirmed apart.
   const header = /^MUSICIANS · (\d SENT · )?0 RECEIVED OF 2$/;
   await screen.findByText(header);
@@ -134,7 +134,7 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
     // Nor is paying them the next thing to do on the gig: the client's payment is.
     const next = within(screen.getByTestId('ed-primary-bar'));
     expect(next.queryByText('Mark as sent')).toBeNull();
-    expect(next.getByRole('button', { name: 'Fee & payouts', hidden: true })).toBeInTheDocument();
+    expect(next.getByRole('button', { name: 'Money', hidden: true })).toBeInTheDocument();
   });
 
   it('no fee set, or to be discussed: nothing to mark as paid', async () => {
@@ -171,7 +171,7 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
   it('a member is never told about the client’s payment, and confirms a payout sent to them', async () => {
     mocks.members = lineup({ paidAt: '2026-11-30T15:00:00Z', paidMethod: 'zelle', paidOn: '2026-11-30' });
     render(<EventDetail event={gig({ paymentStatus: 'partial' })} onClose={vi.fn()} isAdmin={false} currentUserId="u-2" />);
-    fireEvent.click(screen.getByRole('button', { name: /payout details/i }));
+    fireEvent.click(screen.getByTestId('open-money'));
     const own = within(await screen.findByTestId('own-payout'));
     expect(own.getByText('Sent · Zelle · Nov 30')).toBeTruthy();
     expect(screen.queryByTestId('shares-locked')).toBeNull();

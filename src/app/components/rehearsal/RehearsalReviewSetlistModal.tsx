@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { ListMusic, Clock, Layers, AlertCircle, GripVertical, Trash2, Check, X } from '@/app/components/icons';
 import { BwSheet, IconButton, PillButton, Tag } from '@/app/components/bw';
 import { RehearsalSetlistSnapshotFinal } from './types';
@@ -157,7 +158,7 @@ export const RehearsalReviewSetlistModal: React.FC<Props> = ({
                   {i + 1}
                 </span>
                 <div className="flex-1 min-w-0 flex flex-col gap-0.5">
-                  <span className="bw-label-md truncate">{song.titleAtSnapshot}</span>
+                  <span className={LIST_TITLE}>{song.titleAtSnapshot}</span>
                   <span className="bw-body-sm text-sheet-foreground/60 truncate">{song.artistAtSnapshot}</span>
                 </div>
                 <span className="bw-label-md shrink-0">{song.durationAtSnapshot}</span>
