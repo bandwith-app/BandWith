@@ -12,10 +12,11 @@ SELECT 'what an app writes is looked at before it is put in another language',
        EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = 'public.notifications'::regclass AND tg.tgname = 'bw_notifications_0_next_night' AND tg.tgenabled <> 'D')
        AND NOT EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = 'public.notifications'::regclass AND tg.tgname LIKE 'bw_notifications_app_text%' AND tg.tgname < 'bw_notifications_0_next_night')
 UNION ALL
-SELECT 'an event''s id written by someone who isn''t in its band is taken out before any text reads it',
+SELECT 'an event''s or a poll''s id written by someone who isn''t in its band is taken out before any text reads it',
        EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = 'public.notifications'::regclass AND tg.tgname = 'bw_notifications_00_whose_event' AND tg.tgenabled <> 'D')
        AND NOT EXISTS (SELECT 1 FROM pg_trigger tg JOIN pg_proc p ON p.oid = tg.tgfoid
-                        WHERE tg.tgrelid = 'public.notifications'::regclass AND tg.tgtype & 6 = 6 AND tg.tgname < 'bw_notifications_00_whose_event' AND p.prosrc ~ 'public\.events\M')
+                        WHERE tg.tgrelid = 'public.notifications'::regclass AND tg.tgtype & 6 = 6 AND tg.tgname < 'bw_notifications_00_whose_event' AND p.prosrc ~ 'public\.(events|rehearsal_polls)\M')
+       AND EXISTS (SELECT 1 FROM pg_proc p WHERE p.oid = to_regprocedure('public.bw_trg_notice_whose_event()') AND strpos(p.prosrc, 'public.rehearsal_polls') > 0)
 UNION ALL
 SELECT 'a day is written as the app writes it: ' || string_agg(public.bw_i18n_short_date('2026-09-01', l), ' | ' ORDER BY o),
        string_agg(public.bw_i18n_short_date('2026-09-01', l), ' | ' ORDER BY o) = 'Tue, Sep 1 | mar 1 set | mar, 1 sept | mar. 1 sept | Di., 1. Sept | ter., 1 de set'

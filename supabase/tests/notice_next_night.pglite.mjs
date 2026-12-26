@@ -430,6 +430,8 @@ await q(`DELETE FROM band_members WHERE user_id = $1`, [GONE]);
 for (const u of [EX, GONE]) await q(`INSERT INTO event_members (event_id, user_id, status) VALUES ($1, $2, 'confirmed') ON CONFLICT DO NOTHING`, [id(9100), u]);
 const [ASKED, COVERED] = [SUBS[0], SUBS[1]];
 for (const [i, status] of [[0, 'pending'], [1, 'cancelled']]) await q(`INSERT INTO deputy_requests (id, band_id, event_id, deputy_id, deputy_name, role, status, token, created_by) VALUES ($1, $2, $3, $4, 'Sub', $5, $6, $7, $8)`, [id(9200 + i), BAND, id(9100), id(30 + i), `Spot ${i}`, status, String(9200 + i).padStart(64, 'b'), ANA]);
+await q(`INSERT INTO rehearsal_polls (id, band_id, created_by, creator_role, title, status) VALUES ($1, $2, $3, 'admin', 'Poll of Cellar 12', 'cancelled')`, [id(9300), BAND, ANA]);
+await now.db.exec(`DELETE FROM notifications`);
 const speak = (u, l) => q(`UPDATE profiles SET preferred_language = $2 WHERE id = $1`, [u, l]);
 const SELF = {
   'an invitation': { type: 'event_invite', data: { event_id: id(9100), event_date: '2026-09-01' } },
@@ -440,6 +442,9 @@ const SELF = {
   'said to be the server': { type: 'event_cancelled', data: { event_id: id(9100), server: true } },
   'a sub’s request': { type: 'deputy_request', data: { deputy_request_id: id(9200), kind: 'request' } },
   'a sub’s answer': { type: 'deputy_reply', data: { deputy_request_id: id(9200), answer: 'available' } },
+  'a poll': { type: 'rehearsal_poll', data: { poll_id: id(9300) } },
+  'who proposed it': { type: 'rehearsal_proposal', data: { poll_id: id(9300) } },
+  'a poll, its id written another way': { type: 'rehearsal_poll', data: { poll_id: `{${id(9300).toUpperCase().replaceAll('-', '')}}` } },
 };
 for (const [who, u] of [['outsider', OUT], ['ex-member set aside', EX], ['ex-member', GONE]]) {
   const read = [];
@@ -448,7 +453,7 @@ for (const [who, u] of [['outsider', OUT], ['ex-member set aside', EX], ['ex-mem
     const mine = { title: 'x', body: 'Ana scheduled "x" for Tue, Sep 1 (Tue, Sep 1)', band, ...row };
     const r = await wrote(u, u, mine);
     const all = JSON.stringify(r);
-    if (all.includes(words('2026-12-29', l)) || /2026-12-29|Dec 29|Room 4|Cellar 12|20:00|8 PM/.test(all) || (l === 'en' && (r.title !== 'x' || r.body !== mine.body))) read.push(`${l}, ${what}: ${all}`);
+    if (all.includes(words('2026-12-29', l)) || /2026-12-29|Dec 29|Room 4|Cellar 12|\bAna\b(?! scheduled)|20:00|8 PM/.test(all) || (l === 'en' && (r.title !== 'x' || r.body !== mine.body))) read.push(`${l}, ${what}: ${all}`);
   }
   same(read.slice(0, 2), [], `${who}: a notice they write to themself keeps their words, and says nothing of the band's rehearsal, in six languages`);
 }
@@ -460,6 +465,8 @@ for (const [who, u] of [['a sub who was asked', ASKED], ['a sub whose spot was c
   const it = await wrote(u, u, { title: 'x', body: 'x', band: null, ...SELF['an invitation'] });
   ok(it.body.includes('mar 29 dic'), `${who}: in Italian too (${it.body})`);
 }
+const poll = await wrote(ANA, READERS[1], { title: 'x', body: 'x', ...SELF['a poll'] });
+ok(poll.body.includes('Poll of Cellar 12') && poll.data.poll_id === id(9300), `a poll told by its admin is named as before, in Italian (${poll.title}: ${poll.body})`);
 same((await q(`SELECT proname FROM pg_proc WHERE proname IN ('bw_341_lines', 'bw_event_notice_day', 'bw_trg_app_notice_next_night', 'bw_trg_notice_whose_event') AND (has_function_privilege('authenticated', oid, 'EXECUTE') OR has_function_privilege('anon', oid, 'EXECUTE'))`)), [], 'none of its functions can be called by an app');
 
 // ── twice, a missing line, the check, the undo ─────────────────────────────
