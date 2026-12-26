@@ -1262,7 +1262,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     const boxTop = box.getBoundingClientRect().top;
     const at = (el: Element) => el.getBoundingClientRect().top - boxTop + box.scrollTop;
     // While the band is counted in, the strip on top covers it too.
-    const cover = Math.max(pinnedCover(box, boxTop), countInCover(boxTop), page ? parseFloat(getComputedStyle(box).scrollPaddingTop) || 0 : 0);
+    const cover = Math.max(pinnedCover(box, boxTop), countInCover(box), page ? parseFloat(getComputedStyle(box).scrollPaddingTop) || 0 : 0);
     const pinAbove = !!pin && !!(pin.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING);
     const pinAt = pin && (target === line || (second && pinAbove)) ? flowTop(pin) - boxTop + box.scrollTop : null;
     const pinHeight = pin ? pin.getBoundingClientRect().height : 0;

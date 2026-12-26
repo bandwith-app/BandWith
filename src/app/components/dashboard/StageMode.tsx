@@ -12,6 +12,9 @@ import { AnimatePresence, motion, useIsPresent } from 'motion/react';
 import { ChevronLeft, ChevronRight, Maximize, Minimize, Minus, Plus, StickyNote, X } from '@/app/components/icons';
 import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
+import { MyMarks } from '@/app/components/songs/pencil/MyMarks';
+import { useMyMarks } from '@/lib/songPage/myMarks';
+import { SongOverScope } from '@/app/components/ui/SongOver';
 import { ScoreWordsContext } from '@/app/components/score/ScoreJump';
 import { useWordsOnce } from '@/app/components/dashboard/useWordsOnce';
 import { SongBody, SongViewTabs, bodyChordSource, songViewLabel, useSongViewPreference } from '@/app/components/ui/SongViews';
@@ -49,7 +52,7 @@ import { firstChordOf, resolveStartCue } from '@/lib/setlistAware';
 import { transposeChord } from '@/lib/transpose';
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from './StageClick';
 import { FollowArea, FollowChordReadout, FollowStrip, FollowTempoSwitch, placeText, useFollowTempo, type StageFollowPlayhead } from './StageFollow';
-import { CountInButton, CountInSheet, StageCountInOverlay, useBandCountInStyle, useCountInUi, type StageCountInControls } from './StageCountIn';
+import { CountInAhead, CountInButton, CountInSheet, StageCountInOverlay, useBandCountInStyle, useCountInUi, type StageCountInControls } from './StageCountIn';
 import { StageOptionsSheet } from './StageOptions';
 import { countInAgain } from './countInRoom';
 import { useKeepAwake } from '@/lib/posture';
@@ -512,6 +515,12 @@ export const StageMode: React.FC<StageModeProps> = ({
     return { written, order, track: !!track, words: arrangementWords(order ?? written.map((_, i) => i), written) };
   }, [live?.v2, live?.canReorder, followSong]);
   const follow = useFollowTempo({ playhead: live?.playhead, song: followSong, isLeader: !!live?.isLeader, click, chords: !!live?.v2, countIn: live?.countIn?.state });
+  // What I drew on the song with my pencil. A song I never wrote on has no layer over it; while the band plays nothing comes in or goes.
+  const marked = useMyMarks(mine?.id).length > 0;
+  const markedWas = useRef({ song: mine?.id, marked });
+  if (!follow.running || markedWas.current.song !== mine?.id) markedWas.current = { song: mine?.id, marked };
+  const hasMarks = markedWas.current.marked;
+  const myMarks = useMemo(() => (hasMarks ? <MyMarks still={follow.running} /> : undefined), [hasMarks, follow.running]);
   // Live v2 (part T): the click ticks on the playhead's bars, so it follows a track whose tempo changes.
   const clickFollow = useMemo(
     () => (live?.v2 && follow.ctx ? { timeline: follow.ctx.timeline, playhead: live.playhead?.state, offset: live.playhead?.offset ?? 0 } : null),
@@ -1809,6 +1818,8 @@ export const StageMode: React.FC<StageModeProps> = ({
                     : undefined
                 }
               >
+              {/* What I drew on the song with my pencil, to be read: on this device only, under the same My notes switch. */}
+              <SongOverScope over={myMarks}>
               {mine && !laptopSong && <MyNotesBar className="shrink-0 pb-2" parts={v2Song ? 'content' : 'all'} />}
               {/* Inside the scope: My notes' buttons live in Options (the sheet portals to body). */}
               {v2Song && (
@@ -1972,6 +1983,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 />
               )}
               </VoiceAssignmentScope>
+              </SongOverScope>
               </PersonalLayerScope>
             </div>
           ) : (
@@ -2243,6 +2255,8 @@ export const StageMode: React.FC<StageModeProps> = ({
         />
         </VoiceAssignmentScope>
       )}
+      {/* Live v2: the song keeps clear of the count from the start, so Play moves no word (on its side the count lies beside them). */}
+      {live?.v2 && live.countIn && !sideways && !regiaFull && showLyrics && !!lyricsSong?.bpm && hasText(lyricsSong) && <CountInAhead />}
       {live?.countIn?.state?.on && (
         <StageCountInOverlay
           key={live.countIn.state.seq}
@@ -2254,7 +2268,8 @@ export const StageMode: React.FC<StageModeProps> = ({
           onStop={countUi.stop}
           // No lyrics or chart to read, or the floor wedge showing "Chorus in 4" instead of them.
           roomy={(!!countSong && !hasText(countSong)) || (laptop && !live.v2 && !regiaFull && (follow.active || !showLyrics))}
-          over={songOnly && !laptop && !regiaFull ? '.bw-song-only > div' : undefined}
+          over={songOnly && !laptop && !regiaFull ? '.bw-song-only > div' : live.v2 && sideways && !laptop && !regiaFull ? '[data-v2-strip]' : undefined}
+          aside={!songOnly}
           firstChord={countFirst}
         />
       )}

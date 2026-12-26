@@ -25,6 +25,9 @@ const NOT_THE_APPS: Record<string, string> = {
   'src/lib/songPage/paperMarks.tsx': 'the highlighter on a chart',
 };
 
+/** The yellow of a highlighter a musician picks for their own words (the pencil): ink, never an element. */
+const HIGHLIGHTER = /--marker-y: #[0-9A-F]{6};/g;
+
 const hue = (r: number, g: number, b: number) => {
   const [x, y, z] = [r / 255, g / 255, b / 255];
   const max = Math.max(x, y, z);
@@ -67,7 +70,7 @@ describe('no orange among the elements', () => {
   });
 
   it('no orange written as a number', () => {
-    const found = src.filter(({ path }) => !NOT_THE_APPS[path]).flatMap(({ path, text }) => orangesIn(text).map((c) => `${path}: ${c}`));
+    const found = src.filter(({ path }) => !NOT_THE_APPS[path]).flatMap(({ path, text }) => orangesIn(text.replace(HIGHLIGHTER, '')).map((c) => `${path}: ${c}`));
     expect(found).toEqual([]);
   });
 
