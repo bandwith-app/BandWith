@@ -27,7 +27,7 @@ describe('words that are never cut', () => {
     expect(lineOf(songPage, "t('Full screen · {bpm} BPM'")).not.toContain('truncate');
   });
   it('the role on a payout row and on the lineup', () => {
-    expect(lineOf(payouts, '{m.name} · {memberRoleLabel(m.role, t)}', 1)).not.toContain('truncate');
+    expect(lineOf(payouts, '{memberRoleLabel(m.role, t)}')).not.toContain('truncate');
     expect(lineOf(parts, '{memberRoleLabel(member.role, t)}')).not.toContain('truncate');
   });
   it('Your turn’s "0 of 4 voted" and Next up’s "2 of 5 things ready": whole, on as many lines as they take', () => {

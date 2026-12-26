@@ -1236,12 +1236,12 @@ export const EventsView: React.FC<EventsViewProps> = ({
           >
             <span className="saturate-0 opacity-70"><EventMark kind={calendarKind(ev)} size={24} /></span>
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-              <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{ev.title}</span>
+              <span className={cn(ROW_TITLE, 'line-clamp-2')}>{ev.title}</span>
               <span className="bw-body-sm text-muted-foreground">
                 {given[ev.eventId!]?.answer === 'yes' ? t("You're in") : t("You can't make it")}{ev.time ? ` · ${clockRange(ev.time)}` : ''}
               </span>
             </span>
-            <ArrowRight className="w-4 h-4 shrink-0" aria-hidden />
+            <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
           </button>
         ))}
       </div>
@@ -1751,11 +1751,11 @@ export const EventsView: React.FC<EventsViewProps> = ({
   const monthBlock = (
           <div className="flex flex-col gap-2">
             {/* Which week or month, and back to today */}
-            <div className={cn('flex items-center justify-between gap-3', short && 'flex-wrap')}>
+            <div data-month-row className={cn('flex items-center justify-between gap-3', short && 'flex-wrap')}>
               <div className="flex items-center gap-2 min-w-0">
                 <IconButton label={monthOpen ? t('Previous month') : `${t('Previous week')}, ${weekDates(offsetNow - 1)}`} size="sm" icon={<ArrowLeft />} onClick={() => turnTo(offsetNow - 1)} />
                 <IconButton label={monthOpen ? t('Next month') : `${t('Next week')}, ${weekDates(offsetNow + 1)}`} size="sm" icon={<ArrowRight />} onClick={() => turnTo(offsetNow + 1)} />
-                <h2 className="bw-h3 truncate" aria-live="polite">
+                <h2 data-month-name className="bw-h3 truncate" aria-live="polite">
                   {periodName}
                 </h2>
               </div>
@@ -1842,7 +1842,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                       {isCancelledGig(ev) ? `${t('CANCELED')} · ` : ''}{ev.time ? clockRange(ev.time, ev.endTime || '') : t('Time TBD')}{ev.location && ev.location !== 'TBD' ? ` · ${ev.location}` : ''}
                                     </span>
                                   </span>
-                                  <ArrowRight className="w-4 h-4 shrink-0" />
+                                  <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
                                 </button>
                               );
                             })}

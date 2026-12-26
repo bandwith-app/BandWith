@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
-import { escapeRe, eventDetail, gigTitle, openCreate, openEvent, openRow, pickGigDate, pickQuoteDate, quoteMore } from '../support/flows';
+import { escapeRe, eventDetail, gigTitle, leaveForm, openCreate, openEvent, openRow, pickGigDate, pickQuoteDate, quoteMore } from '../support/flows';
 import { makeBand, toYourBand as openYourBand } from '../support/arrival';
 import { openHub } from '../support/hub';
 import { openMoneyPage, openPayoutsDue } from '../support/money';
@@ -23,7 +23,7 @@ async function saveDraft(app: App, wizard: Locator) {
     await wizard.getByRole('button', { name: app.t('Save draft'), exact: true }).filter({ visible: true }).last().click();
     return;
   }
-  await app.page.getByRole('button', { name: app.t('Close quote wizard') }).filter({ visible: true }).last().click();
+  await leaveForm(app, 'quote');
   await app.page.getByRole('button', { name: app.t('Save draft'), exact: true }).filter({ visible: true }).last().click();
 }
 

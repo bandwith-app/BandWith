@@ -144,9 +144,9 @@ const EVENT_ICON: Record<EventKind, React.ComponentType<{ className?: string }>>
   past: Calendar,
 };
 
-/** A small button beside a message (Try again, Delete): 32 px to see, 44 to tap. */
+/** A small button beside a message (Try again, Delete): 44 px, seen and tapped. */
 const SMALL_ACTION =
-  "relative after:absolute after:-inset-1.5 after:content-[''] inline-flex items-center justify-center min-h-8 px-3 rounded-full border-[1.5px] border-foreground text-foreground bw-label-xs uppercase font-semibold whitespace-nowrap active:scale-95 transition-transform cursor-pointer";
+  "inline-flex items-center justify-center min-h-11 px-4 rounded-full border-[1.5px] border-foreground text-foreground bw-label-xs uppercase font-semibold whitespace-nowrap active:scale-95 transition-transform cursor-pointer";
 
 /** UX audit B-7: Enter sends with a mouse and keyboard; on touch, Return adds a line. */
 const enterSends = () =>
@@ -1733,7 +1733,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-      className="bw-pane-detail bw-chat-detail fixed inset-0 z-[80] bg-background text-foreground flex flex-col"
+      className="bw-pane-detail bw-chat-detail outline-none fixed inset-0 z-[80] bg-background text-foreground flex flex-col"
       data-keep-keyboard=""
     >
       {/* Header and messages; in Laptop pose they fill the Display (index.css). */}

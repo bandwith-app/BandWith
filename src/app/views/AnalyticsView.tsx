@@ -401,7 +401,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
               className="flex flex-col gap-2"
               aria-label={`${typeLabels[row.type]}: ${money(row.total)}, ${gigsText(row.count)}, ${Math.round(row.share * 100)}%`}
             >
-              <div className="flex items-baseline justify-between gap-3 min-w-0" aria-hidden>
+              <div data-large-stack className="flex items-baseline justify-between gap-3 min-w-0" aria-hidden>
                 <span className="flex items-baseline gap-2 min-w-0">
                   <span className="bw-label-md [overflow-wrap:anywhere]">{typeLabels[row.type]}</span>
                   <span className="bw-body-sm text-muted-foreground shrink-0">{gigsText(row.count)}</span>
@@ -490,7 +490,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   const yearFacts = (
     <>
       {dashFailedNote ?? (
-        <div className="flex gap-2">
+        <div data-large-stack className="flex gap-2">
           <StatCard inside={!!overview} label={t('Total events')} value={totalEvents} delay={0.1} />
           <StatCard inside={!!overview} label={t('Confirmed')} value={confirmed} delay={0.15} />
           <StatCard inside={!!overview} label={t('Upcoming')} value={upcoming} delay={0.2} />
@@ -530,11 +530,11 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
     <div className="flex flex-col gap-2">{dashFailedNote}</div>
   ) : (
     <div className="flex flex-col gap-2">
-      <div className="flex gap-2">
+      <div data-large-stack className="flex gap-2">
         <StatCard label={isAdmin ? t('Total revenue') : t('Total earned')} value={fmt(totalRevenue)} accent delay={0.05} />
         <StatCard label={t('Total events')} value={totalEvents} delay={0.1} />
       </div>
-      <div className="flex gap-2">
+      <div data-large-stack className="flex gap-2">
         <StatCard label={t('Confirmed')} value={confirmed} delay={0.15} />
         <StatCard label={t('Upcoming')} value={upcoming} delay={0.2} />
       </div>

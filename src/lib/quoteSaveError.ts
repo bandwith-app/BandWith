@@ -12,7 +12,7 @@ export const quoteErrorText = (
   t: (key: string, params?: Record<string, string>) => string,
 ): string => {
   const e = err as { code?: string; message?: string; hint?: string; details?: string } | null;
-  if (e?.hint === 'BW_QUOTE_ACCEPTED') return t('This quote has been accepted: to send it to someone else, duplicate it.');
+  if (e?.hint === 'BW_QUOTE_ACCEPTED') return t('This quote has been accepted: to send it to someone else, make a copy.');
   if (e?.hint === 'BW_QUOTE_CURRENCY_LOCKED') {
     return t('This quote has payments recorded in {currency}, so its currency can’t be changed.', { currency: e.details || '' });
   }

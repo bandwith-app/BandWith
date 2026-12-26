@@ -147,7 +147,7 @@ export function statusPartText(p: StatusPart): string {
     case 'allReady': return t('All ready');
     case 'learning': return t('{count} learning', { count: n });
     case 'repair': return t('{count} in repair', { count: n });
-    case 'missing': return t('{count} missing', { count: n });
+    case 'missing': return n === 1 ? t('1 missing') : t('{count} missing', { count: n });
     case 'toSign': return t('{count} to sign', { count: n });
     case 'drafts': return n === 1 ? t('1 draft') : t('{count} drafts', { count: n });
     case 'overdue': return t('{count} overdue', { count: n });

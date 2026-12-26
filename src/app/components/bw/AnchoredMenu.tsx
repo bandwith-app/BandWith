@@ -57,7 +57,8 @@ export function placeMenu(
 ): MenuPlace {
   const minTop = area.top + EDGE;
   const maxBottom = area.bottom - EDGE;
-  const right = Math.max(EDGE, vw - anchor.right);
+  // Level with the button's right edge, unless that puts a menu wider than its button off the left of the screen.
+  const right = Math.max(EDGE, Math.min(vw - anchor.right, vw - width - EDGE));
   const below = maxBottom - (anchor.bottom + GAP);
   const above = anchor.top - GAP - minTop;
   if (height <= below) return { top: anchor.bottom + GAP, right, maxHeight: below, up: false };

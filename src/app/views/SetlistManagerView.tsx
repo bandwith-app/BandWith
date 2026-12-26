@@ -49,6 +49,7 @@ import { ultimateGuitarSearchUrl } from '@/lib/ultimateGuitar';
 import { openLinkInApp } from '@/lib/openLink';
 import { closeLyrics, currentLyricsDoc, openLyrics } from '@/lib/lyrics';
 import { asSongChart } from '@/lib/ireal';
+import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
 import { useBand } from '@/lib/BandContext';
 import { useAuth } from '@/lib/AuthContext';
@@ -2314,8 +2315,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         </span>
                       )}
                       <span className="flex-1 min-w-0 flex flex-col gap-1">
-                        <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{setlist.name}</span>
-                        <span className={cn('bw-body-sm', hubShell && setlist.id === editingSetlistId ? 'opacity-70' : 'text-muted-foreground')}>{(setlist.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: setlist.song_count || 0 })}{setlist.total_duration_seconds ? ` · ${formatHoursMinutes(setlist.total_duration_seconds)}` : ''}</span>
+                        <span className={LIST_TITLE}>{setlist.name}</span>
+                        <span className={cn('bw-label-sm', hubShell && setlist.id === editingSetlistId ? 'opacity-70' : 'text-muted-foreground')}>{(setlist.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: setlist.song_count || 0 })}{setlist.total_duration_seconds ? ` · ${formatHoursMinutes(setlist.total_duration_seconds)}` : ''}</span>
                         <RowState state={rowState(setlist.id)} />
                       </span>
                       {hubShell && setlist.id === editingSetlistId
@@ -3242,6 +3243,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         backLabel={t('Go back')}
         overline={t('Songs & setlists')}
         title={mine ? t('My songs') : t('Repertoire')}
+        // Back stays in reach down the list, as on every other page of the band.
+        collapseTitle={mine ? t('My songs') : t('Repertoire')}
         // Part U · U1.3: the numbers are one line under the title, so the
         // songs start above the fold (the full card stays on iPad and the Duo Display).
         context={repertoireLine}

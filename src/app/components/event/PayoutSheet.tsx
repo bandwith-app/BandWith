@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
@@ -214,7 +215,7 @@ export const PayoutSheet: React.FC<{
                 ref={i === 1 ? nextLineRef : undefined}
                 tabIndex={i === 1 && allLines ? -1 : undefined}
                 className={`outline-none focus:ring-2 focus:ring-inset focus:ring-ring rounded-sm flex items-center justify-between gap-3 min-h-11 py-2 min-w-0${i > 0 ? ' border-t border-foreground/10' : ''}`}>
-                <span className="bw-label-sm break-words min-w-0">{l.name}</span>
+                <span className={`${PERSON_NAME} min-w-0`}>{l.name}</span>
                 <span className="bw-label-md tabular-nums shrink-0">{(formatAmount ?? String)(l.amount)}</span>
               </li>
             ))}

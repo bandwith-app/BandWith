@@ -1,4 +1,5 @@
 import React from 'react';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { AlertTriangle, ArrowUpRight, Check, FileText, Lock, Pencil, Plus, X } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
@@ -354,9 +355,8 @@ export const FeePayoutsContent: React.FC<{
                       {m.initials}
                     </span>
                     <span className="min-w-0 flex flex-col">
-                      <span className="bw-label-sm break-words">
-                        {m.name} · {memberRoleLabel(m.role, t)}
-                      </span>
+                      <span className={PERSON_NAME}>{m.name}</span>
+                      <span className="bw-label-xs text-muted-foreground break-words">{memberRoleLabel(m.role, t)}</span>
                       {paidLine &&
                         (onEditPayout && m.userId && !old ? (
                           <button
@@ -474,7 +474,7 @@ export const FeePayoutsContent: React.FC<{
           {subs.map((s) => (
             <div key={s.id} className="flex items-center justify-between gap-3 px-4 py-2.5 min-h-[56px]">
               <span className="min-w-0 flex flex-col">
-                <span className="bw-label-sm break-words">{s.name}</span>
+                <span className={PERSON_NAME}>{s.name}</span>
                 <span className="bw-body-sm text-muted-foreground break-words">{s.role ? t('Sub · {role}', { role: s.role }) : t('Sub')}</span>
               </span>
               <span className="bw-label-md tabular-nums shrink-0">−{formatMoney(s.fee)}</span>

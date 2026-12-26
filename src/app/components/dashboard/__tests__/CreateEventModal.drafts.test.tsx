@@ -158,9 +158,9 @@ describe('the draft holds the residency (98)', () => {
     const onClose = open();
     fireEvent.click(within(screen.getAllByTestId('residency-entry')[0]).getByRole('button', { name: /^Repeats every week/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Type the residency' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    fireEvent.click(within(screen.getByTestId('residency-layer')).getByRole('button', { name: 'Back' }));
     await waitFor(() => expect(screen.queryByTestId('residency-layer')).toBeNull());
-    fireEvent.click(screen.getAllByRole('button', { name: 'Close gig wizard' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
     expect(await screen.findByText('Save this gig as a draft?')).toBeTruthy();
     saveDraft();
     expect(onClose).toHaveBeenCalled();
@@ -182,7 +182,7 @@ describe('the draft holds the rider & stage (97)', () => {
     fireEvent.click(riderSection());
     fireEvent.click(screen.getByRole('button', { name: 'Set the day of show contact' }));
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
-    fireEvent.click(screen.getAllByRole('button', { name: 'Close gig wizard' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Close' })[0]);
     expect(await screen.findByText('Save this gig as a draft?')).toBeTruthy();
     saveDraft();
     expect(onClose).toHaveBeenCalled();

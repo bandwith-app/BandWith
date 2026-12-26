@@ -165,9 +165,9 @@ const Section: React.FC<{ title: string; hint?: React.ReactNode; action?: React.
   children,
 }) => (
   <section data-pricing-part={spot} className="flex flex-col gap-3 pt-5 border-t border-border first:pt-0 first:border-t-0">
-    <div className="flex items-end justify-between gap-3">
+    <div data-large-stack className="flex items-end justify-between gap-3">
       <div className="flex flex-col gap-1 min-w-0">
-        <h4 className="bw-label-md text-foreground [overflow-wrap:anywhere]">{title}</h4>
+        <h4 className="bw-whole-words bw-label-md text-foreground [overflow-wrap:anywhere]">{title}</h4>
         {hint && <p className="bw-body-sm text-muted-foreground">{hint}</p>}
       </div>
       {action && <div className="shrink-0">{action}</div>}
@@ -189,7 +189,7 @@ const SettingRow: React.FC<{
   onClick?: () => void;
   className?: string;
 }> = ({ label, hint, children, onClick, className }) => (
-  <div onClick={onClick} className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 py-1 min-h-11', onClick && 'cursor-pointer', className)}>
+  <div data-large-stack onClick={onClick} className={cn('flex flex-wrap items-center gap-x-4 gap-y-2 py-1 min-h-11', onClick && 'cursor-pointer', className)}>
     <div className="flex-1 basis-[140px] flex flex-col gap-1 min-w-0">
       <span className="bw-body-lg text-foreground [overflow-wrap:anywhere]">{label}</span>
       {hint && <span className="bw-body-sm text-muted-foreground">{hint}</span>}

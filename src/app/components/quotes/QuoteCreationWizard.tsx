@@ -669,7 +669,7 @@ const QuoteWizardForm: React.FC<
   const acceptedNote =
     isEditing && String(initialData?.status || '').toUpperCase() === 'ACCEPTED' ? (
       <p className="bw-body-sm text-muted-foreground" data-testid="quote-accepted-client-note">
-        {t('This quote has been accepted: you can correct the client’s details (a typo in the name, the phone written another way, a typo in the email until you ask for the balance), but to send it to someone else, duplicate it.')}
+        {t('This quote has been accepted: you can correct the client’s details (a typo in the name, the phone written another way, a typo in the email until you ask for the balance), but to send it to someone else, make a copy.')}
       </p>
     ) : null;
   // Ask the lineup for availability now (RSVP), before the client accepts.
@@ -2999,7 +2999,7 @@ const QuoteWizardForm: React.FC<
                   {...distanceInput('pill')}
                   placeholder={distanceUnit}
                   aria-label={distanceUnit === 'mi' ? t('One-way travel distance in miles') : t('One-way travel distance in km')}
-                  className={cn('w-20 px-3 rounded-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none bw-body-sm font-medium outline-none placeholder:opacity-60', quiet ? 'h-11 bg-field text-foreground' : 'h-7 bg-[var(--wizard-accent-fg)]/10')}
+                  className={cn('w-20 px-3 rounded-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none bw-body-sm font-medium outline-none placeholder:opacity-60', quiet ? 'min-h-11 bg-field text-foreground' : 'min-h-7 bg-[var(--wizard-accent-fg)]/10')}
                 />
                 <NumberPickButton
                   size="sm"
@@ -4825,7 +4825,7 @@ const QuoteWizardForm: React.FC<
               </span>
             </div>
             <RailCover pane />
-            <HeaderAction pane label={t('Close edit quote modal')} icon={<X />} onClick={requestEditClose} />
+            <HeaderAction pane label={t('Close')} icon={<X />} onClick={requestEditClose} />
           </div>
         </header>
         {clientAnswerBanner && (
@@ -5192,7 +5192,7 @@ const QuoteWizardForm: React.FC<
           kind="quote"
           title={t('New quote')}
           subline={[t('Draft'), selectedBand?.name].filter(Boolean).join(' · ')}
-          closeLabel={t('Close quote wizard')}
+          closeLabel={t('Close')}
           onClose={requestClose}
           ready={{ done: ready, total: 5 }}
           onSaveDraft={() => handleCreate(false)}
@@ -5322,7 +5322,6 @@ const QuoteWizardForm: React.FC<
           <div ref={titleBar.row} className={cn('flex items-center gap-3 min-h-11', titleBar.below && 'flex-wrap justify-between')}>
             <NavBackButton
               pane
-              label={t('Close quote wizard')}
               onClick={requestClose}
             />
             <h1 data-testid="quote-wizard-title" className={cn('min-w-0 bw-h2', titleBar.below ? 'order-last basis-full' : 'flex-1 truncate')}>

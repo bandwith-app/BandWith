@@ -43,6 +43,11 @@ describe('ResidencyAnswerBar', () => {
     expect(answerResidency).toHaveBeenCalledWith('s1', [], '2026-12-15');
   });
 
+  it('no check before an answer is given: on every other question a check means "said"', () => {
+    render(<ResidencyAnswerBar seriesId="s1" currentUserId="u-leo" onAnswered={vi.fn()} today="2026-12-15" />);
+    expect(screen.getByRole('button', { name: "I'm in for all nights" }).querySelector('svg')).toBeNull();
+  });
+
   it('the nights ticked become "can\'t make it"; past, cancelled and other people\'s nights are not offered', async () => {
     loadResidency.mockResolvedValue({
       data: {

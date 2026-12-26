@@ -117,7 +117,7 @@ const together: AreaText = {
           items: [
             "Apri la prova dal **Calendario** o dalla Home.",
             "Tocca quello che vuoi cambiare: giorno e orari, la matita accanto al luogo, **Ci sono**, o **MODIFICA** accanto ai brani, a **NOTE PER LA BAND** o a **COSTO SALA**. Le cose da fare si scrivono sulla pagina, in **COSE DA FARE**.",
-            "Si apre un foglio con solo quella parte. **Titolo, data e orari** ha anche **Ricorrenza**; **Organico** ha **Seleziona tutti**.",
+            "Si apre un foglio con solo quella parte. **Titolo, data e orari** ha anche **Si ripete**; **Organico** ha **Seleziona tutti**.",
             "Tocca **Salva**. Resta disattivato finché non cambi qualcosa.",
           ],
         },

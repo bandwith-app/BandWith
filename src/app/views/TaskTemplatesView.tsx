@@ -20,6 +20,7 @@ import {
   Sparkles,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
+import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { ScreenHeader, IconButton, SearchField, Card, Tag, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import {
@@ -534,7 +535,7 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
                         onClick={() => (canEdit && !template.is_default ? handleEdit(template) : setSelectedTemplate(template))}
                         className="flex-1 min-w-0 min-h-11 text-left flex flex-col gap-1.5 after:absolute after:inset-0 after:rounded-[24px] after:content-['']"
                       >
-                        <h3 className="bw-h3 text-foreground [overflow-wrap:anywhere]">{template.name}</h3>
+                        <h3 className={cn(LIST_TITLE, 'text-foreground')}>{template.name}</h3>
                         <p className="bw-body-sm text-muted-foreground line-clamp-2">{summary}</p>
                       </button>
                       {canEdit && <button

@@ -686,7 +686,7 @@ const people: AreaText = {
             { role: "member", text: "Sieht das gesamte Equipment und alle Kits der Band. Fügt mit **Meine Ausrüstung hinzufügen** eigenes Equipment hinzu und ändert oder löscht nur dieses." },
           ],
         },
-        { type: "p", text: "Auf der Seite **Band** sagt die Zeile **Equipment**, wie es steht: „{count} in Reparatur“, „{count} verloren“ oder „Alles in Ordnung“." },
+        { type: "p", text: "Auf der Seite **Band** sagt die Zeile **Equipment**, wie es steht: „{count} in Reparatur“, „{count} fehlen“ oder „Alles in Ordnung“." },
         { type: "shot", id: "people-gear", caption: "Das Equipment der Band: die Kits und die Artikel." },
         {
           type: "devices",

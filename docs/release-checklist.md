@@ -3,7 +3,7 @@
 One page to follow, from top to bottom. Why the migrations are in this order: [migration-order.md](migration-order.md). What each switch does: [flags.md](flags.md).
 
 **Rules**
-- **The owner says yes twice**: before the first half of the database goes in (step 1), and "publish" on release day (step 5). Nothing else on this page is a yes.
+- **The owner says yes twice**: before the database goes in (step 1), and "publish" on release day (step 5). Nothing else on this page is a yes.
 - **Web, Google Play and TestFlight go out together.** Never the web alone, except for the urgent fix of a live bug that the owner asks for.
 - The web app, the database and the functions reach everyone at once, old apps included. Phones keep the app they have for days: it must work after every step.
 - **Never `supabase db push`, `supabase migration list` or `supabase migration repair` against prod.** They read `schema_migrations`, which stops at 038 there, and would apply 039 onwards again. What is in is read from the objects themselves, with `supabase/checks/release_migrations.sql`. And never reset or drop anything on prod.
@@ -40,23 +40,25 @@ The old APK on GitHub is closed since Dec 9: no new one is published.
 - [ ] Each new feature that can be turned off has its switch in `app_flags`.
 - [ ] **Paid plans on ⇒ flip the docs switch `plans` + regenerate the handbook PDF.** Only on the launch day of the plans (`docs/plans/paid-plans.md` §0.7 step 3): `"plans": true` in `academy/content/switches.json` and the expectation in `src/lib/docsPlans.test.ts`, then the prerender above and both handbook editions.
 - [ ] The release worktree is a clean checkout of the release commit, with the local-only files copied in: `ios/App/App/GoogleService-Info.plist` (without it, iPhone crashes are unreadable), `android/app/google-services.json` (without it, no push), `android/local.properties`, and `.env.production.local` with `VITE_REVENUECAT_IOS_KEY` and `VITE_REVENUECAT_ANDROID_KEY` (without them, no plan can be bought).
-- [ ] Release notes: TestFlight "What to Test" and Google Play "What's new", in the six languages. They say to update the app on every device: until then an admin's old app shows a cancelled gig as "DRAFT".
+- [ ] Release notes: TestFlight "What to Test" and Google Play "What's new", in the six languages. They say to update the app on every device: an older app has no My songs, and it shows a song's first file only.
 
 ## 2 · Release
 
 ### Step 0 · Before the first migration
 
-1. **Dry run** on the release commit. It runs every migration in one transaction, checks the state **between the two halves** for the old app and the new one, checks the end, and takes everything back:
+1. **Dry run** on the release commit. It runs every migration in one transaction, checks that everything the old apps and the new one ask the database for is there, and takes everything back:
    ```sh
-   node scripts/release-dry-run.mjs <release commit> <folder> 90ef06cf4 835006045
+   node scripts/release-dry-run.mjs <release commit> <folder> b8dcfbee3 90ef06cf4 835006045
    npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f <folder>/release-dry-run-fingerprint.sql
    npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f <folder>/release-dry-run.sql
    npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f <folder>/release-dry-run-fingerprint.sql
    ```
    Good: no error, and the same fingerprint before and after. A lock it can't get in 3 seconds stops it, with nothing saved: run it again.
-   - The last two commits are the apps still in use: Dec 19 and Dec 15 (Google Play 1.0.33).
-   - Once the first half is in, the file to run is `release-dry-run-second-half.sql`, built by the same command. Each file stops if the database is anywhere else.
-   - It also prints the few new calls it can't check, because the app builds them while it runs. Read those in the code.
+   - The last three commits are the apps still in use: 1.1.0 (Dec 23), Dec 19 and Dec 15 (Google Play 1.0.33).
+   - While it runs, the tables it changes are locked: songs, setlists, bands and Storage wait. It is a few seconds, so at a quiet hour, and never during somebody's gig.
+   - Once the migrations are in, the file to run is `release-dry-run-second-half.sql`, built by the same command: this release has no second half, so it applies nothing and only proves that everything is there. Each file stops if the database is anywhere else.
+   - It also prints the few new calls it can't check, because the app builds them while it runs. Read those in the code. For 2.0 they were read on Dec 26: the five calls of My songs match 326 and 327, the songs' files follow `other_audio_url` being there, and the others name tables and columns of before.
+   - Before the real one, on this computer: `node scripts/release-dry-run-local.mjs <folder>`, from a folder with PGlite. It tries the same files on the whole schema in memory, and makes them fail on purpose.
 2. **Backup.** It runs by itself every night at 2:15 AM in New York (3:15 in summer). Make a fresh one right before step 1 and again right before step 5: run **Nightly DB backup** by hand, read "tables with data", then go. About 3 minutes:
    ```sh
    gh workflow run nightly-db-backup.yml -R bandwith-app/BandWith-backups
@@ -79,7 +81,17 @@ The old APK on GitHub is closed since Dec 9: no new one is published.
    ```sh
    npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/release_migrations.sql
    ```
-   Before step 1, `false`: the migrations of steps 1 and 5, and 177. Between step 1 and step 5, `false`: only those of step 5, and 177. Everything else `true`. If not, stop.
+   Before step 1, `false`: the migrations of step 1, and 177. After step 1, `false`: only 177. Everything else `true`. If not, stop.
+   - **`313 rules` `false`**: 313's rules were never written. Right after 313, by hand, the rules of the founding price and the free months: until then nobody reads the start date and no band gets a month. The two lists of band ids are never written here (public repository): test bands and the bands the owner took out in the first, the partner's in the second.
+     ```sql
+     INSERT INTO public.plan_settings (key, value) VALUES ('founding_rules', jsonb_build_object(
+       'launch_date', '2027-01-01', 'window_months', 3, 'free_months', 'all',
+       'exclude_band_ids', '["<band id>", "<band id>"]'::jsonb, 'partner_band_ids', '["<band id>"]'::jsonb))
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
+     SELECT launch_at, window_months, cardinality(exclude_ids) AS excluded, cardinality(partner_ids) AS partners FROM public.bw_founding_rules();
+     SELECT band_name, partner FROM public.bw_founding_candidates();
+     ```
+     The last query lists today's founding bands and the partner: no test band in it. It gives nothing to anyone: the grant is `bw_founding_grant()`, by hand on launch day. Then every row is `true` but 177 and those of step 1.
 
 Every command names the project (`--remote=…`, `--project-ref …`): the release worktree is not linked to it, and `supabase/config.toml` names another one.
 
@@ -87,39 +99,35 @@ Every command names the project (`--remote=…`, `--project-ref …`): the relea
 
 ```sh
 bw_apply() { f=$(ls supabase/migrations/$1_*.sql) && sed "s/^BEGIN;\$/BEGIN; SET LOCAL lock_timeout = '3s';/" "$f" > /tmp/bw-$1.sql && npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f /tmp/bw-$1.sql; }
-bw_apply 288
+bw_apply 323
 ```
 
-- At a quiet hour (early morning in New York). `lock_timeout`: a migration that finds a table busy stops after 3 seconds instead of holding up the app. Nothing of it is saved: run it again.
+- At a quiet hour (early morning in New York). `lock_timeout`: a migration that finds a table busy stops after 3 seconds (5 where the file says so) instead of holding up the app. "canceling statement due to lock timeout" or "deadlock detected": nothing of it is saved. Wait a minute, run the same one again. Three times in a row: stop for the evening, the database is fine where it is.
 - **After each**, run `release_migrations.sql` again: its row turned `true`, and no other row changed.
 - An error saves nothing of that migration. Read it, don't skip to the next one.
 
 **How to deploy one function.** From the same worktree: `npx supabase functions deploy <name> --no-verify-jwt --yes --project-ref elvlzpowkohjbhxjasvd` (without `--yes` the CLI may refuse to change a hosted project). Then `npx supabase functions list --project-ref elvlzpowkohjbhxjasvd` shows it with today's time, and its log in the dashboard has no new error.
 
-### Step 1 · The database, first half (the owner's first yes)
+### Step 1 · The database (the owner's first yes)
 
-Before the builds go to the stores, so that whoever reviews them finds a database that knows them.
+All of it in one evening, before the builds go to the stores, so that whoever reviews them finds a database that knows them.
 
-1. **First half**, in this order: 288, 293, 280, 281, 299, 300, 303, 282, 294, 295, 297, 284, 285, 304, 289, 307
-   - **307 before any build**: the new app reads its column with every event, so without it no event loads or saves. If the rest of the first half is already in, apply 307 alone, before step 2.
-2. Three functions, each right after its migration:
-   - after 293: `invite-member`. Before it, the name and the instrument typed for an invite are lost. Old apps work with it.
-   - after 280: `revenuecat-webhook`. Without it, a refunded store plan that starts again keeps the founding price.
-   - after 299: `delete-account`, which also removes the chat files left behind. `SELECT jobname FROM cron.job WHERE jobname = 'bw-chat-files-cleanup';` returns one row.
-3. **Not `send-email`, not now.** Of the first half, 297 has something for it (emailing a contract to the client) and 295 (the reason an email did not leave). Only the new app does that, and the page its email links to (`/contract.html`) comes with the web app in step 5 anyway. With the new `send-email` already out, 292's emails would leave during step 5, before the page behind their "Stop these emails" link is online.
-4. Check: `release_migrations.sql` shows the 16 rows `true` and the second half still `false`.
+1. **First half**, in this order: 323, 325, 326, 327, 330, 331, 332, 333, 334, 335, 336
+   - It is the whole release: there is no second half. 320 is in since Dec 24.
+   - After each, its row in `release_migrations.sql` and its own check, where it has one: `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/<file>` with `323_told_once.sql`, `325_my_songs.sql`, `326_my_songs_links.sql`, `327_my_songs_proposals.sql`, `330_setlist_song_key.sql`, `331_song_page_prefs.sql`, `333_song_band_marks.sql`, `334_song_personal_marks.sql`, `335_song_two_files.sql`, `336_song_pages.sql`: every row `ok = true`. 332 has only its row.
+   - **Never run one of these again alone** later: 325, 326 and 327 write functions that a later one changes. If it happens, run all the ones after it again, in this order: run twice, each leaves things as they are.
+   - **Never run 292 again alone** either: it brings back two triggers that 298 removes, and every cancel would send two emails. If it happens, run 298 again right after it, then 290.
+2. Two functions:
+   - after 325: `owner-stats`. The one of before counts everybody's My songs as a band.
+   - after 336: `delete-account`. The one of before leaves the added pages of a song in Storage.
+3. Check:
+   - `release_migrations.sql`: every row is `true` but 177.
+   - `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/redefined_functions.sql`: every row `ok = true`. A `false` row means that an earlier body is live: run the migration it names again, and all the ones after it.
+   - the dry run again, with `release-dry-run-second-half.sql`: OK, "every migration is in, and so is everything the apps ask for".
 
-**The database can stay like this for days.** Old apps work as before. The new app, until step 5:
-- a contract can't go to the client by email ("The email could not be sent") or by link: use the PDF;
-- an admin can't move a sub's request to another spot ("Not moved");
-- a rehearsal or a poll made for a gig is saved without the gig, and its subs are not asked;
-- a to-do given to two people keeps only the first, and "Required" is not saved, without a word;
-- a gig put back on tells nobody;
-- a cancelled gig edited on an older app is on again, as before this release (305 stops that);
-- subs get no email about changes, and nobody gets the reminder the day before;
-- a gig's kit can be read but not ticked off (310 brings the ticks).
+**The database can stay like this for days.** Old apps work as before, and nobody sees anything new until step 5, but the notices of 323 (a gig made with its setlist tells once, hours and dates as the app writes them).
 
-So whoever tries the new build uses a test band for these.
+**It can also stop half way**, after any of them: old apps work the same. What can't happen is the 2.0 app out before 336.
 
 **Way back**: leave the migrations in, old apps don't mind them. A function: section 3.
 
@@ -139,54 +147,34 @@ So whoever tries the new build uses a test band for these.
      (cd ios/App && LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 pod install)
      ```
    - `dist/academy/index.html` is there (`vite build` alone leaves the apps without the Academy).
-2. **Android**: `scripts/release-play.sh <version>`. The version is above every one sent to Google Play (1.0.35 is the last). The code comes from the version (`scripts/android-version-code.sh`): 1.0.14 → 41001400, 1.0.14.1 → 41001401.
-3. **iPhone and iPad**: archive, and upload from the Xcode Organizer. The version is typed on the archive command (`MARKETING_VERSION=1.0.1`): the project file still says 1.0. The build number is above 202612210858.
+2. **Android**: `scripts/release-play.sh <version>`. The version is above every one sent to Google Play (1.1.0 is the last), and the same number on every store. The code comes from the version (`scripts/android-version-code.sh`): 1.0.14 → 41001400, 1.0.14.1 → 41001401.
+3. **iPhone and iPad**: archive, and upload from the Xcode Organizer. The version is typed on the archive command (`MARKETING_VERSION=2.0.0`): the project file still says 1.0. The build number is above every one uploaded.
 
 ### Step 3 · To the stores, without going out
 
 1. **Google Play: turn Managed publishing on first** (Play Console › Publishing overview; it has been off since Dec 10). With it off, the update goes live by itself as soon as Google approves it. Then upload the bundle and send it for review.
-2. **TestFlight**: add the build to **Team BandWith** only. **Amici** gets it in step 5. If the iOS version is new (TestFlight is on 1.0.1), Apple reviews its first build for Amici, which takes a day or more: send it for that review now, with automatic notification of testers off.
-3. The owner and the partner use it for real on their phones. The rest of the database is not in yet: see the list in step 1.
+2. **TestFlight**: add the build to **Team BandWith** only. **Amici** gets it in step 5. If the iOS version is new, Apple reviews its first build for Amici, which takes a day or more: send it for that review now, with automatic notification of testers off.
+3. The owner and the partner use it for real on their phones. The database is all in.
 
 **Way back**: Google Play, remove the change from Publishing overview. TestFlight, remove the build from the group.
 
 ### Step 4 · Wait
 
-Until Google Play says **ready to publish**, the phone checks are fine, and section 4 shows nothing new. If the release commit changes, go back to section 1, then do step 0 again: the first half is in, so with `release-dry-run-second-half.sql`. A migration of the first half can't change any more: what it needs goes in a new one, at the end of the second half.
+Until Google Play says **ready to publish**, the phone checks are fine, and section 4 shows nothing new. If the release commit changes, go back to section 1, then do step 0 again: the migrations are in, so with `release-dry-run-second-half.sql`. One that is in can't change any more: what it needs goes in a new one, in the second half.
 
 ### Step 5 · Release day (the owner says "publish")
 
-**One sitting, about an hour, don't stop halfway.** Early in the morning and before 10 AM in New York, so that the first reminders (301) go out at their usual hour. First, from step 0 again: the dry run (`release-dry-run-second-half.sql`, on the final commit) and the backup.
+**One sitting, don't stop halfway.** First, from step 0 again: the dry run (`release-dry-run-second-half.sql`, on the final commit) and the backup.
 
-1. **Second half of the database**, in this order: 292, 291, 298, 301, 290, 302, 305, 306, 308, 309, 310, 311, 312, 313, 314, 315
-   - **309 before `send-push`**: the new `send-push` asks it for the number on the app icon. Without it pushes still arrive, and the icon keeps the number it has.
-   - **Never run 292 again alone** later: it brings back two triggers that 298 removes, and every cancel would send two emails. If it happens, run 298 again right after it, then 290.
-   - **Right after 313, by hand: the rules of the founding price and the free months.** Until they are written nobody reads the start date and no band gets a month; `release_migrations.sql` shows `313 rules` as `false`. The two lists of band ids are never written here (public repository): test bands and the bands the owner took out in the first, the partner's in the second.
-     ```sql
-     INSERT INTO public.plan_settings (key, value) VALUES ('founding_rules', jsonb_build_object(
-       'launch_date', '2027-01-01', 'window_months', 3, 'free_months', 'all',
-       'exclude_band_ids', '["<band id>", "<band id>"]'::jsonb, 'partner_band_ids', '["<band id>"]'::jsonb))
-     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value;
-     SELECT launch_at, window_months, cardinality(exclude_ids) AS excluded, cardinality(partner_ids) AS partners FROM public.bw_founding_rules();
-     SELECT band_name, partner FROM public.bw_founding_candidates();
-     ```
-     The last query lists today's founding bands and the partner: no test band in it. It gives nothing to anyone: the grant is `bw_founding_grant()`, by hand on launch day.
-   - `release_migrations.sql`: every row is `true` but 177.
-   - `npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/redefined_functions.sql`: every row `ok = true`. A `false` row means that an earlier body is live: run that function's definition again from the migration it names.
-   - `SELECT jobname FROM cron.job WHERE jobname IN ('bw-sub-email-flush', 'bw-event-reminders', 'bw-icon-number', 'bw-report-emails');` returns all four.
+1. **Second half of the database**: nothing in this release. Only if a fix came after step 1: apply it now, as in step 1, then the three checks there.
 2. **Web app**, right away, from the `vercel-prod` worktree on the release commit. Write down the address it prints.
    ```sh
    scripts/deploy-web.sh
    ```
    Check: app.bandwith.fun opens and signs in; `/contract.html`, `/deputy.html?stop=x` and `/academy/` open.
-3. **Functions**: `send-email`, `deputy-calendar`, `send-push`.
-   - The emails that 292 kept waiting leave now, within 2 minutes. Look 3 minutes later: `waiting` is 0. `sent` goes up, unless nobody had an email to get.
-     ```sql
-     SELECT count(*) FILTER (WHERE sent_at IS NULL) AS waiting, count(sent_at) AS sent
-       FROM public.sub_email_outbox WHERE reason IS NULL AND replaced_at IS NULL AND send_after < now() - interval '2 minutes';
-     ```
+3. **Functions**: none left, `owner-stats` and `delete-account` went out in step 1.
 4. **Google Play**: Publishing overview › Publish changes. **TestFlight**: add the build to **Amici**.
-5. Check, on a test band: create a gig, answer it from a second account, cancel it, put it back. Each notice arrives once.
+5. Check, on a test band: bring a song to My songs, change it, propose it, say yes from a second account; add a photo to a song's score, open it on the other phone. Create a gig with a setlist: one notice.
 
 **Way back**: the database, forward only. The web app and the functions: section 3.
 
@@ -232,7 +220,7 @@ npx vercel@latest rollback status
 ```
 
 - On the Hobby plan, rollback goes to the **previous** production deployment only. To go further back: `npx vercel@latest promote <older-deployment-url> --yes`.
-- **What stops with the build before this release** (Dec 21): the contract links already sent to clients (`/contract.html` is not in it) and the "Stop these emails" link in the emails to subs. So also stop the emails to subs (above), keep the new `send-email` (it answers the mail app's own Unsubscribe, in the emails already sent), tell the admins to send contracts as a PDF, and fix it the same day.
+- **What stops with the build before this release** (1.1.0): My songs, the pages added to a score, the second file of a song, the band's signs and the pencil are not shown. Nothing of them is lost: they are there again with the next build. On a song with two files 1.1.0 plays the one in front, and can't replace it ("Not saved. Nothing is lost.").
 - **After a rollback, Vercel stops moving the domains to new production deploys.** The next `scripts/deploy-web.sh` builds but does not go live: make it live with `npx vercel@latest promote <fixed-deployment-url> --yes`, or "Undo Rollback" in the dashboard.
 - **Web app shell worker (`/sw.js`, `src/sw/shellWorker.ts`).** It keeps the build's files so the web app opens offline. A rollback is safe: it fetches pages from the network first. If the worker itself misbehaves, deploy with the kill switch:
   ```sh
@@ -287,7 +275,7 @@ cd /tmp/bw-fn-rollback
 npx supabase functions deploy <name> --no-verify-jwt --yes --project-ref elvlzpowkohjbhxjasvd
 ```
 
-- For this release the previous commit is `a096fadae` (Dec 21). Its `send-push`, `invite-member`, `deputy-calendar`, `delete-account` and `send-email` work on the new database. With its `send-email`, no email to a sub leaves and the Unsubscribe of those already sent stops working: to stop those emails, use the line above instead. With its `revenuecat-webhook`, a refunded store plan that starts again keeps the founding price.
+- For this release the previous commit is `b8dcfbee3` (1.1.0), and only `owner-stats` and `delete-account` changed (`delete-account` went out again on Dec 24, for the scores: that one is in `3338b4a37`). Both of before work on the new database: with that `owner-stats` the numbers count each My songs as a band, with that `delete-account` the added pages of a deleted account stay in Storage (empty them by hand).
 - **`send-push`**, and every function that imports `_shared/auth.ts`: only a build from after 175, one that takes recipients from `bw_chat_recipient_ids`. **Never a build from before 175**: a former member would get chat previews on their lock screen again.
 
 ### Migration: fix forward
@@ -324,7 +312,8 @@ Details and more queries: [crash-reports.md](crash-reports.md).
 
 Code that stays only for older builds. Remove it once `min_version` (section 3) is past the release that made it unnecessary, on every platform:
 
-- **A database without 291.** What the new app does when it doesn't find it (`before291` in `src/lib/services/rehearsalSubs.ts`, and the same for a rehearsal's gig in `events.ts` and for to-dos in `eventTasks.ts`) goes in the release after this one: the database has it for everyone by then.
+- **A database without 291.** What the new app does when it doesn't find it (`before291` in `src/lib/services/rehearsalSubs.ts`, and the same for a rehearsal's gig in `events.ts` and for to-dos in `eventTasks.ts`) goes in the release after 1.1.0: the database has it for everyone by then.
+- **A database without 325-336.** The same for My songs, the pages, the second file and the marks (what the 2.0 app does when a table, a column or a function isn't there) goes in the release after 2.0.
 - **177, quotes bucket private.** Not applied in the release that brought it: builds before it share the quote PDF's public storage URL (WhatsApp, email, copied text), and those links stop opening once the bucket is private. Apply it only when both hold:
   - `min_version` (section 3) is raised past every build that shares public URLs, on every platform, so nobody can still send one;
   - the read-only query in the header of `supabase/migrations/177_quotes_bucket_private.sql` (#281), run right before applying, returns no rows, where `:t` is the moment `min_version` passed every build that shares public URLs: no live quote link (not revoked, not expired), of every status, drafts included, was created or shared before `:t`. Expired is the client page's rule (not accepted, and its `validUntil` more than a day ago); a link republished later with a new date is live again, hence right before. Stored `pdf_url` values keep the public format (they only locate the file for the gate), so they can't be the test. One live link left means wait, or revoke it, or re-send it from the app ("Re-send the quote from the app to get a fresh link."), then run the query again.

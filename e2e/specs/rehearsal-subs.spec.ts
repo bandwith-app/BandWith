@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, eventDetail, eventOption, openCreate, openEvent, openPollBuilder, openRow, SEED } from '../support/flows';
+import { escapeRe, eventDetail, eventOption, leaveForm, openCreate, openEvent, openPollBuilder, openRow, SEED } from '../support/flows';
 import { songsEdit } from '../support/event';
 import { openPoll } from '../models/poll.steps.ts';
 import { openHubPage } from '../support/hub';
@@ -268,7 +268,7 @@ test('a setlist’s own New rehearsal: its songs are in, and leaving at once goe
   // One page on the phone, the composer on wide screens: the songs are counted on both.
   await expect(app.page.getByText(app.t('{count} songs', { count: 11 })).filter({ visible: true }).last()).toBeVisible();
   await shot(app, 'setlist-new-rehearsal');
-  await app.page.getByRole('button', { name: app.t('Close rehearsal wizard'), exact: true }).filter({ visible: true }).first().click();
+  await leaveForm(app, 'rehearsal');
   await app.settle();
   await expect(app.page.getByText(app.t('Save this rehearsal as a draft?'))).toHaveCount(0);
   await expect(app.page.getByRole('heading', { name: /Rooftop set/i }).filter({ visible: true }).first()).toBeVisible();

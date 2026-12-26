@@ -17,9 +17,9 @@ const KEYS = [
   'Could not copy the text.',
   'From here: {name}',
   'You’re writing to {name}',
-  'This quote has been accepted: to send it to someone else, duplicate it.',
+  'This quote has been accepted: to send it to someone else, make a copy.',
   'This quote has payments recorded in {currency}, so its currency can’t be changed.',
-  'This quote has been accepted: you can correct the client’s details (a typo in the name, the phone written another way, a typo in the email until you ask for the balance), but to send it to someone else, duplicate it.',
+  'This quote has been accepted: you can correct the client’s details (a typo in the name, the phone written another way, a typo in the email until you ask for the balance), but to send it to someone else, make a copy.',
 ];
 
 describe('accepted quote: the client stays', () => {
@@ -28,7 +28,8 @@ describe('accepted quote: the client stays', () => {
     expect(wizard.match(/\{acceptedNote\}/g)).toHaveLength(3);
   });
   it('the Academy explains it', () => {
-    expect(academyEn).toMatch(/An accepted quote keeps its client[^']*\*\*Duplicate\*\* it\./);
+    // 2.0: the button that copies a quote is "Make a copy" (QuoteDetailModal), no longer "Duplicate".
+    expect(academyEn).toMatch(/An accepted quote keeps its client[^']*\*\*More\*\* › \*\*Make a copy\*\*\./);
   });
   it.each([['it', it_], ['es', es], ['fr', fr], ['de', de], ['pt', pt]])('%s has the round 4 texts', (_l, src) => {
     for (const k of KEYS) expect(src).toContain(`${JSON.stringify(k)}:`);
