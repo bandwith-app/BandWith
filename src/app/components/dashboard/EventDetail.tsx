@@ -44,6 +44,7 @@ import { stageUnitsFor } from '@/lib/stageUnits';
 import { agreedFromQuote, differsFromAgreed, feeNoteOf } from '@/lib/gigAmount';
 import { StatusDot } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { useRailAction, useRailOwnsChrome } from '@/lib/railActions';
 import { DotText } from '@/app/components/bw';
 import { HeadName, IconButton, NavBackButton, BwSheet } from '@/app/components/bw/Screen';
@@ -2318,6 +2319,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const expenseTotal = spent.reduce((n, e) => n + e.amount, 0);
   // Audit 12-15 D-15: a booked sub is paid out of the band fee too.
   const subsBooked = canSeeSubs ? bookedSubs(deputyRequests) : [];
+  /**
+   * The fee at the end of a lineup row; a sub's is the one agreed in their request. When others have theirs,
+   * a row without one says so: blank, it read as if they play for free. Never claimed of a fee that couldn't be read.
+   */
+  const feeOfRow = (m: ResolvedMember) => {
+    const sub = canSeeSubs && coverOf(m) ? deputyRequests.find((r) => r.status === 'available' && r.replaces_user_id === m.userId) : undefined;
+    if (!sub && (m.status === 'declined' || !(isAdmin || m.userId === currentUserId))) return null;
+    const fee = Number(sub ? sub.fee_offered : m.fee) || 0;
+    if (fee > 0) return <span className="bw-label-md shrink-0">{sub?.currency ? formatMoneyCentsIn(currencySymbol(sub.currency), fee) : formatCurrencyExact(fee)}</span>;
+    if (!isAdmin || isQuote || (!sub && m.feeNotRead) || !activeMembers.some((x) => x.fee > 0)) return null;
+    return <span className="bw-body-sm text-muted-foreground shrink-0">{t('No fee set')}</span>;
+  };
   const bandFund = gigBandFund(bandFeeNum, payoutTotal + subsBooked.reduce((n, s) => n + s.fee, 0), spent);
   const bandFundPct = bandFeeNum > 0 && bandFund > 0 ? Math.round((bandFund / bandFeeNum) * 100) : null;
   const canAddExpense = isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id && !!event.eventId;
@@ -4789,9 +4802,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         className="flex items-center justify-between gap-3 rounded-[16px] bg-card px-3 py-3"
                       >
                         <MemberRow member={m} availability={isQuote} noWord={m.unread} detail={m.offLineup ? t('Not on the lineup') : undefined} />
-                        {(isAdmin || m.userId === currentUserId) && m.fee > 0 && m.status !== 'declined' && (
-                          <span className="bw-label-md shrink-0">{formatCurrencyExact(m.fee)}</span>
-                        )}
+                        {feeOfRow(m)}
                         {/* Subs are asked once the gig is confirmed: the server refuses before (178). */}
                         {canFindDeputy && !isQuote && m.status === 'declined' && !coverOf(m) && (
                           <PillButton size="sm" variant="dark" fullWidth={false} className="shrink-0" onClick={() => setDeputyFor(m)}>
@@ -4816,7 +4827,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                                 onClick={() => setDeputyFor(replaced || resolvedMembers.find((m) => m.status === 'declined') || null)}
                               >
                                 <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                                  <span className="bw-label-md truncate">{r.deputy_name}</span>
+                                  <span className={PERSON_NAME}>{r.deputy_name}</span>
                                   <span className="bw-body-sm text-muted-foreground truncate">
                                     {[
                                       replaced ? t('for {name}', { name: replaced.name }) : r.role,

@@ -1563,12 +1563,16 @@ export const StageMode: React.FC<StageModeProps> = ({
                       >
                         {String(i + 1).padStart(2, '0')}
                       </span>
-                      <span
-                        className={cn('flex-1 min-w-0 bw-label-md normal-case truncate', !isCurrent && 'text-white/80', isStruck(song) && 'line-through text-white/40')}
-                        style={isCurrent ? { color: accentColor } : undefined}
-                      >
-                        {song.title}
-                        {isStruck(song) && <span className="sr-only"> · {t('struck off')}</span>}
+                      <span className="flex-1 min-w-0 flex flex-col gap-0.5">
+                        <span
+                          className={cn('bw-label-md normal-case line-clamp-2 [overflow-wrap:anywhere]', !isCurrent && 'text-white/80', isStruck(song) && 'line-through text-white/40')}
+                          style={isCurrent ? { color: accentColor } : undefined}
+                        >
+                          {song.title}
+                          {isStruck(song) && <span className="sr-only"> · {t('struck off')}</span>}
+                        </span>
+                        {/* Title, artist, key, as in every song row. */}
+                        {!isStruck(song) && <ArtistKey song={song} className="bw-num text-[12px] font-medium leading-[1.25] text-white/70" style={MONO} />}
                       </span>
                     </button>
                   </li>

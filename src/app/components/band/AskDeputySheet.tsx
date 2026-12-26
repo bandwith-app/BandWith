@@ -481,13 +481,10 @@ export const AskDeputySheet: React.FC<{
       zIndex={120}
     >
       <div className="@container flex flex-col gap-3">
-        <p className="bw-body-sm text-muted-foreground">
-          {noLinks
-            ? t('Send a request for {event} · {date}. It opens WhatsApp, Messages or Mail with the details filled in.', { event: ctx.eventTitle, date: ctx.dateLabel })
-            : t('Send a request for {event} · {date}. It opens WhatsApp, Messages or Mail with the details and a link: the sub answers in one tap, no app needed, and you get a notification.', { event: ctx.eventTitle, date: ctx.dateLabel })}
-          {!noLinks && ranked.some((d) => d.user_id) && ` ${t('Subs on BandWith get it in the app.')}`}
-          {` ${t('The first sub to say yes gets the gig: the others read "Already covered".')}`}
-        </p>
+        <div className="flex flex-col gap-1">
+          <p className="bw-body-md text-foreground">{`${ctx.eventTitle} · ${ctx.dateLabel}`}</p>
+          <p className="bw-body-sm text-muted-foreground">{t('The first sub to say yes gets the gig: the others read "Already covered".')}</p>
+        </div>
         {ranked.length > 0 && (
           <PillField
             label={t('Fee offered')}
@@ -636,7 +633,8 @@ export const AskDeputySheet: React.FC<{
                           </PillButton>
                         )}
                         {d.email && (
-                          <PillButton size="sm" variant="outline" fullWidth={false} disabled={!!busy} icon={<Mail className="w-4 h-4" />} onClick={() => void send(d, 'email')}>
+                          // The way to ask with nothing better: the same lime as the others' first button.
+                          <PillButton size="sm" variant={d.phone || (d.user_id && !noLinks) ? 'outline' : 'primary'} fullWidth={false} disabled={!!busy} icon={<Mail className="w-4 h-4" />} onClick={() => void send(d, 'email')}>
                             {t('Email')}
                           </PillButton>
                         )}
@@ -663,6 +661,15 @@ export const AskDeputySheet: React.FC<{
               );
             })}
           </ul>
+        )}
+        {/* How asking works, after the people: they come first. */}
+        {ranked.length > 0 && (
+          <p className="bw-body-sm text-muted-foreground">
+            {noLinks
+              ? t('Send a request for {event} · {date}. It opens WhatsApp, Messages or Mail with the details filled in.', { event: ctx.eventTitle, date: ctx.dateLabel })
+              : t('Send a request for {event} · {date}. It opens WhatsApp, Messages or Mail with the details and a link: the sub answers in one tap, no app needed, and you get a notification.', { event: ctx.eventTitle, date: ctx.dateLabel })}
+            {!noLinks && ranked.some((d) => d.user_id) && ` ${t('Subs on BandWith get it in the app.')}`}
+          </p>
         )}
       </div>
       <BwSheet

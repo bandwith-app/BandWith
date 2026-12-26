@@ -294,3 +294,13 @@ describe('Stage mode, live v2: the pinned chord row follows the lit line (with t
     expect(wrong).toEqual([]);
   });
 });
+
+describe('Stage mode, the setlist beside the song', () => {
+  it('each row is title, artist, key, as every song row', () => {
+    const two: StageSong[] = [{ ...songs[0], artist: 'The Hudson Line' }, { id: 'r2', songId: 's2', title: 'Harbor Lights', artist: 'Night Owls', key: 'Am' }];
+    render(<StageMode title="Friday at the Bowery" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={two} live={live(playing(0), false)} onClose={vi.fn()} />);
+    openSong();
+    const row = within(screen.getByRole('navigation', { name: 'Setlist' })).getByRole('button', { name: 'Go to Harbor Lights' });
+    expect(row.textContent).toMatch(/Harbor Lights.*Night Owls.*Am/);
+  });
+});
