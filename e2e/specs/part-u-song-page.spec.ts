@@ -100,8 +100,8 @@ test('@smoke the editor saves tempo and key in one Save; the page and the list s
   await expect(songEditor(app)).toHaveCount(0);
   const chips = (await openSongOptions(app)).getByRole('list', { name: app.t('Song details') });
   await expect(chips).toContainText('104 BPM');
-  // Written as written: Bb, never BB.
-  await expect(chips.getByText('Bb', { exact: true })).toBeVisible();
+  // Saved as written (above) and drawn with a real flat, as on the page: never BB.
+  await expect(chips.getByText('B♭', { exact: true })).toBeVisible();
 });
 
 test('@smoke Files: what the song has is one tap from Options; Add a file opens the editor on its files', async ({ app }) => {
@@ -114,6 +114,10 @@ test('@smoke Files: what the song has is one tap from Options; Add a file opens 
   await app.check('Files of the song');
   await files.getByRole('button', { name: app.t('Add a file'), exact: true }).click();
   await app.settle();
-  await expect(songEditor(app).getByTestId('slot-score')).toBeVisible();
+  // On the files, ready to add: this song has no score yet, so its row offers one.
+  const group = songEditor(app).getByRole('region', { name: app.t('Files'), exact: true });
+  await expect(group).toBeInViewport();
+  await expect(group.locator(':focus')).toHaveCount(1);
+  await expect(group.getByRole('button', { name: new RegExp(`^${app.t('Score', { context: 'song' })}`) })).toBeVisible();
   await app.check('Editor on the files');
 });

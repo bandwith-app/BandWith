@@ -7,7 +7,7 @@ import { useFlag } from '@/lib/appFlags';
 import { boxInset } from '@/lib/boxInset';
 import { useT } from '@/lib/i18n';
 import type { SongChart } from '@/lib/ireal';
-import { chartSectionChords, copySectionChords, matchChartSection, normalizeLyrics, parseLine, proposeChordsFromChart, sectionLabel, textSections, type TextSection } from '@/lib/songFormat';
+import { chartSectionChords, copySectionChords, matchChartSection, normalizeLyrics, parseLine, proposeChordsFromChart, textSections, type TextSection } from '@/lib/songFormat';
 import { caretAt, emptyName, hide, isName as isHead, settle } from '@/lib/songPage/shownWords';
 import { change, compose, open, ownLines, paste, placed, section, taken, voicesOf, type Edited, type Model } from '@/lib/songPage/words';
 import { setLineVoice, type VoicePart, type VoiceTag } from '@/lib/voiceParts';
@@ -237,7 +237,8 @@ export function useWordsBox({
   // ── The section whose chords are chosen ──
   const bare = (s: TextSection) => !s.lines.some((li) => parsed[li] && (parsed[li]!.tail.length || parsed[li]!.words.some((w) => w.chords.length)));
   const withWords = (s: TextSection) => s.lines.some((li) => parsed[li]?.words.length);
-  const nameOf = (s: TextSection) => (s.name ? sectionLabel(s.name, t) : t('Untitled section'));
+  // As it is written on the page: "Verse 2" here is "Verse 2" there, in every language.
+  const nameOf = (s: TextSection) => s.name || t('Untitled section');
   const sourcesOf = (s: TextSection) => {
     const own = oneEnd(text);
     const from = matchChartSection(chart, s.name);

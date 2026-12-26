@@ -122,10 +122,12 @@ const SCREENS: Record<string, Open> = {
     await app.settle();
   },
   'the song editor': async (app) => {
+    await openRepertoire(app);
     await openSongEditor(app, 'Paper Boats');
   },
   Live: async (app) => { await openEvent(app, SEED.gigToday); await openLive(app, SEED.gigToday); },
   'the chord editor': async (app) => {
+    await openRepertoire(app);
     await openSongEditor(app, 'Ferry Lights', 'Chords');
   },
   'a quote': async (app, i) => { await push(app, { screen: 'quotes', quoteId: i.quote }); await app.settle(); },

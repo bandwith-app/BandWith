@@ -9,7 +9,7 @@ const dict: Dictionary = {
   // Block 7 review fixes (draft banner, client answer, hotel, to-do list)
   "You have an unsaved draft from {date}.": "Tienes un borrador sin guardar del {date}.",
   "Show {n} more": "Mostrar {n} más",
-  "Open it": "Abrirlo",
+  "Open it": "Abrir",
   "(rounded)": "(redondeado)",
   "Continuing your draft from {date}": "Continúas con tu borrador del {date}",
   "Saving now keeps your version of the quote, over the client’s choice.": "Si guardas ahora, se queda tu versión del presupuesto, no la elección del cliente.",

@@ -24,6 +24,7 @@ import { EditorChart } from './EditorChart';
 import { EditorDetails, type NewSongParts } from './EditorDetails';
 import { EditorWords } from './EditorWords';
 import { ImportSheet, type Taken } from './ImportSheet';
+import { landOn } from './landOn';
 import { EditorNote } from './parts';
 import { useSteadyTaps } from './steadyTaps';
 import { useBars } from './useBars';
@@ -188,14 +189,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     if (at.tempo) setTempoOpen(true);
     if (at.more) setOpened(true);
     if (!at.focus) return;
-    const id = window.setTimeout(() => {
-      const el = body.current?.querySelector<HTMLElement>(`[data-editor-step="${at.focus}"]`);
-      // `contents` boxes have no place of their own: what is in them does.
-      const place = el && getComputedStyle(el).display === 'contents' ? (el.firstElementChild as HTMLElement | null) : el;
-      place?.scrollIntoView?.({ block: 'start' });
-      el?.querySelector<HTMLElement>('textarea, input, button')?.focus?.({ preventScroll: true });
-    }, 60);
-    return () => window.clearTimeout(id);
+    return landOn(() => body.current, at.focus);
   }, [step, stepRev]);
 
   // Discarded, a bandmate's taken, saved: another base, the steps before it are gone.
