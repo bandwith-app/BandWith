@@ -111,12 +111,16 @@
         border-radius: 34.0909%; transform-origin: 0 0; will-change: transform;
       }
       #bw-mark i:first-child { height: 65.3846%; border-radius: 34.0909% / 16.0428%; }
+      /* Black on black. Safari holds a page's first paint back until it has text or a picture
+         of some size, or has run every script: this is the picture. */
+      #bw-paint { position: absolute; left: 0; top: 0; }
       #bw-door { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
     </style>
   </head>
   <body>
     <div id="bw-splash" hidden aria-hidden="true">
       <!-- The tall bar, then the six cells in the order they come in. -->
+      <canvas id="bw-paint" width="64" height="64"></canvas>
       <div id="bw-mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </div>
     <div id="root"></div>
@@ -169,7 +173,7 @@
         var ORDER = [[-1, 1], [1, 1], [-1, 0], [1, 0], [-1, -1], [1, -1]];
         var android = !!(cap && cap.getPlatform && cap.getPlatform() === 'android');
         var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-        var mark = overlay.querySelector('#bw-mark'), parts = mark.children;
+        var mark = overlay.querySelector('#bw-mark'), parts = mark.children, paper = overlay.querySelector('#bw-paint');
 
         // The day it last opened on; no storage: SHORT.
         var short = true;
@@ -233,9 +237,9 @@
         var phase = 'intro', started = null, pose, rest;   // rest: where the mark stands when nothing moves it
         var held = false, wanted = false, moving = 0, cap4 = 0;
         function now() { return window.performance.now(); }
-        var film = null;                                   // act one, playing
-        // Where act one is. The film starts with the first frame on screen, which may come
-        // late; without one (no frames at all) the clock on the wall decides, 2.5 s later.
+        var films = [], film = null;                       // act one, one film for each piece
+        // Where act one is. The films may start late (a busy thread); if they never do
+        // (no frames at all) the clock on the wall decides, 2.5 s later.
         function clock() {
           var wall = now() - started;
           return film ? Math.max(film.currentTime || 0, wall - 2500) : wall;
@@ -254,8 +258,8 @@
         }
         // The whole of act one goes to the compositor as keyframes: the app is starting
         // on this same thread, and frames drawn from here would stutter with it.
-        // They are made here, before the app's own script runs, so they leave with the very
-        // first frame: once that script blocks the thread, nothing new would reach the screen.
+        // They are made here, before the app's own script runs, and stand on their first
+        // frame until begin(): nothing is left to work out then.
         function playIntro() {
           if (!parts[0].animate) return;
           var total = LEAD + FIRST + 2400, step = 1000 / 60, frames = [[], [], [], [], [], [], []];
@@ -265,7 +269,11 @@
               frames[n].push({ transform: css(n, p, n ? away(n - 1, at - LEAD, p.s) : 0), offset: at / total });
             }
           }
-          for (var j = 0; j < 7; j++) film = play(j, frames[j], total);
+          for (var j = 0; j < 7; j++) {
+            film = play(j, frames[j], total);
+            film.pause();
+            films.push(film);
+          }
         }
         function current() {
           return phase === 'intro' && started !== null ? introPose(clock() - LEAD) : pose;
@@ -329,7 +337,7 @@
               if (!canvas.parentNode) {
                 overlay.appendChild(canvas);
                 overlay.style.background = 'none';
-                mark.style.display = 'none';
+                mark.style.display = paper.style.display = 'none';
               }
             } else overlay.style.opacity = 1 - t / length;
             frame = window.requestAnimationFrame(run);
@@ -442,11 +450,34 @@
           }
         };
 
+        // The launch screen may leave only when this same picture is on screen behind it. A
+        // frame that was asked for is not there yet: the browser says when it has painted, and
+        // gives the second frame after that only once the first is up.
+        // Under Android's launch screen no frame may ever come, so a timer starts it too.
+        function whenPainted(then) {
+          var paper2d = null, tells = false;
+          try {
+            paper2d = paper.getContext('2d');
+            paper2d.fillStyle = BLACK;
+            paper2d.fillRect(0, 0, 64, 64);
+            tells = !android && window.PerformanceObserver.supportedEntryTypes.indexOf('paint') >= 0;
+            if (tells) {
+              new window.PerformanceObserver(function (list) {
+                if (!list.getEntriesByName('first-contentful-paint').length) return;
+                window.requestAnimationFrame(function () { window.requestAnimationFrame(then); });
+              }).observe({ type: 'paint', buffered: true });
+            }
+          } catch (e) { tells = false; }
+          if (!tells) window.requestAnimationFrame(then);
+          later(then, tells ? 1500 : 100);
+        }
         var begun = false;
         function begin() {
           if (begun || done) return;
           begun = true;
+          started = now();
           hideLaunchScreen();
+          films.forEach(function (f) { f.play(); });
           (function wait() {
             var left = phase === 'intro' ? STILL - clock() : 0;
             if (left > 0) return later(wait, left);
@@ -466,10 +497,7 @@
           window.addEventListener('resize', layout);
           started = now();
           if (intro) playIntro();
-          // With the first frame. Under Android's launch screen none may ever come, so a
-          // timer starts it too.
-          window.requestAnimationFrame(begin);
-          later(begin, 100);
+          whenPainted(begin);
         } catch (e) {
           hideLaunchScreen();
           finish();

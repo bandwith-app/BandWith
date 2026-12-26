@@ -155,13 +155,17 @@ describe('launch splash timing', () => {
     expect(launch()?.getAttribute('data-cut')).toBe('full');
   });
 
-  it('hands the whole of act one over before the app\'s script runs, from the still first frame', () => {
+  it('makes the whole of act one before the app\'s script runs, and it stands on its first frame until it may play', () => {
     const films: Keyframe[][] = [];
+    const pause = vi.fn();
+    const play = vi.fn();
     const proto = HTMLElement.prototype as unknown as { animate?: unknown };
-    proto.animate = (frames: Keyframe[]) => { films.push(frames); return { currentTime: null, cancel() {} }; };
+    proto.animate = (frames: Keyframe[]) => { films.push(frames); return { currentTime: null, cancel() {}, pause, play }; };
     try {
       const overlay = launch(); // no timer and no frame has run yet
       expect(films.length).toBe(7);
+      expect(pause).toHaveBeenCalledTimes(7);
+      expect(play).not.toHaveBeenCalled();
       films.forEach((f, n) => {
         const piece = overlay?.querySelectorAll<HTMLElement>('#bw-mark > i')[n];
         for (const frame of f.slice(0, 9)) expect(frame.transform).toBe(piece?.style.transform);
@@ -172,6 +176,34 @@ describe('launch splash timing', () => {
       expect(gone).toHaveBeenCalledTimes(1);
     } finally {
       delete proto.animate;
+    }
+  });
+
+  it('the launch screen leaves only once the same picture is on screen behind it', () => {
+    let painted: (list: unknown) => void = () => {};
+    class Observer {
+      static supportedEntryTypes = ['paint'];
+      constructor(cb: (list: unknown) => void) { painted = cb; }
+      observe() {}
+    }
+    vi.stubGlobal('PerformanceObserver', Observer);
+    try {
+      for (const tells of [true, false]) {
+        hideNative.mockClear();
+        launch();
+        vi.advanceTimersByTime(1000);
+        expect(hideNative).not.toHaveBeenCalled();
+        if (tells) {
+          painted({ getEntriesByName: () => [{}] });
+          expect(hideNative).not.toHaveBeenCalled();
+          vi.advanceTimersByTime(17);
+          expect(hideNative).not.toHaveBeenCalled(); // painted, not up yet
+          vi.advanceTimersByTime(17);
+        } else vi.advanceTimersByTime(600); // the browser never says
+        expect(hideNative).toHaveBeenCalledTimes(1);
+      }
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 
