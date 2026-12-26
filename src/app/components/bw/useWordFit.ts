@@ -39,8 +39,10 @@ function textOverflows(el: HTMLElement): boolean {
  * word runs out of the box — `undefined` while the class size fits, so the
  * stylesheet keeps the say (Duo and fold sizes). If no step fits, the last
  * one is returned and the word wraps as before; nothing is hidden.
+ * `as`: the custom property that holds the size, for words whose rule divides it by the phone's enlargement
+ * (BigDate): what is measured is then what is seen, at any text size.
  */
-export function useWordFit(ref: React.RefObject<HTMLElement | null>, steps: readonly number[] | undefined) {
+export function useWordFit(ref: React.RefObject<HTMLElement | null>, steps: readonly number[] | undefined, as?: `--${string}`) {
   const [size, setSize] = React.useState<number | undefined>(undefined);
   const key = steps?.join(',') ?? '';
 
@@ -66,8 +68,10 @@ export function useWordFit(ref: React.RefObject<HTMLElement | null>, steps: read
         // instead of wrapping inside itself.
         el.style.overflowWrap = 'normal';
         el.style.wordBreak = 'normal';
-        for (const step of [undefined, ...steps]) {
-          el.style.fontSize = step === undefined ? '' : `${step}px`;
+        // First the class size; with `as`, the first of the steps.
+        for (const step of as ? steps : [undefined, ...steps]) {
+          if (as) el.style.setProperty(as, `${step}px`);
+          else el.style.fontSize = step === undefined ? '' : `${step}px`;
           if (!textOverflows(el)) {
             chosen = step;
             break;
@@ -89,7 +93,7 @@ export function useWordFit(ref: React.RefObject<HTMLElement | null>, steps: read
       stop();
       mo.disconnect();
     };
-  }, [ref, key]);
+  }, [ref, key, as]);
 
   return size;
 }

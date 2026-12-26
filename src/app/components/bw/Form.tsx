@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertCircle, ArrowLeft, Check, Loader2 } from '@/app/components/icons';
+import { HintField } from '@/app/components/bw/HintField';
 import { cn } from '@/app/components/ui/utils';
 import { useRailBack } from '@/lib/railActions';
 import { t, useT } from '@/lib/i18n';
@@ -169,6 +170,7 @@ export const PillField = React.forwardRef<HTMLInputElement, PillFieldProps>(
           )}
         >
           {icon && <span className="shrink-0 flex text-foreground">{icon}</span>}
+          <HintField hint={rest.placeholder} className="flex-1">
           <input
             ref={ref}
             id={fieldId}
@@ -181,6 +183,7 @@ export const PillField = React.forwardRef<HTMLInputElement, PillFieldProps>(
             )}
             {...rest}
           />
+          </HintField>
           {error ? (
             <AlertCircle className="w-5 h-5 shrink-0 text-destructive" aria-hidden />
           ) : (
