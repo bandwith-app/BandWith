@@ -41,6 +41,8 @@ import { showAppToast } from '@/lib/appToast';
 import { leaveQuoteDraft, openQuoteDraft } from '@/lib/quoteDraftSlots';
 import type { QuoteTemplateTask } from './newQuoteHost';
 import { useClientAnswerWatch } from './useClientAnswerWatch';
+import { editedFieldsOf, putEditBack, type QuoteEditCopy, type QuotePart } from './quoteEditCopy';
+import { dbQuoteToAppQuote, getQuote } from '@/lib/services/quotes';
 import { isTbdVenue as venueIsTbd } from '@/lib/venueTbd';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { FormError, PillButton, PillField } from '@/app/components/bw/Form';
@@ -392,7 +394,7 @@ export function quoteCurrencyFor(initialData: Partial<Quote> | undefined, bandCu
   return String(bandCurrency || '').trim().toUpperCase() || 'EUR';
 }
 
-/** What a new quote keeps on the device while it is typed (124). */
+/** What a quote keeps on the device while it is typed (124), a new one or an edit. */
 /** The place changed: travel was worked out again, or its fee is the person's to check. */
 type TravelNote = 'again' | 'check' | null;
 interface QuoteWizardDraft {
@@ -407,7 +409,22 @@ interface QuoteWizardDraft {
   travelNote?: TravelNote;
   /** The id it is saved with: the same after the app was closed, so a save whose answer was lost is found. */
   saveAs?: SaveAs;
+  /** A custom request typed and not added yet. */
+  line?: CustomLine | null;
+  /** An edit of a saved quote: what changed, and the version it started from (quoteEditCopy). */
+  edit?: QuoteEditCopy;
 }
+/** The custom request being typed (`id`: one already in the quote, opened to change it). */
+interface CustomLine {
+  id?: string;
+  name: string;
+  price: string;
+  quantity: string;
+}
+const customLineOf = (item?: QuoteCustomItem): CustomLine =>
+  item
+    ? { id: item.id, name: item.name || item.description || '', price: String(item.price ?? item.amount ?? ''), quantity: String(item.quantity || 1) }
+    : { name: '', price: '', quantity: '1' };
 /** `tried`: a save with this id was sent. */
 interface SaveAs {
   id: string;
@@ -418,8 +435,19 @@ interface SaveAs {
 
 /**
  * Case 145: "Reload the quote" opens the wizard again on the quote as saved
- * now (the client's answer in it), with nothing of the edit kept.
+ * now (the client's answer in it). What was changed waits on the device, offered
+ * by "Continue your changes".
  */
+/** The quote as the server has it now; null when it can't be read (no signal, too slow). */
+const quoteSavedNow = async (id: string): Promise<Partial<Quote> | null> => {
+  try {
+    const read = await Promise.race([getQuote(id), new Promise<null>((done) => setTimeout(() => done(null), 5000))]);
+    return read?.data ? dbQuoteToAppQuote(read.data) : null;
+  } catch {
+    return null;
+  }
+};
+
 export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = (props) => {
   // `detached`: a saved draft was opened ("Open it"), so what this editor was started with is gone.
   const [reloaded, setReloaded] = useState<{ n: number; quote?: Partial<Quote>; fresh?: boolean; openKey?: string; leftKey?: string | null; detached?: boolean } | null>(null);
@@ -432,7 +460,16 @@ export const QuoteCreationWizard: React.FC<QuoteCreationWizardProps> = (props) =
       initialData={detached ? reloaded?.quote : (reloaded?.quote ?? props.initialData)}
       freshStart={!!reloaded?.fresh}
       openKey={reloaded?.openKey}
-      onOpenDraft={(openKey) => {
+      onOpenDraft={async (openKey) => {
+        // An edit goes back over the quote as it is now, not over the one this phone had.
+        const saved = detached ? reloaded?.quote : (reloaded?.quote ?? props.initialData);
+        if (isSavedQuote(saved)) {
+          const now = saved?.id ? await quoteSavedNow(saved.id) : null;
+          const newer = now && now.updatedAt !== saved?.updatedAt ? now : null;
+          if (newer) props.onReloaded?.(newer);
+          setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, quote: newer ?? prev?.quote, openKey }));
+          return;
+        }
         setReloaded((prev) => ({ n: (prev?.n ?? 0) + 1, openKey, detached: true }));
         props.onForgetStart?.();
       }}
@@ -455,7 +492,7 @@ const QuoteWizardForm: React.FC<
     onStartOver: (leftKey: string | null) => void;
     /** The draft "Start over" just left: offered first, to undo a mis-tap. */
     leftKey?: string | null;
-    onOpenDraft: (key: string) => void;
+    onOpenDraft: (key: string) => void | Promise<void>;
     freshStart: boolean;
     openKey?: string;
   }
@@ -496,7 +533,11 @@ const QuoteWizardForm: React.FC<
   // (a band switched meanwhile never writes this draft under the other band).
   // 2nd review L5: frozen on the first non-null value (user and band known), not on the first
   // render: a cold start with the user still loading keeps its drafts.
-  const baseKeyNow = isSavedQuote(initialDataProp) ? null : formDraftKey('quote-new', userId, selectedBand?.id);
+  // A saved quote keeps its edit too, under its own id: it opens as saved, and offers it.
+  const [savedQuote] = useState(() => (isSavedQuote(initialDataProp) ? quoteAsOpened(initialDataProp) : undefined));
+  const baseKeyNow = savedQuote
+    ? formDraftKey('quote-edit', userId, selectedBand?.id, savedQuote.id ?? savedQuote.quoteNumber)
+    : formDraftKey('quote-new', userId, selectedBand?.id);
   const firstRenderRef = useRef(true);
   // The draft slots (lib/quoteDraftSlots): which one is this editor's, what it opens on,
   // and which waiting drafts it offers. Decided once, when the key is known.
@@ -506,6 +547,7 @@ const QuoteWizardForm: React.FC<
   const draftRef = useRef<ReturnType<typeof openQuoteDraft<QuoteWizardDraft>> | null>(null);
   if (!draftRef.current && baseKeyNow) {
     const plainStart =
+      !savedQuote &&
       !startedWithTasks &&
       !initialEventTitle &&
       !initialClientName &&
@@ -535,9 +577,14 @@ const QuoteWizardForm: React.FC<
     },
     [discardRef]
   );
+  const [putBack] = useState(() => (savedQuote && restored?.edit ? putEditBack(savedQuote, restored.quote, restored.edit) : null));
   const [initialData] = useState(() =>
-    quoteAsOpened(restored ? { ...initialDataProp, ...restored.quote } : initialDataProp)
+    putBack ? putBack.quote : quoteAsOpened(restored ? { ...initialDataProp, ...restored.quote } : initialDataProp)
   );
+  // What the price rules call "as it opened": the quote as saved, never with an edit put back in it.
+  const asSaved = savedQuote ?? initialData;
+  /** Of a restored draft: this field is the person's (an edit brings back only what they changed). */
+  const typedBefore = (field: string) => !!restored && (!putBack || putBack.changed.includes(field));
   // The musicians to pick from: the roster as it is now.
   useEffect(() => {
     void refreshMembers?.();
@@ -560,8 +607,13 @@ const QuoteWizardForm: React.FC<
   // A travel mode picked since the last venue: that venue's distance then prices only the fee.
   const travelModeSinceVenueRef = useRef(false);
   // The place the miles and the fee are for: another one typed over it can't keep them.
-  const travelPlaceRef = useRef(restored?.travelPlace ?? initialData?.venueName ?? '');
-  const [travelNote, setTravelNote] = useState<TravelNote>(restored?.travelNote ?? (needsTravelCheck(initialData?.id) ? 'check' : null));
+  const travelPlaceRef = useRef((typedBefore('venueName') ? restored?.travelPlace : null) ?? initialData?.venueName ?? '');
+  const [travelNote, setTravelNote] = useState<TravelNote>(
+    // A place put back over miles saved by someone else: its fee is the person's to check.
+    typedBefore('venueName') && putBack?.theirs.includes('travel')
+      ? 'check'
+      : ((typedBefore('venueName') ? restored?.travelNote : null) ?? (needsTravelCheck(initialData?.id) ? 'check' : null))
+  );
   // A new place's answer is on its way: 'typed' says how it went, 'picked' only when nothing was found.
   const placeChangedRef = useRef<'typed' | 'picked' | null>(null);
   const productionTouchedRef = useRef(!!restored);
@@ -694,7 +746,14 @@ const QuoteWizardForm: React.FC<
         })()}
       </p>
       <div className="flex flex-wrap gap-2">
-        <PillButton size="sm" fullWidth={false} onClick={() => onReloadQuote(clientAnswer.quote)}>
+        <PillButton
+          size="sm"
+          fullWidth={false}
+          onClick={() => {
+            deviceDraftRef.current?.store();
+            onReloadQuote(clientAnswer.quote);
+          }}
+        >
           {t('Reload the quote')}
         </PillButton>
         <PillButton
@@ -721,10 +780,39 @@ const QuoteWizardForm: React.FC<
   // fresh start (the draft stays, and is offered). Every other draft waiting on this device
   // is offered too: the one "Start over" just left, else the newest; the rest behind "Show {n} more".
   const [showAllDrafts, setShowAllDrafts] = useState(false);
+  const [openingKey, setOpeningKey] = useState<string | null>(null);
+  const notStoredText = t('This device couldn’t keep the draft: it may be out of space. Keep this open, or copy your text.');
+  // The parts of the quote by the names they have on this page, and what had been typed in one.
+  const partName: Record<QuotePart, string> = {
+    client: t('Client'), date: t('Date'), time: t('Time'), place: t('Place'), lineup: t('Lineup'), price: t('Price and discount'),
+    tax: t('Tax'), deposit: t('Deposit'), travel: t('Travel, sound and hotel'), event: t('Kind of event and details'),
+    terms: t('Terms and options'), notes: t('Notes'),
+  };
+  const typedWords = (q: Partial<Quote>) => {
+    const money = (n: number | undefined) => (n ? formatQuoteMoney(n, currencySymbol, intlLocale()) : null);
+    return [
+      q.clientName, q.clientEmail, q.clientPhone, q.clientCompany,
+      q.eventDate && dateName(new Date(`${q.eventDate}T12:00:00`), { day: 'numeric', month: 'short', year: 'numeric' }),
+      clockRange(q.eventTimeStart, q.eventTimeEnd),
+      q.venueName, q.venueAddress, q.venueCity,
+      q.musicians?.map((m) => m.name).join(', '),
+      q.numberOfSets && t('{count} sets', { count: q.numberOfSets }),
+      q.setDuration && t('{count} min', { count: q.setDuration }),
+      ...(q.customItems ?? []).map((i) => [i.name || i.description, money(i.price ?? i.amount)].filter(Boolean).join(' ')),
+      money(q.baseFee),
+      q.discountValue && t('Discount {amount}', { amount: q.discountType === 'fixed' ? String(money(q.discountValue)) : `${q.discountValue}%` }),
+      q.vatRate !== undefined && `${q.vatRate}%`,
+      q.depositPercentage !== undefined && `${q.depositPercentage}%`,
+      money(q.travelFee), money(q.soundFee), money(q.accommodationFee), money(q.mealsFee),
+      q.eventName, eventTypeLabel(q.eventType), q.guestCount && t('{count} guests', { count: q.guestCount }),
+      ...(q.quoteOptions ?? []).map((o) => o.name || o.label),
+      q.clientNotes, q.internalNotes, q.specialRequests, q.quoteDescription,
+    ].filter(Boolean).join(' · ');
+  };
   const startOver = () => {
     // The draft waits on this device: not stored there, starting over would lose what was typed.
     if (deviceDraftRef.current?.store() === false) {
-      showAppToast(t('This device couldn’t keep the draft: it may be out of space. Keep this open, or copy your text.'), 'error');
+      showAppToast(notStoredText, 'error');
       return;
     }
     onStartOver(draftKey && leaveQuoteDraft(draftKey, (to) => !!deviceDraftRef.current?.moveTo(to)));
@@ -734,27 +822,63 @@ const QuoteWizardForm: React.FC<
   const bannerClass = 'rounded-2xl border border-border bg-muted/40 p-4 flex flex-wrap items-center justify-between gap-3';
   const bannerDate = (savedAt: string) => ({ date: dateName(new Date(savedAt), { day: 'numeric', month: 'short' }) });
   const draftBanner =
-    !isEditing && (restoredDraft || waitingDrafts.length > 0) ? (
+    restoredDraft || waitingDrafts.length > 0 ? (
       <div className="flex flex-col gap-2">
         {restoredDraft && (
           <div role="status" data-testid="quote-draft-restored" className={bannerClass}>
-            <p className="bw-body-md min-w-0">{t('Continuing your draft from {date}', bannerDate(restoredDraft.savedAt))}</p>
+            <p className="bw-body-md min-w-0">
+              {isEditing
+                ? t('Continuing your changes from {date}', bannerDate(restoredDraft.savedAt))
+                : t('Continuing your draft from {date}', bannerDate(restoredDraft.savedAt))}
+            </p>
+            {putBack && putBack.theirs.length + putBack.shown.length > 0 && (
+              <div className="basis-full flex flex-col gap-2 bw-body-md" data-testid="quote-changed-since">
+                {putBack.theirs.length > 0 && (
+                  <p>{t('The saved quote has changed since then: {parts}.', { parts: putBack.theirs.map((p) => partName[p]).join(', ') })}</p>
+                )}
+                {putBack.shown.length > 0 && (
+                  <>
+                    <p>{t('What you had typed here was not put back over it:')}</p>
+                    <ul className="flex flex-col gap-1">
+                      {putBack.shown.map(({ part, typed }, i) => (
+                        <li key={i} className="[overflow-wrap:anywhere]">
+                          <span className="bw-label-md">{partName[part]}</span>
+                          {typedWords(typed) && <span className="block select-text whitespace-pre-line">{typedWords(typed)}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            )}
             <PillButton size="sm" variant="outline" fullWidth={false} onClick={startOver}>
-              {t('Start over')}
+              {isEditing ? t('See it as saved') : t('Start over')}
             </PillButton>
           </div>
         )}
         {(showAllDrafts ? waitingDrafts : waitingDrafts.slice(0, 1)).map(({ key, draft }) => (
           <div key={key} role="status" data-testid="quote-draft-saved-elsewhere" className={bannerClass}>
             <div className="min-w-0 max-w-full">
-              <p className="bw-label-md break-words">{draftName(draft.value)}</p>
-              <p className="bw-body-md">{t('You have an unsaved draft from {date}.', bannerDate(draft.savedAt))}</p>
+              {!isEditing && <p className="bw-label-md break-words">{draftName(draft.value)}</p>}
+              <p className="bw-body-md">
+                {isEditing
+                  ? t('You have unsaved changes from {date}.', bannerDate(draft.savedAt))
+                  : t('You have an unsaved draft from {date}.', bannerDate(draft.savedAt))}
+              </p>
             </div>
             <PillButton
               size="sm"
               variant="outline"
               fullWidth={false}
+              loading={openingKey === key}
               onClick={() => {
+                if (isEditing) {
+                  // What was typed since waits too, in its own copy.
+                  if (deviceDraftRef.current?.store() === false) return void showAppToast(notStoredText, 'error');
+                  setOpeningKey(key);
+                  void onOpenDraft(key);
+                  return;
+                }
                 const open = () => {
                   // This quote's own draft only: saved, discarded or never typed.
                   deviceDraftRef.current?.clear();
@@ -764,7 +888,7 @@ const QuoteWizardForm: React.FC<
                 guard.leave(open, () => saveForLeave(true));
               }}
             >
-              {t('Open it')}
+              {isEditing ? t('Continue your changes') : t('Open it')}
             </PillButton>
           </div>
         ))}
@@ -869,7 +993,7 @@ const QuoteWizardForm: React.FC<
   const [reverseCharge] = useState(initialData?.reverseCharge || false);
   const [baseFee, setBaseFee] = useState(initialData?.baseFee || 0);
   const [baseFeeManuallyEdited, setBaseFeeManuallyEdited] = useState(
-    restored ? restored.feeByHand : Boolean(initialData?.baseFee)
+    restored && (!putBack || typedBefore('baseFee')) ? restored.feeByHand : Boolean(initialData?.baseFee)
   );
   const baseFeeManualRef = useRef(baseFeeManuallyEdited);
   baseFeeManualRef.current = baseFeeManuallyEdited;
@@ -920,7 +1044,12 @@ const QuoteWizardForm: React.FC<
     initialData?.customItems || []
   );
   // "+ Custom request": a line typed for this quote only (name, price, quantity).
-  const [customDraft, setCustomDraft] = useState<{ id?: string; name: string; price: string; quantity: string } | null>(null);
+  const [customDraft, setCustomDraft] = useState<CustomLine | null>(() => {
+    const line = restored?.line;
+    if (!line) return null;
+    // One opened to change it, and gone from the quote since: a new one.
+    return line.id && !initialData?.customItems?.some((it) => it.id === line.id) ? { ...line, id: undefined } : line;
+  });
   // The add-ons picked from a band's list (not typed by hand, not the saved quote's own):
   // on a new quote they go the moment the band changes, at that band's prices or not
   // (Codex on #593: shared ids, a save before the next list lands).
@@ -939,7 +1068,7 @@ const QuoteWizardForm: React.FC<
   const [discountReason] = useState(initialData?.discountReason || '');
   const [validityDays, setValidityDays] = useState(initialData?.validityDays || 30);
   // 12-20 #125: a validity picked in this editor (a saved quote keeps its date until then).
-  const [validityPicked, setValidityPicked] = useState(restored?.validityPicked ?? false);
+  const [validityPicked, setValidityPicked] = useState((!putBack || typedBefore('validityDays')) && !!restored?.validityPicked);
   const [depositRequired, setDepositRequired] = useState(
     initialData?.depositRequired !== undefined ? initialData.depositRequired : true
   );
@@ -982,9 +1111,23 @@ const QuoteWizardForm: React.FC<
   );
   // 12-20 #295, review #5: the charges as the quote opened: one left alone keeps its stored
   // fee and how it is shown (the client page and the PDF), whatever the editor's rule says.
-  const [openedMeals] = useState(() => ({ included: mealsIncluded, fee: mealsFee }));
+  // An edit put back is not "as it opened": its own values are compared with the saved ones.
+  const [openedMeals] = useState(() => ({
+    included: putBack ? (asSaved?.mealsIncluded ?? true) : mealsIncluded,
+    fee: putBack ? asSaved?.mealsFee || 0 : mealsFee,
+  }));
   const [openedCharges] = useState(() => ({
-    soundIncluded, soundFee, productionTier, travelMode, travelIncluded, travelFee, accommodationMode, accommodationNeeded, accommodationFee,
+    soundIncluded: putBack ? (asSaved?.soundIncluded ?? true) : soundIncluded,
+    soundFee: putBack ? asSaved?.soundFee || 0 : soundFee,
+    productionTier: putBack ? asSaved?.productionTier || 'standard' : productionTier,
+    travelMode: putBack ? asSaved?.travelMode || (asSaved?.travelIncluded === true ? 'included' : 'separate') : travelMode,
+    travelIncluded: putBack ? (asSaved?.travelIncluded ?? false) : travelIncluded,
+    travelFee: putBack ? asSaved?.travelFee || 0 : travelFee,
+    accommodationMode: putBack
+      ? asSaved?.accommodationMode || (asSaved?.accommodationNeeded && (asSaved.accommodationFee || 0) > 0 ? 'separate' : 'included')
+      : accommodationMode,
+    accommodationNeeded: putBack ? asSaved?.accommodationNeeded || false : accommodationNeeded,
+    accommodationFee: putBack ? asSaved?.accommodationFee || 0 : accommodationFee,
   }));
   const [accommodationRooms, setAccommodationRooms] = useState<number>(
     initialData?.accommodationRooms || 3
@@ -1273,7 +1416,7 @@ const QuoteWizardForm: React.FC<
   // was larger than the names (one no larger may be just their number: the names count then).
   const flatPackages = pricingSettings.pricing_mode === 'flat_packages';
   const sizePackage = flatPackages ? pricingSettings.lineup_packages?.find(p => p.id === selectedPackageId) : undefined;
-  const openedNames = initialData?.musicians?.length ?? 0;
+  const openedNames = asSaved?.musicians?.length ?? 0;
   const keepsSavedSize = allMusicians.length === openedNames || (flatPackages && (initialData?.musicianCount ?? 0) > openedNames);
   const bandSize = quoteBandSize(
     { musicians: allMusicians, musicianCount: sizePackage?.musiciansCount || (isEditing && keepsSavedSize ? initialData?.musicianCount : 0) },
@@ -1605,20 +1748,20 @@ const QuoteWizardForm: React.FC<
   const soundUnchanged =
     soundIncluded === openedCharges.soundIncluded && soundFee === openedCharges.soundFee && productionTier === openedCharges.productionTier;
   const effectiveTravelFee = keptFee({
-    saved: isEditing, unchanged: travelUnchanged, stored: initialData?.travelFee,
+    saved: isEditing, unchanged: travelUnchanged, stored: asSaved?.travelFee,
     computed: travelMode === 'separate' && !travelIncluded ? travelFee : 0,
   });
   const effectiveAccommodationFee = keptFee({
-    saved: isEditing, unchanged: accommodationUnchanged, stored: initialData?.accommodationFee,
+    saved: isEditing, unchanged: accommodationUnchanged, stored: asSaved?.accommodationFee,
     computed: accommodationMode === 'separate' && accommodationNeeded ? accommodationFee : 0,
   });
   const effectiveSoundFee = keptFee({
-    saved: isEditing, unchanged: soundUnchanged, stored: initialData?.soundFee,
+    saved: isEditing, unchanged: soundUnchanged, stored: asSaved?.soundFee,
     computed: !soundIncluded && productionTier !== 'none' ? soundFee : 0,
   });
   // 149: meals have their control (More details): a saved quote's stay as stored until changed.
   const mealsUnchanged = mealsIncluded === openedMeals.included && mealsFee === openedMeals.fee;
-  const effectiveMealsFee = keptFee({ saved: isEditing, unchanged: mealsUnchanged, stored: initialData?.mealsFee, computed: mealsIncluded ? 0 : mealsFee });
+  const effectiveMealsFee = keptFee({ saved: isEditing, unchanged: mealsUnchanged, stored: asSaved?.mealsFee, computed: mealsIncluded ? 0 : mealsFee });
   // Lights and backline have no control here: a saved quote's stay as stored.
   const effectiveLightsFee = keptFee({ saved: isEditing, unchanged: true, stored: initialData?.lightsFee, computed: lightsIncluded ? 0 : lightsFee });
   const effectiveBacklineFee = keptFee({ saved: isEditing, unchanged: true, stored: initialData?.backlineFee, computed: backlineIncluded ? 0 : backlineFee });
@@ -1789,7 +1932,7 @@ const QuoteWizardForm: React.FC<
     if (savedFeesCheckedRef.current || !pricingLoaded || !isEditing || feesTypedSaved) return;
     savedFeesCheckedRef.current = true;
     // The lineup as it opens (members once; externals are not in its price or sub-rate order).
-    const savedList = uniqueQuoteMusicians((initialData?.musicians || []).filter(m => !m.isExternal));
+    const savedList = uniqueQuoteMusicians((asSaved?.musicians || []).filter(m => !m.isExternal));
     const ids: string[] = [];
     const anyTyped = savedList.some(m => {
       const key = m.userId || m.id;
@@ -1799,12 +1942,12 @@ const QuoteWizardForm: React.FC<
       return fee > 0 && fee !== auto;
     });
     if (!anyTyped) return;
-    const perf = initialData?.performanceType || 'full_band';
+    const perf = asSaved?.performanceType || 'full_band';
     const withTyped = lineupBaseFor(savedList, perf, true);
-    if (Number(initialData?.baseFee) === withTyped && withTyped !== lineupBaseFor(savedList, perf, false)) {
+    if (Number(asSaved?.baseFee) === withTyped && withTyped !== lineupBaseFor(savedList, perf, false)) {
       setMusicianFeesTyped(true);
     }
-  }, [pricingLoaded, isEditing, feesTypedSaved, initialData?.musicians, initialData?.performanceType, initialData?.baseFee, pricingSettings, availableMusicians, lineupBaseFor]);
+  }, [pricingLoaded, isEditing, feesTypedSaved, asSaved, pricingSettings, availableMusicians, lineupBaseFor]);
   const recalculatedBase = useMemo(
     () => lineupBaseFor(selectedMusicians, performanceType, musicianFeesTyped),
     [lineupBaseFor, selectedMusicians, performanceType, musicianFeesTyped]
@@ -2261,15 +2404,15 @@ const QuoteWizardForm: React.FC<
       currency: quoteCurrency,
       baseFee: lineupBaseAmount,
       // Review #5: a charge left alone is saved as stored (how the client page shows it).
-      travelIncluded: isEditing && travelUnchanged && initialData?.travelIncluded !== undefined ? initialData.travelIncluded : travelMode !== 'separate',
+      travelIncluded: isEditing && travelUnchanged && asSaved?.travelIncluded !== undefined ? asSaved.travelIncluded : travelMode !== 'separate',
       travelFee: effectiveTravelFee,
       travelDistanceKm,
       // Second review LOW 4: travel left alone keeps its stored mode, none included (a quote
       // saved before the mode existed): the PDF's travel line reads it.
-      travelMode: isEditing && travelUnchanged ? initialData?.travelMode : travelMode,
+      travelMode: isEditing && travelUnchanged ? asSaved?.travelMode : travelMode,
       accommodationNeeded:
-        isEditing && accommodationUnchanged && initialData?.accommodationNeeded !== undefined
-          ? initialData.accommodationNeeded
+        isEditing && accommodationUnchanged && asSaved?.accommodationNeeded !== undefined
+          ? asSaved.accommodationNeeded
           : accommodationMode === 'separate',
       accommodationFee: effectiveAccommodationFee,
       accommodationMode,
@@ -2348,8 +2491,13 @@ const QuoteWizardForm: React.FC<
     setRenewThen(null);
     handleCreate(next.share, next.send);
   });
+  // A custom request typed and not added is not in the price yet: never saved or sent without it unsaid.
+  const lineWaits = () => {
+    if (lineTyped) showAppToast(t('Add or cancel the custom request you are typing first.'), 'error');
+    return lineTyped;
+  };
   const handleCreate = (sendImmediately = true, sendToClient = false) => {
-    if (submitting) return;
+    if (submitting || lineWaits()) return;
     // A tap on Save can leave the keyboard, and the place field, where they were.
     const placeChanged = settleTypedPlace();
     // Review 12-20 #1: an expired quote going to the client (shared, sent, or the update
@@ -2598,14 +2746,17 @@ const QuoteWizardForm: React.FC<
     it => !activeCatalogServices.some(srv => it.id === srv.id || it.name === srv.name),
   );
   const openCustomRequest = (item?: QuoteCustomItem) =>
-    setCustomDraft(
-      item
-        ? { id: item.id, name: item.name || item.description || '', price: String(item.price ?? item.amount ?? ''), quantity: String(item.quantity || 1) }
-        : { name: '', price: '', quantity: '1' },
-    );
+    setCustomDraft(customLineOf(item));
   const draftPrice = customDraft ? Math.max(0, parseFloat(customDraft.price.replace(',', '.')) || 0) : 0;
   const draftQty = customDraft ? Math.max(1, parseInt(customDraft.quantity) || 1) : 1;
   const draftReady = !!customDraft && customDraft.name.trim().length > 0;
+  /** Something typed in the custom request that is not in the quote yet. */
+  const lineTyped = (() => {
+    if (!customDraft) return false;
+    const item = customDraft.id ? customItems.find(it => it.id === customDraft.id) : undefined;
+    const from = item ? customLineOf(item) : customLineOf();
+    return customDraft.name !== from.name || customDraft.price !== from.price || customDraft.quantity !== from.quantity;
+  })();
   const saveCustomRequest = () => {
     if (!customDraft || !draftReady) return;
     const line: QuoteCustomItem = {
@@ -2640,7 +2791,7 @@ const QuoteWizardForm: React.FC<
           type="text"
           aria-label={t('Request name')}
           value={customDraft.name}
-          autoFocus
+          autoFocus={!restored?.line}
           onChange={e => setCustomDraft(d => (d ? { ...d, name: e.target.value } : d))}
           onKeyDown={e => {
             if (e.key === 'Enter') saveCustomRequest();
@@ -3920,6 +4071,7 @@ const QuoteWizardForm: React.FC<
         <FoldCard
           bare
           testId="quote-lineup"
+          defaultOpen={!!restored?.line}
           title={t('Lineup')}
           value={lineupLine}
           side={pricingLoaded ? `${currencySymbol}${(lineupBaseAmount + setsAndExtrasAmount).toLocaleString(intlLocale())}` : undefined}
@@ -4156,6 +4308,7 @@ const QuoteWizardForm: React.FC<
   // An option below the extras can't be saved or sent (audit 12-17): the
   // preview stops at the same check, so no PDF of it is drawn.
   const openSendPreview = () => {
+    if (lineWaits()) return;
     if (optionUnpriced >= 0) {
       setPricingMissing('unpriced');
       return;
@@ -4286,7 +4439,9 @@ const QuoteWizardForm: React.FC<
   const newTouchedRef = useRef(new Set<string>());
   const newPricingRef = useRef(pricingSettings);
   let typedDirty = false;
-  if (!isEditing) {
+  // An edit keeps the fields changed by the person (the form settles the rest by itself).
+  let changedFields: string[] = [];
+  {
     const snap: Record<string, string> = {};
     for (const [k, v] of Object.entries(draftQuote)) snap[k] = JSON.stringify(v ?? null);
     const pricingRender = newPricingRef.current !== pricingSettings;
@@ -4306,14 +4461,9 @@ const QuoteWizardForm: React.FC<
     newLastRef.current = snap;
     const b = newBaselineRef.current!;
     // A draft brought back from the device is unsaved work from the start.
-    typedDirty = !!restored || Object.entries(snap).some(([k, v]) => b[k] !== v);
+    changedFields = Object.keys(snap).filter((k) => b[k] !== snap[k]);
+    typedDirty = !!restored || lineTyped || changedFields.length > 0;
   }
-  const deviceDraft = useFormDraft<QuoteWizardDraft>(
-    draftKey,
-    { quote: draftQuote, step: 0, packageId: selectedPackageId, feeByHand: baseFeeManuallyEdited, validityPicked, templateTasks: draftTasks, travelPlace: travelPlaceRef.current, travelNote, saveAs: saveAsRef.current },
-    typedDirty
-  );
-  deviceDraftRef.current = deviceDraft;
 
   // Editing a saved quote: Back, X and Cancel ask first when something
   // changed (audit 10 #5: Back went past the editor and dropped the edits).
@@ -4371,8 +4521,25 @@ const QuoteWizardForm: React.FC<
   const editDirty =
     !!editSnapshot &&
     !!editBaselineRef.current &&
-    (editSnapshot.own !== editBaselineRef.current.own ||
+    // Changes brought back from the device are unsaved work from the start.
+    (!!restored ||
+      lineTyped ||
+      editSnapshot.own !== editBaselineRef.current.own ||
       Object.entries(editSnapshot.settled).some(([k, v]) => editBaselineRef.current!.settled[k] !== v));
+  const editCopy: QuoteEditCopy | undefined = savedQuote && {
+    changed: [...new Set([...(putBack?.changed ?? []), ...changedFields, ...(validityPicked ? ['validityDays'] : [])])],
+    opened: editedFieldsOf(savedQuote),
+    ...(putBack?.shown.length ? { shown: putBack.shown } : {}),
+  };
+  const deviceDraft = useFormDraft<QuoteWizardDraft>(
+    draftKey,
+    {
+      quote: draftQuote, step: 0, packageId: selectedPackageId, feeByHand: baseFeeManuallyEdited, validityPicked, templateTasks: draftTasks,
+      travelPlace: travelPlaceRef.current, travelNote, saveAs: saveAsRef.current, line: lineTyped ? customDraft : null, edit: editCopy,
+    },
+    isEditing ? editDirty : typedDirty
+  );
+  deviceDraftRef.current = deviceDraft;
   // One question for every way out (b2 leave guard): X, Cancel, Back, the rail,
   // and any screen that takes over (the tab bar, a notification or push, the
   // Inbox, the menu) through runGuarded, for a new quote and for one opened to
@@ -4525,7 +4692,10 @@ const QuoteWizardForm: React.FC<
         )}
 
         <PeekingScrollContainer className="flex-1 px-4 pt-2 pb-6 min-h-0">
-          <div className="max-w-xl mx-auto w-full">{!laptopPose && renderOnePage()}</div>
+          <div className="max-w-xl mx-auto w-full">
+            {!laptopPose && draftBanner && <div className="mb-4">{draftBanner}</div>}
+            {!laptopPose && renderOnePage()}
+          </div>
         </PeekingScrollContainer>
 
         <div ref={footRef} className="shrink-0">
@@ -4541,6 +4711,7 @@ const QuoteWizardForm: React.FC<
             Save & share's left half closed the editor (urgent 12-20). */}
         {renderQuoteDesk(
           <>
+            {draftBanner && <div className="mb-4">{draftBanner}</div>}
             {renderOnePage()}
             <div className="bw-deck-actions sticky bottom-0 z-[1] mt-auto -mx-4 -mb-3 px-4 py-3 bg-background">
               <div ref={deckActionsRef}>{editActionsWithNotice}</div>

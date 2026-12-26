@@ -113,7 +113,7 @@ export const sharesLocked = (gig: { bandGig: boolean; fee?: number | string | nu
  * The day a payout counts on: the date the admin entered, or (marked by an
  * app from before 207) the local day the box was ticked. Not paid: none.
  */
-export const payoutDay = (p: PaidLike): string | null => {
+export const payoutDay = (p: Pick<PaidLike, 'paidAt' | 'paidOn'>): string | null => {
   if (!p.paidAt) return null;
   if (p.paidOn) return p.paidOn;
   const at = new Date(p.paidAt);
