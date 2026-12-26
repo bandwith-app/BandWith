@@ -8,11 +8,12 @@ import { dateName, localDecimal, useT } from '@/lib/i18n';
 import { localToday } from '@/lib/audioPrefetch';
 import { parseLocalDate } from '@/lib/dates';
 import { connectionNow } from '@/lib/connection';
-import { packSizeMb } from '@/lib/livePack';
+import { linksText, packSizeMb } from '@/lib/livePack';
 import { readChoice } from '@/lib/livePackConsent';
 import { LIVE_PACK_CHANGED } from '@/lib/livePackStore';
 import { downloadDate, missingSize, nothingMissing, readinessOf, type NearbyDate, type Readiness } from '@/lib/offline/nearbyReady';
 import { SAVED_AUDIO_CHANGED } from '@/lib/savedAudioEvent';
+import { deviceFullSince } from '@/lib/deviceRoom';
 import { useAlive } from '@/lib/useAlive';
 
 type T = ReturnType<typeof useT>;
@@ -25,12 +26,14 @@ const dayText = (date: string, t: T): string => {
   return dateName(parseLocalDate(date), { weekday: 'short', day: 'numeric', month: 'short' });
 };
 
-const stateText = (r: Readiness, t: T): string => {
+const stateText = (r: Readiness, t: T): string => [stateOnly(r, t), linksText(r.links, t)].filter(Boolean).join('. ');
+
+const stateOnly = (r: Readiness, t: T): string => {
   switch (r.state) {
     case 'ready':
       return t('Ready with no signal');
     case 'ready_songs':
-      return t('Songs ready. Files and charts open only online here');
+      return t('Songs and scores ready. Your own files open only online here');
     case 'songs':
       return t('Songs not downloaded yet');
     case 'files':
@@ -51,7 +54,7 @@ export const NearbyReady: React.FC<{ dates: NearbyDate[]; userId?: string }> = (
   const alive = useAlive();
   const [states, setStates] = useState<Record<string, Readiness>>({});
   const [busy, setBusy] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<false | 'full' | 'other'>(false);
   /** "Wi-Fi only" is on, and this isn't surely Wi-Fi: how much it is, and now or later. */
   const [asking, setAsking] = useState<'cellular' | 'unknown' | null>(null);
   const [size, setSize] = useState<Awaited<ReturnType<typeof missingSize>> | null>(null);
@@ -109,6 +112,7 @@ export const NearbyReady: React.FC<{ dates: NearbyDate[]; userId?: string }> = (
     setAsking(null);
     setFailed(false);
     let all = true;
+    const from = Date.now();
     setAsked(missing.map((d) => d.eventId));
     for (const d of missing) {
       if (!alive.current) return;
@@ -117,7 +121,7 @@ export const NearbyReady: React.FC<{ dates: NearbyDate[]; userId?: string }> = (
     }
     if (!alive.current) return;
     setBusy(null);
-    setFailed(!all);
+    setFailed(all ? false : deviceFullSince(from) ? 'full' : 'other');
     await look();
   };
 
@@ -154,7 +158,7 @@ export const NearbyReady: React.FC<{ dates: NearbyDate[]; userId?: string }> = (
       </ul>
       {failed && !busy && (
         <p role="alert" className="bw-body-sm text-destructive">
-          {t('Some of it couldn’t be downloaded. Try again.')}
+          {failed === 'full' ? t('This device is full. Free up some space, then try again.') : t('Some of it couldn’t be downloaded. Try again.')}
         </p>
       )}
       {missing.length > 0 &&

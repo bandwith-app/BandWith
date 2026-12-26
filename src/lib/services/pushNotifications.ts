@@ -7,7 +7,8 @@ import { getSessionOfflineSafe, supabase } from '../supabase';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { PushNotifications } from '@capacitor/push-notifications';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { getActiveChat } from './activeChatTracker';
+import { isReadingChat } from '../chatRead';
+import { noteTouch } from '../someoneHere';
 import { getLocale } from '@/lib/i18n';
 import { localizePushLabel, pushLanguage } from '@/lib/pushLabels';
 import { LIVE_PACK_REFRESH_EVENT } from '@/lib/livePack';
@@ -964,11 +965,9 @@ export const setupNativePushListeners = (
     // Kill switch live_pack off (docs/flags.md): no "Download for offline" prompt.
     if (notification.data?.type === 'live_pack_ready' && !isFlagOn('live_pack')) return;
 
-    // Check if this is a chat notification for the currently open chat
+    // The chat somebody is reading now; left open with nobody there, it is told as any other (chatRead.ts).
     const notificationChatId = notification.data?.chatId || notification.data?.chat_id;
-    const activeChat = getActiveChat();
-    
-    if (notificationChatId && activeChat === notificationChatId) {
+    if (notificationChatId && isReadingChat(String(notificationChatId))) {
       console.log('[Push] Skipping notification - user is already viewing this chat');
       return;
     }
@@ -1033,6 +1032,7 @@ export const setupNativePushListeners = (
   
   // Listen for push notification actions (when user taps the notification)
   PushNotifications.addListener('pushNotificationActionPerformed', (action) => {
+    noteTouch();
     onAction({
       notification: {
         title: action.notification.title,
@@ -1045,6 +1045,7 @@ export const setupNativePushListeners = (
 
   // Also listen for local notification actions
   LocalNotifications.addListener('localNotificationActionPerformed', (action) => {
+    noteTouch();
     onAction({
       notification: {
         title: action.notification.title,

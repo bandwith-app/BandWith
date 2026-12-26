@@ -62,6 +62,14 @@ public class ConnectionPlugin extends Plugin {
         call.resolve(state(cm.getNetworkCapabilities(cm.getActiveNetwork())));
     }
 
+    /** What the device can still store (src/lib/deviceRoom.ts): a download that didn't land doesn't say why. */
+    @PluginMethod
+    public void room(PluginCall call) {
+        JSObject out = new JSObject();
+        out.put("bytes", getContext().getFilesDir().getUsableSpace());
+        call.resolve(out);
+    }
+
     private ConnectivityManager manager() {
         Context ctx = getContext();
         return ctx == null ? null : (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);

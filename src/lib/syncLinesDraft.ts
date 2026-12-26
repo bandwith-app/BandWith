@@ -20,8 +20,6 @@ export interface SyncDraft {
   from?: number[];
   /** Two voices at once (LineTiming.over), changed and not saved. */
   over?: [number, number][];
-  /** Taps that don't say their recording, once asked about: asked again until answered, never picked up by themselves. */
-  ask?: true;
 }
 const PREFIX = 'bw:sync-lines-draft:';
 
@@ -38,7 +36,7 @@ export function readDraft(key: string | null): SyncDraft | null {
   try {
     const v = JSON.parse(localStorage.getItem(key) || 'null') as SyncDraft | null;
     if (!v || v.v !== 1 || !Array.isArray(v.taps) || !v.taps.every((x) => typeof x === 'number' && Number.isFinite(x))) return null;
-    return { v: 1, mode: v.mode === 'bars' ? 'bars' : 'tap', taps: v.taps, ...(Array.isArray(v.bars) ? { bars: v.bars } : {}), ...(typeof v.shift === 'number' && Math.abs(v.shift) <= MOVE_LIMIT_MS ? { shift: v.shift, from: Array.isArray(v.from) ? v.from : [] } : {}), ...(Array.isArray(v.over) ? { over: v.over } : {}), ...(v.ask ? { ask: true } : {}) };
+    return { v: 1, mode: v.mode === 'bars' ? 'bars' : 'tap', taps: v.taps, ...(Array.isArray(v.bars) ? { bars: v.bars } : {}), ...(typeof v.shift === 'number' && Math.abs(v.shift) <= MOVE_LIMIT_MS ? { shift: v.shift, from: Array.isArray(v.from) ? v.from : [] } : {}), ...(Array.isArray(v.over) ? { over: v.over } : {}) };
   } catch {
     return null;
   }
@@ -57,24 +55,18 @@ export function writeDraft(key: string | null, draft: SyncDraft | null): boolean
 }
 
 /**
- * What was kept for these words on this recording. The app before (1.1.0) didn't say on which recording: on the song's
- * own that is picked up as it was; on a file just `picked`, or with taps of this recording here already, only what
- * belongs to the words (bars per line, two voices), and its taps are `asked` about. They go only when somebody says so.
+ * What was kept for these words on this recording. The app before (1.1.0) kept neither the recording nor the day: its
+ * taps may be of one that was replaced since, so they are `asked` about, on any recording, and go only when somebody
+ * says so. What belongs to the words (bars per line, two voices) is picked up; lines moved all together too, unless the
+ * file was just `picked`.
  */
 export function draftFor(songId: string | undefined, lyrics: string, recording: string | null | undefined, picked = false): { draft: SyncDraft | null; asked: number[] | null } {
   const own = readDraft(draftKeyOf(songId, lyrics, recording));
   const loose = recording ? readDraft(draftKeyOf(songId, lyrics)) : null;
   if (!loose) return { draft: own, asked: null };
-  if (!own && !picked && !loose.ask) return { draft: loose, asked: null };
-  const words: SyncDraft | null = loose.bars || loose.over ? { v: 1, mode: loose.bars ? 'bars' : 'tap', taps: [], ...(loose.bars ? { bars: loose.bars } : {}), ...(loose.over ? { over: loose.over } : {}) } : null;
+  if (!own && !picked && !loose.taps.length) return { draft: loose, asked: null };
+  const words: SyncDraft = { v: 1, mode: loose.mode, taps: [], ...(loose.bars ? { bars: loose.bars } : {}), ...(loose.over ? { over: loose.over } : {}) };
   return { draft: own ?? words, asked: loose.taps.length ? loose.taps : null };
-}
-
-/** Asked about, and not answered yet: the next opening asks again. */
-export function keepAsking(songId: string | undefined, lyrics: string): void {
-  const key = draftKeyOf(songId, lyrics);
-  const loose = readDraft(key);
-  if (loose && !loose.ask) writeDraft(key, { ...loose, ask: true });
 }
 
 /** A picked file got its place on the server: the taps made on it go with it. */
