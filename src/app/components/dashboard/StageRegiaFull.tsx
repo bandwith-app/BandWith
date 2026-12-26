@@ -407,7 +407,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           </span>
           {/* The title gets the row's full width (two lines at most); the tag and the key go under it. */}
           <span data-regia-row-text className="flex-1 min-w-0 flex flex-col gap-0.5">
-            <span className={cn('bw-label-md normal-case line-clamp-2 break-words', struck && 'line-through opacity-60')}>{song.title}</span>
+            <span className={cn('text-lg leading-tight font-semibold line-clamp-2 [overflow-wrap:anywhere]', struck && 'line-through opacity-60')}>{song.title}</span>
             {(tag || songMeta) && (
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                 {tag}
