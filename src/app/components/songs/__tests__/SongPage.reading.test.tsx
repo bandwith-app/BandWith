@@ -21,6 +21,7 @@ const lyricsSpy = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/lyrics', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/lib/lyrics')>()), openLyrics: lyricsSpy }));
 
 import { SongPage, type SongPageProps } from '../SongPage';
+import { BROKEN_CHARTS } from '@/lib/__fixtures__/brokenCharts';
 import type { Song } from '@/lib/services/songs';
 
 const song = {
@@ -70,6 +71,15 @@ afterEach(() => {
   vi.useRealTimers();
   lyricsSpy.mockClear();
   localStorage.clear();
+});
+
+describe('a chart saved with holes', () => {
+  it.each(BROKEN_CHARTS)('%s: the song opens, on its words and on its chart', (_n, chord_chart) => {
+    render(<SongPage {...props({ song: { ...song, chord_chart } as unknown as Song })} />);
+    expect(music().querySelector('[data-line]')).not.toBeNull();
+    fireEvent.click(within(page()).getByRole('tab', { name: 'Chart', hidden: true }));
+    expect(music().querySelector('[data-chart-section], [data-cell]')).not.toBeNull();
+  });
 });
 
 describe('the end of the song', () => {
@@ -260,6 +270,16 @@ describe('the song opens on the music', () => {
     const note = within(page()).getByRole('note', { name: 'Band note' });
     expect(note.textContent).toBe('Capo 2 on acoustic.\nDrums out until the second chorus.');
     expect(note.querySelector('button, .truncate')).toBeNull();
+  });
+
+  it('the band’s signs, saved on the song, are on its words', () => {
+    known();
+    const band_marks = { signs: [{ a: 'harbor lights are burning low|0|3', w: 'burning', l: 1, t: 'Soft' }] };
+    render(<SongPage {...props({ song: { ...song, band_marks } as Song })} />);
+    expect([...page().querySelectorAll('[data-cue]')].map((x) => x.textContent)).toEqual(['Soft']);
+    cleanup();
+    render(<SongPage {...props()} />);
+    expect(page().querySelector('[data-cue]')).toBeNull();
   });
 });
 

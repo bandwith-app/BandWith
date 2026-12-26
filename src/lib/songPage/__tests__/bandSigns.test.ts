@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SongChart } from '@/lib/ireal';
-import { barOf, fromBars, ownOnWords, signsOf, signsOnWords, signToks, toBars, type Sign } from '../bandSigns';
+import { barOf, fromBars, ownOnWords, signsOf, signsOnBoxes, signsOnWords, signToks, toBars, type Sign } from '../bandSigns';
 import { change, placed, read } from '../words';
 
 const chart = (sections: unknown[]) => ({ v: 1, source: 'ireal', title: 'x', sections }) as SongChart;
@@ -48,5 +48,17 @@ describe('signs with no chart', () => {
     expect(fromBars(r.chart, words)).toEqual([N[0], { l: 1, w: 0, t: 'Stop' }, N[2]]);
     expect(barOf(c, words, 2, 2)).toEqual([0, 2, 1]);
     expect(barOf(c, words, 0, -1)).toEqual([0, -1, 1]);
+  });
+});
+
+describe('signs on the boxes of a song with no chart', () => {
+  const text = '# Verse\n[C]Paper lamps [C]on [G]Lantern Street\n[G]Playing [D]half of it\nNo chords here\n\n# Bridge\nJust words';
+  it('over the box played on their word; the same chord twice in a row is one box', () => {
+    const signs: Sign[] = [{ l: 0, w: -1, t: 'Soft' }, { l: 1, w: 1, t: 'Build' }, { l: 1, w: 4, hold: true }, { l: 2, w: 0, t: 'Stop' }, { l: 2, w: 3, t: 'half time' }, { l: 4, w: -1, t: 'Drums out' }];
+    // C, G, D: "lamps" is still on the C; "Playing" still on the G of the line before.
+    expect(signsOnBoxes(signs, text)).toEqual({ 0: { head: 'Soft', boxes: { 0: 'Build', 1: 'Hold · Stop', 2: 'half time' } }, 1: { head: 'Drums out', boxes: {} } });
+  });
+  it('on a line with no chords: the last box before it; none lost', () => {
+    expect(signsOnBoxes([{ l: 3, w: 1, t: 'Stop' }], text)[0].boxes).toEqual({ 2: 'Stop' });
   });
 });

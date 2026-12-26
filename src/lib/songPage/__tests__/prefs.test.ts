@@ -15,7 +15,7 @@ vi.mock('@/lib/supabase', () => ({
   },
 }));
 
-import { CHORDS_KEY, HABIT_KEY, keepOpenedByHand, OPENS_KEY, openedByHand, REST_MS, SONG_PREFS, songPrefsChanged, startSongPrefs } from '../prefs';
+import { CHORDS_KEY, HABIT_KEY, keepGuitarChords, keepOpenedByHand, OPENS_KEY, openedByHand, REST_MS, SONG_PREFS, songPrefsChanged, startSongPrefs } from '../prefs';
 
 const T0 = Date.parse('2027-01-02T20:00:00Z');
 const wait = (ms: number) => vi.advanceTimersByTimeAsync(ms);
@@ -107,6 +107,14 @@ describe('how I read my songs', () => {
     await wait(REST_MS + 10);
     expect(localStorage.getItem(OPENS_KEY)).toBe('structure');
     expect(db.writes).toBe(0);
+  });
+
+  it('"Guitar chords" goes with the person', async () => {
+    device();
+    await wait(10);
+    keepGuitarChords(true);
+    await wait(REST_MS + 10);
+    expect(db.rows.get('me')).toMatchObject({ guitar: 'on' });
   });
 
   it('somebody else on this device starts with theirs, not mine; a song’s own key stays on the device', async () => {

@@ -57,6 +57,26 @@ describe('the draft', () => {
   });
 });
 
+describe('what the band wrote on the song (songs.band_marks)', () => {
+  const signed = { ...song, band_marks: { signs: [{ a: 'ferry lights across the water|0|2', w: 'across', l: 1, t: 'Build' }] } } as Song;
+  it('opened and closed: nothing to write', () => expect(draftChanges(signed, draftOf(signed))).toEqual({}));
+  it('a line added above: the signs are saved with the words they are on', () => {
+    const lyrics = song.lyrics!.replace('# Verse\n', '# Verse\nSalt on the rail\n');
+    expect(draftChanges(signed, { ...draftOf(signed), lyrics })).toEqual({ lyrics, band_marks: { signs: [{ a: 'ferry lights across the water|0|2', w: 'across', l: 2, t: 'Build' }] } });
+  });
+  it('read by an app that never heard of them: the words are saved, and nothing is said of the signs', () => {
+    const lyrics = song.lyrics!.replace('water', 'bay');
+    expect(draftChanges(song, edit({ lyrics }))).toEqual({ lyrics });
+  });
+  it('a sign each, on the same song: both stay', () => {
+    const mine = { ...draftOf(signed), marks: { signs: [...draftOf(signed).marks!.signs!, { a: 'verse|0|-1', w: 'ferry lights across the water', l: 0, t: 'Soft' }] } };
+    const theirs = { ...signed, updated_at: 't2', band_marks: { ...(signed as { band_marks?: object }).band_marks, names: { bv: 'Theo' } } } as Song;
+    const { draft, conflicts } = mergeWithTheirs(signed, mine, theirs, 'Chords');
+    expect(conflicts).toEqual([]);
+    expect(draft.marks).toMatchObject({ names: { bv: 'Theo' }, signs: [{ t: 'Build' }, { t: 'Soft' }] });
+  });
+});
+
 describe('a bandmate saved first (case 251)', () => {
   const theirs = (patch: Partial<Song>) => ({ ...song, ...patch, updated_at: '2026-12-20T10:05:00.000000+00:00' }) as Song;
 

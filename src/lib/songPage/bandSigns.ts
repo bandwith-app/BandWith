@@ -148,6 +148,29 @@ export function ownOnWords(signs: Sign[], lyrics: string): SignsOnWords {
   });
   return out;
 }
+/**
+ * The same signs on a song read as boxes of chords (no chart: songFormat.sectionProgressions, a chord
+ * said twice in a row once): by section, beside its name and over the box being played on that word.
+ */
+export function signsOnBoxes(signs: Sign[], lyrics: string): Record<number, { head?: string; boxes: Record<number, string> }> {
+  const own = ownOnWords(signs, lyrics), out: Record<number, { head?: string; boxes: Record<number, string> }> = {};
+  const at = (i: number) => (out[i] ??= { boxes: {} });
+  for (const [i, t] of Object.entries(own.sections)) at(Number(i)).head = t;
+  if (!own.bars.length) return out;
+  const secs = layout(lyrics);
+  parseLyrics(normalizeLyrics(lyrics)).forEach((s, i) => {
+    let last = '', box = -1;
+    s.lines.forEach((line, j) => {
+      const boxes = (splitChords(stripVoiceMarkers(line)) ?? []).flatMap((p) => p.chord ?? []).map((c) => { if (c !== last) { last = c; box++; } return box; });
+      const starts = boxes.length ? secs[i]?.lines.find((x) => x.at === `${i}:${j}`)?.starts ?? [] : [];
+      for (const b of own.bars) if (b.line === `${i}:${j}`) {
+        const k = starts.filter((w) => w <= b.word).length - 1, to = boxes[Math.max(0, k)] ?? Math.max(0, box), was = at(i).boxes[to];
+        at(i).boxes[to] = was ? `${was} · ${b.t}` : b.t;
+      }
+    });
+  });
+  return out;
+}
 /** The bar a word falls in: section, bar (-1 for a section's name) and which time it is played there; or null. */
 export function barOf(chart: SongChart, lyrics: string, l: number, w: number): [number, number, number] | null {
   const secs = layout(lyrics), { take } = match(chart, secs), i = secs.findIndex((s) => s.head === l || s.lines.some((x) => x.l === l)), g = i < 0 ? null : take[i];

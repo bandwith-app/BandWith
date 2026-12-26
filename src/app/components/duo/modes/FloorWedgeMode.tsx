@@ -14,6 +14,7 @@ import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { TransposeControl, TransposeProvider, useKeyInSet } from '@/app/components/ui/Transpose';
 import { normalizeLyrics, resolveView } from '@/lib/songFormat';
 import { keyLabel, type SongChart } from '@/lib/ireal';
+import type { BandMarks } from '@/lib/songPage/bandMarks';
 import type { WithScore } from '@/lib/score/stage';
 import { useT } from '@/lib/i18n';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
@@ -65,6 +66,8 @@ export interface WedgeSong extends WithScore {
   /** Who sings what as the setlist song came with it (the live pack with no signal): songs.vocal_parts, and this gig's override. */
   vocalParts?: unknown;
   setlistVocalParts?: unknown;
+  /** songs.band_marks (333): the band's signs and styles. */
+  bandMarks?: BandMarks;
 }
 
 export interface FloorWedgeModeProps {
@@ -270,7 +273,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
   };
   const lyricsSize = useLyricsSize();
   const [songView, setSongView] = useSongViewPreference(song?.digital);
-  const content = useMemo(() => ({ lyrics: normalizeLyrics(song?.lyrics), chart: song?.chart ?? undefined, digital: song?.digital }), [song?.lyrics, song?.chart, song?.digital]);
+  const content = useMemo(() => ({ lyrics: normalizeLyrics(song?.lyrics), chart: song?.chart ?? undefined, digital: song?.digital, marks: song?.bandMarks }), [song?.lyrics, song?.chart, song?.digital, song?.bandMarks]);
   const shownView = resolveView(songView, content);
   const { semitones, songKey, mine: myShift, setMine: setMyShift, key: keyHere } = useKeyInSet(
     song?.songId,

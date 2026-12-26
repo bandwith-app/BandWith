@@ -360,11 +360,11 @@ export function change(m: Model, next: string, caret: number, { add = [], compos
   return { plain: r.plain, toks: [...toks.map((t) => ({ ...t, o: map(t.o) })), ...r.toks.map((t) => (row ? { ...t, row } : t))], caret: map(caret) };
 }
 
-/** Text with chords (and voices) put over a selection: what it brings goes where it lands. */
-export function paste(m: Model, from: number, to: number, text: string): Edited {
+/** Text with chords (and voices) put over a selection: what it brings goes where it lands. `over`: the signs and colors its words had. */
+export function paste(m: Model, from: number, to: number, text: string, over: Tok[] = []): Edited {
   const got = open(text);
   const next = m.plain.slice(0, from) + got.plain + m.plain.slice(to);
-  return change(m, next, from + got.plain.length, { add: got.toks.map((t) => ({ ...t, o: t.o + from })) });
+  return change(m, next, from + got.plain.length, { add: [...got.toks, ...over].map((t) => ({ ...t, o: t.o + from })) });
 }
 
 /** What a selection holds, chords and voices with it: cut or copied here, it is pasted back whole. */

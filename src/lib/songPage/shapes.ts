@@ -1,3 +1,11 @@
+import { chordLabel } from '@/lib/ireal';
+import { chartChords, songChords, type SongContent } from '@/lib/songFormat';
+
+/** Every chord of a song once, by the name it is read with: the ones over the words, or the chart's. */
+export function chordsUsed(song: Pick<SongContent, 'lyrics' | 'chart'>): string[] {
+  const words = songChords(song.lyrics);
+  return [...new Set((words.length ? words : chartChords(song.chart)).map((c) => chordLabel(c)))];
+}
 /**
  * Chord shapes for guitar. A shape is six characters, from the low E string to the high one: "x32010"; a letter past 9 ("a" is fret 10).
  * The common ones are written out, the others come from the shapes that slide along the neck. The band can draw its own.
