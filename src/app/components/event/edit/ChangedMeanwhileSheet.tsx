@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { AboveButton } from '@/app/components/bw/AboveButton';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { Check } from '@/app/components/icons';
@@ -48,17 +49,21 @@ export const ChangedMeanwhileSheet: React.FC = () => {
       footer={
         <div className="flex flex-col gap-2">
           <div className="grid grid-cols-[2fr_3fr] gap-3">
+            <AboveButton>
             <PillButton variant="outline" size="lg" onClick={() => q?.answer(null)}>
               {t('Go back')}
             </PillButton>
+            </AboveButton>
             <PillButton size="lg" disabled={!all} aria-describedby={all ? undefined : hintId} onClick={() => q?.answer(picked)}>
               {t('Save')}
             </PillButton>
           </div>
           {!all && (
-            <p id={hintId} className="text-sm text-muted-foreground text-center">
-              {t('Pick the one to keep to save.')}
-            </p>
+            <AboveButton>
+              <p id={hintId} className="text-sm text-muted-foreground text-center">
+                {t('Pick the one to keep to save.')}
+              </p>
+            </AboveButton>
           )}
         </div>
       }

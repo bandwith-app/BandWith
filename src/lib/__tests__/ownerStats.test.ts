@@ -258,6 +258,21 @@ describe('the counts', () => {
     expect(computeOwnerStats(input, NOW).live_week).toEqual({ total: 2, rehearsals: 1, gigs: 1, since: '2026-11-23' });
   });
 
+  it('Live this week: a gig that repeats counts on its nights, not on its first one', () => {
+    const input = empty();
+    input.bands = [{ id: 'b', name: 'Real Band', created_at: '2026-01-01T00:00:00Z' }];
+    const weekly = (id: string, event_date: string, rule: object = {}, more: object = {}) =>
+      ({ id, band_id: 'b', event_date, event_type: 'gig', status: 'confirmed', is_recurring: true, recurrence_rule: { frequency: 'weekly', interval: 1, ...rule }, ...more });
+    input.weekGigs = [
+      weekly('thursdays', '2026-10-01'),
+      weekly('called-off', '2026-10-01', { skip_dates: ['2026-11-26'] }),
+      weekly('ended', '2026-10-01', { until: '2026-11-19' }),
+      weekly('cancelled', '2026-10-01', {}, { status: 'cancelled' }),
+    ];
+    input.livePackEventIds = input.weekGigs.map((g) => g.id);
+    expect(computeOwnerStats(input, NOW).live_week).toEqual({ total: 1, rehearsals: 0, gigs: 1, since: '2026-11-23' });
+  });
+
   it('beta seats and waitlist pass through; unknown sources stay null and are named', () => {
     const input = empty();
     input.capacity = { cap: 300, taken: 138, state: 'open' };

@@ -213,3 +213,20 @@ describe('back from the mail app', () => {
     expect(loadPendingSignup()).toBeNull();
   });
 });
+
+// At 200% the button took the line: 41 of the code's 121 px were left in Italian.
+it('with the phone’s text enlarged Paste code has a line of its own, the code the whole one', async () => {
+  const line = () => field().closest<HTMLElement>('[data-bw-field-box]')!;
+  await page();
+  expect(line().style.gridTemplateColumns).toBe('minmax(0, 1fr) auto');
+  expect(paste().className).toMatch(/(^| )row-start-2( |$)/);
+  cleanup();
+  document.body.classList.add('bw-large-text');
+  try {
+    await page();
+    expect(line().style.gridTemplateColumns).toBe('repeat(1, minmax(0, 1fr))');
+    expect(paste().className).toMatch(/(^| )row-start-4( |$)/);
+  } finally {
+    document.body.classList.remove('bw-large-text');
+  }
+});

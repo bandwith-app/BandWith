@@ -53,6 +53,10 @@ export function actionWhy(op: RefusedLiveOp, t: T): string | null {
   if ((op.kind !== 'action' && op.kind !== 'delete') || op.reason !== 'changed') return null;
   if (op.kind === 'delete' && op.since?.by) return t('It’s now used in {list}, so it wasn’t deleted. Check it, then decide.', { list: named(op.since.by) });
   if (op.kind === 'delete' && op.since?.inside) return t('Someone changed what’s in it meanwhile, so it wasn’t deleted. Check it, then decide.');
+  if (op.kind === 'action' && op.since) {
+    const { todos, setlist } = op.since;
+    return [todos && t('New to-dos on it: {list}.', { list: named(todos) }), setlist && t('Someone changed its setlist.'), t('So it wasn’t deleted. Check it, then decide.')].filter(Boolean).join(' ');
+  }
   if (op.kind === 'delete' || op.what === 'delete') return t('Someone changed it meanwhile, so it wasn’t deleted. Check it, then decide.');
   if (op.what === 'cancel') return t('Someone changed it meanwhile, so it wasn’t canceled. Check it, then decide.');
   if (op.what === 'expense') {

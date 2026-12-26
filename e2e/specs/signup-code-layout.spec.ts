@@ -1,5 +1,6 @@
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
 import { systemBack } from '../support/flows';
+import { textZoom } from '../support/textZoom';
 import { DUO_KEYBOARD_DECK_H, DUO_KEYBOARD_H, showKeyboard } from '../support/keyboard';
 
 /**
@@ -242,4 +243,20 @@ test('@smoke the system Back on "Check your email" goes back to Create account, 
   // The form again: Continue leads to the code as before.
   await app.page.getByRole('button', { name: app.t('Continue'), exact: true }).click();
   await expect(heading(app, 'Check your email')).toBeVisible();
+});
+
+// 12-26: Paste code beside the field left 41 of the code's 121 px in Italian.
+test('@smoke with the phone’s text at its largest the six digits are all in sight, Paste code under them', async ({ app }) => {
+  await textZoom(app.page, 2);
+  await signUp(app);
+  await codeField(app).fill('12345');
+  const room = await codeField(app).evaluate((el) => {
+    const c = getComputedStyle(el);
+    const pen = document.createElement('canvas').getContext('2d')!;
+    pen.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
+    return el.clientWidth - pen.measureText('123456').width - 6 * parseFloat(c.letterSpacing);
+  });
+  expect(room).toBeGreaterThanOrEqual(0);
+  const [field, button] = [(await codeField(app).boundingBox())!, (await paste(app).boundingBox())!];
+  expect(button.y).toBeGreaterThanOrEqual(field.y + field.height);
 });

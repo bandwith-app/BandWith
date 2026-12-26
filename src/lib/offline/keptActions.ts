@@ -9,6 +9,8 @@ import type { KeptVersion } from '@/lib/mySongs/shareVersion';
 import { getIsNetworkOnline } from './networkState';
 import { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
 import { requestSync } from './syncNow';
+import type { GigInside } from './gigInside';
+import { waitingGigSetlist } from './gigSetlistKept';
 import { actionKey, gigStanding, PRIVATE, sendsSettled, trackSend, type KeptActionType, type KeptDelete, type KeptExpense, type KeptGigOff, type KeptNoticeType, type KeptPollVote, type KeptStage } from './keptActionReplay';
 import { enqueueMutation, getPendingMutations, isOfflineEventId, isSongSave, isTransientSyncError, realEventId, removeQueuedMutations, waitingFees, wasSent, type OfflineMutation } from './syncQueue';
 
@@ -207,6 +209,12 @@ export async function lineupForOff(eventId: string, ids: readonly string[] | und
   if (!ids) return undefined;
   const waiting = await waitingFees(eventId).catch(() => null);
   return [...new Set([...ids, ...(waiting?.members.keys() ?? [])])];
+}
+
+/** Its to-dos and songs as seen here, with a setlist of it that waits to be sent. */
+export async function insideForOff(eventId: string, setlistId: string | null | undefined, inside: GigInside = {}): Promise<GigInside> {
+  const waits = await waitingGigSetlist(eventId, setlistId).catch(() => null);
+  return waits ? { ...inside, songs: waits.songs.map((s) => [s.song_id, s.set_number, s.key]) } : inside;
 }
 
 /** "Try again", "Delete anyway", "Cancel anyway": sent again whatever changed. Queued first; only then out of "Not saved". */

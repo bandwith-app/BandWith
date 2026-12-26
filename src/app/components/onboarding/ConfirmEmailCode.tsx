@@ -1,4 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { useLargeText } from '@/lib/textScale';
+import { cn } from '@/app/components/ui/utils';
 import { AlertCircle, ArrowUpRight } from '@/app/components/icons';
 import { supabase, getAuthCallbackUrl } from '@/lib/supabase';
 import { authErrorMessage } from '@/lib/authErrors';
@@ -365,6 +367,9 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
   const busy = verifying || resend === 'sending';
   /** What shares the field's line: a column each, none left empty. */
   const beside = [canPaste, laptopKeyboard && mail, laptopKeyboard].filter(Boolean);
+  // With the phone's text enlarged there is no room beside the six digits: they have the line, the buttons the next one.
+  const large = useLargeText();
+  const besideRow = large ? 'row-start-4 mt-2' : 'row-start-2';
   // One lime: the way to the email until a digit is in, then Verify.
   const toMail = !!mail && !code;
   const openMailButton = mail && (
@@ -410,7 +415,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
             the field then rests on the Display above the fold) is left, and
             Verify below the field ended under the keys. There Verify joins
             the field's line (index.css hides the field's label visually). */}
-        <div data-bw-field-box className="bw-code-line grid gap-x-2 items-center" style={{ gridTemplateColumns: ['minmax(0, 1fr)', ...beside.map(() => 'auto')].join(' ') }}>
+        <div data-bw-field-box className="bw-code-line grid gap-x-2 items-center" style={{ gridTemplateColumns: large ? `repeat(${beside.length || 1}, minmax(0, 1fr))` : ['minmax(0, 1fr)', ...beside.map(() => 'auto')].join(' ') }}>
         <PillField
           ref={fieldRef}
           label={t('Confirmation code')}
@@ -432,7 +437,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
           error={code ? codeError : null}
           // The last digit sends the code and the screen changes: said before it happens.
           aria-describedby={hintId}
-          className="bw-code-field contents [&>label]:col-span-full [&>label]:row-start-1 [&>label]:mb-2 [&>div]:row-start-2 [&>div]:col-start-1 [&>p]:row-start-3 [&>p]:col-span-full [&>p]:mt-2 max-[340px]:[&>div>svg]:hidden"
+          className={cn('bw-code-field contents [&>label]:col-span-full [&>label]:row-start-1 [&>label]:mb-2 [&>div]:row-start-2 [&>p]:row-start-3 [&>p]:col-span-full [&>p]:mt-2 max-[340px]:[&>div>svg]:hidden', large ? '[&>div]:col-span-full' : '[&>div]:col-start-1')}
           // Small phones: six digits and the button beside them, whole (at 320 px the error keeps its words and red line).
           inputClassName="text-center text-[24px] max-[374px]:text-[20px] tracking-[0.3em] max-[340px]:tracking-[0.2em] tabular-nums placeholder:tracking-[0.3em] max-[340px]:placeholder:tracking-[0.2em]"
           autoFocus
@@ -445,12 +450,12 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
             // The keyboard stays as it is: the field keeps the focus.
             onMouseDown={(e) => e.preventDefault()}
             disabled={busy}
-            className="bw-code-paste row-start-2 shrink-0 h-[52px] [&>:first-child]:mr-px"
+            className={cn('bw-code-paste shrink-0 h-[52px] [&>:first-child]:mr-px', besideRow)}
           >
             {t('Paste code')}
           </PillButton>
         )}
-        {laptopKeyboard && openMailButton && <div className="row-start-2 flex">{openMailButton}</div>}
+        {laptopKeyboard && openMailButton && <div className={cn('flex', besideRow)}>{openMailButton}</div>}
         {laptopKeyboard && (
           <PillButton
             type="submit"
@@ -458,7 +463,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
             fullWidth={false}
             loading={verifying}
             disabled={code.length !== SIGNUP_CODE_LENGTH || resend === 'sending'}
-            className="row-start-2 shrink-0 h-[52px]"
+            className={cn('shrink-0 h-[52px]', besideRow)}
           >
             {t('Verify')}
           </PillButton>

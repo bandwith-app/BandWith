@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useId } from 'react';
+import { HintField } from '@/app/components/bw/HintField';
 import { MapPin, Loader2 } from '@/app/components/icons';
 import { cn } from './utils';
 import { searchVenues, getGooglePlaceDetails, rememberPickedPlace, venueFields, type VenuePlace } from '@/lib/services/location';
@@ -242,6 +243,7 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
         {announce}
       </span>
       <div className="relative flex items-center">
+        <HintField hint={placeholder ?? t('Venue name')} className="flex-1">
         <input
           ref={inputRef}
           id={inputId}
@@ -272,6 +274,7 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
             className
           )}
         />
+        </HintField>
 
         {/* Loading or Clear action indicator */}
         <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-1.5 pointer-events-none">

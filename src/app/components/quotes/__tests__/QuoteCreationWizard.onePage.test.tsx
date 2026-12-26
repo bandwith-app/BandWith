@@ -71,6 +71,25 @@ describe('2.0: a new quote on one page', () => {
     expect(screen.getByTestId('quote-deposit').textContent).toMatch(/50% · \$/);
   });
 
+  it('with the phone’s text enlarged only the button stays at the bottom: the total and what is missing scroll with the form', async () => {
+    const together = () => {
+      const page = screen.getByTestId('quote-one-page');
+      const missing = screen.getByTestId('quote-date-needed');
+      const button = screen.getByRole('button', { name: 'Preview & send' });
+      // The box that scrolls holds the form.
+      let box: HTMLElement = page;
+      while (!/overflow-y-auto/.test(box.className)) box = box.parentElement!;
+      return [screen.getByTestId('quote-estimate'), missing, button].map((x) => box.contains(x));
+    };
+    await open();
+    expect(together()).toEqual([false, false, false]);
+    cleanup();
+    document.body.classList.add('bw-large-text');
+    await open();
+    expect(together()).toEqual([true, true, false]);
+    document.body.classList.remove('bw-large-text');
+  });
+
   it('no day yet: it says so, Preview & send says it again and sends nothing', async () => {
     const onCreate = await open();
     const line = screen.getByTestId('quote-date-needed');

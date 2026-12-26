@@ -2,6 +2,7 @@ import { keptRead } from '@/lib/offline/keptCopy';
 import { useCopyAsShown } from '@/lib/offline/useCopyAsShown';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { AboveButton } from '@/app/components/bw/AboveButton';
 import { useBlockedIds } from '@/lib/blockedPeople';
 import { openBlock, openReport } from '@/lib/moderation';
 import { useBlockActions } from '@/app/components/moderation/ModerationHost';
@@ -1168,7 +1169,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
         footer={
           // Always there: pale until it knows who, and saying what is missing. One lime, however many people the search finds.
           <div data-keep-keyboard="" className="flex flex-col gap-2">
-            {inviteMissing && <p className="bw-body-sm text-muted-foreground text-center">{inviteMissing}</p>}
+            {inviteMissing && <AboveButton><p className="bw-body-sm text-muted-foreground text-center">{inviteMissing}</p></AboveButton>}
             <PillButton
               className={PILL_WRAPS}
               icon={<Send className="w-4 h-4 shrink-0" />}

@@ -3184,7 +3184,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                   <div className="max-w-[40rem] w-full flex flex-col gap-3">
                     {editorError && <FormError>{editorError}</FormError>}
                     {editorConflict ? (
-                      <div className="flex flex-col gap-3">
+                      <div className="flex flex-col gap-3" data-bar-panel>
                         <p role="alert" className="bw-body-md flex gap-3 items-start">
                           <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
                           <span className="min-w-0">

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AboveButton } from '@/app/components/bw/AboveButton';
 import { Check } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw/Form';
 import type { RsvpStatus } from '@/app/components/notifications/EventRSVPSheet';
@@ -89,16 +90,19 @@ export const RsvpChoiceCard: React.FC<{
   }
 
   const bar = variant === 'bar';
+  const Words = bar ? AboveButton : React.Fragment;
   return (
     <section
       className={bar ? 'flex flex-col gap-2.5' : 'bg-card rounded-[16px] p-5 flex flex-col gap-4'}
       aria-label={bar ? t('Your RSVP') : undefined}
     >
       {!bar && <span className="bw-label-sm">{t('Your RSVP')}</span>}
+      <Words>
       <h2 className={bar ? 'bw-label-md' : 'bw-h1'}>{title}</h2>
       {selected === 'maybe' && (
         <p className="bw-body-sm text-muted-foreground">{t('Your answer was Maybe. Can you say yes or no now?')}</p>
       )}
+      </Words>
       <div role="radiogroup" aria-label={t('Your RSVP')} className="grid grid-cols-2 gap-2">
         {options.map((o) => {
           const on = selected === o.value;
@@ -126,7 +130,7 @@ export const RsvpChoiceCard: React.FC<{
           {error}
         </p>
       )}
-      {caption && <p className="bw-body-sm text-muted-foreground">{caption}</p>}
+      {caption && <Words><p className="bw-body-sm text-muted-foreground">{caption}</p></Words>}
     </section>
   );
 };

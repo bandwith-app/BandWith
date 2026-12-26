@@ -1,4 +1,5 @@
 import React from 'react';
+import { HintField } from '@/app/components/bw/HintField';
 import { Check } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/app/components/ui/utils';
@@ -35,6 +36,7 @@ export const SuggestInput = React.forwardRef<HTMLInputElement, SuggestInputProps
     const offer = !value && !!suggestion?.trim();
     return (
       <span className={cn('relative flex items-center min-w-0 w-full', className)}>
+        <HintField hint={suggestion?.trim() || placeholder} className="flex-1">
         <input
           ref={inner}
           value={value}
@@ -44,6 +46,7 @@ export const SuggestInput = React.forwardRef<HTMLInputElement, SuggestInputProps
           className={cn(inputClassName, 'placeholder:text-muted-foreground/60', offer && 'pr-12')}
           {...rest}
         />
+        </HintField>
         {offer && (
           <button
             type="button"

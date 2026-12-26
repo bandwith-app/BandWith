@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AboveButton } from '@/app/components/bw/AboveButton';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
@@ -310,7 +311,7 @@ export const GigExpenseSheet: React.FC<{
       title={expense ? t('Edit expense') : t('Add expense')}
       footer={
         <div className="flex flex-col gap-2">
-          {!online && <p className="bw-body-sm text-muted-foreground text-center">{t('Needs internet: you’re offline.')}</p>}
+          {!online && <AboveButton><p className="bw-body-sm text-muted-foreground text-center">{t('Needs internet: you’re offline.')}</p></AboveButton>}
           <SaveStatus save={persist} />
           <PillButton variant="primary" onClick={save} idle={!!expense && !dirty && !persist.unsettled} disabled={total <= 0 || !online || deleting} loading={persist.saving}>
             {expense ? t('Save') : total > 0 ? t('Add {amount}', { amount: formatMoney(total) }) : t('Add expense')}

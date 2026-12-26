@@ -9,8 +9,8 @@ import { watchSize } from '@/lib/watchSize';
  * On every title and name of a list, whoever draws it; at the normal text size
  * it does not run at all. The size goes in `--bw-whole`, src/styles/large-text.css uses it.
  */
-/** `bw-whole-words`: a title that is not a heading. */
-const TITLES = 'h1, h2, h3, .bw-whole-words, .bw-row-title, .bw-display, .bw-display-lg, .bw-display-xl';
+/** `bw-whole-words`: a title that is not a heading. The big date's words take the size they have at the normal text (BigDate). */
+const TITLES = 'h1, h2, h3, .bw-whole-words, .bw-row-title, .bw-display:not([data-big-words]), .bw-display-lg, .bw-display-xl';
 /** Never smaller than this, as seen (px): a word that still doesn't fit wraps. */
 const SMALLEST = 15;
 const STEP = 0.92;
