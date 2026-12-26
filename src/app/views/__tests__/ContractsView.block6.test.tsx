@@ -210,6 +210,18 @@ describe('Contracts & docs · block 6', () => {
     expect(within(card).getByText('Glenwood Manor')).toBeTruthy();
   });
 
+  it('a price changed after the client’s yes: said on the new contract, with the way to ask them and none taken away', async () => {
+    const { quoteContractTerms } = await import('@/lib/contractForm');
+    const ask = vi.fn();
+    const fromQuote = { ...quoteContractTerms({ currency: 'USD', total: 2300, depositRequired: false, eventDate: '2026-11-21' }), apart: { quoteId: 'q-1', lines: [{ fact: 'price' as const, client: '$2,000', quote: '$2,300' }] } };
+    render(<ContractsView onBack={() => {}} bandId="b-1" onAskClient={ask} prefill={{ eventId: null, eventName: 'Hudson Valley Wedding', clientName: 'Emma Parker', clientEmail: 'emma@example.com', eventDate: '2026-11-21', fromQuote }} />);
+    expect(await screen.findByText('The client accepted $2,000. This contract says $2,300.')).toBeTruthy();
+    // The paper keeps the quote's price: nothing is put back by itself.
+    expect(screen.getByTestId('contract-paper').textContent).toContain('$2,300');
+    fireEvent.click(screen.getByRole('button', { name: 'Ask the client about the change' }));
+    await waitFor(() => expect(ask).toHaveBeenCalledWith('q-1'));
+  });
+
   it('#166 Mark as signed: a toast with Undo, then Attach the signed copy', async () => {
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
     fireEvent.click(await screen.findByText('Wedding agreement'));

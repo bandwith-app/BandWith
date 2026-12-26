@@ -3,6 +3,7 @@
  * the pure rules of the document form and of a document's state, kept out of
  * the screen so they are tested on their own.
  */
+import type { QuoteDifference } from '@/lib/services/quoteVersion';
 import { t, intlLocale, LANGUAGES } from '@/lib/i18n';
 import { clockRange } from '@/lib/clock';
 import { parseLocalDate } from '@/lib/dates';
@@ -97,6 +98,8 @@ export interface QuoteTerms {
   cancelClause?: string;
   /** Who the quote is for. */
   client?: Pick<GigLike, 'client_name' | 'client_company'>;
+  /** The quote's price or deposit is not the one the client accepted (2.0): said before the contract leaves, never put back by itself. */
+  apart?: { quoteId: string; lines: QuoteDifference[] };
   /** The contract's "Notes & terms": the quote's money and cancellation, then the standard clauses that don't touch them. */
   notes: string;
 }

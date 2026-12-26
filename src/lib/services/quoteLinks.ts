@@ -8,6 +8,7 @@
  * PDF and already in the client's language. Editing a sent quote publishes
  * a new version: the same link then shows the latest one.
  */
+import { isCancelledStatus } from '@/lib/eventStatus';
 import { conditionsKey, quoteConditionRows } from '@/lib/quoteConditions';
 import { isTbdVenue } from '@/lib/venueTbd';
 import { supabase } from '@/lib/supabase';
@@ -40,7 +41,7 @@ import { quoteTaxLabel } from '@/lib/quoteTax';
 import { lineupName } from '@/lib/clientText';
 import { chosenOption, hasProductionLine, quoteBandSize, quoteOccasion, quoteSets } from '@/lib/quoteFacts';
 import { unpricedProposalOption } from '@/lib/quoteOptionFloor';
-import { quoteEmailWaitMs } from '../../../supabase/functions/_shared/quote-email-claim';
+import { QUOTE_EMAIL_INTERVAL_MS, quoteEmailWaitMs } from '../../../supabase/functions/_shared/quote-email-claim';
 
 export type { ClientQuoteSnapshot, QuoteLinkStatus } from '@/quote/types';
 
@@ -804,7 +805,9 @@ export async function getQuoteEmailWait(quoteId: string, linkId?: string | null,
     const { data, error } = await (linkId ? q.eq('id', linkId) : q).maybeSingle();
     if (error || !data) return 0;
     const row = data as { last_emailed_at?: string | null; version_at?: string | null };
-    return quoteEmailWaitMs({ lastEmailedAt: row.last_emailed_at, versionAt: row.version_at }, now);
+    const wait = quoteEmailWaitMs({ lastEmailedAt: row.last_emailed_at, versionAt: row.version_at }, now);
+    // Longer than the rule itself: this phone's clock is behind the server's. The server decides then.
+    return wait > QUOTE_EMAIL_INTERVAL_MS ? 0 : wait;
   } catch {
     return 0;
   }
@@ -1146,6 +1149,7 @@ export interface QuoteGigSchedule {
   date: string | null;
   start: string | null;
   end: string | null;
+  status?: string | null;
   /** The accepted page's place (2.0): absent when the summary didn't say one. */
   place?: { venue: string | null; city: string | null };
 }
@@ -1169,15 +1173,15 @@ export async function getQuoteGigSchedule(
   try {
     const { data, error } = await supabase
       .from('events')
-      .select('id, event_date, date, start_time, time, end_time, created_at')
+      .select('id, event_date, date, start_time, time, end_time, created_at, status')
       .eq('band_id', bandId)
       .or(conv ? `quote_id.eq.${id},id.eq.${conv}` : `quote_id.eq.${id}`);
     if (error || !Array.isArray(data) || !data.length) return null;
-    type Row = { id: string; event_date?: string | null; date?: string | null; start_time?: string | null; time?: string | null; end_time?: string | null; created_at?: string | null };
+    type Row = { id: string; event_date?: string | null; date?: string | null; start_time?: string | null; time?: string | null; end_time?: string | null; created_at?: string | null; status?: string | null };
     const rows = [...(data as Row[])].sort((a, b) =>
       Number(b.id === conv) - Number(a.id === conv) || String(a.created_at ?? '').localeCompare(String(b.created_at ?? '')));
     const e = rows[0];
-    return { date: e.event_date || e.date || null, start: e.start_time || e.time || null, end: e.end_time || null };
+    return { date: e.event_date || e.date || null, start: e.start_time || e.time || null, end: e.end_time || null, status: e.status ?? null };
   } catch {
     return null;
   }
@@ -1199,6 +1203,20 @@ export function gigScheduleConflict(quote: Partial<Quote>, gig: QuoteGigSchedule
     (!!quote.eventTimeStart && !!gig.start && hm(gig.start) !== hm(quote.eventTimeStart)) ||
     (!!quote.eventTimeEnd && !!gig.end && hm(gig.end) !== hm(quote.eventTimeEnd))
   );
+}
+
+/**
+ * The quote's day and times put to its gig's, only the ones that are not the same: what an admin saves to make them
+ * match. Null when they match, or when the gig is canceled (there is nothing to follow).
+ */
+export function gigSchedulePatch(quote: Partial<Quote>, gig: QuoteGigSchedule | null): Partial<Quote> | null {
+  if (!gig || isCancelledStatus(gig.status) || !gigScheduleConflict(quote, gig)) return null;
+  const apart = (day: Partial<Quote>) => gigScheduleConflict(day, gig);
+  return {
+    ...(apart({ eventDate: quote.eventDate }) ? { eventDate: gig.date!.slice(0, 10) } : {}),
+    ...(apart({ eventTimeStart: quote.eventTimeStart }) ? { eventTimeStart: gig.start!.slice(0, 5) } : {}),
+    ...(apart({ eventTimeEnd: quote.eventTimeEnd }) ? { eventTimeEnd: gig.end!.slice(0, 5) } : {}),
+  };
 }
 
 /** The error of a publish refused because the quote and its gig disagree (round 3). */
