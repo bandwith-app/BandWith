@@ -13,7 +13,7 @@ const PILL = /rounded-full|\bh-5\b|\bbg-/;
 describe('the calm sections of the gig and rehearsal pages', () => {
   it('a status is a dot and its word, never a pill', () => {
     render(<><PaidBadge paid /><PaidBadge paid={false} sent /><PaidBadge paid={false} /></>);
-    for (const [word, tone] of [['PAID', 'yes'], ['SENT', 'wait'], ['OWED', 'wait']]) {
+    for (const [word, tone] of [['RECEIVED', 'yes'], ['SENT', 'wait'], ['OWED', 'wait']]) {
       const said = screen.getByText(word).parentElement!;
       expect(said.className, word).not.toMatch(PILL);
       expect(said.querySelector('[data-status]')!.getAttribute('data-status'), word).toBe(tone);

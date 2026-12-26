@@ -524,7 +524,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
         {flow && (
           <div className="flex flex-col gap-2 min-w-0 -mt-2 bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="flow-notes">
             <p>{t('By the day the money moved: client payments and other income in, musicians and expenses out.')}</p>
-            {flow.sent > 0 && <p>{t('Money out includes {amount} sent to musicians and not confirmed yet.', { amount: exactMoney(flow.sent) })}</p>}
+            {flow.sent > 0 && <p>{t('Money out includes {amount} sent to musicians and not received yet.', { amount: exactMoney(flow.sent) })}</p>}
             {flow.approx && <p>{t('Payments with no day recorded are on the gig’s date.')}</p>}
           </div>
         )}

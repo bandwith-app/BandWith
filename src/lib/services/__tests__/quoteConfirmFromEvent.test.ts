@@ -19,9 +19,17 @@ vi.mock('@/lib/supabase', () => ({
 import appSource from '@/app/AuthenticatedApp.tsx?raw';
 import { confirmQuoteEventAsGig, isOpenOfferError, unconfirmQuoteEvent } from '../quotes';
 
+// 2.0: one read before it (a quote the client accepted for this date gives the gig its place,
+// quoteChangedNotTold.test). None here; a write of any kind fails the test.
+const reads = () => {
+  const q: Record<string, unknown> = { limit: async () => ({ data: [], error: null }) };
+  for (const m of ['select', 'eq']) q[m] = () => q;
+  for (const m of ['update', 'insert', 'upsert', 'delete']) q[m] = () => { throw new Error('nothing is written from the app'); };
+  return q;
+};
 beforeEach(() => {
   rpc.mockReset();
-  from.mockReset();
+  from.mockReset().mockImplementation(reads);
 });
 
 describe('Confirm as Gig from Event Detail (Codex delta 12-17 H8)', () => {
@@ -30,7 +38,6 @@ describe('Confirm as Gig from Event Detail (Codex delta 12-17 H8)', () => {
     const r = await confirmQuoteEventAsGig({ eventId: 'e1' });
     expect(rpc).toHaveBeenCalledTimes(1);
     expect(rpc).toHaveBeenCalledWith('bw_event_confirm_as_gig', { p_event_id: 'e1' });
-    expect(from).not.toHaveBeenCalled();
     expect(r.eventType).toBe('wedding');
   });
 
@@ -45,7 +52,6 @@ describe('Confirm as Gig from Event Detail (Codex delta 12-17 H8)', () => {
   it('a date the server did not confirm (cancelled meanwhile) is an error, not a gig', async () => {
     rpc.mockResolvedValue({ data: { event_id: 'e1', confirmed: false, event_type: 'gig' }, error: null });
     await expect(confirmQuoteEventAsGig({ eventId: 'e1' })).rejects.toThrow();
-    expect(from).not.toHaveBeenCalled();
   });
 
   it('an answer about another date is an error', async () => {
@@ -56,7 +62,6 @@ describe('Confirm as Gig from Event Detail (Codex delta 12-17 H8)', () => {
   it('a failed call throws before anything else', async () => {
     rpc.mockResolvedValue({ data: null, error: new Error('offline') });
     await expect(confirmQuoteEventAsGig({ eventId: 'e1' })).rejects.toThrow('offline');
-    expect(from).not.toHaveBeenCalled();
   });
 
   // r3 #3: the client can still choose a price: the server refuses (BWQ10), the app says why.
@@ -78,7 +83,6 @@ describe('Undo after Confirm as Gig (run-4 #4)', () => {
     expect(rpc).toHaveBeenCalledWith('bw_event_unconfirm_gig', { p_event_id: 'e1' });
     rpc.mockResolvedValueOnce({ data: { event_id: 'e1', undone: false }, error: null });
     expect(await unconfirmQuoteEvent({ eventId: 'e1' })).toBe(false);
-    expect(from).not.toHaveBeenCalled();
   });
 
   it('the app\'s Undo goes through it, with no writes of its own', () => {

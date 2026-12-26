@@ -14,10 +14,10 @@ import { occurrenceOn } from './recurrenceSkips';
 import { seriesEndingSoon } from './seriesEnds';
 import type { OwingClient } from './moneyOverview';
 
-export type TurnKind = 'untold' | 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'question' | 'received' | 'notArrived' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'owing' | 'suggestions' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
+export type TurnKind = 'untold' | 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'question' | 'quoteChanged' | 'received' | 'notArrived' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'owing' | 'suggestions' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
 
 /** Order of the kinds: answers others wait on first, then money, then the rest. */
-export const TURN_ORDER: TurnKind[] = ['untold', 'accepted', 'confirmed', 'rsvp', 'hold', 'question', 'received', 'notArrived', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'owing', 'suggestions', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
+export const TURN_ORDER: TurnKind[] = ['untold', 'accepted', 'confirmed', 'rsvp', 'hold', 'question', 'quoteChanged', 'received', 'notArrived', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'owing', 'suggestions', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
 
 export interface TurnEvent {
   id: string;
@@ -62,6 +62,8 @@ export type TurnItem =
   | { kind: 'quote'; id: string; quoteId: string; title: string; client: string; days: number; sortKey: string }
   // Admins: a client asked something on a quote and nobody answered yet.
   | { kind: 'question'; id: string; quoteId: string; title: string; client: string; sortKey: string }
+  // Admins: a quote changed after its client got it, and nobody told them.
+  | { kind: 'quoteChanged'; id: string; quoteId: string; title: string; client: string; sortKey: string }
   // Admins: corrections, notes and new songs members suggested, still to review.
   | { kind: 'suggestions'; id: string; count: number; sortKey: string }
   // The to-dos given to me on one event: `first` is the one its page lights.
@@ -139,8 +141,10 @@ export interface YourTurnInput {
   /** Whether this person may vote in the poll (src/lib/pollPermissions canVoteInPoll). */
   canVote?: (poll: NonNullable<YourTurnInput['polls']>[number]) => boolean;
   quotes?: Array<{ id: string; status: string; client_name?: string | null; event_name?: string | null; event_date?: string | null; sent_at?: string | null; viewed_at?: string | null }>;
-  /** The quotes whose client is waiting for an answer (useClientQuestions). */
+  /** The quotes whose client is waiting for an answer (useClientAsks). */
   questions?: ReadonlySet<string>;
+  /** The quotes whose client has another version than the one saved, or was not told of it. */
+  toTell?: ReadonlySet<string>;
   /** The clients who owe the band, the longest waiting first (moneyOverview). Read for admins only. */
   owing?: OwingClient[];
   /** Members' song suggestions still to review (admins). */
@@ -460,6 +464,14 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       // The Quotes list's own rule (quoteTurn): a question comes first, until the date goes by.
       if (input.questions?.has(q.id) && ['sent', 'viewed', 'negotiating'].includes(status) && !(q.event_date && day(q.event_date) < today)) {
         items.push({ kind: 'question', id: `question-${q.id}`, quoteId: q.id, title: q.event_name || '', client: q.client_name || '', sortKey: day(q.event_date) || '9999' });
+        continue;
+      }
+      // Then a change the client doesn't have: not on an expired quote, which needs a new date first.
+      if (
+        input.toTell?.has(q.id) && ['sent', 'viewed', 'negotiating'].includes(status) && !(q.event_date && day(q.event_date) < today) &&
+        !isQuoteExpired(status.toUpperCase(), (q as { valid_until?: string | null }).valid_until, today)
+      ) {
+        items.push({ kind: 'quoteChanged', id: `changed-${q.id}`, quoteId: q.id, title: q.event_name || '', client: q.client_name || '', sortKey: day(q.event_date) || '9999' });
         continue;
       }
       if (status !== 'sent' && status !== 'viewed') continue;

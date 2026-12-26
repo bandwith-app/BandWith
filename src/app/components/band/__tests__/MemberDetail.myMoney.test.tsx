@@ -53,7 +53,7 @@ describe('member page: My money', () => {
 
   it("nor for an admin looking at someone else (their statement is made from the gig's fee sheet)", async () => {
     render(<MemberDetail {...base} member={member('u2', 'Jonah R.')} viewerId="me" viewerIsAdmin />);
-    await screen.findByText(/Paid · \d{4}/);
+    await screen.findByText(/Received · \d{4}/);
     expect(screen.queryByRole('button', { name: 'My money' })).toBeNull();
   });
 });
@@ -64,26 +64,26 @@ describe('member page: the "Paid" tile counts only confirmed payouts', () => {
   beforeEach(() => {
     stats.sent = 0;
   });
-  const tile = async () => (await screen.findByText(/Paid · \d{4}/)).closest('section') as HTMLElement;
+  const tile = async () => (await screen.findByText(/Received · \d{4}/)).closest('section') as HTMLElement;
 
   it('money sent and not confirmed is shown apart, and is not owed twice', async () => {
     stats.sent = 150;
     render(<MemberDetail {...base} member={member('me', 'Marta C.')} viewerId="me" viewerIsAdmin={false} />);
     const t = await tile();
-    expect(within(t).getByText(/^[€$]150(\.00)? not confirmed$/)).toBeTruthy();
+    expect(within(t).getByText(/^[€$]150(\.00)? not received yet$/)).toBeTruthy();
     // 500 earned - 250 paid - 150 sent.
     expect(within(t).getByText(/^[€$]250(\.00)?$/)).toBeTruthy();
     expect(within(t).getByText(/^[€$]100(\.00)? owed$/)).toBeTruthy();
-    expect(t.getAttribute('aria-label')).toMatch(/^Paid \d{4}: [€$]250(\.00)?, [€$]150(\.00)? not confirmed, [€$]100(\.00)? owed$/);
+    expect(t.getAttribute('aria-label')).toMatch(/^Received \d{4}: [€$]250(\.00)?, [€$]150(\.00)? not received yet, [€$]100(\.00)? owed$/);
   });
 
   it('nothing waiting: the tile reads as before', async () => {
     render(<MemberDetail {...base} member={member('me', 'Marta C.')} viewerId="me" viewerIsAdmin={false} />);
     const t = await tile();
-    expect(within(t).queryByText(/not confirmed/)).toBeNull();
+    expect(within(t).queryByText(/not received yet/)).toBeNull();
     expect(within(t).getByText(/^[€$]250(\.00)?$/)).toBeTruthy();
     expect(within(t).getByText(/^[€$]250(\.00)? owed$/)).toBeTruthy();
-    expect(t.getAttribute('aria-label')).toMatch(/^Paid \d{4}: [€$]250(\.00)?, [€$]250(\.00)? owed$/);
+    expect(t.getAttribute('aria-label')).toMatch(/^Received \d{4}: [€$]250(\.00)?, [€$]250(\.00)? owed$/);
   });
 });
 

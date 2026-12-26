@@ -1856,7 +1856,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         const showFee = isSelected && isAdmin && !feeTbd;
 
         return (
-          <div key={member.id} className="flex items-center gap-3 py-2 min-h-[57px]">
+          <div key={member.id} data-large-stack className="flex items-center gap-3 py-2 min-h-[57px]">
             <div
               role="checkbox"
               aria-checked={isSelected}

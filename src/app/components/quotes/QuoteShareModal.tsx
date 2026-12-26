@@ -58,6 +58,7 @@ import {
   getQuoteLinkState,
   isLinkChangedError,
   isVersionChangedError,
+  lastQuoteEmailAt,
   sameQuoteContact,
   sameQuoteTerms,
   type QuoteContact,
@@ -77,6 +78,7 @@ import {
   type QuoteLinkStatus,
   type QuoteMessageKind,
 } from '@/lib/services/quoteLinks';
+import { forgetSend, noteSendAsked, rememberSend } from '@/lib/unfinishedSends';
 import { useAlive } from '@/lib/useAlive';
 import { onTrialStarted, planLimitHit } from '@/lib/planLimit';
 import { notePlanUse } from '@/lib/planNudge';
@@ -114,7 +116,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   quote: quoteIn,
   bandId,
   bandName = 'Band',
-  onClose,
+  onClose: onCloseSheet,
   onOpenBandSettings,
   onSent,
   kind = 'sent',
@@ -122,6 +124,11 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   autoSendEmail = false,
 }) => {
   const t = useT();
+  /** Closed by hand before the email was on its way: it is not to go by itself at the next opening. */
+  const onClose = () => {
+    if (!attemptRef.current) forgetSend(quoteIn.id);
+    onCloseSheet();
+  };
   // Codex r7 #10: an accepted quote is shared on its agreed terms, without the
   // package's choices (as Final balance does): nothing is left to choose, and an
   // older proposal's options (which an accepted quote can't be edited to fix)
@@ -734,6 +741,9 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     emailNote(kind === 'updated' ? t('Sending the update to {email}…', { email: to }) : t('Sending the quote to {email}…', { email: to }), 'busy');
     const attempt = { closed: false, rec: recordedRef.current };
     attemptRef.current = attempt;
+    // 2.0: kept on the device until it is over: an app closed on the way finishes it at the next opening.
+    if (kind !== 'reminder') rememberSend(current(), bandId, kind);
+    let waits = false;
     try {
       const id = String(quote.id);
       const statusBefore: QuoteLinkStatus = link?.status ?? 'draft';
@@ -748,9 +758,11 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         // record it only then (a send recorded now would not be emailed).
         const wait = await getQuoteEmailWait(id, p.linkId);
         if (wait > 0) {
+          waits = true;
           waitThenEmail(wait);
           return;
         }
+        noteSendAsked(id, { version: p.version, emailedBefore: await lastQuoteEmailAt(id).catch(() => null) });
         // F11: recorded (the plan's limit checked) before the email goes;
         // 12-20 #139: told to the screen beneath once the email went.
         if (!(await publishAndRecord('email', p, false))) {
@@ -781,6 +793,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       if (!res.ok && res.code === 'too_soon') {
         // Recorded already: the retry sends the email only (and is taken
         // back like this one if it does not go out).
+        waits = true;
         waitThenEmail((res.retryAfter || 60) * 1000);
         return;
       }
@@ -828,6 +841,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       if (autoSendEmail) setSentTo(to);
     } finally {
       attemptRef.current = null;
+      // Over, or said on the sheet: only an email that waits its turn is still to come.
+      if (!waits || attempt.closed) forgetSend(String(quote.id));
       // Review 4, L1: the sheet closed during this try: what it left recorded
       // and untold is handled as on close, and nothing waits for the next opening.
       if (attempt.closed) {

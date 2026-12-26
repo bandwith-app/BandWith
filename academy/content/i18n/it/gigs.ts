@@ -161,7 +161,7 @@ const gigs: AreaText = {
       keywords: ["disponibilità", "date libere", "mappa di calore", "conflitto", "occupato", "doppia prenotazione", "chi è libero"],
       related: ["create-a-gig", "answer-a-gig-invitation", "personal-gigs"],
       body: [
-        { type: "p", text: "Quando un admin sceglie una data nella procedura del gig, il selettore conta quanti membri attivi della band non hanno altri impegni quel giorno, in nessuno dei loro calendari. Mostra solo numeri: mai chi è occupato né perché." },
+        { type: "p", text: "Quando un admin sceglie la data di un gig, il selettore conta quanti membri attivi della band non hanno altri impegni quel giorno, in nessuno dei loro calendari. Mostra solo numeri: mai chi è occupato né perché." },
         {
           type: "list",
           title: "Nel selettore della data (**Data dell’evento**)",
@@ -329,7 +329,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Previsioni e logistica",
           items: [
-            "Per un gig nei prossimi sette giorni con una città, la procedura mostra **Previsioni: {temp}° {sky}** con l’orario del tramonto. Anche l’intestazione del gig mostra il meteo, finché il giorno non è passato.",
+            "Per un gig nei prossimi sette giorni con una città, il nuovo gig mostra **Previsioni: {temp}° {sky}** con l’orario del tramonto. Anche l’intestazione del gig mostra il meteo, finché il giorno non è passato.",
             "**Ambiente**: **Interno** o **Esterno**. Modificando un gig resta l’ambiente salvato (anche **MISTO** dai preventivi), a meno che tu non lo cambi.",
             "**Ospiti stimati**: scrivi un numero o tocca 50, 100, 150, 200 o 300. Ogni musicista lo vede sul gig, sotto **NOTE**.",
             "**Durata dell’esibizione**, in minuti: parte dal tempo tra inizio e fine (dalle 20:00 alle 23:30 sono 210, 3 h 30) e segue gli orari finché non la cambi. Se è più lunga, una riga sotto lo dice.",
@@ -715,7 +715,7 @@ const gigs: AreaText = {
           title: "Prepararlo (admin)",
           items: [
             "Apri il gig e tocca **APRI** accanto a **RIDER & PALCO**.",
-            "Sotto **Rider tecnico**, tocca **CREA RIDER** se il gig non ne ha uno.",
+            "Sotto **Rider tecnico**, tocca **CREA RIDER** se il gig non ne ha uno. I pulsanti per mandarlo compaiono dopo.",
             "Sotto **Pianta palco**, tocca **MODIFICA**. Sotto la pianta, la prima riga di etichette (**Aggiungi un musicista**) aggiunge uno strumento: voce, chitarra, basso, tastiere, batteria, percussioni, sax o tromba. La seconda riga (**Aggiungi attrezzatura**) aggiunge **Altro musicista**, una spia, una cassa o una DI box, e una pedana, una presa di corrente, un’asta microfono o un bodypack in-ear ([[stage-plot-risers-and-power]]). Tieni premuto un punto vuoto per avere le stesse scelte proprio lì.",
             "Tieni premuto un elemento finché non si solleva, poi trascinalo e lascialo; uno scorrimento rapido fa ancora scorrere la pagina. Tocca un elemento per cambiarne la sigla e la didascalia, o per toglierlo. Un **Altro musicista** parte senza sigla: il campo mostra ?? in grigio finché non ne scrivi una. Con la tastiera: Tab per arrivare a un elemento, Invio per modificarlo, frecce per spostarlo. Imposta **Nome disposizione** e la larghezza e la profondità del palco, nelle [[stage-units|unità del palco]] della tua band, poi **SALVA PIANTA**. **+ NUOVA DISPOSIZIONE** ed **ELIMINA DISPOSIZIONE** gestiscono più disposizioni. Una nuova disposizione parte come copia con un nome suo (Trio, poi Trio 2), che puoi cambiare. Con modifiche non ancora salvate, **+ NUOVA DISPOSIZIONE** e le schede delle altre disposizioni chiedono prima (**Salvare le modifiche?**); mentre modifichi, una scheda apre quella disposizione. Dopo **ELIMINA DISPOSIZIONE**, tocca **Annulla** per rimetterla.",
             "Salvando la pianta, l’input list si compila da sola: ogni strumento aggiunge i suoi canali abituali nell’ordine del mixer (batteria: Kick, Snare, OH L e OH R; basso: un canale DI; una DI box: la sua linea). Togliendo un elemento si tolgono i suoi canali.",
@@ -1070,7 +1070,7 @@ const gigs: AreaText = {
           ],
         },
         { type: "note", tone: "tip", text: "Un rider già inviato non cambia mai da solo: il locale risponde sempre alla versione che ha visto." },
-        { type: "shot", id: "band-rider", caption: "Il rider della band nelle Impostazioni band: la pianta palco di sempre, con Aggiorna i gig in arrivo in alto." },
+        { type: "shot", id: "band-rider", caption: "Il rider della band in Prezzi e preventivi: la pianta palco di sempre, con Aggiorna i gig in arrivo in alto." },
       ],
     },
     {
@@ -1201,11 +1201,11 @@ const gigs: AreaText = {
           title: "Pagare i musicisti (admin)",
           items: [
             "Apri il gig e tocca **COMPENSI E PAGAMENTI** sulla scheda del compenso. (Su un tablet, apri la scheda **SOLDI**.)",
-            "Il foglio, segnato **Solo admin**, mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo ancora dovuto e **MUSICISTI · {sent} INVIATI · {paid} CONFERMATI SU {total}**: “inviati” aspettano il **Ricevuto** del musicista, “confermati” l’hanno già.",
+            "Il foglio, segnato **Solo admin**, mostra il **Compenso band**, **PAGAMENTI DA FARE · {count}** con l’importo ancora dovuto e **MUSICISTI · {sent} INVIATI · {paid} RICEVUTI SU {total}**: “inviati” aspettano il **Ricevuto** del musicista, “ricevuti” l’hanno già.",
             "Subito sotto il compenso, **Il cliente** dice **Pagato** o **Non ancora pagato**. Quando arrivano i soldi, apri **SALDO FINALE** se il gig nasce da un preventivo accettato ([[final-balance]]), oppure tocca **Segna come pagato** se non ha un preventivo (**Annulla** annulla).",
             "I musicisti si pagano dopo il cliente. Prima del gig il pannello dice **QUOTE BLOCCATE** finché il cliente non ha pagato tutto. Dopo dice “Il cliente non ha ancora pagato. Segna il pagamento, poi paga la band.”",
             "Tocca **Segna come inviato** accanto a un musicista ancora da pagare: il pulsante compare quando il cliente ha pagato. Il pannello chiede come e quando ([[how-a-musician-was-paid]]).",
-            "La riga poi dice, per esempio, Inviato · Zelle · 6 dic, con **Non ancora confermato** sotto. Diventa Pagato quando il musicista tocca **Ricevuto**.",
+            "La riga poi dice, per esempio, Inviato · Zelle · 6 dic, con **Non ancora ricevuto** sotto. Diventa Ricevuto quando il musicista tocca **Ricevuto**.",
             "Oppure tocca **Segna tutti come inviati**, sotto la lista, per tutti i musicisti che hanno confermato, hanno un compenso e non sono ancora pagati. Non registra il metodo: modifica un pagamento per aggiungere come l’hai pagato.",
             "Tocca la matita (**Modifica compenso**) per cambiare i compensi, **Compenso da definire** o il compenso extra della band. Un gig ancora senza compenso dice **Nessun compenso impostato**, con il pulsante **Imposta il compenso**: fino ad allora il fondo band non viene calcolato.",
             "Tocca **Aggiungi spesa** per un costo del gig, come il chilometraggio o un noleggio: esce dalla cassa della band ([[gig-expenses-and-mileage]]).",
@@ -1235,7 +1235,7 @@ const gigs: AreaText = {
           items: [
             "Dopo un gig della band che si è svolto, ogni musicista confermato con un compenso sopra zero e non segnato come pagato è da pagare. Ai musicisti in attesa o che hanno rifiutato non spetta nulla.",
             "Gli show che finiscono dopo mezzanotte contano quando sono davvero finiti.",
-            "Gli admin vedono **Pagamenti da fare** sotto Tocca a te nella Home con **Segna come inviato**: un tocco sulla riga apre il gig su questo pannello. Finché il cliente non ha pagato, la riga è invece **Ancora da incassare**, con **Chiedi il saldo** o **Ricorda**. Un pagamento che un musicista non ha ancora confermato compare come **1 compenso non confermato**.",
+            "Gli admin vedono **Pagamenti da fare** sotto Tocca a te nella Home con **Segna come inviato**: un tocco sulla riga apre il gig su questo pannello. Finché il cliente non ha pagato, la riga è invece **Ancora da incassare**, con **Chiedi il saldo** o **Ricorda**. Un pagamento che un musicista non ha ancora confermato compare come **1 compenso non ancora ricevuto**.",
             "I membri vedono **Ti spettano {amount}** con **Apri**. Quando un admin ha pagato, la riga dice **Ti hanno inviato {amount}** con **Conferma**.",
           ],
         },
@@ -1298,8 +1298,8 @@ const gigs: AreaText = {
           items: [
             "Apri il gig e tocca **COMPENSI E PAGAMENTI** sulla scheda del compenso. (Su un tablet, apri la scheda **SOLDI**.)",
             "Tocca **Segna come inviato** accanto a un musicista. Si apre un pannello con lo stesso nome. Quando il musicista ha detto come vuole essere pagato, lo mostra in alto, con **Apri e paga** o **Copia e paga** per pagarlo nella tua app.",
-            "Sotto **Come è stato pagato**, scegli **Zelle**, **Venmo**, **PayPal**, **Contanti**, **Assegno** o **Bonifico**. **Altri metodi** mostra gli altri.",
-            "Controlla **Pagato il**: parte da oggi. Scegli un giorno precedente se hai pagato prima. Un giorno futuro non è accettato.",
+            "Sotto **Come è stato inviato**, scegli **Zelle**, **Venmo**, **PayPal**, **Contanti**, **Assegno** o **Bonifico**. **Altri metodi** mostra gli altri.",
+            "Controlla **Inviato il**: parte da oggi. Scegli un giorno precedente se hai pagato prima. Un giorno futuro non è accettato.",
             "Aggiungi una **Nota (facoltativa)** fino a 120 caratteri, per esempio il numero dell’assegno.",
             "Tocca **Segna come inviato**. Diventa pagato quando il musicista tocca **Ricevuto**.",
           ],
@@ -1308,11 +1308,11 @@ const gigs: AreaText = {
           type: "list",
           title: "Dopo",
           items: [
-            "La riga del musicista dice, per esempio, Inviato · Zelle · 6 dic, con la nota e **Non ancora confermato** sotto.",
-            "Il musicista tocca **Ricevuto** quando i soldi sono arrivati. La riga allora dice Pagato · Zelle · 6 dic.",
+            "La riga del musicista dice, per esempio, Inviato · Zelle · 6 dic, con la nota e **Non ancora ricevuto** sotto.",
+            "Il musicista tocca **Ricevuto** quando i soldi sono arrivati. La riga allora dice Ricevuto · Zelle · 6 dic.",
             "Tocca quella riga (**Modifica il pagamento di {name}**) per aprire **Dettagli del pagamento** e correggere il metodo, la data o la nota. Poi tocca **Salva**.",
             "**Segna tutti come inviati** apre lo stesso pannello una sola volta, per tutti i musicisti da pagare, senza i metodi: dopo, modifica un pagamento per aggiungere come l’hai pagato.",
-            "Dopo 30 giorni senza risposta, la riga dice **Non confermato da 30 giorni** e puoi toccare **Chiudi**. Da quel momento conta come pagato, con **Chiuso da un admin, non confermato**. Se il musicista ha detto che i soldi non sono arrivati, la riga lo dice, con la data e la sua nota, e **Chiudi** non c’è: chiarisci con lui, poi registra di nuovo il pagamento.",
+            "Dopo 30 giorni senza risposta, la riga dice **Nessun «Ricevuto» da 30 giorni** e puoi toccare **Chiudi**. Da quel momento è chiuso, con **Chiuso da un admin, senza «Ricevuto»**. Se il musicista ha detto che i soldi non sono arrivati, la riga lo dice, con la data e la sua nota, e **Chiudi** non c’è: chiarisci con lui, poi registra di nuovo il pagamento.",
             "Per annullare un pagamento, apri **Dettagli del pagamento** e tocca **Annulla questo pagamento**, poi conferma. Metodo, data, nota e il **Ricevuto** del musicista vengono cancellati.",
           ],
         },
@@ -1323,7 +1323,7 @@ const gigs: AreaText = {
             "Nel pannello dei compensi, tocca **Estratti dei musicisti**. Si apre il pannello **Estratto compensi**.",
             "Scegli il musicista.",
             "Sotto **Periodo**, scegli **Quest’anno**, **L’anno scorso** o **Personalizzato**. Con **Personalizzato**, imposta **Dal** e **Al**.",
-            "Il pannello mostra i totali **PAGATO** e **DA RICEVERE**, **NON CONFERMATO** quando un pagamento aspetta ancora il suo **Ricevuto**, e i gig del periodo.",
+            "Il pannello mostra i totali **RICEVUTO** e **DA RICEVERE**, **NON ANCORA RICEVUTO** quando un pagamento aspetta ancora il suo **Ricevuto**, e i gig del periodo.",
             "Tocca **Scarica PDF** (**Condividi PDF** nelle app per telefono e tablet).",
           ],
         },
@@ -1332,7 +1332,7 @@ const gigs: AreaText = {
           title: "Cosa elenca l’estratto",
           items: [
             "Ogni gig con la data e il compenso del musicista.",
-            "Pagato, inviato e non ancora confermato, da pagare o in arrivo, con il metodo e il giorno del pagamento.",
+            "Ricevuto, inviato e non ancora ricevuto, da pagare o in arrivo, con il metodo e il giorno del pagamento.",
             "I totali del periodo.",
             "Elenca i pagamenti che la band ha registrato in BandWith. Non è un documento fiscale.",
           ],
@@ -1625,12 +1625,12 @@ const gigs: AreaText = {
             "Tocca un evento per aprirlo.",
           ],
         },
-        { type: "p", text: "Gli eventi sono raggruppati per mese, dal più recente. Ogni riga mostra data, titolo, luogo e uno stato: per i gig **Pagato dal cliente** o **Non pagato dal cliente** (admin) e **Pagato a te** o **Non ancora pagato** (membri); **Prova**, **Preventivo** o **Bozza** per il resto. I filtri sopra l’elenco usano le stesse parole." },
+        { type: "p", text: "Gli eventi sono raggruppati per mese, dal più recente. Ogni riga mostra data, titolo, luogo e uno stato: per i gig **Pagato dal cliente** o **Non pagato dal cliente** (admin) e **Ricevuto** o **Da ricevere** (membri); **Prova**, **Preventivo** o **Bozza** per il resto. I filtri sopra l’elenco usano le stesse parole; per i membri, **Non ancora ricevuto** raccoglie quanto è dovuto e quanto è stato inviato." },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "**Incassato nel {year}** è quanto i clienti hanno pagato durante l’anno, nel giorno in cui è stato registrato: contano anche gli acconti dei gig ancora da suonare e l’acconto che hai tenuto da un gig annullato. Per una singola band è la parte di **Entrate {year}** nelle Statistiche che viene dai gig: gli altri incassi scritti a mano sono solo lì. **Ancora da incassare** è il resto, compresi i gig non pagati degli anni precedenti. **Pagato dal cliente** e **Non pagato dal cliente** dicono se il cliente ha pagato la band." },
-            { role: "member", text: "**Incassato nel {year}** somma i tuoi compensi sui gig della band quando il pagamento è arrivato e lo hai confermato con **Ricevuto** in I miei compensi; un pagamento inviato e non ancora confermato resta da incassare. **Ancora da incassare** è il resto, anni precedenti compresi. **Pagato a te** e **Non ancora pagato** dicono se il tuo compenso è stato inviato. I preventivi non compaiono mai." },
+            { role: "member", text: "**Incassato nel {year}** somma i tuoi compensi sui gig della band quando il pagamento è arrivato e lo hai confermato con **Ricevuto** in I miei compensi; un pagamento inviato e non ancora confermato resta da incassare. **Ancora da incassare** è il resto, anni precedenti compresi. **Ricevuto** e **Da ricevere** dicono se il tuo compenso è stato inviato. I preventivi non compaiono mai." },
           ],
         },
         { type: "p", text: "Un gig salvato in una valuta diversa da quella della band non viene mai sommato a queste cifre: una riga sotto mostra cosa è entrato e cosa resta da incassare in ogni altra valuta." },
@@ -1751,7 +1751,7 @@ const gigs: AreaText = {
           rows: [
             { devices: ["tablet"], text: "Il calendario e l’evento aperto stanno affiancati; l’evento aperto è evidenziato nell’elenco. I gig hanno le schede **PANORAMICA / SCALETTA / RIDER & PALCO / SOLDI**. **Nuovo gig** apre il composer." },
             { devices: ["duoLaptop"], text: "Il calendario diventa il Planner. Metà alta: il mese con un pallino per tipo di evento e i conteggi **Gig**, **Prove**, **Compensi** (solo admin) e **Weekend liberi**. Metà bassa: i filtri, l’**Agenda** del giorno selezionato con **Giorno precedente** e **Giorno successivo**, e **+ Gig** / **+ Prova** per gli admin, **Gig personale** e **Proponi prova** per i membri, poi **Questo giorno non ci sono** e **Chi è libero**. I giorni vuoti dicono **Niente in questo giorno.**" },
-            { devices: ["duoBook", "duoLand"], text: "Il calendario è sulla pagina sinistra e l’evento che apri sulla pagina destra. La ricerca tiene i risultati a sinistra. Nella procedura del gig la pagina sinistra mostra un’anteprima dal vivo." },
+            { devices: ["duoBook", "duoLand"], text: "Il calendario è sulla pagina sinistra e l’evento che apri sulla pagina destra. La ricerca tiene i risultati a sinistra. Per un nuovo gig la pagina sinistra mostra un’anteprima dal vivo." },
             { devices: ["duoClosed"], text: "Indietro, **Cerca**, **Chiudi creazione gig**, **Apri Live** e **Opzioni** stanno nella barra laterale invece che in ogni schermata." },
           ],
         },

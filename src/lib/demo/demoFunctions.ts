@@ -79,6 +79,12 @@ export async function demoInvoke(name: string, opts: { body?: Record<string, unk
   }
   if (name === 'send-email') {
     const data = (body.data ?? {}) as Record<string, unknown>;
+    // As the server: the link keeps when its last email went.
+    const link = body.type === 'quote_link' || body.type === 'quote_reply' ? h.table('quote_links').find((r) => r.quote_id === data.quoteId) : undefined;
+    if (link) {
+      link.last_emailed_at = new Date().toISOString();
+      h.persist();
+    }
     const row = typeof data.token === 'string' ? h.table('band_invitations').find((r) => r.token === data.token) : undefined;
     if (row) {
       row.email_sent_at = new Date().toISOString();
