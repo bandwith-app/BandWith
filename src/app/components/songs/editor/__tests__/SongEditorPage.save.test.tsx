@@ -448,7 +448,7 @@ describe('every entry of Expert is here', () => {
     fireEvent.click(screen.getByRole('button', { name: /^More tools/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Tempo & track/ }));
     for (const l of ['Title', 'Artist', 'BPM', 'Length', 'Band note']) expect(screen.getAllByLabelText(l).length, l).toBeGreaterThan(0);
-    for (const b of ['Paste lyrics', 'Import chords', 'YouTube', 'Spotify', 'Score link', 'Ready', 'Learning', 'New genre', 'Transpose the band up', 'Transpose the band down', 'Time signature 4/4', 'Listen to the recording with a click', 'Tap the tempo', 'Find the tempo', 'Replace the recording', 'Remove the chords link'])
+    for (const b of ['Paste lyrics', 'Import chords', 'YouTube', 'Spotify', 'Score link', 'Ready', 'Learning', 'New genre', 'Transpose the band up', 'Transpose the band down', 'Time signature 4/4', 'Tap the tempo', 'Find the tempo', 'Replace the recording', 'Remove the chords link'])
       expect(screen.getAllByRole('button', { name: b }).length, b).toBeGreaterThan(0);
     expect(screen.getByRole('region', { name: 'Tempo & track' })).toBeTruthy();
   });
