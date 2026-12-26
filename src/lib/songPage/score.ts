@@ -3,6 +3,8 @@ import { KIND, musicXmlForm } from '@/lib/musicxml';
 import { partXml, scoreParts, type ScorePart } from '@/lib/score/parts';
 import { putFor, tagsOf, without, withoutRoad } from '@/lib/score/tags';
 import { withCue } from './bandSigns';
+import { prefersFlats, transposeChord } from '@/lib/transpose';
+import { atBar } from './drawnCell';
 import { cellOf, cueAt, cuesOf, hasMark, marksOf, playOut, timesPlayed, writtenOut } from './play';
 
 /**
@@ -12,7 +14,15 @@ import { cellOf, cueAt, cuesOf, hasMark, marksOf, playOut, timesPlayed, writtenO
  * The two are laid one on the other bar by bar as they are PLAYED: how each
  * is written (repeats, endings, in full) doesn't matter.
  */
-export interface Linked { base: SongChart; measures: number[]; parts: ScorePart[]; follows: boolean; bars: number }
+export interface Linked {
+  base: SongChart;
+  measures: number[];
+  parts: ScorePart[];
+  follows: boolean;
+  bars: number;
+  /** Each bar played, in order: the name the song gives it, when `base` isn't the song's own chart. */
+  names?: string[];
+}
 const flat = (c: SongChart) => playOut(c).flatMap((p) => p.bars);
 const cache = new Map<string, { form: ReturnType<typeof musicXmlForm>; parts: ScorePart[] } | null>();
 const readXml = (xml: string) => {
@@ -27,7 +37,8 @@ export const partsOf = (xml?: string): ScorePart[] => (xml ? (readXml(xml)?.part
 export function link(xml: string, own: SongChart | null | undefined, bars: number): Linked | null {
   const f = readXml(xml); if (!f) return null;
   const { form, parts } = f, chart = form.chart, F = flat(chart), P = own ? flat(own) : null, out = { measures: form.measures, parts, bars: F.length };
-  if (!own || !P) return { ...out, base: chart, follows: F.length === bars };
+  // Words and no chart: the bars are the song's by their place, when there are as many.
+  if (!own || !P) return { ...out, base: chart, follows: F.length === bars, names: F.map((_, i) => atBar(i)) };
   if (P.length !== F.length) return { ...out, base: chart, follows: false };
   if (`${own.sections.map((s) => s.bars.length)}` === `${chart.sections.map((s) => s.bars.length)}` && P.every((b, i) => cellOf(b) === cellOf(F[i]))) return { ...out, base: own, follows: true };
   // Written another way: the score keeps its own repeats, with the song's chords and signs on them.
@@ -39,7 +50,27 @@ export function link(xml: string, own: SongChart | null | undefined, bars: numbe
     bs[f.b] = put(bs[f.b], `${f.s}:${f.b}`, f.n, cueAt(from, p.n));
   });
   playOut(own).forEach((p) => { const f = F[p.bars[0].i]; if (f.b === 0) base.sections[f.s] = put(base.sections[f.s], `${f.s}`, f.n, cueAt(own.sections[p.s], p.n)); });
-  return { ...out, base, follows: true };
+  return { ...out, base, follows: true, names: P.map(cellOf) };
+}
+
+/** What the song calls each bar of `l.base`, written short ("0:3") or in full ("0:3:2"): one name, or several with a space between. */
+function songNames(l: Linked): (cell: string) => string {
+  if (!l.names) return (c) => c;
+  const all = new Map<string, string[]>();
+  flat(l.base).forEach((b, i) => {
+    const name = l.names![i];
+    if (!name) return;
+    const short = `${b.s}:${b.b}`;
+    all.set(`=${cellOf(b)}`, [name]);
+    all.set(short, [...(all.get(short) ?? []), name]);
+  });
+  return (c) => (all.get(c) ?? []).join(' ');
+}
+/** The whole score as it is in the file, every part on its own staff: the song's name for each of its measures. */
+export function fileCells(l: Linked): string[] {
+  const name = songNames(l), out: string[] = [];
+  l.base.sections.flatMap((s, i) => s.bars.map((_, j) => name(`${i}:${j}`))).forEach((c, i) => { out[l.measures[i]] = c; });
+  return Array.from(out, (c) => c ?? '');
 }
 
 /** What stands over a bar: drawn by the app, not by the engraver, with the chart's own icons and labels. */
@@ -73,7 +104,9 @@ export function dress(xml: string, l: Linked, part: string, o: { full: boolean; 
   const { base } = l, body = tagsOf(src, 'part')[0], all = tagsOf(body.inner, 'measure').map((m) => m.inner), pitched = /<pitch>/.test(body.inner);
   const starts = base.sections.map((_, i) => base.sections.slice(0, i).reduce((n, s) => n + s.bars.length, 0));
   const shown = o.full ? writtenOut(base) : { chart: base, cells: base.sections.map((s, i) => s.bars.map((_, j) => `${i}:${j}`)) };
-  const P = o.full ? flat(base) : null, times = timesPlayed(base), bs = shown.chart.sections.flatMap((s) => s.bars), cells = shown.cells.flat();
+  const P = o.full ? flat(base) : null, times = timesPlayed(base), bs = shown.chart.sections.flatMap((s) => s.bars), named = songNames(l), cells = shown.cells.flat().map((c) => (o.full && l.names ? named(`=${c}`) : named(c)));
+  // A trumpet reads a tone up: its chords are written where its notes are.
+  const up = -(l.parts.find((x) => x.id === part)?.transpose ?? 0) % 12, flats = prefersFlats(base.key ?? readXml(xml)?.form.chart.key, up), read = (c: string) => (up ? transposeChord(c, up, flats) : c);
   const codas = bs.flatMap((b, i) => (b.coda ? [i] : [])), over = new Map<number, Over>(), out: string[] = [];
   let was = '';
   const silent = new Set<number>();
@@ -90,7 +123,7 @@ export function dress(xml: string, l: Linked, part: string, o: { full: boolean; 
     // Resting, a player counts bars: the engraver makes one long rest of them.
     const rests = !/<(?:pitch|unpitched)>/.test(rest);
     if (rests) was = '';
-    if (pitched && !same && !rests) rest = withChords(rest, b.chords);
+    if (pitched && !same && !rests) rest = withChords(rest, b.chords.map(read));
     const ends = marksOf(b), end = ends.filter((t) => /^(d[cs]|fine|repeat-times|comment)/.test(t.id)).map((t) => (t.id === 'repeat-times' ? `${t.n}×` : t.text ?? ROAD[t.id] ?? '')).filter(Boolean);
     const leaves = (codas.includes(i) && codas.indexOf(i) < codas.length - 1) || hasMark(b, /^to-coda$/);
     const v: Over = { label: bi ? undefined : s.label ?? undefined, symbols: [...(b.segno ? ['segno' as const] : []), ...(b.coda && !leaves ? ['coda' as const] : [])], cues: o.signs ? [...(bi ? [] : cuesOf(s, o.full ? 1 : times.get(`${si}`) ?? 1)), ...cuesOf(b, plays)] : [], end, toCoda: leaves || undefined };

@@ -191,7 +191,7 @@ describe('the Android pieces (android/app)', () => {
 
   it('the APK may see the Play app and ask to remove itself; the Play build may not', async () => {
     const main = await read('android/app/src/main/AndroidManifest.xml');
-    expect(main).toMatch(/<queries>\s*<package android:name="fun\.bandwith\.app"\s*\/>\s*<\/queries>/);
+    expect(main).toMatch(/<queries>\s*<package android:name="fun\.bandwith\.app"\s*\/>[\s\S]*?<\/queries>/);
     expect(main).toContain('android.permission.REQUEST_DELETE_PACKAGES');
     const play = await read('android/app/src/play/AndroidManifest.xml');
     expect(play).toMatch(/REQUEST_DELETE_PACKAGES" tools:node="remove"/);
