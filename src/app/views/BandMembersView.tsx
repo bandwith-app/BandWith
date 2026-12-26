@@ -54,7 +54,7 @@ import { LIST_TITLE, ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { HandOverSheet } from '@/app/components/band/HandOverSheet';
 import { handOverCandidates, type HandOverCandidate } from '@/lib/services/handOver';
 import { createChat, chatErrorMessage } from '@/lib/services/chats';
-import { ScreenHeader, Card, Tag, BwSheet } from '@/app/components/bw/Screen';
+import { ScreenHeader, Card, BwSheet } from '@/app/components/bw/Screen';
 import { RowMenu } from '@/app/components/bw/AnchoredMenu';
 import { PillButton, PillField } from '@/app/components/bw/Form';
 import { PILL_WRAPS } from '@/app/components/gear/KitParts';

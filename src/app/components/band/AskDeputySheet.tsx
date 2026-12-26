@@ -1,6 +1,5 @@
 import React from 'react';
 import { StatusDot } from '@/app/components/bw/StatusDot';
-import { cn } from '@/app/components/ui/utils';
 import { Capacitor } from '@capacitor/core';
 import { Bell, InstrumentIcon, Loader2, Mail, MessageCircle, MessageSquare } from '@/app/components/icons';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
