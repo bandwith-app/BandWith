@@ -58,9 +58,8 @@ const SPOTS: Record<Exclude<SpotKind, 'readiness'>, Row[]> = {
     {
       name: 'an invitation', says: /i can.t/i, notice: (i) => ({ type: 'event_invite', data: { event_id: i.jazz } }),
       act: async (app, spot) => {
-        // From the Inbox it is answered on the invitation's own page: Going, then Send.
-        await spot.getByRole('button', { name: /^(accept|going)/i }).first().click();
-        await app.page.getByRole('button', { name: app.t('Send RSVP'), exact: true }).filter({ visible: true }).click();
+        // From the Inbox too it is answered on the gig's own page, in one tap (2.0).
+        await spot.getByRole('button', { name: app.t("I'm free"), exact: true }).click();
         const i = await idsOf(app);
         await expect.poll(async () => (await app.readDb()).event_members.find((m) => m.event_id === i.jazz && m.user_id === i.me)?.status).toBe('confirmed');
       },

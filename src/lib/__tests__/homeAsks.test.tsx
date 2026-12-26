@@ -37,9 +37,20 @@ describe('the question found at launch', () => {
     const r = run(invite);
     expect(r.onPopUp).toHaveBeenCalledWith(invite);
   });
-  it('another band’s question has no row here: the pop-up asks at once', () => {
+  it('another band’s question has its row here too, a moment later: no pop-up (2.0)', () => {
     publishHomeAsks(home(['event:e9'], { bandId: 'b2' }));
-    expect(run(invite).onPopUp).toHaveBeenCalledTimes(1);
+    const r = run(invite);
+    expect(r.onPopUp).not.toHaveBeenCalled();
+    act(() => publishHomeAsks(home(['event:e9', 'event:e1'], { bandId: 'b2' })));
+    act(() => { vi.advanceTimersByTime(HOME_ROW_MS * 2); });
+    expect(r.onHome).toHaveBeenCalledTimes(1);
+    expect(r.onPopUp).not.toHaveBeenCalled();
+  });
+  it('another band’s with no row to come (a rehearsal idea to look at): the pop-up asks', () => {
+    publishHomeAsks(home([], { bandId: 'b2' }));
+    const r = run(invite);
+    act(() => { vi.advanceTimersByTime(HOME_ROW_MS); });
+    expect(r.onPopUp).toHaveBeenCalledTimes(1);
   });
   it('the bands are still being read (just joined, just opened): it waits for Home (2.0)', () => {
     publishHomeAsks(home([], { bandId: null, settled: false }));
@@ -70,10 +81,9 @@ describe('the question found at launch', () => {
 
 describe('the money card at launch', () => {
   const accepted = { id: 'm1', type: 'quote_accepted', band_id: 'b1', data: { quote_id: 'q1', band_id: 'b1' } };
-  const paid = { id: 'm2', type: 'payment_received', band_id: 'b1', data: { quote_id: 'q1', event_id: 'e1', band_id: 'b1', amount: 100 } };
-  const card = (items: Array<typeof accepted | typeof paid>) => {
+  const card = (items: Array<typeof accepted>) => {
     const onHome = vi.fn();
-    return { onHome, view: renderHook(() => useOffHome(items as (typeof accepted)[], onHome)) };
+    return { onHome, view: renderHook(() => useOffHome(items, onHome)) };
   };
   it('an accepted quote Home already asks to turn into a gig: no card, and none later', () => {
     publishHomeAsks(home(['quote:q1']));
@@ -98,11 +108,5 @@ describe('the money card at launch', () => {
     expect(view.result.current).toEqual([accepted]);
     act(() => publishHomeAsks(home([], { bandId: 'b2' })));
     expect(view.result.current).toEqual([accepted]);
-  });
-  it('a payment recorded has no row on Home: its card comes at once, whatever Home asks of that gig', () => {
-    publishHomeAsks(home(['quote:q1', 'event:e1'], { settled: false }));
-    const { view, onHome } = card([paid]);
-    expect(view.result.current).toEqual([paid]);
-    expect(onHome).not.toHaveBeenCalled();
   });
 });

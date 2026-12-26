@@ -68,7 +68,8 @@ export const HowToStart: React.FC<HowToStartProps> = ({ onBack, onInvite, onCrea
       </HubGroup>
       {error && <FormError>{error}</FormError>}
       {user?.email && (
-        <p className="bw-body-sm text-muted-foreground break-words">
+        // At the foot of the page: quiet, and never across the fold of a Duo in laptop pose.
+        <p className="mt-auto bw-body-sm text-muted-foreground break-words">
           {t('Signed in as {account}', { account: user.email })}
           {' · '}
           <button type="button" onClick={() => void leaveAccount()} disabled={signingOut} className="underline underline-offset-4 text-foreground disabled:opacity-40 min-h-11">

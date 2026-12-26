@@ -27,6 +27,14 @@ for (const role of ['admin', 'member'] as const) {
     // UX audit B-16: Mark all read clears everything except what still needs
     // an answer (unanswered invites and polls stay unread, pinned on top).
     test('@smoke Mark all as read clears the red dots but keeps what needs an answer', async ({ app }) => {
+      // Some news too: a member's demo inbox has only questions.
+      await app.editDb((db, { me }) => {
+        const wedding = db.events.find((e) => e.title === 'Hudson Valley Wedding')!;
+        db.notifications.push({
+          id: 'e2e00000-0000-4000-8000-0000000ca129', user_id: me, band_id: wedding.band_id, type: 'event_update', title: 'Load-in moved to 5 PM', body: '', data: { event_id: wedding.id },
+          read: false, priority: 'normal', reference_id: null, reference_type: null, archived: false, read_at: null, created_at: new Date().toISOString(),
+        });
+      });
       await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}, \\d`) }).filter({ visible: true }).first().click();
       await expect(app.page.getByRole('heading', { name: app.t('Inbox'), exact: true })).toBeVisible();
       await app.settle();

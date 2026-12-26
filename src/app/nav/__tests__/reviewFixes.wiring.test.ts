@@ -29,8 +29,8 @@ describe('pages over the page they were opened from', () => {
 
   it('H2: pricing from a gig, a quote or its share sheet, and a residency from a gig, open over them', () => {
     expect(block(app, 'const openPricingOver = ', '};')).toMatch(/nav\.openHub\('pricing', undefined, \{ over: true \}\)/);
-    // The gig, the quotes and Analytics hand over what comes back after it (#720, 183).
-    expect(app.match(/\(afterClose\) => openPricingOver\('branding', afterClose\)/g)).toHaveLength(3);
+    // The gig, the quotes, Analytics and Home's late client (2.0) hand over what comes back after it (#720, 183).
+    expect(app.match(/\(afterClose\) => openPricingOver\('branding', afterClose\)/g)).toHaveLength(4);
     expect(app).toContain("onOpenBandSettings={() => openPricingOver('branding')}");
     expect(app).toMatch(/onOpenResidency=\{\(seriesId: string\) => nav\.openHub\('residency', \{ seriesId, bandId: selectedEvent\.band_id \}, \{ over: true \}\)\}/);
   });

@@ -11,6 +11,8 @@ import { moneyWithCents } from '@/lib/gigExpenses';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { holdDay } from '@/lib/dateHolds';
 import type { TurnEvent, TurnItem } from '@/lib/yourTurn';
+import type { OwingClient } from '@/lib/moneyOverview';
+import { askWord } from '@/app/components/money/useAskClient';
 import type { ContextTone } from '@/app/components/bw/Screen';
 import { HomeLabel, ROW_TITLE } from './HomeLabel';
 import { MetaLine } from '@/app/components/ui/MetaLine';
@@ -46,6 +48,8 @@ export interface YourTurnHandlers {
   onBuildPoll: (pollId: string) => void;
   /** The members' song suggestions, to review (admins). */
   onReviewSuggestions?: () => void;
+  /** A client late to pay (admins): the same sheet as in Money. */
+  onAskClient?: (client: OwingClient) => void;
   onFollowUp: (quoteId: string) => void;
   onPractise: (songId: string, title?: string | null) => void;
   /** 246: an accepted quote, to make its gig (admins). */
@@ -158,7 +162,8 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       return {
         // A date to keep free has the calendar's icon, as in a member's row.
         icon: item.possible ? <Calendar /> : <Users />,
-        kind: item.possible ? t('Possible gig') : item.event.seriesId ? t('Are you in for the residency?') : t('Are you in?'),
+        // Another band's: its name, as on a possible gig.
+        kind: [item.possible ? t('Possible gig') : item.event.seriesId ? t('Are you in for the residency?') : t('Are you in?'), item.bandName].filter(Boolean).join(' · '),
         title: item.event.title || t('Untitled Event'),
         // Answered as it is: the day, the time and the place are on the row.
         meta: [item.event.date ? holdDay(item.event.date) : '', clockRange(item.event.start, item.event.end), item.event.place].filter(Boolean).join(' · '),
@@ -266,7 +271,7 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       return {
         icon: <Poll />,
         // The poll's own title: with two polls open (or on the Duo's Band desk) it says which.
-        kind: t('Rehearsal poll'),
+        kind: [t('Rehearsal poll'), item.bandName].filter(Boolean).join(' · '),
         title: item.title || t('Pick a rehearsal date'),
         meta: [
           item.invited ? t('{done} of {total} voted', { done: item.voted, total: item.invited }) : '',
@@ -315,6 +320,22 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         // "3 to-dos" on two gigs would read the same.
         subject: [title, item.event.title].filter(Boolean).join(', '),
         onAction: () => openAt(item.event.id, { kind: 'todo', id: item.first.id }, () => h.onOpenEvent(item.event.id, item.event.date ?? undefined)),
+      };
+    }
+    case 'late': {
+      const c = item.client;
+      return {
+        icon: <Wallet />,
+        kind: c.daysLate === 1 ? t('{count} day late', { count: 1 }) : t('{count} days late', { count: c.daysLate }),
+        title: c.client || c.title || t('Untitled Event'),
+        meta: [
+          gigMoney(c.due, c.currency ?? undefined),
+          c.client ? c.title : '',
+          item.more === 0 ? '' : item.more === 1 ? t('1 more client is late') : t('{count} more clients are late', { count: item.more }),
+        ].filter(Boolean).join(' · '),
+        tone: 'danger',
+        action: askWord(c, t),
+        onAction: () => h.onAskClient?.(c),
       };
     }
     case 'seriesEnds':
@@ -429,7 +450,7 @@ const leadOf = (item: TurnItem): Lead => {
 };
 /** The amount a row is about, when money is what waits. */
 const amountOf = (item: TurnItem): string | null =>
-  item.kind === 'payout' || item.kind === 'unconfirmed' ? gigMoney(item.total, item.currency) : item.kind === 'received' ? gigMoney(item.amount, item.currency) : null;
+  item.kind === 'payout' || item.kind === 'unconfirmed' ? gigMoney(item.total, item.currency) : item.kind === 'received' ? gigMoney(item.amount, item.currency) : item.kind === 'late' ? gigMoney(item.client.due, item.client.currency ?? undefined) : null;
 
 const RowLead: React.FC<{ lead: { day: string } }> = ({ lead }) => {
   const d = parseLocalDate(lead.day);

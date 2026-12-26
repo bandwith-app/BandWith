@@ -144,7 +144,8 @@ test.describe('Rider & stage input list', () => {
     await lena.click();
     await expect(lena).toHaveAttribute('aria-checked', 'false');
     await app.page.getByRole('dialog').getByRole('button', { name: app.t('Save'), exact: true }).click();
-    await expect(app.page.getByRole('dialog')).toHaveCount(0);
+    // The gig's own page is announced as a dialog too (2.0): no sheet over it.
+    await expect(app.page.locator('[role="dialog"]:not([data-bw-page])')).toHaveCount(0);
 
     // The list was made from the old lineup: update it or keep it.
     await openRiderStage(app);
