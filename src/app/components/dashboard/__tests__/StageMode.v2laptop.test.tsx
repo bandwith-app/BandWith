@@ -184,6 +184,19 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     expect(d.getByRole('button', { name: 'Pause timer' })).toBeTruthy();
   });
 
+  // Seen in the pictures of Dec 26: Start lay under the two halves, out of reach until the phone was unfolded.
+  it('a rehearsal not started: the admin starts it from the flat half, a member sees nothing to start', () => {
+    tabletop();
+    const start = vi.fn();
+    const session = { enabled: true, ready: true, alreadyEnded: false, state: null, status: 'idle', unsaved: false, justEnded: false, dismissSummary: vi.fn(), start, pause: vi.fn(), resume: vi.fn(), end: vi.fn() } as unknown as RehearsalSessionControls;
+    const ui = (canControl: boolean) => <StageMode kind="rehearsal" title="Weekly rehearsal" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(null)} session={{ ...session, canControl }} onClose={vi.fn()} />;
+    const { rerender } = render(ui(false));
+    expect(within(deck()!).queryByRole('button', { name: 'Start rehearsal' })).toBeNull();
+    rerender(ui(true));
+    fireEvent.click(within(deck()!).getByRole('button', { name: 'Start rehearsal' }));
+    expect(start).toHaveBeenCalledTimes(1);
+  });
+
   it('live v2 off: no deck from Stage mode (the floor wedge handles Laptop pose)', () => {
     tabletop();
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(null, false)} onClose={vi.fn()} />);
