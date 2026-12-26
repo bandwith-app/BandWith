@@ -670,7 +670,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             aria-label={formTitle}
             data-testid="gear-item-detail"
           >
-            <ScreenHeader pane onBack={requestClose} overline={t('Gear & inventory')} title={formTitle} titleSize="h1" />
+            <ScreenHeader pane onBack={requestClose} overline={t('Gear')} title={formTitle} titleSize="h1" />
             <div className="flex-1 px-4 pt-5 pb-4 w-full">{itemForm(true)}</div>
             <div className="bw-sticky-cta sticky bottom-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
               {itemActions(true)}
@@ -725,7 +725,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             aria-label={viewing.name}
             data-testid="gear-item-view"
           >
-            <ScreenHeader pane onBack={() => setViewing(null)} overline={t('Gear & inventory')} title={viewing.name} titleSize="h1" />
+            <ScreenHeader pane onBack={() => setViewing(null)} overline={t('Gear')} title={viewing.name} titleSize="h1" />
             <div className="flex-1 px-4 pt-2 pb-4 w-full">{readOnlyBody(viewing, true)}</div>
           </motion.div>
         )}
@@ -1002,7 +1002,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
       <BwSheet
         open={!hubShell && !!editing && !detailInFront}
         onClose={requestClose}
-        overline={t('Gear & inventory')}
+        overline={t('Gear')}
         title={formTitle}
         // Above an open kit (z-100), which it is opened from on the iPad.
         zIndex={105}
@@ -1017,7 +1017,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
       <BwSheet
         open={!hubShell && !!viewing && !detailInFront}
         onClose={() => setViewing(null)}
-        overline={t('Gear & inventory')}
+        overline={t('Gear')}
         title={viewing?.name ?? ''}
         zIndex={105}
         footer={
@@ -1208,7 +1208,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         {laptop && showNext && <div ref={setDisplay} className="bw-hub-fold" />}
       </ScreenHeader>
 
-      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: gearCta && !showNext ? 0 : 'calc(var(--safe-bottom) + 40px)' }}>
+      <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: gearCta && !showNext ? 0 : 'calc(max(var(--safe-bottom), var(--bw-hub-end-clear, 0px)) + 40px)' }}>
         {gearBody}
       </div>
 

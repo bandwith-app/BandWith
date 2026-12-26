@@ -144,7 +144,15 @@ export const YourBand: React.FC<YourBandProps> = ({ onBack, onBandReady, error =
       // The button stays in reach under the choices, on a phone and in a short computer window (onboarding-desktop.css).
       className="bw-auth-pin-cta [&>.shrink-0:last-child]:sticky [&>.shrink-0:last-child]:bottom-0 [&>.shrink-0:last-child]:z-[2] [&>.shrink-0:last-child]:bg-background"
       top={<WizardTop onBack={onBack} step={step} total={total} />}
-      bodyClassName="pt-2 gap-6"
+      head={
+        <>
+          <Kicker overline={t('Last step')} title={t('Your band')} className={CLOCK_CLEAR_END} />
+          <p className="bw-auth-lede text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px]">
+            {t('Songs, bandmates and your first date come next, on Home.')}
+          </p>
+        </>
+      }
+      bodyClassName="pt-6 gap-6"
       footer={
         <>
           {failed && <FormError>{failed}</FormError>}
@@ -154,13 +162,6 @@ export const YourBand: React.FC<YourBandProps> = ({ onBack, onBandReady, error =
         </>
       }
     >
-      <div className="flex flex-col gap-2">
-        <Kicker overline={t('Last step')} title={t('Your band')} className={CLOCK_CLEAR_END} />
-        <p className="bw-auth-lede text-[16px] leading-[1.45] tracking-[-0.003em] text-muted-foreground max-w-[340px]">
-          {t('Songs, bandmates and your first date come next, on Home.')}
-        </p>
-      </div>
-
       <PillField
         ref={bandRef}
         label={t('Band name')}
