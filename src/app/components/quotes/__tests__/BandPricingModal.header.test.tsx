@@ -40,6 +40,17 @@ describe('Prices & quotes header and branding hints', () => {
     expect(text).not.toMatch(/authorised/i);
   });
 
+  it('Back and the title stay in reach all the way down the prices', async () => {
+    render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" />);
+    const title = await screen.findByRole('heading', { name: 'Prices & quotes' });
+    const row = screen.getByRole('button', { name: 'Close pricing' }).parentElement!;
+    expect(row.classList.contains('sticky')).toBe(true);
+    // One box with the prices: a bar sticks only as long as its box lasts.
+    await screen.findByTestId('pricing-rates');
+    const box = title.closest('header')!.parentElement!.parentElement!;
+    expect(box.contains(screen.getByTestId('pricing-rates'))).toBe(true);
+  });
+
   // Run 10: a part's button lay on the hinge, where it can't be tapped.
   it('on the Duo as a laptop the title and the sample quote are held over the fold, the parts scroll under it', async () => {
     laptop.mockReturnValue(true);

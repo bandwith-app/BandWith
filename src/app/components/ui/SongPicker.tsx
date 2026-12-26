@@ -4,6 +4,7 @@ import { cn } from '@/app/components/ui/utils';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { getSongs, type Song } from '@/lib/services/songs';
+import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { AddSongSheet } from '@/app/components/songs/QuickAddSong';
 import { useBand } from '@/lib/BandContext';
 import { genresOf, parseGenres, songHasGenre } from '@/lib/songGenres';
@@ -353,14 +354,14 @@ export const SongPicker: React.FC<SongPickerProps> = ({
                       aria-pressed={isChecked}
                       onClick={() => handleSelectSong(song)}
                       className={cn(
-                        'w-full flex items-center gap-3 p-3 rounded-full text-left transition-colors active:scale-[0.99]',
+                        'w-full flex items-center gap-3 p-3 rounded-[24px] text-left transition-colors active:scale-[0.99]',
                         isChecked ? 'bg-sheet-foreground/[0.08]' : 'hover:bg-sheet-foreground/[0.04]'
                       )}
                     >
                       <DotCheck checked={isChecked} />
                       <span className="flex-1 min-w-0 flex flex-col">
                         <span className="flex items-center gap-2 min-w-0">
-                          <span className="bw-label-md text-sheet-foreground truncate">{song.title}</span>
+                          <span className={cn(LIST_TITLE, 'min-w-0 text-[17px] text-sheet-foreground')}>{song.title}</span>
                           {inSet && (
                             <Tag className="bg-sheet-foreground/[0.12] text-sheet-foreground">{t('In set')}</Tag>
                           )}

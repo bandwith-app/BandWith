@@ -643,7 +643,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     <div className="dark flex flex-col gap-2">
       {error && <FormError>{error}</FormError>}
       <div className={cn('flex gap-2', short || laptop ? 'flex-row items-center [&>*]:flex-1' : 'flex-col')}>
-        <PillButton variant="white" icon={<Check className="w-4 h-4" />} loading={saving} disabled={!timing} onClick={() => void save(timing)}>
+        <PillButton icon={<Check className="w-4 h-4" />} loading={saving} disabled={!timing} onClick={() => void save(timing)}>
           {t('Save')}
         </PillButton>
         {stored && (

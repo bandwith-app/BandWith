@@ -2848,6 +2848,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     }
                     title={editingSetlistName.trim() || t('Setlist')}
                     titleSize="h1"
+                    collapseTitle={laptop ? undefined : editingSetlistName.trim() || t('Setlist')}
                     actions={
                       // Part U · U1.1: export and delete are in the setlist's Options.
                       <OptionsButton

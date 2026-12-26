@@ -1,4 +1,5 @@
 import React from 'react';
+import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import type { SheetAction } from '@/app/components/bw/Sheets';
@@ -128,7 +129,7 @@ export const CopyToBandsSheet: React.FC<{ open: boolean; song: CopySource; onClo
                     {(on || done) && <Check className="w-4 h-4" />}
                   </span>
                   <span className="flex-1 min-w-0 flex flex-col">
-                    <span className="bw-label-md truncate">{b.name}</span>{' '}
+                    <span className={LIST_TITLE}>{b.name}</span>{' '}
                     <span className="bw-body-sm text-muted-foreground">
                       {done ? t('Copied') : already ? t('Already has this song') : t('Admin')}
                     </span>

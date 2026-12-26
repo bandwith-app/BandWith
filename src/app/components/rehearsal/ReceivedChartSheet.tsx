@@ -1,4 +1,5 @@
 import React from 'react';
+import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { AlertCircle, Check, FileMusic, Loader2, RefreshCw, Search, X } from '@/app/components/icons';
 import { BwSheet, PillButton, PillField } from '@/app/components/bw';
 import { chartSource, chartSummary } from '@/app/components/ui/ChordChart';
@@ -195,7 +196,7 @@ export const ReceivedChartSheet: React.FC = () => {
         <div className="flex items-start gap-3 p-3 rounded-[16px] bg-sheet-foreground/[0.08]">
           <FileMusic className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
           <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-            <span className="bw-label-md truncate">{c.title}</span>
+            <span className={LIST_TITLE}>{c.title}</span>
             <span className="bw-body-sm text-sheet-foreground/70">
               {[chartSummary(c), t('{count} bars', { count: chartBarCount(c) })].filter(Boolean).join(' · ')}
             </span>
@@ -256,7 +257,7 @@ export const ReceivedChartSheet: React.FC = () => {
                   className="w-full min-h-12 px-3 py-2 rounded-2xl text-left flex items-center gap-2 hover:bg-sheet-foreground/[0.06] active:bg-sheet-foreground/[0.12] disabled:opacity-60"
                 >
                   <span className="flex-1 min-w-0 flex flex-col">
-                    <span className="bw-label-md truncate">{s.title}</span>
+                    <span className={LIST_TITLE}>{s.title}</span>
                     <span className="bw-body-sm text-sheet-foreground/70 truncate">
                       {[s.artist, s.chord_chart ? t('Has a chord chart: it will be replaced') : null].filter(Boolean).join(' · ')}
                     </span>

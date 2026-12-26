@@ -1,4 +1,5 @@
 import React from 'react';
+import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { FileText, Music2, X } from '@/app/components/icons';
 import { IconButton, PillButton } from '@/app/components/bw';
 import { chartSource, chartSummary } from '@/app/components/ui/ChordChart';
@@ -94,7 +95,7 @@ export const IrealImportField: React.FC<{
           <Music2 className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
           <span className="flex-1 min-w-0 flex flex-col gap-1">
             <span className="bw-label-sm text-muted-foreground">{t('Chord chart')}</span>
-            <span className="bw-label-md truncate">{chart.title}</span>
+            <span className={LIST_TITLE}>{chart.title}</span>
             <span className="bw-body-sm text-muted-foreground">
               {[chartSummary(chart), t('{count} bars', { count: chartBarCount(chart) }), sections].filter(Boolean).join(' · ')}
             </span>

@@ -70,6 +70,8 @@ describe('Repertoire setlist editor: set blocks', () => {
     render(<SetlistManagerView onClose={() => {}} />);
     fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop Session'));
+    // Back stays in reach all the way down a long setlist, in reading and in editing.
+    expect((await screen.findByRole('button', { name: 'Back to repertoire' })).parentElement!.classList.contains('sticky')).toBe(true);
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     await screen.findByDisplayValue('Rooftop Session');
     expect(screen.queryByText(/add songs from library/i)).toBeNull();

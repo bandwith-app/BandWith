@@ -49,7 +49,7 @@ import type { BandMember } from '@/lib/services/bands';
 import { DotText } from '@/app/components/bw';
 import { spot, useSpotAsk, useSpotRead } from '@/lib/spotlight';
 import { MemberDetail } from '@/app/components/band/MemberDetail';
-import { ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { LIST_TITLE, ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { HandOverSheet } from '@/app/components/band/HandOverSheet';
 import { handOverCandidates, type HandOverCandidate } from '@/lib/services/handOver';
 import { createChat, chatErrorMessage } from '@/lib/services/chats';
@@ -1099,7 +1099,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
               {removed.gigs.map((g) => (
                 <li key={g.eventId} className="flex items-center gap-3 rounded-[16px] bg-sheet-foreground/[0.08] px-3 py-2.5">
                   <span className="flex-1 min-w-0 flex flex-col">
-                    <span className="bw-label-md text-sheet-foreground truncate">{g.title}</span>
+                    <span className={cn(LIST_TITLE, 'text-sheet-foreground')}>{g.title}</span>
                     <span className="bw-body-sm text-sheet-foreground/70 truncate">{gigLine(g)}</span>
                   </span>
                   {onOpenEvent && (
@@ -1138,7 +1138,7 @@ export const BandMembersView: React.FC<BandMembersViewProps> = ({ onClose, onCre
                 <ul className="flex flex-col gap-2" aria-label={t('Gigs that lose {name}', { name: removalName })}>
                   {removalGigs.gigs.map((g) => (
                     <li key={g.eventId} className="flex flex-col rounded-[16px] bg-sheet-foreground/[0.08] px-3 py-2.5">
-                      <span className="bw-label-md text-sheet-foreground truncate">{g.title}</span>
+                      <span className={cn(LIST_TITLE, 'text-sheet-foreground')}>{g.title}</span>
                       <span className="bw-body-sm text-sheet-foreground/70 truncate">{gigLine(g)}</span>
                     </li>
                   ))}

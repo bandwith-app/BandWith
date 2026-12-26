@@ -281,7 +281,7 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
         // dark: the ghost button's text on the black sheet (text-foreground is black outside it).
         <div className="dark flex flex-col gap-2">
           {error && <FormError>{error}</FormError>}
-          <PillButton variant="white" icon={<Check className="w-4 h-4" />} loading={saving} disabled={!valid || !!busy} onClick={() => void save(false)}>
+          <PillButton icon={<Check className="w-4 h-4" />} loading={saving} disabled={!valid || !!busy} onClick={() => void save(false)}>
             {t('Save')}
           </PillButton>
           {own && (

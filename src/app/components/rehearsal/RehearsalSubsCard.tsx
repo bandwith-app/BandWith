@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
 import { PillButton } from '@/app/components/bw';
 import { SelectPill } from '@/app/components/bw/SelectPill';
@@ -178,7 +179,7 @@ export const RehearsalSubsCard: React.FC<RehearsalSubsCardProps> = ({ bandId, fi
                         {personInitials({ full_name: s.name })}
                       </span>
                       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                        <span className={cn('bw-label-md truncate', !on && 'text-muted-foreground')}>{s.name}</span>
+                        <span className={cn(PERSON_NAME, !on && 'text-muted-foreground')}>{s.name}</span>
                         <span className="bw-body-sm text-muted-foreground truncate">
                           {s.role ? t('{role} · booked for the gig', { role: s.role }) : t('Booked for the gig')}
                         </span>
