@@ -11,6 +11,7 @@
  */
 import { chordLabel, setWrittenFor, withEndings, type ChartBar, type ChartSection, type SongChart } from './ireal';
 import { prefersFlats, transposeChord, transposeKey } from './transpose';
+import { atTheEnd, Clock, inForce, type Change, type Place } from './score/clock';
 import { parseXmlData, type XmlElement } from './xmlData';
 
 export type MusicXmlError = 'not-musicxml' | 'no-chords' | 'too-large';
@@ -188,15 +189,42 @@ const moveOf = (t: XmlElement): Move => {
   const n = Number(text(t, 'chromatic')), d = text(t, 'diatonic');
   return Number.isInteger(n) && n % 12 ? { by: n, ...(/^-?\d+$/.test(d) ? { letters: Number(d) } : {}) } : STILL;
 };
-/** The instrument of each measure of a part, as it sounds. A score saved at concert pitch is written that way already. */
-const movesOf = (score: XmlElement, part: XmlElement | undefined): Move[] => {
-  if (!part || score.getElementsByTagName('concert-score').length) return [];
-  let now = STILL;
-  return part.children.filter((c) => c.nodeName === 'measure').map((m) => {
-    const t = m.getElementsByTagName('transpose')[0];
-    if (t) now = moveOf(t);
-    return now;
-  });
+/**
+ * How each chord and key of a part is heard: by the instrument in hand at that moment, which can change inside a bar.
+ * `first`: the first instrument that is written away from its sound. A score saved at concert pitch is written as heard.
+ */
+const movesOf = (score: XmlElement, part: XmlElement | undefined): { of: Map<XmlElement, Move>; first?: Move } => {
+  const of = new Map<XmlElement, Move>();
+  let first: Move | undefined;
+  if (!part || score.getElementsByTagName('concert-score').length) return { of };
+  let before = STILL;
+  const clock = new Clock();
+  for (const m of part.children.filter((c) => c.nodeName === 'measure')) {
+    clock.bar();
+    const changes: Change<Move>[] = [];
+    const asked: { el: XmlElement; place: Place }[] = [];
+    for (const el of m.children) {
+      const number = (tag: string) => Number(text(el, tag)) || 0;
+      const place = clock.place({
+        name: el.nodeName,
+        duration: number('duration'),
+        ...(el.nodeName === 'attributes' ? { divisions: number('divisions') } : {}),
+        ...(el.nodeName === 'harmony' ? { offset: number('offset') } : {}),
+        chord: el.children.some((c) => c.nodeName === 'chord'),
+      });
+      if (el.nodeName === 'harmony') asked.push({ el, place });
+      if (el.nodeName !== 'attributes') continue;
+      const t = el.getElementsByTagName('transpose')[0];
+      if (t) {
+        changes.push({ place, to: moveOf(t) });
+        if (!first && moveOf(t).by) first = moveOf(t);
+      }
+      for (const k of el.children) if (k.nodeName === 'key') asked.push({ el: k, place });
+    }
+    for (const { el, place } of asked) of.set(el, inForce(changes, before, place));
+    before = atTheEnd(changes, before);
+  }
+  return { of, ...(first ? { first } : {}) };
 };
 const heardChord = (tok: string, m: Move | undefined, key: string | undefined) => (m?.by ? transposeChord(tok, m.by, prefersFlats(key, 0)) : tok);
 
@@ -308,7 +336,7 @@ function scoreChart(score: XmlElement, fileName?: string, measures?: number[], a
       switch (el.nodeName) {
         case 'harmony': {
           const tok = harmonyToken(el);
-          if (tok) bar.chords.push(heardChord(tok, moves[index], key));
+          if (tok) bar.chords.push(heardChord(tok, moves.of.get(el), key));
           break;
         }
         case 'time': {
@@ -327,7 +355,7 @@ function scoreChart(score: XmlElement, fileName?: string, measures?: number[], a
           bar.fermata = true;
           break;
         case 'key':
-          if (!key) key = keyName(el, moves[index]);
+          if (!key) key = keyName(el, moves.of.get(el));
           break;
         case 'sound': {
           const tempo = Number(el.getAttribute('tempo'));
@@ -415,8 +443,7 @@ function scoreChart(score: XmlElement, fileName?: string, measures?: number[], a
     ...(time ? { time } : {}),
     sections,
   };
-  const move = moves.find((m) => m.by);
-  if (move) setWrittenFor(chart, transposeKey('C', move.by));
+  if (moves.first) setWrittenFor(chart, transposeKey('C', moves.first.by));
   return chart;
 }
 
@@ -523,7 +550,7 @@ export function musicXmlLyrics(score: XmlElement, names: LyricSectionNames): str
 
   const moves = movesOf(score, part);
   let key: string | undefined;
-  for (const [index, m] of measures.entries()) {
+  for (const m of measures) {
     const newSystem = Array.from(m.getElementsByTagName('print')).some((p) => p.getAttribute('new-system') === 'yes' || p.getAttribute('new-page') === 'yes');
     if ((hasSystems && newSystem) || (!hasSystems && measuresInLine >= 4)) {
       placeChord();
@@ -535,7 +562,7 @@ export function musicXmlLyrics(score: XmlElement, names: LyricSectionNames): str
     chordInMeasure = false;
     measuresInLine++;
     for (const el of Array.from(m.getElementsByTagName('*'))) {
-      if (el.nodeName === 'key') key ??= keyName(el, moves[index]);
+      if (el.nodeName === 'key') key ??= keyName(el, moves.of.get(el));
       else if (el.nodeName === 'rehearsal') {
         const mark = el.textContent?.trim();
         if (!mark) continue;
@@ -549,7 +576,7 @@ export function musicXmlLyrics(score: XmlElement, names: LyricSectionNames): str
         if (!tok) continue;
         // Two chords before a syllable: the first stands alone.
         placeChord();
-        pendingChord = plainChord(heardChord(tok, moves[index], key));
+        pendingChord = plainChord(heardChord(tok, moves.of.get(el), key));
       } else if (el.nodeName === 'lyric') {
         const v = el.getAttribute('number') || '1';
         const texts = el.children.filter((x) => x.nodeName === 'text').map((x) => x.textContent);
