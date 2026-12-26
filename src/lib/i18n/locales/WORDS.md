@@ -34,7 +34,7 @@ every screen, in the messages the band gets and in the Academy.
   "¿Te apuntas?" "Me apunto", "Tu viens ?" "Je viens". Never "Tu en es".
   What the page says afterwards keeps the verb: "Tu viens", never "Présent" or "Tu participes à".
 - What somebody else answered is told about them, not in their voice: "Viene", "Dabei", "Va", "Vient",
-  "Vai" (`t('Going', { context: 'member' })`).
+  "Vai" (`t('Going', { context: 'member' })`; in the lineup's rows `CONFIRMED|member`, `DECLINED|member`).
 - The site (`site/src/i18n/dict`) and the handbook say these words too: `site/test/app-words.test.ts`
   and `src/lib/handbookLabels.test.ts` compare them with the app.
 - "sub" for a subwoofer (the PA package) is not a musician: leave it.
