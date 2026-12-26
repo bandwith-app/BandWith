@@ -1,5 +1,6 @@
 import React from 'react';
 import { Check, ChevronDown } from '@/app/components/icons';
+import { watchSize } from '@/lib/watchSize';
 import { cn } from '@/app/components/ui/utils';
 
 /* ─────────────────────────────────────────────────────────────────────────
@@ -74,11 +75,8 @@ export function SegmentedTabs<V extends string>({
       if (left < r.scrollLeft || el.offsetWidth + 2 * edge > r.clientWidth) r.scrollLeft = left;
       else if (right > r.scrollLeft + r.clientWidth) r.scrollLeft = right - r.clientWidth;
     };
-    show();
-    if (typeof ResizeObserver === 'undefined') return;
-    const watch = new ResizeObserver(show);
-    watch.observe(r);
-    return () => watch.disconnect();
+    // Also after the row or the word itself changes size (larger text, a longer language).
+    return watchSize([r, el], show);
   }, [at, fit, tabs.length]);
   const named = tabs.some((x) => x.name);
   // With counts the words differ in length: each has the room it needs ("Items · 16" was cut at 390 px).

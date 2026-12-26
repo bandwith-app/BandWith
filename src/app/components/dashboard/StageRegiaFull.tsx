@@ -96,8 +96,9 @@ export interface StageRegiaFullProps {
   /** "Venue · City" and the set, under "Stage manager". */
   place: string | null;
   offline: string | null;
-  view: SongView;
-  onView: (v: SongView) => void;
+  /** The view of a song: one with pages can be read on them, the next one on its words. */
+  viewOf: (song: StageSong | undefined) => SongView;
+  onView: (v: SongView, song: StageSong) => void;
   /** Big chords (live v2): the tab, and whether it is picked. */
   bigAvailable: boolean;
   big: boolean;
@@ -137,7 +138,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   skipped,
   place,
   offline,
-  view,
+  viewOf,
   onView,
   bigAvailable,
   big,
@@ -170,6 +171,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const autoCue = regia.status === 'ended' && regia.nextIndex != null ? regia.nextIndex : null;
   const shownIndex = Math.max(0, Math.min(cue ?? autoCue ?? onAir, total - 1));
   const shown = songs[shownIndex];
+  const view = viewOf(shown);
   const cued = shownIndex !== onAir;
   const onAirSong = songs[onAir];
 
@@ -216,10 +218,11 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   }, [listOpen]);
 
   // Every view stays on screen (the owner: choose the view at once, full screen);
-  // the ones this song lacks are greyed out. Big chords when the band follows. Keys 1–4.
-  const content = useMemo(() => ({ lyrics: normalizeLyrics(shown?.lyrics), chart: shown?.chart, marks: shown?.bandMarks }), [shown?.lyrics, shown?.chart, shown?.bandMarks]);
+  // the ones this song lacks are greyed out. Score when a song of the setlist has one, Big chords when the band follows.
+  // Keys 1 to 5, in this order.
+  const content = useMemo(() => ({ lyrics: normalizeLyrics(shown?.lyrics), chart: shown?.chart, score: shown?.score ?? null, digital: shown?.digital, marks: shown?.bandMarks }), [shown?.lyrics, shown?.chart, shown?.score, shown?.digital, shown?.bandMarks]);
   const views = availableViews(content);
-  const tabs: (SongView | 'big')[] = [...SONG_VIEWS, ...(bigAvailable ? (['big'] as const) : [])];
+  const tabs: (SongView | 'big')[] = [...SONG_VIEWS, ...(songs.some((s) => s.score || s.digital) ? (['score'] as const) : []), ...(bigAvailable ? (['big'] as const) : [])];
   const tabOn = (v: SongView | 'big') => v === 'big' || views.includes(v);
   const words = !!shown && !!wordsFor?.(shown, shownIndex);
   const picked: SongView | 'big' | null = words ? resolveView('lyrics', content) : big && bigAvailable ? 'big' : resolveView(view, content);
@@ -229,10 +232,10 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       if (v === 'big') onBig(true);
       else {
         onBig(false);
-        onView(v);
+        if (shown) onView(v, shown);
       }
     },
-    [onBig, onView],
+    [onBig, onView, shown],
   );
   useEffect(() => {
     if (confirming || listOpen) return;
@@ -283,6 +286,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       : !shown.audio
         ? t('No audio')
         : null;
+  // As Live's own: white while there is something to stop, lime when it starts.
+  const goes = !loading && !syncPaused && (syncHere || pauseHere);
+  const stops = goes && syncHere && !syncPause;
   const onPlay = () => {
     haptic.medium();
     if (loading) return;
@@ -607,15 +613,15 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           type="button"
           onClick={onPlay}
           // Counting in: this is the leader's Stop (StageCountIn, stopOnScreen). Not while it says "Loading…": it does nothing then.
-          data-count-stop={syncHere && !syncPause && !loading ? '' : undefined}
+          data-count-stop={stops ? '' : undefined}
           aria-busy={loading || undefined}
           aria-label={playHint && cued ? `${playLabel} · ${playHint}` : playLabel}
           className="flex-1 min-w-0 flex items-center justify-center gap-2 min-h-14 px-3 rounded-[20px] text-black"
-          style={{ backgroundColor: accent }}
+          style={{ backgroundColor: goes ? '#fff' : accent }}
         >
           {loading ? <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden /> : syncHere && !syncPause ? <Square className="w-6 h-6 shrink-0" aria-hidden /> : syncPause || (pauseHere && !syncPaused) ? <Pause className="w-6 h-6 shrink-0" aria-hidden /> : <Play className="w-6 h-6 shrink-0" aria-hidden />}
           <span className="min-w-0 flex flex-col items-start leading-tight">
-            <span className="bw-button-sm truncate max-w-full">{playLabel}</span>
+            <span data-play-words className="bw-button-sm truncate max-w-full">{playLabel}</span>
             {playHint && (!compactDock || syncPaused) && <span className="bw-body-sm text-black/70 truncate max-w-full">{playHint}</span>}
           </span>
         </button>
@@ -631,7 +637,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           >
             {t('From the top')}
           </button>
-        ) : (
+        ) : stops ? null : (
+          // (The big button is the Stop then: one is enough.)
           <HoldButton
             label={t('Stop')}
             hint={t('Hold to stop')}

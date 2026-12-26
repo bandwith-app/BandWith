@@ -77,6 +77,31 @@ describe('pages in Live', () => {
     fireEvent.click(within(full).getAllByRole('button', { name: 'Cue Harbor Lights' })[0]);
     await waitFor(() => expect(pages(full)).toBeTruthy());
   });
+  it('the stage manager’s views say Score on the pages, and one tap goes to the words and back', async () => {
+    const set = [{ ...songs[0], score: null }, songs[1]] as unknown as StageSong[];
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={set} bandId="b1" live={controls} regia={regia} onClose={vi.fn()} />);
+    const full = document.querySelector<HTMLElement>('[data-regia-full]')!;
+    const tab = (name: string) => within(full).getByRole<HTMLButtonElement>('tab', { name });
+    // The band's song has no pages: its words, and Score can't be picked.
+    expect(tab('Score').disabled).toBe(true);
+    expect(tab('Lyrics').getAttribute('aria-selected')).toBe('true');
+    fireEvent.click(within(full).getAllByRole('button', { name: 'Cue Harbor Lights' })[0]);
+    await waitFor(() => expect(pages(full)).toBeTruthy());
+    expect(tab('Score').getAttribute('aria-selected')).toBe('true');
+    expect(tab('Lyrics').getAttribute('aria-selected')).toBe('false');
+    fireEvent.click(tab('Lyrics'));
+    expect(pages(full)).toBeNull();
+    fireEvent.click(tab('Score'));
+    await waitFor(() => expect(pages(full)).toBeTruthy());
+  });
+  it('a view picked on a song without pages leaves the pages of the others open', async () => {
+    const set = [{ ...songs[0], score: null }, songs[1]] as unknown as StageSong[];
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={set} bandId="b1" live={controls} regia={regia} onClose={vi.fn()} />);
+    const full = document.querySelector<HTMLElement>('[data-regia-full]')!;
+    fireEvent.click(within(full).getByRole('tab', { name: 'Lyrics' }));
+    fireEvent.click(within(full).getAllByRole('button', { name: 'Cue Harbor Lights' })[0]);
+    await waitFor(() => expect(pages(full)).toBeTruthy());
+  });
   it('the Duo lying as a laptop shows them, with their size', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     act(() => void updatePosture(computePosture({ viewport: { w: 669, h: 900 }, division: { x: 0, y: 440, w: 669, h: 20 }, hinge: 'half-open' })));

@@ -17,7 +17,7 @@ import type { SongContent } from '@/lib/songFormat';
 import { PageSheet, scrollerOf } from './PageSheet';
 import { troubleOf, usePageFiles, type FileTrouble } from './usePageFiles';
 
-const LINK = 'min-h-11 bw-label-md normal-case text-inherit underline underline-offset-4';
+const LINK = 'min-h-11 text-left bw-label-md normal-case text-inherit underline underline-offset-4';
 /** Between two pages. */
 const GAP = 8;
 /** A part this tall, of what can be read, stays still while it plays: its top near the top. */
