@@ -47,9 +47,9 @@ async function noMaybe(app: App) {
 
 /** The answer buttons on the event's page (Home, under it, has the same words on its own card). */
 const pageBtn = (app: App, name: string) => eventDetail(app).getByRole('button', { name: app.t(name), exact: true });
-/** An answered gig: its chip in the hero or its line; a rehearsal: its answer line. 2.0: the answer reads as on Home. */
+/** My answer on the page, in words: a gig's "You're in", a rehearsal's beside its hours. */
 const myAnswer = (app: App) =>
-  eventDetail(app).getByTestId('ed-gig-answered').filter({ hasText: /./ }).or(eventDetail(app).getByRole('region', { name: app.t('Your RSVP') }).filter({ hasText: app.t("I'm in") })).first();
+  eventDetail(app).getByTestId('ed-gig-answered').or(eventDetail(app).getByTestId('rsvp-answer')).filter({ hasText: app.t("You're in") }).filter({ visible: true }).first();
 
 /** The event's card in the calendar agenda (none once the member is out). */
 const agendaCard = (app: App, title: string) =>
