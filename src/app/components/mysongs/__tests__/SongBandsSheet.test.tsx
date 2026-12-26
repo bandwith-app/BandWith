@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SongLink } from '@/lib/services/mySongs';
 import { SongBandsSheet, SongStateRow } from '../SongBandsSheet';
+import { SongStateLine } from '../state';
 
 const calls = vi.hoisted(() => ({ propose: vi.fn(), take: vi.fn(), withdraw: vi.fn() }));
 const BANDS = [{ id: 'a', name: 'Velvet Static', user_role: 'member' }, { id: 'b', name: 'Night Owls', user_role: 'admin' }];
@@ -32,6 +33,17 @@ describe('the line at the top of my song', () => {
   ])('says what a tap leads to: %s', (_n, links, over, text) => {
     render(<SongStateRow song={{ ...(song as object), ...over } as never} links={links} canPropose onOpen={vi.fn()} />);
     expect(screen.getByTestId('my-song-state').textContent).toBe(text);
+  });
+});
+
+describe('the same in the list', () => {
+  it('says the band in full, and is readable in the row open now (its color is turned over)', () => {
+    const { container, rerender } = render(<SongStateLine links={[link('b', { proposal: { id: 'p', status: 'pending' } as never }), link('a')]} song={song} />);
+    expect(container.textContent).toBe('Waiting for Night Owls · 2 bands');
+    expect(container.querySelector('.truncate')).toBeNull();
+    expect(container.querySelector('.text-muted-foreground')).not.toBeNull();
+    rerender(<SongStateLine on links={[link('a')]} song={song} />);
+    expect(container.querySelector('.text-muted-foreground')).toBeNull();
   });
 });
 
