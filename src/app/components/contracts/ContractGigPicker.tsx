@@ -6,9 +6,11 @@ import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { useFocusTrap } from '@/lib/focusTrap';
 import { usePaneFocus } from '@/lib/paneFocus';
-import { useT, dateName, intlLocale } from '@/lib/i18n';
+import { useT, dateName } from '@/lib/i18n';
 import { contractClient } from '@/lib/contractForm';
-import { formatContractDate, type LinkableEvent } from '@/lib/services/contracts';
+import { parseLocalDate, showsYear } from '@/lib/dates';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { type LinkableEvent } from '@/lib/services/contracts';
 
 /**
  * Dec 22: a new contract starts with one choice, the gig: its client, date and (from the accepted
@@ -48,6 +50,12 @@ export interface ContractGigPickerProps {
   returnTo?: string | null;
 }
 
+/** "Fri, Nov 20", with the year only when it helps. */
+const pickerDate = (iso: string) => {
+  const d = parseLocalDate(iso.slice(0, 10));
+  return Number.isNaN(d.getTime()) ? '' : dateName(d, { weekday: 'short', day: 'numeric', month: 'short', ...(showsYear(d) ? { year: 'numeric' as const } : {}) });
+};
+
 /** From this many gigs on, a search finds one faster than scrolling. */
 const SEARCH_FROM = 9;
 
@@ -60,9 +68,9 @@ const Row: React.FC<{ id: string; title: string; meta: string; tag?: string | nu
       className="w-full min-h-14 flex items-center gap-3 px-4 py-3 rounded-[20px] bg-card text-card-foreground text-left active:scale-[0.99] motion-reduce:active:scale-100 transition-transform outline-none focus-visible:ring-2 focus-visible:ring-foreground"
     >
       <span className="flex-1 min-w-0 flex flex-col gap-1">
-        <span className="bw-body-lg [overflow-wrap:anywhere]">{title}</span>
-        {meta && <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{meta}</span>}
-        {tag && <span className="self-start max-w-full px-2.5 py-1 rounded-full bg-foreground/[0.08] bw-label-xs [overflow-wrap:anywhere]">{tag}</span>}
+        <span className={ROW_TITLE}>{title}</span>
+        {meta && <span className="bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">{meta}</span>}
+        {tag && <span className="bw-label-xs [overflow-wrap:anywhere]">{tag}</span>}
       </span>
       <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
     </button>
@@ -148,7 +156,7 @@ export const ContractGigPicker: React.FC<ContractGigPickerProps> = ({ kind, gigs
                     key={g.id}
                     id={g.id}
                     title={g.title}
-                    meta={[g.event_date ? formatContractDate(g.event_date, intlLocale()) : '', contractClient(g) || g.venue_name || ''].filter(Boolean).join(' · ')}
+                    meta={[g.event_date ? pickerDate(g.event_date) : '', contractClient(g) || g.venue_name || ''].filter(Boolean).join(' · ')}
                     tag={g.has ? (rider ? t('Has a rider') : t('Has a contract')) : g.unfinished ? t('Not finished') : g.quoted && !rider ? t('From the quote') : null}
                     onClick={() => onPick(g)}
                   />

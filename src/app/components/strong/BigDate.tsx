@@ -33,7 +33,7 @@ export const BigDate: React.FC<{
       <DotText text={ok ? String(d!.getDate()).padStart(2, '0') : '--'} size={size} air={2} showGrid label={label ?? (ok ? dateName(d!, { weekday: 'long', month: 'long', day: 'numeric' }) : t('Date TBD'))} />
       <div className="flex-1 min-w-0 flex flex-col justify-between gap-1">
         {[ok ? dateName(d!, { weekday: 'short' }) : t('TBD'), plain && year ? `${month} ${year}` : month].filter(Boolean).map((x) => (
-          <FitText key={x} aria-hidden text={x} sizes={sizes} maxLines={1} className={WORD} />
+          <FitText key={x} data-big-word aria-hidden text={x} sizes={sizes} maxLines={1} className={WORD} style={{ '--big-word': `${plain && year ? sizes[2] : sizes[0]}px` } as React.CSSProperties} />
         ))}
         {!plain && when && <span className="bw-label-md !leading-none">{year ? `${year} · ` : ''}{when}</span>}
       </div>

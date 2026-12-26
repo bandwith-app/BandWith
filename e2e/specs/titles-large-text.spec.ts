@@ -45,6 +45,11 @@ test('@smoke a gig: the forecast, the place and the night’s times each on thei
   if (await times.count()) expect(await cutText(times.first())).toEqual([]);
   const place = app.page.locator('[data-place-row]').filter({ visible: true });
   if (await place.count()) expect(await cutText(place.first())).toEqual([]);
+  // The big date: the weekday and the month keep their air, no taller together than the number beside them allows.
+  const words = app.page.locator('[data-big-word]').filter({ visible: true });
+  const [day, month] = await Promise.all([0, 1].map((i) => words.nth(i).evaluate((el) => ({ size: parseFloat(getComputedStyle(el).fontSize), top: el.getBoundingClientRect().top }))));
+  expect(day.size, 'one size for both').toBe(month.size);
+  expect(month.top - day.top, 'the month clear of the weekday').toBeGreaterThanOrEqual(day.size * 0.8);
 });
 
 test('Calendar and Band', async ({ app }) => {

@@ -3963,9 +3963,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   )}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
-                  {/* The same two answers as on Home and in the inbox (2.0). */}
+                  {/* The same two answers as on Home and in the inbox (2.0). No check: that says an answer is given. */}
                   <PillButton variant="primary" size="md" onClick={handleAccept} disabled={isSubmitting}>
-                    <Check className="w-4 h-4" />
                     {isSubmitting ? '...' : isQuote ? t("I'm free") : t("I'm in")}
                   </PillButton>
                   <PillButton variant="white" size="md" onClick={handleDecline} disabled={isSubmitting}>
@@ -4105,7 +4104,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             >
               <div className="flex items-center justify-between gap-3 h-11 -mt-1">
                 <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" size="sm" onClick={onClose} offlineMark />
-                {!heroUnderBar && <p className="bw-label-md flex-1 min-w-0 truncate">{event.title}</p>}
+                {!heroUnderBar && <p className="bw-h3 flex-1 min-w-0 truncate">{event.title}</p>}
                 {topBarActions}
               </div>
               {jumpTargets.length > 0 && (
@@ -4567,7 +4566,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   : isRehearsal ? `${t('Focus songs')} · ${shownSongs}` : t('Setlist · {count}', { count: shownSongs }))}
               {activeSheet === 'lineup' &&
                 (isQuote ? t('Availability · {count}', { count: memberCount }) : t('Lineup · {count}', { count: memberCount }))}
-              {activeSheet === 'notes' && t('Logistics & notes')}
+              {activeSheet === 'notes' && (clientName && !isPersonalGig ? t('Client & notes') : t('Notes'))}
             </>
           }
           footer={

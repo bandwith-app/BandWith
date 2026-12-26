@@ -28,6 +28,7 @@ import { deputyCoverage, type CoverageMember, instrumentText } from '@/lib/instr
 import { amountField } from '@/lib/amount';
 import { isRefusal } from '@/lib/saveAction';
 import { must, useLoad } from '@/lib/loadState';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 
 const EMPTY = { name: '', instrument: '', phone: '', email: '', fee: '', notes: '' };
@@ -378,7 +379,7 @@ export const DeputiesSection: React.FC<{
                 </span>
                 <span className="flex-1 min-w-0 flex flex-col gap-1">
                   <span className="flex items-center gap-2 min-w-0">
-                    <span className="bw-label-md truncate">{d.name}</span>
+                    <span className={PERSON_NAME}>{d.name}</span>
                     {d.user_id && <Tag variant="accent">{t('On BandWith')}</Tag>}
                   </span>
                   <span className="flex items-center gap-1.5 min-w-0 bw-body-sm text-muted-foreground">

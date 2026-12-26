@@ -187,6 +187,11 @@
     font-size: min(11px, 18px / var(--bw-text-scale)) !important;
   }
 
+  /* ── The big date: the weekday and the month are big already, and stay as tall as the number beside them ── */
+  .bw-large-text [data-big-word] {
+    font-size: calc(var(--big-word) / var(--bw-text-scale)) !important;
+  }
+
   /* ── Calendar: "November 2026" whole, on two lines when it needs them ── */
   .bw-large-text [data-month-row] {
     flex-wrap: wrap;

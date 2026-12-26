@@ -843,7 +843,6 @@ const dict: Dictionary = {
   "Setlist · {count}": "Setlist · {count}",
   "Availability · {count}": "Verfügbarkeit · {count}",
   "Lineup · {count}": "Besetzung · {count}",
-  "Logistics & notes": "Logistik & Notizen",
   "Client & notes": "Kunde & Notizen",
   "Title, date & times": "Titel, Datum & Zeiten",
   "MARK ALL AS PAID": "ALLE ALS BEZAHLT MARKIEREN",

@@ -55,7 +55,7 @@ import { notNeededOf, notNeededWords, readinessName, type ReadinessKey } from '@
 import { CREATE_WIZARD_LAYOUT } from '@/lib/createWizardSteps';
 import { FoldCard } from '@/app/components/bw/FoldCard';
 import { FormCard, FormRow, ROW_FIELD, ROW_LEAD, RowInput } from '@/app/components/bw/FormRow';
-import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { HomeLabel, PERSON_NAME, ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { getSongs, getSetlists, getSetlist, setlistOrder, type Song, type Setlist } from '@/lib/services/songs';
 import { removeSongsFromSets, setsFromSetlistSongs, setSongCount } from '@/lib/setlistSets';
 import { setStartNumbers, withSetSongs } from '@/lib/setlistOrder';
@@ -1873,7 +1873,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
               <DotCheckbox checked={isSelected} inactiveColor="var(--dot-mid)" />
               <MemberAvatar initials={member.initials} />
               <div className="min-w-0 flex flex-col">
-                <span className={cn('bw-label-md truncate', isSelected ? 'text-foreground' : 'text-muted-foreground')}>
+                <span className={cn(PERSON_NAME, isSelected ? 'text-foreground' : 'text-muted-foreground')}>
                   {member.name}
                 </span>
                 <span className="bw-body-sm text-muted-foreground truncate">
