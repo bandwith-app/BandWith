@@ -278,13 +278,13 @@ beforeEach(() => void vi.stubGlobal('IntersectionObserver', undefined));
 afterEach(() => void vi.unstubAllGlobals());
 
 describe('46 (review M3) a PDF score always has the phone’s own viewer one tap away', () => {
-  it('its pages, and Open the score above them', async () => {
+  it('its pages, and Open PDF above them', async () => {
     render(<LyricsViewer />);
     act(() => openLyrics(doc({}, { score: 'sb://song-files/band-1/chart/ferry-chart.pdf' })));
     fireEvent.click(within(reader()).getByRole('tab', { name: 'Score' }));
     const view = await within(reader()).findByTestId('score-view');
     expect(await within(view).findAllByRole('group', { name: /^Page \d of 2$/ })).toHaveLength(2);
-    fireEvent.click(within(view).getByRole('button', { name: 'Open the score' }));
+    fireEvent.click(within(view).getByRole('button', { name: 'Open PDF' }));
     await waitFor(() => expect(opened.outside).toHaveBeenCalledWith('me', expect.objectContaining({ chart_url: 'sb://song-files/band-1/chart/ferry-chart.pdf' })));
   });
 });
