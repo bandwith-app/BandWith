@@ -982,7 +982,7 @@ const PAGE_SHARE = 0.36;
  * Wraps the song (SongBody): lights what is being played (data-follow-now),
  * keeps it in view, and takes the leader's taps to re-align. `page`: the song's own page
  * (songs/reading): its place on the screen, no gliding with Reduce motion on, and the top its
- * box says is covered (`scroll-padding-top`).
+ * box says is covered (`scroll-padding-top`, `scroll-padding-bottom`).
  */
 export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; children: React.ReactNode; className?: string; page?: boolean }> = ({ follow, accent, children, className, page = false }) => {
   const t = useT();
@@ -1291,6 +1291,13 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
         // Both can be read as it is (not scrolled away by hand): the text stays still.
         return;
       }
+    }
+    // The song's page: two buttons lie over its end (`scroll-padding-bottom`). A line on many rows (large text on a
+    // small phone) goes up until its last row is clear of them, never past the top.
+    const foot = page ? parseFloat(getComputedStyle(box).scrollPaddingBottom) || 0 : 0;
+    if (foot > 0) {
+      const lowest = second ?? target;
+      top = Math.max(top, Math.min(at(target) - cover, at(lowest) + lowest.getBoundingClientRect().height - (box.clientHeight - foot)));
     }
     // The row pinned (its place in the flow is above the box's top): no line may show cut in half under
     // it. A line its bottom edge would cross goes under it whole (gate 3, N5: half-glyphs peeked out).

@@ -172,10 +172,10 @@ const music: AreaText = {
           type: "steps",
           title: "Aprire il menu",
           items: [
-            "Tocca la pagina, oppure **Tocca: play e modifica** in alto a destra (i membri leggono **Tocca: play e altro**). Il menu compare in alto e in basso, sopra le parole. Tocca di nuovo la pagina per nasconderlo.",
+            "Tocca la pagina, oppure la freccia in basso a destra (**Mostra il menu**). Il menu compare in alto e in basso, sopra le parole. Tocca di nuovo la pagina per nasconderlo.",
             "In alto: **Indietro**, **Modifica** (admin), **Le mie impostazioni** e **Opzioni** (•••).",
             "In basso: **La mia tonalità**, **Dimensione** e **Conteggio**, poi **Testo**, **Griglia** e **Spartito** (solo quelli che il brano ha), **Accordi** per mostrare o nascondere gli accordi sopra le parole, e **Riproduci**.",
-            "Tocca **Riproduci**: un conteggio, poi il brano segue la sua registrazione o i suoi BPM (vedi [[play-a-song-recording]]). Mentre suona il menu se ne va; tocca la pagina per **Pausa**.",
+            "Tocca **Riproduci**: un conteggio, poi il brano segue la sua registrazione o i suoi BPM (vedi [[play-a-song-recording]]). Mentre suona il menu se ne va; il pulsante in basso a destra è **Pausa**.",
           ],
         },
         {
@@ -949,7 +949,7 @@ const music: AreaText = {
             "Apri il brano e tocca la pagina: **Riproduci** è in basso. Sul telefono, il pulsante rotondo sulla riga di un brano lo fa partire dalla lista.",
             "Il conteggio mostra come si conta, poi il brano parte: la riga e l’accordo che si suonano si accendono e la pagina scorre con loro. **Evidenziazione mobile** in **Le mie impostazioni** lo spegne.",
             "Per partire da un altro punto, tieni premuta una riga o una battuta, oppure tocca **Opzioni**, **Altro**, **Suona da un punto**.",
-            "Tocca la pagina per **Pausa**; **Stop** torna all’inizio.",
+            "**Pausa** è in basso a destra delle parole; tocca la pagina per **Stop**, che torna all’inizio.",
           ],
         },
         {

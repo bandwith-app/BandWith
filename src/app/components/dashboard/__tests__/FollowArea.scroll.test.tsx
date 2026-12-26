@@ -116,3 +116,39 @@ describe('Live follow scroll under a pinned title (Duo laptop, N2)', () => {
     expect(526 + 46 - y, 'sung line bottom').toBeLessThanOrEqual(455);
   });
 });
+
+describe('the song’s own page: two buttons over its end (2.0)', () => {
+  it('a line on many rows goes up until its last row is clear of them; a short one stays where it was', () => {
+    const real = window.getComputedStyle.bind(window);
+    const go = (height: number, foot: string) => {
+      vi.spyOn(window, 'getComputedStyle').mockImplementation((el, p) => {
+        const cs = real(el, p);
+        if (!(el as HTMLElement).hasAttribute('data-box')) return cs;
+        return new Proxy(cs, { get: (o, k) => (k === 'scrollPaddingBottom' ? foot : k === 'overflowY' ? 'auto' : Reflect.get(o, k)) });
+      });
+      vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        return this.hasAttribute('data-box') ? rect(0, 455) : this.getAttribute('data-line') === '0:2' ? rect(526, height) : rect(0, 0);
+      });
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => 455);
+      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => 2000);
+      HTMLElement.prototype.scrollTo = function (this: HTMLElement, o?: ScrollToOptions | number) {
+        if (typeof o === 'object') scrolledTo = o.top ?? null;
+      } as typeof HTMLElement.prototype.scrollTo;
+      render(
+        <div data-box="">
+          <FollowArea page follow={followAt({ ...FRAME, chords: null })} accent="#d4ff3a">
+            <p data-line="0:2">Staten Island fading slow</p>
+          </FollowArea>
+        </div>,
+      );
+      const y = scrolledTo!;
+      cleanup();
+      vi.restoreAllMocks();
+      return y;
+    };
+    expect(526 + 220 - go(220, '140px'), 'last row').toBeLessThanOrEqual(455 - 140);
+    expect(go(46, '140px')).toBe(go(46, 'auto'));
+    // Taller than what is left: it starts at the top.
+    expect(526 - go(600, '140px')).toBe(0);
+  });
+});

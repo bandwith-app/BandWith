@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, ChevronDown, FileMusic, MessageSquare, Minus, MoreHorizontal, Pencil, Play, Plus, RotateCcw, Sliders, StickyNote } from '@/app/components/icons';
+import { ArrowLeft, FileMusic, MessageSquare, Minus, MoreHorizontal, Pencil, Play, Plus, RotateCcw, Sliders, StickyNote } from '@/app/components/icons';
 import { BwSheet, IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import type { SheetAction } from '@/app/components/bw/Sheets';
@@ -54,6 +54,7 @@ import { SongOptions, type OptionsPage, type SongOptionsProps } from './SongOpti
 import { PlayPointSheet } from './PlayPointSheet';
 import { CountCard, OutsideFrame, PlayError, SongTransport, usePlayButton, useSourceName } from './SongPlayParts';
 import { DeckFoot, NextCard, SetRow, SoonCard, SwipeName, TurnButtons, usePlaceInSet } from './SetlistParts';
+import { CORNER, ReadingButtons } from './ReadingButtons';
 import { DotLine, KeyTag, drawnKey } from './SetKey';
 import { useHeadRoom, useMenuRoom } from './useMenuRoom';
 import type { SetlistStart } from './useSetlistStart';
@@ -151,8 +152,8 @@ const ON_ITS_OWN = 'button, a, input, textarea, select, summary, label, iframe, 
 /**
  * The song page that opens on the music (Repertoire 2.0, block 1): the title, then the first
  * line. Back, My setup and Options are in the menu at the top, the views, the quick settings and Play
- * in the one at the bottom; both lie over the words and come with a tap on the page, or on the
- * button at the top right. Two columns and the Duo's Laptop pose have room: there the menus stay.
+ * in the one at the bottom; both lie over the words and come with a tap on the page, or on the arrow
+ * in the corner, which has Play or Pause under it (ReadingButtons). Two columns and the Duo's Laptop pose have room: there the menus stay.
  */
 export const SongReading: React.FC<SongReadingProps> = (p) => {
   const { song, isAdmin, pane, read, semitones, songKey, digital, content, play } = p;
@@ -221,9 +222,16 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const bandOn = useBandMarks();
   const guitar = useGuitarChords();
   const styles = React.useMemo(() => songVoiceParts(content.lyrics).filter((v) => v !== 'lead'), [content.lyrics]);
+  /** A chart that is whole on the page only with its end under the two buttons. */
+  const [under, setUnder] = React.useState(false);
+  const corner = React.useMemo(() => ({ ...CORNER, under: setUnder }), []);
   // Lyrics never get smaller than the size this person reads at, and nothing changes size while the song plays.
-  const fit = useFit(body, fitOn && fits, `${song.id}|${read.view}|${signs}|${bandOn}|${notesOn}|${guitar}|${p.written.semitones}|${song.updated_at ?? ''}|${wordsHere ? size : ''}|${wholeWindow}`, live || phase === 'paused' || pencil.on, over, wordsHere ? { from: size, max: WORDS_MAX } : undefined);
+  const fit = useFit(body, fitOn && fits, `${song.id}|${read.view}|${signs}|${bandOn}|${notesOn}|${guitar}|${p.written.semitones}|${song.updated_at ?? ''}|${wordsHere ? size : ''}|${wholeWindow}`, live || phase === 'paused' || pencil.on, over, wordsHere ? { from: size, max: WORDS_MAX } : undefined, over ? corner : undefined);
   const shownSize = fits && fit != null ? fit : size;
+  // Whole on the page and clear of the two buttons: nothing to scroll, so no room under its end.
+  // (The first times the arrow is as wide as its words; the next song's card is as wide as the page;
+  // YouTube's or Spotify's player pushes the words down.)
+  const roomy = over && !(fits && fit != null && !under && !menus.words && !(set && !live) && !play.outside.src);
   /** Larger (or a chart smaller) than the size this person keeps: the page found it. */
   const fitted = fit != null && (chartHere || fit !== size);
   // An uploaded page has its own size and key.
@@ -345,6 +353,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
 
   // Playing, the page is the song's: the menus go, and come back when it stops.
   const phaseWas = React.useRef(phase);
+  const quietly = React.useRef(false);
   React.useEffect(() => {
     const was = phaseWas.current;
     phaseWas.current = phase;
@@ -356,7 +365,9 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       if (root.current?.querySelector('[data-play]:focus-visible')) menus.show({ assist: true });
     }
     if (live && !wasLive && !menus.assist) menus.hide();
-    if (!live && wasLive) menus.bring();
+    // Paused with the button over the words: one touch, and what is read stays in sight.
+    if (!live && wasLive && !quietly.current) menus.bring();
+    quietly.current = false;
     // Back at the start: so is the page, unless this person moves it alone.
     if (phase === 'stopped' && was !== 'error' && !outside && play.follow.on && play.follow.canFollow) {
       // Its way up isn't the reader scrolling: the menus stay.
@@ -555,8 +566,17 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   /** Its own player is on the page: YouTube's always in sight, over the music and never under anything. */
   const video = play.source === 'youtube' && !!play.outside.src;
   const frame = <OutsideFrame play={play} title={song.title} video={song.youtube_url} />;
-  const wayIn = phase === 'playing' ? t('Tap for pause') : isAdmin ? t('Tap for play and edit') : t('Tap for play and more');
-  // The menu lies exactly over it: opening one moves nothing, and no word ever passes under the button.
+  const reading = over && away && !counting && !pencil.on && !picking && !sheet && !p.filesOpen;
+  const pressHere = (e: React.MouseEvent) => {
+    quietly.current = live;
+    // The keyboard and the screen reader keep the same button in the menu, and it stays.
+    if (byAssist(e)) {
+      menus.show({ assist: true });
+      window.setTimeout(() => root.current?.querySelector<HTMLElement>('[data-song-count] button, [data-main-row] [data-play]')?.focus({ preventScroll: true }), 0);
+    }
+    play.press();
+  };
+  // The menu lies exactly over it: opening one moves nothing.
   const title = over && (
     <div data-song-head ref={p.parts.title} aria-hidden={menus.shown || undefined} className="shrink-0 px-4" style={{ paddingTop: 'var(--safe-top)' }}>
       <div className="flex items-center gap-3" style={{ height: 'max(60px, calc(var(--head-h, 0px) - var(--safe-top)))' }}>
@@ -566,23 +586,6 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           </h1>
           <span ref={p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground w-full">{/* The menu says it in full; away, the title keeps it. Its row has one height: no word moves. */ line(factsOf(!!play.previous))}</span>
         </div>
-        <button
-          type="button"
-          data-way-in={menus.words ? 'words' : 'icon'}
-          tabIndex={menus.shown ? -1 : 0}
-          aria-label={menus.words ? undefined : phase === 'playing' ? t('Open the menu: pause and more') : isAdmin ? t('Open the menu: play, edit, and more') : t('Open the menu: play and more')}
-          aria-expanded={menus.shown}
-          onClick={openMenus}
-          className={cn(
-            'shrink-0 h-11 rounded-full border border-border flex items-center justify-center active:scale-[var(--press-scale,0.97)] transition-transform',
-            // The count has its own button; the room stays, so the title never wraps anew.
-            (counting || pencil.on) && 'invisible',
-            menus.words ? 'pl-3.5 pr-3 gap-2 text-left' : 'w-11 text-muted-foreground',
-          )}
-        >
-          {menus.words && <span className="bw-label-xs normal-case max-w-[15ch] text-balance">{wayIn}</span>}
-          <ChevronDown aria-hidden className={cn('shrink-0', menus.words ? 'w-4 h-4' : 'w-5 h-5')} />
-        </button>
       </div>
     </div>
   );
@@ -666,6 +669,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       </SongMenuBar>
 
       {title}
+      {/* Before the words, for who hears the page. */}
+      {reading && <ReadingButtons words={menus.words} onMenu={openMenus} play={playButton && { ...playButton, onPress: pressHere }} />}
       {video && over && frame}
       {set && <SwipeName side="prev" set={set} />}
       {set && <SwipeName side="next" set={set} />}
@@ -676,6 +681,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         data-swipeable={!!set || undefined}
         {...(set ? swipe.props : {})}
         data-dock={over || undefined}
+        data-clear={roomy ? '' : undefined}
         onScroll={(e) => menus.onScroll(e.currentTarget.scrollTop)}
         onClick={tapPage}
         className={cn('flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-4', !over && 'pb-6')}

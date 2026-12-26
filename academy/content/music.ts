@@ -182,10 +182,10 @@ const music: AreaModule = {
           type: "steps",
           title: "Open the menu",
           items: [
-            "Tap the page, or **Tap for play and edit** at the top right (members read **Tap for play and more**). The menu shows at the top and at the bottom, over the words. Tap the page again to hide it.",
+            "Tap the page, or the arrow at the bottom right (**Show the menu**). The menu shows at the top and at the bottom, over the words. Tap the page again to hide it.",
             "At the top: **Back**, **Edit song** (admins), **My setup** and **Options** (•••).",
             "At the bottom: **My key**, **Size** and **Count-in**, then **Lyrics**, **Chart** and **Score** (only the ones the song has), **Chords** to show or hide the chords over the words, and **Play**.",
-            "Tap **Play**: a count-in, then the song follows its recording or its BPM (see [[play-a-song-recording]]). The menu goes while it plays; tap the page for **Pause**.",
+            "Tap **Play**: a count-in, then the song follows its recording or its BPM (see [[play-a-song-recording]]). The menu goes while it plays; the button at the bottom right is **Pause**.",
           ],
         },
         {
@@ -954,7 +954,7 @@ const music: AreaModule = {
             "Open the song and tap the page: **Play** is at the bottom. On a phone, the round button on a song's row plays it from the list.",
             "The count-in shows how it is counted, then the song starts: the line and the chord being played light up, and the page scrolls with them. **Moving highlight** in **My setup** turns that off.",
             "To start from somewhere else, hold a line or a bar, or tap **Options**, **More**, **Play from a point**.",
-            "Tap the page for **Pause**; **Stop** goes back to the start.",
+            "**Pause** is at the bottom right of the words; tap the page for **Stop**, which goes back to the start.",
           ],
         },
         {

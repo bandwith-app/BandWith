@@ -15,8 +15,9 @@ const open = async (app: App, title: string) => {
   await openSong(app, title);
 };
 const menu = (app: App, side: 'top' | 'bottom') => songPage(app).locator(`[data-menu="${side}"]`);
-/** The one button on the reading page: at the top right, it opens the menu with Play and Edit. */
+/** The two buttons of the reading page, at the bottom right: the arrow opens the menu, the one under it plays and pauses. */
 const wayIn = (app: App) => songPage(app).locator('[data-way-in]');
+const readPlay = (app: App) => songPage(app).locator('[data-read-play]');
 const play = (app: App) => menu(app, 'bottom').locator(PLAY);
 
 test('the first line of the song is in the first 160 px, the menus come with a tap and move nothing', async ({ app, profileId }) => {
@@ -26,17 +27,30 @@ test('the first line of the song is in the first 160 px, the menus come with a t
   const line = songPage(app).locator('p[data-line]').first();
   const at = (await line.boundingBox())!.y;
   expect(at).toBeLessThan(160);
-  // Beside the title, never on it nor on the words, and a finger's size.
+  // One above the other at the bottom right, 48 px each, 12 apart, 16 from the edge; nothing beside the title any more.
   const way = (await wayIn(app).boundingBox())!;
-  const name = (await songPage(app).getByRole('heading', { level: 1 }).boundingBox())!;
-  expect(Math.min(way.width, way.height)).toBeGreaterThanOrEqual(44);
-  expect(name.x + name.width).toBeLessThanOrEqual(way.x + 0.5);
-  expect(way.y + way.height).toBeLessThanOrEqual(at);
+  const go = (await readPlay(app).boundingBox())!;
+  for (const b of [way, go]) {
+    expect(b.width).toBeCloseTo(48, 0);
+    expect(b.height).toBeCloseTo(48, 0);
+    expect(b.x + b.width).toBeCloseTo(390 - 16, 0);
+  }
+  expect(go.y - (way.y + way.height)).toBeCloseTo(12, 0);
+  expect(go.y + go.height).toBeLessThanOrEqual(844 - 16 + 0.5);
+  expect(way.y).toBeGreaterThan(844 / 2);
+  // The song's last line goes up past them.
+  const last = songPage(app).locator('[data-line]').last();
+  await songPage(app).locator('[data-song-body]').evaluate((e) => { e.scrollTop = e.scrollHeight; });
+  await expect.poll(async () => { const b = (await last.boundingBox())!; return b.y + b.height; }).toBeLessThanOrEqual(way.y);
+  await songPage(app).locator('[data-song-body]').evaluate((e) => { e.scrollTop = 0; });
+  await expect.poll(async () => Math.round((await line.boundingBox())!.y - at)).toBe(0);
   await wayIn(app).click();
   await expect(menu(app, 'top')).toBeVisible();
   await expect(menu(app, 'top').getByRole('button', { name: app.t('Back'), exact: true })).toBeVisible();
   await expect(menu(app, 'top').getByRole('button', { name: app.t('Edit song'), exact: true })).toBeVisible();
   await expect(play(app)).toBeVisible();
+  // The menu has its own Play: one at a time.
+  await expect(readPlay(app)).toHaveCount(0);
   expect((await line.boundingBox())!.y).toBeCloseTo(at, 0);
   await app.check('song page, menus open');
 });
@@ -65,16 +79,19 @@ test('the views, Chords and Play never overlap in the menu', async ({ app, profi
 test('Play counts in and plays in the page; one tap reaches Pause; Practice never opens', async ({ app, profileId }) => {
   test.skip(profileId !== 'phone-portrait', 'one phone is enough');
   await open(app, 'Last Train to Bay Ridge');
-  await wayIn(app).click();
-  await play(app).click();
+  await readPlay(app).click();
   await expect(songPage(app).locator('[data-song-count]').first()).toBeVisible();
+  await expect(readPlay(app)).toHaveCount(0);
   const lit = songPage(app).locator('[data-line][data-follow-now]');
   await expect(lit).toHaveCount(1);
   await expect(songPage(app).locator('[data-song-count]')).toHaveCount(0, { timeout: 15_000 });
   await expect(menu(app, 'bottom')).toBeHidden();
+  // Paused in one touch, the words alone as they were; the menu says the same.
+  await expect(readPlay(app)).toHaveAttribute('data-read-play', 'playing');
+  await readPlay(app).click();
+  await expect(readPlay(app)).toHaveAttribute('data-read-play', 'paused');
+  await expect(menu(app, 'bottom')).toBeHidden();
   await wayIn(app).click();
-  await expect(play(app)).toHaveAttribute('data-play', 'playing');
-  await play(app).click();
   await expect(play(app)).toHaveAttribute('data-play', 'paused');
   await expect(lit).toBeInViewport();
   // The reader would lie over the page.

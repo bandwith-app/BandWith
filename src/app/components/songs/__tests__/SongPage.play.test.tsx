@@ -399,18 +399,115 @@ describe('with nothing to listen to', () => {
   });
 });
 
-describe('Pause is one tap away with the menus gone', () => {
-  it('the way in says pause, and the menu it opens has Pause where Play was', () => {
+describe('two buttons while reading (2.0, part D)', () => {
+  const both = () => page().querySelector<HTMLElement>('[data-reading-buttons]');
+  const arrow = () => both()?.querySelector<HTMLElement>('[data-way-in]') ?? null;
+  const play = () => both()?.querySelector<HTMLElement>('[data-read-play]') ?? null;
+  const press1 = () => {
+    wait(450);
+    tap(play()!);
+  };
+
+  it('there while the menus are away, gone while they are out: one way to the menu, none in the title', () => {
+    show();
+    expect(arrow()!.getAttribute('aria-label')).toBe('Show the menu');
+    expect(play()!.getAttribute('aria-label')).toBe('Play');
+    expect(page().querySelector('[data-song-head] button')).toBeNull();
+    // For a screen reader they come before the words, as the arrow did.
+    expect(both()!.compareDocumentPosition(music()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    tap(arrow()!);
+    expect(away()).toBe(false);
+    expect(both()).toBeNull();
+    tap(within(music()).getByRole('tabpanel'));
+    expect(both()).toBeTruthy();
+  });
+
+  it('Play and Pause in one touch each: the menus stay away and what is read stays', () => {
+    show();
+    press1();
+    // Counting, the card has its own Stop.
+    expect(state()).toBe('counting');
+    expect(both()).toBeNull();
+    wait(COUNTED);
+    expect(play()!.getAttribute('aria-label')).toBe('Pause');
+    wait(4000);
+    press1();
+    expect(state()).toBe('paused');
+    expect(away()).toBe(true);
+    expect(play()!.getAttribute('aria-label')).toMatch(/^Play from Verse · Bar \d$/);
+    press1();
+    wait(COUNTED);
+    expect(state()).toBe('playing');
+    // Paused from the menu, the menus are there, as before.
+    tap(arrow()!);
+    press();
+    expect(away()).toBe(false);
+  });
+
+  it('the first times the arrow says it in words', () => {
     localStorage.removeItem('bw-song-menus');
     show();
-    press();
-    // Counting, the card has its own Stop: no second button, and the title keeps its room.
-    expect(page().querySelector('[data-way-in]')!.className).toContain('invisible');
+    for (let i = 0; i < 2; i++) {
+      expect(arrow()!.textContent).toBe('Show the menu');
+      tap(arrow()!);
+      tap(within(music()).getByRole('tabpanel'));
+    }
+    expect(arrow()!.textContent).toBe('');
+  });
+
+  it('a screen reader: the arrow gives the focus to the menu, Play and Pause stay under it in the menu', () => {
+    show();
+    fireEvent.click(arrow()!, { detail: 0 });
+    wait(10);
+    expect(document.activeElement?.closest('[data-menu="top"]')).toBeTruthy();
+    cleanup();
+    show();
+    wait(450);
+    play()!.focus();
+    fireEvent.click(play()!, { detail: 0 });
+    wait(50);
+    expect(document.activeElement?.closest('[data-song-count]')).toBeTruthy();
     wait(COUNTED);
-    tap(within(page()).getByRole('button', { name: 'Tap for pause' }));
-    expect(away()).toBe(false);
-    tap(within(page()).getByRole('button', { name: 'Pause' }));
-    expect(state()).toBe('paused');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Pause');
+  });
+
+  it('YouTube: Play asks its player', () => {
+    show({ song: { ...song, youtube_url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' } as Song });
+    press1();
+    expect(page().querySelector('[data-song-outside="youtube"]')).toBeTruthy();
+    // Its player pushes the words down: the last one has room to go up past the two buttons.
+    expect(page().querySelector('[data-song-body]')).toHaveAttribute('data-clear');
+    expect(play()!.dataset.readPlay).toBe('loading');
+  });
+
+  it('not with a sheet open, the pencil, or half folded: there every control is on the Deck', () => {
+    show({ isAdmin: false });
+    tap(arrow()!);
+    tap(within(page()).getByRole('button', { name: 'My setup' }));
+    expect(both()).toBeNull();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    tap(within(page()).getByRole('button', { name: 'My pencil' }));
+    expect(both()).toBeNull();
+    cleanup();
+    pose.laptop = true;
+    try {
+      show();
+      expect(both()).toBeNull();
+    } finally {
+      cleanup();
+      pose.laptop = false;
+    }
+  });
+
+  it('beside its list the menus are always there: no buttons over the words', () => {
+    document.documentElement.setAttribute('data-bw-two-pane', '');
+    try {
+      show({ pane: true });
+      expect(both()).toBeNull();
+      expect(page().querySelector('[data-main-row] [data-play]')).toBeTruthy();
+    } finally {
+      document.documentElement.removeAttribute('data-bw-two-pane');
+    }
   });
 });
 

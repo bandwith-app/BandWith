@@ -172,10 +172,10 @@ const music: AreaText = {
           type: "steps",
           title: "Das Menü öffnen",
           items: [
-            "Tippe auf die Seite oder oben rechts auf **Tippen: Play und Bearbeiten** (Mitglieder lesen **Tippen: Play und mehr**). Das Menü erscheint oben und unten über dem Text. Tippe noch einmal auf die Seite, um es auszublenden.",
+            "Tippe auf die Seite oder auf den Pfeil unten rechts (**Menü anzeigen**). Das Menü erscheint oben und unten über dem Text. Tippe noch einmal auf die Seite, um es auszublenden.",
             "Oben: **Zurück**, **Song ändern** (Admins), **Meine Ansicht** und **Optionen** (•••).",
             "Unten: **Meine Tonart**, **Größe** und **Einzählen**, dann **Songtext**, **Chart** und **Noten** (nur was der Song hat), **Akkorde** zum Ein- und Ausblenden der Akkorde über dem Text und **Abspielen**.",
-            "Tippe auf **Abspielen**: Erst wird eingezählt, dann läuft der Song mit seiner Aufnahme oder seinem BPM-Wert (siehe [[play-a-song-recording]]). Währenddessen verschwindet das Menü; für **Pause** tippe auf die Seite.",
+            "Tippe auf **Abspielen**: Erst wird eingezählt, dann läuft der Song mit seiner Aufnahme oder seinem BPM-Wert (siehe [[play-a-song-recording]]). Währenddessen verschwindet das Menü; die Taste unten rechts ist **Pause**.",
           ],
         },
         {
@@ -949,7 +949,7 @@ const music: AreaText = {
             "Öffne den Song und tippe auf die Seite: **Abspielen** ist unten. Auf dem Telefon startet der runde Button in der Songzeile ihn aus der Liste.",
             "Der Einzähler zeigt, wie gezählt wird, dann startet der Song: Zeile und Akkord leuchten auf und die Seite läuft mit. **Mitlaufende Markierung** in **Meine Ansicht** schaltet das aus.",
             "Um woanders zu starten, halte eine Zeile oder einen Takt oder tippe auf **Optionen**, **Mehr**, **Ab einer Stelle spielen**.",
-            "Tippe für **Pause** auf die Seite; **Stopp** geht zurück zum Anfang.",
+            "**Pause** ist unten rechts beim Text; tippe für **Stopp** auf die Seite, das geht zurück zum Anfang.",
           ],
         },
         {

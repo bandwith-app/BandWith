@@ -172,10 +172,10 @@ const music: AreaText = {
           type: "steps",
           title: "Ouvrir le menu",
           items: [
-            "Touche la page, ou **Touche : jouer et modifier** en haut à droite (les membres lisent **Touche : jouer et plus**). Le menu s’affiche en haut et en bas, sur les paroles. Touche encore la page pour le cacher.",
+            "Touche la page, ou la flèche en bas à droite (**Afficher le menu**). Le menu s’affiche en haut et en bas, sur les paroles. Touche encore la page pour le cacher.",
             "En haut : **Retour**, **Modifier** (admins), **Mes réglages** et **Options** (•••).",
             "En bas : **Ma tonalité**, **Taille** et **Décompte**, puis **Paroles**, **Grille** et **Partition** (seulement ceux que le morceau a), **Accords** pour montrer ou cacher les accords sur les paroles, et **Lire**.",
-            "Touche **Lire** : un décompte, puis le morceau suit son enregistrement ou son BPM (voir [[play-a-song-recording]]). Le menu disparaît pendant la lecture ; touche la page pour **Pause**.",
+            "Touche **Lire** : un décompte, puis le morceau suit son enregistrement ou son BPM (voir [[play-a-song-recording]]). Le menu disparaît pendant la lecture ; le bouton en bas à droite est **Pause**.",
           ],
         },
         {
@@ -949,7 +949,7 @@ const music: AreaText = {
             "Ouvre le morceau et touche la page : **Lire** est en bas. Sur téléphone, le bouton rond de la ligne d’un morceau le lance depuis la liste.",
             "Le décompte montre comment on compte, puis le morceau part : la ligne et l’accord joués s’allument et la page défile avec eux. **Surlignage mobile** dans **Mes réglages** l’arrête.",
             "Pour partir d’ailleurs, maintiens une ligne ou une mesure, ou touche **Options**, **Plus**, **Jouer à partir d’un point**.",
-            "Touche la page pour **Pause** ; **Arrêter** revient au début.",
+            "**Pause** est en bas à droite des paroles ; touche la page pour **Arrêter**, qui revient au début.",
           ],
         },
         {

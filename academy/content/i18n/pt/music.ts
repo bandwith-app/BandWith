@@ -172,10 +172,10 @@ const music: AreaText = {
           type: "steps",
           title: "Abrir o menu",
           items: [
-            "Toque na página, ou em **Toque: play e editar** no alto à direita (os membros leem **Toque: play e mais**). O menu aparece em cima e embaixo, sobre a letra. Toque de novo na página para escondê-lo.",
+            "Toque na página, ou na seta embaixo à direita (**Mostrar o menu**). O menu aparece em cima e embaixo, sobre a letra. Toque de novo na página para escondê-lo.",
             "No alto: **Voltar**, **Editar música** (admins), **Meus ajustes** e **Opções** (•••).",
             "Embaixo: **Meu tom**, **Tamanho** e **Contagem**, depois **Letra**, **Grade** e **Partitura** (só os que a música tem), **Acordes** para mostrar ou esconder os acordes sobre a letra, e **Reproduzir**.",
-            "Toque em **Reproduzir**: uma contagem, e a música segue a gravação ou o BPM (veja [[play-a-song-recording]]). O menu some enquanto toca; toque na página para **Pausar**.",
+            "Toque em **Reproduzir**: uma contagem, e a música segue a gravação ou o BPM (veja [[play-a-song-recording]]). O menu some enquanto toca; o botão embaixo à direita é **Pausar**.",
           ],
         },
         {
@@ -949,7 +949,7 @@ const music: AreaText = {
             "Abra a música e toque na página: **Reproduzir** fica embaixo. No celular, o botão redondo na linha de uma música a toca direto da lista.",
             "A contagem mostra como se conta e a música começa: a linha e o acorde que tocam acendem e a página rola com eles. **Destaque em movimento** em **Meus ajustes** desliga isso.",
             "Para começar de outro ponto, segure uma linha ou um compasso, ou toque em **Opções**, **Mais**, **Tocar de um ponto**.",
-            "Toque na página para **Pausar**; **Parar** volta ao começo.",
+            "**Pausar** fica embaixo à direita da letra; toque na página para **Parar**, que volta ao começo.",
           ],
         },
         {

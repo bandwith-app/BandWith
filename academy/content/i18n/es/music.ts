@@ -167,10 +167,10 @@ const music: AreaText = {
           type: "steps",
           title: "Abrir el menú",
           items: [
-            "Toca la página, o **Toca para tocar y editar** arriba a la derecha (los miembros leen **Toca para tocar y más**). El menú aparece arriba y abajo, sobre la letra. Toca otra vez la página para ocultarlo.",
+            "Toca la página, o la flecha de abajo a la derecha (**Mostrar el menú**). El menú aparece arriba y abajo, sobre la letra. Toca otra vez la página para ocultarlo.",
             "Arriba: **Atrás**, **Editar tema** (admins), **Mis ajustes** y **Opciones** (•••).",
             "Abajo: **Mi tonalidad**, **Tamaño** y **Cuenta**, luego **Letra**, **Cuadro** y **Partitura** (solo los que tiene la canción), **Acordes** para mostrar u ocultar los acordes sobre la letra, y **Reproducir**.",
-            "Toca **Reproducir**: una cuenta de entrada y la canción sigue su grabación o sus BPM (consulta [[play-a-song-recording]]). Mientras suena, el menú se va; toca la página para **Pausa**.",
+            "Toca **Reproducir**: una cuenta de entrada y la canción sigue su grabación o sus BPM (consulta [[play-a-song-recording]]). Mientras suena, el menú se va; el botón de abajo a la derecha es **Pausa**.",
           ],
         },
         {
@@ -930,7 +930,7 @@ const music: AreaText = {
             "Abre la canción y toca la página: **Reproducir** está abajo. En el teléfono, el botón redondo de la fila la reproduce desde la lista.",
             "La cuenta de entrada muestra cómo se cuenta y empieza la canción: la línea y el acorde que suenan se iluminan y la página avanza con ellos. **Resaltado en movimiento** en **Mis ajustes** lo desactiva.",
             "Para empezar desde otro punto, mantén pulsada una línea o un compás, o toca **Opciones**, **Más**, **Tocar desde un punto**.",
-            "Toca la página para **Pausa**; **Detener** vuelve al principio.",
+            "**Pausa** está abajo a la derecha de la letra; toca la página para **Detener**, que vuelve al principio.",
           ],
         },
         {
