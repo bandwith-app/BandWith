@@ -347,7 +347,7 @@ const music: AreaText = {
           head: ["O que a linha diz", "Significado"],
           rows: [
             ["**Só você vê esta música**", "Nenhuma banda a recebeu de você."],
-            ["“Mudada por você”, com o nome da banda", "A sua é diferente da versão da banda. Proponha as mudanças ou fique com elas."],
+            ["“Alterada por você”, com o nome da banda", "A sua é diferente da versão da banda. Proponha as mudanças ou fique com elas."],
             ["“Aguardando”, com o nome da banda", "Você a propôs; os admins ainda não responderam."],
             ["“Tem a sua versão”, com o nome da banda", "Um admin aceitou: agora a banda toda toca do seu jeito."],
             ["“Mudou”, com o nome da banda", "A música da banda mudou depois que você a trouxe. Toque na linha para ver o quê e fique com as mudanças deles ou com as suas, parte por parte onde os dois mudaram."],
