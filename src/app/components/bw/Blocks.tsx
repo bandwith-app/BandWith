@@ -42,8 +42,6 @@ interface StepPadProps {
   /** One entry per member; true = available. */
   votes?: boolean[];
   selected?: boolean;
-  /** Pad sits on a dark (sheet) card. */
-  onDark?: boolean;
   /** Pad sits on a card: a line around it instead of a grey fill, which reads as switched off there. */
   onCard?: boolean;
   onClick?: () => void;
@@ -51,13 +49,12 @@ interface StepPadProps {
 }
 
 /** A step-sequencer pad: one option of a rehearsal poll. */
-export const StepPad: React.FC<StepPadProps> = ({ day, date, time, votes = [], selected, onDark, onCard, onClick, disabled }) => {
-  // Part U · U1.4: selected = the inverse surface with a check (white with
-  // black on a dark sheet), never lime.
-  const fg = selected ? (onDark ? '#000000' : 'var(--surface-inverse-fg)') : onDark ? '#FFFFFF' : 'var(--fg)';
-  const bg = selected ? (onDark ? '#FFFFFF' : 'var(--surface-inverse)') : onDark ? 'rgba(255,255,255,0.08)' : onCard ? 'transparent' : 'var(--muted)';
-  const dotOn = selected ? 'currentColor' : onDark ? '#FFFFFF' : 'var(--dot-on)';
-  const dotOff = selected ? 'color-mix(in srgb, currentColor 22%, transparent)' : onDark ? 'rgba(255,255,255,0.18)' : 'var(--dot-off)';
+export const StepPad: React.FC<StepPadProps> = ({ day, date, time, votes = [], selected, onCard, onClick, disabled }) => {
+  // Part U · U1.4: selected = the inverse surface with a check, never lime.
+  const fg = selected ? 'var(--surface-inverse-fg)' : 'var(--fg)';
+  const bg = selected ? 'var(--surface-inverse)' : onCard ? 'transparent' : 'var(--muted)';
+  const dotOn = selected ? 'currentColor' : 'var(--dot-on)';
+  const dotOff = selected ? 'color-mix(in srgb, currentColor 22%, transparent)' : 'var(--dot-off)';
   return (
     <button
       type="button"

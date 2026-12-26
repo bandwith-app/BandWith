@@ -149,7 +149,7 @@ const ChooserSheet: React.FC<{ query: string }> = ({ query }) => {
             <button
               type="button"
               onClick={closeMaps}
-              className="min-h-12 rounded-full bg-foreground text-background bw-button-sm"
+              className="min-h-12 rounded-full border border-foreground bw-button-sm"
             >
               {tr('Cancel')}
             </button>

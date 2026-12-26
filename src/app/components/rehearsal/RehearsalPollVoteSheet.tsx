@@ -631,9 +631,10 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                     const count = option.vote_count || 0;
                     const slots = Math.min(Math.max(totalMembers, count, 1), 8);
                     return (
+                      // The same pads as on Home and in the Inbox.
                       <StepPad
                         key={option.id}
-                        onDark
+                        onCard
                         selected={!!option.has_voted}
                         disabled={!canVote || votingClosed}
                         day={dateName(d, { weekday: 'short' }).toUpperCase()}

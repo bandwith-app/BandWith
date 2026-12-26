@@ -1095,7 +1095,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
     >
       {kind === 'gig' && (
         <div className="flex flex-col gap-3">
-          <Selector selected={tbd} onClick={() => { edited(); setTbd((v) => !v); }}>
+          <Selector className="self-start" selected={tbd} onClick={() => { edited(); setTbd((v) => !v); }}>
             {t('Fee to be discussed (TBD)')}
           </Selector>
           {tbd && <span className="bw-body-sm text-muted-foreground">{t('The gig is confirmed on the calendar; set the fees once the deal is closed.')}</span>}

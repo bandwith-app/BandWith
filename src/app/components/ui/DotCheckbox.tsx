@@ -30,11 +30,11 @@ export const DotCheckbox: React.FC<DotCheckboxProps> = ({
   label,
 }) => {
   const borderColor = disabled
-    ? 'rgba(0,0,0,0.1)'
-    : inactiveColor || 'rgba(0,0,0,0.2)';
-  const bg = disabled ? 'rgba(0,0,0,0.04)' : checked ? activeColor : 'transparent';
+    ? 'var(--border)'
+    : inactiveColor || 'var(--muted-fg)';
+  const bg = disabled ? 'var(--muted)' : checked ? activeColor : 'transparent';
   const fg = disabled
-    ? 'rgba(0,0,0,0.2)'
+    ? 'var(--muted-fg)'
     : checked
       ? checkColor ?? 'var(--surface-inverse-fg)'
       : 'transparent';
