@@ -269,7 +269,8 @@ test('from a quote to the stage', async () => {
     await openEvent(toni, TITLE);
     await eventDetail(toni).getByRole('button', { name: toni.t('Open lineup details') }).first().click();
     await toni.settle();
-    await toni.page.getByRole('button', { name: toni.t('Find a sub', { context: 'button' }), exact: true }).filter({ visible: true }).first().click();
+    // Beside Gian in the lineup: the gig's own page, under the sheet, has the same button.
+    await toni.page.getByRole('group', { name: 'Gian Ferro', exact: true }).getByRole('button', { name: toni.t('Find a sub', { context: 'button' }), exact: true }).filter({ visible: true }).last().click();
     const row = toni.page.getByRole('dialog').filter({ hasText: toni.t('Find a sub') }).last().getByRole('listitem').filter({ hasText: 'Sam Oduya' });
     await expect(row).toBeVisible();
     await toni.shot('find-a-sub');
