@@ -179,7 +179,7 @@ describe('the pages of a score, in the editor', () => {
     db.answer = 'saved';
     await save();
     await waitFor(() => expect(onDone).toHaveBeenCalled());
-    const sent = db.calls.at(-1)! as { p_seen: string; p_files: { path: string }[] };
+    const sent = db.calls[db.calls.length - 1] as { p_seen: string; p_files: { path: string }[] };
     expect(sent.p_seen).toBe('p9');
     expect(sent.p_files.map((f) => f.path)).not.toContain(X.path);
     expect(sent.p_files).toHaveLength(2);
