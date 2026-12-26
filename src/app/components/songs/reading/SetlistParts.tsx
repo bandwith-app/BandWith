@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft, ArrowRight, Play, SkipBack, SkipForward, Square } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
+import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { SONG_TITLE } from '@/app/components/strong/SongRows';
 import { KeyTag } from './SetKey';
@@ -51,6 +52,47 @@ const TurnButton: React.FC<{ set: SongInSetlist; dir: 1 | -1; onTurn: (dir: 1 | 
   const to = dir < 0 ? set.prev : set.next;
   const label = dir < 0 ? (to ? t('Go back to {title}', { title: to.title }) : t('First song')) : to ? t('Go on to {title}', { title: to.title }) : t('Last song');
   return <IconButton data-turn={dir} label={label} size="sm" variant="ghost" disabled={!to} icon={dir < 0 ? <SkipBack /> : <SkipForward />} onClick={() => onTurn(dir)} />;
+};
+
+/**
+ * The Duo half folded: what comes next and the one button, at the bottom of the lower half, under the
+ * thumbs, as in Live. Nothing that comes with Play is under them or pushes them.
+ */
+export const DeckFoot: React.FC<{ set?: SongInSetlist | null; onTurn: (dir: 1 | -1) => void; play?: { is: string; label: string; short: string; icon: React.ReactNode; onPress: () => void }; /** The next song starts by itself: its card has the button. */ waiting?: boolean }> = ({ set, onTurn, play, waiting }) => {
+  const t = useT();
+  const side = (dir: 1 | -1) => {
+    const to = dir < 0 ? set?.prev : set?.next;
+    const label = dir < 0 ? (to ? t('Go back to {title}', { title: to.title }) : t('First song')) : to ? t('Go on to {title}', { title: to.title }) : t('Last song');
+    return (
+      <PillButton data-turn={dir} variant="outline" fullWidth={false} disabled={!to} aria-label={label} title={label} className="h-16 min-w-16 px-3 shrink-0" icon={dir < 0 ? <SkipBack className="w-5 h-5" /> : <SkipForward className="w-5 h-5" />} onClick={() => onTurn(dir)} />
+    );
+  };
+  return (
+    <div data-deck className="mt-auto pt-3 flex flex-col gap-3">
+      {set && (
+        <p className="flex flex-col gap-1">
+          <span className="bw-label-xs text-muted-foreground">{set.next ? t('Next song') : t('Last song of the setlist')}</span>
+          {set.next && (
+            <span className="bw-h2 break-words">
+              {set.next.title}
+              {set.next.key && set.next.inSet && <KeyTag own={set.next.key} inSet={set.next.inSet} className="bw-label-md ml-2" />}
+            </span>
+          )}
+        </p>
+      )}
+      <div role={set ? 'group' : undefined} aria-label={set?.name} className="flex items-stretch gap-2">
+        {set && side(-1)}
+        {play ? (
+          <PillButton data-play={play.is} aria-label={play.label} title={play.label} className={cn('h-16 flex-1 min-w-0', waiting && 'invisible')} icon={play.icon} onClick={play.onPress}>
+            {play.short}
+          </PillButton>
+        ) : (
+          <span className="flex-1" />
+        )}
+        {set && side(1)}
+      </div>
+    </div>
+  );
 };
 
 /** The same two on their own, where the name doesn't fit beside the views (a phone on its side). */

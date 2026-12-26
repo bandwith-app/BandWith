@@ -322,7 +322,7 @@ const music: AreaText = {
           items: [
             "Die Suche schaut in den Songs der Band und in deinen und zeigt sie in zwei Gruppen, damit du immer weißt, wem ein Song gehört.",
             "In mehreren Bands? Tippe auf den Bandnamen, um zu wählen, wessen Songs du siehst, oder auf **Alle meine Bands** für alle zusammen. Der Rest der App bleibt bei der aktuellen Band.",
-            "Eine Aufnahme oder Noten der Band öffnen sich aus der Kopie der Band. Verlässt du die Band, sind sie weg; dein Text, deine Akkorde und Notizen bleiben.",
+            "Eine Aufnahme oder Noten der Band öffnen sich aus der Kopie der Band. Verlässt du die Band, sind sie nicht mehr da; dein Text, deine Akkorde und deine Notizen bleiben. Übernimmst du die Änderungen der Band, kommen ihre Zeichen mit ihrem Text; schlägst du deine Version vor, bleiben deine Zeichen in deinem Song.",
           ],
         },
         { type: "note", tone: "privacy", text: "Eine Band sieht nie, was in **Meine Songs** steht. Sie sieht einen Song erst, wenn du ihn vorschlägst oder hinzufügst." },
@@ -393,7 +393,7 @@ const music: AreaText = {
           items: [
             "Tippe im Repertoire auf den Song: Seine Seite öffnet sich mit Text, Chart oder Noten.",
             "Tippe für das Menü auf die Seite, dann auf **Songtext**, **Noten** oder **Notenblatt** für eine andere Ansicht und auf **Akkorde**, um die Akkorde über dem Text ein- oder auszublenden.",
-            "**Größe** ändert die Textgröße. **Ganz** macht einen kurzen Song so groß, wie der Bildschirm es erlaubt; ein langer scrollt in deiner Größe.",
+            "**Größe** ändert die Textgröße. **Ganz** macht einen kurzen Song so groß, wie der Bildschirm es erlaubt; ein langer scrollt in deiner Größe. Tippe auf einen Akkord, über dem Text oder im Chart, um seinen Griff auf der Gitarre zu sehen.",
             "**Meine Tonart** verschiebt die Akkorde nur für dich, auf diesem Gerät. Der Song der Band bleibt in seiner Tonart.",
           ],
         },
@@ -410,7 +410,7 @@ const music: AreaText = {
           type: "list",
           title: "My setup",
           items: [
-            "Tippe im Menü auf **Meine Ansicht**: wie du liest und hörst, nur für dich. Dort sind **An den Bildschirm anpassen**, **Textgröße**, **Meine Tonart**, **Akkorde**, **Wiederholungszeichen** bei einem Chart und **Songs öffnen mit**.",
+            "Tippe im Menü auf **Meine Ansicht**: wie du liest und hörst, nur für dich. Dort sind **An den Bildschirm anpassen**, **Textgröße**, **Meine Tonart**, **Akkorde**, **Gitarrengriffe**, **Zeichen der Band**, **Phrasen und Rhythmus**, **Wiederholungszeichen** in einem Chart und **Songs öffnen mit**. Du siehst nur, was der Song hat.",
             "**Songs öffnen mit** richtet sich nach deinem Instrument: der Text, wenn du singst, das Chart für Schlagzeug und Percussion, sonst der Text. Wählst du bei einigen Songs dieselbe andere Ansicht, startet die Seite dort und sagt es dir, mit **Rückgängig**.",
             "Darunter, was du beim Abspielen hörst und siehst: **Mitlaufende Markierung**, **Einzählen**, **Ton beim Einzählen** und **Vibration beim Einzählen**. Dann deine Notizen: **Notiz hinzufügen** und **Datei hinzufügen** (siehe [[my-notes-and-files]]).",
           ],
@@ -536,10 +536,28 @@ const music: AreaText = {
         },
         {
           type: "steps",
+          title: "Zeichen für die Band",
+          items: [
+            "Tippe in **Text & Akkorde** auf ein Wort oder den Namen eines Teils, dann auf **Zeichen**.",
+            "Wähle **Stopp**, **Halten**, **Steigern** oder **Leise** oder schreib eigene Worte, zum Beispiel „nur Schlagzeug“.",
+            "Ein Song mit Chart hat seine Zeichen auf den Takten: Tippe auf einen Takt, dann auf **Zeichen**. Kommt ein Teil wieder, wähle, ob das Zeichen jedes Mal gilt oder nur beim 1., beim 2. Mal und so weiter.",
+            "Die Band liest sie über dem Text, im Chart und auf den Akkordfeldern, nicht auf Noten. Jeder kann sie in **Meine Ansicht** mit **Zeichen der Band** ausschalten.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Griffe für Gitarre",
+          items: [
+            "Tippe auf **Griffe**: Es gibt eine Karte für jeden Akkord des Songs. Die Pfeile gehen durch die Griffe, die die App kennt; mit **Zeichnen** zeichnest du einen eigenen.",
+            "Schalte **Im Song zeigen** ein, und die ganze Band sieht sie bei den Akkorden. Ist es aus, kann trotzdem jeder auf einen Akkord tippen, über dem Text oder im Chart, um den Griff zu sehen.",
+          ],
+        },
+        {
+          type: "steps",
           title: "Takt für Takt",
           items: [
             "Tippe auf **Chart**. Gibt es noch kein Chart, beginne mit **Aus den Akkorden im Text**, **Von Hand schreiben** oder **Chart importieren**.",
-            "Tippe auf einen Takt, um seine Akkorde, Wiederholungen und das Folgende zu ändern. Tippe auf den Namen eines Abschnitts, um ihn umzubenennen, zu verschieben, zu kopieren oder zu löschen.",
+            "Tippe auf einen Takt, um seine Akkorde, Wiederholungen und das, was danach kommt, zu ändern, ein Zeichen zu setzen oder einen Rhythmus oder eine kurze Phrase darüber zu schreiben. Tippe auf den Namen eines Teils, um ihn umzubenennen, zu verschieben, zu kopieren oder zu löschen.",
             "**Mit Wiederholungen** zeigt das Chart kurz, mit seinen Zeichen; **Jeder Takt** zeigt es in der Reihenfolge, in der gespielt wird.",
           ],
         },
@@ -551,7 +569,7 @@ const music: AreaText = {
             "Der Editor sagt, wenn die Akkorde in einer anderen Tonart klingen als der Song, mit einem Button zum Transponieren, und welche Akkorde über dem Text stehen, aber nicht im Chart.",
           ],
         },
-        { type: "p", text: "Tippe am Ende auf **Speichern**. Die Band bekommt eine Push-Nachricht, dass sich die Akkorde geändert haben. Der Pfeil oben macht den letzten Schritt rückgängig." },
+        { type: "p", text: "Auf einem Tablet oder Computer zeigt **Vorschau** beim Schreiben, wie sich der Song liest, neben dem Editor oder an seiner Stelle. Tippe auf **Speichern**, wenn du fertig bist: Die Band bekommt eine Push-Nachricht, dass sich die Akkorde geändert haben. Der Pfeil oben macht den letzten Schritt rückgängig." },
         {
           type: "roles",
           rows: [
@@ -629,6 +647,14 @@ const music: AreaText = {
           ],
         },
         { type: "p", text: "Im Text sieht eine Zeile ganz in Klammern, etwa „(ooh, yeah)“, nach Chor aus, und eine, die mit „Alle:“ beginnt, nach allen zusammen. Der Editor sagt, wie viele er gefunden hat: **Gesangsstimmen markieren** markiert sie, **Nicht jetzt** lässt den Text, wie er ist." },
+        {
+          type: "list",
+          title: "Namen und Farben",
+          items: [
+            "**Stile benennen** gibt **Zweite Stimme**, **Chor**, **Alle** und **Gesprochen** für diesen Song die Namen, die du willst, zum Beispiel „Theo und Sam“. Alle sehen sie.",
+            "Auf einem Tablet oder Computer kannst du auch den ausgewählten Wörtern, einem Akkord oder allen Akkorden und jedem Stil eine Farbe geben.",
+          ],
+        },
         {
           type: "roles",
           rows: [

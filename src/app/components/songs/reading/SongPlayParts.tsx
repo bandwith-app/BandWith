@@ -44,7 +44,7 @@ export const usePlayButton = (play: SongPlay) => {
 };
 
 /** The count, at the bottom of the page: the song over it is all there, its first line already lit. */
-export const CountCard: React.FC<{ play: SongPlay; className?: string; /** What is read is in another key than the recording: its own, said before it starts. */ stays?: string | null }> = ({ play, className, stays }) => {
+export const CountCard: React.FC<{ play: SongPlay; className?: string; /** What is read is in another key than the recording: its own, said before it starts. */ stays?: string | null; /** The page's one button stops it, in sight under the thumb (Laptop pose). */ bare?: boolean }> = ({ play, className, stays, bare }) => {
   const t = useT();
   const now = useCountNow(play.count);
   const waiting = !play.count;
@@ -58,7 +58,7 @@ export const CountCard: React.FC<{ play: SongPlay; className?: string; /** What 
         <span className="bw-label-md normal-case truncate">{title}</span>
         <span className="bw-body-sm text-muted-foreground truncate">{waiting ? t('Get ready') : stays ? t('The recording is in {key}', { key: stays }) : now.note}</span>
       </span>
-      <IconButton label={waiting ? t('Stop') : t('Stop the count-in')} icon={<Square />} className="border-border" onClick={play.press} />
+      {!bare && <IconButton label={waiting ? t('Stop') : t('Stop the count-in')} icon={<Square />} className="border-border" onClick={play.press} />}
     </div>
   );
 };

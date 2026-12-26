@@ -17,7 +17,8 @@ interface Payloads {
   save_stage: KeptStage;
   delete_event: KeptDelete;
 }
-type Type = KeptActionType | 'delete_event';
+/** `tell_locked_in` is kept where the rehearsal is made (its own payload), never taken back here. */
+type Type = Exclude<KeptActionType, 'tell_locked_in'> | 'delete_event';
 
 /** No answer, a network error, or the server out of reach. */
 export const isKeepable = (error: unknown): boolean => isOfflineError(error) || isNoAnswer(error) || isTransientSyncError(error);

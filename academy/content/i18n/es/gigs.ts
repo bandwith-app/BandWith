@@ -839,7 +839,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Elígelas tú (admins)",
           items: [
-            "Toca tu avatar en la parte superior de Inicio y luego **Ajustes de la banda**.",
+            "En la página **Banda**, toca **Precios y presupuestos**.",
             "Toca **Viaje y sonido**.",
             "En **Rider y escenario**, en **Unidades del escenario**, elige **Pies · 120 V** o **Metros · 230 V**.",
             "Toca **Guardar cambios**.",
@@ -1011,7 +1011,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Prepáralo (admins)",
           items: [
-            "Toca tu avatar en la parte superior de Inicio y luego **Ajustes de la banda**.",
+            "En la página **Banda**, toca **Precios y presupuestos**.",
             "Toca **Viaje y sonido**.",
             "En **Rider y escenario**, en **Rider de la banda**, toca **ABRIR RIDER DE LA BANDA**.",
             "Móntalo como el rider de un concierto: el plano de escenario, la lista de canales, las mezclas de monitores y quién trae qué ([[rider-and-stage]], [[monitor-mixes]]). Si aún no hay nada guardado, BandWith propone un escenario a partir de los miembros de la banda: revísalo y guárdalo.",
@@ -1764,7 +1764,7 @@ const gigs: AreaText = {
     { q: "¿Quién ve mis borradores de concierto?", a: "Solo tú. Los borradores te siguen a tus otros dispositivos, pero nadie más los recibe hasta que creas el concierto.", roles: ["admin"] },
     { q: "Un músico ha dicho que no. ¿Cómo lo sustituyo?", a: "Abre **FORMACIÓN**, toca **Buscar sustituto** junto a él y pregunta a uno de los sustitutos de la banda.", roles: ["admin"] },
     { q: "¿Puedo añadir los conciertos de la banda al calendario del móvil?", a: "Abre el concierto, toca **Opciones** y **Añadir al calendario**. Desde una invitación a concierto también puedes tocar **Añadir al calendario**. Los sustitutos también pueden usar **Suscribirme a mis bolos** para tener un calendario que se actualiza solo." },
-    { q: "¿Tengo que dibujar el plano de escenario otra vez en cada concierto?", a: "No. Prepara el rider de la banda una vez en **Ajustes de la banda**, en **Viaje y sonido**: cada concierto nuevo parte de una copia.", roles: ["admin"] },
+    { q: "¿Tengo que dibujar el plano de escenario otra vez en cada concierto?", a: "No. Prepara el rider de la banda una vez, en Precios y presupuestos en la página Banda, en Viaje y sonido: cada concierto nuevo parte de una copia.", roles: ["admin"] },
     { q: "He cambiado el rider de la banda. ¿Ha cambiado también el rider que ya envié?", a: "No. Cada concierto guarda su propia copia. **ACTUALIZAR PRÓXIMOS CONCIERTOS** pregunta concierto por concierto, y un rider ya enviado pasa a ser una versión nueva para que la compartas otra vez.", roles: ["admin"] },
     { q: "¿Puedo editar el plano de escenario en el móvil?", a: "Sí, en todos los dispositivos: mantén pulsado un elemento para moverlo, o un sitio vacío para añadir uno ahí. El plano de un concierto pasado es de solo lectura.", roles: ["admin"] },
   ],

@@ -553,8 +553,27 @@ export const createNotification = async (
   }
 };
 
+const TAKEN = '23505';
+/**
+ * Rows with ids of their own (inviteRowId): sent again, nobody is told twice. Some may be there from
+ * an earlier try (its answer was lost, or another device sent it). One statement, so none of this one
+ * went in: the rest go one by one, and a duplicate counts as sent.
+ */
+const insertOnce = async (rows: readonly object[]): Promise<{ error: { code?: string } | null }> => {
+  const { error } = await supabase.from('notifications').insert([...rows]);
+  if ((error as { code?: string } | null)?.code !== TAKEN) return { error };
+  let failed: { code?: string } | null = null;
+  for (const row of rows) {
+    const { error: rowError } = await supabase.from('notifications').insert([row]);
+    if (rowError && (rowError as { code?: string }).code !== TAKEN) failed = rowError;
+  }
+  return { error: failed };
+};
+
+/** `id` on every one: each is told once, however often it is sent. */
 export const createBulkNotifications = async (
   notifications: Array<{
+    id?: string;
     user_id: string;
     type: NotificationType;
     title: string;
@@ -566,9 +585,8 @@ export const createBulkNotifications = async (
   options?: { sendPush?: boolean }
 ): Promise<{ error: Error | null }> => {
   try {
-    const { error } = await supabase
-      .from('notifications')
-      .insert(notifications.map((n) => withPushFlag(n, options?.sendPush)));
+    const rows = notifications.map((n) => withPushFlag(n, options?.sendPush));
+    const { error } = rows.every((n) => n.id) ? await insertOnce(rows) : await supabase.from('notifications').insert(rows);
 
     if (error) throw error;
 
@@ -927,19 +945,7 @@ export const notifyEventMembersCreated = async (
       for (const n of notifications) Object.assign(n, { id: inviteRowId(eventId, n.user_id, placeOf.get(n.user_id) ?? '') });
     }
 
-    let { error: insertError } = await supabase
-      .from('notifications')
-      .insert(notifications);
-
-    // Some were written by an earlier try (its answer was lost). One statement, so
-    // none of this one was: the rest go one by one, and a duplicate counts as sent.
-    if (additionalData?.once && (insertError as { code?: string } | null)?.code === '23505') {
-      insertError = null;
-      for (const n of notifications) {
-        const { error } = await supabase.from('notifications').insert([n]);
-        if (error && (error as { code?: string }).code !== '23505') insertError = error;
-      }
-    }
+    const { error: insertError } = additionalData?.once ? await insertOnce(notifications) : await supabase.from('notifications').insert(notifications);
 
     if (insertError) throw insertError;
     
@@ -1020,15 +1026,7 @@ export const notifyEventMembersRemoved = async (
         read: false,
       };
     });
-    let { error } = await supabase.from('notifications').insert(rows);
-    // Some went out with an earlier try: the rest one by one, as for the invites.
-    if (once && (error as { code?: string } | null)?.code === '23505') {
-      error = null;
-      for (const row of rows) {
-        const { error: rowError } = await supabase.from('notifications').insert([row]);
-        if (rowError && (rowError as { code?: string }).code !== '23505') error = rowError;
-      }
-    }
+    const { error } = once ? await insertOnce(rows) : await supabase.from('notifications').insert(rows);
     if (error) throw error;
     return { error: null };
   } catch (error: any) {

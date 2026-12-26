@@ -50,6 +50,18 @@ describe('Your turn', () => {
     expect(retry).toHaveBeenCalled();
   });
 
+  it('no signal: a quiet line, no alarm and no button that can’t help', () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+    window.dispatchEvent(new Event('offline'));
+    render(<Turn items={[]} isAdmin handlers={{}} unread onRetry={() => {}} />);
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Try again/ })).toBeNull();
+    expect(screen.getByText('No signal. Anything else waiting for you shows when it’s back.')).not.toBeNull();
+    expect(screen.queryByText('You’re all caught up')).toBeNull();
+    window.dispatchEvent(new Event('online'));
+  });
+
   it('what was read still shows, with the note', () => {
     const item = { kind: 'quote', id: 'q1', quoteId: 'q1', days: 9, client: 'Ana', title: 'Wedding' };
     render(<Turn items={[item]} isAdmin handlers={{}} unread onRetry={() => {}} />);

@@ -320,15 +320,15 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Toca tu avatar arriba a la derecha para abrir tu perfil y cuenta.",
-            "En la tarjeta de la banda actual, toca **Editar**.",
+            "Abre la página **Banda**.",
+            "En la tarjeta de la banda, toca **Datos de la banda**.",
             "En **Logo de la banda**, toca **Subir** (o **Cambiar**) y elige una imagen. Toca la papelera (**Quitar logo**) para quitarlo.",
             "Cambia el **Nombre de la banda**, la **Ciudad de origen** (elige uno de los **Lugares sugeridos** para que los gastos de desplazamiento puedan usar su ubicación) y la **Bio / eslogan de la banda (opcional)**.",
             "Toca **Guardar datos**. Si tocas **Cancelar** o **Cerrar** con cambios sin guardar, antes pregunta **¿Guardar los cambios?**.",
           ],
         },
         { type: "p", text: "El logo aparece en la tarjeta de la banda, en el selector de bandas y en los PDF de los presupuestos. La ciudad de origen también pasa a ser el punto de partida de los gastos de desplazamiento en tus precios. Si otro admin cambia los mismos datos mientras editas, el formulario te lo dice." },
-        { type: "p", text: "**Ajustes de la banda**, debajo de la tarjeta de la banda, abre la imagen de marca y los precios de la banda (cuenta bancaria, tarifas de los músicos, servicios de los presupuestos). Consulta [[pricing-sheet]]. Muestra el nombre, la descripción y el logo de la banda con **Editar los datos de la banda**, que te trae aquí: esta tarjeta es el único sitio para cambiarlos." },
+        { type: "p", text: "**Precios y presupuestos**, en la misma página, guarda las tarifas, la cuenta bancaria y el estilo de los presupuestos: mira [[pricing-sheet]]. Su **Editar los datos de la banda** te trae de vuelta aquí: el nombre, la descripción y el logo se cambian solo en este sitio." },
         { type: "note", tone: "privacy", text: "Los miembros ven el nombre, el logo, la ciudad y la bio de la banda, nunca sus datos bancarios, fiscales ni de precios." },
       ],
     },

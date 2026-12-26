@@ -76,7 +76,7 @@ import { SiteSetlistCard } from '@/app/components/setlists/SiteSetlistSheet';
 import { SITE_SETLIST_EVENT, siteAbout, siteAboutText } from '@/lib/siteSetlist';
 import { NewBadge, useNewBadge } from '@/app/components/onboarding/NewBadge';
 import { ConfirmSheet, OptionsButton, OptionsSheet } from '@/app/components/bw/Sheets';
-import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { LoadFailed, NoSignal, useNoSignal } from '@/app/components/bw/LoadFailed';
 import { HubLayout, useHubShell, type HubTab } from '@/app/components/bw/HubLayout';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { adoptSuggestionFiles, hasUnadoptedFiles, isStorageFullError, isStoredSongFile, openSongResource, songFilesFit, storageFullError, sweepAdoptedFiles } from '@/lib/services/songFiles';
@@ -1340,6 +1340,14 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
   };
   /** Asked for again (Try again): from the start, as when it was tapped. */
   const askAgain = ({ kind, id, parts, added }: OwnAsk) => askSpot({ kind, id, parts, added }, { scope: 'repertoire' });
+  const rereadEditor = () => {
+    if (!editingSetlistId) return;
+    if (retryAsk.current?.id === editingSetlistId) askAgain(retryAsk.current);
+    else void openSetlistEditor(editingSetlistId, { edit: setlistEditing, name: editingSetlistName });
+  };
+  // No signal and no copy here: no fault to say; it is read by itself when the signal is back.
+  const noSignalHere = useNoSignal(editorLoadFailed ? rereadEditor : undefined);
+  const editorUnread = editorLoadFailed && noSignalHere;
   /** Nothing to light any more: it isn't waited for either. */
   const dropSongSpot = () => {
     if (songSpot && askedRef.current?.at === songSpot.ask.at) clearSpot();
@@ -2102,7 +2110,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             {elsewhereList}
           </>
         ) : mine && places.failed ? (
-          <LoadFailed message={t('Could not load your songs and setlists')} onRetry={places.retry} />
+          <LoadFailed message={t('Could not load your songs and setlists')} noSignal={t('No signal. Open Repertoire once with signal and it stays on this device.')} onRetry={places.retry} />
         ) : loading ? (
           <div className="flex items-center justify-center py-20">
             <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
@@ -2132,7 +2140,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
             {/* List */}
             {/* What waits on this phone (317) still shows under it. */}
-            {listNotRead && <LoadFailed message={t('Could not load your songs and setlists')} onRetry={() => (retryAsk.current?.kind === 'song' ? askAgain(retryAsk.current) : void fetchData())} />}
+            {listNotRead && <LoadFailed message={t('Could not load your songs and setlists')} noSignal={t('No signal. Open Repertoire once with signal and it stays on this device.')} onRetry={() => (retryAsk.current?.kind === 'song' ? askAgain(retryAsk.current) : void fetchData())} />}
             {listNotRead && (viewMode === 'songs' ? filteredSongs : filteredSetlists).length === 0 ? null : viewMode === 'songs' ? (
               filteredSongs.length === 0 && elsewhere.length > 0 ? null : filteredSongs.length === 0 && mine && !searchQuery ? (
                 <Card className="gap-6 p-6" data-testid="my-songs-empty">
@@ -3005,7 +3013,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                 {!editMode && (editorSongs.length > 0 || canEditThis || !!editorError) && (
                   <div className="bw-setlist-bar shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
                     {/* Not loaded, not deleted, not exported: said while reading too. */}
-                    {editorError && <div className="max-w-[40rem] w-full pb-3"><FormError>{editorError}</FormError></div>}
+                    {editorUnread && <NoSignal className="max-w-[40rem] w-full">{t('No signal. Open this setlist once with signal and it stays on this device.')}</NoSignal>}
+                    {editorError && !editorUnread && <div className="max-w-[40rem] w-full pb-3"><FormError>{editorError}</FormError></div>}
                     {running && songPages && <div ref={playerDock} data-player-dock className="max-w-[40rem] w-full" />}
                     <div className={cn('max-w-[40rem] w-full flex flex-wrap items-center gap-3', running && songPages && !editorLoadFailed && 'hidden')}>
                       {editorSongs.length > 0 && running && !songPages && (
@@ -3028,8 +3037,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           {songPages ? t('Play setlist') : t('Practice setlist')}
                         </PillButton>
                       )}
-                      {editorLoadFailed && editingSetlistId && (
-                        <PillButton icon={<RefreshCw className="w-[18px] h-[18px]" />} onClick={() => (retryAsk.current?.id === editingSetlistId ? askAgain(retryAsk.current) : void openSetlistEditor(editingSetlistId, { edit: setlistEditing, name: editingSetlistName }))}>
+                      {editorLoadFailed && !editorUnread && editingSetlistId && (
+                        <PillButton icon={<RefreshCw className="w-[18px] h-[18px]" />} onClick={rereadEditor}>
                           {t('Try again')}
                         </PillButton>
                       )}

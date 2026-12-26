@@ -201,21 +201,21 @@ const business: AreaText = {
     },
     {
       id: "pricing-sheet",
-      title: "Il listino prezzi (Prezzi e servizi)",
+      title: "Il listino prezzi (Prezzi e preventivi)",
       summary: "Tariffe, pacchetti, extra, viaggio, audio, tasse e branding della band: i valori di partenza di ogni nuovo preventivo.",
       roles: ["admin"],
       kind: "reference",
       keywords: ["tariffe", "listino", "motore preventivi universale", "impostazioni band", "pacchetti", "catalogo", "chilometri", "prezzi stagionali", "ricarico", "cassa band"],
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
-        { type: "p", text: "Si apre dal tuo profilo: tocca il tuo avatar in cima alla Home, poi **Impostazioni band** (si apre su **Branding e pagamento**; tocca **Formazione e tariffe** per le tariffe). Dalla schermata di condivisione di un preventivo, lo apre anche **Branding e pagamento**. Il foglio si chiama **Prezzi e servizi**, sotto “Impostazioni band”." },
-        { type: "p", text: "La striscia scura in alto, **Preventivo di esempio live**, calcola il prezzo di un gig di esempio con le impostazioni attuali mentre le cambi. Tocca **Salva modifiche** in fondo per conservare le modifiche. Se chiudi con modifiche non salvate, prima chiede **Salvare le modifiche?**. Se qualcun altro salva i prezzi mentre modifichi, **I prezzi sono cambiati altrove.** te lo dice quando torni nell’app e tiene le tue modifiche; **Confronta** mostra cosa è cambiato." },
+        { type: "p", text: "Nella pagina **Band**, tocca **Prezzi e preventivi**: ha cinque parti, e un tocco apre ognuna. Dalla schermata di condivisione di un preventivo si apre anche con **Branding e pagamento**. Se ai tuoi preventivi mancano ancora i dati bancari o la firma, una riga in alto lo dice, e **Aggiungi** ti porta lì." },
+        { type: "p", text: "In basso, **Preventivo di esempio** calcola un gig di esempio con i tuoi valori mentre li cambi. Tocca **Salva modifiche** per tenerli. Se chiudi con modifiche non salvate, l’app chiede prima. Se qualcun altro salva i prezzi mentre li modifichi, **I prezzi sono cambiati altrove.** lo dice e tiene le tue modifiche; **Confronta** mostra cosa è cambiato." },
         {
           type: "table",
           head: ["Scheda", "Cosa imposti"],
           rows: [
             ["**Formazione e tariffe**", "**Modello di prezzo base**: **Tariffa a musicista** (un **Compenso standard per musicista**, eventualmente **Usa i compensi dei singoli membri** dal profilo di ciascuno nell’organico, i **Membri predefiniti** e una **Tariffa musicista esterno / sostituto** a parte) oppure **Pacchetti fissi** (i tuoi **Pacchetti formazione**, ciascuno con un prezzo; **Aggiungi pacchetto**, nascondine o eliminane uno). **Extra oltre ai musicisti**: **Nessuno**, un importo **Fisso {symbol}** a gig o una **Percentuale sui compensi dei musicisti**."],
-            ["**Set ed extra**", "Il **Catalogo set ed extra**: gli extra che compaiono come etichette da un tocco al passo 1 del preventivo. **Aggiungi extra** con **Nome servizio**, **Prezzo**, **Categoria** e **Unità** (**Prezzo fisso**, **Per musicista**, **Per ora**, a km o a miglio). **Preset iniziali rapidi** aggiunge i set **Matrimonio**, **Club / Show** o **Aziendale / AV**. Ogni voce può essere attiva o nascosta nella procedura, oppure eliminata. Tocca una voce per cambiarne **Nome servizio**, **Descrizione**, **Prezzo**, **Unità** e **Categoria**, poi **Salva**."],
+            ["**Set ed extra**", "Il **Catalogo set ed extra**: gli extra da aggiungere a un preventivo con un tocco. **Aggiungi extra** con **Nome servizio**, **Prezzo**, **Categoria** e **Unità** (**Prezzo fisso**, **Per musicista**, **Per ora**, a km o a miglio). **Preset iniziali rapidi** aggiunge i set **Matrimonio**, **Club / Show** o **Aziendale / AV**. Ogni voce può comparire nei preventivi o restare nascosta, oppure essere eliminata. Tocca una voce per cambiarne **Nome servizio**, **Descrizione**, **Prezzo**, **Unità** e **Categoria**, poi **Salva**."],
             ["**Viaggio e audio**", "**Regole di viaggio e chilometri**: la **Base della band**, la **Regola di viaggio predefinita**, il **Calcolo del viaggio** (**Per veicolo**, **Per musicista**, fisso a km o a miglio), il **Numero di veicoli**, il **Raggio locale gratuito** e la tariffa a km o a miglio, con un esempio di calcolo. **Pacchetti audio e luci**: la **Regola di produzione predefinita** e i prezzi dei pacchetti standard e pro e di una zona audio extra. **Rider & palco**: le **Unità del palco** della band ([[stage-units]])."],
             ["**Regole e tasse**", "**Paese e valuta**, **Prezzi stagionali** (ricarico in alta stagione e sconto in bassa stagione), **Tasse, acconto e validità** (aliquota IVA predefinita, **Acconto di prenotazione**, **Validità predefinita** in giorni). **Ripristina i valori consigliati** chiede conferma prima di riportare ogni tariffa e servizio ai valori iniziali; valuta, tasse, pagamento e dati della band restano come sono."],
             ["**Branding e pagamento**", "Logo, firmatario e firma, conto bancario, condizioni di pagamento, contatti e dati legali, e la nota legale del PDF. Vedi [[branding-and-payment]]."],
@@ -243,8 +243,8 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri il listino prezzi su **Branding e pagamento** (profilo > **Impostazioni band**, oppure **Branding e pagamento** nella schermata di condivisione di un preventivo).",
-            "Sotto **Identità, logo e firma della band**, controlla nome, descrizione e logo della band. Per cambiarli tocca **Modifica i dati della band**: si cambiano in un solo posto, la scheda della band nell’hub account ([[band-details]]).",
+            "Nella pagina **Band**, tocca **Prezzi e preventivi**, poi **Branding e pagamento**. Dalla schermata di condivisione di un preventivo, tocca **Branding e pagamento**.",
+            "In **Identità, logo e firma della band**, controlla nome, descrizione e logo della band. Per cambiarli tocca **Modifica i dati della band**: si cambiano in un solo posto, **Dati della band** nella pagina **Band** ([[band-details]]).",
             "Scrivi **Nome e cognome del firmatario** e, se vuoi, **Ruolo / titolo del firmatario (facoltativo)**. Per la **Firma autorizzata (facoltativa)** tocca **Carica immagine** o **Disegna firma** e firma sopra la linea (**Cancella** ricomincia).",
             "Sotto **Pagamento e conto bancario**, scegli il **Formato del conto** (**Europa · IBAN**, **USA · ABA routing**, **Altro · SWIFT**), poi l’**Intestatario** e i dati del conto.",
             "Scrivi le tue **Condizioni di pagamento predefinite**, per esempio “Acconto alla prenotazione, saldo il giorno dell’evento”.",
@@ -953,7 +953,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri il listino prezzi e tocca **Regole e tasse**.",
+            "Nella pagina **Band**, tocca **Prezzi e preventivi**, poi **Regole e tasse**.",
             "Sotto **Paese e valuta**, tocca il tuo **Paese**. Imposta la valuta e la sua aliquota IVA standard (per esempio Stati Uniti, USD, 0%: l’imposta sulle vendite dipende dallo stato). Scegli **Altro** se il tuo non è in elenco.",
             "Cambia la **Valuta** se serve: EUR €, USD $, GBP £ o CHF.",
             "Sotto **Tasse, acconto e validità**, regola l’**Aliquota IVA predefinita**. Gli spettacoli dal vivo possono avere diritto a un’aliquota ridotta.",
@@ -1421,7 +1421,7 @@ const business: AreaText = {
     { term: "Link per il cliente", definition: "Il link web personale dove il cliente accetta, rifiuta o scrive riguardo a un preventivo, senza account.", see: "client-quote-page" },
     { term: "Versione", definition: "Ogni modifica di un preventivo inviato pubblica una nuova versione sulla pagina del cliente; un’accettazione è legata alla versione che il cliente ha visto.", see: "client-confirmation" },
     { term: "Data in sospeso", definition: "Una data che i membri devono tenere libera finché un gig è ancora un preventivo. Vedono il giorno, l’orario e il luogo, e rispondono Sono libero o Non posso.", see: "ask-lineup-availability" },
-    { term: "Listino prezzi", definition: "Prezzi e servizi: tariffe, pacchetti, extra, viaggio, audio, tasse e branding della band da cui partono i nuovi preventivi.", see: "pricing-sheet" },
+    { term: "Listino prezzi", definition: "Prezzi e preventivi nella pagina Band: tariffe, pacchetti, extra, viaggio, audio, tasse e branding della band, da cui partono i nuovi preventivi.", see: "pricing-sheet" },
     { term: "Extra oltre ai musicisti", definition: "Un importo fisso o una percentuale facoltativi aggiunti ai compensi dei musicisti, per i risparmi della band, l’attrezzatura o la commissione di un’agenzia.", see: "pricing-sheet" },
     { term: "Pacchetti fissi", definition: "Modello di prezzo con un prezzo fisso per formazione (Solo, Duo, Trio, Band al completo…), invece di un compenso per musicista.", see: "pricing-sheet" },
     { term: "Acconto", definition: "La quota del totale che il cliente paga per bloccare la data.", see: "quote-billing-and-terms" },

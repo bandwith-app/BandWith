@@ -1,7 +1,7 @@
 import { test, expect } from '../fixtures';
 import { SEED, eventDetail, openEvent } from '../support/flows';
 import { hubRow, openHubPage } from '../support/hub';
-import { openRepertoire, openSong, openSongMenus, songPage, playRecording } from '../support/songs';
+import { backToList, openRepertoire, openSong, openSongMenus, songPage, playRecording } from '../support/songs';
 
 /**
  * Release gate 12-03 (main 27247eb5c), seen on the Android emulator:
@@ -221,7 +221,9 @@ test('@smoke Contracts after a song: its player is gone, nothing of it over the 
   const player = page.getByRole('region', { name: app.t('Now playing') });
   // On its own page the song says it itself (2.0).
   await expect(songPage(app).locator('[data-song-error]').getByRole('alert')).toBeVisible({ timeout: 15_000 });
+  // On a tablet on its side Play gave the song the whole window: its list first.
   await openSongMenus(app);
+  await backToList(app);
   // Back to the Account hub (the song and Repertoire are full-screen pages on phones, panes
   // elsewhere), until its Contracts row is where a finger can reach it.
   const contracts = hubRow(app, 'Contracts & docs');

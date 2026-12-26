@@ -844,7 +844,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Les choisir toi-même (admins)",
           items: [
-            "Touche ton avatar en haut de l’accueil, puis **Réglages du groupe**.",
+            "Dans la page **Groupe**, touche **Tarifs et devis**.",
             "Touche **Trajet et son**.",
             "Sous **Fiche technique & scène**, dans **Unités de la scène**, choisis **Pieds · 120 V** ou **Mètres · 230 V**.",
             "Touche **Enregistrer les modifications**.",
@@ -1016,7 +1016,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "La préparer (admins)",
           items: [
-            "Touche ton avatar en haut de l’accueil, puis **Réglages du groupe**.",
+            "Dans la page **Groupe**, touche **Tarifs et devis**.",
             "Touche **Trajet et son**.",
             "Sous **Fiche technique & scène**, dans **Fiche technique du groupe**, touche **OUVRIR LA FICHE DU GROUPE**.",
             "Construis-la comme la fiche d’un concert : le plan de scène, le patch, les mix retours et qui apporte quoi ([[rider-and-stage]], [[monitor-mixes]]). Tant que rien n’est enregistré, BandWith propose une scène d’après les membres du groupe : vérifie-la et enregistre-la.",
@@ -1772,7 +1772,7 @@ const gigs: AreaText = {
     { q: "Qui voit mes brouillons de concert ?", a: "Toi seul. Les brouillons te suivent sur tes autres appareils, mais personne d’autre ne les reçoit tant que tu n’as pas créé le concert.", roles: ["admin"] },
     { q: "Un musicien a dit non. Comment le remplacer ?", a: "Ouvre **LINE-UP**, touche **Trouver un remplaçant** à côté de lui et sollicite l’un des remplaçants du groupe.", roles: ["admin"] },
     { q: "Puis-je ajouter les concerts du groupe au calendrier de mon téléphone ?", a: "Ouvre le concert, touche **Options** puis **Ajouter au calendrier**. Depuis une invitation de concert, tu peux aussi toucher **Ajouter au calendrier**. Les remplaçants peuvent aussi utiliser **M'abonner à mes dates** pour un flux de calendrier en direct." },
-    { q: "Dois-je redessiner le plan de scène pour chaque concert ?", a: "Non. Prépare une fois la fiche technique du groupe dans **Réglages du groupe**, sous **Trajet et son** : chaque nouveau concert part d’une copie.", roles: ["admin"] },
+    { q: "Dois-je redessiner le plan de scène pour chaque concert ?", a: "Non. Prépare la fiche technique du groupe une fois, dans Tarifs et devis sur la page Groupe, sous Trajet et son : chaque nouveau concert part d’une copie.", roles: ["admin"] },
     { q: "J’ai changé la fiche du groupe. La fiche que j’ai déjà envoyée a-t-elle changé aussi ?", a: "Non. Chaque concert garde sa propre copie. **MAJ DES CONCERTS À VENIR** demande concert par concert, et une fiche déjà envoyée devient une nouvelle version à partager de nouveau.", roles: ["admin"] },
     { q: "Puis-je modifier le plan de scène sur mon téléphone ?", a: "Oui, sur chaque appareil : maintiens un élément pour le déplacer, ou maintiens un emplacement vide pour y en ajouter un. Le plan d’un concert passé est en lecture seule.", roles: ["admin"] },
   ],

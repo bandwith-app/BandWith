@@ -201,21 +201,21 @@ const business: AreaText = {
     },
     {
       id: "pricing-sheet",
-      title: "Das Preisblatt (Preise & Leistungen)",
+      title: "Das Preisblatt (Preise & Angebote)",
       summary: "Preise, Pakete, Extras, Anfahrt, Ton, Steuern und Branding deiner Band: die Standardwerte, von denen jedes neue Angebot ausgeht.",
       roles: ["admin"],
       kind: "reference",
       keywords: ["Preise", "Tarife", "Angebots-Engine", "Band-Einstellungen", "Pakete", "Katalog", "Kilometer", "Saisonpreise", "Aufschlag", "Bandkasse"],
       related: ["create-a-quote", "quote-price-lines", "branding-and-payment", "currency-and-tax"],
       body: [
-        { type: "p", text: "Du öffnest es über dein Konto: Tippe oben auf Start auf deinen Avatar und dann auf **Band-Einstellungen** (es öffnet sich bei **Branding & Zahlung**; tippe für die Preise auf **Besetzung & Preise**). Auch **Branding & Zahlung** im Teilen-Fenster eines Angebots öffnet es. Das Fenster heißt **Preise & Leistungen**, unter „Band-Einstellungen“." },
-        { type: "p", text: "Der dunkle Streifen oben, **Live-Beispielangebot**, kalkuliert einen Beispiel-Gig mit deinen aktuellen Einstellungen, während du sie änderst. Tippe unten auf **Änderungen sichern**, um deine Änderungen zu behalten. Schließt du mit ungesicherten Änderungen, fragt es zuerst **Änderungen speichern?**. Speichert jemand anderes die Preise, während du bearbeitest, sagt **Die Preise wurden anderswo geändert.** das, wenn du zur App zurückkommst, und behält deine Änderungen; **Vergleichen** zeigt, was sich geändert hat." },
+        { type: "p", text: "Tippe auf der Seite **Band** auf **Preise & Angebote**: Es gibt fünf Teile, ein Tipp öffnet jeden davon. Aus dem Teilen-Fenster eines Angebots öffnet auch **Branding & Zahlung** das Preisblatt. Fehlen in deinen Angeboten noch Bankdaten oder Unterschrift, sagt es oben eine Zeile, und **Hinzufügen** bringt dich hin." },
+        { type: "p", text: "Unten rechnet **Beispielangebot** einen Beispiel-Gig mit deinen Werten durch, während du sie änderst. Tippe auf **Änderungen sichern**, um sie zu behalten. Schließt du mit ungesicherten Änderungen, fragt die App vorher. Sichert jemand anderes die Preise, während du daran arbeitest, sagt es **Die Preise wurden anderswo geändert.** und behält deine Änderungen; **Vergleichen** zeigt, was sich geändert hat." },
         {
           type: "table",
           head: ["Tab", "Was du festlegst"],
           rows: [
             ["**Besetzung & Preise**", "**Grundpreismodell**: **Satz pro Musiker** (eine **Standardgage pro Musiker**, optional **Gagen einzelner Mitglieder nutzen** aus jedem Profil der Besetzung, eine **Standard-Besetzungsgröße** und ein eigener **Satz für Externe / Vertretung**) oder **Pauschalpakete** (deine **Besetzungspakete** mit je einem Preis; **Paket hinzufügen**, eines ausblenden oder entfernen). **Zuschlag zusätzlich zu den Musikern**: **Keiner**, ein Betrag **Fest {symbol}** pro Gig oder ein **Prozent der Gagen der Musiker**."],
-            ["**Sets & Extras**", "Der **Katalog Sets & Extras**: Extras, die in Schritt 1 des Angebots als Chips zum Antippen erscheinen. **Extra hinzufügen** mit **Name der Leistung**, **Preis**, **Kategorie** und **Einheit** (**Pauschale**, **Pro Musiker**, **Pro Stunde**, pro km oder Meile). **Startvorlagen schnell hinzufügen** fügt Sets für **Hochzeit**, **Club / Show** oder **Firmen / AV** hinzu. Jeder Posten kann im Assistenten aktiv oder ausgeblendet sein oder gelöscht werden. Tippe auf einen Posten, um **Name der Leistung**, **Beschreibung**, **Preis**, **Einheit** und **Kategorie** zu ändern, dann auf **Speichern**."],
+            ["**Sets & Extras**", "Der **Katalog Sets & Extras**: Extras, die du mit einem Tipp in ein Angebot nimmst. **Extra hinzufügen** mit **Name der Leistung**, **Preis**, **Kategorie** und **Einheit** (**Pauschale**, **Pro Musiker**, **Pro Stunde**, pro km oder Meile). **Startvorlagen schnell hinzufügen** fügt Sets für **Hochzeit**, **Club / Show** oder **Firmen / AV** hinzu. Jeder Posten kann in Angeboten erscheinen, ausgeblendet oder gelöscht werden. Tippe auf einen Posten, um **Name der Leistung**, **Beschreibung**, **Preis**, **Einheit** und **Kategorie** zu ändern, dann auf **Speichern**."],
             ["**Anfahrt & Ton**", "**Regeln für Anfahrt & Kilometer**: die **Heimatbasis der Band**, der **Standard für Anfahrt**, die **Berechnung der Anfahrt** (**Pro Fahrzeug**, **Pro Musiker**, pauschal pro km oder Meile), die **Anzahl Fahrzeuge**, der **Kostenloser Umkreis** und der Satz pro km oder Meile, mit einem Rechenbeispiel. **Ton- & Lichtpakete**: der **Standard für Produktion** und die Preise des Standard- und des Profi-Pakets sowie einer zusätzlichen Beschallungszone. **Rider & Bühne**: die **Bühneneinheiten** der Band ([[stage-units]])."],
             ["**Regeln & Steuern**", "**Land & Währung**, **Saisonpreise** (Aufschlag in der Hauptsaison, Rabatt in der Nebensaison), **Steuer, Anzahlung & Gültigkeit** (Standard-MwSt.-Satz, **Anzahlung für die Buchung**, **Standard-Gültigkeit** in Tagen). **Auf Empfehlungen zurücksetzen** fragt nach, bevor alle Preise und Leistungen zurückgesetzt werden; Währung, Steuern, Zahlung und Banddaten bleiben unverändert."],
             ["**Branding & Zahlung**", "Logo, Unterzeichner und Unterschrift, Bankkonto, Zahlungsbedingungen, Kontakt und rechtliche Angaben sowie der Hinweis im PDF. Siehe [[branding-and-payment]]."],
@@ -243,8 +243,8 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne das Preisblatt bei **Branding & Zahlung** (Konto > **Band-Einstellungen** oder **Branding & Zahlung** im Teilen-Fenster eines Angebots).",
-            "Prüfe unter **Band-Identität, Logo & Unterschrift** Name, Beschreibung und Logo der Band. Zum Ändern tippe auf **Banddaten bearbeiten**: Sie werden an einer Stelle geändert, auf der Bandkarte im Konto-Hub ([[band-details]]).",
+            "Tippe auf der Seite **Band** auf **Preise & Angebote**, dann auf **Branding & Zahlung**. Im Teilen-Fenster eines Angebots tippst du auf **Branding & Zahlung**.",
+            "Prüfe unter **Band-Identität, Logo & Unterschrift** Name, Beschreibung und Logo der Band. Zum Ändern tippe auf **Banddaten bearbeiten**: Sie werden an einer Stelle geändert, unter **Banddaten** auf der Seite **Band** ([[band-details]]).",
             "Gib den **Vollständiger Name (Unterschrift)** ein und, wenn du magst, **Rolle / Titel (optional)**. Tippe für die **Unterschrift (optional)** auf **Bild hochladen** oder **Unterschrift zeichnen** und unterschreib über der Linie (**Löschen** beginnt neu).",
             "Wähle unter **Zahlung & Bankkonto** das **Kontoformat** (**Europa · IBAN**, **USA · ABA-Routing**, **Sonstige · SWIFT**), dann **Kontoinhaber** und die Kontodaten.",
             "Gib deine **Standard-Zahlungsbedingungen** ein, zum Beispiel „Anzahlung bei Buchung, Rest am Eventtag“.",
@@ -953,7 +953,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne das Preisblatt und tippe auf **Regeln & Steuern**.",
+            "Tippe auf der Seite **Band** auf **Preise & Angebote**, dann auf **Regeln & Steuern**.",
             "Tippe unter **Land & Währung** auf dein **Land**. Es legt die Währung und ihren normalen MwSt.-Satz fest (zum Beispiel USA, USD, 0 %: Die Sales Tax hängt vom Bundesstaat ab). Wähle **Sonstiges**, wenn deines nicht in der Liste steht.",
             "Ändere bei Bedarf die **Währung**: EUR €, USD $, GBP £ oder CHF.",
             "Pass unter **Steuer, Anzahlung & Gültigkeit** den **Standard-MwSt.-Satz** an. Für Live-Auftritte kann ein ermäßigter Satz gelten.",
@@ -1420,7 +1420,7 @@ const business: AreaText = {
     { term: "Kundenlink", definition: "Der persönliche Web-Link, über den der Kunde ein Angebot ohne Konto annimmt, ablehnt oder dazu schreibt.", see: "client-quote-page" },
     { term: "Version", definition: "Jede Bearbeitung eines verschickten Angebots veröffentlicht eine neue Version auf der Kundenseite; eine Annahme gilt für die Version, die der Kunde gesehen hat.", see: "client-confirmation" },
     { term: "Termin freihalten", definition: "Ein Termin, den sich Mitglieder freihalten sollen, solange ein Gig noch ein Angebot ist. Sie sehen Tag, Uhrzeit und Ort und antworten „Ich habe Zeit“ oder „Ich kann nicht“.", see: "ask-lineup-availability" },
-    { term: "Preisblatt", definition: "Preise & Leistungen: Preise, Pakete, Extras, Anfahrt, Ton, Steuern und Branding der Band, von denen neue Angebote ausgehen.", see: "pricing-sheet" },
+    { term: "Preisblatt", definition: "Preise & Angebote auf der Seite Band: Preise, Pakete, Extras, Anfahrt, Ton, Steuern und Branding der Band, von denen neue Angebote ausgehen.", see: "pricing-sheet" },
     { term: "Zuschlag zusätzlich zu den Musikern", definition: "Ein optionaler fester Betrag oder Prozentsatz zusätzlich zu den Musikergagen, für Rücklagen der Band, Equipment oder eine Agenturprovision.", see: "pricing-sheet" },
     { term: "Pauschalpakete", definition: "Preismodell mit einem festen Preis pro Besetzung (Solo, Duo, Trio, Ganze Band…) statt einer Gage pro Musiker.", see: "pricing-sheet" },
     { term: "Anzahlung", definition: "Der Anteil der Summe, den der Kunde zahlt, um das Datum fest zu buchen.", see: "quote-billing-and-terms" },

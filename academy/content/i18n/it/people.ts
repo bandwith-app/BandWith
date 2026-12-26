@@ -321,15 +321,15 @@ const people: AreaText = {
         {
           type: "steps",
           items: [
-            "Tocca il tuo avatar in alto a destra per aprire il menu Profilo e account.",
-            "Nella scheda della band attuale, tocca **Modifica**.",
+            "Apri la pagina **Band**.",
+            "Nella scheda della band, tocca **Dati della band**.",
             "Sotto **Logo della band**, tocca **Carica** (o **Cambia**) e scegli un’immagine. Tocca il cestino (**Rimuovi logo**) per toglierlo.",
             "Cambia **Nome della band**, **Città di base** (scegli uno dei **Luoghi suggeriti**, così i costi di trasferta possono usarne la posizione) e **Bio / slogan della band (facoltativo)**.",
             "Tocca **Salva dettagli**. Se tocchi **Annulla** o **Chiudi** con modifiche non salvate, prima chiede **Salvare le modifiche?**.",
           ],
         },
         { type: "p", text: "Il logo compare sulla scheda della band, nel selettore delle band e sui PDF dei preventivi. La città di base diventa anche il punto di partenza per i costi di trasferta nel tuo listino. Se un altro admin cambia gli stessi dettagli mentre li modifichi, il modulo te lo dice." },
-        { type: "p", text: "**Impostazioni band** sotto la scheda della band apre il branding e i prezzi della band (conto bancario, tariffe dei musicisti, servizi per i preventivi). Vedi [[pricing-sheet]]. Mostra nome, descrizione e logo della band con **Modifica i dati della band**, che ti riporta qui: questa scheda è l’unico posto in cui cambiarli." },
+        { type: "p", text: "**Prezzi e preventivi**, nella stessa pagina, contiene tariffe, conto bancario e stile dei preventivi: vedi [[pricing-sheet]]. Il suo **Modifica i dati della band** ti riporta qui: nome, descrizione e logo si cambiano solo in questo posto." },
         { type: "note", tone: "privacy", text: "I membri vedono nome, logo, città e bio della band, mai i suoi dati bancari, fiscali o i prezzi." },
       ],
     },

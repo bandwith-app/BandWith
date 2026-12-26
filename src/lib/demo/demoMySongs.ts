@@ -31,7 +31,7 @@ function takeSigns(mine: Row, base: Row, song: Row, parts: SongPart[]): Row {
   const same = (x: Row, y: Row, part: SongPart) => samePart(x as SongFields, y as SongFields, part);
   const words = parts.includes('words') || same(mine, now, 'words');
   const bars = parts.includes('chart') || same(mine, now, 'chart') ? t?.bars : m?.bars;
-  mine.band_marks = tidy({ ...(words ? takeMarks(b, m, t) : m), bars });
+  mine.band_marks = tidy({ ...(words ? takeMarks(b, m, t, same(base, mine, 'words')) : m), bars });
   return words ? now : kept;
 }
 /** The base of a link (333 bw_link_base): the band's signs are in it only if my song has them. */

@@ -844,7 +844,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Sceglierle tu (admin)",
           items: [
-            "Tocca il tuo avatar in alto nella Home, poi **Impostazioni band**.",
+            "Nella pagina **Band**, tocca **Prezzi e preventivi**.",
             "Tocca **Viaggio e audio**.",
             "Sotto **Rider & palco**, in **Unità del palco**, scegli **Piedi · 120 V** o **Metri · 230 V**.",
             "Tocca **Salva modifiche**.",
@@ -1016,7 +1016,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Preparalo (admin)",
           items: [
-            "Tocca il tuo avatar in alto nella Home, poi **Impostazioni band**.",
+            "Nella pagina **Band**, tocca **Prezzi e preventivi**.",
             "Tocca **Viaggio e audio**.",
             "In **Rider & palco**, alla voce **Rider della band**, tocca **APRI IL RIDER DELLA BAND**.",
             "Costruiscilo come il rider di un gig: la pianta palco, la input list, i mix monitor e chi porta cosa ([[rider-and-stage]], [[monitor-mixes]]). Se non c’è ancora niente di salvato, BandWith propone un palco a partire dai membri della band: controllalo e salvalo.",
@@ -1772,7 +1772,7 @@ const gigs: AreaText = {
     { q: "Chi vede le bozze dei miei gig?", a: "Solo tu. Le bozze ti seguono sugli altri tuoi dispositivi, ma nessun altro le riceve finché non crei il gig.", roles: ["admin"] },
     { q: "Un musicista ha detto no. Come lo sostituisco?", a: "Apri **FORMAZIONE**, tocca **Trova un sostituto** accanto al suo nome e chiedi a uno dei sostituti della band.", roles: ["admin"] },
     { q: "Posso aggiungere i gig della band al calendario del telefono?", a: "Apri il gig, tocca **Opzioni** e **Aggiungi al calendario**. Da un invito a un gig puoi anche toccare **Aggiungi al calendario**. I sostituti possono anche usare **Iscriviti alle mie date** per un calendario sempre aggiornato." },
-    { q: "Devo ridisegnare la pianta palco per ogni gig?", a: "No. Prepara una volta il rider della band in **Impostazioni band**, sotto **Viaggio e audio**: ogni nuovo gig parte da una sua copia.", roles: ["admin"] },
+    { q: "Devo ridisegnare la pianta palco per ogni gig?", a: "No. Prepara il rider della band una volta, in Prezzi e preventivi nella pagina Band, sotto Viaggio e audio: ogni nuovo gig parte da una sua copia.", roles: ["admin"] },
     { q: "Ho cambiato il rider della band. È cambiato anche il rider che avevo già inviato?", a: "No. Ogni gig tiene la sua copia. **AGGIORNA I GIG IN ARRIVO** chiede gig per gig, e un rider già inviato diventa una nuova versione da condividere di nuovo.", roles: ["admin"] },
     { q: "Posso modificare la pianta del palco dal telefono?", a: "Sì, su ogni dispositivo: tieni premuto un elemento per spostarlo, oppure tieni premuto un punto vuoto per aggiungerne uno lì. La pianta di un gig passato è in sola lettura.", roles: ["admin"] },
   ],

@@ -81,12 +81,10 @@ test('one person, two bands, two devices', async () => {
     await onServer('one notice, from Harbor Five', () => sql(`select 1 from notifications where user_id = 'a0000000-0000-4000-8000-000000000001' and band_id = '${OTHER_ID}' and (title || body) ilike '%Gian%'`).length, 1);
   });
   await step('T3 the phone has no signal: he answers the rehearsal and corrects a song, then switches band', async () => {
-    // In a browser only a list opened once with signal is kept.
-    await toBand(phone, BAND);
-    await songsOf(phone, BAND);
-    await expect(phone.page.getByTestId('rep-song-row').filter({ hasText: 'Slow Avenue', visible: true }).first()).toBeVisible();
-    await phone.settle();
+    // Never opened on this phone: its songs come down by themselves a few seconds after the app opens, in a browser too.
     await phone.reopen();
+    await toBand(phone, BAND);
+    await phone.page.waitForTimeout(15_000);
     await phone.offline(true);
     await toBand(phone, BAND);
     await answerOn(phone, await turnRow(phone, 'rsvp', new RegExp(REHEARSAL, 'i')), "I'm in").click();

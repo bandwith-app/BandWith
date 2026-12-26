@@ -853,7 +853,7 @@ const gigs: AreaModule = {
           type: 'steps',
           title: 'Choose them yourself (admins)',
           items: [
-            'Tap your avatar at the top of Home, then **Band settings**.',
+            'On the **Band** page, tap **Prices & quotes**.',
             'Tap **Travel & sound**.',
             'Under **Rider & stage**, in **Stage units**, pick **Feet · 120 V** or **Meters · 230 V**.',
             'Tap **Save changes**.',
@@ -1025,7 +1025,7 @@ const gigs: AreaModule = {
           type: 'steps',
           title: 'Set it up (admins)',
           items: [
-            'Tap your avatar at the top of Home, then **Band settings**.',
+            'On the **Band** page, tap **Prices & quotes**.',
             'Tap **Travel & sound**.',
             'Under **Rider & stage**, in **Band rider**, tap **OPEN BAND RIDER**.',
             'Build it like the rider of a gig: the stage plot, the input list, the monitor mixes and who brings what ([[rider-and-stage]], [[monitor-mixes]]). With nothing saved yet, BandWith suggests a stage from the band’s members: check it and save it.',
@@ -1079,7 +1079,7 @@ const gigs: AreaModule = {
           ],
         },
         { type: 'note', tone: 'tip', text: 'A rider you already sent never changes on its own: the venue always answers the version it saw.' },
-        { type: 'shot', id: 'band-rider', caption: 'The band rider in Band settings: the usual stage plot, with Update gigs coming up at the top.' },
+        { type: 'shot', id: 'band-rider', caption: 'The band rider in Prices & quotes: the usual stage plot, with Update gigs coming up at the top.' },
       ],
     },
     {
@@ -1781,7 +1781,7 @@ const gigs: AreaModule = {
     { q: 'Who sees my gig drafts?', a: 'Only you. Drafts follow you to your other devices but nobody else gets them until you create the gig.', roles: ['admin'] },
     { q: 'A musician said no. How do I replace them?', a: 'Open **LINEUP**, tap **Find a sub** next to them and ask one of the band’s subs.', roles: ['admin'] },
     { q: 'Can I add my band gigs to my phone calendar?', a: 'Open the gig, tap **Options** and **Add to calendar**. From a gig invitation you can also tap **Add to calendar**. Subs can also **Subscribe to my gigs** for a live calendar feed.' },
-    { q: 'Do I have to draw the stage plot again for every gig?', a: 'No. Set up the band rider once in **Band settings**, under **Travel & sound**: every new gig starts from a copy of it.', roles: ['admin'] },
+    { q: 'Do I have to draw the stage plot again for every gig?', a: 'No. Set up the band rider once, in Prices & quotes on the Band page, under Travel & sound: every new gig starts from a copy of it.', roles: ['admin'] },
     { q: 'I changed the band rider. Did the rider I already sent change too?', a: 'No. Each gig keeps its own copy. **UPDATE GIGS COMING UP** asks gig by gig, and a rider already sent becomes a new version for you to share again.', roles: ['admin'] },
     { q: 'Can I edit the stage plot on my phone?', a: 'Yes, on every device: hold an item to move it, or hold an empty spot to add one there. The plot of a past gig is read-only.', roles: ['admin'] },
   ],
@@ -1871,7 +1871,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'band-rider',
-      how: 'Open the web demo. Tap your avatar, then **Band settings**, then **Travel & sound**. Under **Rider & stage**, tap **OPEN BAND RIDER**: Velvet Static’s usual stage, with **UPDATE GIGS COMING UP** at the top.',
+      how: 'Open the web demo. Open the **Band** page, then **Prices & quotes**, then **Travel & sound**. Under **Rider & stage**, tap **OPEN BAND RIDER**: Velvet Static’s usual stage, with **UPDATE GIGS COMING UP** at the top.',
       role: 'admin',
       viewport: 'phone',
     },

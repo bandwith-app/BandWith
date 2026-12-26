@@ -23,6 +23,7 @@ import { clickForSong, nowMs, START_LEAD_MS, type ClickState } from '@/lib/stage
 import { nextSeq } from '@/lib/stageLive';
 import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { firstBarBpm } from '@/lib/tempoMap';
+import { useSongOnScreen } from '@/lib/songPage/onScreen';
 import { isFile, isOutside, songFor, sourcesOf, type PlaySource } from '@/lib/songPage/sources';
 import { useOutsidePlayer, type OutsidePlayer } from './useOutsidePlayer';
 
@@ -525,7 +526,14 @@ export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, go
 
   // Left, or the editor is in its place: what was only being counted never starts.
   const pending = React.useRef(false);
-  pending.current = !!ask || (run?.fileAt != null && !fileStarted.current);
+  // Nor does a stopped one, or one that can't play, stay behind as a player over another song. (In a setlist that goes on, the next file follows it.)
+  const atRest = fileMode && mine && (phase === 'stopped' || phase === 'error') && !goesOn;
+  pending.current = !!ask || (run?.fileAt != null && !fileStarted.current) || atRest;
+  const other = useSongOnScreen();
+  const covered = atRest && !!other && other.id !== song.id;
+  React.useLayoutEffect(() => {
+    if (covered) stopPlayer();
+  }, [covered]);
   React.useEffect(() => {
     if (!on) return;
     return () => {

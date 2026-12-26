@@ -201,7 +201,7 @@ const hooked = (m: PencilMark, lyrics: string): PencilMark => {
 const heldOn = (o: OnPage, on: 'place' | 'note'): Held<PencilMark>[] => o.drawn.filter((d) => d.on === on).map((d) => ({ m: d.src, from: d.from, to: d.to }));
 
 /** A tool used on places i to j. A tap on its own mark rubs it out; a pull always writes. */
-export function use(all: PencilMark[], o: OnPage, page: PencilPage, k: Kind, i: number, j: number, notes: boolean, lyrics: string, color?: string): PencilMark[] {
+export function applyTool(all: PencilMark[], o: OnPage, page: PencilPage, k: Kind, i: number, j: number, notes: boolean, lyrics: string, color?: string): PencilMark[] {
   const list = notes ? page.notes : page.places;
   return onNotes(all, heldOn(o, notes ? 'note' : 'place').filter((h) => !(h.m.k === 'text' && h.m.d)), list, k, i, j, k === 'marker' ? color : undefined).map((m) => (all.includes(m) ? m : hooked(m, lyrics)));
 }

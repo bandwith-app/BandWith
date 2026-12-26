@@ -6794,6 +6794,7 @@ const dict: Dictionary = {
   "A file or a link": "Um arquivo ou um link",
   "Chart · uploads when you save": "Partitura · envia quando você salvar",
   "Remove the chart": "Remover a partitura",
+  "Remove the chart|song": "Remover a grade",
   "Or paste a link": "Ou cole um link",
   "Link (YouTube, Spotify or a recording)": "Link (YouTube, Spotify ou uma gravação)",
   "An admin sees your suggestion and adds it to the band’s songs.": "Um admin vê sua sugestão e a adiciona às músicas da banda.",
@@ -9192,6 +9193,13 @@ const dict: Dictionary = {
   "1 more client hasn’t paid": "Mais 1 cliente não pagou",
   "{count} more clients haven’t paid": "Mais {count} clientes não pagaram",
   "The client hasn’t paid yet": "O cliente ainda não pagou",
+  "Tell the band: {title}": "Avisar a banda: {title}",
+  "Tell the band about a rehearsal": "Avisar a banda de um ensaio",
+  "No signal. Open Repertoire once with signal and it stays on this device.": "Sem sinal. Abra o Repertório uma vez com sinal e ele fica neste dispositivo.",
+  "No signal. Open {band}’s repertoire once with signal and it stays on this device.": "Sem sinal. Abra o repertório de {band} uma vez com sinal e ele fica neste dispositivo.",
+  "No signal. Open this setlist once with signal and it stays on this device.": "Sem sinal. Abra esta setlist uma vez com sinal e ela fica neste dispositivo.",
+  "No signal. You can bring songs when it’s back.": "Sem sinal. Você pode trazer músicas quando ele voltar.",
+  "No signal. Anything else waiting for you shows when it’s back.": "Sem sinal. Se houver mais alguma coisa para você, aparece quando ele voltar.",
 };
 
 export default dict;

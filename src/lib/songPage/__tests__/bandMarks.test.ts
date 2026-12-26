@@ -11,19 +11,19 @@ const SIGNS: Sign[] = [{ l: 0, w: -1, t: 'Guitar only' }, { l: 1, w: 1, t: 'Stop
 const marks = (signs = SIGNS, more: BandMarks = {}) => withSigns(more, WORDS, signs)!;
 
 describe('taking the band’s words (333: the same cases run in song_band_marks_take.pglite.mjs)', () => {
-  const cases = JSON.parse(takeCases) as { name: string; touched: boolean; base: BandMarks | null; mine: BandMarks | null; band: BandMarks | null; out: BandMarks | null }[];
-  it.each(cases)('$name', ({ base, mine, band, out, touched }) => {
-    expect(takeMarks(base, mine, band)).toEqual(out);
-    expect(touchedMarks(base, mine)).toBe(touched);
+  const cases = JSON.parse(takeCases) as { name: string; sameWords: boolean; touched: boolean; base: BandMarks | null; mine: BandMarks | null; band: BandMarks | null; out: BandMarks | null }[];
+  it.each(cases)('$name', ({ base, mine, band, out, sameWords, touched }) => {
+    expect(takeMarks(base, mine, band, sameWords)).toEqual(out);
+    expect(touchedMarks(base, mine, sameWords)).toBe(touched);
     // Taken again, nothing changes.
-    expect(takeMarks(band, out, band)).toEqual(out);
+    expect(takeMarks(band, out, band, true)).toEqual(out);
   });
   it('mine is still on its word when the band wrote one more in that line', () => {
     const was = withSigns(null, 'Harbor lights on the water', [{ l: 0, w: 1, t: 'Stop' }]);
     const mine = withSigns(null, 'Harbor lights on the water', [{ l: 0, w: 1, t: 'My own' }]);
     const words = 'Before it all\nHarbor lights shine on the water';
     const band = withSigns(null, words, [{ l: 1, w: 1, t: 'Stop' }]);
-    expect(signsNow(takeMarks(was, mine, band), words)).toEqual({ signs: [{ l: 1, w: 1, t: 'My own' }], lost: [] });
+    expect(signsNow(takeMarks(was, mine, band, true), words)).toEqual({ signs: [{ l: 1, w: 1, t: 'My own' }], lost: [] });
   });
 });
 

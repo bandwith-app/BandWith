@@ -71,16 +71,16 @@ const take = async (parts) => { const l = await link(); return as(LEO, 'SELECT b
 const CASES = JSON.parse(readFileSync(`${REPO}/supabase/tests/fixtures/marks-take.json`, 'utf8'));
 const start = await marks(MINE);
 for (const c of CASES) {
-  await set(MINE, { band_marks: c.mine });
-  await set(HARBOR, { band_marks: c.band });
-  await q('UPDATE song_links SET base = base || $1 WHERE song_id = $2', [JSON.stringify({ band_marks: c.base }), MINE]);
+  await set(MINE, { lyrics: WORDS, band_marks: c.mine });
+  await set(HARBOR, { lyrics: `${WORDS}\nOne more line`, band_marks: c.band });
+  await q('UPDATE song_links SET base = base || $1 WHERE song_id = $2', [JSON.stringify({ band_marks: c.base, lyrics: c.sameWords ? WORDS : 'What it was before' }), MINE]);
   await take(['words']);
   is(await marks(MINE), c.out, c.name);
   await take(['words']);
   is(await marks(MINE), c.out, '   and taken again: the same');
 }
-for (const s of [MINE, HARBOR]) await set(s, { band_marks: start });
-await q('UPDATE song_links SET base = base || $1 WHERE song_id = $2', [JSON.stringify({ band_marks: start }), MINE]);
+for (const s of [MINE, HARBOR]) await set(s, { lyrics: WORDS, band_marks: start });
+await q('UPDATE song_links SET base = base || $1 WHERE song_id = $2', [JSON.stringify({ band_marks: start, lyrics: WORDS }), MINE]);
 
 // ── 1. With its words ───────────────────────────────────────────────────────
 is(await marks(MINE), { signs: [HORN, FERRY], names: { bv: 'Theo' } }, 'brought: the song comes with them');

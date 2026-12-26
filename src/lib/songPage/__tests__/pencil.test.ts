@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawOn, lineAt, nearest, putOn, rowsBetween, spotFor, textAt, textUnder, under, undone, use as draw, type PencilMark, type PencilPage, type Spot } from '../pencil';
+import { drawOn, lineAt, nearest, putOn, rowsBetween, spotFor, textAt, textUnder, under, undone, applyTool as draw, type PencilMark, type PencilPage, type Spot } from '../pencil';
 import type { NoteSpot } from '../noteShapes';
 
 const LYRICS = 'Harbor lights are low\nEvery boat is home';

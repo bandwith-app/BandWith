@@ -126,6 +126,8 @@ test.describe('desktop, three columns', () => {
     // song, that this test looked at too, is on the Duo's two pages only (ipad-player-switch).
     await backToList(app);
     await app.page.getByTestId('rep-song-row').filter({ hasText: 'Paper Boats', visible: true }).first().click();
+    // Beside the list one page comes in as the other goes.
+    await expect(songPage(app)).toHaveCount(1);
     await expect(songPage(app)).toHaveAttribute('aria-label', 'Paper Boats');
     await expect(app.page.getByRole('region', { name: app.t('Now playing') })).toHaveCount(0);
   });
