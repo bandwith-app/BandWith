@@ -45,6 +45,12 @@ async function noMaybe(app: App) {
   await expect(app.page.getByRole('radio', { name: /maybe/i })).toHaveCount(0);
 }
 
+/** The answer buttons on the event's page (Home, under it, has the same words on its own card). */
+const pageBtn = (app: App, name: string) => eventDetail(app).getByRole('button', { name: app.t(name), exact: true });
+/** An answered gig: its chip in the hero or its line; a rehearsal: its answer line. 2.0: the answer reads as on Home. */
+const myAnswer = (app: App) =>
+  eventDetail(app).getByTestId('ed-gig-answered').filter({ hasText: /./ }).or(eventDetail(app).getByRole('region', { name: app.t('Your RSVP') }).filter({ hasText: app.t("I'm in") })).first();
+
 /** The event's card in the calendar agenda (none once the member is out). */
 const agendaCard = (app: App, title: string) =>
   app.page.getByRole('button', { name: new RegExp(escapeRe(title), 'i') });
@@ -53,8 +59,7 @@ const agendaCard = (app: App, title: string) =>
 async function answeredGoing(app: App, title: string, toast: string) {
   await expect(app.page.getByText(app.t(toast)).first()).toBeVisible();
   await expect(eventDetail(app)).toBeVisible();
-  const rsvp = eventDetail(app).getByRole('region', { name: app.t('Your RSVP') }).filter({ hasText: app.t('Going') }).first();
-  await expect(rsvp).toBeVisible();
+  await expect(myAnswer(app)).toBeVisible();
   await expect.poll(() => myStatus(app, title)).toBe('confirmed');
   await app.check(`${title}: going`);
 }
@@ -105,8 +110,8 @@ export const rsvpGigSteps = stepsFor(rsvpGig, {
     start,
     invited: async ({ app }) => {
       await expect(eventDetail(app).getByText(app.t('Are you in?'))).toBeVisible();
-      await expect(btn(app, "I'm in")).toBeVisible();
-      await expect(btn(app, "I can't")).toBeVisible();
+      await expect(pageBtn(app, "I'm in")).toBeVisible();
+      await expect(pageBtn(app, "I can't")).toBeVisible();
       await noMaybe(app);
       await app.check('gig invite');
     },
@@ -116,7 +121,7 @@ export const rsvpGigSteps = stepsFor(rsvpGig, {
       // Drop out is in the page's Options (U2.2 part 2).
       expect(await eventOptionRows(app), 'Options has Drop out').toContain('drop');
       await expect(btn(app, 'EVENT CHAT')).toBeVisible();
-      await expect(btn(app, "I'm in")).toHaveCount(0);
+      await expect(pageBtn(app, "I'm in")).toHaveCount(0);
       await expect(radio(app, "I'm in")).toHaveCount(0);
       await app.check('gig, going');
     },
@@ -130,7 +135,7 @@ export const rsvpGigSteps = stepsFor(rsvpGig, {
     backIn: ({ app }) => answeredBackIn(app, GIG),
     past: async ({ app }) => {
       await expect(eventDetail(app).getByText(app.t('PAST GIG')).first()).toBeVisible();
-      for (const b of ["I'm in", "I can't"]) await expect(btn(app, b)).toHaveCount(0);
+      for (const b of ["I'm in", "I can't"]) await expect(pageBtn(app, b)).toHaveCount(0);
       expect(await eventOptionRows(app), 'no Drop out on a past gig').not.toContain('drop');
       await expect(app.page.getByRole('radio')).toHaveCount(0);
       await expect(btn(app, 'VIEW SETLIST')).toBeVisible();
@@ -154,8 +159,8 @@ export const rsvpGigSteps = stepsFor(rsvpGig, {
       await seedAnswer(app, 'Summer Fest Opening', 'pending');
       await openEvent(app, 'Summer Fest Opening');
     },
-    ACCEPT: async ({ app }) => btn(app, "I'm in").click(),
-    DECLINE: async ({ app }) => btn(app, "I can't").click(),
+    ACCEPT: async ({ app }) => pageBtn(app, "I'm in").click(),
+    DECLINE: async ({ app }) => pageBtn(app, "I can't").click(),
     GOING: async ({ app }) => radio(app, "I'm in").click(),
     CANT: async ({ app }) => radio(app, "I can't").click(),
     REOPEN: async ({ app }) => {
@@ -200,8 +205,7 @@ export const rsvpRehearsalSteps = stepsFor(rsvpRehearsal, {
     maybePrompt,
     going: ({ app }) => answeredGoing(app, REH, "You're going"),
     goingOpen: async ({ app }) => {
-      const rsvp = eventDetail(app).getByRole('region', { name: app.t('Your RSVP') }).or(eventDetail(app).locator('section', { hasText: app.t('Your RSVP') })).first();
-      await expect(rsvp).toContainText(app.t('Going'));
+      await expect(myAnswer(app)).toBeVisible();
       await expect(btn(app, 'Change')).toBeVisible();
       await expect(radio(app, "I'm in")).toHaveCount(0);
       await app.check('rehearsal, going');
