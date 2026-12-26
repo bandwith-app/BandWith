@@ -8,7 +8,8 @@
 //   5. taking the band's changes: the parts I picked, the rest stays; nothing on a song I didn't see;
 //   6. nobody else reads a link or brings from a band that is not theirs, and no app writes one;
 //   7. one file on two rows: Storage lets it go with the last;
-//   8. the parts are compared as the app compares them (fixtures/song-parts.json).
+//   8. the parts are compared as the app compares them (fixtures/song-parts.json);
+//   9. the undo written in 326, run as written: the schema is what it was, the songs brought stay.
 // Failing first: with /dev/null as 326 there is no bw_bring_songs (ERROR).
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node my_songs_links.pglite.mjs <repo>
@@ -20,11 +21,13 @@ import { readFileSync } from 'node:fs';
 const REPO = process.argv[2];
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/326_my_songs_links.sql`;
 const { fullSchema } = await import(`file://${REPO}/supabase/tests/fixtures/full-schema.mjs`);
+const { undoOf, schemaOf, schemaDiff } = await import(`file://${REPO}/supabase/tests/fixtures/undo.mjs`);
 process.on('unhandledRejection', (e) => { console.log('ERROR', e?.message ?? e); process.exit(2); });
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) fails++; console.log(cond ? 'ok  ' : 'FAIL', msg); };
 
 const db = await fullSchema({ PGlite, pgcrypto, uuid_ossp }, REPO, { until: '325' });
+const clean = await db.clone(); // to compare with, once undone
 for (let i = 0; i < 2; i++) await db.exec(readFileSync(MIG, 'utf8')); // twice: same result
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -77,7 +80,9 @@ await q(`INSERT INTO storage.objects (bucket_id, name) VALUES ('personal-files',
 await q(`INSERT INTO setlists (id, band_id, name, description, created_by) VALUES ($1, $2, 'Friday set', 'Two sets', $3)`, [SET, VELVET, PRIYA]);
 await q(`INSERT INTO setlist_songs (setlist_id, song_id, position, set_number, notes, start_cue, vocal_parts) VALUES ($1, $2, 5, 1, NULL, NULL, NULL), ($1, $3, 2, 1, 'Slow it down', $5, $6), ($1, $4, 3, 1, NULL, NULL, NULL), ($1, $3, 9, 2, 'Again', NULL, NULL)`,
   [SET, FERRY, HARBOR, WAITS, JSON.stringify({ who: { userId: MARTA } }), JSON.stringify({ lead: [MARTA] })]);
-await db.exec(`GRANT USAGE ON SCHEMA auth, storage, public TO authenticated, anon; GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects, songs, setlists, setlist_songs, song_personal_files, song_personal_notes TO authenticated, anon; DELETE FROM notifications`);
+const GRANTS = `GRANT USAGE ON SCHEMA auth, storage, public TO authenticated, anon; GRANT SELECT, INSERT, UPDATE, DELETE ON storage.objects, songs, setlists, setlist_songs, song_personal_files, song_personal_notes TO authenticated, anon`;
+await db.exec(`${GRANTS}; DELETE FROM notifications`);
+await clean.exec(GRANTS);
 
 // ── 1. A song brought ───────────────────────────────────────────────────────
 ok(JSON.stringify(await links(LEO)) === '[]', 'no links yet, and no place is made by asking');
@@ -121,7 +126,8 @@ ok((await one(`SELECT bw_song_name_key('L’Été  indien', 'JOE') = bw_song_nam
 
 // ── 3. A setlist ────────────────────────────────────────────────────────────
 // 330's column, whether it is there yet or not: the key of a song in this setlist only.
-await db.exec(`ALTER TABLE setlist_songs ADD COLUMN IF NOT EXISTS key text; UPDATE setlist_songs SET key = 'F' WHERE setlist_id = '${SET}' AND position = 2`);
+for (const d of [clean, db]) await d.exec('ALTER TABLE setlist_songs ADD COLUMN IF NOT EXISTS key text');
+await db.exec(`UPDATE setlist_songs SET key = 'F' WHERE setlist_id = '${SET}' AND position = 2`);
 const set = await bring(LEO, VELVET, null, SET);
 const rows = await q(`SELECT x.*, s.title FROM setlist_songs x JOIN songs s ON s.id = x.song_id WHERE x.setlist_id = $1 ORDER BY x.position`, [set.setlist_id]);
 ok(rows.map((r) => `${r.set_number}/${r.position} ${r.title.trim()}`).join('; ') === '1/1 Harbor Lights; 1/2 Ferry Song; 2/3 Harbor Lights', `its order and its sets (${rows.map((r) => `${r.set_number}/${r.position} ${r.title}`).join('; ')})`);
@@ -130,7 +136,7 @@ const sl = await one(`SELECT * FROM setlists WHERE id = $1`, [set.setlist_id]);
 ok(sl.band_id === place && sl.name === 'Friday set' && sl.song_count === 3 && sl.total_duration_seconds === 424 && sl.created_by === LEO, 'in my place, with its count and length');
 ok((await bring(LEO, VELVET, null, SET)).setlist_id === set.setlist_id && (await q(`SELECT 1 FROM setlists WHERE band_id = $1`, [place])).length === 1, 'sent again: the same setlist');
 await q(`INSERT INTO setlists (id, band_id, name) VALUES ($1, $2, 'Private night')`, [GIGSET, VELVET]);
-await db.exec(`CREATE OR REPLACE FUNCTION bw_setlist_quote_hidden(p_setlist_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean LANGUAGE sql STABLE AS $f$ SELECT p_setlist_id = '${GIGSET}' $f$`);
+for (const d of [clean, db]) await d.exec(`CREATE OR REPLACE FUNCTION bw_setlist_quote_hidden(p_setlist_id uuid, p_user_id uuid DEFAULT auth.uid()) RETURNS boolean LANGUAGE sql STABLE AS $f$ SELECT p_setlist_id = '${GIGSET}' $f$`);
 ok(/Not your setlist/.test((await bring(LEO, VELVET, null, GIGSET)).error), 'the set of a gig only the admins see is not mine to take');
 ok(/Not your setlist/.test((await bring(LEO, OWLS, null, SET)).error), 'nor a setlist of another band');
 
@@ -197,6 +203,18 @@ for (const c of cases.changed) {
   if (said.join() !== c.parts.join()) off.push(`${c.name}: ${said.join()}`);
 }
 ok(!off.length, `${cases.changed.length} pairs of versions: the same parts as the app${off.map((x) => `\n       ${x}`).join('')}`);
+
+// ── 9. The undo, with links and files in use ────────────────────────────────
+{
+  const u = await db.clone();
+  const mineNow = (await u.query(`SELECT count(*)::int AS n FROM songs WHERE band_id = '${place}'`)).rows[0].n;
+  let said = null;
+  try { await u.exec(undoOf(MIG)); } catch (e) { said = e.message; }
+  if (said) await u.exec('ROLLBACK');
+  const left = schemaDiff(await schemaOf(clean), await schemaOf(u));
+  ok(!said && !left.length, `undone: the schema is what it was${said ? `: ${said}` : ''}${left.slice(0, 12).map((x) => `\n       ${x}`).join('')}`);
+  ok(mineNow > 0 && (await u.query(`SELECT count(*)::int AS n FROM songs WHERE band_id = '${place}'`)).rows[0].n === mineNow, `the ${mineNow} songs brought stay mine`);
+}
 
 // ── The end of it ───────────────────────────────────────────────────────────
 await q(`DELETE FROM songs WHERE id = $1`, [HARBOR]);

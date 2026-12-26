@@ -19,15 +19,30 @@
 -- delete it now waits for the last row (apps already installed delete the row, then the file).
 --
 -- Additive: no row is changed. Needs 325. Run twice: same result.
--- Undo:
---   DROP FUNCTION public.bw_bring_songs(uuid, uuid[], uuid), public.bw_my_song_links(uuid),
---     public.bw_take_band_song(uuid, uuid, text[], jsonb), public.bw_copy_song_row(public.songs, uuid, uuid, text, boolean),
---     public.bw_write_song_parts(uuid, jsonb, text[]), public.bw_song_as_seen(jsonb, jsonb, text[]),
---     public.bw_song_parts_changed(jsonb, jsonb, jsonb), public.bw_same_song_part(jsonb, jsonb, text),
---     public.bw_song_part_fields(text[]), public.bw_song_fields(public.songs), public.bw_song_name_key(text, text),
---     public.bw_vocal_parts_of(jsonb, text[]);
---   DROP TABLE public.song_links;      (the songs brought stay, as songs of one's own)
---   bw_personal_files_own_delete from 109.
+-- Undo (undo 327 first). The songs brought stay, as songs of one's own; what each side changed is
+-- forgotten. My files on both rows stay one file: deleting it from one song takes it from the other.
+-- @undo
+-- BEGIN;
+-- DO $u$
+-- BEGIN
+--   IF to_regprocedure('public.bw_propose_song(uuid, uuid, text, jsonb)') IS NOT NULL THEN
+--     RAISE EXCEPTION 'undo 327 first';
+--   END IF;
+-- END
+-- $u$;
+-- DROP FUNCTION public.bw_bring_songs(uuid, uuid[], uuid), public.bw_my_song_links(uuid),
+--   public.bw_take_band_song(uuid, uuid, text[], jsonb), public.bw_copy_song_row(public.songs, uuid, uuid, text, boolean),
+--   public.bw_write_song_parts(uuid, jsonb, text[]), public.bw_song_as_seen(jsonb, jsonb, text[]),
+--   public.bw_song_parts_changed(jsonb, jsonb, jsonb), public.bw_same_song_part(jsonb, jsonb, text),
+--   public.bw_song_part_fields(text[]), public.bw_song_fields(public.songs), public.bw_song_name_key(text, text),
+--   public.bw_vocal_parts_of(jsonb, text[]);
+-- DROP TABLE public.song_links;
+-- DROP POLICY bw_personal_files_own_delete ON storage.objects;
+-- CREATE POLICY bw_personal_files_own_delete ON storage.objects FOR DELETE TO authenticated
+--   USING (bucket_id = 'personal-files' AND (storage.foldername(name))[1] = auth.uid()::text);
+-- DROP INDEX public.song_personal_files_ref_idx;
+-- COMMIT;
+-- @end
 -- Check: supabase/checks/326_my_songs_links.sql. Test: supabase/tests/my_songs_links.pglite.mjs
 
 BEGIN;

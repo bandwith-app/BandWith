@@ -20,13 +20,14 @@ import { readFileSync } from 'node:fs';
 const REPO = process.argv[2];
 const MIG = process.argv[3] ?? `${REPO}/supabase/migrations/327_my_songs_proposals.sql`;
 const { fullSchema } = await import(`file://${REPO}/supabase/tests/fixtures/full-schema.mjs`);
+const { undoOf, schemaOf, schemaDiff } = await import(`file://${REPO}/supabase/tests/fixtures/undo.mjs`);
 process.on('unhandledRejection', (e) => { console.log('ERROR', e?.message ?? e); process.exit(2); });
 let fails = 0;
 const ok = (cond, msg) => { if (!cond) fails++; console.log(cond ? 'ok  ' : 'FAIL', msg); };
 
 const db = await fullSchema({ PGlite, pgcrypto, uuid_ossp }, REPO, { until: '326' });
+const clean = await db.clone(); // to compare with, once undone
 for (let i = 0; i < 2; i++) await db.exec(readFileSync(MIG, 'utf8')); // twice: same result
-await db.exec(readFileSync(`${REPO}/supabase/migrations/328_my_songs_account_deletion.sql`, 'utf8'));
 
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const [LEO, MARTA, PRIYA, OTTO, SAM] = [1, 2, 3, 4, 5].map(id);
@@ -58,15 +59,19 @@ const notes = (user) => q(`SELECT title, body, data, reference_id, type FROM not
 const later = () => q(`UPDATE notifications SET created_at = created_at - interval '2 minutes'`);
 
 for (const [u, n, lang] of [[LEO, 'Leo', 'en'], [MARTA, 'Marta', 'en'], [PRIYA, 'Priya', 'it'], [OTTO, 'Otto', 'en'], [SAM, 'Sam', 'en']]) {
-  await q(`INSERT INTO auth.users (id, email) VALUES ($1, $2)`, [u, `${n.toLowerCase()}@example.com`]);
-  await q(`INSERT INTO profiles (id, full_name, email, preferred_language) VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO UPDATE SET full_name = excluded.full_name, preferred_language = excluded.preferred_language`, [u, n, `${n.toLowerCase()}@example.com`, lang]);
+  await q(`INSERT INTO auth.users (id, email) VALUES ($1, $2)`, [u, `${n.toLowerCase()}.${lang}@example.com`]);
+  await q(`INSERT INTO profiles (id, full_name, email, preferred_language) VALUES ($1, $2, $3, $4) ON CONFLICT (id) DO UPDATE SET full_name = excluded.full_name, preferred_language = excluded.preferred_language`, [u, n, `${n.toLowerCase()}.${lang}@example.com`, lang]);
 }
 await q(`INSERT INTO bands (id, name, created_by) VALUES ($1, 'Velvet Static', $3), ($2, 'Night Owls', $4)`, [VELVET, OWLS, PRIYA, LEO]);
 await q(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, 'member'), ($1, $3, 'member'), ($4, $3, 'member')`, [VELVET, LEO, MARTA, OWLS]);
 await q(`INSERT INTO songs (id, band_id, title, artist, status, key, bpm, lyrics, notes, vocal_parts) VALUES ($1, $2, 'Harbor Lights', 'Nora Whitfield', 'ready', 'G', 88, 'One line', 'Watch the ending', $3)`, [HARBOR, VELVET, JSON.stringify({ lead: [MARTA] })]);
-await db.exec(`GRANT USAGE ON SCHEMA auth, storage, public TO authenticated, anon; GRANT SELECT, INSERT, UPDATE, DELETE ON songs, setlists, setlist_songs TO authenticated, anon; DELETE FROM notifications`);
+const GRANTS = `GRANT USAGE ON SCHEMA auth, storage, public TO authenticated, anon; GRANT SELECT, INSERT, UPDATE, DELETE ON songs, setlists, setlist_songs TO authenticated, anon`;
+await db.exec(`${GRANTS}; DELETE FROM notifications`);
+await clean.exec(GRANTS);
 const space = (await as(LEO, `SELECT bw_my_space(true) AS id`)).rows[0].id;
 const write = async (uid, sp, f) => {
+  // The recording is in Storage first, as the app does it (197 refuses a file that isn't there).
+  await q(`INSERT INTO storage.objects (bucket_id, name, owner, metadata) VALUES ('song-files', $1, $2, '{"size": 1000}') ON CONFLICT DO NOTHING`, [`${sp}/mine.mp3`, uid]);
   const r = await as(uid, `INSERT INTO songs (band_id, title, artist, status, key, bpm, lyrics, notes, audio_url, backing_track, vocal_parts, added_by) VALUES ($1, $2, $3, 'ready', $4, $5, $6, $7, $8, true, $9, $10) RETURNING id`,
   [sp, f.title, f.artist ?? null, f.key ?? 'D', f.bpm ?? 110, f.lyrics ?? 'My words', f.notes ?? null, `sb://song-files/${sp}/mine.mp3`, JSON.stringify({ lead: [uid] }), uid]);
   if (r.error) throw new Error(`a song written in ${sp}: ${r.error}`);
@@ -129,6 +134,7 @@ await as(LEO, `UPDATE songs SET bpm = 92, notes = NULL, lyrics = E'One line\\nAn
 await q(`UPDATE songs SET key = 'A' WHERE id = $1`, [HARBOR]);
 await q(`DELETE FROM notifications`);
 const v1 = await propose(LEO, harbor, VELVET, 'Tighter');
+const forUndo = await db.clone(); // a version waiting, a song accepted
 const g = await one(`SELECT * FROM song_suggestions WHERE id = $1`, [v1.suggestion_id]);
 ok(g.kind === 'version' && g.song_id === HARBOR && JSON.stringify(Object.keys(g.proposed).sort()) === '["bpm","lyrics","notes","time_signature"]' && g.proposed.notes === null && g.proposed.bpm === 92, `what I changed, the emptied note too, and not the band's new key (${Object.keys(g.proposed).join(', ')})`);
 ok(g.original.bpm === 88 && g.original.notes === 'Watch the ending', 'and how it was when I took it');
@@ -231,6 +237,24 @@ ok(!inner.length, 'the inner ones can\'t be called');
   await q(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, 'admin')`, [OWLS, SAM]);
   await q(`DELETE FROM auth.users WHERE id = $1`, [MARTA]);
   ok(!(await q(`SELECT 1 FROM songs WHERE title = 'Last Call'`)).length && !(await q(`SELECT 1 FROM song_suggestions WHERE from_my_songs AND status = 'pending'`)).length, 'the person removed straight away: the same');
+}
+
+// ── The undo written in 327, run as written ─────────────────────────────────
+{
+  const u = forUndo;
+  await u.exec(`INSERT INTO songs (id, band_id, title, status, added_by) VALUES ('${id(28)}', '${space}', 'Not For Everyone', 'ready', '${LEO}');
+    SET request.jwt.claims = '${JSON.stringify({ sub: LEO, role: 'authenticated' })}'; SELECT bw_propose_song('${id(28)}', '${VELVET}'); RESET request.jwt.claims;`);
+  const n = async (sql) => (await u.query(`SELECT count(*)::int AS n FROM ${sql}`)).rows[0].n;
+  ok((await n(`song_suggestions WHERE from_my_songs AND status = 'pending'`)) === 3 && (await n(`songs WHERE band_id = '${VELVET}' AND title = 'Not For Everyone'`)) === 1, 'two new songs and a version waiting');
+  const kept = await n(`songs WHERE band_id = '${VELVET}' AND status <> 'suggested'`);
+  let said = null;
+  try { await u.exec(undoOf(MIG)); } catch (e) { said = e.message; }
+  if (said) await u.exec('ROLLBACK');
+  const left = schemaDiff(await schemaOf(clean), await schemaOf(u));
+  ok(!said && !left.length, `undone: the schema is what it was${said ? `: ${said}` : ''}${left.slice(0, 12).map((x) => `\n       ${x}`).join('')}`);
+  ok(!(await n(`songs WHERE band_id = '${VELVET}' AND title = 'Not For Everyone'`)) && !(await n(`song_suggestions WHERE song_title = 'Not For Everyone' OR kind = 'version'`)), 'what waited is not left for the whole band to see');
+  ok((await n(`songs WHERE band_id = '${VELVET}' AND status <> 'suggested'`)) === kept && (await n(`songs WHERE id = '${id(28)}'`)) === 1, 'the band keeps what it accepted, and I keep mine');
+  ok((await n(`song_suggestions WHERE song_id = '${OLDWAY}' AND status = 'pending'`)) === 1, 'a song suggested as before still waits');
 }
 
 console.log(fails ? `${fails} FAILED` : 'ALL OK');

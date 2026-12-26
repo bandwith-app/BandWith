@@ -1,4 +1,4 @@
--- Are 325 and 328 live, whole? Read only, changes nothing. Every row must be ok = true.
+-- Is 325 live, whole? Read only, changes nothing. Every row must be ok = true.
 --   npx supabase db query --remote=elvlzpowkohjbhxjasvd --yes -f supabase/checks/325_my_songs.sql
 -- The last row is information: how many people have a My songs place.
 SELECT 'the owner is written on the band, and the apps can''t write it' AS what,
@@ -22,12 +22,16 @@ SELECT 'every other table with a band_id refuses it',
                       AND NOT c.relname::text = ANY (public.bw_personal_band_tables())
                       AND NOT EXISTS (SELECT 1 FROM pg_trigger t WHERE t.tgrelid = c.oid AND t.tgname = 'aa_bw_personal_band' AND t.tgenabled <> 'D')), NULL
 UNION ALL
-SELECT 'deleting an account takes it (328)',
+SELECT 'deleting an account takes it',
        (SELECT count(*) = 2 FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND prosrc LIKE '%personal_owner = p_uid%'
            AND proname IN ('bw_account_deletion_begin', 'bw_prepare_account_deletion')), NULL
 UNION ALL
 SELECT 'no plan is offered for one',
        (SELECT count(*) = 1 FROM pg_proc WHERE pronamespace = 'public'::regnamespace AND proname = 'bw_checkout_offer' AND prosrc LIKE '%is_user_band_admin(v_uid, p_band_id)%'), NULL
+UNION ALL
+SELECT 'its files are songs'' files and scores only',
+       (SELECT count(*) = 2 FROM pg_policies WHERE schemaname = 'storage' AND tablename = 'objects' AND permissive = 'RESTRICTIVE'
+           AND policyname IN ('bw_place_uploads_insert', 'bw_place_uploads_update')), NULL
 UNION ALL
 SELECT 'nobody is a member of one',
        NOT EXISTS (SELECT 1 FROM public.bands b JOIN public.band_members m ON m.band_id = b.id WHERE b.personal_owner IS NOT NULL), NULL
