@@ -30,6 +30,9 @@ import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { isMyPart, lineVoice, singersOf, songVoiceParts, stripVoiceMarkers, voiceRuns, type VoicePart } from '@/lib/voiceParts';
 import { SingerTag, useLineSingers, useMyVoicePart, useVoiceAssignment, useVoiceHighlight, voiceClass, VoiceLegend, type LineSinger } from './VoiceParts';
 import { useFlag } from '@/lib/appFlags';
+import { useSongPageV2 } from '@/lib/songPageV2';
+import { useBandMarks } from '@/lib/songPage/prefs';
+import { SongOverLayer } from './SongOver';
 import { useKeepAwake, usePosture } from '@/lib/posture';
 import { useCollapsingHeader } from '@/lib/collapsingHeader';
 import { FollowArea } from '@/app/components/dashboard/StageFollow';
@@ -272,7 +275,10 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   const refs = useLineRefs(lyrics);
   // Voice parts (§5): a legend when the song uses them; my part bright, the others dimmed.
   // Off with the kill switch (docs/flags.md): plain lines, no legend.
-  const voicesOn = useFlag('voice_parts');
+  const voicesFlag = useFlag('voice_parts');
+  // "Band marks" off (My setup): the words alone.
+  const bandMarks = useBandMarks();
+  const voicesOn = voicesFlag && (bandMarks || !useSongPageV2());
   const parts = React.useMemo(() => (voicesOn ? songVoiceParts(normalizeLyrics(lyrics)) : []), [lyrics, voicesOn]);
   const myPart = useMyVoicePart();
   const [highlight, setHighlight] = useVoiceHighlight();
@@ -294,7 +300,7 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   // above them it pushed the lines under the pinned buttons of a short screen. Not in Live.
   const assignBelow = !legendOnTop && showLegend && !!voiceAssignment?.onAssign && !voiceAssignment.live;
   return (
-    <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-8 pt-4'} style={whole ? { fontSize: size, lineHeight: `${Math.round(size * 1.45)}px`, ['--bw-chord-line' as string]: `${Math.round(size * 0.62 * 1.3)}px` } : { fontSize: size, lineHeight: 1.45 }}>
+    <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-8 pt-4'} style={whole ? { position: 'relative', fontSize: size, lineHeight: `${Math.round(size * 1.45)}px`, ['--bw-chord-line' as string]: `${Math.round(size * 0.62 * 1.3)}px` } : { position: 'relative', fontSize: size, lineHeight: 1.45 }}>
       {legendOnTop && <VoiceLegend parts={parts} mine={legendMine} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
       {sections.length === 0 ? (
         <p className={`bw-body-lg ${muted}`}>{tr('No lyrics for this song yet.')}</p>
@@ -323,6 +329,7 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
         ))
       )}
       {assignBelow && <VoiceLegend parts={[]} mine={null} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
+      <SongOverLayer lyrics={lyrics ?? ''} view="words" size={size} muted={muted} />
     </div>
   );
 };
@@ -369,7 +376,7 @@ export const LyricsViewer: React.FC = () => {
   React.useEffect(() => {
     setOpened(doc?.view ?? null);
   }, [doc]);
-  const song = React.useMemo(() => ({ lyrics: normalizeLyrics(doc?.lyrics), chart: doc?.chart, score: doc?.score ?? null, digital }), [doc, digital]);
+  const song = React.useMemo(() => ({ lyrics: normalizeLyrics(doc?.lyrics), chart: doc?.chart, marks: doc?.marks, score: doc?.score ?? null, digital }), [doc, digital]);
   const view = resolveView(opened ?? preferred, song) ?? 'lyrics';
   const pick = (v: SongView) => {
     setOpened(null);
