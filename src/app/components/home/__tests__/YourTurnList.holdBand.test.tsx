@@ -94,3 +94,15 @@ describe('Home opens the gig on the exact spot (owner, Dec 22)', () => {
     expect(askSpot).toHaveBeenCalledWith({ kind }, { scope: 'e1' });
   });
 });
+
+describe('2.0: another band asks on this Home', () => {
+  it('its name is on the row of the invitation and of the poll', () => {
+    const items = [
+      { kind: 'rsvp', id: 'r', event: { id: 'e1', title: 'Loft Party', date: '2026-12-05', type: 'gig' }, bandName: 'Night Owls', sortKey: 'a' },
+      { kind: 'vote', id: 'v', pollId: 'p1', title: 'December rehearsal', voted: 1, invited: 4, closesAt: null, bandName: 'Night Owls', sortKey: 'b' },
+    ] as TurnItem[];
+    render(<YourTurnList items={items} isAdmin={false} handlers={handlers()} />);
+    expect(screen.getByText('Are you in? · Night Owls')).toBeTruthy();
+    expect(screen.getByText('Rehearsal poll · Night Owls')).toBeTruthy();
+  });
+});

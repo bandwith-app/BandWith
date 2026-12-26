@@ -6,10 +6,12 @@
  * quote, pink personal, gray past), so the band color is never a fill: it is
  * a small ringed dot next to the band's name (`BandDot`). The ring takes the
  * text color of the surface, black or white, so the dot reads on every one of
- * them. The colors are a calm set that sits with lime, black and stone: no
- * orange, amber, red or green near the lime (owner, Dec 25, 2026). The keys
- * are what `bands.settings` has always saved, so they keep their old names;
- * the picker says the color people see.
+ * them. The colors are a calm set that sits with lime, black and stone, told
+ * apart also by who doesn't see red, green or blue (checked in the test): the
+ * hue an admin chose stays, only calmer, except the two oranges, which are now
+ * light blue and navy (no orange near the lime: owner, Dec 25, 2026). The keys
+ * are what `bands.settings` has always saved, so those two keep their old name
+ * here; the picker says the color people see.
  *
  * Per band, not per person: an admin picks it in the band's details, kept in
  * `bands.settings.color` as a palette key (readable by every member, no
@@ -19,14 +21,14 @@
  */
 
 export const BAND_COLORS = [
-  { key: 'violet', hex: '#6F5FD6' },
-  { key: 'tangerine', hex: '#A9C4DC' },
-  { key: 'teal', hex: '#0F8C88' },
-  { key: 'orchid', hex: '#AD78D4' },
-  { key: 'amber', hex: '#1F3B9B' },
-  { key: 'cyan', hex: '#3E93BD' },
-  { key: 'emerald', hex: '#84D2BD' },
-  { key: 'moss', hex: '#C9BFE8' },
+  { key: 'violet', hex: '#8175D9' },
+  { key: 'tangerine', hex: '#9FC4E6' },
+  { key: 'teal', hex: '#00807D' },
+  { key: 'orchid', hex: '#863CA5' },
+  { key: 'amber', hex: '#223385' },
+  { key: 'cyan', hex: '#41A1B3' },
+  { key: 'emerald', hex: '#74E5B6' },
+  { key: 'moss', hex: '#A8B394' },
 ] as const;
 
 export type BandColorKey = (typeof BAND_COLORS)[number]['key'];

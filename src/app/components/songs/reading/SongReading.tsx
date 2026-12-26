@@ -117,7 +117,7 @@ const BandNote: React.FC<{ text: string; own?: boolean }> = ({ text, own }) => {
 };
 
 /** Two lines before anything of the name is cut; both fit the 60 px of the bar. */
-const TITLE = 'bw-h3 !leading-[1.05] line-clamp-2 [overflow-wrap:anywhere]';
+const TITLE = 'bw-h3 !leading-[1.05] line-clamp-2 text-balance [overflow-wrap:anywhere]';
 /** A browser's own smooth scroll to the top, at its longest. */
 const GLIDE_MS = 1500;
 /** The setlist's song before this one: which way it was left, and whether its menus were up (they stay up). */
@@ -351,7 +351,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     // From a setlist its place comes before the tempo: the line is cut at the end when the buttons are out.
     ...(set ? [<span key="place" data-set-place>{placeInSet(set.index + 1, set.total)}</span>] : []),
     ...(set ? [<span key="set">{set.name}</span>] : []),
-    ...(song.bpm ? [<span key="bpm">{t('{bpm} BPM', { bpm: song.bpm })}</span>] : []),
+    // With two keys and a setlist there is room for nothing else.
+    ...(song.bpm && !(set && mine) ? [<span key="bpm">{t('{bpm} BPM', { bpm: song.bpm })}</span>] : []),
   ];
   // On more lines rather than cut: a third one when the song has two keys here.
   const line = (more: React.ReactNode[]) => <DotLine facts={more} className={cn('leading-[1.3]', mine ? 'max-h-[3.9em]' : 'max-h-[2.6em]')} />;
@@ -528,7 +529,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           </span>
           <div ref={over ? undefined : p.parts.title} data-item className="flex-1 min-w-0 flex flex-col gap-0.5">
             {over ? <span className={TITLE}>{song.title}</span> : <h1 className={TITLE}>{song.title}</h1>}
-            <span ref={over ? undefined : p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground min-w-0">{line([...facts, ...(song.status !== 'ready' ? [p.statusLabel] : [])])}</span>
+            <span ref={over ? undefined : p.parts.set('details')} className="bw-label-xs normal-case text-muted-foreground min-w-0">{line([...facts, ...(song.status !== 'ready' && !(set && mine) ? [p.statusLabel] : [])])}</span>
           </div>
           {!empty && (
             <span data-item style={{ ['--i' as string]: 2 }} className="shrink-0 flex gap-3">

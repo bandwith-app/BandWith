@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const band = vi.hoisted(() => ({ id: 'band-1', admin: true }));
 vi.mock('@/lib/BandContext', () => ({
@@ -201,9 +201,9 @@ it('a song added late from one setlist never lands in the setlist opened since',
   await waitFor(() => expect(screen.queryByText('the picker')).toBeNull());
   fireEvent.click(await screen.findByText('Wedding set'));
   await screen.findByRole('button', { name: 'Practice setlist' });
-  expect(screen.getByText('2 songs · 6 min')).toBeTruthy();
+  expect(within(screen.getByTestId('setlist-display')).getByText('2 songs')).toBeTruthy();
   await act(async () => late({ id: 's9', title: 'Hoboken Rain', artist: '' }));
-  expect(screen.getByText('2 songs · 6 min')).toBeTruthy();
+  expect(within(screen.getByTestId('setlist-display')).getByText('2 songs')).toBeTruthy();
 });
 
 /** The leave prompt's Save (the last one drawn). */

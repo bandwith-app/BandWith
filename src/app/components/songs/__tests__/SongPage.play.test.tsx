@@ -741,6 +741,9 @@ describe('opened from a setlist', () => {
     const at = [said.indexOf('semitones up from'), said.indexOf('My key'), said.indexOf(place), said.indexOf('Rooftop set')];
     expect(at.every((n) => n >= 0)).toBe(true);
     expect(at).toEqual([...at].sort((a, b) => a - b));
+    // Two keys and a setlist: no tempo, no status beside them.
+    expect(said).not.toContain('BPM');
+    expect(page().querySelector('[data-menu="top"]')?.textContent ?? '').not.toMatch(/BPM|Learning/);
     const mine = [...page().querySelectorAll<HTMLElement>('[data-song-head] .font-semibold')].find((x) => x.textContent!.includes('My key'))!;
     expect(mine.className).not.toContain('accent-personal');
   });

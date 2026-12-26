@@ -153,7 +153,6 @@ import type { ReadinessKey } from '@/lib/readiness';
 import { DetailTile, DetailTiles } from '@/app/components/event/DetailTiles';
 import { CardGrow, cardLeft } from '@/app/components/strong/CardGrow';
 import { BigDate } from '@/app/components/strong/BigDate';
-import { useStrongLook } from '@/lib/strongLook';
 import { Facts } from '@/app/components/strong/Facts';
 import { MusicDisplay, TimesRow, type DisplayTime } from '@/app/components/strong/MusicDisplay';
 import { GigKitSection } from '@/app/components/event/GigKitSection';
@@ -202,6 +201,7 @@ import { editedAs } from '@/lib/services/cancelledMeanwhile';
 import { subscribeEventEdit, takeEventEdit } from '@/lib/pendingEventEdit';
 import { DateHoldAnswers } from '@/app/components/dashboard/DateHoldAnswers';
 import { durationLabel } from '@/lib/gigDuration';
+import { usePosture } from '@/lib/posture';
 
 interface EventDetailProps {
   event: EventData;
@@ -647,7 +647,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   // Setlist state
   const laptopPose = useLaptopPose();
-  const strongOn = useStrongLook(event.band_id);
   const [setlistSongs, setSetlistSongs] = useState<LiveSong[]>([]);
   // 119: songs a poll's lock-in could not save, kept for Try again.
   const pollSongsLeft = usePollSongsWaiting(isRehearsal ? event.eventId : null);
@@ -1930,6 +1929,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     setSwitchTo(null);
   });
   // The app's messages show above the bar at the bottom: the answers, or the main action (115).
+  const tabletop = usePosture().posture === 'tabletop';
   const answerBarRef = useToastClear();
   const primaryBarRef = useToastClear();
 
@@ -2653,8 +2653,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const strongTabs = !!tab && !isPersonalGig && !isQuote;
   const strongGig = (detailTiles || strongTabs) && eventType === 'gig' && !laptopPose;
   // On its day the large thing is the time that comes next (GigDayCard), not the date.
-  // A rehearsal's page starts the same way (strong_look until the owner has seen it).
-  const strongHero = (strongGig || (isRehearsal && strongOn && !laptopPose)) && !dayView;
+  // A rehearsal's page starts the same way.
+  const strongHero = (strongGig || (isRehearsal && !laptopPose)) && !dayView;
   // My answer to a rehearsal is a fact beside its hours, with Change (as "You're in" is on a gig); still to give, it is the bar.
   const answerBesideHours = strongHero && showRehearsalRsvp && !rehearsalPending && !sendingAnswer;
   const strongTitle = tab ? [40, 34, 28, 24, 21] : [28, 24, 21];
@@ -3888,6 +3888,144 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       )}
     </>
   );
+  /**
+   * The answer still to give, the next step: on the bottom edge. After the sheet, not in it: on a
+   * phone on its side the sheet begins too low, and a bar held in it was cut by the screen.
+   * On the Deck of the Duo the sheet is what scrolls: there they are in it.
+   */
+  const bottomBars = (
+    <>
+      {/* ─── ANSWER BAR (an answer still to give: fixed at the bottom) ─── */}
+      {showAnswerBar && (
+        <section
+          ref={answerBarRef}
+          data-testid="ed-answer-bar"
+          aria-label={t('Your RSVP')}
+          className={cn('@container', !tabletop && '-mt-6', 'bw-ed-answer-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] shadow-[0_-8px_24px_rgba(0,0,0,0.18)]')}
+          style={{ paddingBottom: 'var(--safe-bottom)' }}
+        >
+          {/* Above the home indicator: what a notification lights. */}
+          <div role="group" aria-label={isQuote ? t('Are you free?') : isRehearsal ? t('Are you coming?') : t('Are you in?')} {...spot('answer')} data-spot-inset className="rounded-[24px] p-4">
+          <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
+            {/* A residency checks each of its nights itself. */}
+            {!event.seriesId && <AlsoThatDay what={alsoOn(allEvents, { eventId: event.eventId, date: event.date }, t('Event'))} className="pb-2.5" />}
+            {showRsvpCard && event.seriesId ? (
+              <ResidencyAnswerBar
+                seriesId={event.seriesId}
+                currentUserId={currentUserId}
+                // Case 103: the night on this page goes with the answer (moved since: asked again).
+                shownNight={event.eventId && event.date ? { id: event.eventId, date: String(event.date).slice(0, 10) } : null}
+                onMoved={() => onEventUpdated?.()}
+                onAnswered={({ cant }) => {
+                  setResidencyAnswer(event.eventId && cant.includes(event.eventId) ? 'declined' : 'accepted');
+                  onEventUpdated?.();
+                }}
+              />
+            ) : showRsvpCard ? (
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
+                  {/* With no tile above to say it, the fee was far down the page: it is part of the question. */}
+                  {!detailTiles && !isAdmin && !isQuote && !feeTbd && (myResolvedFee ?? 0) > 0 && (
+                    <span className="bw-label-sm text-right" data-testid="answer-fee">
+                      {t('Your fee')} <span className="bw-label-md tabular-nums">{feeShownValue}</span>
+                    </span>
+                  )}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  {/* The same two answers as on Home and in the inbox (2.0). */}
+                  <PillButton variant="primary" size="md" onClick={handleAccept} disabled={isSubmitting}>
+                    <Check className="w-4 h-4" />
+                    {isSubmitting ? '...' : isQuote ? t("I'm free") : t("I'm in")}
+                  </PillButton>
+                  <PillButton variant="white" size="md" onClick={handleDecline} disabled={isSubmitting}>
+                    {t("I can't")}
+                  </PillButton>
+                </div>
+              </div>
+            ) : (
+              <RsvpChoiceCard
+                variant="bar"
+                title={isRehearsal ? t('Are you coming?') : t('Are you in?')}
+                current={residencyAnswer ?? userResponse}
+                onChoose={handleRespond}
+                caption={isRehearsal ? rsvpCaption : undefined}
+              />
+            )}
+          </div>
+          </div>
+        </section>
+      )}
+      {/* ─── PRIMARY (U2.2): follows the date, fixed at the bottom ─── */}
+      {primary && primaryText && (
+        <section
+          ref={primaryBarRef}
+          data-testid="ed-primary-bar"
+          data-primary={primary.kind}
+          aria-label={t('Next step')}
+          className={cn('@container', !tabletop && '-mt-6', 'bw-ed-primary-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]')}
+          style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
+        >
+          <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
+            <button
+              type="button"
+              onClick={() => {
+                if (primary.kind === 'live') {
+                  haptic.medium();
+                  setIsStageOpen(true);
+                } else if (primary.kind === 'pay') {
+                  haptic.tap();
+                  setActiveSheet('fee');
+                } else if (primary.kind === 'songs') {
+                  haptic.tap();
+                  if (tab) setGigTab('setlist');
+                  else openSetlistSheet('view');
+                } else if (primary.kind === 'pickSongs') {
+                  haptic.tap();
+                  openSetlistSheet('edit');
+                } else if (primary.kind === 'todos') {
+                  haptic.tap();
+                  if (inOverview) goBelow('todos');
+                  else {
+                    setGigTab('overview');
+                    requestAnimationFrame(() => goBelow('todos'));
+                  }
+                } else {
+                  haptic.tap();
+                  // The list is in the overview.
+                  if (!inOverview) setGigTab('overview');
+                  setOpenListAsked((n) => n + 1);
+                }
+              }}
+              // Named by its first line ("Open Live", as the header icon was): the
+              // words on it (WCAG 2.5.3, axe label-content-name-mismatch). The second
+              // line is read as its description, not as part of the name.
+              aria-describedby={primaryText.sub ? primarySubId : undefined}
+              className="w-full min-h-16 py-2 rounded-full bg-accent text-accent-foreground flex items-center justify-center gap-3 px-6 cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform"
+            >
+              {primary.kind === 'live' ? (
+                <Play className="w-5 h-5 shrink-0" aria-hidden />
+              ) : primary.kind === 'pay' ? (
+                <Wallet className="w-5 h-5 shrink-0" aria-hidden />
+              ) : primary.kind === 'songs' || primary.kind === 'pickSongs' ? (
+                <Music className="w-5 h-5 shrink-0" aria-hidden />
+              ) : (
+                <ListChecks className="w-5 h-5 shrink-0" aria-hidden />
+              )}
+              <span className="flex flex-col items-start text-left min-w-0">
+                <span className="bw-label-md [overflow-wrap:anywhere]">{primaryText.title}</span>
+                {primaryText.sub && (
+                  <span id={primarySubId} aria-hidden="true" className="bw-label-sm opacity-75 [overflow-wrap:anywhere]">
+                    {primaryText.sub}
+                  </span>
+                )}
+              </span>
+            </button>
+          </div>
+        </section>
+      )}
+    </>
+  );
   return (
     <>
       <motion.div
@@ -3935,7 +4073,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               className={cn('mx-auto w-full px-4 pb-2', tab ? 'max-w-[1120px] @min-[700px]:px-8' : 'max-w-[640px]')}
               style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
             >
-              <div className="flex items-center justify-between gap-2 h-11 -mt-1">
+              <div className="flex items-center justify-between gap-3 h-11 -mt-1">
                 <IconButton label={t('Back')} icon={<ArrowLeft />} variant="event" size="sm" onClick={onClose} />
                 {!heroUnderBar && <p className="bw-label-md flex-1 min-w-0 truncate">{event.title}</p>}
                 {topBarActions}
@@ -3982,7 +4120,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
             >
               {/* Top bar: back + stage mode / options (pinned below once scrolled) */}
-              <div className={cn('bw-ed-topbar flex items-center justify-between gap-2 h-11 -mt-1 empty:hidden', pinnedBar && 'invisible')}>
+              <div className={cn('bw-ed-topbar flex items-center justify-between gap-3 h-11 -mt-1 empty:hidden', pinnedBar && 'invisible')}>
                 <NavBackButton pane variant="event" size="sm" onClick={onClose} />
                 {topBarActions}
               </div>
@@ -4046,7 +4184,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {/* Venue + date·time | weather */}
               <div className="flex items-end justify-between gap-3">
-                <div className="flex-1 min-w-0 flex flex-col items-start gap-1">
+                <div className="flex-1 min-w-0 flex flex-col items-start gap-1.5">
                   {heroPlace}
                   {heroPlaceDo}
                   <span className="mt-1.5">{heroWhen}</span>
@@ -4081,7 +4219,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
           {/* ═══ CONTENT SHEET ═══ */}
           {/* A short page (a personal gig, 111) still reaches the bottom of the screen. */}
-          <div className="bw-ed-sheet @container relative -mt-8 grow shrink-0 flex flex-col rounded-t-[32px] bg-background">
+          <div className={cn('bw-ed-sheet @container relative -mt-8 grow shrink-0 flex flex-col rounded-t-[32px] bg-background', !tabletop && (showAnswerBar || (primary && primaryText)) && 'pb-6')}>
             <div
               className={cn(
                 // Grows on a short page: the bar under it is at the bottom of the window, not in the middle.
@@ -4340,137 +4478,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <BoardCards key={key} board={tab === 'overview'}>{sections[key]}</BoardCards>
               ))}
             </div>
-            {/* The page's end clears the mini player; the bars below stay under it (gate 3, N4). */}
-            {/* ─── ANSWER BAR (an answer still to give: fixed at the bottom) ─── */}
-            {showAnswerBar && (
-              <section
-                ref={answerBarRef}
-                data-testid="ed-answer-bar"
-                aria-label={t('Your RSVP')}
-                className="bw-ed-answer-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] shadow-[0_-8px_24px_rgba(0,0,0,0.18)]"
-                style={{ paddingBottom: 'var(--safe-bottom)' }}
-              >
-                {/* Above the home indicator: what a notification lights. */}
-                <div role="group" aria-label={isQuote ? t('Are you free?') : isRehearsal ? t('Are you coming?') : t('Are you in?')} {...spot('answer')} data-spot-inset className="rounded-[24px] p-4">
-                <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
-                  {/* A residency checks each of its nights itself. */}
-                  {!event.seriesId && <AlsoThatDay what={alsoOn(allEvents, { eventId: event.eventId, date: event.date }, t('Event'))} className="pb-2.5" />}
-                  {showRsvpCard && event.seriesId ? (
-                    <ResidencyAnswerBar
-                      seriesId={event.seriesId}
-                      currentUserId={currentUserId}
-                      // Case 103: the night on this page goes with the answer (moved since: asked again).
-                      shownNight={event.eventId && event.date ? { id: event.eventId, date: String(event.date).slice(0, 10) } : null}
-                      onMoved={() => onEventUpdated?.()}
-                      onAnswered={({ cant }) => {
-                        setResidencyAnswer(event.eventId && cant.includes(event.eventId) ? 'declined' : 'accepted');
-                        onEventUpdated?.();
-                      }}
-                    />
-                  ) : showRsvpCard ? (
-                    <div className="flex flex-col gap-2.5">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
-                        {/* With no tile above to say it, the fee was far down the page: it is part of the question. */}
-                        {!detailTiles && !isAdmin && !isQuote && !feeTbd && (myResolvedFee ?? 0) > 0 && (
-                          <span className="bw-label-sm text-right" data-testid="answer-fee">
-                            {t('Your fee')} <span className="bw-label-md tabular-nums">{feeShownValue}</span>
-                          </span>
-                        )}
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        {/* The same two answers as on Home and in the inbox (2.0). */}
-                        <PillButton variant="primary" size="md" onClick={handleAccept} disabled={isSubmitting}>
-                          <Check className="w-4 h-4" />
-                          {isSubmitting ? '...' : isQuote ? t("I'm free") : t("I'm in")}
-                        </PillButton>
-                        <PillButton variant="white" size="md" onClick={handleDecline} disabled={isSubmitting}>
-                          {t("I can't")}
-                        </PillButton>
-                      </div>
-                    </div>
-                  ) : (
-                    <RsvpChoiceCard
-                      variant="bar"
-                      title={isRehearsal ? t('Are you coming?') : t('Are you in?')}
-                      current={residencyAnswer ?? userResponse}
-                      onChoose={handleRespond}
-                      caption={isRehearsal ? rsvpCaption : undefined}
-                    />
-                  )}
-                </div>
-                </div>
-              </section>
-            )}
-            {/* ─── PRIMARY (U2.2): follows the date, fixed at the bottom ─── */}
-            {primary && primaryText && (
-              <section
-                ref={primaryBarRef}
-                data-testid="ed-primary-bar"
-                data-primary={primary.kind}
-                aria-label={t('Next step')}
-                className="bw-ed-primary-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)]"
-                style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
-              >
-                <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (primary.kind === 'live') {
-                        haptic.medium();
-                        setIsStageOpen(true);
-                      } else if (primary.kind === 'pickSongs') {
-                        haptic.tap();
-                        openSetlistSheet('edit');
-                      } else if (primary.kind === 'pay') {
-                        haptic.tap();
-                        setActiveSheet('fee');
-                      } else if (primary.kind === 'songs') {
-                        haptic.tap();
-                        if (tab) setGigTab('setlist');
-                        else openSetlistSheet('view');
-                      } else if (primary.kind === 'todos') {
-                        haptic.tap();
-                        if (inOverview) goBelow('todos');
-                        else {
-                          setGigTab('overview');
-                          requestAnimationFrame(() => goBelow('todos'));
-                        }
-                      } else {
-                        haptic.tap();
-                        // The list is in the overview.
-                        if (!inOverview) setGigTab('overview');
-                        setOpenListAsked((n) => n + 1);
-                      }
-                    }}
-                    // Named by its first line ("Open Live", as the header icon was): the
-                    // words on it (WCAG 2.5.3, axe label-content-name-mismatch). The second
-                    // line is read as its description, not as part of the name.
-                    aria-describedby={primaryText.sub ? primarySubId : undefined}
-                    className="w-full min-h-16 py-2 rounded-full bg-accent text-accent-foreground flex items-center justify-center gap-3 px-6 cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform"
-                  >
-                    {primary.kind === 'live' ? (
-                      <Play className="w-5 h-5 shrink-0" aria-hidden />
-                    ) : primary.kind === 'pay' ? (
-                      <Wallet className="w-5 h-5 shrink-0" aria-hidden />
-                    ) : primary.kind === 'songs' || primary.kind === 'pickSongs' ? (
-                      <Music className="w-5 h-5 shrink-0" aria-hidden />
-                    ) : (
-                      <ListChecks className="w-5 h-5 shrink-0" aria-hidden />
-                    )}
-                    <span className="flex flex-col items-start text-left min-w-0">
-                      <span className="bw-label-md [overflow-wrap:anywhere]">{primaryText.title}</span>
-                      {primaryText.sub && (
-                        <span id={primarySubId} aria-hidden="true" className="bw-label-sm opacity-75 [overflow-wrap:anywhere]">
-                          {primaryText.sub}
-                        </span>
-                      )}
-                    </span>
-                  </button>
-                </div>
-              </section>
-            )}
+            {/* The page's end clears the mini player; the bars stay under it (gate 3, N4). */}
+            {tabletop && bottomBars}
           </div>
+          {!tabletop && bottomBars}
         </div>
 
         <UnsavedChangesSheet

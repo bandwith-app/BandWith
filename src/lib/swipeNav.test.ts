@@ -81,6 +81,10 @@ describe('pedals (plan L6)', () => {
     const button = document.createElement('button');
     sheet.appendChild(button);
     expect(pedalTargetFree(button)).toBe(false);
+    // A page announced as a dialog (lib/pageLayers) is no sheet: its own keys work as before.
+    sheet.setAttribute('data-bw-page', 'added');
+    expect(pedalTargetFree(button)).toBe(true);
+    sheet.removeAttribute('data-bw-page');
     sheet.setAttribute('data-bw-stage', '');
     expect(pedalTargetFree(button)).toBe(true);
     expect(pedalTargetFree(null)).toBe(true);
