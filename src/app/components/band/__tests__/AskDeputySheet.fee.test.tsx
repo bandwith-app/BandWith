@@ -65,6 +65,15 @@ describe('Find a sub: the fee is the admin\'s choice (D-14)', () => {
     await screen.findByLabelText('Fee offered');
     expect(screen.getByText(/The first sub to say yes gets the gig/)).toBeTruthy();
   });
+
+  it('the people come before how it works, and a sub with only an email has a main button too', async () => {
+    list.mockResolvedValue({ data: [{ ...sub, user_id: null, email: 'alex@example.com' }], error: null });
+    render(<AskDeputySheet open onClose={() => {}} ctx={ctx} member={member} />);
+    const email = await screen.findByRole('button', { name: 'Email' });
+    expect(email.className).toContain('bg-accent');
+    const how = screen.getByText(/^Send a request for/);
+    expect(email.compareDocumentPosition(how) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
 });
 
 describe('the admin reads why a request closed (253)', () => {

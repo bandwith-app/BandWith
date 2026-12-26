@@ -101,4 +101,20 @@ describe('the lineup of a gig today, everyone going, on a phone', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Edit lineup' }));
     expect(await screen.findByRole('checkbox', { name: 'Ada Admin' })).toBeTruthy();
   });
+
+  it('one with no fee among others with theirs says so; when the fee couldn’t be read, nothing is claimed', async () => {
+    const bo = mocks.members[1] as { fee: number; feeNotRead?: boolean };
+    bo.fee = 0;
+    show();
+    fireEvent.click(await screen.findByTestId('tile-lineup'));
+    const row = (await screen.findByRole('dialog', { name: /Lineup · 2/ })).querySelector('[aria-label="Bo Bass"]') as HTMLElement;
+    expect(row).toHaveTextContent('No fee set');
+    cleanup();
+    bo.feeNotRead = true;
+    show();
+    fireEvent.click(await screen.findByTestId('tile-lineup'));
+    expect((await screen.findByRole('dialog', { name: /Lineup · 2/ })).querySelector('[aria-label="Bo Bass"]')).not.toHaveTextContent('No fee set');
+    delete bo.feeNotRead;
+    bo.fee = 400;
+  });
 });
