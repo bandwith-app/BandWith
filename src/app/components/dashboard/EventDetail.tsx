@@ -2651,10 +2651,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // The look of 2.0: a band's gig on a phone. The date is the page's one large thing, the times and the setlist share a display.
   // Tablets and computers: the same, with their tabs.
   const strongTabs = !!tab && !isPersonalGig && !isQuote;
-  const strongGig = (detailTiles || strongTabs) && eventType === 'gig' && !laptopPose;
+  const strongGig = (detailTiles || strongTabs) && eventType === 'gig';
   // On its day the large thing is the time that comes next (GigDayCard), not the date.
   // A rehearsal's page starts the same way.
-  const strongHero = (strongGig || (isRehearsal && !laptopPose)) && !dayView;
+  const strongHero = (strongGig || isRehearsal) && !dayView;
   // My answer to a rehearsal is a fact beside its hours, with Change (as "You're in" is on a gig); still to give, it is the bar.
   const answerBesideHours = strongHero && showRehearsalRsvp && !rehearsalPending && !sendingAnswer;
   const strongTitle = tab ? [40, 34, 28, 24, 21] : [28, 24, 21];
@@ -2707,7 +2707,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
   const editTimes = canEditOverview ? () => openEdit('event') : undefined;
 
-  // Time tiles (none on quotes). Laptop pose shows them on the Display with
+  // Time tiles (none on quotes): a personal gig in Laptop pose shows them on the Display with
   // the title (index.css: .bw-ed-times-hero), the rest of the time on the sheet.
   // Dec 20 feedback 111: a personal gig has no call-time field: no "CALL TBD"
   // for it, only a call time it really has.
@@ -4129,8 +4129,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
 
               {strongHero ? (
                 // Wide enough, the day stands beside the name and the place.
-                <div className="flex flex-col gap-3 @min-[640px]:flex-row @min-[640px]:gap-8">
-                  <div {...spot('details', null, 'date')} data-spot-around className="@min-[640px]:w-[270px] @min-[640px]:shrink-0">
+                <div className="flex flex-col gap-3 @min-[720px]:flex-row @min-[720px]:gap-8">
+                  <div {...spot('details', null, 'date')} data-spot-around className="@min-[720px]:w-[270px] @min-[720px]:shrink-0">
                     <BigDate date={hasHeroDate ? event.date : null} label={hasHeroDate ? formatEventDateFull(event.date) : t('Date TBD')} size={100} />
                   </div>
                   <div className="flex-1 min-w-0 flex flex-col gap-3">
@@ -4138,7 +4138,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     <div className="-mt-1 flex flex-col items-start gap-1.5">
                       <Facts>{heroChips}</Facts>
                       {isRehearsal && (
-                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 self-stretch @min-[640px]:justify-start">
+                        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 self-stretch @min-[720px]:justify-start">
                           {heroWhen}
                           {heroAnswer}
                         </div>
@@ -4160,7 +4160,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <div className="flex-1 min-w-0 flex flex-col gap-2">
                   <Facts>{heroChips}</Facts>
 
-                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongGig ? strongTitle : FIT.stage} maxLines={3} wholeWords expandable className={strongGig ? 'bw-display' : 'bw-display-lg'} />
+                  <FitText {...spot('details', null, 'title')} data-spot-around as="h1" text={event.title} sizes={strongGig && !laptopPose ? strongTitle : FIT.stage} maxLines={3} wholeWords expandable className={strongGig ? 'bw-display' : 'bw-display-lg'} />
                 </div>
 
                 {/* On the day the large thing is the time that comes next: the date is words, under the title. */}
@@ -4198,8 +4198,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               </div>
                 </>
               )}
-              {/* The day of the gig has its own card for them (GigDayCard). */}
-              {timeTiles && !dayView && <div className="bw-ed-times-hero">{timeTiles}</div>}
+              {/* A band's gig and a rehearsal say them elsewhere: the day's card, the setlist's display, beside the answer. */}
+              {timeTiles && !strongGig && !strongHero && <div className="bw-ed-times-hero">{timeTiles}</div>}
             </div>
           </header>
 
