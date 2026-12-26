@@ -4,7 +4,7 @@
  * plays the new one (the reader follows the song's recording, not an old take).
  */
 import React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
@@ -30,6 +30,9 @@ vi.mock('@/lib/audioPlayer', async (importOriginal) => ({
 
 import { SongPage, type SongPageProps } from '../SongPage';
 import type { Song } from '@/lib/services/songs';
+
+// The pages from before 2.0, still shipped behind the server's switch (app_flags song_page_v2).
+beforeEach(() => localStorage.setItem('bw-song-page-v2', 'off'));
 
 const song = { id: 'song-1', band_id: 'band-1', title: 'Superstition', bpm: 100, status: 'ready', priority: 'normal', lyrics: 'Down to Canal Street', audio_url: 'https://example.com/new-take.mp3' } as unknown as Song;
 const props = (): SongPageProps => ({

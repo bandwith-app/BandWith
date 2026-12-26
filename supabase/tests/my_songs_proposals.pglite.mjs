@@ -8,7 +8,11 @@
 //   5. an app that doesn't know a version is refused, and nothing is written;
 //   6. an admin's own goes straight in; a band that already has one by that name shows it first;
 //   7. who can't: a member the review, an outsider anything, a former member, somebody else's song;
-//   8. the account goes: what waited goes, what was accepted stays.
+//   8. the account goes: what waited goes, what was accepted stays;
+//   9. a quiet song is quiet also when an admin saves it; nobody outside its band is told it is there;
+//  10. who sings what stays with the band (fixtures/voice-lines.json, the app's rule too);
+//  11. what is too long is not sent; the same song again and again is one push;
+//  12. I leave, or my song goes: what waits is taken back.
 // Failing first: with /dev/null as 327 there is no bw_propose_song (FAILs from the first line).
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node my_songs_proposals.pglite.mjs <repo>
@@ -33,18 +37,19 @@ const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const [LEO, MARTA, PRIYA, OTTO, SAM] = [1, 2, 3, 4, 5].map(id);
 const [VELVET, OWLS] = [11, 12].map(id);
 const [HARBOR, FERRY, OLDWAY] = [21, 22, 23].map(id);
-const q = async (sql, args = []) => (await db.query(sql, args)).rows;
+let at = db; // the database the helpers talk to
+const q = async (sql, args = []) => (await at.query(sql, args)).rows;
 const one = async (sql, args = []) => (await q(sql, args))[0];
 /** As an app: the signed-in person's role and claims (null: signed out). */
 const as = async (uid, sql, args = []) => {
   const claims = uid ? { sub: uid, role: 'authenticated' } : { role: 'anon' };
-  await db.exec(`BEGIN; SET LOCAL ROLE ${uid ? 'authenticated' : 'anon'}; SET LOCAL request.jwt.claims = '${JSON.stringify(claims)}'`);
+  await at.exec(`BEGIN; SET LOCAL ROLE ${uid ? 'authenticated' : 'anon'}; SET LOCAL request.jwt.claims = '${JSON.stringify(claims)}'`);
   try {
-    const r = await db.query(sql, args);
-    await db.exec('COMMIT');
+    const r = await at.query(sql, args);
+    await at.exec('COMMIT');
     return { rows: r.rows, n: /^\s*select/i.test(sql) ? r.rows.length : (r.affectedRows ?? 0) };
   } catch (e) {
-    await db.exec('ROLLBACK');
+    await at.exec('ROLLBACK');
     return { error: e.message, rows: [], n: 0 };
   }
 };
@@ -77,6 +82,8 @@ const write = async (uid, sp, f) => {
   if (r.error) throw new Error(`a song written in ${sp}: ${r.error}`);
   return r.rows[0].id;
 };
+
+const early = await db.clone(); // for 9 to 12, each on its own
 
 // ── 1. A new song ───────────────────────────────────────────────────────────
 const kitchen = await write(LEO, space, { title: 'Kitchen Radio', notes: 'Slow start' });
@@ -207,8 +214,11 @@ ok(/Not your/.test((await propose(MARTA, kitchen, VELVET)).error) && /Not your/.
 ok(!(await as(MARTA, `SELECT 1 FROM song_suggestions WHERE id = $1`, [v4.suggestion_id])).n && (await as(PRIYA, `SELECT 1 FROM song_suggestions WHERE id = $1`, [v4.suggestion_id])).n === 1, 'a bandmate doesn\'t see what I sent, the admin does');
 await q(`UPDATE band_members SET is_active = false WHERE band_id = $1 AND user_id = $2`, [VELVET, LEO]);
 ok(/Not your/.test((await propose(LEO, kitchen, VELVET)).error), 'out of the band: nothing more to send');
+ok(!(await q(`SELECT 1 FROM song_suggestions WHERE created_by = $1 AND status = 'pending'`, [LEO])).length, 'and what I had sent is taken back');
 await q(`UPDATE band_members SET is_active = true WHERE band_id = $1 AND user_id = $2`, [VELVET, LEO]);
-const inner = await q(`SELECT p.proname FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('bw_pick_song_parts', 'bw_accept_song_parts', 'bw_suggest_my_song', 'bw_trg_my_songs_going') AND (has_function_privilege('authenticated', p.oid, 'EXECUTE') OR has_function_privilege('anon', p.oid, 'EXECUTE'))`);
+const v5 = await propose(LEO, harbor, VELVET);
+ok(v5.status === 'pending' && (await propose(LEO, no, VELVET)).status === 'pending', 'back in it: sent again');
+const inner = await q(`SELECT p.proname FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.proname IN ('bw_pick_song_parts', 'bw_accept_song_parts', 'bw_suggest_my_song', 'bw_trg_my_songs_going', 'bw_song_proposal_fits', 'bw_keep_voice_parts', 'bw_tidy_voice_lines', 'bw_whole_line_voice', 'bw_is_lyric_heading', 'bw_without_chords', 'bw_take_back_my_proposal', 'bw_trg_my_songs_again', 'bw_trg_my_songs_left_band', 'bw_trg_my_songs_link_gone') AND (has_function_privilege('authenticated', p.oid, 'EXECUTE') OR has_function_privilege('anon', p.oid, 'EXECUTE'))`);
 ok(!inner.length, 'the inner ones can\'t be called');
 
 // ── 8. The account goes ─────────────────────────────────────────────────────
@@ -222,7 +232,7 @@ ok(!inner.length, 'the inner ones can\'t be called');
   await q(`SELECT bw_account_deletion_begin($1)`, [LEO]);
   await q(`SELECT bw_prepare_account_deletion($1)`, [LEO]);
   ok(!(await q(`SELECT 1 FROM song_suggestions WHERE status = 'pending' AND from_my_songs`)).length && !(await q(`SELECT 1 FROM songs WHERE title = 'Not For Us'`)).length, 'what waited goes');
-  ok(!(await notes(PRIYA)).some((n) => [v4.suggestion_id].includes(n.reference_id)), 'with its notices');
+  ok(!(await notes(PRIYA)).some((n) => n.reference_id === v5.suggestion_id), 'with its notices');
   ok((await one(`SELECT count(*)::int AS n FROM songs WHERE band_id = $1 AND status <> 'suggested'`, [VELVET])).n === others && (await seenBy(HARBOR)).lyrics.endsWith('second') && (await q(`SELECT 1 FROM songs WHERE band_id = $1 AND title = 'Kitchen Radio'`, [VELVET])).length === 1, 'what the band accepted stays');
   ok((await q(`SELECT 1 FROM songs WHERE id = $1`, [OLDWAY])).length === 1, 'and what somebody else suggested');
   await q(`DELETE FROM auth.users WHERE id = $1`, [LEO]);
@@ -238,6 +248,165 @@ ok(!inner.length, 'the inner ones can\'t be called');
   await q(`DELETE FROM auth.users WHERE id = $1`, [MARTA]);
   ok(!(await q(`SELECT 1 FROM songs WHERE title = 'Last Call'`)).length && !(await q(`SELECT 1 FROM song_suggestions WHERE from_my_songs AND status = 'pending'`)).length, 'the person removed straight away: the same');
 }
+
+// ── 9. Quiet, whoever saves it ──────────────────────────────────────────────
+{
+  at = await early.clone();
+  const song = await write(LEO, space, { title: 'Secret Tune' });
+  const sent = await propose(LEO, song, VELVET);
+  const s = (await one(`SELECT song_id AS id FROM song_suggestions WHERE id = $1`, [sent.suggestion_id])).id;
+  await q(`DELETE FROM notifications`);
+  await as(PRIYA, `UPDATE songs SET lyrics = 'A word better' WHERE id = $1`, [s]);
+  ok((await rpc(PRIYA, `bw_notify_song_updated($1, ARRAY['lyrics'])`, [s])) === 0 && !(await q(`SELECT 1 FROM notifications`)).length, 'an admin saves it while it waits: nobody is told its title');
+  ok((await rpc(MARTA, 'bw_song_proposed_quietly($1)', [s])) === true && (await rpc(OTTO, 'bw_song_proposed_quietly($1)', [s])) === null && (await rpc(OTTO, 'bw_song_proposed_quietly($1)', [id(99)])) === null, 'nobody outside its band is told it waits: the same answer as for no song');
+  ok(!!(await as(null, `SELECT bw_song_proposed_quietly($1)`, [s])).error, 'signed out: refused');
+  await old(PRIYA, sent.suggestion_id, 'accept');
+  ok((await rpc(PRIYA, `bw_notify_song_updated($1, ARRAY['lyrics'])`, [s])) === 2 && (await notes(MARTA)).some((n) => n.type === 'song_updated'), 'once accepted, a change is news as for any song');
+  const byHand = (kind, mine) => as(MARTA, `INSERT INTO song_suggestions (band_id, song_id, kind, proposed, created_by, from_my_songs) VALUES ($1, $2, $3, '{"note": "Slower"}', $4, $5)`, [VELVET, HARBOR, kind, MARTA, mine]);
+  ok(!!(await byHand('note', true)).error && !(await byHand('note', false)).error, 'no app says by itself that something comes from My songs; a plain note is sent as before');
+}
+
+// ── 10. Who sings what ──────────────────────────────────────────────────────
+{
+  at = await early.clone();
+  for (const c of JSON.parse(readFileSync(`${REPO}/supabase/tests/fixtures/voice-lines.json`, 'utf8')).cases) {
+    const r = await q(`SELECT bw_keep_voice_parts($1, $2) AS t`, [c.band, c.text]).catch((e) => [{ t: e.message }]);
+    ok(r[0].t === c.kept, `${c.name}${r[0].t === c.kept ? '' : `: ${JSON.stringify(r[0].t)}`}`);
+  }
+  // [the band's, the new words, what the app's keepVoiceParts makes of them]: voiceParts.keep.test.ts holds the app to it.
+  const random = JSON.parse(readFileSync(`${REPO}/supabase/tests/fixtures/voice-lines-random.json`, 'utf8'));
+  const wrong = [];
+  for (const [band, text, kept] of random) if ((await one(`SELECT bw_keep_voice_parts($1, $2) AS t`, [band, text])).t !== kept) wrong.push([band, text]);
+  ok(random.length === 300 && !wrong.length, `300 random texts: the same as the app${wrong.length ? `, but ${wrong.length}: ${JSON.stringify(wrong[0])}` : ''}`);
+  const took = Date.now();
+  await q(`SELECT bw_keep_voice_parts('{bv}x{/bv}' || repeat(E'\\na', 40000), repeat(E'b\\n', 49999))`).catch(() => undefined);
+  ok(Date.now() - took < 5000, `the longest words in ${Date.now() - took} ms`);
+  await rpc(LEO, 'bw_bring_songs($1, $2)', [VELVET, [HARBOR]]);
+  const mine = (await rpc(LEO, 'bw_my_song_links()', []))[0].song_id;
+  // The band says who sings after I took the song; in mine everybody sings it all.
+  await q(`UPDATE songs SET lyrics = E'One line\n{bv}Ooh, ooh{/bv}\n{all}Harbor lights{/all}' WHERE id = $1`, [HARBOR]);
+  await as(LEO, `UPDATE songs SET lyrics = E'{all}Uno line{/all}\n{all}Ooh, ooh{/all}\n{all}Harbor nights{/all}' WHERE id = $1`, [mine]);
+  const v = await propose(LEO, mine, VELVET);
+  const r = await review(PRIYA, v.suggestion_id, 'accept', ['words'], await seenBy(HARBOR));
+  const now = (await seenBy(HARBOR)).lyrics;
+  ok(r.status === 'accepted' && now === 'Uno line\n{bv}Ooh, ooh{/bv}\n{all}Harbor nights{/all}', `the new words, the band's own voices (${JSON.stringify(now)})`);
+  ok((await link(LEO, mine, VELVET)).proposal.status === 'accepted' && /Nothing to propose/.test((await propose(LEO, mine, VELVET)).error), 'and mine has nothing left to propose');
+}
+
+// ── 11. Too long, too often ─────────────────────────────────────────────────
+{
+  at = await early.clone();
+  await q(`INSERT INTO vault.secrets (name, secret) VALUES ('bw_project_url', 'https://example.test'), ('bw_push_dispatch_secret', 'y') ON CONFLICT (name) DO NOTHING`);
+  const long = await write(LEO, space, { title: 'Long One', lyrics: 'a'.repeat(100001) });
+  const heavy = await write(LEO, space, { title: 'Heavy One', notes: 'b'.repeat(3000000) });
+  ok(/too long/.test((await propose(LEO, long, VELVET)).error) && /too long/.test((await propose(LEO, heavy, VELVET)).error), 'words over 100,000 characters, three megabytes of notes: not sent');
+  await rpc(LEO, 'bw_bring_songs($1, $2)', [VELVET, [HARBOR]]);
+  const mine = (await rpc(LEO, 'bw_my_song_links()', [])).find((l) => l.source_song_id === HARBOR).song_id;
+  for (const [f, n] of [['lyrics', 100001], ['notes', 3000000]]) {
+    await as(LEO, `UPDATE songs SET ${f} = $1 WHERE id = $2`, ['c'.repeat(n), mine]);
+    ok(/too long/.test((await propose(LEO, mine, VELVET)).error), `my version of a band's song, ${f}: neither`);
+    await as(LEO, `UPDATE songs SET ${f} = $1 WHERE id = $2`, [f === 'lyrics' ? 'One line' : 'Watch the ending', mine]);
+  }
+  ok(!(await q(`SELECT 1 FROM song_suggestions`)).length && !(await q(`SELECT 1 FROM songs WHERE band_id = $1 AND status = 'suggested'`, [VELVET])).length, 'and nothing of them is left in the band');
+  await as(LEO, `UPDATE songs SET lyrics = $1 WHERE id = $2`, ['a'.repeat(100000), long]);
+  ok((await propose(LEO, long, VELVET)).status === 'pending', 'just within: sent');
+
+  const pushes = async () => (await one(`SELECT count(*)::int AS n FROM net.calls WHERE body::text LIKE '%song_suggestion%'`)).n;
+  const told = () => notes(PRIYA);
+  await q(`DELETE FROM notifications`);
+  await q(`UPDATE song_suggestions SET created_at = created_at - interval '1 hour'`);
+  const start = await pushes();
+  const song = await write(LEO, space, { title: 'Again' });
+  let last = await propose(LEO, song, VELVET);
+  ok((await pushes()) - start === 1 && (await told()).length === 1, 'the first time: a push');
+  for (let i = 0; i < 3; i++) {
+    await rpc(LEO, 'bw_withdraw_song_suggestion($1)', [last.suggestion_id]);
+    await as(LEO, `UPDATE songs SET title = $1 WHERE id = $2`, [`Again ${i}`, song]);
+    last = await propose(LEO, song, VELVET);
+  }
+  await as(LEO, `UPDATE songs SET bpm = 90 WHERE id = $1`, [mine]);
+  let v = await propose(LEO, mine, VELVET);
+  ok(last.status === 'pending' && (await pushes()) - start === 1 && (await told()).length === 1, `taken back and sent again, under another name too: in the list, no more pushes (${(await pushes()) - start})`);
+  await q(`UPDATE song_suggestions SET created_at = created_at - interval '2 minutes'`);
+  await later();
+  await rpc(LEO, 'bw_withdraw_song_suggestion($1)', [v.suggestion_id]);
+  v = await propose(LEO, mine, VELVET);
+  ok((await pushes()) - start === 1, 'two minutes later, the same song: still none');
+  const other = await write(LEO, space, { title: 'Another' });
+  await q(`UPDATE song_suggestions SET created_at = created_at - interval '2 minutes'`);
+  await later();
+  await propose(LEO, other, VELVET);
+  ok((await pushes()) - start === 2, 'another song: its own push');
+  await q(`UPDATE song_suggestions SET created_at = created_at - interval '6 minutes'`);
+  await later();
+  await as(LEO, `UPDATE songs SET bpm = 91 WHERE id = $1`, [mine]);
+  await propose(LEO, mine, VELVET);
+  ok((await pushes()) - start === 3, 'a while later, a newer one: a push again');
+}
+
+// ── 12. I leave, or my song goes ────────────────────────────────────────────
+const waitingFor = async () => {
+  await rpc(LEO, 'bw_bring_songs($1, $2)', [VELVET, [HARBOR]]);
+  const mine = (await rpc(LEO, 'bw_my_song_links()', [])).find((l) => l.source_song_id === HARBOR).song_id;
+  await as(LEO, `UPDATE songs SET bpm = 93 WHERE id = $1`, [mine]);
+  const version = (await propose(LEO, mine, VELVET)).suggestion_id;
+  const song = await write(LEO, space, { title: 'Quiet One' });
+  const fresh = (await propose(LEO, song, VELVET)).suggestion_id;
+  const played = await write(LEO, space, { title: 'Already Played' });
+  const inSet = (await propose(LEO, played, VELVET)).suggestion_id;
+  await q(`INSERT INTO setlists (id, band_id, name) VALUES ($1, $2, 'Friday')`, [id(31), VELVET]);
+  await q(`INSERT INTO setlist_songs (setlist_id, song_id, position) SELECT $1, song_id, 1 FROM song_suggestions WHERE id = $2`, [id(31), inSet]);
+  await as(LEO, `INSERT INTO songs (id, band_id, title, status, added_by) VALUES ($1, $2, 'The Old Way', 'suggested', $3)`, [OLDWAY, VELVET, LEO]);
+  return { version, fresh, inSet, mine, song, played };
+};
+const statusOf = async (g) => (await one(`SELECT status FROM song_suggestions WHERE id = $1`, [g])).status;
+const inBand = async (title) => (await q(`SELECT 1 FROM songs WHERE band_id = $1 AND title = $2`, [VELVET, title])).length === 1;
+for (const [how, leave] of [
+  ['an admin takes me out', () => as(PRIYA, `UPDATE band_members SET is_active = false WHERE band_id = $1 AND user_id = $2`, [VELVET, LEO])],
+  ['I leave', () => q(`DELETE FROM band_members WHERE band_id = $1 AND user_id = $2`, [VELVET, LEO])],
+]) {
+  at = await early.clone();
+  await at.exec(`GRANT SELECT, UPDATE, DELETE ON band_members TO authenticated`);
+  const w = await waitingFor();
+  const gone = await leave();
+  ok(!gone.error && (await statusOf(w.version)) === 'withdrawn' && (await statusOf(w.fresh)) === 'withdrawn' && !(await inBand('Quiet One')), `${how}: my version and my quiet song are taken back${gone.error ? `: ${gone.error}` : ''}`);
+  ok(!(await q(`SELECT 1 FROM notifications WHERE type = 'song_suggestion' AND reference_id = ANY ($1)`, [[w.version, w.fresh]])).length && /already reviewed/.test((await review(PRIYA, w.version, 'accept', ['tempo'], await seenBy(HARBOR))).error), 'with their notices; there is nothing left to accept');
+  ok((await statusOf(w.inSet)) === 'pending' && (await inBand('Already Played')) && (await inBand('The Old Way')), 'what the band already plays stays for the admins to answer, and so does a song suggested as before');
+  ok((await q(`SELECT 1 FROM songs WHERE band_id = $1`, [space])).length === 3, 'mine are all still mine');
+}
+{
+  at = await early.clone();
+  const w = await waitingFor();
+  await as(LEO, `DELETE FROM songs WHERE id = ANY ($1)`, [[w.mine, w.song]]);
+  ok((await statusOf(w.version)) === 'withdrawn' && (await statusOf(w.fresh)) === 'withdrawn' && !(await inBand('Quiet One')) && (await inBand('Harbor Lights')), 'I delete my songs: what waits of them is taken back, the band\'s song stays');
+  await old(PRIYA, w.inSet, 'accept');
+  await as(LEO, `DELETE FROM songs WHERE id = $1`, [w.played]);
+  ok((await statusOf(w.inSet)) === 'accepted' && (await inBand('Already Played')), 'what a band accepted stays the band\'s');
+  await waitingFor().catch(() => undefined);
+  await q(`DELETE FROM bands WHERE id = $1`, [VELVET]);
+  ok(!(await q(`SELECT 1 FROM song_suggestions`)).length && (await q(`SELECT 1 FROM songs WHERE band_id = $1`, [space])).length > 0, 'the band goes with things waiting: nothing stops it, mine stay');
+}
+for (const [how, go] of [
+  ['my account goes', async () => {
+    await q(`UPDATE band_members SET role = 'admin' WHERE band_id = $1 AND user_id = $2`, [OWLS, MARTA]);
+    await q(`SELECT bw_account_deletion_begin($1)`, [LEO]);
+    await q(`SELECT bw_prepare_account_deletion($1)`, [LEO]);
+    await q(`DELETE FROM auth.users WHERE id = $1`, [LEO]);
+  }],
+  ['the person removed straight away', async () => {
+    await q(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, 'admin') ON CONFLICT (band_id, user_id) DO UPDATE SET role = 'admin'`, [OWLS, SAM]);
+    await q(`DELETE FROM auth.users WHERE id = $1`, [LEO]);
+  }],
+]) {
+  at = await early.clone();
+  await waitingFor();
+  await go();
+  const played = await one(`SELECT s.id, s.status, s.added_by, (SELECT count(*)::int FROM setlist_songs r WHERE r.song_id = s.id) AS sets FROM songs s WHERE s.band_id = $1 AND s.title = 'Already Played'`, [VELVET]);
+  ok(played?.status === 'suggested' && played.added_by === null && played.sets === 1 && !(await inBand('Quiet One')), `${how}: the song in a setlist stays there, with nobody's name; the other goes`);
+  await as(PRIYA, `UPDATE songs SET status = 'learning' WHERE id = $1`, [played?.id ?? id(99)]);
+  ok((await one(`SELECT status FROM songs WHERE id = $1`, [played?.id ?? id(99)]))?.status === 'learning', 'and an admin can still approve it');
+}
+at = db;
 
 // ── The undo written in 327, run as written ─────────────────────────────────
 {

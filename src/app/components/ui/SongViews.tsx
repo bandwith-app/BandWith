@@ -131,7 +131,7 @@ export function useSongViewPreference(digital?: SongScore | null): [SongView, (v
   }, [hasDigital]);
   const own = digital && (digitalChoice ? digitalChoice === 'score' : !!uid && !!digital.players[uid]);
   // With the new song page, Live and the reader start where the page does (opening.ts).
-  const byPage = useSongPageV2(band?.selectedBand?.id);
+  const byPage = useSongPageV2();
   return [own ? 'score' : choice ?? (byPage ? roleSongView(instrument) : defaultSongView(instrument)), set];
 }
 

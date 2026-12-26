@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect, type App } from '../fixtures';
-import { openRepertoire, songAction, songPage } from '../support/songs';
+import { openRepertoire, openSongOptions, songAction, songPage } from '../support/songs';
 import { back } from '../support/flows';
 
 /**
@@ -46,17 +46,20 @@ const otherAdminAdds = (app: App, title: string, line: string) =>
 const lyricsNow = (app: App, title: string) =>
   app.page.evaluate((t) => (globalThis as unknown as { __bwDemoDb: () => DemoDb }).__bwDemoDb().songs.find((s) => s.title === t)!.lyrics as string, title);
 
+/** Add song: the editor's own page, empty (Repertoire 2.0; the sheet with the three ways to start before). */
 async function openAddSong(app: App, opened = false) {
   if (!opened) await openRepertoire(app);
-  await app.page.getByRole('button', { name: app.t('Add song'), exact: true }).filter({ visible: true }).first().click();
+  await app.page.getByRole('button', { name: new RegExp(`^${app.t('Add song')}`) }).filter({ visible: true }).first().click();
   await app.settle();
-  return dialog(app, app.t('Add song', { context: 'title' }));
+  return app.page.getByTestId('song-add-page');
 }
 
+/** Several songs at once, from iReal Pro: a row of Add song. */
 async function irealList(app: App, search: string, opened = false) {
-  const sheet = await openAddSong(app, opened);
-  await sheet.getByRole('button', { name: new RegExp(`^${app.t('From iReal Pro')}`) }).click();
+  const add = await openAddSong(app, opened);
+  await add.getByRole('button', { name: new RegExp(`^${app.t('Several songs from iReal Pro')}`) }).click();
   await app.settle();
+  const sheet = dialog(app, app.t('Several songs from iReal Pro'));
   await sheet.getByRole('textbox', { name: app.t('Search the forum') }).fill(search);
   await sheet.getByLabel(app.t('iReal Pro link')).fill(PLAYLIST);
   await app.settle();
@@ -66,15 +69,20 @@ async function irealList(app: App, search: string, opened = false) {
 test.describe('Adding songs (admin)', () => {
   test.use({ role: 'admin' });
 
-  test('@smoke 43: Add song first asks how to start; the rest is in More options', async ({ app }) => {
-    const sheet = await openAddSong(app);
-    await expect(sheet.getByRole('button', { name: new RegExp(`^${app.t('Write it')}`) })).toBeVisible();
-    await expect(sheet.getByRole('button', { name: new RegExp(`^${app.t('From iReal Pro')}`) })).toBeVisible();
-    await expect(sheet.getByRole('button', { name: new RegExp(`^${app.t('From a file')}`) })).toBeVisible();
-    await expect(sheet.getByRole('button', { name: app.t('More options'), exact: true })).toBeVisible();
-    await expect(sheet.getByLabel(app.t('Key'))).toHaveCount(0);
-    await app.check('Add song: how to start');
+  // "How do you start?" is gone: a title is enough from the first screen. Write it is the page itself, From a file
+  // is Import (in Lyrics & chords), From iReal Pro is a row. The rest is one tap away, or in view on a big screen.
+  test('@smoke 43: Add song asks only for a title; every way in is on the same page', async ({ app }) => {
+    const add = await openAddSong(app);
+    await expect(add.getByRole('textbox', { name: app.t('Title'), exact: true })).toBeFocused();
+    await expect(add.getByText(app.t('Only the title is needed.'))).toBeVisible();
+    await expect(add.getByRole('button', { name: new RegExp(`^${app.t('Several songs from iReal Pro')}`) })).toHaveCount(1);
+    const more = add.locator('button[data-more]');
+    if (await more.count()) await expect(add.getByRole('group', { name: app.t('Status') })).toHaveCount(0);
+    else await expect(add.getByRole('group', { name: app.t('Status') })).toBeVisible();
+    await app.check('Add song: the title is enough');
     await shot(app, '43');
+    await add.locator('[data-editor-tabs] [data-tab="words"]').click();
+    await expect(add.getByRole('button', { name: app.t('Import', { context: 'verb' }), exact: true })).toBeVisible();
   });
 
   test('@smoke 44: several songs of a playlist, the ones named like the search ticked, imported together', async ({ app }) => {
@@ -259,8 +267,8 @@ test.describe('Suggesting a change (member)', () => {
     await app.page.getByRole('button', { name: app.t('Keep as a draft') }).click();
     await app.settle();
     await expect(songPage(app)).toBeVisible();
-    await songPage(app).getByRole('button', { name: app.t('Options'), exact: true }).click();
-    await app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: app.t('Suggest a change'), exact: true }).click();
+    // The row says for whom, under its name.
+    await (await openSongOptions(app)).getByRole('button', { name: new RegExp(`^${app.t('Suggest a change')}`) }).click();
     await app.settle();
     await expect(sheet.getByRole('textbox', { name: new RegExp(app.t('Lyrics with chords')) })).toHaveValue(/Every horn a bit louder/);
   });

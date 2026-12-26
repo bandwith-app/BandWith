@@ -6,7 +6,7 @@
  * apart for admins.
  */
 import React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 const band = vi.hoisted(() => ({ isAdmin: false, id: 'band-1' }));
@@ -64,6 +64,9 @@ vi.mock('@/app/components/songs/QuickAddSong', async (orig) => ({
 
 import { SetlistManagerView } from '../SetlistManagerView';
 import { getSetlist, getSongs } from '@/lib/services/songs';
+
+// The pages from before 2.0, still shipped behind the server's switch (app_flags song_page_v2).
+beforeEach(() => localStorage.setItem('bw-song-page-v2', 'off'));
 
 vi.setConfig({ testTimeout: 20_000 });
 afterEach(() => {

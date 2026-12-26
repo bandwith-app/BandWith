@@ -15,12 +15,13 @@ const MAX_STEPS = 50;
 export function useDraftSteps(draft: SongDraft, setDraft: React.Dispatch<React.SetStateAction<SongDraft>>) {
   const [steps, setSteps] = React.useState<DraftStep[]>([]);
   const typedAt = React.useRef(0);
-  const change = (to: Partial<SongDraft>, typing = false) => {
+  /** `typing`: letters go with the ones just typed; 'first': the first ones somewhere else. */
+  const change = (to: Partial<SongDraft>, typing: boolean | 'first' = false) => {
     const keys = Object.keys(to) as (keyof SongDraft)[];
     if (!keys.some((k) => to[k] !== draft[k])) return;
     const now = Date.now();
     const last = steps[steps.length - 1];
-    const goesOn = typing && !!last && now - typedAt.current < TYPING_MS && keys.every((k) => k in last.to && last.to[k] === draft[k]) && Object.keys(last.to).length === keys.length;
+    const goesOn = typing === true && !!last && now - typedAt.current < TYPING_MS && keys.every((k) => k in last.to && last.to[k] === draft[k]) && Object.keys(last.to).length === keys.length;
     typedAt.current = typing ? now : 0;
     if (goesOn) setSteps([...steps.slice(0, -1), { from: last.from, to }]);
     else setSteps([...steps.slice(1 - MAX_STEPS), { from: Object.fromEntries(keys.map((k) => [k, draft[k]])) as Partial<SongDraft>, to }]);

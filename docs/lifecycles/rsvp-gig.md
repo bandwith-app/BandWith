@@ -33,7 +33,7 @@ stateDiagram-v2
 | `start` | Nothing open yet: the first event seeds the demo data and opens the app. |
 | `invited` | "Your RSVP · Are you in?" with I'm in and I can't, and no Maybe. *(EventDetail.tsx showRsvpCard)* |
 | `maybePrompt` | "Your answer was Maybe. Can you say yes or no now?" with I'm in and I can't, neither chosen, no Maybe. *(EventDetail.tsx showGigMaybeRsvp; RsvpChoiceCard.tsx)* |
-| `going` | The gig stays open with "You're in" and "Your RSVP · Going", and the answer is saved as confirmed. *(AuthenticatedApp.tsx handleEventAccept)* |
+| `going` | The gig stays open with "You're in" and "Your answer · I'm in", and the answer is saved as confirmed. *(AuthenticatedApp.tsx handleEventAccept)* |
 | `goingOpen` | No I'm in / I'm in any more: EVENT CHAT, and Drop out in Options. *(EventDetail.tsx member view (accepted gig))* |
 | `dropPrompt` | "Drop out?" with Confirm drop and Cancel. |
 | `out` | The gig closes with "You can't make it. The band's admins will be told." and Undo, stays in the member's calendar as a quiet row ("You can't make it"), and ten seconds later the answer is saved as declined and the admins are told. *(AuthenticatedApp.tsx handleEventDecline and sendDecline; lib/rowAnswer.ts; lib/declinedDates.ts)* |

@@ -10,9 +10,13 @@ import { PhraseStrip } from '@/app/components/score/PhraseStaff';
 import { phraseAt } from '@/lib/phrase';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
+import { sectionLabel } from '@/lib/songFormat';
 import { transposeChart } from '@/lib/transpose';
 import { useTranspose } from './Transpose';
-import { chartSource, chartSummary, chordFits, chordFontSize, closingSign, type ChordChartProps } from './ChordChart';
+import { chartSource, chartSummary, chordFits, chordFontSize, closingSign, type ChartPick, type ChordChartProps } from './ChordChart';
+
+/** The editor: the bar, or the section's name, whose tools are open. */
+const PICKED = 'bg-card shadow-[inset_0_0_0_2px_currentColor] text-foreground';
 
 /** A bar line as tall as the bar, from the icons' own parts: pills (thin 1, thick 1.9) and dots, never touching. */
 const BarLine: React.FC<{ id: 'repeat-start' | 'repeat-end' | 'final-bar' | 'double-bar' }> = ({ id }) => {
@@ -60,7 +64,7 @@ interface Around extends Row {
  * bar lines, repeats, endings, segno / coda, fermata, time signature, the road
  * map written on it ("D.C. al Coda", "3×", "Fine").
  */
-const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string; around: Around; /** Ticks figures are joined in: a beat. */ beat?: number }> = ({ bar, muted, line, cell, around: a, beat }) => {
+const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string; around: Around; /** Ticks figures are joined in: a beat. */ beat?: number; pick?: ChartPick }> = ({ bar, muted, line, cell, around: a, beat, pick }) => {
   const tr = useT();
   const closing = closingSign(bar);
   const marks = textSymbols(bar.text);
@@ -71,7 +75,8 @@ const Bar: React.FC<{ bar: ChartBar; muted: string; line: string; cell?: string;
       data-bar
       // Follow the tempo lights the bar being played (StageFollow: "section:bar").
       data-cell={cell}
-      className={cn('relative min-w-0 flex flex-col', a.words.length > 0 && 'z-[1]')}
+      {...pick}
+      className={cn('relative min-w-0 flex flex-col', a.words.length > 0 && 'z-[1]', pick && 'cursor-pointer rounded-[8px]', pick?.['data-picked'] && PICKED)}
       style={{
         paddingTop: `calc(${a.top ? '1.2em' : '0em'} + ${a.cues * 19 + (a.rhythm ? 23 : 0)}px + 0.2em)`,
         paddingBottom: a.foot ? 18 : 0,
@@ -244,7 +249,7 @@ const usedSigns = (chart: SongChart): { id: MusicSymbolId; n?: number }[] => {
  * as tall as the bar, ending brackets, the band's words, rhythm and phrases,
  * and a legend of the signs this chart uses.
  */
-export const ChordChartPage: React.FC<ChordChartProps> = ({ chart: original, cells, size, muted = 'text-muted-foreground', line = 'border-border', className, showSummary = true, showLegend = true }) => {
+export const ChordChartPage: React.FC<ChordChartProps> = ({ chart: original, cells, pick, size, muted = 'text-muted-foreground', line = 'border-border', className, showSummary = true, showLegend = true }) => {
   const tr = useT();
   // Transposed for this reader (TransposeProvider), otherwise as saved.
   const { semitones } = useTranspose();
@@ -269,19 +274,21 @@ export const ChordChartPage: React.FC<ChordChartProps> = ({ chart: original, cel
           const around = aroundOf(s.bars, s.bars.map((b, j) => cuesOf(b, played.get(`${i}:${j}`) ?? 1)), s.bars.map((_, j) => { const at = codas.indexOf(`${i}:${j}`); return at >= 0 && at < codas.length - 1; }));
           const words = cuesOf(s, times);
           const strips = stripsOf(s.bars);
+          // The standard names in the reader's language, as over the words.
+          const name = s.label && s.label.length > 2 ? sectionLabel(s.label, tr) : s.label;
           return (
-            <section key={i} data-chart-section={i} className="flex flex-col gap-1" aria-label={s.label ? tr('Section {name}', { name: s.label }) : undefined}>
-              {(s.label || words.length > 0) && (
-                <h3 className={cn('bw-label-md uppercase flex flex-wrap items-center gap-2', muted)}>
+            <section key={i} data-chart-section={i} className="flex flex-col gap-1" aria-label={name ? tr('Section {name}', { name }) : undefined}>
+              {(s.label || words.length > 0 || pick) && (
+                <h3 data-chart-name={i} {...pick?.section(i)} className={cn('bw-label-md uppercase flex flex-wrap items-center gap-2', muted, pick && 'self-start min-h-11 min-w-11 -ml-2 px-2 rounded-[8px] cursor-pointer', pick?.section(i)['data-picked'] && PICKED)}>
                   {/* A one-letter iReal mark is a rehearsal letter in a box; a name stays a heading. */}
-                  {s.label && (s.label.length <= 2 ? <MusicSymbol id="section" name={s.label} /> : s.label)}
+                  {s.label ? s.label.length <= 2 ? <MusicSymbol id="section" name={s.label} /> : name : pick && tr('Untitled section')}
                   {words.map((w) => <span key={w} data-cue className="min-w-0 rounded-[4px] border-[1.5px] border-current px-1 normal-case font-sans font-bold text-[12px] leading-[15px] tracking-normal text-foreground">{w}</span>)}
                 </h3>
               )}
               <div data-chart-grid className="grid grid-cols-4 gap-y-[0.45em]" style={{ containerType: 'inline-size' }}>
                 {s.bars.map((b, j) => (
                   <React.Fragment key={j}>
-                    <Bar bar={b} muted={muted} line={line} cell={cells?.[i]?.[j] ?? `${i}:${j}`} around={around[j]} beat={/^(6|9|12)\/8$/.test(chart.time ?? '') ? 18 : 12} />
+                    <Bar bar={b} muted={muted} line={line} cell={cells?.[i]?.[j] ?? `${i}:${j}`} pick={pick?.bar(cells?.[i]?.[j] ?? `${i}:${j}`)} around={around[j]} beat={/^(6|9|12)\/8$/.test(chart.time ?? '') ? 18 : 12} />
                     {strips.get(j)?.map((x) => <PhraseStrip key={x.on} phrase={s.bars[x.on].phrase!} from={x.from} bars={x.bars} col={x.col} first={x.on + x.from} cell={`${i}:${x.on}`} size={size} muted={muted} />)}
                   </React.Fragment>
                 ))}

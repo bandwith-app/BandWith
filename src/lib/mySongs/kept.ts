@@ -25,7 +25,22 @@ export const keepMySpace = async (userId: string, id: string) => {
   // Just made: the round that keeps repertoires hears of it.
   mySongsChanged();
 };
-export const keepLinks = (userId: string, space: string, links: SongLink[]) => keep(userId, linksKey(userId, space), links);
+
+/** The recordings bands lend my songs that they lent before and no longer do (I left, or theirs is another): off this device, as the band's other files. */
+const takeOffLent = async (before: SongLink[] | null, links: SongLink[]) => {
+  const lent = new Set(links.map((l) => l.files?.audio_url));
+  const now = new Set(links.map((l) => l.id));
+  // A link that isn't there: I deleted my song. The recording may still be the band's to play.
+  const gone = new Set((before ?? []).filter((l) => now.has(l.id)).map((l) => l.files?.audio_url).filter((ref): ref is string => !!ref && !lent.has(ref)));
+  if (!gone.size) return;
+  const { removeSavedAudio } = await import('../regiaAudio');
+  for (const ref of gone) await removeSavedAudio(ref);
+};
+export const keepLinks = async (userId: string, space: string, links: SongLink[]) => {
+  if ((await sessionUserId()) !== userId) return;
+  await takeOffLent(await keptLinks(userId, space), links).catch(() => undefined);
+  await keep(userId, linksKey(userId, space), links);
+};
 
 /**
  * My place's id for the round that keeps repertoires (never made here); null while there is none.

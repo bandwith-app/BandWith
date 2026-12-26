@@ -6,6 +6,8 @@
 import { supabase } from '../supabase';
 import type { LinkState, SongFields, SongPart } from '../mySongs/versions';
 import { linkState } from '../mySongs/versions';
+import { t } from '../i18n';
+import { UserError } from '../userError';
 import type { BandWithMembers } from './bands';
 import type { Song } from './songs';
 
@@ -68,6 +70,8 @@ export const bringSongs = async (bandId: string, what: { songIds?: string[]; set
  */
 export const proposeSong = async (songId: string, bandId: string, message: string, seen: SongFields | null) => {
   const res = await call<{ status: 'pending' | 'added' | 'conflict' | 'linked' }>('bw_propose_song', { p_song_id: songId, p_band_id: bandId, p_message: message.trim() || null, p_seen: seen });
+  // The server's limits (327): trying again wouldn't help.
+  if ((res.error as { code?: string } | null)?.code === '22001') return { data: null, error: new UserError(t('This song is too long to send. Shorten its lyrics or its note.')) };
   if (res.data) mySongsChanged();
   return res;
 };
