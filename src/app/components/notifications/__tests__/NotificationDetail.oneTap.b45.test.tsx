@@ -36,11 +36,11 @@ describe('115: Going answers in one tap', () => {
     const onOpenRSVP = vi.fn();
     const onQuickAnswer = vi.fn(async () => true);
     render(<NotificationDetailModal isOpen onClose={() => {}} notification={invite} notifications={[]} calendarEvents={[]} onOpenRSVP={onOpenRSVP} onQuickAnswer={onQuickAnswer} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Going' }));
+    fireEvent.click(screen.getByRole('button', { name: "I'm in" }));
     await waitFor(() => expect(onQuickAnswer).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), 'confirmed'));
     expect(onOpenRSVP).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add a note' })).toBeTruthy());
-    expect(screen.getByRole('button', { name: 'Change your answer' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Change' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Add a note' }));
     expect(onOpenRSVP).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), 'confirmed');
   });
@@ -50,7 +50,7 @@ describe('115: Going answers in one tap', () => {
     const onQuickAnswer = vi.fn(async () => true);
     const busy = [{ id: 'x', eventId: 'e9', title: 'Wedding', date: '2027-01-15', time: '18:00', type: 'gig', status: 'confirmed' }];
     render(<NotificationDetailModal isOpen onClose={() => {}} notification={invite} notifications={[]} calendarEvents={busy as never} onOpenRSVP={onOpenRSVP} onQuickAnswer={onQuickAnswer} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Going' }));
+    fireEvent.click(screen.getByRole('button', { name: "I'm in" }));
     expect(onQuickAnswer).not.toHaveBeenCalled();
     expect(onOpenRSVP).toHaveBeenCalledWith(expect.objectContaining({ id: 'n1' }), 'confirmed');
   });
@@ -93,9 +93,9 @@ describe('298: an answer waiting on this phone shows as sending', () => {
     cleanup();
     // Opened from its push.
     render(<NotificationDetailModal isOpen onClose={() => {}} notification={invite} notifications={[invite]} calendarEvents={[]} onOpenRSVP={onOpenRSVP} waitingAnswers={{ e1: 'declined' }} />);
-    expect(screen.getByTestId('inbox-answer-waiting').textContent).toMatch(/Can't make it · sends when you’re online/);
-    expect(screen.getByRole('button', { name: 'Change your answer' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Going' })).toBeNull();
+    expect(screen.getByTestId('inbox-answer-waiting').textContent).toMatch(/I can't · sends when you’re online/);
+    expect(screen.getByRole('button', { name: 'Change' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: "I'm in" })).toBeNull();
   });
 });
 
@@ -106,8 +106,8 @@ describe('the answer to give is lit (owner, Dec 22)', () => {
     render(<NotificationDetailModal isOpen onClose={() => {}} notification={null} notifications={[invite]} calendarEvents={[]} onOpenRSVP={() => {}} onQuickAnswer={async () => true} />);
     expect(lit()).toBeNull();
     fireEvent.click(screen.getByText('Jazz Club Night'));
-    await waitFor(() => expect(lit()?.textContent).toContain('Going'));
-    expect(lit()?.textContent).toContain("Can't make it");
+    await waitFor(() => expect(lit()?.textContent).toContain("I'm in"));
+    expect(lit()?.textContent).toContain("I can't");
     expect(document.activeElement).toBe(lit());
   });
   it('one that only informs: nothing is lit', async () => {

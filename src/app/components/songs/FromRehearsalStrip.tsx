@@ -35,9 +35,11 @@ export const FromRehearsalStrip: React.FC<{
   className?: string;
   /** The song page that opens on the music: one line until it is opened. */
   compact?: boolean;
+  /** …already opened: what is in it is why they came (To practice). */
+  startOpen?: boolean;
   /** An admin set a value on the song: the open song shows it at once (case 64). */
   onSaved?: (patch: { bpm?: number; key?: string; line_timing?: LineTiming }) => void;
-}> = ({ songId, bandId, title, lyrics, className, compact, onSaved }) => {
+}> = ({ songId, bandId, title, lyrics, className, compact, startOpen, onSaved }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id;
   const band = useSongBand();
@@ -83,7 +85,7 @@ export const FromRehearsalStrip: React.FC<{
   };
 
   return (
-    <details open={!compact} className={className ?? (compact ? 'rounded-[20px] bg-card text-card-foreground px-4' : 'mb-4 rounded-[20px] bg-card text-card-foreground px-4 py-3')} aria-label={t('From rehearsals')}>
+    <details open={!compact || startOpen} className={className ?? (compact ? 'rounded-[20px] bg-card text-card-foreground px-4' : 'mb-4 rounded-[20px] bg-card text-card-foreground px-4 py-3')} aria-label={t('From rehearsals')}>
       <summary className={cn('bw-label-sm text-muted-foreground cursor-pointer select-none', compact && 'min-h-11 content-center')}>{t('From rehearsals · {count}', { count: list.length })}</summary>
       <ul className="flex flex-col pt-1 [&>li]:border-border [&>li+li:not([data-note-change])]:border-t">
         {list.map((n) => {

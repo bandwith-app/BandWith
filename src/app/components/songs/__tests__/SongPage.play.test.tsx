@@ -924,6 +924,12 @@ describe('opened from a setlist', () => {
     expect(again.go).not.toHaveBeenCalled();
   });
 
+  it('a recording and no words yet: Play is the one lime button, adding the words is beside it', () => {
+    show({ song: { ...withFile, lyrics: '', chord_chart: null } as unknown as Song });
+    expect(within(page()).getByRole('button', { name: 'Add lyrics & chords' }).getAttribute('data-variant')).toBe('outline');
+    expect([...page().querySelectorAll('[data-variant="primary"]')].map((b) => b.getAttribute('data-play'))).toEqual(['stopped']);
+  });
+
   it('started by itself and its file can’t play: it goes on without sound; started by hand it asks', async () => {
     audio.next = { duration: 0, error: 'Couldn’t load' };
     show({ song: withFile, setlist: set({ start: { n: 1, wait: true } }) });

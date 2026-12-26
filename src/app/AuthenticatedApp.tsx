@@ -2202,7 +2202,7 @@ export default function AuthenticatedApp() {
   const openSongPageFromRef = useRef(openSongPageFrom);
   openSongPageFromRef.current = openSongPageFrom;
   useEffect(() => {
-    setSongPageOpener((s) => void openSongPageFromRef.current(s.bandId, { id: s.id, title: s.title }));
+    setSongPageOpener((s) => void openSongPageFromRef.current(s.bandId, { id: s.id, title: s.title, practise: true }));
     return () => setSongPageOpener(null);
   }, []);
   const askBandForRef = useRef(askBandFor);

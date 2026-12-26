@@ -83,6 +83,8 @@ export function placeOf(step: SongStep | null | undefined): Place {
     case 'notes':
       return { tab: 'details', focus: step };
     case 'tempo':
+      // The BPM itself, beside the key.
+      return { tab: 'details', focus: 'bpm' };
     case 'count':
       return { tab: 'details', focus: 'tempo', tempo: true };
     case 'changes':
