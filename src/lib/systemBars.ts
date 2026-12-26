@@ -1,5 +1,6 @@
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { syncAndroidBackdrop } from './androidBackdrop';
+import { onSplashGone, splashGone } from './splash';
 
 /**
  * The app runs edge-to-edge: the status bar and the navigation bar are
@@ -107,4 +108,15 @@ export async function enableEdgeToEdge(): Promise<void> {
   } catch {
     /* plugin missing on this platform */
   }
+}
+
+/**
+ * Light icons while the launch splash (black, in both themes) is on screen; the
+ * page's own tone comes back as the bar opens onto it.
+ */
+export function lightBarsOverSplash(): void {
+  if (splashGone()) return;
+  const restore = setStatusBarTone('dark', true);
+  window.addEventListener('bw:splash-open', () => window.setTimeout(restore, 260), { once: true });
+  onSplashGone(restore);
 }

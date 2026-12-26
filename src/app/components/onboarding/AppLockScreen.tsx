@@ -19,6 +19,9 @@ interface AppLockScreenProps {
   onUnlock: () => void;
 }
 
+/** The logo's side when this screen draws it itself (app-lock.css sizes its place). */
+const MARK = 112;
+
 /**
  * Shown on a cold start with a saved session (see src/lib/appLock.ts).
  * Nothing of the app is mounted behind it. Ways in: Face ID / Touch ID /
@@ -30,7 +33,6 @@ interface AppLockScreenProps {
  * Only a check that didn't go through shows the choices, and the logo moves up
  * for them. Black in both themes, like the splash.
  */
-const MARK = 112;
 export const AppLockScreen: React.FC<AppLockScreenProps> = ({ onUnlock }) => {
   const t = useT();
   const { user, signOut } = useAuth();

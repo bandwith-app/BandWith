@@ -30,12 +30,13 @@ const config: CapacitorConfig = {
     // app pads its own content with --safe-top / --safe-bottom (theme.css).
     StatusBar: {
       overlaysWebView: true,
-      style: 'DEFAULT'
+      // Light icons over the launch splash; the app sets its own tone after it (systemBars.ts).
+      style: 'DARK'
     },
     SystemBars: {
       // Android: inject correct --safe-area-inset-* CSS variables
       insetsHandling: 'css',
-      style: 'DEFAULT'
+      style: 'DARK'
     },
     Keyboard: {
       // 'native' shrinks the web view itself, so full-screen `fixed inset-0`
