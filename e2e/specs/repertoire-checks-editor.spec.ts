@@ -14,6 +14,8 @@ const edit = async (app: App, title: string) => {
 async function openEditor(app: App) {
   await (await openSongOptions(app)).getByRole('button', { name: new RegExp(`^${app.t('Edit song')}`) }).first().click();
   await expect(songEditor(app)).toBeVisible();
+  // It opens on what was being read: these tests are about the details.
+  await songEditor(app).locator('[data-editor-tabs] [data-tab="details"]').click();
   await app.settle();
   return songEditor(app);
 }

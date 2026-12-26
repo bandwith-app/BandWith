@@ -1,5 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { eventDetail, gigTitle, openCreate, openEvent, pickGigDate, SEED } from '../support/flows';
+import { exitLive, liveTransport } from '../support/live';
 import { DUO_LAPTOP } from '../support/devices';
 import { openHub, openHubPage } from '../support/hub';
 
@@ -58,22 +59,23 @@ async function clockGoesAndComes(app: App) {
   }
 }
 
-test('@laptop Live after full screen: the bar has Live\'s buttons only', async ({ app }) => {
+test('@laptop Live after full screen: nothing of the gig\'s beside it, one Options, and its own way out', async ({ app }) => {
   await openEvent(app, SEED.gigToday);
   await expect.poll(() => barButtons(app)).toContain('Options');
   await app.button('Open Live', { exact: true }).first().click();
   await app.settle();
   await clockGoesAndComes(app);
   await shot(app, 'live-bar');
-  const live = await barButtons(app);
-  expect(live, 'Live keeps its own way out').toContain('Exit Live');
-  // Live has Options of its own (2.0). One only, and it opens Live's: the gig's would open behind Live.
-  expect(live.filter((n) => n === 'Options'), "Live's Options, not the gig's beside it").toHaveLength(1);
-  expect(live, 'Live is open already').not.toContain('Open Live');
-  await app.page.locator('.bw-duo-rail').getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true }).click();
-  await expect(app.page.locator('[data-stage-options]').filter({ visible: true })).toBeVisible();
-  await app.page.getByRole('dialog', { name: app.t('Options') }).last().getByRole('button', { name: app.t('Exit Live'), exact: true }).click();
-  await app.settle();
+  // Live has the whole screen: the app's bar is gone, with the gig's Options and Open Live in it.
+  expect(await barButtons(app), 'nothing of the gig over Live').toEqual([]);
+  // One Options that can be pressed, on the flat half: Live's, with Live's own way out in it.
+  const options = app.button('Options', { exact: true });
+  const pressable: boolean[] = [];
+  for (const b of await options.all()) pressable.push((await coveredPoints(b)).length === 0);
+  expect(pressable.filter(Boolean), "Live's Options, not the gig's beside it").toHaveLength(1);
+  await expect(liveTransport(app.page)).toBeInViewport({ ratio: 1 });
+  await exitLive(app);
+  await expect(app.page.locator('[data-bw-stage]')).toHaveCount(0);
   // Out of Live the gig has its own again.
   await expect.poll(() => barButtons(app)).toContain('Options');
 });

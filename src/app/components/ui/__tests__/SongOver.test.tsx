@@ -25,7 +25,7 @@ describe('the band’s signs over a song', () => {
   });
   it('with a chart: its signs on the words it is played on, and how long the part nobody sings is', () => {
     draw({ chart });
-    expect(document.querySelector('[data-wait]')).toHaveTextContent('Intro · 2 barsbar 2 Soft');
+    expect(document.querySelector('[data-wait]')).toHaveTextContent('Intro · 2 barsbar 2: Soft');
     expect(cues()).toContain('Stop');
     expect(cues()).toContain('Hold');
   });
@@ -44,6 +44,14 @@ describe('the band’s signs over a song', () => {
     draw({ marks, chart }, 'structure');
     expect(cues()).toEqual([]);
     expect(document.querySelector('[data-symbol="fermata"]')).toBeTruthy();
+  });
+  it('with no chart, on the boxes made from the words: beside the section, over its chord, gone with "Band marks"', () => {
+    draw({ marks }, 'structure');
+    expect(cues()).toEqual(['Bass only', 'Stop · brushes · Hold']);
+    expect(document.querySelector('[data-cell="0:1"]')!.parentElement).toHaveTextContent('Stop · brushes · Hold');
+    expect(document.querySelector('[data-cell="0:0"]')!.parentElement!.querySelector('[data-cue]')).toBeNull();
+    act(() => keepBandMarks(false));
+    expect(cues()).toEqual([]);
   });
   it('the legend says what the band calls its styles', () => {
     draw({ marks });

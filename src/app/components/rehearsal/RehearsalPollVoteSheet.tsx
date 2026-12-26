@@ -11,6 +11,7 @@ import {
   AlertCircle,
 } from '@/app/components/icons';
 import { IconButton, PillButton, PillField, StepPad, Tag } from '@/app/components/bw';
+import { cn } from '@/app/components/ui/utils';
 import { RailSheet } from '@/lib/railActions';
 import {
   getRehearsalPoll,
@@ -606,7 +607,10 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
               )}
               {/* Status & Summary */}
               <div className="flex items-center gap-2 flex-wrap">
-                <Tag variant="accent">{votingClosed ? t('Voting closed') : hasUserVotedAny ? t('Voted') : declinedAll ? t('None of these dates') : t('Active')}</Tag>
+                {/* What happened here, to read: no lime (that is for the button). "Active" is already above the name. */}
+                {(votingClosed || hasUserVotedAny || declinedAll) && (
+                  <Tag variant="outline" className="border-sheet-foreground/40 text-sheet-foreground">{votingClosed ? t('Voting closed') : hasUserVotedAny ? t('Voted') : t('None of these dates')}</Tag>
+                )}
                 <span className="bw-body-sm text-sheet-foreground/85">
                   {voteByLabel ? `${t('Vote by {date}', { date: voteByLabel })} · ` : ''}
                   {t('{answered} of {total} answered', { answered: answeredCount, total: totalMembers })}
@@ -675,7 +679,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                               <span className="bw-body-lg">
                                 {dayName(option.proposed_date)}
                               </span>
-                              {isWinning && <Tag variant="accent">{t('Top pick')}</Tag>}
+                              {isWinning && <Tag variant="outline" className="border-sheet-foreground/40 text-sheet-foreground">{t('Top pick')}</Tag>}
                             </span>
                             <span className="bw-body-sm text-sheet-foreground/70">
                               {clockRange(option.start_time, option.end_time)} · {t('{count}/{total} available', { count: option.vote_count || 0, total: totalMembers })}
@@ -685,7 +689,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                             <PillButton
                               size="sm"
                               fullWidth={false}
-                              variant={isWinning ? 'primary' : 'outline'}
+                              variant={isWinning && !showLocationInput ? 'primary' : 'outline'}
                               aria-expanded={isSelectingLocation}
                               onClick={() => setShowLocationInput(isSelectingLocation ? null : option.id)}
                             >
@@ -827,21 +831,24 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
         {/* Footer (active poll) */}
         {isActivePoll && (
           <div
-            className={canVote ? 'shrink-0 px-5 pt-2 grid grid-cols-[2fr_3fr] gap-3' : 'shrink-0 px-5 pt-2 grid grid-cols-1 gap-3'}
+            // One under the other when two long names don't fit (German at 360 px ran past the edge).
+            className="shrink-0 px-5 pt-2 flex flex-wrap gap-3"
             style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}
           >
             {canVote && (
               <PillButton
                 variant="outline"
+                fullWidth={false}
                 disabled={votingClosed}
                 aria-pressed={declinedAll}
-                className={declinedAll ? 'bg-sheet-foreground/[0.12]' : undefined}
+                className={cn('grow', declinedAll && 'bg-sheet-foreground/[0.12]')}
                 onClick={handleNoneWork}
               >
                 {t('None of these dates')}
               </PillButton>
             )}
-            <PillButton icon={<Check className="w-[18px] h-[18px]" />} onClick={onClose}>
+            {/* One lime: with votes in, the admin's step is to lock in the day (Confirm once one is open). */}
+            <PillButton variant={isAdmin && maxVotes > 0 ? 'outline' : 'primary'} fullWidth={false} className="grow" icon={<Check className="w-[18px] h-[18px]" />} onClick={onClose}>
               {t('Done')}
             </PillButton>
           </div>

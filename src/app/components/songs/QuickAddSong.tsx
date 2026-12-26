@@ -11,7 +11,7 @@ import { userMessage } from '@/lib/userError';
 import type { Song } from '@/lib/services/songs';
 import { classifySongFile, prepareSongFile, songFileAccept } from '@/lib/services/songFiles';
 import { quickAddSong, titleFromFileName } from '@/lib/services/quickAddSong';
-import { keyLabel, type SongChart } from '@/lib/ireal';
+import { asSongChart, keyLabel, type SongChart } from '@/lib/ireal';
 import { readSongFile, SONG_FILE_ACCEPT, songFileTooLarge, type ImportedSong } from '@/lib/songImport';
 import type { CatalogSong } from '@/lib/songCatalog';
 import { ChordImportSheet } from '@/app/components/rehearsal/ChordImportSheet';
@@ -545,7 +545,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     setGenre(waiting?.genre ?? kept?.genre ?? null);
     setStatus((waiting ? waiting.status : kept?.status) === 'learning' ? 'learning' : 'ready');
     setLyrics(waiting?.lyrics ?? kept?.lyrics ?? '');
-    setChart((waiting?.chord_chart as SongChart | null | undefined) ?? kept?.chart ?? null);
+    setChart(asSongChart(waiting?.chord_chart) ?? kept?.chart ?? null);
     setRecording(null);
     setChartFile(null);
     setLeftOut('');

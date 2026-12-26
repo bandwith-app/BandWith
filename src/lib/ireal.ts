@@ -417,12 +417,81 @@ export function parseIrealLink(input: string): IrealPlaylist {
   return { name, songs };
 }
 
-/** Keeps a stored value only if it looks like a SongChart. */
+/** Keeps a stored value only if it looks like a SongChart, with every bar safe to read (wholeChart). */
 export const asSongChart = (v: unknown): SongChart | null => {
   if (!v || typeof v !== 'object') return null;
   const c = v as SongChart;
-  return Array.isArray(c.sections) && typeof c.title === 'string' ? c : null;
+  return Array.isArray(c.sections) && typeof c.title === 'string' ? wholeChart(c) : null;
 };
+
+const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+/** Each field of a chart, a section and a bar that is read without asking: what it has to be. */
+const TEXT = (v: unknown) => typeof v === 'string';
+const TIMES = (v: unknown) => isObject(v) && Object.values(v).every(TEXT);
+const CHART_FIELDS = { key: TEXT, time: TEXT };
+const SECTION_FIELDS = { cue: TEXT, times: TIMES };
+const BAR_FIELDS = {
+  text: TEXT, time: TEXT, cue: TEXT, times: TIMES, rhythm: TEXT,
+  phrase: (v: unknown) => isObject(v) && TEXT(v.xml) && typeof v.bars === 'number' && v.bars > 0,
+};
+const mendedOf = new WeakMap<object, SongChart>();
+const mended = new WeakSet<object>();
+
+/**
+ * A stored chart with every section a list of bars and every bar its chords:
+ * real bands have charts saved with holes ({ bars: [{}] }), and everything
+ * that draws, plays or edits one reads the bars as whole. A whole chart comes
+ * back as it is, the same object; one with holes comes back filled in (an
+ * empty bar where it had none, so each bar keeps its place), always the same
+ * copy. What is stored doesn't change until someone edits the chart.
+ */
+export function wholeChart(c: SongChart): SongChart {
+  const was = mendedOf.get(c);
+  if (was) return was;
+  let holes = false;
+  const only = <T extends object>(o: T, fields: Record<string, (v: unknown) => boolean>): T => {
+    const bad = Object.keys(fields).filter((k) => (o as Record<string, unknown>)[k] != null && !fields[k]((o as Record<string, unknown>)[k]));
+    if (!bad.length) return o;
+    holes = true;
+    return Object.fromEntries(Object.entries(o).filter(([k]) => !bad.includes(k))) as T;
+  };
+  const fill = <T,>(ok: boolean, v: T, other: T): T => {
+    if (ok) return v;
+    holes = true;
+    return other;
+  };
+  const bar = (raw: unknown): ChartBar => {
+    const b = fill(isObject(raw), raw, {}) as ChartBar;
+    const chords = fill(Array.isArray(b.chords), b.chords, []);
+    const read = chords.filter((x) => typeof x === 'string');
+    const clean = only(b, BAR_FIELDS);
+    return chords === b.chords && read.length === chords.length ? clean : { ...clean, chords: fill(false, read, read) };
+  };
+  const sections = fill(Array.isArray(c.sections), c.sections, []).map((raw): ChartSection => {
+    const s = only(fill(isObject(raw), raw, {} as ChartSection), SECTION_FIELDS);
+    return { ...s, label: fill(s.label == null || TEXT(s.label), s.label ?? null, null), bars: fill(Array.isArray(s.bars), s.bars, []).map(bar) };
+  });
+  const top = only(c, CHART_FIELDS);
+  const out = holes ? { ...top, sections } : c;
+  mendedOf.set(c, out);
+  if (holes) {
+    mended.add(out);
+    mendedOf.set(out, out);
+  }
+  return out;
+}
+
+/** `to` is `from` with something put on its bars: its holes go with it. */
+export const keepHoles = (from: SongChart, to: SongChart): SongChart => {
+  if (mended.has(from)) {
+    mended.add(to);
+    mendedOf.set(to, to);
+  }
+  return to;
+};
+
+/** Holes in it, filled or not: it is drawn as far as it goes, but its bars are not the song's to follow (the lyrics are). */
+export const hasHoles = (c: SongChart): boolean => mended.has(wholeChart(c));
 
 // ── Display ──
 

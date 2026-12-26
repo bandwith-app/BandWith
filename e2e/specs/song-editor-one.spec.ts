@@ -134,3 +134,45 @@ test('Chart: one bar corrected, the others stay; opened and closed, nothing to s
   await editor.locator('[data-editor-tabs] [data-tab="chart"]').click();
   await expect(editor.locator('[data-bars] [data-cell]')).toHaveText(after);
 });
+
+test('a big screen: how the song reads, beside the editor or in its place', async ({ app, profileId }) => {
+  test.skip(profileId !== 'ipad-landscape' && profileId !== 'ipad-portrait', 'a tablet, both ways');
+  const editor = await edit(app, 'Harbor Lights');
+  await editor.locator('[data-editor-tabs] [data-tab="words"]').click();
+  const preview = editor.getByRole('complementary', { name: app.t('Preview') });
+  const own = editor.locator('[data-editor-body]');
+  // The editor has the window: the list it was opened from is not beside it.
+  const box = (await editor.boundingBox())!;
+  const window = app.page.viewportSize()!;
+  expect(box.x + box.width).toBe(window.width);
+  expect(box.width).toBeGreaterThan(window.width - 100);
+  if (profileId === 'ipad-portrait') {
+    await expect(preview).toHaveCount(0);
+    await editor.getByRole('button', { name: app.t('Preview'), exact: true }).click();
+    await expect(own).toBeHidden();
+  } else {
+    // Beside it, never over it.
+    const [a, b] = [(await own.boundingBox())!, (await preview.boundingBox())!];
+    expect(a.x + a.width).toBeLessThanOrEqual(b.x + 1);
+    expect(b.width).toBeLessThanOrEqual(461);
+  }
+  await expect(preview).toHaveAttribute('data-preview-page', 'chords');
+  await preview.getByRole('button', { name: app.t('Singer'), exact: true }).click();
+  await expect(preview).toHaveAttribute('data-preview-page', 'lyrics');
+  await app.check('song editor, how it reads');
+  if (profileId === 'ipad-portrait') await editor.getByRole('button', { name: app.t('Edit'), exact: true }).click();
+  // Turned while a word is written: the word, the caret and the part are still there.
+  const words = editor.getByRole('textbox', { name: app.t('Lyrics'), exact: true });
+  const was = await words.inputValue();
+  const at = was.indexOf('\n') + 1;
+  await words.focus();
+  await words.evaluate((e: HTMLTextAreaElement, i) => e.setSelectionRange(i, i), at);
+  await app.page.keyboard.type('Slowly ');
+  await app.page.setViewportSize({ width: window.height, height: window.width });
+  await app.settle();
+  await expect(words).toHaveValue(`${was.slice(0, at)}Slowly ${was.slice(at)}`);
+  await expect(words).toBeFocused();
+  expect(await words.evaluate((e: HTMLTextAreaElement) => e.selectionStart)).toBe(at + 7);
+  await expect(editor).toHaveAttribute('data-editor', 'words');
+  await app.page.setViewportSize(window);
+});

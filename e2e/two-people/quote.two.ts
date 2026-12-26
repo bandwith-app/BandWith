@@ -48,7 +48,8 @@ async function typeMiles(p: Person, value: string) {
 }
 /** The live PDF beside the form. */
 const paper = (p: Person) => p.page.getByRole('article', { name: p.t('Quote preview') }).filter({ visible: true }).first();
-const kind = (p: Person, name: string) => p.page.getByRole('group', { name: p.t('Event type') }).filter({ visible: true }).first().getByRole('button', { name: p.t(name), exact: true });
+/** The kinds have no group name in a started quote's form (told to its owner, Dec 26): found in the form itself. */
+const kind = (p: Person, name: string) => p.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last().getByRole('button', { name: p.t(name), exact: true }).filter({ visible: true }).first();
 /** A started quote opens in sections: the one that is closed is opened. */
 async function section(p: Person, title: string) {
   const head = p.page.getByRole('button', { name: new RegExp(`^0\\d\\s*${escapeRe(p.t(title))}`, 'i') }).filter({ visible: true }).last();

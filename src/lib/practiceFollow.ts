@@ -17,7 +17,7 @@
  * Pure: no React, no audio.
  */
 import { barStarts, buildTimeline, sectionOf, startPlayhead, type PlayheadState, type Timeline } from './playhead';
-import type { SongChart } from './ireal';
+import { hasHoles, type SongChart } from './ireal';
 import { liveLines, lyricsHash, validLineTiming } from './lineTiming';
 import { parseLyrics } from './lyrics';
 import { normalizeLyrics } from './songFormat';
@@ -104,11 +104,11 @@ export function songEndsAt(timeline: Timeline, state: Pick<PlayheadState, 'bpm' 
 
 /**
  * A stored chart the follow can play out: every section a list of bars, every
- * bar its chords (asSongChart only checks the outline; a broken bar would
- * throw while the reader draws). Null otherwise: the lyrics are followed.
+ * bar its chords (one with holes is drawn filled in, ireal.wholeChart, but its
+ * bars aren't the song's). Null otherwise: the lyrics are followed.
  */
 export function playableChart(chart: SongChart | null | undefined): SongChart | null {
-  if (!chart || !Array.isArray(chart.sections) || !chart.sections.length || !optional(chart.time, 'string')) return null;
+  if (!chart || !Array.isArray(chart.sections) || !chart.sections.length || hasHoles(chart) || !optional(chart.time, 'string')) return null;
   for (const sec of chart.sections) {
     if (!sec || typeof sec !== 'object' || !Array.isArray(sec.bars) || !(sec.label === null || optional(sec.label, 'string'))) return null;
     for (const bar of sec.bars) {

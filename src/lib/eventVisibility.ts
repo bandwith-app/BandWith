@@ -9,6 +9,7 @@
  * - band events where the user is an admin: all, except ones they declined;
  * - quotes (unconverted, tentative): admins of that band only.
  */
+import { feeState } from './feeSet';
 
 export interface VisibilityEvent {
   eventId?: string;
@@ -58,11 +59,12 @@ export interface WarningEvent {
   location?: string;
   date?: string;
   price?: string;
+  paymentStatus?: string;
 }
 
 /**
- * Card warnings ("Missing venue", "Missing date", "Missing fee"), as English
- * keys for t(). The band fee is private to admins, so "Missing fee" is only
+ * Card warnings ("Missing venue", "Missing date", "No fee set"), as English
+ * keys for t(). The band fee is private to admins, so "No fee set" is only
  * for people who manage the event (`managesFee`): members never see it.
  */
 export function eventWarningKeys(event: WarningEvent, managesFee: boolean): string[] {
@@ -70,6 +72,6 @@ export function eventWarningKeys(event: WarningEvent, managesFee: boolean): stri
   const type = event.eventType?.toLowerCase() || event.status?.toLowerCase();
   if (!event.location || event.location === 'TBD') warnings.push('Missing venue');
   if (!event.date) warnings.push('Missing date');
-  if (managesFee && type !== 'rehearsal' && (!event.price || event.price === '0')) warnings.push('Missing fee');
+  if (managesFee && type !== 'rehearsal' && feeState(event.price, event.paymentStatus) === 'none') warnings.push('No fee set');
   return warnings;
 }

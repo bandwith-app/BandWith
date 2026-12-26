@@ -19,7 +19,8 @@ before.set('071_member_permissions.sql', early + (before.get('071_member_permiss
 
 // Columns prod has with another type than the first migrations gave them (made by hand before 018):
 // a function that returns them answers 400 with the old one.
-// quotes.status is text there: lower(coalesce(status, '')) in 168 and 183 can't run on the enum.
+// quotes.status: varchar, read in production Dec 26 (text behaves the same). On the enum of 002,
+// lower(coalesce(status, '')) in 168 and 183 can't run.
 const PROD_TYPES = `ALTER TABLE public.events ALTER COLUMN venue_name TYPE text;
 ALTER TABLE public.quotes ALTER COLUMN status DROP DEFAULT;
 ALTER TABLE public.quotes ALTER COLUMN status TYPE text USING status::text;

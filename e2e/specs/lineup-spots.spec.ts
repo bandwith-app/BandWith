@@ -2,7 +2,7 @@ import { test, expect, type App } from '../fixtures';
 import { openEvent, eventDetail, eventOption, escapeRe, SEED, systemBack } from '../support/flows';
 import { FOCUS, isLaptop, openWithFocusSongs } from '../support/live';
 import { openHub } from '../support/hub';
-import { EVENT_IDS, editSheet, saveSheet } from '../support/event';
+import { EVENT_IDS, editSheet, saveSheet, sheets } from '../support/event';
 import type { Locator } from '@playwright/test';
 
 /**
@@ -33,7 +33,7 @@ async function shot(app: App, name: string) {
 }
 
 const dialog = (app: App, title: string): Locator =>
-  app.page.locator('[role="dialog"]:not([data-bw-page])').filter({ has: app.page.getByText(app.t(title), { exact: true }) }).filter({ visible: true }).last();
+  sheets(app).filter({ has: app.page.getByText(app.t(title), { exact: true }) }).filter({ visible: true }).last();
 
 async function openMembers(app: App) {
   await openHub(app);
