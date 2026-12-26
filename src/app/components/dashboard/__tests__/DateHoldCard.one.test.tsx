@@ -57,3 +57,13 @@ it('the sheet offers a note once answered', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Add a note' }));
   expect(onNote).toHaveBeenCalledWith('e1', 'no');
 });
+
+it('the sheet: the day is the large thing, and until it is answered one button is the thing to do', async () => {
+  const { container } = render(<DateHoldCard hold={hold} />);
+  expect(container.querySelector('[data-big-date]')).toBeTruthy();
+  const lime = () => screen.getAllByRole('button').filter((b) => /bg-accent /.test(b.className)).map((b) => b.textContent);
+  expect(lime()).toEqual(["I'm free"]);
+  fireEvent.click(screen.getByRole('button', { name: "I can't" }));
+  await waitFor(() => expect(pressed("I can't")).toBe('true'));
+  expect(lime()).toEqual([]);
+});

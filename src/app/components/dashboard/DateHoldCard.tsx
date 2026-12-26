@@ -1,12 +1,13 @@
 import React from 'react';
-import { Check, Clock, Loader2, MapPin, X } from '@/app/components/icons';
+import { Check, Loader2, X } from '@/app/components/icons';
 import { BandDot, BwSheet, PillButton } from '@/app/components/bw';
 import { DayColumn, DotLine } from '@/app/components/calendar/DateRow';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { BigDate } from '@/app/components/strong/BigDate';
 import { cn } from '@/app/components/ui/utils';
 import { useHoldAnswer } from '@/app/hooks/useHoldAnswer';
 import type { BandColor } from '@/lib/bandColor';
-import { holdDay, holdPlace, holdTime, type DateHold, type HoldAnswer } from '@/lib/dateHolds';
+import { holdPlace, holdTime, type DateHold, type HoldAnswer } from '@/lib/dateHolds';
 import { useT } from '@/lib/i18n';
 import type { RowAnswer } from '@/lib/rowAnswer';
 
@@ -76,7 +77,8 @@ export const DateHoldCard: React.FC<{
     ) : (
       <PillButton
         size="md"
-        variant={!on ? 'outline' : value === 'free' ? 'primary' : 'dark'}
+        // Still to answer: one thing to do, lime. Answered: mine is black with its check, the other changes it.
+        variant={on ? 'dark' : !answer && value === 'free' ? 'primary' : 'outline'}
         className="min-w-0 px-3 whitespace-normal leading-tight h-auto min-h-11 py-2"
         icon={icon}
         aria-pressed={on}
@@ -127,21 +129,15 @@ export const DateHoldCard: React.FC<{
       aria-label={t('Possible gig – keep the date free')}
       data-testid="date-hold-card"
     >
-      <div className="flex flex-col gap-1 min-w-0">
-        {band}
-        <h3 className="bw-h3 [overflow-wrap:anywhere]">{t('Possible gig – keep the date free')}</h3>
+      <div className="flex items-center gap-2 min-w-0">
+        <span className="w-2 h-2 rounded-full bg-accent-quote shrink-0" aria-hidden />
+        <h3 className="bw-label-sm text-muted-foreground min-w-0 [overflow-wrap:anywhere]">{t('Possible gig – keep the date free')}</h3>
       </div>
-
-      <div className="flex flex-col gap-2 min-w-0">
-        <span className="bw-h1 [overflow-wrap:anywhere]">{holdDay(hold.date)}</span>
-        <span className="flex items-center gap-2 bw-body-md min-w-0">
-          <Clock className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="min-w-0 [overflow-wrap:anywhere]">{time}</span>
-        </span>
-        <span className="flex items-center gap-2 bw-body-md min-w-0">
-          <MapPin className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
-          <span className="min-w-0 [overflow-wrap:anywhere]">{place}</span>
-        </span>
+      {/* The day first, as on Home's card for the same date. */}
+      <BigDate date={hold.date} size={84} />
+      <div className="flex flex-col gap-1.5 min-w-0">
+        <DotLine parts={[time, place]} />
+        {band}
       </div>
 
       {choices}

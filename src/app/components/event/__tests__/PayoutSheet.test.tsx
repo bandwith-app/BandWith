@@ -40,7 +40,7 @@ describe('the payout sheet', () => {
     const note = screen.getByLabelText('Note (optional)') as HTMLInputElement;
     expect(note.maxLength).toBe(120);
     fireEvent.change(note, { target: { value: ' Sent after the gig ' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Mark as paid' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as sent' }));
     expect(onConfirm).toHaveBeenCalledWith({ method: 'zelle', paidOn: '2026-11-28', note: 'Sent after the gig' });
   });
 
@@ -55,7 +55,7 @@ describe('the payout sheet', () => {
   it('remembers the method used last', () => {
     const first = render(<PayoutSheet open onClose={() => {}} who="Marta C." amount="$250.00" today="2026-12-01" onConfirm={() => {}} />);
     fireEvent.click(screen.getByRole('button', { name: 'Venmo' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Mark as paid' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as sent' }));
     first.unmount();
     render(<PayoutSheet open onClose={() => {}} who="Jonah R." amount="$250.00" today="2026-12-01" onConfirm={() => {}} />);
     expect(screen.getByRole('button', { name: 'Venmo' }).getAttribute('aria-pressed')).toBe('true');
@@ -78,7 +78,7 @@ describe('the payout sheet', () => {
     const onConfirm = vi.fn();
     render(<PayoutSheet open onClose={() => {}} who="Marta C." amount="$250.00" today="2026-12-01" onConfirm={onConfirm} />);
     fireEvent.change(screen.getByLabelText('Paid on'), { target: { value: '2026-12-24' } });
-    expect((screen.getByRole('button', { name: 'Mark as paid' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Mark as sent' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
@@ -169,7 +169,7 @@ describe('the payout sheet while it saves', () => {
     const onClose = vi.fn();
     const { rerender } = render(sheet(false, onClose));
     fireEvent.click(screen.getByRole('button', { name: 'Venmo' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Mark as paid' })); // stores Venmo as the last method
+    fireEvent.click(screen.getByRole('button', { name: 'Mark as sent' })); // stores Venmo as the last method
     rerender(sheet(true, onClose)); // saving...
     rerender(sheet(false, onClose)); // ...and the save failed
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));

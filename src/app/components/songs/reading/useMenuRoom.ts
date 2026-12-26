@@ -1,4 +1,5 @@
 import React from 'react';
+import { watchSize } from '@/lib/watchSize';
 
 /**
  * The bottom menu lies over the words: while it is out the page has as much room under its
@@ -34,10 +35,7 @@ export function useMenuRoom(root: React.RefObject<HTMLElement | null>, body: Rea
       el.style.height = `${Math.max(0, menu.offsetHeight + 12 - (parseFloat(getComputedStyle(page).paddingBottom) || 0))}px`;
     };
     see();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(see);
-    ro.observe(menu);
-    return () => ro.disconnect();
+    return watchSize(menu, see);
   }, [root, body, over, away]);
   return room;
 }
@@ -53,13 +51,10 @@ export function useHeadRoom(root: React.RefObject<HTMLElement | null>, over: boo
     if (!r || !head) return;
     const see = () => r.style.setProperty('--head-h', `${head.offsetHeight}px`);
     see();
-    const drop = () => r.style.removeProperty('--head-h');
-    if (typeof ResizeObserver === 'undefined') return () => void drop();
-    const ro = new ResizeObserver(see);
-    ro.observe(head);
+    const stop = watchSize(head, see);
     return () => {
-      ro.disconnect();
-      drop();
+      stop();
+      r.style.removeProperty('--head-h');
     };
   }, [root, over]);
 }

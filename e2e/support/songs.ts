@@ -31,6 +31,19 @@ export async function openSongMenus(app: App) {
   }).toPass({ timeout: 10_000 });
 }
 
+/** On a tablet on its side and on a computer a song played or tapped takes the whole window (3.35): this brings its list back, and stops it. */
+export const wholeWindow = async (app: App) => (await songPage(app).locator('xpath=self::*[contains(concat(" ", @class, " "), " bw-song-full ")]').count()) > 0;
+export async function backToList(app: App) {
+  if (!(await wholeWindow(app))) return;
+  await openSongMenus(app);
+  const list = songPage(app).getByRole('button', { name: app.t('Back to the list'), exact: true });
+  // In a setlist its arrow is Back, as on a phone: the setlist plays on.
+  if (!(await list.isVisible())) return;
+  await list.click();
+  await expect.poll(() => wholeWindow(app)).toBe(false);
+  await app.settle();
+}
+
 /** The song page's Options, open. */
 export async function openSongOptions(app: App) {
   await openSongMenus(app);

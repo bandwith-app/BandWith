@@ -617,7 +617,7 @@ const basics: AreaText = {
             "**Ayuda y soporte**, **Exportar mis datos** y **Cerrar sesión**.",
           ],
         },
-        { type: "p", text: "Cierra el menú con el botón de cerrar (**Cerrar perfil y cuenta**) o con Atrás." },
+        { type: "p", text: "Para salir, toca otra pestaña o ve hacia Atrás." },
         {
           type: "devices",
           rows: [

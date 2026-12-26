@@ -63,6 +63,14 @@
     font-size: calc(max(16px, min(38px, (100cqi - var(--head-room) - 24px) / (var(--longest) * 0.7))) / var(--bw-text-scale)) !important;
   }
 
+  /* Band's header is the same one, in a box of its own: as tall as its words too. */
+  .bw-large-text [data-band-head] {
+    height: auto !important;
+  }
+  .bw-large-text [data-band-head] > :first-child {
+    position: static;
+  }
+
   /* ── Home's "Coming up" ── */
   .bw-large-text [data-coming-up-row] {
     container-type: inline-size;
@@ -120,5 +128,20 @@
   /* Who is in and what is missing: one under the other. */
   .bw-large-text [data-day-columns] {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* ── A name in a list ── 26px seen at most: at 38 a long word breaks in two. */
+  .bw-large-text .bw-row-title {
+    font-size: min(19px, calc(26px / var(--bw-text-scale)));
+  }
+  /* A setlist's song: its length under its name, which gets the whole line. */
+  .bw-large-text :has(> [data-setlist-row]) {
+    flex-wrap: wrap;
+  }
+  .bw-large-text [data-setlist-row] {
+    flex-basis: calc(100% - 64px);
+  }
+  .bw-large-text [data-setlist-row] + * {
+    margin-left: 56px;
   }
 }

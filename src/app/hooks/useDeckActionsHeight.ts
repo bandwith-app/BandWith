@@ -1,4 +1,5 @@
 import { useCallback, useRef } from 'react';
+import { watchSize } from '@/lib/watchSize';
 
 /** The Deck's room for its pinned action bar (src/styles/index.css). */
 export const DECK_ACTIONS_VAR = '--bw-deck-actions-h';
@@ -17,12 +18,9 @@ export function useDeckActionsHeight(): (el: HTMLElement | null) => void {
     cleanup.current = null;
     const deck = el?.closest<HTMLElement>('.bw-fold-deck');
     if (!el || !deck) return;
-    const set = () => deck.style.setProperty(DECK_ACTIONS_VAR, `${Math.ceil(el.getBoundingClientRect().height) + 24}px`);
-    set();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(set) : null;
-    ro?.observe(el);
+    const stop = watchSize(el, () => deck.style.setProperty(DECK_ACTIONS_VAR, `${Math.ceil(el.getBoundingClientRect().height) + 24}px`));
     cleanup.current = () => {
-      ro?.disconnect();
+      stop();
       deck.style.removeProperty(DECK_ACTIONS_VAR);
     };
   }, []);

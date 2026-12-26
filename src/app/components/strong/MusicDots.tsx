@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/app/components/ui/utils';
 import { layLine } from '@/lib/songShape';
+import { watchSize } from '@/lib/watchSize';
 
 const ROWS = 3;
 
@@ -39,12 +40,9 @@ export const MusicDots: React.FC<{
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    const read = () => el.clientWidth && setWidth(el.clientWidth);
-    read();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    return () => ro.disconnect();
+    return watchSize(el, () => {
+      if (el.clientWidth) setWidth(el.clientWidth);
+    });
   }, []);
   // With room for fewer than half of them, none: one name alone would look like the only part.
   const unit = width / wide;

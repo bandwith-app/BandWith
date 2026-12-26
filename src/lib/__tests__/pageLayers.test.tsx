@@ -159,3 +159,84 @@ describe('a page beside another (tablet, computer, Duo book)', () => {
     await waitFor(() => expect(at()).toBe(button('Create')));
   });
 });
+
+describe('a page in the other half of a full page (tablet, computer: a contract\u2019s gigs beside the contracts)', () => {
+  it('Tab goes on in it, then round both, never behind; neither is modal', async () => {
+    const Two: React.FC = () => {
+      usePageLayers();
+      const [list, setList] = useState(false);
+      const [gigs, setGigs] = useState(false);
+      const [sheet, setSheet] = useState(false);
+      return (
+        <>
+          <button onClick={() => setList(true)}>Open contracts</button>
+          {list && (
+            <div className="bw-pane-hub" data-testid="list">
+              <h1>Contracts</h1>
+              <button>Search</button>
+              <button onClick={() => setGigs(true)}>New contract</button>
+            </div>
+          )}
+          {gigs && (
+            <div className="bw-pane-detail" data-testid="gigs" data-w={400} role="region" aria-label="Which gig is it for?" tabIndex={-1}>
+              <button>First gig</button>
+              <button onClick={() => setSheet(true)}>Second gig</button>
+              <button onClick={() => setGigs(false)}>Close gigs</button>
+            </div>
+          )}
+          {sheet && <Sheet onClose={() => setSheet(false)} />}
+        </>
+      );
+    };
+    // The pane is over the list's right half; the list shows its own controls.
+    const doc = document as unknown as { elementFromPoint?: () => Element | null };
+    doc.elementFromPoint = () => document.querySelector('[data-testid="gigs"] button') ?? document.querySelector('[data-testid="list"] button');
+    try {
+      render(<Two />);
+      fireEvent.click(button('Open contracts'));
+      const list = await screen.findByTestId('list');
+      await waitFor(() => expect(list.getAttribute('aria-modal')).toBe('true'));
+      button('New contract').focus();
+      fireEvent.click(button('New contract'));
+      const gigs = await screen.findByTestId('gigs');
+      await waitFor(() => expect(at()).toBe(gigs));
+      expect(tab()).toBe(true); // the browser moves on, into the gigs
+      expect(at()).toBe(gigs);
+      button('Close gigs').focus();
+      tab();
+      expect(at()).toBe(button('Search'));
+      tab(true);
+      expect(at()).toBe(button('Close gigs'));
+      button('New contract').focus();
+      tab();
+      expect(at()).toBe(button('First gig'));
+      expect(list.hasAttribute('aria-modal')).toBe(false);
+
+      // A sheet over both: Tab stays in it, and closed, the focus is back where it was.
+      doc.elementFromPoint = () => screen.queryByRole('button', { name: 'Close sheet' }) ?? document.querySelector('[data-testid="gigs"] button') ?? document.querySelector('[data-testid="list"] button');
+      button('Second gig').focus();
+      fireEvent.click(button('Second gig'));
+      await waitFor(() => expect(at()?.closest('[role="dialog"]')).toBe(screen.getByRole('dialog', { name: 'Sheet' })));
+      expect(tab()).toBe(true); // the browser moves on, into the sheet
+      button('Close sheet').focus();
+      tab();
+      expect(at()).toBe(button('Close sheet'));
+      fireEvent.click(button('Close sheet'));
+      await waitFor(() => expect(at()).toBe(button('Second gig')));
+      expect(tab()).toBe(true); // on, among the gigs
+      button('Close gigs').focus();
+      tab();
+      expect(at()).toBe(button('Search'));
+
+      // The gigs closed: the focus is back on what opened them, and the list alone holds it again.
+      button('Close gigs').focus();
+      fireEvent.click(button('Close gigs'));
+      await waitFor(() => expect(at()).toBe(button('New contract')));
+      await waitFor(() => expect(list.getAttribute('aria-modal')).toBe('true'));
+      tab();
+      expect(at()).toBe(button('Search'));
+    } finally {
+      delete doc.elementFromPoint;
+    }
+  });
+});

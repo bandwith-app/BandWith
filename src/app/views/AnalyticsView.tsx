@@ -122,7 +122,8 @@ export const StatCard: React.FC<{ label: string; value: string | number; accent?
   >
     {/* Two lines on a narrow screen (closed Duo), between words: "Total events", never "TOTAL EVE…". */}
     <span className="bw-label-sm break-normal [text-wrap:balance]">{label}</span>
-    <DotText text={value} size={24} label={`${label}: ${value}`} />
+    {/* Inside the money card they are facts: the page's one number in dots is what clients owe. */}
+    {inside ? <span className="bw-num">{value}</span> : <DotText text={value} size={24} label={`${label}: ${value}`} />}
   </motion.div>
 );
 
@@ -462,12 +463,12 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
   const dashStaleNote = dashStale && dash ? <StaleCopyNote savedAt={lastSyncedAt()} onRetry={dash.retry} /> : null;
   // Revenue change (Figma: inverse card, 32pt dot value, lime chart icon); not a "--" for a read that failed.
   const changeCard = dashFailed ? null : (
-    <div className="flex items-center gap-3 px-5 py-4 rounded-[24px] bg-surface-inverse text-surface-inverse-foreground">
+    <div className={cn('flex items-center gap-3 rounded-[24px]', overview ? 'px-4 py-3 bg-background/60 dark:bg-black/25' : 'px-5 py-4 bg-surface-inverse text-surface-inverse-foreground')}>
       <div className="flex-1 min-w-0 flex flex-col gap-1">
         <span className="bw-label-sm">{isAdmin ? t('Revenue vs previous period') : t('Your pay vs previous period')}</span>
-        <DotText text={changeLabel} size={32} label={t('Revenue change: {value}', { value: changeLabel })} />
+        {overview ? <span className="bw-num">{changeLabel}</span> : <DotText text={changeLabel} size={32} label={t('Revenue change: {value}', { value: changeLabel })} />}
       </div>
-      <BarChart3 className="w-7 h-7 shrink-0 text-accent" aria-hidden />
+      {!overview && <BarChart3 className="w-7 h-7 shrink-0 text-accent" aria-hidden />}
     </div>
   );
   // Plan F6: the money overview takes the place of "Total revenue". 2.0: one card, "This year",

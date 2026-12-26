@@ -29,9 +29,9 @@ export const BigDate: React.FC<{
   const year = ok && showsYear(d!) ? String(d!.getFullYear()) : '';
   const month = ok ? dateName(d!, { month: 'short' }) : '';
   return (
-    <div className={cn('flex items-stretch', size < 90 ? 'gap-4' : 'gap-5', className)} style={{ '--dot-off': 'color-mix(in srgb, currentColor 10%, transparent)' } as React.CSSProperties}>
+    <div data-big-date className={cn('flex items-stretch', size < 90 ? 'gap-4' : 'gap-5', className)} style={{ '--dot-off': 'color-mix(in srgb, currentColor 10%, transparent)' } as React.CSSProperties}>
       <DotText text={ok ? String(d!.getDate()).padStart(2, '0') : '--'} size={size} air={2} showGrid label={label ?? (ok ? dateName(d!, { weekday: 'long', month: 'long', day: 'numeric' }) : t('Date TBD'))} />
-      <div className="flex-1 min-w-0 flex flex-col justify-between">
+      <div className="flex-1 min-w-0 flex flex-col justify-between gap-1">
         {[ok ? dateName(d!, { weekday: 'short' }) : t('TBD'), plain && year ? `${month} ${year}` : month].filter(Boolean).map((x) => (
           <FitText key={x} aria-hidden text={x} sizes={sizes} maxLines={1} className={WORD} />
         ))}

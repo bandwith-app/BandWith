@@ -5,7 +5,8 @@ import React, { useEffect, useRef } from 'react';
  * top → bottom, "1" = lit.
  */
 const GLYPHS: Record<string, string> = {
-  '0': '01110/10001/10011/10101/11001/10001/01110',
+  // Plain, with no slash: small and with its unlit dots showing, a slashed zero reads as an 8.
+  '0': '01110/10001/10001/10001/10001/10001/01110',
   '1': '00100/01100/00100/00100/00100/00100/01110',
   '2': '01110/10001/00001/00010/00100/01000/11111',
   '3': '11111/00010/00100/00010/00001/10001/01110',
@@ -56,10 +57,13 @@ const GLYPHS: Record<string, string> = {
   ' ': '00000/00000/00000/00000/00000/00000/00000',
 };
 
+/** Every character has its dots (any space counts as one): else it would be a hole in the number. */
+export const drawsInDots = (text: string): boolean => [...text.toUpperCase()].every((ch) => /\s/.test(ch) || ch in GLYPHS);
+
 const ROWS = 7;
 const COLS = 5;
 /** The columns a mark's dots stand in. */
-const MARKS: Record<string, readonly [number, number]> = { ':': [2, 2], '.': [1, 2], ',': [1, 2] };
+const MARKS: Record<string, readonly [number, number]> = { ':': [2, 2], '.': [1, 2], ',': [1, 2], ' ': [2, 2] };
 
 interface DotTextProps {
   /** Text to render. Unsupported characters render as a blank cell. */
@@ -90,7 +94,8 @@ export const DotText: React.FC<DotTextProps> = ({ text, size = 34, showGrid = fa
     mounted.current = true;
   }, []);
   const firstPaint = !mounted.current;
-  const chars = String(text).toUpperCase().split('');
+  // The thin space of "10 040" in French is a space like any other.
+  const chars = String(text).toUpperCase().replace(/\s/g, ' ').split('');
   // 7 rows of dots; a dot is ~0.83 of the pitch, as in the Figma glyph (5/6).
   const pitch = size / (ROWS - 1 + 0.83);
   const r = (pitch * 0.83) / 2;
