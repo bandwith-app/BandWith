@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   sheet: vi.fn(),
   markSent: vi.fn(),
   email: vi.fn(),
+  plan: { now: null as unknown },
 }));
 
 vi.mock('@/lib/supabase', () => {
@@ -23,7 +24,7 @@ vi.mock('@/lib/supabase', () => {
 });
 vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: { id: 'band-1', name: 'Velvet Static', members: [{ user_id: 'leo', instrument: 'Guitar', profile: { full_name: 'Leo M.' } }] } }) }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'leo' } }) }));
-vi.mock('@/lib/usePlan', () => ({ usePlan: () => null }));
+vi.mock('@/lib/usePlan', () => ({ usePlan: () => mocks.plan.now }));
 vi.mock('@/app/hooks/useData', () => ({ useDashboardData: () => ({ data: null, loading: false }) }));
 vi.mock('@/app/hooks/usePayoutsDue', () => ({ usePayoutsStatus: () => ({ due: [], awaiting: [] }) }));
 vi.mock('@/lib/services/memberStats', () => ({ getMemberStats: async () => ({ data: [], error: null }) }));
@@ -85,7 +86,8 @@ const tile = (id: string) => screen.getByTestId(`money-tile-${id}`);
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
-  for (const m of Object.values(mocks)) m.mockReset();
+  for (const m of Object.values(mocks)) if ('mockReset' in m) m.mockReset();
+  mocks.plan.now = null;
   mocks.rows.mockResolvedValue({ data: rows, missing: false, error: null });
   setActiveCurrency('USD', 'band-1', true);
   document.documentElement.removeAttribute('data-bw-wide');
@@ -124,6 +126,17 @@ describe('Analytics: money overview (plan F6)', () => {
     expect(tile('booked').textContent).toContain('$7,300.50');
     expect(tile('net').textContent).toContain('$5,949.92');
     expect(screen.queryByText('Total revenue')).toBeNull();
+  });
+
+  it('a plan with a window: why the numbers stop there is said without opening anything, once', async () => {
+    mocks.plan.now = { enforced: true, plan: 'free', limits: { analytics_days: 30 } };
+    open(true);
+    await screen.findByTestId('money-overview');
+    const note = screen.getByTestId('analytics-window');
+    expect(note).toBeVisible();
+    expect(note.textContent).toContain('Your plan shows the last 30 days.');
+    await unfold('money-cash-chart');
+    expect(screen.getAllByTestId('analytics-window')).toHaveLength(1);
   });
 
   it('profit per gig is the gig card’s band fund', async () => {

@@ -56,7 +56,8 @@ const RailSlotIconButton = React.forwardRef<
   IconButtonProps & { railSlot: { pane?: boolean; base?: boolean } }
 >(({ railSlot: slot, railIcon, railBadge, railProminent, ...props }, ref) => {
   const { label, icon, variant, className, onClick, disabled } = props;
-  const run = onClick ? () => onClick({} as React.MouseEvent<HTMLButtonElement>) : undefined;
+  // The rail's button stands for this one: a menu opens beside it (with no button at all, More opened nothing on the Duo).
+  const run = onClick ? (button?: HTMLElement) => onClick({ currentTarget: button, target: button } as unknown as React.MouseEvent<HTMLButtonElement>) : undefined;
   const inRail = useRailAction(run, {
     label,
     icon: railIcon ?? icon,

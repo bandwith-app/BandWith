@@ -57,12 +57,12 @@ test('recent venues instead of made-up ones; each pick works the distance out ag
   // Latest date first: Liberty Hall (quote, Jan 7), Greenpoint Loft (quote, Dec 26),
   // Pier 17 Loft (gig, Dec 13), Blue Lantern (gig, Nov 30), Glenwood Manor (gig + quote).
   await expect(chips.getByRole('button')).toHaveText([
-    app.t('TBD'),
     'Liberty Hall',
     'Greenpoint Loft',
     'Pier 17 Loft',
     'Blue Lantern',
     'Glenwood Manor',
+    app.t('TBD'),
   ]);
   await expect(app.page.getByRole('button', { name: 'Main Stage' })).toHaveCount(0);
   await expect(app.page.getByRole('button', { name: 'Private Venue' })).toHaveCount(0);

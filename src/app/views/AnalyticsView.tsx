@@ -686,7 +686,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
             {t('Open Money flow')}
           </PillButton>
         )}
-        {windowNote}
+        {!fold && windowNote}
       </MoneyCard>
     ) : null;
   const monthCard = cashMonthCard ?? bookedMonthCard;
@@ -785,6 +785,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ onClose, dashboard
                 {mineCard}
                 {/* Duo Laptop: the year's numbers sit on the Display. */}
                 {!laptop && headline}
+                {/* Folded, the months would hide it: why the numbers stop there is said with them. */}
+                {fold && windowNote}
               </div>
               {fold ? (
                 <div className="mt-4 flex flex-col gap-3">

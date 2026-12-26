@@ -143,6 +143,8 @@ for (const lang of ['de', 'fr'] as const) {
       const page = seen(app, 'flow-in').locator('xpath=ancestor::*[.//*[@data-testid="flow-check"]][1]');
       expect(await cutText(page)).toEqual([]);
       await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click();
+      // Back on Money the months are folded to their row again.
+      await moneyCard(app, 'money-cash-chart');
       await cash(app).scrollIntoViewIfNeeded();
       await app.settle();
       await shot(app, `s9-analytics-200-${lang}`);
