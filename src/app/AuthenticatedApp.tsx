@@ -352,6 +352,7 @@ import { linkSetlistIfNone } from '@/lib/services/linkSetlist';
 import { lineupRetry, readLineup } from '@/lib/lineupRetry';
 import { mapEventStatus, isQuoteRow, isCancelledGig, isCancelledStatus } from '@/lib/eventStatus';
 import { homeQuoteStats } from '@/lib/quotePipeline';
+import { placeOf, setTabHasNoBand } from '@/lib/bandTab';
 
 /** persistMembers' answer: the lineup was not written (Dec 20 feedback 78). */
 const lineupSaveFailed = (result: string): boolean =>
@@ -522,6 +523,8 @@ export default function AuthenticatedApp() {
   // Solo schedule = an account that may not use band features: it is in no
   // real band (src/lib/bandFeatures.ts, the one rule for every band-only gate).
   const isSolo = !useBandFeatures();
+  // The texts that say where something is name the menu's last item as it is written now.
+  useEffect(() => setTabHasNoBand(isSolo), [isSolo]);
 
   // Scroll direction for bottom nav label shrink
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -739,7 +742,7 @@ export default function AuthenticatedApp() {
     const onRefused = (e: globalThis.Event) => {
       const d = (e as CustomEvent<{ userId?: string; kind?: string; full?: boolean }>).detail;
       if (d?.userId !== user?.id) return;
-      const place = `${t('Settings & account')} › ${t('Offline & live')}`;
+      const place = placeOf('offline', t);
       // A full list is cleared there: one tap away.
       const review = { label: t('Review'), onClick: () => openSettingsRef.current('offline') };
       // Fees or a lineup the server refused, with no room to keep them there: they wait on this device.
@@ -918,7 +921,7 @@ export default function AuthenticatedApp() {
     const kept = dropped.filter((d) => d.kept).length;
     // One gig's changes: its own page has the button. Else the list in Settings.
     const place = notSavedOnGig(dropped, readRefusedLiveOps(user?.id).length, t, (id) => eventTitleRef.current(id))
-      ?? `${t('Settings & account')} › ${t('Offline & live')}`;
+      ?? placeOf('offline', t);
     // The fees someone else changed meanwhile (282): why, and for which gig.
     const feesOf = kept === dropped.length ? changedMeanwhile('fee', dropped, t, (id) => eventTitleRef.current(id)) : null;
     // Cancelled by another admin while it was being edited: said, and it stays cancelled.
@@ -6187,7 +6190,7 @@ export default function AuthenticatedApp() {
         );
         const kept = !!user?.id && keepRefused(user.id, refused, 'refused', 'changed');
         return withStale({ message, type }, kept
-          ? t('Someone else changed the fees of {title} meanwhile, so yours weren’t saved. They’re kept in {place}.', { title: refused.title, place: `${t('Settings & account')} › ${t('Offline & live')}` })
+          ? t('Someone else changed the fees of {title} meanwhile, so yours weren’t saved. They’re kept in {place}.', { title: refused.title, place: placeOf('offline', t) })
           : `${feesStaleText()} ${eventChangeText(refused, t)}`);
       };
 

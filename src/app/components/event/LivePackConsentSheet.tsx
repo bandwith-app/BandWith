@@ -9,6 +9,7 @@ import { localDecimal, useT } from '@/lib/i18n';
 import { estimatePackBytes, packSizeMb, type LiveSong } from '@/lib/livePack';
 import { refreshPack } from '@/lib/livePackStore';
 import { chooseAutomatic, chooseNotNow, chooseThisEvent } from '@/lib/livePackConsent';
+import { placeOf } from '@/lib/bandTab';
 
 export type LivePackAnswer = 'auto' | 'event' | 'notNow';
 
@@ -106,7 +107,7 @@ const LivePackConsentSheetInner: React.FC<{
           <p className="bw-label-sm text-muted-foreground">{t('Size')}</p>
           <p className="bw-body-md">{t('About {size} MB, plus your own files.', { size: localDecimal(size) })}</p>
         </div>
-        <p className="bw-body-sm text-muted-foreground">{t('You can change this anytime in Settings › Offline & live.')}</p>
+        <p className="bw-body-sm text-muted-foreground">{t('You can change this anytime in {place}.', { place: placeOf('offline', t) })}</p>
       </div>
     </BwSheet>
   );

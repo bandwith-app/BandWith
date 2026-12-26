@@ -100,6 +100,7 @@ import { getRecentVenues, type RecentVenue } from '@/lib/recentVenues';
 import { asksLineupAgain, reaskNote as reaskWords } from '@/lib/dateReask';
 import { newRowKey } from '@/lib/uuid';
 import { isOfflineEventId, waitingGigExtras } from '@/lib/offline/syncQueue';
+import { placeOf } from '@/lib/bandTab';
 
 export interface BandMember {
   id: string;
@@ -1897,7 +1898,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
       {/* Nobody set this band's rates: said where the fees go, until one is typed. */}
       {isAdmin && !feeTbd && ratesNeverSet(pricingSettings) && selectedMembers.length > 0 && totalPayout === 0 && (
         <p className="bw-body-sm text-muted-foreground pt-1" data-testid="no-fees-yet">
-          {t('No fees yet. Type them here, or set your usual rates in Settings.')}
+          {t('No fees yet. Type them here, or set your usual rates in {place}.', { place: placeOf('prices', t) })}
         </p>
       )}
     </div>
