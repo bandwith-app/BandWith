@@ -4,13 +4,13 @@ export const page: ChannelPage = {
   slug: 'quotes-contracts',
   title: 'Quotes & contracts',
   seoTitle: 'Gig Quotes & Contracts for Bands | BandWith',
-  description: 'Price a show in three steps and send it by WhatsApp, text or email. The client accepts on a personal page, with no account, and the quote becomes the gig.',
+  description: 'Price a show on one page and send it by WhatsApp, text or email. The client accepts on a personal page, with no account, and the quote becomes the gig.',
   ogTitle: 'Quotes & contracts · Quotes the client confirms with a tap.',
   hero: {
     heading: { lines: ['Send the quote.', 'Get a yes.'], em: 'yes.' },
-    lead: 'Price the show in three steps, with your logo and terms. The client opens a personal link, no account and no app, and accepts, declines or asks. You get a notification for each answer, and the yes becomes the gig.',
+    lead: 'Price the show on one page, with your logo and terms. The client opens a personal link, no account and no app, and accepts, declines or asks. You get a notification for each answer, and the yes becomes the gig.',
     chips: [
-      { icon: 'file-text', label: 'Priced in three steps' },
+      { icon: 'file-text', label: 'Priced on one page' },
       { icon: 'message-circle', label: 'WhatsApp, text or email' },
       { icon: 'check', label: 'Accept on a link' },
       { icon: 'globe', label: 'Six languages' },
@@ -19,7 +19,7 @@ export const page: ChannelPage = {
   flow: {
     heading: { lines: ['From a price', 'to a booked date.'] },
     steps: [
-      { title: 'Price it', body: 'Tap Create, then New quote. Client and event type, the lineup from your pricing sheet, then date and venue. Step 3 shows the breakdown, and the Total estimate updates as you type.', shot: 'quote-wizard-review', region: [0.44, 0.83], badge: 'Step 3 of 3' },
+      { title: 'Price it', body: 'Tap Create, then New quote. The client, the date, the place and the lineup from your pricing sheet are on one page, and the total updates as you type. Discount, deposit, travel and terms wait below, only if you need them.', shot: 'quote-wizard-review', region: [0.44, 0.83], badge: 'Priced on one page' },
       { title: 'Send it your way', body: 'Save & share builds the PDF. Pick the client language, then WhatsApp, Text message, Email or Copy message & link. Each sends a personal link with the total and your name.', shot: 'quote-share', region: [0.17, 0.66], badge: 'Sent' },
       { title: 'The client answers', body: 'On their page they accept with their name, decline, or write to you. Client confirmation follows the link: Sent, Viewed, Discussing, then Accepted or Declined. You reply from the quote.', shot: 'quote-client-confirmation', region: [0.1, 0.6], badge: 'Discussing' },
       { title: 'Book it, sign it', body: 'Tap Create gig from quote and the date lands on the lineup’s calendars, each musician with their own fee. Prepare contract fills in the gig, client and date. Mark as signed when the copy comes back.', shot: 'contracts-list', region: [0.28, 0.6], badge: 'Signed' },
@@ -90,7 +90,7 @@ export const page: ChannelPage = {
     ],
   },
   learn: [
-    { id: 'create-a-quote', title: 'Create a quote', line: 'A priced proposal in three steps.' },
+    { id: 'create-a-quote', title: 'Create a quote', line: 'A priced proposal on one page.' },
     { id: 'share-a-quote', title: 'Share a quote', line: 'A personal link or the PDF, by any channel.' },
     { id: 'client-quote-page', title: 'The client’s page', line: 'What the client sees, and how they answer.' },
     { id: 'final-balance', title: 'Final balance', line: 'Ask for what’s left, then mark it paid.' },
