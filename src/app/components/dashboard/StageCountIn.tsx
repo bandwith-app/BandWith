@@ -6,6 +6,7 @@ import { countedIn, planPlay, planResume } from '@/lib/playSequence';
 import { firstBarBpm } from '@/lib/tempoMap';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
+import { holding } from '@/lib/heldWrites';
 import { haptic } from '@/lib/haptics';
 import { useSystemBack } from '@/lib/backStack';
 import { songMeter } from '@/lib/meter';
@@ -98,7 +99,7 @@ export function useBandCountInStyle(bandId: string | undefined): [CountInStyle, 
       styles.set(bandId, s);
       styleErrors.delete(bandId);
       styleListeners.forEach((l) => l());
-      void setCountInStyle(bandId, s).then(({ error }) => {
+      void holding({ kind: 'tap', key: `countIn:${bandId}`, type: 'countIn', payload: { bandId, style: s } }, () => setCountInStyle(bandId, s)).then(({ error }) => {
         if (!error || styles.get(bandId) !== s) return;
         styles.set(bandId, before);
         styleErrors.add(bandId);

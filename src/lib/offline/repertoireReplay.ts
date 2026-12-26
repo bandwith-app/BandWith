@@ -10,7 +10,6 @@
  */
 import { supabase } from '@/lib/supabase';
 import { createSetlist, createSong, replaceSetlistSongs, type SetlistState, type Song } from '@/lib/services/songs';
-import { notifySongAdded } from '@/lib/services/notifications';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
 import { diffSetlist, entriesFromRows } from '@/lib/setlistChanges';
 import { readRefusedLiveOps, type RefusedRepertoireChange } from '@/lib/liveOutbox';
@@ -32,7 +31,6 @@ export interface QueuedSong {
   row: Partial<Song> & { id: string; title: string };
   /** A member's suggestion: the server tells the admins (108), not the app. */
   suggested: boolean;
-  byName?: string;
   /** Changed after it was queued: a send that meets the row already there writes these values on it. */
   edited?: boolean;
   /** Sheet fields emptied in an edit of the waiting copy: cleared on the server if it was saved already. */
@@ -90,14 +88,6 @@ const sameOrder = (a: { name: string; songs: { song_id: string; set_number?: num
   a.songs.length === b.songs.length &&
   a.songs.every((s, i) => s.song_id === b.songs[i].song_id && (s.set_number ?? 1) === (b.songs[i].set_number ?? 1));
 
-/** Songs told to the band this session (a late answer and a resend never tell twice). */
-const told = new Set<string>();
-export function tellSongAdded(p: QueuedSong, song?: { id?: string; title?: string; artist?: string | null }) {
-  if (p.suggested || told.has(p.clientId)) return;
-  told.add(p.clientId);
-  void notifySongAdded(p.bandId, { id: p.clientId, title: song?.title || p.row.title, artist: song?.artist ?? p.row.artist ?? undefined }, { suggested: false, byName: p.byName });
-}
-
 /** New songs of this account the server refused (kept in the not-saved list): a setlist goes without them. */
 export function refusedSongIds(owner: string | null): Set<string> {
   return new Set(
@@ -114,10 +104,7 @@ export async function replayRepertoire(type: RepertoireMutationType, payload: un
   if (type === 'create_song') {
     const p = payload as QueuedSong;
     const { data, error } = await createSong(p.row);
-    if (data && !error) {
-      tellSongAdded(p, data);
-      return { ok: true };
-    }
+    if (data && !error) return { ok: true };
     if (!isDuplicate(error, 'songs')) return fail(error);
     // Already on the server (a reply lost). Changed since it was first sent: those values go on it now.
     if (p.edited) {
@@ -130,7 +117,6 @@ export async function replayRepertoire(type: RepertoireMutationType, payload: un
       // Nothing written (no longer allowed to change it): refused, kept in the not-saved list.
       if (!res.data?.length) return { ok: false, error: { code: '42501', message: 'not written' }, refused: true };
     }
-    tellSongAdded(p);
     return { ok: true };
   }
 

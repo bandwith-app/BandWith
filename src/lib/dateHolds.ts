@@ -2,6 +2,8 @@ import { supabase } from '@/lib/supabase';
 import { parseLocalDate } from '@/lib/dates';
 import { dateName } from '@/lib/i18n';
 import { clockRange } from '@/lib/clock';
+import { kept, type ToHold } from '@/lib/heldWrites';
+import { isNoAnswer, isOfflineError, isServerUnreachable } from '@/lib/offline/networkErrors';
 
 /**
  * Date on hold (migration 178). While a gig is still a quote, band members
@@ -140,6 +142,20 @@ export async function fetchMyDateHolds(): Promise<{ data: DateHold[]; error: str
   return { data: sortHolds(rows.map((r) => toDateHold(r as Record<string, unknown>)).filter((h): h is DateHold => !!h)), error: null };
 }
 
+/** An answer as this device keeps it until it is saved, for the day and time shown. */
+export const dateAnswerOp = (hold: Pick<DateHold, 'eventId' | 'date' | 'startTime' | 'endTime'>, answer: HoldAnswer): ToHold => ({
+  kind: 'date', key: hold.eventId, answer, hold: { eventId: hold.eventId, date: hold.date, startTime: hold.startTime, endTime: hold.endTime },
+});
+/** The dates with the answers that wait on this device (no signal), each for its very day and time. */
+export function withWaitingDates(holds: DateHold[]): DateHold[] {
+  const mine = kept('date').filter((o) => !o.held);
+  if (!mine.length) return holds;
+  return holds.map((h) => {
+    const given = mine.find((o) => o.key === h.eventId && o.hold.date === h.date && o.hold.startTime === h.startTime);
+    return given ? { ...h, myAnswer: given.answer } : h;
+  });
+}
+
 type ShownWindow = Pick<DateHold, 'date' | 'startTime'> & Partial<Pick<DateHold, 'endTime'>>;
 
 /**
@@ -169,7 +185,7 @@ export async function answerDateHold(
   eventId: string,
   answer: HoldAnswer,
   shown?: ShownWindow | null,
-): Promise<{ error: string | null; gone?: boolean; changed?: boolean; timeChanged?: boolean }> {
+): Promise<{ error: string | null; gone?: boolean; changed?: boolean; timeChanged?: boolean; /** No answer from the server: it can go later. */ unsent?: unknown }> {
   const { error } = await supabase.rpc('bw_answer_date_hold', answerArgs(eventId, answer, shown));
   if (!error) {
     if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED));
@@ -180,7 +196,8 @@ export async function answerDateHold(
   if ((refusal === 'changed' || refusal === 'timeChanged') && typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(DATE_HOLDS_CHANGED));
   }
-  return { error: error.message || 'error', gone: refusal === 'gone', changed: refusal === 'changed', timeChanged: refusal === 'timeChanged' };
+  const unsent = isOfflineError(error) || isNoAnswer(error) || isServerUnreachable(error);
+  return { error: error.message || 'error', gone: refusal === 'gone', changed: refusal === 'changed', timeChanged: refusal === 'timeChanged', ...(unsent ? { unsent: error } : {}) };
 }
 
 /** Admins only (the RPC refuses anyone else). */

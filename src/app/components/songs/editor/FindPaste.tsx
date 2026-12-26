@@ -12,7 +12,7 @@ import { pasteStart } from '../LyricsTools';
 
 /** A web search with the song already in it: found there, copied, pasted here. */
 /** The song has it already: looking for another is the smaller thing. */
-const QUIET = 'border-border';
+export const QUIET = 'border-border';
 
 const FindButton: React.FC<{ label: string; short?: boolean; quiet?: boolean; url: string | null; onNoSignal: () => void }> = ({ label, short, quiet, url, onNoSignal }) => {
   const t = useT();
@@ -51,10 +51,12 @@ export interface FindPasteProps {
   timesFor: TimesFor;
   /** Lyrics & chords: the short row, with Import. */
   onImport?: () => void;
+  /** More of the short row. */
+  children?: React.ReactNode;
 }
 
 /** Lyrics without typing them: search, copy, come back, paste. The preview and its cleaning are the import sheet's. */
-export const FindPaste: React.FC<FindPasteProps> = ({ title, artist, has, onPaste, timesFor, onImport }) => {
+export const FindPaste: React.FC<FindPasteProps> = ({ title, artist, has, onPaste, timesFor, onImport, children }) => {
   const t = useT();
   const online = useOnline();
   const [start, setStart] = React.useState<PasteStart | null>(null);
@@ -93,6 +95,7 @@ export const FindPaste: React.FC<FindPasteProps> = ({ title, artist, has, onPast
             {t('Import', { context: 'verb' })}
           </PillButton>
         )}
+        {children}
       </div>
       {offline ? (
         <Hint>{t('No signal: the search needs it. You can still paste lyrics you copied.')}</Hint>

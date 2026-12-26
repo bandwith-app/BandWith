@@ -10,6 +10,7 @@
  * overlay away: the pads show the poll as fetched again. With no signal the
  * answers are kept (`keep`, the offline queue sends them) and stay shown.
  */
+import type { Held } from '@/lib/heldWrites';
 import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
 
 export type PollLike = Pick<RehearsalPoll, 'id' | 'options' | 'unavailable' | 'declined_all'>;
@@ -103,7 +104,7 @@ export class PollVoteSync {
   /** The answers as kept on this device, still to be sent. */
   private keptAs: VoteOverlay | null = null;
 
-  constructor(private write: VoteWriter, listener: VoteSyncListener = {}, private keep?: VoteKeeper) {
+  constructor(private write: VoteWriter, listener: VoteSyncListener = {}, private keep?: VoteKeeper, private hold?: (overlay: VoteOverlay) => Held | null) {
     this.listener = listener;
   }
 
@@ -214,7 +215,10 @@ export class PollVoteSync {
     }
   }
 
+  private held: Held | null = null;
   private async run() {
+    // On this device from the tap: the app closed before it is saved, it still goes.
+    this.held = this.hold?.(this.desired) ?? null;
     if (this.running) return;
     this.running = true;
     this.settled = false;
@@ -247,6 +251,7 @@ export class PollVoteSync {
       }
     } finally {
       this.running = false;
+      this.held?.done();
     }
     this.settled = true;
     this.listener.saved?.();

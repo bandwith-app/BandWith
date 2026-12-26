@@ -58,6 +58,8 @@ describe('live outbox: what waits on the phone', () => {
       suggestion: async () => ({ error: null }),
       marks: async () => ({ error: null }), setKey: async () => ({ error: null }),
       order: async () => ({ error: null }),
+      delete: async () => ({ error: null }),
+      date: async () => ({ error: null }),
     } as LiveOutboxApi;
     const del: LiveOp = { kind: 'noteDelete', id: 'n1', songId: 's1' };
     queueLiveOp(me, note('n1', 'capo 2', true));
@@ -131,6 +133,8 @@ describe('flushLiveOutbox', () => {
       marks: over.marks ?? ok('marks'),
       setKey: over.setKey ?? ok('setKey'),
       order: over.order ?? ok('order'),
+      delete: over.delete ?? ok('delete'),
+      date: over.date ?? ok('date'),
     };
   };
 
@@ -170,6 +174,8 @@ describe('the refused list', () => {
     suggestion: async () => ({ error: null }),
     marks: async () => ({ error: null }), setKey: async () => ({ error: null }),
     order: async () => ({ error: null }),
+    delete: async () => ({ error: null }),
+    date: async () => ({ error: null }),
   });
   const n = (id: string) => ({ kind: 'note' as const, id, songId: 's1', anchor: { type: 'song' as const }, body: `note ${id}` });
 
@@ -225,6 +231,8 @@ describe('definite refusals, retries and one tab at a time', () => {
         suggestion: async () => ({ error }),
         marks: async () => ({ error }), setKey: async () => ({ error }),
         order: async () => ({ error }),
+        delete: async () => ({ error }),
+        date: async () => ({ error }),
       } as LiveOutboxApi,
     };
   };
@@ -259,7 +267,7 @@ describe('definite refusals, retries and one tab at a time', () => {
 
   it('another tab is sending: this one sends nothing; its lock expired: this one sends', async () => {
     queueLiveOp('u-4', n('a'));
-    const ok = { note: async () => ({ error: null }), noteDelete: async () => ({ error: null }), suggestion: async () => ({ error: null }), marks: async () => ({ error: null }), setKey: async () => ({ error: null }), order: async () => ({ error: null }) };
+    const ok = { note: async () => ({ error: null }), noteDelete: async () => ({ error: null }), suggestion: async () => ({ error: null }), marks: async () => ({ error: null }), setKey: async () => ({ error: null }), order: async () => ({ error: null }), delete: async () => ({ error: null }), date: async () => ({ error: null }) };
     localStorage.setItem('bw:live_outbox_flushing:u-4', `other-tab|${Date.now() + 30_000}`);
     // Round 6 (Claude r5 nit): said as "another tab is sending", not "no connection".
     expect(await flushLiveOutbox('u-4', ok, { force: true })).toMatchObject({ sent: 0, left: 1, busy: true });
@@ -286,6 +294,8 @@ describe('data errors', () => {
       suggestion: async (op) => ({ error: (op.row.proposed as { lyrics?: string }).lyrics!.length > 100_000 ? { code: '22001', message: 'lyrics too long' } : null }),
       marks: async () => ({ error: null }), setKey: async () => ({ error: null }),
       order: async () => ({ error: null }),
+      delete: async () => ({ error: null }),
+      date: async () => ({ error: null }),
     };
     const r = await flushLiveOutbox('u-5', api, { force: true });
     expect(r).toMatchObject({ sent: 1, dropped: 1, left: 0 });
@@ -297,7 +307,7 @@ describe('data errors', () => {
     queueLiveOp('u-6', { kind: 'note', id: 'n1', songId: 's1', anchor: { type: 'song' }, body: 'x' });
     const api: LiveOutboxApi = {
       note: async () => ({ error: { code: '23505', message: 'duplicate key' } }),
-      noteDelete: async () => ({ error: null }), suggestion: async () => ({ error: null }), marks: async () => ({ error: null }), setKey: async () => ({ error: null }), order: async () => ({ error: null }),
+      noteDelete: async () => ({ error: null }), suggestion: async () => ({ error: null }), marks: async () => ({ error: null }), setKey: async () => ({ error: null }), order: async () => ({ error: null }), delete: async () => ({ error: null }), date: async () => ({ error: null }),
     };
     await flushLiveOutbox('u-6', api, { force: true });
     expect(readRefusedLiveOps('u-6')).toEqual([]);
@@ -329,6 +339,8 @@ describe('flushes across an account switch', () => {
       suggestion: async () => ({ error: null }),
       marks: async () => ({ error: null }), setKey: async () => ({ error: null }),
       order: async () => ({ error: null }),
+      delete: async () => ({ error: null }),
+      date: async () => ({ error: null }),
     };
     return { api, sent, release, signInBob: () => (session = BOB) };
   };
@@ -381,6 +393,8 @@ describe('#271: a passing server problem keeps the change', () => {
     suggestion: async () => ({ error: null }),
     marks: async () => ({ error: null }), setKey: async () => ({ error: null }),
     order: async () => ({ error: null }),
+    delete: async () => ({ error: null }),
+    date: async () => ({ error: null }),
   });
 
   // A passing server problem is not a refusal: the change stays for the next try.
@@ -436,6 +450,8 @@ describe('#271: a change the server never takes', () => {
     suggestion: async () => ({ error: null }),
     marks: async () => ({ error: null }), setKey: async () => ({ error: null }),
     order: async () => ({ error: null }),
+    delete: async () => ({ error: null }),
+    date: async () => ({ error: null }),
   });
 
   it('B4: the server cannot reach its database (PGRST000–003): waits for as long as it lasts, never set aside', async () => {

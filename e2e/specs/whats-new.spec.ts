@@ -74,6 +74,7 @@ test('@smoke an account from before the release sees What’s new once, card by 
   }
   expect(titles).toEqual([
     'A new look, and your next step first',
+    'My songs, a repertoire of your own',
     'Open a song and play',
     'Write a song the way you play it',
     'One Play, and everybody follows',
