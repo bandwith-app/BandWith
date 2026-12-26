@@ -382,8 +382,9 @@ test.describe('navigation model', () => {
     await app.settle();
     await expect(app.page.locator('.bw-chat-detail').last()).toBeVisible();
     // …and the music stops with it (owner, 12-22). Beside the Repertoire (two columns) it goes on, its player over that list.
-    await expect(transport(app)).toHaveCount(0);
     const beside = await app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane'));
+    // (There the song's page waits as it was under the chat: its player isn't what is on screen.)
+    if (!beside) await expect(transport(app)).toHaveCount(0);
     await expect(app.page.getByRole('region', { name: app.t('Now playing') })).toHaveCount(beside ? 1 : 0);
     if (beside) expect(await coveredByPlayer(app.page, '.bw-chat-detail')).toEqual([]);
     await systemBack(app);

@@ -38,7 +38,8 @@ import { SongOptions, type OptionsPage, type SongOptionsProps } from './SongOpti
 import { PlayPointSheet } from './PlayPointSheet';
 import { CountCard, OutsideFrame, PlayError, SongTransport, usePlayButton, useSourceName } from './SongPlayParts';
 import { NextCard, SetRow, SoonCard, SwipeName, usePlaceInSet } from './SetlistParts';
-import { KeyTag, drawnKey } from './SetKey';
+import { DotLine, KeyTag, drawnKey } from './SetKey';
+import { useMenuRoom } from './useMenuRoom';
 import type { SetlistStart } from './useSetlistStart';
 import { useSwipe } from '@/lib/songPage/useSwipe';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
@@ -219,6 +220,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       r.style.removeProperty('--song-head');
     };
   }, [laptop]);
+  const room = useMenuRoom(root, body, over, away);
   // Picking a line for a note: the song is all there.
   const hideMenus = menus.hide;
   React.useEffect(() => {
@@ -339,16 +341,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     ...(set ? [<span key="set">{set.name}</span>] : []),
     ...(song.bpm ? [<span key="bpm">{t('{bpm} BPM', { bpm: song.bpm })}</span>] : []),
   ];
-  const line = (more: React.ReactNode[]) => (
-    <span className="block truncate">
-      {more.map((x, i) => (
-        <React.Fragment key={i}>
-          {i > 0 && ' · '}
-          {x}
-        </React.Fragment>
-      ))}
-    </span>
-  );
+  // On two lines rather than cut: my key and the setlist's name are at its end.
+  const line = (more: React.ReactNode[]) => <DotLine facts={more} className="leading-[1.3] max-h-[2.6em]" />;
 
   const sizeValue = chartHere && fit != null ? t('Fit') : shownSize;
   const barsName = useBarsName();
@@ -602,6 +596,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           {/* Where the menu is always there (computer, two panes, a song with nothing to read) its row is enough. */}
           {set && !live && over && <NextCard set={set} onTurn={turn} inMenu={menus.shown} />}
         </div>
+        <div ref={room} aria-hidden data-menu-room />
       </div>
 
       {over && !menus.shown && (

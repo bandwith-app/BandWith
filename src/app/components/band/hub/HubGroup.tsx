@@ -1,7 +1,7 @@
 import React from 'react';
-import { ChevronRight } from '@/app/components/icons';
+import { AlertCircle, ChevronRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { HomeLabel, LIST_TITLE } from '@/app/components/home/HomeLabel';
 
 /**
  * The Band page's building blocks (2.0): a small mono label over one card of rows, the same rows as
@@ -30,7 +30,7 @@ export interface HubRowProps {
   leading?: React.ReactNode;
   title: React.ReactNode;
   line?: React.ReactNode;
-  /** A red dot before the line: it needs a look. */
+  /** A mark before the line: something is wrong or missing, and the line says what. */
   attention?: boolean;
   /** Before the arrow: faces, a "New" badge. */
   trailing?: React.ReactNode;
@@ -55,10 +55,10 @@ export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, atte
         </span>
       )}
       <span className={cn('flex flex-col gap-1', faces ? 'grow shrink-0' : 'flex-1 min-w-0')}>
-        <span className={ROW_TITLE}>{title}</span>
+        <span className={LIST_TITLE}>{title}</span>
         {line && (
           <span className={cn('flex items-baseline gap-2 bw-label-sm', attention ? 'text-foreground' : 'text-muted-foreground')}>
-            {attention && <span aria-hidden className="w-2 h-2 rounded-full bg-destructive-solid shrink-0" />}
+            {attention && <AlertCircle aria-hidden data-attention className="w-4 h-4 shrink-0 -my-0.5 translate-y-[3px]" />}
             <span className="min-w-0 [overflow-wrap:anywhere]">{line}</span>
           </span>
         )}

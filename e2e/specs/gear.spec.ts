@@ -46,22 +46,18 @@ test.describe('gear as admin', () => {
 test.describe('gear as member', () => {
   test.use({ role: 'member' });
 
-  test('@smoke band gear and other members’ gear are locked, with a note and no edit or delete', async ({ app }) => {
+  test('@smoke band gear and other members’ gear open to read, with a note and no edit or delete', async ({ app }) => {
     await openHubPage(app, 'Gear & inventory');
     const page = app.page;
-    // Band gear (no owner) and Lena's keyboard: a lock, not a bin.
-    await expect(page.getByRole('img', { name: app.t('Band gear: only the admins can change it.') }).first()).toBeVisible();
-    await expect(
-      page.getByRole('img', { name: app.t('Only {name} and the admins can change this item.', { name: 'Lena' }) }).first(),
-    ).toBeAttached();
-    await expect(
-      page.getByText(app.t('Items with a lock belong to the band or to another member: only the admins or their owner can change them.')),
-    ).toBeAttached();
+    await expect(page.getByText(app.t('You can change your own gear. The rest is changed by the admins, or by whoever owns it.'))).toBeAttached();
     for (const item of ['Shure SM58', 'Nord Stage 4', 'Acoustic guitar']) {
       await expect(page.getByRole('button', { name: app.t('Edit {name}', { name: item }) })).toHaveCount(0);
-      // Part U · U1.1: the delete is in the row's Options ("…"), which a locked row doesn't have.
-      await expect(page.getByRole('button', { name: app.t('Actions for {name}', { name: item }) })).toHaveCount(0);
+      await expect(page.getByRole('button', { name: app.t('Open {name}', { name: item }) }).first()).toBeAttached();
     }
+    // Opened, it says who can change it and has no Delete.
+    await page.getByRole('button', { name: app.t('Open {name}', { name: 'Shure SM58' }) }).filter({ visible: true }).first().click();
+    await expect(page.getByText(app.t('Band gear: only the admins can change it.')).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: app.t('Delete item') }).filter({ visible: true })).toHaveCount(0);
     await app.check('Gear (member)');
   });
 });

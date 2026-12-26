@@ -59,13 +59,13 @@ afterEach(() => {
   resetDeferredDeletes();
 });
 
-const row = () => screen.queryByRole('button', { name: 'Actions for Fender Twin amp' });
+const row = () => screen.queryByRole('button', { name: 'Edit Fender Twin amp' });
 
 const deleteTheAmp = async () => {
   render(<InventoryView onBack={() => {}} bandId="band-1" />);
   // With a gig coming up the page opens on what goes to it (2.0): the list is its own tab.
   fireEvent.click(await screen.findByRole('tab', { name: /^items/i }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Actions for Fender Twin amp' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit Fender Twin amp' }));
   const sheet = await screen.findByRole('dialog');
   fireEvent.click(within(sheet).getByRole('button', { name: 'Delete item' }));
 };

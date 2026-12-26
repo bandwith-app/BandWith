@@ -1303,6 +1303,63 @@ html[data-keyboard="open"] .bw-poll-cta {
   .bw-rep-find > .bw-rep-kind {
     flex: none;
   }
+  /* The band's name has the room it needs; the search takes what is left. */
+  .bw-rep-find > [role="tablist"] {
+    flex: 0 1 auto;
+  }
+  .bw-rep-find > :last-child {
+    min-width: 130px;
+  }
+}
+
+/* A phone in landscape: the title sits beside Back, and Add song at the right of the
+   list, so what is left of the height is songs. (The Duo's rail has its own places.) */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page {
+    --rep-add: 200px;
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page .bw-head-row + .bw-head-titles {
+    margin: -56px 112px 0 56px;
+    min-height: 44px;
+    justify-content: center;
+    gap: 0;
+    pointer-events: none;
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page .bw-head-titles > p:first-child {
+    display: none;
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page .bw-head-titles > h1 {
+    font-size: 26px !important;
+    line-height: 1 !important;
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page > .bw-rep-body {
+    margin-left: 0;
+    padding-top: 12px;
+    padding-right: 0;
+    gap: 12px;
+    max-width: calc(100% - 16px - var(--rep-add));
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page .bw-rep-find {
+    margin-right: calc(var(--rep-add) * -1);
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page > .bw-sticky-cta {
+    background: none;
+    padding-top: 0;
+    pointer-events: none;
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page > .bw-sticky-cta > div {
+    max-width: none;
+    display: flex;
+    justify-content: flex-end;
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page > .bw-sticky-cta button {
+    width: auto;
+    max-width: calc(var(--rep-add) - 16px);
+    height: auto;
+    min-height: 48px;
+    padding-inline: 20px;
+    pointer-events: auto;
+  }
 }
 
 /* ── Voice parts in the lyrics (plan "live offline & tempo" §5) ─────────────

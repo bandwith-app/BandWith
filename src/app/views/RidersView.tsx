@@ -132,9 +132,9 @@ export const RidersView: React.FC<{
 
   const nextText = next && (
     <div className="flex flex-col gap-1.5">
-      <span className="bw-label-sm text-white/70">{[when(next.g), next.g.venue].filter(Boolean).join(' · ')}</span>
+      <span className="bw-label-sm text-muted-foreground">{[when(next.g), next.g.venue].filter(Boolean).join(' · ')}</span>
       <h2 className="bw-h1 normal-case [overflow-wrap:anywhere]">{next.g.title}</h2>
-      <p className="bw-body-md text-white/80">
+      <p className="bw-body-md text-muted-foreground">
         {!next.g.rider
           ? t('No rider yet. We start from who plays: check it and send it.')
           : next.g.rider.answer
@@ -158,7 +158,7 @@ export const RidersView: React.FC<{
         {/* iPhone Duo as a laptop: the next gig on the Display, its button under the thumbs. */}
         {laptop && next && (
           <div className="bw-hub-fold">
-            <div className="rounded-[24px] bg-black text-white p-5">{nextText}</div>
+            <div className="rounded-[24px] bg-card text-card-foreground p-5">{nextText}</div>
           </div>
         )}
       </ScreenHeader>
@@ -166,7 +166,7 @@ export const RidersView: React.FC<{
         <SavedCopyLine savedAt={savedAt} />
         {next && laptop && <PillButton onClick={() => setOpenGig(next.g)}>{nextAction}</PillButton>}
         {next && !laptop && (
-          <section aria-label={t('Next to do')} className="rounded-[24px] bg-black text-white p-5 flex flex-col gap-4" data-testid="rider-next">
+          <section aria-label={t('Next to do')} className="rounded-[24px] bg-card text-card-foreground p-5 flex flex-col gap-4" data-testid="rider-next">
             {nextText}
             <PillButton onClick={() => setOpenGig(next.g)}>{nextAction}</PillButton>
           </section>
