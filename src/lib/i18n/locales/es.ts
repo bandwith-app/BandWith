@@ -8999,6 +8999,7 @@ const dict: Dictionary = {
   "Soft|sign": "Suave",
   "Drums out|sign": "Sin batería",
   "Bass only|sign": "Solo bajo",
+  "{date} works for more people: {count} of {total}": "{date} le va bien a más gente: {count} de {total}",
 };
 
 export default dict;

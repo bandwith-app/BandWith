@@ -49,6 +49,13 @@ async function typeMiles(p: Person, value: string) {
 /** The live PDF beside the form. */
 const paper = (p: Person) => p.page.getByRole('article', { name: p.t('Quote preview') }).filter({ visible: true }).first();
 const kind = (p: Person, name: string) => p.page.getByRole('group', { name: p.t('Event type') }).filter({ visible: true }).first().getByRole('button', { name: p.t(name), exact: true });
+/** A started quote opens in sections: the one that is closed is opened. */
+async function section(p: Person, title: string) {
+  const head = p.page.getByRole('button', { name: new RegExp(`^0\\d\\s*${escapeRe(p.t(title))}`, 'i') }).filter({ visible: true }).last();
+  if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
+  await expect(head).toHaveAttribute('aria-expanded', 'true');
+  await p.settle();
+}
 async function openQuote(p: Person) {
   await p.reopen();
   await p.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), String(quote().id));
@@ -95,6 +102,12 @@ test('from a quote to the stage', async () => {
     await venue(toni).fill(FIRST_PLACE);
     await venue(toni).blur();
     await typeMiles(toni, '45');
+    // A line of its own: the same amount on its button and on the live PDF.
+    const own = btn(toni, new RegExp(`^${escapeRe(toni.t('Separate'))}`)).first();
+    await own.click();
+    const first = money(await own.innerText());
+    expect(first).toBeGreaterThan(0);
+    await expect(paper(toni)).toContainText(`$${first.toLocaleString('en-US')}`);
     await expect(btn(toni, 'Preview & send').last()).toBeDisabled();
     await expect(toni.page.getByText(toni.t('Pick the date to send it. You can save it as a draft without one.')).filter({ visible: true }).first()).toBeVisible();
     await toni.shot('form');
@@ -105,7 +118,9 @@ test('from a quote to the stage', async () => {
     await openQuote(toni);
     await quoteMore(toni, 'Edit quote');
     await toni.settle();
+    await section(toni, 'Client & occasion');
     await expect(kind(toni, 'Wedding')).toHaveAttribute('aria-pressed', 'true');
+    await section(toni, 'Date & venue');
     await venue(toni).fill(PLACE);
     await venue(toni).blur();
     const changed = toni.page.getByTestId('quote-travel-changed').filter({ visible: true });
@@ -119,15 +134,19 @@ test('from a quote to the stage', async () => {
     fee = money(await separate.innerText());
     note(`  - the travel fee: ${await separate.innerText()}`);
     expect(fee).toBeGreaterThan(0);
-    await expect(paper(toni)).toContainText(fee.toLocaleString('en-US'));
     await pickDay(toni, 16, 'next');
+    // The total under the form holds that fee, and what is saved is what it says.
+    const total = money((await toni.page.getByRole('img', { name: new RegExp(`^${escapeRe(toni.t('Total estimate {amount}', { amount: '' }).trim())}`) }).filter({ visible: true }).last().getAttribute('aria-label'))!);
     await toni.shot('ready');
+    await btn(toni, 'Save').last().click();
+    await onServer('the kind, the day and the total', () => [quote().event_type, String(quote().event_date).slice(8, 10), Number(quote().total)], ['wedding', '16', total]);
+    note(`  - the total: ${total}`);
   });
-  await step('Q3 the preview shows it as the client gets it, and it goes out as a message to paste', async () => {
-    await btn(toni, 'Preview & send').last().click();
-    await expect(toni.page.getByTestId('quote-send-preview').getByRole('img').first()).toBeVisible({ timeout: 30_000 });
-    await toni.shot('preview');
-    await btn(toni, 'Other ways').last().click();
+  await step('Q3 from its page it goes out as a message to paste', async () => {
+    await openQuote(toni);
+    await toni.shot('to-send');
+    await main(toni).click();
+    await toni.settle();
     await expect(toni.page.getByRole('heading', { name: toni.t('Send to {name}', { name: 'Rachel' }) }).filter({ visible: true }).first()).toBeVisible({ timeout: 30_000 });
     await copyLink(toni);
     const text = await toni.page.evaluate(() => navigator.clipboard.readText());
