@@ -1,6 +1,5 @@
 import React from 'react';
 import { ArrowUpRight } from '@/app/components/icons';
-import { Tag } from '@/app/components/bw/Screen';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { setlistPreview } from '@/lib/setlistPreview';
@@ -130,7 +129,7 @@ export const SetlistReadOnly: React.FC<{
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                {song.key && <Tag variant="subtle" className="normal-case">{song.key}</Tag>}
+                {song.key && <span className="bw-label-md normal-case">{song.key}</span>}
                 {song.duration && <span className="bw-label-sm text-muted-foreground tabular-nums">{song.duration}</span>}
                 {songId && <ArrowUpRight className="w-4 h-4 text-muted-foreground" aria-hidden />}
               </div>

@@ -1,16 +1,20 @@
 import React from 'react';
 import type { PayoutMethod } from '@/lib/payouts';
 import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
+import { IconButton } from '@/app/components/bw/Screen';
+import { ArrowUpRight, Pencil } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { Tag } from '@/app/components/bw/Screen';
 import { useT } from '@/lib/i18n';
 import { spot } from '@/lib/spotlight';
 
 /* Figma kit pieces shared by the event detail screens (Figma 22:674 · 22:895 · 23:862 · 23:993 · 23:1104). */
 
+/** A 36 px control is touched on 44: the height a finger needs, not drawn. */
+export const TAP_44 = "after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']";
+
 /** Figma Button / Ghost SM: text-only action under the main CTAs. */
 export const LINK_CLASS =
-  'h-9 inline-flex items-center gap-2 bw-button-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:opacity-50';
+  `relative ${TAP_44} h-9 inline-flex items-center gap-2 bw-button-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:opacity-50`;
 
 export const KeyValueRow: React.FC<{ label: React.ReactNode; value: React.ReactNode; muted?: boolean; strong?: boolean }> = ({
   label,
@@ -30,7 +34,9 @@ export const SectionTitle: React.FC<{
   meta?: string;
   actionLabel?: string;
   onAction?: () => void;
-}> = ({ title, meta, actionLabel, onAction }) => (
+  /** What a tap does, told by its shape (ASPETTO, "What you can touch"): a pencil changes that thing, an arrow opens it, a button does something. */
+  action?: 'edit' | 'open' | 'do';
+}> = ({ title, meta, actionLabel, onAction, action = 'do' }) => (
   <div className="flex items-center justify-between gap-3 min-h-10">
     {/* The dot hangs left of the meta: on a line of its own it is clipped, so no line starts with it. */}
     <h2 className="bw-h1 min-w-0 [overflow-x:clip] [overflow-wrap:anywhere]">
@@ -44,16 +50,22 @@ export const SectionTitle: React.FC<{
         </>
       )}
     </h2>
-    {actionLabel && onAction && (
+    {actionLabel && onAction && (action === 'edit' ? (
+      <IconButton label={`${actionLabel}: ${title}`} size="sm" icon={<Pencil />} onClick={onAction} />
+    ) : (
       <button
         type="button"
         onClick={onAction}
         aria-label={`${actionLabel}: ${title}`}
-        className="shrink-0 h-9 inline-flex items-center bw-button-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+        className={cn(
+          'shrink-0 inline-flex items-center gap-2 bw-button-sm cursor-pointer',
+          action === 'open' ? 'min-h-11 -mr-1 px-1' : `relative h-9 px-4 rounded-full border-[1.5px] border-foreground ${TAP_44}`,
+        )}
       >
         {actionLabel}
+        {action === 'open' && <ArrowUpRight className="w-[18px] h-[18px]" aria-hidden />}
       </button>
-    )}
+    ))}
   </div>
 );
 
@@ -167,13 +179,21 @@ export const MemberRow: React.FC<{
  * "Received", or not paid yet: COMING UP before the gig, OWED after it
  * (UX audit 12-15 D-7: the same words as My money; PENDING is the RSVP word).
  */
+/** Where a thing stands, said: a dot and its word. Never a pill, which would look like a button. */
+export const StatusWord: React.FC<{ tone: StatusTone; className?: string; children: React.ReactNode }> = ({ tone, className, children }) => (
+  <span className={cn('inline-flex items-center gap-1.5 bw-label-xs shrink-0 whitespace-nowrap', className)}>
+    <StatusDot tone={tone} />
+    <span>{children}</span>
+  </span>
+);
+
 export const PaidBadge: React.FC<{ paid: boolean; sent?: boolean; ahead?: boolean }> = ({ paid, sent, ahead }) => {
   const t = useT();
-  if (sent && !paid) return <Tag variant="outline">{t('SENT', { context: 'payout' })}</Tag>;
-  if (paid) return <Tag variant="accent">{t('PAID')}</Tag>;
+  if (sent && !paid) return <StatusWord tone="wait">{t('SENT', { context: 'payout' })}</StatusWord>;
+  if (paid) return <StatusWord tone="yes">{t('PAID')}</StatusWord>;
   // Nothing to do about it yet: words, not a pill like a button's.
   if (ahead) return <span className="bw-label-xs text-muted-foreground">{t('COMING UP')}</span>;
-  return <Tag variant="outline">{t('OWED', { context: 'payout' })}</Tag>;
+  return <StatusWord tone="wait">{t('OWED', { context: 'payout' })}</StatusWord>;
 };
 
 export const initialsOf = (name: string): string =>

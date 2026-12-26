@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { Check, ChevronDown, ChevronRight, ScrollText } from '@/app/components/icons';
-import { Tag } from '@/app/components/bw/Screen';
 import { cn } from '@/app/components/ui/utils';
 import { intlLocale, useT } from '@/lib/i18n';
 import { spot } from '@/lib/spotlight';
+import { StatusWord } from '../parts';
 import { channelLabel, playersOf, type InputChannel, type StageData, type StagePlot } from '@/lib/stagePlot';
 import type { EventRider } from '@/lib/services/eventStage';
 import { shareFile } from '@/lib/nativeFiles';
@@ -224,9 +224,9 @@ export const WhoBringsWhat: React.FC<{ stage: StageData; className?: string }> =
 export const VenueAgreedTag: React.FC<{ agreed: boolean }> = ({ agreed }) => {
   const t = useT();
   return agreed ? (
-    <Tag className="bg-success/15 text-success h-5 px-2">{t('VENUE AGREED')}</Tag>
+    <StatusWord tone="yes">{t('VENUE AGREED')}</StatusWord>
   ) : (
-    <Tag variant="subtle" className="h-5 px-2">{t('TO AGREE')}</Tag>
+    <StatusWord tone="wait">{t('TO AGREE')}</StatusWord>
   );
 };
 
@@ -256,13 +256,11 @@ export const RiderStatusCard: React.FC<{
           {rider ? t('TECHNICAL RIDER · V{version}', { version: rider.version }) : t('TECHNICAL RIDER')}
         </span>
         {changed ? (
-          <Tag className="h-5 px-2 bg-white text-black">{t('NOT CONFIRMED')}</Tag>
+          <StatusWord tone="wait">{t('NOT CONFIRMED')}</StatusWord>
         ) : rider?.answer ? (
-          <Tag className={cn('h-5 px-2', rider.answer.answer === 'ok' ? 'bg-[var(--accent)] text-black' : 'bg-white text-black')}>
-            {rider.answer.answer === 'ok' ? t('LOOKS GOOD') : t('NEEDS CHANGES')}
-          </Tag>
+          <StatusWord tone={rider.answer.answer === 'ok' ? 'yes' : 'wait'}>{rider.answer.answer === 'ok' ? t('LOOKS GOOD') : t('NEEDS CHANGES')}</StatusWord>
         ) : rider?.sentAt ? (
-          <Tag className="bg-white/15 text-white h-5 px-2">{t('SENT')}</Tag>
+          <StatusWord tone="wait">{t('SENT')}</StatusWord>
         ) : null}
       </div>
       {rider ? (
