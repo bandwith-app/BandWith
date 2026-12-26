@@ -654,7 +654,10 @@ marker(m, f, txt) AS (VALUES
   ('341', 'bw_trg_app_notice_next_night', 'IF v_day = v_first THEN RETURN NEW; END IF;'),
   ('342', 'bw_quote_tell_apart', 'DO UPDATE SET state = excluded.state, told_at = now() WHERE t.state <> excluded.state;'),
   ('342', 'bw_quote_apart_text', '"de":"{name} möchte annehmen"'),
-  ('342', 'bw_quote_save_current', 'IF FOUND AND v_at IS DISTINCT FROM p_read_at THEN')
+  ('342', 'bw_quote_save_current', 'IF FOUND AND v_at IS DISTINCT FROM p_read_at THEN'),
+  ('342', 'bw_quote_apart_state', 'concat_ws(''|'', e.id, coalesce(e.event_date, e.date)'),
+  ('342', 'bw_trg_quote_apart_forget', 'AND public.bw_quote_apart_state(q.id) IS NULL;'),
+  ('342', 'bw_quote_no_again', 'AND n.type::text = ''quote_declined'' AND n.created_at >= l.responded_at')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -1683,11 +1686,13 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_b8_put_back' AND strpos(src, 'm ->> ''next_day''') > 0),
           'functions bw_event_notice_day and bw_trg_app_notice_next_night (its trigger on notifications), not callable by users; a line or two in thirteen live bodies that write notices'),
   -- 342 (2.0): a client's yes refused because the gig has another date or time than its quote tells the band's admins, once.
-  ('342', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'PERFORM public.bw_quote_tell_apart(v_link.quote_id); -- 342') > 0)
+  ('342', EXISTS (SELECT 1 FROM body WHERE n = 'bw_quote_link_respond' AND strpos(src, 'PERFORM public.bw_quote_tell_apart(v_link.quote_id); -- 342') > 0 AND strpos(src, 'PERFORM public.bw_quote_no_again(v_link.id, v_reason); -- 342') > 0)
+          AND (SELECT count(*) = 2 FROM pg_trigger t WHERE t.tgname = 'bw_quote_apart_forget' AND t.tgrelid IN (to_regclass('public.events'), to_regclass('public.quotes')))
           AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_quote_tell_apart(uuid)'), 'EXECUTE'), true)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_quote_tell_apart(uuid)'), 'EXECUTE'), true)
           AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_quote_save_current(uuid,timestamptz,jsonb,jsonb,jsonb)'), 'EXECUTE') AND NOT has_function_privilege('anon', to_regprocedure('public.bw_quote_save_current(uuid,timestamptz,jsonb,jsonb,jsonb)'), 'EXECUTE'), false)
-          AND (SELECT count(*) = 3 FROM body WHERE n IN ('bw_sub_email_gate', 'bw_sub_email_withdrawn', 'bw_trg_band_member_left_spots') AND strpos(src, 'public.bw_event_night_from(') > 0)
+          AND (SELECT count(*) = 2 FROM body WHERE n IN ('bw_sub_email_gate', 'bw_sub_email_withdrawn') AND strpos(src, 'public.bw_event_notice_day(') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_band_member_left_spots' AND strpos(src, '(f.day IS NOT NULL OR f.first IS NULL)') > 0)
           AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_accept_invitation(uuid,uuid)'), 'EXECUTE')
                            OR has_function_privilege('anon', to_regprocedure('public.bw_decline_invitation(uuid)'), 'EXECUTE')
                            OR has_function_privilege('anon', to_regprocedure('public.bw_my_pending_invitations()'), 'EXECUTE')

@@ -41,7 +41,7 @@
 -- 170 → 339, 178 → 339, 198 → 339, 223 → 339, 235 → 339,
 -- 188 → 340, 330 → 340,
 -- 086 → 341, 088 → 341, 182 → 341, 195 → 341, 253 → 341, 259 → 341, 288 → 341, 290 → 341, 292 → 341, 298 → 341, 323 → 341,
--- 185 → 342, 266 → 342, 292 → 342, 293 → 342, 339 → 342.
+-- 185 → 342, 266 → 342, 292 → 342, 293 → 342, 339 → 342, 341 → 342.
 -- Soft (no raise; a wrong order leaves a wrong body, which a row here
 -- catches): 180 → 197 (bw_withdraw_song_suggestion starts from 180's body),
 -- 178 → 191 (without 178, 191's DO block does nothing), 217 → 218 (218 re-creates
@@ -92,9 +92,9 @@ FROM (VALUES
   ('bw_live_pack_window_events', '339', '170, 178', 'AND n.night <= greatest(d.today, current_date) + 7'),
   ('bw_member_stats', '339', '178, 223', 'SELECT kept.nights FROM kept WHERE kept.user_id = bm.user_id'),
   -- 341: a repeating rehearsal's next night. One of these false: run 341 again.
-  ('bw_sub_email_gate', '342', '292', 'coalesce(public.bw_event_night_from('),
-  ('bw_sub_email_withdrawn', '342', '292', 'public.bw_event_night_from('),
-  ('bw_trg_band_member_left_spots', '342', '292', 'coalesce(public.bw_event_night_from('),
+  ('bw_sub_email_gate', '342', '292', 'public.bw_event_notice_day('),
+  ('bw_sub_email_withdrawn', '342', '292', 'public.bw_event_notice_day('),
+  ('bw_trg_band_member_left_spots', '342', '292', '(f.day IS NOT NULL OR f.first IS NULL)'),
   ('bw_trg_event_changed', '341', '178, 290, 323', 'v_day := public.bw_event_notice_day(ev.event_date, ev.is_recurring, ev.recurrence_rule, ev.band_id);'),
   ('bw_trg_server_notification_text', '341', '089, 195', 'public.bw_event_notice_day(coalesce(e.event_date, e.date)::date, e.is_recurring, e.recurrence_rule, e.band_id)'),
   ('bw_trg_app_notification_text', '341', '090, 273, 288, 323', 'public.bw_event_notice_day(coalesce(e.event_date, e.date)::date, e.is_recurring, e.recurrence_rule, e.band_id)'),
@@ -326,7 +326,7 @@ FROM (VALUES
   -- 245's (245 → 261, hard): the six-argument one checks the stored option, and both say so in a line.
   -- 264 re-creates both from 261's (261 → 264, hard): a price, and the quote's tax and deposit.
   -- 266 re-creates both from 264's (264 → 266, hard): the page's date and times are the quote's.
-  -- 342 puts a line in the six-argument one only (266 → 342, hard: it raises when the line can't go in): it is read
+  -- 342 changes three places in the six-argument one only (266 → 342, hard: it raises when they can't go in): it is read
   -- in 342's row of release_migrations.sql, since this one looks at both.
   ('bw_quote_link_respond', '266', '183, 187, 245, 261, 264', '266: the page''s date and times must still be the quote''s.'),
   -- 264 (Codex delta 12-17) re-creates 253's booked subs (active members only) and 254's three
