@@ -71,6 +71,13 @@ describe('Settings › Offline & live: changes the band refused', () => {
     expect(within(list).getByRole('button', { name: 'Remove change: Slower intro on Empire State' })).toBeTruthy();
   });
 
+  it('a gig not deleted because of what came in it meanwhile: it says what', () => {
+    refuse([{ kind: 'action', what: 'delete', eventId: 'g1', title: 'Rooftop Session', reason: 'changed', since: { todos: ['Rent a second monitor'], setlist: true }, mutation: { type: 'delete_event', payload: {} } }]);
+    render(<OfflineLiveSection userId="u-1" />);
+    expect(screen.getByText('New to-dos on it: Rent a second monitor. Someone changed its setlist. So it wasn’t deleted. Check it, then decide.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Delete anyway/ })).toBeTruthy();
+  });
+
   it('Copy puts the text on the clipboard; Remove takes it off this phone', async () => {
     refuse([note, suggestion]);
     const writeText = vi.fn(async () => {});

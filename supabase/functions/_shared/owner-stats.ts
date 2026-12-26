@@ -1,12 +1,14 @@
 // The owner's home-screen counter (owner-stats edge function): the rules,
 // kept apart from the database reads so the app's tests load them as they
-// are (src/lib/__tests__/ownerStats.test.ts). No imports.
+// are (src/lib/__tests__/ownerStats.test.ts). Its one import is pure too.
 //
 // What goes out is aggregate counts only: no names, emails or ids (the one
 // exception: the names of bands at risk). App errors go out as counts with
 // the screen and version hit most, never a message or a stack.
 // Days and weeks are New York days (the owner lives there); weeks start on
 // Monday. Test bands and test accounts never count (testAccountIds).
+
+import { nightsBetween } from "./next-night.ts";
 
 export const OWNER_STATS_TZ = "America/New_York";
 
@@ -196,8 +198,8 @@ export interface OwnerStatsInput {
   activity: { band_id?: string | null; user_id?: string | null; at: string }[];
   /** Rehearsals run in Live mode (rehearsal_sessions, 131). */
   rehearsalSessions: { band_id: string; started_at: string }[];
-  /** Band events dated from this week's Monday to today. */
-  weekGigs: { id: string; band_id: string | null; event_date: string; event_type: string | null; status: string | null }[];
+  /** Band events that may have a night from this week's Monday to today: what repeats is dated on its first. */
+  weekGigs: { id: string; band_id: string | null; event_date: string; event_type: string | null; status: string | null; is_recurring?: boolean | null; recurrence_rule?: unknown }[];
   /** Events someone holds a Live pack for (live_pack_status, 170). */
   livePackEventIds: string[];
   /** bw_capacity_status() (128). */
@@ -583,8 +585,7 @@ export function computeOwnerStats(input: OwnerStatsInput, now: Date): OwnerStats
     (e) =>
       realBand(e.band_id) &&
       packs.has(e.id) &&
-      e.event_date >= weekStart &&
-      e.event_date <= today &&
+      nightsBetween(e, weekStart, today, 1).length > 0 &&
       (e.event_type ?? "gig") !== "rehearsal" &&
       !CANCELLED.has((e.status ?? "").toLowerCase()),
   ).length;

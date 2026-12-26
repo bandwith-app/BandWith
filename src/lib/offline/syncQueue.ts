@@ -87,6 +87,8 @@ export interface DroppedMutation {
   changed?: 'fee' | 'cancelled' | 'row' | 'since';
   /** `since`, an expense: what it is now, in words and as it is stored. */
   theirs?: RefusedAction['theirs'];
+  /** `since`, a gig to delete: what came in it. */
+  since?: RefusedAction['since'];
   /** Filed in the not-saved list by the pass itself (a song or setlist, 317; a gig or rehearsal change). */
   kept?: boolean;
   /** `row`: the event's name as the server has it. */
@@ -1660,7 +1662,7 @@ export const processSyncQueue = async (
      */
     const fileChange = (d: DroppedMutation): boolean => {
       const action = isAction(d.mutation) ? refusedAction(d.mutation, eventTitleOf) : null;
-      if (action) return keepRefused(userId, d.theirs ? { ...action, theirs: d.theirs } : action, 'refused', d.changed ? 'changed' : undefined);
+      if (action) return keepRefused(userId, { ...action, ...(d.theirs ? { theirs: d.theirs } : {}), ...(d.since ? { since: d.since } : {}) }, 'refused', d.changed ? 'changed' : undefined);
       return keepRefused(userId, { ...refusedEventChange(d, t, eventTitleOf), entry: d.mutation.id }, 'refused', refusedReason(d));
     };
     /** Goes to "Not saved" when it is refused. */
@@ -1864,7 +1866,7 @@ export const processSyncQueue = async (
         }
         const code = errorCode(outcome.error);
         const changed = code === CHANGED_SINCE ? 'since' as const : code === EVENT_CANCELLED ? 'cancelled' as const : code === FEE_CHANGED && !mutation.payload?.feeSave?.afterGivenUp ? 'fee' as const : null;
-        const theirs = (outcome.error as Pick<DroppedMutation, 'theirs'> | null)?.theirs;
+        const { theirs, since } = (outcome.error ?? {}) as Pick<DroppedMutation, 'theirs' | 'since'>;
         // Cancelled before the retry of its lineup: only the lineup is refused, the setlist and the
         // to-dos left with it stay to send.
         const left = mutation.payload?.extrasOnly && changed === 'cancelled' ? extrasOf(mutation.payload) : undefined;
@@ -1872,7 +1874,7 @@ export const processSyncQueue = async (
         const kept: QueuedEventExtras = { ...(left?.lineup ? part(false) : {}), ...(outcome.orphaned ? {} : untoldOf(mutation)) };
         const rest = Object.keys(kept).length > 0 ? kept : null;
         const gone: OfflineMutation = rest ? { ...mutation, id: `${mutation.id}_lineup`, payload: left ? { ...mutation.payload, extras: part(true) } : withoutNotice(mutation).payload } : mutation;
-        const dropped: DroppedMutation = { mutation: gone, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(changed ? { changed } : {}), ...(theirs ? { theirs } : {}), ...(repertoire ? { kept: true } : {}) };
+        const dropped: DroppedMutation = { mutation: gone, error: message, reason: outcome.refused ? 'refused' : 'orphaned', ...(changed ? { changed } : {}), ...(theirs ? { theirs } : {}), ...(since ? { since } : {}), ...(repertoire ? { kept: true } : {}) };
         if (filed(mutation)) {
           if (!fileChange(dropped)) {
             waitForRoom(mutation, target);

@@ -21,11 +21,12 @@ import { saveEventStageChecked } from '@/lib/services/eventStage';
 import { asKept, mineFields, sameSection, STAGE_FIELDS } from '@/lib/stageMerge';
 import type { StageData } from '@/lib/stagePlot';
 import type { VoteOverlay } from '@/lib/pollVoteSync';
-import type { RefusedAction } from '@/lib/liveOutbox';
+import type { GigSince, RefusedAction } from '@/lib/liveOutbox';
 import { EXPENSE_LABELS } from '@/lib/gigExpenses';
 import { shortDay } from '@/lib/pollDay';
 import { shareKeptVersion, type KeptVersion } from '@/lib/mySongs/shareVersion';
 import { beforeCutoff } from './cutoff';
+import { insideSince, type GigInside } from './gigInside';
 import type { KeptLineupNotice } from './lineupNotice';
 import { saveQueuedLineup, sendQueuedInvite } from './queuedInvite';
 import { sendQueuedRemoval } from './queuedRemoval';
@@ -76,6 +77,8 @@ export interface KeptDelete extends KeptGigOff {
   lineup?: string[];
   /** When it was deleted here: what somebody else added to it after that is asked about. */
   at?: string;
+  /** Its to-dos and songs as they were here then. */
+  inside?: GigInside;
 }
 export interface KeptStage {
   eventId: string;
@@ -162,7 +165,7 @@ async function gigNow(p: KeptGigOff, columns: readonly string[]): Promise<EventR
   if (opened && columns.some((c) => c in opened && !sameUnit(c, opened, row))) throw changedSince();
   return row;
 }
-const changedSince = () => Object.assign(coded(CHANGED_SINCE), { refused: true });
+const changedSince = (since?: GigSince) => Object.assign(coded(CHANGED_SINCE), { refused: true, ...(since ? { since } : {}) });
 
 const notAdmin = () => Object.assign(new Error(t('Only band admins can do this.')), { refused: true });
 /** No row: gone, or this person was taken out of its band and can't see it any more. The second was not done: never said as done. */
@@ -221,7 +224,11 @@ export async function replayDelete(p: KeptDelete): Promise<KeptOutcome> {
     if (p.sent && p.subs) tellLate?.(p.subs as never, true);
     return { ok: true };
   }
-  if (!p.personalOf && (await workedOnSince(p, row))) throw changedSince();
+  if (!p.personalOf && p.opened) {
+    if (await workedOnSince(p, row)) throw changedSince();
+    const since = await insideSince(p);
+    if (since) throw changedSince(since);
+  }
   if (p.personalOf) {
     const { error } = await deletePersonalGig(p.eventId, p.personalOf);
     return error ? { ok: false, error } : { ok: true };
