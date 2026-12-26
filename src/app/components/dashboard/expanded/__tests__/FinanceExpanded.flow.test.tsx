@@ -32,10 +32,11 @@ describe('Money flow: in, out, left', () => {
   it('the three numbers, with the exact amounts Analytics shows', () => {
     page({ flow: moneyFlowOf(3160, 2300) });
     expect(screen.getByTestId('flow-in').textContent).toContain('Money in 2026');
-    expect(screen.getByTestId('flow-in').textContent).toContain('$3,160.00');
-    expect(screen.getByTestId('flow-out').textContent).toContain('$2,300.00');
+    expect(screen.getByTestId('flow-in').textContent).toContain('$3,160');
+    expect(screen.getByTestId('flow-out').textContent).toContain('$2,300');
     expect(screen.getByTestId('flow-left').textContent).toContain('Left');
-    expect(screen.getByTestId('flow-left').textContent).toContain('$860.00');
+    expect(screen.getByTestId('flow-left').textContent).toContain('$860');
+    expect(screen.getByTestId('flow-left').textContent).not.toContain('.00');
     expect(screen.getByText(/By the day the money moved/)).toBeTruthy();
     expect(screen.queryByText(/not confirmed yet/)).toBeNull();
     expect(document.body.textContent).not.toMatch(/Revenue|Net profit/);
@@ -44,7 +45,7 @@ describe('Money flow: in, out, left', () => {
   it('more out than in reads as a minus', () => {
     page({ flow: moneyFlowOf(100, 1600) });
     expect(screen.getByRole('img', { name: 'Left: -$1.5k' })).toBeTruthy();
-    expect(screen.getByTestId('flow-left').textContent).toContain('−$1,500.00');
+    expect(screen.getByTestId('flow-left').textContent).toContain('−$1,500');
   });
 
   it('nothing read yet: no $0', () => {
@@ -55,7 +56,7 @@ describe('Money flow: in, out, left', () => {
 
   it('money sent and not confirmed yet is said apart', () => {
     page({ flow: moneyFlowOf(3160, 2300, { sent: 250 }) });
-    expect(screen.getByText('Money out includes $250.00 sent to musicians and not confirmed yet.')).toBeTruthy();
+    expect(screen.getByText('Money out includes $250 sent to musicians and not confirmed yet.')).toBeTruthy();
   });
 
   it('an entry already on a gig says which payment it was taken for', () => {

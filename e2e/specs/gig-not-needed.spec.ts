@@ -92,7 +92,7 @@ test('Home says the same number, and nothing about what is not needed', async ({
   await expect(card).not.toContainText(/No (rider|contract) yet/);
 });
 
-test('a rider that exists is never hidden, and members read the same words without the actions', async ({ app }) => {
+test('a rider that exists is never hidden, and members have no list of what only an admin can do', async ({ app }) => {
   await barGig(app, { not_needed: ['rider', 'contract'] });
   await app.editDb((db) => {
     const r = db.contracts.find((c) => c.type === 'rider')!;
@@ -109,10 +109,10 @@ test('a rider that exists is never hidden, and members read the same words witho
   await app.editDb((db) => { db.contracts = db.contracts.filter((c) => c.id !== '10000999-0000-4000-8000-000000000999'); });
   await app.setRole('member');
   await openEvent(app, TITLE);
-  await expectCount(app, 3, 3, 1);
-  await ready(app).getByRole('button', { name: 'Not needed for this gig · 1' }).click();
-  await expect(row(app, 'rider')).toContainText('Rider & stage');
-  await expect(ready(app).getByRole('button', { name: /Bring back|Skip|Undo/ })).toHaveCount(0);
+  // 2.0: only an admin can do any of it, so a member has no list of it.
+  await expect(eventDetail(app).getByRole('heading', { name: new RegExp(TITLE, 'i') }).first()).toBeVisible();
+  await app.settle();
+  await expect(ready(app)).toHaveCount(0);
 });
 
 test('New gig: what is turned off is said before Create, saved with the gig, and kept for the next one @smoke', async ({ app }) => {

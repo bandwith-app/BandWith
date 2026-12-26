@@ -4,10 +4,10 @@ import { cn } from '@/app/components/ui/utils';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { MoneyHead } from '@/app/components/money/MoneyOverviewCards';
 import { currencySymbol, money } from '@/lib/currency';
-import { intlLocale, useT } from '@/lib/i18n';
+import { dateName, intlLocale, useT } from '@/lib/i18n';
 import { moneyWithCents } from '@/lib/gigExpenses';
 import { isSharesLocked, payEventMembers, setMemberPayout } from '@/lib/services/payouts';
-import { PAYOUTS_CHANGED, type GigPayouts } from '@/lib/payoutsDue';
+import { PAYOUTS_CHANGED, type AwaitingPayout, type GigPayouts } from '@/lib/payoutsDue';
 import { instrumentText } from '@/lib/instruments';
 import { PayoutSheet } from '@/app/components/event/PayoutSheet';
 import { showAppToast } from '@/lib/appToast';
@@ -17,6 +17,11 @@ import type { PayoutDetails } from '@/lib/payouts';
 /** Review 12-21: a gig saved in another currency reads its own (as Home's "Your turn"). */
 const gigMoney = (n: number, currency?: string | null): string =>
   currency ? moneyWithCents(n, currencySymbol(currency), intlLocale()) : money(n, 'auto');
+
+const ACT =
+  'self-end mt-2 min-h-11 px-4 rounded-full bw-label-sm transition-transform active:scale-[var(--press-scale,0.97)] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground';
+const ACT_FIRST = 'bg-accent text-accent-foreground';
+const ACT_NEXT = 'border-[1.5px] border-foreground/40 text-foreground';
 
 export interface PayoutPerson {
   name: string;
@@ -44,11 +49,17 @@ export interface PayoutPerson {
  */
 export const AnalyticsPayoutsCard: React.FC<{
   gigs: GigPayouts[];
+  /** Sent, and the musician says it hasn't arrived: first, each with its gig to open. */
+  notArrived?: AwaitingPayout[];
+  onOpenPayouts?: (eventId: string) => void;
   people: Record<string, PayoutPerson>;
-  /** Nothing above it asks for something: its first button is the filled one. */
+  /** Nothing above it asks for something: its first button is the lime one. */
   first?: boolean;
-}> = ({ gigs, people, first }) => {
+  /** No client owes: what is owed to musicians is the first thing on the page. */
+  leads?: boolean;
+}> = ({ gigs, notArrived = [], onOpenPayouts, people, first, leads }) => {
   const t = useT();
+  const day = (iso: string) => dateName(new Date(iso), { month: 'short', day: 'numeric' });
   const [marking, setMarking] = useState<string | null>(null);
   const [errorFor, setErrorFor] = useState<string | null>(null);
   const [refusedLocked, setRefusedLocked] = useState(false);
@@ -101,8 +112,35 @@ export const AnalyticsPayoutsCard: React.FC<{
 
   return (
     <section className="flex flex-col gap-3 min-w-0" data-testid="money-payouts" aria-label={t('You owe musicians')}>
-      <MoneyHead title={t('You owe musicians')} total={total} />
+      <MoneyHead title={t('You owe musicians')} total={total} rank={leads ? 1 : 2} />
       <ul className="rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
+        {notArrived.map((p, i) => (
+          <li key={`${p.eventId}:${p.userId}`} className="flex flex-col px-4 py-3 min-w-0" data-testid="payout-not-arrived">
+            <span className="flex items-start gap-3 min-w-0">
+              <span className="flex-1 min-w-0 flex flex-col gap-1">
+                <span className="flex items-baseline gap-2 bw-label-xs text-destructive">
+                  <span aria-hidden className="w-2 h-2 rounded-full shrink-0 bg-destructive-solid" />
+                  {t('Says it hasn’t arrived · {date}', { date: day(p.flaggedAt || p.paidAt) })}
+                </span>
+                <span className={ROW_TITLE}>{people[p.userId]?.name ?? t('Member')}</span>
+                <span className="bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">
+                  {p.title || t('Untitled')} · {t('Sent {date}', { date: day(p.paidAt) })}
+                </span>
+              </span>
+              <span className="shrink-0 pt-4 bw-label-md whitespace-nowrap tabular-nums">{gigMoney(p.fee, p.currency)}</span>
+            </span>
+            {onOpenPayouts && (
+              <button
+                type="button"
+                onClick={() => onOpenPayouts(p.eventId)}
+                aria-label={`${t('Open gig')}: ${p.title}`}
+                className={cn(ACT, i === 0 && first ? ACT_FIRST : ACT_NEXT)}
+              >
+                {t('Open gig')}
+              </button>
+            )}
+          </li>
+        ))}
         {gigs.map((gig, gi) => {
           const open = shown === gig.eventId;
           const listId = `payouts-${gig.eventId}`;
@@ -161,10 +199,7 @@ export const AnalyticsPayoutsCard: React.FC<{
                   onClick={() => ask(gig.eventId)}
                   // D-5: since 221 a payout is sent until the musician taps Received. The app only records it.
                   aria-label={`${t('Mark as sent')}: ${gig.title}`}
-                  className={cn(
-                    'self-end mt-2 min-h-11 px-4 rounded-full bw-label-sm transition-transform active:scale-[var(--press-scale,0.97)] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',
-                    gi === 0 && first ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border-[1.5px] border-foreground/40 text-foreground',
-                  )}
+                  className={cn(ACT, gi === 0 && first && notArrived.length === 0 ? ACT_FIRST : ACT_NEXT)}
                 >
                   {t('Mark as sent')}
                 </button>

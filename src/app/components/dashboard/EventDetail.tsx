@@ -121,7 +121,7 @@ import { OfflineReadyRow } from '@/app/components/event/OfflineReadyRow';
 import { RsvpWaitingLine } from '@/app/components/event/RsvpWaitingLine';
 import { SetlistReadinessRow } from '@/app/components/songs/LiveReadiness';
 import { LIVE_STEP_OF_CHECK } from '@/app/components/songs/SongLiveSection';
-import type { SongTarget } from '@/lib/songEdit';
+import type { SetlistPlace, SongTarget } from '@/lib/songEdit';
 import { OfflineMembersRow } from '@/app/components/event/OfflineMembersRow';
 import { LivePackConsentSheet, downloadPackNow } from '@/app/components/event/LivePackConsentSheet';
 import { useLinkedQuote, QuoteSummaryCard, QuoteLineItems, QuoteClientSection } from '@/app/components/event/QuoteSections';
@@ -255,7 +255,10 @@ interface EventDetailProps {
    */
   onOpenContract?: (newForThisGig: boolean) => void;
   /** Case 248: opens a setlist song at the step that fixes it (not given: no Open there). */
-  onOpenSong?: (target: SongTarget) => void;
+  onOpenSong?: (target: SongTarget, from?: SetlistPlace) => void;
+  /** Back from a song opened from this gig's setlist: the setlist again, at that song. */
+  startOnSetlist?: SetlistPlace | null;
+  onSetlistShown?: () => void;
   /** Calendar events (for the personal-gig schedule conflict). */
   allEvents?: EventData[];
   /** Personal gig clashes with a band event: tell that band's admin. */
@@ -498,6 +501,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   onOpenEvent,
   onOpenContract,
   onOpenSong,
+  startOnSetlist,
+  onSetlistShown,
   allEvents,
   onNotifyConflict,
   onEventUpdated,
@@ -698,6 +703,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (setlistDraft.dirty) setLeaveAction(() => action);
     else action();
   };
+  /** A song of the setlist on its own page; its Back is this one. Changes not saved: asked first. */
+  const openSongPage = onOpenSong
+    ? (id: string) =>
+        guardUnsaved(() => {
+          const from = { songId: id, view: setlistViewOnly };
+          // From the setlist, Back is the setlist; from the page's own list, the page.
+          onOpenSong({ id, page: true }, activeSheet === 'setlist' ? { ...from, on: 'sheet' } : gigTab === 'setlist' ? { ...from, on: 'tab' } : undefined);
+        })
+    : undefined;
   // The tab bar or another event in the list (iPad, Duo open) ask first too.
   const navCancel = useRef<(() => void) | null>(null);
   useUnsavedGuard(setlistDraft.dirty, (proceed, cancel) => {
@@ -1610,6 +1624,30 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     if (startOnFee && eventType === 'gig' && !isPersonalGig) setActiveSheet('fee');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startOnFee]);
+  // Back from a song's page: the setlist it was opened from, at that song.
+  const [setlistAt, setSetlistAt] = useState<string | null>(null);
+  // (After the effect that forgets "read only" with the sheet closed, or it would open to be edited.)
+  useEffect(() => {
+    if (!startOnSetlist) return;
+    if (startOnSetlist.on === 'tab') setGigTab('setlist');
+    else {
+      setSetlistViewOnly(startOnSetlist.view);
+      setActiveSheet('setlist');
+    }
+    setSetlistAt(startOnSetlist.songId);
+    onSetlistShown?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startOnSetlist]);
+  useEffect(() => {
+    if (!setlistAt || setlistLoading) return;
+    const frame = requestAnimationFrame(() => {
+      const row = [...document.querySelectorAll<HTMLElement>(`[data-setlist-song="${CSS.escape(setlistAt)}"]`)].pop();
+      row?.scrollIntoView?.({ block: 'center' });
+      (row?.matches('button') ? row : row?.querySelector('button'))?.focus({ preventScroll: true });
+      setSetlistAt(null);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [setlistAt, setlistLoading]);
   // iPhone Duo: Stage mode joins the rail's Side Actions; on gig day it is
   // the screen's primary action (filled).
   const stageInRail = useRailAction(
@@ -2264,8 +2302,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Plan F3: ticking a musician asks how and when (207); a database before it marks at once, as before.
   const owedNow = activeMembers.filter((m) => isOwedPayout(m));
   const payoutMember = payoutFor && payoutFor.kind !== 'all' ? activeMembers.find((m) => m.userId === payoutFor.userId) : undefined;
-  // D-7: not paid yet reads COMING UP before the gig, OWED after it.
-  const gigAhead = !!event.date && String(event.date).slice(0, 10) > todayLocal();
+  // D-7: not paid yet reads COMING UP until the gig has been played (its own evening too), OWED after it.
+  const gigAhead = !!event.date && !isPast;
   // D-6: taking a payout back removes the musician's "Received" too, so it is asked first.
   const askUndoPayout = async (userId: string) => {
     const m = activeMembers.find((x) => x.userId === userId);
@@ -2495,6 +2533,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     venue: canEditOverview ? () => openEdit('venue') : undefined,
   };
   const owedMembers = activeMembers.filter((m) => isOwedPayout(m));
+  const myTodos = !isAdmin && currentUserId ? eventTasks.filter((x) => !x.is_completed && x.assignee_ids?.includes(currentUserId)) : [];
   // A cancelled gig (#75) has nothing next to do: its card offers Put the gig back.
   const primary = gigCancelled ? null : eventPrimary({
     past: isPast,
@@ -2509,6 +2548,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     ),
     // Locked shares (221) are not the next thing to do: the client's balance is.
     owed: isAdmin && paidSupported && !payoutsLocked ? owedMembers : [],
+    // A member on the gig: their own to-dos, then the songs to go over.
+    mine: !isAdmin && showReadiness && userResponse === 'accepted' ? { todos: myTodos.length, songs: onOpenSong ? numSongs : 0 } : undefined,
     answerPending: showAnswerBar,
   });
   const noSongsYet = numSongs === 0 && !setlistLoading && !setlistError;
@@ -2533,6 +2574,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               primary.count === 1
                 ? t('{amount} to 1 musician', { amount: formatCurrencyExact(primary.amount) })
                 : t('{amount} to {count} musicians', { amount: formatCurrencyExact(primary.amount), count: primary.count }),
+          }
+        : primary.kind === 'todos'
+        ? {
+            title: primary.count === 1 ? t('1 to-do for you') : t('{count} to-dos for you', { count: primary.count }),
+            sub: myTodos.map((x) => x.title).join(', '),
+          }
+        : primary.kind === 'songs'
+        ? {
+            title: t('Go over the songs'),
+            sub: [numSongs === 1 ? t('1 song') : t('{count} songs', { count: numSongs }), totalSongSeconds > 0 ? durationLabel(Math.round(totalSongSeconds / 60), t) : ''].filter(Boolean).join(' · '),
           }
         : {
             // Phones: the list of what is open, each with its way there (or Skip); tablets have it on the
@@ -2628,8 +2679,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Dec 20 feedback 111: a personal gig has no call-time field: no "CALL TBD"
   // for it, only a call time it really has.
   const personalCall = isPersonalGig && !!event.loadInTime;
+  // Played: a time nobody wrote down is not to be written any more.
+  const pastTimes = isPast && eventType === 'gig' && !isPersonalGig ? 1 + (event.loadInTime ? 1 : 0) + (event.soundcheckTime ? 1 : 0) : 3;
+  const timeCols = pastTimes === 1 ? 'grid-cols-1' : pastTimes === 2 || (isPersonalGig && !personalCall) ? 'grid-cols-2' : 'grid-cols-3';
   const timeTiles = !isQuote ? (
-    <div {...spot('details')} data-spot-around className={cn('grid gap-2', isPersonalGig && !personalCall ? 'grid-cols-2' : 'grid-cols-3')}>
+    <div {...spot('details')} data-spot-around className={cn('grid gap-2', timeCols)}>
       {isPersonalGig ? (
         <>
           {personalCall && <TimeTile label={t('CALL')} value={loadInTime} />}
@@ -2638,8 +2692,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         </>
       ) : eventType === 'gig' ? (
         <>
-          <TimeTile part="load-in / soundcheck" label={t('LOAD-IN')} value={loadInTime} onEdit={editTimes} editLabel={t('Edit date & times')} />
-          <TimeTile part="load-in / soundcheck" label={t('SOUNDCHECK')} value={soundCheckTime} onEdit={editTimes} editLabel={t('Edit date & times')} />
+          {(!isPast || event.loadInTime) && <TimeTile part="load-in / soundcheck" label={t('LOAD-IN')} value={loadInTime} onEdit={editTimes} editLabel={t('Edit date & times')} />}
+          {(!isPast || event.soundcheckTime) && <TimeTile part="load-in / soundcheck" label={t('SOUNDCHECK')} value={soundCheckTime} onEdit={editTimes} editLabel={t('Edit date & times')} />}
           <TimeTile part="time" label={t('SHOW')} value={showTimeShown} onEdit={editTimes} editLabel={t('Edit date & times')} />
         </>
       ) : isRehearsal ? (
@@ -2748,7 +2802,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         {/* ─── SHOW READINESS (upcoming band gig) ─── */}
         {/* Every open row takes you to its fix, as the bottom button does: "No venue yet"
             and "No start time yet" open their editor, an empty setlist the setlist (owner, Dec 15). */}
-        {inOverview && showReadiness && readinessLoaded && (
+        {/* Admins only: a member can't write the rider or the setlist, so nothing of theirs is open here. */}
+        {isAdmin && inOverview && showReadiness && readinessLoaded && (
           <ReadinessSection
             readiness={readiness}
             onOpen={primaryOpen}
@@ -3278,7 +3333,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 notes={rehearsalNotes.enabled ? rehearsalNotes.notes : undefined}
                 userId={currentUserId}
                 // The song itself, to go over it; the way back is this page.
-                onOpenSong={(song) => (onOpenSong && song.songId ? guardUnsaved(() => onOpenSong({ id: song.songId!, page: true })) : setActiveSheet('setlist'))}
+                onOpenSong={(song) => (openSongPage && song.songId ? openSongPage(song.songId) : setActiveSheet('setlist'))}
                 onMore={() => setActiveSheet('setlist')}
               />
             ) : setlistUnloaded ? (
@@ -4077,24 +4132,30 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     setlistLoadErrorCard
                   ) : canEditSetlist ? (
                     <div className="bg-card rounded-[16px] p-4">
-                      <GigSetlistEditor draft={setlistDraft} templatesBandId={event.band_id} ownSetlistId={event.setlistId} />
+                      <GigSetlistEditor draft={setlistDraft} templatesBandId={event.band_id} ownSetlistId={event.setlistId} onOpenSong={openSongPage} />
                     </div>
                   ) : numSongs > 0 ? (
                     <ol className="bg-card rounded-[16px] px-4 py-1 flex flex-col">
-                      {setlistSongs.map((song, i) => (
-                        <li key={song.id || i} className={cn('flex items-center gap-4 py-3', i > 0 && 'border-t border-border')}>
-                          <span className="bw-label-sm text-muted-foreground w-6 shrink-0 tabular-nums">{String(i + 1).padStart(2, '0')}</span>
-                          <span className="flex-1 min-w-0 flex flex-col">
-                            <span className="bw-body-md truncate">{song.title}</span>
-                            {song.artist && <span className="bw-label-xs text-muted-foreground truncate mt-1">{song.artist}</span>}
-                          </span>
-                          {song.key && <span className="bw-label-sm normal-case text-muted-foreground shrink-0">{song.key}</span>}
-                          {hasLyricsOrChart(song.lyrics, song.chart) && (
-                            <span className="bw-label-xs text-muted-foreground shrink-0">{t('LYRICS')}</span>
-                          )}
-                          {song.duration && <span className="bw-label-sm tabular-nums shrink-0 w-12 text-right">{song.duration}</span>}
-                        </li>
-                      ))}
+                      {setlistSongs.map((song, i) => {
+                        const open = openSongPage && song.songId ? () => openSongPage(song.songId!) : undefined;
+                        const Row = open ? 'button' : 'div';
+                        return (
+                          <li key={song.id || i} data-setlist-song={song.songId} className={cn(i > 0 && 'border-t border-border')}>
+                            <Row {...(open ? { type: 'button' as const, onClick: open } : {})} className="w-full flex items-center gap-4 py-3 text-left">
+                              <span className="bw-label-sm text-muted-foreground w-6 shrink-0 tabular-nums">{String(i + 1).padStart(2, '0')}</span>
+                              <span className="flex-1 min-w-0 flex flex-col">
+                                <span className="bw-body-md truncate">{song.title}</span>
+                                {song.artist && <span className="bw-label-xs text-muted-foreground truncate mt-1">{song.artist}</span>}
+                              </span>
+                              {song.key && <span className="bw-label-sm normal-case text-muted-foreground shrink-0">{song.key}</span>}
+                              {hasLyricsOrChart(song.lyrics, song.chart) && (
+                                <span className="bw-label-xs text-muted-foreground shrink-0">{t('LYRICS')}</span>
+                              )}
+                              {song.duration && <span className="bw-label-sm tabular-nums shrink-0 w-12 text-right">{song.duration}</span>}
+                            </Row>
+                          </li>
+                        );
+                      })}
                     </ol>
                   ) : (
                     <p className="bw-body-md text-muted-foreground">{t('No setlist yet')}</p>
@@ -4146,7 +4207,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   />
                   {paidSupported && activeMembers.length > 0 && !allPaid && !payoutsLocked && (
                     <PillButton
-                      variant="primary"
+                      variant={gigAhead ? 'outline' : 'primary'}
                       onClick={askMarkAll}
                       disabled={payoutsOld}
                       loading={markingPaid}
@@ -4240,6 +4301,17 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       } else if (primary.kind === 'pay') {
                         haptic.tap();
                         setActiveSheet('fee');
+                      } else if (primary.kind === 'songs') {
+                        haptic.tap();
+                        if (tab) setGigTab('setlist');
+                        else openSetlistSheet('view');
+                      } else if (primary.kind === 'todos') {
+                        haptic.tap();
+                        if (inOverview) goBelow('todos');
+                        else {
+                          setGigTab('overview');
+                          requestAnimationFrame(() => goBelow('todos'));
+                        }
                       } else {
                         haptic.tap();
                         if (detailTiles) {
@@ -4257,6 +4329,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                       <Play className="w-5 h-5 shrink-0" aria-hidden />
                     ) : primary.kind === 'pay' ? (
                       <Wallet className="w-5 h-5 shrink-0" aria-hidden />
+                    ) : primary.kind === 'songs' ? (
+                      <Music className="w-5 h-5 shrink-0" aria-hidden />
                     ) : (
                       <ListChecks className="w-5 h-5 shrink-0" aria-hidden />
                     )}
@@ -4352,7 +4426,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               />
             ) : activeSheet === 'fee' && isAdmin && paidSupported && activeMembers.length > 0 && !allPaid && !payoutsLocked ? (
               <PillButton
-                variant="primary"
+                // Before the gig nobody is owed: paying ahead stays possible, it is not what to do.
+                variant={gigAhead ? 'outline' : 'primary'}
                 onClick={askMarkAll}
                 disabled={payoutsOld}
                 loading={markingPaid}
@@ -4405,11 +4480,11 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               />
             )}
 
-            {activeSheet === 'setlist' && setlistEditorShown && <GigSetlistEditor draft={setlistDraft} layerZ={120} templatesBandId={event.band_id} ownSetlistId={event.setlistId} />}
+            {activeSheet === 'setlist' && setlistEditorShown && <GigSetlistEditor draft={setlistDraft} layerZ={120} templatesBandId={event.band_id} ownSetlistId={event.setlistId} onOpenSong={openSongPage} />}
             {activeSheet === 'setlist' && !setlistEditorShown && (
               <>
                 {previewSongs.length > 0 ? (
-                  <SetlistReadOnly songs={previewSongs} onOpenSong={onOpenSong ? (id) => guardUnsaved(() => onOpenSong({ id, page: true })) : undefined} />
+                  <SetlistReadOnly songs={previewSongs} onOpenSong={openSongPage} />
                 ) : setlistLoading ? (
                   <p className="py-8 text-center bw-body-sm text-muted-foreground">{t('Loading…')}</p>
                 ) : setlistError ? (

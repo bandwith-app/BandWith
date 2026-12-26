@@ -5,7 +5,7 @@ import { groupQuotes, quoteStateText, quoteStepLabel, quoteTurn, signalsOf, type
 const TODAY = '2026-11-16';
 const t = (s: string) => s;
 const none: QuoteSignals = {
-  question: null, replied: false, viewedAt: null, changed: false, newClient: false, linkOff: false,
+  question: null, replied: false, viewedAt: null, changed: false, newClient: false, linkOff: false, toldAt: null,
   gig: 'none', gigDate: null, depositReceived: null, balanceAsked: false, paid: null,
 };
 const quote = (over: Record<string, unknown> = {}) => ({ id: 'q', status: 'SENT', validUntil: '2026-12-01', eventDate: '2026-12-31', depositRequired: true, depositPercentage: 30, ...over }) as any;
@@ -15,6 +15,7 @@ const line = (kind: string, body: string | null = null, i = 0) => ({ kind, body,
 describe('quoteTurn: one state, one next step', () => {
   it.each([
     ['a draft', { status: 'DRAFT' }, {}, 'drafts', 'draft', 'send'],
+    ['a draft for a day gone by', { status: 'DRAFT', eventDate: '2026-11-14' }, {}, 'drafts', 'draft', 'renew'],
     ['a question from the client', { status: 'NEGOTIATING' }, { question: 'Until when?' }, 'turn', 'question', 'reply'],
     ['expired with nobody answering', { validUntil: '2026-11-14' }, {}, 'turn', 'expired', 'renew'],
     ['changed after it went out', {}, { changed: true }, 'turn', 'changed', 'update'],
@@ -48,6 +49,24 @@ describe('quoteTurn: one state, one next step', () => {
     expect(turn({ validUntil: '2026-11-15' }).state).toBe('sent');
   });
 
+  // Two-day walk, Dec 25: a quote sent a minute ago already offered "Remind".
+  it.each([
+    ['sent today', '2026-11-16', '2026-12-16', 'sent_today', null],
+    ['two days ago', '2026-11-14', '2026-12-16', 'sent', null],
+    ['three days ago', '2026-11-13', '2026-12-16', 'sent', 'remind'],
+    ['yesterday, but it runs out tomorrow', '2026-11-15', '2026-11-17', 'sent', 'remind'],
+    ['today, and it runs out tomorrow', '2026-11-16', '2026-11-17', 'sent_today', null],
+  ])('a reminder waits for its moment: %s', (_name, day, validUntil, state, step) => {
+    const at = `${day}T12:00:00`;
+    expect(turn({ validUntil }, { toldAt: at })).toEqual({ group: 'waiting', state, step });
+    expect(turn({ validUntil, sentAt: at }, null)).toEqual({ group: 'waiting', state, step });
+    expect(turn({ validUntil }, { toldAt: at, viewedAt: at })).toEqual({ group: 'waiting', state: 'opened', step });
+    expect(turn({ validUntil, status: 'NEGOTIATING' }, { toldAt: at, replied: true })).toEqual({ group: 'waiting', state: 'replied', step });
+  });
+  it('sent today is said so', () => {
+    expect(quoteStateText('sent_today', t)).toBe('Sent today, not opened yet');
+  });
+
   it('no next step ever promises a payment', () => {
     for (const step of ['send', 'reply', 'update', 'renew', 'link', 'remind', 'gig', 'deposit', 'balance'] as const) {
       expect(quoteStepLabel({ group: 'turn', state: 'sent', step }, t)).not.toMatch(/\bpay\b/i);
@@ -70,6 +89,11 @@ describe('signalsOf: what the client’s page and the history say', () => {
   it('changed: only when the change came after the last send', () => {
     expect(signalsOf(link, [line('sent'), line('updated', null, 1)], null, null).changed).toBe(true);
     expect(signalsOf(link, [line('updated'), line('sent', null, 1)], null, null).changed).toBe(false);
+  });
+  it('the last word from the band: a send, a reminder or a reply; an edit nobody was told is not one', () => {
+    expect(signalsOf(link, [line('sent'), line('updated', null, 1)], null, null).toldAt).toBe('2026-11-10T12:00:00Z');
+    expect(signalsOf(link, [line('sent'), line('reminded', null, 4)], null, null).toldAt).toBe('2026-11-14T12:00:00Z');
+    expect(signalsOf(link, [line('client_message', 'Two sets?'), line('band_reply', 'Yes', 5)], null, null).toldAt).toBe('2026-11-15T12:00:00Z');
   });
   it('another client: the old conversation is not theirs', () => {
     const s = signalsOf({ ...link, status: 'draft' }, [line('client_message', 'Two sets?'), line('link_rotated', 'recipient_changed', 1)], null, null);

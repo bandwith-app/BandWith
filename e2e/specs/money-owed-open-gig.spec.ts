@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { analyticsName } from '../support/hub';
+import { openMoneyPage } from '../support/money';
 
 /**
  * Case 178 (feedback 12-20): Analytics › Clients who owe leads to the gig. A client with no quote
@@ -9,8 +9,7 @@ import { analyticsName } from '../support/hub';
  * from the gig does.
  */
 const openAnalytics = async (app: App) => {
-  await app.page.getByRole('button', { name: analyticsName(app) }).filter({ visible: true }).first().click();
-  await app.settle();
+  await openMoneyPage(app);
 };
 const owingRow = (app: App, client: string) => app.page.getByTestId('money-owing-row').filter({ visible: true, hasText: client }).first();
 

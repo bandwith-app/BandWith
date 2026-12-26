@@ -24,12 +24,12 @@ export const useSetKeySpoken = () => {
 };
 
 /** The song's key; framed, with how far it moved, when the setlist plays it in another. The band's own ink: never the color of what is only mine. */
-export const KeyTag: React.FC<{ own: string; inSet?: string | null; className?: string }> = ({ own, inSet, className }) => {
+export const KeyTag: React.FC<{ own: string; inSet?: string | null; /** It can be tapped: a frame also around the song's own key, a lighter one. */ framed?: boolean; className?: string }> = ({ own, inSet, framed, className }) => {
   const spoken = useSetKeySpoken();
   const n = setShift(inSet, own);
   if (!n)
     return (
-      <span className={cn('normal-case whitespace-nowrap', className)}>
+      <span className={cn('normal-case whitespace-nowrap', framed && 'inline-flex items-center justify-center rounded-full border border-current/30 px-2 min-w-9 min-h-6', className)}>
         <AccText text={drawnKey(own)} />
       </span>
     );

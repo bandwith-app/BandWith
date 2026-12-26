@@ -1,6 +1,7 @@
 import { test, expect, type App } from '../fixtures';
 import { sheetTitled } from '../support/flows';
-import { hubRow, openHub, analyticsName } from '../support/hub';
+import { hubRow, openHub } from '../support/hub';
+import { openMoneyPage } from '../support/money';
 
 /**
  * 12-20, cases 175 and 176: money marks that can't go wrong for good.
@@ -23,22 +24,12 @@ const festPayouts = async (app: App): Promise<Row[]> => {
   return db.event_members.filter((m) => m.event_id === id && m.status === 'confirmed');
 };
 
-/** Home → Analytics (on the Duo Laptop pose: View Analytics on the Band desk's Deck). */
-async function openAnalytics(app: App) {
-  await app.page
-    .getByRole('button', { name: analyticsName(app) })
-    .filter({ visible: true })
-    .first()
-    .click();
-  await app.settle();
-}
-
 /** The app's bottom toast (role-less: found by its text), and its action button. */
 const toast = (app: App, message: string) => app.page.locator('.bw-toast').filter({ hasText: app.t(message) }).last();
 
 test.describe('175: Money, "Mark as sent" asks first, and can be undone', () => {
   test('@smoke one tap opens the sheet; Confirm and tell them marks; Undo takes it back', async ({ app }) => {
-    await openAnalytics(app);
+    await openMoneyPage(app);
     const card = app.page.getByRole('listitem', { name: app.t('Payouts due · {title}', { title: FEST }) }).filter({ visible: true }).first();
     const markAll = card.getByRole('button', { name: `${app.t('Mark as sent')}: ${FEST}`, exact: true });
     await markAll.scrollIntoViewIfNeeded();
@@ -72,7 +63,7 @@ test.describe('175: Money, "Mark as sent" asks first, and can be undone', () => 
   });
 
   test('closing the sheet marks nothing', async ({ app }) => {
-    await openAnalytics(app);
+    await openMoneyPage(app);
     const card = app.page.getByRole('listitem', { name: app.t('Payouts due · {title}', { title: FEST }) }).filter({ visible: true }).first();
     await card.getByRole('button', { name: `${app.t('Mark as sent')}: ${FEST}`, exact: true }).click();
     const sheet = sheetTitled(app, app.t('Mark as sent?'));

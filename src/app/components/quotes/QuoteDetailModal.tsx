@@ -145,6 +145,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
   const [isDepositOpen, setIsDepositOpen] = useState(start === 'deposit' && quote.status === 'ACCEPTED');
   // The bar at the bottom: the client section puts its one main button there.
   const [bar, setBar] = useState<HTMLElement | null>(null);
+  const [gigStatus, setGigStatus] = useState<string | null>(null);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const menuId = useId();
   // System Back and Escape close the quote, back to the list it was opened
@@ -281,7 +282,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
     { label: t('Guests'), value: quote.guestCount ? `~${quote.guestCount}` : t('TBD') },
     {
       label: t('Musicians'),
-      value: String(quoteBandSize(quote, pricing?.core_members_count)),
+      value: quoteBandSize(quote, pricing?.core_members_count) ? String(quoteBandSize(quote, pricing?.core_members_count)) : t('Not set'),
     },
   ].filter(Boolean) as { label: string; value: string }[];
 
@@ -355,8 +356,9 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           className="bg-transparent border-0 rounded-none p-0 min-w-0"
         />
       </FoldCard>
-      {/* Who can keep the date free (178): the members' answers to the hold. */}
-      {quote.convertedToEventId && isUuid(quote.convertedToEventId) && !['DECLINED', 'EXPIRED'].includes(String(quote.status)) && (
+      {/* Who can keep the date free (178): the members' answers to the hold. Once the gig is confirmed
+          they answer for the gig itself, and "until you confirm" is no longer true. */}
+      {quote.convertedToEventId && isUuid(quote.convertedToEventId) && !['DECLINED', 'EXPIRED'].includes(String(quote.status)) && (quote.status !== 'ACCEPTED' || gigStatus === 'tentative' || gigStatus === 'pending') && (
         <DateHoldAnswers eventId={quote.convertedToEventId} />
       )}
       {(quote.quoteNumber || validLabel || sentLine) && (
@@ -403,7 +405,11 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 aria-haspopup="menu"
                 aria-expanded={!!menuAnchor}
                 aria-controls={menuAnchor ? menuId : undefined}
-                onClick={(e) => setMenuAnchor((open) => (open ? null : (e.currentTarget as HTMLElement)))}
+                onClick={(e) => {
+                  // Read now: React may run the updater once the tap is over (the quote is still loading), when the event has no button any more.
+                  const button = e.currentTarget as HTMLElement;
+                  setMenuAnchor((open) => (open ? null : button));
+                }}
               />
             </div>
 
@@ -435,7 +441,10 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
 
             <div className="flex items-end justify-between gap-3">
               <div className="flex-1 min-w-0 flex flex-col items-start gap-1.5">
-                <span className="bw-label-md max-w-full [overflow-wrap:anywhere]">{quote.clientCompany || quote.clientName || t('Client TBD')}</span>
+                {/* Said once: with no title of its own, the client's name is the title. */}
+                {(quote.clientCompany || quote.clientName) !== displayTitle && (
+                  <span className="bw-label-md max-w-full [overflow-wrap:anywhere]">{quote.clientCompany || quote.clientName || t('Client TBD')}</span>
+                )}
                 <span className="mt-1 min-h-6 px-2 py-1 rounded-[6px] bw-label-xs inline-block max-w-full leading-[16px]" style={heroTintStyle}>
                   {heroDateTime}
                 </span>
@@ -501,6 +510,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
                 onRenew={onEdit && canEdit ? () => onEdit(quote) : undefined}
                 onCopy={onDuplicate ? () => onDuplicate(quote) : undefined}
                 answeredElsewhere={byPhone}
+                onGigStatus={setGigStatus}
               >
                 {parts}
               </QuoteClientLink>

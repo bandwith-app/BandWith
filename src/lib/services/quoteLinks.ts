@@ -38,7 +38,7 @@ import { madeWithMark } from '@/lib/planText';
 import { quoteBrandOf } from '@/lib/quoteBrand';
 import { quoteTaxLabel } from '@/lib/quoteTax';
 import { lineupName } from '@/lib/clientText';
-import { chosenOption, hasProductionLine, quoteBandSize, quoteSets } from '@/lib/quoteFacts';
+import { chosenOption, hasProductionLine, quoteBandSize, quoteOccasion, quoteSets } from '@/lib/quoteFacts';
 import { unpricedProposalOption } from '@/lib/quoteOptionFloor';
 import { quoteEmailWaitMs } from '../../../supabase/functions/_shared/quote-email-claim';
 
@@ -178,7 +178,7 @@ export function clientQuoteItems(
   const items: ClientQuoteItem[] = [];
   items.push({
     label: tr('MAIN BAND'),
-    detail: lineupName(count, lang),
+    detail: count ? lineupName(count, lang) : null,
     amount: mainFee,
   });
 
@@ -222,7 +222,7 @@ export function clientQuoteItems(
     items.push({ label: tr('ACCOMMODATION'), detail: tr('Hotel & lodging'), amount: quote.accommodationFee || 0 });
   }
   if (quote.mealsIncluded === false && (quote.mealsFee || 0) > 0) {
-    items.push({ label: tr('CATERING / MEALS'), detail: tr('{count} persons', { count }), amount: quote.mealsFee || 0 });
+    items.push({ label: tr('CATERING / MEALS'), detail: count ? tr('{count} persons', { count }) : null, amount: quote.mealsFee || 0 });
   }
 
   return items;
@@ -409,8 +409,9 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
   return {
     v: 1,
     ref: quote.quoteNumber || '',
-    title: (quote.eventName || quote.eventTitle || tr(getEventTypeLabel(quote.eventType))).slice(0, 160),
-    eventType: quote.eventType ? tr(getEventTypeLabel(quote.eventType)) : null,
+    // The key reads the title and the kind as before 2.0, so a page already out keeps its version.
+    title: (forKey ? quote.eventName || quote.eventTitle || tr(getEventTypeLabel(quote.eventType)) : quoteOccasion(quote, lang).text).slice(0, 160),
+    eventType: quote.eventType ? tr(getEventTypeLabel(quote.eventType)) : forKey ? tr('Other') : null,
     date: quote.eventDate || null,
     start: quote.eventTimeStart ? quote.eventTimeStart.slice(0, 5) : null,
     end: quote.eventTimeEnd ? quote.eventTimeEnd.slice(0, 5) : null,
@@ -418,7 +419,7 @@ function snapshotIn(quote: Partial<Quote>, lang: Locale, defaults: SnapshotDefau
     venue: isTbdVenue(quote.venueName) ? (clean(quote.venueCity, 120) ? null : tr('TBD', { context: 'doc' })) : clean(quote.venueName, 160),
     city: clean(quote.venueCity, 120),
     guests: quote.guestCount || null,
-    lineup: lineupName(count, lang),
+    lineup: count ? lineupName(count, lang) : null,
     sets: setsText(numSets, setDur),
     items,
     currency,
@@ -463,11 +464,11 @@ export function clientLinkMessage(
   opts: { bandName: string; url: string; lang: Locale; kind: QuoteMessageKind; total: string; signer?: string | null },
 ): string {
   const tr = (s: string, vars?: TranslateVars) => translate(opts.lang, s, vars);
-  const event = quote.eventName || quote.eventTitle || tr(getEventTypeLabel(quote.eventType));
+  const event = quoteOccasion(quote, opts.lang);
   const date = quote.eventDate
     ? parseLocalDate(quote.eventDate).toLocaleDateString(intlLocale(opts.lang), { day: 'numeric', month: 'long', year: 'numeric' })
     : null;
-  const what = date ? `"${event}" · ${date}` : `"${event}"`;
+  const what = event.isDate ? event.text : date ? `"${event.text}" · ${date}` : `"${event.text}"`;
   const first = (quote.clientName || '').trim().split(/\s+/)[0];
   const lead =
     opts.kind === 'reminder'

@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openCreate } from '../support/flows';
+import { openCreate, openRow } from '../support/flows';
 
 /**
  * Under a quote's Venue field: the band's own recent venues (its gigs and
@@ -36,8 +36,12 @@ async function stubPlaces(app: App) {
   });
 }
 
-/** Where the distance is measured from is in the quote's own Travel, sound and hotel. */
-const openTravel = (app: App) => app.page.getByTestId('quote-travel-sound').getByRole('button').first().click();
+/** The place, on the phone's one page or in the tablet's composer. */
+const venueField = (app: App) =>
+  app.page.getByPlaceholder(app.t('Venue or address')).or(app.page.getByPlaceholder(app.t('Search venue or location…'))).filter({ visible: true }).first();
+
+/** Where the distance is measured from: in the phone's Travel, sound and hotel; beside the venue in the tablet's composer. */
+const openTravel = (app: App) => openRow(app, 'Travel, sound and hotel');
 
 async function openVenueStep(app: App) {
   await stubPlaces(app);
@@ -66,14 +70,14 @@ test('recent venues instead of made-up ones; each pick works the distance out ag
   const line = app.page.getByTestId('quote-travel-line').filter({ visible: true });
   const pill = app.page.getByTestId('quote-travel-pill').filter({ visible: true });
   await chips.getByRole('button', { name: 'Liberty Hall' }).click();
-  await expect(app.page.getByPlaceholder(app.t('Search venue or location…')).filter({ visible: true }).first()).toHaveValue('Liberty Hall');
+  await expect(venueField(app)).toHaveValue('Liberty Hall');
   await openTravel(app);
   await expect(line).toContainText(app.t('From band HQ: {place}', { place: 'Brooklyn, NY' }));
   await expect(pill).toContainText(/\d+(\.\d)? mi/);
   const first = await pill.textContent();
 
   await chips.getByRole('button', { name: 'Pier 17 Loft' }).click();
-  await expect(app.page.getByPlaceholder(app.t('Search venue or location…')).filter({ visible: true }).first()).toHaveValue('Pier 17 Loft');
+  await expect(venueField(app)).toHaveValue('Pier 17 Loft');
   await expect(pill).toContainText(/\d+(\.\d)? mi/);
   await expect(pill).not.toHaveText(first!);
 
@@ -91,7 +95,7 @@ for (const [typed, shown] of [['45', '45 mi'], ['12.25', '12 mi']]) {
     // Nobody knows this place: the band types the distance.
     await app.page.route(/photon\.komoot\.io/, (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ type: 'FeatureCollection', features: [] }) }));
-    await app.page.getByPlaceholder(app.t('Search venue or location…')).filter({ visible: true }).first().fill('Corner Room Nobody Knows');
+    await venueField(app).fill('Corner Room Nobody Knows');
     const pill = app.page.getByTestId('quote-travel-pill').filter({ visible: true });
     const box = pill.getByRole('spinbutton');
     await expect(box).toBeVisible({ timeout: 15_000 });

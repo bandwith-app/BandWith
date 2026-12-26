@@ -2,7 +2,7 @@ import { test, expect, type App } from '../fixtures';
 import { addGigAbroad } from '../support/abroad';
 import { shot } from '../support/b2';
 import { cutText, largeText } from '../support/largeText';
-import { analyticsName } from '../support/hub';
+import { moneyCard, openMoneyPage } from '../support/money';
 
 /**
  * Money in, money out, left (hub, Dec 22). Home, Money flow and Analytics each had a "Revenue"
@@ -17,7 +17,8 @@ type DB = Parameters<Parameters<App['editDb']>[0]>[0];
 
 const seen = (app: App, id: string) => app.page.getByTestId(id).filter({ visible: true }).first();
 const cash = (app: App) => seen(app, 'money-cash-chart');
-const usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+/** Cents only when there are some, as everywhere in Money. */
+const usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2 })}`;
 
 /** A musician the band paid this year (never a gig abroad), and the gig. */
 function paid(db: DB) {
@@ -51,10 +52,10 @@ const typedTwice = (app: App) =>
   });
 
 async function openAnalytics(app: App) {
-  const name = analyticsName(app);
-  await app.page.getByRole('button', { name }).filter({ visible: true }).first().click();
-  await expect(cash(app)).toBeVisible();
-  await app.settle();
+  await openMoneyPage(app);
+  // The year's numbers and the chart: folded on a phone.
+  await moneyCard(app, 'money-overview');
+  await moneyCard(app, 'money-cash-chart');
 }
 async function openMoneyFlow(app: App) {
   const link = cash(app).getByRole('button', { name: app.t('Open Money flow') });

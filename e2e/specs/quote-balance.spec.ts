@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, SEED, checkWholeScreen, sheetTitled } from '../support/flows';
+import { openEvent, eventDetail, SEED, checkWholeScreen, quoteStep, sheetTitled } from '../support/flows';
 
 /**
  * The final balance (saldo) of an accepted quote (migration 168).
@@ -135,7 +135,7 @@ test.describe('Final balance as admin', () => {
       db.events.find((x) => x.title === SEED.wedding)!.status = 'cancelled';
     });
     await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), QUOTE_ID);
-    await app.page.getByRole('button', { name: app.t('Open'), exact: true }).filter({ visible: true }).last().click();
+    await quoteStep(app, 'Balance').getByRole('button', { name: app.t('Open'), exact: true }).click();
     const sheet = balanceSheet(app);
     await expect(sheet.getByText(app.t('Balance received')).first()).toBeVisible();
     await checkWholeScreen(app, 'balance of a paid gig cancelled later');

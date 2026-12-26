@@ -4,7 +4,7 @@
  * statement PDF. Nothing that is not theirs is ever asked for.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, act, cleanup } from '@testing-library/react';
 
 const getMemberStatement = vi.fn();
 const buildStatementPdfReady = vi.fn(async (_input: Record<string, unknown>) => new Blob(['%PDF'], { type: 'application/pdf' }));
@@ -346,3 +346,20 @@ describe('My money offline (audit 12-15 C-15)', () => {
   });
 });
 
+// Owner's rules, Dec 25: the amount, two "Received" and the statement were all lime.
+describe('My money: one lime button', () => {
+  const sent = (eventId: string, title: string) => ({ eventId, title, date: '2026-10-02', venue: null, fee: 300, paidAt: '2026-10-05T10:00:00Z', receivedAt: null, method: 'zelle', paidOn: '2026-10-05', note: null, currency: 'USD' });
+  const lime = () => screen.getAllByRole('button').filter((b) => b.className.split(' ').includes('bg-accent')).map((b) => b.textContent);
+  it('the first payout to confirm; the statement when nothing waits', async () => {
+    getMemberStatement.mockResolvedValue({ data: [sent('a', 'Pier 17 Loft'), sent('b', 'Blue Lantern')], error: null });
+    render(<MyMoneySheet {...props} />);
+    await screen.findByText('Blue Lantern');
+    expect(lime()).toEqual(['Received']);
+    expect(screen.getByTestId('my-money-total').className).not.toContain('bg-accent');
+    cleanup();
+    getMemberStatement.mockResolvedValue({ data: [{ ...sent('a', 'Pier 17 Loft'), receivedAt: '2026-10-06T10:00:00Z' }], error: null });
+    render(<MyMoneySheet {...props} />);
+    await screen.findByText('Pier 17 Loft');
+    expect(lime()).toEqual(['Download statement']);
+  });
+});
