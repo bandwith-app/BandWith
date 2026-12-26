@@ -948,19 +948,45 @@ describe('opened from a setlist', () => {
     expect(chords()).not.toBe(moved);
   });
 
-  it('the band’s pages stay in the key they are printed in: over them my key isn’t said, over the words it is', () => {
-    localStorage.setItem(`bw-transpose:${song.id}`, '2');
-    show({ song: { ...song, chart_url: 'https://files.example/harbor-lights.png' } as Song });
+  it('over the band’s pages: the key being played first, then the one they are printed in; nothing more when they are the same', () => {
+    const own = song.key!;
+    const paper = { ...song, chart_url: 'https://files.example/harbor-lights.png' } as Song;
     const said = () => page().querySelector('[data-song-head]')!.textContent!;
     const view = (name: string) => {
       if (away()) tap(music());
       tap(within(page()).getByRole('tab', { name }));
     };
+    const order = (...parts: string[]) => {
+      const at = parts.map((x) => said().indexOf(x));
+      expect(at.every((n) => n >= 0), said()).toBe(true);
+      expect(at).toEqual([...at].sort((a, b) => a - b));
+    };
+    // Mine.
+    localStorage.setItem(`bw-transpose:${song.id}`, '2');
+    show({ song: paper });
     view('Lyrics');
-    expect(said()).toContain('(+2)');
+    expect(said()).not.toContain('Pages in');
     view('Score');
-    expect(said()).not.toContain('(+2)');
-    expect(said()).toMatch(new RegExp(`^.*${song.key}`));
+    order('(+2)', `Pages in ${own}`, 'BPM');
+    cleanup();
+    // The setlist's, and mine on top.
+    show({ song: paper, setlist: set({ key: setKeyAt(own, 2) }) });
+    view('Score');
+    order('2 semitones up from', 'My key', `Pages in ${own}`, 'Rooftop set');
+    // Said once, where it stays in sight: not again over the page.
+    expect(music().textContent).not.toContain('Printed in');
+    expect(page().querySelectorAll('[data-menu="top"] header[data-keys] [data-printed-key]')).toHaveLength(1);
+    cleanup();
+    localStorage.removeItem(`bw-transpose:${song.id}`);
+    show({ song: paper, setlist: set({ key: setKeyAt(own, 2) }) });
+    view('Score');
+    order('2 semitones up from', `Pages in ${own}`, 'Rooftop set');
+    expect(said()).not.toContain('My key');
+    cleanup();
+    // The same key: it isn't said twice.
+    show({ song: paper });
+    view('Score');
+    expect(said()).not.toContain('Pages in');
   });
 
   it('with my own key on top: the key, mine, the place in the setlist, its name; mine is bold, not in another color', () => {

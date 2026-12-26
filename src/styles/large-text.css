@@ -215,6 +215,21 @@
   .bw-large-text [data-menu="top"] > header {
     padding-block: calc(var(--safe-top) + 6px) 6px !important;
   }
+  /* Two keys, or the one the pages are printed in: the buttons on a row, the name and the keys whole under them. */
+  .bw-large-text [data-menu="top"] > header[data-keys] {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .bw-large-text [data-menu="top"] > header[data-keys] > :first-child {
+    margin-inline-end: auto;
+  }
+  .bw-large-text [data-menu="top"] > header[data-keys] > [data-song-name] {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .bw-large-text [data-song-facts] {
+    max-height: none;
+  }
   .bw-large-text [data-song-head] > div:has(> [data-way-in="words"]) {
     flex-wrap: wrap;
   }
