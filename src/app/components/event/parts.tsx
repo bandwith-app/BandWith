@@ -1,15 +1,22 @@
 import React from 'react';
 import type { PayoutMethod } from '@/lib/payouts';
+import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
+import { ArrowUpRight, Pencil } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { Tag } from '@/app/components/bw/Screen';
 import { useT } from '@/lib/i18n';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { spot } from '@/lib/spotlight';
+import { coverOf, type CoveredBy } from '@/lib/covers';
+import { personInitials } from '@/lib/personName';
 
 /* Figma kit pieces shared by the event detail screens (Figma 22:674 · 22:895 · 23:862 · 23:993 · 23:1104). */
 
+/** A 36 px control is touched on 44: the height a finger needs, not drawn. */
+export const TAP_44 = "after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-['']";
+
 /** Figma Button / Ghost SM: text-only action under the main CTAs. */
 export const LINK_CLASS =
-  'h-9 inline-flex items-center gap-2 bw-button-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:opacity-50';
+  `relative ${TAP_44} h-9 inline-flex items-center gap-2 bw-button-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer disabled:opacity-50`;
 
 export const KeyValueRow: React.FC<{ label: React.ReactNode; value: React.ReactNode; muted?: boolean; strong?: boolean }> = ({
   label,
@@ -23,16 +30,31 @@ export const KeyValueRow: React.FC<{ label: React.ReactNode; value: React.ReactN
   </span>
 );
 
+/** Changes what it stands beside: a pencil and the word, the same on every page (ASPETTO, "What you can touch"). */
+export const EditAction: React.FC<{ label?: string; ariaLabel?: string; onClick: () => void; className?: string }> = ({ label, ariaLabel, onClick, className }) => {
+  const t = useT();
+  const word = label ?? t('EDIT');
+  return (
+    <button type="button" onClick={onClick} aria-label={ariaLabel} className={cn('shrink-0 min-h-11 min-w-11 -mr-1 px-1 inline-flex items-center justify-end gap-2 bw-button-sm cursor-pointer active:opacity-70', className)}>
+      <Pencil className="w-[18px] h-[18px] shrink-0" aria-hidden />
+      {word}
+    </button>
+  );
+};
+
 export const SectionTitle: React.FC<{
   title: string;
   /** Next to the title, quieter: "· 22 songs" (the setlist's count, 12-11). */
   meta?: string;
   actionLabel?: string;
   onAction?: () => void;
-}> = ({ title, meta, actionLabel, onAction }) => (
-  <div className="flex items-center justify-between gap-3 min-h-10">
+  /** What a tap does, told by its shape (ASPETTO, "What you can touch"): a pencil changes that thing, an arrow opens it, a button does something. */
+  action?: 'edit' | 'open' | 'do';
+}> = ({ title, meta, actionLabel, onAction, action = 'do' }) => (
+  // The title takes what is left beside the action; the action goes under it when not even its longest word fits (large text).
+  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 min-h-11">
     {/* The dot hangs left of the meta: on a line of its own it is clipped, so no line starts with it. */}
-    <h2 className="bw-h1 min-w-0 [overflow-x:clip] [overflow-wrap:anywhere]">
+    <h2 className="bw-h1 grow w-min max-w-full [overflow-x:clip] [overflow-wrap:break-word]">
       {meta ? <span className="pr-3.5">{title}</span> : title}
       {meta && (
         <>
@@ -43,16 +65,22 @@ export const SectionTitle: React.FC<{
         </>
       )}
     </h2>
-    {actionLabel && onAction && (
+    {actionLabel && onAction && (action === 'edit' ? (
+      <EditAction label={actionLabel} ariaLabel={`${actionLabel}: ${title}`} onClick={onAction} />
+    ) : (
       <button
         type="button"
         onClick={onAction}
         aria-label={`${actionLabel}: ${title}`}
-        className="shrink-0 h-9 inline-flex items-center bw-button-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+        className={cn(
+          'shrink-0 inline-flex items-center gap-2 bw-button-sm cursor-pointer',
+          action === 'open' ? 'min-h-11 -mr-1 px-1' : `relative h-9 px-4 rounded-full border-[1.5px] border-foreground ${TAP_44}`,
+        )}
       >
         {actionLabel}
+        {action === 'open' && <ArrowUpRight className="w-[18px] h-[18px]" aria-hidden />}
       </button>
-    )}
+    ))}
   </div>
 );
 
@@ -64,6 +92,8 @@ export interface ResolvedMember {
   role: string;
   fee: number;
   status: 'confirmed' | 'pending' | 'declined' | 'maybe';
+  /** A sub plays in their place: only while they can't. */
+  coveredBy?: CoveredBy | null;
   /** event_members.paid_at (057). undefined when the column is not available. */
   paidAt?: string | null;
   /** How, when and a note (207); only on rows the viewer may see the money of. */
@@ -89,11 +119,11 @@ export interface ResolvedMember {
   leftBand?: boolean;
 }
 
-export const MEMBER_STATUS: Record<ResolvedMember['status'], { label: string; color: string }> = {
-  confirmed: { label: 'CONFIRMED', color: 'var(--success)' },
-  pending: { label: 'PENDING', color: 'var(--warning)' },
-  maybe: { label: 'MAYBE', color: 'var(--warning)' },
-  declined: { label: 'DECLINED', color: 'var(--destructive-solid)' },
+export const MEMBER_STATUS: Record<ResolvedMember['status'], { label: string; dot: StatusTone }> = {
+  confirmed: { label: 'CONFIRMED', dot: 'yes' },
+  pending: { label: 'PENDING', dot: 'wait' },
+  maybe: { label: 'MAYBE', dot: 'wait' },
+  declined: { label: 'DECLINED', dot: 'no' },
 };
 
 /** A quote's availability check: the answer is about the date only. */
@@ -101,7 +131,7 @@ const AVAILABILITY_LABEL: Record<ResolvedMember['status'], string> = {
   confirmed: 'FREE',
   pending: 'NO ANSWER',
   maybe: 'MAYBE',
-  declined: 'NOT FREE',
+  declined: "CAN'T",
 };
 
 /** Shown role: the instrument stays as entered; the 'Musician' fallback and ' · Band leader' (useEventMembers) are translated. */
@@ -118,7 +148,11 @@ export const MemberRow: React.FC<{
   availability?: boolean;
   /** A notification about this person lights this row. */
   spotted?: boolean;
-}> = ({ member, availability, spotted }) => {
+  /** In place of the instrument ("Not on the lineup"). */
+  detail?: string;
+  /** Their answer is not known: no word. */
+  noWord?: boolean;
+}> = ({ member, availability, spotted, detail, noWord }) => {
   const t = useT();
   const shownLabel: Record<string, string> = {
     CONFIRMED: t('CONFIRMED'),
@@ -127,16 +161,18 @@ export const MemberRow: React.FC<{
     DECLINED: t('DECLINED'),
     FREE: t('FREE'),
     'NO ANSWER': t('NO ANSWER'),
-    'NOT FREE': t('NOT FREE'),
+    "CAN'T": t("CAN'T"),
   };
-  const base = MEMBER_STATUS[member.status] || MEMBER_STATUS.pending;
-  const status = member.leftBand
-    ? { label: t('NOT IN THE BAND'), color: 'var(--muted-foreground)' }
+  // Their place is taken: the row is who plays, and says for whom.
+  const sub = coverOf(member);
+  const base = sub ? MEMBER_STATUS.confirmed : MEMBER_STATUS[member.status] || MEMBER_STATUS.pending;
+  const status = member.leftBand && !sub
+    ? { label: t('NOT IN THE BAND'), dot: 'off' as const }
     : availability
       ? { ...base, label: AVAILABILITY_LABEL[member.status] || base.label }
       : base;
-  const declined = member.status === 'declined' && !member.leftBand;
-  const faded = member.status === 'declined';
+  const faded = member.status === 'declined' && !sub;
+  const declined = faded && !member.leftBand;
   return (
     <span className="flex items-center gap-3 flex-1 min-w-0 w-full" {...(spotted && member.userId ? { ...spot('lineup', member.userId), 'data-spot-around': '' } : {})}>
       <span
@@ -145,18 +181,23 @@ export const MemberRow: React.FC<{
           faded && 'opacity-50',
         )}
       >
-        {member.initials}
+        {sub ? personInitials({ full_name: sub.name }) : member.initials}
       </span>
       <span className={cn('flex flex-col gap-1 flex-1 min-w-0', faded && 'opacity-60')}>
-        <span className="bw-label-md truncate">{member.name}</span>
-        <span className="bw-body-sm text-muted-foreground truncate">{memberRoleLabel(member.role, t)}</span>
+        <span data-part="name" className={PERSON_NAME}>{sub ? sub.name : member.name}</span>
+        <span className="bw-body-sm text-muted-foreground break-words">
+          {sub ? [memberRoleLabel(sub.role || member.role.split(' · ')[0], t), t('plays for {name}', { name: member.name })].join(' · ') : detail ?? memberRoleLabel(member.role, t)}
+        </span>
       </span>
-      <span
-        className={cn('inline-flex items-center gap-2 bw-label-sm shrink-0', declined && 'text-destructive')}
-      >
-        <span className="w-2 h-2 rounded-full" style={{ backgroundColor: status.color }} />
-        {shownLabel[status.label] ?? status.label}
-      </span>
+      {!noWord && (
+        <span
+          data-part="word"
+          className={cn('inline-flex items-center gap-2 bw-label-sm shrink-0', declined && 'text-destructive')}
+        >
+          <StatusDot tone={status.dot} />
+          {shownLabel[status.label] ?? status.label}
+        </span>
+      )}
     </span>
   );
 };
@@ -166,11 +207,23 @@ export const MemberRow: React.FC<{
  * "Received", or not paid yet: COMING UP before the gig, OWED after it
  * (UX audit 12-15 D-7: the same words as My money; PENDING is the RSVP word).
  */
-export const PaidBadge: React.FC<{ paid: boolean; sent?: boolean; ahead?: boolean }> = ({ paid, sent, ahead }) => {
+/** Where a thing stands, said: a dot and its word. Never a pill, which would look like a button. */
+export const StatusWord: React.FC<{ tone: StatusTone; className?: string; children: React.ReactNode }> = ({ tone, className, children }) => (
+  <span className={cn('inline-flex items-center gap-1.5 bw-label-xs shrink-0 whitespace-nowrap', className)}>
+    <StatusDot tone={tone} />
+    <span>{children}</span>
+  </span>
+);
+
+export const PaidBadge: React.FC<{ paid: boolean; sent?: boolean; closed?: boolean; ahead?: boolean }> = ({ paid, sent, closed, ahead }) => {
   const t = useT();
-  if (sent && !paid) return <Tag variant="outline">{t('SENT', { context: 'payout' })}</Tag>;
-  if (paid) return <Tag variant="accent">{t('PAID')}</Tag>;
-  return <Tag variant="outline">{ahead ? t('COMING UP') : t('OWED', { context: 'payout' })}</Tag>;
+  if (sent && !paid) return <StatusWord tone="wait">{t('SENT', { context: 'payout' })}</StatusWord>;
+  // Closed by an admin: nobody said it arrived.
+  if (paid && closed) return <span className="bw-label-xs text-muted-foreground">{t('CLOSED', { context: 'payout' })}</span>;
+  if (paid) return <StatusWord tone="yes">{t('RECEIVED', { context: 'payout' })}</StatusWord>;
+  // Nothing to do about it yet: words, not a pill like a button's.
+  if (ahead) return <span className="bw-label-xs text-muted-foreground">{t('COMING UP')}</span>;
+  return <StatusWord tone="wait">{t('OWED', { context: 'payout' })}</StatusWord>;
 };
 
 export const initialsOf = (name: string): string =>

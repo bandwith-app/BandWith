@@ -39,7 +39,8 @@ export async function openEvent(app: App, title: string) {
   // passed on that button, Home then went away, and the click waited on the
   // Calendar's own card, which lies under the Planner there (CI 11-23).
   await expect(app.page.getByRole('button', { name: app.t('Search events'), exact: true }).filter({ visible: true }).first()).toBeVisible();
-  const card = app.page.getByRole('button', { name: new RegExp(escapeRe(title), 'i') }).first();
+  // Never the month's day of wide screens (2.0): it names its events, and opens the day, not the event.
+  const card = eventCard(app, title);
   // Duo Laptop pose shows the Planner (month grid + one day's agenda): an
   // event on another day is not on screen there, so find it like a user,
   // with Search.
@@ -107,15 +108,20 @@ async function expectEventOpen(app: App, title: string) {
   await app.settle();
 }
 
+/** An event's card: any button with its title that isn't a day of the month. */
+const eventCard = (app: App, title: string): Locator =>
+  app.page.getByRole('button', { name: new RegExp(escapeRe(title), 'i') }).and(app.page.locator(':not([data-month-day])')).first();
+
 /** Opens an event whose card is already on screen. */
 export async function openEventHere(app: App, title: string) {
-  await app.page.getByRole('button', { name: new RegExp(escapeRe(title), 'i') }).first().click();
+  await eventCard(app, title).click();
   await expectEventOpen(app, title);
 }
 
-/** The in-app Back of the top layer. */
+/** The in-app Back of the top layer ("Back, offline" while it carries the no-signal mark). */
 export async function back(app: App) {
-  await app.page.getByRole('button', { name: app.t('Back'), exact: true }).last().click();
+  const name = app.t('Back');
+  await app.page.getByRole('button', { name: new RegExp(`^(${escapeRe(name)}|${escapeRe(app.t('{name}, offline', { name }))})$`) }).last().click();
   await app.settle();
 }
 
@@ -133,6 +139,15 @@ export const usd = (n: number) => `$${n.toLocaleString('en-US')}`;
  * Escape typed inside a field belongs to the field (src/lib/backStack.ts),
  * so the focus leaves the field first, as it does when Back is pressed.
  */
+/** Home's "Your turn" with nothing behind "5 more" (a phone shows the first five; the demo's requests as a sub come first). */
+export async function wholeTurn(app: App) {
+  const list = app.page.getByTestId('your-turn').filter({ visible: true }).last();
+  await expect(list.getByRole('listitem').first()).toBeVisible();
+  const more = list.getByRole('button', { name: new RegExp(`^${app.t('{count} more', { count: '\\d+' })}$`) });
+  if (await more.isVisible()) await more.click();
+  return list;
+}
+
 export async function systemBack(app: App) {
   await app.page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur?.());
   await app.page.keyboard.press('Escape');
@@ -187,6 +202,27 @@ export async function eventOption(app: App, row: string) {
   await expect(sheet).toBeHidden();
 }
 
+/**
+ * App 2.0: on a phone the Calendar opens on one week. Opens the whole month
+ * (a no-op where the month is always there: wide screens, the Laptop's Planner).
+ */
+export async function openMonth(app: App) {
+  const toggle = app.page.getByTestId('toggle-month').filter({ visible: true }).first();
+  if ((await toggle.count()) && (await toggle.getAttribute('aria-expanded')) === 'false' && (await canBeTapped(toggle, 2500))) {
+    await toggle.click();
+    await app.settle();
+  }
+}
+
+/** The Calendar's type filter: a pill that names what is shown and opens its choices. */
+export const typeFilter = (app: App) =>
+  app.page.getByRole('group', { name: app.t('Filter by type'), exact: true }).filter({ visible: true }).last().getByRole('button').first();
+export async function pickType(app: App, label: 'All types' | 'Gigs' | 'Rehearsals' | 'Possible gigs' | 'Drafts') {
+  await typeFilter(app).click();
+  await app.page.getByRole('menuitemradio', { name: app.t(label), exact: true }).click();
+  await app.settle();
+}
+
 /** Tablet layout (src/lib/deviceRegions.ts sets data-bw-wide on <html>). */
 export const isWide = (app: App) => app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-wide'));
 
@@ -198,13 +234,7 @@ export const isWide = (app: App) => app.page.evaluate(() => document.documentEle
  * beside it rendered for the slide. No calendar on screen: nothing to do.
  */
 export async function pickGigDate(app: App) {
-  let next = app.page.getByRole('button', { name: app.t('Next month'), exact: true }).filter({ visible: true }).last();
-  // The phone wizard opens on What (Dec 20 feedback 96): the date is on step 2.
-  if (!(await next.count()) && (await atGigWhatStep(app))) {
-    await app.page.getByRole('button', { name: app.t('Next'), exact: true }).filter({ visible: true }).last().click();
-    await app.settle();
-    next = app.page.getByRole('button', { name: app.t('Next month'), exact: true }).filter({ visible: true }).last();
-  }
+  const next = app.page.getByRole('button', { name: app.t('Next month'), exact: true }).filter({ visible: true }).last();
   if (!(await next.count())) return;
   const header = ((await next.locator('xpath=..').locator('span[aria-live]').first().textContent()) || '').trim();
   const [month, year] = [header.replace(/\s*\d{4}.*$/, '').trim(), (header.match(/\d{4}/) || [''])[0]];
@@ -213,20 +243,73 @@ export async function pickGigDate(app: App) {
   await app.settle();
 }
 
-/** The phone gig wizard on its first step, What: the event title shows, the date does not. */
-async function atGigWhatStep(app: App): Promise<boolean> {
-  const title = app.page.getByRole('textbox', { name: app.t('Event title'), exact: true }).filter({ visible: true });
-  return (await title.count()) > 0 && (await app.page.locator('[data-bw-composer]').filter({ visible: true }).count()) === 0;
+/** The name of a new gig: "Name" on the phone's one page (2.0), "Event title" in the tablet's composer. */
+export const gigTitle = (app: App) =>
+  app.page
+    .getByRole('textbox', { name: app.t('Event title'), exact: true })
+    .or(app.page.locator('#cem-title'))
+    .filter({ visible: true })
+    .first();
+
+/** Opens a folded row of the phone's one-page forms (New gig, New quote; 2.0). A no-op when it is open or not there. */
+export async function openRow(app: App, name: string) {
+  const row = app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(name))}`) }).and(app.page.locator('[aria-expanded="false"]')).filter({ visible: true }).first();
+  if (!(await row.count())) return;
+  await row.scrollIntoViewIfNeeded();
+  await row.click();
+  await app.settle();
 }
 
-/** Phone and Duo gig wizards: Next until the last step, Check and create (a no-op on the tablet composer). */
-export async function toGigCheckStep(app: App) {
-  const create = app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('Create gig')), 'i') }).filter({ visible: true }).last();
-  const next = app.page.getByRole('button', { name: app.t('Next'), exact: true }).filter({ visible: true }).last();
-  for (let i = 0; i < 4 && !(await create.isVisible().catch(() => false)); i++) {
-    await next.click();
-    await app.settle();
+/** The name of a new rehearsal, on the one page and in the tablet's composer. */
+export const rehearsalTitle = (app: App) =>
+  app.page.getByRole('textbox', { name: app.t('Name'), exact: true }).filter({ visible: true }).first();
+
+/** The title of the poll: "Ask the band" keeps it in Name and notes. */
+export const pollTitle = (app: App) => app.page.getByRole('textbox', { name: app.t('Poll title'), exact: true }).filter({ visible: true }).first();
+
+/** The place of a new rehearsal or of its poll. */
+export const rehearsalPlace = (app: App) => app.page.getByPlaceholder(app.t('Studio or address')).filter({ visible: true }).first();
+
+/** Create, whatever it says: "Create rehearsal", or "Create and invite" when a gig's subs are asked too. */
+export const createRehearsal = (app: App) =>
+  app.page
+    .getByRole('button', { name: new RegExp(`^(${['Create rehearsal', 'Create and invite'].map((w) => escapeRe(app.t(w))).join('|')})$`, 'i') })
+    .filter({ visible: true })
+    .last();
+
+/** New rehearsal, then "Not sure of the day?": the band votes. Its name is behind a row on phones: opened too. */
+export async function openPollBuilder(app: App) {
+  await openCreate(app, 'New rehearsal');
+  await askTheBand(app);
+}
+export async function askTheBand(app: App) {
+  await app.page.getByTestId('rehearsal-ask-band').filter({ visible: true }).last().click();
+  await expect(app.page.getByRole('heading', { name: app.t('Ask the band'), exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await app.settle();
+  await openRow(app, 'Name and notes');
+}
+
+/** The poll offers these days of the week after this one, and no other (0: Monday). */
+export async function offerNextWeek(app: App, days: number[]) {
+  await app.page.getByRole('button', { name: app.t('Next week'), exact: true }).filter({ visible: true }).first().click();
+  const week = app.page.getByRole('group', { name: app.t('Days to vote on'), exact: true }).filter({ visible: true }).first().getByRole('button');
+  await expect(week).toHaveCount(7);
+  for (let i = 0; i < 7; i++) {
+    if (((await week.nth(i).getAttribute('aria-pressed')) === 'true') !== days.includes(i)) await week.nth(i).click();
   }
+  await expect(pollDays(app)).toHaveCount(days.length);
+}
+/** What the band will vote on, one line per day. */
+export const pollDays = (app: App) =>
+  app.page.getByRole('list', { name: app.t('The band votes on'), exact: true }).filter({ visible: true }).first().getByRole('listitem');
+
+/** The residency form of a new gig: "Repeats every week" on the phone's one page, the Residency switch in the composer. */
+export async function openResidency(app: App) {
+  const entry = app.page.getByTestId('residency-entry').filter({ visible: true }).first();
+  const row = entry.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Repeats every week'))}`) });
+  if (await row.count()) await row.click();
+  else await entry.getByRole('radio', { name: app.t('Residency') }).click();
+  await app.settle();
 }
 
 export async function openCreate(app: App, item: string) {
@@ -234,6 +317,31 @@ export async function openCreate(app: App, item: string) {
   const menu = app.page.getByRole('dialog').last();
   await menu.getByRole('button', { name: new RegExp(`^${escapeRe(app.t(item))}`, 'i') }).first().click();
   await app.settle();
+}
+
+/** The form of a quote, new or saved: its title ("Kind of event and details" on the phone's one page). */
+export async function quoteTitle(app: App): Promise<Locator> {
+  await openRow(app, 'Kind of event and details');
+  return app.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last().getByLabel(app.t('Event title')).filter({ visible: true }).first();
+}
+
+/** One of an accepted quote's steps ("Deposit", "Gig", "Balance"), with its own button. */
+export const quoteStep = (app: App, step: string) =>
+  app.page.getByTestId('quote-next-steps').filter({ visible: true }).last().getByRole('listitem').filter({ hasText: new RegExp(`^${escapeRe(app.t(step))}`) });
+
+/** An open quote's page (2.0): its total is on it in every state. */
+export const quotePage = (app: App) => app.page.getByTestId('quote-total').filter({ visible: true }).last();
+
+/** What is not a quote's next step is under its More: Edit quote, Make a copy, Undo, Share quote, Mark as sent, Delete this quote. */
+export async function quoteMenu(app: App) {
+  await expect(quotePage(app)).toBeVisible();
+  await app.page.getByRole('button', { name: app.t('More'), exact: true }).filter({ visible: true }).last().click();
+  const menu = app.page.getByRole('menu').filter({ visible: true }).last();
+  await expect(menu).toBeVisible();
+  return menu;
+}
+export async function quoteMore(app: App, item: string) {
+  await (await quoteMenu(app)).getByRole('menuitem', { name: new RegExp(`^${escapeRe(app.t(item))}`) }).click();
 }
 
 /** A new quote starts with no date (12-20 #121): picks a free day, Monday Nov 23 in the demo. */
@@ -283,10 +391,15 @@ export async function checkWholeScreen(app: App, where: string, maxSteps = 8) {
  * install, the offline cache of the band session is cleared.
  */
 export async function leaveBand(app: App, keepDeputyGigs: boolean) {
+  // Not while the app runs: it would see its band go, and keep "their own Home" for this account.
+  await app.page.goto('/favicon.svg');
   await app.page.evaluate(
     ({ k, me, keep }) => {
       const d = JSON.parse(localStorage.getItem(k) || '{}');
       d.band_members = (d.band_members || []).filter((m: { user_id: string }) => m.user_id !== me);
+      // Nothing of their own either (songs, dates), or they land on their own Home.
+      d.bands = (d.bands || []).filter((b: { personal_owner?: string }) => b.personal_owner !== me);
+      d.events = (d.events || []).filter((e: { band_id?: string | null }) => e.band_id);
       if (!keep) {
         d.demo_deputy_gigs = [];
         d.band_deputies = (d.band_deputies || []).filter((x: { user_id?: string }) => x.user_id !== me);
@@ -297,5 +410,51 @@ export async function leaveBand(app: App, keepDeputyGigs: boolean) {
     },
     { k: DB_KEY, me: DEMO_USER_ID, keep: keepDeputyGigs },
   );
-  await app.page.reload();
+  await app.page.goto('/');
+}
+
+/**
+ * Live's own Options: over the song in its strip or its transport (in Laptop pose that is outside the
+ * dialog, on the flat half); over the setlist in the header, on the Duo in the side rail. Never the gig
+ * page's, which sits under Live.
+ */
+export const liveOptions = (app: App, live: Locator): Locator => {
+  const button = (host: Locator) => host.getByRole('button', { name: app.t('Options'), exact: true });
+  return app.page.locator('button[data-v2-options]').or(button(live)).or(button(app.page.locator('.bw-duo-rail'))).filter({ visible: true }).last();
+};
+
+/**
+ * A control of Live that is set once (the count-in's options, "Play audio here", Full screen): since
+ * 2.0 in Live's Options on every screen; the floor wedge of the Laptop pose keeps its own on top.
+ */
+export async function liveControl(app: App, live: Locator, name: string): Promise<Locator> {
+  const found = () => app.page.getByRole('button', { name: app.t(name), exact: true }).or(app.page.getByRole('switch', { name: app.t(name), exact: true })).filter({ visible: true });
+  if (!(await found().count())) {
+    await liveOptions(app, live).click();
+    await app.settle();
+  }
+  await expect(found().last()).toBeVisible();
+  return found().last();
+}
+
+/** Live's Full screen: in Live's Options on a phone (2.0), a button of its own everywhere else. */
+export const fullScreenOf = (app: App) => liveControl(app, app.page.locator('[data-bw-stage]').filter({ visible: true }).last(), 'Full screen');
+
+/** An open form, a new one or an edit: the page itself, whatever its way out is called. */
+export const openForm = (app: App, kind: 'gig' | 'rehearsal' | 'quote'): Locator =>
+  app.page.locator(`[data-wizard-type=${kind}]`).filter({ visible: true }).first();
+
+/**
+ * The way out of an open form: the arrow says Back, in the form's header or in the closed Duo's rail; the X of
+ * the wide composer says Close, the Duo's two pages have Cancel. The form's own comes first: on an open Duo
+ * the rail's Back is the other page's.
+ */
+export async function leaveForm(app: App, kind: 'gig' | 'rehearsal' | 'quote'): Promise<void> {
+  const form = app.page.locator(`[data-wizard-type=${kind}]`);
+  const named = (names: string) => form.getByRole('button', { name: new RegExp(`^(${names})$`, 'i') }).filter({ visible: true });
+  const own = named(`${escapeRe(app.t('Back'))}|${escapeRe(app.t('Close'))}`);
+  const cancel = named(escapeRe(app.t('Cancel')));
+  const rail = app.page.locator('.bw-duo-rail').getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true });
+  await expect(own.or(cancel).or(rail).first()).toBeVisible();
+  await ((await own.count()) ? own : (await cancel.count()) ? cancel : rail).first().click();
 }

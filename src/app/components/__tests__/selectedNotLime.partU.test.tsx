@@ -70,7 +70,6 @@ const gone: [string, string][] = [
   ['app/components/event/FeePayoutsContent.tsx', "paid ? 'bg-accent"],
   ['app/components/event/rider/StagePlotView.tsx', "selectedItem.lead ? 'bg-accent"],
   ['app/components/event/rider/RiderStage.tsx', "agreed ? 'bg-accent'"],
-  ['app/components/onboarding/IntentSelector.tsx', "selected ? 'text-accent'"],
   ['app/components/rehearsal/RehearsalPollModal.tsx', "? 'bg-accent-rehearsal text-accent-rehearsal-foreground'\n                      : 'text-muted-foreground"],
   ['app/components/quotes/QuoteCreationWizard.tsx', "'bg-[var(--wizard-accent)] text-[var(--wizard-accent-fg)]'\n          : 'bg-surface-inverse"],
 ];

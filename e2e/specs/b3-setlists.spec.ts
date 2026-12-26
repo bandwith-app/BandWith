@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
-import { escapeRe, eventDetail, openEvent, SEED } from '../support/flows';
+import { escapeRe, eventDetail, liveControl, openEvent, SEED } from '../support/flows';
 import { openLiveSteps, openRepertoire, openSong, songPage, editSongSection, saveSongSection } from '../support/songs';
 import { WEEKLY, openWithFocusSongs } from '../support/live';
 import { savedSetlistButton, showGigSetlist } from '../support/event';
@@ -133,10 +133,11 @@ test('@smoke 39 a saved Lyrics timing shows its step Done at once', async ({ app
   await expect(lineCount(app, 8, 8)).toBeVisible();
   await syncSheet(app).getByRole('button', { name: app.t('Save'), exact: true }).click();
   await app.settle();
-  const step = songPage(app).locator('[data-live-step="timing"]');
-  await expect(step.getByLabel(app.t('Done'), { exact: true })).toBeVisible();
-  await step.scrollIntoViewIfNeeded();
-  await app.check('Get ready for Live: line timing done');
+  // The step's own row says it is done, and how (the list of steps with their checks is gone with Expert).
+  const row = syncRow(app);
+  await expect(row).toContainText(app.t('Synced: tapped along with the track'));
+  await row.scrollIntoViewIfNeeded();
+  await app.check('Tempo & track: lyrics timing done');
   await shot(app, '39');
 });
 
@@ -175,9 +176,11 @@ test.describe('rehearsal notes', () => {
     const toast = app.page.getByTestId('undo-delete-toast');
     await expect(toast).toContainText(app.t('Note deleted'));
     await expect(toast.getByRole('button', { name: app.t('Undo'), exact: true })).toBeVisible();
-    await shot(app, '62');
+    // Undo is there for 10 s: tapped first. The picture used to come before it, and on a slow runner
+    // (settle, then the screenshot) the toast was gone by the time of the tap.
     await toast.getByRole('button', { name: app.t('Undo'), exact: true }).click();
     await expect(notes).toContainText('Slower intro, 96');
+    await shot(app, '62');
   });
 
   test('@smoke 64 a key set from a rehearsal note: Saved, and the song shows it at once', async ({ app }) => {
@@ -186,9 +189,8 @@ test.describe('rehearsal notes', () => {
     ]);
     await openRepertoire(app);
     await openSong(app, 'Paper Boats');
-    // The band's notes on the song (a tab before the one-page song, a block after).
-    const bandTab = songPage(app).getByRole('tab', { name: app.t('Band notes'), exact: true });
-    if (await bandTab.count()) await bandTab.click();
+    // What was said at rehearsals is one line over the song, opened with a tap.
+    await songPage(app).getByRole('group', { name: app.t('From rehearsals') }).getByText(app.t('From rehearsals · {count}', { count: 1 })).click();
     const set = songPage(app).getByRole('button', { name: app.t('Set on the song: {what}', { what: app.t('Key: {key}', { key: 'D' }) }) });
     await set.click();
     await expect(songPage(app).getByRole('button', { name: app.t('Saved: {what}', { what: app.t('Key: {key}', { key: 'D' }) }) })).toBeVisible();
@@ -207,9 +209,9 @@ test('@smoke 63 Back while picking the line for a note ends the picking; the lyr
   await app.settle();
   const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.gigToday }) });
   await expect(stage).toBeAttached();
-  await stage.getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab').nth(1).click();
-  await app.settle();
-  await stage.getByRole('button', { name: app.t('Add note') }).first().click();
+  // Live opens on the song; a first note is in its Options (2.0), which close for the picking.
+  await expect(stage).toContainText('Neon on the corner');
+  await (await liveControl(app, stage, 'Add note')).click();
   const gotIt = app.page.getByRole('button', { name: app.t('Got it'), exact: true });
   if (await gotIt.isVisible({ timeout: 1500 }).catch(() => false)) await gotIt.click();
   const whole = app.page.getByRole('button', { name: app.t('Whole song'), exact: true });

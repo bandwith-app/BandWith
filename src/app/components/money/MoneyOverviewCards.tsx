@@ -1,22 +1,21 @@
 import React, { useState } from 'react';
-import { motion } from 'motion/react';
-import { Bell, ChevronRight, Wallet } from '@/app/components/icons';
+import { AlertTriangle, ChevronRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { BwSheet, Card, Tag } from '@/app/components/bw/Screen';
-import { LoadFailed } from '@/app/components/bw/LoadFailed';
-import { ActionError } from '@/app/components/bw/SaveStatus';
-import { useLoad } from '@/lib/loadState';
+import { Card } from '@/app/components/bw/Screen';
+import { FoldCard } from '@/app/components/bw/FoldCard';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { MetaLine } from '@/app/components/ui/MetaLine';
 import { PillButton } from '@/app/components/bw/Form';
 import { useT, intlLocale } from '@/lib/i18n';
 import { currencySymbol, getActiveSymbol } from '@/lib/currency';
-import { formatMoneyExact } from '@/lib/services/quoteMath';
+import { moneyWithCents } from '@/lib/gigExpenses';
 import { invoiceNumber } from '@/lib/invoice';
 import { getLocale } from '@/lib/i18n';
 import type { MoneyOverview, MusicianYear, OtherCurrencyTotals, OverviewGigLine, OwingClient, OverviewTotals } from '@/lib/moneyOverview';
-import { fetchLinkedQuote } from '@/app/components/event/QuoteSections';
-import { BalanceRequestSheet } from '@/app/components/quotes/BalanceRequestSheet';
+import { DotAmount } from '@/app/components/strong/DotAmount';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
-import { useWayBack } from '@/app/hooks/useAfterClose';
+import { askWord, canAsk, useAskClient } from './useAskClient';
+import { useMarkPaid } from './useMarkPaid';
 
 /**
  * The cards of the money overview in Analytics (plan F6). Admins only: they
@@ -28,9 +27,9 @@ import { useWayBack } from '@/app/hooks/useAfterClose';
  * gig saved in another one counted apart, and every line in its own.
  */
 
-/** Always two decimals, in the band's currency or, when given, the gig's own (180). */
+/** As on the quotes and the payouts beside it: cents only when there are some; in the band's currency or, when given, the gig's own (180). */
 export const overviewMoney = (v: number, currency?: string | null): string =>
-  formatMoneyExact(v, currency ? currencySymbol(currency) : getActiveSymbol(), intlLocale());
+  `${Math.round(v * 100) < 0 ? '−' : ''}${moneyWithCents(Math.abs(v), currency ? currencySymbol(currency) : getActiveSymbol(), intlLocale())}`;
 
 /** "$3,740.00 · €1,500.00": one sum per currency, the band's first (180). */
 const sumsByCurrency = (items: { amount: number; currency: string | null }[]): string => {
@@ -47,6 +46,28 @@ const shortDay = (ymd: string): string => {
   return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' });
 };
 
+export const FirstAmount: React.FC<{ total: string; otherTestId?: string }> = ({ total, otherTestId }) => {
+  const [first, ...others] = total.split(' · ');
+  return (
+    <div className="pt-1 flex flex-col gap-2 min-w-0">
+      <DotAmount text={first} size={52} className="bw-display-xl tabular-nums [overflow-wrap:anywhere]" />
+      {others.length > 0 && <span data-testid={otherTestId} className="bw-h2 tabular-nums [overflow-wrap:anywhere]">{others.join(' · ')}</span>}
+    </div>
+  );
+};
+
+/**
+ * A part of Money: its name small, its total big. One total is the first thing on the page (what
+ * clients owe, or what is owed to musicians when no client owes) and is in dots, the next one is second,
+ * the rest is calm. In more than one currency the first one is in dots, the others are words under it.
+ */
+export const MoneyHead: React.FC<{ title: string; total?: string | null; rank?: 1 | 2 | 3 }> = ({ title, total, rank = 1 }) => (
+  <div className="flex flex-col gap-1 min-w-0" data-testid="money-head">
+    <h2 className="bw-label-md">{title}</h2>
+    {total && (rank === 1 ? <FirstAmount total={total} /> : <span className={cn('tabular-nums [overflow-wrap:anywhere]', rank === 2 ? 'bw-h2' : ROW_TITLE)}>{total}</span>)}
+  </div>
+);
+
 /** The card's title and, beside it, its year or its totals; 2-3 currencies wrap under the title on a narrow screen (review L3). */
 const Head: React.FC<{ title: string; side?: React.ReactNode }> = ({ title, side }) => (
   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 min-w-0" data-testid="money-card-head">
@@ -55,42 +76,57 @@ const Head: React.FC<{ title: string; side?: React.ReactNode }> = ({ title, side
   </div>
 );
 
+/**
+ * A part of the money page: a card with its title, or (`fold`, the phone's "More tools")
+ * one row with its name and its total, that opens in place.
+ */
+export const MoneyCard: React.FC<{ title: string; side?: React.ReactNode; fold?: boolean; testId?: string; children: React.ReactNode }> = ({ title, side, fold, testId, children }) =>
+  fold ? (
+    <FoldCard bare title={title} summary={side} testId={testId}>
+      <div className="flex flex-col gap-4">{children}</div>
+    </FoldCard>
+  ) : (
+    <Card className="p-5 gap-4" data-testid={testId}>
+      <Head title={title} side={side} />
+      {children}
+    </Card>
+  );
+
 // ------------------------------------------------------------------ the six numbers
 
-const Tile: React.FC<{ id: keyof OverviewTotals; label: string; value: number; tone?: 'accent' | 'inverse' | 'loss'; hint?: string; currency?: string | null; testPrefix?: string }> = ({ id, label, value, tone, hint, currency, testPrefix = 'money-tile' }) => (
+const Tile: React.FC<{ id: keyof OverviewTotals; label: string; value: number; tone?: 'inverse'; hint?: string; currency?: string | null; testPrefix?: string }> = ({ id, label, value, tone, hint, currency, testPrefix = 'money-tile' }) => (
   <div
     data-testid={`${testPrefix}-${id}`}
     className={cn(
       'min-w-0 flex flex-col gap-1 px-3.5 py-3 rounded-[18px]',
-      tone === 'accent'
-        ? 'bg-accent text-accent-foreground'
-        : tone === 'inverse'
-          ? 'bg-surface-inverse text-surface-inverse-foreground'
-          : tone === 'loss'
-            ? 'bg-destructive/15 text-destructive'
-            : 'bg-foreground/[0.06]',
+      tone === 'inverse' ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-foreground/[0.06]',
     )}
   >
-    <dt className="bw-label-sm truncate">{label}</dt>
+    <dt className="bw-label-sm [overflow-wrap:anywhere]">{label}</dt>
     <dd className="text-[19px] leading-6 font-bold tracking-[-0.01em] tabular-nums [overflow-wrap:anywhere]">{overviewMoney(value, currency)}</dd>
-    {hint && <dd className="bw-label-xs opacity-70 truncate">{hint}</dd>}
+    {hint && <dd className="bw-label-xs opacity-70 [overflow-wrap:anywhere]">{hint}</dd>}
   </div>
 );
 
 /** Booked · Collected · To collect · Musicians · Expenses · Expected profit. */
-export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: boolean }> = ({ overview, threeAcross }) => {
+export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: boolean; fold?: boolean; children?: React.ReactNode }> = ({ overview, threeAcross, fold, children }) => {
   const t = useT();
   const { totals } = overview;
+  const year = t('This year · {year}', { year: overview.year });
   return (
-    <Card className="p-4 gap-3" data-testid="money-overview">
-      <Head title={t('Money overview')} side={overview.year} />
-      <dl className={cn('grid gap-2', threeAcross ? 'grid-cols-3' : 'grid-cols-2')}>
-        <Tile id="booked" label={t('Booked', { context: 'money' })} value={totals.booked} tone="accent" />
+    <MoneyCard
+      title={year}
+      side={t('{booked} booked · {collected} collected', { booked: overviewMoney(totals.booked), collected: overviewMoney(totals.collected) })}
+      fold={fold}
+      testId="money-overview"
+    >
+      <dl data-large-stack className={cn('grid gap-2', threeAcross ? 'grid-cols-3' : 'grid-cols-2')}>
+        <Tile id="booked" label={t('Booked', { context: 'money' })} value={totals.booked} />
         <Tile id="collected" label={t('Collected')} value={totals.collected} />
         <Tile id="toCollect" label={t('To collect')} value={totals.toCollect} />
         <Tile id="musicians" label={t('Musicians')} value={totals.musicians} />
         <Tile id="expenses" label={t('Expenses')} value={totals.expenses} />
-        <Tile id="net" label={t('Expected profit')} value={totals.net} tone={totals.net < 0 ? 'loss' : 'inverse'} />
+        <Tile id="net" label={t('Expected profit')} value={totals.net} tone="inverse" />
       </dl>
       {overview.otherTotals.map((o) => (
         <OtherCurrencyTiles key={o.currency} totals={o} threeAcross={threeAcross} />
@@ -101,7 +137,15 @@ export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: b
           ? ` ${t('Expenses: {gigs} on gigs, {other} for the band.', { gigs: overviewMoney(totals.gigExpenses), other: overviewMoney(totals.otherExpenses) })}`
           : ''}
       </p>
-    </Card>
+      {overview.noFee > 0 && (
+        <p className="bw-body-sm text-foreground" data-testid="money-no-fee">
+          {overview.noFee === 1
+            ? t('1 gig has no fee yet: its costs are counted, its fee isn’t.')
+            : t('{count} gigs have no fee yet: their costs are counted, their fees aren’t.', { count: overview.noFee })}
+        </p>
+      )}
+      {children}
+    </MoneyCard>
   );
 };
 
@@ -112,13 +156,13 @@ const OtherCurrencyTiles: React.FC<{ totals: OtherCurrencyTotals; threeAcross?: 
   return (
     <section className="flex flex-col gap-2 min-w-0" data-testid={`money-other-${o.currency}`}>
       <h3 className="bw-label-sm text-muted-foreground">{t('Gigs in {currency}, not in the totals above', { currency: o.currency })}</h3>
-      <dl className={cn('grid gap-2', threeAcross ? 'grid-cols-3' : 'grid-cols-2')}>
+      <dl data-large-stack className={cn('grid gap-2', threeAcross ? 'grid-cols-3' : 'grid-cols-2')}>
         <Tile id="booked" label={t('Booked', { context: 'money' })} value={o.booked} {...tile} />
         <Tile id="collected" label={t('Collected')} value={o.collected} {...tile} />
         <Tile id="toCollect" label={t('To collect')} value={o.toCollect} {...tile} />
         <Tile id="musicians" label={t('Musicians')} value={o.musicians} {...tile} />
         <Tile id="expenses" label={t('Expenses')} value={o.expenses} {...tile} />
-        <Tile id="net" label={t('Expected profit')} value={o.net} tone={o.net < 0 ? 'loss' : undefined} {...tile} />
+        <Tile id="net" label={t('Expected profit')} value={o.net} {...tile} />
       </dl>
     </section>
   );
@@ -139,26 +183,31 @@ const ProfitRow: React.FC<{ g: OverviewGigLine; onOpenEvent?: (eventId: string) 
       {/* The list item stays a list item; the row inside is the button (screen readers, axe). */}
       <div {...(onOpenEvent ? card : {})} className="flex flex-col gap-1 min-w-0">
         <div className="flex items-baseline justify-between gap-3 min-w-0">
-          <span className="bw-label-md truncate">{title}</span>
-          <span className={cn('bw-label-md shrink-0 tabular-nums', g.profit < 0 && 'text-destructive')}>{m(g.profit)}</span>
+          <span className="bw-label-md line-clamp-2 [overflow-wrap:anywhere]">{title}</span>
+          <span className="shrink-0 flex items-center gap-1">
+            {/* No fee entered: no profit and no loss to tell. */}
+            <span className="bw-label-md tabular-nums">{g.feeState === 'none' ? t('No fee set') : g.feeState === 'tbd' ? t('TBD') : m(g.profit)}</span>
+            {onOpenEvent && <ChevronRight className="w-4 h-4 text-muted-foreground" aria-hidden />}
+          </span>
         </div>
         <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
-          {shortDay(g.date)} · {t('Fee {fee} − musicians {musicians} − expenses {expenses}', { fee: m(g.fee), musicians: m(g.musicians), expenses: m(g.expenses) })}
+          {shortDay(g.date)} · {g.feeState === 'none' || g.feeState === 'tbd'
+            ? t('Musicians {musicians}, expenses {expenses}', { musicians: m(g.musicians), expenses: m(g.expenses) })
+            : t('Fee {fee} − musicians {musicians} − expenses {expenses}', { fee: m(g.fee), musicians: m(g.musicians), expenses: m(g.expenses) })}
         </p>
       </div>
     </li>
   );
 };
 
-export const ProfitPerGigCard: React.FC<{ gigs: OverviewGigLine[]; year: number; onOpenEvent?: (eventId: string) => void }> = ({ gigs, year, onOpenEvent }) => {
+export const ProfitPerGigCard: React.FC<{ gigs: OverviewGigLine[]; year: number; onOpenEvent?: (eventId: string) => void; fold?: boolean }> = ({ gigs, year, onOpenEvent, fold }) => {
   const t = useT();
   const [all, setAll] = useState(false);
   // The latest first: what just happened is what gets checked.
   const ordered = [...gigs].reverse();
   const rows = all ? ordered : ordered.slice(0, SHOWN);
   return (
-    <Card className="p-5 gap-4" data-testid="money-profit">
-      <Head title={t('Profit per gig')} side={year} />
+    <MoneyCard title={t('Profit per gig')} side={fold && gigs.length > 0 ? (gigs.length === 1 ? t('{count} gig', { count: 1 }) : t('{count} gigs', { count: gigs.length })) : year} fold={fold} testId="money-profit">
       {gigs.length === 0 ? (
         <p className="bw-body-md text-muted-foreground">{t('No booked gigs this year yet.')}</p>
       ) : (
@@ -173,135 +222,82 @@ export const ProfitPerGigCard: React.FC<{ gigs: OverviewGigLine[]; year: number;
           {all ? t('Show fewer') : t('Show all {count}', { count: gigs.length })}
         </PillButton>
       )}
-    </Card>
+    </MoneyCard>
   );
 };
 
 // ------------------------------------------------------------------ clients who owe
 
-/**
- * Loads the gig's quote, then opens the existing final balance sheet (a reminder is sent only
- * from there, by hand). "Set up payments" as on the gig (178): the sheet closes, Pricing opens,
- * and (183, review M1) the sheet opens again when Pricing closes, saved or not. While Pricing is
- * open the sheet stays mounted, closed, so what was typed (other payments, note, cash note, due
- * date, ways) is still there on the way back; `resume` tells the sheet it is that way back.
- */
-const BalanceLayer: React.FC<{ client: OwingClient; open: boolean; resume: number; bandId: string; bandName: string; onClose: () => void; onChanged: () => void; onOpenBandSettings?: (afterClose?: () => void) => void; onHide: () => void; onReopen: () => void; onOpenEvent?: (eventId: string) => void }> = ({ client, open, resume, bandId, bandName, onClose, onChanged, onOpenBandSettings, onHide, onReopen, onOpenEvent }) => {
-  const t = useT();
-  // 177: the sheet opens at once. It says it is loading, then shows the balance (in the same
-  // place, review L4), or that the quote did not load, with Try again (never nothing, never
-  // stuck until the page is left). A quote no longer there (deleted, or not visible) says so,
-  // with the gig to open instead (review L5): trying again would not bring it back.
-  const load = useLoad(() => fetchLinkedQuote(client.eventId, client.quoteId ?? undefined), [client.eventId, client.quoteId]);
-  if (load.status !== 'ready' || !load.data) {
-    const gone = load.status === 'ready';
-    return (
-      <BwSheet open={open} onClose={onClose} closeLabel={t('Close sheet')} zIndex={130} overline={t('Admin only')} title={t('Final balance')}>
-        <div className="dark flex flex-col gap-4" aria-busy={load.status === 'loading'} data-testid="balance-loading">
-          {gone ? (
-            <ActionError
-              message={t('This quote is no longer there')}
-              action={onOpenEvent ? { label: t('Open the gig'), onClick: () => { onClose(); onOpenEvent(client.eventId); } } : undefined}
-            />
-          ) : load.status === 'error' ? (
-            <LoadFailed message={t('Couldn’t load the quote')} onRetry={load.retry} />
-          ) : (
-            <p className="bw-label-sm text-muted-foreground">{t('Loading…')}</p>
-          )}
-        </div>
-      </BwSheet>
-    );
-  }
-  return (
-    <BalanceRequestSheet
-      open={open}
-      // The loading sheet was in this place: the balance shows there, without rising again.
-      // Back from Pricing it rises as any sheet.
-      appear={resume > 0}
-      onClose={onClose}
-      quote={load.data}
-      bandId={bandId}
-      bandName={bandName}
-      eventId={client.eventId}
-      onChanged={onChanged}
-      onOpenGig={onOpenEvent ? (eventId) => { onClose(); onOpenEvent(eventId); } : undefined}
-      resume={resume}
-      onOpenPricing={
-        onOpenBandSettings
-          ? () => {
-              onHide();
-              onOpenBandSettings(onReopen);
-            }
-          : undefined
-      }
-    />
-  );
-};
+const ROW_ACT = 'min-h-11 px-4 rounded-full bw-label-sm transition-transform active:scale-[var(--press-scale,0.97)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground';
 
 /**
  * A client who owes. A tap anywhere on the row opens the gig (178), where the balance is
- * asked too; "Ask for the balance" stays on a row with a quote to send it from. With no way to
- * open the gig, the row opens the balance sheet, as before.
+ * asked too. The button stays on a row with a quote to send the balance from, and on every one
+ * whose gig has passed: with no quote, a message of the admin's own (RemindClientSheet) and
+ * "Mark as paid". With no way to open the gig, the row does the same as its button.
  */
-const OwingRow: React.FC<{ c: OwingClient; i: number; number: string | null; onAsk: (c: OwingClient) => void; onOpenEvent?: (eventId: string) => void }> = ({ c, i, number, onAsk, onOpenEvent }) => {
+const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null; onAsk: (c: OwingClient) => void; onMarkPaid?: () => void; marking?: boolean; onOpenEvent?: (eventId: string) => void }> = ({ c, first, number, onAsk, onMarkPaid, marking, onOpenEvent }) => {
   const t = useT();
   const openGig = onOpenEvent ? () => onOpenEvent(c.eventId) : undefined;
-  const card = useCardOpen(openGig ?? (c.quoteId ? () => onAsk(c) : undefined));
+  const card = useCardOpen(openGig ?? (() => onAsk(c)));
+  const action = askWord(c, t);
+  const asks = canAsk(c);
+  const name = c.client || c.title || t('Untitled');
   return (
-    <motion.li
-      {...card}
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.3 + i * 0.05 }}
-      className="flex flex-col gap-2 min-w-0"
-      data-testid="money-owing-row"
-      data-late={c.late ? 'true' : 'false'}
-    >
-      <div className="flex items-baseline justify-between gap-3 min-w-0">
-        <span className="bw-label-md truncate">{c.client || c.title || t('Untitled')}</span>
-        <span className={cn('bw-label-md shrink-0 tabular-nums', c.late && 'text-destructive')}>{overviewMoney(c.due, c.currency)}</span>
-      </div>
-      <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
-        {[c.client ? c.title : null, number, t('Due {date}', { date: shortDay(c.dueDate) })].filter(Boolean).join(' · ')}
-      </p>
-      <div className="flex flex-wrap items-center gap-2">
-        {c.late && (
-          <Tag className="bg-destructive text-white">
-            {c.daysLate === 1 ? t('{count} day late', { count: c.daysLate }) : t('{count} days late', { count: c.daysLate })}
-          </Tag>
-        )}
-        {!c.late && c.asked && <Tag>{t('Asked')}</Tag>}
-        {c.quoteId && (
-          <PillButton
-            variant="outline"
-            size="sm"
-            fullWidth={false}
-            icon={c.asked ? <Bell className="w-4 h-4" /> : <Wallet className="w-4 h-4" />}
-            data-card-primary={openGig ? undefined : true}
-            onClick={() => onAsk(c)}
-          >
-            {c.asked ? t('Send a reminder') : t('Ask for the balance')}
-          </PillButton>
-        )}
-        {openGig && (
-          <PillButton
-            variant={c.quoteId ? 'ghost' : 'outline'}
-            size="sm"
-            fullWidth={false}
-            icon={<ChevronRight className="w-4 h-4" />}
-            data-card-primary
-            onClick={openGig}
-          >
-            {t('Open the gig')}
-          </PillButton>
-        )}
-      </div>
-    </motion.li>
+    <li {...card} className="flex flex-col px-4 py-3 min-w-0" data-testid="money-owing-row" data-late={c.late ? 'true' : 'false'}>
+      <button
+        type="button"
+        data-card-primary
+        onClick={openGig ?? (() => onAsk(c))}
+        aria-label={openGig ? `${t('Open the gig')}: ${name}, ${overviewMoney(c.due, c.currency)}` : undefined}
+        data-large-stack
+        className="w-full min-w-0 min-h-11 flex items-start gap-3 text-left rounded-[16px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+      >
+        <span className="flex-1 min-w-0 flex flex-col gap-1">
+          <span className={cn('flex items-center gap-2 bw-label-xs', c.late ? 'text-foreground' : 'text-muted-foreground')}>
+            {c.late ? <AlertTriangle aria-hidden className="w-3.5 h-3.5 shrink-0" /> : <span aria-hidden className="w-2 h-2 rounded-full shrink-0 bg-muted-foreground/60" />}
+            {c.late
+              ? c.daysLate === 1 ? t('{count} day late', { count: c.daysLate }) : t('{count} days late', { count: c.daysLate })
+              : c.state === 'collect' ? t('Still to collect') : c.dueDate ? t('Due {date}', { date: shortDay(c.dueDate) }) : t('Coming up')}
+            {c.asked ? ` · ${t('Asked')}` : ''}
+          </span>
+          <span className={cn(ROW_TITLE, 'line-clamp-2 [overflow-wrap:break-word]')}>{name}</span>
+          <MetaLine
+            className="bw-label-sm text-muted-foreground"
+            text={[c.client ? c.title : null, number, c.late && c.dueDate ? t('Due {date}', { date: shortDay(c.dueDate) }) : c.dueDate ? null : shortDay(c.gigDate)].filter(Boolean).join(' · ')}
+          />
+        </span>
+        <span className="shrink-0 flex items-center gap-1 pt-4 ml-auto">
+          <span className="bw-label-md whitespace-nowrap tabular-nums">{overviewMoney(c.due, c.currency)}</span>
+          {openGig && <ChevronRight className="w-5 h-5 text-muted-foreground" aria-hidden />}
+        </span>
+      </button>
+      {(asks || onMarkPaid) && (
+        <span className="mt-2 flex flex-wrap items-center justify-end gap-2">
+          {onMarkPaid && (
+            <button type="button" onClick={onMarkPaid} disabled={marking} aria-label={`${t('Mark as paid')}: ${name}`} className={cn(ROW_ACT, 'border-[1.5px] border-foreground/40 text-foreground disabled:opacity-60')}>
+              {t('Mark as paid')}
+            </button>
+          )}
+          {asks && (
+            <button type="button" onClick={() => onAsk(c)} aria-label={`${action}: ${name}`} className={cn(ROW_ACT, first ? 'bg-accent text-accent-foreground' : 'border-[1.5px] border-foreground/40 text-foreground')}>
+              {action}
+            </button>
+          )}
+        </span>
+      )}
+    </li>
   );
 };
 
+/** What the clients owe, one total per currency (180); nobody owes: null. */
+export const owingTotal = (owing: OwingClient[]): string | null =>
+  owing.length > 0 ? sumsByCurrency(owing.map((c) => ({ amount: c.due, currency: c.currency }))) : null;
+
 export const ClientsOweCard: React.FC<{
   owing: OwingClient[];
+  /** Its name and total are already on screen, right above (the Duo as a laptop: on the upright half). */
+  bare?: boolean;
   bandId: string;
   bandName: string;
   onChanged: () => void;
@@ -309,92 +305,81 @@ export const ClientsOweCard: React.FC<{
   onOpenEvent?: (eventId: string) => void;
   /** Pricing → Payment, from the balance sheet's "Set up payments" (178); `afterClose` runs when Pricing closes (183). */
   onOpenBandSettings?: (afterClose?: () => void) => void;
-}> = ({ owing, bandId, bandName, onChanged, onOpenEvent, onOpenBandSettings }) => {
+}> = ({ owing, bare, bandId, bandName, onChanged, onOpenEvent, onOpenBandSettings }) => {
   const t = useT();
-  // Review M1: the client whose balance sheet is mounted, whether it shows (closed while Pricing is open), and the way back from Pricing.
-  const [balance, setBalance] = useState<{ client: OwingClient; open: boolean; resume: number } | null>(null);
-  const ask = (c: OwingClient) => setBalance((b) => ({ client: c, open: true, resume: b?.client.eventId === c.eventId ? b.resume : 0 }));
-  const reopen = useWayBack<OwingClient>(`balance:owing:${bandId}`, (c) => setBalance((b) => ({ client: c, open: true, resume: (b?.client.eventId === c.eventId ? b.resume : 0) + 1 })));
-  // One total per currency (180).
-  const total = sumsByCurrency(owing.map((c) => ({ amount: c.due, currency: c.currency })));
+  const { ask, layer } = useAskClient({ bandId, bandName, wayBack: 'owing', onChanged, onOpenEvent, onOpenBandSettings });
+  const payment = useMarkPaid(onChanged);
+  // The one lime button of the page: the client latest to pay (the list's order).
+  const asks = owing.find(canAsk);
   return (
-    <Card className="p-5 gap-4" data-testid="money-owing">
-      <Head title={t('Clients who owe')} side={owing.length > 0 ? total : undefined} />
+    <section className="flex flex-col gap-3 min-w-0" data-testid="money-owing" aria-label={t('Clients owe you')}>
+      {!bare && <MoneyHead title={t('Clients owe you')} total={owingTotal(owing)} />}
       {owing.length === 0 ? (
-        <p className="bw-body-md text-muted-foreground">{t('Nobody owes the band right now.')}</p>
+        <p className="rounded-[24px] bg-card text-card-foreground px-4 py-4 bw-body-md text-muted-foreground">{t('Nobody owes the band right now.')}</p>
       ) : (
-        <ul className="flex flex-col gap-4">
-          {owing.map((c, i) => {
+        <ul className="rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border">
+          {owing.map((c) => {
             const number = invoiceNumber('invoice', c.invoice, getLocale());
             return (
-              <OwingRow key={c.eventId} c={c} i={i} number={number} onAsk={ask} onOpenEvent={onOpenEvent} />
+              <OwingRow
+                key={c.eventId}
+                c={c}
+                first={c === asks}
+                number={number}
+                onAsk={ask}
+                // No quote: there is no balance sheet to close it from. With one, "Mark as paid" is in it.
+                onMarkPaid={!c.quoteId && c.state !== 'notYet' && payment.online ? () => void payment.mark(c.eventId, true) : undefined}
+                marking={payment.busy === c.eventId}
+                onOpenEvent={onOpenEvent}
+              />
             );
           })}
         </ul>
       )}
-      {balance && (
-        <BalanceLayer
-          key={balance.client.eventId}
-          client={balance.client}
-          open={balance.open}
-          resume={balance.resume}
-          bandId={bandId}
-          bandName={bandName}
-          onClose={() => setBalance(null)}
-          onChanged={onChanged}
-          onOpenBandSettings={onOpenBandSettings}
-          onHide={() => setBalance((b) => (b ? { ...b, open: false } : b))}
-          onReopen={() => reopen(balance.client)}
-          onOpenEvent={onOpenEvent}
-        />
-      )}
-    </Card>
+      {layer}
+    </section>
   );
 };
 
 // ------------------------------------------------------------------ musicians' year totals
 
-export const MusicianTotalsCard: React.FC<{ musicians: MusicianYear[]; year: number; nameOf?: (userId: string) => string | null }> = ({ musicians, year, nameOf }) => {
+/** What one musician's gigs of the year are worth: the amount beside the name. */
+export const musicianAmount = (m: MusicianYear): string => {
+  const other = otherAmounts(m);
+  // Review L7: someone paid only on gigs in other currencies gets no "$0.00 · Paid $0.00" line.
+  return onlyOther(m) ? other : overviewMoney(m.total);
+};
+const otherAmounts = (m: MusicianYear) => (Object.keys(m.other ?? {}).length > 0 ? sumsByCurrency(Object.entries(m.other).map(([currency, amount]) => ({ amount, currency }))) : '');
+const onlyOther = (m: MusicianYear) => !!otherAmounts(m) && m.total === 0 && m.paid === 0;
+
+/** One total per currency (180): the fees on gigs in other currencies apart. */
+export const musiciansTotal = (musicians: MusicianYear[]): string =>
+  sumsByCurrency(musicians.flatMap((m) => [{ amount: m.total, currency: null }, ...Object.entries(m.other ?? {}).map(([currency, amount]) => ({ amount, currency }))]));
+
+/** Under the name: received, sent and not confirmed, still owed; what an admin closed and the other currencies apart. */
+export const MusicianMoneyLines: React.FC<{ m: MusicianYear }> = ({ m }) => {
   const t = useT();
-  // One total per currency (180): the fees on gigs in other currencies apart.
-  const total = sumsByCurrency(musicians.flatMap((m) => [{ amount: m.total, currency: null }, ...Object.entries(m.other ?? {}).map(([currency, amount]) => ({ amount, currency }))]));
+  const other = otherAmounts(m);
+  const only = onlyOther(m);
   return (
-    <Card className="p-5 gap-4" data-testid="money-musicians">
-      <Head title={t('Musicians · year totals')} side={musicians.length > 0 ? total : year} />
-      {musicians.length === 0 ? (
-        <p className="bw-body-md text-muted-foreground">{t('No musician fees on this year’s gigs yet.')}</p>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {musicians.map((m) => {
-            const other = Object.keys(m.other ?? {}).length > 0 ? sumsByCurrency(Object.entries(m.other).map(([currency, amount]) => ({ amount, currency }))) : '';
-            // Review L7: someone paid only on gigs in other currencies gets no "$0.00 · Paid $0.00" line.
-            const onlyOther = !!other && m.total === 0 && m.paid === 0;
-            return (
-              <li key={m.userId} className="flex flex-col gap-1 min-w-0" data-testid="money-musician-row">
-                <div className="flex items-baseline justify-between gap-3 min-w-0">
-                  <span className="flex items-baseline gap-2 min-w-0">
-                    <span className="bw-label-md truncate">{nameOf?.(m.userId) || m.name || t('Unknown musician')}</span>
-                    <span className="bw-body-sm text-muted-foreground shrink-0">{m.gigs === 1 ? t('{count} gig', { count: m.gigs }) : t('{count} gigs', { count: m.gigs })}</span>
-                  </span>
-                  <span className={cn('bw-label-md tabular-nums', onlyOther ? 'min-w-0 text-right [overflow-wrap:anywhere]' : 'shrink-0')}>{onlyOther ? other : overviewMoney(m.total)}</span>
-                </div>
-                {!onlyOther && (
-                  <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
-                    {m.sent > 0
-                      ? t('Paid {paid} · sent, not confirmed {sent} · still to pay {due}', { paid: overviewMoney(m.paid), sent: overviewMoney(m.sent), due: overviewMoney(m.due) })
-                      : t('Paid {paid} · still to pay {due}', { paid: overviewMoney(m.paid), due: overviewMoney(m.due) })}
-                  </p>
-                )}
-                {other && !onlyOther && (
-                  <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="money-musician-other">
-                    {t('Also on gigs in other currencies: {amounts}', { amounts: other })}
-                  </p>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+    <>
+      {!only && (
+        <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
+          {m.sent > 0
+            ? t('Received {paid} · sent {sent} · still owed {due}', { paid: overviewMoney(m.paid), sent: overviewMoney(m.sent), due: overviewMoney(m.due) })
+            : t('Received {paid} · still owed {due}', { paid: overviewMoney(m.paid), due: overviewMoney(m.due) })}
+        </p>
       )}
-    </Card>
+      {m.closed > 0 && (
+        <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="money-musician-closed">
+          {t('{amount} closed by the admin', { amount: overviewMoney(m.closed) })}
+        </p>
+      )}
+      {other && !only && (
+        <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="money-musician-other">
+          {t('Also on gigs in other currencies: {amounts}', { amounts: other })}
+        </p>
+      )}
+    </>
   );
 };

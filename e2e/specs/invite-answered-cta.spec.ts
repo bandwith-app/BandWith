@@ -1,9 +1,8 @@
 import { test, expect } from '../fixtures';
 
 /**
- * Final total audit 12-18 proof round: an invitation already answered shows the answer and
- * "Change your answer". On a phone that button ran past the right edge, cut off; the two now
- * share the row when they fit and stack when they don't, on every device profile.
+ * Final total audit 12-18 proof round: an invitation already answered shows the answer, and
+ * it can be changed: the control is whole on screen, on every device profile.
  */
 const EV = 'e2e00000-0000-4000-8000-0000000d0719';
 const TITLE = 'Harbor Lights';
@@ -11,7 +10,7 @@ const TITLE = 'Harbor Lights';
 test.describe('member', () => {
   test.use({ role: 'member' });
 
-  test('an answered invitation: "Change your answer" is whole on screen @smoke', async ({ app }) => {
+  test('an answered invitation: changing the answer is whole on screen @smoke', async ({ app }) => {
     await app.editDb((db, { me }) => {
       const band = db.band_members.find((m) => m.user_id === me)!.band_id as string;
       const admin = db.band_members.find((m) => m.band_id === band && m.role === 'admin')?.user_id ?? me;
@@ -33,8 +32,11 @@ test.describe('member', () => {
     await app.page.reload();
     await app.settle();
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}`) }).filter({ visible: true }).first().click();
-    await app.page.getByText(`Gig invitation: ${TITLE}`).filter({ visible: true }).first().click();
-    const change = app.page.getByRole('button', { name: app.t('Change your answer'), exact: true }).filter({ visible: true }).first();
+    // 2.0: the row says the answer; a tap on it opens the answer to change (a gig I can't make is off my calendar).
+    const row = app.page.locator('[data-inbox-row="answered"]').filter({ hasText: TITLE }).filter({ visible: true }).first();
+    await expect(row.getByTestId('inbox-row-status')).toHaveText(app.t("You said you can't"));
+    await row.locator('[data-card-primary]').click();
+    const change = app.page.getByRole('radio', { name: app.t("I'm in"), exact: true }).filter({ visible: true }).first();
     await expect(change).toBeVisible();
     await app.settle();
     const box = (await change.boundingBox())!;

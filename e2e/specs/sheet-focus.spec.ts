@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { isWide, openCreate } from '../support/flows';
+import { SEED, isWide, openCreate } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
 import { isLaptop } from '../support/live';
 import type { Locator } from '@playwright/test';
@@ -17,7 +17,10 @@ const focusInside = (layer: Locator) =>
 async function cycle(app: App, layer: Locator, key: 'Tab' | 'Shift+Tab', presses: number) {
   for (let i = 0; i < presses; i++) {
     await app.page.keyboard.press(key);
-    expect(await focusInside(layer), `${key} #${i + 1} stays in the layer`).toBe(true);
+    const inside = await focusInside(layer);
+    // Where it went, when it left: seen once on Android and not reproduced.
+    const went = inside ? '' : await app.page.evaluate(() => `${document.activeElement?.tagName} "${(document.activeElement?.getAttribute('aria-label') || document.activeElement?.textContent || '').slice(0, 60)}"`);
+    expect(inside, `${key} #${i + 1} stays in the layer${went && `, focus went to ${went}`}`).toBe(true);
   }
 }
 
@@ -39,6 +42,23 @@ test('@smoke Tab and Shift+Tab stay inside the Create sheet', async ({ app }) =>
   await cycle(app, sheet, 'Tab', stops + 2);
   await app.page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
+});
+
+test('@smoke a gig opened from Home: Tab stays on its page, Back gives the focus to its row', async ({ app }) => {
+  const row = app.page.getByRole('button', { name: new RegExp(SEED.wedding) }).filter({ visible: true }).first();
+  await row.focus();
+  await app.page.keyboard.press('Enter');
+  const page = app.page.getByRole('dialog', { name: new RegExp(SEED.wedding) }).filter({ visible: true }).last();
+  await expect(page).toBeVisible();
+  await expect.poll(() => focusInside(page), 'focus moves into the page').toBe(true);
+  // Beside Home (tablet, computer, Duo open) both pages can be reached.
+  if ((await page.getAttribute('aria-modal')) === 'true') await cycle(app, page, 'Tab', 12);
+  const back = page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).first();
+  if (!(await back.isVisible())) return;
+  await back.focus();
+  await app.page.keyboard.press('Enter');
+  await expect(page).toHaveCount(0);
+  await expect(row).toBeFocused();
 });
 
 test('@smoke a card arriving under the Create sheet (a band invite) leaves focus in the sheet', async ({ app }) => {
@@ -132,7 +152,7 @@ async function openCreateBand(app: App): Promise<Locator> {
 test('@smoke Create band from the band switcher takes the focus (Duo: beside the docked switcher)', async ({ app }) => {
   const create = await openCreateBand(app);
   await expect.poll(() => focusInside(create), 'focus moves into Create band').toBe(true);
-  // Close is a stop of the cycle: in its header (phone, iPad), or on the Duo
+  // The arrow is a stop of the cycle: in its header (phone, iPad), or on the Duo
   // in the rail's actions, the last stops (Shift+Tab from the start wraps
   // there; WebKit's own Tab skips buttons, the trap's wrap does not).
   const rail = app.page.locator('[data-bw-trap-include]');
@@ -140,9 +160,9 @@ test('@smoke Create band from the band switcher takes the focus (Duo: beside the
     await create.evaluate((el) => (el as HTMLElement).focus());
     await app.page.keyboard.press('Shift+Tab');
     expect(await app.page.evaluate(() => !!document.activeElement?.closest('[data-bw-trap-include]')), 'Shift+Tab wraps to the rail').toBe(true);
-    await expect(rail.getByRole('button', { name: app.t('Close'), exact: true })).toBeVisible();
+    await expect(rail.getByRole('button', { name: app.t('Back'), exact: true })).toBeVisible();
   } else {
-    await expect(create.getByRole('button', { name: app.t('Close'), exact: true })).toBeVisible();
+    await expect(create.getByRole('button', { name: app.t('Back'), exact: true })).toBeVisible();
   }
   await cycle(app, create, 'Tab', Math.min(await tabStops(create), 40) + 2);
   await cycle(app, create, 'Shift+Tab', 4);
@@ -153,9 +173,9 @@ test('@smoke inbox: one dialog over both pages, Tab moves between the list and t
   const inbox = app.page.getByRole('dialog', { name: app.t('Notifications'), exact: true });
   await expect(inbox).toBeVisible();
   test.skip(!(await app.page.locator('html[data-bw-two-pane]').count()), 'one page: the inbox is a single dialog');
-  const detail = inbox.getByRole('region');
+  // 2.0: nothing is opened until one is tapped (a tap on news with no page of its own opens it here).
+  await expect(inbox.getByText(app.t('Tap a notification to open it here.'))).toBeVisible();
   // Two pages: the open notification is a region inside the inbox, not a dialog of its own.
-  await expect(detail.first()).toBeVisible();
   await expect(app.page.getByRole('dialog', { name: app.t('Notifications'), exact: true })).toHaveCount(1);
   await expect.poll(() => focusInside(inbox), 'focus moves into the inbox').toBe(true);
   // Shift+Tab from the start wraps to the last stop and Tab comes back: the cycle spans both pages.

@@ -1,7 +1,7 @@
 export { DotText } from './DotText';
 export { EventMark, eventKindOf, type EventKind } from './EventMark';
 export { DotMeter, Metric } from './Metric';
-export { SectionHeader, StepPad, DateTile, UpcomingRow } from './Blocks';
+export { SectionHeader, StepPad } from './Blocks';
 export { Toggle } from './Toggle';
 export { BandAvatar, type BandAvatarProps } from './BandAvatar';
 export { BandDot, type BandDotProps } from './BandDot';

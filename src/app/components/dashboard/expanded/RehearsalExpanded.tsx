@@ -19,6 +19,7 @@ import { EventItem } from '@/app/data/events';
 import { RehearsalViewMode } from '@/app/types';
 import { useEventTasks } from '@/lib/services/eventTasks';
 import { useRehearsalSetlist } from '@/app/components/rehearsal/useRehearsalSetlist';
+import { KeyTag } from '@/app/components/songs/reading/SetKey';
 import { MapsLink } from '@/app/components/ui/MapsLink';
 import { useT } from '@/lib/i18n';
 import { clockLabel } from '@/lib/clock';
@@ -338,13 +339,18 @@ export const RehearsalExpanded: React.FC<RehearsalExpandedProps> = ({
               ) : (
                 <Card className="gap-0 py-2">
                   {setlist.map((song, i) => {
-                    const meta = [song.key, song.bpm ? `${song.bpm} BPM` : null].filter(Boolean).join(' · ');
                     return (
                       <div key={song.id} className={cn('flex items-center gap-3 py-3', i > 0 && 'border-t border-border')}>
                         <span className="bw-label-sm text-muted-foreground w-6 shrink-0 tabular-nums">{String(i + 1).padStart(2, '0')}</span>
                         <span className="flex-1 min-w-0 flex flex-col gap-1">
                           <span className="bw-body-lg truncate">{song.title}</span>
-                          {meta && <span className="bw-label-xs text-muted-foreground">{meta}</span>}
+                          {(song.key || song.bpm) && (
+                            <span className="bw-label-xs text-muted-foreground normal-case">
+                              {song.key && <KeyTag own={song.ownKey ?? song.key} inSet={song.key} className={cn(song.ownKey && 'text-foreground')} />}
+                              {song.key && song.bpm ? ' · ' : ''}
+                              {song.bpm ? `${song.bpm} BPM` : ''}
+                            </span>
+                          )}
                         </span>
                         {song.duration && <span className="bw-label-md shrink-0">{song.duration}</span>}
                       </div>

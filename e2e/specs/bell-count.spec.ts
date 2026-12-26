@@ -6,7 +6,7 @@ import { SEED, systemBack } from '../support/flows';
  * Owner, Dec 22: "when I tap the new notification the number must disappear,
  * because I read it; instead sometimes it stays there". Opening takes any
  * notification off the bell's number, an invitation and a poll too, and only
- * an answer takes those off "Needs your answer". It holds after a reload,
+ * an answer takes those off "Your turn". It holds after a reload,
  * against a list asked for before the tap, and when the save fails.
  */
 
@@ -20,7 +20,9 @@ const vis = (app: App, name: string) => app.page.getByRole('button', { name: app
 const bell = (app: App) => app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}(,|$)`) }).filter({ visible: true }).first();
 /** The number on the bell, as its name says it. */
 const number = async (app: App) => Number(/\d+/.exec((await bell(app).getAttribute('aria-label')) ?? '')?.[0] ?? 0);
-const row = (app: App, title: string) => app.page.getByRole('listitem').getByRole('button').filter({ hasText: title }).filter({ visible: true }).first();
+/** 2.0: a question's row carries the gig's or the poll's name, not the notice's words. */
+const SHOWN: Record<string, string> = { [INVITE]: SEED.wedding, [POLL]: SEED.poll };
+const row = (app: App, title: string) => app.page.locator('[data-inbox-row] [data-card-primary]').filter({ hasText: SHOWN[title] ?? title }).filter({ visible: true }).first();
 
 async function withThree(app: App) {
   await app.editDb((db, { me }) => {
@@ -66,7 +68,7 @@ async function backToTheBell(app: App) {
   await expect.poll(() => bellInFront(app)).toBe(true);
 }
 
-test('@smoke opening takes an invitation, a poll and news off the number; the unanswered ones stay under "Needs your answer"', async ({ app }) => {
+test('@smoke opening takes an invitation, a poll and news off the number; the unanswered ones stay under "Your turn"', async ({ app }) => {
   // Five times to the bell and back, and a reload: 43 s on the open Duo, over 60 s on a slow CI machine.
   test.slow(['duo-laptop', 'duo-open'].includes(test.info().project.name), 'five visits to the notifications');
   await withThree(app);
@@ -87,7 +89,7 @@ test('@smoke opening takes an invitation, a poll and news off the number; the un
       await expect.poll(() => number(app), { message: 'after a reload' }).toBe(0);
     }
     await openInbox(app);
-    await expect(app.page.getByText(app.t('Needs your answer'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect(app.page.getByRole('group', { name: app.t('Your turn'), exact: true }).filter({ visible: true }).first()).toBeVisible();
     await expect(row(app, INVITE)).toBeVisible();
     await expect(row(app, POLL)).toBeVisible();
     if (!again) await app.page.screenshot({ path: `e2e/.results/shots/bell-opened-${test.info().project.name}.png` });
@@ -129,13 +131,10 @@ test('a save that fails does not bring the number back, and goes again later', a
   await expect.poll(async () => (await app.readDb()).notifications.find((n) => n.title === NEWS)?.read).toBe(true);
 });
 
-test('the answer sheet opened from an invitation and closed: off the number, still to answer', async ({ app }) => {
+test('an invitation opened and not answered: off the number, still to answer', async ({ app }) => {
   await withThree(app);
-  // The newest: on two columns it is already shown beside the list, never tapped.
-  await app.editDb((db) => { db.notifications.find((n) => n.title === 'Gig invitation: Hudson Valley Wedding')!.created_at = new Date().toISOString(); });
   await openInbox(app);
-  if (test.info().project.name !== 'ipad-landscape') await row(app, INVITE).click();
-  await vis(app, "Can't make it").first().click();
+  await row(app, INVITE).click();
   await app.settle();
   await backToTheBell(app);
   await expect.poll(() => number(app)).toBe(2);

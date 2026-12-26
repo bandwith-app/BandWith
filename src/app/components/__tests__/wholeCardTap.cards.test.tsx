@@ -15,7 +15,7 @@ vi.mock('@/lib/usePlan', () => ({ usePlan: () => plan.ent }));
 vi.mock('@/lib/supabase', () => ({ supabase: { from: vi.fn(), rpc: vi.fn() } }));
 vi.mock('@/app/components/event/QuoteSections', () => ({
   useLinkedQuote: () => ({ quote: { id: 'q1' } }),
-  fetchLinkedQuote: async () => ({ id: 'q1' }),
+  fetchLinkedQuote: async () => ({ id: 'q1', status: 'ACCEPTED' }),
 }));
 vi.mock('@/app/components/quotes/BalanceRequestSheet', () => ({
   BalanceRequestSheet: () => <div role="dialog" aria-label="Balance" />,
@@ -25,7 +25,7 @@ import { GetStarted } from '../home/GetStarted';
 import { LaunchNoticeCard } from '../plans/LaunchNoticeCard';
 import { PlanEndingCard } from '../plans/PlanEndingCard';
 import { ClientsOweCard } from '../money/MoneyOverviewCards';
-import { RehearsalPollCard } from '../rehearsal/RehearsalPollCard';
+import { PollRow } from '../calendar/PollRow';
 import { ChatEventContextPane } from '../chat/ChatEventContextPane';
 import type { OwingClient } from '@/lib/moneyOverview';
 import type { RehearsalPoll } from '@/lib/services/rehearsalPolls';
@@ -84,6 +84,8 @@ const owing = (over: Partial<OwingClient>): OwingClient => ({
   gigDate: '2026-11-21',
   due: 900,
   dueDate: '2026-11-30',
+  state: 'late',
+  since: '2026-11-30',
   late: true,
   daysLate: 3,
   asked: false,
@@ -99,11 +101,11 @@ describe('Clients who owe', () => {
     expect(await screen.findByRole('dialog', { name: 'Balance' })).toBeTruthy();
   });
 
-  it('with no quote to send it from, the row opens nothing', () => {
+  // 2.0: the late client can be reminded even with no quote to send a balance link from.
+  it('with no quote to send it from, the row opens the reminder, not the balance', async () => {
     render(<ClientsOweCard owing={[owing({ quoteId: null })]} bandId="b1" bandName="Velvet Static" onChanged={vi.fn()} />);
-    const row = screen.getByTestId('money-owing-row');
-    expect(row).not.toHaveAttribute('data-card-open');
     fireEvent.click(screen.getByText('Emma Parker'));
+    expect(await screen.findByRole('dialog', { name: 'Remind Emma Parker' })).toBeTruthy();
     expect(screen.queryByRole('dialog', { name: 'Balance' })).toBeNull();
   });
 });
@@ -121,22 +123,16 @@ const proposal: RehearsalPoll = {
   options: [],
 } as unknown as RehearsalPoll;
 
-describe('a member’s rehearsal proposal', () => {
-  it('an admin’s tap on the card builds the poll, once; Decline keeps its own action', () => {
-    const onConvertProposal = vi.fn();
-    render(<RehearsalPollCard poll={proposal} currentUserId="u1" isAdmin onConvertProposal={onConvertProposal} />);
+describe('a poll’s row in the Calendar', () => {
+  it('a tap on a proposal opens its sheet, where Decline is; Build poll keeps its own action', () => {
+    const onOpen = vi.fn();
+    const onBuild = vi.fn();
+    render(<ul><PollRow poll={proposal} currentUserId="u1" isAdmin onOpen={onOpen} onBuild={onBuild} /></ul>);
     fireEvent.click(screen.getByText('Extra rehearsal'));
-    expect(onConvertProposal).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Decline' }));
-    expect(onConvertProposal).toHaveBeenCalledTimes(1);
-    // With the Decline panel open, the card no longer builds the poll.
-    fireEvent.click(screen.getByText('Extra rehearsal'));
-    expect(onConvertProposal).toHaveBeenCalledTimes(1);
-  });
-
-  it('the member who proposed it: the card opens nothing', () => {
-    render(<RehearsalPollCard poll={proposal} currentUserId="u2" isAdmin={false} onConvertProposal={vi.fn()} />);
-    expect(screen.getByTestId('rehearsal-proposal-card')).not.toHaveAttribute('data-card-open');
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole('button', { name: /^Build poll/ }));
+    expect(onBuild).toHaveBeenCalledTimes(1);
+    expect(onOpen).toHaveBeenCalledTimes(1);
   });
 });
 

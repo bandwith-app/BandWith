@@ -7,6 +7,7 @@
  * person: they stay inside the free counts (bw_band_free_slots), as before,
  * and freeTotals() takes the totals from there.
  */
+import { placeTaken, type CoverableMember } from './covers';
 import type { BusyDay } from '@/lib/services/busyDays';
 
 export type FreeCell = 'free' | 'busy' | 'gig' | 'rehearsal';
@@ -41,7 +42,7 @@ export function shiftWeek(day: string, weeks: number): string {
   return ymd(d);
 }
 
-const NOT_BOOKING = new Set(['CANCELLED', 'DRAFT', 'DECLINED', 'QUOTE']);
+const NOT_BOOKING = new Set(['CANCELLED', 'CANCELED', 'DRAFT', 'DECLINED', 'QUOTE']);
 
 /**
  * Who a band date books (final audit #15): its lineup without those who said they can't make it.
@@ -51,9 +52,8 @@ export function bookedUserIds(members: readonly { userId: string; status?: strin
   return members.filter((m) => String(m.status || '').toLowerCase() !== 'declined').map((m) => m.userId);
 }
 
-/** Who said yes: the number a rehearsal's page and its card both show ("2/5"). */
-export const goingCount = (members: readonly { status?: string | null }[]): number =>
-  members.filter((m) => String(m.status || '').toLowerCase() === 'confirmed').length;
+/** Who said yes, and who has a sub in their place: the number an event's page and its card both show ("2/5"). */
+export const goingCount = (members: readonly CoverableMember[]): number => members.filter(placeTaken).length;
 
 const kindOf = (e: GridEvent): 'gig' | 'rehearsal' | null => {
   const status = String(e.status || '').toUpperCase();

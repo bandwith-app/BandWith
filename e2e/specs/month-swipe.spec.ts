@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, isWide, openCreate } from '../support/flows';
+import { escapeRe, openCreate } from '../support/flows';
 
 /**
  * The date picker's month moves with a swipe, like the Calendar tab, and the
@@ -11,10 +11,6 @@ import { escapeRe, isWide, openCreate } from '../support/flows';
 async function openQuoteDateSheet(app: App) {
   await openCreate(app, 'New quote');
   await app.page.getByPlaceholder(app.t('Client full name')).filter({ visible: true }).first().fill('Emma Parker');
-  if (!(await isWide(app))) {
-    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('NEXT'))}$`, 'i') }).filter({ visible: true }).last().click();
-    await app.settle();
-  }
   // A new quote has no date yet (12-20 #121): the picker opens on today's month (Nov 2026 in the demo).
   await app.button('Pick a date').first().click();
   const sheet = app.page.locator('.bw-picker').last();
@@ -75,7 +71,8 @@ test('the date picker turns months with a swipe and with the arrows', async ({ a
   // A day of the month on screen is still a tap away.
   await sheet.getByRole('button', { name: /Friday, November 20, 2026/ }).click();
   await expect(sheet).toBeHidden();
-  await expect(app.page.getByRole('button', { name: /Nov 20, 2026/ }).filter({ visible: true }).first()).toBeVisible();
+  // The day is written whole, without this year's number.
+  await expect(app.page.getByRole('button', { name: /Fri, Nov 20/ }).filter({ visible: true }).first()).toBeVisible();
 });
 
 /**

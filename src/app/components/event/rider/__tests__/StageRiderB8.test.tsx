@@ -227,7 +227,7 @@ describe('259: "Venue agreed" holds for the version the venue agreed to', () => 
     const agreedBefore: EventRider = { ...rider, answer: { answer: 'ok', version: 3, at: '2026-12-10T15:00:00Z', name: 'Dana W.', role: 'Venue manager', note: null } };
     render(<RiderStageCard rider={agreedBefore} stage={base} changed onOpen={vi.fn()} />);
     expect(screen.getByText('Changed after the venue agreed')).toBeTruthy();
-    expect(screen.queryByText(/Looks good/)).toBeNull();
+    expect(screen.queryByText(/Approved by/)).toBeNull();
   });
 
   it('while changed, the plain share link sends the new version (the old link shows the old answer)', async () => {

@@ -1,5 +1,8 @@
 import React from 'react';
 import { onFontsChanged } from '@/lib/fontsChanged';
+import { watchSize } from '@/lib/watchSize';
+import { tryStyles } from '@/lib/tryStyles';
+import { ownSizeFirst } from '@/lib/wholeWords';
 
 /** Smaller sizes (px) a screen title steps down to, after its class size. */
 export const WORD_FIT_STEPS = {
@@ -56,39 +59,34 @@ export function useWordFit(ref: React.RefObject<HTMLElement | null>, steps: read
       if (width === 0 || (!force && width === lastWidth && text === lastText)) return;
       lastWidth = width;
       lastText = text;
-      const saved = { fontSize: el.style.fontSize, overflowWrap: el.style.overflowWrap, wordBreak: el.style.wordBreak };
-      // A word too wide for the line now runs out of the box (scrollWidth)
-      // instead of wrapping inside itself.
-      el.style.overflowWrap = 'normal';
-      el.style.wordBreak = 'normal';
       let chosen: number | undefined = steps[steps.length - 1];
-      for (const step of [undefined, ...steps]) {
-        el.style.fontSize = step === undefined ? '' : `${step}px`;
-        if (!textOverflows(el)) {
-          chosen = step;
-          break;
+      ownSizeFirst(el);
+      tryStyles(el, () => {
+        // A word too wide for the line now runs out of the box (scrollWidth)
+        // instead of wrapping inside itself.
+        el.style.overflowWrap = 'normal';
+        el.style.wordBreak = 'normal';
+        for (const step of [undefined, ...steps]) {
+          el.style.fontSize = step === undefined ? '' : `${step}px`;
+          if (!textOverflows(el)) {
+            chosen = step;
+            break;
+          }
         }
-      }
-      Object.assign(el.style, saved);
+      });
       setSize(chosen);
     };
 
-    fit(true);
-    // Test doubles of ResizeObserver are not always constructable.
-    let ro: ResizeObserver | undefined;
-    try {
-      ro = new ResizeObserver(() => fit());
-      ro.observe(el);
-    } catch {
-      /* no layout to follow */
-    }
+    // No transition while it takes its size (index.css).
+    el.setAttribute('data-word-fit', '');
+    const stop = watchSize(el, () => fit());
     // A title that changes in place (band renamed, language switched).
     const mo = new MutationObserver(() => fit());
     mo.observe(el, { childList: true, characterData: true, subtree: true });
     const stopFonts = onFontsChanged(() => fit(true));
     return () => {
       stopFonts();
-      ro?.disconnect();
+      stop();
       mo.disconnect();
     };
   }, [ref, key]);

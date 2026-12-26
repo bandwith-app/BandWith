@@ -11,8 +11,9 @@ import { chordRow, closeLyrics, openLyrics, parseInline, parseLyrics, splitChord
 import { useOptionalBand } from '@/lib/BandContext';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { openChordEditor, SONG_SAVED } from '@/app/components/songs/ChordEditor';
-import { keyLabel } from '@/lib/ireal';
+import { asSongChart, keyLabel, wholeChart } from '@/lib/ireal';
 import { ChordToken } from './MusicSymbol';
+import { useChordTap } from './ChordShapes';
 import { transposeChord } from '@/lib/transpose';
 import { TransposeControl, TransposeProvider, useSongTranspose, useTranspose } from './Transpose';
 import { playTrack, usePlayer } from '@/lib/audioPlayer';
@@ -30,6 +31,10 @@ import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
 import { isMyPart, lineVoice, singersOf, songVoiceParts, stripVoiceMarkers, voiceRuns, type VoicePart } from '@/lib/voiceParts';
 import { SingerTag, useLineSingers, useMyVoicePart, useVoiceAssignment, useVoiceHighlight, voiceClass, VoiceLegend, type LineSinger } from './VoiceParts';
 import { useFlag } from '@/lib/appFlags';
+import { useSongPageV2 } from '@/lib/songPageV2';
+import { AsTheBand, useBandMarks } from '@/lib/songPage/prefs';
+import { inkVar, inWords, LINE_START, type LineInks, type WordAt } from '@/lib/songPage/inks';
+import { inkStyle, SongOverLayer, useBandInks } from './SongOver';
 import { useKeepAwake, usePosture } from '@/lib/posture';
 import { useCollapsingHeader } from '@/lib/collapsingHeader';
 import { FollowArea } from '@/app/components/dashboard/StageFollow';
@@ -60,8 +65,9 @@ export function useLyricsSize() {
     };
   }, []);
   const step = React.useCallback(
-    (d: number) => {
-      const i = Math.max(0, Math.min(SIZES.length - 1, SIZES.indexOf(size) + d));
+    (d: number, /** The size on screen, when it isn't the kept one (a chart that fits itself). */ from = size) => {
+      const near = d > 0 ? SIZES.findIndex((s) => s > from) : SIZES.filter((s) => s < from).length - 1;
+      const i = d > 0 && near < 0 ? SIZES.length - 1 : Math.max(0, near);
       sizeListeners.forEach((l) => l(SIZES[i]));
       setSize(SIZES[i]);
       try {
@@ -75,15 +81,27 @@ export function useLyricsSize() {
   return { size, step, min: size === SIZES[0], max: size === SIZES[SIZES.length - 1] };
 }
 
-const Inline: React.FC<{ text: string }> = ({ text }) => (
-  <>
-    {parseInline(text).map((part, k) => (
-      <span key={k} className={part.bold ? 'font-bold' : part.italic ? 'italic' : undefined}>
-        {part.text}
-      </span>
-    ))}
-  </>
-);
+const Inline: React.FC<{ text: string; inks?: LineInks; from?: WordAt }> = ({ text, inks, from = LINE_START }) => {
+  let at = from;
+  return (
+    <>
+      {parseInline(text).map((part, k) => {
+        const cls = part.bold ? 'font-bold' : part.italic ? 'italic' : undefined;
+        if (!inks?.words.size) return <span key={k} className={cls}>{part.text}</span>;
+        const { pieces, to } = inWords(part.text, at);
+        at = to;
+        return (
+          <span key={k} className={cls}>
+            {pieces.map((p, i) => {
+              const ink = inks.words.get(p.word);
+              return ink ? <span key={i} data-ink={ink} className="bw-ink" style={{ ['--ink' as string]: inkVar(ink) }}>{p.text}</span> : <React.Fragment key={i}>{p.text}</React.Fragment>;
+            })}
+          </span>
+        );
+      })}
+    </>
+  );
+};
 
 /** Lyrics only: the words, chords dropped (two spaces where a chord was become one). */
 const lyricWords = (text: string): string => {
@@ -96,29 +114,42 @@ const lyricWords = (text: string): string => {
  * word it starts on; that word and its chord make one box (never
  * overlapping the next chord), the rest of the words wrap like text.
  */
-const ChordedText: React.FC<{ text: string; hideChords?: boolean; chordBase?: number }> = ({ text, hideChords, chordBase = 0 }) => {
+const ChordedText: React.FC<{ text: string; hideChords?: boolean; chordBase?: number; inks?: LineInks; from?: WordAt }> = ({ text, hideChords, chordBase = 0, inks, from = LINE_START }) => {
   const segments = React.useMemo(() => splitChords(text), [text]);
   const { semitones, flats } = useTranspose();
-  if (!segments || hideChords) return <Inline text={hideChords ? lyricWords(text) : text} />;
+  const tapOn = useChordTap();
+  if (!segments || hideChords) return <Inline text={hideChords ? lyricWords(text) : text} inks={inks} from={from} />;
   // Chord-level follow (chordSync.ts): each chord box is "line:chord" (data-line on the line, data-chord here).
   let nth = chordBase;
+  let at = from;
+  /** The next words of the line, with their colors. */
+  const words = (t: string) => {
+    const was = at;
+    if (inks) at = inWords(t, at).to;
+    return <Inline text={t} inks={inks} from={was} />;
+  };
   return (
     <>
       {segments.map((seg, k) => {
-        if (!seg.chord) return <Inline key={k} text={seg.text} />;
+        if (!seg.chord) return <React.Fragment key={k}>{words(seg.text)}</React.Fragment>;
         const index = nth++;
+        const ink = inks?.chords.get(index);
         const [, head, tail] = seg.text.match(/^(\S*)([\s\S]*)$/) || ['', '', seg.text];
         const chord = transposeChord(seg.chord, semitones, flats);
+        const tap = tapOn(chord);
+        const rest = head ? tail : tail.replace(/^ /, '');
+        const first = head ? words(head) : '\u00a0';
+        if (!head && tail) at = { ...at, open: false };
         return (
           <React.Fragment key={k}>
             {/* Text first in the DOM: the box's baseline is the lyric's, the chord shows above it. */}
             {/* An inline-block's baseline is its last line: the word stays on the line, the chord sits above it. */}
-            <span className="inline-block align-baseline" data-chord={index}>
-              <span className="bw-chord block text-[0.62em] font-bold leading-[1.3] pr-[0.35em] whitespace-nowrap"><ChordToken token={chord} /></span>
-              <span className="bw-chord-word block whitespace-pre">{head ? <Inline text={head} /> : '\u00a0'}</span>
+            <span className="inline-block align-baseline" data-chord={index} style={ink && { ['--chord-ink' as string]: inkVar(ink) }}>
+              <span {...tap} className={cn('bw-chord block text-[0.62em] font-bold leading-[var(--bw-chord-line,1.3)] pr-[0.35em] whitespace-nowrap', tap.className)}><ChordToken token={chord} /></span>
+              <span className="bw-chord-word block whitespace-pre">{first}</span>
             </span>
             {/* A chord on a space already holds one: no double gap. */}
-            {(head ? tail : tail.replace(/^ /, '')) && <Inline text={head ? tail : tail.replace(/^ /, '')} />}
+            {rest && words(rest)}
           </React.Fragment>
         );
       })}
@@ -134,16 +165,19 @@ const ChordedText: React.FC<{ text: string; hideChords?: boolean; chordBase?: nu
  */
 const ChordRow: React.FC<{ parts: ChordRowPart[] }> = ({ parts }) => {
   const { semitones, flats } = useTranspose();
+  const tapOn = useChordTap();
   let nth = 0;
   return (
     <span className="flex flex-wrap items-stretch gap-x-[0.5em] gap-y-[0.25em] text-[0.62em] font-bold leading-[1.3]">
       {parts.map((p, k) => {
         if (p.kind === 'chord') {
           const index = nth++;
+          const chord = transposeChord(p.chord, semitones, flats);
+          const tap = tapOn(chord);
           return (
             <span key={k} data-chord={index} className="inline-flex">
-              <span className="bw-chord whitespace-nowrap">
-                <ChordToken token={transposeChord(p.chord, semitones, flats)} />
+              <span {...tap} className={cn('bw-chord whitespace-nowrap', tap.className)}>
+                <ChordToken token={chord} />
               </span>
             </span>
           );
@@ -175,7 +209,9 @@ const LyricsLine: React.FC<{
   /** Who sings it (case 54), and whether it is dimmed for not being mine (by singer, not by part). */
   who?: LineSinger | null;
   dimmed?: boolean;
-}> = ({ line, hideChords, mine, plain, at, who, dimmed }) => {
+  /** The colors the band gave its words and its chords. */
+  inks?: LineInks;
+}> = ({ line, hideChords, mine, plain, at, who, dimmed, inks }) => {
   const runs = React.useMemo(() => voiceRuns(line), [line]);
   const voice = React.useMemo(() => lineVoice(line), [line]);
   const row = React.useMemo(() => chordRow(stripVoiceMarkers(line)), [line]);
@@ -192,7 +228,7 @@ const LyricsLine: React.FC<{
   if (plain) {
     return (
       <p data-line={at} className="font-medium break-words">
-        <ChordedText text={runs.map((r) => r.text).join('')} hideChords={hideChords} />
+        <ChordedText text={runs.map((r) => r.text).join('')} hideChords={hideChords} inks={inks} />
       </p>
     );
   }
@@ -206,18 +242,20 @@ const LyricsLine: React.FC<{
         data-voice-dim={dimmed !== undefined ? dimmed || undefined : dim(voice)}
       >
         {who && <SingerTag who={who} />}
-        <ChordedText text={runs.map((r) => r.text).join('')} hideChords={hideChords} />
+        <ChordedText text={runs.map((r) => r.text).join('')} hideChords={hideChords} inks={inks} />
       </p>
     );
   }
   // The line's chords are counted across its parts (data-chord is the index in the whole line).
   const bases = runs.reduce<number[]>((acc, r, k) => (acc.push(k ? acc[k - 1] + (splitChords(runs[k - 1].text)?.filter((x) => x.chord).length ?? 0) : 0), acc), []);
+  // And its words, for their colors.
+  const froms = runs.reduce<WordAt[]>((acc, _, k) => (acc.push(k && inks ? inWords(lyricWords(runs[k - 1].text), acc[k - 1]).to : LINE_START), acc), []);
   return (
     <p data-line={at} className="font-medium break-words">
       {who && <SingerTag who={who} />}
       {runs.map((r, k) => (
         <span key={k} className={voiceClass(r.voice)} data-voice={r.voice === 'lead' ? undefined : r.voice} data-voice-dim={dim(r.voice)}>
-          <ChordedText text={r.text} hideChords={hideChords} chordBase={bases[k]} />
+          <ChordedText text={r.text} hideChords={hideChords} chordBase={bases[k]} inks={inks} from={froms[k]} />
         </span>
       ))}
     </p>
@@ -239,7 +277,8 @@ const SungLine: React.FC<
  * Lyrics as sections of lines (Markdown / JSON, see src/lib/lyrics.ts).
  * `muted` is the class for section names and the empty message.
  */
-type LyricsTextProps = { lyrics?: string | null; size: number; muted?: string; className?: string; hideChords?: boolean; showLegend?: boolean };
+/** `whole`: every line is a whole number of pixels tall, so the words under a chord and those beside them are drawn on one baseline. */
+type LyricsTextProps = { whole?: boolean; lyrics?: string | null; size: number; muted?: string; className?: string; hideChords?: boolean; showLegend?: boolean; /** The way to "Who sings what" on a song where nobody is marked yet (admins). */ assign?: boolean };
 
 export const LyricsText: React.FC<LyricsTextProps> = (props) => {
   const tr = useT();
@@ -247,7 +286,7 @@ export const LyricsText: React.FC<LyricsTextProps> = (props) => {
   return (
     <ErrorBoundary
       resetKey={props.lyrics}
-      fallback={<p className={`bw-body-lg ${props.muted ?? 'text-muted-foreground'}`}>{tr('These lyrics can’t be shown. Check their format in Edit lyrics & chords.')}</p>}
+      fallback={<p className={`bw-body-lg ${props.muted ?? 'text-muted-foreground'}`}>{tr('These lyrics can’t be shown. Check their format in Edit song.')}</p>}
     >
       <LyricsSections {...props} />
     </ErrorBoundary>
@@ -261,6 +300,8 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   className,
   hideChords,
   showLegend = true,
+  assign = true,
+  whole,
 }) => {
   const tr = useT();
   // Shown in the band's format (section names, chords on their words), whatever was saved.
@@ -269,10 +310,17 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   const refs = useLineRefs(lyrics);
   // Voice parts (§5): a legend when the song uses them; my part bright, the others dimmed.
   // Off with the kill switch (docs/flags.md): plain lines, no legend.
-  const voicesOn = useFlag('voice_parts');
+  const voicesFlag = useFlag('voice_parts');
+  // "Band marks" off (My setup): the words alone.
+  const bandMarks = useBandMarks();
+  const pageV2 = useSongPageV2();
+  const voicesOn = voicesFlag && (bandMarks || !pageV2);
   const parts = React.useMemo(() => (voicesOn ? songVoiceParts(normalizeLyrics(lyrics)) : []), [lyrics, voicesOn]);
   const myPart = useMyVoicePart();
-  const [highlight, setHighlight] = useVoiceHighlight();
+  // The editor's preview: nobody's own part.
+  const forAll = React.useContext(AsTheBand);
+  const [kept, setHighlight] = useVoiceHighlight();
+  const highlight = kept && !forAll;
   // Who sings each line (case 54): their color and name, once the song says who sings what.
   const singerOf = useLineSingers();
   const whoOf = voicesOn && singerOf ? singerOf : null;
@@ -286,12 +334,13 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
   const byName = !!whoOf && highlight && !!legendMine;
   const dimmedOf = (w: LineSinger | null | undefined) => (byName && w ? !(w.everyone || (!!uid && w.ids.includes(uid))) : undefined);
   // The legend stands above the words only when it says something about them (marks or singers).
-  const legendOnTop = parts.length > 0 || (showLegend && !!whoOf);
+  const legendOnTop = !forAll && (parts.length > 0 || (showLegend && !!whoOf));
   // An admin still reaches "Who sings what" on a song with neither (review H3), under the words:
   // above them it pushed the lines under the pinned buttons of a short screen. Not in Live.
-  const assignBelow = !legendOnTop && showLegend && !!voiceAssignment?.onAssign && !voiceAssignment.live;
+  const colors = useBandInks(lyrics ?? '');
+  const assignBelow = assign && !legendOnTop && showLegend && !!voiceAssignment?.onAssign && !voiceAssignment.live;
   return (
-    <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-8 pt-4'} style={{ fontSize: size, lineHeight: 1.45 }}>
+    <div data-inked={colors.any || undefined} className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-8 pt-4'} style={whole ? { ...inkStyle(colors.inks), position: 'relative', fontSize: size, lineHeight: `${Math.round(size * 1.45)}px`, ['--bw-chord-line' as string]: `${Math.round(size * 0.62 * 1.3)}px` } : { ...inkStyle(colors.inks), position: 'relative', fontSize: size, lineHeight: 1.45 }}>
       {legendOnTop && <VoiceLegend parts={parts} mine={legendMine} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
       {sections.length === 0 ? (
         <p className={`bw-body-lg ${muted}`}>{tr('No lyrics for this song yet.')}</p>
@@ -305,12 +354,12 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
                 refs?.get(`${i}:${j}`) ? (
                   <React.Fragment key={j}>
                     <PickableLine refLine={refs.get(`${i}:${j}`)!} sectionName={s.name}>
-                      <SungLine line={line} hideChords={hideChords} mine={mine} plain={!voicesOn} at={`${i}:${j}`} whoOf={whoOf} dimmedOf={dimmedOf} />
+                      <SungLine line={line} hideChords={hideChords} mine={mine} plain={!voicesOn} at={`${i}:${j}`} whoOf={whoOf} dimmedOf={dimmedOf} inks={colors.lines?.get(`${i}:${j}`)} />
                     </PickableLine>
                     <LineNotes id={`${i}:${j}`} line={line} />
                   </React.Fragment>
                 ) : (
-                  <SungLine key={j} line={line} hideChords={hideChords} mine={mine} plain={!voicesOn} at={`${i}:${j}`} whoOf={whoOf} dimmedOf={dimmedOf} />
+                  <SungLine key={j} line={line} hideChords={hideChords} mine={mine} plain={!voicesOn} at={`${i}:${j}`} whoOf={whoOf} dimmedOf={dimmedOf} inks={colors.lines?.get(`${i}:${j}`)} />
                 )
               ) : (
                 <span key={j} className="block h-[0.8em]" aria-hidden />
@@ -320,6 +369,7 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
         ))
       )}
       {assignBelow && <VoiceLegend parts={[]} mine={null} highlight={highlight} onHighlight={setHighlight} muted={muted} />}
+      <SongOverLayer lyrics={lyrics ?? ''} view="words" size={size} muted={muted} />
     </div>
   );
 };
@@ -366,7 +416,7 @@ export const LyricsViewer: React.FC = () => {
   React.useEffect(() => {
     setOpened(doc?.view ?? null);
   }, [doc]);
-  const song = React.useMemo(() => ({ lyrics: normalizeLyrics(doc?.lyrics), chart: doc?.chart, score: doc?.score ?? null, digital }), [doc, digital]);
+  const song = React.useMemo(() => ({ lyrics: normalizeLyrics(doc?.lyrics), chart: doc?.chart && wholeChart(doc.chart), marks: doc?.marks, score: doc?.score ?? null, digital }), [doc, digital]);
   const view = resolveView(opened ?? preferred, song) ?? 'lyrics';
   const pick = (v: SongView) => {
     setOpened(null);
@@ -376,7 +426,7 @@ export const LyricsViewer: React.FC = () => {
   const kind = songViewLabel(view, tr);
   // Transpose on this device: only when there are chords to move.
   const [semitones, setSemitones] = useSongTranspose(doc?.songId);
-  const songKey = doc?.songKey || keyLabel(doc?.chart?.key) || null;
+  const songKey = doc?.songKey || keyLabel(asSongChart(doc?.chart)?.key) || null;
   const hasChords = hasChart || /\[[A-G][^\]\s]{0,15}\]/.test(doc?.lyrics || '');
   // My notes and files on this band song (109), only for its band's members.
   const bandId = doc?.bandId ?? band?.selectedBand?.id ?? null;
@@ -599,7 +649,7 @@ export const LyricsViewer: React.FC = () => {
             doc.songId && (
               <PracticeStartBar
                 bpm={doc.practice.bpm}
-                onStart={() => void playTrack({ id: doc.songId!, title: doc.title, artist: doc.artist ?? undefined, lyrics: doc.lyrics }, doc.practice!.audio!)}
+                onStart={() => void playTrack({ id: doc.songId!, title: doc.title, artist: doc.artist ?? undefined, lyrics: doc.lyrics, bandId }, doc.practice!.audio!)}
               />
             )
           )}

@@ -83,7 +83,7 @@ describe('Lyrics timing, Together', () => {
   it('on: the first line stays as long as it can, and the two lines are joined in the list', async () => {
     const { onSave } = sheet();
     const dialog = await open();
-    const joined = () => within(dialog).getAllByRole('listitem').map((x) => x.className.includes('border-l-accent-gig'));
+    const joined = () => within(dialog).getAllByRole('listitem').map((x) => x.className.includes('border-l-foreground'));
     expect(joined()).not.toContain(true);
     turn(dialog, 0);
     expect(switches(dialog)[0]).toBeChecked();

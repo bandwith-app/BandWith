@@ -84,10 +84,10 @@ test.describe('axe: no critical or serious violations', () => {
   });
 
   test('Quotes, with an accepted quote on its coloured card', async ({ app }) => {
-    // The accepted card is the quote tint (#9A8878): its client and date line
+    // The accepted card is the quote tint (--accent-quote): its client and date line
     // were black at 70% opacity, 4.2:1.
     await app.page.getByRole('button', { name: new RegExp(app.t('ACTIVE QUOTES'), 'i') }).first().click();
-    await expect(app.page.getByRole('heading', { name: app.t('All quotes') })).toBeVisible();
+    await expect(app.page.getByRole('heading', { name: app.t('Quotes'), exact: true })).toBeVisible();
     await scan(app, 'Quotes');
   });
 
@@ -113,10 +113,10 @@ test.describe('axe: no critical or serious violations', () => {
     await app.page.keyboard.press('Escape');
     await expect(venue).toBeHidden();
     for (const [row, title] of [
-      [/Lineup · \d+ of \d+ confirmed/, 'Lineup'],
-      [/Setlist · \d+ songs/, 'Setlist'],
+      ['tile-lineup', 'Lineup'],
+      ['tile-setlist', 'Setlist'],
     ] as const) {
-      await eventDetail(app).getByRole('button', { name: row }).click();
+      await eventDetail(app).getByTestId(row).click();
       const sheet = app.page.getByRole('dialog').last();
       await expect(sheet).toBeVisible();
       await scan(app, title, sheet);
@@ -138,8 +138,11 @@ test.describe('axe: no critical or serious violations', () => {
     const view = app.page.getByRole('dialog', { name: app.t('Suggestions') });
     await expect(view.getByRole('group', { name: app.t('Before and after') })).toBeVisible();
     await scan(app, 'Suggestion', view);
-    // Back in the view: the list with its Waiting / Reviewed picker.
+    // One Back is where it was opened from, the Inbox (2.0). The list, with its Waiting / Reviewed
+    // picker, is opened on its own.
     await view.getByRole('button', { name: app.t('Back'), exact: true }).first().click();
+    await expect(view).toHaveCount(0);
+    await app.page.evaluate(() => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'songSuggestions' } })));
     await expect(view.getByRole('group', { name: app.t('Suggestions') })).toBeVisible();
     await scan(app, 'Suggestions', view);
   });
@@ -165,10 +168,10 @@ test.describe('axe: Duo Laptop pose', () => {
   test('@laptop a gig\'s Lineup and Setlist sheets (they scroll here)', async ({ app }) => {
     await openEvent(app, SEED.gigToday);
     for (const [row, title] of [
-      [/Lineup · \d+ of \d+ confirmed/, 'Lineup'],
-      [/Setlist · \d+ songs/, 'Setlist'],
+      ['tile-lineup', 'Lineup'],
+      ['tile-setlist', 'Setlist'],
     ] as const) {
-      await eventDetail(app).getByRole('button', { name: row }).click();
+      await eventDetail(app).getByTestId(row).click();
       const sheet = app.page.getByRole('dialog').last();
       await expect(sheet).toBeVisible();
       await scan(app, title, sheet);

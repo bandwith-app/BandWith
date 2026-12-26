@@ -19,6 +19,7 @@ import { useDeviceRegions } from "@/lib/deviceRegions";
 import { placeTourCard } from "@/lib/guidedTour";
 import { readInsets } from "./GuidedTour";
 import type { WhatsNewItem } from "@/lib/whatsNew";
+import { watchSize } from '@/lib/watchSize';
 
 /**
  * What's new (Part N, src/lib/whatsNew.ts): a few cards the first time an
@@ -68,12 +69,7 @@ export const WhatsNewCards: React.FC<{
       setCardH(Math.ceil(text.scrollHeight + foot.offsetHeight));
       setCut(text.scrollHeight > text.clientHeight + 1);
     };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(text.firstElementChild ?? text);
-    ro.observe(foot);
-    ro.observe(text);
-    return () => ro.disconnect();
+    return watchSize([text.firstElementChild, foot, text], measure);
   }, [current, visible]);
 
   // Postures and rotation move the card's page.
@@ -192,7 +188,7 @@ export const WhatsNewCards: React.FC<{
                 <ul className="flex flex-col gap-2">
                   {item.lines.map((l) => (
                     <li
-                      key={l.feature}
+                      key={l.title}
                       className="bw-body-md text-muted-foreground"
                     >
                       <span className="block font-semibold text-foreground">

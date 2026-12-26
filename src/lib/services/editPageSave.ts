@@ -228,7 +228,14 @@ export const newLineupLeaving = (): LineupLeaving => ({ noticeId: newLocalId(), 
  * Who an edit takes off the lineup (`loadedIds`: only of who it showed), and who of them is to be told:
  * known also when the answer to their removal was lost.
  */
-export function lineupLeavers(eventId: string, wantedIds: readonly string[], loadedIds: readonly string[] | null | undefined, editorId: string | null | undefined) {
+export function lineupLeavers(
+  eventId: string,
+  wantedIds: readonly string[],
+  loadedIds: readonly string[] | null | undefined,
+  editorId: string | null | undefined,
+  /** Who is to be told, just before they are taken off: kept on the device first (lineupNotice.ts). */
+  keep?: (leaving: string[]) => Promise<void>,
+) {
   const removed = new Set<string>();
   const takenOff = new Set<string>();
   const leaving = new Set<string>();
@@ -251,9 +258,10 @@ export function lineupLeavers(eventId: string, wantedIds: readonly string[], loa
     leftOf,
     /** Takes them off; the lineup as it was. Throws when it can't be read or changed. */
     takeOut: async () => {
-      const { before, removed: gone } = await takeOutRemoved(eventId, wantedIds, loadedIds, (found, rows) => {
+      const { before, removed: gone } = await takeOutRemoved(eventId, wantedIds, loadedIds, async (found, rows) => {
         for (const id of found) asked.add(id);
         for (const r of rows) if (found.includes(r.user_id) && r.user_id !== editorId && r.status !== 'declined') leaving.add(r.user_id);
+        if (leaving.size > 0) await keep?.([...leaving]);
       });
       left(gone);
       return before;
@@ -288,10 +296,10 @@ export function lineupLeavers(eventId: string, wantedIds: readonly string[], loa
 }
 
 /** The page's lineup, saved in two steps: who was taken off leaves before the new date is written (final audit #14). */
-export function pageLineupSave(eventId: string, members: PageMember[], loadedIds: string[], editorId: string | null | undefined) {
+export function pageLineupSave(eventId: string, members: PageMember[], loadedIds: string[], editorId: string | null | undefined, keep?: (leaving: string[]) => Promise<void>) {
   const wanted = rowsOf(members, editorId);
   const ids = new Set(wanted.map((r) => r.user_id));
-  const { leftOf, ...leavers } = lineupLeavers(eventId, [...ids], loadedIds, editorId);
+  const { leftOf, ...leavers } = lineupLeavers(eventId, [...ids], loadedIds, editorId, keep);
   const { takeOut, toldOff, takenOff } = leavers;
   return {
     /** The lineup as the page has it. */

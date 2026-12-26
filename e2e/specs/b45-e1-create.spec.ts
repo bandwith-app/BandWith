@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, eventDetail, isWide, openCreate, openEvent, openEventOptions, pickGigDate } from '../support/flows';
+import { escapeRe, eventDetail, isWide, openCreate, openEvent, openEventOptions, pickGigDate, openMonth, SEED } from '../support/flows';
 import { EVENT_IDS, editSheet, sectionEdit } from '../support/event';
 
 /**
@@ -25,6 +25,7 @@ const laptop = () => project() === 'duo-laptop';
 /** A day of the calendar opened: its panel, or the Planner's deck in the laptop pose. */
 async function openDay(app: App, name: RegExp) {
   await app.tab('Calendar');
+  await openMonth(app);
   const day = app.page.getByRole(laptop() ? 'gridcell' : 'button', { name }).filter({ visible: true }).first();
   await day.scrollIntoViewIfNeeded();
   await day.click();
@@ -68,7 +69,8 @@ test('@smoke 72 a gig with no start time says Time TBD: page, sub request, invit
   }
   await openEvent(app, 'Tech Summit Afterparty');
   const detail = eventDetail(app);
-  await expect(detail).toContainText(app.t('Time TBD'));
+  // The words with the date, or on the row of the night's times: Show, TBD (2.0).
+  await expect(detail).toContainText(/Time TBD|Show\s*TBD/i);
   const text = (await detail.innerText()).replace(/\s+/g, ' ');
   expect(text, 'no start time made up on the page').not.toMatch(/\b7(:00)?\s?PM\b|19:00/);
   await expect(detail.getByTestId('ed-set-time')).toBeVisible();
@@ -93,16 +95,10 @@ test('@smoke 72 a gig with no start time says Time TBD: page, sub request, invit
   expect(invite).not.toMatch(/20:00|19:00|\b[78] PM/);
 });
 
-/** Through the new-gig steps to Create gig (any number of steps, or the one-screen composer). */
-async function createGig(app: App, beforeCreate: () => Promise<void>, onStep?: () => Promise<void>) {
+/** Fills what the case needs, then Create gig (one page on a phone, one screen on a tablet). */
+async function createGig(app: App, beforeCreate: () => Promise<void>, fill?: () => Promise<void>) {
   const create = app.page.getByRole('button', { name: /create gig/i }).filter({ visible: true }).last();
-  const next = app.page.getByRole('button', { name: app.t('Next'), exact: true }).filter({ visible: true }).last();
-  for (let i = 0; i < 6; i++) {
-    if (onStep) await onStep();
-    if (await create.isVisible().catch(() => false)) break;
-    await next.click();
-    await app.settle();
-  }
+  if (fill) await fill();
   await beforeCreate();
   await create.click();
 }
@@ -163,7 +159,7 @@ test('@smoke 78 79 a new gig whose lineup and to-dos do not save: nobody invited
   expectOneInviteEach(after, before, fresh.id);
   if (typedTask) expect(after.rehearsal_tasks.filter((r) => r.event_id === fresh.id).map((r) => r.title)).toContain('Print the setlists');
   // The page has the lineup it just saved.
-  await expect(eventDetail(app)).toContainText(/Lineup · \d+ of \d+ confirmed/);
+  await expect(eventDetail(app)).toContainText(/LINEUP · \d+\/\d+/);
   await expect(eventDetail(app)).not.toContainText('No musicians on the lineup yet');
   // The message slides in from below: at rest it is over the bar.
   await app.settle();
@@ -290,13 +286,13 @@ test('@smoke 91 Missing info opens the missing field', async ({ app }) => {
   // Two panes side by side: the gig is already open beside the list when the chip is tapped.
   // (A tablet held upright is wide with one pane: there the gig would cover the list.)
   if (await app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane'))) {
-    // The card's own button lies over its text (aria-labelledby: the whole card).
-    await card.locator(':scope > button[aria-labelledby]').click();
+    // A tap anywhere on the card opens it: here on its title (the card's own button lies over it and takes the tap).
+    await card.getByRole('heading').first().click({ force: true });
     await expect(eventDetail(app)).toBeVisible();
     await app.settle();
   }
   // The chip, not the card's own button (named by the card's text, chip included).
-  await card.getByRole('button', { name: /^\d+ details missing$/ }).click();
+  await card.getByRole('button', { name: /^Missing info: \d+ details missing$/ }).click();
   const pop = app.page.getByTestId('missing-info').filter({ visible: true }).first();
   await expect(pop).toBeVisible();
   // At rest first: a click that finds it still sliding in three times scrolls the page
@@ -315,7 +311,8 @@ test('@smoke 92 Indoor only when chosen', async ({ app }) => {
   await app.settle();
   const main = await app.page.locator('main, body').first().innerText();
   expect(main, 'no gig card says INDOOR by itself').not.toMatch(/\bINDOOR\b/);
-  await openEvent(app, 'Rooftop Session');
+  // A gig still to come: on its own day the page is about getting there, and Edit venue has the choice.
+  await openEvent(app, SEED.wedding);
   const ask = eventDetail(app).getByTestId('ed-setting-ask');
   await expect(ask).toBeVisible();
   await shot(app, '92-gig');

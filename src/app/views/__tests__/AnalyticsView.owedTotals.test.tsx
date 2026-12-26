@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   markSent: vi.fn(),
   email: vi.fn(),
 }));
+const pose = vi.hoisted(() => ({ laptop: false }));
 
 vi.mock('@/lib/supabase', () => {
   const chain: any = { select: () => chain, eq: () => chain, gte: () => chain, lte: () => chain, in: () => chain, or: () => chain, order: () => chain, limit: () => chain, then: (f: any) => Promise.resolve({ data: [], error: null }).then(f) };
@@ -26,10 +27,15 @@ vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: { id: 'ban
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'leo' } }) }));
 vi.mock('@/lib/usePlan', () => ({ usePlan: () => null }));
 vi.mock('@/app/hooks/useData', () => ({ useDashboardData: () => ({ data: null, loading: false }) }));
-vi.mock('@/app/hooks/usePayoutsDue', () => ({ usePayoutsDue: () => [] }));
-vi.mock('@/app/components/dashboard/MemberStatsCard', () => ({ MemberStatsCard: () => <div data-testid="member-stats" /> }));
+vi.mock('@/app/hooks/usePayoutsDue', () => ({ usePayoutsStatus: () => ({ due: [], awaiting: [] }) }));
+vi.mock('@/lib/services/memberStats', () => ({ getMemberStats: async () => ({ data: [], error: null }) }));
+vi.mock('@/lib/services/bands', async (orig) => ({ ...(await orig<typeof import('@/lib/services/bands')>()), getBandMembers: async () => ({ data: [], error: null }) }));
+vi.mock('@/app/components/dashboard/MemberStatsCard', async (orig) => {
+  const Real = (await orig<typeof import('@/app/components/dashboard/MemberStatsCard')>()).MemberStatsCard;
+  return { MemberStatsCard: (p: React.ComponentProps<typeof Real>) => <div data-testid="member-stats"><Real {...p} /></div> };
+});
 vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton: () => null }));
-vi.mock('@/app/components/duo/FoldSplit', () => ({ useLaptopPose: () => false }));
+vi.mock('@/app/components/duo/FoldSplit', () => ({ useLaptopPose: () => pose.laptop }));
 vi.mock('@/lib/services/eventPrivate', () => ({ getEventPrivate: vi.fn(async () => ({ data: [], error: null })) }));
 vi.mock('@/lib/services/eventMemberMoney', () => ({ getEventMemberMoney: vi.fn(async () => ({ data: [], error: null })) }));
 vi.mock('@/lib/services/moneyOverview', () => ({ getMoneyOverviewRows: mocks.rows }));
@@ -99,6 +105,14 @@ const onOpenBandSettings = vi.fn();
 const open = () => render(<AnalyticsView onClose={() => {}} dashboardData={dashboard} isAdmin onOpenEvent={onOpenEvent} onOpenBandSettings={onOpenBandSettings} />);
 const owingRow = (card: HTMLElement, name: string) => within(card).getAllByTestId('money-owing-row').find((r) => r.textContent?.includes(name))!;
 
+/** The phone's folded rows (2.0): a tap opens one in place. */
+const unfold = async (id: string) => {
+  const card = await screen.findByTestId(id);
+  const row = card.querySelector<HTMLElement>('button[aria-expanded="false"]');
+  if (row) fireEvent.click(row);
+  return card;
+};
+
 describe('178: clients who owe lead to the gig', () => {
   beforeEach(() => {
     onOpenEvent.mockReset();
@@ -109,7 +123,7 @@ describe('178: clients who owe lead to the gig', () => {
     open();
     const card = await screen.findByTestId('money-owing');
     const row = owingRow(card, 'Alex Rivera');
-    fireEvent.click(within(row).getByRole('button', { name: 'Open the gig' }));
+    fireEvent.click(within(row).getByRole('button', { name: /^Open the gig: Alex Rivera/ }));
     expect(onOpenEvent).toHaveBeenCalledWith('montauk');
   });
 
@@ -124,7 +138,7 @@ describe('178: clients who owe lead to the gig', () => {
   it('a client with a quote keeps "Ask for the balance"; the sheet offers "Set up payments" as from the gig', async () => {
     open();
     const card = await screen.findByTestId('money-owing');
-    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Ask for the balance' }));
+    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Ask for the balance: Emma Parker' }));
     await screen.findByTestId('balance-sheet');
     expect(onOpenEvent).not.toHaveBeenCalled();
     const props = mocks.sheet.mock.calls[mocks.sheet.mock.calls.length - 1][0];
@@ -138,7 +152,7 @@ describe('178: clients who owe lead to the gig', () => {
   it('after "Set up payments", the balance sheet opens again when Pricing closes', async () => {
     open();
     const card = await screen.findByTestId('money-owing');
-    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Ask for the balance' }));
+    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Ask for the balance: Emma Parker' }));
     await screen.findByTestId('balance-sheet');
     const props = mocks.sheet.mock.calls[mocks.sheet.mock.calls.length - 1][0];
     act(() => props.onOpenPricing());
@@ -156,7 +170,7 @@ describe('178: clients who owe lead to the gig', () => {
   it('back from Pricing, the balance sheet still has what was typed, and is told it is the way back', async () => {
     open();
     const card = await screen.findByTestId('money-owing');
-    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Ask for the balance' }));
+    fireEvent.click(within(owingRow(card, 'Emma Parker')).getByRole('button', { name: 'Ask for the balance: Emma Parker' }));
     const note = (await screen.findByLabelText('Note to the client (optional)')) as HTMLInputElement;
     fireEvent.change(note, { target: { value: 'Thanks! Pay by Friday, please.' } });
     const before = mocks.sheet.mock.calls[mocks.sheet.mock.calls.length - 1][0];
@@ -171,7 +185,7 @@ describe('178: clients who owe lead to the gig', () => {
 
   it('a profit row opens its gig too', async () => {
     open();
-    const card = await screen.findByTestId('money-profit');
+    const card = await unfold('money-profit');
     fireEvent.click(within(card).getByRole('button', { name: /^Summer Fest Opening/ }));
     expect(onOpenEvent).toHaveBeenCalledWith('fest');
   });
@@ -180,64 +194,95 @@ describe('178: clients who owe lead to the gig', () => {
 describe('180: one total per currency in Analytics', () => {
   it('Booked in dollars never takes in the euro gig; the euros have their own Booked', async () => {
     open();
-    await screen.findByTestId('money-overview');
+    await unfold('money-overview');
     // 1500 + 2200 + 3200, never + 2100.
-    expect(screen.getByTestId('money-tile-booked').textContent).toContain('$6,900.00');
+    expect(screen.getByTestId('money-tile-booked').textContent).toContain('$6,900');
     const eur = screen.getByTestId('money-other-EUR');
-    expect(within(eur).getByTestId('money-other-booked').textContent).toContain('€2,100.00');
-    expect(within(eur).getByTestId('money-other-toCollect').textContent).toContain('€1,500.00');
+    expect(within(eur).getByTestId('money-other-booked').textContent).toContain('€2,100');
+    expect(within(eur).getByTestId('money-other-toCollect').textContent).toContain('€1,500');
   });
 
   it('the euro gig reads its fee in euros', async () => {
     open();
-    const card = await screen.findByTestId('money-profit');
+    const card = await unfold('money-profit');
     const row = within(card).getAllByTestId('money-profit-row').find((r) => r.textContent?.includes('Festival Lyon'))!;
-    expect(row.textContent).toContain('Fee €2,100.00');
+    expect(row.textContent).toContain('Fee €2,100');
     expect(row.textContent).not.toContain('$');
   });
 
   it('clients who owe: one total per currency, each row in its own', async () => {
     open();
     const card = await screen.findByTestId('money-owing');
-    expect(owingRow(card, 'Festival Lyon').textContent).toContain('€1,500.00');
+    expect(owingRow(card, 'Festival Lyon').textContent).toContain('€1,500');
     // Montauk 1500 + wedding 2240; the euros apart.
-    const head = card.querySelector('h2')!.parentElement!.textContent;
-    expect(head).toContain('$3,740.00');
-    expect(head).toContain('€1,500.00');
+    const head = card.querySelector('h2')!.parentElement!;
+    // The first one is in dots: a picture that says its amount.
+    expect(within(head).getByRole('img', { name: '$3,740' })).toBeTruthy();
+    expect(head.textContent).toContain('€1,500');
   });
 
   it('a musician’s euro fees are not in their dollar total', async () => {
     open();
-    const card = await screen.findByTestId('money-musicians');
+    const card = await unfold('money-musicians');
     const leo = within(card).getAllByTestId('money-musician-row')[0];
-    expect(leo.textContent).toContain('$300.00');
-    expect(leo.textContent).toContain('€250.00');
-    expect(leo.textContent).not.toContain('$550.00');
+    expect(leo.textContent).toContain('$300');
+    expect(leo.textContent).toContain('€250');
+    expect(leo.textContent).not.toContain('$550');
+  });
+});
+
+// Dec 26: the same order everywhere, on the Duo as a laptop too.
+describe('the Duo as a laptop', () => {
+  beforeEach(() => {
+    pose.laptop = true;
+  });
+  afterEach(() => {
+    pose.laptop = false;
+  });
+  it('what clients owe is on the upright half, its rows open the flat one, the year comes after', async () => {
+    open();
+    const list = await screen.findByTestId('money-owing');
+    const upright = document.querySelector('.bw-hub-fold') as HTMLElement;
+    expect(within(upright).getByRole('heading', { name: 'Clients owe you' })).toBeTruthy();
+    expect(within(upright).getByRole('img').getAttribute('aria-label')).toMatch(/^\$/);
+    // Said once, and no row up there.
+    expect(screen.getAllByRole('heading', { name: 'Clients owe you' })).toHaveLength(1);
+    expect(within(upright).queryByTestId('money-owing-row')).toBeNull();
+    expect(within(list).getAllByTestId('money-owing-row').length).toBeGreaterThan(0);
+    const year = screen.getByTestId('money-overview');
+    expect(upright.contains(year)).toBe(false);
+    expect(list.compareDocumentPosition(year) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it('nobody owes: the whole part is up there, once', async () => {
+    mocks.rows.mockResolvedValue({ data: { ...rows, gigs: rows.gigs.map((g) => ({ ...g, paymentStatus: 'paid' })) }, missing: false, error: null });
+    open();
+    expect(await screen.findAllByText('Nobody owes the band right now.')).toHaveLength(1);
+    expect(document.querySelector('.bw-hub-fold')!.textContent).toContain('Nobody owes the band right now.');
   });
 });
 
 describe('review L3 and L7: the musicians card', () => {
-  it('L7: a musician paid only on gigs in euros has no "$0.00" line, only their euros', async () => {
+  it('L7: a musician paid only on gigs in euros has no "$0" line, only their euros', async () => {
     mocks.rows.mockResolvedValue({ data: { ...rows, payouts: [...rows.payouts, { eventId: 'lyon', userId: 'nina', name: 'Nina K.', status: 'confirmed', fee: 400, paidAt: null, paidOn: null, method: null }] }, missing: false, error: null });
     open();
-    const card = await screen.findByTestId('money-musicians');
+    const card = await unfold('money-musicians');
     const nina = within(card).getAllByTestId('money-musician-row').find((r) => r.textContent?.includes('Nina K.'))!;
-    expect(nina.textContent).toContain('€400.00');
+    expect(nina.textContent).toContain('€400');
     expect(nina.textContent).not.toContain('$');
     // Leo has both: his dollars, and his euros apart.
     const leo = within(card).getAllByTestId('money-musician-row').find((r) => r.textContent?.includes('Leo M.'))!;
-    expect(leo.textContent).toContain('Paid $0.00 · still to pay $300.00');
-    expect(leo.textContent).toContain('€250.00');
+    expect(leo.textContent).toContain('Received $0 · still owed $300');
+    expect(leo.textContent).toContain('€250');
   });
 
-  it('L3: a card head with totals in several currencies can wrap under its title (320 px)', async () => {
+  it('L3: totals in several currencies wrap under their title (320 px), and never split a number', async () => {
     open();
     const card = await screen.findByTestId('money-owing');
-    const head = within(card).getByRole('heading', { name: 'Clients who owe' }).parentElement!;
-    expect(head.className).toContain('flex-wrap');
-    const side = head.querySelector('span')!;
-    expect(side.textContent).toContain('€1,500.00');
-    expect(side.className).not.toContain('shrink-0');
-    expect(side.className).toContain('min-w-0');
+    const head = within(card).getByTestId('money-head');
+    expect(within(head).getByRole('heading', { name: 'Clients owe you' })).toBeTruthy();
+    // The first currency in dots, the next in words under it: both told.
+    expect(within(head).getByRole('img').getAttribute('aria-label')).toMatch(/^\$/);
+    expect(head.textContent).toContain('€1,500');
+    expect(head.innerHTML).not.toContain('truncate');
   });
 });

@@ -474,7 +474,7 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
   const stored = useCallback(() => keptRef.current?.next ?? known.current.base, []);
 
   /** Admins: a rider document linked to this gig (Contracts & docs). */
-  const createRider = useCallback(async (): Promise<boolean> => {
+  const makeRider = useCallback(async (): Promise<EventRider | null | false> => {
     if (!eventId || !bandId) return false;
     setError(null);
     const { error: err } = await createContract({
@@ -495,8 +495,9 @@ export function useEventStage({ eventId, bandId, eventTitle, eventDate, venueNam
     const r = await getEventRider(eventId);
     setRider(r.data);
     setRiderRead(!r.error);
-    return true;
+    return r.data;
   }, [eventId, bandId, eventTitle, eventDate, venueName, units, bandTerms, t]);
+  const createRider = useCallback(async () => (await makeRider()) !== false, [makeRider]);
 
   // 12-20 #140: the link or the PDF went out but the rider is still a draft
   // (marking it failed): said on the page, with "Mark as sent".

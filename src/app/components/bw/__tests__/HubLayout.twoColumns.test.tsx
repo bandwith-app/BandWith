@@ -149,3 +149,33 @@ describe('another tab closes the detail (case 14)', () => {
     }
   });
 });
+
+describe('whose page it is', () => {
+  afterEach(() => void Object.assign(layout, { wide: true, rail: false, twoPane: true, navDock: 'left' }));
+  it.each([
+    ['tablet held upright', { wide: true, rail: false, twoPane: false, navDock: 'bottom' as const }],
+    ['Duo held like a book', { wide: false, rail: true, twoPane: true, navDock: 'left' as const }],
+  ])('%s: chosen before the tabs, the search and the filters it decides', (_n, window) => {
+    Object.assign(layout, window);
+    render(
+      <HubLayout title="Repertoire" onBack={() => {}} lead={<button>My songs</button>} tabs={TABS} tab="all" onTab={() => {}} search={{ value: '', onChange: () => {}, placeholder: 'Search songs' }} extra={<div>Filters</div>}>
+        <p>List</p>
+      </HubLayout>,
+    );
+    const lead = screen.getByText('My songs');
+    for (const after of [screen.getByRole('tablist'), screen.getByRole('searchbox'), screen.getByText('Filters'), screen.getByText('List')])
+      expect(lead.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('hub page in one column (iPad upright)', () => {
+  it('Back’s row stays at the top while the list scrolls, and has the name', () => {
+    layout.navDock = 'bottom';
+    render(<Members />);
+    layout.navDock = 'left';
+    const row = screen.getByRole('button', { name: 'Back' }).closest('.bw-hub-top')!;
+    expect(row.classList.contains('sticky')).toBe(true);
+    expect(row.textContent).toContain('Band members');
+    expect(row.contains(screen.getByRole('heading', { name: 'Band members' }))).toBe(false);
+  });
+});

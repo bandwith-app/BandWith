@@ -4,6 +4,7 @@
  * ("Bb", "F#m", "C maj"). Spelling follows the target key: flats in F, Bb,
  * Eb… (and their minors), sharps elsewhere.
  */
+import { fifthsOf, fold } from './phrase';
 import { chordTokenSymbol } from './musicSymbols';
 import type { SongChart } from './ireal';
 import { isChordToken } from './lyrics';
@@ -81,14 +82,31 @@ export function transposeLyrics(lyrics: string, semitones: number, flats = true)
   return lyrics.replace(/\[([^\]\s]{1,16})\]/g, (all, c: string) => (isChordToken(c) ? `[${transposeChord(c, semitones, flats)}]` : all));
 }
 
-/** A chord chart moved: every chord and the key. */
-export function transposeChart(chart: SongChart, semitones: number): SongChart {
-  if (!semitones) return chart;
-  const flats = prefersFlats(chart.key, semitones);
+/**
+ * A chart moved by an app that doesn't know about phrases (1.1.0) has its new
+ * key and its phrases still in the old one: brought along, the shortest way.
+ * The same object when there is nothing to do.
+ */
+export function phrasesInKey(chart: SongChart): SongChart {
+  const key = chart.key;
+  const behind = (p?: { key?: string }) => !!key && !!p?.key && p.key !== key;
+  if (!chart.sections.some((s) => s.bars.some((b) => behind(b.phrase)))) return chart;
   return {
     ...chart,
-    ...(chart.key ? { key: transposeKey(chart.key, semitones) } : {}),
-    sections: chart.sections.map((s) => ({ ...s, bars: s.bars.map((b) => ({ ...b, chords: b.chords.map((c) => transposeChord(c, semitones, flats)) })) })),
+    sections: chart.sections.map((s) => ({ ...s, bars: s.bars.map((b) => (behind(b.phrase) ? { ...b, phrase: { ...b.phrase!, up: fold((b.phrase!.up ?? 0) + (fifthsOf(key) - fifthsOf(b.phrase!.key)) * 7), key } } : b)) })),
+  };
+}
+
+/** A chord chart moved: every chord and the key. */
+export function transposeChart(original: SongChart, semitones: number): SongChart {
+  const chart = phrasesInKey(original);
+  if (!semitones) return chart;
+  const flats = prefersFlats(chart.key, semitones);
+  const key = chart.key ? transposeKey(chart.key, semitones) : undefined;
+  return {
+    ...chart,
+    ...(key ? { key } : {}),
+    sections: chart.sections.map((s) => ({ ...s, bars: s.bars.map((b) => ({ ...b, chords: b.chords.map((c) => transposeChord(c, semitones, flats)), ...(b.phrase ? { phrase: { ...b.phrase, up: fold((b.phrase.up ?? 0) + semitones), ...(b.phrase.key && key ? { key } : {}) } } : {}) })) })),
   };
 }
 

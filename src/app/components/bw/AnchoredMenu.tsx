@@ -22,7 +22,9 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { cn } from '@/app/components/ui/utils';
+import { Loader2, MoreHorizontal } from '@/app/components/icons';
 import { getPosture, type FoldBands } from '@/lib/posture';
+import { useSystemBack } from '@/lib/backStack';
 
 /** Space kept free at the top (status bar) and the bottom (home indicator, tab bar). */
 const EDGE = 8;
@@ -57,7 +59,8 @@ export function placeMenu(
 ): MenuPlace {
   const minTop = area.top + EDGE;
   const maxBottom = area.bottom - EDGE;
-  const right = Math.max(EDGE, vw - anchor.right);
+  // Level with the button's right edge, unless that puts a menu wider than its button off the left of the screen.
+  const right = Math.max(EDGE, Math.min(vw - anchor.right, vw - width - EDGE));
   const below = maxBottom - (anchor.bottom + GAP);
   const above = anchor.top - GAP - minTop;
   if (height <= below) return { top: anchor.bottom + GAP, right, maxHeight: below, up: false };
@@ -87,7 +90,7 @@ export function menuArea(anchor: { top: number; bottom: number }, vh: number, sa
 }
 
 /** A CSS length variable (`--safe-top` is a calc of env() values) resolved to px. */
-const insetPx = (name: string) => {
+export const insetPx = (name: string) => {
   if (typeof document === 'undefined') return 0;
   const probe = document.createElement('div');
   probe.style.cssText = `position:fixed;visibility:hidden;pointer-events:none;height:var(${name}, 0px)`;
@@ -189,5 +192,82 @@ export const AnchoredMenu: React.FC<{
       </motion.div>
     </>,
     document.body,
+  );
+};
+
+export interface RowMenuAction {
+  label: string;
+  /** What it means or why it can't, in small under the label. */
+  hint?: string;
+  icon: React.ReactNode;
+  danger?: boolean;
+  disabled?: boolean;
+  run: () => void;
+}
+
+/** The "…" at the end of a row, with its menu: the same light one on every list. */
+export const RowMenu: React.FC<{
+  /** "Actions for Marta C." */
+  label: string;
+  actions: RowMenuAction[];
+  busy?: boolean;
+  className?: string;
+}> = ({ label, actions, busy = false, className }) => {
+  const id = React.useId();
+  const [anchor, setAnchor] = React.useState<HTMLElement | null>(null);
+  // Back and Escape close the menu first, not the page under it.
+  useSystemBack(!!anchor, () => setAnchor(null));
+  if (actions.length === 0) return null;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={(e) => {
+          const button = e.currentTarget;
+          setAnchor((open) => (open ? null : button));
+        }}
+        aria-label={label}
+        aria-haspopup="menu"
+        aria-expanded={!!anchor}
+        aria-controls={anchor ? id : undefined}
+        disabled={busy}
+        className={cn('relative z-10 w-11 h-11 shrink-0 flex items-center justify-center rounded-full', className)}
+      >
+        {busy ? <Loader2 className="w-[18px] h-[18px] animate-spin" aria-hidden /> : <MoreHorizontal className="w-[18px] h-[18px]" aria-hidden />}
+      </button>
+      {anchor && (
+        <AnchoredMenu
+          id={id}
+          anchor={anchor}
+          onClose={() => setAnchor(null)}
+          className="min-w-[180px] max-w-[min(320px,calc(100vw-16px))] p-1 rounded-[16px] bg-popover text-popover-foreground shadow-lg border border-border"
+        >
+          {actions.map((a) => (
+            <button
+              key={a.label}
+              type="button"
+              role="menuitem"
+              disabled={a.disabled}
+              onClick={() => {
+                // The item goes with its menu: what opens from it gives the focus back to the row.
+                anchor.focus({ preventScroll: true });
+                setAnchor(null);
+                a.run();
+              }}
+              className={cn(
+                'w-full min-h-11 px-3 py-2 flex items-center gap-3 rounded-[12px] bw-body-sm font-medium text-left hover:bg-foreground/[0.06] disabled:opacity-50',
+                a.danger ? 'text-destructive' : 'text-foreground',
+              )}
+            >
+              <span className="shrink-0 flex [&_svg]:w-4 [&_svg]:h-4" aria-hidden>{a.icon}</span>
+              <span className="min-w-0 flex flex-col gap-0.5">
+                <span>{a.label}</span>
+                {a.hint && <span className="bw-body-sm font-normal text-muted-foreground">{a.hint}</span>}
+              </span>
+            </button>
+          ))}
+        </AnchoredMenu>
+      )}
+    </>
   );
 };

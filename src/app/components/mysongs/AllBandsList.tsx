@@ -1,0 +1,132 @@
+import React from 'react';
+import { Card } from '@/app/components/bw/Screen';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { Check, ChevronRight, ListMusic, Loader2, Lock, Users } from '@/app/components/icons';
+import { LIST_TITLE } from '@/app/components/home/HomeLabel';
+import { cn } from '@/app/components/ui/utils';
+import { useT } from '@/lib/i18n';
+import { BandDot } from '@/app/components/bw/BandDot';
+import type { BandMark } from '@/lib/bandColor';
+import { SongPlace, SongWords, songRow } from '@/app/components/strong/SongRows';
+import { useBandMarks } from '@/lib/useBandMarks';
+import { formatDuration } from '@/lib/songFields';
+import { listOf } from '@/lib/mySongs/lists';
+import { formatHoursMinutes } from '@/lib/songGenres';
+import type { Song } from '@/lib/services/songs';
+import { keysSaid, opens, versionsOf, type OneSong } from '@/lib/mySongs/oneList';
+import { allSetlists, type PlaceTarget, type RepertoirePlace } from './RepertoirePlaces';
+
+/** Whose song it is, on a song's page, when the band isn't the one open in the app. */
+export const SongOwnerRow: React.FC<{ name: string }> = ({ name }) => (
+  <div className="w-full min-h-11 px-4 py-1 rounded-[20px] bg-card text-card-foreground flex items-center gap-3" data-testid="song-owner">
+    <Users className="w-5 h-5 shrink-0" aria-hidden />
+    <span className="flex-1 min-w-0 bw-body-md">{name}</span>
+  </div>
+);
+const row = 'w-full min-h-16 flex items-center gap-3 px-4 py-3 rounded-[24px] text-left active:scale-[0.99] transition-transform';
+const look = (on: boolean) => cn(row, on ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground');
+
+const RowEnd: React.FC<{ song: Song; open: boolean }> = ({ song, open }) => (
+  <>
+    {!!song.duration_seconds && <span className="bw-label-md shrink-0">{formatDuration(song.duration_seconds)}</span>}
+    {open ? <Check className="w-5 h-5 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />}
+  </>
+);
+
+/** A song listed under a place that isn't the one on screen: with its band's mark and name, or `where` it stands. */
+export const PlaceSongRow: React.FC<{ song: Song; band?: string; mark?: BandMark; where?: React.ReactNode; open?: boolean; onOpen: () => void }> = ({ song, band, mark, where, open = false, onOpen }) => (
+  <button type="button" data-testid="rep-other-row" aria-current={open ? 'true' : undefined} onClick={onOpen} className={songRow(open)}>
+    <SongWords title={song.title} artist={song.artist} songKey={song.key} on={open} where={where ?? (band && <SongPlace name={band} icon={mark && <BandDot color={mark.color} />} songKey={song.key} />)} />
+    <RowEnd song={song} open={open} />
+  </button>
+);
+
+/** One song in "All": the artist, then my version and each band that has it, with their keys (keysSaid). Only mine is only mine. */
+const OneSongRow: React.FC<{ row: OneSong; song: Song; nameOf: (id: string) => string; marks: Record<string, BandMark | undefined>; open: boolean; onOpen: () => void }> = ({ row, song, nameOf, marks, open, onOpen }) => {
+  const t = useT();
+  const where = keysSaid(row).map(({ song: s, key, own }) => {
+    if (s !== row.mine) return <SongPlace key={s.id} name={nameOf(s.band_id)} icon={marks[s.band_id] && <BandDot color={marks[s.band_id]!.color} />} songKey={key} after={s.status === 'suggested' ? t('Suggested') : null} />;
+    return row.bands.length
+      ? <SongPlace key={s.id} name={t('My version')} songKey={key} own={own} className={cn('px-1.5 rounded-[6px]', open ? 'bg-white/20 dark:bg-black/15' : 'bg-foreground/[0.1]')} />
+      : <SongPlace key={s.id} name={t('Only you')} icon={<Lock className="w-3.5 h-3.5 shrink-0" aria-hidden />} songKey={key} />;
+  });
+  return (
+    <button type="button" data-testid="rep-other-row" aria-current={open ? 'true' : undefined} onClick={onOpen} className={songRow(open)}>
+      <SongWords title={song.title} artist={song.artist} on={open} where={where} />
+      <RowEnd song={song} open={open} />
+    </button>
+  );
+};
+const OnlyYou: React.FC = () => {
+  const t = useT();
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden />
+      {t('Only you')}
+    </span>
+  );
+};
+
+/** "All": every song once, mine and the bands' (oneList.ts); every setlist by itself, with whose it is. A–Z. */
+export const AllBandsList: React.FC<{ places: RepertoirePlace; view: 'songs' | 'setlists'; query: string; openId: string | null; onOpen: (what: PlaceTarget, placeId: string) => void }> = ({ places, view, query, openId, onOpen }) => {
+  const marks = useBandMarks();
+  const t = useT();
+  const { bands, lists, one, mineId, openBand, nameOf, refresh } = places;
+  const has = (...texts: (string | null | undefined)[]) => !query || texts.some((x) => x?.toLowerCase().includes(query));
+  const songs = view === 'songs' ? one.filter((r) => versionsOf(r).some((s) => has(s.title, s.artist))) : [];
+  const setlists = view === 'setlists' ? allSetlists(lists, bands, mineId).filter((s) => has(s.name)) : [];
+  const waiting = bands.some((b) => !lists[b.id]);
+  const failed = bands.filter((b) => lists[b.id] === 'failed');
+  const none = !songs.length && !setlists.length && !waiting && failed.length < bands.length;
+  return (
+    <>
+      {failed.map((b) => (
+        <LoadFailed key={b.id} message={t('Could not load {band}’s songs and setlists', { band: b.name })} noSignal={t('No signal. Open {band}’s repertoire once with signal and it stays on this device.', { band: b.name })} onRetry={refresh} />
+      ))}
+      {none && (
+        <Card className="items-center text-center py-10 gap-1">
+          <h2 className="bw-h3">{query ? t('No matches') : view === 'songs' ? t('No songs yet') : t('No setlists yet')}</h2>
+        </Card>
+      )}
+      {(songs.length > 0 || setlists.length > 0) && (
+        <ul className={cn('flex flex-col', view === 'songs' ? '-mt-2 divide-y divide-border' : 'gap-4')} aria-label={t('All')} data-testid="all-bands-list">
+          {songs.map((r) => {
+            const s = opens(r, openBand?.id);
+            return (
+              <li key={s.id}>
+                <OneSongRow row={r} song={s} nameOf={nameOf} marks={marks} open={versionsOf(r).some((x) => x.id === openId)} onOpen={() => onOpen({ kind: 'song', id: s.id }, s.band_id)} />
+              </li>
+            );
+          })}
+          {setlists.map((s) => (
+            <li key={s.id}>
+              <button type="button" aria-current={s.id === openId ? 'true' : undefined} onClick={() => onOpen({ kind: 'setlist', id: s.id }, s.band_id!)} className={look(s.id === openId)}>
+                <span className="w-11 h-11 rounded-full bg-foreground/[0.08] flex items-center justify-center shrink-0">
+                  <ListMusic className="w-5 h-5" aria-hidden />
+                </span>
+                <span className="flex-1 min-w-0 flex flex-col gap-1">
+                  <span className={LIST_TITLE}>{s.name}</span>
+                  <span className="bw-label-sm text-muted-foreground">{(s.song_count || 0) === 1 ? t('{count} song', { count: 1 }) : t('{count} songs', { count: s.song_count || 0 })}{s.total_duration_seconds ? ` · ${formatHoursMinutes(s.total_duration_seconds)}` : ''}</span>
+                  <span className="flex items-center gap-1.5 bw-label-xs">
+                    {s.band_id === mineId ? <OnlyYou /> : (
+                      <>
+                        {marks[s.band_id!] && <BandDot color={marks[s.band_id!].color} />}
+                        {nameOf(s.band_id!)}
+                      </>
+                    )}
+                  </span>
+                </span>
+                <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {waiting && !bands.every((b) => listOf(lists, b.id)) && (
+        <div className="flex items-center justify-center py-10" role="status" aria-label={t('Loading…')}>
+          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+        </div>
+      )}
+    </>
+  );
+};

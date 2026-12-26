@@ -85,6 +85,14 @@ describe('packing a gig’s kit', () => {
     expect(screen.getByRole('status')).toHaveTextContent('1 of 3 packed');
   });
 
+  it('nothing packed yet never reads "All ready", also when all the gear works', async () => {
+    const fine = [item(1, 'SM58'), item(2, 'DI box')];
+    gear.load = async () => ({ data: { kits: [kit], links: fine.map((i, position) => ({ kit_id: 'k1', inventory_id: i.id, position })), uses: [{ kit_id: 'k1', event_id: 'e1' }], inventory: fine }, error: null });
+    await show();
+    expect(screen.getByRole('status')).toHaveTextContent('0 of 2 packed');
+    expect(screen.queryByText('All ready')).toBeNull();
+  });
+
   it('a tick shows at once and is sent; the row stays under the thumb', async () => {
     await show();
     fireEvent.click(box('SM58'));
@@ -195,7 +203,7 @@ describe('packing a gig’s kit', () => {
     const kits = (name: string, uses: unknown[] = []) => ({ data: { kits: [{ ...kit, name }], links: items.map((i, position) => ({ kit_id: 'k1', inventory_id: i.id, position })), uses, inventory: items }, error: null });
     gear.load = async () => kits('Club kit');
     render(<GigKitSection eventId="e1" bandId="b1" canEdit />);
-    fireEvent.click(await screen.findByRole('button', { name: /^PICK A KIT/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Pick a kit' }));
     gear.load = () => new Promise((r) => answers.push(r));
     act(() => void window.dispatchEvent(new Event('online')));
     vi.mocked(addKitToGig).mockResolvedValue({ error: null });

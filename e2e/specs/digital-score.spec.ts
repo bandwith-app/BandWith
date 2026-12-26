@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from '../fixtures';
-import { caseShot, practiceReader } from '../support/practice';
+import { caseShot } from '../support/practice';
 import { drawnScore, openWithScores, SCORE_FILE } from '../support/scores';
 import { big, member, state } from '../support/liveBand';
 import { openEvent, SEED } from '../support/flows';
-import { openRepertoire, openSong, songPage } from '../support/songs';
+import { openRepertoire, openSong, openSongMenus, openSongOptions, pagePlay } from '../support/songs';
 
 /**
  * Digital scores (320): each player's own part in the song, the sheet where
@@ -37,7 +37,14 @@ test.describe('Digital scores: the song page', () => {
     await openWithScores(app);
     await openRepertoire(app);
     await openSong(app, 'Superstition');
-    const add = songPage(app).getByRole('button', { name: app.t('Add a digital score') });
+    // A song's files are in Options → Files (Repertoire 2.0).
+    const addScore = async () => {
+      const options = await openSongOptions(app);
+      await options.getByRole('button', { name: new RegExp(`^${app.t('Files')}`) }).click();
+      await app.settle();
+      return app.page.getByRole('button', { name: app.t('Add a digital score') }).filter({ visible: true });
+    };
+    const add = await addScore();
     await add.scrollIntoViewIfNeeded();
     await caseShot(app, info.project.name, 'score-song-file');
     await add.click();
@@ -49,9 +56,10 @@ test.describe('Digital scores: the song page', () => {
     // Only a PDF: to where the song takes it.
     await sheet.getByRole('button', { name: app.t('Add a PDF') }).click();
     await expect(sheet).toBeHidden();
-    await expect(app.page.getByText(app.t('PDF or photo · max 20 MB'))).toBeInViewport();
-    await app.page.keyboard.press('Escape');
-    await songPage(app).getByRole('button', { name: app.t('Add a digital score') }).click();
+    await expect(app.page.getByText(app.t('PDF or photos · max 20 MB each'))).toBeInViewport();
+    await app.page.getByRole('button', { name: app.t('Close the editor'), exact: true }).filter({ visible: true }).first().click();
+    await app.settle();
+    await (await addScore()).click();
     // A notation app's own file: what to do instead.
     await sheet.getByTestId('score-file').setInputFiles({ name: 'tune.mscz', mimeType: 'application/octet-stream', buffer: Buffer.from('PK\u0003\u0004 not a score') });
     await expect(sheet.getByRole('alert')).toContainText('MusicXML');
@@ -75,17 +83,19 @@ test.describe('Digital scores: the song page', () => {
   });
 });
 
-test.describe('Digital scores: Practice and no signal', () => {
-  test('@smoke Practice opens on my part and follows it', async ({ app }, info) => {
+test.describe('Digital scores: playing on the page, and no signal', () => {
+  // Practice (the reader) is gone: the song plays on its own page, on my part.
+  test('@smoke the song plays on my part and follows it', async ({ app }, info) => {
     await openWithScores(app);
     await openRepertoire(app);
     await openSong(app, 'Night Ferry');
-    await songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) }).click();
-    const reader = practiceReader(app, 'Night Ferry');
-    await expect(reader).toBeVisible();
+    const mine = await drawnScore(app, 'P1');
+    await openSongMenus(app);
+    await pagePlay(app).click();
+    await expect(mine.locator('[data-cell][data-follow-now]')).toHaveCount(1, { timeout: 25_000 });
     await drawnScore(app, 'P1');
     await caseShot(app, info.project.name, 'score-practice');
-    await app.check('Practice, my part');
+    await app.check('song page playing, my part');
   });
 
   test('a score seen once opens with no signal', async ({ app }) => {

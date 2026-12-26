@@ -1,3 +1,4 @@
+import { useTravelCheck } from '@/lib/quoteTravelCheck';
 import { createPortal } from 'react-dom';
 import { useSystemBack } from '@/lib/backStack';
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
@@ -20,7 +21,7 @@ import {
   Smartphone,
   Link,
 } from '@/app/components/icons';
-import { Quote, getEventTypeLabel } from '@/app/data/quotes';
+import { Quote } from '@/app/data/quotes';
 import {
   BandPricingSettings,
   DEFAULT_BAND_PRICING,
@@ -32,7 +33,7 @@ import {
   QuotePdfGenerationResult,
   uploadQuotePdfForSharing,
 } from '@/lib/services/quotePdf';
-import { parseLocalDate } from '@/lib/dates';
+import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
 import { shareTotalLine } from './QuoteShareModal.parts';
 import { optionLetter } from './QuoteOptionsComparison';
@@ -57,6 +58,7 @@ import {
   getQuoteLinkState,
   isLinkChangedError,
   isVersionChangedError,
+  lastQuoteEmailAt,
   sameQuoteContact,
   sameQuoteTerms,
   type QuoteContact,
@@ -76,10 +78,11 @@ import {
   type QuoteLinkStatus,
   type QuoteMessageKind,
 } from '@/lib/services/quoteLinks';
+import { forgetSend, noteSendAsked, rememberSend } from '@/lib/unfinishedSends';
 import { useAlive } from '@/lib/useAlive';
 import { onTrialStarted, planLimitHit } from '@/lib/planLimit';
 import { notePlanUse } from '@/lib/planNudge';
-import { offersOptions, quoteBandSize } from '@/lib/quoteFacts';
+import { offersOptions, quoteBandSize, quoteOccasion } from '@/lib/quoteFacts';
 
 export interface QuoteShareModalProps {
   isOpen: boolean;
@@ -113,7 +116,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   quote: quoteIn,
   bandId,
   bandName = 'Band',
-  onClose,
+  onClose: onCloseSheet,
   onOpenBandSettings,
   onSent,
   kind = 'sent',
@@ -121,6 +124,11 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   autoSendEmail = false,
 }) => {
   const t = useT();
+  /** Closed by hand before the email was on its way: it is not to go by itself at the next opening. */
+  const onClose = () => {
+    if (!attemptRef.current) forgetSend(quoteIn.id);
+    onCloseSheet();
+  };
   // Codex r7 #10: an accepted quote is shared on its agreed terms, without the
   // package's choices (as Final balance does): nothing is left to choose, and an
   // older proposal's options (which an accepted quote can't be edited to fix)
@@ -145,6 +153,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     [isAccepted, baseQuote, acceptedSchedule],
   );
   const gigMismatch = !isAccepted && gigScheduleConflict(baseQuote, gig);
+  // The server doesn't look at the day: a client could still accept a date gone by.
+  const datePassed = !isAccepted && !!baseQuote.eventDate && String(baseQuote.eventDate).slice(0, 10) < todayLocal();
   const [settings, setSettings] = useState<BandPricingSettings>(DEFAULT_BAND_PRICING);
   const [pdfResult, setPdfResult] = useState<QuotePdfGenerationResult | null>(null);
   const [activePageIndex, setActivePageIndex] = useState(0);
@@ -181,6 +191,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const canUpload = isUuid(bandId);
   // The client's confirmation link: only for a saved quote of a real band.
   const canLink = canUpload && isUuid(quote.id);
+  const travelCheck = useTravelCheck(quote.id);
   const [link, setLink] = useState<{ id?: string; token: string; status: QuoteLinkStatus; revoked: boolean; version?: number } | null>(null);
   const [linkError, setLinkError] = useState(false);
   // Round 4: the link and the saved quote were read (and match this sheet).
@@ -221,6 +232,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const [autoNote, setAutoNote] = useState<{ text: string; tone: 'ok' | 'error' | 'busy' } | null>(null);
   // Item 7: the automatic email went (to this address): the screen becomes the success popup.
   const [sentTo, setSentTo] = useState<string | null>(null);
+  // It left from this sheet, some way (email, link or PDF): what is left is Done.
+  const [sentNow, setSentNow] = useState(false);
   const autoPendingRef = useRef(false);
   // Point 10: an email that has to wait (one just went): when it goes by
   // itself, counted down at the top. `recorded`: the send already recorded
@@ -478,7 +491,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const unpricedAt = unpricedProposalOption(quote);
   // Run-4 #2: an older proposal priced at other rates than the quote's: saved again first.
   const outdatedAt = unpricedAt < 0 ? outdatedProposalOption(quote) : -1;
-  const autoSendReady = isOpen && autoSendEmail && linkChecked && !link?.revoked && !stale && unpricedAt < 0 && outdatedAt < 0 && settingsReady && pdfSettled;
+  const autoSendReady = isOpen && autoSendEmail && linkChecked && !link?.revoked && !stale && !datePassed && unpricedAt < 0 && outdatedAt < 0 && settingsReady && pdfSettled;
   useEffect(() => {
     if (!autoSendReady || autoSentRef.current) return;
     autoSentRef.current = true;
@@ -510,7 +523,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   if (!isOpen) return null;
 
   // Round 4: what the sheet read matches the saved quote; a send publishes first.
-  const canShareLink = linkChecked && !link?.revoked && !stale && !gigMismatch && unpricedAt < 0 && outdatedAt < 0 && !recipientNow && settingsReady && !sending;
+  const canShareLink = linkChecked && !link?.revoked && !stale && !gigMismatch && !datePassed && unpricedAt < 0 && outdatedAt < 0 && !recipientNow && settingsReady && !sending;
   /** Nothing of this quote leaves the sheet (PDF channels, summary). */
   const sendBlocked = stale || unpricedAt >= 0 || outdatedAt >= 0 || gigMismatch;
 
@@ -660,6 +673,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         .then(async () => {
           if (!(await recorded)) return;
           setCopiedLink(true);
+          setSentNow(true);
           later(() => setCopiedLink(false), 2500);
         })
         .catch(async () => {
@@ -693,6 +707,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
           }
           pending.location.href = url;
         } else await openExternal(url);
+        setSentNow(true);
         flash(kind === 'reminder' ? t('Reminder sent') : t('Quote shared'));
       })
       .finally(() => setSending(null));
@@ -730,6 +745,9 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     emailNote(kind === 'updated' ? t('Sending the update to {email}…', { email: to }) : t('Sending the quote to {email}…', { email: to }), 'busy');
     const attempt = { closed: false, rec: recordedRef.current };
     attemptRef.current = attempt;
+    // 2.0: kept on the device until it is over: an app closed on the way finishes it at the next opening.
+    if (kind !== 'reminder') rememberSend(current(), bandId, kind);
+    let waits = false;
     try {
       const id = String(quote.id);
       const statusBefore: QuoteLinkStatus = link?.status ?? 'draft';
@@ -744,9 +762,11 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         // record it only then (a send recorded now would not be emailed).
         const wait = await getQuoteEmailWait(id, p.linkId);
         if (wait > 0) {
+          waits = true;
           waitThenEmail(wait);
           return;
         }
+        noteSendAsked(id, { version: p.version, emailedBefore: await lastQuoteEmailAt(id).catch(() => null) });
         // F11: recorded (the plan's limit checked) before the email goes;
         // 12-20 #139: told to the screen beneath once the email went.
         if (!(await publishAndRecord('email', p, false))) {
@@ -777,6 +797,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       if (!res.ok && res.code === 'too_soon') {
         // Recorded already: the retry sends the email only (and is taken
         // back like this one if it does not go out).
+        waits = true;
         waitThenEmail((res.retryAfter || 60) * 1000);
         return;
       }
@@ -821,9 +842,12 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       announceOnce();
       recordedRef.current = null;
       emailNote(kind === 'updated' ? t('Update emailed to {email}', { email: to }) : t('Email sent to {email}', { email: to }), 'ok');
+      setSentNow(true);
       if (autoSendEmail) setSentTo(to);
     } finally {
       attemptRef.current = null;
+      // Over, or said on the sheet: only an email that waits its turn is still to come.
+      if (!waits || attempt.closed) forgetSend(String(quote.id));
       // Review 4, L1: the sheet closed during this try: what it left recorded
       // and untold is handled as on close, and nothing waits for the next opening.
       if (attempt.closed) {
@@ -925,7 +949,6 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   // PDF the client page too (Accept, Decline, messages). The PDF goes as a
   // file; the client's own link goes only through "Send to client".
   const buildShareText = () => {
-    const eventLabel = tr(getEventTypeLabel((quote.eventType as any) || 'wedding'));
     const eventDateStr = quote.eventDate
       ? parseLocalDate(quote.eventDate).toLocaleDateString(intlLocale(docLang), {
           day: 'numeric',
@@ -952,17 +975,18 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       .join(', ');
 
     const amount = snap.totalLabel;
+    const players = quoteBandSize(quote, settings.core_members_count);
     const lines = [
       quote.clientName ? tr('Hi {name},', { name: quote.clientName }) : tr('Hi there,'),
       ``,
       tr('Here is the official event proposal from {band} for "{event}":', {
         band: bandName.toUpperCase(),
-        event: quote.eventName || quote.eventTitle || eventLabel,
+        event: quoteOccasion(quote, docLang).text,
       }),
       tr('• Quote Ref: {ref}', { ref: quote.quoteNumber || 'EVT-QUOTE' }),
       tr('• Event Date: {date}', { date: eventDateStr }),
       tr('• Location: {place}', { place: venueLocation || tr('TBD', { context: 'doc' }) }),
-      tr('• Lineup: {count} Musicians', { count: quoteBandSize(quote, settings.core_members_count) }),
+      players ? tr('• Lineup: {count} Musicians', { count: players }) : null,
       shareTotalLine(tr, quote, settings, amount),
       snap.deposit
         ? tr('• Booking Deposit ({percent}%): {amount}', {
@@ -1010,6 +1034,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       if (result === 'downloaded' && opts.channel) openComposer(opts.channel);
       // 12-20 #140: not marked as sent: the sheet says so instead of "Quote shared".
       if (opts.markAsSent && !(await markSent())) return;
+      if (opts.markAsSent) setSentNow(true);
       if (result === 'downloaded' && opts.channel) flash(t('PDF downloaded. Attach it to your message.'));
       else if (result === 'downloaded') flash(t('PDF downloaded'));
       else flash(opts.markAsSent ? t('Quote shared') : t('PDF ready'));
@@ -1044,7 +1069,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     const done = () => {
       setCopiedSummary(true);
       later(() => setCopiedSummary(false), 2500);
-      void markSent();
+      void markSent().then((ok) => ok && setSentNow(true));
     };
     try {
       navigator.clipboard.writeText(text).then(done, () => flash(t('Could not copy. Use Share PDF instead.'), 'error'));
@@ -1114,6 +1139,11 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
 
   const linkReady = canShareLink && pdfSettled;
   const firstName = (quote.clientName || '').trim().split(/\s+/)[0];
+  const sentHero = !!sentTo && autoSendEmail && !stale;
+  const updateButton = kind === 'updated' && canLink && !autoSendEmail && !!current().clientEmail && !link?.revoked && !stale;
+  // One lime at a time: what went wrong first, then Done once it was sent some way, else the email.
+  const lime: 'mark' | 'again' | 'pro' | 'done' | 'update' | 'email' =
+    notMarked ? 'mark' : emailFailed ? 'again' : proOn && planPaused ? 'pro' : sentHero || sentNow ? 'done' : updateButton ? 'update' : 'email';
   // 12-20 #138: Email first (the main way), then WhatsApp, Text, Copy.
   const linkChannels: typeof shareChannels = [
     {
@@ -1123,8 +1153,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       icon: emailing ? <Loader2 className="animate-spin" /> : <Mail />,
       onClick: () => void emailLink(),
       disabled: !linkReady || emailing || !!emailWait || !current().clientEmail,
-      // 12-20 #138: the main way to send.
-      primary: true,
+      // 12-20 #138: the main way to send, until it was sent.
+      primary: lime === 'email',
     },
     {
       key: 'link-whatsapp',
@@ -1152,7 +1182,6 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
     },
   ];
   const pdfChannels = shareChannels.filter((c) => c.key === 'native' || c.key === 'download');
-  const sentHero = !!sentTo && autoSendEmail && !stale;
   // 12-20 #138: the screen is about sending: to the client by name (Remind likewise).
   const heading =
     kind === 'reminder'
@@ -1189,8 +1218,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         {ch.icon}
       </span>
       <span className="flex-1 min-w-0 flex flex-col gap-1">
-        <span className="bw-body-lg truncate">{ch.title}</span>
-        <span className={`bw-body-sm truncate ${ch.primary ? 'text-accent-foreground/80' : 'text-muted-foreground'}`}>{ch.subtitle}</span>
+        <span className="bw-body-lg [overflow-wrap:break-word]">{ch.title}</span>
+        <span className={`bw-body-sm [overflow-wrap:break-word] ${ch.primary ? 'text-accent-foreground/80' : 'text-muted-foreground'}`}>{ch.subtitle}</span>
       </span>
       <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
     </button>
@@ -1284,7 +1313,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                       : t('{email} has not received the email.', { email: emailFailed.to })}
               </p>
               <div className="flex flex-wrap gap-2">
-                <PillButton size="sm" fullWidth={false} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void emailLink()} disabled={!linkReady || emailing}>
+                <PillButton size="sm" variant={lime === 'again' ? 'primary' : 'outline'} fullWidth={false} icon={<RefreshCw className="w-3.5 h-3.5" />} onClick={() => void emailLink()} disabled={!linkReady || emailing}>
                   {emailFailed.unconfirmed ? t('Send it again') : t('Try again')}
                 </PillButton>
                 <PillButton size="sm" variant="outline" fullWidth={false} icon={<Mail className="w-3.5 h-3.5" />} onClick={() => void emailFromMailApp()} disabled={!linkReady || emailing}>
@@ -1314,15 +1343,16 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
               <p className="bw-body-sm [overflow-wrap:anywhere]">
                 {t('{event} is not sent yet.', { event: quote.eventName || quote.eventTitle || quote.quoteNumber || t('The quote') })}
               </p>
-              <PillButton size="sm" fullWidth={false} icon={<Check className="w-3.5 h-3.5" />} onClick={sendAgain}>
+              <PillButton size="sm" variant={lime === 'pro' ? 'primary' : 'outline'} fullWidth={false} icon={<Check className="w-3.5 h-3.5" />} onClick={sendAgain}>
                 {t('Send now')}
               </PillButton>
             </section>
           )}
 
           {/* Point 10: the update has one clear step, to the client by name. */}
-          {kind === 'updated' && canLink && !autoSendEmail && current().clientEmail && !link?.revoked && !stale && (
+          {updateButton && (
             <PillButton
+              variant={lime === 'update' ? 'primary' : 'outline'}
               icon={emailing ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <Mail className="w-[18px] h-[18px]" />}
               onClick={() => void emailLink()}
               disabled={!linkReady || emailing || !!emailWait}
@@ -1375,7 +1405,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
           {!sentHero && noPayDetails && (
             <section role="note" data-testid="quote-no-pay-details" className="flex flex-col gap-3 p-4 rounded-[16px] bg-card">
               <p className="bw-label-sm flex items-center gap-2">
-                <AlertCircle className="w-5 h-5 shrink-0 text-warning" aria-hidden />
+                <AlertCircle className="w-5 h-5 shrink-0 text-foreground" aria-hidden />
                 <span className="min-w-0 [overflow-wrap:anywhere]">{t('No payment details on this quote')}</span>
               </p>
               <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
@@ -1393,6 +1423,9 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
 
           {/* The language of the message, the client's page and the PDF: picked before sending. */}
           {!sentHero && <DocLanguagePicker value={docLang} onChange={changeDocLang} />}
+          {!sentHero && travelCheck && (
+            <p role="status" data-testid="quote-travel-changed" className="bw-body-sm font-bold text-foreground">{t('Travel fee: check it, the place changed')}</p>
+          )}
 
           {canLink ? (
             <>
@@ -1413,6 +1446,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                   </div>
                 ) : stale ? (
                   <p role="alert" className="bw-body-sm text-destructive">{t('This quote changed meanwhile (another client, or another admin). Close this and open the quote again.')}</p>
+                ) : datePassed ? (
+                  <p role="alert" data-testid="quote-date-gone" className="bw-body-sm text-destructive">{t('This date has already passed. Change it to send the quote.')}</p>
                 ) : gigMismatch ? (
                   <p role="alert" data-testid="quote-gig-mismatch" className="bw-body-sm text-destructive">
                     {t('This quote and its gig have different dates or times. Change the date or time from the gig itself, or set the quote to the gig’s, then send it again.')}
@@ -1438,7 +1473,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
                         </p>
                       </div>
                     )}
-                    {linkChannels.map(renderChannel)}
+                    {/* Emailed already: the other ways first, email again last. */}
+                    {(sentHero ? [...linkChannels.slice(1), linkChannels[0]] : linkChannels).map(renderChannel)}
                   </>
                 )}
               </section>
@@ -1561,7 +1597,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
               onClick={openBandSettings}
               className="w-full flex items-center gap-3 p-4 rounded-[16px] bg-card text-left active:scale-[0.99] transition-transform"
             >
-              <AlertCircle className="w-5 h-5 shrink-0 text-warning" />
+              <AlertCircle className="w-5 h-5 shrink-0 text-foreground" />
               <span className="flex-1 min-w-0 flex flex-col gap-1">
                 <span className="bw-label-sm text-foreground">{t('Complete your band branding')}</span>
                 <span className="bw-body-sm text-muted-foreground">
@@ -1582,7 +1618,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       {/* Done */}
       <div className="shrink-0 px-4 pt-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         <div className="max-w-xl mx-auto w-full">
-          <PillButton icon={<Check className="w-[18px] h-[18px]" />} onClick={onClose}>
+          <PillButton variant={lime === 'done' ? 'primary' : 'outline'} icon={<Check className="w-[18px] h-[18px]" />} onClick={onClose}>
             {t('Done')}
           </PillButton>
         </div>

@@ -57,8 +57,8 @@ const L: ExportLabels = {
   date: 'Date', gigDate: 'Gig date', gig: 'Gig', client: 'Client', kind: 'Type', amount: 'Amount', currency: 'Currency', note: 'Note',
   deposit: 'Deposit', balance: 'Balance', payment: 'Payment', approx: 'Recorded before payment dates: gig date used',
   category: 'Category', title: 'Description', distance: 'Distance', unit: 'Unit', rate: 'Rate', irsRate: 'IRS rate on that date',
-  paidOn: 'Paid on', musician: 'Musician', method: 'Method', methods: { zelle: 'Zelle', venmo: 'Venmo', paypal: 'PayPal', cash: 'Cash', check: 'Check', bank: 'Bank transfer' },
-  name: 'Name', type: 'Type', member: 'Musician', deputy: 'Sub', gigs: 'Gigs', paidInYear: 'Paid in {year}', stillToPay: 'Still to pay', unconfirmed: 'Sent, not confirmed', agreed: 'Agreed (not marked paid)',
+  paidOn: 'Sent on', musician: 'Musician', method: 'Method', methods: { zelle: 'Zelle', venmo: 'Venmo', paypal: 'PayPal', cash: 'Cash', check: 'Check', bank: 'Bank transfer' },
+  name: 'Name', type: 'Type', member: 'Musician', deputy: 'Sub', gigs: 'Gigs', paidInYear: 'Received by musicians in {year}', stillToPay: 'Still owed', unconfirmed: 'Sent, not received yet', closed: 'Closed by the admin', agreed: 'Agreed (not marked paid)',
   w9: 'W-9 on file', reaches1099: 'At or over the 1099-NEC threshold', yes: 'Yes', no: 'No', total: 'Total',
   threshold: '1099-NEC threshold for payments made in {year}: {amount}', notAdvice: 'A helper for your records, not tax advice.', unknown: 'Unknown musician', untitled: 'Untitled',
 };
@@ -117,7 +117,7 @@ describe('expenses, by date', () => {
 describe('payouts, by the day they were paid', () => {
   it('lists what was paid in the year, also for an older gig; unpaid and declined are not payouts', () => {
     const out = lines(payoutsCsv(rows, 2026, L));
-    expect(out[0]).toBe('Paid on,Musician,Gig,Gig date,Amount,Currency,Method');
+    expect(out[0]).toBe('Sent on,Musician,Gig,Gig date,Amount,Currency,Method');
     expect(out.slice(1, -1)).toEqual([
       '2026-01-05,Marta C.,Last year club night,2025-10-10,150.00,USD,Cash',
       '2026-07-06,Leo M.,Summer Fest Opening,2026-07-04,1300.00,USD,Zelle',
@@ -174,7 +174,7 @@ describe('year-end pack', () => {
   });
 
   it('adds up, and matches the payouts export', () => {
-    expect(pack.totals).toEqual({ paid: 2350.1, due: 550.2, unconfirmed: 0, agreed: 400.5 });
+    expect(pack.totals).toEqual({ paid: 2350.1, due: 550.2, unconfirmed: 0, closed: 0, agreed: 400.5 });
   });
 
   it('outside the US: totals only, no W-9 and no threshold', () => {
@@ -186,7 +186,7 @@ describe('year-end pack', () => {
 
   it('the CSV: US columns, the threshold line and "not tax advice"', () => {
     const out = lines(yearEndCsv(pack, L, 'USD'));
-    expect(out[0]).toBe('Name,Type,Gigs,Paid in 2026,Still to pay,Agreed (not marked paid),Currency,W-9 on file,At or over the 1099-NEC threshold');
+    expect(out[0]).toBe('Name,Type,Gigs,Received by musicians in 2026,Still owed,Agreed (not marked paid),Currency,W-9 on file,At or over the 1099-NEC threshold');
     expect(out).toContain('Leo M.,Musician,3,2000.00,300.00,,USD,Yes,Yes');
     expect(out).toContain('Marta C.,Musician,2,350.10,250.20,,USD,No,No');
     expect(out).toContain('Dana Ruiz,Sub,2,,,400.50,USD,No,No');
@@ -197,7 +197,7 @@ describe('year-end pack', () => {
 
   it('the CSV elsewhere: totals per musician only', () => {
     const out = lines(yearEndCsv(yearEndPack(rows, { year: 2026, us: false, w9 }), L, 'EUR'));
-    expect(out[0]).toBe('Name,Type,Gigs,Paid in 2026,Still to pay,Agreed (not marked paid),Currency');
+    expect(out[0]).toBe('Name,Type,Gigs,Received by musicians in 2026,Still owed,Agreed (not marked paid),Currency');
     expect(out.join('\n')).not.toContain('W-9');
     expect(out.join('\n')).not.toContain('1099');
     expect(out.join('\n')).not.toContain('tax advice');
@@ -270,13 +270,13 @@ describe('H1: exports, one total per currency', () => {
     const pack = yearEndPack(abroad, { year: 2026, us: true, currency: 'USD' });
     const nina = pack.payees.find((p) => p.id === 'nina')!;
     expect(nina).toMatchObject({ paid: 0, reaches1099: false, gigs: 1 });
-    expect(nina.other).toEqual([{ currency: 'EUR', gigs: 1, paid: 2500, due: 0, unconfirmed: 0, agreed: 0 }]);
+    expect(nina.other).toEqual([{ currency: 'EUR', gigs: 1, paid: 2500, due: 0, unconfirmed: 0, closed: 0, agreed: 0 }]);
     const leo = pack.payees.find((p) => p.id === 'leo')!;
     expect(leo).toMatchObject({ paid: 1300, due: 0, gigs: 2 });
-    expect(leo.other).toEqual([{ currency: 'EUR', gigs: 1, paid: 0, due: 300, unconfirmed: 0, agreed: 0 }]);
-    expect(pack.payees.find((p) => p.kind === 'deputy')).toMatchObject({ agreed: 0, other: [{ currency: 'EUR', gigs: 1, paid: 0, due: 0, unconfirmed: 0, agreed: 250 }] });
-    expect(pack.totals).toEqual({ paid: 1300, due: 0, unconfirmed: 0, agreed: 0 });
-    expect(pack.otherTotals).toEqual([{ currency: 'EUR', paid: 2500, due: 300, unconfirmed: 0, agreed: 250 }]);
+    expect(leo.other).toEqual([{ currency: 'EUR', gigs: 1, paid: 0, due: 300, unconfirmed: 0, closed: 0, agreed: 0 }]);
+    expect(pack.payees.find((p) => p.kind === 'deputy')).toMatchObject({ agreed: 0, other: [{ currency: 'EUR', gigs: 1, paid: 0, due: 0, unconfirmed: 0, closed: 0, agreed: 250 }] });
+    expect(pack.totals).toEqual({ paid: 1300, due: 0, unconfirmed: 0, closed: 0, agreed: 0 });
+    expect(pack.otherTotals).toEqual([{ currency: 'EUR', paid: 2500, due: 300, unconfirmed: 0, closed: 0, agreed: 250 }]);
   });
 
   it('year-end CSV: a row per currency and a total per currency', () => {

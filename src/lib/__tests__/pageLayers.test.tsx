@@ -1,0 +1,242 @@
+/**
+ * 2.0: a full page that opens over another. Before, Tab and a screen reader walked on
+ * into the page behind (41 controls of Home on a phone), nothing said a page had opened,
+ * and closing it left the focus nowhere.
+ */
+import React, { useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { usePageLayers } from '../pageLayers';
+import { useFocusTrap } from '../focusTrap';
+import { anyLayerOpen } from '@/app/hooks/useLayerOpen';
+
+// jsdom has no layout: a page is as wide as its data-w says, else the window.
+const size = (name: 'offsetWidth' | 'offsetHeight', of: (el: HTMLElement) => number) =>
+  Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get(this: HTMLElement) { return of(this); } });
+beforeEach(() => {
+  size('offsetWidth', (el) => Number(el.dataset.w ?? window.innerWidth));
+  size('offsetHeight', () => window.innerHeight);
+});
+afterEach(() => {
+  cleanup();
+  delete (HTMLElement.prototype as unknown as Record<string, unknown>).offsetWidth;
+  delete (HTMLElement.prototype as unknown as Record<string, unknown>).offsetHeight;
+  vi.restoreAllMocks();
+});
+
+const Sheet: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+  const ref = React.useRef<HTMLDivElement | null>(null);
+  useFocusTrap(ref, true);
+  return <div ref={ref} role="dialog" aria-label="Sheet" tabIndex={-1}><button onClick={onClose}>Close sheet</button></div>;
+};
+const App: React.FC<{ width?: number; heading?: string }> = ({ width, heading = 'New rehearsal' }) => {
+  usePageLayers();
+  const [page, setPage] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  return (
+    <>
+      <button onClick={() => setPage(true)}>Create</button>
+      <button>Another on Home</button>
+      {page && (
+        <div className="bw-pane-detail" data-testid="page" {...(width ? { 'data-w': width } : {})}>
+          {heading && <h1>{heading}</h1>}
+          <button onClick={() => setPage(false)}>Back</button>
+          <button onClick={() => setSheet(true)}>Hours</button>
+        </div>
+      )}
+      {sheet && <Sheet onClose={() => setSheet(false)} />}
+    </>
+  );
+};
+const at = () => document.activeElement;
+const button = (name: string) => screen.getByRole('button', { name });
+const open = async () => {
+  button('Create').focus();
+  fireEvent.click(button('Create'));
+  const page = await screen.findByTestId('page');
+  await waitFor(() => expect(page.hasAttribute('data-bw-page')).toBe(true));
+  return page;
+};
+const tab = (shiftKey = false) => fireEvent.keyDown(at() ?? document.body, { key: 'Tab', shiftKey });
+
+describe('a page that covers the one it opened over', () => {
+  it('is announced as a dialog by its title, and takes the focus', async () => {
+    render(<App />);
+    const page = await open();
+    expect(screen.getByRole('dialog', { name: 'New rehearsal' })).toBe(page);
+    expect(page.getAttribute('aria-modal')).toBe('true');
+    expect(at()).toBe(page);
+  });
+
+  it('Tab goes round in it, never to what is behind', async () => {
+    render(<App />);
+    await open();
+    button('Hours').focus();
+    tab();
+    expect(at()).toBe(button('Back'));
+    tab(true);
+    expect(at()).toBe(button('Hours'));
+  });
+
+  it('closed, the focus is back on what opened it', async () => {
+    render(<App />);
+    await open();
+    button('Back').focus();
+    fireEvent.click(button('Back'));
+    await waitFor(() => expect(at()).toBe(button('Create')));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('a sheet opened from it is on top, and gives the focus back to the page', async () => {
+    render(<App />);
+    await open();
+    button('Hours').focus();
+    fireEvent.click(button('Hours'));
+    await waitFor(() => expect(at()).toBe(screen.getByRole('dialog', { name: 'Sheet' })));
+    tab(true);
+    expect(at()).toBe(button('Close sheet'));
+    fireEvent.click(button('Close sheet'));
+    await waitFor(() => expect(at()).toBe(button('Hours')));
+    tab();
+    expect(at()).toBe(button('Back'));
+  });
+
+  it('with no title yet it has no role without a name; the title that comes gives it', async () => {
+    const { rerender } = render(<App heading="" />);
+    fireEvent.click(button('Create'));
+    const page = await screen.findByTestId('page');
+    await act(async () => { await new Promise((r) => setTimeout(r, 40)); });
+    expect(page.hasAttribute('role')).toBe(false);
+    rerender(<App heading="Hudson Valley Wedding" />);
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Hudson Valley Wedding' })).toBe(page));
+  });
+
+  it('is still a page for what waits for a sheet to close', async () => {
+    render(<App />);
+    await open();
+    expect(anyLayerOpen()).toBe(false);
+    fireEvent.click(button('Hours'));
+    expect(anyLayerOpen()).toBe(true);
+  });
+});
+
+describe('a page with the phone’s menu under it (Band)', () => {
+  it('is one of the menu’s own: no dialog, and the menu is part of its Tab round', async () => {
+    const nav = document.createElement('nav');
+    nav.className = 'bw-nav-bar';
+    nav.innerHTML = '<button>Home tab</button>';
+    document.body.append(nav);
+    (document as unknown as { elementFromPoint: () => Element }).elementFromPoint = () => nav.firstElementChild!;
+    try {
+      render(<App />);
+      button('Create').focus();
+      fireEvent.click(button('Create'));
+      const page = await screen.findByTestId('page');
+      await waitFor(() => expect(at()).toBe(page));
+      expect(page.hasAttribute('role')).toBe(false);
+      tab(true);
+      expect(at()).toBe(button('Home tab'));
+      tab();
+      expect(at()).toBe(button('Back'));
+    } finally {
+      nav.remove();
+      delete (document as unknown as Record<string, unknown>).elementFromPoint;
+    }
+  });
+});
+
+describe('a page beside another (tablet, computer, Duo book)', () => {
+  it('has its name and the focus, and holds nobody in', async () => {
+    render(<App width={400} />);
+    const page = await open();
+    expect(screen.getByRole('dialog', { name: 'New rehearsal' })).toBe(page);
+    expect(page.hasAttribute('aria-modal')).toBe(false);
+    expect(at()).toBe(page);
+    button('Another on Home').focus();
+    expect(tab()).toBe(true); // not prevented: the browser moves on
+    button('Back').focus();
+    fireEvent.click(button('Back'));
+    await waitFor(() => expect(at()).toBe(button('Create')));
+  });
+});
+
+describe('a page in the other half of a full page (tablet, computer: a contract\u2019s gigs beside the contracts)', () => {
+  it('Tab goes on in it, then round both, never behind; neither is modal', async () => {
+    const Two: React.FC = () => {
+      usePageLayers();
+      const [list, setList] = useState(false);
+      const [gigs, setGigs] = useState(false);
+      const [sheet, setSheet] = useState(false);
+      return (
+        <>
+          <button onClick={() => setList(true)}>Open contracts</button>
+          {list && (
+            <div className="bw-pane-hub" data-testid="list">
+              <h1>Contracts</h1>
+              <button>Search</button>
+              <button onClick={() => setGigs(true)}>New contract</button>
+            </div>
+          )}
+          {gigs && (
+            <div className="bw-pane-detail" data-testid="gigs" data-w={400} role="region" aria-label="Which gig is it for?" tabIndex={-1}>
+              <button>First gig</button>
+              <button onClick={() => setSheet(true)}>Second gig</button>
+              <button onClick={() => setGigs(false)}>Close gigs</button>
+            </div>
+          )}
+          {sheet && <Sheet onClose={() => setSheet(false)} />}
+        </>
+      );
+    };
+    // The pane is over the list's right half; the list shows its own controls.
+    const doc = document as unknown as { elementFromPoint?: () => Element | null };
+    doc.elementFromPoint = () => document.querySelector('[data-testid="gigs"] button') ?? document.querySelector('[data-testid="list"] button');
+    try {
+      render(<Two />);
+      fireEvent.click(button('Open contracts'));
+      const list = await screen.findByTestId('list');
+      await waitFor(() => expect(list.getAttribute('aria-modal')).toBe('true'));
+      button('New contract').focus();
+      fireEvent.click(button('New contract'));
+      const gigs = await screen.findByTestId('gigs');
+      await waitFor(() => expect(at()).toBe(gigs));
+      expect(tab()).toBe(true); // the browser moves on, into the gigs
+      expect(at()).toBe(gigs);
+      button('Close gigs').focus();
+      tab();
+      expect(at()).toBe(button('Search'));
+      tab(true);
+      expect(at()).toBe(button('Close gigs'));
+      button('New contract').focus();
+      tab();
+      expect(at()).toBe(button('First gig'));
+      expect(list.hasAttribute('aria-modal')).toBe(false);
+
+      // A sheet over both: Tab stays in it, and closed, the focus is back where it was.
+      doc.elementFromPoint = () => screen.queryByRole('button', { name: 'Close sheet' }) ?? document.querySelector('[data-testid="gigs"] button') ?? document.querySelector('[data-testid="list"] button');
+      button('Second gig').focus();
+      fireEvent.click(button('Second gig'));
+      await waitFor(() => expect(at()?.closest('[role="dialog"]')).toBe(screen.getByRole('dialog', { name: 'Sheet' })));
+      expect(tab()).toBe(true); // the browser moves on, into the sheet
+      button('Close sheet').focus();
+      tab();
+      expect(at()).toBe(button('Close sheet'));
+      fireEvent.click(button('Close sheet'));
+      await waitFor(() => expect(at()).toBe(button('Second gig')));
+      expect(tab()).toBe(true); // on, among the gigs
+      button('Close gigs').focus();
+      tab();
+      expect(at()).toBe(button('Search'));
+
+      // The gigs closed: the focus is back on what opened them, and the list alone holds it again.
+      button('Close gigs').focus();
+      fireEvent.click(button('Close gigs'));
+      await waitFor(() => expect(at()).toBe(button('New contract')));
+      await waitFor(() => expect(list.getAttribute('aria-modal')).toBe('true'));
+      tab();
+      expect(at()).toBe(button('Search'));
+    } finally {
+      delete doc.elementFromPoint;
+    }
+  });
+});

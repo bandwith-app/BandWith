@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 /*
@@ -34,6 +34,9 @@ vi.mock('@/lib/nativeFiles', async (importOriginal) => ({
 
 import { SongPage, type SongPageProps } from '../SongPage';
 import type { Song } from '@/lib/services/songs';
+
+// The pages from before 2.0, still shipped behind the server's switch (app_flags song_page_v2).
+beforeEach(() => localStorage.setItem('bw-song-page-v2', 'off'));
 
 const song = {
   id: 'song-1',

@@ -7,6 +7,8 @@ import {
   Edit,
 } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
+import { PillButton } from '@/app/components/bw/Form';
+import { MARK_AT_THE_EDGE, OfflineDot, useOfflineNamed } from '@/app/components/bw/OfflineDot';
 import { cn } from '@/app/components/ui/utils';
 import { Band } from '@/app/data/bands';
 import { TabName } from '@/app/types';
@@ -22,8 +24,17 @@ import { longestWord } from '@/lib/textScale';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 
 
+/**
+ * A band's name too long for one line at 20 px: two lines, then more, smaller.
+ * Never cut for a name of normal length, in the narrowest column too (iPad on its side).
+ */
+const NAME_LINES = [{ size: 20, lines: 2 }, { size: 18, lines: 2 }, { size: 16, lines: 2 }, { size: 16, lines: 3 }, { size: 13, lines: 4 }] as const;
+
 /** Room the header's round buttons take on the right: `n` of 44 px, 8 apart, plus 8 px before the title. */
 const headerButtonsRoom = (n: number) => n * 44 + Math.max(0, n - 1) * 8 + 8;
+
+/** The Calendar title: Display/LG, then the header's own steps. */
+const CALENDAR_TITLE = [44, ...FIT.header] as const;
 
 export { HEADER_SPRING };
 
@@ -47,6 +58,26 @@ interface HeaderProps {
 }
 
 
+/** The Chat page's one action, with its words; a long one (French) goes on two lines. Its icon is not a "+": that one is the menu's. */
+const NewChatButton: React.FC = () => {
+  const t = useT();
+  const { name, off } = useOfflineNamed(t('New chat'), true);
+  return (
+    <PillButton
+      size="md"
+      fullWidth={false}
+      icon={<Edit className="w-[18px] h-[18px] shrink-0" />}
+      aria-label={name}
+      onClick={() => window.dispatchEvent(new CustomEvent('bw:new-chat'))}
+      data-new-chat
+      className="min-w-0 whitespace-normal text-left leading-none"
+    >
+      {t('New chat')}
+      {off && <OfflineDot className={MARK_AT_THE_EDGE} />}
+    </PillButton>
+  );
+};
+
 export const Header: React.FC<HeaderProps> = ({
   activeTab,
   selectedBand,
@@ -63,9 +94,6 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const { profile } = useAuth();
   const t = useT();
-  const calendarTitle = t('Calendar');
-  // The Calendar title is sized for the 8 letters of "Calendar"; a longer word shrinks to fit.
-  const calendarDivisor = +(4.9 * Math.max(1, calendarTitle.length / 8)).toFixed(3);
   const notificationsLabel = unreadName(t, t('Notifications'), unreadCount);
   // iPhone Duo: search and the profile live in the side rail (Figma "Duo/Side Actions").
   const railOwnsChrome = useRailOwnsChrome();
@@ -84,6 +112,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   const initials = getInitials();
+  const identity = useOfflineNamed(withVisibleText(initials, t('Open Identity and Account Hub')));
 
   // Long band names step down 36 → 30 → 24 → 20 (Figma: Fit Text / Header)
   // to fit beside the bell and avatar; only past 20px do they truncate.
@@ -115,7 +144,12 @@ export const Header: React.FC<HeaderProps> = ({
   const canSwitchBands = !isSolo && bands.length > 0;
 
   const expandedContentHeight = (activeTab === 'Chat' || activeTab === 'Events') ? 72 : 92;
-  const collapsedContentHeight = 54;
+  // Scrolled: as big as "VELVET STATIC" at 36 × 0.52; a name already small stays readable.
+  const [nameStep, setNameStep] = useState<{ size: number; lines: number }>({ size: FIT.header[0], lines: 1 });
+  const nameScale = nameStep.lines > 1 ? (nameStep.lines > 2 ? 0.88 : 32 / (nameStep.size * nameStep.lines)) : Math.min(1, 18.72 / nameStep.size);
+  // Three lines or more: a little taller, so the last one is whole.
+  const nameOver = activeTab === 'Chat' || activeTab === 'Events' || nameStep.lines < 3 ? 0 : Math.max(0, Math.ceil(nameStep.size * 0.92 * nameStep.lines * nameScale - 33));
+  const collapsedContentHeight = 54 + nameOver;
   /** What the title leaves to the header's buttons. */
   const headRoom = railOwnsChrome ? 104 : headerButtonsRoom(activeTab === 'Home' ? 3 : 2);
 
@@ -148,6 +182,7 @@ export const Header: React.FC<HeaderProps> = ({
         transition={HEADER_SPRING}
         // The phone's larger text (src/styles/large-text.css): as tall as its words.
         data-home-head={activeTab === 'Chat' || activeTab === 'Events' ? undefined : ''}
+        data-tab-head={activeTab === 'Chat' || activeTab === 'Events' ? '' : undefined}
         style={{ willChange: 'height' }}
         className="relative w-full overflow-hidden"
       >
@@ -163,7 +198,9 @@ export const Header: React.FC<HeaderProps> = ({
                 }}
                 transition={HEADER_SPRING}
                 style={{ willChange: 'transform, opacity' }}
-                className="bw-label-sm text-muted-foreground leading-none origin-top-left truncate h-[13px]"
+                data-head-part
+                data-held-size
+                className="bw-label-sm [--held-size:11px] text-muted-foreground leading-none origin-top-left truncate h-[13px]"
               >
                 {t('Messages')}
               </motion.span>
@@ -174,7 +211,9 @@ export const Header: React.FC<HeaderProps> = ({
                   y: isScrolled ? -12 : 0,
                 }}
                 transition={HEADER_SPRING}
-                style={{ willChange: 'transform' }}
+                style={{ willChange: 'transform', '--longest': longestWord(t('Chat')) } as React.CSSProperties}
+                data-head-part
+                data-chat-title
                 className="bw-display-lg text-foreground origin-top-left"
               >
                 {t('Chat')}
@@ -182,7 +221,7 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           ) : activeTab === 'Events' ? (
             /* Figma "Calendar" Kicker: overline above the Display/LG title */
-            <div className="flex flex-col gap-1 pr-[56px]">
+            <div className="flex flex-col gap-1 min-w-0" style={{ paddingRight: headRoom }}>
               <motion.span
                 initial={false}
                 animate={{
@@ -191,37 +230,33 @@ export const Header: React.FC<HeaderProps> = ({
                 }}
                 transition={HEADER_SPRING}
                 style={{ willChange: 'transform, opacity' }}
+                data-head-part
                 className="flex items-center gap-1.5 min-w-0 h-[15px] leading-none origin-top-left"
               >
                 {/* Band eyebrow: which band's calendar this is, at a glance. */}
-                <span
-                  className={cn(
-                    'w-2.5 h-2.5 rounded-full shrink-0',
-                    selectedBand.role === 'ADMIN' ? 'bg-destructive-solid' : 'bg-accent',
-                  )}
-                  aria-hidden
-                />
                 <span className="bw-label-md text-foreground font-semibold truncate">{selectedBand.name}</span>
                 <span className="bw-label-md text-muted-foreground shrink-0">· {t('Schedule')}</span>
               </motion.span>
-              <motion.h1
+              <motion.div
                 initial={false}
                 animate={{
                   scale: isScrolled ? 0.52 : 1,
                   y: isScrolled ? -12 : 0,
                 }}
                 transition={HEADER_SPRING}
-                className="bw-display-lg text-foreground origin-top-left"
-                style={{ willChange: 'transform', fontSize: `min(44px, calc((100vw - 100px) / ${calendarDivisor}))` }}
+                data-head-part
+                className="origin-top-left"
+                style={{ willChange: 'transform' }}
               >
-                {calendarTitle}
-              </motion.h1>
+                {/* Fitted to what the two buttons leave of this pane (it ran under Help at 360 px in four languages, and on the 1024 tablet). */}
+                <FitText as="h1" text={t('Calendar')} sizes={CALENDAR_TITLE} maxLines={1} wholeWords className="bw-display-lg text-foreground" />
+              </motion.div>
             </div>
           ) : (
             // The title fits in what the header's buttons leave it (44 px each, 8 apart, 8 of air):
             // Home has three with its "?" (simulator gate 12-18: the band name ran under it at 412 px).
             <div className="flex flex-col min-w-0" style={{ paddingRight: headRoom, '--head-room': `${headRoom}px` } as React.CSSProperties}>
-              {/* Role Kicker */}
+              {/* Role: words, no dot (red is for what is wrong, lime for the action and what is live). */}
               <motion.div
                 data-head-part
                 initial={false}
@@ -233,11 +268,7 @@ export const Header: React.FC<HeaderProps> = ({
                 style={{ willChange: 'transform' }}
                 className="flex items-center gap-1.5 h-[14px] origin-top-left"
               >
-                <div className={cn(
-                  "w-2.5 h-2.5 rounded-full shrink-0",
-                  selectedBand.role === 'ADMIN' ? "bg-destructive-solid" : "bg-accent"
-                )} />
-                <span className="bw-label-sm text-foreground leading-none">
+                <span className="bw-label-sm text-muted-foreground leading-none">
                   {isSolo ? t('Solo schedule') : selectedBand.role === 'ADMIN' ? t('Admin') : t('Member')}
                 </span>
               </motion.div>
@@ -253,7 +284,7 @@ export const Header: React.FC<HeaderProps> = ({
                     data-head-part
                     initial={false}
                     animate={{
-                      scale: isScrolled ? 0.52 : 1,
+                      scale: isScrolled ? nameScale : 1,
                       y: isScrolled ? 6 : 5,
                     }}
                     transition={HEADER_SPRING}
@@ -264,6 +295,8 @@ export const Header: React.FC<HeaderProps> = ({
                       as="h1"
                       text={selectedBand.name}
                       sizes={FIT.header}
+                      thenLines={NAME_LINES}
+                      onStep={setNameStep}
                       maxLines={1}
                       data-head-name=""
                       style={{ '--longest': longestWord(selectedBand.name) } as React.CSSProperties}
@@ -274,7 +307,7 @@ export const Header: React.FC<HeaderProps> = ({
                       initial={false}
                       animate={{
                         opacity: isScrolled ? 1 : 0,
-                        scale: isScrolled ? 1.6 : 0.8,
+                        scale: isScrolled ? 0.83 / nameScale : 0.8,
                       }}
                       transition={HEADER_SPRING}
                       style={{ willChange: 'transform, opacity' }}
@@ -307,7 +340,7 @@ export const Header: React.FC<HeaderProps> = ({
                   data-head-part
                   initial={false}
                   animate={{
-                    scale: isScrolled ? 0.52 : 1,
+                    scale: isScrolled ? nameScale : 1,
                     y: isScrolled ? 6 : 5,
                   }}
                   transition={HEADER_SPRING}
@@ -318,6 +351,8 @@ export const Header: React.FC<HeaderProps> = ({
                     as="h1"
                     text={selectedBand.name}
                     sizes={FIT.header}
+                    thenLines={NAME_LINES}
+                    onStep={setNameStep}
                     maxLines={1}
                     data-head-name=""
                     style={{ '--longest': longestWord(selectedBand.name) } as React.CSSProperties}
@@ -334,14 +369,7 @@ export const Header: React.FC<HeaderProps> = ({
               <AcademyHelpButton
                 article={activeTab === 'Chat' ? 'the-chat-inbox' : activeTab === 'Events' ? 'calendar-overview' : 'home-screen'}
               />
-              {activeTab === 'Chat' ? (
-                <IconButton
-                  label={t('New chat')}
-                  variant="filled"
-                  icon={<Edit />}
-                  onClick={() => window.dispatchEvent(new CustomEvent('bw:new-chat'))}
-                />
-              ) : activeTab === 'Events' ? null : (
+              {activeTab === 'Chat' || activeTab === 'Events' ? null : (
                 <IconButton
                   // The rail adds the badge's count to the name itself
                   // ("Notifications, 3 unread"): with it here too it was read twice.
@@ -356,20 +384,17 @@ export const Header: React.FC<HeaderProps> = ({
           )}
 
           {/* ═══ RIGHT: Stationary Bell & Identity Actions (Pinned at top-right, 0px vertical shift) ═══ */}
-          {!railOwnsChrome && <div className="absolute top-[3px] right-0 flex items-center gap-2 z-20">
+          {/* The Duo's rail holds icons only: this one keeps its words, in the page. */}
+          {railOwnsChrome && activeTab === 'Chat' && (
+            <div className="absolute top-[3px] right-0 left-[124px] flex justify-end z-20"><NewChatButton /></div>
+          )}
+          {!railOwnsChrome && <div className={cn('absolute top-[3px] right-0 flex items-center gap-2 z-20', activeTab === 'Chat' && 'left-[124px] justify-end')}>
             {/* "?" opens the Academy guide for the tab; Home too, as on the Duo rail (UX audit A-14). */}
             {(activeTab === 'Chat' || activeTab === 'Events' || activeTab === 'Home') && (
               <AcademyHelpButton article={activeTab === 'Chat' ? 'the-chat-inbox' : activeTab === 'Events' ? 'calendar-overview' : 'home-screen'} />
             )}
             {activeTab === 'Chat' ? (
-              /* Figma "Chat / Inbox": one filled button starts a new conversation.
-                 Part U · U1.1: the compose icon, so the nav's "+" is the only "+". */
-              <IconButton
-                label={t('New chat')}
-                variant="filled"
-                icon={<Edit />}
-                onClick={() => window.dispatchEvent(new CustomEvent('bw:new-chat'))}
-              />
+              <NewChatButton />
             ) : activeTab === 'Events' ? (
               /* Figma "Calendar": a single Outline search button opens "Search events" */
               railOwnsChrome ? null : <IconButton
@@ -379,6 +404,7 @@ export const Header: React.FC<HeaderProps> = ({
                   primeKeyboard(); // keyboard up with the tap; the search field takes the focus
                   window.dispatchEvent(new CustomEvent('bw:open-event-search'));
                 }}
+                offlineMark="edge"
               />
             ) : (
             <>
@@ -418,14 +444,14 @@ export const Header: React.FC<HeaderProps> = ({
               onMouseLeave={() => setIsHovered(false)}
               // The initials show on its face (a second on Home, and on hover): they
               // are part of its name.
-              aria-label={withVisibleText(initials, t('Open Identity and Account Hub'))}
+              aria-label={identity.name}
               data-held-size
               style={{ '--held-size': '18px' } as React.CSSProperties}
-              className="relative shrink-0 w-11 h-11 rounded-full bg-white border-[1.5px] border-border text-black flex items-center justify-center bw-h3 transition-colors focus:outline-none overflow-hidden cursor-pointer"
+              className="relative shrink-0 w-11 h-11 rounded-full bg-white border-[1.5px] border-border text-black flex items-center justify-center bw-h3 transition-colors focus:outline-none cursor-pointer"
             >
               {profile?.avatar_url ? (
                 <div 
-                  className="w-full h-full relative" 
+                  className="w-full h-full relative rounded-full overflow-hidden" 
                   style={{ perspective: 600 }}
                 >
                   <motion.div
@@ -463,6 +489,7 @@ export const Header: React.FC<HeaderProps> = ({
               ) : (
                 initials
               )}
+              {identity.off && <OfflineDot className={MARK_AT_THE_EDGE} />}
             </motion.button>}
             </>
             )}

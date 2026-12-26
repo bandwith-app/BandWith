@@ -23,10 +23,10 @@ export const heatStyle = (c: FreeCount | null | undefined): React.CSSProperties 
   };
 };
 
-/** Tone of a free count: everyone → success, most → warning-ish, few → muted. */
+/** Tone of a free count: everyone → success, most → plain, few → muted (never orange). */
 export const freeTone = (c: FreeCount | null | undefined): string => {
   const level = heatLevel(c);
-  return level === 4 ? 'text-success' : level >= 2 ? 'text-warning' : 'text-muted-foreground';
+  return level === 4 ? 'text-success' : level >= 2 ? 'text-foreground' : 'text-muted-foreground';
 };
 
 /** ●●●○○ — one dot per member, filled for the free ones. */
@@ -68,7 +68,7 @@ export const FreeHeatLegend: React.FC<{ className?: string; total?: number }> = 
   const t = useT();
   return (
     <div className={cn('flex items-center gap-2 min-w-0', className)}>
-      <span className="bw-label-xs text-muted-foreground truncate flex-1 min-w-0">
+      <span className="bw-label-xs text-muted-foreground flex-1 min-w-0">
         {total ? t('Free in band calendars · {n} members', { n: total }) : t('Free in band calendars')}
       </span>
       <span aria-hidden className="flex items-center gap-[3px] shrink-0">

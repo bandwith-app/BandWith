@@ -9,6 +9,7 @@ import { shot } from '../support/b2';
  * sent once when the network is back; Offline & live says which of the next dates are ready.
  */
 const TECH = '1000025d-0000-4000-8000-000000000605';
+const composer = (app: App) => app.page.getByRole('textbox', { name: app.t('Message') });
 const online = async (app: App, on: boolean) => {
   await app.page.context().setOffline(!on);
   await app.settle();
@@ -21,9 +22,9 @@ test.describe('admin, no signal', () => {
   test('@smoke a new expense waits, then is there once', async ({ app }) => {
     const mine = async () => (await app.readDb()).transactions.filter((t) => t.title === 'Garage on 48th St');
     await openEvent(app, SEED.gigToday);
-    await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('FEE & PAYOUTS'))) }).filter({ visible: true }).first().click();
+    await app.page.getByTestId('open-money').filter({ visible: true }).first().click();
     await online(app, false);
-    const add = app.page.getByRole('button', { name: app.t('Add expense'), exact: true }).filter({ visible: true }).first();
+    const add = app.page.getByRole('button', { name: app.t('Add expense'), exact: true }).filter({ visible: true }).last(); // the sheet's own, over the gig page's
     await add.scrollIntoViewIfNeeded();
     await add.click();
     const sheet = app.page.getByRole('dialog', { name: app.t('Add expense') });
@@ -50,6 +51,18 @@ test.describe('admin, no signal', () => {
     await shot(app, 'offline-17-cancel-waits');
     await online(app, true);
     await expect.poll(status, { timeout: 20_000 }).toBe('cancelled');
+  });
+
+  // Dec 25 (two phones, one in airplane mode): it opened from the Chat tab only.
+  test('@smoke with no signal, the gig’s own button opens its chat', async ({ app }) => {
+    await openEvent(app, SEED.gigToday);
+    await online(app, false);
+    const open = eventDetail(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('EVENT CHAT'))}`) }).filter({ visible: true }).first();
+    await open.scrollIntoViewIfNeeded();
+    await open.click();
+    await expect(composer(app)).toBeVisible();
+    await expect(app.page.locator('.bw-toast').getByText(app.t('Could not open the event chat.'))).toHaveCount(0);
+    await shot(app, 'offline-event-chat');
   });
 
   test('@smoke Offline & live lists the next 7 days, and what is missing is downloaded in one tap', async ({ app }) => {

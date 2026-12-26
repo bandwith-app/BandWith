@@ -4,6 +4,7 @@
  */
 import { TEMPO_TEST_AUDIO, TEMPO_TEST_MAP } from './fixtures/tempoTestSong';
 import { lyricsHash } from '../lineTiming';
+import { withSigns } from '../songPage/bandMarks';
 export type Row = Record<string, any>;
 export type DemoDB = Record<string, Row[]>;
 
@@ -130,13 +131,13 @@ export const buildSeed = (): DemoDB => {
   const FERRY_LIGHTS_WRITER = 'Theo Castellan';
   const HARBOR_LIGHTS = [
     '# Verse 1',
-    'A              E',
+    'G              D',
     'Harbor lights are burning low',
-    'F#m            D',
+    'Em             C',
     'Every boat is coming home',
     '',
     '# Chorus',
-    'D          E           A',
+    'C          D           G',
     'Sing it slow, sing it clear',
     '',
     '# Verse 2',
@@ -148,7 +149,7 @@ export const buildSeed = (): DemoDB => {
     sections: [
       // Repeats, segno / coda and a D.S.: the chart's symbols (src/lib/musicSymbols.ts) in the demo.
       { label: 'A', bars: [{ chords: ['G'], repeatStart: true, segno: true }, { chords: ['D'] }, { chords: ['E-'] }, { chords: ['C'], repeatEnd: true, text: '2x' }] },
-      { label: 'B', bars: [{ chords: ['C'] }, { chords: ['D'], fermata: true }, { chords: ['G'], text: 'D.S. al Coda' }, { chords: ['%'], coda: true, final: true }] },
+      { label: 'B', bars: [{ chords: ['C'] }, { chords: ['%'], coda: true }, { chords: ['D'], fermata: true, text: 'D.S. al Coda' }, { chords: ['G'], coda: true, final: true }] },
     ],
   };
   const PAPER_BOATS = [
@@ -209,6 +210,8 @@ export const buildSeed = (): DemoDB => {
       id: id(354), band_id: IDS.band, title: 'Last Train to Bay Ridge', artist: HARBOR_WRITER, duration_seconds: 222, bpm: 108, key: 'G',
       genre: 'Soul / Funk', category: 'repertoire', status: 'ready', priority: 'normal', times_played: 5, added_by: IDS.me,
       lyrics: BAY_RIDGE, time_signature: '4/4', count_in_bars: 1, pickup_beats: 0, backing_track: false, line_timing: null,
+      // What the band wrote on it: soft from the first word, the bridge without drums, a stop on its last one.
+      band_marks: withSigns(null, BAY_RIDGE, [{ l: 1, w: 0, t: 'Soft' }, { l: 9, w: -1, t: 'Drums out' }, { l: 11, w: 7, t: 'Stop' }]),
       created_at: created, updated_at: created,
     },
     {
@@ -256,7 +259,9 @@ export const buildSeed = (): DemoDB => {
 
   const bayRidge = songs.find((s) => s.id === id(354))!;
   const setlist_songs: Row[] = [
-    ...[...songs.slice(0, 10), bayRidge].map((s, i) => ({ id: id(500 + i), setlist_id: id(400), song_id: s.id, position: i + 1, set_number: i < 5 ? 1 : 2, notes: null, created_at: created })),
+    ...[...songs.slice(0, 10), bayRidge].map((s, i) => ({ id: id(500 + i), setlist_id: id(400), song_id: s.id, position: i + 1, set_number: i < 5 ? 1 : 2, notes: null, created_at: created,
+      // Two of them in a key only this setlist plays: up two semitones, down one (330).
+      ...(i === 1 ? { key: 'Bb' } : i === 2 ? { key: 'D' } : {}) })),
     ...[...songs.slice(4, 12), bayRidge].map((s, i) => ({ id: id(520 + i), setlist_id: id(401), song_id: s.id, position: i + 1, set_number: 1, notes: null, created_at: created })),
     // 120: the rehearsals have songs (before: "No songs yet").
     ...[...songs.slice(0, 3), bayRidge].map((s, i) => ({ id: id(540 + i), setlist_id: id(402), song_id: s.id, position: i + 1, set_number: 1, notes: null, created_at: created })),
@@ -285,7 +290,7 @@ export const buildSeed = (): DemoDB => {
     ev(1, { title: 'Weekly rehearsal', event_type: 'rehearsal', event_date: day(1), start_time: '19:00', end_time: '22:00', venue_name: 'Blackbox Studios', venue_address: '48 Ingraham St', venue_city: 'Brooklyn', fee: null,
       // 190: a rehearsal for the wedding (its sub is asked to it); 120: songs and a note.
       for_event_id: id(602), setlist_id: id(402), notes: 'Run the dance block twice. Marta counts in September.' }),
-    ev(2, { title: 'Hudson Valley Wedding', event_type: 'gig', quote_id: id(902), event_date: day(5), load_in_time: '15:00', soundcheck_time: '16:30', start_time: '20:30', end_time: '00:30', venue_name: 'Glenwood Manor', venue_address: '14 Orchard Rd', venue_city: 'Rhinebeck', fee: 3200, setlist_id: id(401), dress_code: 'Suits', client_name: 'Emma Parker', deposit_amount: 960, deposit_paid: true, deposit_paid_on: day(-15), payment_status: 'partial', internal_notes: 'Fee vs quote: $400 off for paying the deposit early, agreed with Emma by phone' }),
+    ev(2, { title: 'Hudson Valley Wedding', event_type: 'gig', quote_id: id(902), event_date: day(5), load_in_time: '15:00', soundcheck_time: '16:30', start_time: '20:30', end_time: '00:30', venue_name: 'Glenwood Manor', venue_address: '14 Orchard Rd', venue_city: 'Rhinebeck', fee: 3200, setlist_id: id(401), dress_code: 'Suits', client_name: 'Emma Parker', deposit_amount: 960, deposit_paid: true, deposit_paid_on: day(-15), payment_status: 'partial' }),
     ev(3, { title: 'New songs rehearsal', event_type: 'rehearsal', event_date: day(8), start_time: '18:30', end_time: '21:30', venue_name: 'Blackbox Studios', venue_city: 'Brooklyn', fee: null,
       setlist_id: id(403), notes: 'Charts for the new songs are in the folder. Bring a pencil.' }),
     ev(4, { title: 'Jazz Club Night', event_type: 'gig', status: 'tentative', event_date: day(14), load_in_time: '19:00', soundcheck_time: '20:00', start_time: '22:00', end_time: '01:00', venue_name: 'Blue Lantern', venue_address: '88 Bleecker St', venue_city: 'New York', fee: 1400 }),
@@ -330,6 +335,11 @@ export const buildSeed = (): DemoDB => {
     }
   }
 
+  // 178: Jazz Club Night is a possible gig: what the members answered about the date.
+  const event_hold_answers: Row[] = ([[IDS.marta, 'free'], [IDS.jonah, 'free'], [IDS.lena, 'busy']] as const).map(([user_id, answer]) => ({
+    event_id: id(604), user_id, answer, answered_at: created,
+  }));
+
   // M1 (221): how each musician wants to be paid (the demo user has not said yet).
   const member_payout_prefs: Row[] = [
     { user_id: IDS.marta, method: 'venmo', handle: 'marta-c', updated_at: created },
@@ -373,7 +383,7 @@ export const buildSeed = (): DemoDB => {
   const quotes: Row[] = [
     q(0, { status: 'draft', client_name: 'Rachel Kim', client_email: 'rachel.kim@example.com', event_name: '40th birthday party', event_type: 'private', event_date: day(40), venue_name: 'Greenpoint Loft', venue_city: 'Brooklyn', guest_count: 80, base_fee: 1600, travel_fee: 0, sound_included: true, sound_fee: 300, valid_until: day(20) }),
     q(1, { status: 'negotiating', client_name: 'Northwind Conferences', client_email: 'ops@northwind.example', event_name: 'Year-end gala', event_type: 'corporate', event_date: day(52), venue_name: 'Liberty Hall', venue_city: 'Jersey City', guest_count: 300, base_fee: 3800, travel_fee: 0, sound_included: true, sound_fee: 900, sent_at: ago(60 * 24 * 3), valid_until: day(14) }),
-    q(2, { status: 'accepted', client_name: 'Emma Parker', client_email: 'emma.parker@example.com', event_name: 'Hudson Valley Wedding', event_type: 'wedding', event_date: day(5), venue_name: 'Glenwood Manor', venue_city: 'Rhinebeck', guest_count: 140, base_fee: 3200, travel_fee: 0, sound_included: true, sound_fee: 400, created_at: ago(60 * 24 * 26), updated_at: weddingAccepted, sent_at: weddingSent, responded_at: weddingAccepted, response_type: 'accepted', converted_to_event_id: id(602) }),
+    q(2, { status: 'accepted', client_name: 'Emma Parker', client_email: 'emma.parker@example.com', event_name: 'Hudson Valley Wedding', event_type: 'wedding', event_date: day(5), venue_name: 'Glenwood Manor', venue_city: 'Rhinebeck', guest_count: 140, base_fee: 2800, travel_fee: 0, sound_included: true, sound_fee: 400, created_at: ago(60 * 24 * 26), updated_at: weddingAccepted, sent_at: weddingSent, responded_at: weddingAccepted, response_type: 'accepted', converted_to_event_id: id(602) }),
   ];
 
   const transactions: Row[] = [
@@ -419,7 +429,7 @@ export const buildSeed = (): DemoDB => {
     { id: id(1401), user_id: IDS.me, band_id: IDS.band, type: 'chat_message', title: 'Marta C.', body: '+1, then straight into September!', data: { chat_id: id(1100) }, read: false, priority: 'normal', reference_id: id(1100), reference_type: 'chat', created_at: ago(12) },
     { id: id(1402), user_id: IDS.me, band_id: IDS.band, type: 'rehearsal_poll', title: 'Vote on rehearsal dates', body: 'Jonah proposed 3 dates for next week.', data: { poll_id: id(1500) }, read: false, priority: 'normal', reference_id: id(1500), reference_type: 'rehearsal_poll', created_at: ago(60 * 20) },
     { id: id(1404), user_id: IDS.me, band_id: IDS.band, type: 'song_suggestion', title: 'Lyrics correction · Paper Boats', body: 'Marta C. suggests a correction to the lyrics.', data: { suggestion_id: id(3000), song_id: id(350), kind: 'lyrics' }, read: false, priority: 'normal', reference_id: id(3000), reference_type: 'song_suggestion', created_at: ago(60 * 3) },
-    { id: id(1403), user_id: IDS.me, band_id: IDS.band, type: 'quote_accepted', title: 'Emma Parker accepted the quote', body: 'Hudson Valley Wedding · $3,600.00', data: { quote_id: id(902), kind: 'accepted', eventTitle: 'Hudson Valley Wedding', ref: 'Q-2026-0014', accepted_name: 'Emma Parker', total: '$3,600.00' }, read: true, priority: 'normal', reference_id: id(902), reference_type: 'quote', created_at: weddingAccepted },
+    { id: id(1403), user_id: IDS.me, band_id: IDS.band, type: 'quote_accepted', title: 'Emma Parker accepted the quote', body: 'Hudson Valley Wedding · $3,200.00', data: { quote_id: id(902), kind: 'accepted', eventTitle: 'Hudson Valley Wedding', ref: 'Q-2026-0014', accepted_name: 'Emma Parker', total: '$3,200.00' }, read: true, priority: 'normal', reference_id: id(902), reference_type: 'quote', created_at: weddingAccepted },
   ].map((n) => ({ archived: false, read_at: null, ...n }));
 
   const rehearsal_polls: Row[] = [
@@ -449,7 +459,7 @@ export const buildSeed = (): DemoDB => {
   /** "Jan 16, 2027": a contract says its date in full. */
   const inFull = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
   const contracts: Row[] = [
-    { id: id(1700), band_id: IDS.band, event_id: id(602), title: 'Wedding performance agreement', type: 'performance', status: 'signed', event_name: 'Hudson Valley Wedding', event_date: day(5), client_name: 'Emma Parker', client_email: 'emma.parker@example.com', content: `When and where: ${inFull(day(5))} · Glenwood Manor.\n\nFee & payment: the fee is $3,600. A deposit of $960 confirms the booking; the balance of $2,640 is due on the event date.\n\nPerformance: three 45-minute sets with 15-minute breaks.`, signed_at: ago(60 * 24 * 19), created_by: IDS.me, created_at: created, updated_at: created },
+    { id: id(1700), band_id: IDS.band, event_id: id(602), title: 'Wedding performance agreement', type: 'performance', status: 'signed', event_name: 'Hudson Valley Wedding', event_date: day(5), client_name: 'Emma Parker', client_email: 'emma.parker@example.com', content: `When and where: ${inFull(day(5))} · Glenwood Manor.\n\nFee & payment: the fee is $3,200. A deposit of $960 confirms the booking; the balance of $2,240 is due on the event date.\n\nPerformance: three 45-minute sets with 15-minute breaks.`, signed_at: ago(60 * 24 * 19), created_by: IDS.me, created_at: created, updated_at: created },
     // Rider linked to the wedding (093): v3, sent, seen by the venue.
     { id: id(1702), band_id: IDS.band, event_id: id(602), title: 'Stage & tech rider — Wedding', type: 'rider', version: 3, status: 'viewed', event_name: 'Hudson Valley Wedding', event_date: day(5), client_name: 'Glenwood Manor', client_email: 'events@glenwoodmanor.example', content: 'Power: 2 × 20 A circuits within 30 ft of the stage.\nStage: 20 × 13 ft, flat and covered if outdoors.\nGreen room and dinner for 6.', sent_at: ago(60 * 24 * 12), viewed_at: ago(60 * 24 * 11), signed_at: null, created_by: IDS.me, created_at: created, updated_at: created },
     { id: id(1701), band_id: IDS.band, event_id: null, title: 'Year-end gala agreement', type: 'performance', status: 'sent', event_name: 'Year-end gala', event_date: day(52), client_name: 'Northwind Conferences', client_email: 'ops@northwind.example', content: `When and where: ${inFull(day(52))} · Liberty Hall.\n\nFee & payment: the fee is $4,700. A deposit of 30% ($1,410) confirms the booking; the balance of $3,290 is due on the event date.\n\nPerformance: three 45-minute sets with 15-minute breaks.`, view_token: 'd'.repeat(64), sent_at: ago(60 * 24 * 3), signed_at: null, created_by: IDS.me, created_at: created, updated_at: created },
@@ -698,9 +708,11 @@ export const buildSeed = (): DemoDB => {
 
   return {
     // Paid plans (L8): the public limits, plans off (./planRows.ts).
+    // What a server with 336 answers: the pages of a score can be added and ordered.
+    app_flags: [{ key: 'song_pages', enabled: true, min_app_version: null }],
     plan_limits: demoPlanLimits(), plan_settings: demoPlanSettings(),
     band_deputies, deputy_requests, event_drafts: [], demo_deputy_gigs, demo_member_busy, member_busy_days,
-    profiles, bands, band_members, songs, song_suggestions, song_folders: [], setlists, setlist_songs, events, event_members,
+    profiles, bands, band_members, songs, song_suggestions, song_folders: [], setlists, setlist_songs, events, event_members, event_hold_answers,
     rehearsal_setlist, rehearsal_tasks, song_proposals, proposal_votes: [], quotes, quote_musicians: [], quote_links, quote_activity,
     transactions, chats, chat_participants, messages, notifications, rehearsal_polls, rehearsal_poll_options,
     rehearsal_poll_votes, rehearsal_poll_sub_answers, task_templates, contracts, rider_answers, event_stage, band_stage, band_stage_terms, inventory, gear_kits, gear_kit_items, event_gear_kits, event_gear_packed: [], onboarding_progress, member_invites: [],

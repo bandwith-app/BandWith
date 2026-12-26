@@ -46,6 +46,11 @@ describe('52 practicing a setlist', () => {
     expect(currentLyricsDoc()?.practice?.bpm).toBe(100);
   });
 
+  it('its place goes with the recording: "Change the recording" can open the song', () => {
+    startPractice([{ ...SONGS[1], band_id: 'b' }], 0, { name: 'Rooftop set' });
+    expect(playTrack).toHaveBeenCalledWith(expect.objectContaining({ id: 's2', bandId: 'b' }), 'sb://song-files/b/ferry.m4a');
+  });
+
   it('next and previous; the recording of each song plays', () => {
     startPractice(SONGS, 0, { name: 'Rooftop set' });
     expect(practiceStep(1)).toBe(true);

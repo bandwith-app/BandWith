@@ -1,10 +1,12 @@
 import React, { useState, useMemo } from 'react';
 import { motion } from 'motion/react';
+import { StatusDot } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { EventData } from '@/app/components/dashboard/EventCard';
 import { useT, dateName, intlLocale, localDecimal } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
-import { BandDot, Metric } from '@/app/components/bw';
+import { Metric } from '@/app/components/bw';
+import { ComingUpList, type ComingUpItem } from '@/app/components/home/ComingUpList';
 import type { BandColor } from '@/lib/bandColor';
 import { BackButton, Selector } from '@/app/components/bw/Form';
 import { Card } from '@/app/components/bw/Screen';
@@ -111,7 +113,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
   const sentGigs = rawPastEvents.filter((e) => e.eventId && userPaidMap[e.eventId] === true && isBillable(e)).map((e) => e.eventId as string);
   // What came in this year, by the day it came in, for the bands the viewer manages (Analytics' "Money in").
   const managedBands = bands.filter((b) => matchesBandFilter(b.id, bandFilter) && (isAdminOfBand ? isAdminOfBand(b.id) : isAdmin)).map((b) => ({ id: b.id, currency: b.currency }));
-  const { depositReceived, ownConfirmed, clientReceived } = usePastReceived(depositGigs, sentGigs, managedBands, currentYear, paymentsKey(allEvents.filter((e) => e.band_id && managesGig(e))));
+  const { depositReceived, ownConfirmed, ownClosed, clientReceived } = usePastReceived(depositGigs, sentGigs, managedBands, currentYear, paymentsKey(allEvents.filter((e) => e.band_id && managesGig(e))));
 
   // Payment shown per gig: the client's payment where the viewer manages the
   // gig (band admin, own personal gig), else their own payout when known.
@@ -122,15 +124,18 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
     return (e: EventData) => {
       const pay = pastPayState(e, manages(e), userPaidMap);
       const sentOnly = pay?.kind === 'own' && pay.paid && !!e.eventId && ownConfirmed[e.eventId] === false;
-      return pay ? { ...pay, paid: pay.paid && !sentOnly, sentOnly } : null;
+      // Closed by an admin: they never said it arrived, and nobody owes it. Under neither filter.
+      const closed = pay?.kind === 'own' && pay.paid && !!e.eventId && !!ownClosed[e.eventId];
+      return pay ? { ...pay, paid: pay.paid && !sentOnly && !closed, sentOnly, closed } : null;
     };
-  }, [isAdminOfBand, isAdmin, userPaidMap, ownConfirmed]);
+  }, [isAdminOfBand, isAdmin, userPaidMap, ownConfirmed, ownClosed]);
   // Which payment the filter is about (none known: no filter).
   const payKinds = useMemo(() => pastPayKinds(rawPastEvents.map(payStateOf)), [rawPastEvents, payStateOf]);
   const activePayFilter: PayFilter = payKinds ? payFilter : 'All';
 
+  const isUnpaid = (pay: ReturnType<typeof payStateOf>) => !!pay && !pay.paid && !pay.closed;
   const unpaidCount = useMemo(
-    () => rawPastEvents.filter((e) => payStateOf(e)?.paid === false).length,
+    () => rawPastEvents.filter((e) => isUnpaid(payStateOf(e))).length,
     [rawPastEvents, payStateOf],
   );
 
@@ -138,7 +143,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
   const filteredEvents = useMemo(() => {
     let result = [...rawPastEvents];
     if (activePayFilter === 'Paid') result = result.filter((e) => payStateOf(e)?.paid === true);
-    if (activePayFilter === 'Unpaid') result = result.filter((e) => payStateOf(e)?.paid === false);
+    if (activePayFilter === 'Unpaid') result = result.filter((e) => isUnpaid(payStateOf(e)));
 
     // Sort descending (most recent past first)
     result.sort((a, b) => {
@@ -168,6 +173,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
         ownFee: userFeeMap,
         ownPaid: userPaidMap,
         ownConfirmed,
+        ownClosed,
         clientReceived,
         mainCurrency: currencyCode,
         bandCurrency: (id) => bands.find((b) => b.id === id)?.currency,
@@ -181,8 +187,8 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
         .sort(([a], [b]) => a.localeCompare(b))
         .map(([code, v]) => formatQuoteMoney(v, currencySymbol(code), intlLocale()))
         .join(' · ');
-    return { gigsCount, ...money, receivedText: short(money.received), toCollectText: short(money.toCollect), otherIn: others(money.otherReceived), otherDue: others(money.otherToCollect) };
-  }, [rawPastEvents, isAdmin, isAdminOfBand, userFeeMap, userPaidMap, currentYear, currencyCode, bands, depositReceived, ownConfirmed, clientReceived]);
+    return { gigsCount, ...money, receivedText: short(money.received), toCollectText: short(money.toCollect), otherIn: others(money.otherReceived), otherDue: others(money.otherToCollect), closedText: [money.closed > 0 ? formatQuoteMoney(money.closed, sym(), intlLocale()) : '', others(money.otherClosed)].filter(Boolean).join(' · ') };
+  }, [rawPastEvents, isAdmin, isAdminOfBand, userFeeMap, userPaidMap, currentYear, currencyCode, bands, depositReceived, ownConfirmed, ownClosed, clientReceived]);
 
   // Group the list by month (Figma: "NOVEMBER 2026" headings).
   const groups = useMemo(() => {
@@ -240,6 +246,11 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
           {/* One dot per gig played */}
           <Metric label={t('Played in {year}', { year: currentYear })} value={unread ? '—' : metrics.gigsCount} fill={metrics.gigsCount / 48} />
         </div>
+        {metrics.closedText && !unread && (
+          <p className="-mt-2 bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="past-closed">
+            {t('{amount} closed by the admin', { amount: metrics.closedText })}
+          </p>
+        )}
         {(metrics.otherIn || metrics.otherDue) && (
           // 180: a gig saved in another currency is never added into the figures above.
           <p className="-mt-2 bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="past-other-currencies">
@@ -270,7 +281,7 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                   : payKinds === 'client'
                   ? (f === 'Paid' ? t('Client paid') : t('Client unpaid'))
                   : payKinds === 'own'
-                  ? (f === 'Paid' ? t('Paid to you') : t('Not paid yet'))
+                  ? (f === 'Paid' ? t('Received') : t('Not received yet'))
                   : (f === 'Paid' ? t('Paid') : t('Unpaid'))}
               </Selector>
             ))}
@@ -282,9 +293,9 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
           <LoadFailed message={t('Couldn’t load your dates')} onRetry={onRetry} />
         ) : groups.length > 0 ? (
           groups.map((group) => (
-            <section key={group.key} className="flex flex-col gap-4">
+            <section key={group.key} className="flex flex-col gap-3">
               <h2 className="bw-label-md text-foreground">{group.label}</h2>
-              {group.events.map((event) => {
+              <ComingUpList data-testid="past-events" bandNames items={group.events.map((event): ComingUpItem => {
                 const status = event.status?.toUpperCase();
                 const isRehearsal = status === 'REHEARSAL';
                 const isGig = status === 'CONFIRMED' || status === 'COMPLETED';
@@ -293,67 +304,49 @@ export const PastEventsView: React.FC<PastEventsViewProps> = ({
                 const pay = payStateOf(event);
                 const isPaid = !!pay?.paid;
                 // The member's own payout sent by the band but not confirmed yet: not received
-                // (as "Received" above counts it, My money's rule), so not "Paid to you" either.
+                // (as "Received" above counts it, My money's rule), so not "Received" either.
                 const sentOnly = !!pay?.sentOnly;
                 const statusLabel = isCancelledGig(event)
-                  ? t('CANCELLED')
+                  ? t('CANCELED')
                   : pay
                   ? pay.kind === 'client'
                     ? (pay.paid ? t('Client paid') : t('Client unpaid'))
                     : sentOnly
-                    ? t('Sent, not confirmed')
-                    : (pay.paid ? t('Paid to you') : t('Not paid yet'))
+                    ? t('Sent, not received yet')
+                    : pay.closed
+                    ? t('Closed by the admin')
+                    : (pay.paid ? t('Received') : t('Owed', { context: 'payout' }))
                   : isGig ? '' : isRehearsal ? t('Rehearsal') : isQuote ? t('Quote') : t('Draft');
                 const norm = normalizeDateStr(event.date);
-                const d = norm ? parseLocalDate(norm) : null;
-                const valid = d && !isNaN(d.getTime());
-                const day = valid ? String(d!.getDate()).padStart(2, '0') : '--';
-                const mon = valid ? dateName(d!, { month: 'short' }) : t('TBD');
                 const fee = isGig ? feeFor(event) : 0;
-                // People in several bands: the band's dot before its name (lib/bandColor).
-                const bandColor = bands.length > 1 && event.band_id ? bands.find((b) => b.id === event.band_id)?.color : undefined;
-                const meta = [
-                  (!isAdmin || bandColor) && bands.length > 1 ? event.band_name : null,
-                  event.location?.split(',')[0] || event.clientName,
-                  // Review L1: no currency saved: the gig's own band's, never the band on screen's.
-                  fee > 0 ? shortEuro(fee, event.band_id ? event.currency || bands.find((b) => b.id === event.band_id)?.currency : null) : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ');
+                // People in several bands: the band's mark and its name (lib/bandColor).
+                const band = bands.length > 1 && event.band_id ? bands.find((b) => b.id === event.band_id) : undefined;
+                const bandName = event.band_name || band?.name;
 
-                return (
-                  <motion.button
-                    type="button"
-                    key={event.id}
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    onClick={() => onEventClick(event)}
-                    className="w-full flex items-center gap-4 p-3 pr-4 rounded-[24px] bg-card text-card-foreground text-left active:scale-[0.99] transition-transform"
-                  >
-                    <span className="w-[52px] h-14 rounded-full bg-accent-past text-accent-past-foreground flex flex-col items-center justify-center shrink-0">
-                      <span className="bw-num">{day}</span>
-                      <span className="bw-label-xs">{mon}</span>
-                    </span>
-                    <span className="flex-1 min-w-0 flex flex-col gap-1">
-                      <span className="bw-h3 line-clamp-2 [overflow-wrap:anywhere]">{event.title}</span>
-                      {meta && (
-                        <span className="flex items-center gap-1.5 min-w-0 bw-body-sm">
-                          {bandColor && <BandDot color={bandColor} size={8} />}
-                          <span className="text-muted-foreground truncate">{meta}</span>
-                        </span>
-                      )}
-                    </span>
-                    {pay && !isCancelledGig(event) ? (
-                      <span className="flex items-center gap-1.5 shrink-0">
-                        <span className={cn('w-2 h-2 rounded-full', sentOnly ? 'bg-warning' : isPaid ? 'bg-success' : 'bg-destructive')} aria-hidden />
-                        <span className="bw-label-xs">{statusLabel}</span>
-                      </span>
+                // Review L1: no currency saved: the gig's own band's, never the band on screen's.
+                const feeText = fee > 0 ? shortEuro(fee, event.band_id ? event.currency || bands.find((b) => b.id === event.band_id)?.currency : null) : '';
+
+                return {
+                  key: String(event.id),
+                  kind: isRehearsal ? 'rehearsal' : isQuote ? 'quote' : isGig ? 'gig' : 'past',
+                  title: event.title,
+                  // The mark needs a color; a band without one is still named.
+                  band: band?.color && bandName ? { name: bandName, color: band.color } : undefined,
+                  meta: [!band?.color && bands.length > 1 ? bandName : null, event.location?.split(',')[0] || event.clientName].filter(Boolean).join(' · '),
+                  value: feeText,
+                  date: norm ?? undefined,
+                  note:
+                    pay && !isCancelledGig(event) ? (
+                      <>
+                        <StatusDot tone={sentOnly || pay.closed ? 'wait' : isPaid ? 'yes' : 'no'} />
+                        {statusLabel}
+                      </>
                     ) : statusLabel ? (
-                      <span className="bw-label-xs text-muted-foreground shrink-0">{statusLabel}</span>
-                    ) : null}
-                  </motion.button>
-                );
-              })}
+                      <span className="text-muted-foreground">{statusLabel}</span>
+                    ) : undefined,
+                  onOpen: () => onEventClick(event),
+                };
+              })} />
             </section>
           ))
         ) : (

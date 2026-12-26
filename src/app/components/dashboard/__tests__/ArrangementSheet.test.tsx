@@ -27,6 +27,16 @@ describe('Arrangement sheet (plan S3)', () => {
     expect(rows()).toEqual(['Verse', 'Chorus', 'Verse', 'Chorus', 'Solo', 'Chorus']);
   });
 
+  it('on stage it stays dark; from the song’s editor it is as light or dark as the app', () => {
+    sheet();
+    expect(screen.getByRole('dialog').className).toContain('bg-sheet');
+    cleanup();
+    sheet({ tone: 'light' });
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.className).toContain('bg-background');
+    expect(dialog.outerHTML).not.toMatch(/text-white|bg-white|border-white|\bdark\b/);
+  });
+
   it('a short version for tonight: take out the second verse and the solo, save for this gig only', async () => {
     const { onSave, onClose } = sheet();
     const list = screen.getByRole('list', { name: 'Order' });

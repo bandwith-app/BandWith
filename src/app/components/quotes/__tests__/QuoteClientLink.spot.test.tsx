@@ -84,27 +84,38 @@ describe('a quote notification lights what it is about', () => {
     expect(lit()[0]).toMatch(/Accepted by Jordan Lee/);
   });
 
-  it('declined: the reason; with no reason, the row that says Declined', async () => {
+  it('declined: the reason; with no reason, the card that says Declined', async () => {
     mocks.state.mockResolvedValue(read(link({ status: 'declined', decline_reason: 'We went with a DJ' })));
     ask('answer');
     show();
     await wait(400);
-    expect(lit()).toEqual(['Declined: “We went with a DJ”']);
+    expect(lit()).toHaveLength(1);
+    expect(lit()[0]).toContain('Declined: “We went with a DJ”');
     clearSpot();
     cleanup();
     mocks.state.mockResolvedValue(read(link({ status: 'declined', decline_reason: null })));
     ask('answer');
     show();
     await wait(400);
-    expect(lit()).toEqual(['SentViewedDiscussingDeclined']);
+    expect(lit()).toEqual(['Declined']);
   });
 
-  it('opened by the client: the row that says how far the quote is', async () => {
+  it('opened by the client: the card that says how far the quote is', async () => {
     mocks.state.mockResolvedValue(read(link()));
     ask('viewed');
     show();
     await wait(400);
-    expect(lit()).toEqual(['SentViewedDiscussingAccepted']);
+    expect(lit()).toHaveLength(1);
+    expect(lit()[0]).toMatch(/^(You replied|Opened), no answer yet/);
+  });
+
+  it('opened by the client, who also asked something: the line that says it was opened, not the question', async () => {
+    mocks.state.mockResolvedValue(read(link({ status: 'discussing' }), [msg('v1', 'viewed', '', 0), msg('a1', 'client_message', 'Can you do two sets?', 1)]));
+    ask('viewed');
+    show();
+    await wait(400);
+    expect(lit()).toHaveLength(1);
+    expect(lit()[0]).toMatch(/^Opened by the client/);
   });
 
   it('an answer undone since: where the quote is now, never "gone"', async () => {
@@ -112,7 +123,8 @@ describe('a quote notification lights what it is about', () => {
     ask('answer');
     show();
     await wait(400);
-    expect(lit()).toEqual(['SentViewedDiscussingAccepted']);
+    expect(lit()).toHaveLength(1);
+    expect(lit()[0]).toMatch(/no answer yet/);
     expect(said).toEqual([]);
   });
 

@@ -1,6 +1,6 @@
 import { test, expect } from '../fixtures';
 import { openChatTab, openHubPage, chip } from '../support/hub';
-import { toPollCards, pollCard, reachable, actionItem } from '../models/poll.steps';
+import { openPoll, pollSheet, toPolls } from '../models/poll.steps';
 import { leaveBand, SEED } from '../support/flows';
 
 /**
@@ -40,9 +40,9 @@ test.describe('as member', () => {
   test.use({ role: 'member' });
 
   // Case 84 (Dec 20 feedback): it only scrolled to the dates, already on screen. It opens the vote.
-  test('"Vote now" is a button that opens the vote', async ({ app }) => {
-    await toPollCards(app);
-    const vote = app.page.getByRole('button', { name: app.t('Vote now'), exact: true }).filter({ visible: true }).first();
+  test('"Vote" on a poll is a button that opens the vote', async ({ app }) => {
+    await toPolls(app);
+    const vote = app.page.getByRole('button', { name: new RegExp(`^${app.t('Vote')}: `) }).filter({ visible: true }).last();
     await expect(vote).toBeVisible();
     expect((await vote.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await vote.click();
@@ -69,12 +69,12 @@ test.describe('as member', () => {
 });
 
 /**
- * U1.8: Deputy gigs. The answers (Yes / Not sure yet / No) stay at the bottom
+ * U1.8: Deputy gigs. The answers (I'm in / Not sure yet / I can't) stay at the bottom
  * of the screen while their gig card is on it, so a long card never hides them.
  */
 test('@smoke Deputy gigs: the answers stay in reach at the bottom of the screen', async ({ app }) => {
   await leaveBand(app, true);
-  const yes = app.page.getByRole('button', { name: app.t('Yes'), exact: true }).filter({ visible: true }).first();
+  const yes = app.page.getByRole('button', { name: app.t("I'm in"), exact: true }).filter({ visible: true }).first();
   await expect(yes).toBeVisible({ timeout: 30_000 });
   const bar = yes.locator('xpath=ancestor::*[@data-deputy-answers][1]');
   await expect(bar).toHaveCSS('position', 'sticky');
@@ -95,7 +95,7 @@ test('@smoke Deputy gigs: the answers stay in reach at the bottom of the screen'
 });
 
 /**
- * Part U · U1.4 on the poll pads (StepPad, shared by the poll card, the vote
+ * Part U · U1.4 on the poll pads (StepPad, shared by the vote
  * sheet and the Duo laptop's "Find a date"): the picked day is the inverse
  * surface with a check, never lime, in every posture.
  */
@@ -103,16 +103,10 @@ test('@smoke Deputy gigs: the answers stay in reach at the bottom of the screen'
 const SLOT_TIME = /\d{1,2}(?::\d{2})? ?[AP]M|\d{1,2}:\d{2}/;
 
 test('@smoke poll pads: the picked day is inverse with a check, not lime', async ({ app }) => {
-  await toPollCards(app);
-  const card = pollCard(app, SEED.poll);
-  if (!(await reachable(card.getByRole('button', { pressed: false })))) {
-    // Duo Laptop: the poll opens "Find a date" from Home's list.
-    await actionItem(app, SEED.poll).click();
-    await app.settle();
-  }
+  await openPoll(app, SEED.poll, false);
   // Laptop: "Find a date" (FoldSplit) lies over the vote sheet; its pads are the ones in reach.
   const split = app.page.locator('.bw-fold-split').filter({ visible: true }).last();
-  const scope = (await card.isVisible()) ? card : (await split.count()) ? split : app.page;
+  const scope = (await split.count()) ? split : pollSheet(app, SEED.poll);
   const free = scope.getByRole('button', { pressed: false, name: SLOT_TIME }).filter({ visible: true }).first();
   await free.click();
   await app.settle();

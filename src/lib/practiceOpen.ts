@@ -21,7 +21,16 @@ import { songFullColumns } from './services/songs';
 import { t } from './i18n';
 
 export const SONG_NOT_ON_PHONE = () => t('This song isn’t saved on this device yet. Connect to the internet to open it.');
-const SONG_NOT_READ = () => t('Couldn’t open this song. Check your connection and try again.');
+export const SONG_NOT_READ = () => t('Couldn’t open this song. Check your connection and try again.');
+
+export const SONG_GONE = () => t('This song isn’t in the band’s repertoire any more.');
+
+/** The song on its own page (Repertoire 2.0) instead of the reader: AuthenticatedApp opens it, and its Back comes back here. */
+type OpenSongPage = (song: { id: string; bandId: string; title: string | null }) => void;
+let openPage: OpenSongPage | null = null;
+export const setSongPageOpener = (open: OpenSongPage | null): void => {
+  openPage = open;
+};
 
 /** The copy of the song kept on this phone for offline use, if any. */
 async function keptSong(userId: string | null | undefined, bandId: string, songId: string): Promise<PracticeSongRow | null> {
@@ -41,8 +50,12 @@ async function keptSong(userId: string | null | undefined, bandId: string, songI
  * song (or its offline copy) is shown, false when it couldn't be (the
  * reader then says why, with Try again) or another song was opened meanwhile.
  */
-export async function openPracticeSong(songId: string, bandId: string, opts: { title?: string | null; userId?: string | null } = {}): Promise<boolean> {
+export async function openPracticeSong(songId: string, bandId: string, opts: { title?: string | null; userId?: string | null; /** The band has the new song page (useSongPageV2). */ page?: boolean } = {}): Promise<boolean> {
   const title = opts.title?.trim() || '';
+  if (opts.page && openPage) {
+    openPage({ id: songId, bandId, title: title || null });
+    return true;
+  }
   const retry = () => void openPracticeSong(songId, bandId, opts);
   const pending: LyricsDoc = { songId, bandId, title, lyrics: '', loading: true };
   openLyrics(pending);
@@ -65,7 +78,7 @@ export async function openPracticeSong(songId: string, bandId: string, opts: { t
   }
   if (!failure) {
     // Read, and not there: removed from the band since.
-    openLyrics({ ...pending, loading: false, failed: t('This song isn’t in the band’s repertoire any more.') });
+    openLyrics({ ...pending, loading: false, failed: SONG_GONE() });
     return false;
   }
   const offline = isOfflineError(failure) || isServerUnreachable(failure);

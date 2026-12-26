@@ -124,10 +124,13 @@ describe('a gig expense can be edited (185)', () => {
       <GigExpenseSheet open onClose={() => {}} onSaved={onSaved} bandId="b1" eventId="e1" date="2026-11-10" fee={fee} unit={unit} formatMoney={money} expense={expense} onDelete={() => {}} />,
     );
 
-  it('a commission saved untouched keeps its amount, and its made-up title follows the percent', async () => {
+  it('a commission with only its description changed keeps its amount, and its made-up title is not prefilled', async () => {
     const onSaved = vi.fn();
     sheet(commission, 2400, 'mi', onSaved);
     const description = (screen.getByLabelText('Description (optional)') as HTMLInputElement).value;
+    // Nothing changed yet: Save waits (12-26).
+    expect(screen.getByRole('button', { name: 'Save' }).getAttribute('aria-disabled')).toBe('true');
+    fireEvent.change(screen.getByLabelText('Description (optional)'), { target: { value: 'Agency share' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     const row = updateGigExpense.mock.calls[0][1];
@@ -135,8 +138,7 @@ describe('a gig expense can be edited (185)', () => {
     expect(row.amount).toBe(100);
     // The made-up title is not prefilled as if the admin had typed it.
     expect(description).toBe('');
-    expect(row.title).not.toBe('Commission 10%');
-    expect(String(row.title)).toMatch(/^Commission 4\.17%$/);
+    expect(row.title).toBe('Agency share');
   });
 
   // Review L10: a title the app made in another language ("Comisión 4.17%") was kept as if typed.
@@ -144,9 +146,10 @@ describe('a gig expense can be edited (185)', () => {
     const onSaved = vi.fn();
     sheet({ ...commission, title: 'Comisión 4.17%' }, 2400, 'mi', onSaved);
     expect((screen.getByLabelText('Description (optional)') as HTMLInputElement).value).toBe('');
+    fireEvent.change(screen.getByLabelText(/^Percent of the gig fee/), { target: { value: '5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
-    expect(String(updateGigExpense.mock.calls[0][1].title)).toBe('Commission 4.17%');
+    expect(String(updateGigExpense.mock.calls[0][1].title)).toBe('Commission 5%');
   });
 
   it('every app language’s “Commission” is told apart as made by the app (review L10)', () => {

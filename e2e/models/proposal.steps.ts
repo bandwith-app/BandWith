@@ -1,8 +1,8 @@
 import { expect } from '../fixtures';
 import type { App } from '../fixtures';
-import { escapeRe, openCreate } from '../support/flows';
+import { escapeRe, offerNextWeek, openCreate, openRow } from '../support/flows';
 import { proposal } from './proposal.model.ts';
-import { actionItem, builderTitle, dbPoll, JONAH, lockedToast, lockInTopPick, ME, publishBtn, reachable, toPollCards } from './poll.steps.ts';
+import { builderTitle, closePoll, dbPoll, JONAH, lockedToast, lockInTopPick, ME, openPoll, pollRow, pollSheet, publishBtn, reachable, toPolls } from './poll.steps.ts';
 import { stepsFor } from './steps.ts';
 
 const BAND = '10000064-0000-4000-8000-000000000100';
@@ -34,13 +34,31 @@ async function jonahProposal(app: App, sent: string, days: string | null) {
   });
 }
 
-async function adminCard(app: App) {
-  await toPollCards(app);
-  await expect(app.page.getByText(app.t('Member rehearsal proposal')).first()).toBeVisible();
-  await expect(app.page.getByText(TOPIC).first()).toBeVisible();
+/** The Calendar's row, then the sheet it opens: until when, by whom, Decline, Build poll. */
+async function adminSheet(app: App, by?: string) {
+  if (await pollSheet(app, TOPIC).isVisible()) await closePoll(app, TOPIC);
+  await toPolls(app);
+  if (!(await app.page.getByRole('region', { name: app.t('Band desk') }).isVisible())) {
+    await expect(pollRow(app, TOPIC)).toContainText(app.t('Rehearsal proposal'));
+    await expect(pollRow(app, TOPIC).getByRole('button')).toHaveText(app.t('Build poll'));
+  }
+  await openSheet(app);
   await expect(openUntil(app).first()).toBeVisible();
-  await expect(app.page.getByRole('button', { name: app.t('Decline'), exact: true }).first()).toBeVisible();
-  await expect(app.page.getByRole('button', { name: app.t('Build poll'), exact: true }).first()).toBeVisible();
+  await expect(pollSheet(app, TOPIC).getByRole('button', { name: app.t('Decline'), exact: true })).toBeVisible();
+  await expect(pollSheet(app, TOPIC).getByRole('button', { name: app.t('Build poll from proposal') })).toBeVisible();
+  if (by) await expect(pollSheet(app, TOPIC).getByText(by).first()).toBeVisible();
+  await app.check('the proposal, open');
+  await closePoll(app, TOPIC);
+}
+
+/** The proposal's sheet, if it isn't open: a tap on its row (the row's own button builds the poll). */
+async function openSheet(app: App) {
+  if (await pollSheet(app, TOPIC).isVisible()) return;
+  const row = pollRow(app, TOPIC);
+  if (await row.isVisible()) await row.click({ position: { x: 90, y: 20 } });
+  else await openPoll(app, TOPIC);
+  await expect(pollSheet(app, TOPIC)).toBeVisible();
+  await app.settle();
 }
 
 async function jonahNotice(app: App) {
@@ -50,7 +68,7 @@ async function jonahNotice(app: App) {
 
 async function declinedCommon(app: App) {
   await expect(app.page.getByText(app.t('Proposal declined.'))).toBeVisible();
-  await expect(app.page.getByText(app.t('Member rehearsal proposal'))).toHaveCount(0);
+  await expect(app.page.getByTestId('poll-row').filter({ hasText: TOPIC })).toHaveCount(0);
   expect((await dbPoll(app, TOPIC))?.status).toBe('cancelled');
 }
 
@@ -61,14 +79,18 @@ export const proposalSteps = stepsFor(proposal, {
     },
     proposed: async ({ app }) => {
       await expect(topicField(app)).toBeHidden();
-      await toPollCards(app);
-      await expect(app.page.getByText(app.t('Your rehearsal proposal')).first()).toBeVisible();
-      await expect(app.page.getByText(app.t('Pending admin')).first()).toBeVisible();
+      if (await pollSheet(app, TOPIC).isVisible()) await closePoll(app, TOPIC);
+      await toPolls(app);
+      await expect(pollRow(app, TOPIC)).toContainText(app.t('Your rehearsal proposal'));
+      await expect(pollRow(app, TOPIC)).toContainText(app.t('Pending admin'));
+      await app.check('member proposal on the Calendar');
+      await openSheet(app);
       await expect(openUntil(app).first()).toBeVisible();
       const p = await dbPoll(app, TOPIC);
       expect(p?.status).toBe('proposed');
       expect(p?.created_by).toBe(ME);
-      await app.check('member proposal on the Calendar');
+      await app.check('the member’s proposal, open');
+      await closePoll(app, TOPIC);
     },
     limitReached: async ({ app }) => {
       await expect(app.page.getByText(app.t('Weekly limit reached'))).toBeVisible();
@@ -84,7 +106,7 @@ export const proposalSteps = stepsFor(proposal, {
     },
     withdrawn: async ({ app }) => {
       await expect(app.page.getByText(app.t('Proposal withdrawn.'))).toBeVisible();
-      await expect(app.page.getByText(app.t('Your rehearsal proposal'))).toHaveCount(0);
+      await expect(app.page.getByTestId('poll-row').filter({ hasText: TOPIC })).toHaveCount(0);
       expect(await dbPoll(app, TOPIC)).toBeUndefined();
     },
     formOpen: async ({ app }) => {
@@ -92,12 +114,11 @@ export const proposalSteps = stepsFor(proposal, {
       await expect(app.page.getByText(app.t('Weekly limit reached'))).toHaveCount(0);
     },
     ownProposalAdmin: async ({ app }) => {
-      await adminCard(app);
+      await adminSheet(app);
       await app.check('admin sees the proposal');
     },
     adminSees: async ({ app }) => {
-      await adminCard(app);
-      await expect(app.page.getByText('Jonah R.').first()).toBeVisible();
+      await adminSheet(app, 'Jonah R.');
       await app.check('admin sees Jonah’s proposal');
     },
     declinePanel: async ({ app }) => {
@@ -120,9 +141,9 @@ export const proposalSteps = stepsFor(proposal, {
     },
     polling: async ({ app }) => {
       await expect(app.page.getByText(app.t('Rehearsal availability poll published to band!'))).toBeVisible();
-      await toPollCards(app);
-      await expect(app.page.getByRole('heading', { name: TOPIC }).first()).toBeVisible();
-      await expect(app.page.getByText(app.t('Member rehearsal proposal'))).toHaveCount(0);
+      await toPolls(app);
+      await expect(pollRow(app, TOPIC)).toBeVisible();
+      await expect(app.page.getByText(app.t('Rehearsal proposal'), { exact: true })).toHaveCount(0);
       expect((await dbPoll(app, TOPIC))?.status).toBe('polling');
     },
     rehearsal: async ({ app }) => {
@@ -136,9 +157,9 @@ export const proposalSteps = stepsFor(proposal, {
       // Past its window: not on Home's "Your turn", nor with the Calendar's polls.
       await expect(app.page.getByTestId('your-turn').or(app.page.getByRole('region', { name: app.t('Band desk') })).filter({ visible: true }).first()).toBeVisible();
       await expect(app.page.getByText(TOPIC)).toHaveCount(0);
-      await toPollCards(app);
+      await toPolls(app);
       await expect(app.page.getByText(TOPIC)).toHaveCount(0);
-      await expect(app.page.getByText(app.t('Member rehearsal proposal'))).toHaveCount(0);
+      await expect(app.page.getByTestId('poll-row').filter({ hasText: app.t('Rehearsal proposal') })).toHaveCount(0);
     },
   },
   events: {
@@ -158,7 +179,10 @@ export const proposalSteps = stepsFor(proposal, {
       await app.page.getByRole('button', { name: app.t('Close'), exact: true }).filter({ visible: true }).last().click();
       await app.settle();
     },
-    WITHDRAW: ({ app }) => app.page.getByRole('button', { name: app.t('Withdraw'), exact: true }).first().click(),
+    WITHDRAW: async ({ app }) => {
+      await openSheet(app);
+      await pollSheet(app, TOPIC).getByRole('button', { name: app.t('Withdraw'), exact: true }).click();
+    },
     KEEP: async ({ app }) => {
       const q = withdrawQ(app).or(declinePanel(app));
       await q.getByRole('button', { name: app.t('Cancel'), exact: true }).click();
@@ -175,12 +199,7 @@ export const proposalSteps = stepsFor(proposal, {
     PROPOSED_BY_JONAH: ({ app }) => jonahProposal(app, '2026-11-16T07:00:00.000Z', 'Thu'),
     STALE_PROPOSAL: ({ app }) => jonahProposal(app, '2026-11-07T07:00:00.000Z', null),
     DECLINE: async ({ app }) => {
-      const decline = app.page.getByRole('button', { name: app.t('Decline'), exact: true }).first();
-      if (!(await reachable(decline))) {
-        // Duo Laptop: the proposal opens from Home's Action items.
-        await actionItem(app, TOPIC).click();
-        await app.settle();
-      }
+      await openSheet(app);
       await app.page.getByRole('button', { name: app.t('Decline'), exact: true }).filter({ visible: true }).last().click();
     },
     CONFIRM_DECLINE: async ({ app }) => {
@@ -193,13 +212,20 @@ export const proposalSteps = stepsFor(proposal, {
       await app.settle();
     },
     BUILD_POLL: async ({ app }) => {
-      await app.page.getByRole('button', { name: app.t('Build poll'), exact: true }).first().click();
+      // One tap from its row; from the Laptop's desk, through its sheet.
+      const build = pollRow(app, TOPIC).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Build poll'))}: `) });
+      if (await reachable(build)) await build.click();
+      else {
+        await openSheet(app);
+        await pollSheet(app, TOPIC).getByRole('button', { name: app.t('Build poll from proposal') }).click();
+      }
+      await expect(publishBtn(app)).toBeVisible();
+      await openRow(app, 'Name and notes');
       await expect(builderTitle(app)).toBeVisible();
       await app.settle();
     },
     PUBLISH: async ({ app }) => {
-      await app.page.getByRole('button', { name: app.t('Next week'), exact: true }).click();
-      await app.page.getByRole('button', { name: app.t('Add selected days to poll') }).click();
+      await offerNextWeek(app, [0, 1, 2, 3]);
       await publishBtn(app).click();
       await app.settle();
     },

@@ -12,10 +12,10 @@ type T = (key: string, vars?: Record<string, string | number>) => string;
 const LABELS: Record<string, string> = {
   when: 'Date & time',
   place: 'Venue & location',
-  repeat: 'Recurrence',
+  repeat: 'Repeats',
   title: 'Title',
   event_type: 'Event type',
-  load_in_time: 'Load in',
+  load_in_time: 'Load-in',
   soundcheck_time: 'Soundcheck',
   indoor_outdoor: 'Setting',
   notes: 'Notes',

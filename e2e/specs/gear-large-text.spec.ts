@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent, SEED, systemBack } from '../support/flows';
-import { gigKit, itemForm, openAddGear, openDetails, seen, shot } from '../support/gear';
+import { bandGear, gigKit, itemForm, openAddGear, openDetails, seen, shot } from '../support/gear';
 import { openHubPage } from '../support/hub';
 import { cutText, largeText } from '../support/largeText';
 
@@ -109,14 +109,15 @@ test('gear at 200% text: a gig’s kit, ticked, and another one picked @smoke', 
   await openEvent(app, SEED.wedding);
   await largeText(app);
   const kit = await gigKit(app);
-  const boxes = kit.getByRole('checkbox');
+  const boxes = (await bandGear(app, kit)).getByRole('checkbox');
   await boxes.first().click();
   await boxes.nth(1).click();
   await app.settle();
   expect.soft(await cutText(kit), 'the kit').toEqual([]);
   await kit.evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await shot(app, 'gear-text-11-gig-kit');
-  await kit.getByRole('button', { name: new RegExp(`^${app.t('CHANGE')}`, 'i') }).click();
+  // A phone: the kit is a sheet, with the button at its foot; a big screen has EDIT beside its heading.
+  await kit.getByRole('button', { name: app.t('Change the kit'), exact: true }).or(kit.getByRole('button', { name: new RegExp(`^${app.t('EDIT')}: `, 'i') })).first().click();
   const pick = app.page.getByRole('dialog', { name: new RegExp(app.t('Kit for this gig')) }).last();
   await expect(pick.getByRole('checkbox').first()).toBeVisible();
   await app.settle();
@@ -140,6 +141,7 @@ test.describe('in German, 320 px wide', () => {
     await systemBack(app);
     await openEvent(app, SEED.wedding);
     const kit = await gigKit(app);
+    await bandGear(app, kit);
     await app.settle();
     expect.soft(await cutText(kit), 'the kit').toEqual([]);
     await kit.getByRole('checkbox').first().evaluate((el) => el.scrollIntoView({ block: 'center' }));

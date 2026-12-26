@@ -7,7 +7,7 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { Check } from '@/app/components/icons';
 import { useWordFit, WORD_FIT_STEPS } from './useWordFit';
-import { ContextLine, NavBackButton, SearchField, SectionBack, type ContextTone } from './Screen';
+import { ContextLine, NavBackButton, SearchField, SectionBack, HeadName, useCollapsingHeader, type ContextTone } from './Screen';
 
 /**
  * Part U · U1.5 hub shell on a tablet (designs a/17 a/18 a/20 a/21).
@@ -49,6 +49,8 @@ export interface HubLayoutProps {
   backLabel?: string;
   /** Header controls (help, Options). */
   actions?: React.ReactNode;
+  /** Whose the page is, over everything it decides (tabs, search, filters). Not in the rail: it folds away. */
+  lead?: React.ReactNode;
   search?: { value: string; onChange: (value: string) => void; placeholder: string; /** What it searches, when the placeholder says less. */ label?: string };
   tabs?: HubTab[];
   tab?: string;
@@ -141,6 +143,7 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   onBack,
   backLabel,
   actions,
+  lead,
   search,
   tabs,
   tab,
@@ -186,7 +189,8 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   );
   // The rail is ~210 px on an iPad and the Duo's pages are narrow too: the
   // title steps down until its longest word fits ("REPERTOIR / E", 11-29).
-  const titleRef = React.useRef<HTMLHeadingElement>(null);
+  // One column (iPad upright, the Duo's page): the top row stays, and takes the name once the title has gone under it, as on the phone.
+  const { rowRef, titleRef, collapsed } = useCollapsingHeader(!rail);
   const titleSize = useWordFit(titleRef, WORD_FIT_STEPS.hub);
   const heading = (
     <div className="flex flex-col gap-2">
@@ -200,7 +204,13 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
   const topRow = (
     <div className="flex items-center justify-between gap-3">
       <NavBackButton onClick={onBack} label={backLabel} />
+      {!rail && <HeadName shown={collapsed}>{title}</HeadName>}
       {actions && <div className="flex items-center gap-2">{actions}</div>}
+    </div>
+  );
+  const pinnedRow = (
+    <div ref={rowRef} className="bw-hub-top shrink-0 sticky top-0 z-20 px-4 pb-2 bg-background" style={{ paddingTop: 'calc(var(--safe-top, 0px) + 12px)' }}>
+      {topRow}
     </div>
   );
 
@@ -217,9 +227,10 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
           // .bw-pane-hub: the leading page (index.css), never across the fold.
           className={cn('bw-hub-shell bw-pane-hub fixed inset-0 z-[70] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden', className)}
         >
-          <div className="px-4 flex flex-col gap-4" style={{ paddingTop: 'calc(var(--safe-top, 0px) + 12px)' }}>
-            {topRow}
+          {pinnedRow}
+          <div className="px-4 pt-2 flex flex-col gap-4">
             {heading}
+            {lead}
             {(searchField || primary) && (
               // Search with the one primary beside it (a/19 a/23).
               <div className="flex items-center gap-3">
@@ -314,9 +325,10 @@ export const HubLayout: React.FC<HubLayoutProps> = ({
         </>
       ) : (
         <>
-          <div className="px-4 flex flex-col gap-4" style={{ paddingTop: 'calc(var(--safe-top, 0px) + 12px)' }}>
-            {topRow}
+          {pinnedRow}
+          <div className="px-4 pt-2 flex flex-col gap-4">
             {heading}
+            {lead}
             {tabList}
             {searchField}
             {extra}

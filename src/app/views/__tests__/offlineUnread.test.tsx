@@ -23,8 +23,6 @@ import { HomeView } from '../HomeView';
 import { PastEventsView } from '../PastEventsView';
 import { YourTurnList } from '@/app/components/home/YourTurnList';
 import { NotificationDetailModal } from '@/app/components/notifications/NotificationDetailModal';
-import { ConfirmedExpanded } from '@/app/components/dashboard/expanded/ConfirmedExpanded';
-import { PendingExpanded } from '@/app/components/dashboard/expanded/PendingExpanded';
 
 globalThis.ResizeObserver = class {
   observe() {}
@@ -52,6 +50,18 @@ describe('Your turn', () => {
     expect(retry).toHaveBeenCalled();
   });
 
+  it('no signal: a quiet line, no alarm and no button that can’t help', () => {
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: false });
+    window.dispatchEvent(new Event('offline'));
+    render(<Turn items={[]} isAdmin handlers={{}} unread onRetry={() => {}} />);
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Try again/ })).toBeNull();
+    expect(screen.getByText('No signal. Anything else waiting for you shows when it’s back.')).not.toBeNull();
+    expect(screen.queryByText('You’re all caught up')).toBeNull();
+    window.dispatchEvent(new Event('online'));
+  });
+
   it('what was read still shows, with the note', () => {
     const item = { kind: 'quote', id: 'q1', quoteId: 'q1', days: 9, client: 'Ana', title: 'Wedding' };
     render(<Turn items={[item]} isAdmin handlers={{}} unread onRetry={() => {}} />);
@@ -72,19 +82,19 @@ const home = (extra: Record<string, unknown> = {}) => {
       onRehearsalClick={() => {}} isHidden={false} currentUserId="u1" eventMembersMap={{}} isAdmin dashboardData={{ upcomingEvents: [], recentQuotes: [] }} {...extra} />,
   ).container;
 };
-/** The value drawn in dots, by its accessible name ("LABEL: value"). */
-const metric = (label: string) => screen.getByText(label).parentElement!.querySelector(`[aria-label^="${label}:"]`)!.getAttribute('aria-label')!.slice(label.length + 2);
+/** One of Home's numbers, by its accessible name ("Label: value"). */
+const metric = (label: string) => document.querySelector(`[data-testid="home-numbers"] [aria-label^="${label}:"]`)!.getAttribute('aria-label')!.slice(label.length + 2).split(' ')[0];
 
 describe('Home', () => {
   it('numbers that were not read show —, not 0', () => {
     home({ unread: { dates: true, revenue: true, quotes: true } });
-    for (const label of ['CONFIRMED GIGS', 'UPCOMING REHEARSALS', 'ACTIVE QUOTES']) expect(metric(label)).toBe('—');
-    expect(metric(`BOOKED · ${new Date().getFullYear()}`)).toBe('—');
+    for (const label of ['Confirmed gigs', 'Upcoming rehearsals', 'Active quotes']) expect(metric(label)).toBe('—');
+    expect(metric(`Booked ${new Date().getFullYear()}`)).toBe('—');
   });
 
   it('read, and nothing: 0', () => {
     home();
-    expect(metric('CONFIRMED GIGS')).toBe('0');
+    expect(metric('Confirmed gigs')).toBe('0');
     expect(screen.getByText('You’re all caught up')).not.toBeNull();
   });
 
@@ -113,26 +123,6 @@ describe('Inbox', () => {
   it('read, and none: said', () => {
     render(<Inbox isOpen onClose={() => {}} notification={null} notifications={[]} />);
     expect(screen.getByText('No notifications yet')).not.toBeNull();
-  });
-});
-
-describe.each([
-  ['Confirmed gigs', ConfirmedExpanded, 'No upcoming gigs', 'Couldn’t load your gigs'],
-  ['Pending events', PendingExpanded, 'No pending events', 'Couldn’t load your dates'],
-])('%s', (_name, Card, empty, failed) => {
-  const View = any(Card);
-  const props = { bandId: 'b1', onClose: () => {}, events: [], eventFilter: 'All', setEventFilter: () => {} };
-  it('not read: couldn’t load, not an empty list', () => {
-    const retry = vi.fn();
-    render(<View {...props} loadFailed onRetry={retry} />);
-    expect(screen.queryByText(empty)).toBeNull();
-    expect(screen.getByRole('alert').textContent).toContain(failed);
-    fireEvent.click(retryButton());
-    expect(retry).toHaveBeenCalled();
-  });
-  it('read, and none: said', () => {
-    render(<View {...props} />);
-    expect(screen.getByText(empty)).not.toBeNull();
   });
 });
 

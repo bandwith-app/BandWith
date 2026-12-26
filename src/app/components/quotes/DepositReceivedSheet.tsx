@@ -159,7 +159,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
     if (error || !data) {
       const msg = (error as { message?: string } | null)?.message || '';
       setFlash({
-        text: /cancelled/i.test(msg) ? t('The gig is cancelled: there is no deposit to record.') : t('Could not save. Try again.'),
+        text: /cancelled/i.test(msg) ? t('The gig is canceled: there is no deposit to record.') : t('Could not save. Try again.'),
         tone: 'error',
       });
       return;
@@ -194,6 +194,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
       return;
     }
     clearQuoteConfirmFailed(quote.id);
+    if (data.inviteError) return setFlash({ text: t('The gig is confirmed, but its lineup wasn’t told. Open the gig to try again.'), tone: 'error' });
     setFlash({
       text: data.created ? t('Deposit recorded. The gig was created from the quote and is confirmed.') : t('Deposit recorded. The gig is confirmed.'),
       tone: 'ok',
@@ -226,6 +227,8 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
     setFlash(
       res.data.lineupError
         ? { text: withoutLineup(res.data.created), tone: 'error' }
+        : res.data.inviteError
+        ? { text: t('The gig is confirmed, but its lineup wasn’t told. Open the gig to try again.'), tone: 'error' }
         : { text: t('Deposit recorded. The gig is confirmed.'), tone: 'ok' },
     );
   };
@@ -255,7 +258,7 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
   );
 
   return (
-    <BwSheet open={open} onClose={onClose} closeLabel={t('Close sheet')} zIndex={zIndex} overline={t('Admin only')} title={t('Deposit received')} footer={footer}>
+    <BwSheet open={open} onClose={onClose} closeLabel={t('Close sheet')} zIndex={zIndex} overline={t('Admin only')} title={received ? t('Deposit received') : t('Deposit')} footer={footer}>
       <div className="dark flex flex-col gap-4" aria-busy={!loaded}>
         {load.status === 'error' ? (
           <LoadFailed message={t('Couldn’t check the deposit')} onRetry={load.retry} />
@@ -288,13 +291,13 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
               <p className="flex gap-2 bw-body-sm">
                 <Info className="w-4 h-4 shrink-0 mt-0.5" />
                 {paidInFull
-                  ? t('The gig is cancelled, and its balance is marked as paid. If you gave the money back, open Balance on the quote and tap Undo first.')
-                  : t('The gig is cancelled. If you gave the deposit back, mark it as not received: it leaves your money received.')}
+                  ? t('The gig is canceled, and its balance is marked as paid. If you gave the money back, open Balance on the quote and tap Undo first.')
+                  : t('The gig is canceled. If you gave the deposit back, mark it as not received: it leaves your money received.')}
               </p>
             ) : cancelled ? (
               <p role="alert" className="flex gap-2 bw-body-sm">
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                {t('The gig is cancelled: there is no deposit to record.')}
+                {t('The gig is canceled: there is no deposit to record.')}
               </p>
             ) : received && !changing ? (
               <p className="bw-body-sm">{t('The client’s page says the deposit was received. Change it if the amount is different or it did not arrive.')}</p>
@@ -323,6 +326,8 @@ export const DepositReceivedSheet: React.FC<DepositReceivedSheetProps> = ({ open
                   {gig
                     ? t('The deposit shows as received in payouts, readiness and on the client’s page.')
                     : t('The gig is created from the quote, with its lineup. The client’s page says the deposit was received.')}
+                  {/* Said before, not only after: money in is what makes the gig sure. */}
+                  {!changing && !isGigDone(gig?.status) && <> <span data-testid="deposit-confirms" className="text-foreground">{t('This also confirms the gig.')}</span></>}
                 </p>
               </>
             )}

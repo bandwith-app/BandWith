@@ -166,10 +166,39 @@ const nearest = (candidates: number[], near: number): number | null => {
   return best;
 };
 
-/** A tapped chart cell → the timeline bar it is played at, the time through nearest the current bar. */
-export function barForCell(ctx: FollowContext, section: number, bar: number, near: number): number | null {
+/**
+ * A tapped chart cell → the timeline bar it is played at: the time through nearest the current bar,
+ * or the one asked for (`time`, a chart written out in full draws each).
+ */
+export function barForCell(ctx: FollowContext, section: number, bar: number, near: number, time?: number): number | null {
   const at = ctx.timeline.bars.flatMap((b, i) => (b.section === section && b.bar === bar && !b.part ? [i] : []));
-  return nearest(at, near);
+  return at[(time ?? 0) - 1] ?? nearest(at, near);
+}
+
+const names = new WeakMap<Timeline, string[]>();
+/** The name of each bar played, as a chart written out in full draws it: "section:bar", "section:bar:2" the second time. */
+function playedNames(timeline: Timeline): string[] {
+  const was = names.get(timeline);
+  if (was) return was;
+  const count = new Map<string, number>();
+  const out = timeline.bars.map((b) => {
+    const k = `${b.section}:${b.bar}`;
+    const n = (count.get(k) ?? 0) + (b.part ? 0 : 1);
+    count.set(k, n);
+    return n > 1 ? `${k}:${n}` : k;
+  });
+  names.set(timeline, out);
+  return out;
+}
+/** The bar played at `at`, by its name; with `cell`, that written bar at the time it is played now (-1: or last) or next (1). */
+export function playedCell(timeline: Timeline, at: number, cell?: string, way: 1 | -1 = 1): string | null {
+  const all = playedNames(timeline);
+  if (!cell) return all[at] ?? null;
+  // The chord of the coming bar can already be the one to play.
+  if (way < 0 && all[at] !== cell && !all[at]?.startsWith(`${cell}:`)) at++;
+  if (way < 0 && all[at] !== cell && !all[at]?.startsWith(`${cell}:`)) at--;
+  for (let i = at; i >= 0 && i < all.length; i += way) if (all[i] === cell || all[i].startsWith(`${cell}:`)) return all[i];
+  return cell;
 }
 
 /** A tapped lyric line ("section:line") → the bar it starts in (also on a repeat that reads it). */

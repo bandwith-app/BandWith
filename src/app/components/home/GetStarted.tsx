@@ -10,7 +10,7 @@ import { useCardOpen } from '@/app/hooks/useCardOpen';
 /**
  * Part U · Home empty state "new band" (Home A rev 2, ec): the admin of a band
  * with nothing in it yet gets three steps (songs, the band, a first date).
- * The first open step's button is the lime one; done steps show a check.
+ * The next step's button is the lime one, the only one on the screen; done steps show a check.
  */
 
 /** Songs in the band, counted without loading them (null while unknown). */
@@ -117,10 +117,18 @@ export function stepCopy(s: GetStartedStep, t: ReturnType<typeof useT>): { title
     : copy[s.key];
 }
 
-export const GetStarted: React.FC<{ steps: GetStartedStep[] }> = ({ steps }) => {
+/**
+ * The one step to do next: the screen's only lime button is its. With invites out and nobody in
+ * yet the band step waits for them, so the step after it is next.
+ */
+export const nextStepOf = (steps: GetStartedStep[]): GetStartedStep | undefined =>
+  steps.find((s) => !s.done && !(s.key === 'band' && (s.waiting ?? 0) > 0)) ?? steps.find((s) => !s.done);
+
+/** `main` false: the next step has its lime button beside (the wide screen's right side). */
+export const GetStarted: React.FC<{ steps: GetStartedStep[]; main?: boolean }> = ({ steps, main = true }) => {
   const t = useT();
   const done = steps.filter((s) => s.done).length;
-  const firstOpen = steps.find((s) => !s.done)?.key;
+  const next = main ? nextStepOf(steps)?.key : undefined;
   return (
     <section className="flex flex-col gap-3" aria-label={t('Get started')} data-testid="get-started">
       <HomeLabel turn>
@@ -129,8 +137,7 @@ export const GetStarted: React.FC<{ steps: GetStartedStep[] }> = ({ steps }) => 
       <ol className="rounded-[24px] bg-card overflow-hidden divide-y divide-border">
         {steps.map((s, i) => {
           const c = stepCopy(s, t);
-          const lime = s.key === firstOpen && !(s.key === 'band' && (s.waiting ?? 0) > 0);
-          return <StepRow key={s.key} step={s} index={i} lime={lime} copy={c} />;
+          return <StepRow key={s.key} step={s} index={i} lime={s.key === next} copy={c} />;
         })}
       </ol>
     </section>

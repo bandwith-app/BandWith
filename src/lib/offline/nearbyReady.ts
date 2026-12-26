@@ -3,6 +3,7 @@
  * their Live opens with no signal on this device: the songs with my notes and files, and, for who
  * leads the stage, the recordings to play.
  */
+import { noteSavedAudio } from '../savedAudioBands';
 import { bandChartFile, estimatePackBytes, isPackReady, packFileList, LIVE_PACK_WINDOW_DAYS, packAutoFor, packRowFromItem, songFromRow, upcomingOccurrences, type LivePackItem } from '@/lib/livePack';
 import { chooseThisEvent, packAllowed, readChoice } from '@/lib/livePackConsent';
 import { PACK_CHART_MAX_BYTES, packFilesAvailable, remoteFileSize } from '@/lib/livePackFiles';
@@ -88,6 +89,7 @@ export async function readinessOf(d: NearbyDate, userId: string): Promise<Readin
   if (await packIsBehind(pack, userId, d.bandId)) return { state: 'songs', missing: [] };
   const refs = d.plays ? [...new Set(pack.songs.map((s) => s.audio).filter((r): r is string => !!r))] : [];
   const have = refs.length > 0 ? await cachedAudio(refs) : new Set<string>();
+  void noteSavedAudio(have, d.bandId);
   const missing = refs.filter((r) => !have.has(r));
   if (!isPackReady(pack)) return { state: 'files', missing };
   return missing.length > 0 ? { state: 'recordings', missing } : { state: !packFilesAvailable() && packFileList(pack).length > 0 ? 'ready_songs' : 'ready', missing };
@@ -150,6 +152,6 @@ export async function downloadDate(d: NearbyDate, userId: string, unknownTitle: 
     }
   }
   // One at a time, as the phone does by itself.
-  for (const ref of now.missing) await downloadAudio(ref).catch(() => null);
+  for (const ref of now.missing) await downloadAudio(ref, undefined, d.bandId).catch(() => null);
   return nothingMissing(await readinessOf(d, userId));
 }

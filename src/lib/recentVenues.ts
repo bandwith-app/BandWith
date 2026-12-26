@@ -43,17 +43,23 @@ const clean = (s: string | null | undefined) => (s || '').trim() || undefined;
 
 export function pickRecentVenues(rows: VenueRow[], max = RECENT_VENUES_MAX): RecentVenue[] {
   const sorted = [...rows].sort((a, b) => (b.at || '').localeCompare(a.at || ''));
-  const seen = new Set<string>();
+  const seen = new Map<string, RecentVenue>();
   const out: RecentVenue[] = [];
   for (const r of sorted) {
     const name = clean(r.venue_name);
     if (!name || isPlaceholderVenue(name)) continue;
     const city = clean(r.venue_city);
     const key = `${name.toLowerCase()}|${(city || '').toLowerCase()}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    out.push({ name, address: clean(r.venue_address), city, country: clean(r.venue_country) });
-    if (out.length >= max) break;
+    const country = clean(r.venue_country);
+    const known = seen.get(key);
+    if (known) {
+      known.country ??= country;
+      continue;
+    }
+    if (out.length >= max) continue;
+    const venue: RecentVenue = { name, address: clean(r.venue_address), city, country };
+    seen.set(key, venue);
+    out.push(venue);
   }
   return out;
 }
@@ -113,7 +119,9 @@ export async function getRecentVenues(bandId: string): Promise<RecentVenue[]> {
       .order('event_date', { ascending: false })
       .limit(ROWS),
   ]);
-  const rows: VenueRow[] = [...(gigs.data || []), ...(quotes.data || [])].map(
+  // No screen asks for a gig's country: 'IT' there is what the table writes on its own, not a place.
+  const ownGigs = (gigs.data || []).map((r: VenueRow) => (r.venue_country === 'IT' ? { ...r, venue_country: null } : r));
+  const rows: VenueRow[] = [...ownGigs, ...(quotes.data || [])].map(
     (r: VenueRow & { event_date?: string | null }) => ({ ...r, at: r.event_date }),
   );
   return pickRecentVenues(rows);

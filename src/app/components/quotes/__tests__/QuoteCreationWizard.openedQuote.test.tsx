@@ -241,7 +241,7 @@ describe('an expired quote, sent or renewed (review #1)', () => {
     const onCreate = vi.fn();
     render(<QuoteCreationWizard initialData={expired as never} onClose={vi.fn()} onCreate={onCreate} />);
     await screen.findByText('Editing');
-    fireEvent.click(screen.getAllByRole('button', { name: /^04/ })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^Pricing, logistics & billing/ })[0]);
     fireEvent.click(await screen.findByRole('button', { name: /renew from today/i }));
     const saved = await saveNow(onCreate);
     expect(saved.validUntil).toBe(localDatePlus(new Date(), 30));

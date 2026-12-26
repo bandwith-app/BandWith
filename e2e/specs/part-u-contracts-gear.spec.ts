@@ -15,7 +15,7 @@ const tab = (app: App, name: string) => shell(app).getByRole('tab', { name: new 
 const detail = (app: App) => app.page.locator('.bw-pane-detail').filter({ visible: true });
 
 /** The list sits after the rail (landscape) or fills the width (portrait); the primary is in the rail. */
-async function checkShell(app: App, primary: string, statsId: string) {
+async function checkShell(app: App, primary: string, statsId?: string) {
   const { width: W, height: H } = app.page.viewportSize()!;
   const landscape = W > H;
   await expect(shell(app)).toHaveAttribute('data-bw-hub-shell', landscape ? 'rail' : 'top');
@@ -27,7 +27,7 @@ async function checkShell(app: App, primary: string, statsId: string) {
     expect(list.x).toBeGreaterThanOrEqual(rail.x + rail.width - 1);
     const a = (await add.boundingBox())!;
     expect(a.x + a.width).toBeLessThanOrEqual(rail.x + rail.width + 1);
-    await expect(shell(app).getByTestId(statsId)).toBeVisible();
+    if (statsId) await expect(shell(app).getByTestId(statsId)).toBeVisible();
   } else {
     expect(list.width).toBeGreaterThan(W * 0.85);
   }
@@ -60,7 +60,7 @@ async function checkDetail(app: App, list: { x: number; width: number }, W: numb
 test('@smoke Contracts on a tablet: tabs with counts, the document beside the list', async ({ app }) => {
   test.skip(!(await isWide(app)), 'tablet windows only');
   await openHubPage(app, 'Contracts & docs');
-  const { W, H, landscape, list } = await checkShell(app, 'New contract', 'contract-stats');
+  const { W, H, landscape, list } = await checkShell(app, 'New contract');
 
   await expect(tab(app, 'All')).toHaveAttribute('aria-selected', 'true');
   const docs = shell(app).getByRole('list', { name: new RegExp(app.t('Documents ({count})', { count: '\\d+' }).replace(/[()]/g, '\\$&')) });

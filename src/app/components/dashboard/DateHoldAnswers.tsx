@@ -1,5 +1,4 @@
 import React from 'react';
-import { Tag } from '@/app/components/bw/Screen';
 import { useT } from '@/lib/i18n';
 import { groupAnswers, type DateHoldAnswerRow } from '@/lib/dateHolds';
 import { useDateHoldAnswers } from '@/app/hooks/useDateHolds';
@@ -30,8 +29,9 @@ export const DateHoldAnswers: React.FC<{ eventId: string | null | undefined; cla
         <ul className="flex flex-col gap-1.5 min-w-0">
           {list.map((r) => (
             <li key={r.userId} className="flex items-center justify-between gap-3 min-w-0">
-              <span className="bw-body-md min-w-0 truncate">{r.name || t('Member')}</span>
-              {r.onLineup && <Tag variant="subtle">{t('On the lineup')}</Tag>}
+              <span className="bw-body-md min-w-0 break-words">{r.name || t('Member')}</span>
+              {/* A fact, not something to touch: words, no pill. */}
+              {r.onLineup && <span className="bw-label-xs shrink-0 text-muted-foreground">{t('On the lineup')}</span>}
             </li>
           ))}
         </ul>

@@ -15,11 +15,13 @@ export interface AppToast {
 }
 
 let toastSeq = 0;
+let last: { id: string; message: string } | null = null;
 
 /** Shows the toast and returns its id (for dismissAppToast; '' when there is no window). */
 export function showAppToast(message: string, type: AppToast['type'] = 'info', action?: AppToast['action']): string {
   if (typeof window === 'undefined') return '';
   const id = `t${++toastSeq}`;
+  last = { id, message };
   window.dispatchEvent(new CustomEvent<AppToast>(APP_TOAST_EVENT, { detail: action ? { id, message, type, action } : { id, message, type } }));
   return id;
 }
@@ -30,3 +32,8 @@ export function dismissAppToast(id: string | undefined): void {
   if (typeof window === 'undefined' || !id) return;
   window.dispatchEvent(new CustomEvent<{ id: string }>(APP_TOAST_DISMISS_EVENT, { detail: { id } }));
 }
+
+/** What the last toast says is said by the sheet that opens over it: one thing, one notice. */
+export const dismissAppToastSaying = (message: string): void => {
+  if (last?.message === message) dismissAppToast(last.id);
+};

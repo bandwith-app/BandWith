@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, eventDetail, openEvent, SEED, systemBack } from '../support/flows';
+import { escapeRe, eventDetail, openEvent, quoteStep, SEED, systemBack } from '../support/flows';
 
 /**
  * Case 183 (Dec 20 feedback): Hudson Valley Wedding > Final balance, with no
@@ -18,11 +18,11 @@ const noBank = (app: App) =>
     band.pricing_settings = { currency: 'USD', country: 'US', default_vat_rate: 0 };
   });
 
-/** The quote's own way to the balance: the main button of its "Next steps" (142). */
-const askBalance = (app: App) => app.page.getByTestId('quote-next-steps').getByRole('button', { name: app.t('Ask for the balance'), exact: true }).filter({ visible: true }).first();
+/** The quote's own way to the balance: on its Balance step (the quote's main button once the gig has been played). */
+const askBalance = (app: App) => quoteStep(app, 'Balance').getByRole('button', { name: app.t('Open', { context: 'verb' }), exact: true });
 const balanceSheet = (app: App) => app.page.getByRole('dialog', { name: new RegExp(escapeRe(app.t('Final balance'))) }).last();
 const pricing = (app: App) =>
-  app.page.locator('.bw-pane-detail').filter({ has: app.page.getByRole('heading', { name: new RegExp(`^${escapeRe(app.t('Pricing & services'))}$`, 'i') }) });
+  app.page.locator('.bw-pane-detail').filter({ has: app.page.getByRole('heading', { name: new RegExp(`^${escapeRe(app.t('Prices & quotes'))}$`, 'i') }) });
 
 test('183: back from "Set up payments" the balance sheet is open again, with Bank transfer', async ({ app }) => {
   await noBank(app);
@@ -92,14 +92,14 @@ test('183: the same from a quote: the quote opens again with its balance sheet',
   const quoteId = db.quotes.find((q) => q.event_name === SEED.wedding)!.id;
   await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), quoteId);
   await askBalance(app).click();
-  await expect(app.page.getByRole('heading', { name: app.t('All quotes') })).toHaveCount(1);
+  await expect(app.page.getByRole('heading', { name: app.t('Quotes'), exact: true })).toHaveCount(1);
   await balanceSheet(app).getByRole('button', { name: app.t('Set up payments'), exact: true }).first().click();
   await expect(pricing(app)).toBeVisible();
 
   await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'event', eventId: id } })), other);
   await expect(eventDetail(app)).toContainText('Rooftop Session', { ignoreCase: true });
   // The Quotes page has left the screen: Back draws it anew.
-  await expect(app.page.getByRole('heading', { name: app.t('All quotes') })).toHaveCount(0);
+  await expect(app.page.getByRole('heading', { name: app.t('Quotes'), exact: true })).toHaveCount(0);
   await systemBack(app);
   await expect(pricing(app)).toBeVisible();
   await pricing(app).getByRole('button', { name: app.t('Close pricing') }).first().click();

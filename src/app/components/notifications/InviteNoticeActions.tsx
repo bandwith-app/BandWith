@@ -143,7 +143,7 @@ export const InviteNoticeActions: React.FC<{
       const status = (e as { status?: number; context?: { status?: number } } | null);
       setError(
         status?.context?.status === 404 || status?.status === 404
-          ? t('This invite was cancelled. Invite them again from Band members.')
+          ? t('This invite was canceled. Invite them again from Band members.')
           : t('We couldn’t send the invite. Try again.'),
       );
     } finally {

@@ -115,7 +115,7 @@ afterEach(() => {
 });
 
 const feeSheet = async () => {
-  fireEvent.click(screen.getByRole('button', { name: /fee & payouts/i }));
+  fireEvent.click(screen.getByTestId('open-money'));
   await screen.findAllByRole('button', { name: 'Edit Parking' });
   const found = screen.getAllByRole('dialog').find((d) => within(d).queryByRole('button', { name: 'Edit Parking' }));
   if (!found) throw new Error('No Fee & payouts sheet');
@@ -137,6 +137,16 @@ describe('EventDetail: a gig expense not deleted says so (review L6)', () => {
     await waitFor(() => expect(mocks.deleteTransaction).toHaveBeenCalledWith('x40'));
     expect(await within(sheet).findByText(refused)).toBeTruthy();
     expect(within(sheet).getByRole('button', { name: 'Edit Parking' })).toBeTruthy();
+  });
+
+  it('the gig page itself has Add expense: one tap opens the sheet; a member has none', async () => {
+    const page = render(<EventDetail event={gig} onClose={vi.fn()} isAdmin currentUserId="admin" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add expense' }));
+    expect(await screen.findByRole('dialog', { name: 'Add expense' })).toBeTruthy();
+    page.unmount();
+    render(<EventDetail event={gig} onClose={vi.fn()} isAdmin={false} currentUserId="m1" />);
+    await screen.findAllByRole('button');
+    expect(screen.queryByRole('button', { name: 'Add expense' })).toBeNull();
   });
 
   it('from the expense sheet: a lost connection shows there', async () => {

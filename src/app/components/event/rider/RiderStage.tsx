@@ -1,7 +1,8 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, Download, Link, Pencil, Plus, ScrollText, Share2, Trash2 } from '@/app/components/icons';
-import { BwSheet, IconButton, NavBackButton } from '@/app/components/bw/Screen';
+import { AlertCircle, Check, Download, Link, Plus, ScrollText, Share2, Trash2 } from '@/app/components/icons';
+import { EditAction } from '@/app/components/event/parts';
+import { BwSheet, IconButton, NavBackButton, useCollapsingHeader } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { showAppToast } from '@/lib/appToast';
 import { cn } from '@/app/components/ui/utils';
@@ -30,6 +31,7 @@ import { DayOfShowCard, DayOfShowSheet, hasShowInfo } from './DayOfShow';
 import { BandRiderNote } from './BandRiderNote';
 import { MonitorMixesCard, MonitorMixesSheet } from './MonitorMixes';
 import { SheetSaveFooter, useOnOpen, useSheetSave } from './SheetSave';
+import { useRailOwnsChrome } from '@/lib/railActions';
 import { StageConflictSheet } from './StageConflict';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { defaultStageSize, fromDisplayLength, lengthUnit, stageSizeIn, toDisplayLength, type StageUnits } from '@/lib/stageUnits';
@@ -37,6 +39,7 @@ import { samePlots, type EventStageState } from './useEventStage';
 import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
+import { watchSize } from '@/lib/watchSize';
 
 type T = ReturnType<typeof useT>;
 
@@ -72,27 +75,12 @@ function useWidth<E extends HTMLElement>(): [React.RefObject<E | null>, number] 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    setW(el.clientWidth);
-    const ro = new ResizeObserver(() => setW(el.clientWidth));
-    ro.observe(el);
-    return () => ro.disconnect();
+    return watchSize(el, () => setW(el.clientWidth));
   }, []);
   return [ref, w];
 }
 
 /** Edit action of a section, at its top right (plot, input list, who brings what). */
-const SectionEdit: React.FC<{ label: string; ariaLabel?: string; onClick: () => void }> = ({ label, ariaLabel, onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    aria-label={ariaLabel}
-    className="h-9 px-1 shrink-0 bw-button-sm inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
-  >
-    <Pencil className="w-3.5 h-3.5" />
-    {label}
-  </button>
-);
-
 /** Under a section's title: its meta (channels, venue agreed) and its edit action. */
 const SectionBar: React.FC<{ meta?: React.ReactNode; action?: React.ReactNode }> = ({ meta, action }) =>
   meta || action ? (
@@ -370,9 +358,14 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const changed = !template && !draft && !!state.changedAfterAgreed;
   // Not read (no signal): never "create" one next to the gig's own.
   const riderUnread = !template && !draft && !!state.settled && !state.riderRead;
+  // One lime at a time: what the person is in the middle of comes first, then the rider's own next step.
+  const midway = !!editingPlot || !!state.riderNotMarked;
   const changedNote = changed && (
-    <section className="rounded-[20px] border-[1.5px] border-warning bg-warning/10 p-4 flex flex-col gap-3" aria-label={t('Changed after the venue agreed')}>
-      <span className="bw-h3 normal-case">{t('Changed after the venue agreed')}</span>
+    <section className="rounded-[20px] border-[1.5px] border-foreground bg-card p-4 flex flex-col gap-3" aria-label={t('Changed after the venue agreed')}>
+      <span className="flex items-start gap-2 bw-h3 normal-case">
+        <AlertCircle className="w-5 h-5 shrink-0 mt-px" aria-hidden />
+        <span className="min-w-0">{t('Changed after the venue agreed')}</span>
+      </span>
       <span className="bw-body-sm text-muted-foreground">
         {!isAdmin
           ? t("The venue hasn't seen these changes yet.")
@@ -385,7 +378,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
               : t('Send the new version so the venue sees the stage as it is now.')}
       </span>
       {isAdmin && state.sendNewVersion && (
-        <PillButton size="md" loading={busy === 'version'} onClick={() => run('version', sendNewVersionNow)}>
+        <PillButton size="md" variant={midway ? 'dark' : 'primary'} loading={busy === 'version'} onClick={() => run('version', sendNewVersionNow)}>
           <Share2 className="w-4 h-4" />
           {t('Send the new version')}
         </PillButton>
@@ -396,15 +389,15 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     template.top ?? null
   ) : layout === 'board' ? (
       <section className="bg-card rounded-[24px] p-4 flex items-center gap-4 flex-wrap" aria-label={t('Technical rider')}>
-        <span className="w-12 h-12 rounded-[12px] bg-black text-[var(--accent)] flex items-center justify-center shrink-0" aria-hidden>
-          <ScrollText className="w-6 h-6" />
+        <span className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0" aria-hidden>
+          <ScrollText className="w-5 h-5" />
         </span>
         <span {...(rider?.answer || rider?.sentAt ? { ...spot('rider'), 'data-spot-around': '' } : {})} className="flex-1 min-w-[160px] flex flex-col gap-1">
           <span className="bw-h3 normal-case">
             {rider ? t('Technical rider · v{version}', { version: rider.version }) : t('Technical rider')}
           </span>
           <span className="bw-label-xs text-muted-foreground">
-            {draft ? (draft.riderWanted ? t('CREATED WITH THE GIG') : t('NO RIDER LINKED YET')) : changed ? t('NOT CONFIRMED') : riderUnread && !rider ? t('Couldn’t read the rider. Try again when you’re back online.') : riderMeta(rider, t)}
+            {draft ? (draft.riderWanted ? t('CREATED WITH THE GIG') : t('NO RIDER YET')) : changed ? t('NOT CONFIRMED') : riderUnread && !rider ? t('Couldn’t read the rider. Try again when you’re back online.') : riderMeta(rider, t)}
           </span>
           {/* The venue's note with its answer on the rider page (plan R8). */}
           {!draft && riderAnswerNote(rider) && <span className="bw-body-sm text-muted-foreground break-words">{riderAnswerNote(rider)}</span>}
@@ -431,21 +424,24 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
             </PillButton>
           )}
           {isAdmin && !rider && !riderUnread && (
-            <PillButton size="sm" fullWidth={false} variant="dark" loading={busy === 'create'} onClick={() => run('create', state.createRider)}>
+            // Black: lime is the page's own button, at its bottom (ASPETTO, "What to do").
+            <PillButton size="sm" fullWidth={false} variant="dark" disabled={!!busy} loading={busy === 'create'} onClick={() => run('create', state.createRider)}>
               <Plus className="w-4 h-4" />
               {t('CREATE RIDER')}
             </PillButton>
           )}
           {isAdmin && rider && (
-            <PillButton size="sm" fullWidth={false} variant="outline" loading={busy === 'link'} onClick={() => run('link', shareLinkNow)}>
+            <PillButton size="sm" fullWidth={false} variant={rider.sentAt || rider.answer || changed ? 'outline' : 'dark'} loading={busy === 'link'} onClick={() => run('link', shareLinkNow)}>
               <Share2 className="w-4 h-4" />
               {t('SHARE')}
             </PillButton>
           )}
-          <PillButton size="sm" fullWidth={false} variant="dark" loading={busy === 'pdf'} onClick={() => run('pdf', state.shareRiderPdf)}>
-            <Download className="w-4 h-4" />
-            {t('PDF')}
-          </PillButton>
+          {(rider || riderUnread) && (
+            <PillButton size="sm" fullWidth={false} variant="outline" loading={busy === 'pdf'} onClick={() => run('pdf', state.shareRiderPdf)}>
+              <Download className="w-4 h-4" />
+              {t('PDF')}
+            </PillButton>
+          )}
           </>
           )}
         </span>
@@ -455,14 +451,14 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
       // link (or creating the rider first) and the PDF.
       <RiderStatusCard
         rider={rider}
-        eventTitle={eventTitle}
         changed={changed}
         unread={riderUnread}
+        why={isAdmin && stage ? t('Create it to send the stage to the venue.') : null}
         action={
           <div className="flex flex-col gap-2">
             {isAdmin &&
               (rider ? (
-                <PillButton variant="white" size="md" loading={busy === 'link'} onClick={() => run('link', shareLinkNow)}>
+                <PillButton variant={midway || rider.sentAt || rider.answer || changed ? 'dark' : 'primary'} size="md" loading={busy === 'link'} onClick={() => run('link', shareLinkNow)}>
                   <Link className="w-4 h-4" />
                   {t('SHARE LINK WITH THE VENUE')}
                 </PillButton>
@@ -473,16 +469,16 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
                   </PillButton>
                 )
               ) : (
-                <PillButton variant="primary" size="md" loading={busy === 'create'} onClick={() => run('create', state.createRider)}>
+                // First the rider, then its link: one next step at a time.
+                <PillButton variant={midway ? 'dark' : 'primary'} size="md" loading={busy === 'create'} disabled={!!busy} onClick={() => run('create', state.createRider)}>
                   <Plus className="w-4 h-4" />
                   {t('CREATE RIDER')}
                 </PillButton>
               ))}
-            {!draft && (
+            {!draft && (rider || riderUnread) && (
               <PillButton
-                variant={isAdmin ? 'outline' : 'white'}
+                variant={isAdmin ? 'outline' : 'dark'}
                 size="md"
-                className={isAdmin ? 'border-white text-white' : undefined}
                 loading={busy === 'pdf'}
                 onClick={() => run('pdf', state.shareRiderPdf)}
               >
@@ -543,7 +539,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         <span className="flex items-center gap-2 ml-auto">
           {plot && layout === 'stack' && <span className="bw-label-xs text-muted-foreground">{stageSizeIn(plot, state.units).toUpperCase()}</span>}
           {isAdmin && canEditPlot && !editingPlot && (
-            <SectionEdit
+            <EditAction
               label={t('EDIT')}
               ariaLabel={t('Edit the stage plot')}
               onClick={() => {
@@ -635,13 +631,13 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
                 type="button"
                 onClick={exportCsv}
                 aria-label={t('Export the input list as CSV')}
-                className="h-9 px-1 shrink-0 bw-button-sm inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                className="relative after:absolute after:inset-x-0 after:-inset-y-1.5 after:content-[''] h-9 px-1 shrink-0 bw-button-sm inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 CSV
               </button>
             )}
-            {isAdmin && <SectionEdit label={t('EDIT LIST')} onClick={() => setEditingInputs(true)} />}
+            {isAdmin && <EditAction label={t('EDIT LIST')} onClick={() => setEditingInputs(true)} />}
           </span>
         )
       }
@@ -650,7 +646,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const bringsBar = (
     <SectionBar
       meta={template ? undefined : <VenueAgreedTag agreed={base.venueAgreed} />}
-      action={isAdmin && <SectionEdit label={t('EDIT')} ariaLabel={t('Edit who brings what')} onClick={() => setEditingBrings(true)} />}
+      action={isAdmin && <EditAction label={t('EDIT')} ariaLabel={t('Edit who brings what')} onClick={() => setEditingBrings(true)} />}
     />
   );
 
@@ -676,6 +672,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         )}
         <PillButton
           size="sm"
+          variant="dark"
           fullWidth={false}
           loading={busy === 'rebuild'}
           disabled={!!busy}
@@ -704,7 +701,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   // (not loaded), and from members until the band has some.
   const mixes = base.monitorMixes;
   const showMixes = mixes !== undefined && (isAdmin || mixes.length > 0);
-  const mixesEdit = isAdmin && <SectionEdit label={t('EDIT')} ariaLabel={t('Edit monitor mixes')} onClick={() => setEditingMixes(true)} />;
+  const mixesEdit = isAdmin && <EditAction label={t('EDIT')} ariaLabel={t('Edit monitor mixes')} onClick={() => setEditingMixes(true)} />;
   const mixesMeta = mixes?.length ? (mixes.length === 1 ? t('1 MIX') : t('{count} MIXES', { count: mixes.length })) : undefined;
   const mixesSection = showMixes && (
     <section className="flex flex-col gap-4" aria-label={t('Monitor mixes')}>
@@ -724,7 +721,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   );
 
   // Day of show (plan R3): who the venue calls, doors and curfew. Members see it once the band set it.
-  const dayEdit = isAdmin && <SectionEdit label={t('EDIT')} ariaLabel={t('Edit day of show')} onClick={() => setEditingDay(true)} />;
+  const dayEdit = isAdmin && <EditAction label={t('EDIT')} ariaLabel={t('Edit day of show')} onClick={() => setEditingDay(true)} />;
   const daySection = !template && (isAdmin || hasShowInfo(base.showInfo)) && (
     <section className="flex flex-col gap-4" aria-label={t('Day of show')}>
       <h2 className="bw-h1">{t('DAY OF SHOW')}</h2>
@@ -770,7 +767,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
               ? t('Suggested from the lineup. Save it and it is added when you create the gig.')
               : t('Suggested from the lineup. Check it and save it, then the band sees it.')}
       </span>
-      <PillButton size="sm" fullWidth={false} loading={busy === 'save'} onClick={() => stage && run('save', () => save(stage))}>
+      <PillButton size="sm" variant={template && !editingPlot ? 'primary' : draft ? 'dark' : 'outline'} fullWidth={false} loading={busy === 'save'} onClick={() => stage && run('save', () => save(stage))}>
         {t('SAVE')}
       </PillButton>
     </section>
@@ -968,6 +965,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
         open={editingBrings}
         stage={base}
         template={!!template}
+        suggested={state.isSuggestion}
         onClose={() => setEditingBrings(false)}
         onSave={async (next) => {
           const ok = await save(next);
@@ -1035,6 +1033,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   const plotSection = (
     <section className="flex flex-col gap-4">
       <h2 className="bw-h1">{t('STAGE PLOT')}</h2>
+      {suggestionNote}
       {plotCard}
     </section>
   );
@@ -1094,7 +1093,6 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
     <div ref={ref} className="flex flex-col gap-6">
       {riderBlock}
       {feedback}
-      {suggestionNote}
       {plotSection}
       {rest}
     </div>
@@ -1103,7 +1101,7 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
 
 /** "SENT TO THE VENUE 1 DEC" (whether the venue opened it isn't shown: a PDF can't tell). */
 function riderMeta(rider: EventStageState['rider'], t: T): string {
-  if (!rider) return t('NO RIDER LINKED YET');
+  if (!rider) return t('NO RIDER YET');
   // The venue answered on the rider page (plan R8): that says more than "sent".
   if (rider.answer) return (riderAnswerLine(rider, t) ?? '').toUpperCase();
   return rider.sentAt ? t('SENT TO THE VENUE {date}', { date: shortDate(rider.sentAt).toUpperCase() }) : t('NOT SENT YET');
@@ -1188,9 +1186,11 @@ const BringsEditorSheet: React.FC<{
   stage: StageData;
   /** The band rider: "the venue agreed" belongs to one gig. */
   template?: boolean;
+  /** Not saved yet: Save keeps it as it is. */
+  suggested?: boolean;
   onClose: () => void;
   onSave: (next: StageData) => Promise<boolean>;
-}> = ({ open, stage, template, onClose, onSave }) => {
+}> = ({ open, stage, template, suggested, onClose, onSave }) => {
   const t = useT();
   const [brings, setBrings] = useState('');
   const [provides, setProvides] = useState('');
@@ -1235,7 +1235,7 @@ const BringsEditorSheet: React.FC<{
       overline={t('Rider & stage')}
       title={t('Who brings what')}
       footer={
-        <SheetSaveFooter saving={sheet.saving} failed={sheet.failed} onSave={() => void sheet.save(next())} />
+        <SheetSaveFooter saving={sheet.saving} failed={sheet.failed} idle={!dirty && !suggested && !sheet.unsettled} onSave={() => void sheet.save(next())} />
       }
     >
       <div className="flex flex-col gap-4">
@@ -1338,10 +1338,22 @@ export const RiderStageScreen: React.FC<
       setBusy(false);
     }
   };
+  const pageName = props.template ? t('Band rider') : t('Rider & stage');
+  // Scrolled, the page keeps its name small beside Back, as the other pages do.
+  const foldLayout = laptop && !instead;
+  // On the open Duo, Back is in the rail and the row goes away (ScreenHeader does the same).
+  const smallTitle = !useRailOwnsChrome() && !foldLayout;
+  const { rowRef, titleRef, collapsed } = useCollapsingHeader(smallTitle);
   const controls = (
-    <div className="flex items-center justify-between h-11 -mt-1 empty:hidden">
+    <div className="flex items-center gap-3 h-11 -mt-1 empty:hidden">
       <NavBackButton pane size="sm" onClick={onClose} />
-      {!props.template && <IconButton
+      {smallTitle && (
+        <span aria-hidden className={cn('flex-1 min-w-0 truncate bw-h3 transition-opacity duration-150', collapsed ? 'opacity-100' : 'opacity-0')}>
+          {pageName}
+        </span>
+      )}
+      {/* Nothing to share before there is a rider: creating it is the page's one next step. */}
+      {!props.template && state.rider && <IconButton
         label={isAdmin && state.rider ? t('Share rider link') : t('Share rider PDF')}
         icon={<Share2 />}
         size="sm"
@@ -1358,10 +1370,10 @@ export const RiderStageScreen: React.FC<
         {[eventTitle.toUpperCase(), dateLabel].filter(Boolean).join(' · ')}
       </span>
       {/* The Display is half the height: a smaller title leaves room for the plot. */}
-      <h1 className={laptop ? 'bw-h1' : 'bw-display-lg'}>{heading ?? t('RIDER & STAGE')}</h1>
+      <h1 ref={titleRef} className={laptop ? 'bw-h1' : 'bw-display-lg'}>{heading ?? t('RIDER & STAGE')}</h1>
     </div>
   );
-  if (laptop && !instead) return <RiderStageContent {...props} layout="stack" fold={{ zIndex, head, controls }} />;
+  if (foldLayout) return <RiderStageContent {...props} layout="stack" fold={{ zIndex, head, controls }} />;
   return (
     <motion.div
       initial={{ opacity: 0, x: 32 }}
@@ -1373,7 +1385,7 @@ export const RiderStageScreen: React.FC<
       data-state="open"
       role="dialog"
       aria-modal="true"
-      aria-label={props.template ? t('Band rider') : t('Rider & stage')}
+      aria-label={pageName}
     >
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
         <div
@@ -1383,6 +1395,8 @@ export const RiderStageScreen: React.FC<
           {/* Back and Share stay at the top, and the page scrolls under them,
               not under the status bar. */}
           <div
+            ref={rowRef}
+            data-collapsed={collapsed}
             className="bw-rider-top sticky top-0 z-10 -mx-4 px-4 pb-1 bg-background"
             style={{ paddingTop: 'calc(max(var(--safe-top), 44px) + 4px)' }}
           >

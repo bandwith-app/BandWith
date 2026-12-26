@@ -51,6 +51,23 @@ describe('eventPrimary: the bottom button follows the date', () => {
     expect(eventPrimary({ ...base, openable: new Set() })).toBeNull();
   });
 
+  it('a rehearsal today with no songs: Pick songs for whoever can, Live for the others; an answer still comes first', () => {
+    const today = { ...base, liveDay: true, bandGig: false };
+    expect(eventPrimary({ ...today, pickSongs: true })).toEqual({ kind: 'pickSongs' });
+    expect(eventPrimary({ ...today, isAdmin: false })).toEqual({ kind: 'live' });
+    expect(eventPrimary({ ...today, pickSongs: true, answerPending: true })).toBeNull();
+    expect(eventPrimary({ ...today, pickSongs: true, canStage: false })).toEqual({ kind: 'pickSongs' });
+    expect(eventPrimary({ ...today, pickSongs: true, liveDay: false })).toBeNull();
+  });
+
+  it('before, a member on the gig: their own to-dos, then the songs; never what only an admin can do', () => {
+    const member = { ...base, isAdmin: false };
+    expect(eventPrimary({ ...member, mine: { todos: 2, songs: 11 } })).toEqual({ kind: 'todos', count: 2 });
+    expect(eventPrimary({ ...member, mine: { todos: 0, songs: 11 } })).toEqual({ kind: 'songs' });
+    expect(eventPrimary({ ...member, mine: { todos: 0, songs: 0 } })).toBeNull();
+    expect(eventPrimary({ ...member, answerPending: true, mine: { todos: 2, songs: 11 } })).toBeNull();
+  });
+
   it('before: nothing for members, nothing once ready, nothing while loading', () => {
     expect(eventPrimary({ ...base, isAdmin: false })).toBeNull();
     expect(eventPrimary({ ...base, readiness: null })).toBeNull();
@@ -66,12 +83,19 @@ describe('eventPrimary: the bottom button follows the date', () => {
     expect(eventPrimary({ ...base, liveDay: true, canStage: false })).toBeNull();
   });
 
-  it('after the gig, admins: Mark paid with what is owed', () => {
+  it('after the gig, admins: Mark as sent with what is owed', () => {
     const owed = [{ fee: 450 }, { fee: 450 }, { fee: 450 }];
     expect(eventPrimary({ ...base, past: true, owed })).toEqual({ kind: 'pay', amount: 1350, count: 3 });
     expect(eventPrimary({ ...base, past: true, owed: [] })).toBeNull();
     expect(eventPrimary({ ...base, past: true, owed, isAdmin: false })).toBeNull();
     expect(eventPrimary({ ...base, past: true, owed, bandGig: false })).toBeNull();
+  });
+
+  it('played, nobody owed, the client has not paid: that is next, for admins only', () => {
+    expect(eventPrimary({ ...base, past: true, clientOwes: true })).toEqual({ kind: 'clientPay' });
+    expect(eventPrimary({ ...base, past: true, clientOwes: true, owed: [{ fee: 450 }] })).toMatchObject({ kind: 'pay' });
+    expect(eventPrimary({ ...base, past: true, clientOwes: true, isAdmin: false })).toBeNull();
+    expect(eventPrimary({ ...base, past: false, clientOwes: true })).toMatchObject({ kind: 'complete' });
   });
 
   it('an answer still to give takes the bottom instead', () => {

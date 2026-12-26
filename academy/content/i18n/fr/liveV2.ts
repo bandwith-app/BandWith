@@ -20,8 +20,8 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "Le bandeau en haut",
         items: [
-          "La place du morceau dans la setlist et son titre, par exemple « 04/12 Superstition ». Un morceau retiré pour ce soir est barré.",
-          "Sous le titre, **Suivant** et le titre du morceau suivant, ou **Dernier morceau**. Les morceaux retirés pour ce soir sont sautés.",
+          "Tout en haut, en petit, qui mène : **Tu mènes** pour l’admin, **Tu suis** et le nom du leader pour un membre. Dessous, la place du morceau dans la setlist et son titre, par exemple 04/12 Superstition. Un morceau sauté ce soir est barré.",
+          "Sous le titre, la tonalité et le BPM, puis **Suivant** et le titre du morceau suivant, ou **Dernier morceau**. Les morceaux sautés ce soir ne comptent pas.",
           "Une barre fine avec un segment par section du morceau. Pendant que le groupe joue, la section en cours est allumée.",
           "Touche le bandeau pour ouvrir la setlist. Tu continues à suivre le leader pendant que tu la lis.",
           "À droite, il y a deux boutons ronds : **Options** et X (**Quitter Live**). Sur un écran très étroit, il n’y a qu’**Options**, avec la sortie dedans.",
@@ -43,7 +43,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Ensuite**, vers la fin du morceau (voir [[live-v2-up-next]]).",
           "Tes notes sur le morceau, quand elles sont activées (voir [[my-notes-and-files]]).",
-          "Quand le dernier morceau de la setlist est terminé, **Fin de la setlist** avec le nombre de morceaux joués et **Quitter le live**.",
+          "Quand le dernier morceau de la setlist est terminé, **Fin de la setlist** avec le nombre de morceaux joués et **Quitter Live**.",
         ],
       },
       {
@@ -95,7 +95,7 @@ export const liveV2Texts: AreaText['articles'] = [
             "La vue du morceau. Seules les vues que ce morceau possède sont proposées. **Gros accords** affiche l’accord à jouer maintenant et le suivant en très grand à la place du morceau. Elle est proposée pour un morceau avec des accords et un BPM, et le choix reste sur cet appareil.",
           ],
           ["**Taille du texte**", "− et + réduisent ou agrandissent le texte du morceau."],
-          ["**Transposer**", "− et + descendent ou montent les accords d’un demi-ton sur ton écran. Affiché quand le morceau a des accords."],
+          ["**Ma tonalité**", "− et + baissent ou montent les accords d’un demi-ton, seulement pour toi. Présent quand le morceau a des accords."],
           ["**Arrangement**", "Admins seulement : l’ordre dans lequel les sections du morceau sont jouées (voir [[live-v2-arrangement]])."],
           ["**Surlignage mobile**", "Activé, l’accord à jouer maintenant s’allume pendant que le groupe joue. Désactivé, il est masqué sur cet appareil (voir [[live-v2-chords-on-the-beat]])."],
           ["**Afficher l’accord suivant**", "**Désactivée**, **½ temps** ou **1 temps** : avec quelle avance l’accord suivant est entouré, sur cet appareil."],
@@ -106,7 +106,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["Tes notes", "L’interrupteur et les boutons de tes notes sur ce morceau (voir [[my-notes-and-files]])."],
           ["**Régie : audio d’ici**", "Les admins, et le membre choisi comme régie pour l’événement : fait de cet appareil celui qui joue l’audio des morceaux (voir [[stage-manager]]). Une fois qu’il joue, ses commandes reviennent à l’écran."],
           ["**Plein écran**", "Donne tout l’écran au Live. Le bandeau et les boutons restent."],
-          ["**Quitter le live**", "Ferme le Live."],
+          ["**Quitter Live**", "Ferme le Live."],
         ],
       },
     ],
@@ -187,7 +187,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Quand tu ouvres le Live, tu suis le leader. Le morceau sur ton écran change quand le leader avance, et pendant que le groupe joue le surlignage avance avec la musique. Un seul interrupteur vaut pour les deux : le bouton du milieu, **Tu suis**.",
+        text: "Quand tu ouvres Live, tu suis le leader. Personne encore ? Au milieu, tu lis **En attente du leader** et tu fais avancer ton écran toi-même. Dès que le leader est là, le morceau à l’écran change avec lui, et pendant que le groupe joue le surlignage suit la musique. Un seul interrupteur pour les deux : le bouton du milieu, **Tu suis**.",
       },
       {
         type: "steps",
@@ -269,7 +269,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Il y a quatre façons de passer à un autre morceau dans le Live. Les morceaux retirés pour ce soir sont sautés.",
+        text: "Il y a quatre façons de passer à un autre morceau dans Live. Les morceaux sautés ce soir sont ignorés.",
       },
       {
         type: "list",
@@ -318,7 +318,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Quand le départ te désigne, par ton compte ou par l’instrument que tu joues, la carte est remplie de la couleur de surlignage et indique **Tu commences**.",
           "La setlist d’un concert peut avoir son propre départ pour un morceau. Il l’emporte sur celui du morceau, détail par détail.",
           "Sur le dernier temps du décompte, **Premier accord** affiche l’accord du départ, ou sinon le premier accord du morceau.",
-          "Les morceaux retirés pour ce soir sont sautés : la carte parle du prochain morceau que le groupe va jouer.",
+          "Les morceaux sautés ce soir ne comptent pas : la carte parle du prochain morceau que le groupe va jouer.",
           "Le dernier morceau n’a pas de carte. Quand il est terminé, l’écran indique **Fin de la setlist**.",
         ],
       },
@@ -397,14 +397,14 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Ouvrir Changements de tempo",
         items: [
-          "Dans le Répertoire, touche le morceau, puis **Éditeur**, **Expert** et l’onglet **Minutage**.",
+          "Ouvre la page du morceau et touche **Modifier**. Dans **Détails**, ouvre **Tempo et bande-son** : la ligne est sous **Suivre l’enregistrement**. Sur téléphone, touche d’abord **Plus d’outils**, à la fin de **Détails**.",
           "Touche **Changements de tempo**. La ligne montre ce qui est enregistré : **Aucun**, **Un seul tempo du début à la fin**, le nombre de changements de tempo, ou **Faite pour une autre bande**.",
         ],
       },
       {
         type: "note",
         tone: "tip",
-        text: "**Changements de tempo** a besoin d’un enregistrement importé et enregistré avec le morceau. Ajoute-le sous **Enregistrement** (dans **Simple**, ou dans **Expert** › **Paroles** › **Fichiers**) et touche d’abord **Enregistrer**, puis rouvre l’**Éditeur**.",
+        text: "**Changements de tempo** a besoin d’un enregistrement importé et enregistré avec le morceau. Ajoute-le dans **Détails** › **Fichiers** et touche d’abord **Enregistrer**, puis rouvre **Modifier**.",
       },
       {
         type: "steps",
@@ -469,13 +469,13 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Avant le concert, BandWith vérifie ce dont Live a besoin pour suivre chaque morceau avec le groupe. Sur la page du morceau, la ligne **Prêt pour Live** affiche une coche, ou le nombre de points à régler. Touche-la pour voir la liste. Pour un admin, chaque correction est un bouton qui ouvre l’**Éditeur** du morceau à cette étape.",
+        text: "Avant le concert, BandWith vérifie ce dont Live a besoin pour suivre chaque morceau avec le groupe. Dans le menu du morceau, la ligne **Prêt pour Live** affiche une coche, ou le nombre de points à régler. Touche-la pour voir la liste. Pour un admin, chaque correction est un bouton qui ouvre l’éditeur du morceau à cette étape.",
       },
       {
         type: "table",
         head: ["Vérification", "Prêt quand", "Comment un admin le règle"],
         rows: [
-          ["**Tempo**", "Le morceau a un BPM. Sans lui, Live ne peut pas le suivre.", "« Réglez le tempo : tapez-le ou prenez-le de l’enregistrement. » ouvre le **BPM** dans **Expert** › **Minutage**."],
+          ["**Tempo**", "Le morceau a un BPM. Sans lui, Live ne peut pas le suivre.", "« Réglez le tempo : tapez-le ou prenez-le de l’enregistrement. » ouvre le **BPM** dans **Détails**."],
           ["**Mesure 1**", "Le morceau n’a pas de piste, ou la mesure 1 est réglée dans sa piste (voir [[live-v2-tempo-map]]). Sans elle, la piste et les écrans peuvent être décalés du décompte.", "« Indiquez où est la mesure 1, dans Changements de tempo. » ouvre **Changements de tempo**. L’app peut la trouver dans la piste."],
           ["**Accords**", "Le morceau a une grille d’accords, des accords au-dessus des paroles ou des lignes d’accords (voir [[live-v2-chords-on-the-beat]]). Avec les paroles seules, Live affiche les paroles. Sans rien d’écrit, c’est une simple information : Live joue quand même la piste et la lumière du tempo, et le morceau ne compte pas parmi ceux qui ne sont pas prêts.", "Rien à régler. Pour allumer les accords dans Live, écris-les au-dessus des paroles ou en lignes, ou importe une grille d’accords."],
           ["**Synchro des paroles**", "Synchronisées avec [[live-v2-sync-lines]], ou estimées d’après la durée du morceau (pour information). Modifier les paroles garde la synchro de chaque ligne toujours là (un mot corrigé la garde entière) ; une ligne nouvelle est à retaper : c’est à corriger, par exemple « Ligne 9 · Retape son temps ».", "« Resynchronisez les paroles, dans Synchro des paroles. » ouvre **Synchro des paroles**."],
@@ -495,7 +495,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Les admins voient comment régler chaque vérification, et chaque correction ouvre l’**Éditeur** du morceau à cette étape. Les membres ne voient que l’état, avec **Prévenir l’admin** pour lui envoyer ce qui manque. Sur une setlist, ils lisent « Tes admins peuvent les régler avant le concert. »",
+        text: "Les admins voient comment régler chaque point, et chaque correction ouvre l’éditeur du morceau à cette étape. Les membres ne voient que l’état, avec **Prévenir l’admin** pour envoyer à l’admin ce qui manque. Dans une setlist, ils lisent « Tes admins peuvent les régler avant le concert. »",
       },
     ],
   },
@@ -516,7 +516,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Ouvrir Synchro des paroles",
         items: [
-          "Dans le Répertoire, touche le morceau, puis **Éditeur**, **Expert** et l’onglet **Minutage**.",
+          "Ouvre la page du morceau et touche **Modifier**. Dans **Détails**, ouvre **Tempo et bande-son** : la ligne est sous **Suivre l’enregistrement**. Sur téléphone, touche d’abord **Plus d’outils**, à la fin de **Détails**.",
           "Touche **Synchro des paroles**. La ligne montre ce qui est enregistré : **Estimées d’après la durée du morceau.**, **Synchronisées : tapées en écoutant la piste**, **Synchronisées : mesures par ligne** ou **Synchronisées : temps d’un fichier .lrc** (voir [[import-chords-and-lyrics]]).",
         ],
       },
@@ -586,7 +586,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Marquer les parties du morceau",
         items: [
-          "Dans le Répertoire, touche le morceau, puis **Éditeur**, **Expert** et l’onglet **Minutage**.",
+          "Ouvre la page du morceau et touche **Modifier**. Dans **Détails**, ouvre **Tempo et bande-son** : la ligne est sous **Suivre l’enregistrement**. Sur téléphone, touche d’abord **Plus d’outils**, à la fin de **Détails**.",
           "Touche **Parties du morceau sur l’enregistrement**. La ligne affiche **Comme écrit** ou les sections marquées.",
           "Sous **Ordre**, retirez avec × les sections que l’enregistrement saute et déplacez les autres avec les flèches dans l’ordre de l’enregistrement.",
           "Sous **Ajouter une section**, touchez le nom d’une section pour l’ajouter à la fin, par exemple un refrain que l’enregistrement rejoue.",
@@ -609,7 +609,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Marque les parties du morceau dans l’**Éditeur** du morceau, sous **Expert** › **Minutage**." },
+          { role: "admin", text: "Marque les parties du morceau dans son éditeur, sous **Tempo et bande-son**." },
           { role: "member", text: "Les suit dans Live. Voit si l’étape est faite, avec **Prévenir l’admin**." },
         ],
       },

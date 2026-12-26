@@ -1,10 +1,10 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { actionError, expectNoRawServerText, expectQuestion, loadFailed, readFaultsFromStart, setReadFaults, setWriteFaults, shot, toast } from '../support/b2';
-import { sectionEdit, editSheet } from '../support/event';
-import { escapeRe, eventDetail, isWide, openCreate, openEvent, SEED, systemBack } from '../support/flows';
+import { editSheet, openLineupEditor } from '../support/event';
+import { escapeRe, eventDetail, isWide, offerNextWeek, openCreate, openEvent, openPollBuilder, openResidency, SEED, systemBack } from '../support/flows';
 import { openHub, openHubPage } from '../support/hub';
-import { isLaptop, liveDialog } from '../support/live';
+import { isLaptop, liveDialog, liveTransport, PLAY } from '../support/live';
 
 /**
  * Dec 20 feedback, block 2: the screens of the cases nobody had compared with
@@ -70,10 +70,7 @@ test('@smoke 60: a repertoire that didn’t load says so, not "No songs in libra
 
 test('@smoke 94: a changed lineup asks before the tab bar (or a tap outside) takes it', async ({ app }) => {
   await openEvent(app, SEED.gigToday);
-  await sectionEdit(app, 'LINEUP').click();
-  const sheet = editSheet(app, 'Lineup');
-  await expect(sheet).toBeVisible();
-  await app.settle();
+  const sheet = await openLineupEditor(app);
   const box = sheet.getByRole('checkbox', { name: SEED.members[0], exact: true });
   await box.click();
   // Where the tab bar or rail is still in reach (Duo, tablets) it is pressed;
@@ -109,7 +106,7 @@ test('@smoke 94: a changed lineup asks before the tab bar (or a tap outside) tak
 test('@smoke 98: a new residency keeps what was typed across Back and "One night"', async ({ app }) => {
   await openCreate(app, 'New gig');
   const residency = app.page.getByTestId('residency-entry').filter({ visible: true }).first();
-  await residency.getByText(app.t('Residency'), { exact: true }).click();
+  await openResidency(app);
   const layer = app.page.getByTestId('residency-layer');
   await expect(layer).toBeVisible();
   await app.settle();
@@ -131,8 +128,9 @@ test('@smoke 98: a new residency keeps what was typed across Back and "One night
   // ...and it is in the draft the wizard keeps on the device.
   await expect.poll(() => app.page.evaluate(() => Object.values({ ...localStorage }).some((v) => String(v).includes('Blue Lantern'))), { timeout: 15_000 }).toBe(true);
   // "One night" is what the wizard shows again; Residency brings the form back.
-  await residency.getByText(app.t('One night'), { exact: true }).click();
-  await residency.getByText(app.t('Residency'), { exact: true }).click();
+  const oneNight = residency.getByText(app.t('One night'), { exact: true });
+  if (await oneNight.count()) await oneNight.click();
+  await openResidency(app);
   await expect(layer).toBeVisible();
   await app.settle();
   await expect(venue).toHaveValue('Blue Lantern');
@@ -286,7 +284,7 @@ test('@smoke 215: New sub, the X asks before what was typed is lost', async ({ a
   await expect(name).toHaveValue('Sam Rivera');
 });
 
-test('@smoke 215: New band, the X asks before what was typed is lost', async ({ app }) => {
+test('@smoke 215: New band, the arrow asks before what was typed is lost', async ({ app }) => {
   await openHub(app);
   const entry = app.page.locator('.bw-pane-hub').getByRole('button', { name: new RegExp(`${escapeRe(app.t('New band'))}$`) }).filter({ visible: true }).first();
   await show(app, entry);
@@ -295,7 +293,7 @@ test('@smoke 215: New band, the X asks before what was typed is lost', async ({ 
   await expect(name).toBeVisible();
   await app.settle();
   await name.fill('The Ferry Lights');
-  await button(app, 'Close').last().click();
+  await button(app, 'Back').last().click();
   await expectQuestion(app, 'Leave without saving?', null);
   await shot(app, '215-new-band-question');
 });
@@ -332,8 +330,7 @@ const countInOnLive = async (app: App, song: { bpm: number; count_in_bars: numbe
   await openEvent(app, SEED.gigToday);
   await app.button('Open Live', { exact: true }).first().click();
   await app.settle();
-  // The floor wedge (Duo Laptop pose) has its own button: the last one.
-  await app.page.getByRole('button', { name: app.t('Count in the band'), exact: true }).last().click();
+  await liveTransport(app.page).getByRole('button', { name: app.t(PLAY) }).click();
   await expect(app.page.getByTestId('countin-number').first()).toBeAttached();
 };
 
@@ -446,14 +443,8 @@ test('@smoke 269: a gear search with no match says so, with Clear', async ({ app
 });
 
 test('@smoke 272: a poll nobody was told about says so, with Send it again', async ({ app }) => {
-  await openCreate(app, 'New rehearsal');
-  await app.page.getByRole('radio', { name: app.t('Poll availability') }).filter({ visible: true }).first().click();
-  await app.settle();
-  await button(app, 'Next week').first().click();
-  const add = button(app, 'Add selected days to poll');
-  if (await add.count()) await add.first().click();
-  else await app.page.getByRole('group', { name: app.t('Candidate days') }).locator('button:not([disabled])').filter({ visible: true }).first().click();
-  await app.settle();
+  await openPollBuilder(app);
+  await offerNextWeek(app, [0, 2]);
   await setWriteFaults(app, { notifications: 'fail' });
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Publish poll'))}$`, 'i') }).filter({ visible: true }).last().click();
   const error = actionError(app, app.t('Poll saved. The band wasn’t told.'));
@@ -472,7 +463,7 @@ test('@smoke 272: a poll nobody was told about says so, with Send it again', asy
 const editBand = async (app: App) => {
   await openHub(app);
   const band = app.page.getByRole('region', { name: app.t('Current band') });
-  await band.getByRole('button', { name: app.t('Edit'), exact: true }).click();
+  await band.getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
   const form = band.locator('form');
   await expect(form.getByRole('button', { name: app.t('Save details') })).toBeVisible();
   await app.settle();

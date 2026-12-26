@@ -3,7 +3,7 @@ import { duoInitScript, type DuoProfile } from './support/devices';
 import { expectHealthy } from './support/health';
 import { settle } from './support/settle';
 import { slowMachine } from './support/slow';
-import { pressItself, tabScreenUp } from './support/tabs';
+import { pressItself, tabScreenUp, lastTabName } from './support/tabs';
 import { stubNetwork, isCutStubbedRequest } from './support/network';
 import { tr, type Locale } from './support/i18n';
 
@@ -175,7 +175,43 @@ export const test = base.extend<Options & { app: App }>({
         }
         const errs: string[] = [];
         (window as unknown as { __e2eErrors: string[] }).__e2eErrors = errs;
-        window.addEventListener('error', (e) => errs.push(`error: ${e.message}`));
+        // "ResizeObserver loop …" names nothing: keep the last observers that ran, to say who resized.
+        const seen: string[] = [];
+        // What each of them was last told: at the error, the ones that are another size now are who did it.
+        const told = new Map<Element, { w: number; h: number }>();
+        const changedSince = () =>
+          [...told]
+            .filter(([el]) => el.isConnected)
+            .map(([el, was]) => {
+              const cs = getComputedStyle(el);
+              const w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+              const h = el.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+              return cs.display !== 'inline' && (Math.abs(w - was.w) > 1 || Math.abs(h - was.h) > 1)
+                ? `${el.tagName}.${String(el.getAttribute('class')).slice(0, 60)} ${Math.round(was.w)}x${Math.round(was.h)} > ${Math.round(w)}x${Math.round(h)}`
+                : '';
+            })
+            .filter(Boolean)
+            .slice(0, 8);
+        const Native = window.ResizeObserver;
+        if (Native) {
+          window.ResizeObserver = class extends Native {
+            constructor(cb: ResizeObserverCallback) {
+              super((entries, o) => {
+                seen.push(
+                  entries
+                    .map((x) => `${x.target.tagName}.${String(x.target.getAttribute('class')).slice(0, 60)} ${Math.round(x.contentRect.width)}x${Math.round(x.contentRect.height)}`)
+                    .join(', '),
+                );
+                if (seen.length > 6) seen.shift();
+                for (const x of entries) told.set(x.target, { w: x.contentRect.width, h: x.contentRect.height });
+                cb(entries, o);
+              });
+            }
+          };
+        }
+        window.addEventListener('error', (e) =>
+          errs.push(`error: ${e.message}${e.message.includes('ResizeObserver loop') ? ` [last observed: ${seen.join(' | ')}] [another size since: ${changedSince().join(' | ')}]` : ''}`),
+        );
         window.addEventListener('unhandledrejection', (e) =>
           errs.push(`unhandled rejection: ${String((e.reason && e.reason.message) || e.reason)}`),
         );
@@ -220,6 +256,10 @@ export const test = base.extend<Options & { app: App }>({
             const d = JSON.parse(localStorage.getItem(k) || '{}');
             for (const m of d.band_members || []) if (m.user_id === id) m.role = next;
             localStorage.setItem(k, JSON.stringify(d));
+            // The page about to go still has the old data in memory: a choice it sends while it is
+            // hidden (My setup) must not write that over this one.
+            const write = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (key, value) { if (key !== k) write.call(this, key, value); };
             if (clear) {
               // src/lib/offline/storage.ts: IndexedDB with a localStorage fallback.
               for (const key of Object.keys(localStorage)) if (key.startsWith('bw:')) localStorage.removeItem(key);
@@ -242,7 +282,9 @@ export const test = base.extend<Options & { app: App }>({
         // A tab with a count badge says it in its name ("Chat, 2 unread").
         const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         const withCount = esc(t('{name}, {count} unread', { name: t(name), count: '__N__' })).replace('__N__', '\\d+\\+?');
-        await pressItself(page.getByRole('button', { name: new RegExp(`^(${esc(t(name))}|${withCount})$`) }).first());
+        // The last tab is the band's page: "Band" with a band, "Settings" without.
+        const label = name === 'Settings' ? lastTabName(t) : new RegExp(`^(${esc(t(name))}|${withCount})$`);
+        await pressItself(page.getByRole('button', { name: label }).first());
         // The tab's own screen, not the one that is still leaving (support/tabs.ts).
         await tabScreenUp(page, t, name);
         await settle(page);
@@ -259,7 +301,15 @@ export const test = base.extend<Options & { app: App }>({
       editDb: async (mutate) => {
         const db = await readDb();
         mutate(db, { me: DEMO_USER_ID });
-        await page.evaluate(({ k, v }) => localStorage.setItem(k, v), { k: DB_KEY, v: JSON.stringify(db) });
+        await page.evaluate(
+          ({ k, v }) => {
+            localStorage.setItem(k, v);
+            // As in setRole: the page about to go writes nothing over it.
+            const write = Storage.prototype.setItem;
+            Storage.prototype.setItem = function (key, value) { if (key !== k) write.call(this, key, value); };
+          },
+          { k: DB_KEY, v: JSON.stringify(db) },
+        );
         await page.reload();
         await waitForHome();
         await settle(page);

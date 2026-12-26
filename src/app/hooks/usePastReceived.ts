@@ -19,7 +19,9 @@ export const paymentsKey = (
  *   amount, not the deposit asked.
  * - `ownConfirmed`: whether the viewer confirmed their own payout, by gig, for
  *   the gigs where it was sent (M1, 221): false = sent, not confirmed, which
- *   My money shows as "NOT CONFIRMED" and never as paid.
+ *   My money shows as "NOT RECEIVED YET" and never as paid.
+ * - `ownClosed`: of those, the ones an admin closed without the viewer's
+ *   "Received": neither received nor still to receive.
  * - `clientReceived`: what the clients paid in the year, by band the viewer
  *   manages, on the day it came in (upcoming and cancelled gigs too): the same
  *   rows and rule as Analytics' "Money in" and the income export.
@@ -32,11 +34,12 @@ export function usePastReceived(
   managedBands: { id: string; currency?: string | null }[] = [],
   year = '',
   payments = '',
-): { depositReceived: Record<string, number>; ownConfirmed: Record<string, boolean>; clientReceived: Record<string, Record<string, number>> } {
+): { depositReceived: Record<string, number>; ownConfirmed: Record<string, boolean>; ownClosed: Record<string, boolean>; clientReceived: Record<string, Record<string, number>> } {
   const [clientReceived, setClientReceived] = useState<Record<string, Record<string, number>>>({});
   const bandsKey = managedBands.map((b) => `${b.id}:${b.currency ?? ''}`).sort().join(',');
   const [depositReceived, setDepositReceived] = useState<Record<string, number>>({});
   const [ownConfirmed, setOwnConfirmed] = useState<Record<string, boolean>>({});
+  const [ownClosed, setOwnClosed] = useState<Record<string, boolean>>({});
   const depositKey = depositGigs.map((g) => `${g.eventId}:${g.quoteId}`).sort().join(',');
   const sentKey = [...sentGigs].sort().join(',');
   const userId = useOptionalAuth()?.user?.id ?? null;
@@ -74,6 +77,7 @@ export function usePastReceived(
   useEffect(() => {
     if (!sentKey || !userId) {
       setOwnConfirmed({});
+      setOwnClosed({});
       return;
     }
     let alive = true;
@@ -82,10 +86,13 @@ export function usePastReceived(
       if (!alive) return;
       if (!res.supported || res.error) {
         setOwnConfirmed({});
+        setOwnClosed({});
         return;
       }
       // Review L8: on a gig the viewer manages the read returns every member's receipt; only theirs counts.
-      const got = new Set(res.data.filter((r) => r.user_id === userId).map((r) => r.event_id));
+      const mine = res.data.filter((r) => r.user_id === userId);
+      const got = new Set(mine.map((r) => r.event_id));
+      setOwnClosed(Object.fromEntries(mine.filter((r) => r.by_admin).map((r) => [r.event_id, true])));
       setOwnConfirmed(Object.fromEntries(ids.map((id) => [id, got.has(id)])));
     });
     return () => {
@@ -114,5 +121,5 @@ export function usePastReceived(
     // `payments`: one recorded (or taken back) while the list stays open under the gig.
   }, [bandsKey, year, payments]);
 
-  return { depositReceived, ownConfirmed, clientReceived };
+  return { depositReceived, ownConfirmed, ownClosed, clientReceived };
 }

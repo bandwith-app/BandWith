@@ -1,15 +1,15 @@
 import React from 'react';
-import { ChevronRight } from '@/app/components/icons';
+import { AlertCircle, ChevronRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { HomeLabel, ROW_TITLE } from './HomeLabel';
 
 /**
- * Home's "Band tools": what the band runs on (songs, members, gear, to-do
- * lists, contracts). One card of rows, like Your turn and Coming up.
+ * Home's "Band tools": what the band runs on (songs, members, gear,
+ * to-dos, contracts). One card of rows, like Your turn and Coming up.
  *
- * - With something in it: the live line ("19 songs · 1 learning"); a red dot
- *   when it needs a look.
+ * - With something in it: the live line ("19 songs · 1 learning"), with a mark
+ *   when something is broken, late or missing.
  * - Empty: what it is for, and for admins "Set up" (the row's own tap).
  * - Not read (offline, a failed read): the name only. Never "Set up" on a guess.
  */
@@ -21,7 +21,8 @@ export interface BandTool {
   state: 'filled' | 'empty' | 'unknown';
   /** The live line when filled; what the tool is for when empty. */
   line?: string;
-  attention?: boolean;
+  /** What is broken, late or missing, in words ("1 in repair"): said with its mark. */
+  attention?: string;
   onOpen: () => void;
 }
 
@@ -32,12 +33,17 @@ interface BandToolsProps {
   canSetUp: boolean;
   /** While the band is new: why to set these up. */
   intro?: boolean;
-  /** "1 of 5 set up". */
+  /** "1 of 4 set up". */
   progress?: { done: number; total: number } | null;
   onSeeAll?: () => void;
+  /** 2.0, a phone, the band set up: one tile per tool, still one tap each; their live lines are under "See all". */
+  compact?: boolean;
 }
 
-export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, intro, progress, onSeeAll }) => {
+/** The last tile fills its row: no hole at the end of the grid. */
+const LAST_SPAN: Record<number, string> = { 0: '', 1: 'col-span-3', 2: 'col-span-2' };
+
+export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, intro, progress, onSeeAll, compact }) => {
   const t = useT();
   return (
     <section className="@container flex flex-col gap-3" aria-label={title} data-testid="band-tools">
@@ -52,6 +58,34 @@ export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, in
           {progress && <p className="bw-label-sm text-foreground">{t('{done} of {total} set up', { done: progress.done, total: progress.total })}</p>}
         </div>
       )}
+      {compact ? (
+        <ul className={cn('grid gap-px rounded-[24px] overflow-hidden bg-border', tools.length === 4 ? 'grid-cols-2' : 'grid-cols-3')} data-testid="band-tool-tiles">
+          {tools.map((tool, i) => {
+            const Icon = tool.icon;
+            return (
+              <li key={tool.key} className={cn('flex bg-card', tools.length !== 4 && i === tools.length - 1 && LAST_SPAN[tools.length % 3])}>
+                <button
+                  type="button"
+                  onClick={tool.onOpen}
+                  // What the tile shows first, so the name holds it (WCAG 2.5.3).
+                  aria-label={[[tool.label, tool.attention].filter(Boolean).join(': '), tool.line].filter(Boolean).join(tool.attention ? '. ' : ': ')}
+                  className="relative w-full min-w-0 min-h-[84px] flex flex-col items-start justify-between gap-3 p-4 text-left text-foreground cursor-pointer transition-colors hover:bg-foreground/[0.04] active:bg-foreground/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                >
+                  <Icon className="w-5 h-5" aria-hidden />
+                  {tool.attention && <AlertCircle aria-hidden data-attention className="absolute top-[18px] right-4 w-4 h-4" />}
+                  <span className="max-w-full flex flex-col gap-1 bw-label-xs [overflow-wrap:anywhere]">
+                    <span>{tool.label}</span>
+                    {/* A space in the text too: read without it, the two are one word ("Gear1 in repair"). */}
+                    {tool.attention && ' '}
+                    {tool.attention && <span className="text-muted-foreground">{tool.attention}</span>}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+      <>
       {/* gap-px over the border colour: hairlines that work on one column and on two. */}
       <ul className="grid grid-cols-1 @min-[600px]:grid-cols-2 gap-px rounded-[24px] overflow-hidden bg-border">
         {tools.map((tool, i) => {
@@ -72,7 +106,7 @@ export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, in
                   <span className={ROW_TITLE}>{tool.label}</span>
                   {tool.line && (
                     <span className={cn('flex items-baseline gap-2', tool.state === 'filled' ? 'bw-label-sm' : 'bw-body-sm', tool.attention ? 'text-foreground' : 'text-muted-foreground')}>
-                      {tool.attention && <span aria-hidden className="w-2 h-2 rounded-full bg-destructive-solid shrink-0" />}
+                      {tool.attention && <AlertCircle aria-hidden data-attention className="w-4 h-4 shrink-0 -my-0.5 translate-y-[3px]" />}
                       <span className="min-w-0 break-words">{tool.line}</span>
                     </span>
                   )}
@@ -89,6 +123,8 @@ export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, in
           );
         })}
       </ul>
+      </>
+      )}
     </section>
   );
 };

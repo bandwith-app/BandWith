@@ -77,7 +77,7 @@ describe('New rehearsal and navigation (302)', () => {
 
   it('typed: runGuarded asks "Save this rehearsal as a draft?"; Discard closes and goes on', async () => {
     const onClose = open();
-    fireEvent.change((await screen.findAllByPlaceholderText('e.g. New setlist run-through'))[0], { target: { value: 'Horn section run' } });
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Horn section run' } });
     const go = vi.fn();
     act(() => runGuarded(go));
     const q = await screen.findByRole('dialog', { name: 'Save this rehearsal as a draft?' });
@@ -89,7 +89,7 @@ describe('New rehearsal and navigation (302)', () => {
 
   it('typed: Keep editing stays, and the navigation does not happen', async () => {
     const onClose = open();
-    fireEvent.change((await screen.findAllByPlaceholderText('e.g. New setlist run-through'))[0], { target: { value: 'Horn section run' } });
+    fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Horn section run' } });
     const go = vi.fn();
     const cancel = vi.fn();
     act(() => runGuarded(go, cancel));

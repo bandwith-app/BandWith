@@ -1,0 +1,696 @@
+import React from 'react';
+import { createPortal } from 'react-dom';
+import { useBandCountInStyle } from '@/app/components/dashboard/StageCountIn';
+import { StageClickFrame } from '@/app/components/dashboard/StageClick';
+import { useFollowTempo, type FollowTempo, type StageFollowPlayhead } from '@/app/components/dashboard/StageFollow';
+import { usePracticeSong } from '@/app/components/ui/usePracticeSong';
+import { useFlag } from '@/lib/appFlags';
+import { holdPlayer, onPlayerChange, onPlayerEnded, pausePlayer, playerClock, playerState, playTrack, primePlayer, rewindPlayer, seekTo, stopPlayer, togglePlay } from '@/lib/audioPlayer';
+import type { CountInState } from '@/lib/countIn';
+import { barForCell, barForLine, barForSection } from '@/lib/followTempo';
+import { haptic } from '@/lib/haptics';
+import type { SongChart } from '@/lib/ireal';
+import { unlockAudio } from '@/lib/liveAudio';
+import { songMeter } from '@/lib/meter';
+import { useOnline } from '@/lib/offline/useOnline';
+import { barStarts, movePause, pausePlayhead, playheadAt, startPlayhead, type PlayheadState, type Timeline } from '@/lib/playhead';
+import { planPlay, planResume } from '@/lib/playSequence';
+import type { PreviousWhy } from '@/lib/previousRecording';
+import { practiceBars, setPracticeCountIn, usePracticeCountIn } from '@/lib/practiceCountIn';
+import { barPlace, PRACTICE_CLIENT, practiceSongOf, recordingPlayhead, songEndsAt, waitingPlayhead } from '@/lib/practiceFollow';
+import type { Song } from '@/lib/services/songs';
+import { clickForSong, nowMs, START_LEAD_MS, type ClickState } from '@/lib/stageClick';
+import { nextSeq } from '@/lib/stageLive';
+import { onDeviceAccountLeaves } from '@/lib/deviceAccount';
+import { firstBarBpm } from '@/lib/tempoMap';
+import { useSongOnScreen } from '@/lib/songPage/onScreen';
+import { isFile, isOutside, songFor, sourcesOf, type PlaySource } from '@/lib/songPage/sources';
+import { useOutsidePlayer, type OutsidePlayer } from './useOutsidePlayer';
+
+/** The lit line and chord. */
+export const FOLLOW_ACCENT = 'var(--accent)';
+/** With no BPM the song is counted at this one; it is never written in the song. */
+export const NO_BPM = 120;
+/** How often the file's place is read (seeks also come with the player's own updates). */
+const READ_MS = 250;
+/** A file still on its way this long after Play: the count starts anyway, the file joins when it comes. */
+const FILE_WAIT_MS = 2500;
+/** Asked to start, the file is not moving yet: not shown as paused meanwhile. */
+const STARTING_MS = 2000;
+/** A second tap this soon is the same tap: it never undoes the first. */
+const SAME_TAP_MS = 400;
+
+/** `loading`: the file is on its way. `error`: it can't play (`error` says why). */
+export type PlayPhase = 'stopped' | 'loading' | 'counting' | 'playing' | 'paused' | 'error';
+
+/** The player without its ticking position: the page isn't drawn again four times a second. */
+interface Steps {
+  id: string | null;
+  ref: string | null;
+  status: ReturnType<typeof playerState>['status'];
+  duration: number;
+  error: string | null;
+  link: string | null;
+  retry: boolean;
+  previous: PreviousWhy | null;
+  /** Where it rests, while it doesn't play (seconds). */
+  rest: number;
+}
+let last: Steps | null = null;
+// The song and the file of who has left: read again from the player, which is stopped for them.
+onDeviceAccountLeaves(() => {
+  last = null;
+});
+const steps = (): Steps => {
+  const p = playerState();
+  const next: Steps = { id: p.track?.id ?? null, ref: p.ref ?? null, status: p.status, duration: p.duration, error: p.error, link: p.sourceUrl, retry: !!p.retry, previous: p.previous ?? null, rest: p.status === 'playing' ? 0 : p.position };
+  if (last && (Object.keys(next) as (keyof Steps)[]).every((k) => last![k] === next[k])) return last;
+  return (last = next);
+};
+const usePlayerSteps = () => React.useSyncExternalStore(onPlayerChange, steps, steps);
+
+/** The bar `ms` after bar 1 falls in (a hair ahead: a seek may land just short of its bar). */
+const barAtMs = (timeline: Timeline, bpm: number, ms: number): number => {
+  const starts = barStarts(timeline, bpm);
+  let at = 0;
+  for (let i = 1; i < timeline.bars.length && starts[i] <= ms + 30; i++) at = i;
+  return at;
+};
+
+/** A count on its way: to this bar, starting (and the file starting) at these moments. */
+interface Run {
+  count: CountInState;
+  bar: number;
+  startAt: number;
+  fileAt: number | null;
+}
+
+export interface SongPlace {
+  label: string | null;
+  bar: number;
+}
+
+export interface SongPlay {
+  phase: PlayPhase;
+  /** The song's own sources, in order; `source`: the one Play uses now. */
+  sources: PlaySource[];
+  source: PlaySource;
+  pick: (s: PlaySource) => void;
+  /** Chosen and played, from the start. */
+  playWith: (s: PlaySource) => void;
+  online: boolean;
+  follow: FollowTempo;
+  timeline: Timeline | null;
+  /** The bar being played, or the one Play starts from. Read when asked: it moves by itself. */
+  barNow: () => number;
+  /** Seconds in, and how long it is (0: not known). */
+  clock: () => { at: number; of: number };
+  /** The count (null: the file is still on its way). */
+  count: CountInState | null;
+  countBpm: number;
+  /** The count-in can be chosen: the app has it, and something here is counted. */
+  canCount: boolean;
+  bars: 0 | 1 | 2;
+  setBars: (n: 0 | 1 | 2) => void;
+  /** Play, Pause or stop the count: the one button. */
+  press: () => void;
+  /** Back to the start of the song. */
+  stop: () => void;
+  /** To a bar: at once while it plays; else where Play starts from. */
+  toBar: (bar: number) => void;
+  /** To a second of the file, for a song with no BPM. */
+  toSecond: (s: number) => void;
+  /** "Play from here", for a line ("section:line"), a bar ("section:bar") or a part drawn on the page; null: it can't. */
+  from: (at: { line?: string; cell?: string; section?: number }) => { place: SongPlace; go: () => void } | null;
+  playBar: (bar: number) => void;
+  /** The song's file, asked for by name (its row in Files): with two, which one. */
+  playFile: (which?: 'recording' | 'track') => void;
+  outside: OutsidePlayer;
+  /** `retry`: its link doesn't answer; Play asks again. */
+  error: { text: string | null; link: string | null; retry: boolean } | null;
+  /** It is the song's previous recording that plays: why the new one doesn't. */
+  previous: PreviousWhy | null;
+  /** Over everything: the beat light. */
+  layer: React.ReactNode;
+}
+
+export interface SongPlayArgs {
+  song: Song;
+  /** As drawn (normalizeLyrics). */
+  lyrics: string;
+  chart: SongChart | null;
+  form: SongChart | null;
+  /** The page is there to play on (off: another page, the editor in its place). */
+  on: boolean;
+  /** Played to its end with no file of its own (a file's end is the app's player's to say). */
+  onEnd?: () => void;
+  /** In a setlist that goes on by itself: a phone locked for a while doesn't end it. */
+  goesOn?: boolean;
+}
+
+/** Away for longer than this, nothing starts by itself when the page is seen again. */
+export const AWAY_MS = 5 * 60_000;
+
+/**
+ * Playing in the song's page (Repertoire 2.0, block 2): one engine for its file, for the song's BPM
+ * when it has none, and for YouTube's and Spotify's players. It stands on what Practice used: the
+ * app's audio player, Live's follow, count-in and playhead, the song's own meter and tempo changes.
+ *
+ * What is on screen is what is happening: with a file, the audio itself says whether it plays (a
+ * call or another app that takes it leaves the page paused on that bar).
+ */
+export function useSongPlay({ song, lyrics, chart: rawChart, form, on, onEnd, goesOn = false }: SongPlayArgs): SongPlay {
+  const online = useOnline();
+  const own = React.useMemo(() => sourcesOf(song), [song]);
+  const [picked, setPicked] = React.useState<PlaySource | null>(null);
+  const first = own[0] ?? 'none';
+  // Only links, and no internet: the song still plays, without sound.
+  const source: PlaySource = picked && (picked === 'none' || own.includes(picked)) ? picked : isOutside(first) && !online ? 'none' : first;
+  const fileMode = isFile(source);
+  const outsideMode = isOutside(source);
+  const sounding = React.useMemo(() => songFor(song, source), [song, source]);
+  const file = sounding.audio_url || null;
+
+  const player = usePlayerSteps();
+  const mine = on && !!file && player.id === song.id && (player.ref ?? file) === file;
+  const songBpm = song.bpm && song.bpm > 0 ? song.bpm : null;
+  // A file at an unknown tempo isn't followed: any other BPM would light the wrong line.
+  const bpm = songBpm ?? (fileMode ? null : NO_BPM);
+  const ps = React.useMemo(() => practiceSongOf(sounding), [sounding]);
+  const { followSong, chart, downbeat, tempoMap } = usePracticeSong({
+    songId: on ? song.id : null,
+    ps,
+    chart: rawChart,
+    form,
+    lyrics,
+    rawLyrics: song.lyrics ?? '',
+    recording: fileMode,
+    fileDuration: mine ? player.duration : 0,
+    bpm,
+  });
+
+  // ── What is happening ──
+  /** The file is on its way: the count starts when it is here. */
+  const [ask, setAsk] = React.useState<{ bar: number; at: number } | null>(null);
+  const [run, setRun] = React.useState<Run | null>(null);
+  /** The file was told to go, and isn't moving yet. */
+  const [going, setGoing] = React.useState(false);
+  /** Paused on purpose, also at the very start (a file at 0 is otherwise just stopped). */
+  const [parked, setParked] = React.useState(false);
+  /** The file's place as a playhead, while it plays. */
+  const [rec, setRec] = React.useState<PlayheadState | null>(null);
+  /** Without a file: the song's BPM is the clock. */
+  const [tempo, setTempo] = React.useState<PlayheadState | null>(null);
+  const [click, setClick] = React.useState<ClickState | null>(null);
+  const outside = useOutsidePlayer(outsideMode && on ? source : null, source === 'spotify' ? song.spotify_id : song.youtube_url, onEnd);
+  const end = React.useRef(onEnd);
+  end.current = onEnd;
+
+  const phase: PlayPhase = !on
+    ? 'stopped'
+    : outsideMode
+      ? outside.playing
+        ? 'playing'
+        : outside.waiting
+          ? 'loading'
+          : 'stopped'
+      : ask
+        ? 'loading'
+        : run
+          ? 'counting'
+          : !fileMode
+            ? tempo?.on
+              ? 'playing'
+              : tempo?.paused
+                ? 'paused'
+                : 'stopped'
+            : !mine
+              ? 'stopped'
+              : player.status === 'error' || player.status === 'loading' || player.status === 'playing'
+                ? player.status
+                : going
+                  ? 'playing'
+                  : parked || player.rest > 0.05
+                    ? 'paused'
+                    : 'stopped';
+
+  // ── The song as it is played ──
+  const countFlag = useFlag('count_in');
+  const prefs = usePracticeCountIn();
+  // A backing track usually counts itself in: no count over it, unless asked for on this song.
+  const [trackBars, setTrackBars] = React.useState<0 | 1 | 2>(0);
+  const bars = !countFlag ? 0 : source === 'track' ? trackBars : practiceBars(prefs, song.count_in_bars);
+  const [style] = useBandCountInStyle(on ? song.band_id : undefined);
+  const followRef = React.useRef<Timeline | null>(null);
+
+  const heldBar = ask ? ask.bar : run ? run.bar : phase === 'paused' ? (fileMode ? null : (tempo?.bar ?? 0)) : null;
+  // The bar a paused file is on: it needs the timeline, which needs the playhead: read after both.
+  const [fileBar, setFileBar] = React.useState(0);
+  const waitBar = heldBar ?? (phase === 'paused' ? fileBar : null);
+  const waiting = React.useMemo(() => (waitBar != null && bpm ? waitingPlayhead(song.id, bpm, waitBar) : null), [waitBar, song.id, bpm]);
+  const playhead = React.useMemo<StageFollowPlayhead>(
+    () => ({ state: waiting ?? (phase !== 'playing' || outsideMode ? null : fileMode ? rec : tempo), mine: true, offset: 0, set: setTempo, clientId: PRACTICE_CLIENT }),
+    [waiting, phase, outsideMode, fileMode, rec, tempo],
+  );
+  // Nobody taps Continue here: a fermata or an ad lib bar doesn't wait.
+  const follow = useFollowTempo({ playhead, song: followSong, isLeader: false, chords: true, holds: false });
+  const timeline = outsideMode ? null : (follow.ctx?.timeline ?? null);
+  followRef.current = timeline;
+
+  const secondsOf = (bar: number) => (bar > 0 && timeline && bpm ? ((downbeat ?? 0) + barStarts(timeline, bpm)[Math.min(bar, timeline.bars.length - 1)]) / 1000 : 0);
+  const fileBarAt = (s: number) => (timeline && bpm ? barAtMs(timeline, bpm, s * 1000 - (downbeat ?? 0)) : 0);
+  const restNow = mine && fileMode && phase === 'paused' ? fileBarAt(player.rest) : 0;
+  React.useLayoutEffect(() => setFileBar(restNow), [restNow]);
+  const barNow = () => {
+    if (heldBar != null) return heldBar;
+    if (!timeline || !bpm) return 0;
+    if (fileMode) return fileBarAt(mine ? (phase === 'playing' ? (playerClock()?.position ?? 0) : player.rest) : 0);
+    if (!tempo?.on) return tempo?.bar ?? 0;
+    return playheadAt(timeline, tempo, nowMs(), 0).bar;
+  };
+
+  // ── The file as the clock ──
+  const reading = fileMode && mine && player.status === 'playing' && !run;
+  const read = () => {
+    const c = playerClock();
+    setRec((prev) => (reading && c && c.trackId === song.id ? recordingPlayhead(prev, { songId: song.id, bpm, position: c.position, playing: c.playing, stalled: c.stalled, firstDownbeatMs: downbeat }, nowMs()) : null));
+  };
+  const readRef = React.useRef(read);
+  readRef.current = read;
+  React.useLayoutEffect(() => {
+    readRef.current();
+    if (!reading) return;
+    const id = window.setInterval(() => readRef.current(), READ_MS);
+    return () => window.clearInterval(id);
+  }, [reading, bpm, downbeat]);
+  React.useEffect(() => {
+    if (!going) return;
+    if (player.status !== 'paused') {
+      setGoing(false);
+      return;
+    }
+    const id = window.setTimeout(() => setGoing(false), STARTING_MS);
+    return () => window.clearTimeout(id);
+  }, [going, player.status]);
+
+  // ── Starting ──
+  const countSong = React.useMemo(
+    () => ({
+      bpm,
+      timeSignature: song.time_signature ?? null,
+      chart,
+      ...(fileMode ? { tempoMap, audio: file, firstDownbeatMs: downbeat } : { arrangement: ps.arrangement ?? null }),
+    }),
+    [bpm, song.time_signature, ps.arrangement, chart, fileMode, tempoMap, file, downbeat],
+  );
+  /** The tempo and the time it is counted in at: those of the bar it leads to. */
+  const countAt = (bar: number) => {
+    const b = bar > 0 ? timeline?.bars[bar] : null;
+    return b ? { bpm: (bpm ?? NO_BPM) * (b.tempo ?? 1), meter: b.meter } : { bpm: firstBarBpm(countSong, { marks: true }) ?? bpm ?? NO_BPM, meter: songMeter(countSong) };
+  };
+  const seq = React.useRef(0);
+  const planOf = (bar: number, n: 0 | 1 | 2) => {
+    const now = nowMs();
+    const prev = { countIn: { seq: seq.current } };
+    const at = { ...startPlayhead({ from: PRACTICE_CLIENT, songId: song.id, bpm: bpm ?? NO_BPM, startAt: now, bar }), on: false, paused: true as const };
+    const later = bar > 0 && timeline ? planResume({ from: PRACTICE_CLIENT, state: at, timeline, countInBars: n, style, now, prev }) : null;
+    if (later) {
+      seq.current = later.countIn.seq;
+      return { count: later.countIn, playhead: later.playhead, startAt: later.startAt };
+    }
+    const top = countAt(0);
+    const plan = planPlay({
+      from: PRACTICE_CLIENT,
+      song: { id: song.id, bpm: bpm ?? NO_BPM, meter: top.meter, countInBars: n, pickupBeats: song.pickup_beats ?? null, countInBpm: top.bpm },
+      style,
+      now,
+      prev,
+    });
+    seq.current = plan.countIn.seq;
+    return { count: plan.countIn, playhead: plan.playhead, startAt: plan.bar1At };
+  };
+  const light = (startAt: number, bar: number) => {
+    const at = countAt(bar);
+    const c = clickForSong(at.bpm, at.meter);
+    setClick((prev) => ({ seq: nextSeq(prev?.seq), from: PRACTICE_CLIENT, on: true, bpm: c.bpm, beats: c.beats, ...(c.groups ? { groups: c.groups } : {}), bars: null, startAt, songId: song.id }));
+  };
+  const clear = () => {
+    setAsk(null);
+    setRun(null);
+    setGoing(false);
+    setParked(false);
+    setTempo(null);
+    setClick(null);
+  };
+  /** The file, loaded and where it starts: counted in, or at once. */
+  const goFile = (bar: number) => {
+    const plan = bars > 0 && bpm ? planOf(bar, bars) : null;
+    const fileAt = plan ? plan.startAt - (bar > 0 ? 0 : (downbeat ?? 0)) : 0;
+    // What the file plays before bar 1 is longer than the count: it is the count.
+    if (!plan || fileAt < nowMs() + 100) {
+      setGoing(true);
+      togglePlay();
+      return;
+    }
+    setRun({ count: plan.count, bar, startAt: plan.startAt, fileAt });
+  };
+  const goFileRef = React.useRef(goFile);
+  goFileRef.current = goFile;
+  const begin = (bar: number) => {
+    if (outsideMode) {
+      pausePlayer();
+      outside.play();
+      return;
+    }
+    haptic.medium();
+    unlockAudio();
+    clear();
+    if (fileMode && file) {
+      const s = secondsOf(bar);
+      if (mine && player.duration > 0 && player.status !== 'error' && player.status !== 'loading') {
+        if (player.status === 'playing') holdPlayer();
+        if (Math.abs((playerClock()?.position ?? 0) - s) > 0.01) seekTo(s);
+        goFile(bar);
+        return;
+      }
+      // In the tap itself: a phone lets the page start the sound later, after the count, only so.
+      primePlayer();
+      void playTrack({ id: song.id, title: song.title, artist: song.artist, lyrics: song.lyrics, bandId: song.band_id }, file, s);
+      holdPlayer();
+      setAsk({ bar, at: nowMs() });
+      return;
+    }
+    pausePlayer();
+    if (bars > 0) {
+      const plan = planOf(bar, bars);
+      setRun({ count: plan.count, bar, startAt: plan.startAt, fileAt: null });
+      setTempo(plan.playhead);
+      light(plan.count.startAt, bar);
+      return;
+    }
+    const startAt = nowMs() + START_LEAD_MS;
+    setTempo(startPlayhead({ from: PRACTICE_CLIENT, songId: song.id, bpm: bpm ?? NO_BPM, startAt, bar }));
+    light(startAt, bar);
+  };
+  const beginRef = React.useRef(begin);
+  beginRef.current = begin;
+
+  // The file is here (or late: then it joins when it comes). Told to play once: its length comes before its
+  // sound, and the page is drawn again in between.
+  const told = React.useRef<typeof ask>(null);
+  React.useEffect(() => {
+    if (!ask || told.current === ask) return;
+    if (!mine || player.status === 'error' || player.status === 'playing') {
+      setAsk(null);
+      return;
+    }
+    const start = () => {
+      told.current = ask;
+      setAsk(null);
+      goFileRef.current(ask.bar);
+    };
+    if (player.duration > 0) {
+      start();
+      return;
+    }
+    const id = window.setTimeout(start, Math.max(0, ask.at + FILE_WAIT_MS - nowMs()));
+    return () => window.clearTimeout(id);
+  }, [ask, mine, player.status, player.duration]);
+
+  // The count: the file starts so that its bar falls on the count's end, then the count goes.
+  const fileStarted = React.useRef(false);
+  React.useEffect(() => {
+    if (!run) return;
+    fileStarted.current = false;
+    const go = () => {
+      if (run.fileAt == null || fileStarted.current) return;
+      fileStarted.current = true;
+      setGoing(true);
+      togglePlay();
+    };
+    const now = nowMs();
+    const a = run.fileAt != null ? window.setTimeout(go, Math.max(0, run.fileAt - now)) : undefined;
+    // Both at the same moment, when the song starts with its file: whichever timer comes first, the count
+    // never goes before the file was told to play (its going takes the file's timer with it).
+    const b = window.setTimeout(() => {
+      go();
+      setRun((r) => (r === run ? null : r));
+    }, Math.max(0, run.startAt - now));
+    return () => {
+      window.clearTimeout(a);
+      window.clearTimeout(b);
+    };
+  }, [run]);
+  // Started from the phone's own controls during the count: it plays, nothing is counted.
+  React.useEffect(() => {
+    if (run?.fileAt != null && (!mine || player.status === 'error' || (player.status === 'playing' && !fileStarted.current))) setRun(null);
+  }, [run, mine, player.status]);
+
+  // ── One sound at a time ──
+  const heardElsewhere = player.status === 'playing' || (player.status === 'loading' && !!player.id);
+  const outsidePause = outside.pause;
+  const silentOn = !fileMode && !outsideMode && (!!tempo?.on || !!run);
+  const pauseSilent = () => {
+    const at = run ? run.bar : null;
+    setRun(null);
+    setClick(null);
+    setTempo((s) => {
+      if (at != null) return at > 0 && s ? { ...s, on: false, bar: at, paused: true } : null;
+      if (!s?.on) return s;
+      if (!followRef.current) return null;
+      const held = pausePlayhead(s, nowMs(), followRef.current);
+      return held.paused ? held : null;
+    });
+  };
+  React.useEffect(() => {
+    if (!on || !heardElsewhere) return;
+    if (outsideMode) {
+      outsidePause();
+      // This song's own file, started from the list or the mini player: the page goes with it.
+      if (player.id === song.id && isFile(first)) setPicked(null);
+    } else if (!fileMode) {
+      if (silentOn) pauseSilent();
+      if (player.id === song.id && isFile(first)) setPicked(null);
+    }
+  }, [heardElsewhere, on]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pause = () => {
+    haptic.tap();
+    if (outsideMode) return outside.pause();
+    if (!fileMode) return pauseSilent();
+    const back = run?.bar ?? ask?.bar ?? barNow();
+    const fresh = !!ask || !!run;
+    setAsk(null);
+    setRun(null);
+    setGoing(false);
+    if (!mine) return;
+    holdPlayer();
+    // From the start of the bar: it is where Play goes on from.
+    if (fresh && back === 0) rewindPlayer();
+    else {
+      setParked(true);
+      if (timeline) seekTo(secondsOf(back));
+    }
+  };
+  const stop = () => {
+    haptic.tap();
+    if (outsideMode) return outside.pause();
+    clear();
+    if (fileMode && mine) rewindPlayer();
+  };
+
+  // Another app in front (or a call): with no sound of its own there is nothing to go on with, and a
+  // count nobody sees starts nothing. A file goes on, as today.
+  // In a setlist nobody presses Play again: its file starts without the count, and without one the song
+  // is counted in again, from the same bar, once somebody is there to read it.
+  const left = React.useRef<{ bar: number; at: number } | null>(null);
+  const hidden = React.useRef<() => void>(() => undefined);
+  hidden.current = () => {
+    left.current = null;
+    if (!silentOn && !run && !ask) return;
+    if (goesOn && run && fileMode && mine) {
+      setRun(null);
+      if (fileStarted.current) return;
+      setGoing(true);
+      togglePlay();
+      return;
+    }
+    if (goesOn) left.current = { bar: barNow(), at: Date.now() };
+    pause();
+  };
+  const seen = React.useRef<() => void>(() => undefined);
+  seen.current = () => {
+    const from = left.current;
+    left.current = null;
+    if (from && goesOn && (phase === 'paused' || phase === 'stopped') && Date.now() - from.at <= AWAY_MS) begin(from.bar);
+  };
+  React.useEffect(() => {
+    if (!on) return;
+    const see = () => (document.visibilityState === 'hidden' ? hidden.current() : seen.current());
+    document.addEventListener('visibilitychange', see);
+    return () => document.removeEventListener('visibilitychange', see);
+  }, [on]);
+
+  // Left, or the editor is in its place: what was only being counted never starts.
+  const pending = React.useRef(false);
+  // Nor does a stopped one, or one that can't play, stay behind as a player over another song. (In a setlist that goes on, the next file follows it.)
+  const atRest = fileMode && mine && (phase === 'stopped' || phase === 'error') && !goesOn;
+  pending.current = !!ask || (run?.fileAt != null && !fileStarted.current) || atRest;
+  const other = useSongOnScreen();
+  const covered = atRest && !!other && other.id !== song.id;
+  React.useLayoutEffect(() => {
+    if (covered) stopPlayer();
+  }, [covered]);
+  React.useEffect(() => {
+    if (!on) return;
+    return () => {
+      if (pending.current) stopPlayer();
+      setAsk(null);
+      setRun(null);
+      setTempo(null);
+      setClick(null);
+      setParked(false);
+    };
+  }, [on, song.id]);
+
+  // The end: back to the start, the file by itself, the song's BPM a second after its last bar.
+  React.useEffect(
+    () =>
+      onPlayerEnded((id) => {
+        if (id === song.id) setParked(false);
+      }),
+    [song.id],
+  );
+  React.useEffect(() => {
+    if (!tempo?.on || !timeline) return;
+    const id = window.setTimeout(() => {
+      setTempo(null);
+      setClick(null);
+      end.current?.();
+    }, Math.max(0, songEndsAt(timeline, tempo) - nowMs()) + 1000);
+    return () => window.clearTimeout(id);
+  }, [tempo, timeline]);
+
+  const toBar = (bar: number) => {
+    if (!timeline || !bpm) return;
+    const at = Math.max(0, Math.min(timeline.bars.length - 1, Math.round(bar)));
+    if (fileMode) {
+      if (!mine) return;
+      if (phase !== 'playing') setParked(true);
+      seekTo(secondsOf(at));
+      return;
+    }
+    if (tempo?.on) {
+      setTempo(startPlayhead({ from: PRACTICE_CLIENT, songId: song.id, bpm, startAt: nowMs(), bar: at, prev: tempo }));
+    } else setTempo((s) => (s ? movePause(s, at, timeline) : s));
+  };
+  const playBar = (bar: number) => {
+    if (phase === 'playing') toBar(bar);
+    else beginRef.current(bar);
+  };
+
+  const tapped = React.useRef({ on: '', at: -Infinity });
+  const tap = (on: 'play' | 'stop', go: () => void) => {
+    const at = performance.now();
+    if (tapped.current.on === on && at - tapped.current.at < SAME_TAP_MS) return;
+    tapped.current = { on, at };
+    go();
+  };
+
+  const pick = (s: PlaySource) => {
+    if (s === source) return;
+    if (outsideMode) outside.pause();
+    clear();
+    // The file goes with its source: nothing of it left to start from a phone's own controls.
+    if (mine) stopPlayer();
+    else pausePlayer();
+    setPicked(s);
+  };
+  const bring = outside.bring;
+  React.useEffect(() => {
+    // Chosen by hand: its player is there at once. Only a link in the song: with the first Play.
+    if (picked && isOutside(source)) bring();
+  }, [picked, source]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Asked to play from another source: once it is the source. */
+  const [want, setWant] = React.useState<PlaySource | null>(null);
+  React.useEffect(() => {
+    if (!want || want !== source) return;
+    setWant(null);
+    beginRef.current(0);
+  }, [want, source]);
+  const playWith = (s: PlaySource) => {
+    // In the tap itself: a phone lets the sound start later only so.
+    if (isFile(s)) primePlayer();
+    unlockAudio();
+    pick(s);
+    setWant(s);
+  };
+
+  const silentFollow = React.useMemo(() => (timeline && tempo ? { timeline, playhead: tempo, offset: 0 } : null), [timeline, tempo]);
+  return {
+    phase,
+    sources: own,
+    source,
+    pick,
+    playWith,
+    online,
+    follow,
+    timeline,
+    barNow,
+    clock: () => {
+      if (fileMode) return { at: mine ? (playerClock()?.position ?? player.rest) : 0, of: mine ? player.duration : 0 };
+      if (!timeline || !bpm) return { at: 0, of: 0 };
+      const starts = barStarts(timeline, bpm);
+      const of = starts[starts.length - 1] / 1000;
+      const bar = barNow();
+      const at = tempo?.on && !run ? Math.max(starts[tempo.bar] ?? 0, (starts[tempo.bar] ?? 0) + nowMs() - tempo.startAt) : (starts[bar] ?? 0);
+      return { at: Math.min(of, at / 1000), of };
+    },
+    count: run?.count ?? null,
+    countBpm: run?.count.bpm ?? countAt(0).bpm,
+    canCount: countFlag && !outsideMode && (!fileMode || !!bpm),
+    bars,
+    setBars: (n) => (source === 'track' ? setTrackBars(n) : setPracticeCountIn({ bars: n })),
+    press: () => tap('play', phase === 'playing' || phase === 'counting' || phase === 'loading' ? pause : () => begin(phase === 'paused' ? barNow() : 0)),
+    stop: () => tap('stop', stop),
+    toBar,
+    toSecond: (s) => {
+      if (!fileMode || !mine) return;
+      if (phase !== 'playing') setParked(true);
+      seekTo(s);
+    },
+    from: (at) => {
+      const ctx = follow.ctx;
+      if (!on || outsideMode || !ctx || !bpm) return null;
+      const near = phase === 'stopped' ? 0 : barNow();
+      let bar: number | null = null;
+      if (at.line) bar = barForLine(ctx, at.line, near);
+      if (bar == null && at.section != null) bar = barForSection(ctx, { lyric: at.section }, near);
+      else if (bar == null && at.cell && ctx.timeline.source === 'chart') {
+        const [s, b, n] = at.cell.split(':').map(Number);
+        bar = barForCell(ctx, s, b, near, n);
+      } else if (bar == null && at.cell?.startsWith('@')) {
+        // A score on a song with no chart: the bar by its place.
+        const i = Number(at.cell.slice(1));
+        bar = i < ctx.timeline.bars.length ? i : null;
+      }
+      if (bar == null) return null;
+      const to = bar;
+      return { place: barPlace(ctx.timeline, to), go: () => playBar(to) };
+    },
+    playBar,
+    playFile: (which) => {
+      if (fileMode && (!which || which === source || !own.includes(which))) return tap('play', phase === 'playing' || phase === 'counting' || phase === 'loading' ? pause : () => begin(phase === 'paused' ? barNow() : 0));
+      const s = which && own.includes(which) ? which : own.find(isFile);
+      if (s) playWith(s);
+    },
+    outside,
+    error: fileMode && phase === 'error' ? { text: player.error, link: player.link, retry: player.retry } : null,
+    previous: fileMode && mine ? player.previous : null,
+    layer:
+      silentOn && click?.on && typeof document !== 'undefined'
+        ? // Over the page, never taking a tap.
+          createPortal(<StageClickFrame state={click} offset={0} accent={FOLLOW_ACCENT} zIndex={160} width={10} follow={silentFollow} />, document.body)
+        : null,
+  };
+}

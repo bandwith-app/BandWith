@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
+import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { useOptionalAuth } from '@/lib/AuthContext';
-import { useOptionalBand } from '@/lib/BandContext';
+import { useSongBand } from '@/lib/songBand';
 import { useBandFlag } from '@/lib/flags';
 import { songChangeFromNote, songNotes, type SongChange } from '@/lib/toPractise';
 import type { RehearsalNote } from '@/lib/rehearsalNotes';
@@ -15,7 +16,7 @@ import { lrcTimesFor, SONG_SAVED } from '@/lib/songEdit';
 import type { LineTiming } from '@/lib/lineTiming';
 import { closeLyrics } from '@/lib/lyrics';
 import { openToPractise } from '@/lib/toPractisePage';
-import { ChevronRight } from '@/app/components/icons';
+import { ChevronDown, ChevronRight } from '@/app/components/icons';
 
 const changeLabel = (c: SongChange, t: ReturnType<typeof useT>) =>
   c.kind === 'tempo' ? t('{bpm} BPM', { bpm: c.bpm }) : t('Key: {key}', { key: c.key });
@@ -32,12 +33,16 @@ export const FromRehearsalStrip: React.FC<{
   title: string;
   lyrics?: string | null;
   className?: string;
+  /** The song page that opens on the music: one line until it is opened. */
+  compact?: boolean;
+  /** …already opened: what is in it is why they came (To practice). */
+  startOpen?: boolean;
   /** An admin set a value on the song: the open song shows it at once (case 64). */
   onSaved?: (patch: { bpm?: number; key?: string; line_timing?: LineTiming }) => void;
-}> = ({ songId, bandId, title, lyrics, className, onSaved }) => {
+}> = ({ songId, bandId, title, lyrics, className, compact, startOpen, onSaved }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id;
-  const band = useOptionalBand();
+  const band = useSongBand();
   const isAdmin = !!band?.isAdmin && band?.selectedBand?.id === bandId;
   const on = useBandFlag(bandId, 'rehearsal_notes');
   const { notes, practised } = useBandNotes(bandId, userId, on);
@@ -80,8 +85,12 @@ export const FromRehearsalStrip: React.FC<{
   };
 
   return (
-    <details open className={className ?? 'mb-4 rounded-[20px] bg-card text-card-foreground px-4 py-3'} aria-label={t('From rehearsals')}>
-      <summary className="bw-label-sm text-muted-foreground cursor-pointer select-none">{t('From rehearsals · {count}', { count: list.length })}</summary>
+    <details open={!compact || startOpen} className={cn('group', className ?? (compact ? 'rounded-[20px] bg-card text-card-foreground px-4' : 'mb-4 rounded-[20px] bg-card text-card-foreground px-4 py-3'))} aria-label={t('From rehearsals')}>
+      {/* The app's own arrow: the browser's is a filled triangle, which reads as Play. */}
+      <summary className="min-h-11 flex items-center justify-between gap-2 bw-label-sm text-muted-foreground cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">
+        {t('From rehearsals · {count}', { count: list.length })}
+        <ChevronDown aria-hidden className="w-5 h-5 shrink-0 transition-transform motion-reduce:transition-none group-open:rotate-180" />
+      </summary>
       <ul className="flex flex-col pt-1 [&>li]:border-border [&>li+li:not([data-note-change])]:border-t">
         {list.map((n) => {
           const c = songChangeFromNote(n);

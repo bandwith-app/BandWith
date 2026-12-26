@@ -1,6 +1,6 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventOption, SEED } from '../support/flows';
+import { openEvent, eventOption, SEED, quoteMore, quotePage } from '../support/flows';
 import { EVENT_IDS } from '../support/event';
 
 /**
@@ -71,7 +71,7 @@ async function misses(button: Locator): Promise<string[]> {
 }
 
 async function expectFooterTappable(app: App, where: string) {
-  for (const name of ['Cancel', 'Save', 'Save & share']) {
+  for (const name of ['Save', 'Save & share']) {
     const button = editor(app).getByRole('button', { name: app.t(name), exact: true }).filter({ visible: true }).last();
     await expect(button).toBeAttached();
     for (const at of ['bottom edge', 'brought into view', 'top', 'middle', 'end'] as Rest[]) {
@@ -95,10 +95,9 @@ test('@smoke the quote editor opened from a gig: every point of its footer actio
 
 test('@smoke the quote editor opened from Quotes: every point of its footer actions takes the tap', async ({ app }) => {
   await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), GALA);
-  const edit = app.page.getByRole('button', { name: app.t('Edit quote'), exact: true }).filter({ visible: true }).first();
-  await expect(edit).toBeVisible();
+  await expect(quotePage(app)).toBeVisible();
   await app.settle();
-  await edit.click();
+  await quoteMore(app, 'Edit quote');
   await expect(editor(app)).toBeVisible();
   await app.settle();
   await expectFooterTappable(app, 'from Quotes');

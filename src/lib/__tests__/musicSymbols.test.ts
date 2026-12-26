@@ -3,7 +3,6 @@ import {
   CHORD_SYMBOL_TOKENS,
   IREAL_MARKERS,
   IREAL_PREFIXES,
-  LEGEND_SYMBOLS,
   MUSIC_SYMBOLS,
   chordTokenSymbol,
   clearUnknownMarkers,
@@ -38,7 +37,7 @@ describe('musicSymbols registry', () => {
   });
 
   it('gives every iReal marker and chord token a known symbol', () => {
-    for (const id of [...Object.values(IREAL_MARKERS), ...Object.values(IREAL_PREFIXES), ...Object.values(CHORD_SYMBOL_TOKENS), ...LEGEND_SYMBOLS]) {
+    for (const id of [...Object.values(IREAL_MARKERS), ...Object.values(IREAL_PREFIXES), ...Object.values(CHORD_SYMBOL_TOKENS)]) {
       expect(MUSIC_SYMBOLS[id], id).toBeDefined();
     }
   });
@@ -85,6 +84,11 @@ describe('musicSymbols registry', () => {
     expect(textSymbols('Fine D.S. al Coda')).toEqual([{ id: 'fine' }, { id: 'ds-al-coda' }]);
   });
 
+  it('keeps "al Fine" in one mark when another mark stands before it', () => {
+    expect(textSymbols('3x D.C. al Fine')).toEqual([{ id: 'repeat-times', n: 3 }, { id: 'dc-al-fine' }]);
+    expect(textSymbols('Fine D.S. al  Fine')).toEqual([{ id: 'fine' }, { id: 'ds-al-fine' }]);
+  });
+
   it('keeps a player’s own words as a comment', () => {
     expect(textSymbols('Solo on AABA')).toEqual([{ id: 'comment', text: 'Solo on AABA' }]);
     expect(textSymbols('')).toEqual([]);
@@ -98,7 +102,7 @@ describe('musicSymbols registry', () => {
         if (def.render === 'hidden') continue;
         if (!(dict as Record<string, string>)[def.name]) missing.push(`${lang}: ${def.name}`);
       }
-      for (const key of ['Symbols', 'Full screen', 'Exit full screen', 'What the symbols mean']) {
+      for (const key of ['Full screen', 'Exit full screen']) {
         if (!(dict as Record<string, string>)[key]) missing.push(`${lang}: ${key}`);
       }
     }

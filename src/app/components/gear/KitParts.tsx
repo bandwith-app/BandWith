@@ -1,23 +1,16 @@
 /**
  * Shared pieces of the gear kit screens (Figma "Gear / Inventory – Kits",
  * "Kit detail – status & Use for a gig", "Duo Next / Gear – kits", iPad
- * "Gear & kits"): status dots, the ready meter, the kit card.
+ * "Gear & kits"): the status, the ready meter, the kit card.
  */
 import React from 'react';
-import { Box, Calendar, ChevronRight } from '@/app/components/icons';
+import { AlertCircle, Box, Calendar, ChevronRight } from '@/app/components/icons';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
 import { canonicalCategory, type InventoryItem } from '@/lib/services/inventory';
 import { isItemReady, type KitGig, type KitSummary } from '@/lib/gearKits';
 import { intlLocale, t, useT } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
-
-/** Figma "Status": a dot + Label/XS (same colours as the item list). */
-export const GEAR_STATUS_DOT: Record<string, string> = {
-  available: 'bg-success',
-  in_use: 'bg-warning',
-  maintenance: 'bg-destructive',
-  lost: 'bg-destructive',
-};
 
 export const gearStatusLabel = (status: string): string =>
   ({ available: t('Available'), in_use: t('In use'), maintenance: t('In repair'), lost: t('Missing') })[status] ?? status;
@@ -38,9 +31,12 @@ export const gearCategoryLabel = (category: string): string => {
   )[c] ?? c;
 };
 
+const gearIsOff = (status: string) => status === 'maintenance' || status === 'lost';
+
+/** What isn't just "available", in words; broken or missing has its mark. */
 export const GearStatus: React.FC<{ status: string; className?: string }> = ({ status, className }) => (
   <span className={cn('flex items-center gap-1.5 min-w-0 max-w-full', className)}>
-    <span className={cn('w-2 h-2 rounded-full shrink-0', GEAR_STATUS_DOT[status] ?? 'bg-muted-foreground')} aria-hidden />
+    {gearIsOff(status) && <AlertCircle className="w-4 h-4 shrink-0" aria-hidden />}
     <span className="bw-label-xs [overflow-wrap:anywhere]">{gearStatusLabel(status)}</span>
   </span>
 );
@@ -76,7 +72,7 @@ export const kitCountsLine = (s: Pick<KitSummary, 'total' | 'cases'>): string =>
 
 /**
  * Ready meter (Figma Duo kit card): one dot per item, ready ones in ink, the
- * ones that need a look in red, then "13/14 READY". Large kits share dots.
+ * ones that need a look empty, then "13/14 READY". Large kits share dots.
  */
 export const KitReadyMeter: React.FC<{ items: InventoryItem[]; ready: number; total: number; className?: string; inverse?: boolean }> = ({
   items,
@@ -96,7 +92,7 @@ export const KitReadyMeter: React.FC<{ items: InventoryItem[]; ready: number; to
       {dots.length > 0 && (
         <span className="flex items-center gap-[3px] shrink min-w-0 overflow-hidden" aria-hidden>
           {dots.map((ok, i) => (
-            <span key={i} className={cn('w-[6px] h-[6px] rounded-full shrink-0', ok ? (inverse ? 'bg-background' : 'bg-foreground') : 'bg-destructive')} />
+            <span key={i} className={cn('w-[6px] h-[6px] rounded-full shrink-0', ok ? (inverse ? 'bg-background' : 'bg-foreground') : 'border border-current')} />
           ))}
         </span>
       )}
@@ -119,12 +115,13 @@ export const KitIcon: React.FC<{ selected?: boolean; className?: string }> = ({ 
   </span>
 );
 
-/** Repair tag on a kit card ("1 REPAIR"). */
+/** On a kit card, what is broken ("1 repair"): a mark and words. */
 export const RepairTag: React.FC<{ count: number }> = ({ count }) => {
   const t = useT();
   if (count <= 0) return null;
   return (
-    <span className="inline-flex items-center min-h-5 px-2 rounded-full bg-destructive text-white bw-label-xs shrink-0">
+    <span className="inline-flex items-center gap-1.5 bw-label-sm shrink-0">
+      <AlertCircle className="w-4 h-4 shrink-0" aria-hidden />
       {t('{count} repair', { count })}
     </span>
   );
@@ -146,12 +143,10 @@ export const KitCard: React.FC<{ name: string; summary: KitSummary; selected?: b
       >
         <KitIcon selected={selected} />
         <span className="flex-1 min-w-0 flex flex-col gap-1">
-          <span className="flex items-center flex-wrap gap-x-2 gap-y-1 min-w-0">
-            <span className="bw-label-md min-w-0 [overflow-wrap:anywhere]">{name}</span>
-            <RepairTag count={summary.repair} />
-          </span>
-          <span className="bw-body-sm text-muted-foreground">{kitCountsLine(summary)}</span>
-          <span className="flex items-center gap-1.5 bw-body-sm min-w-0">
+          <span className={ROW_TITLE}>{name}</span>
+          <RepairTag count={summary.repair} />
+          <span className="bw-label-sm text-muted-foreground">{kitCountsLine(summary)}</span>
+          <span className="flex items-start gap-1.5 bw-label-sm min-w-0">
             <Calendar className="w-4 h-4 shrink-0" />
             <span className="min-w-0 [overflow-wrap:anywhere]">{summary.nextGig ? t('Next: {gig}', { gig: kitGigLine(summary.nextGig, false) }) : t('Not booked')}</span>
           </span>

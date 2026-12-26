@@ -1,8 +1,9 @@
 import { test, expect, type App } from '../fixtures';
 import { back, escapeRe, eventDetail, openEvent, openEventHere, SEED } from '../support/flows';
+import { waitingInvite } from '../support/launchAsk';
 
 /**
- * RSVP (#174): a member answers a gig or a rehearsal with GOING or CAN'T
+ * RSVP (#174): a member answers a gig or a rehearsal with I'm in or I can't
  * only; "Maybe" is gone. An answer saved as "maybe" by an older version
  * asks the member to choose again.
  *
@@ -19,16 +20,19 @@ async function setMyAnswer(app: App, title: string, status: string) {
         m.responded_at = status === 'pending' ? null : m.responded_at;
       }
     }
+    // Somebody to tell: Marta runs the band (as a member, Leo leaves it with no admin).
+    const marta = db.profiles.find((p) => p.full_name === 'Marta C.')!;
+    for (const m of db.band_members) if (m.user_id === marta.id) m.role = 'admin';
     // No pop-up asking about it on launch: the test opens the event itself.
     db.notifications = db.notifications.filter((n) => n.type !== 'event_invite');
   });
 }
 
-/** The two answers: GOING / CAN'T on the RSVP card, ACCEPT / DECLINE on a gig invitation. */
+/** The two answers, the same words on a rehearsal's card and a gig's invitation (2.0). */
 const yes = (app: App) =>
-  app.page.getByRole('radio', { name: app.t('GOING'), exact: true }).or(app.page.getByRole('button', { name: app.t('ACCEPT'), exact: true }));
+  app.page.getByRole('radio', { name: app.t("I'm in"), exact: true }).or(app.page.getByRole('button', { name: app.t("I'm in"), exact: true }));
 const no = (app: App) =>
-  app.page.getByRole('radio', { name: app.t("CAN'T"), exact: true }).or(app.page.getByRole('button', { name: app.t('DECLINE'), exact: true }));
+  app.page.getByRole('radio', { name: app.t("I can't"), exact: true }).or(app.page.getByRole('button', { name: app.t("I can't"), exact: true }));
 
 async function expectGoingOrCant(app: App) {
   await expect(yes(app).first()).toBeVisible();
@@ -79,9 +83,9 @@ test.describe('member answers a gig invitation, then opens an event at once', ()
 
   const ANSWERS = [
     // Case 77 (Dec 20 feedback): a yes keeps the gig open on the answer; the member leaves it.
-    { button: 'ACCEPT', toast: "You're in", reopen: SEED.wedding, staysOpen: true },
-    // Out of the gig: it leaves the member's calendar, so another event.
-    { button: 'DECLINE', toast: 'You dropped out of this event.', reopen: SEED.rehearsalTomorrow, staysOpen: false },
+    { button: "I'm in", toast: "You're in", reopen: SEED.wedding, staysOpen: true },
+    // Out of the gig: it stays in the calendar, quiet (App 2.0); another event is the one opened next.
+    { button: "I can't", toast: "You can't make it. The band's admins will be told.", reopen: SEED.rehearsalTomorrow, staysOpen: false },
   ];
 
   for (const a of ANSWERS) {
@@ -93,8 +97,9 @@ test.describe('member answers a gig invitation, then opens an event at once', ()
       await app.tab('Calendar');
       await expect(card(SEED.wedding)).toBeVisible();
       await openEventHere(app, SEED.wedding);
-      await app.page.getByRole('button', { name: app.t(a.button), exact: true }).click();
-      // A no closes the gig once it is saved (271), a yes keeps it open (77); syncing goes on in the background.
+      // The page's own answer: Home, under it, has the same words on its card.
+      await eventDetail(app).getByRole('button', { name: app.t(a.button), exact: true }).click();
+      // A no closes the gig at once and waits ten seconds for its Undo, a yes keeps it open (77); syncing goes on in the background.
       await expect(app.page.getByText(app.t(a.toast)).first()).toBeVisible();
       if (a.staysOpen) {
         await expect(eventDetail(app)).toBeVisible();
@@ -142,9 +147,7 @@ test.describe('the answer is in reach without scrolling', () => {
         created_at: new Date().toISOString(),
       });
     });
-    // The suite closes the urgent pop-up as the app opens: let it wait instead.
-    await app.page.removeLocatorHandler(app.page.getByRole('button', { name: app.t('Dismiss alert'), exact: true }));
-    await app.page.reload();
+    await waitingInvite(app);
     // UX audit B-15: "Urgent" only within 7 days; the pop-up always has Answer.
     const urgent = app.page.getByRole('alertdialog').filter({ has: app.page.getByRole('button', { name: app.t('Answer'), exact: true }) });
     await expect(urgent).toBeVisible({ timeout: 20_000 });
@@ -153,8 +156,8 @@ test.describe('the answer is in reach without scrolling', () => {
     await expect(sheet).toBeVisible();
     await app.settle();
     for (const el of [
-      sheet.getByRole('radio', { name: app.t('GOING'), exact: true }),
-      sheet.getByRole('radio', { name: app.t("CAN'T MAKE IT"), exact: true }),
+      sheet.getByRole('radio', { name: app.t("I'm in"), exact: true }),
+      sheet.getByRole('radio', { name: app.t("I can't"), exact: true }),
       sheet.getByRole('button', { name: app.t('Send RSVP'), exact: true }),
     ]) {
       await expect(el).toBeInViewport({ ratio: 1 });
@@ -168,10 +171,10 @@ test.describe('the answer is in reach without scrolling', () => {
     const bar = eventDetail(app).getByTestId('ed-answer-bar');
     await expect(bar).toBeVisible();
     await app.settle();
-    await expect(bar.getByRole('button', { name: app.t('ACCEPT'), exact: true })).toBeInViewport({ ratio: 1 });
-    await expect(bar.getByRole('button', { name: app.t('DECLINE'), exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(bar.getByRole('button', { name: app.t("I'm in"), exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(bar.getByRole('button', { name: app.t("I can't"), exact: true })).toBeInViewport({ ratio: 1 });
     // Nothing on top of them (in Laptop pose the Deck's floating pill).
-    for (const name of ['ACCEPT', 'DECLINE']) {
+    for (const name of ["I'm in", "I can't"]) {
       const covered = await bar.getByRole('button', { name: app.t(name), exact: true }).evaluate((el) => {
         const r = el.getBoundingClientRect();
         return [0.1, 0.5, 0.9].some((f) => !el.contains(document.elementFromPoint(r.left + r.width * f, r.top + r.height / 2)));

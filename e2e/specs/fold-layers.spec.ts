@@ -1,6 +1,9 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, eventDetail, isWide, leaveBand, openCreate, openEvent, SEED } from '../support/flows';
+import { liveTransport, openSetlistView } from '../support/live';
+import { openReadiness } from '../support/event';
+import { escapeRe, eventDetail, isWide, leaveBand, openCreate, openEvent, openPollBuilder, quoteMore, quotePage, rehearsalPlace, SEED } from '../support/flows';
+import { howToStart, toYourBand } from '../support/arrival';
 import { hubRow, openHub, openHubPage } from '../support/hub';
 import { DUO_KEYBOARD_DECK_H, focusedField, showKeyboard } from '../support/keyboard';
 import { editSongSection } from '../support/songs';
@@ -25,9 +28,8 @@ test.describe('Duo Laptop pose: nothing on the fold', () => {
     test('@laptop Log personal gig and its venue search stay off the fold', async ({ app }) => {
       await openCreate(app, 'Add personal gig');
       await app.check('Log personal gig');
-      // The field's placeholder changed in #180 ("Search venue…").
       const venue = app.page
-        .getByPlaceholder(app.t('Search venue…'))
+        .getByPlaceholder(app.t('Venue or address'))
         .or(app.page.getByPlaceholder(app.t('Search venue or location...')))
         .filter({ visible: true })
         .first();
@@ -50,8 +52,7 @@ test.describe('Duo Laptop pose: nothing on the fold', () => {
   });
 
   test('@laptop the poll builder stays off the fold', async ({ app }) => {
-    await openCreate(app, 'New rehearsal');
-    await app.page.getByRole('radio', { name: app.t('Poll availability') }).click();
+    await openPollBuilder(app);
     await expect(app.page.getByRole('textbox', { name: app.t('Poll title'), exact: true }).filter({ visible: true }).first()).toBeVisible();
     await app.check('poll builder');
   });
@@ -114,11 +115,12 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
         requestAnimationFrame(tick);
       });
       await app.page.getByRole('button', { name: app.t('Change'), exact: true }).first().click();
-      await app.page.getByRole('radio', { name: app.t("CAN'T"), exact: true }).first().click();
-      const dismiss = app.page.getByRole('button', { name: app.t('Dismiss notification') });
-      await expect(dismiss).toBeVisible();
+      await app.page.getByRole('radio', { name: app.t("I can't"), exact: true }).first().click();
+      // 2.0: an answer can be taken back, so its toast has Undo where it had the X.
+      const undo = app.page.locator('.bw-toast').getByRole('button', { name: app.t('Undo'), exact: true });
+      await expect(undo).toBeVisible();
       await app.page.waitForTimeout(600);
-      await dismiss.click();
+      await undo.click();
       await expect(app.page.locator('.bw-toast')).toHaveCount(0);
       const frames = await app.page.evaluate(() => {
         const w = window as unknown as { __toastFrames: number[][]; __toastStop?: boolean };
@@ -134,11 +136,13 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
   test('@laptop Stage mode: no setlist row rests on the fold', async ({ app }) => {
     await openEvent(app, SEED.gigToday);
     await app.page.getByRole('button', { name: app.t('Open Live'), exact: true }).filter({ visible: true }).first().click();
-    await expect(app.page.getByRole('button', { name: new RegExp(`^${app.t('Go to')} `) }).first()).toBeVisible();
-    // Laptop pose: the floor wedge covers Stage mode, also when the gig was
-    // opened over a hub (search, Calendar).
-    await expect(app.page.getByRole('region', { name: app.t('Song controls') })).toBeVisible();
+    // Laptop pose: the song on the upright half, the controls on the flat one, over
+    // Stage mode, also when the gig was opened over a hub (search, Calendar).
+    await expect(app.page.locator('.bw-fold-display')).toBeVisible();
+    await expect(liveTransport(app.page)).toBeVisible();
     await app.check('Live');
+    await openSetlistView(app);
+    await app.check('Live, the setlist');
   });
 
   /**
@@ -164,15 +168,15 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
 
   /**
    * The song form scrolled its fields across the whole screen, so a scrolled
-   * field rested on the fold (#298, voice-parts on CI). Its successor, the
-   * song page's Editor (block 3; the Lyrics & chords sheet before), on its
-   * longest tab (Words), keeps its fields on the Deck: checked at every
-   * scroll position.
+   * field rested on the fold (#298, voice-parts on CI). The song editor of 2.0
+   * splits the two halves: what is edited scrolls on the Display, over the
+   * keyboard, and its three parts are on the Deck. Checked at every scroll
+   * position of its longest part (Lyrics & chords).
    */
-  test('@laptop the song editor keeps its fields on the Deck, wherever it is scrolled', async ({ app, duo }) => {
+  test('@laptop the song editor keeps its fields on the Display and its parts on the Deck, wherever it is scrolled', async ({ app, duo }) => {
     const fold = duo!.foldBand!;
     await openHub(app);
-    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
+    await hubRow(app, 'Repertoire').click();
     await app.settle();
     const sheet = await editSongSection(app, 'Paper Boats', 'lyrics');
     const lyrics = sheet.getByRole('textbox', { name: app.t('Lyrics'), exact: true });
@@ -184,13 +188,13 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
         while (sc && !(sc.scrollHeight > sc.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
         if (!sc) return null;
         sc.scrollTop = top;
-        return { top: sc.getBoundingClientRect().top, at: sc.scrollTop, max: sc.scrollHeight - sc.clientHeight };
+        return { bottom: sc.getBoundingClientRect().bottom, at: sc.scrollTop, max: sc.scrollHeight - sc.clientHeight };
       }, top);
     const start = await scrollTo(0);
     expect(start, 'the editor scrolls').not.toBeNull();
-    // The editor's head holds the Display (pinned), so the fields scroll on the Deck only.
-    const head = (await sheet.locator('.bw-song-head').first().boundingBox())!;
-    expect(head.y + head.height, `the head reaches the Deck (fold ${fold.top}–${fold.bottom})`).toBeGreaterThanOrEqual(fold.bottom - 1);
+    expect(start!.bottom, `the fields end on the Display (fold ${fold.top}–${fold.bottom})`).toBeLessThanOrEqual(fold.top + 1);
+    const parts = (await sheet.locator('[data-editor-tabs]').boundingBox())!;
+    expect(parts.y, `the parts are on the Deck (fold ${fold.top}–${fold.bottom})`).toBeGreaterThanOrEqual(fold.bottom - 1);
     for (let top = 0; top <= start!.max + 40; top += 40) {
       await scrollTo(top);
       await app.check(`Song editor, scrolled to ${top}`);
@@ -203,10 +207,12 @@ test.describe('Duo Laptop pose: screens off the fold', () => {
     await app.check('Sub gigs');
   });
 
-  test('@laptop onboarding: "What brings you here?" keeps its path cards off the fold', async ({ app }) => {
+  test('@laptop first arrival: "How do you start?" and "Your band" keep their choices off the fold', async ({ app }) => {
     await leaveBand(app, false);
-    await expect(app.page.getByRole('radio', { name: new RegExp(app.t('Manage my band')) })).toBeVisible({ timeout: 30_000 });
-    await app.check('What brings you here?');
+    await expect(howToStart(app)).toBeVisible({ timeout: 30_000 });
+    await app.check('How do you start?');
+    await toYourBand(app);
+    await app.check('Your band');
   });
 
   test.describe('signed out', () => {
@@ -233,6 +239,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
   /** A new contract's text, with Details open under it. */
   async function openContractText(app: App) {
     await openEvent(app, SEED.gigToday);
+    await openReadiness(app);
     const row = eventDetail(app).getByRole('button', { name: new RegExp(app.t('No contract yet')) });
     await row.scrollIntoViewIfNeeded();
     await row.click();
@@ -247,14 +254,14 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
   /** A saved quote (the birthday, a draft) in the editor. */
   async function openQuoteEditor(app: App) {
     await app.page.evaluate(() => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: '10000384-0000-4000-8000-000000000900' } })));
-    await expect(app.button('Edit quote').first()).toBeVisible();
+    await expect(quotePage(app)).toBeVisible();
     await app.settle();
-    await app.button('Edit quote').first().click();
+    await quoteMore(app, 'Edit quote');
     await expect(app.page.locator('[data-wizard-type=quote]').filter({ visible: true }).last()).toBeVisible();
     await app.settle();
   }
 
-  async function typeOnDeck(app: App, field: Locator, fold: { top: number; bottom: number }, scrolledTo?: number, height?: number) {
+  async function typeOnDeck(app: App, field: Locator, fold: { top: number; bottom: number }, scrolledTo?: number, height?: number, text = 'See you there') {
     const kb = await showKeyboard(app, field, { scrolledTo, height });
     // On the Deck strip between the fold band and the keys; a field taller
     // than that strip (a long text box) rests whole on the Display instead.
@@ -269,8 +276,8 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
       expect(at!.shows, `nothing covers the field (${where})`).toBe(true);
     };
     await rests();
-    await field.pressSequentially('See you there');
-    await expect(field).toHaveValue(/See you there/);
+    await field.pressSequentially(text);
+    await expect(field).toHaveValue(new RegExp(escapeRe(text)));
     await rests();
     await kb.hide();
   }
@@ -317,8 +324,8 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
    * message at 850–920, hidden). The field rests on the Display instead.
    */
   test.describe('keyboard over the whole Deck', () => {
-    async function typeOnDisplay(app: App, field: Locator, fold: { top: number; bottom: number }, backInSight = true) {
-      await typeOnDeck(app, field, fold, undefined, DUO_KEYBOARD_DECK_H);
+    async function typeOnDisplay(app: App, field: Locator, fold: { top: number; bottom: number }, backInSight = true, text?: string) {
+      await typeOnDeck(app, field, fold, undefined, DUO_KEYBOARD_DECK_H, text);
       // The rail's search field closes with the keyboard.
       if (!backInSight) return;
       // Keyboard down: the header is pinned again and the field is back in
@@ -386,7 +393,7 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
 
     test('@laptop Account hub: the band details rest on the Display', async ({ app, duo }) => {
       await openHub(app);
-      await app.page.getByRole('region', { name: app.t('Current band') }).getByRole('button', { name: app.t('Edit'), exact: true }).click();
+      await app.page.getByRole('region', { name: app.t('Current band') }).getByRole('button', { name: app.t('Edit band details'), exact: true }).click();
       const name = app.page.locator('#hub-band-name');
       await expect(name).toBeVisible();
       await typeOnDisplay(app, name, duo!.foldBand!);
@@ -401,6 +408,11 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
     ] as const) {
       test(`@laptop ${page}: the search field rests on the Display`, async ({ app, duo }) => {
         await openLowerHubPage(app, page, duo!.foldBand!.bottom);
+        // Gear opens on what goes to the next gig; its list, with the search, is the second tab.
+        if (page === 'Gear & inventory') {
+          await app.page.getByRole('tab', { name: new RegExp(`^${escapeRe(app.t('Items'))}`, 'i') }).first().click();
+          await app.settle();
+        }
         await app.page.getByRole('button', { name: app.t(label), exact: true }).filter({ visible: true }).first().click();
         const search = app.page.getByPlaceholder(app.t(placeholder)).filter({ visible: true }).first();
         await expect(search).toBeVisible();
@@ -423,14 +435,15 @@ test.describe('Duo Laptop pose: the field being typed in stays in sight', () => 
     // typed in while the keyboard is up (index.css).
     test('@laptop the song editor: its fields rest on the Display while typing', async ({ app, duo }) => {
       await openHub(app);
-      await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
+      await hubRow(app, 'Repertoire').click();
       await app.settle();
       const sheet = await editSongSection(app, 'Paper Boats', 'info');
       const fields = sheet.locator('input[type="text"]:visible, input:not([type]):visible');
       await expect(fields.first()).toBeVisible();
       await typeOnDisplay(app, fields.first(), duo!.foldBand!);
-      await typeOnDisplay(app, fields.last(), duo!.foldBand!);
-      // The words box too: the pinned Save above the keyboard must not cover it.
+      // The song's length: minutes and seconds.
+      await typeOnDisplay(app, sheet.getByLabel(app.t('Length'), { exact: true }), duo!.foldBand!, true, '3:30');
+      // The band's note too: the pinned Save above the keyboard must not cover it.
       await typeOnDisplay(app, sheet.locator('textarea:visible').first(), duo!.foldBand!);
       await app.check('Song editor after typing, keyboard over the Deck');
     });
@@ -559,7 +572,7 @@ test.describe('iPad composers', () => {
 
   test('rehearsal composer: the venue field suggests venues while typing', async ({ app }) => {
     await openCreate(app, 'New rehearsal');
-    const venue = app.page.getByPlaceholder(app.t('Search venue or studio…')).filter({ visible: true }).first();
+    const venue = rehearsalPlace(app);
     await venue.fill('Blackbox');
     await expect(venueSuggestion(app, 'Blackbox').first()).toBeVisible();
     await app.check('rehearsal composer venue');

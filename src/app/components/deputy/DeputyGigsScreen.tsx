@@ -2,7 +2,8 @@ import { keepCopy, readCopy } from '@/lib/offline/keptCopy';
 import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React from 'react';
-import { BackButton, PillButton } from '@/app/components/bw/Form';
+import { PillButton } from '@/app/components/bw/Form';
+import { ScreenHeader } from '@/app/components/bw/Screen';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { useT } from '@/lib/i18n';
 import { useDeputyClaim } from '@/lib/deputyClaim';
@@ -28,13 +29,17 @@ export function deputyClaimMessage(r: DeputyClaimResult | null, t: (s: string, v
   }
 }
 
+/** An answer given in Sub gigs: whoever else shows the gigs (Home) says it at once. */
+const SUB_ANSWERED = 'bw:sub-answered';
+
 /** Loads the deputy's gigs and keeps them fresh (back to the app, a push). */
-export function useMyDeputyGigs(enabled = true) {
+export function useMyDeputyGigs(enabled = true, /** Home: who plays as a sub for nobody isn't asked about again at every return. */ quiet = false) {
   const [data, setData] = React.useState<MyDeputyGigs | null>(null);
   const [error, setError] = React.useState(false);
   /** The gigs are the copy kept on this device, from then (no signal). */
   const [savedAt, setSavedAt] = React.useState<number | null>(null);
   const fresh = React.useRef(false);
+  const nobody = React.useRef(false);
   const load = React.useCallback(async () => {
     const { data: d, error: e, savedAt: at } = await listMyDeputyGigs(() => fresh.current);
     if (e) setError(true);
@@ -42,6 +47,7 @@ export function useMyDeputyGigs(enabled = true) {
       if (!at) fresh.current = true;
       setSavedAt(at ?? null);
       setError(false);
+      nobody.current = d.bands.length === 0;
       setData(d);
     }
     return !e && !at;
@@ -50,7 +56,7 @@ export function useMyDeputyGigs(enabled = true) {
     if (!enabled) return;
     void load();
     const onVisible = () => {
-      if (document.visibilityState === 'visible') void load();
+      if (document.visibilityState === 'visible' && !(quiet && nobody.current)) void load();
     };
     const onRefresh = () => void load();
     document.addEventListener('visibilitychange', onVisible);
@@ -59,10 +65,18 @@ export function useMyDeputyGigs(enabled = true) {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('bw:refresh-deputy-gigs', onRefresh);
     };
-  }, [enabled, load]);
+  }, [enabled, load, quiet]);
   useBackOnline(load, enabled && (savedAt !== null || error));
+  React.useEffect(() => {
+    const said = (e: Event) => {
+      const g = (e as CustomEvent<DeputyGig>).detail;
+      setData((d) => (d ? { ...d, gigs: d.gigs.map((x) => (x.id === g.id ? g : x)) } : d));
+    };
+    window.addEventListener(SUB_ANSWERED, said);
+    return () => window.removeEventListener(SUB_ANSWERED, said);
+  }, []);
   const update = React.useCallback((g: DeputyGig) => {
-    setData((d) => (d ? { ...d, gigs: d.gigs.map((x) => (x.id === g.id ? g : x)) } : d));
+    window.dispatchEvent(new CustomEvent(SUB_ANSWERED, { detail: g }));
     // The answer is in the copy too: opened again with no signal, the gig isn't asked about once more.
     void readCopy<MyDeputyGigs>('sub-gigs', null).then((c) => c && keepCopy('sub-gigs', null, { ...c.value, gigs: c.value.gigs.map((x) => (x.id === g.id ? g : x)) }, c.savedAt));
   }, []);
@@ -129,7 +143,7 @@ export const DeputyGigsScreen: React.FC<{
           role="status"
           className={
             message.tone === 'ok'
-              ? 'rounded-[24px] bg-accent text-accent-foreground p-5 flex flex-col gap-2'
+              ? 'rounded-[24px] bg-card text-card-foreground p-5 flex flex-col gap-2'
               : 'rounded-[24px] bg-surface-inverse text-surface-inverse-foreground p-5 flex flex-col gap-2'
           }
         >
@@ -190,13 +204,7 @@ export const DeputyGigsScreen: React.FC<{
       aria-modal="true"
       aria-label={t('Sub gigs')}
     >
-      <header className="sticky top-0 z-30 bg-background px-4" style={{ paddingTop: 'var(--safe-top)' }}>
-        <div className="h-14 flex items-center gap-3">
-          {onClose && <BackButton onClick={onClose} />}
-          <h1 className="bw-h2 flex-1 min-w-0 truncate">{t('Sub gigs')}</h1>
-          <AcademyHelpButton article="deputy-gigs" />
-        </div>
-      </header>
+      <ScreenHeader sticky collapseTitle={t('Sub gigs')} onBack={onClose} title={t('Sub gigs')} actions={<AcademyHelpButton article="deputy-gigs" />} className="max-w-[960px] mx-auto w-full" />
       {body}
     </div>
   );

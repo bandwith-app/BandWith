@@ -18,8 +18,8 @@ import { defineLifecycle } from './lifecycle.ts';
  */
 export const rehearsalNote = defineLifecycle({
   id: 'rehearsal-note',
-  title: 'Rehearsal note (mark, write, OK)',
-  summary: 'The admin marks a moment in Live, writes it as a note at the pause, and confirms it OK on the rehearsal page.',
+  title: 'Rehearsal note (mark, write, done)',
+  summary: 'The admin marks a moment in Live, writes it as a note at the pause, and closes it with Done on the rehearsal page.',
   role: 'admin',
   initial: 'start',
   states: {
@@ -58,13 +58,13 @@ export const rehearsalNote = defineLifecycle({
       on: { EXIT: 'page' },
     },
     page: {
-      see: 'The rehearsal page: REHEARSAL NOTES with the song, "Tempo", the text and OK.',
+      see: 'The rehearsal page: REHEARSAL NOTES with the song, "Tempo", the text and Done.',
       source: 'EventDetail.tsx REHEARSAL NOTES; RehearsalNotesSection',
       on: { OK: 'confirmed' },
     },
     confirmed: {
-      see: 'OK is pressed and the note says OK; saved with status ok.',
-      source: 'NoteItem OK; rehearsal_notes guard (ok_by, ok_at)',
+      see: 'Undo in place of Done; saved with status ok.',
+      source: 'NoteItem Done; rehearsal_notes guard (ok_by, ok_at)',
       on: { REOPEN: 'page' },
     },
   },
@@ -77,13 +77,13 @@ export const rehearsalNote = defineLifecycle({
     SAVE: { do: 'Pick Tempo, type a few words, tap Save note.' },
     CLOSE: { do: 'Close the notes sheet.' },
     EXIT: { do: 'Tap Exit Live.' },
-    OK: { do: 'Tap OK on the note.' },
-    REOPEN: { do: 'Tap OK again (back to open).' },
+    OK: { do: 'Tap Done on the note.' },
+    REOPEN: { do: 'Tap Undo (back to open).' },
   },
   wide: [],
   knownBugs: [],
   manual: [
-    "Members (write for the band or themselves, Practiced, no OK on others' notes) and two devices (a mark reaching the other phone live): e2e/specs/rehearsal-notes.spec.ts.",
+    "Members (write for the band or themselves, Practiced, no Done on others' notes) and two devices (a mark reaching the other phone live): e2e/specs/rehearsal-notes.spec.ts.",
     'No signal in the rehearsal room: notes wait on the device and go when back online (vitest rehearsalNotesOutbox, useRehearsalNotes).',
     'Duo Laptop: the notes pad on the deck (Mark, one-tap presets, Write…): rehearsal-notes.spec @smoke on duo-laptop.',
   ],

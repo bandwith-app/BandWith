@@ -6,6 +6,7 @@ import { getPendingMutations, subscribeToSyncQueue, unreadableWaiting, type Offl
 import { isKeptAction } from '@/lib/offline/keptActionReplay';
 import { LIVE_OUTBOX_EVENT, readLiveOutbox, type LiveOp } from '@/lib/liveOutbox';
 import { readChatOutboxCount } from '@/lib/offline/storage';
+import { keyText } from '@/app/components/settings/RefusedLiveChanges';
 
 type T = ReturnType<typeof useT>;
 
@@ -46,6 +47,9 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
         group: 'event',
         text:
           m.type === 'poll_vote' ? t('Your votes on rehearsal dates')
+          : m.type === 'tell_poll' ? (title ? t('Ask the band: {title}', { title }) : t('Ask the band about rehearsal dates'))
+          : m.type === 'tell_lineup' ? (title ? t('Tell the band: {title}', { title }) : t('Tell the lineup'))
+          : m.type === 'tell_locked_in' ? (title ? t('Tell the band: {title}', { title }) : t('Tell the band about a rehearsal'))
           : m.type === 'add_expense' ? t('New expense: {what}', { what: m.payload?.words ?? '' })
           : m.type === 'cancel_gig' ? (title ? t('Canceled: {title}', { title }) : t('A gig canceled'))
           : title ? t('Stage & inputs of {title}', { title }) : t('A gig’s stage & inputs'),
@@ -70,8 +74,12 @@ export function waitingItems(mutations: readonly OfflineMutation[], live: readon
         ? t('A note on a song')
         : op.kind === 'noteDelete'
           ? t('A note deleted')
+          : op.kind === 'marks'
+            ? t('Your pencil on a song')
           : op.kind === 'suggestion'
             ? t('A suggestion to the band')
+          : op.kind === 'setKey'
+            ? keyText(op, t)
             : t('A new setlist order');
     out.push({ key: `live-${i}`, group: 'live', text });
   });

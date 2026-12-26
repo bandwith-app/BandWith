@@ -47,7 +47,7 @@ const live = (over: Partial<StageLiveControls> = {}): StageLiveControls => ({
 import { stageStepsFor } from '../StageMode';
 
 const steps = [
-  { label: 'Load in', time: '17:00', display: 'TBD' },
+  { label: 'Load-in', time: '17:00', display: 'TBD' },
   { label: 'Soundcheck', time: '18:30', display: 'TBD' },
   { label: 'Show', time: '21:00', display: 'TBD' },
   { label: 'End', time: '23:30', display: 'TBD' },
@@ -62,7 +62,7 @@ describe('Live run of show by role, audit 12-15 W-8', () => {
     vi.setSystemTime(new Date(2026, 10, 27, 12, 0));
     stage(live({ isLeader: false }));
     const run = screen.getByRole('list', { name: 'Run of show' });
-    expect(run.textContent).toContain('Next · Load in');
+    expect(run.textContent).toContain('Load-in · Next step');
     expect(run.textContent).toContain('Soundcheck');
     expect(run.textContent).not.toContain('Your call');
     expect(run.querySelectorAll('li')).toHaveLength(4);
@@ -74,13 +74,13 @@ describe('Live run of show by role, audit 12-15 W-8', () => {
     vi.setSystemTime(new Date(2026, 10, 27, 12, 0));
     stage(live({ isLeader: true }));
     const run = screen.getByRole('list', { name: 'Run of show' });
-    expect(run.textContent).toContain('Next · Load in');
+    expect(run.textContent).toContain('Load-in · Next step');
     expect(run.querySelectorAll('li')).toHaveLength(4);
     vi.useRealTimers();
   });
 
   it('a member: the one nobody set is left out', () => {
-    expect(stageStepsFor([steps[0], { ...steps[1], time: undefined }, steps[2], steps[3]], true).map((s) => s.label)).toEqual(['Load in', 'Show', 'End']);
+    expect(stageStepsFor([steps[0], { ...steps[1], time: undefined }, steps[2], steps[3]], true).map((s) => s.label)).toEqual(['Load-in', 'Show', 'End']);
     expect(stageStepsFor([{ ...steps[0], time: undefined }, steps[1], steps[2], steps[3]], true).map((s) => s.label)).toEqual(['Soundcheck', 'Show', 'End']);
   });
 
@@ -94,7 +94,8 @@ describe('Live header once the set is under way, audit 12-15 W-13', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 10, 27, 20, 0));
     stage(live({ isLeader: false }));
-    expect(screen.getByText('The Loft · Brooklyn')).toBeTruthy();
+    // 2.0: in the one line over the title.
+    expect(document.body.textContent).toMatch(/Live · Fri 27 Nov · The Loft/);
     expect(screen.queryByRole('list', { name: 'Run of show' })?.closest('.hidden')).toBeNull();
     vi.useRealTimers();
   });
@@ -103,8 +104,8 @@ describe('Live header once the set is under way, audit 12-15 W-13', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 10, 27, 21, 30));
     stage(live({ isLeader: false }));
-    expect(document.body.textContent).toMatch(/Live · Fri 27 Nov · Show 9(:00)? ?PM/);
-    expect(screen.queryByText('The Loft · Brooklyn')).toBeNull();
+    expect(document.body.textContent).toMatch(/Live · Fri 27 Nov · Show 9(:00)?\s?PM/);
+    expect(document.body.textContent).not.toContain('The Loft');
     expect(screen.getByRole('list', { name: 'Run of show' }).closest('.hidden')).not.toBeNull();
     vi.useRealTimers();
   });
@@ -113,7 +114,7 @@ describe('Live header once the set is under way, audit 12-15 W-13', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 10, 27, 20, 0));
     stage(live({ isLeader: true, index: 1 }));
-    expect(screen.queryByText('The Loft · Brooklyn')).toBeNull();
+    expect(document.body.textContent).not.toContain('The Loft');
     vi.useRealTimers();
   });
 });

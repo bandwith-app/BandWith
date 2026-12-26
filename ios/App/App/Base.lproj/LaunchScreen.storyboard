@@ -12,11 +12,27 @@
         <scene sceneID="EHf-IW-A2E">
             <objects>
                 <viewController id="01J-lp-oVM" sceneMemberID="viewController">
-                    <imageView key="view" userInteractionEnabled="NO" contentMode="scaleAspectFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="Splash" id="snD-IY-ifK">
+                    <!-- The first frame of the splash in index.html: the mark at 24% of the shorter side. -->
+                    <view key="view" contentMode="scaleToFill" id="bwL-vw-001">
                         <rect key="frame" x="0.0" y="0.0" width="375" height="667"/>
-                        <autoresizingMask key="autoresizingMask"/>
-                        <color key="backgroundColor" systemColor="systemBackgroundColor"/>
-                    </imageView>
+                        <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                        <subviews>
+                            <imageView userInteractionEnabled="NO" contentMode="scaleToFill" image="LaunchMark" translatesAutoresizingMaskIntoConstraints="NO" id="bwL-mk-001">
+                                <rect key="frame" x="142.5" y="288.5" width="90" height="90"/>
+                                <constraints>
+                                    <constraint firstAttribute="width" secondItem="bwL-mk-001" secondAttribute="height" id="bwL-c0-001"/>
+                                </constraints>
+                            </imageView>
+                        </subviews>
+                        <color key="backgroundColor" red="0.0196078431372549" green="0.0196078431372549" blue="0.0196078431372549" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <constraints>
+                            <constraint firstItem="bwL-mk-001" firstAttribute="centerX" secondItem="bwL-vw-001" secondAttribute="centerX" id="bwL-c1-001"/>
+                            <constraint firstItem="bwL-mk-001" firstAttribute="centerY" secondItem="bwL-vw-001" secondAttribute="centerY" id="bwL-c2-001"/>
+                            <constraint firstItem="bwL-mk-001" firstAttribute="width" secondItem="bwL-vw-001" secondAttribute="width" multiplier="0.24" priority="750" id="bwL-c3-001"/>
+                            <constraint firstItem="bwL-mk-001" firstAttribute="width" relation="lessThanOrEqual" secondItem="bwL-vw-001" secondAttribute="width" multiplier="0.24" id="bwL-c4-001"/>
+                            <constraint firstItem="bwL-mk-001" firstAttribute="height" relation="lessThanOrEqual" secondItem="bwL-vw-001" secondAttribute="height" multiplier="0.24" id="bwL-c5-001"/>
+                        </constraints>
+                    </view>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="iYj-Kq-Ea1" userLabel="First Responder" sceneMemberID="firstResponder"/>
             </objects>
@@ -24,9 +40,6 @@
         </scene>
     </scenes>
     <resources>
-        <image name="Splash" width="1366" height="1366"/>
-        <systemColor name="systemBackgroundColor">
-            <color white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
-        </systemColor>
+        <image name="LaunchMark" width="286" height="286"/>
     </resources>
 </document>

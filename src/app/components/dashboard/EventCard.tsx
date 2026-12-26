@@ -7,6 +7,7 @@ import { parseLocalDate } from '@/lib/dates';
 import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
 import { useT, dateName } from '@/lib/i18n';
 import type { DateHold } from '@/lib/dateHolds';
+import type { BandMark } from '@/lib/bandColor';
 
 export interface EventData {
   id: number;
@@ -26,6 +27,8 @@ export interface EventData {
   members: string[];
   /** How many of them said yes. */
   goingCount?: number;
+  /** The viewer's own answer, when they are on its lineup (App 2.0: shown on the Calendar's dates). */
+  myAnswer?: 'in' | 'out' | 'ask';
   color: string;
   notes?: string;
   createdBy?: string;
@@ -84,6 +87,8 @@ export interface EventData {
   draftId?: string;
   /** A date on hold (178) in a member's calendar: day, time and place only. */
   holdOf?: DateHold;
+  /** Another band's date with me as a sub, only for my own eyes: it opens in Sub gigs. `asked`: no yes given. */
+  subOf?: { requestId: string; band: BandMark; asked: boolean; maybe?: boolean };
   /** Month grid: a later date of a series, drawn outlined with the repeat icon (owner request Dec 15). */
   seriesRepeat?: boolean;
 }
@@ -103,7 +108,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onClick }) => {
     : status === 'QUOTE' || status === 'QUOTED' ? 'quote'
     : !event.band_id ? 'personal'
     : 'gig';
-  const typeLabel = kind === 'personal' ? t('Personal') : kind === 'rehearsal' ? t('Rehearsal') : kind === 'quote' ? t('Quote') : t('Gig');
+  const typeLabel = kind === 'personal' ? t('Personal') : kind === 'rehearsal' ? t('Rehearsal') : kind === 'quote' ? t('Possible gig') : t('Gig');
   const d = event.date ? parseLocalDate(event.date) : null;
   const valid = !!d && !isNaN(d.getTime());
   const chipBg = `color-mix(in srgb, var(--accent-${kind}-fg) 12%, transparent)`;
@@ -133,7 +138,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onClick }) => {
                   : statusChip === 'COMPLETED' ? t('COMPLETED')
                   : statusChip === 'PENDING' ? t('PENDING')
                   : statusChip === 'DRAFT' ? t('DRAFT')
-                  : statusChip === 'CANCELLED' ? t('CANCELLED')
+                  : statusChip === 'CANCELLED' ? t('CANCELED')
                   : statusChip === 'TENTATIVE' ? t('TENTATIVE')
                   : statusChip}
               </span>

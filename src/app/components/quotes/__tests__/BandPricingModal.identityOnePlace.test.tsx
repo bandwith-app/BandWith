@@ -75,6 +75,7 @@ describe('Band settings › Branding: name, tagline and logo in one place', () =
   it('Save writes no name, tagline or logo to the band', async () => {
     render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" initialTab="branding" />);
     await screen.findByText('The Hudson Line');
+    fireEvent.change(screen.getAllByRole('textbox')[0], { target: { value: 'Thank you' } });
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
     await screen.findByRole('button', { name: /^saved$/i });
     // Nothing changed here for the band: its row is not written at all.
@@ -85,7 +86,7 @@ describe('Band settings › Branding: name, tagline and logo in one place', () =
 describe('Band settings › plain words', () => {
   it('rates: lineups and the extra on top of the musicians, no "Formation" or "markup"', async () => {
     render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" initialTab="rates" />);
-    await screen.findByText('2. Extra on top of the musicians');
+    await screen.findByText('Extra on top of the musicians');
     const text = document.body.textContent || '';
     expect(text).not.toMatch(/formation/i);
     expect(text).not.toMatch(/band fund|agency markup|markup on lineup/i);

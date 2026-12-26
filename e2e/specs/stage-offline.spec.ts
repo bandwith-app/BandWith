@@ -1,5 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent, eventDetail, SEED } from '../support/flows';
+import { expectSong, liveTransport, openSetlistView } from '../support/live';
 
 /**
  * Live mode with no signal (plan docs/plans/live-offline-and-tempo.md §3):
@@ -10,7 +11,6 @@ import { openEvent, eventDetail, SEED } from '../support/flows';
  * offline (dev builds), like the real one.
  */
 
-const isLaptop = () => test.info().project.name === 'duo-laptop';
 
 const prefix = (app: App, source: string) => app.t(source, { time: '§' }).split('§')[0];
 
@@ -60,18 +60,19 @@ for (const role of ['admin', 'member'] as const) {
       await expect(stageDialog(app)).toBeAttached();
       await app.settle();
 
-      if (!isLaptop()) {
-        const stage = stageDialog(app);
-        // The kept songs, not "the setlist couldn't be loaded".
-        await expect(stage.getByText(app.t('Offline: the setlist couldn’t be loaded.'))).toHaveCount(0);
-        // One offline message on stage (audit 12-15 C-13): the app's bar, in Live's dark look; Live's
-        // own "Offline · content from" tag steps aside while the bar says it.
-        await expect(app.page.getByRole('status').filter({ hasText: app.t('You’re offline · showing cached info') }).first()).toBeVisible();
-        await expect(stage.getByText(prefix(app, 'Offline · content from {time}'), { exact: false })).toHaveCount(0);
-        await expect(stage.getByText('Superstition', { exact: false }).first()).toBeVisible();
-      } else {
-        await expect(app.page.getByRole('region', { name: app.t('Song controls') })).toBeVisible();
-      }
+      // Live opens on the first song: its name on screen (in Laptop pose on the upright half).
+      await expectSong(app.page, 'Superstition');
+      await expect(liveTransport(app.page)).toBeVisible();
+      const stage = stageDialog(app);
+      // The kept songs, not "the setlist couldn't be loaded".
+      await expect(stage.getByText(app.t('Offline: the setlist couldn’t be loaded.'))).toHaveCount(0);
+      // One offline message on stage (audit 12-15 C-13): the app's bar, in Live's dark look; Live's
+      // own "Offline · content from" tag steps aside while the bar says it.
+      await expect(app.page.getByRole('status').filter({ hasText: app.t('You’re offline · showing saved info') }).first()).toBeVisible();
+      await expect(stage.getByText(prefix(app, 'Offline · content from {time}'), { exact: false })).toHaveCount(0);
+      // And the whole setlist, one tap away.
+      await openSetlistView(app);
+      await expect(stage.getByText('September', { exact: false }).filter({ visible: true }).first()).toBeVisible();
       await app.check('stage offline from the live pack');
       await context.setOffline(false);
     });
@@ -85,11 +86,9 @@ test.describe('Stage offline without a pack', () => {
     await openEvent(app, SEED.wedding);
     await app.button('Open Live', { exact: true }).first().click();
     await app.settle();
-    if (!isLaptop()) {
-      const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.wedding }) });
-      await expect(stage.getByText(app.t('Offline: the setlist couldn’t be loaded.'))).toBeVisible();
-      await expect(stage.getByText(prefix(app, 'Offline · content from {time}'), { exact: false })).toHaveCount(0);
-    }
+    const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title: SEED.wedding }) });
+    await expect(stage.getByText(app.t('Offline: the setlist couldn’t be loaded.'))).toBeVisible();
+    await expect(stage.getByText(prefix(app, 'Offline · content from {time}'), { exact: false })).toHaveCount(0);
     await context.setOffline(false);
   });
 });

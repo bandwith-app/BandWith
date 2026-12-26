@@ -166,18 +166,27 @@ afterEach(() => {
   mocks.wizardPayload = null;
 });
 
+/** 2.0: search and filters are behind the magnifying glass. */
+const openSearch = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Search quotes' }));
+  return screen.getByRole('searchbox', { name: 'Search quotes' });
+};
+const openTotal = (currency: string) => screen.getByTestId(`quotes-pipeline-${currency}`).lastElementChild!.textContent;
+
 describe('#150: the cards, search and filters', () => {
   it('a card shows the gig date and when it was sent, not the day it was made', () => {
     renderList(ALL);
-    expect(within(card('Year-End Gala')).getByTestId('quote-card-dates').textContent).toBe('Gig Dec 31 · sent Oct 27');
+    expect(within(card('Year-End Gala')).getByTestId('quote-card-dates').textContent).toBe('Dec31');
+    expect(card('Year-End Gala').textContent).toContain('sent Oct 27');
     // A draft was never sent: the gig date only.
-    expect(within(card('40th birthday party')).getByTestId('quote-card-dates').textContent).toBe('Gig Nov 21');
+    expect(within(card('40th birthday party')).getByTestId('quote-card-dates').textContent).toBe('Nov21');
+    expect(card('40th birthday party').textContent).not.toMatch(/sent \w{3} \d/);
     expect(card('40th birthday party').textContent).not.toContain('Jan 5');
   });
 
   it('a search by client or by event keeps only the matching quotes', () => {
     renderList(ALL);
-    const search = screen.getByRole('searchbox', { name: 'Search quotes' });
+    const search = openSearch();
     fireEvent.change(search, { target: { value: 'parker' } });
     expect(screen.getByText('Hudson Valley Wedding')).toBeTruthy();
     expect(screen.queryByText('Year-End Gala')).toBeNull();
@@ -188,6 +197,7 @@ describe('#150: the cards, search and filters', () => {
 
   it('Sent shows the quotes out with the client, Accepted the accepted ones', () => {
     renderList(ALL);
+    openSearch();
     fireEvent.click(screen.getByRole('tab', { name: /^Sent/ }));
     expect(screen.getByText('Year-End Gala')).toBeTruthy();
     expect(screen.queryByText('Hudson Valley Wedding')).toBeNull();
@@ -199,7 +209,7 @@ describe('#150: the cards, search and filters', () => {
 
   it('nothing found: says so, with a way back to every quote', () => {
     renderList(ALL);
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search quotes' }), { target: { value: 'zzz' } });
+    fireEvent.change(openSearch(), { target: { value: 'zzz' } });
     expect(screen.getByText('No quotes match your search.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Show all quotes' }));
     expect(screen.getByText('Year-End Gala')).toBeTruthy();
@@ -218,16 +228,16 @@ describe('#155: one rule for the pipeline, one total per currency', () => {
     renderList(ALL);
     const usd = screen.getByTestId('quotes-pipeline-USD');
     // Draft $1,900 + discussing $4,700; the accepted $3,600 and the euros are not in it.
-    expect(within(usd).getByLabelText(/^Pipeline/).getAttribute('aria-label')).toBe('Pipeline $6,600');
-    expect(usd.textContent).toContain('2 quotes');
+    expect(usd.textContent).toBe('2 open quotes·$6,600');
     const eur = screen.getByTestId('quotes-pipeline-EUR');
-    expect(within(eur).getByLabelText(/^Pipeline/).getAttribute('aria-label')).toBe('Pipeline €1,000');
-    expect(eur.textContent).toContain('1 quote');
+    expect(eur.textContent).toBe('1 open quote·€1,000');
     expect(screen.getByTestId('quotes-pipeline').textContent).not.toMatch(/deals?/);
   });
 
   it('the chart tooltip shows each quote in its own currency', () => {
     renderList(ALL);
+    // The chart opens under the total.
+    fireEvent.click(screen.getByTestId('quotes-pipeline').closest('button')!);
     const column = (name: RegExp) => [...document.querySelectorAll<HTMLButtonElement>('button[aria-label]')].find((b) => name.test(b.getAttribute('aria-label') || ''))!;
     // Festival Lyon is in euros: its column reads €1.0k, not $1.0k.
     expect(column(/^Festival Lyon: /).querySelector('span')!.textContent).toBe('€1.0k');
@@ -236,7 +246,7 @@ describe('#155: one rule for the pipeline, one total per currency', () => {
 
   it('an expired quote is not in the pipeline', () => {
     renderList([GALA, quote(5, { status: 'sent', client_name: 'Old Client', event_name: 'Old gig', valid_until: `${Y - 1}-01-01`, total: 900 })]);
-    expect(within(screen.getByTestId('quotes-pipeline-USD')).getByLabelText(/^Pipeline/).getAttribute('aria-label')).toBe('Pipeline $4,700');
+    expect(openTotal('USD')).toBe('$4,700');
   });
 });
 
@@ -504,7 +514,7 @@ describe('review 2 L3-L5: a copy and the lineup retry', () => {
     // The list refetches and still has the copy (the delete never reached the server): it is not shown.
     view.rerender(<OpenedQuotes bandId={BAND} onClose={vi.fn()} realQuotes={[COPY, GALA]} onShowToast={vi.fn()} />);
     expect(screen.queryByText('Year-End Gala (copy)')).toBeNull();
-    expect(within(screen.getByTestId('quotes-pipeline-USD')).getByLabelText(/^Pipeline/).getAttribute('aria-label')).toBe('Pipeline $4,700');
+    expect(openTotal('USD')).toBe('$4,700');
     mocks.deleteQuote.mockResolvedValue({ error: null, eventError: null });
     await act(async () => {
       window.dispatchEvent(new Event('online'));
@@ -828,5 +838,13 @@ describe('review 3 M3 + L5', () => {
     await waitFor(() => expect(screen.queryByText('detail duplicate')).toBeNull());
     expect(screen.queryByText(/Year-End Gala/)).toBeNull();
     expect(screen.getByText('Couldn’t load your quotes')).toBeTruthy();
+  });
+});
+
+// Two-day walk, Dec 25: "Dana Whitfield / DANA WHITFIELD", and "Sent today / sent Nov 16".
+describe('a quote with no title of its own', () => {
+  it('says its client once', () => {
+    renderList([quote(9, { status: 'draft', client_name: 'Dana Whitfield', event_name: 'Dana Whitfield', event_date: `${Y}-11-28`, total: 1300 })]);
+    expect(card('Dana Whitfield').textContent!.match(/Dana Whitfield/g)).toHaveLength(1);
   });
 });

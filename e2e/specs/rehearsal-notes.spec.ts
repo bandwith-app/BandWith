@@ -1,7 +1,7 @@
 import { test, expect, fakeDate, FIXED_NOW, type App } from '../fixtures';
 import { openEvent, eventDetail } from '../support/flows';
 import { settle } from '../support/settle';
-import { FOCUS, WEEKLY, isLaptop, liveDialog, notesBar, openLive, openWithFocusSongs, savedNotes, sheet } from '../support/live';
+import { FOCUS, WEEKLY, exitLive, isLaptop, liveDialog, notesBar, openLive, openWithFocusSongs, savedNotes, sheet } from '../support/live';
 
 /**
  * Rehearsal notes (plan A2, migration 132): "Mark now, write later" in Live
@@ -22,14 +22,14 @@ for (const role of ['admin', 'member'] as const) {
       await openLive(app);
 
       if (isLaptop()) {
-        // The floor wedge's notes pad: Mark, and a preset in one tap.
-        const pad = app.page.getByRole('region', { name: app.t('Song controls') }).getByRole('region', { name: app.t('Notes pad') });
+        // The flat half's notes pad: Mark, and a preset in one tap.
+        const pad = app.page.locator('.bw-fold-deck').getByRole('region', { name: app.t('Notes pad') });
         await pad.getByRole('button', { name: app.t('Mark', { context: 'note' }), exact: true }).click();
         await expect(pad).toContainText(app.t('Marked'));
         await pad.getByRole('button', { name: app.t('Tempo'), exact: true }).click();
         await expect(pad).toContainText(app.t('Saved: {what}', { what: app.t('Tempo') }));
         await expect.poll(async () => (await savedNotes(app)).map((n) => n.status).sort()).toEqual(['marked', 'open']);
-        await app.check('floor wedge, notes pad');
+        await app.check('laptop pose, notes pad');
         return;
       }
 
@@ -52,8 +52,7 @@ for (const role of ['admin', 'member'] as const) {
         .toEqual([['open', 'tempo', 'Count the bridge in']]);
 
       await app.page.keyboard.press('Escape');
-      await app.button('Exit Live', { exact: true }).first().click();
-      await app.settle();
+      await exitLive(app);
       await expect(notesSection(app)).toContainText(app.t('Tempo'));
       await expect(notesSection(app)).toContainText('Count the bridge in');
       await expect(notesSection(app)).toContainText(FOCUS[0]);
@@ -79,7 +78,7 @@ test.describe('Rehearsal notes: who does what (Q-A1, Q-A4)', () => {
       await expect
         .poll(async () => ((await app.readDb()).rehearsal_note_assignees ?? []).map((a) => !!a.practised_at))
         .toEqual([true]);
-      await expect(section.getByRole('button', { name: app.t('OK', { context: 'note' }), exact: true })).toHaveCount(0);
+      await expect(section.getByRole('button', { name: app.t('Done: closes this note for the whole band') })).toHaveCount(0);
       // Someone else's note: no Edit.
       await expect(section.getByRole('button', { name: new RegExp(app.t('Edit note: {title}', { title: '' })) })).toHaveCount(0);
     });
@@ -93,7 +92,7 @@ test.describe('Rehearsal notes: who does what (Q-A1, Q-A4)', () => {
       ]);
       await openEvent(app, WEEKLY);
       const section = notesSection(app);
-      await section.getByRole('button', { name: app.t('OK', { context: 'note' }), exact: true }).click();
+      await section.getByRole('button', { name: app.t('Done: closes this note for the whole band') }).click();
       await expect.poll(async () => (await savedNotes(app)).map((n) => n.status)).toEqual(['ok']);
 
       await section.getByRole('button', { name: app.t('New note') }).click();
@@ -120,7 +119,7 @@ test.describe('Rehearsal notes between two devices', () => {
   test.use({ role: 'admin', autoOpen: false });
 
   test("a note written on one phone shows on the other's Live mode", async ({ app }) => {
-    test.skip(isLaptop(), 'the floor wedge covers Live mode');
+    test.skip(isLaptop(), 'in Laptop pose the two halves cover the notes bar');
     test.slow();
     await openWithFocusSongs(app, { minutesAgo: 5 });
     await openEvent(app, WEEKLY);

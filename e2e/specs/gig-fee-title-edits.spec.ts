@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent, eventOption, eventDetail, SEED } from '../support/flows';
-import { EVENT_IDS, editSheet, openEditor, saveSheet, sectionEdit } from '../support/event';
+import { EVENT_IDS, editSheet, openEditor, openLineupEditor, saveSheet, sectionEdit } from '../support/event';
 
 /**
  * Urgent 12-20, cases 70, 71 and 73: a gig's fee, lineup and title edits.
@@ -41,7 +41,7 @@ const feeOf = async (app: App, id: string) => Number((await app.readDb()).events
 test('70: a musician added in Edit lineup keeps what the client pays; the band’s share changes @smoke', async ({ app }) => {
   await weddingAt1500(app);
   await openEvent(app, SEED.wedding);
-  const sheet = await openEditor(app, sectionEdit(app, 'LINEUP'), 'Lineup');
+  const sheet = await openLineupEditor(app);
   await sheet.getByRole('checkbox', { name: 'Sam O.', exact: true }).click();
   // Four at $250 and Sam at $300 out of $1,500: the band keeps $200.
   await expect(sheet).toContainText(/1,500/);
@@ -55,7 +55,7 @@ test('70: a musician added in Edit lineup keeps what the client pays; the band�
   expect(Number(sam?.fee)).toBe(300);
 
   // Taken off again: still $1,500.
-  const again = await openEditor(app, sectionEdit(app, 'LINEUP'), 'Lineup');
+  const again = await openLineupEditor(app);
   await again.getByRole('checkbox', { name: 'Marta C.', exact: true }).click();
   await saveSheet(app, again);
   expect(await feeOf(app, EVENT_IDS.wedding)).toBe(1500);
@@ -67,7 +67,7 @@ test('70: musicians costing more than the gig: the sheet says so, the fee stays 
     db.events.find((e) => e.id === EVENT_IDS.wedding)!.fee = 1000;
   });
   await openEvent(app, SEED.wedding);
-  const sheet = await openEditor(app, sectionEdit(app, 'LINEUP'), 'Lineup');
+  const sheet = await openLineupEditor(app);
   await sheet.getByRole('checkbox', { name: 'Sam O.', exact: true }).click();
   const note = sheet.getByText(app.t('The musicians cost more than the gig fee. To change what the client pays, use Edit fee.'));
   await note.scrollIntoViewIfNeeded();
@@ -133,7 +133,7 @@ const feesOnWedding = (app: App) =>
 test('118: a musician’s fee someone else changed meanwhile is not overwritten @smoke', async ({ app }) => {
   await weddingAt1500(app);
   await openEvent(app, SEED.wedding);
-  const sheet = await openEditor(app, sectionEdit(app, 'LINEUP'), 'Lineup');
+  const sheet = await openLineupEditor(app);
   const marta = sheet.getByLabel(app.t('Fee for {name}', { name: 'Marta C.' }));
   await marta.fill('280');
   await martaGets(app, 320);
@@ -153,7 +153,7 @@ test('118: an offline fee change refused says why and keeps what was typed @smok
   await weddingAt1500(app);
   await openEvent(app, SEED.wedding);
   await app.page.context().setOffline(true);
-  const sheet = await openEditor(app, sectionEdit(app, 'LINEUP'), 'Lineup');
+  const sheet = await openLineupEditor(app);
   await sheet.getByLabel(app.t('Fee for {name}', { name: 'Marta C.' })).fill('280');
   await saveSheet(app, sheet);
   await martaGets(app, 320);
@@ -172,8 +172,8 @@ test('71: Edit fee brought to $0 saves $0', async ({ app }) => {
   await sheet.getByLabel(app.t('Extra band fee / services')).fill('0');
   await saveSheet(app, sheet);
   expect(await feeOf(app, EVENT_IDS.rooftop)).toBe(0);
-  // Reopened: nothing came back as an extra band fee.
-  const reopened = await openEditor(app, eventDetail(app).getByRole('button', { name: app.t('Edit fee') }), 'Edit fee');
+  // Reopened: nothing came back as an extra band fee. With nothing for anybody the page says "No fee set", and its button is the way to one.
+  const reopened = await openEditor(app, eventDetail(app).getByRole('button', { name: app.t('Set the fee') }), 'Edit fee');
   await expect(reopened.getByLabel(app.t('Extra band fee / services'))).toHaveValue('');
   await app.check('fee sheet at $0');
 });

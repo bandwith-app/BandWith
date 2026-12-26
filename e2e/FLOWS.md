@@ -55,7 +55,7 @@ check (`app.check`) on each screen it reaches.
 | Member: own fee is shown | `member-readonly` | full |
 | Admin → member on the same device: cached client and price are gone (also with a slow cache) | `member-readonly` | all |
 | Member → admin on the same device: the client shows and a new contract is filled in (slow cache) | `member-readonly` | all |
-| RSVP: only GOING / CAN'T, the answer sticks (rehearsal and gig) | `rsvp` | full |
+| RSVP: only I'm in / I can't, the answer sticks (rehearsal and gig) | `rsvp` | full |
 | RSVP: an old "maybe" asks to choose (rehearsal and gig) | `rsvp` | full |
 | RSVP: after answering a gig invitation, the next event opened stays open | `rsvp` | full |
 | Rehearsal proposals: member proposes; admin sees "Open until", declines with a reason | `rehearsal-proposals` | full |
@@ -118,7 +118,7 @@ check (`app.check`) on each screen it reaches.
 | Practice at the BPM (no recording): Pause keeps the bar and its line lit, Resume counts in and starts at that bar, From the top starts over | `practice-follow` | all |
 | Practice setlist: goes on with the lyrics closed, Previous / Next in the mini player and from the system's media controls, a song with no recording passed over, its page shows it running, closing the player ends it | `practice-setlist` | all + `desktop` |
 | To practice: Home's Your turn row by song → Open, Practiced on a note for me on the song page, the song page's "From rehearsals" (tempo / key → set on the song or suggested), Duo Laptop desk action items | `to-practise` | all |
-| Next rehearsal: "From last time" with OK for admins, Live badge opens a song's earlier notes | `to-practise` | full |
+| Next rehearsal: each song with its notes from last time, Done for who may close them, Live badge opens a song's earlier notes | `to-practise` | full |
 | New rehearsal: focus songs offered from open notes, one tap adds one | `to-practise` | full |
 | Rehearsal note lifecycle (mark → write → save → page → OK → reopen) | model `rehearsal-note` | phone-portrait |
 | Voice parts: lead, 2nd voice, backing, all and spoken lines drawn in their own style (no markers on screen), the legend ("you" on my part), the Everyone / My part chips from the singer's instrument (My part on by default, Everyone shows every line, a one-time hint on why lines are dimmed) in Live; Duo Laptop on the floor wedge; an admin sets who sings what (a color per singer, Add a voice, lines given to a singer by name, each line showing its singer's name); the song form shows the words without markers and the parts stay on their lines | `voice-parts` | all |
@@ -137,17 +137,30 @@ check (`app.check`) on each screen it reaches.
 | Poll from Home's Your turn (Vote → the vote sheet): fast votes, last tap wins; admin locks in a date | `polls` | full |
 | iPad composers: venue suggestions (gig, rehearsal) | `fold-layers` | iPad |
 | Duo Laptop: Create menu, gig wizard, rehearsal wizard, poll builder, Propose rehearsal, Log personal gig off the fold | `fold-layers` | laptop |
-| Duo Laptop: Live (floor wedge), Deputy gigs, What brings you here?, Create account off the fold | `fold-layers` | laptop |
+| Duo Laptop: Live (floor wedge), Deputy gigs, Your band (first arrival), Create account off the fold | `fold-layers` | laptop |
 | Duo Laptop: Settings & account (from Home, Calendar, Chat) sits over the page, its rows and Privacy & account off the fold; Help & support, Deputy gigs, Repertoire, Gear, Contracts, To-do lists, Members, Pricing opened from Home sit over the page | `hub-layers-laptop` | laptop |
 | Duo rail: every button on screen, clear of the camera block and on top, on Home, Calendar, Chat and a gig, in every Duo posture and closed with the camera top-left (landscape-primary) | `duo-rail` | Duo profiles |
 | Duo rail: Open profile shows the Account hub on top from the inbox, a notification and Calendar's Search events (they close), in every Duo posture | `rail-profile-on-top` | Duo profiles |
 | Duo Laptop, keyboard up: the field being typed in rests on the Deck strip (or whole on the Display), never on the fold or under a pinned header: Deputy gigs (home and in the app), new contract, gig wizard, Sign in, Create account | `fold-layers` | laptop |
 
+## Songs: the editor (2.0, flag `song_page_v2`)
+
+| Flow | Spec | Profiles |
+| --- | --- | --- |
+| Song → Options → Edit song: one editor, Details / Lyrics / Chart, nothing out of it; closed without saving, the change is back at the next opening; Save | `song-editor-one` | all (the draft: `phone-portrait`) |
+| Add song: a title is enough; a song the band has is said while typing | `song-editor-one` | `phone-portrait` |
+| Lyrics: words written with every chord on its word | `song-editor-one` | `phone-portrait` |
+| Chart: one bar corrected, the others stay; opened and closed, nothing to save | `song-editor-one` | `phone-portrait` |
+| A big screen: the preview beside the editor or in its place | `song-editor-one` | see the spec |
+| Lyrics: a sign on a word or a section, one whose word is gone put back; the names of the styles; colors of the chords, a style, words picked; chord shapes, from the words or the chart | unit: `SongEditorPage.save` | - |
+| Lyrics with a chart: the chart's signs over the words are only read; a tap opens their bar in Chart, on Signs | unit: `SongEditorPage.save` | - |
+| Reading: a tap on a chord, over the words or in the chart, shows its shape; not while the song plays or with the pencil in hand | unit: `SongShapes` | - |
+
 ## Settings, assets, chat
 
 | Flow | Spec | Profiles |
 | --- | --- | --- |
-| Account hub lists identity, band, assets, app settings | `settings` | all |
+| Band page (last tab): the band's tools, then mine, then the app's; a search finds each | `settings` | all |
 | Members: list → member | `settings` | full |
 | Pricing: every tab, Save changes, close | `settings` | full |
 | Deputy gigs | `settings` | full |
@@ -175,16 +188,17 @@ check (`app.check`) on each screen it reaches.
 | Sign-up link from the site (`/?start=signup&src=…`), signed out: opens on Create account, Back leads to Welcome, a reload opens the normal start | `signup-link` | all |
 | Sign-up link: an invite link wins; `?bw_screen=sign-in` unchanged; signed in, it opens the app as usual | `signup-link` | full |
 | Create account on a 320 px wide phone: the set-up line takes two lines at most, in every language | `signup-link` | phone-portrait |
-| Create account with email (confirmation on) → Check your email: a wrong code says so, Send a new code, the 6-digit code typed → What brings you here?, no second password prompt | `signup-code` | all |
+| Create account with email (confirmation on) → Check your email: a wrong code says so, Send a new code, the 6-digit code typed → How do you start?, no second password prompt | `signup-code` | all |
 | Check your email: Send a new code rests the minute after the sign-up's email, with the seconds left; then it sends, says so, rests again and clears the field | `signup-code` | full |
 | Check your email: the whole code pasted at once; "I’ve confirmed it: sign in" (the email's link was used) opens the sign-in screen | `signup-code` | full |
 | Check your email on a 320 px wide phone: the code field, Verify, Send a new code and the sign-in fallback fit, in every language | `signup-code` | phone-portrait |
 | Check your email: the title and the text never run under the clock block (the closed Duo's reaches beside them) | `signup-code-layout` | all |
 | Check your email, keyboard up: the code field, a refused code's message and Verify show above it; the other buttons by scrolling, nothing slides under the status bar | `signup-code-layout` | all (not duo-laptop) |
 | Check your email: the system Back goes back to Create account with the fields kept, like the Back button on the screen | `signup-code-layout` | all |
-| Onboarding in a computer window (1440×900, 1920×1080, 2560×1180, a mouse): every step of the band path and of the solo path fills the window beside the brand page; the brand page's named steps and the header's "STEP 2 OF 6" are one count; no band is named before (or without) choosing one | `onboarding-desktop` | ipad-landscape (as a computer) |
+| Onboarding in a computer window (1440×900, 1920×1080, 2560×1180, a mouse): every step fills the window beside the brand page; the brand page's named steps and the header's "STEP 2 OF 2" are one count; Go to Home is in the window without scrolling | `onboarding-desktop` | ipad-landscape (as a computer) |
 | Onboarding in a computer window: a main button that can't be pressed yet is neutral, not dimmed lime; the chosen path is marked on its card; Check your email reads field → Verify → two quiet links on one measure | `onboarding-desktop` | ipad-landscape (as a computer) |
-| Solo account (What brings you here? → Solo schedule, no band): Home is the personal calendar; Create offers the personal gig only, which lands on the calendar with its fee; Chat answers "Band required" with Create a band; Settings shows no members, band assets, band settings or plan; no loader left spinning | `solo-account` | all |
+| Solo account (How do you start? → No band yet): Home is the personal calendar; Create offers the personal gig only, which lands on the calendar with its fee; Chat answers "Band required" with Create a band; Settings shows no members, band assets, band settings or plan; no loader left spinning | `solo-account` | all |
+| The only band is gone (left, removed, deleted) with songs of their own: their own Home, never "How do you start?", also on a device with nothing kept; right after, one line says what stayed and what didn't; My songs, Join a band and Create a band are there, and nothing of the band's | `solo-account` | all |
 | Expired reset link (query or fragment): says so, offers a new link | `auth-callback` | all / full |
 | Sign-in server error: explains, Back to sign in, Back doesn't return to the dead link | `auth-callback` | all |
 | Already signed in: Back to sign in lands in the app | `auth-callback` | full |

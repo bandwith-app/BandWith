@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, isWide, openCreate } from '../support/flows';
+import { openCreate, openRow } from '../support/flows';
 
 /**
  * Under a quote's Venue field: the band's own recent venues (its gigs and
@@ -36,14 +36,17 @@ async function stubPlaces(app: App) {
   });
 }
 
+/** The place, on the phone's one page or in the tablet's composer. */
+const venueField = (app: App) =>
+  app.page.getByPlaceholder(app.t('Venue or address')).or(app.page.getByPlaceholder(app.t('Search venue or location…'))).filter({ visible: true }).first();
+
+/** Where the distance is measured from: in the phone's Travel, sound and hotel; beside the venue in the tablet's composer. */
+const openTravel = (app: App) => openRow(app, 'Travel, sound and hotel');
+
 async function openVenueStep(app: App) {
   await stubPlaces(app);
   await openCreate(app, 'New quote');
   await app.page.getByPlaceholder(app.t('Client full name')).filter({ visible: true }).first().fill('Rachel Kim');
-  if (!(await isWide(app))) {
-    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('NEXT'))}$`, 'i') }).filter({ visible: true }).last().click();
-    await app.settle();
-  }
   const chips = app.page.getByRole('group', { name: app.t('Recent venues') }).filter({ visible: true }).first();
   await expect(chips).toBeVisible();
   return chips;
@@ -54,12 +57,12 @@ test('recent venues instead of made-up ones; each pick works the distance out ag
   // Latest date first: Liberty Hall (quote, Jan 7), Greenpoint Loft (quote, Dec 26),
   // Pier 17 Loft (gig, Dec 13), Blue Lantern (gig, Nov 30), Glenwood Manor (gig + quote).
   await expect(chips.getByRole('button')).toHaveText([
-    app.t('TBD'),
     'Liberty Hall',
     'Greenpoint Loft',
     'Pier 17 Loft',
     'Blue Lantern',
     'Glenwood Manor',
+    app.t('TBD'),
   ]);
   await expect(app.page.getByRole('button', { name: 'Main Stage' })).toHaveCount(0);
   await expect(app.page.getByRole('button', { name: 'Private Venue' })).toHaveCount(0);
@@ -67,17 +70,22 @@ test('recent venues instead of made-up ones; each pick works the distance out ag
   const line = app.page.getByTestId('quote-travel-line').filter({ visible: true });
   const pill = app.page.getByTestId('quote-travel-pill').filter({ visible: true });
   await chips.getByRole('button', { name: 'Liberty Hall' }).click();
-  await expect(app.page.getByPlaceholder(app.t('Search venue or location…')).filter({ visible: true }).first()).toHaveValue('Liberty Hall');
+  await expect(venueField(app)).toHaveValue('Liberty Hall');
+  await openTravel(app);
   await expect(line).toContainText(app.t('From band HQ: {place}', { place: 'Brooklyn, NY' }));
   await expect(pill).toContainText(/\d+(\.\d)? mi/);
   const first = await pill.textContent();
 
+  // On a phone the venues leave with the pick, as in New gig: an emptied field brings them back.
+  const again = async () => { if (!(await chips.isVisible())) await venueField(app).fill(''); };
+  await again();
   await chips.getByRole('button', { name: 'Pier 17 Loft' }).click();
-  await expect(app.page.getByPlaceholder(app.t('Search venue or location…')).filter({ visible: true }).first()).toHaveValue('Pier 17 Loft');
+  await expect(venueField(app)).toHaveValue('Pier 17 Loft');
   await expect(pill).toContainText(/\d+(\.\d)? mi/);
   await expect(pill).not.toHaveText(first!);
 
   // TBD: no venue, no distance.
+  await again();
   await chips.getByRole('button', { name: app.t('TBD') }).click();
   await expect(line).toHaveCount(0);
   await expect(pill).toHaveCount(0);
@@ -91,7 +99,7 @@ for (const [typed, shown] of [['45', '45 mi'], ['12.25', '12 mi']]) {
     // Nobody knows this place: the band types the distance.
     await app.page.route(/photon\.komoot\.io/, (route) =>
       route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ type: 'FeatureCollection', features: [] }) }));
-    await app.page.getByPlaceholder(app.t('Search venue or location…')).filter({ visible: true }).first().fill('Corner Room Nobody Knows');
+    await venueField(app).fill('Corner Room Nobody Knows');
     const pill = app.page.getByTestId('quote-travel-pill').filter({ visible: true });
     const box = pill.getByRole('spinbutton');
     await expect(box).toBeVisible({ timeout: 15_000 });
@@ -108,6 +116,7 @@ for (const [typed, shown] of [['45', '45 mi'], ['12.25', '12 mi']]) {
 test('"Change" opens the price list where the band HQ is set', async ({ app }) => {
   const chips = await openVenueStep(app);
   await chips.getByRole('button', { name: 'Glenwood Manor' }).click();
+  await openTravel(app);
   const line = app.page.getByTestId('quote-travel-line').filter({ visible: true });
   await line.getByRole('button', { name: app.t('Change band HQ') }).click();
   await expect(app.page.getByText(app.t('Band home base')).filter({ visible: true }).first()).toBeVisible();

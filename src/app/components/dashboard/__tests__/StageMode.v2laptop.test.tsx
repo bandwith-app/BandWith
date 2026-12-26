@@ -10,6 +10,9 @@ vi.mock('@/lib/services/countInStyle', () => ({
 }));
 
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
+import type { RehearsalNotesControls } from '@/app/components/event/useRehearsalNotes';
+import type { RehearsalSessionControls } from '@/app/components/event/useRehearsalSession';
+import { startSession } from '@/lib/rehearsalSession';
 import { __resetCountInStyles } from '../StageCountIn';
 import { nowMs } from '@/lib/stageClick';
 import { startPlayhead, type PlayheadState } from '@/lib/playhead';
@@ -99,7 +102,8 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     const d = within(deck()!);
     expect(deck()!.querySelector('[data-v2-now-next]')).not.toBeNull();
     expect(deck()!.querySelector('[data-v2-section-map]')).not.toBeNull();
-    expect(d.getByText('Next song 02 Valerie · Drums starts: drum fill · 1 bar')).toBeTruthy();
+    expect(d.getByText('02 Valerie')).toBeTruthy();
+    expect(d.getByText('Drums starts: drum fill · 1 bar')).toBeTruthy();
     expect(deck()!.querySelector('[data-v2-transport]')).not.toBeNull();
     // One transport only: the deck's (none left under the fold split).
     expect(document.querySelectorAll('[data-v2-transport]')).toHaveLength(1);
@@ -108,6 +112,42 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     const lit = display()!.querySelector('[data-follow-chord="now"] .bw-chord')?.textContent?.trim();
     expect(lit).toBeTruthy();
     expect(deck()!.querySelector('[data-v2-now-next] [aria-label^="Now:"]')).toHaveAttribute('aria-label', `Now: ${lit}`);
+  });
+
+  it('the big chords are in the key of the words above, when the setlist moves the key', () => {
+    tabletop();
+    const inD = [{ ...songs[0], key: 'D', ownKey: 'C' }, songs[1]];
+    const ui = (head: PlayheadState | null) => <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={inD} bandId="band-1" live={controls(head)} onClose={vi.fn()} />;
+    const { rerender } = render(ui(null));
+    expect(deck()!.querySelector('[data-v2-now-next]')).toHaveTextContent('First chordD');
+    rerender(ui(playing(2_500)));
+    expect(display()!.querySelector('[data-follow-chord="now"] .bw-chord')).toHaveTextContent('D');
+    expect(deck()!.querySelector('[data-v2-now-next] [aria-label^="Now:"]')).toHaveAttribute('aria-label', 'Now: D');
+  });
+
+  it('the next song is read from the floor: large, whole, always just over the transport', () => {
+    tabletop();
+    const { rerender } = render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(null)} onClose={vi.fn()} />);
+    const next = () => within(deck()!).getByText('02 Valerie');
+    const stopped = next();
+    expect(stopped.className).toMatch(/bw-h2/);
+    expect(stopped.className).not.toMatch(/truncate/);
+    // In the transport's own block at the bottom: nothing that comes and goes with Play is between them.
+    const bottom = () => deck()!.querySelector('[data-v2-deck-bottom]') as HTMLElement;
+    expect(bottom()).toContainElement(stopped);
+    expect(bottom()).toContainElement(deck()!.querySelector('[data-v2-transport]') as HTMLElement);
+    // Before Play the first chord is there already: the map under it does not jump.
+    expect(deck()!.querySelector('[data-v2-now-next] [data-v2-next-chord]')).toHaveTextContent('C');
+    // It stands where NOW will light up: Play lights the place, it doesn't push it aside.
+    const first = deck()!.querySelector('[data-v2-now-next]')!.firstElementChild as HTMLElement;
+    expect(first).toHaveTextContent('First chordC');
+    expect(first).toBeVisible();
+    // Who leads is read right after the tempo, as on a phone.
+    const meta = display()!.querySelector('[data-v2-title-meta]') as HTMLElement;
+    expect(meta.children[0]).toHaveTextContent('120 BPM');
+    expect(meta.children[1].className).not.toMatch(/ml-auto/);
+    rerender(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(playing(2_500))} onClose={vi.fn()} />);
+    expect(bottom()).toContainElement(next());
   });
 
   it('a song that ran to its end: the place reads as it did before pause in rehearsals', () => {
@@ -121,6 +161,77 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(playing(2_500))} onClose={vi.fn()} />);
     fireEvent.click(within(deck()!).getByRole('button', { name: 'Options' }));
     expect(screen.getByRole('switch', { name: /^Full screen/ })).toBeTruthy();
+  });
+
+  it('the song\'s name on the upright half opens the setlist, and Back is the song in two halves again', () => {
+    tabletop();
+    const onClose = vi.fn();
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={{ ...controls(playing(2_500)), isLeader: true, canReorder: true, canStrike: true, toggleSkip: vi.fn() }} onClose={onClose} />);
+    // One way in: none left on the page under the two halves.
+    fireEvent.click(screen.getByRole('button', { name: /Open the setlist$/ }));
+    expect(display()).toBeNull();
+    expect(screen.getByRole('button', { name: 'Skip a song' })).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(display()).not.toBeNull();
+  });
+
+  // Run 7 (Dec 26): with the setlist open, "Go to Uptown Funk" lay across the fold (y 435 to 503).
+  it('the setlist: the gig and its times on the upright half, every song and Play on the flat one', () => {
+    tabletop();
+    render(
+      <StageMode
+        title="Rooftop Session"
+        dateLabel="Today"
+        venue="The Lantern Room"
+        steps={[{ label: 'Load in', time: '17:00' }, { label: 'Show', time: '21:00' }] as never}
+        songs={songs.map((s) => ({ ...s, lyrics: undefined, chart: undefined }))}
+        accentColor="#D8FB3C"
+        onClose={vi.fn()}
+        live={controls(null)}
+      />,
+    );
+    const top = document.querySelector<HTMLElement>('[data-stage-display]')!;
+    expect(top.style.height).toContain('--bw-display-h');
+    expect(top.style.marginBottom).toBe('calc(var(--bw-deck-top) - var(--bw-display-h))');
+    expect(within(top).getByRole('heading', { name: 'Rooftop Session' })).toBeInTheDocument();
+    expect(within(top).getByRole('list', { name: 'Run of show' })).toBeInTheDocument();
+    for (const name of ['Now playing: Canal Street', 'Go to Valerie']) {
+      const row = screen.getAllByRole('button', { name }).slice(-1)[0];
+      expect(top).not.toContainElement(row);
+      expect(top.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it('a rehearsal: the clock for everyone, Pause for the admin, and Mark in one tap on the flat half', () => {
+    tabletop();
+    const mark = vi.fn(() => undefined);
+    const state = startSession(Date.now() - 47 * 60_000);
+    const session = { enabled: true, ready: true, alreadyEnded: false, state, status: 'live', unsaved: false, justEnded: false, dismissSummary: vi.fn(), canControl: false, start: vi.fn(), pause: vi.fn(), resume: vi.fn(), end: vi.fn() } as RehearsalSessionControls;
+    const notes = { controls: { enabled: true, notes: [], loaded: true, waiting: 0, userId: 'me', isAdmin: false, mark, save: vi.fn(), remove: vi.fn(), practised: vi.fn(), ok: vi.fn(), draft: () => null } as unknown as RehearsalNotesControls, songs: [], members: [], elapsed: () => 2_820 };
+    const ui = (canControl: boolean) => <StageMode kind="rehearsal" title="Weekly rehearsal" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(playing(2_500))} session={{ ...session, canControl }} notes={notes} onClose={vi.fn()} />;
+    const { rerender } = render(ui(false));
+    const d = within(deck()!);
+    expect(d.getByRole('timer')).toHaveTextContent(/^47:0\d$/);
+    expect(d.queryByRole('button', { name: 'Pause timer' })).toBeNull();
+    fireEvent.click(d.getByRole('button', { name: 'Mark' }));
+    expect(mark).toHaveBeenCalledWith({ songId: 's1', songTitle: 'Canal Street', markedAtS: 2_820 });
+    expect(d.getByRole('button', { name: 'Notes · 0' })).toBeTruthy();
+    rerender(ui(true));
+    expect(d.getByRole('button', { name: 'Pause timer' })).toBeTruthy();
+  });
+
+  // Seen in the pictures of Dec 26: Start lay under the two halves, out of reach until the phone was unfolded.
+  it('a rehearsal not started: the admin starts it from the flat half, a member sees nothing to start', () => {
+    tabletop();
+    const start = vi.fn();
+    const session = { enabled: true, ready: true, alreadyEnded: false, state: null, status: 'idle', unsaved: false, justEnded: false, dismissSummary: vi.fn(), start, pause: vi.fn(), resume: vi.fn(), end: vi.fn() } as unknown as RehearsalSessionControls;
+    const ui = (canControl: boolean) => <StageMode kind="rehearsal" title="Weekly rehearsal" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(null)} session={{ ...session, canControl }} onClose={vi.fn()} />;
+    const { rerender } = render(ui(false));
+    expect(within(deck()!).queryByRole('button', { name: 'Start rehearsal' })).toBeNull();
+    rerender(ui(true));
+    fireEvent.click(within(deck()!).getByRole('button', { name: 'Start rehearsal' }));
+    expect(start).toHaveBeenCalledTimes(1);
   });
 
   it('live v2 off: no deck from Stage mode (the floor wedge handles Laptop pose)', () => {

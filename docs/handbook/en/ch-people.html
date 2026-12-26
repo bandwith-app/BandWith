@@ -9,7 +9,7 @@
   <p class="steps-title">Open it</p>
   <ol class="steps">
     <li>On Home, under <b class="ui">Band tools</b>, tap <b class="ui">Members</b>.</li>
-    <li>Or tap your avatar at the top right to open the Account Hub, then <b class="ui">Members</b> in the current band card.</li>
+    <li>Or, on the <b class="ui">Band</b> page, tap <b class="ui">Members</b>.</li>
   </ol>
   <p class="steps-title">What you see</p>
   <ul>
@@ -36,8 +36,8 @@
     <li>On <b class="ui">Band members</b>, tap <b class="ui">Invite member</b> at the bottom.</li>
     <li>First pick their access under <b class="ui">Access</b>: <b class="ui">Member</b> (<b class="ui">Sees gigs, rehearsals and songs, and only their own fee</b>) or <b class="ui">Admin</b> (<b class="ui">Edits everything, sees clients and money</b>). Member is selected by default.</li>
     <li>Type at least 3 characters of a name or an email address in the search field.</li>
-    <li>If the person is already on BandWith, they appear under <b class="ui">Found in BandWith</b>. Tap <b class="ui">Invite</b> next to them.</li>
-    <li>If nobody is found, type their full email address and tap <b class="ui">Invite {email}</b>.</li>
+    <li>If the person is already on BandWith, they appear under <b class="ui">Found in BandWith</b>. Tap their name if there is more than one, then <b class="ui">Invite {name}</b> at the bottom.</li>
+    <li>If nobody is found, type their full email address: the button at the bottom becomes <b class="ui">Invite {email}</b>. Until it knows who to invite, it stays pale and says what is missing.</li>
     <li>For someone new to BandWith, the sheet then shows the <b class="ui">Invite code</b>. Tap <b class="ui">Share invite</b> to send the link and code through any app, or <b class="ui">Copy code</b>.</li>
   </ol>
   <p class="steps-title">What happens next</p>
@@ -126,7 +126,7 @@
     <li>Tap <b class="ui">⋯</b> on your own row, then <b class="ui">Leave band</b> (or open your own row and use <b class="ui">Leave band</b> at the bottom).</li>
     <li>The <b class="ui">Leave {band}?</b> sheet warns that you lose access to the band's events, chats and repertoire. <b class="ui">Leave band</b> confirms, <b class="ui">Cancel</b> backs out.</li>
   </ol>
-  <p>The others get <b class="ui">{name} left {band}</b>. The app moves you to your other band or, if you have none, to the start screen. You can join again only with a new invite. Your spots on gigs still to come are marked as declined, and the admins are told which gigs need someone.</p>
+  <p>The others get <b class="ui">{name} left {band}</b>. The app moves you to your other band or, if you have none, to your own Home. One line there says what stayed: your own songs are still yours, the band's songs, gigs, recordings and scores are gone. You can join again only with a new invite. Your spots on gigs still to come are marked as declined, and the admins are told which gigs need someone.</p>
   <aside class="note warning">Deleting your account (Settings, <b class="ui">Delete account</b>) also takes you out of every band. If you are the only admin of a band, hand it over first: the app offers it.</aside>
 
   <h2>Member page, fees and band details</h2>
@@ -135,10 +135,10 @@
   <p>Tap a person on <b class="ui">Band members</b> to open it.</p>
   <ul>
     <li>At the top: photo, name, instrument and role. Below, the <b class="ui">Bio</b> the person wrote in their profile, when there is one: everyone in the band sees it.</li>
-    <li><b class="ui">Gigs this year</b>: gigs played plus gigs coming up, with a dot meter. <b class="ui">Paid · {year}</b>: what they were paid and how much is still owed. On your own page, <b class="ui">My money</b> under it opens your gigs, your fees and your statement (<a data-ref="my-money">My money</a>).</li>
+    <li><b class="ui">Gigs this year</b>: gigs played plus gigs coming up, with a dot meter. <b class="ui">Received · {year}</b>: what they were paid and how much is still owed. On your own page, <b class="ui">My money</b> under it opens your gigs, your fees and your statement (<a data-ref="my-money">My money</a>).</li>
     <li><b class="ui">Next for {name}</b>: their upcoming events in this band, each with their answer (confirmed, pending, declined).</li>
     <li><b class="ui">Contacts</b>: email and phone, each with a copy button; tap one to write or call.</li>
-    <li><b class="ui">Message</b> opens a direct chat. <b class="ui">Make admin</b> / <b class="ui">Make member</b> and <b class="ui">Remove from band</b> are for admins.</li>
+    <li><b class="ui">Message</b>, at the bottom, opens a direct chat. For admins, on other people’s pages: <b class="ui">In the band</b> has the instrument and the default fee, <b class="ui">Access</b> has <b class="ui">Make admin</b> or <b class="ui">Make member</b>, and <b class="ui">More</b> has <b class="ui">Remove from band</b>.</li>
   </ul>
   <div class="roles">
     <div data-role="admin">Sees the gigs and pay counters for everyone, and every action except on their own page.</div>
@@ -150,7 +150,7 @@
   <div class="devnote" data-devices="tablet">Opens beside the list in landscape; in portrait it slides over the list from the right.</div>
 
   <h3 id="art-default-fees-and-instruments" data-roles="admin,member">Default fees and instruments</h3>
-  <p>Each person in a band can have a default fee. When an admin adds them to a new gig or quote, their fee is pre-filled with it (rehearsals carry no fee); without one, the band's member rate from <b class="ui">Pricing, fees &amp; services</b> is used. If the band has not saved its rates, a new gig starts with no fee. The admin can still change the fee on each gig.</p>
+  <p>Each person in a band can have a default fee. When an admin adds them to a new gig or quote, their fee is pre-filled with it (rehearsals carry no fee); without one, the band’s member rate from <b class="ui">Prices &amp; quotes</b> is used. If the band has not saved its rates, a new gig starts with no fee. The admin can change the fee on each gig.</p>
   <p class="steps-title">Admins: change a member's instrument or default fee</p>
   <ol class="steps">
     <li>On <b class="ui">Band members</b>, tap the person's row.</li>
@@ -158,20 +158,20 @@
     <li>Tap <b class="ui">Save</b>. The default fee is used for new gigs.</li>
   </ol>
   <p>A member who opens their own row sees <b class="ui">Your default fee in this band: {fee}</b>, when they have one.</p>
-  <p>Your own primary instrument is on your profile: tap your avatar, then <b class="ui">Edit</b> on your profile card, and pick it under <b class="ui">Instruments / roles</b>. It shows on your Account Hub card.</p>
+  <p>Your own primary instrument is on your profile: on the <b class="ui">Band</b> page, tap your name under <b class="ui">Only you</b>, then pick it under <b class="ui">Instruments / roles</b>. The page shows it next to your name.</p>
   <p>The instrument next to each name on <b class="ui">Band members</b> is the one stored for that person in this band; the subs' <b class="ui">Who covers what</b> card groups the band by these instruments. A small icon shows each instrument (guitar, bass, drums, vocals, keys, sax, trumpet, violin, cello, percussion, and a note for anything else) on member rows, member pages, the sub lists and <b class="ui">Find a sub</b>.</p>
   <aside class="note privacy">Default fees follow the money rule: admins see everyone's, a member sees only their own.</aside>
 
   <h3 id="art-band-details" data-roles="admin">Change the band’s name, logo, city and bio</h3>
   <ol class="steps">
-    <li>The admin taps the avatar at the top right to open the Account Hub.</li>
-    <li>In the current band card, they tap <b class="ui">Edit</b>.</li>
+    <li>Open the <b class="ui">Band</b> page.</li>
+    <li>Under <b class="ui">The band</b>, tap <b class="ui">Band details</b>.</li>
     <li>Under <b class="ui">Band logo</b>, tap <b class="ui">Upload</b> (or <b class="ui">Change</b>) and pick an image; the bin (<b class="ui">Remove logo</b>) takes it off.</li>
     <li>Change <b class="ui">Band name</b>, <b class="ui">Home base city</b> (pick one of the <b class="ui">Suggested places</b> so travel fees can use its location) and <b class="ui">Band bio / tagline (optional)</b>.</li>
     <li>Tap <b class="ui">Save details</b>. If you tap <b class="ui">Cancel</b> or <b class="ui">Close</b> with changes not saved, <b class="ui">Save your changes?</b> asks first.</li>
   </ol>
   <p>The logo shows on the band card, in the band switcher and on quote PDFs. The home base city also becomes the starting point for travel fees in your pricing. If another admin changes the same details while you edit, the form tells you.</p>
-  <p><b class="ui">Band settings</b>, under the band card, opens the band's branding and pricing (bank account, musician rates, quote services): see <a data-ref="pricing-sheet">the pricing sheet</a>. It shows the band’s name, tagline and logo with <b class="ui">Edit band details</b>, which brings you back here: this card is the one place to change them.</p>
+  <p><b class="ui">Prices &amp; quotes</b>, on the same page, holds the band’s rates, bank account and quote style: see <a data-ref="pricing-sheet">the price list (Prices & quotes)</a>. Its <b class="ui">Edit band details</b> brings you back here: this is the one place to change the name, the tagline and the logo.</p>
   <aside class="note privacy">Members see the band's name, logo, city and bio, never its bank, tax or pricing details.</aside>
 
   <h2>Subs</h2>
@@ -249,7 +249,7 @@
   <p class="steps-title">What the sub sees</p>
   <ul>
     <li><b class="ui">{band} is looking for a sub for this gig.</b> with the date, load-in, soundcheck and show times, venue, city, role and fee offered, and <b class="ui">The first sub to say yes gets the gig.</b></li>
-    <li>Three answers, <b class="ui">Yes, I'm available</b>, <b class="ui">Not sure yet, I'll confirm later</b>, <b class="ui">No, I can't</b>, and the <b class="ui">Message to the band (optional)</b> field.</li>
+    <li>Three answers, <b class="ui">I'm in</b>, <b class="ui">Not sure yet</b>, <b class="ui">I can't</b>, and the <b class="ui">Message to the band (optional)</b> field.</li>
     <li>After a yes: <b class="ui">You’re booked.</b>, the setlist of that gig, the address, <b class="ui">Open in Maps</b> and <b class="ui">Add to your calendar</b> (<b class="ui">Apple Calendar · Outlook</b>, <b class="ui">Google Calendar</b> or <b class="ui">Subscribe · updates by itself</b>).</li>
     <li><b class="ui">Change your answer</b> stays available until the gig.</li>
     <li>If the band changes the gig after the answer: <b class="ui">Something changed</b> with the old and new values, and the buttons <b class="ui">Still OK</b> or <b class="ui">I can't anymore</b>.</li>
@@ -259,7 +259,7 @@
   <p class="steps-title">When the link stops working</p>
   <ul>
     <li><b class="ui">This request is closed.</b>: the band withdrew the request.</li>
-    <li><b class="ui">The gig was cancelled.</b></li>
+    <li><b class="ui">The gig was canceled.</b></li>
     <li><b class="ui">This gig is over.</b>: from the day after the gig.</li>
     <li><b class="ui">This link doesn't work.</b>: the band unlinked the sub or the link is wrong; ask the band to send the request again.</li>
   </ul>
@@ -287,21 +287,22 @@
   <p>Every request bands have sent you as a sub, with your answers, the address after a yes and the calendar links.</p>
   <p class="steps-title">Where to find it</p>
   <ul>
-    <li>With no band of your own, <b class="ui">Sub gigs</b> is the Home screen. The <b class="ui">Playing in a band too?</b> box offers <b class="ui">Set up your band</b> and <b class="ui">Sign out</b>.</li>
-    <li>With a band: avatar, then <b class="ui">Sub gigs</b> (<b class="ui">Requests from {count} bands</b>) at the top of the Account Hub.</li>
+    <li>With no band, and no songs or dates of your own yet, <b class="ui">Sub gigs</b> is the Home screen. The <b class="ui">Playing in a band too?</b> box offers <b class="ui">Set up your band</b> and <b class="ui">Sign out</b>.</li>
+    <li>On your own Home, a request is the first line of <b class="ui">Your turn</b>: <b class="ui">Answer</b> opens it here. A gig you said yes to is in <b class="ui">Next up</b> and <b class="ui">Coming up</b>. The <b class="ui">Calendar</b> has both too, with the band's name and your fee: a gig or rehearsal you said yes to, and a request you haven't answered yet, with <b class="ui">Answer</b>. A day you said yes to counts as taken when you look at other dates; only you are told.</li>
+    <li>With a band: on the <b class="ui">Band</b> page, <b class="ui">Sub gigs</b> is under <b class="ui">Only you</b>, with how many bands asked (“Requests from {count} bands”).</li>
     <li>Tapping a sub notification opens it straight at that request.</li>
   </ul>
   <p class="steps-title">Each request</p>
   <ul>
-    <li>The gig title and band, with a status: <b class="ui">Waiting for your answer</b>, <b class="ui">You're booked</b>, <b class="ui">You'll confirm later</b>, <b class="ui">You said you can't</b>, <b class="ui">Already covered</b>, <b class="ui">Request withdrawn</b>, <b class="ui">Gig cancelled</b> or <b class="ui">Gig over</b>.</li>
+    <li>The gig title and band, with a status: <b class="ui">Waiting for your answer</b>, <b class="ui">You're booked</b>, <b class="ui">You'll confirm later</b>, <b class="ui">You said you can't</b>, <b class="ui">Already covered</b>, <b class="ui">Request withdrawn</b>, <b class="ui">Gig canceled</b> or <b class="ui">Gig over</b>.</li>
     <li>Date, load-in, soundcheck, show, venue, city, role and <b class="ui">Fee offered</b>. The address appears after a yes.</li>
-    <li>To answer: <b class="ui">Yes</b>, <b class="ui">Not sure yet</b> or <b class="ui">No, I can't</b>, with an optional message; later, <b class="ui">Change your answer</b>.</li>
+    <li>To answer: <b class="ui">I'm in</b>, <b class="ui">Not sure yet</b> or <b class="ui">I can't</b>, with an optional message; later, <b class="ui">Change your answer</b>.</li>
     <li>If the gig changed: <b class="ui">Something changed</b>, then <b class="ui">Still OK</b> or <b class="ui">I can't anymore</b>.</li>
     <li>After a yes: <b class="ui">Open in Maps</b>, <b class="ui">Add to calendar</b>, <b class="ui">Google Calendar</b> and <b class="ui">Subscribe to my gigs</b>.</li>
   </ul>
   <p>Open requests come first, closed ones are under <b class="ui">Past and closed</b>. Requests show from 30 days ago on. The line at the top lists the <b class="ui">Bands that call you as a sub</b>.</p>
   <p><b class="ui">Subscribe to my gigs</b> adds a calendar feed of your confirmed gigs with that band: it follows every change and marks canceled gigs, so your calendar stays right without opening BandWith.</p>
-  <p>A sub booked for a gig also finds here, or by email, the rehearsals made for it: the invite, a new date, time or place and a cancellation. If the rehearsal repeats, they see how often and until when, and every date goes in their calendar. The songs are on their page. They answer <b class="ui">I’ll be there</b> or <b class="ui">Can’t make it</b>. If they said no and the date changes, the band can ask them again. If the gig is canceled, its rehearsals are off for them too; when it is put back, they are asked again for the rehearsals still to come before it.</p>
+  <p>A sub booked for a gig also finds here, or by email, the rehearsals made for it: the invite, a new date, time or place and a cancellation. If the rehearsal repeats, they see how often and until when, and every date goes in their calendar. The songs are on their page. They answer <b class="ui">I'm in</b> or <b class="ui">I can't</b>. If they said no and the date changes, the band can ask them again. If the gig is canceled, its rehearsals are off for them too; when it is put back, they are asked again for the rehearsals still to come before it.</p>
   <figure class="shot" data-shot="people-deputy-gigs" data-device="phone"><figcaption>Sub gigs: a request from another band waiting for an answer.</figcaption></figure>
   <div class="devnote" data-devices="duoBook,duoLand">As the Home screen, the BandWith brand page sits on the first screen and the gigs on the second, as at sign-in.</div>
   <div class="devnote" data-devices="duoLaptop">As the Home screen in Laptop pose, the header stays on the upper half and the requests on the lower half. While you type a message the box stays in sight, above the keyboard or just above the fold.</div>
@@ -346,7 +347,7 @@
   <aside class="note tip">Bursts are merged: the same request, recap or change notice reaches a sub at most once every 2 minutes.</aside>
 
   <h3 id="art-band-files" data-roles="admin,member">Band files</h3>
-  <p>One shared list for the band's documents: load-in sheets, stage plots, the W-9, press photos. Open your account hub and tap <b class="ui">Band files</b> under the band's assets. Tap a file to open it; it downloads only then, never just because the list is open.</p>
+  <p>One shared list for the band's documents: load-in sheets, stage plots, the W-9, press photos. On the <b class="ui">Band</b> page, tap <b class="ui">Band files</b>. Tap a file to open it; it downloads only then, never just because the list is open.</p>
   <ul>
     <li>Admins tap <b class="ui">Add files</b> and pick one or more: a PDF, a picture, a recording, a text file or a Word document, up to 25 MB each.</li>
     <li>When files are added, the rest of the band gets one line in the inbox, such as <b class="ui">2 new band files</b> with the file names. Files added within 30 minutes join the same unread line. No push. Tapping it opens <b class="ui">Band files</b> for that band.</li>
@@ -361,12 +362,12 @@
 
   <h2>Gear and kits</h2>
 
-  <h3 id="art-gear-inventory" data-roles="admin,member">Gear &amp; inventory</h3>
+  <h3 id="art-gear-inventory" data-roles="admin,member">Gear</h3>
   <p>The band's equipment list, with the category, status, location and owner of each item.</p>
   <p class="steps-title">Open it</p>
   <ol class="steps">
-    <li>On Home, under <b class="ui">Band tools</b>, tap <b class="ui">Gear &amp; inventory</b>.</li>
-    <li>Or tap your avatar, then the <b class="ui">Gear &amp; inventory</b> tile under <b class="ui">Band tools</b>.</li>
+    <li>On Home, under <b class="ui">Band tools</b>, tap <b class="ui">Gear</b>.</li>
+    <li>Or, on the <b class="ui">Band</b> page, tap <b class="ui">Gear</b>.</li>
   </ol>
   <p class="steps-title">What you see</p>
   <ul>
@@ -379,14 +380,14 @@
     <div data-role="admin">Adds, edits and deletes any item, the band's and the members' personal gear, and manages kits.</div>
     <div data-role="member">Sees all the band's gear and kits. Adds their own gear with <b class="ui">Add my gear</b> and can change or delete only that.</div>
   </div>
-  <p>The Account Hub tile shows the item count and a status line: <b class="ui">{count} in repair</b>, <b class="ui">{count} missing</b> or <b class="ui">All in order</b>.</p>
+  <p>On the <b class="ui">Band</b> page, the <b class="ui">Gear</b> row says how things are: “{count} in repair”, “{count} missing” or “All in order”.</p>
   <figure class="shot" data-shot="people-gear" data-device="phone"><figcaption>The band's gear list, with kits and items.</figcaption></figure>
   <div class="devnote" data-devices="tablet">The screen is called <b class="ui">Gear &amp; kits</b>. <b class="ui">Items</b> and <b class="ui">Kits</b> are tabs with their counts. In landscape a rail on the left holds them with the search, the category chips, the status counts and one button at its foot: <b class="ui">Add gear</b> (<b class="ui">Add my gear</b> for members), or <b class="ui">New kit</b> on <b class="ui">Kits</b>. A kit, or the form to add or edit an item, opens beside the list; in portrait it slides over the list from the right.</div>
   <div class="devnote" data-devices="duoBook,duoLand">The gear list is the left page, with the search and the main button beside it, then the <b class="ui">Items</b> and <b class="ui">Kits</b> tabs. A kit, or the form to add or edit an item, opens on the right page.</div>
 
   <h3 id="art-add-gear" data-roles="admin,member">Add, edit or delete an item of gear</h3>
   <ol class="steps">
-    <li>On <b class="ui">Gear &amp; inventory</b>, tap <b class="ui">Add gear</b> (admins) or <b class="ui">Add my gear</b> (members).</li>
+    <li>On <b class="ui">Gear</b>, tap <b class="ui">Add gear</b> (admins) or <b class="ui">Add my gear</b> (members).</li>
     <li>Under <b class="ui">What is it?</b>, type the name and press Enter, or tap <b class="ui">Add</b>. The field is ready for the next item right away.</li>
     <li>More than one? Write how many after the name, like “Shure SM58 x4”. A line under the field says how it was read, and <b class="ui">Keep as typed</b> puts it back.</li>
     <li>Have a list already? Paste it, one item per line. Check the lines, leave out what you don't want, then tap <b class="ui">Add {count} items</b>.</li>
@@ -408,7 +409,7 @@
   <aside class="note privacy">Everyone in the band sees every item, its status and where it is. <b class="ui">Serial number</b>, <b class="ui">Purchase date</b> and <b class="ui">Purchase price</b> are shown only to admins and, for personal gear, to its owner.</aside>
 
   <h3 id="art-gear-status" data-roles="admin,member">Gear status and location</h3>
-  <p>The status is picked when you edit an item, from <b class="ui">Available</b>, <b class="ui">In use</b>, <b class="ui">In repair</b> and <b class="ui">Missing</b>, and it feeds the kit and Account Hub counters.</p>
+  <p>The status is picked when you edit an item, from <b class="ui">Available</b>, <b class="ui">In use</b>, <b class="ui">In repair</b> and <b class="ui">Missing</b>, and it shows in the kits and on the <b class="ui">Gear</b> row of the <b class="ui">Band</b> page.</p>
   <table class="grid">
     <thead><tr><th>Status</th><th>Meaning</th><th>Ready for a gig?</th></tr></thead>
     <tbody>
@@ -424,7 +425,7 @@
   <h3 id="art-gear-kits" data-roles="admin">Create and edit a gear kit</h3>
   <p>A kit bundles the gear you take to one kind of gig, for example the club PA or the acoustic duo set.</p>
   <ol class="steps">
-    <li>On <b class="ui">Gear &amp; inventory</b>, open the <b class="ui">Kits</b> tab and tap <b class="ui">New kit</b>.</li>
+    <li>On <b class="ui">Gear</b>, open the <b class="ui">Kits</b> tab and tap <b class="ui">New kit</b>.</li>
     <li>Type the <b class="ui">Kit name</b> (up to 80 characters).</li>
     <li>Under <b class="ui">What goes in it</b>, type in <b class="ui">Find or add gear</b> and tick what the band already has. What it doesn't have yet you add right there: it goes in the gear list and in the kit together.</li>
     <li><b class="ui">Details</b> has room for <b class="ui">Notes</b>, such as how it packs.</li>
@@ -487,7 +488,7 @@
     <tbody>
       <tr><td>Gig details (date, times, venue, address, dress code, notes, rider and stage plan)</td><td>Everything, plus client, gig price, deposit, payment status, internal notes and contract</td><td>The logistics of the gigs they play and haven't declined. Never the client, price, deposit, internal notes or contract</td></tr>
       <tr><td>Gig lineup and answers</td><td>Everyone, with fees and payouts</td><td>Who plays and their answers, without fees</td></tr>
-      <tr><td>Own fee</td><td>Yes</td><td>Yes: their fee per gig, paid or not, their default fee and their own <b class="ui">Paid · {year}</b></td></tr>
+      <tr><td>Own fee</td><td>Yes</td><td>Yes: their fee per gig, paid or not, their default fee and their own <b class="ui">Received · {year}</b></td></tr>
       <tr><td>Other people's fees</td><td>Yes, for every member and sub</td><td>No</td></tr>
       <tr><td>Quotes and quote totals</td><td>Yes: create, send and see all</td><td>No. A quote only asks them to keep the date free, showing the day, the time and the place</td></tr>
       <tr><td>Band finances, payments and analytics</td><td>Yes</td><td>No. Only their own earnings</td></tr>

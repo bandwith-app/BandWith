@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { act, render, cleanup, waitFor } from '@testing-library/react';
+import { act, render, cleanup, screen, waitFor } from '@testing-library/react';
 
 // Duo in Laptop pose with Stage mode open: live v2 off keeps the floor wedge
 // (FloorWedgeMode, unchanged); live v2 on gives Stage mode's own deck instead.
@@ -93,6 +93,7 @@ const splits = () => document.querySelectorAll('.bw-fold-split').length;
 
 describe('EventDetail in Laptop pose', () => {
   it('live v2 off: the floor wedge, as before', async () => {
+    localStorage.setItem(LIVE_V2_DEVICE_KEY, 'off');
     tabletop();
     render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig('evt-a', 'sl-a')} startInStage />);
     await waitFor(() => expect(wedge()).not.toBeNull());
@@ -101,11 +102,27 @@ describe('EventDetail in Laptop pose', () => {
   });
 
   it('live v2 on: no floor wedge; Stage mode\'s own deck (one fold split only)', async () => {
-    localStorage.setItem(LIVE_V2_DEVICE_KEY, 'on');
     tabletop();
     render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig('evt-a', 'sl-a')} startInStage />);
     await waitFor(() => expect(v2Deck()).not.toBeNull());
     expect(wedge()).toBeNull();
     expect(splits()).toBe(1);
+  });
+
+  it('the head of a gig is the one of every screen, and its times are said once, on its day and before', () => {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const loadIns = () => screen.queryAllByText('LOAD-IN').length;
+    tabletop();
+    const { unmount } = render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={{ ...gig('evt-a', 'sl-a'), date: today, time: '23:59' }} />);
+    expect(document.querySelector('[data-testid="gig-day-card"]')).not.toBeNull();
+    expect(document.querySelector('.bw-ed-times-hero')).toBeNull();
+    expect(loadIns()).toBeLessThanOrEqual(1);
+    unmount();
+    render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig('evt-a', 'sl-a')} />);
+    // Another day: the big date, as on a phone, and the times once, with the setlist on the flat half.
+    expect(document.querySelector('.bw-ed-hero [data-big-date], .bw-ed-hero [aria-label*="2099"]')).not.toBeNull();
+    expect(document.querySelector('.bw-ed-times-hero')).toBeNull();
+    expect(loadIns()).toBe(1);
   });
 });

@@ -25,7 +25,7 @@ const people: AreaText = {
           title: 'Abrir',
           items: [
             'Na tela Início, em **Ferramentas da banda**, toque em **Membros**.',
-            'Ou toque no seu avatar no canto superior direito para abrir o perfil e conta e toque em **Membros** no cartão da banda atual.',
+            'Ou, na página **Banda**, toque em **Membros**.',
           ],
         },
         {
@@ -75,8 +75,8 @@ const people: AreaText = {
             'Em **Membros da banda**, toque em **Convidar membro**, embaixo.',
             'Primeiro escolha o acesso em **Acesso**: **Membro** (“Vê shows, ensaios e músicas, e apenas o próprio cachê”) ou **Admin** (“Edita tudo, vê clientes e dinheiro”). Membro vem selecionado.',
             'Digite pelo menos 3 caracteres de um nome ou de um endereço de e-mail no campo de busca.',
-            'Se a pessoa já está no BandWith, ela aparece em **Encontrados no BandWith**. Toque em **Convite** ao lado dela.',
-            'Se ninguém for encontrado, digite o e-mail completo e toque em **Convidar {email}**.',
+            'Se a pessoa já está no BandWith, ela aparece em **Encontrados no BandWith**. Se houver mais de um nome, toque no dela e depois em **Convidar {name}** embaixo.',
+            'Se ninguém for encontrado, digite o e-mail completo: o botão de baixo vira **Convidar {email}**. Enquanto não sabe quem convidar, ele fica apagado e diz o que falta.',
             'Para alguém novo no BandWith, a janela mostra então o **Código de convite**. Toque em **Compartilhar** para enviar o link e o código por qualquer app, ou em **Copiar código**.',
           ],
         },
@@ -242,7 +242,7 @@ const people: AreaText = {
             'A janela pergunta “Sair de {band}?”: você perde o acesso aos eventos, aos chats e ao repertório da banda. Toque em **Sair da banda** para confirmar, ou em **Cancelar**.',
           ],
         },
-        { type: 'p', text: 'Quando você sai, os outros recebem “{name} saiu de {band}”. O app leva você para a sua outra banda, ou para a tela inicial se você não tiver nenhuma. Você só pode voltar com um novo convite. Seus lugares nos shows que ainda vão acontecer passam a recusados, e os admins ficam sabendo quais shows precisam de alguém.' },
+        { type: 'p', text: 'Quando você sai, os outros recebem “{name} saiu de {band}”. O app leva você para a sua outra banda, ou para o seu próprio Início se você não tiver nenhuma. Uma linha ali diz o que ficou: suas músicas continuam suas; as músicas, os shows, as gravações e as partituras da banda não estão mais lá. Você só pode voltar com um novo convite. Seus lugares nos shows que ainda vão acontecer passam a recusados, e os admins ficam sabendo quais shows precisam de alguém.' },
         { type: 'note', tone: 'warning', text: 'Excluir a sua conta (Ajustes, **Excluir conta**) também tira você de todas as bandas. Se você for o único admin de uma banda, passe-a para outra pessoa antes: o app oferece isso.' },
       ],
     },
@@ -260,10 +260,10 @@ const people: AreaText = {
           type: 'list',
           items: [
             'No alto: foto, nome, instrumento e função.',
-            '**Shows este ano**: os shows tocados mais os que estão por vir, com um medidor de pontos. **Pago · {year}**: quanto a pessoa recebeu e quanto ainda falta pagar. Na sua própria página, **Meu dinheiro**, logo abaixo, abre os seus shows, os seus cachês e o seu extrato ([[my-money]]).',
+            '**Shows este ano**: os shows tocados mais os que estão por vir, com um medidor de pontos. **Recebido · {year}**: quanto a pessoa recebeu e quanto ainda falta pagar. Na sua própria página, **Meu dinheiro**, logo abaixo, abre os seus shows, os seus cachês e o seu extrato ([[my-money]]).',
             '**Próximos para {name}**: os próximos eventos dela nesta banda, cada um com a resposta (confirmado, pendente, recusado).',
             '**Contatos**: e-mail e telefone, cada um com um botão de copiar. Toque num deles para escrever ou ligar.',
-            '**Mensagem** abre uma conversa direta. **Tornar admin** / **Tornar membro** e **Remover da banda** são para os admins.',
+            '**Mensagem**, embaixo, abre uma conversa direta. Para os admins, nas páginas dos outros: **Na banda** tem o instrumento e o cachê padrão, **Acesso** tem **Tornar admin** ou **Tornar membro**, e **Mais** tem **Remover da banda**.',
           ],
         },
         {
@@ -293,7 +293,7 @@ const people: AreaText = {
       keywords: ['cachê padrão', 'cachê habitual', 'valor', 'instrumento', 'função', 'pagamento'],
       related: ['who-sees-what', 'deputies', 'gig-workspace'],
       body: [
-        { type: 'p', text: 'Cada pessoa numa banda pode ter um cachê padrão. Quando um admin a adiciona a um novo show ou orçamento, o cachê vem preenchido com ele (ensaios não têm cachê); sem cachê padrão, é usado o valor por músico da banda em **Preços, cachês e serviços**. Se a banda não salvou os seus valores, um novo show começa sem cachê. O admin pode mudar o cachê em cada show.' },
+        { type: 'p', text: 'Cada pessoa de uma banda pode ter um cachê padrão. Quando um admin a adiciona a um show ou orçamento novo, o cachê já vem preenchido com ele (ensaios não têm cachê); sem ele, vale a tarifa por membro de **Preços e orçamentos**. Se a banda não salvou as tarifas, um show novo começa sem cachê. O admin pode mudar o cachê em cada show.' },
         {
           type: 'steps',
           title: 'Admins: mudar o instrumento ou o cachê padrão de um membro',
@@ -304,7 +304,7 @@ const people: AreaText = {
           ],
         },
         { type: 'p', text: 'Um membro que abre a própria linha vê “Seu cachê padrão nesta banda: {fee}” quando tem um.' },
-        { type: 'p', text: 'O seu instrumento principal fica no seu perfil: toque no seu avatar, depois em **Editar** no cartão do perfil, e escolha-o em **Instrumentos / funções**. Ele aparece no cartão do seu perfil e conta.' },
+        { type: 'p', text: 'O seu instrumento principal fica no seu perfil: na página **Banda**, toque no seu nome em **Só você** e escolha-o em **Instrumentos / funções**. A página mostra o instrumento ao lado do seu nome.' },
         { type: 'p', text: 'O instrumento ao lado de cada nome em **Membros da banda** é o que está guardado para aquela pessoa nesta banda. O cartão **Quem cobre o quê** dos substitutos agrupa a banda por esses instrumentos. Um pequeno ícone mostra cada instrumento (guitarra, baixo, bateria, voz, teclados, sax, trompete, violino, violoncelo, percussão e uma nota para todo o resto) nas linhas dos membros, na página de cada membro, nas listas de substitutos e em **Achar substituto**.' },
         { type: 'note', tone: 'privacy', text: 'Os cachês padrão seguem a regra do dinheiro: os admins veem os de todos, um membro vê só o próprio.' },
       ],
@@ -312,7 +312,7 @@ const people: AreaText = {
     {
       id: 'band-details',
       title: 'Mudar o nome, o logo, a cidade e a bio da banda',
-      summary: 'Edite o cartão da banda em perfil e conta; o logo também vai para os PDFs dos orçamentos.',
+      summary: 'Edite os dados da banda na página Banda; o logo também sai nos PDFs dos orçamentos.',
       roles: ['admin'],
       kind: 'task',
       keywords: ['nome da banda', 'logo', 'foto da banda', 'cidade-base', 'cidade', 'slogan', 'bio', 'renomear banda'],
@@ -321,15 +321,15 @@ const people: AreaText = {
         {
           type: 'steps',
           items: [
-            'Toque no seu avatar no canto superior direito para abrir o perfil e conta.',
-            'No cartão da banda atual, toque em **Editar**.',
+            'Abra a página **Banda**.',
+            'Em **A banda**, toque em **Dados da banda**.',
             'Em **Logo da banda**, toque em **Enviar** (ou **Trocar**) e escolha uma imagem. Toque na lixeira (**Remover logo**) para tirá-lo.',
             'Mude **Nome da banda**, **Cidade-base** (escolha um dos **Lugares sugeridos** para que as taxas de deslocamento possam usar a localização) e **Bio / slogan da banda (opcional)**.',
             'Toque em **Salvar dados**. Se você tocar em **Cancelar** ou **Fechar** com mudanças não salvas, antes aparece **Salvar as alterações?**.',
           ],
         },
         { type: 'p', text: 'O logo aparece no cartão da banda, no seletor de bandas e nos PDFs dos orçamentos. A cidade-base também vira o ponto de partida das taxas de deslocamento nos seus preços. Se outro admin mudar os mesmos dados enquanto você edita, o formulário avisa.' },
-        { type: 'p', text: '**Ajustes da banda**, embaixo do cartão da banda, abre a identidade visual e os preços da banda (conta bancária, valores dos músicos, serviços do orçamento). Veja [[pricing-sheet]]. Mostra o nome, a descrição e o logo da banda com **Editar os dados da banda**, que traz você de volta aqui: este cartão é o único lugar para mudá-los.' },
+        { type: 'p', text: '**Preços e orçamentos**, na mesma página, guarda as tarifas, a conta bancária e o estilo dos orçamentos: veja [[pricing-sheet]]. O **Editar os dados da banda** de lá traz você de volta para cá: nome, descrição e logo só mudam neste lugar.' },
         { type: 'note', tone: 'privacy', text: 'Os membros veem o nome, o logo, a cidade e a bio da banda, nunca os dados bancários, fiscais ou de preços.' },
       ],
     },
@@ -471,10 +471,10 @@ const people: AreaText = {
           title: 'O que o substituto vê',
           items: [
             '“{band} procura um substituto para este show.” com a data, os horários de montagem, passagem de som e show, o local, a cidade, a função e o cachê oferecido, e “O show fica com o primeiro substituto que disser sim.”',
-            'Três respostas: **Sim, estou disponível**, **Ainda não sei, confirmo depois**, **Não, não posso**, e **Mensagem para a banda (opcional)**.',
+            'Três respostas: **Estou dentro**, **Ainda não sei**, **Não posso**, e **Mensagem para a banda (opcional)**.',
             'Depois de um sim: “A vaga é sua.”, a setlist daquele show, o endereço, **Abrir no Mapas** e **Adicionar ao calendário** (**Calendário Apple · Outlook**, **Google Agenda** ou **Assinar · atualiza sozinho**).',
-            '**Mudar resposta** fica disponível até o show.',
-            'Se a banda mudar o show depois da resposta: **Algo mudou** com os valores antigos e novos, e **Continua OK** ou **Já não posso**.',
+            '**Mudar sua resposta** fica disponível até o show.',
+            'Se a banda mudar o show depois da resposta: **Algo mudou** com os valores antigos e novos, e **Ainda posso** ou **Não posso mais**.',
             'Depois de um sim ou de um “ainda não sei”: as notas da banda para aquele show, em **Notas da banda**.',
             '**Baixar o BandWith** abre o app e vincula a conta. Veja [[deputy-gigs]].',
           ],
@@ -537,8 +537,9 @@ const people: AreaText = {
           type: 'list',
           title: 'Onde encontrar',
           items: [
-            'Sem banda própria: **Shows como substituto** é a sua tela inicial. **Também toca em uma banda?** oferece **Crie sua banda** e **Sair**.',
-            'Com uma banda: toque no seu avatar e depois em **Shows como substituto** (“Pedidos de {count} bandas”) no alto do perfil e conta.',
+            'Sem banda, e ainda sem músicas ou datas suas: **Shows como substituto** é a sua tela inicial. **Também toca em uma banda?** oferece **Crie sua banda** e **Sair**.',
+            'No seu próprio Início, um pedido é a primeira linha de **Sua vez**: **Responder** abre o pedido aqui. Um show para o qual você disse sim está em **A seguir** e em **Em breve**. O seu **Calendário** também mostra os dois, com o nome da banda e o seu cachê: um show ou ensaio para o qual você disse sim, e um pedido ainda sem resposta, com **Responder**. Um dia para o qual você disse sim conta como ocupado quando você olha outras datas; só você vê.',
+            'Com uma banda: na página **Banda**, **Shows como substituto** fica em **Só você**, com quantas bandas pediram (“Pedidos de {count} bandas”).',
             'Tocar numa notificação de substituto abre direto naquele pedido.',
           ],
         },
@@ -548,7 +549,7 @@ const people: AreaText = {
           items: [
             'O título do show e a banda, com um status: **Aguardando sua resposta**, **A vaga é sua**, **Você vai confirmar depois**, **Você disse que não pode**, **Já está coberto**, **Pedido retirado**, **Show cancelado** ou **Show encerrado**.',
             'Data, montagem, passagem de som, show, local, cidade, função e **Cachê oferecido**. O endereço aparece depois de um sim.',
-            'Para responder: **Sim**, **Ainda não sei** ou **Não, não posso**, com uma mensagem opcional. Depois, **Mudar sua resposta**.',
+            'Para responder: **Estou dentro**, **Ainda não sei** ou **Não posso**, com uma mensagem opcional. Depois, **Mudar sua resposta**.',
             'Se o show mudou: **Algo mudou**, depois **Ainda posso** ou **Não posso mais**.',
             'Depois de um sim: **Abrir no Mapas**, **Adicionar ao calendário**, **Google Agenda** e **Assinar meus shows**.',
           ],
@@ -638,7 +639,7 @@ const people: AreaText = {
       keywords: ["arquivos da banda", "arquivos compartilhados", "documentos", "carga", "stage plot", "w-9", "fotos de imprensa", "pdf", "enviar", "baixar", "novos arquivos", "notificação"],
       related: ["contracts-and-docs", "who-sees-what"],
       body: [
-        { type: "p", text: "Abra seu perfil e toque em **Arquivos da banda** entre os recursos da banda. Toque num arquivo para abri-lo: ele só é baixado nessa hora, nunca só porque a lista está aberta." },
+        { type: "p", text: "Na página **Banda**, toque em **Arquivos da banda**. Toque em um arquivo para abri-lo: ele só é baixado nesse momento, nunca só porque a lista está aberta." },
         { type: "list", items: ["Os admins tocam em **Adicionar arquivos** e escolhem um ou mais: um PDF, uma imagem, uma gravação, um arquivo de texto ou um documento do Word, de até 25 MB cada.", "Quando arquivos são adicionados, o resto da banda recebe uma única linha nos avisos, como “2 novos arquivos da banda” com os nomes dos arquivos. Arquivos adicionados em menos de 30 minutos entram na mesma linha não lida. Sem push. Tocar nela abre **Arquivos da banda** daquela banda.", "Os admins podem renomear um arquivo (o lápis) ou tocar em **Excluir**. Excluir tira o arquivo da banda inteira e não dá para desfazer.", "Offline, a página mostra a última lista vista neste dispositivo; os arquivos abrem e são enviados de novo quando você volta a ficar online."] },
         {
           type: "roles",
@@ -666,7 +667,7 @@ const people: AreaText = {
           title: 'Abrir',
           items: [
             'Na tela Início, em **Ferramentas da banda**, toque em **Equipamento**.',
-            'Ou toque no seu avatar e depois no bloco **Equipamento** em **Ferramentas da banda**.',
+            'Ou, na página **Banda**, toque em **Equipamento**.',
           ],
         },
         {
@@ -686,7 +687,7 @@ const people: AreaText = {
             { role: 'member', text: 'Vê todo o equipamento e os kits da banda. Adiciona o próprio equipamento com **Adicionar meu equipamento** e só muda ou exclui esse.' },
           ],
         },
-        { type: 'p', text: 'O bloco no perfil e conta mostra o número de itens e uma linha de status: “{count} em reparo”, “{count} perdidos” ou “Tudo em ordem”.' },
+        { type: 'p', text: 'Na página **Banda**, a linha **Equipamento** diz como está tudo: “{count} em conserto”, “{count} faltando” ou “Tudo em ordem”.' },
         { type: 'shot', id: 'people-gear', caption: 'O equipamento da banda: os kits e os itens.' },
         {
           type: 'devices',
@@ -741,7 +742,7 @@ const people: AreaText = {
     {
       id: 'gear-status',
       title: 'Status e localização do equipamento',
-      summary: 'O que significam Disponível, Em uso, Em conserto e Faltando, e como eles alimentam os contadores dos kits e do menu.',
+      summary: 'O que significam Disponível, Em uso, Em conserto e Faltando, e como aparecem nos kits e na página Banda.',
       roles: ['admin', 'member'],
       kind: 'reference',
       keywords: ['status', 'em reparo', 'manutenção', 'perdido', 'faltando', 'localização', 'com quem está'],
@@ -877,7 +878,7 @@ const people: AreaText = {
           rows: [
             ['Detalhes do show (data, horários, local, endereço, dress code, notas, rider e mapa de palco)', 'Tudo, mais cliente, preço do show, sinal, status do pagamento, notas internas e contrato', 'A logística dos shows que tocam e não recusaram. Nunca o cliente, o preço, o sinal, as notas internas ou o contrato'],
             ['Formação e respostas do show', 'Todos, com cachês e pagamentos', 'Quem toca e as respostas, sem cachês'],
-            ['Próprio cachê', 'Sim', 'Sim: o cachê por show, pago ou não, o cachê padrão e o próprio **Pago · {year}**'],
+            ['Próprio cachê', 'Sim', 'Sim: o cachê por show, pago ou não, o cachê padrão e o próprio **Recebido · {year}**'],
             ['Cachês dos outros', 'Sim, de todos os membros e substitutos', 'Não'],
             ['Orçamentos e totais', 'Sim: criar, enviar e ver todos', 'Não. Um orçamento só pede que deixem a data livre, mostrando o dia, a hora e o local'],
             ['Finanças, pagamentos e análises da banda', 'Sim', 'Não. Só os próprios ganhos'],
@@ -921,7 +922,7 @@ const people: AreaText = {
     { q: 'A pessoa errada abriu um link de substituto. O que eu faço?', a: 'Abra o substituto em Membros da banda, toque em Desvincular conta e confirme (para um substituto sem conta, Revogar links enviados). Todos os links antigos param de funcionar; envie o próximo pedido por mensagem.', roles: ['admin'] },
     { q: 'Os membros podem adicionar equipamento?', a: 'Sim, o próprio equipamento pessoal, com Adicionar meu equipamento. Eles só podem mudar ou excluir esse. O equipamento da banda é gerenciado pelos admins.', roles: ['member'] },
     { q: 'Os membros veem os substitutos?', a: 'Não. A lista de substitutos e os pedidos são só para admins.' },
-    { q: 'Onde mudo o logo da banda?', a: 'Perfil e conta, cartão da banda atual, Editar, Logo da banda. Ele também vai para os PDFs dos seus orçamentos.', roles: ['admin'] },
+    { q: 'Onde mudo o logo da banda?', a: 'Na página Banda, toque em Dados da banda e depois em Logo da banda. Ele também sai nos PDFs dos seus orçamentos.', roles: ['admin'] },
     { q: 'Onde defino o cachê padrão de um membro?', a: 'Em **Membros da banda**, toque na pessoa e depois em **Na banda**: **Cachê padrão** e **Salvar**. Ele é usado nos novos shows.', roles: ['admin'] },
     { q: "Quem vê os arquivos da banda?", a: "Todo membro da banda pode abrir; só os admins adicionam, renomeiam ou excluem. Os substitutos e outras bandas não veem nada. Veja [[band-files]].", roles: ["admin", "member"] },
   ],

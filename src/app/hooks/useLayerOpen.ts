@@ -15,8 +15,11 @@ const URGENT = '[data-bw-urgent]';
 // Nor is a sheet that steps aside in the same way (`data-bw-yields`: the
 // usage-statistics question, which waits for Stage mode and sheets).
 const YIELDS = '[data-bw-yields]';
-const SELECTOR = ['[role="dialog"]', '[role="alertdialog"]', '[data-modal-open="true"]', '[aria-modal="true"]']
-  .map((s) => `${s}:not(${URGENT}):not(${YIELDS})`)
+// A full page announced as a dialog (lib/pageLayers) is a page still: nothing waits for it, as before.
+const PAGE = '[data-bw-page="added"]';
+const SELECTOR = ['[role="dialog"]', '[role="alertdialog"]', '[aria-modal="true"]']
+  .map((s) => `${s}:not(${URGENT}):not(${YIELDS}):not(${PAGE})`)
+  .concat(`[data-modal-open="true"]:not(${URGENT}):not(${YIELDS})`)
   .join(', ');
 const WATCHED = ['role', 'hidden', 'data-modal-open', 'aria-modal', 'data-bw-urgent', 'data-bw-yields'];
 

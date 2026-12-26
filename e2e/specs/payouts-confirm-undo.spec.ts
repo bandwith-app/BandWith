@@ -1,10 +1,11 @@
 import { test, expect, type App } from '../fixtures';
-import { sheetTitled } from '../support/flows';
-import { hubRow, openHub, analyticsName } from '../support/hub';
+import { escapeRe, sheetTitled } from '../support/flows';
+import { hubRow, openHub } from '../support/hub';
+import { openMoneyPage } from '../support/money';
 
 /**
  * 12-20, cases 175 and 176: money marks that can't go wrong for good.
- * #175 Analytics "Mark all as sent" never pays in one tap: it opens the gig's
+ * #175 Money's "Mark as sent" never pays in one tap: it opens the gig's
  *      sheet (who gets what, how and when) and only "Confirm and tell them"
  *      marks the payouts; the toast after it has Undo, which takes every one
  *      of them back.
@@ -23,24 +24,14 @@ const festPayouts = async (app: App): Promise<Row[]> => {
   return db.event_members.filter((m) => m.event_id === id && m.status === 'confirmed');
 };
 
-/** Home → Analytics (on the Duo Laptop pose: View Analytics on the Band desk's Deck). */
-async function openAnalytics(app: App) {
-  await app.page
-    .getByRole('button', { name: analyticsName(app) })
-    .filter({ visible: true })
-    .first()
-    .click();
-  await app.settle();
-}
-
 /** The app's bottom toast (role-less: found by its text), and its action button. */
 const toast = (app: App, message: string) => app.page.locator('.bw-toast').filter({ hasText: app.t(message) }).last();
 
-test.describe('175: Analytics "Mark all as sent" asks first, and can be undone', () => {
+test.describe('175: Money, "Mark as sent" asks first, and can be undone', () => {
   test('@smoke one tap opens the sheet; Confirm and tell them marks; Undo takes it back', async ({ app }) => {
-    await openAnalytics(app);
-    const card = app.page.getByRole('region', { name: app.t('Payouts due · {title}', { title: FEST }) }).filter({ visible: true }).first();
-    const markAll = card.getByRole('button', { name: app.t('Mark all as sent'), exact: true });
+    await openMoneyPage(app);
+    const card = app.page.getByRole('listitem', { name: app.t('Payouts due · {title}', { title: FEST }) }).filter({ visible: true }).first();
+    const markAll = card.getByRole('button', { name: `${app.t('Mark as sent')}: ${FEST}`, exact: true });
     await markAll.scrollIntoViewIfNeeded();
     await markAll.click();
 
@@ -48,7 +39,7 @@ test.describe('175: Analytics "Mark all as sent" asks first, and can be undone',
     const sheet = sheetTitled(app, app.t('Mark as sent?'));
     await expect(sheet).toBeVisible();
     expect((await festPayouts(app)).filter((m) => m.paid_at)).toEqual([]);
-    const who = sheet.getByRole('list', { name: app.t('Who is paid') });
+    const who = sheet.getByRole('list', { name: app.t('Who gets it') });
     await expect(who).toContainText('$300');
     const more = who.getByRole('button', { name: new RegExp(app.t('{count} more', { count: 4 })) });
     await expect(more).toContainText('$1,000');
@@ -57,7 +48,7 @@ test.describe('175: Analytics "Mark all as sent" asks first, and can be undone',
     await expect(who.getByRole('listitem')).toHaveCount(5);
 
     // When: today. No one method for everyone (UX audit 12-15 D-5).
-    await expect(sheet.getByRole('group', { name: app.t('How it was paid') })).toHaveCount(0);
+    await expect(sheet.getByRole('group', { name: app.t('How it was sent') })).toHaveCount(0);
     await sheet.getByRole('button', { name: app.t('Confirm and tell them'), exact: true }).click();
     await expect(sheet).toBeHidden();
     const sent = toast(app, 'Marked as sent');
@@ -72,14 +63,49 @@ test.describe('175: Analytics "Mark all as sent" asks first, and can be undone',
   });
 
   test('closing the sheet marks nothing', async ({ app }) => {
-    await openAnalytics(app);
-    const card = app.page.getByRole('region', { name: app.t('Payouts due · {title}', { title: FEST }) }).filter({ visible: true }).first();
-    await card.getByRole('button', { name: app.t('Mark all as sent'), exact: true }).click();
+    await openMoneyPage(app);
+    const card = app.page.getByRole('listitem', { name: app.t('Payouts due · {title}', { title: FEST }) }).filter({ visible: true }).first();
+    await card.getByRole('button', { name: `${app.t('Mark as sent')}: ${FEST}`, exact: true }).click();
     const sheet = sheetTitled(app, app.t('Mark as sent?'));
     await expect(sheet).toBeVisible();
     await app.page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
     expect((await festPayouts(app)).filter((m) => m.paid_at)).toEqual([]);
+  });
+});
+
+// Dec 26: a gig with a fee and no quote had no place to say the client had paid.
+test.describe('Mark as paid, a gig with no quote', () => {
+  const GIG = 'Private party — Montauk';
+  const paidWord = async (app: App) => (await app.readDb()).events.find((e) => e.title === GIG)?.payment_status;
+
+  test('@smoke Money: still to collect, marked paid, undone; then marked on the gig, which says Paid', async ({ app }) => {
+    await openMoneyPage(app);
+    const row = app.page.getByTestId('money-owing-row').filter({ hasText: 'Alex Rivera', visible: true }).first();
+    await expect(row).toContainText(app.t('Still to collect'));
+    await expect(row).not.toContainText(app.t('{count} days late', { count: 19 }));
+    const mark = row.getByRole('button', { name: `${app.t('Mark as paid')}: Alex Rivera` });
+    await mark.click();
+    await expect.poll(() => paidWord(app)).toBe('paid');
+    const done = toast(app, 'Balance marked as received');
+    await expect(done).toBeVisible();
+    await expect(row).toHaveCount(0);
+    await done.getByRole('button', { name: app.t('Undo'), exact: true }).click();
+    // The deposit had arrived: it still has.
+    await expect.poll(() => paidWord(app)).toBe('partial');
+    await expect(row).toBeVisible();
+
+    await row.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Open the gig'))}`) }).click();
+    await app.settle();
+    const money = app.page.getByTestId('open-money').filter({ visible: true }).first();
+    if (await money.count()) await money.click();
+    const client = app.page.getByTestId('client-payment').filter({ visible: true }).first();
+    await expect(client).toContainText(app.t('Not paid yet'));
+    await app.check('Money, the client has not paid');
+    await client.getByRole('button', { name: app.t('Mark as paid'), exact: true }).click();
+    await expect.poll(() => paidWord(app)).toBe('paid');
+    await expect(client.getByRole('button', { name: app.t('Undo'), exact: true })).toBeVisible();
+    await app.check('Money, the client has paid');
   });
 });
 
@@ -98,7 +124,7 @@ test.describe('176: "Received" can be undone', () => {
     await openHub(app);
     await hubRow(app, 'My money').click();
     await app.settle();
-    const sheet = sheetTitled(app, app.t('My money'));
+    const sheet = app.page.getByTestId('my-money');
     const received = sheet.getByRole('button', { name: app.t('Received: {title}', { title: FEST }) });
     await received.scrollIntoViewIfNeeded();
     await received.click();

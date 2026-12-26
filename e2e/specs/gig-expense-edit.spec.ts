@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, escapeRe, SEED } from '../support/flows';
+import { openEvent, SEED } from '../support/flows';
 import { EVENT_IDS } from '../support/event';
 import { shot } from '../support/b2';
 import { cutText, largeText } from '../support/largeText';
@@ -27,7 +27,7 @@ const row = async (app: App) => (await app.readDb()).transactions.find((t) => t.
 async function openExpense(app: App) {
   await parking(app);
   await openEvent(app, SEED.gigToday);
-  await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('FEE & PAYOUTS'))) }).filter({ visible: true }).first().click();
+  await app.page.getByTestId('open-money').filter({ visible: true }).first().click();
   const edit = app.page.getByRole('button', { name: app.t('Edit {name}', { name: 'Parking' }), exact: true });
   await edit.scrollIntoViewIfNeeded();
   await edit.click();
@@ -74,7 +74,7 @@ for (const lang of ['en', 'de'] as const) {
         });
       });
       await openEvent(app, SEED.gigToday);
-      await app.page.getByRole('button', { name: new RegExp(escapeRe(app.t('FEE & PAYOUTS'))) }).filter({ visible: true }).first().click();
+      await app.page.getByTestId('open-money').filter({ visible: true }).first().click();
       const list = app.page.getByTestId('gig-expenses').filter({ visible: true }).last();
       const note = list.getByTestId('expense-once');
       await note.scrollIntoViewIfNeeded();

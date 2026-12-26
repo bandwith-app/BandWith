@@ -3,11 +3,12 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, Selector, Toggle } from '@/app/components/bw';
-import { Check, Copy, FileText, Info, Lock, Music2, Paperclip, Pencil, Send, StickyNote, Trash2, Users, X } from '@/app/components/icons';
+import { Check, Copy, FileText, Info, Lock, Music2, Paperclip, Pencil, Play, Send, StickyNote, Trash2, Users, X } from '@/app/components/icons';
 import { stripVoiceMarkers } from '@/lib/voiceParts';
 import { haptic } from '@/lib/haptics';
 import { cn } from '@/app/components/ui/utils';
-import { useT } from '@/lib/i18n';
+import { useSheetTone } from '@/lib/onStage';
+import { t, useT } from '@/lib/i18n';
 import { useOptionalAuth } from '@/lib/AuthContext';
 import { newLocalId } from '@/lib/sessionUser';
 import { userMessage } from '@/lib/userError';
@@ -71,12 +72,25 @@ const openMyFile = async (f: PersonalFile) => {
 
 // ── the sheets, opened from anywhere ──
 
+/** "Play from here" for what is held: where it is ("Chorus · Bar 3"), and going there. */
+export interface PlayFrom {
+  place: string;
+  go: () => void;
+}
+/** What can be held on a drawn song: a line ("section:line"), a bar ("section:bar"), a part of its structure. */
+export interface HeldPlace {
+  line?: string;
+  cell?: string;
+  section?: number;
+}
+
 /** Where a band note goes: the section and line held (rehearsal notes, 167). */
 export type BandNoteAt = { section: string | null; line: string };
 
 type SheetState =
-  | { kind: 'note'; song: PersonalSong; anchor: NoteAnchor; line?: string; note?: PersonalNote }
-  | { kind: 'line'; song: PersonalSong; ref: LineRef; section: string | null; onBandNote?: (at: BandNoteAt) => void }
+  | { kind: 'note'; song: PersonalSong; anchor: NoteAnchor; line?: string; note?: PersonalNote; body?: string }
+  | { kind: 'line'; song: PersonalSong; ref: LineRef; section: string | null; onBandNote?: (at: BandNoteAt) => void; play?: PlayFrom | null }
+  | { kind: 'bar'; song: PersonalSong; play: PlayFrom }
   | { kind: 'info'; then?: () => void }
   | null;
 let sheet: SheetState = null;
@@ -131,13 +145,42 @@ const withInfo = (then: () => void) => {
   else setSheet({ kind: 'info', then });
 };
 
+/** It leaves at once with "Note deleted · Undo"; the real delete runs when the Undo time is up (or the app goes to the background). */
+const deleteNote = (songId: string, note: PersonalNote, message: string) => {
+  setNoteHidden(note.id, true);
+  haptic.delete();
+  scheduleDelete({
+    key: `personal-note:${note.id}`,
+    label: note.body.length > 40 ? `${note.body.slice(0, 39)}…` : note.body,
+    message,
+    run: async () => {
+      const { error } = await deletePersonalNote(songId, note.id);
+      return { error: (error as Error | null) ?? null };
+    },
+    restore: () => setNoteHidden(note.id, false),
+  });
+};
+/** The pencil on one of my notes: Text opens it, the eraser takes it away. */
+export const openMyNote = (scope: ScopeValue, id: string) => {
+  const note = scope.notes.find((n) => n.id === id);
+  if (!note || !scope.song) return;
+  const at = [...scope.placed.byLine].find(([, all]) => all.includes(note))?.[0];
+  openNoteFor(scope.song, songLineRefs(scope.song.lyrics).find((l) => `${l.section}:${l.index}` === at) ?? null, note);
+};
+export const rubMyNote = (scope: ScopeValue, id: string) => {
+  const note = scope.notes.find((n) => n.id === id);
+  if (note && scope.song) deleteNote(scope.song.id, note, t('Note deleted'));
+};
+
 // ── scope ──
 
-interface ScopeValue {
+export interface ScopeValue {
   song: PersonalSong | null;
   stage: boolean;
   /** At a rehearsal (Live mode): holding a line can also write a band note there. */
   onBandNote?: (at: BandNoteAt) => void;
+  /** The song's own page: the held place can be played from. */
+  playFrom?: (at: HeldPlace) => PlayFrom | null;
   show: boolean;
   setShow: (v: boolean) => void;
   picking: boolean;
@@ -153,8 +196,9 @@ export const PersonalLayerScope: React.FC<{
   song: PersonalSong | null;
   stage?: boolean;
   onBandNote?: (at: BandNoteAt) => void;
+  playFrom?: (at: HeldPlace) => PlayFrom | null;
   children: React.ReactNode;
-}> = ({ song, stage = false, onBandNote, children }) => {
+}> = ({ song, stage = false, onBandNote, playFrom, children }) => {
   const layer = usePersonalLayer(song?.id);
   const [show, setShow] = useShowMyNotes();
   const [picking, setPicking] = React.useState(false);
@@ -174,8 +218,8 @@ export const PersonalLayerScope: React.FC<{
   );
   const placed = React.useMemo(() => placeNotes(song?.lyrics, notes), [song?.lyrics, notes]);
   const value = React.useMemo<ScopeValue>(
-    () => ({ song, stage, onBandNote, show, setShow, picking, setPicking, notes, files: layer.files, placed }),
-    [song, stage, onBandNote, show, setShow, picking, notes, layer.files, placed],
+    () => ({ song, stage, onBandNote, playFrom, show, setShow, picking, setPicking, notes, files: layer.files, placed }),
+    [song, stage, onBandNote, playFrom, show, setShow, picking, notes, layer.files, placed],
   );
   return <Scope.Provider value={value}>{children}</Scope.Provider>;
 };
@@ -191,9 +235,9 @@ export const useLineRefs = (lyrics?: string | null) => {
   }, [scope?.song, lyrics]);
 };
 
-export const openNoteFor = (song: PersonalSong, ref: LineRef | null, note?: PersonalNote) => {
+export const openNoteFor = (song: PersonalSong, ref: LineRef | null, note?: PersonalNote, /** Already written, on the page: a new note goes on from there. */ body?: string) => {
   const anchor: NoteAnchor = note?.anchor ?? (ref ? { type: 'line', line: ref.key, occ: ref.occ } : { type: 'song' });
-  setSheet({ kind: 'note', song, anchor, line: ref?.text, note });
+  setSheet({ kind: 'note', song, anchor, line: ref?.text, note, body });
 };
 
 /** Hold this long on a line for "Note on this line". */
@@ -238,7 +282,7 @@ export const PickableLine: React.FC<{ refLine: LineRef; sectionName?: string | n
     if (takesHoldRef.current?.(target)) return;
     haptic.medium();
     scope.setPicking(false);
-    setSheet({ kind: 'line', song, ref: refLine, section: sectionName, onBandNote: scope.onBandNote });
+    setSheet({ kind: 'line', song, ref: refLine, section: sectionName, onBandNote: scope.onBandNote, play: scope.playFrom?.({ line: `${refLine.section}:${refLine.index}` }) });
   };
   const hold = {
     onPointerDown: (e: React.PointerEvent) => {
@@ -272,7 +316,7 @@ export const PickableLine: React.FC<{ refLine: LineRef; sectionName?: string | n
   };
   if (!scope.picking) {
     return (
-      <div {...hold} className="select-none [-webkit-touch-callout:none]">
+      <div {...hold} data-line-hold="" className="select-none [-webkit-touch-callout:none]">
         {children}
       </div>
     );
@@ -280,6 +324,7 @@ export const PickableLine: React.FC<{ refLine: LineRef; sectionName?: string | n
   return (
     <div
       {...hold}
+      data-line-hold=""
       role="button"
       tabIndex={0}
       aria-label={t('Add a note on this line')}
@@ -313,15 +358,14 @@ const NoteCard: React.FC<{ note: PersonalNote; line?: string; stage: boolean; on
     <button
       type="button"
       onClick={onOpen}
+      data-my-note={note.id}
       aria-label={t('My note: {text}', { text: note.body })}
-      className={cn(
-        'w-full text-left flex gap-2 items-start border-l-[3px] border-accent pl-3 pr-2 py-1 my-1 rounded-r-lg text-[0.62em] leading-snug font-normal',
-        stage ? 'bg-white/10 text-white' : 'bg-accent/15 text-foreground',
-      )}
+      // Mine, as everything I write on a song: pink, slanted, whole. Live is black in light mode too.
+      className={cn('w-full min-h-11 text-left flex items-center py-1 text-[max(15px,0.62em)] leading-snug font-semibold italic', stage && 'dark')}
+      style={{ color: 'var(--accent-personal-ink)' }}
     >
-      <StickyNote className="w-[1.1em] h-[1.1em] shrink-0 mt-[0.15em]" aria-hidden />
-      <span className="min-w-0 break-words whitespace-pre-wrap">
-        {label && <strong className="font-bold mr-1">{note.anchor.type === 'chord' ? chordLabel(label) : `“${label}”`}</strong>}
+      <span className="min-w-0 [overflow-wrap:anywhere] whitespace-pre-wrap">
+        {label && <span className="not-italic font-bold mr-1.5">{note.anchor.type === 'chord' ? chordLabel(label) : `“${label}”`}</span>}
         {note.body}
       </span>
     </button>
@@ -364,6 +408,7 @@ export const MyNotesBar: React.FC<{ className?: string; parts?: 'all' | 'control
   if (!scope?.song) return null;
   const { song, stage, show, setShow, picking, setPicking, files, placed } = scope;
   const muted = stage ? 'text-white/60' : 'text-muted-foreground';
+  const inOptions = stage && parts === 'controls';
   // Stage: compact buttons, so the bar stays one row above the lyrics.
   const btn = cn(
     'min-h-9 rounded-full bw-label-sm flex items-center justify-center gap-1.5 border whitespace-nowrap',
@@ -395,10 +440,13 @@ export const MyNotesBar: React.FC<{ className?: string; parts?: 'all' | 'control
     <div className={cn('flex flex-col gap-2', className)}>
       {parts !== 'content' && (
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 min-h-9 cursor-pointer">
-            <Toggle checked={show} onCheckedChange={(v) => withInfo(() => setShow(v))} aria-label={t('My notes')} />
-            <span className={cn('bw-label-sm', stage ? 'text-white' : 'text-foreground')}>{t('My notes')}</span>
+          {/* Live is black in light mode too: the switch takes the dark look there. */}
+          {/* In Live's Options it is a row like the others: the name, then the switch at the end; its two buttons under it. */}
+          <label className={cn('flex items-center gap-2 cursor-pointer', stage && 'dark', inOptions ? 'order-2 ml-auto min-h-11' : 'min-h-9')}>
+            <Toggle checked={show} onCheckedChange={(v) => withInfo(() => setShow(v))} aria-label={t('My notes')} className={cn(inOptions && 'data-[state=checked]:bg-accent')} />
+            {!inOptions && <span className={cn('bw-label-sm', stage ? 'text-white' : 'text-foreground')}>{t('My notes')}</span>}
           </label>
+          {inOptions && <span className="bw-body text-white" aria-hidden>{t('My notes')}</span>}
           <button
             type="button"
             onClick={() => setSheet({ kind: 'info' })}
@@ -407,7 +455,7 @@ export const MyNotesBar: React.FC<{ className?: string; parts?: 'all' | 'control
           >
             <Info className="w-5 h-5" />
           </button>
-          <div className="flex items-center gap-2 ml-auto">
+          <div className={cn('flex items-center gap-2', inOptions ? 'order-3 w-full [&>button:first-child]:flex-1' : 'ml-auto')}>
             {/* Always here: adding a note turns My notes on (no need to switch them on first). */}
             <button
               type="button"
@@ -422,7 +470,7 @@ export const MyNotesBar: React.FC<{ className?: string; parts?: 'all' | 'control
               className={cn(btn, stage && 'px-3', picking && (stage ? 'bg-white text-black border-white' : 'bg-foreground text-background border-foreground'))}
             >
               <Pencil className="w-4 h-4" aria-hidden />
-              {stage ? t('Note') : t('Add note')}
+              {stage && parts !== 'controls' ? t('Note') : t('Add note')}
             </button>
             {show && (
               <>
@@ -589,11 +637,41 @@ export const PersonalLayerSheets: React.FC = () => (
   </>
 );
 
+const HOLD_CHOICE = 'w-full min-h-14 px-4 py-3 rounded-[20px] border border-border flex items-center gap-3 text-left';
+
+/** The first thing to do with a place held on the song's page. */
+const PlayFromChoice: React.FC<{ play: PlayFrom; /** The sheet's title says where already. */ named?: boolean; onDone: () => void }> = ({ play, named, onDone }) => {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      data-play-from
+      className={HOLD_CHOICE}
+      onClick={() => {
+        // In this tap: a phone lets the sound start only from one.
+        play.go();
+        onDone();
+      }}
+    >
+      <Play className="w-5 h-5 shrink-0" aria-hidden />
+      <span className="flex flex-col">
+        <span className="bw-label-md">{t('Play from here')}</span>
+        {!named && <span className="bw-body-sm text-muted-foreground">{play.place}</span>}
+      </span>
+    </button>
+  );
+};
+
+/** A bar held on the chart, the score or the parts of a song: play from it, or a note. */
+export const openBarSheet = (song: PersonalSong, play: PlayFrom) => setSheet({ kind: 'bar', song, play });
+
 const Sheets: React.FC = () => {
   const t = useT();
   const uid = useOptionalAuth()?.user?.id ?? null;
   viewer = uid;
   const open = useSheet();
+  const tone = useSheetTone();
+  const ground = tone === 'dark' && 'dark';
   // Opened under another account: never shown, and dropped.
   const s = open && sheetOwner === uid ? open : null;
   React.useEffect(() => {
@@ -622,7 +700,7 @@ const Sheets: React.FC = () => {
   React.useEffect(() => {
     if (s?.kind !== 'note') return;
     newIdRef.current = newLocalId();
-    setBody(s.note?.body ?? '');
+    setBody(s.note?.body ?? s.body ?? '');
     setAnchor(s.anchor);
     setError(null);
   }, [s]);
@@ -641,14 +719,42 @@ const Sheets: React.FC = () => {
   });
   const close = () => guard.leave(() => setSheet(null));
 
-  if (s?.kind === 'line') {
-    const { song, ref, section, onBandNote } = s;
-    const text = lyricsLineText(ref.text);
-    const choice = 'w-full min-h-14 px-4 py-3 rounded-[20px] border border-border flex items-center gap-3 text-left';
+  if (s?.kind === 'bar') {
+    const { song, play } = s;
     return (
-      <BwSheet open onClose={() => setSheet(null)} overline={song.title} title={t('Note on this line')} zIndex={165}>
-        <div className="dark flex flex-col gap-3">
+      <BwSheet open onClose={() => setSheet(null)} overline={song.title} title={play.place} tone={tone} zIndex={165}>
+        <div className={cn(ground, 'flex flex-col gap-3')}>
+          <PlayFromChoice named play={play} onDone={() => setSheet(null)} />
+          <button
+            type="button"
+            className={HOLD_CHOICE}
+            onClick={() =>
+              withInfo(() => {
+                setShow(true);
+                openNoteFor(song, null);
+              })
+            }
+          >
+            <Lock className="w-5 h-5 shrink-0" aria-hidden />
+            <span className="flex flex-col">
+              <span className="bw-label-md">{t('Note for me')}</span>
+              <span className="bw-body-sm text-muted-foreground">{t('On the whole song, only you see it')}</span>
+            </span>
+          </button>
+        </div>
+      </BwSheet>
+    );
+  }
+
+  if (s?.kind === 'line') {
+    const { song, ref, section, onBandNote, play } = s;
+    const text = lyricsLineText(ref.text);
+    const choice = HOLD_CHOICE;
+    return (
+      <BwSheet open onClose={() => setSheet(null)} overline={song.title} title={play ? t('This line') : t('Note on this line')} tone={tone} zIndex={165}>
+        <div className={cn(ground, 'flex flex-col gap-3')}>
           <p className="bw-body-lg text-foreground">“{text}”</p>
+          {play && <PlayFromChoice play={play} onDone={() => setSheet(null)} />}
           <button
             type="button"
             className={choice}
@@ -722,6 +828,7 @@ const Sheets: React.FC = () => {
         }}
         overline={t('My notes')}
         title={t('Only you see them')}
+        tone={tone}
         zIndex={165}
         footer={
           <PillButton
@@ -790,24 +897,11 @@ const Sheets: React.FC = () => {
     }
   };
   saveRef.current = save;
-  // Case 62: the note leaves at once with "Note deleted · Undo"; the real
-  // delete runs when the Undo time is up (or the app goes to the background).
+  // Case 62: with Undo.
   const remove = () => {
     if (!note || busy) return;
-    const id = note.id;
-    setNoteHidden(id, true);
-    haptic.delete();
     setSheet(null);
-    scheduleDelete({
-      key: `personal-note:${id}`,
-      label: note.body.length > 40 ? `${note.body.slice(0, 39)}…` : note.body,
-      message: t('Note deleted'),
-      run: async () => {
-        const { error: err } = await deletePersonalNote(song.id, id);
-        return { error: (err as Error | null) ?? null };
-      },
-      restore: () => setNoteHidden(id, false),
-    });
+    deleteNote(song.id, note, t('Note deleted'));
   };
   const suggest = () => {
     setSheet(null);
@@ -832,6 +926,7 @@ const Sheets: React.FC = () => {
       onClose={close}
       overline={note ? t('My note') : t('New note')}
       title={song.title}
+      tone={tone}
       zIndex={165}
       footer={
         <div className="flex flex-col gap-2">
@@ -853,7 +948,7 @@ const Sheets: React.FC = () => {
         </div>
       }
     >
-      <div className="dark flex flex-col gap-4">
+      <div className={cn(ground, 'flex flex-col gap-4')}>
         <p className="flex items-center gap-2 bw-body-sm text-muted-foreground">
           <Lock className="w-4 h-4 shrink-0" />
           {t('Only you see this note. The band’s song doesn’t change.')}

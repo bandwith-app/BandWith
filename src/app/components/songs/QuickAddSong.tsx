@@ -11,7 +11,7 @@ import { userMessage } from '@/lib/userError';
 import type { Song } from '@/lib/services/songs';
 import { classifySongFile, prepareSongFile, songFileAccept } from '@/lib/services/songFiles';
 import { quickAddSong, titleFromFileName } from '@/lib/services/quickAddSong';
-import { keyLabel, type SongChart } from '@/lib/ireal';
+import { asSongChart, keyLabel, type SongChart } from '@/lib/ireal';
 import { readSongFile, SONG_FILE_ACCEPT, songFileTooLarge, type ImportedSong } from '@/lib/songImport';
 import type { CatalogSong } from '@/lib/songCatalog';
 import { ChordImportSheet } from '@/app/components/rehearsal/ChordImportSheet';
@@ -74,6 +74,8 @@ export interface QuickAddOptions {
   onSavedMany?: (songs: Song[], info: ManyInfo) => void;
   /** The form is on screen: what is typed is kept on the device (the phone may close the app while the lyrics are looked for). */
   active?: boolean;
+  /** Only this way of adding, with no other to go back to (the new Add song has its own). */
+  only?: 'ireal';
 }
 
 /** What is typed and not added yet, as kept on the device (files picked can't be). */
@@ -116,7 +118,7 @@ function keptSong(form: string | null, from: string): { key: string; value: Kept
 const LYRICS_FILE = /\.(musicxml|mxl|xml|cho|chordpro|chopro|pro|crd|txt|lrc)$/i;
 type Step = 'choose' | 'write' | 'ireal';
 
-export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany, initialTitle = '', zIndex = 120, active = false }: QuickAddOptions) {
+export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany, initialTitle = '', zIndex = 120, active = false, only }: QuickAddOptions) {
   const t = useT();
   const { user, profile } = useAuth();
   const online = useOnline();
@@ -156,7 +158,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   const fileInput = React.useRef<HTMLInputElement>(null);
   // Admins first choose how to start (case 43); a title given (the song
   // picker's search) starts writing it.
-  const firstStep = (from: string): Step => (isAdmin && !from.trim() ? 'choose' : 'write');
+  const firstStep = (from: string): Step => only ?? (isAdmin && !from.trim() ? 'choose' : 'write');
   const [step, setStep] = React.useState<Step>(() => firstStep(initialTitle));
   const [more, setMore] = React.useState(false);
   const [search, setSearch] = React.useState(initialTitle);
@@ -513,7 +515,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
 
   const reset = (from = initialTitle, waiting?: Song | null, empty = false) => {
     // Left from last time: this song, or the last one when nothing says which.
-    const found = waiting || empty ? null : keptSong(keptForm, from);
+    const found = waiting || empty || only ? null : keptSong(keptForm, from);
     const kept = found?.value ?? null;
     setKeptKey(found?.key ?? (keptForm && `${keptForm}:${newUuid()}`));
     setKeptBack(kept ? { fileLost: !!kept.fileLost } : null);
@@ -543,7 +545,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
     setGenre(waiting?.genre ?? kept?.genre ?? null);
     setStatus((waiting ? waiting.status : kept?.status) === 'learning' ? 'learning' : 'ready');
     setLyrics(waiting?.lyrics ?? kept?.lyrics ?? '');
-    setChart((waiting?.chord_chart as SongChart | null | undefined) ?? kept?.chart ?? null);
+    setChart(asSongChart(waiting?.chord_chart) ?? kept?.chart ?? null);
     setRecording(null);
     setChartFile(null);
     setLeftOut('');
@@ -650,7 +652,7 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
   // Case 44: the forum on its search, one or more songs of a playlist together.
   const irealStep = (
     <div className="flex flex-col gap-4" data-quick-add data-quick-add-step="ireal">
-      {backToChoose}
+      {!only && backToChoose}
       <IrealForumImport tone="light" query={search} onQuery={setSearch} editableQuery onPickMany={(charts) => void importMany(charts)} busy={importing} />
       {!online && (
         <p className="bw-body-sm text-muted-foreground" role="status">
@@ -750,6 +752,12 @@ export function useQuickAddSong({ bandId, isAdmin, onSaved, onKept, onSavedMany,
           />
           <span className="bw-body-sm text-muted-foreground">{t('Optional. Chords in [brackets] stay with their words.')}</span>
         </label>
+      )}
+
+      {/* Started from a title (a gig's or a setlist's search): no "how to start" step before it, so a PDF
+          or a recording is picked here (Dec 25: a song made inside a gig had no way to take its PDF). */}
+      {isAdmin && startTitle.current.trim() && !waitingId && !chartFile && !recording && (
+        <BigOption icon={<Upload className="w-5 h-5" />} label={t('Add a file')} hint={t('Recording, PDF, lyrics')} onClick={() => fileInput.current?.click()} />
       )}
 
       {isAdmin && (
@@ -922,7 +930,7 @@ const StartOption: React.FC<{ icon: React.ReactNode; label: string; hint: string
   >
     <span className="shrink-0 flex">{icon}</span>
     <span className="flex-1 min-w-0 flex flex-col">
-      <span className="bw-label-md">{label}</span>{' '}
+      <span className="bw-body-lg font-medium">{label}</span>{' '}
       <span className="bw-body-sm text-muted-foreground">{hint}</span>
     </span>
     <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
@@ -964,7 +972,8 @@ export const AddSongSheet: React.FC<{
   waiting?: Song | null;
   /** Several songs added at once (From iReal Pro). */
   onSavedMany?: (songs: Song[], info: ManyInfo) => void;
-}> = ({ open, onClose, bandId, isAdmin, onSaved, onKept, onSavedMany, waiting = null, zIndex = 110, initialTitle = '' }) => {
+  only?: 'ireal';
+}> = ({ open, onClose, bandId, isAdmin, onSaved, onKept, onSavedMany, waiting = null, zIndex = 110, initialTitle = '', only }) => {
   const t = useT();
   const form = useQuickAddSong({
     bandId,
@@ -977,6 +986,7 @@ export const AddSongSheet: React.FC<{
       if (!how?.late) onClose();
     },
     onSavedMany,
+    only,
   });
   // Each opening starts afresh, from the title given (or the waiting song).
   React.useEffect(() => {
@@ -1010,7 +1020,7 @@ export const AddSongSheet: React.FC<{
       onClose={close}
       tone="light"
       zIndex={zIndex}
-      title={form.waitingId ? t('Edit song') : isAdmin ? t('Add song', { context: 'title' }) : t('Suggest a song')}
+      title={only ? t('Several songs from iReal Pro') : form.waitingId ? t('Edit song') : isAdmin ? t('Add song', { context: 'title' }) : t('Suggest a song')}
       footer={
         // Choosing how to start, or ticking songs of a playlist: their own buttons.
         form.step === 'write' ? (

@@ -35,6 +35,15 @@ describe('useRehearsalSetlist (232)', () => {
     expect(result.current.songs).toEqual([]);
   });
 
+  it('a song in another key keeps its own too, to say by how much', async () => {
+    getSetlist.mockResolvedValueOnce({ data: { songs: [{ id: 'r1', key: 'D', song: { title: 'Harbor Fog', key: 'C' } }, { id: 'r2', key: null, song: { title: 'Night Ferry', key: 'G' } }] }, error: null });
+    const { result } = renderHook(() => useRehearsalSetlist('sl-1'));
+    await waitFor(() => expect(result.current.songs).toHaveLength(2));
+    expect(result.current.songs[0]).toMatchObject({ key: 'D', ownKey: 'C' });
+    expect(result.current.songs[1].key).toBe('G');
+    expect(result.current.songs[1].ownKey).toBeUndefined();
+  });
+
   it('while it reads, it is loading (never "No setlist yet")', async () => {
     let finish!: (v: unknown) => void;
     getSetlist.mockImplementationOnce(() => new Promise((r) => (finish = r)));

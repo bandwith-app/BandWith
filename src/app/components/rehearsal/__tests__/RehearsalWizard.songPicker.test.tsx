@@ -74,12 +74,7 @@ afterEach(() => {
 
 async function toSongs() {
   render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={vi.fn()} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
-  fireEvent.change(screen.getByLabelText('Location / studio'), { target: { value: 'Studio 9, Brooklyn' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-  // Who and fees, then Check and create, where the songs are (Dec 20 feedback 96).
-  fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
-  fireEvent.click(await screen.findByRole('button', { name: /^Setlist/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /^What to practice/ }));
 }
 const picker = () => screen.getAllByRole('dialog').find((d) => within(d).queryByPlaceholderText('Title or artist'))!;
 

@@ -12,7 +12,8 @@ import { isStoredSongFile, removeSongFiles } from '@/lib/services/songFiles';
 import { songFieldsChanged } from '@/lib/setlistChanges';
 import { replacedFiles } from '@/lib/songPayload';
 import { draftChanges, mergeWithTheirs, type DraftConflict, type SongDraft } from '@/lib/songDraft';
-import { formValuesOf, lrcTimesAfter, SONG_SAVED, timingForNewWords } from '@/lib/songEdit';
+import { filesAsStored, formValuesOf, lrcTimesAfter, otherTimesAfter, SONG_SAVED, timingForNewWords } from '@/lib/songEdit';
+import { keptItsFile } from '@/lib/songAudio';
 import { lyricsHash } from '@/lib/lineTiming';
 import { bar1Marker, markedAudio } from '@/lib/trackBar1';
 import { clockOf, timingFromLineTimes, type LineTimes } from '@/lib/lrc';
@@ -78,6 +79,18 @@ export async function saveSongDraft(
       if (merged.conflicts.length) return { conflict: { theirs, draft: merged.draft, conflicts: merged.conflicts, by: now.updated_by ?? null } };
       return { saved: theirs };
     }
+    if ('band_marks' in changes && base.band_marks === undefined) {
+      // Opened from a copy without the column: what the band wrote there is read before it is written over.
+      const now = await readSongNow(base.id);
+      if (now?.band_marks) {
+        const seen = { ...base, band_marks: null, updated_at: base.updated_at } as Song;
+        const theirs = { ...base, band_marks: now.band_marks } as Song;
+        const merged = mergeWithTheirs(seen, mine, theirs, chordsLabel);
+        base = theirs;
+        mine = { ...mine, marks: merged.draft.marks };
+        continue;
+      }
+    }
     const marker = await bar1KeptWithOldFile(base, changes);
     if (marker) (changes as Record<string, unknown>).tempo_map = marker;
     const fromFile = mine.lineTimes ? await timingFromFile(base, changes, mine.lineTimes) : null;
@@ -87,14 +100,17 @@ export async function saveSongDraft(
     if (carried) (changes as Record<string, unknown>).line_timing = carried.timing;
     const placed = fromFile ? null : await lrcTimesAfter(base, changes, carried?.timing);
     if (placed) (changes as Record<string, unknown>).line_timing = placed;
+    const others = await otherTimesAfter(base, changes);
+    if (others) (changes as Record<string, unknown>).other_audio_timing = others;
     const at = base.updated_at || null;
     const q = supabase.from('songs').update(changes as Record<string, unknown>).eq('id', base.id);
     const res = await (at ? q.eq('updated_at', at) : q.is('updated_at', null)).select('id, updated_at');
     if (res.error) throw res.error;
     const rows = (res.data ?? []) as { id: string; updated_at?: string }[];
     if (rows.length > 0) {
-      const saved = { ...base, ...(changes as Partial<Song>), updated_at: rows[0].updated_at ?? base.updated_at } as Song;
-      await afterSave(base, changes);
+      const files = await filesAsStored(base, changes);
+      const saved = { ...base, ...(changes as Partial<Song>), ...files, updated_at: rows[0].updated_at ?? base.updated_at } as Song;
+      await afterSave(base, changes, files);
       // A file's times are new, not kept: only the lines it had no time for are named.
       return carried && (!fromFile || carried.retap.length) ? { saved, timing: { kept: true, retap: carried.retap } } : { saved };
     }
@@ -139,7 +155,8 @@ async function timingFromFile(base: Song, changes: SongColumns, times: LineTimes
  */
 async function bar1KeptWithOldFile(base: Song, changes: SongColumns): Promise<Record<string, unknown> | null> {
   const old = base.audio_url;
-  if (!('audio_url' in changes) || !old || changes.audio_url === old) return null;
+  // Still the song's, in the other place (335): its bar 1 went with it.
+  if (!('audio_url' in changes) || !old || changes.audio_url === old || keptItsFile(base, changes as Partial<Song>)) return null;
   if ((base as { first_downbeat_ms?: number | null }).first_downbeat_ms == null || 'tempo_map' in changes) return null;
   const { data, error } = await supabase.from('songs').select('tempo_map').eq('id', base.id).maybeSingle();
   if (error) throw error;
@@ -149,11 +166,11 @@ async function bar1KeptWithOldFile(base: Song, changes: SongColumns): Promise<Re
   return { ...bar1Marker(old) };
 }
 
-async function afterSave(opened: Song, changes: SongColumns) {
+async function afterSave(opened: Song, changes: SongColumns, files: Partial<Song>) {
   await removeSongFiles(replacedFiles(formValuesOf(opened), changes).filter((r) => isStoredSongFile(r)));
   void notifySongUpdated(opened.id, songFieldsChanged(changes as Record<string, unknown>));
   try {
-    window.dispatchEvent(new CustomEvent(SONG_SAVED, { detail: { id: opened.id, patch: changes, ...('lyrics' in changes ? { lyrics: changes.lyrics ?? '' } : {}) } }));
+    window.dispatchEvent(new CustomEvent(SONG_SAVED, { detail: { id: opened.id, patch: { ...changes, ...files }, ...('lyrics' in changes ? { lyrics: changes.lyrics ?? '' } : {}) } }));
   } catch {
     /* no window */
   }

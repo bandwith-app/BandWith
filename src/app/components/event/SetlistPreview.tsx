@@ -1,6 +1,7 @@
+import { SONG_TITLE, SongKey } from '@/app/components/strong/SongRows';
+import { Facts } from '@/app/components/strong/Facts';
 import React from 'react';
 import { ArrowUpRight } from '@/app/components/icons';
-import { Tag } from '@/app/components/bw/Screen';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { setlistPreview } from '@/lib/setlistPreview';
@@ -16,7 +17,12 @@ export interface PreviewSong {
   artist?: string;
   duration?: string;
   key?: string;
+  /** The song's own key, when this setlist plays it in another (livePack.songFromRow). */
+  ownKey?: string;
   setNumber?: number;
+  songId?: string;
+  /** What there is to read on stage: its words, or only a chart (a score file counts). */
+  reads?: 'lyrics' | 'chart';
 }
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -34,7 +40,9 @@ export const SetlistPreviewCard: React.FC<{
   totalLabel?: string;
   /** Set flow · energy, above the songs. */
   header?: React.ReactNode;
-}> = ({ songs, onMore, totalLabel, header }) => {
+  /** The day of the gig: the songs first, the flow under them. */
+  headerLast?: boolean;
+}> = ({ songs, onMore, totalLabel, header, headerLast }) => {
   const t = useT();
   const countOf = useCountOf();
   const preview = setlistPreview(songs);
@@ -43,14 +51,14 @@ export const SetlistPreviewCard: React.FC<{
 
   return (
     <div role="region" aria-label={t('Setlist preview')} className="bg-card rounded-[16px] p-4 flex flex-col gap-3">
-      {header}
+      {!headerLast && header}
       {preview.sets.map((set) => {
         const rows = (
           <span className="flex flex-col gap-3 w-full">
             {set.shown.map(({ song, number }) => (
               <span key={number} className="flex items-center gap-3 w-full min-w-0">
                 <span className="bw-label-md text-muted-foreground w-5 shrink-0 tabular-nums">{two(number)}</span>
-                <span className="bw-body-lg flex-1 min-w-0 truncate">{song.title}</span>
+                <span className={cn(SONG_TITLE, 'flex-1 min-w-0')}>{song.title}</span>
                 {song.duration && <span className="bw-label-sm text-muted-foreground shrink-0 tabular-nums">{song.duration}</span>}
               </span>
             ))}
@@ -85,12 +93,17 @@ export const SetlistPreviewCard: React.FC<{
           {totalLabel && <span className="bw-label-xs text-muted-foreground shrink-0">{totalLabel}</span>}
         </span>
       )}
+      {headerLast && header}
     </div>
   );
 };
 
 /** The whole setlist, read-only (the sheet behind "+ N more songs", and members). */
-export const SetlistReadOnly: React.FC<{ songs: PreviewSong[] }> = ({ songs }) => {
+export const SetlistReadOnly: React.FC<{
+  songs: PreviewSong[];
+  /** Opens one song's own page. */
+  onOpenSong?: (songId: string) => void;
+}> = ({ songs, onOpenSong }) => {
   const t = useT();
   const countOf = useCountOf();
   const preview = setlistPreview(songs, Number.POSITIVE_INFINITY);
@@ -104,21 +117,36 @@ export const SetlistReadOnly: React.FC<{ songs: PreviewSong[] }> = ({ songs }) =
               <span className="bw-label-xs text-muted-foreground truncate">{countOf(set.count)}</span>
             </span>
           )}
-          {set.shown.map(({ song, number }) => (
-            <div key={number} className={cn('flex items-center justify-between gap-3 rounded-[16px] bg-foreground/[0.08] px-4 py-3')}>
+          {set.shown.map(({ song, number }) => {
+            const songId = onOpenSong ? song.songId : undefined;
+            const Row = songId ? 'button' : 'div';
+            return (
+            <Row
+              key={number}
+              data-setlist-song={song.songId}
+              {...(songId ? { type: 'button' as const, onClick: () => onOpenSong?.(songId) } : {})}
+              className={cn('w-full min-h-14 text-left flex items-center justify-between gap-3 rounded-[16px] bg-foreground/[0.08] px-4 py-3', songId && 'cursor-pointer active:opacity-70')}
+            >
               <div className="flex items-center gap-3 min-w-0">
                 <span className="bw-label-sm text-muted-foreground w-5 shrink-0 tabular-nums">{two(number)}</span>
                 <div className="flex flex-col min-w-0">
-                  <span className="bw-body-md truncate">{song.title}</span>
-                  {song.artist && <span className="bw-label-xs text-muted-foreground truncate mt-1">{song.artist}</span>}
+                  <span className={SONG_TITLE}>{song.title}</span>
+                  {(song.artist || song.reads) && (
+                    <Facts className="bw-label-xs text-muted-foreground mt-1">
+                      {song.artist && <span className="min-w-0 max-w-full truncate">{song.artist}</span>}
+                      {song.reads && <span className="whitespace-nowrap">{song.reads === 'lyrics' ? t('Lyrics') : t('Chart')}</span>}
+                    </Facts>
+                  )}
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                {song.key && <Tag variant="subtle" className="normal-case">{song.key}</Tag>}
+                <SongKey songKey={song.key} own={song.ownKey} />
                 {song.duration && <span className="bw-label-sm text-muted-foreground tabular-nums">{song.duration}</span>}
+                {songId && <ArrowUpRight className="w-4 h-4 text-muted-foreground" aria-hidden />}
               </div>
-            </div>
-          ))}
+            </Row>
+            );
+          })}
         </section>
       ))}
     </div>

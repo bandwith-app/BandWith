@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { SEED, systemBack, isWide, openCreate } from '../support/flows';
+import { isWide, offerNextWeek, openPollBuilder, rehearsalPlace, rehearsalTitle, SEED, systemBack, wholeTurn } from '../support/flows';
 
 /**
  * Rehearsal polls (#175): the poll builder's Back paths and discard sheet,
@@ -8,28 +8,17 @@ import { SEED, systemBack, isWide, openCreate } from '../support/flows';
 
 const POLL_ID = '100005dc-0000-4000-8000-000000001500';
 
-/** Create → New rehearsal → Poll availability. */
-async function openPollBuilder(app: App) {
-  await openCreate(app, 'New rehearsal');
-  await pollMode(app).click();
-  await expect(builderTitle(app)).toBeVisible();
-  await app.settle();
-}
-const pollMode = (app: App) => app.page.getByRole('radio', { name: app.t('Poll availability') });
 const builderTitle = (app: App) => app.page.getByRole('textbox', { name: app.t('Poll title'), exact: true }).filter({ visible: true }).first();
-/** The rehearsal wizard's first step (session & roster). */
-const wizardStep1 = (app: App) => app.page.getByPlaceholder(app.t('e.g. New setlist run-through'));
 const discardSheet = (app: App) => app.page.getByRole('dialog').filter({ hasText: app.t('Discard this poll?') });
 
 test.describe('poll builder', () => {
-  // Phones and the Duo: the builder is its own screen after the wizard.
+  // Phones and the Duo: the poll is its own page, with one way back.
   // Tablets build the poll in the one-screen composer (no step back).
   test.beforeEach(async ({ app }) => {
     test.skip(await isWide(app), 'tablets use the one-screen composer');
   });
   const backs: { name: string; go: (app: App) => Promise<void> }[] = [
     { name: 'header Back', go: (app) => app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).first().click() },
-    { name: 'CTA bar BACK', go: (app) => app.page.getByRole('button', { name: new RegExp(`^${app.t('BACK')}$`, 'i') }).filter({ visible: true }).last().click() },
     { name: 'Escape (system Back)', go: (app) => systemBack(app) },
   ];
 
@@ -41,7 +30,7 @@ test.describe('poll builder', () => {
       await app.check('poll builder');
       await builderTitle(app).fill('Horn section run-through');
       await b.go(app);
-      await expect(wizardStep1(app)).toHaveValue('Horn section run-through');
+      await expect(rehearsalTitle(app)).toHaveValue('Horn section run-through');
       await expect(builderTitle(app)).toBeHidden();
       await expect(discardSheet(app)).toHaveCount(0);
     });
@@ -50,9 +39,7 @@ test.describe('poll builder', () => {
     test(`${b.name}: with several dates added it asks first (Keep editing / Discard), then returns to the rehearsal wizard`, async ({ app }) => {
       await openPollBuilder(app);
       await builderTitle(app).fill('Horn section run-through');
-      await app.page.getByRole('button', { name: app.t('Next week'), exact: true }).click();
-      await app.page.getByRole('button', { name: app.t('Add selected days to poll') }).click();
-      await app.settle();
+      await offerNextWeek(app, [0, 1, 2, 3]);
       await b.go(app);
       await expect(discardSheet(app)).toBeVisible();
       await app.check('discard this poll?');
@@ -62,7 +49,7 @@ test.describe('poll builder', () => {
 
       await b.go(app);
       await discardSheet(app).getByRole('button', { name: app.t('Discard'), exact: true }).click();
-      await expect(wizardStep1(app)).toBeVisible();
+      await expect(rehearsalTitle(app)).toBeVisible();
       await expect(builderTitle(app)).toBeHidden();
     });
   }
@@ -70,16 +57,29 @@ test.describe('poll builder', () => {
   test('with nothing typed, Back returns to the rehearsal wizard without asking', async ({ app }) => {
     await openPollBuilder(app);
     await backs[0].go(app);
-    await expect(wizardStep1(app)).toBeVisible();
+    await expect(rehearsalTitle(app)).toBeVisible();
     await expect(discardSheet(app)).toHaveCount(0);
   });
 
 });
 
+test('@smoke every day taken off: Publish poll is off, and the page says what to do', async ({ app }) => {
+  await openPollBuilder(app);
+  const publish = app.page.getByRole('button', { name: app.t('Publish poll'), exact: true }).filter({ visible: true }).first();
+  await expect(publish).toBeEnabled();
+  await offerNextWeek(app, []);
+  await expect(app.page.getByText(app.t('No days yet. Tap the days above to offer them.')).filter({ visible: true }).first()).toBeVisible();
+  await expect(publish).toBeDisabled();
+  await app.check('Ask the band with no day');
+  // One day back on: it can go out again.
+  await app.page.getByRole('group', { name: app.t('Days to vote on'), exact: true }).filter({ visible: true }).first().getByRole('button').nth(1).click();
+  await expect(publish).toBeEnabled();
+});
+
 test.describe('poll location', () => {
   test('the location field suggests venues while typing', async ({ app }) => {
     await openPollBuilder(app);
-    const where = app.page.getByPlaceholder(app.t('e.g. Blackbox Studios · room 2'));
+    const where = rehearsalPlace(app);
     await where.fill('Blackbox');
     const option = app.page.getByRole('option', { name: /Blackbox Studios/ });
     await expect(option).toBeVisible();
@@ -91,7 +91,7 @@ test.describe('poll location', () => {
 
 test.describe('poll on Home', () => {
   const pad = (app: App, day: RegExp) =>
-    app.page.locator('[aria-pressed]').filter({ hasText: day }).first();
+    app.page.getByRole('dialog').locator('[aria-pressed]').filter({ hasText: day }).first();
 
   const myVotes = async (app: App) => {
     const db = await app.readDb();
@@ -100,9 +100,11 @@ test.describe('poll on Home', () => {
       .map((v) => String(v.option_id));
   };
 
-  // Part U: Home lists the poll in "Your turn"; Vote opens it in its sheet.
+  // Part U: Home lists the poll in "Your turn"; a tap on its name opens it in its sheet.
   const openFromHome = async (app: App) => {
-    await app.page.getByRole('button', { name: `${app.t('Vote')}: ${app.t('Pick a rehearsal date')}` }).filter({ visible: true }).first().click();
+    // 2.0: the dates are on the row; its name opens the whole poll.
+    await wholeTurn(app);
+    await app.page.locator('[data-turn="vote"] [data-card-primary]').filter({ visible: true }).first().click();
     await expect(app.page.getByRole('dialog').getByText(SEED.poll, { exact: false }).first()).toBeVisible();
   };
 

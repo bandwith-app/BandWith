@@ -18,7 +18,8 @@ import { currentAudioOutput, onAudioOutputChange, type AudioOutput } from '@/lib
 import { getCountInStyle, setCountInStyle } from '@/lib/services/countInStyle';
 import { useFlag } from '@/lib/appFlags';
 import type { StageClickControls } from './StageClick';
-import { hideCut, setCountInStrip, showCut, stopOnScreen, useCountInStrip } from './countInRoom';
+import { hideCut, setCountInAhead, setCountInStrip, showCut, stopOnScreen, useCountInStrip } from './countInRoom';
+import { watchSize } from '@/lib/watchSize';
 
 /** useStageLive().countIn */
 export interface StageCountInControls {
@@ -176,6 +177,7 @@ export function useCountInUi(opts: {
           countInBars: song.countInBars,
           pickupBeats: song.pickupBeats,
           audio: !!song.audio || !!song.backingTrack,
+          backingTrack: song.backingTrack,
           firstDownbeatMs: song.firstDownbeatMs,
           countInBpm: firstBarBpm(song, { marks: true }),
         },
@@ -187,7 +189,7 @@ export function useCountInUi(opts: {
       playhead?.set(plan.playhead);
       const clickRunning = !!click?.state?.on && click.mine && (click.state.songId == null || click.state.songId === song.id);
       // At bar 1's tempo, as the count (part T); from bar 1 on the click follows the playhead (clickBeatAt).
-      if (clickRunning) click!.setOn(true, { ...clickForSong(firstBarBpm(song, { marks: true }) ?? song.bpm, meter), startAt: plan.countIn.startAt });
+      if (clickRunning) click!.setOn(true, { ...clickForSong(firstBarBpm(song, { marks: true }) ?? song.bpm, meter), startAt: plan.countIn.on ? plan.countIn.startAt : plan.bar1At });
       return;
     }
     const next = startCountIn({
@@ -282,9 +284,11 @@ const CountInOverlay: React.FC<{
   roomy?: boolean;
   /** The column to lie over, when it isn't Live's own pane (Song only picks the wider side of the fold). */
   over?: string;
+  /** `over` is beside the song (a phone on its side: the title's column), so the words keep their place. */
+  aside?: boolean;
   /** Live v2: the song's first chord, shown big on the last beat ("First chord B♭7"). */
   firstChord?: string | null;
-}> = ({ state, offset, title, accent, canStop, onStop, roomy = false, over, firstChord }) => {
+}> = ({ state, offset, title, accent, canStop, onStop, roomy = false, over, aside = false, firstChord }) => {
   const t = useT();
   const plan = React.useMemo(() => countInPlan(state), [state]);
   const prefs = useCountInPrefs();
@@ -414,6 +418,7 @@ const CountInOverlay: React.FC<{
 
   const shown = state.on && phase !== 'done' && hiddenSeq !== state.seq && typeof document !== 'undefined';
   const pane = usePane(shown ? over : undefined);
+  const beside = aside && !!pane;
   // The song under it makes room (countInRoom), and keeps it at GO: nothing jumps.
   const reachedGo = React.useRef(false);
   // ("done" too: a phone in the background across GO never draws it.)
@@ -422,15 +427,16 @@ const CountInOverlay: React.FC<{
   React.useLayoutEffect(() => {
     const el = rootRef.current;
     if (!shown || !el) return;
-    const say = () => setCountInStrip({ songId, bottom: Math.round(el.getBoundingClientRect().bottom) });
-    say();
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(say);
-    ro?.observe(el);
+    const say = () => {
+      const r = el.getBoundingClientRect();
+      setCountInStrip({ songId, bottom: Math.round(r.bottom), ...(beside ? { left: Math.round(r.left), right: Math.round(r.right) } : null) });
+    };
+    const stop = watchSize(el, say);
     return () => {
-      ro?.disconnect();
+      stop();
       setCountInStrip(null, !reachedGo.current);
     };
-  }, [shown, songId]);
+  }, [shown, songId, beside]);
 
   // Rows of the screen the strip would cut in half are hidden while it is up, and the leader's Stop
   // is here only where the transport's isn't on screen (hub 12-22: two Stops, half a row showing).
@@ -479,6 +485,7 @@ const CountInOverlay: React.FC<{
       aria-label={title ? t('Count-in · {title}', { title }) : t('Count-in')}
       data-stage={phase}
       data-roomy={roomy ? '' : undefined}
+      data-beside={beside ? '' : undefined}
     >
       <div ref={flashRef} data-testid="countin-flash" className="absolute inset-0 pointer-events-none" style={{ background: accent, opacity: 0 }} aria-hidden />
       <div className="bw-countin-row relative">
@@ -532,6 +539,40 @@ const CountInOverlay: React.FC<{
   );
 };
 
+/**
+ * Live, before Play: an unseen copy of the strip says where its foot will be, and the song starts under it
+ * from the first moment (countInRoom). Nothing that starts moves what is being read (2.0).
+ */
+export const CountInAhead: React.FC = () => (useFlag('count_in') ? <Ahead /> : null);
+const Ahead: React.FC = () => {
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const stop = watchSize(el, () => {
+      const r = el.getBoundingClientRect();
+      setCountInAhead(r.height ? Math.round(r.bottom) : null);
+    });
+    return () => {
+      stop();
+      setCountInAhead(null);
+    };
+  }, []);
+  return createPortal(
+    <div ref={ref} aria-hidden data-countin-ahead className="bw-countin-ahead fixed inset-x-0 top-0 -z-10 invisible pointer-events-none overflow-hidden">
+      <div className="bw-countin-row">
+        <div className="bw-countin-count">
+          <span className="bw-countin-number leading-none" />
+          <div className="bw-countin-dots" />
+        </div>
+        <div className="bw-countin-words" />
+      </div>
+      <div className="bw-countin-bar" />
+    </div>,
+    document.body,
+  );
+};
+
 /** Where the column `over` stands (left, width), while given. */
 function usePane(over: string | undefined): { left: number; width: number } | null {
   const [pane, setPane] = React.useState<{ left: number; width: number } | null>(null);
@@ -559,8 +600,8 @@ export const CountInButton: React.FC<{
   onPress: () => void;
   className?: string;
   play?: boolean;
-  /** Rehearsals: the band plays this song (Pause) or is paused in it (Resume, from `place`). */
-  band?: 'pause' | 'resume';
+  /** The band plays this song (Stop; in rehearsals Pause) or is paused in it (Resume, from `place`). */
+  band?: 'stop' | 'pause' | 'resume';
   place?: string;
 }> = ({ counting, onPress, className, play, band, place }) => {
   const t = useT();
@@ -569,11 +610,11 @@ export const CountInButton: React.FC<{
       <button
         type="button"
         onClick={onPress}
-        aria-label={band === 'pause' ? t('Pause the song for everyone') : place ? t('Resume from {place}, counted in', { place }) : t('Resume')}
+        aria-label={band === 'stop' ? t('Stop the song for everyone') : band === 'pause' ? t('Pause the song for everyone') : place ? t('Resume from {place}, counted in', { place }) : t('Resume')}
         className={cn('min-h-14 min-w-16 px-3 rounded-[20px] flex flex-col items-center justify-center leading-none bg-white/10 text-white', className)}
       >
-        {band === 'pause' ? <Pause className="w-5 h-5" aria-hidden /> : <Play className="w-5 h-5" aria-hidden />}
-        <span className="bw-label-xs mt-1">{band === 'pause' ? t('Pause') : t('Resume')}</span>
+        {band === 'stop' ? <Square className="w-5 h-5" aria-hidden /> : band === 'pause' ? <Pause className="w-5 h-5" aria-hidden /> : <Play className="w-5 h-5" aria-hidden />}
+        <span className="bw-label-xs mt-1">{band === 'stop' ? t('Stop') : band === 'pause' ? t('Pause') : t('Resume')}</span>
       </button>
     );
   const Icon = play && !counting ? Play : Timer;
@@ -604,13 +645,12 @@ export const CountInSheetButton: React.FC<{ onPress: () => void }> = ({ onPress 
         onPress();
       }}
       aria-label={t('Count-in options')}
-      // A narrow, short screen (the Duo closed, 466×678; an iPhone SE): the icon alone, so the
-      // Setlist / Lyrics & chords tabs and this button keep one row and the setlist its third song.
-      // The dock's Count in says the word.
-      className="h-11 px-4 flex items-center justify-center gap-2 rounded-full border border-white/30 shrink-0 bw-label-xs text-white [@media(max-width:479px)_and_(max-height:720px)]:w-11 [@media(max-width:479px)_and_(max-height:720px)]:px-0"
+      title={t('Count-in options')}
+      // The icon alone: only the Duo's laptop deck shows it (elsewhere it is in Options, 2.0), in one
+      // row with who leads. The deck's Count in says the word.
+      className="w-11 h-11 flex items-center justify-center rounded-full border border-white/30 shrink-0 text-white"
     >
       <Timer className="w-4 h-4" aria-hidden />
-      <span aria-hidden className="[@media(max-width:479px)_and_(max-height:720px)]:hidden">{t('Count-in')}</span>
     </button>
   );
 };

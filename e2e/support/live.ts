@@ -1,5 +1,6 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import type { App } from '../fixtures';
+import { liveOptions } from './flows';
 import { openWith } from './rehearsal';
 
 /**
@@ -96,7 +97,7 @@ export async function openWithFocusSongs(app: App, session?: SeedSession, notes:
   await openWith(app, new Function(`return ${body}`)() as never);
 }
 
-/** Duo Laptop pose: the floor wedge (FloorWedgeMode) covers the live screen. */
+/** Duo Laptop pose: the song on the upright half, the controls on the flat one, over the live screen. */
 export const isLaptop = () => test.info().project.name === 'duo-laptop';
 
 export const liveDialog = (app: App, title = WEEKLY): Locator =>
@@ -132,3 +133,56 @@ export async function savedNotes(app: App) {
   const reh = db.events.find((e) => e.title === WEEKLY)!;
   return ((db.rehearsal_notes ?? []) as Record<string, any>[]).filter((r) => r.event_id === reh.id);
 }
+
+// ── Live as everybody has it (live_v2 on, the default) ──────────────────────
+
+/**
+ * The song's name over the music: a tap opens the setlist, on every screen. "03/12 Superstition. Next: September. Open the setlist".
+ */
+export const songName = (page: Page): Locator =>
+  page.locator('[data-v2-strip] button[aria-label], [data-v2-title] button').filter({ visible: true }).first();
+
+/** The setlist's own view, over the song: skip, order, run of show. */
+export async function openSetlistView(app: App, page: Page = app.page) {
+  await songName(page).click();
+  await expect(page.getByRole('tablist', { name: app.t('Setlist') }).filter({ visible: true })).toBeVisible();
+  await app.settle();
+}
+
+/** From the setlist back to the song. */
+export async function backToSong(app: App, page: Page = app.page) {
+  await page.getByRole('tablist', { name: app.t('Setlist') }).filter({ visible: true }).getByRole('tab').nth(1).click();
+  await expect(songName(page)).toBeVisible();
+  await app.settle();
+}
+
+/** The song on screen, by its name (the strip, the title row, or the upright half in Laptop pose). */
+export const songOnScreen = (page: Page): Locator =>
+  page.locator('[data-v2-strip-title], [data-v2-title] h2').filter({ visible: true }).first();
+export const expectSong = (page: Page, title: string, timeout = 15_000) =>
+  expect(songOnScreen(page)).toHaveText(new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'), { timeout });
+
+/** Prev, the main button and Next, on every screen. */
+export const liveTransport = (page: Page): Locator => page.locator('[data-v2-transport]').filter({ visible: true }).last();
+export const PLAY = 'Play: count in the band, then the song starts';
+
+/** Leave Live: the X beside Options on a phone, else in Options. */
+export async function exitLive(app: App) {
+  const x = app.page.locator('[data-bw-stage], .bw-duo-rail').getByRole('button', { name: app.t('Exit Live'), exact: true }).filter({ visible: true });
+  if (!(await x.count())) {
+    await liveOptions(app, app.page.locator('[data-bw-stage]')).click();
+    await app.settle();
+  }
+  await app.button('Exit Live', { exact: true }).last().click();
+  await app.settle();
+}
+
+/**
+ * Live as it was, for the bands the switch is turned off for (platform_switches live_v2 = false wins over
+ * the code's default). Only the short set that keeps it from breaking uses it: live-switch-off, stage-song-only
+ * and the last cases of live-count-strip.
+ */
+export const turnLiveV2Off = (app: App) =>
+  app.editDb((db) => {
+    db.platform_switches = [...(db.platform_switches ?? []).filter((r) => r.key !== 'live_v2'), { key: 'live_v2', enabled: false }];
+  });

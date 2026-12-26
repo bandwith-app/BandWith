@@ -86,7 +86,7 @@ export const page: ChannelPage = {
         label: 'On the chart',
         items: [
           { title: 'From rehearsals', line: 'The band’s open notes from rehearsals sit above your own. On a Tempo or Key note, admins tap Set on the song.' },
-          { title: 'Signs, not shorthand', line: 'Repeats, endings, segno, coda and fermatas. Under every chart, What the symbols mean explains each one.' },
+          { title: 'Signs, not shorthand', line: 'Repeats, endings, segno, coda and fermatas. The Academy explains each one, with the order of the bars.' },
         ],
       },
     ],

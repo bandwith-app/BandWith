@@ -121,6 +121,11 @@ export function setKeepAwake(on: boolean): void {
 }
 
 let keepAwakeUsers = 0;
+const atRest = new Set<() => void>();
+/** Someone is being played or read from: Live, a recording, a song's page. Nothing is taken off the device now. */
+export const isKeptAwake = (): boolean => keepAwakeUsers > 0;
+/** When the last of them has let go; at once when nobody holds it. */
+export const awakeEnds = (): Promise<void> => (keepAwakeUsers ? new Promise((done) => void atRest.add(done)) : Promise.resolve());
 
 /**
  * Keeps the screen on until the returned release is called (outside React:
@@ -134,7 +139,10 @@ export function holdKeepAwake(): () => void {
     if (!held) return;
     held = false;
     keepAwakeUsers = Math.max(0, keepAwakeUsers - 1);
-    if (keepAwakeUsers === 0) setKeepAwake(false);
+    if (keepAwakeUsers > 0) return;
+    setKeepAwake(false);
+    atRest.forEach((done) => done());
+    atRest.clear();
   };
 }
 

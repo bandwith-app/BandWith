@@ -48,6 +48,9 @@ globalThis.ResizeObserver = class {
 import { SetlistManagerView } from '../SetlistManagerView';
 import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
 
+// The pages from before 2.0, still shipped behind the server's switch (app_flags song_page_v2).
+beforeEach(() => localStorage.setItem('bw-song-page-v2', 'off'));
+
 // Signed in, as the app says it to the offline queue (a song's save looks there first).
 beforeEach(() => setOfflineQueueUser('admin-1'));
 
@@ -92,7 +95,8 @@ describe('Approving a suggested song from its menu', () => {
     svc.getSongs.mockResolvedValue({ data: [{ ...suggested, status: 'learning' }], error: null });
     svc.adopt.mockResolvedValue({ refs: { audio_url: ADOPTED }, error: null });
     render(<SetlistManagerView onClose={() => {}} />);
-    await screen.findByText('Empire State of Mind');
+    // Being learned: large over the list, and in it.
+    expect(await screen.findAllByText('Empire State of Mind')).toHaveLength(2);
     await waitFor(() => expect(svc.adopt).toHaveBeenCalledWith(expect.objectContaining({ id: 'song-1', audio_url: ORIG })));
   });
 

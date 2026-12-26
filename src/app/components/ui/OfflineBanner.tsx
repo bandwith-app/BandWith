@@ -2,10 +2,14 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { WifiOff, Wifi, RefreshCw } from '@/app/components/icons';
 import { cn } from './utils';
+import { setStatusBarTone, toneForForeground } from '@/lib/systemBars';
 import { useT } from '@/lib/i18n';
 import { sendWaitingNow, useWaitingChanges } from '@/app/hooks/useLiveOutbox';
 import { updatedWhen, useLastSynced } from '@/lib/lastSynced';
+import { useHeldForPage } from '@/lib/stageSong';
+import { publishOfflineMark } from '@/lib/offlineMark';
 import { WaitingOnPhoneSheet } from './WaitingOnPhoneSheet';
+import { watchSize } from '@/lib/watchSize';
 
 interface OfflineBannerProps {
   isOnline: boolean;
@@ -18,6 +22,10 @@ interface OfflineBannerProps {
   lastSyncedAt?: number | null;
   /** The words open what waits on this phone (C-18); absent: plain words. */
   onOpenWaiting?: () => void;
+  /** The page on screen: the bar, which pushes it down, comes and goes with the next one. */
+  page?: string;
+  /** The words, said over the page while the bar waits for the next one; null: the bar says them now. */
+  onSay?: (words: string | null) => void;
 }
 
 /** Back online for this long and still not sent: said until they are. */
@@ -31,6 +39,8 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   onSyncNow,
   lastSyncedAt = null,
   onOpenWaiting,
+  page,
+  onSay,
 }) => {
   const t = useT();
   const [showReconnected, setShowReconnected] = useState(false);
@@ -66,8 +76,25 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   }, [held, went]);
   const notLeaving = held && stuck && !showReconnected;
 
-  const visible = !isOnline || showReconnected || notLeaving;
+  // It comes and goes with the next page (in Live, the next song): nothing moves under a finger
+  // or under who is playing. "Back online" alone never brings it: where it is not, it is said.
+  const { shown: visible, inLive } = useHeldForPage(!isOnline || notLeaving || (showReconnected && page === undefined), page);
+  // Its words over the page are gone after a few seconds: a still mark stays (offlineMark.ts).
+  const markIt = !isOnline && !visible && !inLive;
+  useEffect(() => {
+    publishOfflineMark(markIt);
+    return () => publishOfflineMark(false);
+  }, [markIt]);
   const bannerRef = useRef<HTMLDivElement>(null);
+  const waits = !isOnline || notLeaving;
+
+  // The black bar runs under the phone's clock, over whatever page is open: light icons on it.
+  // On the iPhone Duo's two pages it covers only one, so the page keeps the icons.
+  useEffect(() => {
+    const el = bannerRef.current;
+    if (!visible || !el || el.getBoundingClientRect().left > 0) return;
+    return setStatusBarTone(toneForForeground(getComputedStyle(el).color), true);
+  }, [visible, waits]);
 
   // While the banner shows, publish the height of its strip below the status
   // bar as --offline-h. theme.css adds it to --safe-top, so top bars and back
@@ -87,11 +114,10 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
       const strip = Math.max(0, Math.round(el.offsetHeight - (pt - 12)));
       root.style.setProperty('--offline-h', `${strip}px`);
     };
-    measure();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    ro?.observe(el);
+    // The words wrap, so the bar can grow ("1 change" → "2 changes").
+    const stop = watchSize(el, measure);
     return () => {
-      ro?.disconnect();
+      stop();
       root.style.removeProperty('--offline-h');
     };
   }, [visible]);
@@ -102,6 +128,38 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
   // rejected waits for its retry time (the button sends it straight away).
   const later = Math.min(Math.max(0, retryLaterCount), pendingCount);
   const sendingNow = pendingCount - later;
+
+  const offlineWords =
+    pendingCount > 0
+      ? t('You’re offline · {changes} waiting for signal', { changes })
+      : lastSyncedAt
+        ? // The device is connected, to a Wi-Fi with nothing behind it: that is what to look at.
+          t(navigator.onLine === false ? 'Offline · updated {when}' : 'No internet · updated {when}', { when: updatedWhen(lastSyncedAt) })
+        : t('You’re offline · showing saved info');
+  const onlineWords =
+    sendingNow > 0
+      ? t('Back online · sending {changes}', { changes: changesOf(sendingNow) })
+      : later > 0
+        ? t('Back online · {changes} will be sent shortly', { changes: changesOf(later) })
+        : t('Back online · up to date');
+
+  // The bar waits for the next page: its words are said now, over this one (Live says them itself).
+  const state = !isOnline ? 'offline' : notLeaving ? 'stuck' : showReconnected ? 'online' : null;
+  const words = state === 'offline' ? offlineWords : state === 'stuck' ? t('Not sent yet: {changes}', { changes }) : onlineWords;
+  const say = useRef<(over: boolean) => void>(() => {});
+  say.current = (over) => onSay?.(over ? words : null);
+  // Each news once: by the bar, by Live or over the page.
+  const said = useRef<{ state: typeof state; over: boolean }>({ state: null, over: false });
+  useEffect(() => {
+    const was = said.current;
+    if (visible || inLive) {
+      if (was.over) say.current(false);
+      said.current = { state, over: false };
+    } else if (state !== was.state) {
+      if (state) say.current(true);
+      said.current = { state, over: !!state };
+    }
+  }, [visible, inLive, state]);
 
   return (
     <AnimatePresence>
@@ -120,7 +178,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
             // iPhone Duo open: only on the trailing page (bw-pane-trailing-bar).
             // bw-offline-bar: Stage mode keeps it above its own layers (src/styles/stage.css).
             'bw-offline-bar bw-rail-clear bw-pane-trailing-bar fixed inset-x-0 top-0 z-[120] flex items-center gap-3 px-4 pb-3 bw-status-clear',
-            !isOnline || notLeaving ? 'bg-warning text-warning-foreground' : 'bg-success text-success-foreground'
+            waits ? 'bg-black text-white' : 'bg-success text-success-foreground'
           )}
           style={{ paddingTop: 'calc(var(--safe-top-inset, 0px) + 12px)' }}
         >
@@ -129,24 +187,17 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
               <WifiOff className="w-[18px] h-[18px] shrink-0" aria-hidden />
               {pendingCount > 0 && onOpenWaiting ? (
                 // "3 changes waiting": which ones? A tap lists them, with Send now (audit 12-15 C-18).
-                // py-4 -my-4: a 44 px tap, the same line height as the words, so the bar keeps its height
-                // (a change of height here sets off the layout observers over Live).
+                // py-4 -my-4: a 44 px tap, the same line height as the words, so the tap adds no height
+                // to the bar (its height is published below, the next frame).
                 <button
                   type="button"
                   onClick={onOpenWaiting}
-                  className="flex-1 min-w-0 truncate bw-label-sm text-left underline underline-offset-2 decoration-current/40 py-4 -my-4"
+                  className="flex-1 min-w-0 bw-label-sm text-left underline underline-offset-2 decoration-current/40 py-4 -my-4"
                 >
-                  {t('You’re offline · {changes} waiting for signal', { changes })}
+                  {offlineWords}
                 </button>
               ) : (
-                <span className="flex-1 min-w-0 truncate bw-label-sm">
-                  {pendingCount > 0
-                    ? t('You’re offline · {changes} waiting for signal', { changes })
-                    : lastSyncedAt
-                      ? // The device is connected, to a Wi-Fi with nothing behind it: that is what to look at.
-                        t(navigator.onLine === false ? 'Offline · updated {when}' : 'No internet · updated {when}', { when: updatedWhen(lastSyncedAt) })
-                      : t('You’re offline · showing cached info')}
-                </span>
+                <span className="flex-1 min-w-0 bw-label-sm">{offlineWords}</span>
               )}
               {onSyncNow ? (
                 // A hung request can leave the app "offline" on a working
@@ -169,7 +220,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
               <button
                 type="button"
                 onClick={onOpenWaiting}
-                className="flex-1 min-w-0 truncate bw-label-sm text-left underline underline-offset-2 decoration-current/40 py-4 -my-4"
+                className="flex-1 min-w-0 bw-label-sm text-left underline underline-offset-2 decoration-current/40 py-4 -my-4"
               >
                 {t('Not sent yet: {changes}', { changes })}
               </button>
@@ -182,13 +233,7 @@ export const OfflineBanner: React.FC<OfflineBannerProps> = ({
           ) : (
             <>
               <Wifi className="w-[18px] h-[18px] shrink-0" aria-hidden />
-              <span className="flex-1 min-w-0 truncate bw-label-sm">
-                {sendingNow > 0
-                  ? t('Back online · sending {changes}', { changes: changesOf(sendingNow) })
-                  : later > 0
-                    ? t('Back online · {changes} will be sent shortly', { changes: changesOf(later) })
-                    : t('Back online · up to date')}
-              </span>
+              <span className="flex-1 min-w-0 bw-label-sm">{onlineWords}</span>
               {pendingCount > 0 && onSyncNow && (
                 <button
                   type="button"

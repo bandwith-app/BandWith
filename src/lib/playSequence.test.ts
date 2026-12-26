@@ -32,6 +32,19 @@ describe('one Play (plan L4): count-in, then bar 1, then the audio', () => {
     expect(p.audio).toEqual({ zeroAt: p.bar1At - 800 });
   });
 
+  it('the count is already in the track: the app adds none, and the file plays from its start', () => {
+    const p = planPlay({ from: 'leader', song: { ...song, audio: true, backingTrack: true, countInBars: 0, firstDownbeatMs: 2_000 }, style: 'down', now: 10_000, prev: { countIn: { seq: 7 } } });
+    expect(p.countIn.on).toBe(false);
+    expect(p.countIn.seq).toBeGreaterThan(7);
+    expect(p.audio).toEqual({ zeroAt: 10_000 + COUNTIN_LEAD_MS });
+    expect(p.bar1At).toBe(10_000 + COUNTIN_LEAD_MS + 2_000);
+    expect(p.playhead).toMatchObject({ on: true, bar: 0, startAt: p.bar1At });
+  });
+
+  it('the same song played by the band alone, or with no file to count: one bar', () => {
+    for (const over of [{ audio: true }, { backingTrack: true }]) expect(planPlay({ from: 'l', song: { ...song, countInBars: 0, ...over }, style: 'down', now: 0 }).countIn).toMatchObject({ on: true, bars: 1 });
+  });
+
   it('no "first downbeat at" yet: the file starts on bar 1', () => {
     expect(planPlay({ from: 'l', song: { ...song, audio: true }, style: 'down', now: 0 }).audio?.zeroAt).toBe(planPlay({ from: 'l', song, style: 'down', now: 0 }).bar1At);
   });

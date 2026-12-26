@@ -48,6 +48,8 @@ export function userMessage(error: unknown, fallback: string): string {
   if (code === 'BWF02' || /BW_FILE_REMOVED:/.test(msg)) {
     return `${fallback} ${t('This file is no longer available: upload it again.')}`;
   }
+  // One of a song's two files (335) changed from a copy that knew only one.
+  if (/BW_SONG_TWO_FILES/.test(msg)) return `${fallback} ${t('Changed elsewhere. Reload to see the latest.')}`;
   if (code === 'BWF01' || /BW_FILE_IN_USE:/.test(msg)) {
     return `${fallback} ${t('This file belongs to another song: upload it again.')}`;
   }
@@ -68,8 +70,9 @@ export function userMessage(error: unknown, fallback: string): string {
     return `${fallback} ${t('No answer from the server. It may have been saved: check before you try again.')}`;
   }
   if (!answered && /failed to fetch|networkerror|network request failed|load failed|network connection was lost|timed? ?out|offline/i.test(msg)) {
-    // Offline is no news; "no answer" while the device says it is online is worth a look.
-    if (typeof navigator === 'undefined' || navigator.onLine !== false) report(error);
+    // Offline is no news, and so is a Wi-Fi with no internet behind it (readDeadline.ts asked the server
+    // and said so); "no answer" while the device says it is online is worth a look.
+    if ((typeof navigator === 'undefined' || navigator.onLine !== false) && !msg.includes('(no internet)')) report(error);
     return `${fallback} ${t('Check your connection and try again.')}`;
   }
   if (code === '42501' || status === 401 || status === 403 || /row-level security|permission denied|not authori[sz]ed|only band admins/i.test(msg)) {

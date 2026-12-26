@@ -16,7 +16,7 @@ test.describe('member: a confirmed date names its band', () => {
       // 294: the gig's own lineup hears "Gig confirmed" from the gig; the card is for who was asked for the date and is not in it.
       db.event_members = db.event_members.filter((m) => !(m.event_id === q.converted_to_event_id && m.user_id === me));
     });
-    const row = app.page.getByRole('button', { name: `${app.t('Got it')}: ${app.t('Date confirmed')}` }).filter({ visible: true }).last();
+    const row = app.page.getByRole('button', { name: new RegExp(`^${app.t('Got it')}: .*, ${app.t('Date confirmed')}$`) }).filter({ visible: true }).last();
     await expect(row).toBeVisible();
     const card = app.page.getByTestId('your-turn').filter({ visible: true }).last();
     const db = await app.readDb();

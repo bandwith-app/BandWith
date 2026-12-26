@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, SEED } from '../support/flows';
+import { openEvent, eventDetail, liveOptions, SEED } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 
 /**
@@ -16,7 +16,7 @@ const OTHER_GIG = SEED.corporateGig;
 /** Seed: the demo user is Leo M. (admin); Marta C. plays drums. */
 const MARTA = '10000002-0000-4000-8000-000000000002';
 
-/** Duo Laptop pose: Live is the floor wedge, a musician's screen with no stage manager controls. */
+/** Duo Laptop pose: the stage manager's screen is the two halves (stage-live's Live v2 cases). */
 const isLaptop = () => test.info().project.name === 'duo-laptop';
 
 const row = (app: App) => eventDetail(app).getByRole('group', { name: app.t('Stage manager'), exact: true }).filter({ visible: true }).first();
@@ -29,14 +29,10 @@ async function openLive(app: App, title: string) {
   await app.settle();
 }
 
-/** The stage manager's switch in Live: on the screen, or (Live v2, a song open) in Options. */
-/** Live's own Options (a song open); never the gig page's, which sits under Live. */
-const liveOptions = (app: App, title: string) =>
-  liveDialog(app, title).getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true }).first();
-
+/** The stage manager's switch in Live: on the screen, or in Live's Options. */
 async function stageManagerSwitch(app: App, title: string) {
   if ((await turnOn(app).count()) > 0) return turnOn(app).first();
-  const options = liveOptions(app, title);
+  const options = liveOptions(app, liveDialog(app, title));
   if (await options.isVisible().catch(() => false)) await options.click();
   return turnOn(app).first();
 }
@@ -91,7 +87,7 @@ test.describe('Stage manager for one event: the member named', () => {
     await expect(group).toContainText(app.t('You are the stage manager for this event'));
     await expect(group.getByRole('radio')).toHaveCount(0);
     await app.check('Gig page, the member named stage manager');
-    test.skip(isLaptop(), 'the floor wedge is a musician’s screen at their feet: no stage manager controls there');
+    test.skip(isLaptop(), 'in Laptop pose the stage manager is on the two halves: stage-live covers it');
     await openLive(app, TITLE);
     const on = await stageManagerSwitch(app, TITLE);
     await expect(on).toBeVisible();
@@ -125,10 +121,9 @@ test.describe('Stage manager for one event: a member not named', () => {
     await openEvent(app, TITLE);
     await expect(eventDetail(app).getByText(SEED.gigToday).first()).toBeVisible();
     await expect(eventDetail(app).getByRole('group', { name: app.t('Stage manager'), exact: true })).toHaveCount(0);
-    test.skip(isLaptop(), 'the floor wedge is a musician’s screen at their feet: no stage manager controls there');
     await openLive(app, TITLE);
     await expect(turnOn(app)).toHaveCount(0);
-    const options = liveOptions(app, TITLE);
+    const options = liveOptions(app, liveDialog(app, TITLE));
     if (await options.isVisible().catch(() => false)) {
       await options.click();
       await expect(turnOn(app)).toHaveCount(0);

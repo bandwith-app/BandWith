@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react';
 
 vi.mock('@/lib/services/busyDays', () => ({
   listBusyDays: vi.fn(async () => [{ userId: 'b', day: '2026-12-15' }]),
@@ -49,19 +49,37 @@ describe("Who's free: totals and wording", () => {
     expect(counts.slice(0, 4)).toEqual(['2/3', '2/3', '1/3', '3/3']);
   });
 
+  // Six rules, Dec 26: three full dots over "2/3" on a page people decide dates with.
+  it('full dots and the count agree: on a day someone has something else, no one in particular is said to be free', async () => {
+    open();
+    await screen.findByLabelText(/Bea, Tue, Dec 15: Busy/);
+    const counts = screen.getAllByTestId('who-is-free-count').map((c) => Number(c.textContent!.split('/')[0]));
+    const said = (day: string) => ['You', 'Alex', 'Bea'].map((who) => screen.getByLabelText(new RegExp(`^${who}, ${day}: `)).getAttribute('aria-label')!.split(': ')[1]);
+    expect(said('Mon, Dec 14')).toEqual(['Maybe free', 'Maybe free', 'Maybe free']);
+    for (const [i, day] of ['Tue, Dec 15', 'Wed, Dec 16', 'Thu, Dec 17'].entries()) {
+      expect(said(day).filter((x) => x === 'Free'), day).toHaveLength(counts[i + 1]);
+      expect(said(day), day).not.toContain('Maybe free');
+    }
+    // The day tapped says how many, never who.
+    fireEvent.click(screen.getByRole('button', { name: 'Mon, Dec 14 · 2 free' }));
+    expect(screen.getByTestId('who-is-free-elsewhere').textContent).toBe('1 person has something else that day.');
+    fireEvent.click(screen.getByRole('button', { name: 'Thu, Dec 17 · 3 free' }));
+    expect(screen.queryByTestId('who-is-free-elsewhere')).toBeNull();
+  });
+
   it('Italian: a free cell and the legend say Libero, not Gratis', async () => {
     await setLocale('it');
     open();
     await waitFor(() => expect(screen.getAllByText('Libero').length).toBeGreaterThan(0));
     expect(screen.queryByText('Gratis')).toBeNull();
-    expect(screen.getByLabelText('Alex, lun 14 dic: Libero')).toBeTruthy();
+    expect(screen.getByLabelText('Alex, gio 17 dic: Libero')).toBeTruthy();
   });
 
   // Duo shot 12-17: English showed the dictionary key "Free|day" (the context
   // goes in the options, not in the key).
   it('English: a free cell, the legend and the totals row say Free, never the key', async () => {
     open();
-    await screen.findByLabelText('Alex, Mon, Dec 14: Free');
+    await screen.findByLabelText('Alex, Thu, Dec 17: Free');
     expect(screen.getAllByText('Free').length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toContain('Free|day');
   });

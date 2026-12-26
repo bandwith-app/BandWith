@@ -1,11 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { BwSheet } from '@/app/components/bw/Screen';
-import { DotText } from '@/app/components/bw';
+import { AnimatePresence, motion } from 'motion/react';
+import { createPortal } from 'react-dom';
+import { useSystemBack } from '@/lib/backStack';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
+import { FoldColumn, ScreenHeader } from '@/app/components/bw/Screen';
+import { HomeLabel } from '@/app/components/home/HomeLabel';
+import { FirstAmount } from './MoneyOverviewCards';
 import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
 import { Download } from '@/app/components/icons';
 import { useT } from '@/lib/i18n';
 import { useOnline } from '@/lib/offline/useOnline';
-import { moneyByCurrency, moneyIn, statementRange, statementTotals, statementTotalsByCurrency, type StatementRow } from '@/lib/payouts';
+import { moneyByCurrency, moneyIn, playedTotal, statementRange, statementStatus, statementTotals, statementTotalsByCurrency, type StatementRow } from '@/lib/payouts';
 import { confirmPayoutReceived, flagPayout, getMemberStatement, getMyPayoutPref, getPayoutNotes, undoOutcome, undoPayoutReceived, type PayoutNote, type PayoutPref } from '@/lib/services/payouts';
 import { showAppToast } from '@/lib/appToast';
 import { getMemberStatementYears } from '@/lib/services/memberStatementYears';
@@ -36,8 +41,6 @@ import { StatementGigList, StatementSheet } from '@/app/components/event/Stateme
  * one bw_member_statement per band, for themselves.
  */
 const ALL_BANDS = 'all';
-/** What the gigs already played are worth: paid, sent and not confirmed yet, still due. */
-const played = (x: { paid: number; sent: number; due: number }): number => Math.round((x.paid + x.sent + x.due) * 100) / 100;
 
 export const MyMoneySheet: React.FC<{
   open: boolean;
@@ -60,6 +63,7 @@ export const MyMoneySheet: React.FC<{
   bands?: { id: string; name: string; currency?: string | null }[];
 }> = ({ open, onClose, bandId, bandName, userId, name, today, formatMoney, focusEventId, focusDate, zIndex = 110, bands }) => {
   const t = useT();
+  const laptop = useLaptopPose();
   const thisYear = Number(today.slice(0, 4));
   // The year of the gig it was opened for (a December payout confirmed in January opens last year).
   const focusYear = Number(String(focusDate || '').slice(0, 4));
@@ -239,8 +243,9 @@ export const MyMoneySheet: React.FC<{
   // What the gigs already played are worth: paid, sent and not confirmed yet, still due.
   // Final total audit #4: per currency, so €300 and $200 are never "$500".
   const byCurrency = useMemo(() => (rows ? statementTotalsByCurrency(rows, today) : []), [rows, today]);
-  const yearTotals = byCurrency.filter((g) => played(g.totals) !== 0);
-  const [mainTotal, ...otherTotals] = (yearTotals.length ? yearTotals : byCurrency.slice(0, 1)).map((g) => moneyIn(formatMoney, g.currency)(played(g.totals)));
+  // 2.0: the first thing a musician looks for is what they are still owed.
+  const owed = byCurrency.filter((g) => g.totals.due !== 0);
+  const [mainTotal, ...otherTotals] = (owed.length ? owed : byCurrency.slice(0, 1)).map((g) => moneyIn(formatMoney, g.currency)(g.totals.due));
   // All bands (187): what each band's gigs played are worth, per currency.
   const bandLines = useMemo(
     () =>
@@ -248,7 +253,7 @@ export const MyMoneySheet: React.FC<{
         ? bandList
             .map((b) => ({ band: b, rows: rows.filter((r) => bandOf[r.eventId] === b.id) }))
             .filter((x) => x.rows.length > 0)
-            .map((x) => ({ id: x.band.id, name: x.band.name, total: moneyByCurrency(statementTotalsByCurrency(x.rows, today), played, formatMoney) }))
+            .map((x) => ({ id: x.band.id, name: x.band.name, total: moneyByCurrency(statementTotalsByCurrency(x.rows, today), playedTotal, formatMoney) }))
         : [],
     [scope, rows, bandList, bandOf, today, formatMoney],
   );
@@ -269,147 +274,206 @@ export const MyMoneySheet: React.FC<{
     setMaking(false);
   };
 
-  const tile = 'rounded-[20px] bg-foreground/[0.08] px-4 py-3 flex flex-col gap-1 min-w-0';
+  // Back closes the page first, before the screen beneath it.
+  useSystemBack(open, () => {
+    onClose();
+    return true;
+  });
+  // What asks something of the reader first: money to confirm, then still owed, coming up, paid (the latest first).
+  const listed = useMemo(() => {
+    const place = { sent: 0, due: 1, upcoming: 2, paid: 3 };
+    return [...(rows ?? [])].sort((a, b) => {
+      const [x, y] = [statementStatus(a, today), statementStatus(b, today)];
+      return place[x] - place[y] || (x === 'paid' ? b.date.localeCompare(a.date) : a.date.localeCompare(b.date));
+    });
+  }, [rows, today]);
+  /** Something to do in the list: its lime button is the page's one. */
+  const asks = listed.some((r) => statementStatus(r, today) === 'sent' || (!!notes && statementStatus(r, today) === 'due' && !notes[r.eventId]?.flaggedAt));
+
+  const fact = 'flex items-baseline justify-between gap-3 px-4 py-3 min-w-0';
+  const factName = 'bw-body-md text-muted-foreground min-w-0';
+  const factValue = 'bw-label-md tabular-nums text-right break-words min-w-0';
+
+  // First thing: what the band still owes them.
+  const owedTotal = rows && totals && (
+    <div className="flex flex-col gap-1 min-w-0" data-testid="my-money-total">
+      <h2 className="bw-label-md">{t('Owed to you')}</h2>
+      <FirstAmount total={[mainTotal, ...otherTotals].join(' · ')} otherTestId="my-money-total-other" />
+    </div>
+  );
 
   return (
     <>
-      <BwSheet
-        open={open}
-        onClose={onClose}
-        zIndex={zIndex}
-        overline={(scope === ALL_BANDS ? t('All bands') : shownBandName) || undefined}
-        title={t('My money')}
-        footer={
-          <PillButton variant="primary" onClick={download} disabled={!rows} loading={making} icon={<Download className="w-[18px] h-[18px]" />}>
-            {/* Phones open the share sheet (D-12). */}
-            {Capacitor.isNativePlatform() ? t('Share statement') : t('Download statement')}
-          </PillButton>
-        }
-      >
-        <div className="dark flex flex-col gap-4">
-          {bandList.length > 0 && (
-            // 187: one band, or all of them.
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Band')}>
-              {[{ id: ALL_BANDS, name: t('All bands') }, ...bandList].map((b) => (
-                <Selector key={b.id} size="md" selected={scope === b.id} onClick={() => setScope(b.id)}>
-                  {b.name}
-                </Selector>
-              ))}
-            </div>
-          )}
-          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Year')}>
-            {yearOptions.map((y) => (
-              <Selector key={y} size="md" selected={year === y} onClick={() => setYear(y)}>
-                {String(y)}
-              </Selector>
-            ))}
-            {/* A custom range is one band's statement (review L5): in All bands, pick a band first. */}
-            {scope !== ALL_BANDS && (
-              <button
-                type="button"
-                onClick={() => setOtherPeriod(true)}
-                className="min-h-11 px-2 bw-label-sm underline underline-offset-4 cursor-pointer"
-              >
-                {t('Another period')}
-              </button>
-            )}
-          </div>
-          {scope === ALL_BANDS && (
-            <p className="-mt-2 bw-body-sm text-muted-foreground" data-testid="my-money-period-hint">
-              {t('For another period, pick one band.')}
-            </p>
-          )}
-
-          {loadError && <FormError>{loadError}</FormError>}
-          {!loadError && !rows && <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>}
-
-          {rows && totals && (
-            <>
-              <div className="rounded-[24px] bg-accent text-accent-foreground px-4 py-4 flex flex-col gap-2 min-w-0" data-testid="my-money-total">
-                <span className="bw-label-sm">{t('GIGS PLAYED · {year}', { year })}</span>
-                <DotText text={mainTotal} size={32} label={mainTotal} />
-                {otherTotals.length > 0 && <span className="bw-label-md tabular-nums break-words" data-testid="my-money-total-other">{otherTotals.join(' · ')}</span>}
-              </div>
-              {bandLines.length > 0 && (
-                <ul className="flex flex-col gap-2" aria-label={t('Bands')}>
-                  {bandLines.map((l) => (
-                    <li key={l.id} className={`${tile} flex-row items-baseline justify-between gap-3`} data-testid="my-money-band-row">
-                      <span className="bw-label-md min-w-0 truncate">{l.name}</span>
-                      <span className="bw-label-md tabular-nums text-right break-words min-w-0">{l.total}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <div className="grid grid-cols-2 min-[520px]:grid-cols-3 gap-2">
-                <div className={tile} data-testid="my-money-paid">
-                  <span className="bw-label-xs text-muted-foreground">{t('PAID')}</span>
-                  <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.paid, formatMoney)}</span>
+      {createPortal(
+        <AnimatePresence>
+          {open && (
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%', pointerEvents: 'none' }}
+              transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
+              className="bw-pane-detail fixed inset-0 bg-background text-foreground flex flex-col overflow-hidden"
+              style={{ zIndex, overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
+              role="dialog"
+              aria-label={t('My money')}
+              data-testid="my-money"
+            >
+              {/* bw-fold-form: on the Duo as a laptop the title and the sum hold the upright half, the rows scroll on the flat one. */}
+              <div className="bw-fold-form flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
+                {/* Elsewhere one column with the rows: Back stays in reach all the way down. */}
+                <FoldColumn split={laptop}>
+                <div className={laptop ? 'max-w-2xl mx-auto w-full bg-background' : 'contents'}>
+                  <ScreenHeader pane onBack={onClose} overline={[scope === ALL_BANDS ? t('All bands') : shownBandName, year].filter(Boolean).join(' · ')} title={t('My money')} collapseTitle={laptop ? undefined : t('My money')} />
+                  {laptop && owedTotal && <div className="px-4 pt-6">{owedTotal}</div>}
                 </div>
-                {totals.sent > 0 && (
-                  <div className={tile} data-testid="my-money-sent">
-                    <span className="bw-label-xs text-muted-foreground">{t('NOT CONFIRMED')}</span>
-                    <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.sent, formatMoney)}</span>
+                <div className="max-w-2xl mx-auto w-full">
+                  <div className="px-4 pt-4 pb-8 flex flex-col gap-5">
+                    {bandList.length > 0 && (
+                      // 187: one band, or all of them.
+                      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Band')}>
+                        {[{ id: ALL_BANDS, name: t('All bands') }, ...bandList].map((b) => (
+                          <Selector key={b.id} size="md" selected={scope === b.id} onClick={() => setScope(b.id)}>
+                            {b.name}
+                          </Selector>
+                        ))}
+                      </div>
+                    )}
+                    {loadError && <FormError>{loadError}</FormError>}
+                    {!loadError && !rows && <p className="bw-body-sm text-muted-foreground">{t('Loading…')}</p>}
+
+                    {rows && totals && (
+                      <>
+                        {!laptop && owedTotal}
+                        {bandLines.length > 0 && (
+                          <ul className="rounded-[24px] bg-card text-card-foreground divide-y divide-border" aria-label={t('Bands')}>
+                            {bandLines.map((l) => (
+                              <li key={l.id} className={fact} data-testid="my-money-band-row">
+                                <span className="bw-body-md min-w-0 [overflow-wrap:anywhere]">{l.name}</span>
+                                <span className={factValue}>{l.total}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        {rows.length === 0 ? (
+                          <p className="rounded-[24px] bg-card text-card-foreground px-4 py-4 bw-body-md text-muted-foreground">{t('No gigs in this period.')}</p>
+                        ) : (
+                          <StatementGigList
+                            page
+                            rows={listed}
+                            today={today}
+                            formatMoney={formatMoney}
+                            onConfirm={(id) => void confirm(id)}
+                            confirming={confirming}
+                            notes={notes ?? undefined}
+                            onFlag={notes ? (id) => void flag(id) : undefined}
+                            flagging={flagging}
+                            focusEventId={focusEventId}
+                            bandOf={scope === ALL_BANDS ? (id) => bandList.find((b) => b.id === bandOf[id])?.name : undefined}
+                          />
+                        )}
+                        {flagDone && (
+                          <p className="bw-body-sm text-foreground" role="status">
+                            {t('Done. The band’s admins were told.')}
+                          </p>
+                        )}
+                        {!online && rows.some((r) => !r.receivedAt) && !confirmError && (
+                          <p className="bw-body-sm text-muted-foreground" data-testid="my-money-offline">{t('Needs internet: you’re offline. Received works again when you’re back online.')}</p>
+                        )}
+                        {confirmError && <FormError>{confirmError}</FormError>}
+                        {(totals.due > 0 || totals.upcoming > 0) && (
+                          // D-9: who pays and when, without a word about the client.
+                          <p className="bw-body-sm text-muted-foreground" data-testid="my-money-who-pays">
+                            {t('The band’s admins pay you after the gig. You get a notification when your payout is sent.')}
+                          </p>
+                        )}
+                        <section className="flex flex-col gap-3" aria-label={String(year)}>
+                          <HomeLabel>{year}</HomeLabel>
+                          <div className="rounded-[24px] bg-card text-card-foreground divide-y divide-border">
+                            <div className={fact} data-testid="my-money-played">
+                              <span className={factName}>{t('From gigs played')}</span>
+                              <span className={factValue}>{moneyByCurrency(byCurrency, playedTotal, formatMoney)}</span>
+                            </div>
+                            <div className="flex flex-col gap-1 px-4 py-3 min-w-0">
+                              <div className="flex items-baseline justify-between gap-3 min-w-0" data-testid="my-money-paid">
+                                <span className={factName}>{t('Received')}</span>
+                                <span className={factValue}>{moneyByCurrency(byCurrency, (x) => x.paid, formatMoney)}</span>
+                              </div>
+                              {totals.closed > 0 && (
+                                <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="my-money-closed">
+                                  {t('{amount} closed by the admin', { amount: moneyByCurrency(byCurrency, (x) => x.closed, formatMoney) })}
+                                </p>
+                              )}
+                            </div>
+                            {totals.sent > 0 && (
+                              <div className={fact} data-testid="my-money-sent">
+                                <span className={factName}>{t('Sent, not received yet')}</span>
+                                <span className={factValue}>{moneyByCurrency(byCurrency, (x) => x.sent, formatMoney)}</span>
+                              </div>
+                            )}
+                            <div className={fact} data-testid="my-money-upcoming">
+                              <span className={factName}>{t('Coming up')}</span>
+                              <span className={factValue}>{moneyByCurrency(byCurrency, (x) => x.upcoming, formatMoney)}</span>
+                            </div>
+                          </div>
+                        </section>
+                      </>
+                    )}
+
+                    <section className="flex flex-col gap-3" aria-label={t('Year')}>
+                      <HomeLabel>{t('Year')}</HomeLabel>
+                      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Year')}>
+                        {yearOptions.map((y) => (
+                          <Selector key={y} size="md" selected={year === y} onClick={() => setYear(y)}>
+                            {String(y)}
+                          </Selector>
+                        ))}
+                        {/* A custom range is one band's statement (review L5): in All bands, pick a band first. */}
+                        {scope !== ALL_BANDS && (
+                          <PillButton size="md" variant="outline" fullWidth={false} onClick={() => setOtherPeriod(true)}>
+                            {t('Another period')}
+                          </PillButton>
+                        )}
+                      </div>
+                      {scope === ALL_BANDS && (
+                        <p className="bw-body-sm text-muted-foreground" data-testid="my-money-period-hint">
+                          {t('For another period, pick one band.')}
+                        </p>
+                      )}
+                    </section>
+
+                    {pref !== undefined && (
+                      <section className="flex flex-col gap-3" aria-label={t('How I get paid')}>
+                        <HomeLabel>{t('How I get paid')}</HomeLabel>
+                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] bg-card text-card-foreground px-4 py-3" data-testid="my-payout-pref">
+                          <span className="bw-body-md min-w-0 [overflow-wrap:anywhere]">
+                            {pref ? [methods[pref.method], cleanHandle(pref.method, pref.handle)].filter(Boolean).join(' · ') : t('Not set')}
+                          </span>
+                          <PillButton size="md" variant="outline" fullWidth={false} className="shrink-0 ml-auto" onClick={() => setPrefOpen(true)}>
+                            {pref ? t('Change') : t('Add')}
+                          </PillButton>
+                        </div>
+                      </section>
+                    )}
+                    {rows && totals && <p className="bw-body-sm text-muted-foreground">{t('Only you and the band’s admins see this.')}</p>}
                   </div>
-                )}
-                <div className={tile} data-testid="my-money-due">
-                  <span className="bw-label-xs text-muted-foreground">{t('OWED', { context: 'payout' })}</span>
-                  <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.due, formatMoney)}</span>
                 </div>
-                <div className={`${tile} col-span-2 min-[520px]:col-span-1`} data-testid="my-money-upcoming">
-                  <span className="bw-label-xs text-muted-foreground">{t('COMING UP')}</span>
-                  <span className="bw-label-md tabular-nums break-words">{moneyByCurrency(byCurrency, (x) => x.upcoming, formatMoney)}</span>
+                </FoldColumn>
+              </div>
+              <div className="shrink-0 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+                <div className="px-4 max-w-2xl mx-auto w-full flex flex-col gap-3">
+                  {makeError && <FormError>{makeError}</FormError>}
+                  {/* One lime button: the money to confirm or still owed, when there is some. */}
+                  <PillButton variant={asks ? 'outline' : 'primary'} onClick={download} disabled={!rows} loading={making} icon={<Download className="w-[18px] h-[18px]" />}>
+                    {/* Phones open the share sheet (D-12). */}
+                    {Capacitor.isNativePlatform() ? t('Share statement') : t('Download statement')}
+                  </PillButton>
                 </div>
               </div>
-              {rows.length === 0 ? (
-                <p className="bw-body-sm text-muted-foreground">{t('No gigs in this period.')}</p>
-              ) : (
-                <StatementGigList
-                  rows={rows}
-                  today={today}
-                  formatMoney={formatMoney}
-                  onConfirm={(id) => void confirm(id)}
-                  confirming={confirming}
-                  notes={notes ?? undefined}
-                  onFlag={notes ? (id) => void flag(id) : undefined}
-                  flagging={flagging}
-                  focusEventId={focusEventId}
-                  bandOf={scope === ALL_BANDS ? (id) => bandList.find((b) => b.id === bandOf[id])?.name : undefined}
-                />
-              )}
-              {(totals.due > 0 || totals.upcoming > 0) && (
-                // D-9: who pays and when, without a word about the client.
-                <p className="bw-body-sm text-muted-foreground" data-testid="my-money-who-pays">
-                  {t('The band’s admins pay you after the gig. You get a notification when your payout is sent.')}
-                </p>
-              )}
-              {flagDone && (
-                <p className="bw-body-sm text-muted-foreground" role="status">
-                  {t('Done. The band’s admins were told.')}
-                </p>
-              )}
-              {!online && rows.some((r) => !r.receivedAt) && !confirmError && (
-                <p className="bw-body-sm text-muted-foreground" data-testid="my-money-offline">{t('Needs internet: you’re offline. Received works again when you’re back online.')}</p>
-              )}
-              {confirmError && <FormError>{confirmError}</FormError>}
-              <p className="bw-body-sm text-muted-foreground">{t('Only you and the band’s admins see this.')}</p>
-            </>
+            </motion.div>
           )}
-          {pref !== undefined && (
-            <div className="flex items-center justify-between gap-3 rounded-[20px] bg-foreground/[0.08] pl-4 pr-2 py-2 min-h-14" data-testid="my-payout-pref">
-              <span className="min-w-0 flex flex-col">
-                <span className="bw-label-xs text-muted-foreground">{t('HOW I GET PAID')}</span>
-                <span className="bw-label-sm truncate">
-                  {pref ? [methods[pref.method], cleanHandle(pref.method, pref.handle)].filter(Boolean).join(' · ') : t('Not set')}
-                </span>
-              </span>
-              <button type="button" onClick={() => setPrefOpen(true)} className="shrink-0 min-h-11 px-3 bw-label-sm underline underline-offset-4 cursor-pointer">
-                {pref ? t('Change') : t('Add')}
-              </button>
-            </div>
-          )}
-          {makeError && <FormError>{makeError}</FormError>}
-        </div>
-      </BwSheet>
+        </AnimatePresence>,
+        document.body,
+      )}
       <PayoutPrefSheet open={open && prefOpen} onClose={() => setPrefOpen(false)} current={pref ?? null} onSaved={setPref} zIndex={zIndex + 20} />
       {/* A custom range: the statement sheet, for this member alone (no picker). */}
       <StatementSheet

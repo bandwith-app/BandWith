@@ -7,9 +7,14 @@
  */
 import { supabase } from '../supabase';
 import { diffSetlist } from '../setlistChanges';
-import { flushLiveOutbox, isDefiniteRefusal, queueLiveOp, type LiveOp, type LiveOutboxApi, type OrderRow } from '../liveOutbox';
+import { deviceAccount } from '../deviceAccount';
+import { flushLiveOutbox, isDefiniteRefusal, queueLiveOp, readLiveOutbox, readRefusedLiveOps, refusedId, removeRefusedLiveOp, type LiveOp, type LiveOutboxApi, type OrderRow, type RefusedLiveOp } from '../liveOutbox';
 import { isOfflineError } from '../offline/networkErrors';
+import { keepRepertoire, readRepertoire } from '../offline/repertoire';
 import { sessionUserId } from '../sessionUser';
+import { saveMarks } from '../songPage/myMarks';
+import { keySettled, waitingKeys, type SetKeyOp } from '../songPage/setKeyOutbox';
+import { saveSetlistKey } from './setlistKeys';
 import { replaceSetlistSongs } from './songs';
 import { notifySetlistSaved } from './setlistNotify';
 import { notifyPersonalChanged } from './personalLayer';
@@ -57,6 +62,12 @@ export const liveOutboxApi: LiveOutboxApi = {
     return { error: null };
   },
 
+  // Mine by row and by session, like the notes: a rubbed out mark that isn't there is gone already.
+  async marks(op, userId) {
+    const other = await notOwner(userId);
+    return other ? { error: other } : saveMarks(op, userId);
+  },
+
   async suggestion(op, userId) {
     // created_by: the owner (RLS refuses it from any other session).
     const { error } = await supabase.from('song_suggestions').insert({ ...op.row, id: op.id, created_by: userId });
@@ -101,6 +112,50 @@ export const liveOutboxApi: LiveOutboxApi = {
     }
     return { error: null };
   },
+
+  // By its row, which is one band's: over the key it had, never over somebody else's.
+  async setKey(op, userId) {
+    const other = await notOwner(userId);
+    if (other) return { error: other };
+    const { error } = await saveSetlistKey(op.rowId, op.key, [op.was, ...(op.tried ?? [])]);
+    if (error && !isDefiniteRefusal(error)) return { error };
+    if (!error) readRefusedLiveOps(userId).forEach((o) => o.kind === 'setKey' && o.rowId === op.rowId && removeRefusedLiveOp(userId, refusedId(o)));
+    const theirs = (error as { theirs?: string | null } | null)?.theirs;
+    const now = !error ? op.key : theirs !== undefined ? theirs : op.was;
+    keySettled(op, now);
+    // The repertoire kept for no signal says it too: it is what opens first.
+    if (op.bandId) void keepKey(userId, op.bandId, op.rowId, now);
+    return { error };
+  },
+};
+
+async function keepKey(userId: string, bandId: string, rowId: string, key: string | null): Promise<void> {
+  const kept = await readRepertoire(userId, bandId);
+  if (!kept?.setlists.some((s) => s.rows?.some((r) => r.id === rowId && (r.key ?? null) !== key))) return;
+  await keepRepertoire(userId, bandId, { ...kept, setlists: kept.setlists.map((s) => (s.rows ? { ...s, rows: s.rows.map((r) => (r.id === rowId ? { ...r, key } : r)) } : s)) });
+}
+
+/** The keys changed here, sent now: Done, the sheet closed, the app going away. */
+export async function sendKeys(): Promise<void> {
+  const me = deviceAccount();
+  if (!me || !waitingKeys().length || (typeof navigator !== 'undefined' && !navigator.onLine)) return;
+  const sent = await flushLiveOutbox(me, liveOutboxApi, { force: true }).catch(() => null);
+  // It joined a pass already past it.
+  if (sent?.left && !sent.busy && waitingKeys().some((o) => !o.sent)) await flushLiveOutbox(me, liveOutboxApi, { force: true }).catch(() => null);
+}
+
+/** A key not taken, sent again by hand: over the one somebody else gave it. False: not kept on this device. */
+export async function sendKeyAgain(userId: string, item: RefusedLiveOp): Promise<boolean> {
+  if (item.kind !== 'setKey') return false;
+  if (!queueLiveOp(userId, keyAgain(item))) return false;
+  removeRefusedLiveOp(userId, refusedId(item));
+  if (readLiveOutbox(userId).length) await flushLiveOutbox(userId, liveOutboxApi, { force: true });
+  return true;
+}
+/** The change as it goes again. */
+export const keyAgain = (item: RefusedLiveOp & SetKeyOp): SetKeyOp => {
+  const { rid: _rid, why: _why, reason: _reason, theirs, sent: _sent, tried, ...op } = item;
+  return theirs !== undefined ? { ...op, was: theirs } : { ...op, ...(tried ? { tried } : {}) };
 };
 
 /**

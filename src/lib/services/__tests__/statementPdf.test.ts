@@ -4,6 +4,7 @@
  */
 import { describe, it, expect, beforeAll } from 'vitest';
 import { buildStatementPdfBytes, statementFileName } from '../statementPdf';
+import { textWidth } from '../contracts';
 import { loadLocale } from '@/lib/i18n';
 import type { StatementRow } from '@/lib/payouts';
 
@@ -46,24 +47,48 @@ describe('statement PDF', () => {
     expect(out).toContain('Zelle');
     expect(out).toContain('Jul 6, 2026');
     expect(out).toContain('Sent after the gig');
-    expect(out).toContain('(Due) Tj');
+    expect(out).toContain('(Owed) Tj');
     expect(out).toContain('(Coming up) Tj');
   });
 
-  it('a payout an admin closed after 30 days is paid, and the paper says who closed it', () => {
+  it('a payout an admin closed after 30 days is never in “Received”, and the paper says who closed it', () => {
     const closed = { ...rows[0], receivedAt: '2026-08-10T10:00:00Z', closedByAdmin: true };
     const out = text(buildStatementPdfBytes({ ...input, rows: [closed, rows[1]] }));
-    expect(out).toContain('(Paid) Tj');
-    expect(out).toContain('(Closed by an admin, not confirmed) Tj');
-    expect(out).toMatch(/\(PAID\) Tj[\s\S]*\(\$200\.00\) Tj/);
+    expect(out).toContain('(Closed) Tj');
+    expect(out).not.toContain('(Received) Tj');
+    expect(out).toMatch(/\(Closed by an admin, without .{1,8}Received/);
+    expect(out).toMatch(/\(RECEIVED\) Tj[\s\S]{0,200}\(\$0\.00\) Tj/);
+    expect(out).toContain('($200.00 closed by the admin) Tj');
+    expect(text(buildStatementPdfBytes(input))).not.toContain('closed by the admin');
     // Only on that gig: a payout the musician confirmed has no such line.
     expect(text(buildStatementPdfBytes({ ...input, rows: [{ ...rows[0], receivedAt: '2026-07-07T10:00:00Z' }] }))).not.toContain('Closed by an admin');
   });
 
+  it('"Sent, not received yet" keeps to its column: never printed over how it was sent', async () => {
+    await loadLocale('de');
+    for (const lang of ['en', 'de', 'it'] as const) {
+      const sent = { ...rows[0], receivedAt: null };
+      const closed = { ...rows[0], receivedAt: '2026-08-10T10:00:00Z', closedByAdmin: true };
+      const out = text(buildStatementPdfBytes({ ...input, lang, rows: [sent, closed] }));
+      // Everything printed from the status column's left edge (56 + 320) ends before the next one (56 + 384).
+      const at = [...out.matchAll(/\/(F[12]) ([\d.]+) Tf [\d.]+ g 376 [\d.]+ Td \((.*)\) Tj/g)];
+      expect(at.length).toBeGreaterThan(3);
+      for (const [, font, size, words] of at) expect(textWidth(words, Number(size), font === 'F2'), `${lang}: ${words}`).toBeLessThanOrEqual(60);
+    }
+  });
+
+  it('the totals’ names never touch each other, German too', async () => {
+    await loadLocale('de');
+    const out = text(buildStatementPdfBytes({ ...input, lang: 'de', rows: [{ ...rows[0], receivedAt: null }] }));
+    const label = out.match(/\/F2 ([\d.]+) Tf [\d.]+ g [\d.]+ [\d.]+ Td \(NOCH NICHT ERHALTEN\) Tj/)!;
+    // Five totals across the page between its margins.
+    expect(textWidth('NOCH NICHT ERHALTEN', Number(label[1]), true)).toBeLessThanOrEqual((595.28 - 112) / 5 - 9);
+  });
+
   it('totals paid and due, to the cent', () => {
     const out = text(buildStatementPdfBytes(input));
-    expect(out).toMatch(/\(PAID\) Tj[\s\S]*\(\$200\.00\) Tj/);
-    expect(out).toMatch(/\(DUE\) Tj[\s\S]*\(\$250\.50\) Tj/);
+    expect(out).toMatch(/\(RECEIVED\) Tj[\s\S]*\(\$200\.00\) Tj/);
+    expect(out).toMatch(/\(OWED\) Tj[\s\S]*\(\$250\.50\) Tj/);
     expect(out).toMatch(/\(COMING UP\) Tj[\s\S]*\(\$250\.00\) Tj/);
     expect(out).toContain('not a tax form');
   });
@@ -87,7 +112,7 @@ describe('statement PDF', () => {
   it('in the language asked for', () => {
     const out = text(buildStatementPdfBytes({ ...input, lang: 'it' }));
     expect(out).toContain('ESTRATTO COMPENSI');
-    expect(out).toContain('Da pagare');
+    expect(out).toContain('Da ricevere');
     expect(out).not.toContain('PAYOUT STATEMENT');
   });
 
@@ -103,7 +128,7 @@ describe('statement PDF: every language has its words', () => {
     const en = text(buildStatementPdfBytes(input));
     const out = text(buildStatementPdfBytes({ ...input, lang }));
     expect(out).not.toContain('PAYOUT STATEMENT');
-    expect(out).not.toContain('(Due) Tj');
+    expect(out).not.toContain('(Owed) Tj');
     expect(out).not.toContain('not a tax form');
     expect(out).not.toContain('(COMING UP) Tj');
     // Same gigs, same money.

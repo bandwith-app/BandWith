@@ -1,21 +1,27 @@
 import React from 'react';
-import { Check, FileText, Lock, Pencil, Plus, X } from '@/app/components/icons';
-import { DotText } from '@/app/components/bw';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
+import { AlertTriangle, ArrowUpRight, Check, FileText, Lock, Pencil, Plus, X } from '@/app/components/icons';
 import { IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { canCloseUnconfirmed, payoutState } from '@/lib/payouts';
+import { isOwedPayout } from '@/lib/payoutsDue';
+import { StatusDot } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
 import { PaidBadge, memberRoleLabel, type ResolvedMember } from './parts';
 import { useT } from '@/lib/i18n';
 import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { spot } from '@/lib/spotlight';
+import type { FeeState } from '@/lib/feeSet';
 import { differsFromAgreed, type AgreedAmount } from '@/lib/gigAmount';
 import type { GigExpense } from '@/lib/services/transactions';
 import { onceWords, type CountedOnce } from '@/lib/moneyFlow';
 import type { SubFee } from '@/lib/services/deputies';
 import { useExpenseLabels } from './GigExpenseSheet';
 import { usePayoutWords } from './payoutWords';
+
+/** Rows to read, with a line between them: a filled pill for each looked like a button. */
+const LIST = 'flex flex-col rounded-[20px] bg-foreground/[0.08] divide-y divide-foreground/10 overflow-hidden';
 
 /**
  * Fee & payouts sheet body (Figma 23:1104, "iPad · 03 Fee & payouts"):
@@ -35,7 +41,7 @@ import { usePayoutWords } from './payoutWords';
  */
 export const FeePayoutsContent: React.FC<{
   isAdmin: boolean;
-  feeLabel: string;
+  feeLabel?: string;
   feeValue: string;
   /** Members who are paid out (declined members excluded). */
   members: ResolvedMember[];
@@ -54,9 +60,17 @@ export const FeePayoutsContent: React.FC<{
   /** The gig is still ahead: not paid yet reads COMING UP, not OWED (D-7). */
   gigAhead?: boolean;
   /** Members: how and when they were paid (their own row only). */
+  /** Whether the gig has a fee (lib/feeSet): without one there is no profit or loss. */
+  feeState?: FeeState;
   ownPayout?: Pick<ResolvedMember, 'paidAt' | 'paidMethod' | 'paidOn' | 'paidNote' | 'receivedAt' | 'closedByAdmin' | 'feeNotRead'> | null;
   /** The database has receipts (221): "Pay", "Sent" and "Received". */
   receiptsOn?: boolean;
+  /**
+   * Admins: whether the client has paid, right under the fee. `onBalance` opens the final balance of
+   * an accepted quote; with none, `onMarkPaid` and `onUndo` record it here. Absent: nothing to pay
+   * (no fee set, or a gig that is not booked).
+   */
+  client?: { paid: boolean; onBalance?: () => void; onMarkPaid?: () => void; onUndo?: () => void; busy?: boolean; offline?: boolean } | null;
   /** Admins: the client has not paid the gig in full, nobody can be paid yet. */
   locked?: boolean;
   /** The rows could not be read again: they stay, and nothing is paid or confirmed from them. */
@@ -115,12 +129,14 @@ export const FeePayoutsContent: React.FC<{
   paidSupported,
   formatMoney,
   onEditFee,
+  feeState = 'set',
   onSetPaid,
   settingPaid,
   ownPaidAt,
   gigAhead,
   ownPayout,
   receiptsOn = false,
+  client,
   locked = false,
   old = false,
   viewerId,
@@ -155,8 +171,8 @@ export const FeePayoutsContent: React.FC<{
   const payoutWords = usePayoutWords();
   const ownPaidLine = !isAdmin && ownPayout ? payoutWords.line(ownPayout) : '';
   const expenseTotal = expenses.reduce((n, e) => n + (countedOnce[e.id] ? 0 : Number(e.amount) || 0), 0);
-  // Paid = confirmed by the musician (before 221: marked by the admin).
-  const paidCount = members.filter((m) => payoutState(m) === 'paid').length;
+  // Received = the musician said so (before 221: marked by the admin). One an admin closed is not: nobody said it arrived.
+  const paidCount = members.filter((m) => payoutState(m) === 'paid' && !m.closedByAdmin).length;
   // D-5: sent and waiting for "Received" is counted apart from confirmed.
   const sentCount = members.filter((m) => payoutState(m) === 'sent').length;
   const ownState = ownPayout ? payoutState(ownPayout) : null;
@@ -164,18 +180,30 @@ export const FeePayoutsContent: React.FC<{
   const at = now ?? new Date();
   // Someone's fee never loaded: no total and no count can be told.
   const someNotRead = members.some((m) => m.feeNotRead);
-  const due = members.filter((m) => !m.paidAt);
+  // Who has no fee is owed nothing: in the list, never counted (Home's rule, isOwedPayout).
+  const withShare = members.filter((m) => m.paidAt || m.feeNotRead || Number(m.fee) > 0);
+  const due = withShare.filter((m) => !m.paidAt && (gigAhead || m.feeNotRead || isOwedPayout(m)));
+  // Every share has left: nothing is locked any more, whatever the client still owes.
+  const allSent = isAdmin && receiptsOn && paidSupported && withShare.length > 0 && !someNotRead && withShare.every((m) => m.paidAt);
+  // "Mark all as sent" stands under the list (the gig page draws it): the page's one lime button.
+  const allIsMain = isAdmin && paidSupported && due.length > 0 && !lockedNow && !gigAhead;
   const dueTotal = due.reduce((sum, m) => sum + (Number(m.fee) || 0), 0);
   return (
     <>
       <div className="flex items-end justify-between gap-3 pb-2">
         <div className="flex flex-col gap-1 min-w-0">
-          <span className="bw-label-sm">{feeLabel}</span>
-          <DotText text={feeValue} size={32} label={ownPayout?.feeNotRead && feeValue === '-' ? t("Couldn't load this") : feeValue} />
+          {feeLabel && <span className="bw-label-sm">{feeLabel}</span>}
+          <span role={ownPayout?.feeNotRead && feeValue === '-' ? 'img' : undefined} aria-label={ownPayout?.feeNotRead && feeValue === '-' ? t("Couldn't load this") : undefined} className={cn('tabular-nums', feeState === 'none' ? 'bw-h3' : 'bw-h1')}>{feeValue}</span>
         </div>
-        {isAdmin && onEditFee && <IconButton label={t('Edit fee')} variant="sheet" size="sm" icon={<Pencil />} onClick={onEditFee} />}
+        {isAdmin && onEditFee && (feeState === 'none' ? (
+          <PillButton variant="outline" size="md" fullWidth={false} className="shrink-0" icon={<Pencil className="w-4 h-4" />} onClick={onEditFee}>
+            {t('Set the fee')}
+          </PillButton>
+        ) : (
+          <IconButton label={t('Edit fee')} size="sm" icon={<Pencil />} onClick={onEditFee} />
+        ))}
         {!isAdmin && paidSupported && !ownPayout?.feeNotRead && (ownPaidAt !== undefined || ownPayout) && (
-          <PaidBadge paid={ownState ? ownState === 'paid' : !!ownPaidAt} sent={ownState === 'sent'} ahead={gigAhead} />
+          <PaidBadge paid={ownState ? ownState === 'paid' : !!ownPaidAt} sent={ownState === 'sent'} closed={!!ownPayout?.closedByAdmin} ahead={gigAhead} />
         )}
       </div>
 
@@ -183,7 +211,7 @@ export const FeePayoutsContent: React.FC<{
         <div className="flex flex-col gap-1 -mt-1 pb-1" data-testid="fee-vs-quote">
           {differsFromAgreed(feeAmount, agreed) ? (
             <>
-              <span className="bw-body-sm text-warning">
+              <span className="bw-body-sm text-foreground">
                 {t('Not the {total} the client accepted', { total: formatMoney(agreed.total) })}
                 {agreed.ref ? ` · ${agreed.ref}` : ''}
               </span>
@@ -191,9 +219,9 @@ export const FeePayoutsContent: React.FC<{
                 <span className="bw-body-sm text-muted-foreground">{t('Why: {reason}', { reason: feeNote })}</span>
               ) : (
                 onEditFee && (
-                  <button type="button" className="self-start bw-label-sm underline underline-offset-4 cursor-pointer" onClick={onEditFee}>
+                  <PillButton variant="outline" size="sm" fullWidth={false} className="self-start mt-1" onClick={onEditFee}>
                     {t('Match the quote or say why')}
-                  </button>
+                  </PillButton>
                 )
               )}
             </>
@@ -205,8 +233,47 @@ export const FeePayoutsContent: React.FC<{
         </div>
       )}
 
+      {isAdmin && client && (
+        <section className="flex flex-col gap-3 rounded-[20px] bg-foreground/[0.08] px-4 py-3" data-testid="client-payment" aria-label={t('The client')}>
+          <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <span className="flex flex-col gap-1 min-w-0">
+              <span className="bw-label-xs text-muted-foreground">{t('The client')}</span>
+              <span className="flex items-center gap-2 bw-label-md">
+                <StatusDot tone={client.paid ? 'yes' : 'wait'} />
+                {client.paid ? t('Paid') : t('Not paid yet')}
+              </span>
+            </span>
+            {client.onBalance ? (
+              <PillButton variant={client.paid || gigAhead ? 'outline' : 'primary'} size="md" fullWidth={false} onClick={client.onBalance}>
+                {client.paid ? t('BALANCE · PAID') : t('FINAL BALANCE')}
+                <ArrowUpRight className="w-4 h-4" aria-hidden />
+              </PillButton>
+            ) : client.paid ? (
+              client.onUndo && (
+                <PillButton variant="outline" size="md" fullWidth={false} disabled={client.offline} loading={client.busy} onClick={client.onUndo}>
+                  {t('Undo')}
+                </PillButton>
+              )
+            ) : (
+              client.onMarkPaid && (
+                <PillButton variant={gigAhead ? 'outline' : 'primary'} size="md" fullWidth={false} disabled={client.offline} loading={client.busy} onClick={client.onMarkPaid}>
+                  {t('Mark as paid')}
+                </PillButton>
+              )
+            )}
+          </span>
+          {client.offline && !client.onBalance ? (
+            <span className="bw-body-sm text-muted-foreground">{t('Needs internet: you’re offline.')}</span>
+          ) : (
+            lockedNow && !gigAhead && !allSent && withShare.length > 0 && (
+              <span className="bw-body-sm text-muted-foreground">{t('The client hasn’t paid yet. Mark the payment, then pay the band.')}</span>
+            )
+          )}
+        </section>
+      )}
+
       {old && paidSupported && (
-        <p role="status" className="bw-body-sm text-warning" data-testid="payouts-old">
+        <p role="status" className="bw-body-sm text-foreground" data-testid="payouts-old">
           {payoutWords.old}
         </p>
       )}
@@ -215,7 +282,7 @@ export const FeePayoutsContent: React.FC<{
         <div className="flex flex-col gap-0.5 rounded-[20px] bg-foreground/[0.08] px-4 py-3" data-testid="own-payout" {...(viewerId ? spot('payout', viewerId) : {})}>
           <span className="bw-label-sm">{ownPaidLine}</span>
           {ownPayout?.paidNote && <span className="bw-body-sm text-muted-foreground break-words">{ownPayout.paidNote}</span>}
-          {ownState === 'paid' && ownPayout?.closedByAdmin && <span className="bw-body-sm text-muted-foreground">{t('Closed by an admin, not confirmed')}</span>}
+          {ownState === 'paid' && ownPayout?.closedByAdmin && <span className="bw-body-sm text-muted-foreground">{t('Closed by an admin, without “Received”')}</span>}
           {ownState === 'sent' && onConfirmReceived && (
             <div className="flex flex-col gap-2 pt-2">
               <PillButton data-spot-focus variant="primary" size="md" onClick={onConfirmReceived} disabled={old} loading={confirming} icon={<Check className="w-[18px] h-[18px]" />}>
@@ -227,7 +294,13 @@ export const FeePayoutsContent: React.FC<{
         </div>
       )}
 
-      {lockedNow && members.length > 0 && (
+      {allSent && (
+        <div role="status" className="flex items-center gap-3 rounded-[20px] bg-foreground/[0.08] px-4 py-3" data-testid="shares-all-sent">
+          <Check className="w-4 h-4 shrink-0" aria-hidden />
+          <span className="bw-label-sm">{t('ALL SENT')}</span>
+        </div>
+      )}
+      {lockedNow && gigAhead && !allSent && members.length > 0 && (
         <div className="flex items-start gap-3 rounded-[20px] border-[1.5px] border-foreground/30 px-4 py-3" data-testid="shares-locked">
           <Lock className="w-4 h-4 mt-0.5 shrink-0" />
           <span className="flex flex-col gap-0.5 min-w-0">
@@ -238,26 +311,32 @@ export const FeePayoutsContent: React.FC<{
       )}
 
       {isAdmin && paidSupported && members.length > 0 && dueTotal > 0 && !someNotRead && (
-        <div className="flex items-center justify-between gap-3 rounded-[20px] bg-accent text-accent-foreground px-4 py-3">
-          <span className="bw-label-sm">{t('PAYOUTS DUE · {count}', { count: due.length })}</span>
+        <div className="flex items-center justify-between gap-3 rounded-[20px] px-4 py-3 bg-foreground/[0.08]" data-testid="payouts-total">
+          <span className="bw-label-sm">{gigAhead ? `${t('COMING UP')} · ${due.length}` : t('PAYOUTS DUE · {count}', { count: due.length })}</span>
           <span className="bw-label-md tabular-nums">{formatMoney(dueTotal)}</span>
         </div>
       )}
 
       {isAdmin && members.length > 0 && (
         <div className="flex flex-col gap-2">
-          {paidSupported && !someNotRead && (
+          {paidSupported && !someNotRead && withShare.length > 0 && (
             <span className="bw-label-xs text-muted-foreground pt-1">
               {receiptsOn
-                ? t('MUSICIANS · {sent} SENT · {paid} CONFIRMED OF {total}', { sent: sentCount, paid: paidCount, total: members.length })
-                : t('MUSICIANS · {paid} OF {total} PAID', { paid: paidCount, total: members.length })}
+                ? // Nobody left to confirm: no "0 sent" under "All sent".
+                  sentCount === 0 && paidCount > 0
+                  ? t('MUSICIANS · {paid} RECEIVED OF {total}', { paid: paidCount, total: withShare.length })
+                  : t('MUSICIANS · {sent} SENT · {paid} RECEIVED OF {total}', { sent: sentCount, paid: paidCount, total: withShare.length })
+                : t('MUSICIANS · {paid} RECEIVED OF {total}', { paid: paidCount, total: withShare.length })}
             </span>
           )}
+          <div className={LIST}>
           {members.map((m, idx) => {
             const paid = !!m.paidAt;
-            const canToggle = paidSupported && !!onSetPaid && !!m.userId && !m.feeNotRead;
+            const noShare = !paid && !m.feeNotRead && !(Number(m.fee) > 0);
+            const canToggle = !noShare && paidSupported && !!onSetPaid && !!m.userId && !m.feeNotRead && !(lockedNow && !paid);
             const state = payoutState(m);
-            // 221: who is still owed gets "Pay" (off while locked); the tick stays to undo a payout.
+            // 221: who is still owed gets "Mark as sent"; the tick stays to undo a payout.
+            // Until the client has paid there is nothing to press: names and amounts only.
             const payButton = receiptsOn && canToggle && !paid;
             const ownSent = receiptsOn && state === 'sent' && !!viewerId && m.userId === viewerId && !!onConfirmReceived;
             // 30 days with no "Received": the admin may close it (never their own: they confirm it).
@@ -268,63 +347,67 @@ export const FeePayoutsContent: React.FC<{
             // "Paid · Zelle · Dec 6" takes the badge's place: how and when say more than PAID.
             const paidLine = paidSupported ? payoutWords.line(m) : '';
             return (
-              <div key={m.userId || idx} {...(m.userId ? { ...spot('payout', m.userId), role: 'group', 'aria-label': m.name } : {})} className={cn('flex flex-col gap-2 bg-foreground/[0.08] pl-2 pr-2 py-2', paidLine ? 'rounded-[24px]' : 'rounded-full')}>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
+              <div key={m.userId || idx} {...(m.userId ? { ...spot('payout', m.userId), role: 'group', 'aria-label': m.name } : {})} className="flex flex-col gap-2 px-3 py-2.5 min-h-[56px] justify-center">
+                {/* A long button (German) goes under the name, on the right: a name is never broken letter by letter. */}
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                  <div className="flex flex-1 items-center gap-3 min-w-[min(100%,8.5rem)]">
                     <span className="w-8 h-8 rounded-full bg-white text-black flex items-center justify-center bw-label-sm shrink-0">
                       {m.initials}
                     </span>
                     <span className="min-w-0 flex flex-col">
-                      <span className="bw-label-sm truncate">
-                        {m.name} · {memberRoleLabel(m.role, t)}
-                      </span>
+                      <span className={PERSON_NAME}>{m.name}</span>
+                      <span className="bw-label-xs text-muted-foreground break-words">{memberRoleLabel(m.role, t)}</span>
                       {paidLine &&
                         (onEditPayout && m.userId && !old ? (
                           <button
                             type="button"
                             aria-label={t('Edit the payout of {name}', { name: m.name })}
                             onClick={() => onEditPayout(m.userId!)}
-                            className="relative after:absolute after:inset-x-0 after:-inset-y-2 after:content-[''] text-left bw-body-sm text-muted-foreground truncate underline underline-offset-4 decoration-foreground/30 cursor-pointer"
+                            className="relative after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] flex items-center gap-2 text-left bw-body-sm text-muted-foreground cursor-pointer"
                           >
-                            {paidLine}
+                            <span className="min-w-0 break-words">{paidLine}</span>
+                            <Pencil className="w-3.5 h-3.5 shrink-0 text-foreground" aria-hidden />
                           </button>
                         ) : (
-                          <span className="bw-body-sm text-muted-foreground truncate">{paidLine}</span>
+                          <span className="bw-body-sm text-muted-foreground break-words">{paidLine}</span>
                         ))}
-                      {paidLine && m.paidNote && <span className="bw-body-sm text-muted-foreground truncate">{m.paidNote}</span>}
-                      {receiptsOn && state === 'sent' && !ownSent && !canClose && !flaggedAt && <span className="bw-body-sm text-warning truncate">{t('Not confirmed yet')}</span>}
+                      {paidLine && m.paidNote && <span className="bw-body-sm text-muted-foreground break-words">{m.paidNote}</span>}
+                      {receiptsOn && state === 'sent' && !ownSent && !canClose && !flaggedAt && <span className="bw-body-sm text-foreground">{t('Not received yet')}</span>}
                       {flaggedAt && (
-                        <span className="bw-body-sm text-warning break-words" data-testid="payout-flag">
+                        <span className="bw-body-sm text-foreground break-words" data-testid="payout-flag">
                           {t('Says it hasn’t arrived · {date}', { date: payoutWords.day(flaggedAt.slice(0, 10)) })}
                           {flag?.flagNote ? ` · ${flag.flagNote}` : ''}
                         </span>
                       )}
                       {receiptsOn && state === 'paid' && m.closedByAdmin && (
-                        <span className="bw-body-sm text-muted-foreground break-words">{t('Closed by an admin, not confirmed')}</span>
+                        <span className="bw-body-sm text-muted-foreground break-words">{t('Closed by an admin, without “Received”')}</span>
                       )}
                     </span>
                   </div>
-                  <span className="flex items-center gap-2 shrink-0">
+                  <span className="flex items-center gap-2 shrink-0 ml-auto">
                     {!m.feeNotRead && <span className="bw-label-md">{formatMoney(m.fee)}</span>}
-                    {paidSupported && !m.feeNotRead && !paidLine && !payButton && <PaidBadge paid={paid} ahead={gigAhead} />}
+                    {paidSupported && !noShare && !m.feeNotRead && !paidLine && !payButton && <PaidBadge paid={paid} ahead={gigAhead} />}
                     {ownSent && (
-                      <PillButton data-spot-focus variant="primary" size="sm" fullWidth={false} onClick={onConfirmReceived} disabled={old} loading={confirming}>
+                      // The one thing to do when nobody else waits for money; else "Mark all as sent" is, at the bottom.
+                      <PillButton data-spot-focus variant={allIsMain ? 'outline' : 'primary'} size="sm" fullWidth={false} onClick={onConfirmReceived} disabled={old} loading={confirming}>
                         {t('Received')}
                       </PillButton>
                     )}
                     {payButton && (
                       <PillButton
-                        variant="primary"
+                        // One at a time is the quieter way: "Mark all as sent" is the page's main button.
+                        variant="outline"
                         size="sm"
                         fullWidth={false}
-                        aria-label={t('Pay {name}', { name: m.name })}
-                        disabled={!!settingPaid || lockedNow || old}
+                        // No money moves in the app: the same words as "Mark all as sent".
+                        aria-label={`${t('Mark as sent')}: ${m.name}`}
+                        disabled={!!settingPaid || old}
                         onClick={() => {
                           haptic.tap();
                           onSetPaid!(m.userId!, true);
                         }}
                       >
-                        {t('Pay')}
+                        {t('Mark as sent')}
                       </PillButton>
                     )}
                     {/* D-6: a marked payout has no one-tap undo (it would wipe the musician's "Received"): its line opens Payout details. */}
@@ -333,7 +416,7 @@ export const FeePayoutsContent: React.FC<{
                         type="button"
                         role="switch"
                         aria-checked={paid}
-                        aria-label={t('{name} paid', { name: m.name })}
+                        aria-label={t('Received: {title}', { title: m.name })}
                         disabled={!!settingPaid || old}
                         onClick={() => {
                           haptic.tap();
@@ -352,7 +435,7 @@ export const FeePayoutsContent: React.FC<{
                 {/* 30 days with no "Received": its own line, so the words and the button fit a phone and the Duo's closed screen. */}
                 {canClose && (
                   <div className="flex items-center justify-between gap-3 pl-11" data-testid="close-unconfirmed">
-                    <span className="bw-body-sm text-warning min-w-0">{t('Not confirmed in 30 days')}</span>
+                    <span className="bw-body-sm text-foreground min-w-0">{t('No “Received” in 30 days')}</span>
                     <PillButton
                       variant="outline"
                       size="sm"
@@ -373,15 +456,11 @@ export const FeePayoutsContent: React.FC<{
               </div>
             );
           })}
+          </div>
           {onStatements && (
-            <button
-              type="button"
-              onClick={onStatements}
-              className="self-start flex items-center gap-2 min-h-11 bw-label-sm underline underline-offset-4 cursor-pointer"
-            >
-              <FileText className="w-4 h-4" />
+            <PillButton variant="outline" size="sm" fullWidth={false} className="self-start" icon={<FileText className="w-4 h-4" />} onClick={onStatements}>
               {t('Musician statements')}
-            </button>
+            </PillButton>
           )}
         </div>
       )}
@@ -391,15 +470,17 @@ export const FeePayoutsContent: React.FC<{
           <span className="bw-label-xs text-muted-foreground pt-1">
             {t('SUBS · {count}', { count: subs.length })} · {formatMoney(subs.reduce((n, s) => n + s.fee, 0))}
           </span>
+          <div className={LIST}>
           {subs.map((s) => (
-            <div key={s.id} className="flex items-center justify-between gap-3 rounded-full bg-foreground/[0.08] pl-4 pr-4 py-2 min-h-12">
+            <div key={s.id} className="flex items-center justify-between gap-3 px-4 py-2.5 min-h-[56px]">
               <span className="min-w-0 flex flex-col">
-                <span className="bw-label-sm truncate">{s.name}</span>
-                <span className="bw-body-sm text-muted-foreground truncate">{s.role ? t('Sub · {role}', { role: s.role }) : t('Sub')}</span>
+                <span className={PERSON_NAME}>{s.name}</span>
+                <span className="bw-body-sm text-muted-foreground break-words">{s.role ? t('Sub · {role}', { role: s.role }) : t('Sub')}</span>
               </span>
               <span className="bw-label-md tabular-nums shrink-0">−{formatMoney(s.fee)}</span>
             </div>
           ))}
+          </div>
           <p className="bw-body-sm text-muted-foreground">{t('Pay subs outside the app. Their fee comes out of the band fund.')}</p>
         </div>
       )}
@@ -411,6 +492,7 @@ export const FeePayoutsContent: React.FC<{
               {t('EXPENSES · {count}', { count: expenses.length })} · {formatMoney(expenseTotal)}
             </span>
           )}
+          {expenses.length > 0 && <div className={LIST}>
           {expenses.map((e) => {
             const kindId = `${rowIds}-${e.id}-kind`;
             const amountId = `${rowIds}-${e.id}-amount`;
@@ -419,8 +501,8 @@ export const FeePayoutsContent: React.FC<{
             const what = (
               <>
                 <span className="min-w-0 flex flex-col text-left">
-                  <span className="bw-label-sm truncate">{e.title}</span>
-                  <span id={kindId} className="bw-body-sm text-muted-foreground truncate">
+                  <span className="bw-label-sm break-words">{e.title}</span>
+                  <span id={kindId} className="bw-body-sm text-muted-foreground break-words">
                     {e.distance != null && e.distance_unit
                       ? `${e.distance} ${e.distance_unit} × ${e.distance_rate}`
                       : expenseLabels[(e.category || 'OTHER').toUpperCase() as keyof typeof expenseLabels] ?? e.category}
@@ -430,8 +512,8 @@ export const FeePayoutsContent: React.FC<{
               </>
             );
             return (
-            <div key={e.id} className="flex flex-col gap-1">
-            <div className="flex items-center justify-between gap-2 rounded-full bg-foreground/[0.08] pl-4 pr-2 py-2 min-h-12">
+            <div key={e.id} className="flex flex-col gap-1 pl-4 pr-2 py-2">
+            <div className="flex items-center justify-between gap-2">
               {/* 185: the row opens the expense to correct it (amount, kind, description). */}
               {onEditExpense ? (
                 <button
@@ -442,6 +524,7 @@ export const FeePayoutsContent: React.FC<{
                   className="flex-1 min-w-0 flex items-center justify-between gap-3 min-h-11 cursor-pointer"
                 >
                   {what}
+                  <Pencil className="w-4 h-4 shrink-0" aria-hidden />
                 </button>
               ) : (
                 <span className="flex-1 min-w-0 flex items-center justify-between gap-3">{what}</span>
@@ -462,13 +545,14 @@ export const FeePayoutsContent: React.FC<{
                 )}
               </span>
             </div>
-            {e.waiting && <p className="bw-body-sm px-4">{t('Saved on this device, sent when you’re back online.')}</p>}
+            {e.waiting && <p className="bw-body-sm">{t('Saved on this device, sent when you’re back online.')}</p>}
             {once && (
-              <p id={onceId} className="bw-body-sm px-4 [overflow-wrap:anywhere]" data-testid="expense-once">{onceWords('expense', once)}</p>
+              <p id={onceId} className="bw-body-sm [overflow-wrap:anywhere]" data-testid="expense-once">{onceWords('expense', once)}</p>
             )}
             </div>
             );
           })}
+          </div>}
           <SavedCopyLine savedAt={expensesSavedAt} />
           {expensesUnread && <p className="bw-body-sm text-muted-foreground">{t('Couldn’t load the expenses. They show up when you’re back online.')}</p>}
           {expenseError && (
@@ -477,26 +561,19 @@ export const FeePayoutsContent: React.FC<{
             </p>
           )}
           {onAddExpense && (
-            <button
-              type="button"
-              onClick={onAddExpense}
-              className="self-start flex items-center gap-2 min-h-11 bw-label-sm underline underline-offset-4 cursor-pointer"
-            >
-              <Plus className="w-4 h-4" />
+            <PillButton variant="outline" size="sm" fullWidth={false} className="self-start" icon={<Plus className="w-4 h-4" />} onClick={onAddExpense}>
               {t('Add expense')}
-            </button>
+            </PillButton>
           )}
         </div>
       )}
 
-      {isAdmin && (members.length > 0 || expenses.length > 0 || subs.length > 0) && bandFund !== 0 && !someNotRead && !expensesUnread && !expensesSavedAt && (
+      {isAdmin && feeState === 'set' && (members.length > 0 || expenses.length > 0 || subs.length > 0) && bandFund !== 0 && !someNotRead && !expensesUnread && !expensesSavedAt && (
         <div
-          className={cn(
-            'flex items-center justify-between gap-3 rounded-full border-[1.5px] pl-4 pr-4 py-2 min-h-12',
-            bandFund < 0 ? 'border-destructive text-destructive' : 'border-foreground/30',
-          )}
+          className="flex items-center justify-between gap-3 px-1 py-2 min-h-12"
         >
-          <span className="bw-label-sm">
+          <span className="bw-label-sm flex items-center gap-2 min-w-0">
+            {bandFund < 0 && <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden />}
             {bandFund < 0 ? t('Band fund · loss') : bandFundPct != null ? t('Band fund ({pct}%)', { pct: bandFundPct }) : t('Band fund')}
           </span>
           <span className="bw-label-md shrink-0">{bandFund < 0 ? `−${formatMoney(-bandFund)}` : formatMoney(bandFund)}</span>

@@ -10,6 +10,9 @@ import type { ScoreForm } from '@/lib/score/parts';
  */
 export const ScoreJumpContext = React.createContext<((cell: string) => boolean) | null>(null);
 
+/** In Live: opens the song's words, which follow when its score can't (ScorePane says so). Given by Stage mode. */
+export const ScoreWordsContext = React.createContext<(() => void) | null>(null);
+
 /** The bar numbers printed in a score, by measure: "0" or "X1" for a pickup, as its first part has them. */
 export function barNumbers(xml: string): string[] {
   const from = xml.search(/<part\s/);

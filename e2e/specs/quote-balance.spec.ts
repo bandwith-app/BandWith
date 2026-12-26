@@ -1,12 +1,12 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, SEED, checkWholeScreen, sheetTitled } from '../support/flows';
+import { openEvent, eventDetail, SEED, checkWholeScreen, quoteStep, sheetTitled } from '../support/flows';
 
 /**
  * The final balance (saldo) of an accepted quote (migration 168).
  *
- * Seed: "Hudson Valley Wedding" is the gig of the accepted quote Q-2026-0014
- * (total $3,600: band and sound, no VAT); the gig records a $960 deposit as
- * received, and its fee is $3,200. The band has US bank details and a Stripe
+ * "Hudson Valley Wedding" is the gig of the accepted quote Q-2026-0014; the gig
+ * records a $960 deposit as received, and its fee is $3,200. In the demo the quote
+ * is $3,200 too; here it is made $3,600 (band and sound, no VAT), for the warning. The band has US bank details and a Stripe
  * payment link. So the balance is $2,640, with a warning that the gig fee differs.
  */
 
@@ -25,7 +25,15 @@ async function openBalance(app: App) {
 const link = async (app: App) => (await app.readDb()).quote_links.find((l) => l.quote_id === QUOTE_ID)!;
 const gig = async (app: App) => (await app.readDb()).events.find((e) => e.title === SEED.wedding)!;
 
+// The client accepted $3,600, the gig's fee says $3,200.
+const quoteOver = (app: App) =>
+  app.editDb((db) => {
+    Object.assign(db.quotes.find((q) => q.id === '10000386-0000-4000-8000-000000000902')!, { base_fee: 3200, sound_fee: 400, subtotal: 3600, net_amount: 3600, total: 3600 });
+  });
+
 test.describe('Final balance as admin', () => {
+  test.beforeEach(({ app }) => quoteOver(app));
+
   test('the balance sheet fits every screen and says what is still due @smoke', async ({ app }) => {
     await openBalance(app);
     const sheet = balanceSheet(app);
@@ -91,7 +99,7 @@ test.describe('Final balance as admin', () => {
     await sheet.getByRole('button', { name: app.t('Mark deposit received') }).click();
 
     // Its own sheet: the amount and how it arrived (168 deposit tweaks).
-    const deposit = sheetTitled(app, app.t('Deposit received'));
+    const deposit = sheetTitled(app, app.t('Amount received'));
     await expect(deposit.getByLabel(app.t('Amount received'))).toHaveValue('960');
     await deposit.getByRole('button', { name: app.t('Cash') }).click();
     await checkWholeScreen(app, 'deposit received sheet');
@@ -113,7 +121,7 @@ test.describe('Final balance as admin', () => {
     await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), QUOTE_ID);
     await app.page.getByRole('button', { name: app.t('Change'), exact: true }).filter({ visible: true }).first().click();
     const deposit = sheetTitled(app, app.t('Deposit received'));
-    await expect(deposit.getByText(app.t('The gig is cancelled. If you gave the deposit back, mark it as not received: it leaves your money received.'))).toBeVisible();
+    await expect(deposit.getByText(app.t('The gig is canceled. If you gave the deposit back, mark it as not received: it leaves your money received.'))).toBeVisible();
     if (test.info().project.name === 'duo-laptop') {
       // The page stays in view above the sheet, stopped wherever it was scrolled (a control of it may
       // sit on the fold): here only the sheet counts, whole and on the lower half.
@@ -123,7 +131,10 @@ test.describe('Final balance as admin', () => {
       await expect(deposit.getByRole('button', { name: app.t('Mark as not received') })).toBeInViewport({ ratio: 1 });
     } else await checkWholeScreen(app, 'deposit of a cancelled gig');
     await deposit.getByRole('button', { name: app.t('Mark as not received') }).click();
-    await expect(deposit.getByText(app.t('Deposit marked as not received.'))).toBeVisible();
+    // The sheet stays open and says it; its title no longer reads "Deposit received".
+    const after = sheetTitled(app, app.t('Deposit marked as not received.'));
+    await expect(after).toBeVisible();
+    await expect(after.getByText(app.t('Deposit received'), { exact: true })).toHaveCount(0);
     expect(await gig(app)).toMatchObject({ status: 'cancelled', deposit_paid: false, payment_status: 'pending' });
   });
 
@@ -135,12 +146,12 @@ test.describe('Final balance as admin', () => {
       db.events.find((x) => x.title === SEED.wedding)!.status = 'cancelled';
     });
     await app.page.evaluate((id) => window.dispatchEvent(new CustomEvent('push-navigate', { detail: { screen: 'quotes', quoteId: id } })), QUOTE_ID);
-    await app.page.getByRole('button', { name: app.t('Open'), exact: true }).filter({ visible: true }).last().click();
+    await quoteStep(app, 'Balance').getByRole('button', { name: app.t('Open'), exact: true }).click();
     const sheet = balanceSheet(app);
     await expect(sheet.getByText(app.t('Balance received')).first()).toBeVisible();
     await checkWholeScreen(app, 'balance of a paid gig cancelled later');
     await sheet.getByRole('button', { name: app.t('Undo') }).click();
-    await expect(sheet.getByText(app.t('The gig is cancelled: there is no balance to ask. The deposit still counts as received: if you gave it back, tap Change.'))).toBeVisible();
+    await expect(sheet.getByText(app.t('The gig is canceled: there is no balance to ask. The deposit still counts as received: if you gave it back, tap Change.'))).toBeVisible();
     expect(await gig(app)).toMatchObject({ status: 'cancelled', payment_status: 'partial', deposit_paid: true });
   });
 

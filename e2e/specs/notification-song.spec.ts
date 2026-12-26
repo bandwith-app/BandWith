@@ -42,10 +42,11 @@ const inView = async (el: Locator, what: string) => {
   await expect(el, what).toBeVisible();
   await expect.poll(() => seen(el), { message: what, timeout: 8000 }).toBe('seen');
 };
-const lit = async (el: Locator, what: string) => {
+const lit = async (el: Locator, what: string, offset = '3px') => {
   await expect(el, `${what} is lit`).toHaveAttribute('data-spotlight', /.*/);
   // Around it: inside, the line would run over its own words.
-  await expect(el, `${what}: the outline is around it`).toHaveCSS('outline-offset', '3px');
+  await expect(el, `${what}: the outline is around it`).toHaveCSS('outline-style', 'solid');
+  await expect(el, `${what}: the outline is around it`).toHaveCSS('outline-offset', offset);
 };
 /** Bringing it into view while its page slides in never pushes a page sideways. */
 const straight = (app: App) =>
@@ -59,7 +60,10 @@ test('@smoke a song changed: its page, with the key and tempo lit', async ({ app
   await push(app, { screen: 'repertoire', focus: { kind: 'song', id: await idOf(app, 'songs', SONG), parts: ['key', 'tempo'] } });
   await expect(songPage(app)).toBeVisible();
   await expect(songPage(app).getByRole('heading', { name: SONG, level: 1 })).toBeVisible();
-  const details = songPage(app).getByRole('list', { name: app.t('Song details') });
+  // The line under the title: "C · 96 BPM · 3:34".
+  const details = songPage(app).locator('[data-spot-around]');
+  await expect(details).toHaveCount(1);
+  await expect(details).toContainText(/C · 96 BPM/);
   await lit(details, 'the key');
   await inView(details, 'the key and tempo');
   await straight(app);
@@ -74,7 +78,9 @@ test('@smoke a song’s files changed, under long lyrics: brought into view', as
     s.youtube_url = 'https://www.youtube.com/watch?v=abcdefghijk';
   });
   await push(app, { screen: 'repertoire', focus: { kind: 'song', id: await idOf(app, 'songs', SONG), parts: ['media'] } });
-  const files = songPage(app).getByRole('list', { name: app.t('Files') });
+  // They have their own sheet, open on them.
+  const files = app.page.getByRole('dialog', { name: app.t('Files') }).getByRole('list', { name: app.t('Files') });
+  await lit(files, 'the files');
   await inView(files, 'the files');
   await straight(app);
   await shot(app, 'notify-song-files');
@@ -111,7 +117,8 @@ test('@smoke a song added at the end of a setlist: its row in view, lit', async 
 test('@smoke songs moved in a setlist: that setlist, its name lit', async ({ app }) => {
   await push(app, { screen: 'repertoire', focus: { kind: 'setlist', id: await idOf(app, 'setlists', SETLIST) } });
   const title = setlistPage(app).getByRole('heading', { name: SETLIST, level: 1 });
-  await lit(title, 'the setlist’s name');
+  // A page's name: the frame tight around it, clear of the small line 4 px above (spotlight.css).
+  await lit(title, 'the setlist’s name', '0px');
   await inView(title, 'the setlist’s name');
 });
 

@@ -844,7 +844,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
         })
         .eq('id', user.id);
     }
-    await updateOnboardingProgress(user.id, { completed_at: new Date().toISOString(), duration_seconds: duration });
+    await updateOnboardingProgress(user.id, { path: 'joiner', completed_at: new Date().toISOString(), duration_seconds: duration });
     await refreshProfile();
     setMine((prev) => ({ ...prev, isComplete: true }));
   }, [user, state.startedAt, state.profileData, refreshProfile, setMine]);
@@ -882,6 +882,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       );
 
       await updateOnboardingProgress(user.id, {
+        path: 'joiner',
         completed_at: new Date().toISOString(),
         duration_seconds: duration,
       });
@@ -905,7 +906,8 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
         .from('profiles')
         .update({
           ...nameToSave(state.profileData.fullName),
-          instrument: state.profileData.instruments?.join(', '),
+          // "No band yet" may leave it for later: what the profile has stays.
+          instrument: state.profileData.instruments?.join(', ') || undefined,
           phone: state.profileData.phone,
           user_mode: isGoingSolo ? 'solo' : 'band_admin',
           ...(isGoingSolo ? {} : { role: 'admin', sub_tier: 'single_band' }),
@@ -919,6 +921,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
     // ═══════════════════════════════════════════════════════════════
     if (isGoingSolo) {
       await updateOnboardingProgress(user.id, {
+        path: state.path ?? 'solo',
         completed_at: new Date().toISOString(),
         duration_seconds: duration,
       });
@@ -953,6 +956,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
       await sendPendingInvites();
       await saveSongs();
       await updateOnboardingProgress(user.id, {
+        path: 'creator',
         completed_at: new Date().toISOString(),
         duration_seconds: duration,
       });
@@ -995,20 +999,8 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
         'P0001 GUARD: User lacks active trial or plan. Deferring band creation until after payment.',
       );
 
-      await supabase
-        .from('onboarding_progress')
-        .upsert(
-          {
-            user_id: user.id,
-            pending_band_name: state.bandData!.name,
-            pending_band_avatar: state.bandData!.avatarUrl,
-            current_step: state.currentStep,
-            path: state.path,
-          },
-          { onConflict: 'user_id' },
-        );
-
       await updateOnboardingProgress(user.id, {
+        path: 'creator',
         completed_at: new Date().toISOString(),
         duration_seconds: duration,
       });
@@ -1073,6 +1065,7 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
 
     // Mark onboarding complete
     await updateOnboardingProgress(user.id, {
+      path: 'creator',
       completed_at: new Date().toISOString(),
       duration_seconds: duration,
     });
@@ -1228,16 +1221,17 @@ export const OnboardingProvider: React.FC<OnboardingProviderProps> = ({
   // Checklist
   const dismissChecklist = useCallback(() => {
     setState((prev) => ({ ...prev, checklistDismissed: true }));
-    if (user) {
-      updateOnboardingProgress(user.id, { checklist_dismissed: true });
+    if (user && state.path) {
+      updateOnboardingProgress(user.id, { path: state.path, checklist_dismissed: true });
     }
-  }, [user]);
+  }, [user, state.path]);
 
   // Persistence
   const saveToServer = useCallback(async () => {
     if (!user || !state.path) return;
 
     await updateOnboardingProgress(user.id, {
+      path: state.path,
       current_step: state.currentStep,
     });
   }, [user, state.path, state.currentStep]);

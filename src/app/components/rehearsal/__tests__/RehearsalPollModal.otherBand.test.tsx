@@ -62,6 +62,7 @@ describe("an admin opens another band's proposal", () => {
     render(<RehearsalPollModal isOpen onClose={() => {}} bandId="bB" adminId="admin" initialProposal={proposal} />);
     await act(async () => {});
     expect(rosterCalls).toContain('bB');
+    fireEvent.click(screen.getByRole('button', { name: /^Who votes/ }));
     const who = screen.getAllByRole('group', { name: 'Who votes' })[0];
     expect(within(who).getByRole('button', { name: 'Bob Bass' })).toBeTruthy();
     expect(within(who).queryByRole('button', { name: 'Ann Alto' })).toBeNull();
@@ -70,8 +71,24 @@ describe("an admin opens another band's proposal", () => {
   it("the song picker lists that band's songs", async () => {
     render(<RehearsalPollModal isOpen onClose={() => {}} bandId="bB" adminId="admin" initialProposal={proposal} />);
     await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: /^What to practice/ }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Add' })[0]);
     expect(screen.getByTestId('song-picker').textContent).toBe('bB');
+  });
+});
+
+describe('the days shown', () => {
+  it('open on the week of the first day proposed, not on this one', async () => {
+    const day = new Date();
+    day.setHours(12, 0, 0, 0);
+    // Thursday, two weeks on.
+    day.setDate(day.getDate() - ((day.getDay() + 6) % 7) + 14 + 3);
+    const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+    render(<RehearsalPollModal isOpen onClose={() => {}} bandId="bB" adminId="admin" initialProposal={{ ...proposal, options: [{ id: 'o1', proposed_date: iso, start_time: '20:00', end_time: '22:00' }] }} />);
+    await act(async () => {});
+    const days = within(screen.getAllByRole('group', { name: 'Days to vote on' })[0]).getAllByRole('button');
+    expect(days.map((d) => d.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false', 'true', 'false', 'false', 'false']);
+    expect(days[3].textContent).toContain(String(day.getDate()));
   });
 });
 

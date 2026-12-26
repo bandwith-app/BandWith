@@ -1,4 +1,5 @@
 import { test, expect } from '../fixtures';
+import { openSetlistView } from '../support/live';
 import { openEvent, SEED } from '../support/flows';
 import { openHubPage } from '../support/hub';
 
@@ -12,6 +13,11 @@ import { openHubPage } from '../support/hub';
  */
 
 test('@smoke Contracts: the list scrolls under the pinned New contract', async ({ app }) => {
+  // More documents than fit, all still waiting for the client: the signed ones stay folded under "Done".
+  await app.editDb((db) => {
+    const like = db.contracts.find((c) => c.status === 'sent')!;
+    for (let i = 1; i <= 6; i += 1) db.contracts.push({ ...like, id: `10001799-0000-4000-8000-00000000090${i}`, title: `Fall gala ${i} agreement`, event_id: null, view_token: null });
+  });
   await openHubPage(app, 'Contracts & docs');
   const cta = app.page.locator('.bw-sticky-cta').filter({ visible: true }).getByRole('button', { name: app.t('New contract'), exact: true });
   // Tablets keep the primary in the rail: nothing pinned over the list there.
@@ -54,6 +60,7 @@ test('@smoke Live: every run-of-show time fits its tile', async ({ app }) => {
   await openEvent(app, SEED.gigToday);
   await app.button('Open Live', { exact: true }).first().click();
   await app.settle();
+  await openSetlistView(app);
   const run = app.page.getByRole('list', { name: app.t('Run of show') }).filter({ visible: true });
   // Layouts where the song takes the room keep the run of show off screen.
   test.skip((await run.count()) === 0, 'no run of show in this layout');
@@ -61,13 +68,18 @@ test('@smoke Live: every run-of-show time fits its tile', async ({ app }) => {
     const bounds = list.getBoundingClientRect();
     return Array.from(list.querySelectorAll('li')).flatMap((tile) => {
       const t = tile.getBoundingClientRect();
+      // 2.0: a step is a column under a line; the edge to keep away from is only there on a tile with a border.
+      const edge = parseFloat(getComputedStyle(tile).borderLeftWidth) > 0 ? 1 : -0.5;
       const out: string[] = [];
       if (t.right > bounds.right + 0.5) out.push(`tile "${tile.textContent}" past the row`);
-      for (const line of Array.from(tile.querySelectorAll('span'))) {
+      // What is seen: "Next step" is only for screen readers.
+      const words = document.createTreeWalker(tile, NodeFilter.SHOW_TEXT);
+      for (let line = words.nextNode(); line; line = words.nextNode()) {
+        if (!line.textContent?.trim() || line.parentElement?.closest('.sr-only')) continue;
         const range = document.createRange();
         range.selectNodeContents(line);
         const r = range.getBoundingClientRect();
-        if (r.right > t.right - 1 || r.left < t.left + 1) out.push(`"${line.textContent}" past its tile`);
+        if (r.right > t.right - edge || r.left < t.left + edge) out.push(`"${line.textContent}" past its tile`);
       }
       return out;
     });

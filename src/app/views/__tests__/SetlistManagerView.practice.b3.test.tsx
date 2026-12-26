@@ -1,26 +1,27 @@
 /**
  * Case 51 (12-20 feedback): an opened setlist was an editor for everyone
  * who could edit (a name field, Save setlist) and had no way to practice it.
- * Now it reads first: "Rooftop set · 3 songs · 12 min", each song with its
+ * Now it reads first: "Rooftop set", 12 min large with its 3 songs, each song with its
  * length, "Practice setlist" for everyone (the songs in order), "Edit"
  * apart for admins.
  */
 import React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 
 const band = vi.hoisted(() => ({ isAdmin: false, id: 'band-1' }));
-vi.mock('@/lib/BandContext', () => ({
-  useBand: () => ({ selectedBand: { id: band.id, name: 'Velvet Static' }, isAdmin: band.isAdmin }),
-}));
+vi.mock('@/lib/BandContext', () => {
+  const useBand = () => ({ selectedBand: { id: band.id, name: 'Velvet Static' }, isAdmin: band.isAdmin });
+  return { useBand, useOptionalBand: useBand };
+});
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn(), success: vi.fn(), error: vi.fn() },
 }));
 const practice = vi.hoisted(() => ({ start: vi.fn(), resume: vi.fn(), update: vi.fn(), toggle: vi.fn(), session: null as null | object, status: 'idle' }));
-vi.mock('@/lib/practiceSession', () => ({ startPractice: practice.start, resumePractice: practice.resume, updatePractice: practice.update, usePracticeSession: () => practice.session }));
-vi.mock('@/lib/audioPlayer', () => ({ playTrack: vi.fn(), togglePlay: practice.toggle, usePlayerStatus: () => practice.status }));
+vi.mock('@/lib/practiceSession', async (orig) => ({ ...(await orig<typeof import('@/lib/practiceSession')>()), startPractice: practice.start, resumePractice: practice.resume, updatePractice: practice.update, usePracticeSession: () => practice.session }));
+vi.mock('@/lib/audioPlayer', async (orig) => ({ ...(await orig<typeof import('@/lib/audioPlayer')>()), playTrack: vi.fn(), togglePlay: practice.toggle, usePlayerStatus: () => practice.status }));
 
 const songs = [
   { id: 's1', band_id: 'band-1', title: 'Superstition', artist: 'Stevie Wonder', duration_seconds: 245, status: 'ready', genre: null },
@@ -64,6 +65,9 @@ vi.mock('@/app/components/songs/QuickAddSong', async (orig) => ({
 import { SetlistManagerView } from '../SetlistManagerView';
 import { getSetlist, getSongs } from '@/lib/services/songs';
 
+// The pages from before 2.0, still shipped behind the server's switch (app_flags song_page_v2).
+beforeEach(() => localStorage.setItem('bw-song-page-v2', 'off'));
+
 vi.setConfig({ testTimeout: 20_000 });
 afterEach(() => {
   cleanup();
@@ -76,16 +80,23 @@ afterEach(() => {
 
 const open = async () => {
   render(<SetlistManagerView onClose={() => {}} />);
-  fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+  fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
   fireEvent.click(await screen.findByText('Rooftop set'));
   return screen.findByRole('button', { name: 'Practice setlist' });
 };
 
+/** On the black display under the name (2.0): how long in large dots, how many songs beside it. */
+const expectLength = (songs: string, long: string) => {
+  const display = within(screen.getByTestId('setlist-display'));
+  expect(display.getByRole('img', { name: `Total running time ${long}` })).toBeTruthy();
+  expect(display.getByText(songs)).toBeTruthy();
+};
+
 describe('51 an opened setlist reads first, Practice setlist for everyone', () => {
-  it('a member: count and length under the name, Practice setlist plays the songs in order', async () => {
+  it('a member: how long it is and its songs under the name, Practice setlist plays the songs in order', async () => {
     band.isAdmin = false;
     const button = await open();
-    expect(screen.getByText('3 songs · 12 min')).toBeTruthy();
+    expectLength('3 songs', '12 min');
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
     fireEvent.click(button);
     expect(practice.start).toHaveBeenCalledTimes(1);
@@ -111,9 +122,9 @@ describe('the setlist being practiced', () => {
   const session = (over: object = {}) => ({ songs: [songs[1], songs[0], songs[2]], index: 1, name: 'Rooftop set', setlistId: 'sl-1', ...over });
   const show = async () => {
     render(<SetlistManagerView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop set'));
-    await screen.findByText('3 songs · 12 min');
+    await screen.findByTestId('setlist-display');
   };
 
   it('its button pauses it and its song is marked', async () => {
@@ -158,7 +169,7 @@ describe('a setlist that can’t be loaded', () => {
     band.isAdmin = true;
     vi.mocked(getSetlist).mockResolvedValueOnce({ data: null, error: new Error('nope') } as never);
     render(<SetlistManagerView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop set'));
     const again = await screen.findByRole('button', { name: 'Try again' });
     expect(screen.getByText(/Could not load this setlist/)).toBeTruthy();

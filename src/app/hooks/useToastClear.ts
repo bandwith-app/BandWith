@@ -1,4 +1,5 @@
 import { useCallback, useRef } from 'react';
+import { watchSize } from '@/lib/watchSize';
 
 /** The bars at the bottom of the pages on screen, the last one opened on top. */
 const bars: { el: HTMLElement; space: number }[] = [];
@@ -49,13 +50,11 @@ export function useToastClear(): (el: HTMLElement | null) => void {
       window.clearTimeout(late);
       late = window.setTimeout(measure, 400);
     };
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    ro?.observe(el);
     // The page around it growing moves the bar down to the edge.
-    if (el.parentElement) ro?.observe(el.parentElement);
+    const unwatch = watchSize([el, el.parentElement], measure);
     window.addEventListener('resize', onResize);
     stop.current = () => {
-      ro?.disconnect();
+      unwatch();
       window.clearTimeout(late);
       window.removeEventListener('resize', onResize);
       bars.splice(bars.indexOf(bar), 1);

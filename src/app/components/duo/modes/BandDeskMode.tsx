@@ -10,6 +10,7 @@ import { setStatusBarTone, toneForForeground } from '@/lib/systemBars';
 import type { EventItem } from '@/app/data/events';
 import { FoldSplit } from '../FoldSplit';
 import { DeckButton, DeckHeading, ModeEmpty, dayLabel, clockText, daysFromToday, relativeDays } from './shared';
+import { watchSize } from '@/lib/watchSize';
 
 /**
  * Band desk (Home in Laptop pose). Display: the next gig as a poster (the
@@ -76,6 +77,8 @@ export interface BandDeskModeProps {
    * is lost when the phone is half folded.
    */
   turn?: React.ReactNode;
+  /** What else Home has (coming up, drafts, the tools): every pose reaches everything. */
+  rest?: React.ReactNode;
   /** The Gig button opens a personal gig (members, solo): it says so (A-4). */
   gigIsPersonal?: boolean;
   /** The Rehearsal button proposes one to the admins (members): it says so (A-4). */
@@ -112,11 +115,10 @@ export const GigPoster: React.FC<{ gig: DeskGig | null; isAdmin: boolean; loadin
   const hasGig = !!gig;
   useEffect(() => {
     const el = posterRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const seen = new ResizeObserver(() => setAside(el.getClientRects().length === 0));
-    seen.observe(el);
+    if (!el) return;
+    const stop = watchSize(el, () => setAside(el.getClientRects().length === 0));
     return () => {
-      seen.disconnect();
+      stop();
       setAside(false);
     };
   }, [hasGig]);
@@ -205,6 +207,7 @@ export const BandDeskMode: React.FC<BandDeskModeProps> = ({
   isAdmin,
   actionItems = [],
   turn,
+  rest,
   gigIsPersonal,
   rehearsalIsProposal,
   loading,
@@ -300,6 +303,7 @@ export const BandDeskMode: React.FC<BandDeskModeProps> = ({
             {t('View Analytics')}
           </DeckButton>
         )}
+        {rest && <div className="flex flex-col gap-8 pt-4">{rest}</div>}
       </div>
       {children && (
         // Navigation sits on the Deck's bottom edge.

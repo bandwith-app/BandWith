@@ -1,10 +1,13 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Capacitor } from '@capacitor/core';
-import { whenSplashGone } from '@/lib/splash';
+import { onSplashGone, splashGone, splashHold, splashPark, whenSplashStill } from '@/lib/splash';
+import { setStatusBarTone } from '@/lib/systemBars';
+import { watchSize } from '@/lib/watchSize';
 import { Fingerprint, ScanFace, Lock, Eye, EyeOff, LogOut } from '@/app/components/icons';
-import { AuthScreen, FormError, Kicker, PillButton, PillField } from '@/app/components/bw/Form';
-import { DuoAuthLayout } from './DuoAuthLayout';
+import { BrandMark } from '@/app/components/bw/BrandMark';
+import { FormError, PillButton, PillField } from '@/app/components/bw/Form';
+import './app-lock.css';
 import { useAuth } from '@/lib/AuthContext';
 import { supabase } from '@/lib/supabase';
 import { authenticateDevice, getDeviceAuthInfo, type DeviceAuthInfo } from '@/lib/appLock';
@@ -17,11 +20,19 @@ interface AppLockScreenProps {
   onUnlock: () => void;
 }
 
+/** The logo's side when this screen draws it itself (app-lock.css sizes its place). */
+const MARK = 112;
+
 /**
  * Shown on a cold start with a saved session (see src/lib/appLock.ts).
  * Nothing of the app is mounted behind it. Ways in: Face ID / Touch ID /
  * fingerprint with the device passcode as the system's own fallback, the
  * account password, or signing out (which needs a full sign-in to get back).
+ *
+ * It is the still logo of the launch splash (index.html): the system check comes
+ * over it by itself, and a yes opens the app from there, with no page in between.
+ * Only a check that didn't go through shows the choices, and the logo moves up
+ * for them. Black in both themes, like the splash.
  */
 export const AppLockScreen: React.FC<AppLockScreenProps> = ({ onUnlock }) => {
   const t = useT();
@@ -38,6 +49,42 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({ onUnlock }) => {
   /** The system said it can't ask, although the check thought it could: don't ask again by itself. */
   const refused = useRef(false);
   const mounted = useRef(true);
+  /** The system's own check has answered at least once, and not with a yes. */
+  const [asked, setAsked] = useState(false);
+  const [splashOn, setSplashOn] = useState(() => !splashGone());
+  const markRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const release = splashHold();
+    const offGone = onSplashGone(() => setSplashOn(false));
+    const restoreBars = setStatusBarTone('dark');
+    return () => {
+      release();
+      offGone();
+      restoreBars();
+    };
+  }, []);
+
+  const choices = asked || info?.canCheck === false;
+  // The splash's logo goes where this screen has room for it, and follows it
+  // (the keyboard, the password field, a phone that folds or turns).
+  useEffect(() => {
+    const el = markRef.current;
+    if (!choices || !splashOn || !el) return;
+    let live = true;
+    const park = () => {
+      const r = el.getBoundingClientRect();
+      if (live) splashPark({ x: r.left + r.width / 2, y: r.top + r.height / 2, side: r.width });
+    };
+    void whenSplashStill().then(park);
+    const unwatch = watchSize(el.parentElement ?? el, park);
+    window.addEventListener('resize', park);
+    return () => {
+      live = false;
+      unwatch();
+      window.removeEventListener('resize', park);
+    };
+  }, [choices, splashOn]);
 
   const email = (user?.email || '').toLowerCase();
   // The password way in only makes sense for accounts that have one (not Google/Apple only).
@@ -78,6 +125,7 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({ onUnlock }) => {
       onUnlock();
       return;
     }
+    setAsked(true);
     if (result === 'unavailable') {
       refused.current = true;
       setInfo((prev) => (prev ? { ...prev, canCheck: false } : prev));
@@ -109,13 +157,13 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({ onUnlock }) => {
   }, [canCheck]);
 
   // Ask straight away, as the system lock screen does, but only once the launch
-  // splash has gone and this screen has painted (never over the animation).
+  // splash's logo stands still (never over the pieces coming in).
   const unlockRef = useRef(unlockWithDevice);
   unlockRef.current = unlockWithDevice;
   useEffect(() => {
     if (!info?.canCheck || autoPrompted.current) return;
     autoPrompted.current = true;
-    void whenSplashGone().then(() =>
+    void whenSplashStill().then(() =>
       requestAnimationFrame(() => {
         if (mounted.current) void unlockRef.current();
       }),
@@ -168,33 +216,22 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({ onUnlock }) => {
           : t('Sign in again to open your bands.');
 
   return (
-    <DuoAuthLayout screenKey="app-lock">
-      <AuthScreen
-        top={<span className="bw-label-sm text-muted-foreground">BandWith</span>}
-        footer={
-          <PillButton
-            variant="ghost"
-            size="md"
-            className="text-muted-foreground"
-            onClick={() => void signOut()}
-            disabled={busy || checkingPassword}
-            icon={<LogOut className="w-[18px] h-[18px]" />}
-          >
-            {t('Sign out')}
-          </PillButton>
-        }
-      >
+    <div className="bw-lock dark text-foreground" data-choices={choices || undefined} style={splashOn ? undefined : { background: '#050505' }}>
+      <h1 className="sr-only">{t('Locked')}</h1>
+      {/* The logo's place. The splash's own logo stands here; without one, this screen draws it. */}
+      <div className="bw-lock-stage">
+        <div ref={markRef} className="bw-lock-mark" data-testid="lock-mark">
+          {!splashOn && <BrandMark size={MARK} color="#D5FB46" title="" />}
+        </div>
+      </div>
+      {choices && (
         <motion.div
-          className="flex flex-col gap-5"
+          className="bw-lock-choices"
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
+          transition={{ duration: 0.28, delay: splashOn ? 0.2 : 0, ease: [0.23, 1, 0.32, 1] }}
         >
-          <div className="w-16 h-16 rounded-[20px] bg-accent text-accent-foreground flex items-center justify-center [@media(max-height:520px)]:hidden">
-            <DeviceIcon className="w-8 h-8" strokeWidth={1.75} aria-hidden />
-          </div>
-          <Kicker title={t('Locked')} />
-          <div className="flex flex-col gap-1">
+          <div className="flex flex-col gap-1 text-center">
             <p className="bw-body-md text-foreground">{body}</p>
             {email && <p className="bw-body-sm text-muted-foreground break-all">{email}</p>}
           </div>
@@ -250,9 +287,19 @@ export const AppLockScreen: React.FC<AppLockScreenProps> = ({ onUnlock }) => {
             </form>
           )}
 
+          <PillButton
+            variant="ghost"
+            size="md"
+            className="text-muted-foreground"
+            onClick={() => void signOut()}
+            disabled={busy || checkingPassword}
+            icon={<LogOut className="w-[18px] h-[18px]" />}
+          >
+            {t('Sign out')}
+          </PillButton>
         </motion.div>
-      </AuthScreen>
-    </DuoAuthLayout>
+      )}
+    </div>
   );
 };
 

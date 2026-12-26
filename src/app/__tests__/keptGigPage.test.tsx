@@ -145,6 +145,16 @@ describe('subs with no signal', () => {
     expect(screen.getByText(/^Saved copy from/)).toBeTruthy();
   });
 
+  it('an answer given in Sub gigs is known on Home at once', async () => {
+    const gig = { id: 'r1', token: 't', band_name: 'Hudson Line', event_title: 'Pier Night', event_date: '2099-01-10', status: 'pending', changes: [], closed: false };
+    db.rpc.bw_my_deputy_gigs = { bands: ['Hudson Line'], gigs: [gig] };
+    const home = renderHook(() => useMyDeputyGigs(true, true));
+    const page = renderHook(() => useMyDeputyGigs());
+    await waitFor(() => expect([home, page].map((h) => h.result.current.data?.gigs[0].status)).toEqual(['pending', 'pending']));
+    act(() => page.result.current.update({ ...gig, status: 'available' } as never));
+    expect(home.result.current.data?.gigs[0].status).toBe('available');
+  });
+
   it('an answer just given stays, now and when opened again with no signal', async () => {
     const gig = { id: 'r1', token: 't', band_name: 'Hudson Line', event_title: 'Pier Night', event_date: '2099-01-10', status: 'pending', changes: [], closed: false };
     db.rpc.bw_my_deputy_gigs = { bands: [], gigs: [gig] };

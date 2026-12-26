@@ -62,7 +62,7 @@ describe('187: every year with gigs, and every band', () => {
     fireEvent.click(pick.getByRole('button', { name: 'All bands' }));
     await screen.findByText('Night Owls at the Bell House');
     expect(getMemberStatement).toHaveBeenCalledWith('b2', 'me', '2026-01-01', '2026-12-31');
-    expect(within(screen.getByTestId('my-money-total')).getByLabelText('$3,300')).toBeTruthy();
+    expect(screen.getByTestId('my-money-played').textContent).toContain('$3,300');
     const lines = screen.getAllByTestId('my-money-band-row').map((l) => l.textContent);
     expect(lines).toEqual([expect.stringContaining('Velvet Static'), expect.stringContaining('Night Owls')]);
     expect(lines[0]).toContain('$2,400');
@@ -84,13 +84,13 @@ describe('review L5: All bands', () => {
     render(<MyMoneySheet {...props} bands={bands} />);
     fireEvent.click(within(screen.getByRole('group', { name: 'Band' })).getByRole('button', { name: 'All bands' }));
     const row = (await screen.findByText('Night Owls at the Bell House')).closest('li')!;
-    expect(row.textContent).toContain('Night Owls ·');
+    expect(row.textContent).toContain('· Night Owls');
     expect(screen.getByText('Brooklyn Bowl').closest('li')!.textContent).toContain('Velvet Static');
     expect(screen.queryByRole('button', { name: 'Another period' })).toBeNull();
     expect(screen.getByTestId('my-money-period-hint').textContent).toBe('For another period, pick one band.');
     fireEvent.click(within(screen.getByRole('group', { name: 'Band' })).getByRole('button', { name: 'Night Owls' }));
     expect(screen.getByRole('button', { name: 'Another period' })).toBeTruthy();
-    expect(screen.queryByText('Night Owls ·', { exact: false })).toBeNull();
+    expect(screen.queryByText(/· Night Owls$/)).toBeNull();
   });
 
   it('the band it opened for is a chip, selected, even when the list does not have it', async () => {

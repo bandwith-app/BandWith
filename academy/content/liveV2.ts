@@ -25,8 +25,8 @@ export const liveV2Articles: Article[] = [
         type: "list",
         title: "The strip at the top",
         items: [
-          "The song's place in the setlist and its title, for example “04/12 Superstition”. A song struck off for tonight is crossed out.",
-          "Under the title, **Next** and the title of the next song, or **Last song**. Songs struck off for tonight are skipped.",
+          "On top, in small type, who leads: **Leading** for the admin, **Following** and the leader’s name for a member. Below, the song’s place in the setlist and its title, for example 04/12 Superstition. A song skipped tonight is crossed out.",
+          "Under the title, the key and the BPM, then **Next** and the title of the next song, or **Last song**. Songs skipped tonight don’t count.",
           "A thin bar with one piece per section of the song. While the band plays, the section being played is lit.",
           "Tap the strip to open the setlist. Following the leader goes on while you read it.",
           "At the right are two round buttons: **Options** and X (**Exit Live**). On a very narrow screen only **Options** shows, with the way out inside it.",
@@ -48,7 +48,7 @@ export const liveV2Articles: Article[] = [
         items: [
           "**Up next**, near the end of the song (see [[live-v2-up-next]]).",
           "Your own notes on the song, when they are on (see [[my-notes-and-files]]).",
-          "When the last song of the setlist has played out, **End of the setlist** with the number of songs played and **Exit live**.",
+          "When the last song of the setlist has played out, **End of the setlist** with the number of songs played and **Exit Live**.",
         ],
       },
       {
@@ -100,7 +100,7 @@ export const liveV2Articles: Article[] = [
             "The view of the song. Only the views this song has are offered. **Big chords** shows the chord to play now and the next one in very large type instead of the song. It is offered for a song with chords and a BPM, and the choice is kept on this device.",
           ],
           ["**Text size**", "− and + make the song's text smaller or bigger."],
-          ["**Transpose**", "− and + move the chords down or up a semitone on your screen. Shown when the song has chords."],
+          ["**My key**", "− and + move the chords down or up a semitone, only for you. Shown when the song has chords."],
           ["**Arrangement**", "Admins only: the order the song's sections are played in (see [[live-v2-arrangement]])."],
           ["**Moving highlight**", "On, the chord to play now lights up while the band plays. Off hides it on this device (see [[live-v2-chords-on-the-beat]])."],
           ["**Show the next chord**", "**Off**, **½ beat** or **1 beat**: how early the next chord is outlined, on this device."],
@@ -111,7 +111,7 @@ export const liveV2Articles: Article[] = [
           ["Your notes", "The switch and the buttons for your own notes on this song (see [[my-notes-and-files]])."],
           ["**Stage manager: play audio here**", "Admins, and the member named stage manager for the event: makes this device the one that plays the songs' audio (see [[stage-manager]]). Once it plays, its controls are on the screen again."],
           ["**Full screen**", "Gives Live the whole screen. The strip and the buttons stay."],
-          ["**Exit live**", "Closes Live."],
+          ["**Exit Live**", "Closes Live."],
         ],
       },
     ],
@@ -192,7 +192,7 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "When you open Live you follow the leader. The song on your screen changes when the leader moves, and while the band plays the highlight moves with the music. One switch covers both: the middle button, **Following**.",
+        text: "When you open Live you follow the leader. Nobody there yet? The middle says **Waiting for leader** and you move your own screen. Once they are in, the song on your screen changes when the leader moves, and while the band plays the highlight moves with the music. One switch covers both: the middle button, **Following**.",
       },
       {
         type: "steps",
@@ -274,7 +274,7 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "There are four ways to go to another song in Live. Songs struck off for tonight are stepped over.",
+        text: "There are four ways to go to another song in Live. Songs skipped tonight are stepped over.",
       },
       {
         type: "list",
@@ -323,7 +323,7 @@ export const liveV2Articles: Article[] = [
           "When the cue names you, by your account or by the instrument you play, the card is filled with the highlight color and says **You start**.",
           "A gig's setlist can carry its own cue for a song. It wins over the song's cue, detail by detail.",
           "On the count-in's last beat, **First chord** shows the cue's chord, or else the first chord of the song.",
-          "Songs struck off for tonight are skipped: the card is about the next song the band will play.",
+          "Songs skipped tonight don’t count: the card is about the next song the band will play.",
           "The last song has no card. When it has played out, the screen says **End of the setlist**.",
         ],
       },
@@ -402,14 +402,14 @@ export const liveV2Articles: Article[] = [
         type: "steps",
         title: "Open Tempo changes",
         items: [
-          "In the Repertoire, tap the song, tap **Editor**, then **Expert** and the **Timing** tab.",
+          "Open the song's page and tap **Edit song**. In **Details**, open **Tempo & track**: the row is under **Following the recording**. On a phone, tap **More tools** first, at the end of **Details**.",
           "Tap **Tempo changes**. The row shows what is saved: **None**, **One tempo all through**, the number of tempo changes, or **Made for another track**.",
         ],
       },
       {
         type: "note",
         tone: "tip",
-        text: "**Tempo changes** needs an uploaded recording, saved with the song. Add it under **Recording** (in **Easy**, or **Expert** › **Words** › **Files**) and tap **Save** first, then open the **Editor** again.",
+        text: "**Tempo changes** needs an uploaded recording, saved with the song. Add it in **Details** › **Files** and tap **Save** first, then open **Edit song** again.",
       },
       {
         type: "steps",
@@ -474,13 +474,13 @@ export const liveV2Articles: Article[] = [
     body: [
       {
         type: "p",
-        text: "Before the gig, BandWith checks what Live needs to follow each song with the band. On the song's page, the **Ready for Live** row shows a check, or how many things there are to fix. Tap it to see the list. For an admin, each fix is a button that opens the song's **Editor** at that step.",
+        text: "Before the gig, BandWith checks what Live needs to follow each song with the band. In the song's menu, the **Ready for Live** row shows a check, or how many things there are to fix. Tap it to see the list. For an admin, each fix is a button that opens the song's editor at that step.",
       },
       {
         type: "table",
         head: ["Check", "Ready when", "How an admin fixes it"],
         rows: [
-          ["**Tempo**", "The song has a BPM. Without one, Live can't follow it.", "“Set the tempo: tap it or take it from the recording.” opens the **BPM** in **Expert** › **Timing**."],
+          ["**Tempo**", "The song has a BPM. Without one, Live can't follow it.", "“Set the tempo: tap it or take it from the recording.” opens the **BPM** in **Details**."],
           ["**Bar 1**", "The song has no track, or bar 1 is set in its track (see [[live-v2-tempo-map]]). Without it, the track and the screens can be off by the count-in.", "“Set where bar 1 is, under Tempo changes.” opens **Tempo changes**. The app can find it in the track."],
           ["**Chords**", "The song has a chord chart, chords over the words or chord rows (see [[live-v2-chords-on-the-beat]]). With words only, Live shows the words. With nothing written, it's information only: Live still plays the track and the beat light, and the song isn't counted as not ready.", "Nothing to fix. To light chords in Live, write them over the words or in rows, or import a chord chart."],
           ["**Lyrics timing**", "Timed with [[live-v2-sync-lines]], or estimated from the song's length (information only). Editing the words keeps the timing of every line still there (a word fixed keeps it all); a line that is new needs its time tapped again: that is a fix, for example “Line 9 · Tap its time again”.", "“Time the lyrics again, under Lyrics timing.” opens **Lyrics timing**."],
@@ -500,7 +500,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "note",
         tone: "tip",
-        text: "Admins see how to fix each check, and each fix opens the song's **Editor** at that step. Members see the status only, with **Tell the admin** to send the admin what is missing. On a setlist they read “Your admins can fix these before the gig.”",
+        text: "Admins see how to fix each check, and each fix opens the song's editor at that step. Members see the status only, with **Tell the admin** to send the admin what is missing. On a setlist they read “Your admins can fix these before the gig.”",
       },
     ],
   },
@@ -520,7 +520,7 @@ export const liveV2Articles: Article[] = [
       {
         type: "steps",
         title: "Open Lyrics timing",
-        items: ["In the Repertoire, tap the song, tap **Editor**, then **Expert** and the **Timing** tab.", "Tap **Lyrics timing**. The row shows what is saved: **Estimated from the song’s length.**, **Synced: tapped along with the track**, **Synced: bars per line** or **Synced: times from a .lrc file** (see [[import-chords-and-lyrics]])."],
+        items: ["Open the song's page and tap **Edit song**. In **Details**, open **Tempo & track**: the row is under **Following the recording**. On a phone, tap **More tools** first, at the end of **Details**.", "Tap **Lyrics timing**. The row shows what is saved: **Estimated from the song’s length.**, **Synced: tapped along with the track**, **Synced: bars per line** or **Synced: times from a .lrc file** (see [[import-chords-and-lyrics]])."],
       },
       {
         type: "steps",
@@ -579,7 +579,7 @@ export const liveV2Articles: Article[] = [
         type: "steps",
         title: "Mark the song parts",
         items: [
-          "In the Repertoire, tap the song, tap **Editor**, then **Expert** and the **Timing** tab.",
+          "Open the song's page and tap **Edit song**. In **Details**, open **Tempo & track**: the row is under **Following the recording**. On a phone, tap **More tools** first, at the end of **Details**.",
           "Tap **Song parts on the recording**. The row shows **As written** or the sections marked.",
           "Under **Order**, take out with × the sections the recording skips, and move the others with the arrows into the recording's order.",
           "Under **Add a section**, tap a section's name to add it at the end, for example a chorus the recording plays once more.",
@@ -604,7 +604,7 @@ export const liveV2Articles: Article[] = [
         rows: [
           {
             role: "admin",
-            text: "Marks the song parts in the song's **Editor**, under **Expert** › **Timing**.",
+            text: "Marks the song parts in the song's editor, under **Tempo & track**.",
           },
           {
             role: "member",

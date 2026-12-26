@@ -2,12 +2,12 @@ import { gsap } from 'gsap';
 
 /**
  * Fees & payouts: Hudson Valley Wedding is over. Leo's phone shows Your turn
- * on Home and the Fee & payouts sheet; Sara's phone shows only her own payout.
+ * on Home and the Money sheet; Sara's phone shows only her own payout.
  * Labels and rules are the app's (YourTurnList.tsx, FeePayoutsContent.tsx,
  * src/lib/payouts.ts, migration 221):
- * - the musicians' shares stay locked until the client has paid in full
- *   (SHARES LOCKED, Pay is off);
- * - an admin taps Pay: the payout reads Sent, "Not confirmed yet";
+ * - the musicians are paid after the client: until the client has paid in
+ *   full their rows have no button, and the sheet says to mark that first;
+ * - an admin taps Mark as sent: the payout reads Sent, "Not confirmed yet";
  * - the musician taps Received on their own phone: then it is Paid.
  * Deputies are not paid out in BandWith: the five here are the band's members.
  */
@@ -31,7 +31,7 @@ export const payoutOf = (s: MoneyState, id: string): Payout => s.pay[id] ?? 'due
 /** The shares wait for the client's money (sharesLocked in the app). */
 export const locked = (s: MoneyState) => !s.clientPaid;
 export const setClientPaid = (s: MoneyState, clientPaid: boolean): MoneyState => ({ ...s, clientPaid });
-/** The admin taps Pay: the payout is Sent. Nothing moves while the shares are locked. */
+/** The admin taps Mark as sent: the payout is Sent. Nothing moves while the shares are locked. */
 export const pay = (s: MoneyState, id: string): MoneyState =>
   locked(s) || payoutOf(s, id) !== 'due' ? s : { ...s, pay: { ...s.pay, [id]: 'sent' } };
 /** The musician taps Received on their own phone: Paid. */
@@ -46,7 +46,7 @@ export const bandFund = () => BAND_FEE - payoutsTotal();
 export const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 
 /**
- * The log line after Pay: who, and what is still due. One sentence per
+ * The log line after Mark as sent: who, and what is still due. One sentence per
  * musician, with the amount as the only moving part, so the Italian and
  * Spanish dictionaries hold it for every order of taps
  * (site/test/demo-money.test.ts).
@@ -57,6 +57,8 @@ export const receivedLine = (m: Musician) => `${m.name} tapped Received · <b>Pa
 const BADGE: Record<Payout, string> = { due: 'PENDING', sent: 'SENT', paid: 'PAID' };
 const badge = (p: Payout) => `<span class="mdp__badge${p === 'paid' ? ' is-paid' : ''}">${BADGE[p]}</span>`;
 const GIG = 'Hudson Valley Wedding · Nov 21';
+/** The amount and the gig under the admin's turn: what the client owes first, then what the band is owed. */
+export const turnMeta = (s: MoneyState) => (locked(s) ? `${usd(BAND_FEE)} · ${GIG}` : `${usd(dueTotal(s))} to ${due(s).length} · ${GIG}`);
 
 /** What each role's phone holds, for the side panel. A member never gets the band's numbers. */
 export function seesList(s: MoneyState) {
@@ -89,14 +91,14 @@ function adminHtml(s: MoneyState) {
   const total = dueTotal(s);
   const lock = locked(s);
   const home = !d.length ? noTurn
-    : lock ? turn('Payouts locked', `Until the client has paid in full · ${GIG}`, 'Open')
-      : turn('Payouts due', `${usd(total)} to ${d.length} · ${GIG}`, 'Pay');
+    : lock ? turn('Still to collect', turnMeta(s), 'Ask for the balance')
+      : turn('Payouts due', turnMeta(s), 'Mark as sent');
   const rows = MUSICIANS.map((m) => {
     const p = payoutOf(s, m.id);
     const sub = p === 'due' ? '' : `<small>${p === 'sent' ? 'Sent' : 'Paid'} · Nov 22</small>${p === 'sent' && m.id !== 'leo' ? '<small class="is-warn">Not confirmed yet</small>' : ''}`;
-    // Who is still owed gets Pay (off while the shares are locked); the admin confirms their own payout with Received.
-    const act = p === 'due'
-      ? `<button type="button" class="mdp__pay" data-k="pay-${m.id}" data-md-act="pay" data-id="${m.id}" aria-label="Pay ${m.name}"${lock ? ' disabled' : ''}>Pay</button>`
+    // Who is still owed gets Mark as sent, once the client has paid; the admin confirms their own payout with Received.
+    const act = p === 'due' && lock ? '' : p === 'due'
+      ? `<button type="button" class="mdp__pay" data-k="pay-${m.id}" data-md-act="pay" data-id="${m.id}" aria-label="Mark as sent: ${m.name}">Mark as sent</button>`
       : p === 'sent' && m.id === 'leo'
         ? `<button type="button" class="mdp__pay" data-k="rec-${m.id}" data-md-act="received" data-id="${m.id}">Received</button>`
         : p === 'paid' ? `<i class="mdp__tick" aria-hidden="true"><svg class="ico"><use href="#i-check"/></svg></i>` : '';
@@ -105,9 +107,9 @@ function adminHtml(s: MoneyState) {
   }).join('');
   return `<div class="mdp__screen" data-md-screen>` +
     `<p class="mdp__k"><span class="mdp__dot"></span>Admin</p><p class="mdp__h1">Velvet Static</p>${home}` +
-    `<div class="mdp__sheet" data-md-own tabindex="-1"><span class="mdp__grab"></span><p class="mdp__k">Admin only</p><p class="mdp__h2">Fee &amp; payouts</p>` +
+    `<div class="mdp__sheet" data-md-own tabindex="-1"><span class="mdp__grab"></span><p class="mdp__k">Admin only</p><p class="mdp__h2">Money</p>` +
     `<p class="mdp__lab">Band fee</p><p class="mdp__big">${usd(BAND_FEE)}</p>` +
-    (lock ? `<div class="mdp__lock"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg><p><b>SHARES LOCKED</b><span>They unlock when the client has paid in full.</span></p></div>` : '') +
+    (lock ? `<div class="mdp__lock"><p><b>The client · Not paid yet</b><span>The client hasn’t paid yet. Mark the payment, then pay the band.</span></p></div>` : '') +
     (total > 0 ? `<p class="mdp__due"><span>PAYOUTS DUE · ${d.length}</span><b data-md-due="sheet">${usd(total)}</b></p>` : '') +
     `<p class="mdp__lab">MUSICIANS · ${paidCount(s)} OF ${MUSICIANS.length} PAID</p><ul class="mdp__rows">${rows}</ul>` +
     `<p class="mdp__fund"><span>Band fund (${Math.round((bandFund() / BAND_FEE) * 100)}%)</span><b>${usd(bandFund())}</b></p>` +
@@ -125,8 +127,8 @@ function memberHtml(s: MoneyState) {
       (p === 'sent' ? `<button type="button" class="mdp__all" data-k="rec-sara" data-md-act="received" data-id="sara"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Received</button><p class="mdp__hint">Tap when the money has arrived.</p>` : '') + `</div>`;
   return `<div class="mdp__screen" data-md-screen>` +
     `<p class="mdp__k"><span class="mdp__dot mdp__dot--m"></span>Member</p><p class="mdp__h1">Velvet Static</p>${home}` +
-    `<div class="mdp__sheet" data-md-own tabindex="-1"><span class="mdp__grab"></span><p class="mdp__k">Hudson Valley Wedding</p><p class="mdp__h2">Fee &amp; payouts</p>` +
-    `<div class="mdp__own"><div><p class="mdp__lab">Your assigned fee</p><p class="mdp__big">${usd(sara.fee)}</p></div>${badge(p)}</div>${own}</div></div>`;
+    `<div class="mdp__sheet" data-md-own tabindex="-1"><span class="mdp__grab"></span><p class="mdp__k">Hudson Valley Wedding</p><p class="mdp__h2">Your fee</p>` +
+    `<div class="mdp__own"><div><p class="mdp__big">${usd(sara.fee)}</p></div>${badge(p)}</div>${own}</div></div>`;
 }
 
 export function initMoneyDemo(root: HTMLElement | null, reduce: boolean) {
@@ -223,7 +225,7 @@ export function initMoneyDemo(root: HTMLElement | null, reduce: boolean) {
   client?.addEventListener('click', () => {
     s = setClientPaid(s, !s.clientPaid);
     render();
-    say(s.clientPaid ? 'The client paid in full · <b>the shares unlock</b>' : 'The client still owes · <b>the shares are locked</b>');
+    say(s.clientPaid ? 'The client paid in full · <b>now pay the band</b>' : 'The client still owes · <b>the band waits</b>');
   });
 
   root.querySelector<HTMLButtonElement>('[data-md-reset]')?.addEventListener('click', () => {

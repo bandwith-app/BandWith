@@ -185,3 +185,21 @@ it('the light sits around the section and each row, never through their words', 
   expect(marks).toHaveLength(6);
   expect(marks.filter((el) => !el.hasAttribute('data-spot-around'))).toEqual([]);
 });
+
+describe('a place nobody plays', () => {
+  const lineup = [{ userId: 'a', name: 'Toni Reyes', status: 'confirmed' }, { userId: 'g', name: 'Gian Ferro', status: 'declined' }];
+  it('counts as empty, says who can’t, and Find a sub is on the row', async () => {
+    const find = vi.fn();
+    render(<ReadinessSection readiness={computeReadiness({ ...bar, lineup })} onFindSub={find} />);
+    expect(row('lineup').dataset.state).toBe('to-do');
+    expect(row('lineup').textContent).toContain('Lineup · 1 of 2 confirmed · Gian Ferro can’t be there');
+    await tap('Find a sub');
+    expect(find).toHaveBeenCalledTimes(1);
+  });
+
+  it('a sub plays: done, and nothing left to find', () => {
+    render(<ReadinessSection readiness={computeReadiness({ ...bar, lineup: [lineup[0], { ...lineup[1], coveredBy: { name: 'Sam Oduya', role: null } }] })} onFindSub={vi.fn()} />);
+    expect(row('lineup').dataset.state).toBe('done');
+    expect(screen.queryByRole('button', { name: 'Find a sub' })).toBeNull();
+  });
+});

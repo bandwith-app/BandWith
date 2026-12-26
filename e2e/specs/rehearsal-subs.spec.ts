@@ -1,6 +1,7 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, openCreate, eventDetail, eventOption, escapeRe, SEED } from '../support/flows';
-import { actionItem, openPollDetails, toPollCards } from '../models/poll.steps.ts';
+import { escapeRe, eventDetail, eventOption, leaveForm, openCreate, openEvent, openPollBuilder, openRow, SEED } from '../support/flows';
+import { songsEdit } from '../support/event';
+import { openPoll } from '../models/poll.steps.ts';
 import { openHubPage } from '../support/hub';
 import { isLaptop } from '../support/live';
 
@@ -10,7 +11,7 @@ import { isLaptop } from '../support/live';
  * 189 New rehearsal has a "Subs" group: the gig's booked sub is ticked.
  * 190 the gig lists its rehearsals ("Ivo M. invited") and adds one, filled in.
  * 191 the sub (on BandWith) reads the rehearsal: for which gig, its songs,
- *     "I'll be there" / "Can't make it".
+ *     "I'm in" / "I can't".
  * 231 New rehearsal starts from a saved setlist: its songs enter.
  * 234 a rehearsal is edited on its own page, never on the old Edit page.
  * 285 the sub answers the rehearsal poll for the gig; the admin picks the gig
@@ -28,7 +29,8 @@ async function shot(app: App, name: string) {
 test('120: the weekly rehearsal shows its songs, notes and tasks @smoke', async ({ app }) => {
   await openEvent(app, SEED.rehearsalTomorrow);
   const page = eventDetail(app);
-  await expect(page.getByText(new RegExp(escapeRe(app.t('FOCUS SONGS')))).first()).toBeVisible();
+  // 2.0: the songs are the page's own title, by its day.
+  await expect(page.getByText(app.t('SONGS FOR TOMORROW')).first()).toBeAttached();
   await expect(page.getByText(app.t('No songs yet'), { exact: true })).toHaveCount(0);
   await expect(page.getByText('Superstition').first()).toBeVisible();
   await app.check('rehearsal with songs');
@@ -46,18 +48,8 @@ test('190: the wedding lists its rehearsal and Add a rehearsal starts one filled
   await shot(app, '190-gig');
   await section.getByRole('button', { name: app.t('Add a rehearsal'), exact: true }).click();
   await app.settle();
-  // Phones: the gig and its subs are with who is coming.
-  const next = app.button('Next', { exact: true }).last();
+  // Started from the gig: its row is open.
   const forGig = app.page.getByLabel(app.t('For a gig (optional)')).filter({ visible: true }).first();
-  // The wizard is up (isVisible does not wait).
-  await expect(next.or(forGig).first()).toBeVisible();
-  if (await next.isVisible()) {
-    await next.click();
-    await app.settle();
-    await app.button('Not booked yet', { exact: true }).first().click();
-    await app.button('Next', { exact: true }).last().click();
-    await app.settle();
-  }
   await expect(forGig).toHaveValue(/.+/);
   // The pill's own look, not WebKit's square select.
   await expect(forGig).toHaveCSS('appearance', 'none');
@@ -76,7 +68,7 @@ test('191: the sub reads the rehearsal for the gig and answers it (285 poll) @sm
   const card = app.page.getByRole('article').filter({ hasText: app.t('New rehearsal') }).first();
   await card.scrollIntoViewIfNeeded();
   await expect(card).toContainText(app.t('For {gig}', { gig: 'Summer Wedding' }));
-  await expect(card.getByRole('button', { name: app.t("I'll be there") })).toBeVisible();
+  await expect(card.getByRole('button', { name: app.t("I'm in") })).toBeVisible();
   await app.check('sub: rehearsal card');
   await shot(app, '191-sub');
   const poll = app.page.getByRole('group', { name: app.t('When can you rehearse?') }).first();
@@ -89,17 +81,7 @@ test('191: the sub reads the rehearsal for the gig and answers it (285 poll) @sm
 
 test('231: New rehearsal starts from a saved setlist @smoke', async ({ app }) => {
   await openCreate(app, 'New rehearsal');
-  const next = app.button('Next', { exact: true }).last();
-  if (await next.isVisible()) {
-    await next.click();
-    await app.settle();
-    await app.button('Not booked yet', { exact: true }).first().click();
-    await app.button('Next', { exact: true }).last().click();
-    await app.settle();
-    await app.button('Next', { exact: true }).last().click();
-    await app.settle();
-    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Setlist'))}`) }).first().click();
-  }
+  await openRow(app, 'What to practice');
   await app.page.getByRole('button', { name: app.t('Start from a saved setlist') }).filter({ visible: true }).first().click();
   await app.page.getByRole('button', { name: /Rooftop set/ }).filter({ visible: true }).first().click();
   await app.settle();
@@ -112,7 +94,7 @@ test('234: a rehearsal is edited on its own page @smoke', async ({ app }) => {
   await openEvent(app, SEED.rehearsalTomorrow);
   const page = eventDetail(app);
   await page.getByText('Superstition').first().scrollIntoViewIfNeeded();
-  const edits = page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('EDIT'))}: ${escapeRe(app.t('FOCUS SONGS'))}`) });
+  const edits = songsEdit(app);
   if (await edits.count()) {
     await edits.first().click();
     await app.settle();
@@ -123,9 +105,8 @@ test('234: a rehearsal is edited on its own page @smoke', async ({ app }) => {
 });
 
 test('285: the poll form asks the gig’s subs too, and the band sees their answers @smoke', async ({ app }) => {
-  await openCreate(app, 'New rehearsal');
-  await app.page.getByRole('radio', { name: app.t('Poll availability') }).click();
-  await app.settle();
+  await openPollBuilder(app);
+  await openRow(app, 'For a gig');
   const forGig = app.page.getByLabel(app.t('For a gig (optional)')).filter({ visible: true }).first();
   await forGig.scrollIntoViewIfNeeded();
   const wedding = await forGig.locator('option', { hasText: SEED.wedding }).first().getAttribute('value');
@@ -138,14 +119,7 @@ test('285: the poll form asks the gig’s subs too, and the band sees their answ
 });
 
 test('285: the band sees what the gig’s subs answered @smoke', async ({ app }) => {
-  if (isLaptop()) {
-    // Duo Laptop: the Band desk's row opens "Find a date", with the subs' answers.
-    await actionItem(app, SEED.poll).click();
-    await app.settle();
-  } else {
-    await toPollCards(app);
-    await openPollDetails(app, SEED.poll);
-  }
+  await openPoll(app, SEED.poll);
   const subs = app.page.getByRole('region', { name: app.t('Subs') }).filter({ visible: true }).first();
   await subs.scrollIntoViewIfNeeded();
   await expect(subs).toContainText('Ivo M.');
@@ -274,9 +248,28 @@ test('the sub’s page says a rehearsal repeats and that it is a new date (#743)
   await app.page.goto('/deputy.html?t=demo&l=en');
   await expect(app.page.getByText(/^Every week until /)).toBeVisible();
   await expect(app.page.getByText('This is a new date. Can you make this one?')).toBeVisible();
-  await expect(app.page.getByRole('button', { name: "I'll be there" })).toBeVisible();
+  await expect(app.page.getByRole('button', { name: "I'm in" })).toBeVisible();
   // A rehearsal has a time, not a show.
   await expect(app.page.getByText('Time', { exact: true })).toBeVisible();
   await expect(app.page.getByText('Show', { exact: true })).toHaveCount(0);
   await shot(app, 'h1-sub-page');
+});
+
+test('a setlist’s own New rehearsal: its songs are in, and leaving at once goes back to it @smoke', async ({ app }) => {
+  await openHubPage(app, 'Repertoire');
+  await app.page.getByRole('tab', { name: new RegExp(`^${escapeRe(app.t('Setlists'))}`) }).or(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Setlists'))}`) })).filter({ visible: true }).first().click();
+  await app.settle();
+  await app.page.getByRole('button', { name: /Rooftop set/i }).filter({ visible: true }).last().click();
+  await app.settle();
+  await app.page.getByRole('button', { name: app.t('Options'), exact: true }).filter({ visible: true }).last().click();
+  await app.settle();
+  await app.page.getByRole('dialog').getByRole('button', { name: app.t('New rehearsal'), exact: true }).click();
+  await app.settle();
+  // One page on the phone, the composer on wide screens: the songs are counted on both.
+  await expect(app.page.getByText(app.t('{count} songs', { count: 11 })).filter({ visible: true }).last()).toBeVisible();
+  await shot(app, 'setlist-new-rehearsal');
+  await leaveForm(app, 'rehearsal');
+  await app.settle();
+  await expect(app.page.getByText(app.t('Save this rehearsal as a draft?'))).toHaveCount(0);
+  await expect(app.page.getByRole('heading', { name: /Rooftop set/i }).filter({ visible: true }).first()).toBeVisible();
 });

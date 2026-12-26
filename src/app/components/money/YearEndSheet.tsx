@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download } from '@/app/components/icons';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
+import { AlertTriangle, Download } from '@/app/components/icons';
 import { BwSheet, Tag } from '@/app/components/bw/Screen';
 import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
 import { Toggle } from '@/app/components/bw/Toggle';
@@ -115,6 +116,11 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     ? [pack.totals.unconfirmed > 0 ? money(pack.totals.unconfirmed) : '', otherSums(pack.otherTotals.map((o) => ({ currency: o.currency, v: o.unconfirmed })))].filter(Boolean).join(' · ')
     : '';
 
+  // Closed by an admin, never confirmed: said under "Received", per currency too.
+  const closed = pack
+    ? [pack.totals.closed > 0 ? money(pack.totals.closed) : '', otherSums(pack.otherTotals.map((o) => ({ currency: o.currency, v: o.closed })))].filter(Boolean).join(' · ')
+    : '';
+
   const labels = (): ExportLabels => ({
     date: t('Date'),
     gigDate: t('Gig date'),
@@ -134,7 +140,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     unit: t('Unit'),
     rate: t('Rate'),
     irsRate: t('IRS mileage rate on that date'),
-    paidOn: t('Paid on'),
+    paidOn: t('Sent on'),
     musician: t('Musician'),
     method: t('Method'),
     methods: payoutMethodLabels(t),
@@ -143,10 +149,11 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
     member: t('Musician'),
     deputy: t('Sub'),
     gigs: t('Gigs'),
-    paidInYear: t('Paid in {year}', { year: '{year}' }),
-    stillToPay: t('Still to pay'),
-    unconfirmed: t('Sent, not confirmed'),
-    agreed: t('Agreed (subs are not marked paid)'),
+    paidInYear: t('Received by musicians in {year}', { year: '{year}' }),
+    stillToPay: t('Still owed'),
+    unconfirmed: t('Sent, not received yet'),
+    closed: t('Closed by the admin'),
+    agreed: t('Agreed (money sent to subs is not recorded)'),
     w9: t('W-9 on file'),
     reaches1099: t('At or over the 1099-NEC threshold'),
     yes: t('Yes'),
@@ -272,13 +279,18 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                   {[money(pack.totals.paid), otherSums(pack.otherTotals.map((o) => ({ currency: o.currency, v: o.paid })))].filter(Boolean).join(' · ')}
                 </span>
               </div>
+              {closed && (
+                <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="year-end-closed-total">
+                  {t('{amount} closed by the admin', { amount: closed })}
+                </p>
+              )}
               {waiting && (
                 <p className="rounded-[16px] bg-foreground/[0.06] px-4 py-3 bw-body-sm [overflow-wrap:anywhere]" role="note" data-testid="year-end-waiting">
-                  {t('{amount} was sent and is waiting for the musician’s “Received”. It counts as paid once they confirm.', { amount: waiting })}
+                  {t('{amount} was sent and is waiting for the musician’s “Received”. It counts once they tap it.', { amount: waiting })}
                 </p>
               )}
               {pack.payees.length === 0 ? (
-                <p className="bw-body-sm text-muted-foreground">{t('No musician was paid or booked in {year}.', { year })}</p>
+                <p className="bw-body-sm text-muted-foreground">{t('No musician was booked or received money in {year}.', { year })}</p>
               ) : (
                 <ul className="flex flex-col">
                   {pack.payees.map((p) => {
@@ -286,14 +298,14 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                     const member = p.kind === 'member';
                     // 180: their money on gigs in other currencies, each in its own; no "$0.00" for someone paid only in those.
                     // Review M3: a member's paid, still to pay and sent-not-confirmed stay apart, per currency, as in the band's currency.
-                    const otherMember = member ? p.other.filter((o) => o.paid > 0 || o.due > 0 || o.unconfirmed > 0) : [];
+                    const otherMember = member ? p.other.filter((o) => o.paid > 0 || o.due > 0 || o.unconfirmed > 0 || o.closed > 0) : [];
                     const other = member ? '' : otherSums(p.other.map((o) => ({ currency: o.currency, v: o.agreed })));
-                    const onlyOther = (otherMember.length > 0 || !!other) && (member ? p.paid + p.due + p.unconfirmed : p.agreed) === 0;
+                    const onlyOther = (otherMember.length > 0 || !!other) && (member ? p.paid + p.due + p.unconfirmed + p.closed : p.agreed) === 0;
                     return (
                       <li key={key} className="flex flex-col gap-2 py-3 border-t border-white/10 first:border-t-0 min-w-0" data-testid="year-end-row" data-payee={key}>
-                        <div className="flex items-baseline justify-between gap-3 min-w-0">
+                        <div data-large-stack className="flex items-baseline justify-between gap-3 min-w-0">
                           <span className="flex items-baseline gap-2 min-w-0">
-                            <span className="bw-label-md truncate">{p.name || t('Unknown musician')}</span>
+                            <span className={PERSON_NAME}>{p.name || t('Unknown musician')}</span>
                             <span className="bw-body-sm text-muted-foreground shrink-0">
                               {member ? gigsText(p.gigs) : `${t('Sub')} · ${gigsText(p.gigs)}`}
                             </span>
@@ -303,8 +315,8 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                         {!onlyOther && (
                           <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
                             {member
-                              ? t('Paid in {year} · still to pay {due}', { year, due: money(p.due) })
-                              : t('Agreed for {year}. Subs are not marked paid in BandWith.', { year })}
+                              ? t('Received in {year} · still owed {due}', { year, due: money(p.due) })
+                              : t('Agreed for {year}. BandWith does not record money sent to subs.', { year })}
                           </p>
                         )}
                         {other && (
@@ -313,8 +325,13 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                           </p>
                         )}
                         {member && p.unconfirmed > 0 && (
-                          <p className="bw-body-sm text-warning [overflow-wrap:anywhere]" data-testid="year-end-unconfirmed">
-                            {t('Sent, not confirmed: {amount}', { amount: money(p.unconfirmed) })}
+                          <p className="bw-body-sm text-foreground [overflow-wrap:anywhere]" data-testid="year-end-unconfirmed">
+                            {t('Sent, not received yet: {amount}', { amount: money(p.unconfirmed) })}
+                          </p>
+                        )}
+                        {member && p.closed > 0 && (
+                          <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="year-end-closed">
+                            {t('{amount} closed by the admin', { amount: money(p.closed) })}
                           </p>
                         )}
                         {otherMember.map((o) => (
@@ -323,13 +340,18 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                             {(o.paid > 0 || o.due > 0) && (
                               <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="year-end-other-paid">
                                 {t('Also on gigs in other currencies: {amounts}', {
-                                  amounts: t('Paid {paid} · still to pay {due}', { paid: moneyIn(o.paid, o.currency), due: moneyIn(o.due, o.currency) }),
+                                  amounts: t('Received {paid} · still owed {due}', { paid: moneyIn(o.paid, o.currency), due: moneyIn(o.due, o.currency) }),
                                 })}
                               </p>
                             )}
                             {o.unconfirmed > 0 && (
-                              <p className="bw-body-sm text-warning [overflow-wrap:anywhere]" data-testid="year-end-unconfirmed">
-                                {t('Sent, not confirmed: {amount}', { amount: moneyIn(o.unconfirmed, o.currency) })}
+                              <p className="bw-body-sm text-foreground [overflow-wrap:anywhere]" data-testid="year-end-unconfirmed">
+                                {t('Sent, not received yet: {amount}', { amount: moneyIn(o.unconfirmed, o.currency) })}
+                              </p>
+                            )}
+                            {o.closed > 0 && (
+                              <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="year-end-closed">
+                                {t('{amount} closed by the admin', { amount: moneyIn(o.closed, o.currency) })}
                               </p>
                             )}
                           </div>
@@ -337,8 +359,13 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                         {pack.us && (
                           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                             <span className="flex flex-wrap items-center gap-2 min-w-0">
-                              {p.reaches1099 && <Tag variant="solid">{t('1099-NEC')}</Tag>}
-                              {p.reaches1099 && !p.w9OnFile && <Tag className="bg-destructive text-white">{t('W-9 missing')}</Tag>}
+                              {p.reaches1099 && <span className="bw-label-sm">{t('1099-NEC')}</span>}
+                              {p.reaches1099 && !p.w9OnFile && (
+                                <span className="inline-flex items-center gap-1.5 bw-label-sm">
+                                  <AlertTriangle className="w-4 h-4 shrink-0" aria-hidden />
+                                  {t('W-9 missing')}
+                                </span>
+                              )}
                             </span>
                             {p.flaggable ? (
                               <label className="flex items-center gap-2 shrink-0">

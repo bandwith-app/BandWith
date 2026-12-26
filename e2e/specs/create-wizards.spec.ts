@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { escapeRe, isWide, openCreate, systemBack } from '../support/flows';
+import { escapeRe, gigTitle, leaveForm, openCreate, openForm, rehearsalTitle, systemBack } from '../support/flows';
 
 /**
  * Create wizards (gig, quote, rehearsal): leaving one half-way with
@@ -12,14 +12,12 @@ interface Wizard {
   kind: 'gig' | 'quote' | 'rehearsal';
   item: string;
   title: string;
-  close: string;
 }
 
 const WIZARDS: Wizard[] = [
-  // The gig's first text field is its title (step 1 is What, Dec 20 feedback 96).
-  { kind: 'gig', item: 'New gig', title: 'Event title', close: 'Close gig wizard' },
-  { kind: 'quote', item: 'New quote', title: 'Client full name', close: 'Close quote wizard' },
-  { kind: 'rehearsal', item: 'New rehearsal', title: 'Rehearsal title (optional)', close: 'Close rehearsal wizard' },
+  { kind: 'gig', item: 'New gig', title: 'Event title' },
+  { kind: 'quote', item: 'New quote', title: 'Client full name' },
+  { kind: 'rehearsal', item: 'New rehearsal', title: 'Name' },
 ];
 
 const leaveSheet = (app: App, w: Wizard) =>
@@ -27,6 +25,8 @@ const leaveSheet = (app: App, w: Wizard) =>
 
 /** The wizard's first text field, by placeholder or label (the composer labels it). */
 const titleField = (app: App, w: Wizard) =>
+  w.kind === 'gig' ? gigTitle(app) :
+  w.kind === 'rehearsal' ? rehearsalTitle(app) :
   app.page
     .getByPlaceholder(app.t(w.title))
     .or(app.page.getByRole('textbox', { name: app.t(w.title), exact: true }))
@@ -36,15 +36,9 @@ const titleField = (app: App, w: Wizard) =>
 async function startAndType(app: App, w: Wizard, text: string) {
   await openCreate(app, w.item);
   await titleField(app, w).fill(text);
-  // Half-way: the next step on phones (tablets compose on one screen).
-  if (!(await isWide(app))) {
-    await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('NEXT'))}$`, 'i') }).filter({ visible: true }).last().click();
-    await app.settle();
-  }
 }
 
-const closeWizard = (app: App, w: Wizard) =>
-  app.page.getByRole('button', { name: app.t(w.close), exact: true }).filter({ visible: true }).first().click();
+const closeWizard = (app: App, w: Wizard) => leaveForm(app, w.kind);
 
 for (const w of WIZARDS) {
   test.describe(`${w.kind} wizard`, () => {
@@ -57,17 +51,10 @@ for (const w of WIZARDS) {
 
       await leaveSheet(app, w).getByRole('button', { name: app.t('Keep editing'), exact: true }).last().click();
       await expect(leaveSheet(app, w)).toBeHidden();
-      await expect(app.page.getByRole('button', { name: app.t(w.close), exact: true }).filter({ visible: true }).first()).toBeVisible();
+      await expect(openForm(app, w.kind)).toBeVisible();
 
-      // System Back never loses what was typed: it asks right away (gig,
-      // quote) or goes one step back with the text kept and asks on step 1
-      // (rehearsal).
+      // System Back never loses what was typed: one page, so it asks right away.
       await systemBack(app);
-      await app.settle();
-      if (!(await leaveSheet(app, w).isVisible())) {
-        await expect(titleField(app, w), 'system Back keeps the text').toHaveValue(name);
-        await systemBack(app);
-      }
       await expect(leaveSheet(app, w), 'system Back asks too').toBeVisible();
       await leaveSheet(app, w).getByRole('button', { name: app.t('Save draft'), exact: true }).click();
       await expect(leaveSheet(app, w)).toBeHidden();
@@ -83,7 +70,7 @@ for (const w of WIZARDS) {
       await closeWizard(app, w);
       await leaveSheet(app, w).getByRole('button', { name: app.t('Discard'), exact: true }).click();
       await expect(leaveSheet(app, w)).toBeHidden();
-      await expect(app.page.getByRole('button', { name: app.t(w.close), exact: true })).toHaveCount(0);
+      await expect(openForm(app, w.kind)).toHaveCount(0);
       await app.tab('Home');
       await expect(app.page.getByText(name)).toHaveCount(0);
     });
@@ -91,7 +78,7 @@ for (const w of WIZARDS) {
     test('an untouched wizard just closes', async ({ app }) => {
       await openCreate(app, w.item);
       await closeWizard(app, w);
-      await expect(app.page.getByRole('button', { name: app.t(w.close), exact: true })).toHaveCount(0);
+      await expect(openForm(app, w.kind)).toHaveCount(0);
       await expect(leaveSheet(app, w)).toHaveCount(0);
     });
   });
@@ -104,18 +91,12 @@ test.describe('quote wizard from the Quotes card', () => {
     test.skip(testInfo.project.name === 'duo-laptop', 'no Quotes card on the laptop-pose Home');
     const w = WIZARDS.find((x) => x.kind === 'quote')!;
     await app.page.getByRole('button', { name: new RegExp(app.t('ACTIVE QUOTES'), 'i') }).first().click();
-    await expect(app.page.getByRole('heading', { name: app.t('All quotes') })).toBeVisible();
+    await expect(app.page.getByRole('heading', { name: app.t('Quotes'), exact: true })).toBeVisible();
     await app.page.getByRole('button', { name: app.t('New quote'), exact: true }).filter({ visible: true }).first().click();
     await expect(titleField(app, w)).toBeVisible();
     await app.check('quote wizard from Quotes');
-    // ✕ on phones and tablets; the Duo's two-page composer has Cancel instead.
-    await app.page
-      .getByRole('button', { name: app.t(w.close), exact: true })
-      .or(app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Cancel'))}$`, 'i') }))
-      .filter({ visible: true })
-      .first()
-      .click();
+    await closeWizard(app, w);
     await expect(titleField(app, w)).toHaveCount(0);
-    await expect(app.page.getByRole('heading', { name: app.t('All quotes') })).toBeVisible();
+    await expect(app.page.getByRole('heading', { name: app.t('Quotes'), exact: true })).toBeVisible();
   });
 });

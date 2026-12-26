@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { eventDetail, openEvent, openEventOptions, escapeRe, SEED } from '../support/flows';
+import { eventDetail, openEvent, openEventOptions, escapeRe, SEED, openMonth } from '../support/flows';
 
 /**
  * Dec 20 feedback, block 4 E3: cancelling and residencies. On every device
@@ -137,7 +137,7 @@ test('#75 cancel gig: told, kept, undone @smoke', async ({ app }) => {
   // The gig and its page stay: it says it is cancelled, with the way back.
   await expect(eventDetail(app).getByTestId('ed-gig-cancelled')).toBeVisible();
   const undo = app.page.getByRole('button', { name: app.t('Undo'), exact: true }).filter({ visible: true }).last();
-  await expect(app.page.getByText(app.t('Gig cancelled'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(app.page.getByText(app.t('Gig canceled'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
   await expect(undo).toBeVisible();
   await shot(app, '75-cancelled');
   await undo.click();
@@ -190,7 +190,7 @@ test('#101 end early starts with no date, then counts nights and people @smoke',
   await shot(app, '101-empty');
   const first = await picker.locator('option').nth(1).getAttribute('value');
   await picker.selectOption(first!);
-  await expect(sheet.getByTestId('residency-end-summary')).toContainText(app.t('{n} nights will be cancelled.', { n: 5 }));
+  await expect(sheet.getByTestId('residency-end-summary')).toContainText(app.t('{n} nights will be canceled.', { n: 5 }));
   await expect(sheet.getByRole('button', { name: app.t('End residency') })).toBeEnabled();
   await shot(app, '101-picked');
 });
@@ -308,20 +308,21 @@ test.describe('as member', () => {
 
 // Re-review M2: outside its card a cancelled gig read "Draft" or had the quote
 // colour: search, past events, the month, the planner, the day picker.
-test('#75 a cancelled gig reads CANCELLED in the month, the day, search and past events @smoke', async ({ app }) => {
+test('#75 a cancelled gig reads CANCELED in the month, the day, search and past events @smoke', async ({ app }) => {
   await app.editDb((db) => {
     for (const id of [WEDDING, MONTAUK, JAZZ]) db.events.find((e) => e.id === id)!.status = 'cancelled';
     // A second event on the wedding's day, so the day opens its picker.
     const tech = db.events.find((e) => e.id === TECH)!;
     tech.event_date = tech.date = '2026-11-21';
   });
-  const word = app.t('CANCELLED');
+  const word = app.t('CANCELED');
   const laptop = test.info().project.name === 'duo-laptop';
   await app.tab('Calendar');
   await app.settle();
+  await openMonth(app);
   const cell = (date: number) => app.page.getByRole(laptop ? 'gridcell' : 'button', { name: new RegExp(`November ${date}`) }).filter({ visible: true }).first();
   // A day with nothing but a cancelled date says so.
-  await expect(cell(30)).toHaveAttribute('aria-label', new RegExp(word));
+  await expect(cell(30)).toHaveAccessibleName(new RegExp(word));
   await cell(30).scrollIntoViewIfNeeded();
   await shot(app, '75-cancelled-month');
   await cell(21).scrollIntoViewIfNeeded();
@@ -339,7 +340,7 @@ test('#75 a cancelled gig reads CANCELLED in the month, the day, search and past
   const result = search.getByRole('listitem').filter({ hasText: SEED.wedding });
   await expect(result).toContainText(word);
   await expect(result).not.toContainText(app.t('Draft'));
-  await expect(result).not.toContainText(app.t('Quote'));
+  await expect(result).not.toContainText(app.t('Possible gig'));
   await shot(app, '75-cancelled-search');
   await search.getByPlaceholder(app.t('Search title, venue, city, client…')).fill('Montauk');
   await expect(search.getByRole('listitem').filter({ hasText: 'Montauk' })).toContainText(word);
@@ -362,7 +363,7 @@ test('#75 already cancelled by another admin: the page shows it @smoke', async (
     db.events.find((e) => e.id === id)!.status = 'cancelled';
   }, TECH);
   await sheet.locator('[data-action="cancel"]').click();
-  await expect(app.page.getByText(app.t('Already cancelled.')).filter({ visible: true }).first()).toBeVisible();
+  await expect(app.page.getByText(app.t('Already canceled.')).filter({ visible: true }).first()).toBeVisible();
   await expect(eventDetail(app).getByTestId('ed-gig-cancelled')).toBeVisible();
   await shot(app, '75-already-cancelled');
 });

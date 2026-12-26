@@ -5,6 +5,10 @@ import { sendMineAgain } from '@/lib/offline/mineAgain';
 import { sendActionAgain } from '@/lib/offline/keptActions';
 import { queueRefusedAgain } from '@/lib/offline/repertoireQueue';
 import { requestSync } from '@/lib/offline/syncNow';
+import { sendAgain } from '@/lib/songPage/myMarks';
+import type { SetKeyOp } from '@/lib/songPage/setKeyOutbox';
+import { sendKeyAgain } from '@/lib/services/liveOutboxApi';
+import { drawnKey } from '@/app/components/songs/reading/SetKey';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import {
@@ -45,7 +49,7 @@ export function actionText(op: RefusedAction, t: T): string {
 export function actionWhy(op: RefusedLiveOp, t: T): string | null {
   if (op.kind !== 'action' || op.reason !== 'changed') return null;
   if (op.what === 'delete') return t('Someone changed it meanwhile, so it wasn’t deleted. Check it, then decide.');
-  if (op.what === 'cancel') return t('Someone changed it meanwhile, so it wasn’t cancelled. Check it, then decide.');
+  if (op.what === 'cancel') return t('Someone changed it meanwhile, so it wasn’t canceled. Check it, then decide.');
   if (op.what === 'expense') {
     return op.theirs
       ? t('This was changed elsewhere too, so yours wasn’t saved. Now it’s: {value}', { value: op.theirs.words })
@@ -61,9 +65,23 @@ export function actionAgain(op: RefusedLiveOp, t: T): string | null {
   return op.what === 'delete' ? t('Delete anyway') : op.what === 'cancel' ? t('Cancel it anyway') : op.what === 'expense' ? t('Use mine') : null;
 }
 
+/** The key given, and to which song. */
+export const keyText = (op: SetKeyOp, t: T): string => t('Key in this setlist: {key}, {title}', { key: playedIn(op, op.key), title: op.title ?? '' });
+const playedIn = (op: SetKeyOp, key: string | null) => drawnKey(key ?? op.own ?? '');
+/** A setlist's key not taken: who changed it meanwhile and what it is now, or that it can't be changed. */
+export function keyWhy(op: RefusedLiveOp, t: T): string | null {
+  if (op.kind !== 'setKey') return null;
+  if (op.reason !== 'changed') return t('Could not change the key in this setlist. Try again.');
+  return op.theirs === undefined
+    ? t('Someone changed this setlist meanwhile, so yours wasn’t saved.')
+    : t('This was changed elsewhere too, so yours wasn’t saved. Now it’s: {value}', { value: [op.title, playedIn(op, op.theirs)].filter(Boolean).join(' · ') });
+}
+/** It can go again; no longer in that setlist, it can't. */
+export const keyCanGo = (op: RefusedLiveOp): boolean => op.kind === 'setKey' && (op.reason !== 'changed' || op.theirs !== undefined);
+
 /** What leaves it as it is now. */
 export const actionLeave = (op: RefusedLiveOp, t: T): string =>
-  op.kind === 'action' && op.what === 'expense' && op.reason === 'changed' ? t('Keep theirs') : t('Remove');
+  (op.kind === 'action' && op.what === 'expense' && op.reason === 'changed') || (op.kind === 'setKey' && op.theirs !== undefined) ? t('Keep theirs') : t('Remove');
 
 /** What the person wrote or did, in words they can copy. `titles`: song id → title, for an order. */
 export function refusedText(op: LiveOp | RefusedLiveOp, t: T, titles: Record<string, string> = {}): string {
@@ -72,6 +90,9 @@ export function refusedText(op: LiveOp | RefusedLiveOp, t: T, titles: Record<str
       return op.body;
     case 'noteDelete':
       return t('Deleting one of my notes');
+    case 'marks':
+      // What was written with words; a drawing has none to copy.
+      return [titles[op.songId] ? t('Your pencil on “{title}”', { title: titles[op.songId] }) : t('Your pencil on a song'), ...Object.values(op.set).flatMap((m) => (m?.k === 'text' && m.t ? [m.t] : []))].join('\n');
     case 'suggestion': {
       const proposed = (op.row.proposed ?? {}) as { note?: unknown; lyrics?: unknown; chord_chart?: unknown };
       const parts = [proposed.note, proposed.lyrics, chartText(proposed.chord_chart), op.row.message].filter(
@@ -83,6 +104,8 @@ export function refusedText(op: LiveOp | RefusedLiveOp, t: T, titles: Record<str
       return eventChangeText(op, t);
     case 'action':
       return actionText(op, t);
+    case 'setKey':
+      return [keyText(op, t), op.set].filter(Boolean).join('\n');
     case 'repertoire':
       // A song or setlist made with no signal (317): its own words.
       return op.words;
@@ -145,7 +168,7 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
 
   // An order names its songs (best effort: without a connection it says "A new setlist order").
   const orderSongs = ops
-    .flatMap((op) => (op.kind === 'order' ? op.rows.map((r) => r.song_id) : op.kind === 'gigSetlist' ? op.songs.map((r) => r.song_id) : []))
+    .flatMap((op) => (op.kind === 'marks' ? [op.songId] : op.kind === 'order' ? op.rows.map((r) => r.song_id) : op.kind === 'gigSetlist' ? op.songs.map((r) => r.song_id) : []))
     .filter((id) => !titles[id]);
   const orderKey = [...new Set(orderSongs)].sort().join(',');
   useEffect(() => {
@@ -205,6 +228,13 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
     sending.current = true;
     setNotSent(null);
     await sendActionAgain(userId, op).catch(() => setNotSent(refusedId(op)));
+    sending.current = false;
+  };
+  const keyAgain = async (op: RefusedLiveOp) => {
+    if (sending.current || !userId) return;
+    sending.current = true;
+    setNotSent(null);
+    if (!(await sendKeyAgain(userId, op).catch(() => false))) setNotSent(refusedId(op));
     sending.current = false;
   };
   // A song's field a bandmate changed too (Dec 23): mine goes again, over theirs.
@@ -275,9 +305,10 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
               {op.kind === 'eventChange' && op.reason === 'changed' && !op.clash && (
                 <span className="bw-body-sm text-muted-foreground">{t('Someone else changed the fees of this gig meanwhile, so yours weren’t saved.')}</span>
               )}
-              {actionWhy(op, t) && <span className="bw-body-sm text-muted-foreground">{actionWhy(op, t)}</span>}
+              {op.kind === 'marks' && <span className="bw-body-sm text-muted-foreground">{t('Still on the song, but only on this device. Remove takes it off the page.')}</span>}
+              {(actionWhy(op, t) ?? keyWhy(op, t)) && <span className="bw-body-sm text-muted-foreground">{actionWhy(op, t) ?? keyWhy(op, t)}</span>}
               {op.kind === 'eventChange' && op.reason === 'cancelled' && (
-                <span className="bw-body-sm text-muted-foreground">{t('This event was cancelled meanwhile, so your changes weren’t saved.')}</span>
+                <span className="bw-body-sm text-muted-foreground">{t('This event was canceled meanwhile, so your changes weren’t saved.')}</span>
               )}
               <span className="flex flex-wrap gap-2">
                 <button type="button" data-rid={rid} className={pill} aria-label={t('Copy change: {change}', { change: short })} onClick={() => void copy(rid, text)}>
@@ -286,6 +317,16 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
                 {pick && (
                   <button type="button" className={pill} aria-label={`${t('Use mine')}: ${short}`} onClick={() => void (songClash ? songMine(op) : keepMine(op))}>
                     {t('Use mine')}
+                  </button>
+                )}
+                {op.kind === 'marks' && (
+                  <button type="button" className={pill} aria-label={`${t('Try again')}: ${short}`} onClick={() => sendAgain(op.songId)}>
+                    {t('Try again')}
+                  </button>
+                )}
+                {keyCanGo(op) && (
+                  <button type="button" className={pill} aria-label={`${op.reason ? t('Use mine') : t('Try again')}: ${short}`} onClick={() => void keyAgain(op)}>
+                    {op.reason ? t('Use mine') : t('Try again')}
                   </button>
                 )}
                 {actionAgain(op, t) && (

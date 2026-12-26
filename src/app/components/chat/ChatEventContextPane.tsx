@@ -2,7 +2,9 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { ArrowUpRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
-import { eventKindOf, PillButton, Tag } from '@/app/components/bw';
+import { eventKindOf, PillButton } from '@/app/components/bw';
+import { BigDate } from '@/app/components/strong/BigDate';
+import { Facts } from '@/app/components/strong/Facts';
 import { MapsLink } from '@/app/components/ui/MapsLink';
 import { LineupPersonRow } from '@/app/components/event/LineupSoFar';
 import { useT, intlLocale } from '@/lib/i18n';
@@ -33,16 +35,16 @@ export const ChatEventContextPane: React.FC<{
   variant?: 'duo' | 'tablet';
 }> = ({ context, lineup, onlineCount, onOpen, variant = 'duo' }) => {
   const t = useT();
-  const kind = eventKindOf({ eventType: context.eventType, cancelled: context.cancelled });
+  const kind = eventKindOf({ eventType: context.eventType, status: context.details.status, cancelled: context.cancelled });
   const d = context.details;
-  const kindLabel = { gig: t('Gig'), rehearsal: t('Rehearsal'), quote: t('Quote'), personal: t('Personal'), past: t('Past event') }[kind] ?? t('Gig');
-  const statusLabel = context.cancelled ? t('Cancelled') : d.status === 'confirmed' ? t('Confirmed') : d.status === 'tentative' ? t('Tentative') : null;
+  const kindLabel = { gig: t('Gig'), rehearsal: t('Rehearsal'), quote: t('Possible gig'), personal: t('Personal'), past: t('Past event') }[kind] ?? t('Gig');
+  const statusLabel = context.cancelled ? t('Canceled') : d.status === 'confirmed' ? t('Confirmed') : null;
   const dayLabel = context.day
     ? new Date(`${context.day}T12:00:00`).toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
     : null;
   const whenLine = [dayLabel, clockLabel(d.start)].filter(Boolean).join(' · ');
   const times = [
-    d.loadIn && { k: t('Load in'), v: clockLabel(d.loadIn) },
+    d.loadIn && { k: t('Load-in'), v: clockLabel(d.loadIn) },
     d.soundcheck && { k: t('Soundcheck'), v: clockLabel(d.soundcheck) },
     d.start && { k: t('Show'), v: clockLabel(d.start) },
     variant === 'tablet' && d.end && { k: t('Out'), v: clockLabel(d.end) },
@@ -61,24 +63,23 @@ export const ChatEventContextPane: React.FC<{
         style={{ paddingTop: 'calc(var(--safe-top) + 16px)', backgroundColor: `var(--accent-${kind})`, color: `var(--accent-${kind}-fg)` }}
         aria-label={[kindLabel, context.title, whenLine, context.place].filter(Boolean).join(', ')}
       >
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <Tag variant="solid">{kindLabel}</Tag>
-          {statusLabel && <Tag variant="solid">{statusLabel}</Tag>}
-        </div>
-        <h2 className={cn('bw-display-lg [overflow-wrap:anywhere]', context.cancelled && 'line-through')}>{context.title || t('Event')}</h2>
-        <div className="flex items-end justify-between gap-3 flex-wrap">
+        <Facts className="bw-label-md">
+          <span>{kindLabel}</span>
+          {statusLabel && <span>{statusLabel}</span>}
+        </Facts>
+        {/* As on the gig's page: first the day, then its name. */}
+        {context.day && <BigDate date={context.day} size={84} />}
+        <h2 className={cn('bw-display !leading-[0.95] [overflow-wrap:anywhere]', context.cancelled && 'line-through')}>{context.title || t('Event')}</h2>
+        {(d.venue || d.address) && (
           <div className="flex flex-col gap-1 min-w-0">
             {d.venue && (
               <MapsLink query={[d.venue, d.address].filter(Boolean).join(', ')} className="bw-label-md uppercase">
                 {d.venue}
               </MapsLink>
             )}
-            {d.address && <span className="bw-label-xs uppercase opacity-80 [overflow-wrap:anywhere]">{d.address}</span>}
+            {d.address && <span className="bw-label-sm opacity-80 [overflow-wrap:anywhere]">{d.address}</span>}
           </div>
-          {whenLine && (
-            <span className="bw-label-xs uppercase px-2 py-1 rounded-[8px] bg-black/[0.08] whitespace-nowrap">{whenLine}</span>
-          )}
-        </div>
+        )}
         {onOpen && variant === 'tablet' && (
           <PillButton
             variant="dark"
@@ -106,7 +107,7 @@ export const ChatEventContextPane: React.FC<{
                 className="flex flex-col gap-1 px-3 py-3 rounded-[20px] bg-card text-card-foreground min-w-0"
               >
                 <span className="bw-label-xs text-muted-foreground uppercase truncate">{x.k}</span>
-                <span className="bw-num tabular-nums">{x.v}</span>
+                <span className={cn('bw-num tabular-nums whitespace-nowrap', times.length === 3 && '!text-[18px]')}>{x.v}</span>
               </motion.div>
             ))}
           </div>

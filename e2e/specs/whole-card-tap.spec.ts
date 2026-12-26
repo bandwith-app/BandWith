@@ -69,7 +69,7 @@ test.describe('whole-card tap, Your turn', () => {
     if ((await turn.locator('[data-turn]').count()) >= 5 && (await more.isVisible())) await more.click();
     const row = turn.locator('[data-turn="practise"]', { hasText: FOCUS[1] });
     await expect(row).toBeVisible();
-    await tapBody(app, row.getByText(app.t('To practice: {title}', { title: FOCUS[1] })));
+    await tapBody(app, row.getByText(FOCUS[1], { exact: true }));
     await app.settle();
     await expect(app.page.getByRole('group', { name: app.t('From rehearsals') })).toBeVisible();
     await app.check('Your turn row body → the song page');
@@ -87,7 +87,8 @@ test.describe('whole-card tap, Band members', () => {
     await row.getByRole('button', { name: /Marta C\./ }).last().click();
     await app.settle();
     await expect(app.page.locator('.bw-member-detail').filter({ visible: true })).toHaveCount(0);
-    await row.getByRole('button', { name: /Marta C\./ }).last().click(); // close the menu again
+    await app.page.getByTestId('menu-backdrop').click({ position: { x: 3, y: 3 } }); // a tap anywhere else closes the menu, and nothing more
+    await expect(app.page.getByRole('menu')).toHaveCount(0);
     await app.settle();
     // The row's own padding: the strip above the name, outside its button's box
     // (not the very corner: the row is rounded there).

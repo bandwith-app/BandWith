@@ -31,8 +31,6 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/onboarding/GuidedTour.tsx': 'dialog',
   '/src/app/components/onboarding/WhatsNewCards.tsx': 'dialog',
   '/src/app/components/onboarding/QuickSignInOffer.tsx': 'dialog',
-  // "Ready to rock": the invite sheet, an OnboardingSheet (role="dialog").
-  '/src/app/components/onboarding/CompletionScreen.tsx': { via: 'OnboardingSheet', file: '/src/app/components/onboarding/OnboardingChrome.tsx' },
   '/src/app/components/settings/AnalyticsConsentSheet.tsx': 'dialog',
   '/src/app/components/settings/AppLockAskSheet.tsx': 'dialog',
   '/src/app/components/layout/UpdateRequired.tsx': 'dialog',
@@ -42,6 +40,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/chat/DeleteChatSheet.tsx': 'dialog',
   '/src/app/components/quotes/BandPricingModal.tsx': 'dialog',
   '/src/app/components/quotes/QuoteShareModal.tsx': 'dialog',
+  // My money on its own page, over Money (or in its pane).
+  '/src/app/components/money/MyMoneySheet.tsx': 'dialog',
   '/src/app/components/band/MemberDetail.tsx': 'dialog',
   '/src/app/components/dashboard/StageSongOnly.tsx': 'dialog',
   // 12-02: the stage manager's full screen (role="dialog") and the song off the setlist above it.
@@ -61,7 +61,11 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/songs/PersonalLayer.tsx': 'dialog',
   // Part U · U2.4: the song page (role="dialog"), over the list on a phone, beside it on two panes.
   '/src/app/components/songs/SongPage.tsx': 'dialog',
+  // Repertoire 2.0: Add song on the editor's own screen.
+  '/src/app/components/songs/editor/SongAddPage.tsx': 'dialog',
   '/src/app/views/EventsView.tsx': 'dialog',
+  // Band page 2.0: a gig's rider, or the band's, over the list of riders.
+  '/src/app/views/RidersView.tsx': { via: 'RiderStageScreen', file: '/src/app/components/event/rider/RiderStage.tsx' },
   '/src/app/components/event/GigSetlistEditor.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   '/src/app/views/SetlistManagerView.tsx': { via: 'SongPicker', file: '/src/app/components/ui/SongPicker.tsx' },
   // Home on two panes: the band's day is part of the page, drawn in the right one.
@@ -74,9 +78,16 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/ui/MiniPlayer.tsx': { not: 'the mini player: a region under every sheet, never above one' },
   '/src/app/components/layout/StoreBanner.tsx': { not: 'the "Get the app" banner: a region under every sheet (z 97), never above one' },
   '/src/app/components/duo/modes/FloorWedgeMode.tsx': { not: 'the click flash of Stage mode: no controls' },
+  // The song page that opens on the music: its notice waits while one of the page's sheets is open.
+  '/src/app/components/songs/reading/SongReading.tsx': { not: 'the "Songs now open on…" notice (role="status", Undo): never while a sheet of the page is open' },
+  '/src/app/components/songs/reading/useSongPlay.tsx': { not: 'the beat light around the screen while the song page plays: pointer-events none, no controls' },
   '/src/app/components/ui/PracticeFollow.tsx': { not: 'the beat light around the screen in Practice: pointer-events none, no controls' },
   // Share this gig in Laptop pose: the card preview (role="img") on the upright half; every control stays in the sheet on the Deck.
   '/src/app/components/event/ShareGigSheet.tsx': { not: 'the card preview of Share this gig in Laptop pose: a picture, no controls' },
+  // 2.0: the quote's one main button, drawn in the quote page's own bar; the confirm card stays inside the page.
+  '/src/app/components/quotes/QuoteClientLink.tsx': { not: 'the main button of the quote page, in its bar: not a layer' },
+  // The phrase's "Next: quarter, bar 2" line, drawn beside Done in the bar's tools on a phone.
+  '/src/app/components/songs/editor/PhraseBox.tsx': { not: 'one line of text beside Done, in the same box: no controls' },
   '/src/app/components/duo/FoldSplit.tsx': { not: 'Duo fold layout of a screen, not a layer above one' },
   '/src/app/components/duo/companion.tsx': { not: 'Duo leading-page companion beside the screen' },
   '/src/app/components/chat/ChatDetailModal.tsx': { not: 'event context pane beside a chat (Duo / iPad page)' },
@@ -84,6 +95,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/views/TaskTemplatesView.tsx': { not: 'to-do list form, opened from its hub page' },
   '/src/app/views/ContractsView.tsx': { not: 'document form, opened from its hub page' },
   '/src/app/views/InventoryView.tsx': { not: 'kit detail, opened from the gear hub page' },
+  // Gear 2.0, Laptop pose: the next gig's name and date on the upright half.
+  '/src/app/components/gear/NextGigGear.tsx': { not: 'the next gig on the Display in Laptop pose: page content, not a layer' },
   '/src/app/components/bw/HubLayout.tsx': { not: 'the scrim behind a tablet hub detail: a close button, no other controls' },
   // Report and block (#787): just under the sheet's own shade, where that one leaves the docked nav bare.
   '/src/app/components/moderation/BarGuard.tsx': { not: 'aria-hidden, under the shade of the open sheet: a tap closes that sheet, no controls' },
@@ -111,7 +124,6 @@ const IN_PLACE: Record<string, InPlace> = {
   // A chat file (#224): over the chat it came from, Close or Back returns to it.
   '/src/app/components/chat/ChatFileViewer.tsx': 'modal',
   '/src/app/components/modals/PersonalGigModal.tsx': 'modal',
-  '/src/app/components/modals/ChooseBandProposalModal.tsx': 'modal',
   '/src/app/components/modals/NoBandRehearsalModal.tsx': 'modal',
   '/src/app/components/rehearsal/RehearsalPollVoteSheet.tsx': 'modal',
   '/src/app/components/rehearsal/ProposeRehearsalModal.tsx': 'modal',
@@ -124,7 +136,6 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/event/rider/RiderStage.tsx': 'modal',
   '/src/app/components/notifications/EventRSVPSheet.tsx': 'modal',
   '/src/app/components/onboarding/WelcomeScreen.tsx': 'modal',
-  '/src/app/components/onboarding/OnboardingChrome.tsx': 'modal',
   '/src/app/views/SettingsView.tsx': 'modal',
   '/src/app/components/profile/CreateBandModal.tsx': 'modal',
   '/src/app/components/notifications/NotificationDetailModal.tsx': 'modal',
@@ -133,8 +144,6 @@ const IN_PLACE: Record<string, InPlace> = {
   '/src/app/components/notifications/PendingInvitesPrompt.tsx': { nonModal: 'band invite card: can arrive while a sheet is open' },
   '/src/app/components/notifications/JoinRequestsPrompt.tsx': { nonModal: 'join request card for admins: can arrive while a sheet is open' },
   '/src/app/components/notifications/InviteLinkNotice.tsx': { nonModal: 'invite link card: can arrive while a sheet is open' },
-  '/src/app/components/quotes/QuoteClientLink.tsx': { inline: 'confirm card inside the quote detail' },
-  '/src/app/components/rehearsal/RehearsalPollCard.tsx': { inline: 'withdraw confirm inside the poll card' },
   '/src/app/components/rehearsal/ProposalDeclinePanel.tsx': { inline: 'decline confirm inside the proposal' },
 };
 
@@ -145,11 +154,8 @@ const IN_PLACE: Record<string, InPlace> = {
  */
 const POPOVERS: Record<string, { inline: string; controls?: true }> = {
   '/src/app/components/ui/VenueAutocomplete.tsx': { inline: 'venue suggestions under the field', controls: true },
-  '/src/app/components/band/PendingInvitesSection.tsx': { inline: 'invite row actions' },
   '/src/app/components/event/rider/StagePlotView.tsx': { inline: '"Add here" on the stage' },
-  '/src/app/views/BandMembersView.tsx': { inline: 'member row actions' },
-  '/src/app/components/bw/AnchoredMenu.tsx': { inline: 'a row "…" menu (Contracts & docs), on <body> beside its button' },
-  '/src/app/views/TaskTemplatesView.tsx': { inline: 'to-do list row menu' },
+  '/src/app/components/bw/AnchoredMenu.tsx': { inline: 'a row "…" menu (contracts, members, invites, to-do lists), on <body> beside its button' },
 };
 
 /**
@@ -162,11 +168,12 @@ const POPOVERS: Record<string, { inline: string; controls?: true }> = {
  */
 const LAYER_NAME = /(?:Modal|Sheet|Dialog|Popup|Prompt|Notice|Overlay|Drawer)\.tsx$/;
 const SAYS_WHAT_IT_IS =
-  /role="(?:alert)?dialog"|role=\{[^}]*dialog|aria-modal=|<(?:BwSheet|FormSheet|ComposerShell|OnboardingSheet)\b|(?:Dialog|AlertDialog|Drawer|Sheet)Primitive\./;
+  /role="(?:alert)?dialog"|role=\{[^}]*dialog|aria-modal=|<(?:BwSheet|FormSheet|ComposerShell)\b|(?:Dialog|AlertDialog|Drawer|Sheet)Primitive\./;
 const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/AuthenticatedApp.tsx': 'the app background, and the demo-chat notice opened from the chat list page',
   '/src/app/auth/callback.tsx': 'sign-in callback page, before the app',
   '/src/app/components/ui/ErrorBoundary.tsx': 'error page in place of the app',
+  '/src/app/components/pages/PageSheet.tsx': 'a page of a score, on paper: page content, not a layer',
   '/src/app/components/dashboard/StageClick.tsx': 'aria-hidden click flash of Stage mode, no controls',
   '/src/app/components/bw/AnchoredMenu.tsx': 'aria-hidden backdrop of a row menu: a tap outside closes the menu, no controls',
   '/src/app/components/chat/ChatDetailModal.tsx': 'chat page, opened from the chat list page',
@@ -179,6 +186,7 @@ const NOT_A_LAYER_ABOVE_A_SHEET: Record<string, string> = {
   '/src/app/views/AnalyticsView.tsx': 'Analytics hub page',
   '/src/app/components/score/ScoreSheet.tsx': 'sheet music drawn inside the page, not a floating layer',
   '/src/app/views/PastEventsView.tsx': 'past events hub page',
+  '/src/app/views/RidersView.tsx': 'Riders & stage hub page, opened from the Band page',
   '/src/app/components/bw/HubLayout.tsx': 'tablet hub page (Members, Repertoire…), opened from the identity hub; its scrim closes the detail beside it',
 };
 

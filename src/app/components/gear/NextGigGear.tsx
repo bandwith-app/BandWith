@@ -1,0 +1,149 @@
+/**
+ * Gear, first of all (2.0): what goes to the next gig, ticked off while loading, whoever packs it. The kit
+ * and the ticks are the gig's own (GigKitSection), the same as on its page. Before the kit, what of it is
+ * broken or missing, so nobody finds out at the venue; the rest that is broken comes last.
+ */
+import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ArrowUpRight, Box, Calendar, Loader2 } from '@/app/components/icons';
+import { FitText } from '@/app/components/bw/FitText';
+import { LoadFailed } from '@/app/components/bw/LoadFailed';
+import { BigDate } from '@/app/components/strong/BigDate';
+import { HubRow } from '@/app/components/band/hub/HubGroup';
+import { HomeLabel } from '@/app/components/home/HomeLabel';
+import { GigKitSection } from '@/app/components/event/GigKitSection';
+import { gearStatusLabel, kitGigDate } from './KitParts';
+import type { EventGearKit, GearKitItemLink, KitGig } from '@/lib/gearKits';
+import type { InventoryItem } from '@/lib/services/inventory';
+import { todayLocal } from '@/lib/dates';
+import { daysTo } from '@/lib/bandTodoList';
+import { useT } from '@/lib/i18n';
+
+/** The page back to its start: the gig just picked is on top, under a header that stays. */
+const toTop = (from: HTMLElement | null) => {
+  for (let el = from?.parentElement; el; el = el.parentElement) if (el.scrollTop > 0) el.scrollTop = 0;
+};
+
+/** Gigs to pick from, the soonest first. */
+const GIGS = 4;
+
+export const NextGigGear: React.FC<{
+  bandId: string;
+  canEdit: boolean;
+  gigs: KitGig[];
+  uses: EventGearKit[];
+  links: GearKitItemLink[];
+  loading: boolean;
+  failed: boolean;
+  onRetry: () => void;
+  /** A kit went on a gig, or off it: read again. */
+  onKits: () => void;
+  /** In repair or missing, wherever they go. */
+  needsLook: InventoryItem[];
+  ownerName: (id: string) => string;
+  onOpenItem: (item: InventoryItem) => void;
+  onOpenGig?: (eventId: string) => void;
+  /** iPhone Duo as a laptop: the gig's name goes up on the Display, its kit stays under the thumbs. */
+  display?: HTMLElement | null;
+}> = ({ bandId, canEdit, gigs, uses, links, loading, failed, onRetry, onKits, needsLook, ownerName, onOpenItem, onOpenGig, display }) => {
+  const t = useT();
+  const [picked, setPicked] = useState<string | null>(null);
+  const head = useRef<HTMLElement>(null);
+  const today = todayLocal();
+  const dated = gigs.filter((g) => g.date);
+  const near = dated.slice(0, GIGS);
+  const gig = near.find((g) => g.id === picked) ?? near[0] ?? null;
+  const day = (g: KitGig) => {
+    const n = daysTo(g.date, today);
+    return n === 0 ? t('Today') : n === 1 ? t('Tomorrow') : kitGigDate(g.date);
+  };
+  const kitIds = new Set(uses.filter((u) => u.event_id === gig?.id).map((u) => u.kit_id));
+  const hasKit = kitIds.size > 0;
+  const goes = new Set(links.filter((l) => kitIds.has(l.kit_id)).map((l) => l.inventory_id));
+  const inKit = needsLook.filter((i) => goes.has(i.id));
+  const others = needsLook.filter((i) => !goes.has(i.id));
+  const rows = (list: InventoryItem[]) => (
+    <ul className="flex flex-col rounded-[24px] overflow-hidden bg-card divide-y divide-border">
+      {list.map((i) => (
+        <HubRow
+          key={i.id}
+          icon={<Box />}
+          title={i.name}
+          attention
+          line={[gearStatusLabel(i.status), i.owner_id ? ownerName(i.owner_id) : t('The band’s'), i.location?.trim()].filter(Boolean).join(' · ')}
+          onClick={() => onOpenItem(i)}
+        />
+      ))}
+    </ul>
+  );
+  const name = gig && (
+    <button
+      type="button"
+      onClick={() => onOpenGig?.(gig.id)}
+      disabled={!onOpenGig}
+      className="w-full flex items-start justify-between gap-3 text-left rounded-[8px] focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      {/* The gig as on Home and in Calendar: its day in dots, then its name. */}
+      <span className="flex-1 min-w-0 flex flex-col gap-3">
+        <BigDate date={gig.date} size={56} plain />
+        <FitText as="span" text={gig.title} sizes={display ? [32, 28, 24, 20] : [28, 24, 20]} maxLines={2} wholeWords className="bw-display !leading-[0.95]" />
+      </span>
+      {onOpenGig && <ArrowUpRight className="w-6 h-6 shrink-0 mt-1" aria-hidden />}
+    </button>
+  );
+  return (
+    <div className="flex flex-col gap-8 pb-4">
+      {loading ? (
+        <div className="flex items-center justify-center py-20" role="status" aria-label={t('Loading…')}>
+          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+        </div>
+      ) : !gig ? (
+        failed ? (
+          <LoadFailed message={t('Couldn’t load your gigs')} onRetry={onRetry} />
+        ) : (
+          <p className="rounded-[24px] bg-card px-4 py-5 bw-body-md text-muted-foreground">{t('No gigs coming up. When there is one, what to take shows here.')}</p>
+        )
+      ) : (
+        <section ref={head} className="flex flex-col gap-4" aria-label={t('For the next gig')} data-testid="next-gig-gear">
+          {display ? createPortal(name, display) : name}
+          {inKit.length > 0 && (
+            <div role="group" aria-label={t('Fix before this gig')} className="flex flex-col gap-3 py-2" data-testid="kit-needs-look">
+              <HomeLabel meta={String(inKit.length)}>{t('Fix before this gig')}</HomeLabel>
+              {rows(inKit)}
+            </div>
+          )}
+          <GigKitSection key={gig.id} eventId={gig.id} bandId={bandId} canEdit={canEdit} onKits={onKits} small />
+          {!hasKit && !canEdit && !failed && (
+            <p className="rounded-[24px] bg-card px-4 py-5 bw-body-md text-muted-foreground">{t('No kit for this gig yet. The admins choose what goes.')}</p>
+          )}
+        </section>
+      )}
+      {/* One gig at a time is on top; the others are rows to open, as in Riders & stage. */}
+      {!loading && near.length > 1 && (
+        <section aria-label={t('Coming gigs')} className="flex flex-col gap-3">
+          <HomeLabel>{t('Coming gigs')}</HomeLabel>
+          <ul className="flex flex-col rounded-[24px] overflow-hidden bg-card divide-y divide-border">
+            {near.filter((g) => g !== gig).map((g) => (
+              <HubRow
+                key={g.id}
+                icon={<Calendar />}
+                title={g.title}
+                line={day(g)}
+                onClick={() => {
+                  setPicked(g.id);
+                  toTop(head.current);
+                }}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
+      {!loading && others.length > 0 && (
+        <section aria-label={inKit.length > 0 ? t('Also broken or missing') : t('Broken or missing')} className="flex flex-col gap-3">
+          <HomeLabel meta={String(others.length)}>{inKit.length > 0 ? t('Also broken or missing') : t('Broken or missing')}</HomeLabel>
+          {rows(others)}
+        </section>
+      )}
+    </div>
+  );
+};

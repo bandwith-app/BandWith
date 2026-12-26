@@ -5,10 +5,11 @@
  * reads it word by word for the chord editor, and checks it against the
  * song's iReal chart and key. Pure: no React, no network.
  */
+import type { BandMarks } from './songPage/bandMarks';
 import type { SongScore } from './score/parts';
-import { chordLabel, type ChartSection, type SongChart } from './ireal';
+import { chordLabel, keyLabel, type ChartSection, type SongChart } from './ireal';
 import { chordRow, chordRowText, isChordToken, parseJsonLyrics, parseLyrics, sungVowels, withRowChords, type ChordRowPart, type LyricsSection } from './lyrics';
-import { foldSemitones, parseKey, pitchClass, transposeLyrics, prefersFlats } from './transpose';
+import { foldSemitones, parseKey, pitchClass, transposeChart, transposeLyrics, prefersFlats } from './transpose';
 import { instrumentKeys } from './instruments';
 import { lyricHeading } from './lyricHeading';
 import { chordTokenSymbol } from './musicSymbols';
@@ -179,7 +180,7 @@ export function isBareChordLine(line: string): boolean {
   return tokens.length > 1 || tokens[0].length > 1 || /\s{2,}/.test(line) || /^\s/.test(line);
 }
 
-const isHeading = (line: string) => /^\s{0,3}#{1,6}\s+\S/.test(line) || /^\s*\[([^\]]{1,40})\]\s*$/.test(line) && !isChordToken(line.trim().slice(1, -1));
+const isHeading = (line: string) => /^\s{0,3}#{1,6}\s+\S/.test(line) || /^\s*\[([^[\]]{1,40})\]\s*$/.test(line) && !isChordToken(line.trim().slice(1, -1));
 
 /**
  * "C    G" over "Paper boats on the river" → "[C]Paper boats on the [G]river":
@@ -220,12 +221,23 @@ export function mergeChordLine(chords: string, lyric: string): string {
   return out.trimEnd();
 }
 
-/** "[Am] word" → "[Am]word": a chord before a space belongs to the next word. Chord-only lines stay. */
+/**
+ * "[Am] word" → "[Am]word": a chord before a space belongs to the next word;
+ * right after a word, the space goes before it ("Hold[Am] on" → "Hold [Am]on":
+ * two words never become one). Chord-only lines stay.
+ */
 export function attachChords(line: string): string {
   const words = line.replace(BRACKET, (all, c: string) => (isChordToken(c) ? '' : all)).trim();
   if (!words) return line.trimEnd();
   return line
-    .replace(/\[([^\]\s]{1,16})\]\s+(?=[^\s[])/g, (all, c: string) => (isChordToken(c) ? `[${c}]` : all))
+    .replace(/((?:\[[^\]\s]{1,16}\])+)(\s+)(?=[^\s[])/g, (all: string, run: string, gap: string, at: number) => {
+      const marks = run.match(BRACKET) ?? [];
+      let first = marks.length;
+      while (first > 0 && isChordToken(marks[first - 1].slice(1, -1))) first--;
+      if (first === marks.length) return all;
+      const chords = marks.slice(first).join('');
+      return first || (at > 0 && /\S/.test(line[at - 1])) ? marks.slice(0, first).join('') + gap + chords : chords;
+    })
     .trimEnd();
 }
 
@@ -381,6 +393,21 @@ export function checkKey(lyrics: string | null | undefined, songKey: string | nu
   return { found: keyName(foundPc, minor), expected: keyName(expectedKey.pc, minor), semitones: shift };
 }
 
+/**
+ * The words are in the song's key and the chart isn't: how far to move the
+ * chart. Only when moving it brings its chords closer to those on the words:
+ * a chart may say a key and be written in another.
+ */
+export function checkChartKey(lyrics: string | null | undefined, songKey: string | null | undefined, chart: SongChart | null | undefined): KeyCheck | null {
+  const song = parseKey(songKey);
+  const own = parseKey(chart?.key?.replace(/-$/, 'm'));
+  if (!chart || !song || !own) return null;
+  const semitones = foldSemitones(majorTonic(song) - majorTonic(own));
+  const off = chordsMissingFromChart(lyrics, chart).length;
+  if (!semitones || !off || chordsMissingFromChart(lyrics, transposeChart(chart, semitones)).length >= off) return null;
+  return { found: keyLabel(chart.key) ?? keyName(own.pc, own.minor), expected: keyName(song.pc, song.minor), semitones };
+}
+
 /** The lyrics' chords moved to the song's key (the KeyCheck proposal). */
 export function applyKeyFix(lyrics: string, fix: KeyCheck): string {
   return transposeLyrics(lyrics, fix.semitones, prefersFlats(fix.expected, 0));
@@ -439,7 +466,7 @@ export function normalizeLyrics(raw: string | null | undefined): string {
   const out: string[] = [];
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trimEnd();
-    const h = lyricHeading(line) || line.match(/^\s*\[([^\]]{1,40})\]\s*$/);
+    const h = lyricHeading(line) || line.match(/^\s*\[([^[\]]{1,40})\]\s*$/);
     if (h && !(line.trim().startsWith('[') && isChordToken(h[1]))) {
       out.push(`# ${canonicalSectionName(h[1])}`);
       continue;
@@ -670,7 +697,7 @@ export function textSections(lyrics: string): TextSection[] {
   const out: TextSection[] = [];
   let cur: TextSection = { name: null, heading: -1, lines: [] };
   lines.forEach((line, i) => {
-    const h = lyricHeading(line) || line.match(/^\s*\[([^\]]{1,40})\]\s*$/);
+    const h = lyricHeading(line) || line.match(/^\s*\[([^[\]]{1,40})\]\s*$/);
     if (h && !isChordToken(h[1])) {
       if (cur.name != null || cur.lines.length) out.push(cur);
       cur = { name: h[1].trim(), heading: i, lines: [] };
@@ -786,6 +813,8 @@ export interface SongContent {
   score?: string | null;
   /** Its digital score, with a part per player (320): the Score view, before the uploaded one. */
   digital?: SongScore | null;
+  /** What the band wrote on it (songs.band_marks, songPage/bandMarks.ts). */
+  marks?: BandMarks | null;
 }
 
 /** Which views a song can show. */

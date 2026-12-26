@@ -40,13 +40,37 @@ describe('Live under the app offline bar (C-13)', () => {
   it('online, songs from the saved pack: Live still says where they come from', () => {
     stage();
     expect(screen.getByText(/Offline · content from/)).toBeTruthy();
+    // Signal lost in the song: the tag stays where it is, nothing moves.
     act(() => reportNetworkStatus(false));
-    expect(screen.queryByText(/Offline · content from/)).toBeNull();
+    expect(screen.getByText(/Offline · content from/)).toBeTruthy();
   });
 
-  it('on stage the bar takes the dark look, not the warning yellow', async () => {
+  it('signal lost in a song: the top line says Offline in its place, nothing is added above the song', () => {
+    render(<StageMode title="Rooftop Session" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={songs} live={live} onClose={vi.fn()} />);
+    expect(screen.getByText(/^Live · Fri 27 Nov/)).toBeTruthy();
+    act(() => reportNetworkStatus(false));
+    expect(screen.getByText('Offline · Fri 27 Nov')).toBeTruthy();
+    expect(screen.queryByText(/^Live · Fri 27 Nov/)).toBeNull();
+  });
+
+  it('the leader with no signal is not told "the band follows you"', () => {
+    render(<StageMode title="Rooftop Session" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={songs} live={{ ...live, connected: true, isLeader: true }} onClose={vi.fn()} />);
+    expect(screen.getByText(/^Leading/)).toBeTruthy();
+    act(() => reportNetworkStatus(false));
+    expect(screen.queryByText(/^Leading/)).toBeNull();
+    expect(screen.getByText('Offline')).toBeTruthy();
+  });
+
+  it('"Offline" keeps the room of the longer words it replaces: the row under the title never loses a line', () => {
+    render(<StageMode title="Rooftop Session" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={songs} live={{ ...live, connected: true, isLeader: true }} onClose={vi.fn()} />);
+    const words = screen.getByText(/^Leading/).textContent;
+    act(() => reportNetworkStatus(false));
+    expect(screen.getByText('Offline').closest('[data-room]')?.getAttribute('data-room')).toBe(words);
+  });
+
+  it('on stage the black bar goes quieter', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ ['node', 'fs'].join(':'))) as { readFileSync: (p: string, e: 'utf8') => string };
     const css = readFileSync(`${(globalThis as unknown as { process: { cwd(): string } }).process.cwd()}/src/styles/stage.css`, 'utf8');
-    expect(css).toMatch(/:root:has\(\.bw-stage\) \.bw-offline-bar\.bg-warning \{[^}]*background-color: #000;/);
+    expect(css).toMatch(/:root:has\(\.bw-stage\) \.bw-offline-bar\.bg-black \{[^}]*color: rgba\(255, 255, 255, 0\.8\);/);
   });
 });

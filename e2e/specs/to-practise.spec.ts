@@ -1,14 +1,16 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, openCreate, isWide } from '../support/flows';
-import { FOCUS, WEEKLY, isLaptop, liveDialog, openLive, openWithFocusSongs, savedNotes, sheet, type SeedNote } from '../support/live';
+import { eventDetail, openCreate, openEvent, openRow } from '../support/flows';
+import { FOCUS, WEEKLY, isLaptop, liveDialog, openLive, openSetlistView, openWithFocusSongs, savedNotes, sheet, type SeedNote } from '../support/live';
+import { leaveSong, openToPractise } from '../support/practice';
+import { songPage } from '../support/songs';
 
 /**
  * "To practice" (plan A3): open rehearsal notes on Home, on the song page
- * (tempo / key → the song, 108), on the next rehearsal ("From last time" +
+ * (tempo / key → the song, 108), on the next rehearsal (each under its song, 2.0; +
  * Live mode badges) and as focus songs for the next rehearsal (097).
  */
 
-const fromLastTime = (app: App) => eventDetail(app).getByRole('group', { name: app.t('From last time') });
+const fromLastTime = (app: App) => eventDetail(app).getByTestId('rehearsal-songs').filter({ visible: true }).first();
 
 /** Notes from the rehearsal a week before "Weekly rehearsal". */
 const LAST_WEEK: SeedNote[] = [
@@ -28,7 +30,7 @@ for (const role of ['admin', 'member'] as const) {
         const deskMore = desk.getByRole('button', { name: /^\d+ / }).filter({ hasText: /\d/ }).last();
         if (await deskMore.isVisible()) await deskMore.click();
         await expect(desk.locator('[data-turn="practise"]', { hasText: FOCUS[0] })).toBeVisible();
-        await desk.getByRole('button', { name: `${app.t('Open')}: ${app.t('To practice: {title}', { title: FOCUS[1] })}` }).click();
+        await desk.getByRole('button', { name: `${app.t('Open')}: ${FOCUS[1]}, ${app.t('To practice')}` }).click();
         await app.settle();
         await expect(app.page.getByRole('group', { name: app.t('From rehearsals') })).toBeVisible();
         await app.check('Band desk → song page, From rehearsals');
@@ -37,14 +39,13 @@ for (const role of ['admin', 'member'] as const) {
       // Part U: Home's "Your turn" has one row per song to practise; Open goes
       // to the song page, where Practised is ticked.
       const turn = app.page.getByTestId('your-turn');
-      const title1 = app.t('To practice: {title}', { title: FOCUS[1] });
       const more = turn.getByRole('button', { name: /^\d+ / }).filter({ hasText: /\d/ }).last();
       if (await turn.locator('[data-turn]').count() >= 5 && (await more.isVisible())) await more.click();
       await expect(turn.locator('[data-turn="practise"]', { hasText: FOCUS[1] })).toBeVisible();
       await expect(turn.locator('[data-turn="practise"]', { hasText: FOCUS[0] })).toBeVisible();
       await app.check('Home, Your turn, To practice');
 
-      await turn.getByRole('button', { name: `${app.t('Open')}: ${title1}` }).click();
+      await turn.getByRole('button', { name: `${app.t('Open')}: ${FOCUS[1]}, ${app.t('To practice')}` }).click();
       await app.settle();
       const strip = app.page.getByRole('group', { name: app.t('From rehearsals') });
       await expect(strip).toBeVisible();
@@ -61,6 +62,17 @@ for (const role of ['admin', 'member'] as const) {
         await expect(app.page.getByRole('dialog').last()).toContainText(what);
       }
       await app.check('song page, From rehearsals');
+    });
+
+    test(`${role}: a song opened from Home, Back, and opened again: its page both times, not the Repertoire's list`, async ({ app }) => {
+      test.skip(isLaptop(), 'Duo Laptop: Home is the Band desk');
+      await openWithFocusSongs(app, undefined, LAST_WEEK);
+      for (const time of ['the first time', 'the second time']) {
+        await openToPractise(app, FOCUS[1]);
+        await expect(songPage(app).getByRole('heading', { level: 1 }), time).toHaveText(FOCUS[1]);
+        await leaveSong(app);
+        await expect(app.page.getByTestId('your-turn')).toBeVisible();
+      }
     });
 
     test(`${role}: Home → See all → the To practice page; a song hidden from Home leaves Your turn and comes back`, async ({ app }) => {
@@ -107,19 +119,19 @@ for (const role of ['admin', 'member'] as const) {
       const group = fromLastTime(app);
       await expect(group).toContainText(FOCUS[0]);
       await expect(group).toContainText(FOCUS[1]);
-      const okButtons = group.getByRole('button', { name: app.t('OK', { context: 'note' }) });
+      const okButtons = group.getByRole('button', { name: app.t('Done: closes this note for the whole band') });
       // Admins confirm any note; a member only their own (none here).
       await expect(okButtons).toHaveCount(role === 'admin' ? 2 : 0);
       if (role === 'admin') {
         await okButtons.first().click();
         await expect.poll(async () => (await savedNotes(app)).find((n) => n.id === LAST_WEEK[0].id)?.status).toBe('ok');
         // Still there, to take it back.
-        await expect(okButtons.first()).toHaveAttribute('aria-pressed', 'true');
+        await expect(group.getByRole('button', { name: app.t('Undo'), exact: true })).toBeVisible();
       }
       await app.check('rehearsal page, From last time');
 
-      if (isLaptop()) return; // the floor wedge has no song list
       await openLive(app);
+      await openSetlistView(app);
       const badge = liveDialog(app).getByRole('button', { name: app.t('From last time · {title}: {count}', { title: FOCUS[1], count: 1 }) });
       await badge.click();
       await expect(sheet(app, FOCUS[1])).toContainText(app.t('Tempo'));
@@ -134,18 +146,7 @@ test.describe('Focus songs from open notes (097)', () => {
   test('a new rehearsal offers the songs with open notes, one tap adds one', async ({ app }) => {
     await openWithFocusSongs(app, undefined, LAST_WEEK);
     await openCreate(app, 'New rehearsal');
-    if (!(await isWide(app))) {
-      // Phone: the songs are on the last step (Check and create), in the Setlist card.
-      await app.button('Next', { exact: true }).last().click();
-      await app.page.getByPlaceholder(app.t('Search venue or studio…')).filter({ visible: true }).first().fill('Blackbox');
-      await app.page.keyboard.press('Escape');
-      await app.button('Next', { exact: true }).last().click();
-      await app.settle();
-      // Who and fees, then on.
-      await app.button('Next', { exact: true }).last().click();
-      await app.settle();
-      await app.page.getByRole('button', { name: new RegExp(`^${app.t('Setlist')}`) }).first().click();
-    }
+    await openRow(app, 'What to practice');
     const offer = app.page.getByRole('group', { name: app.t('From open rehearsal notes') }).last();
     await expect(offer).toBeVisible();
     await offer.getByRole('button', { name: app.t('Add focus song: {title}', { title: FOCUS[1] }) }).click();

@@ -19,7 +19,7 @@ import { defineLifecycle } from './lifecycle.ts';
  *   unlinked ones only get a message.
  * - The deputy's side (DeputyGigsScreen.tsx / DeputyGigsList.tsx, 086): the
  *   claim link /?deputy=<token> opens "Sub gigs" with "You're on {band}'s
- *   deputy list"; each request answers Yes / Not sure yet / No, I can't
+ *   deputy list"; each request answers I'm in / Not sure yet / I can't
  *   (bw_deputy_request_reply: available / maybe / unavailable), then "Change
  *   your answer"; the street address shows only after a yes; a change after
  *   a yes shows "Something changed" with Still OK / I can't anymore.
@@ -30,7 +30,7 @@ import { defineLifecycle } from './lifecycle.ts';
 export const deputy = defineLifecycle({
   id: 'deputy',
   title: 'Subs',
-  summary: 'Admin: deputy list → ask a deputy in the app for a member who declined → unlink the account. Deputy: claim link → Deputy gigs → Yes / Not sure / No → change the answer; no-band home.',
+  summary: 'Admin: deputy list → ask a deputy in the app for a member who declined → unlink the account. Deputy: claim link → Deputy gigs → I\'m in / Not sure yet / I can\'t → change the answer; no-band home.',
   role: 'admin',
   initial: 'home',
   states: {
@@ -73,7 +73,7 @@ export const deputy = defineLifecycle({
       on: { OK: 'deputyGigs' },
     },
     deputyGigs: {
-      see: 'Deputy gigs: Jazz Brunch "Waiting for your answer" with Yes / Not sure yet / No, I can\'t and no street address; Summer Wedding "Something changed".',
+      see: 'Deputy gigs: Jazz Brunch "Waiting for your answer" with I\'m in / Not sure yet / I can\'t and no street address; Summer Wedding "Something changed".',
       on: { YES: 'saidYes', NOT_SURE: 'saidMaybe', NO: 'saidNo', STILL_OK: 'stillOk' },
     },
     saidYes: {
@@ -110,9 +110,9 @@ export const deputy = defineLifecycle({
     ASK_IN_APP: { do: 'Tap Ask in the app on Luca T.' },
     OPEN_CLAIM_LINK: { do: 'Open the deputy link /?deputy=<token> (the demo user plays for The Late Shift).' },
     OK: { do: 'Tap OK on the welcome.' },
-    YES: { do: 'Jazz Brunch: tap Yes.' },
+    YES: { do: 'Jazz Brunch: tap I\'m in.' },
     NOT_SURE: { do: 'Jazz Brunch: tap Not sure yet.' },
-    NO: { do: 'Jazz Brunch: tap No, I can\'t.' },
+    NO: { do: 'Jazz Brunch: tap I can\'t.' },
     CHANGE_ANSWER: { do: 'Tap Change your answer.' },
     CANCEL_CHANGE: { do: 'Tap Cancel.' },
     STILL_OK: { do: 'Summer Wedding: tap Still OK.' },

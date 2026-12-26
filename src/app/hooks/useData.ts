@@ -1037,7 +1037,8 @@ export const useUnreadCount = () => {
 // COMBINED DASHBOARD HOOK
 // ============================================
 
-export const useDashboardData = (bandId: string | null, userId?: string | null) => {
+/** `noBand`: in no band at all, not "not known yet": nothing kept of a band they were in is theirs to see. */
+export const useDashboardData = (bandId: string | null, userId?: string | null, noBand = false) => {
   const { isAuthenticated, user } = useAuth();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -1268,7 +1269,11 @@ export const useDashboardData = (bandId: string | null, userId?: string | null) 
     };
   }, [bandId, fetchData]);
 
-  return { data, loading, error, refetch: fetchData, membersNews };
+  const shown = useMemo(
+    () => (noBand && !bandId ? { ...data, eventStats: null, quoteStats: null, memberStats: data.bandId ? null : data.memberStats, upcomingEvents: [], recentQuotes: [] } : data),
+    [data, noBand, bandId],
+  );
+  return { data: shown, loading, error, refetch: fetchData, membersNews };
 };
 
 // ============================================
@@ -1485,115 +1490,6 @@ export const useExpandedFinanceData = (bandId: string | null) => {
   return { data, loading: sameKey ? loading : true, error: sameKey ? error : null, savedAt, refetch: fetchData };
 };
 
-export const useExpandedEventsData = (bandId: string | null, statusFilter?: string[]) => {
-  const { isAuthenticated, user } = useAuth();
-  const [events, setEvents] = useState<eventsService.Event[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<Error | null>(null);
-  const hasLoadedOnce = useRef(false);
-  const cacheKey = getCacheKey(user?.id, bandId, `expanded_events_${JSON.stringify(statusFilter || [])}`);
-  // Which list a read failed for, and which one is known (read, or kept on the device; empty too).
-  const [failedFor, setFailedFor] = useState<string | null>(null);
-  const [knownFor, setKnownFor] = useState<string | null>(null);
-  const freshKey = useFreshKey();
-  // The band shown now: answers for a band the user switched away from are dropped.
-  const bandRef = useRef(bandId);
-  bandRef.current = bandId;
-
-  useEffect(() => {
-    let isMounted = true;
-    if (bandId) {
-      getOfflineItem<eventsService.Event[]>(cacheKey).then((cached) => {
-        if (isMounted && cached) setKnownFor(cacheKey);
-        if (isMounted && freshKey.current !== cacheKey && cached?.length) {
-          setEvents(cached);
-          hasLoadedOnce.current = true;
-          setLoading(false);
-        }
-      }).catch(() => {});
-    }
-    return () => { isMounted = false; };
-  }, [bandId, cacheKey]);
-
-  const fetchEvents = useCallback(async (isBackground = false) => {
-    if (!isAuthenticated || !bandId) { setLoading(false); return; }
-    
-    // Skip visual loading indicator during background refreshes
-    if (!isBackground || !hasLoadedOnce.current) {
-      setLoading(true);
-    }
-    
-    try {
-      const status = statusFilter as eventsService.EventStatus[] | undefined;
-      const { data, error: fetchError } = await eventsService.getEvents(bandId, { 
-        status,
-        limit: 20 
-      });
-      if (bandRef.current !== bandId) return;
-
-      if (fetchError) throw fetchError;
-      if (data) {
-        setEvents(data);
-        setKnownFor(cacheKey);
-        setFailedFor(null);
-        setError(null);
-        freshKey.current = cacheKey;
-        setOfflineItem(cacheKey, data).catch(() => {});
-        hasLoadedOnce.current = true;
-      }
-    } catch (err: any) {
-      if (bandRef.current === bandId) {
-        setError(err);
-        setFailedFor(cacheKey);
-      }
-    } finally {
-      if (bandRef.current === bandId) setLoading(false);
-    }
-  }, [isAuthenticated, bandId, JSON.stringify(statusFilter), cacheKey]);
-
-  useEffect(() => {
-    fetchEvents();
-  }, [fetchEvents]);
-
-  // Subscribe to realtime events updates
-  useEffect(() => {
-    if (!bandId || (Array.isArray(bandId) && bandId.length === 0)) return;
-
-    const uniqueChannelName = `events-expanded-${Math.random().toString(36).substring(2, 9)}`;
-
-    const channel = supabase
-      .channel(uniqueChannelName)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'events',
-          filter: Array.isArray(bandId) ? undefined : `band_id=eq.${bandId}`,
-        },
-        () => {
-          // Refetch events on any insert/update/delete (silent background)
-          fetchEvents(true);
-        }
-      )
-      .subscribe((status) => {
-        if (status !== 'SUBSCRIBED') {
-          console.log('[useExpandedEventsData] Realtime status:', status);
-        }
-      });
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [bandId, fetchEvents]);
-
-  useRefetchOnRoleChange(() => fetchEvents(true));
-
-  useCatchUpWhen(failedFor === cacheKey, () => fetchEvents(true));
-
-  return { events, loading, error, unread: failedFor === cacheKey && knownFor !== cacheKey, refetch: fetchEvents };
-};
-
 type QuotesData = {
   /** Null until the band's quotes were read (or a copy of them was on the device). */
   quotes: quotesService.Quote[] | null;
@@ -1652,9 +1548,11 @@ export const useExpandedQuotesData = (bandId: string | null) => {
     return () => { isMounted = false; };
   }, [bandId, cacheKey]);
 
+  // Asked again while a read was on its way: the older answer never lands on the newer one.
+  const readRef = useRef(0);
   const fetchData = useCallback(async () => {
     if (!isAuthenticated || !bandId) { setLoading(false); return; }
-    
+    const mine = ++readRef.current;
     setLoading(true);
     
     try {
@@ -1662,7 +1560,7 @@ export const useExpandedQuotesData = (bandId: string | null) => {
         quotesService.getQuotes(bandId),
         quotesService.getQuoteStats(bandId),
       ]);
-      if (bandRef.current !== bandId) return;
+      if (bandRef.current !== bandId || mine !== readRef.current) return;
 
       if (quotesRes.error) {
         setError(quotesRes.error);
@@ -1678,9 +1576,9 @@ export const useExpandedQuotesData = (bandId: string | null) => {
         setOfflineItem(cacheKey, fresh).catch(() => {});
       }
     } catch (err: any) {
-      if (bandRef.current === bandId) setError(err);
+      if (bandRef.current === bandId && mine === readRef.current) setError(err);
     } finally {
-      if (bandRef.current === bandId) setLoading(false);
+      if (bandRef.current === bandId && mine === readRef.current) setLoading(false);
     }
   }, [isAuthenticated, bandId, cacheKey]);
 

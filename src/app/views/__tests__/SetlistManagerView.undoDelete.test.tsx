@@ -54,6 +54,9 @@ import { SetlistManagerView } from '../SetlistManagerView';
 import { flushDeletes, pendingDeletes, resetDeferredDeletes, undoDelete } from '@/lib/deferredDelete';
 import { setOfflineQueueUser } from '@/lib/offline/syncQueue';
 
+// The pages from before 2.0, still shipped behind the server's switch (app_flags song_page_v2).
+beforeEach(() => localStorage.setItem('bw-song-page-v2', 'off'));
+
 // Signed in, as the app says it to the offline queue (a song's save looks there first).
 beforeEach(() => setOfflineQueueUser('me'));
 
@@ -123,7 +126,7 @@ describe('SetlistManagerView · Undo instead of confirm (U2.5)', () => {
 
   it('a setlist: Delete setlist closes the editor, leaves the list, Undo brings it back', async () => {
     render(<SetlistManagerView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Wedding main set'));
     await screen.findByRole('button', { name: /back to repertoire/i });
     const more = await screen.findAllByRole('button', { name: /^options$/i });
@@ -175,7 +178,7 @@ describe('SetlistManagerView · Undo instead of confirm (U2.5)', () => {
   it('a setlist attached to an upcoming gig: asks first, naming the gig', async () => {
     svc.setlistGigs = [harbor];
     render(<SetlistManagerView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Wedding main set'));
     await screen.findByRole('button', { name: /back to repertoire/i });
     const more = await screen.findAllByRole('button', { name: /^options$/i });

@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { BwSheet } from '@/app/components/bw/Screen';
 import { FormError, PillButton, PillField, Selector } from '@/app/components/bw/Form';
 import { useT } from '@/lib/i18n';
-import { ArrowUpRight, Copy } from '@/app/components/icons';
+import { AlertCircle, ArrowUpRight, ChevronDown, Copy } from '@/app/components/icons';
 import { PAYOUT_METHODS, PAYOUT_METHODS_207, PAYOUT_NOTE_MAX, asPayoutMethod, cleanPayoutNote, type PayoutDetails, type PayoutMethod } from '@/lib/payouts';
 import { payAction, payAmount } from '@/lib/payLinks';
 import { openExternal } from '@/lib/nativeFiles';
@@ -180,7 +181,8 @@ export const PayoutSheet: React.FC<{
       note.trim() !== (initial?.note || '').trim());
 
   // D-5: with receipts on, marking it only sends it; "Paid" comes with the musician's "Received".
-  const markLabel = awaitsReceipt ? t('Mark as sent') : t('Mark as paid');
+  // The same words in the list and here, for an admin's own payout too: no money moves in the app.
+  const markLabel = t('Mark as sent');
 
   return (
     <BwSheet
@@ -193,26 +195,27 @@ export const PayoutSheet: React.FC<{
       overline={t('Admin only')}
       title={editing ? t('Payout details') : title ?? markLabel}
       footer={
-        <PillButton variant="primary" onClick={confirm} disabled={!dateOk || old} loading={saving}>
+        <PillButton variant="primary" onClick={confirm} idle={editing && !dirty && !error} disabled={!dateOk || old} loading={saving}>
           {editing ? t('Save') : confirmLabel ?? markLabel}
         </PillButton>
       }
     >
       <div className="dark flex flex-col gap-4">
         {old && (
-          <p role="status" className="bw-body-sm text-warning">
-            {oldLine}
+          <p role="status" className="flex items-start gap-2 bw-body-sm text-foreground">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
+            <span className="min-w-0">{oldLine}</span>
           </p>
         )}
         {lines && lines.length > 0 ? (
-          <ul className="flex flex-col rounded-[20px] bg-foreground/[0.08] px-4 py-1" aria-label={t('Who is paid')}>
+          <ul className="flex flex-col rounded-[20px] bg-foreground/[0.08] px-4 py-1" aria-label={t('Who gets it')}>
             {(allLines || lines.length <= 2 ? lines : lines.slice(0, 1)).map((l, i) => (
               <li
                 key={i}
                 ref={i === 1 ? nextLineRef : undefined}
                 tabIndex={i === 1 && allLines ? -1 : undefined}
                 className={`outline-none focus:ring-2 focus:ring-inset focus:ring-ring rounded-sm flex items-center justify-between gap-3 min-h-11 py-2 min-w-0${i > 0 ? ' border-t border-foreground/10' : ''}`}>
-                <span className="bw-label-sm truncate min-w-0">{l.name}</span>
+                <span className={`${PERSON_NAME} min-w-0`}>{l.name}</span>
                 <span className="bw-label-md tabular-nums shrink-0">{(formatAmount ?? String)(l.amount)}</span>
               </li>
             ))}
@@ -224,9 +227,12 @@ export const PayoutSheet: React.FC<{
                   onClick={expandLines}
                   className="w-full flex items-center justify-between gap-3 min-h-11 py-2 min-w-0 cursor-pointer text-left"
                 >
-                  <span className="bw-label-sm truncate min-w-0 underline underline-offset-4">{t('{count} more', { count: lines.length - 1 })}</span>
-                  <span className="bw-label-md tabular-nums shrink-0">
-                    {(formatAmount ?? String)(Math.round(lines.slice(1).reduce((n, l) => n + l.amount, 0) * 100) / 100)}
+                  <span className="bw-label-sm min-w-0">{t('{count} more', { count: lines.length - 1 })}</span>
+                  <span className="flex items-center gap-2 shrink-0">
+                    <span className="bw-label-md tabular-nums">
+                      {(formatAmount ?? String)(Math.round(lines.slice(1).reduce((n, l) => n + l.amount, 0) * 100) / 100)}
+                    </span>
+                    <ChevronDown className="w-4 h-4" aria-hidden />
                   </span>
                 </button>
               </li>
@@ -234,7 +240,7 @@ export const PayoutSheet: React.FC<{
           </ul>
         ) : (
           <div className="flex items-center justify-between gap-3 rounded-[20px] bg-foreground/[0.08] px-4 py-3">
-            <span className="bw-label-sm truncate min-w-0">{who}</span>
+            <span className="bw-label-sm break-words min-w-0">{who}</span>
             <span className="bw-label-md tabular-nums shrink-0">{amount}</span>
           </div>
         )}
@@ -285,14 +291,9 @@ export const PayoutSheet: React.FC<{
                             <span className="bw-label-xs text-muted-foreground">{label.toUpperCase()}</span>
                             <span className="bw-body-sm truncate">{shown}</span>
                           </span>
-                          <button
-                            type="button"
-                            aria-label={aria}
-                            onClick={() => void copy(key, value)}
-                            className="shrink-0 min-h-11 px-2 bw-label-sm underline underline-offset-4 cursor-pointer"
-                          >
+                          <PillButton variant="outline" size="sm" fullWidth={false} className="shrink-0" aria-label={aria} onClick={() => void copy(key, value)}>
                             {copied === key ? t('Copied') : t('Copy')}
-                          </button>
+                          </PillButton>
                         </div>
                       ))}
                   </div>
@@ -314,11 +315,11 @@ export const PayoutSheet: React.FC<{
         )}
 
         {bulk ? (
-          <p className="bw-body-sm text-muted-foreground">{t('Each musician’s payout is recorded without a method: edit one to add how you paid it.')}</p>
+          <p className="bw-body-sm text-muted-foreground">{t('Each musician’s payout is recorded without a method: edit one to add how you sent it.')}</p>
         ) : (
         <div className="flex flex-col gap-2">
           <span className="bw-label-sm text-muted-foreground" id="payout-method-label">
-            {t('How it was paid')}
+            {t('How it was sent')}
           </span>
           <div className="flex flex-wrap gap-2" role="group" aria-labelledby="payout-method-label">
             {shownMethods.map((m) => (
@@ -336,7 +337,7 @@ export const PayoutSheet: React.FC<{
         )}
 
         <PillField
-          label={t('Paid on')}
+          label={t('Sent on')}
           type="date"
           value={paidOn}
           max={today}
@@ -358,14 +359,9 @@ export const PayoutSheet: React.FC<{
           {awaitsReceipt && !editing ? ` ${t('It closes when they tap “Received”.')}` : ''}
         </p>
         {editing && onUndo && (
-          <button
-            type="button"
-            onClick={onUndo}
-            disabled={saving || old}
-            className="self-start min-h-11 bw-label-sm text-destructive underline underline-offset-4 cursor-pointer disabled:opacity-60"
-          >
+          <PillButton variant="outline" size="sm" fullWidth={false} className="self-start" onClick={onUndo} disabled={saving || old}>
             {t('Undo this payout')}
-          </button>
+          </PillButton>
         )}
         {error && <FormError>{error}</FormError>}
       </div>

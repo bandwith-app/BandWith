@@ -7,6 +7,7 @@
 // after the answer, the page shows what changed and asks "Still OK?".
 // With ?stop=<token> instead: the sub's "Stop these emails" page (292).
 
+import { formatClock } from './lib/clockFormat';
 import { deputyCalendarUrl, googleCalendarUrl } from './lib/deputyCalendar';
 import { addressWithoutCity } from './lib/eventAddress';
 import { APP_URL as WEB_APP_URL } from './lib/appUrl';
@@ -114,7 +115,8 @@ const arrow = () => iconNode('arrowUpRight', { className: 'arrow' });
 
 /** A gig's show; a rehearsal has only its time. */
 const timeLabel = (v: Pick<View, 'event_type'>) => (v.event_type === 'rehearsal' ? S.rhTime : S.show);
-const hhmm = (v?: string | null) => (v ? v.slice(0, 5) : '');
+/** "7 PM" in English, "19:00" in the other languages, as the client's page and the app. */
+const hhmm = (v?: string | null) => formatClock(v?.slice(0, 5), lang === 'en');
 const longDate = (v?: string | null) => {
   if (!v) return '';
   const [y, m, d] = v.split('-').map(Number);
@@ -210,7 +212,8 @@ function gigCard(v: View) {
   const rehearsal = v.event_type === 'rehearsal';
   return h(
     'section',
-    { class: 'card lime' },
+    // Black, as the client's quote and contract: lime is the answer's button.
+    { class: 'card ink' },
     h('div', { class: 'kicker' }, `BandWith · ${rehearsal ? S.rhKicker : S.kicker}`),
     h('h1', {}, rehearsal ? (v.status === 'pending' ? S.rhTitle : v.event_title || S.rhKicker) : v.event_title || v.band_name),
     rehearsal && v.for_title ? h('p', { class: 'mute' }, fill(S.rhFor, { gig: v.for_title })) : null,
@@ -275,7 +278,7 @@ function answerButtons(options: Answer[], primary: Answer | null) {
     'div',
     { class: 'stack' },
     ...options.map((a) =>
-      h('button', { class: `btn ${a === primary ? '' : 'light'}`, type: 'button', disabled: busy, onclick: () => answer(a) }, text[a], arrow()),
+      h('button', { class: `btn ${a === primary ? 'lime' : 'light'}`, type: 'button', disabled: busy, onclick: () => answer(a) }, text[a], arrow()),
     ),
   );
 }
@@ -287,7 +290,7 @@ function rehearsalAnswerCard(v: View) {
       'div',
       { class: 'stack' },
       ...options.map((a) =>
-        h('button', { class: `btn ${a === primary ? '' : 'light'}`, type: 'button', disabled: busy, onclick: () => answer(a) }, a === 'available' ? S.rhYes : S.rhNo, arrow()),
+        h('button', { class: `btn ${a === primary ? 'lime' : 'light'}`, type: 'button', disabled: busy, onclick: () => answer(a) }, a === 'available' ? S.yes : S.no, arrow()),
       ),
     );
   if (v.status === 'pending') {
@@ -445,7 +448,7 @@ function appCard(v: View) {
     h('h2', {}, fill(S.appTitle, vars(v))),
     h('p', {}, fill(S.appBody, vars(v))),
     // The app links this account to the band's deputy entry (bw_deputy_claim, 086).
-    h('div', { class: 'stack' }, h('a', { class: 'btn lime', href: `${APP_URL}?deputy=${token}`, target: '_blank', rel: 'noopener' }, S.appCta, arrow())),
+    h('div', { class: 'stack' }, h('a', { class: 'btn light', href: `${APP_URL}?deputy=${token}`, target: '_blank', rel: 'noopener' }, S.appCta, arrow())),
   );
 }
 

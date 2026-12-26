@@ -7,7 +7,7 @@
  */
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
 const band = vi.hoisted(() => ({ id: 'band-1', admin: true }));
 vi.mock('@/lib/BandContext', () => ({
@@ -82,6 +82,9 @@ import { SetlistManagerView } from '../SetlistManagerView';
 import { deleteSetlist, getSong, getSetlist, getSetlists, getSongs } from '@/lib/services/songs';
 import { flushDeletes } from '@/lib/deferredDelete';
 
+// The pages from before 2.0, still shipped behind the server's switch (app_flags song_page_v2).
+beforeEach(() => localStorage.setItem('bw-song-page-v2', 'off'));
+
 vi.setConfig({ testTimeout: 20_000 });
 const failed = { data: null, error: new Error('nope') } as never;
 beforeEach(() => {
@@ -97,7 +100,7 @@ afterEach(cleanup);
 const view = () => <SetlistManagerView onClose={() => {}} />;
 const lists = async () => {
   const r = render(view());
-  fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+  fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
   await screen.findByText('Rooftop set');
   return r;
 };
@@ -198,9 +201,9 @@ it('a song added late from one setlist never lands in the setlist opened since',
   await waitFor(() => expect(screen.queryByText('the picker')).toBeNull());
   fireEvent.click(await screen.findByText('Wedding set'));
   await screen.findByRole('button', { name: 'Practice setlist' });
-  expect(screen.getByText('2 songs · 6 min')).toBeTruthy();
+  expect(within(screen.getByTestId('setlist-display')).getByText('2 songs')).toBeTruthy();
   await act(async () => late({ id: 's9', title: 'Hoboken Rain', artist: '' }));
-  expect(screen.getByText('2 songs · 6 min')).toBeTruthy();
+  expect(within(screen.getByTestId('setlist-display')).getByText('2 songs')).toBeTruthy();
 });
 
 /** The leave prompt's Save (the last one drawn). */
@@ -309,7 +312,7 @@ describe('a new song from the setlist’s picker', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Back to repertoire' }));
     vi.mocked(getSong).mockResolvedValue({ data: song('s9', 'Hoboken Rain'), error: null } as never);
     await act(async () => pick({ id: 's9', title: 'Hoboken Rain', artist: '' }));
-    fireEvent.click(screen.getByRole('button', { name: /^songs/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /^songs/i }));
     expect(await screen.findByText('Hoboken Rain')).toBeTruthy();
   });
 

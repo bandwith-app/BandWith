@@ -10,7 +10,8 @@ import { extrasOf, mergeExtras, remainingExtras, lineupDiff, replayEventExtras, 
 import * as eventsService from '@/lib/services/events';
 import { afterGivenUp, FEE_COLUMNS, sendFeeSave, splitFeePatch, type FeeSave, type WaitingFees } from '@/lib/services/eventFees';
 import { clashedEventChange, eventTitleOf, isEventMutation, refusedEventChange, refusedReason } from './droppedEventChange';
-import { actionKey, CHANGED_SINCE, isKeptAction, refusedAction, replayDelete, replayKeptAction, sendsSettled, setRealGigIds, trackSend, type KeptActionType, type KeptOutcome } from './keptActionReplay';
+import { setRealGigIds } from './realGigIds';
+import { actionKey, CHANGED_SINCE, isKeptAction, isKeptNotice, refusedAction, replayDelete, replayKeptAction, sendsSettled, trackSend, type KeptActionType, type KeptOutcome } from './keptActionReplay';
 import { sameUnit, settleClash, type EventRow, type RowEdit } from '@/lib/eventRowChange';
 import { saveEventRow } from '@/lib/services/eventRowSave';
 import { EVENT_CANCELLED, isCancelledNow } from '@/lib/services/cancelledMeanwhile';
@@ -54,6 +55,9 @@ export interface OfflineMutation {
    * edit_song: changes to a song of the band made with no signal (songEditReplay.ts).
    * pack_gear: an item of a gig's gear ticked or unticked with no signal (310, useGigPacked.ts).
    * poll_vote, add_expense, cancel_gig, save_stage: done with no signal (keptActionReplay.ts).
+   * tell_locked_in: the band to be told of a rehearsal locked in, kept before it is made (lockedInNotice.ts).
+   * tell_lineup: who a lineup saved adds or takes off, kept before it is written (lineupNotice.ts).
+   * tell_poll: a poll to finish and ask the band about, kept before it is published (pollNotice.ts).
    */
   type: 'create_event' | 'update_event' | 'delete_event' | 'rsvp' | 'create_song' | 'create_setlist' | 'save_setlist' | 'edit_song' | 'pack_gear' | KeptActionType;
   timestamp: number;
@@ -407,9 +411,9 @@ type SyncCallback = (count: number, retryAt: number[]) => void;
 const subscribers = new Set<SyncCallback>();
 const retryTimes = (m: OfflineMutation[]): number[] => m.flatMap((x) => (x.nextRetryAt ? [x.nextRetryAt] : []));
 
-/** What waits for signal: not an invite answer on its way now (its kept copy, rev4 of #703 #6). */
+/** What waits for signal: not an invite answer, or a lock-in's notice, on its way now (its kept copy, rev4 of #703 #6). */
 const waitingNow = (mutations: OfflineMutation[]): OfflineMutation[] =>
-  mutations.filter((m) => !(m.type === 'rsvp' && isAnswerSending(m.payload?.requestId)));
+  mutations.filter((m) => !((m.type === 'rsvp' || isKeptNotice(m.type)) && isAnswerSending(m.payload?.requestId)));
 
 /** How many waited when the queue could last be read: said when it can't be. */
 const seenKey = (userId: string): string => `bw:${userId}:waiting_seen`;
@@ -1265,7 +1269,7 @@ const executeMutation = async (mutation: OfflineMutation, owner: string | null =
     if (mutation.payload?.editedAs || sentStatus !== undefined) {
       try {
         if (await isCancelledNow(target.id)) {
-          return { ok: false, refused: true, error: Object.assign(new Error(t('This event was cancelled meanwhile, so your changes weren’t saved.')), { code: EVENT_CANCELLED }) };
+          return { ok: false, refused: true, error: Object.assign(new Error(t('This event was canceled meanwhile, so your changes weren’t saved.')), { code: EVENT_CANCELLED }) };
         }
       } catch (error) {
         return { ok: false, error };
@@ -1657,7 +1661,7 @@ export const processSyncQueue = async (
       return keepRefused(userId, { ...refusedEventChange(d, t, eventTitleOf), entry: d.mutation.id }, 'refused', refusedReason(d));
     };
     /** Goes to "Not saved" when it is refused. */
-    const filed = (m: OfflineMutation): boolean => isEventMutation(m.type) || (isKeptAction(m.type) && m.type !== 'poll_vote');
+    const filed = (m: OfflineMutation): boolean => isEventMutation(m.type) || (isKeptAction(m.type) && m.type !== 'poll_vote' && !isKeptNotice(m.type));
     /** Creates refused, and not on the server: their edits go in them again, one of them may be what makes them pass. */
     const notThere = new Set<string>();
     /** Gigs that were on the server, or are now, with edits still to go: the edits, then what goes with the gig. */
@@ -1739,6 +1743,8 @@ export const processSyncQueue = async (
       if (currentUserId !== userId) break;
       // Another tab took the queue over (this one took too long): it sends the rest.
       if (pass.lost()) break;
+      // The lock-in is still being made here: it tells the band itself.
+      if (isKeptNotice(mutation.type) && isAnswerSending(mutation.payload?.requestId)) continue;
       if (mutation.type === 'rsvp') {
         // An answer this app is sending right now: its reply decides (rev4 #6). One taken out since
         // the pass began (its reply came, a newer answer replaced it, another tab sent it): not

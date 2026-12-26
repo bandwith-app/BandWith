@@ -22,8 +22,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(PushIdentityPlugin.class);
         registerPlugin(SessionStorePlugin.class);
         registerPlugin(ClipboardTextPlugin.class);
+        registerPlugin(MailPlugin.class);
         super.onCreate(savedInstanceState);
         PrivacyPlugin.apply(this);
+        new LaunchScreen(this).handOver();
     }
 
     @Override

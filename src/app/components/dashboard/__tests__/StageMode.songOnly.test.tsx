@@ -126,7 +126,7 @@ describe('Song only (the clean full-screen song view)', () => {
         dateLabel="Fri 20 Nov"
         date="2026-11-20"
         steps={[
-          { label: 'Load in', time: '17:00', display: '17:00' },
+          { label: 'Load-in', time: '17:00', display: '17:00' },
           { label: 'Show', time: '21:00', display: '21:00' },
         ]}
         songs={songs}
@@ -143,7 +143,7 @@ describe('Song only (the clean full-screen song view)', () => {
     expect(view).toHaveTextContent('01/02');
     expect(view).not.toHaveTextContent('Rooftop Session');
     expect(view).not.toHaveTextContent('17:00');
-    expect(view).not.toHaveTextContent('Load in');
+    expect(view).not.toHaveTextContent('Load-in');
     expect(view).not.toHaveTextContent('Harbor Lights');
     expect(document.documentElement.hasAttribute(STAGE_FULL_ATTR)).toBe(true);
 

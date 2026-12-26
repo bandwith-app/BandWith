@@ -20,7 +20,7 @@
  * strip, the lit elements and the countdown update while the song plays,
  * not the whole of Stage mode.
  */
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { cn } from '@/app/components/ui/utils';
 import { haptic } from '@/lib/haptics';
@@ -51,7 +51,8 @@ import {
 import { nudgeTempo, syncHere, tapTempoBpm, TAP_RESET_MS, TAPS_NEEDED } from '@/lib/syncTempo';
 import { liveArrangement, sectionStep } from '@/lib/arrangement';
 import { showUpNext } from '@/lib/setlistAware';
-import { barForCell, barForLine, barForSection, posForLine, followContext, followFrame, leaderStartAt, type FollowContext, type FollowFrame, type FollowStatus } from '@/lib/followTempo';
+import { atBar, BarsDrawnContext, drawnCell, touchedCell } from '@/lib/songPage/drawnCell';
+import { playedCell, barForCell, barForLine, barForSection, posForLine, followContext, followFrame, leaderStartAt, type FollowContext, type FollowFrame, type FollowStatus } from '@/lib/followTempo';
 import type { SongChart } from '@/lib/ireal';
 import type { StageClickControls } from './StageClick';
 import { LineHoldFirst, usePersonalScope } from '@/app/components/songs/PersonalLayer';
@@ -327,6 +328,8 @@ export interface FollowTempo {
   tap: (target: EventTarget | null) => boolean;
   /** Live v2: chord-level sync is on (the chord now and the next one light, not just the bar). */
   chords: boolean;
+  /** Live v2: the first chord of the chart and of the lyrics, before anything plays. */
+  firstChord?: { chart?: string; lyric?: string };
   /** Live v2: one Follow (no "Follow the tempo" switch); the switch hides the moving highlight. */
   v2: boolean;
   /** Live v2, leader: "Sync here" on a long-pressed bar, line or section (on the beat). */
@@ -484,7 +487,12 @@ export function useFollowTempo(opts: {
   const hold = withState((s, now, c) => holdSection(s, now, c.timeline));
   const release = withState(letGo);
   const goOn = withState((s, now, c) => continuePlayhead(s, now, c.timeline));
-  const stop = withState((s) => stopPlayhead(s));
+  // Stop needs no place in the song: one with a tempo and no words, chart or score has no timeline (`ctx`),
+  // Play starts it all the same, and its Stop did nothing. The same with Follow the tempo switched off for everyone.
+  const stop = () => {
+    const s = mineNow();
+    if (isLeader && s?.on) send(stopPlayhead(s));
+  };
   const pause = withState((s, now, c) => pausePlayhead(s, now, c.timeline));
   const here = (state?.songId ?? null) === (song?.id ?? null);
   const paused = available && !!ctx && !!state?.paused && here;
@@ -495,13 +503,13 @@ export function useFollowTempo(opts: {
     if (!leader || !active || !ctx || !s || !(target instanceof Element)) return false;
     const near = frameRef.current?.bar ?? 0;
     let bar: number | null = null;
-    const cell = target.closest('[data-cell]')?.getAttribute('data-cell');
+    const cell = touchedCell(target);
     const line = target.closest('[data-line]')?.getAttribute('data-line');
     const chartSec = target.closest('[data-chart-section]')?.getAttribute('data-chart-section');
     const lyricSec = target.closest('[data-lyric-section],[data-structure-section]');
     if (cell) {
-      const [a, b] = cell.split(':').map(Number);
-      bar = barForCell(ctx, a, b, near);
+      const [a, b, n] = cell.split(':').map(Number);
+      bar = barForCell(ctx, a, b, near, n);
     } else if (line) {
       bar = barForLine(ctx, line, near);
     } else if (chartSec != null) {
@@ -520,13 +528,13 @@ export function useFollowTempo(opts: {
     if (!v2 || !leader || !active || !ctx || !mineNow() || !(target instanceof Element)) return null;
     const near = frameRef.current?.bar ?? 0;
     let at: number | null = null;
-    const cell = target.closest('[data-cell]')?.getAttribute('data-cell');
+    const cell = touchedCell(target);
     const line = target.closest('[data-line]')?.getAttribute('data-line');
     const chartSec = target.closest('[data-chart-section]')?.getAttribute('data-chart-section');
     const lyricSec = target.closest('[data-lyric-section],[data-structure-section]');
     if (cell) {
-      const [a, b] = cell.split(':').map(Number);
-      at = barForCell(ctx, a, b, near);
+      const [a, b, n] = cell.split(':').map(Number);
+      at = barForCell(ctx, a, b, near, n);
     } else if (line) {
       at = posForLine(ctx, line, near);
     } else if (chartSec != null) {
@@ -615,6 +623,7 @@ export function useFollowTempo(opts: {
     fromBpm: state?.bpm,
     tap,
     chords: !!chordSync,
+    firstChord: chordSync ? { chart: chordSync.chart[0]?.chord, lyric: chordSync.lyric[0]?.chord } : undefined,
     v2,
     syncAt,
     syncPoint,
@@ -676,6 +685,8 @@ export const FollowTempoSwitch: React.FC<{ follow: FollowTempo; accent: string; 
   const t = useT();
   if (!follow.available) return null;
   const disabled = !follow.canFollow;
+  // No lines or chart to light: a switch that can't be used, with no reason beside it, isn't shown.
+  if (disabled && !follow.needsBpm) return null;
   const checked = follow.on && !disabled;
   return (
     <span className={cn('flex items-center gap-2 min-w-0', className)}>
@@ -907,9 +918,9 @@ const pinnedCover = (box: HTMLElement, boxTop: number): number => {
  * read (under anything pinned on top), and, when the chord row looping under the lines sits
  * above it, that row too, as long as the line still fits (release gate 2, N2).
  */
-export function followScrollTop(p: { target: number; targetHeight: number; row: number | null; rowHeight?: number; cover: number; height: number }): number {
+export function followScrollTop(p: { target: number; targetHeight: number; row: number | null; rowHeight?: number; cover: number; height: number; /** How far down what can be read (a third). */ share?: number }): number {
   const readable = p.height - p.cover;
-  let y = p.target - p.cover - readable / 3;
+  let y = p.target - p.cover - readable * (p.share ?? 1 / 3);
   if (p.row != null && p.row < p.target) {
     const lowest = p.target + p.targetHeight - p.height + 8;
     const withRow = p.row - p.cover - 8;
@@ -963,11 +974,17 @@ export const SYNC_CONFIRM_MS = 8_000;
 const SYNC_TARGETS = '[data-cell],[data-line],[data-chart-section],[data-lyric-section],[data-structure-section]';
 const PRESS_SLOP_PX = 10;
 
+const prefersReducedMotion = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+/** The song's own page: the lit line a little lower than in Live, 36% down. */
+const PAGE_SHARE = 0.36;
+
 /**
  * Wraps the song (SongBody): lights what is being played (data-follow-now),
- * keeps it in view, and takes the leader's taps to re-align.
+ * keeps it in view, and takes the leader's taps to re-align. `page`: the song's own page
+ * (songs/reading): its place on the screen, no gliding with Reduce motion on, and the top its
+ * box says is covered (`scroll-padding-top`, `scroll-padding-bottom`).
  */
-export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; children: React.ReactNode; className?: string }> = ({ follow, accent, children, className }) => {
+export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; children: React.ReactNode; className?: string; page?: boolean }> = ({ follow, accent, children, className, page = false }) => {
   const t = useT();
   const frame = useFrame(follow);
   const ref = useRef<HTMLDivElement | null>(null);
@@ -998,6 +1015,9 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
 
   // The song changed under the finger (a pedal, the setlist): the place held is another song's now.
   useEffect(() => () => window.clearTimeout(press.current?.timer), [follow.songId]);
+
+  /** A score's bars come a moment after the page: looked for again. */
+  const [, drawnAgain] = useReducer((n: number) => n + 1, 0);
 
   const on = follow.active && !!frame;
   // Placing a note (Options, Add note): the line is for the note, held or tapped.
@@ -1060,7 +1080,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       clear();
       for (const key of passing.chart) {
         const [sec, bar, i] = key.split(':');
-        root.querySelectorAll(`[data-cell="${sec}:${bar}"] [data-chord="${i}"]`).forEach((el) => el.setAttribute('data-chord-passing', 'token'));
+        root.querySelectorAll(`:is([data-cell="${sec}:${bar}"], [data-cell^="${sec}:${bar}:"]) [data-chord="${i}"]`).forEach((el) => el.setAttribute('data-chord-passing', 'token'));
       }
       for (const key of passing.lyric) {
         const [sec, line, i] = key.split(':');
@@ -1093,13 +1113,19 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       root.style.paddingBottom = '';
       return;
     }
-    const mark = (sel: string) => {
-      const el = root.querySelector(sel);
+    const markIt = (el: Element | null) => {
       el?.setAttribute('data-follow-now', '');
       return el;
     };
-    const cell = frame.cell ? mark(`[data-cell="${frame.cell}"]`) : null;
-    if (frame.chartSection != null) mark(`[data-chart-section="${frame.chartSection}"]`);
+    const mark = (sel: string) => markIt(root.querySelector(sel));
+    // The same bar, whether the chart keeps its repeat signs or is written out in full.
+    const played = follow.ctx?.timeline;
+    const drawn = (name: string, way?: 1 | -1) => drawnCell(root, (played && playedCell(played, frame.bar, way && name, way)) ?? name);
+    // A song with words and no chart, read on its score: the bar by its place.
+    const cell = markIt(frame.cell ? drawn(frame.cell) : drawnCell(root, atBar(frame.bar)));
+    const chartPart = cell?.closest('[data-chart-section]') ?? null;
+    if (chartPart) markIt(chartPart);
+    else if (frame.chartSection != null) mark(`[data-chart-section="${frame.chartSection}"]`);
     if (frame.lyricSection != null) mark(`[data-structure-section="${frame.lyricSection}"]`);
     const line = frame.line ? mark(`[data-line="${frame.line}"]`) : null;
     // Two voices at once: the line before is still being sung.
@@ -1111,13 +1137,10 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       const chord = (key: string | null | undefined, kind: 'now' | 'next', where: 'chart' | 'lyric' | 'box') => {
         if (!key) return;
         const p = key.split(':');
-        const sel =
+        const el =
           where === 'chart'
-            ? p.length === 3 ? `[data-cell="${p[0]}:${p[1]}"] [data-chord="${p[2]}"]` : null
-            : where === 'lyric'
-              ? `[data-line="${p[0]}:${p[1]}"] [data-chord="${p[2]}"]`
-              : `[data-structure-section="${p[0]}"] [data-chord="${p[1]}"]`;
-        const el = sel ? root.querySelector(sel) : null;
+            ? p.length === 3 ? drawn(`${p[0]}:${p[1]}`, kind === 'now' ? -1 : 1)?.querySelector(`[data-chord="${p[2]}"]`) : null
+            : root.querySelector(where === 'lyric' ? `[data-line="${p[0]}:${p[1]}"] [data-chord="${p[2]}"]` : `[data-structure-section="${p[0]}"] [data-chord="${p[1]}"]`);
         // "now" wins when the next chord is drawn in the same place (a repeat sign).
         if (el && !(kind === 'next' && el.getAttribute('data-follow-chord') === 'now')) el.setAttribute('data-follow-chord', kind);
       };
@@ -1242,7 +1265,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     const boxTop = box.getBoundingClientRect().top;
     const at = (el: Element) => el.getBoundingClientRect().top - boxTop + box.scrollTop;
     // While the band is counted in, the strip on top covers it too.
-    const cover = Math.max(pinnedCover(box, boxTop), countInCover(boxTop));
+    const cover = Math.max(pinnedCover(box, boxTop), countInCover(box), page ? parseFloat(getComputedStyle(box).scrollPaddingTop) || 0 : 0);
     const pinAbove = !!pin && !!(pin.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING);
     const pinAt = pin && (target === line || (second && pinAbove)) ? flowTop(pin) - boxTop + box.scrollTop : null;
     const pinHeight = pin ? pin.getBoundingClientRect().height : 0;
@@ -1254,6 +1277,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       rowHeight: pin ? pinHeight : undefined,
       cover,
       height: box.clientHeight,
+      ...(page ? { share: PAGE_SHARE } : {}),
     });
     if (second) {
       // The second line on screen too: no more scroll than it needs. No room for both: the second one.
@@ -1267,6 +1291,13 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
         // Both can be read as it is (not scrolled away by hand): the text stays still.
         return;
       }
+    }
+    // The song's page: a line on many rows (large text on a small phone) goes up until its last row is in sight, over
+    // what the edge takes (`scroll-padding-bottom`), never past the top.
+    const foot = page ? parseFloat(getComputedStyle(box).scrollPaddingBottom) || 0 : 0;
+    if (foot > 0) {
+      const lowest = second ?? target;
+      top = Math.max(top, Math.min(at(target) - cover, at(lowest) + lowest.getBoundingClientRect().height - (box.clientHeight - foot)));
     }
     // The row pinned (its place in the flow is above the box's top): no line may show cut in half under
     // it. A line its bottom edge would cross goes under it whole (gate 3, N5: half-glyphs peeked out).
@@ -1283,7 +1314,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       const room = top - (box.scrollHeight - box.clientHeight);
       if (room > 0) root.style.paddingBottom = `${Math.ceil((parseFloat(root.style.paddingBottom) || 0) + room)}px`;
     }
-    box.scrollTo?.({ top: Math.max(0, top), behavior: 'smooth' });
+    box.scrollTo?.({ top: Math.max(0, top), behavior: page && prefersReducedMotion() ? 'auto' : 'smooth' });
   });
 
   // Counting in: the song starts under the strip, its first line lit (after Follow's own marks above).
@@ -1298,7 +1329,7 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
     // "Hide moving highlight" on this phone (new Live): no light here either.
     light: !follow.v2 || follow.on,
     firstLine: follow.fromBar === null ? null : resumedAt ? resumedAt.line : firstLine ? `${firstLine.section}:${firstLine.line}` : null,
-    firstCell: follow.fromBar === null ? null : resumedAt ? resumedAt.cell : firstBar ? `${firstBar.section}:${firstBar.bar}` : null,
+    firstCell: follow.fromBar === null ? null : resumedAt ? (resumedAt.cell ? playedCell(follow.ctx!.timeline, resumedAt.bar) : atBar(resumedAt.bar)) : firstBar ? `${firstBar.section}:${firstBar.bar}` : null,
     resumed: follow.fromBar === null || !!resumedAt,
   });
 
@@ -1349,7 +1380,9 @@ export const FollowArea: React.FC<{ follow: FollowTempo; accent: string; childre
       }}
     >
       <LineHoldFirst.Provider value={takesHold}>
-        <ScoreJumpContext.Provider value={jump}>{children}</ScoreJumpContext.Provider>
+        <BarsDrawnContext.Provider value={drawnAgain}>
+          <ScoreJumpContext.Provider value={jump}>{children}</ScoreJumpContext.Provider>
+        </BarsDrawnContext.Provider>
       </LineHoldFirst.Provider>
     </div>
     {/* Outside the song's div: its clicks never reach the long-press handlers. */}

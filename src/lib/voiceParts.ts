@@ -251,12 +251,18 @@ export function setLineVoice(line: string, voice: VoicePart, range?: { from: num
 /**
  * Text boxes show the lyrics without markers (stripVoiceMarkers); this puts
  * the parts back on the edited text. Unchanged lines get their marked line
- * back; a changed line keeps its whole-line part (a typo fixed in a backing
+ * back, moved ones too; a changed line keeps its whole-line part (a typo fixed in a backing
  * line stays backing, a backing line split in two stays backing on both
- * halves); anything else is lead. Markers typed by hand are kept.
+ * halves); anything else is lead. Markers typed by hand are kept. The server
+ * does the same when a band takes a member's words (327 bw_keep_voice_parts).
  */
-export function keepVoiceParts(original: string | null | undefined, edited: string): string {
-  if (!edited || !hasVoiceMarkers(original)) return edited;
+export const keepVoiceParts = (original: string | null | undefined, edited: string): string => carryVoices(original, edited).text;
+
+/** On how many changed lines keepVoiceParts can't tell who sings what any more (only a few words were marked, or their place is gone). A line taken away isn't one. */
+export const voicesLost = (original: string | null | undefined, edited: string): number => carryVoices(original, edited).lost;
+
+function carryVoices(original: string | null | undefined, edited: string): { text: string; lost: number } {
+  if (!edited || !hasVoiceMarkers(original)) return { text: edited, lost: 0 };
   const old = normalizeVoiceLines((original || '').replace(/\r\n/g, '\n').split('\n'));
   const plainOld = old.map(stripVoiceMarkers);
   const next = edited.split('\n');
@@ -284,27 +290,37 @@ export function keepVoiceParts(original: string | null | undefined, edited: stri
   let en = next.length;
   while (eo > s && en > s && plainOld[eo - 1] === next[en - 1]) same(--eo, --en);
 
-  const midOld = old.slice(s, eo);
-  const midLen = en - s;
-  if (midOld.length === midLen) {
-    // Lines edited in place keep their part.
-    midOld.forEach((line, k) => wrap(s + k, wholeVoice(line)));
-  } else if (midOld.length === 1) {
-    // One line split (or grown) into several: they all keep its part.
-    for (let j = s; j < en; j++) wrap(j, wholeVoice(midOld[0]));
-  } else {
-    // Lines moved or pasted: same words, same part.
-    const pool = new Map<string, string[]>();
-    midOld.forEach((line) => {
-      const key = stripVoiceMarkers(line);
-      pool.set(key, [...(pool.get(key) ?? []), line]);
-    });
+  // In between. First the words: a line whose words the old ones have, wherever it is now, is that line, one each.
+  const pool = new Map<string, number[]>();
+  for (let i = s; i < eo; i++) pool.set(plainOld[i], [...(pool.get(plainOld[i]) ?? []), i]);
+  const used = new Set<number>();
+  const found = new Set<number>();
+  for (let j = s; j < en; j++) {
+    const hit = pool.get(next[j])?.shift();
+    if (hit === undefined) continue;
+    same(hit, j);
+    used.add(hit);
+    found.add(j);
+  }
+  // Then the place, for the rest: a line edited where it was, or one line split (or grown) into several.
+  const oneLine = eo - s === 1;
+  if (oneLine || eo - s === en - s) {
     for (let j = s; j < en; j++) {
-      const hit = pool.get(next[j])?.shift();
-      if (hit && !typed[j]) out[j] = hit;
+      const at = oneLine ? s : j;
+      if (!found.has(j) && !used.has(at)) wrap(j, wholeVoice(old[at]));
     }
   }
-  return out.join('\n');
+  const marked = (i: number) => !used.has(i) && [...lineVoices(old[i])].some((v) => v !== 'lead');
+  let lost = 0;
+  let changed = 0;
+  for (let j = s; j < en; j++) if (!found.has(j) && !typed[j] && next[j].trim() && !isHeadingLine(next[j])) changed++;
+  for (let i = s; i < eo && lost < changed; i++) {
+    if (!marked(i)) continue;
+    if (oneLine) lost = wholeVoice(old[i]) ? 0 : 1;
+    else if (eo - s !== en - s) lost++;
+    else if (!found.has(i) && next[i].trim() && !isHeadingLine(next[i]) && !wholeVoice(old[i])) lost++;
+  }
+  return { text: out.join('\n'), lost };
 }
 
 // ── Suggestions on paste / import ──────────────────────────────────────────

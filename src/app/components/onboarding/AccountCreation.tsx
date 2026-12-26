@@ -18,6 +18,7 @@ import { useOnboarding } from '@/lib/OnboardingContext';
 import { FormError, Kicker, OrDivider, PillButton, PillField } from '@/app/components/bw/Form';
 import { WizardTop, wizardStep } from './OnboardingChrome';
 import { ConfirmEmailCode } from './ConfirmEmailCode';
+import { loadPendingSignup } from '@/lib/pendingSignup';
 import { AcceptTerms } from './AcceptTerms';
 import { useT } from '@/lib/i18n';
 
@@ -40,7 +41,7 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
 }) => {
   const t = useT();
   const { signIn, signUp, signInWithGoogle, signInWithApple, authError, clearAuthError } = useAuth();
-  const { setAccountData, path } = useOnboarding();
+  const { setAccountData, path, inviteToken } = useOnboarding();
   const mountedRef = useRef(true);
 
   useEffect(() => {
@@ -48,7 +49,12 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
     return () => { mountedRef.current = false; };
   }, []);
 
-  const [email, setEmail] = useState(prefilledEmail || '');
+  /** The phone closed the app while the code was awaited: straight to its page again. */
+  const [waiting] = useState(() => {
+    const entry = loadPendingSignup();
+    return entry?.from === 'sign-up' ? entry.email : null;
+  });
+  const [email, setEmail] = useState(waiting ?? (prefilledEmail || ''));
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -56,7 +62,7 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   /** Email confirmation is on: the account exists once this address is confirmed. */
-  const [confirmEmail, setConfirmEmail] = useState<string | null>(null);
+  const [confirmEmail, setConfirmEmail] = useState<string | null>(waiting);
   /** Joining with an address that already has an account, and the password didn't match. */
   const [wrongPassword, setWrongPassword] = useState(false);
 
@@ -173,6 +179,8 @@ export const AccountCreation: React.FC<AccountCreationProps> = ({
     return (
       <ConfirmEmailCode
         email={confirmEmail}
+        from="sign-up"
+        keep={{ path, invite: inviteToken ?? null }}
         step={step}
         total={total}
         onBack={() => { setConfirmEmail(null); setError(null); }}

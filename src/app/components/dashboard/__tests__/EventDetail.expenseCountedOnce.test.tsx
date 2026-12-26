@@ -122,7 +122,7 @@ const profit = () => {
 };
 const open = async (over: Partial<EventData> = {}) => {
   render(<EventDetail event={{ ...gig, currency: 'USD', ...over } as EventData} onClose={vi.fn()} isAdmin currentUserId="admin" />);
-  fireEvent.click(screen.getByRole('button', { name: /fee & payouts/i }));
+  fireEvent.click(screen.getByTestId('open-money'));
   const list = (await screen.findAllByTestId('gig-expenses')).find((x) => within(x).queryAllByRole('button', { name: /^Edit / }).length > 0);
   return list!;
 };

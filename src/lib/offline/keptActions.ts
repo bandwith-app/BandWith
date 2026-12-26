@@ -7,7 +7,7 @@ import { isNoAnswer, isOfflineError } from './networkErrors';
 import { getIsNetworkOnline } from './networkState';
 import { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
 import { requestSync } from './syncNow';
-import { actionKey, gigStanding, PRIVATE, sendsSettled, trackSend, type KeptActionType, type KeptDelete, type KeptExpense, type KeptGigOff, type KeptPollVote, type KeptStage } from './keptActionReplay';
+import { actionKey, gigStanding, PRIVATE, sendsSettled, trackSend, type KeptActionType, type KeptDelete, type KeptExpense, type KeptGigOff, type KeptNoticeType, type KeptPollVote, type KeptStage } from './keptActionReplay';
 import { enqueueMutation, getPendingMutations, isOfflineEventId, isTransientSyncError, realEventId, removeQueuedMutations, waitingFees, wasSent, type OfflineMutation } from './syncQueue';
 
 interface Payloads {
@@ -17,7 +17,8 @@ interface Payloads {
   save_stage: KeptStage;
   delete_event: KeptDelete;
 }
-type Type = KeptActionType | 'delete_event';
+/** The notices (`tell_…`) are kept where the save is made (their own payload), never taken back here. */
+type Type = Exclude<KeptActionType, KeptNoticeType> | 'delete_event';
 
 /** No answer, a network error, or the server out of reach. */
 export const isKeepable = (error: unknown): boolean => isOfflineError(error) || isNoAnswer(error) || isTransientSyncError(error);

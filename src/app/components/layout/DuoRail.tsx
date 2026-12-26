@@ -9,6 +9,7 @@ import {
   type IconProps,
 } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
+import { OfflineDot, useOfflineNamed } from '@/app/components/bw/OfflineDot';
 import { haptic } from '@/lib/haptics';
 import { useAuth } from '@/lib/AuthContext';
 import { useRailHost, useRailSnapshot } from '@/lib/railActions';
@@ -18,6 +19,7 @@ import { KEYBOARD_EVENT, isKeyboardOpen } from '@/lib/keyboardInsets';
 import { personInitials } from '@/lib/personName';
 import { useT } from '@/lib/i18n';
 import { badgeText, unreadName, withVisibleText } from '@/lib/a11yNames';
+import { watchSize } from '@/lib/watchSize';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * iPhone Duo side rail, 1:1 with Figma "11 · Foldables":
@@ -65,7 +67,7 @@ const RAIL_TOUR: Record<string, string> = { Home: 'home', Events: 'calendar', Ch
 
 const Cell: React.FC<{
   label: string;
-  onClick: () => void;
+  onClick: React.MouseEventHandler<HTMLButtonElement>;
   dot?: boolean;
   active?: boolean;
   badgeCount?: number;
@@ -201,14 +203,12 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
       return;
     }
     const measure = () => setFit(railFit(el));
-    measure();
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    ro?.observe(el);
+    const stop = watchSize(el, measure);
     const mo = new MutationObserver(measure);
     mo.observe(el, { childList: true, subtree: true });
     window.addEventListener('bwlayout', measure);
     return () => {
-      ro?.disconnect();
+      stop();
       mo.disconnect();
       window.removeEventListener('bwlayout', measure);
     };
@@ -231,6 +231,7 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
     }
     return personInitials(profile, 'ME');
   })();
+  const profileNamed = useOfflineNamed(withVisibleText(profile?.avatar_url ? null : initials, isProfileOpen ? t('Close profile') : t('Open profile')));
 
   // A newly active search opens its field when it asks to (e.g. "Search events");
   // otherwise a change of screen closes it.
@@ -385,7 +386,8 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
                 whileTap={{ scale: 0.94 }}
                 // Part U (U1.4): the "+" is white (lime is the screen's one primary
                 // action); it stays a + while the sheet (with its own close) is open.
-                className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center cursor-pointer bg-white text-black ring-1 ring-black/10"
+                // Drawn 40 as in Figma, taken by a finger at 44.
+                className="relative after:absolute after:-inset-0.5 after:rounded-full after:content-[''] w-10 h-10 shrink-0 rounded-full flex items-center justify-center cursor-pointer bg-white text-black ring-1 ring-black/10"
               >
                 <IconPlus size={24} color="currentColor" strokeWidth={2.4} />
               </motion.button>
@@ -429,9 +431,9 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
                   aria-label={a.label}
                   title={a.label}
                   disabled={a.disabled}
-                  onClick={() => { haptic.tap(); a.run(); }}
+                  onClick={(e) => { haptic.tap(); a.run(e.currentTarget); }}
                   whileTap={{ scale: 0.94 }}
-                  className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center cursor-pointer bg-surface-inverse text-surface-inverse-foreground disabled:opacity-40 [&_svg]:w-5 [&_svg]:h-5"
+                  className="relative after:absolute after:-inset-0.5 after:rounded-full after:content-[''] w-10 h-10 shrink-0 rounded-full flex items-center justify-center cursor-pointer bg-surface-inverse text-surface-inverse-foreground disabled:opacity-40 [&_svg]:w-5 [&_svg]:h-5"
                 >
                   {a.icon}
                 </motion.button>
@@ -439,7 +441,7 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
                 <Cell
                   key={a.id}
                   label={a.label}
-                  onClick={() => { if (a.disabled) return; haptic.tap(); a.run(); }}
+                  onClick={(e) => { if (a.disabled) return; haptic.tap(); a.run(e.currentTarget); }}
                   badgeCount={a.badgeCount}
                   active={!a.disabled}
                   tone={a.destructive ? 'destructive' : undefined}
@@ -466,24 +468,26 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
               onClick={() => { haptic.tap(); onProfile(); }}
               disabled={profileLocked}
               // Initials on its face (no photo) are part of its name.
-              aria-label={withVisibleText(profile?.avatar_url ? null : initials, isProfileOpen ? t('Close profile') : t('Open profile'))}
+              aria-label={profileNamed.name}
               aria-expanded={isProfileOpen}
               // The profile is the Duo's Settings item: lit while Settings is open (3).
               aria-current={isProfileOpen || profileLit ? 'page' : undefined}
               data-held-size
               style={{ '--held-size': '18px' } as React.CSSProperties}
               className={cn(
-                'w-10 h-10 shrink-0 rounded-full overflow-hidden bg-white border-[1.5px] border-border text-black bw-h3 flex items-center justify-center cursor-pointer',
+                "relative after:absolute after:-inset-[3.5px] after:rounded-full after:content-['']",
+                'w-10 h-10 shrink-0 rounded-full bg-white border-[1.5px] border-border text-black bw-h3 flex items-center justify-center cursor-pointer',
                 'disabled:opacity-40 disabled:cursor-default transition-opacity',
                 'outline-2 outline-offset-0 transition-[outline-color]',
                 isProfileOpen ? 'outline outline-accent' : 'outline-none',
               )}
             >
               {profile?.avatar_url ? (
-                <img src={profile.avatar_url} alt="" className="w-full h-full object-cover pointer-events-none select-none" />
+                <img src={profile.avatar_url} alt="" className="w-full h-full rounded-full object-cover pointer-events-none select-none" />
               ) : (
                 initials
               )}
+              {profileNamed.off && <OfflineDot />}
             </button>
           </motion.div>
         {!onDeck && <span aria-hidden style={{ flex: '1 1 0', minHeight: 'var(--bw-rail-clear-bottom, 0px)' }} />}

@@ -89,6 +89,6 @@ describe('BalanceRequestSheet · the embedded deposit step', () => {
     unmount();
     vi.mocked(getBalanceGig).mockResolvedValue(at(false));
     render(<BalanceRequestSheet open onClose={() => {}} quote={quote} bandId="band-1" bandName="The Night Shift" />);
-    expect(await screen.findByText('The gig is cancelled: there is no balance to ask.')).toBeTruthy();
+    expect(await screen.findByText('The gig is canceled: there is no balance to ask.')).toBeTruthy();
   });
 });

@@ -5,7 +5,8 @@ import React, { useEffect, useRef } from 'react';
  * top → bottom, "1" = lit.
  */
 const GLYPHS: Record<string, string> = {
-  '0': '01110/10001/10011/10101/11001/10001/01110',
+  // Plain, with no slash: small and with its unlit dots showing, a slashed zero reads as an 8.
+  '0': '01110/10001/10001/10001/10001/10001/01110',
   '1': '00100/01100/00100/00100/00100/00100/01110',
   '2': '01110/10001/00001/00010/00100/01000/11111',
   '3': '11111/00010/00100/00010/00001/10001/01110',
@@ -56,8 +57,13 @@ const GLYPHS: Record<string, string> = {
   ' ': '00000/00000/00000/00000/00000/00000/00000',
 };
 
+/** Every character has its dots (any space counts as one): else it would be a hole in the number. */
+export const drawsInDots = (text: string): boolean => [...text.toUpperCase()].every((ch) => /\s/.test(ch) || ch in GLYPHS);
+
 const ROWS = 7;
 const COLS = 5;
+/** The columns a mark's dots stand in. */
+const MARKS: Record<string, readonly [number, number]> = { ':': [2, 2], '.': [1, 2], ',': [1, 2], ' ': [2, 2] };
 
 interface DotTextProps {
   /** Text to render. Unsupported characters render as a blank cell. */
@@ -72,13 +78,15 @@ interface DotTextProps {
   /** LED-style micro-motion: a left → right sweep on first paint, and only
    *  the glyphs that changed refresh afterwards. On by default. */
   animate?: boolean;
+  /** Room between two glyphs, in columns of dots. 1 by default; 2 for a number that stands alone and large. */
+  air?: number;
 }
 
 /**
  * Dot-matrix text. Lit dots use currentColor, so the colour comes from the
  * parent's text colour.
  */
-export const DotText: React.FC<DotTextProps> = ({ text, size = 34, showGrid = false, className, label, animate = true }) => {
+export const DotText: React.FC<DotTextProps> = ({ text, size = 34, showGrid = false, className, label, animate = true, air = 1 }) => {
   // First paint sweeps the whole string; later renders keep the dots of
   // unchanged glyphs (same key, no replay) and re-light only changed ones.
   const mounted = useRef(false);
@@ -86,20 +94,28 @@ export const DotText: React.FC<DotTextProps> = ({ text, size = 34, showGrid = fa
     mounted.current = true;
   }, []);
   const firstPaint = !mounted.current;
-  const chars = String(text).toUpperCase().split('');
+  // The thin space of "10 040" in French is a space like any other.
+  const chars = String(text).toUpperCase().replace(/\s/g, ' ').split('');
   // 7 rows of dots; a dot is ~0.83 of the pitch, as in the Figma glyph (5/6).
   const pitch = size / (ROWS - 1 + 0.83);
   const r = (pitch * 0.83) / 2;
-  const glyphW = (COLS - 1) * pitch + 2 * r;
-  const gap = pitch;
-  const width = chars.length * glyphW + Math.max(0, chars.length - 1) * gap;
+  const gap = pitch * air;
+  // With more room, a mark is as wide as its own dots: "5:00", not "5 : 00".
+  const cells = chars.map((ch) => {
+    const cols = air > 1 && MARKS[ch] ? MARKS[ch] : [0, COLS - 1];
+    return { from: cols[0], to: cols[1], w: (cols[1] - cols[0]) * pitch + 2 * r };
+  });
+  const width = cells.reduce((n, c) => n + c.w, 0) + Math.max(0, chars.length - 1) * gap;
 
   const dots: React.ReactNode[] = [];
+  let ox = 0;
   chars.forEach((ch, ci) => {
     const rows = (GLYPHS[ch] ?? GLYPHS[' ']).split('/');
-    const ox = ci * (glyphW + gap);
+    const { from, to, w } = cells[ci];
+    const x0 = ox - from * pitch;
+    ox += w + gap;
     for (let row = 0; row < ROWS; row++) {
-      for (let col = 0; col < COLS; col++) {
+      for (let col = from; col <= to; col++) {
         const on = rows[row]?.[col] === '1';
         if (!on && !showGrid) continue;
         const delay = firstPaint
@@ -108,7 +124,7 @@ export const DotText: React.FC<DotTextProps> = ({ text, size = 34, showGrid = fa
         dots.push(
           <circle
             key={`${ci}-${ch}-${row}-${col}`}
-            cx={ox + r + col * pitch}
+            cx={x0 + r + col * pitch}
             cy={r + row * pitch}
             r={r}
             fill={on ? 'currentColor' : 'var(--dot-off)'}

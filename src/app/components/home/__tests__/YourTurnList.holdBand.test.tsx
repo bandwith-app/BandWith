@@ -6,7 +6,7 @@ import { render, cleanup, screen, within, fireEvent } from '@testing-library/rea
  * date free. The row said only "Possible gig · Fri, Dec 4 · Pier Hall"; the band's name came
  * only after tapping Answer.
  */
-vi.mock('@/lib/spotlight', () => ({ askSpot: vi.fn() }));
+vi.mock('@/lib/spotlight', async (real) => ({ ...(await real<object>()), askSpot: vi.fn() }));
 vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
@@ -58,9 +58,9 @@ describe('to-dos given to me (owner, Dec 22)', () => {
     render(<YourTurnList items={[todo(3)]} isAdmin={false} handlers={h} />);
     const list = within(screen.getByTestId('your-turn'));
     expect(list.getByText('3 to-dos')).toBeTruthy();
-    expect(list.getByText('Rooftop Session · Jan 15')).toBeTruthy();
+    expect(screen.getByTestId('your-turn').textContent).toMatch(/Rooftop Session · Jan\s15/);
     // Two gigs with three each are told apart by ear too.
-    fireEvent.click(list.getByRole('button', { name: 'Open: 3 to-dos, Rooftop Session' }));
+    fireEvent.click(list.getByRole('button', { name: /^Open: 3 to-dos, Rooftop Session/ }));
     expect(h.onOpenEvent).toHaveBeenCalledWith('e1', '2027-01-15');
     expect(askSpot).toHaveBeenLastCalledWith({ kind: 'todo', id: 't7' }, { scope: 'e1' });
   });
@@ -73,9 +73,11 @@ describe('to-dos given to me (owner, Dec 22)', () => {
   it('one: its own words, and when it is due', () => {
     render(<YourTurnList items={[todo(1, '2027-01-12')]} isAdmin={false} handlers={handlers()} />);
     const list = within(screen.getByTestId('your-turn'));
-    expect(list.getByText('To-do: Bring the PA')).toBeTruthy();
-    // On two lines where it needs them: its end is the date.
-    expect(list.getByText('Rooftop Session · Due Jan 12').className).not.toContain('truncate');
+    expect(list.getByText('Bring the PA')).toBeTruthy();
+    expect(list.getByText('To-do')).toBeTruthy();
+    // On as many lines as it needs: its end is the date.
+    expect(screen.getByTestId('your-turn').textContent).toMatch(/Rooftop Session · Due Jan\s12/);
+    expect(screen.getByTestId('your-turn').querySelector('.truncate')).toBeNull();
   });
 });
 
@@ -90,5 +92,43 @@ describe('Home opens the gig on the exact spot (owner, Dec 22)', () => {
     fireEvent.click(within(screen.getByTestId('your-turn')).getAllByRole('button')[0]);
     expect(h.onOpenEvent).toHaveBeenCalledWith('e1', '2027-01-15');
     expect(askSpot).toHaveBeenCalledWith({ kind }, { scope: 'e1' });
+  });
+});
+
+describe('2.0: another band asks on this Home', () => {
+  it('its name is on the row of the invitation and of the poll', () => {
+    const items = [
+      { kind: 'rsvp', id: 'r', event: { id: 'e1', title: 'Loft Party', date: '2026-12-05', type: 'gig' }, bandName: 'Night Owls', sortKey: 'a' },
+      { kind: 'vote', id: 'v', pollId: 'p1', title: 'December rehearsal', voted: 1, invited: 4, closesAt: null, bandName: 'Night Owls', sortKey: 'b' },
+    ] as TurnItem[];
+    render(<YourTurnList items={items} isAdmin={false} handlers={handlers()} />);
+    expect(screen.getByText('Are you in? · Night Owls')).toBeTruthy();
+    expect(screen.getByText('Rehearsal poll · Night Owls')).toBeTruthy();
+  });
+});
+
+describe('somebody can\'t make a gig (journeys, Dec 26)', () => {
+  const event = { id: 'e1', title: 'Harborview Dinner', date: '2027-01-23', type: 'gig' as const };
+  const gian = { userId: 'u2', name: 'Gian Ferro', me: false };
+  const show = (people: { userId: string; name: string; me: boolean }[]) => {
+    const h = handlers();
+    render(<YourTurnList items={[{ kind: 'out', id: 'out-e1', event, people, sortKey: 'a' }]} isAdmin handlers={h} />);
+    return h;
+  };
+
+  it('says who, and Find a sub opens the lineup on their place', () => {
+    const h = show([gian]);
+    expect(screen.getByTestId('your-turn').textContent).toContain("Gian can't make it");
+    fireEvent.click(screen.getByRole('button', { name: /^Find a sub: Harborview Dinner/ }));
+    expect(h.onOpenEvent).toHaveBeenCalledWith('e1', '2027-01-23');
+    expect(askSpot).toHaveBeenLastCalledWith({ kind: 'lineup', id: 'u2', parts: ['find-sub'] }, { scope: 'e1' });
+  });
+
+  it('two of them are counted; it can be me', () => {
+    show([gian, { userId: 'u3', name: 'Marta Cole', me: false }]);
+    expect(screen.getByTestId('your-turn').textContent).toContain("2 can't make it");
+    cleanup();
+    show([{ userId: 'me', name: 'Toni', me: true }]);
+    expect(screen.getByTestId('your-turn').textContent).toContain("You can't make it");
   });
 });

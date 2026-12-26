@@ -141,6 +141,8 @@ let busy = false;
 let failure: string | null = null;
 let fieldError: { field: 'name' | 'check' | 'option'; text: string } | null = null;
 let stale = false;
+/** The band changed the quote and its new version is not here yet: the server refused the answer, the page is the same. */
+let behind = false;
 // Typed text survives re-renders.
 const draft = { name: '', checked: false, reason: '', message: '', option: '' };
 
@@ -182,6 +184,8 @@ function readFields() {
 function applyView(next: QuoteLinkView | null, keepStale = false) {
   if (!next) return;
   const revised = !!view && next.status !== 'accepted' && next.version !== view.version;
+  if (next.stale) behind = !revised && !!view;
+  else if (revised || next.status !== view?.status) behind = false;
   if (revised) draft.checked = false;
   view = next;
   stale = !!next.stale || revised || (keepStale && stale);
@@ -829,6 +833,9 @@ function statusCard(v: QuoteLinkView) {
     // 187 round 10: the band cancelled or deleted the date: no accept, the chat stays.
     return h('section', { class: 'card ink', role: 'status', 'data-testid': 'date-unavailable' }, h('h2', { 'data-focus': true, tabindex: '-1' }, S.unavailableTitle), h('p', {}, S.unavailableBody));
   }
+  if (behind) {
+    return h('section', { class: 'card ink', role: 'status', 'data-testid': 'quote-updating' }, h('h2', { 'data-focus': true, tabindex: '-1' }, S.updatingTitle), h('p', {}, S.updatingBody));
+  }
   if (stale) {
     // Round 4: a polite status: it arrives on a refresh, while the client may be typing.
     return h('section', { class: 'card ink', role: 'status' }, h('h2', { 'data-focus': true, tabindex: '-1' }, S.staleTitle), h('p', {}, S.staleBody));
@@ -1023,7 +1030,7 @@ function render() {
       if (status) fold = status;
       side = deposit;
     }
-    if (v.status !== 'accepted') col.push(h('p', { class: 'lede' }, `${name ? `${fill(S.hello, { name })} ` : ''}${fill(S.intro, vars(v))}`));
+    if (answerable(v)) col.push(h('p', { class: 'lede' }, `${name ? `${fill(S.hello, { name })} ` : ''}${fill(S.intro, vars(v))}`));
     // 245: with an option picked, the quote reads as that option.
     const q = shown(v);
     col.push(quoteTicket(v, q, 'h1'));
@@ -1131,7 +1138,7 @@ async function followPdfKeys(): Promise<void> {
   readFields();
   if (fresh) {
     pdfKeys = next;
-    applyView({ ...fresh, stale });
+    applyView(fresh, true);
   } else {
     // Turned off or replaced meanwhile.
     view = null;

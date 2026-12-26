@@ -197,6 +197,7 @@ describe('158 review', () => {
     const alert = await within(sheet).findByRole('alert');
     expect(alert.textContent).toContain('Not deleted');
     expect(within(alert).queryByRole('button', { name: 'Try again' })).toBeNull();
+    fireEvent.change(within(sheet).getByLabelText(/^Amount/), { target: { value: '50' } });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(within(sheet).queryByText(/Not deleted/)).toBeNull());
   });

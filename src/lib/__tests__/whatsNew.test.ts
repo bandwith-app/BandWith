@@ -53,9 +53,10 @@ describe('who gets What\'s new', () => {
       expect(solo.every((i) => !i.bandOnly && (i.lines ?? []).every((l) => !l.bandOnly))).toBe(true);
     }
     expect(itemsFor(BEFORE, { hasBand: false }).map((i) => i.id)).toEqual(['in-front']);
-    // This release is all about a band's things: with no band, no empty card comes up.
-    expect(itemsFor(CURRENT, { hasBand: false })).toEqual([]);
-    expect(shouldShowCards({ userId: 'u6', createdAt: OLD, hasBand: false, tourRunning: false, now: NOW })).toBe(false);
+    // With no band, 2.0 is its new look; a release all about a band's things shows no empty card.
+    expect(itemsFor(CURRENT, { hasBand: false }).map((i) => i.id)).toEqual(['new-look']);
+    expect(itemsFor(TODOS, { hasBand: false })).toEqual([]);
+    expect(shouldShowCards({ userId: 'u6', createdAt: OLD, hasBand: false, tourRunning: false, now: NOW, release: TODOS })).toBe(false);
   });
 });
 
@@ -101,10 +102,15 @@ describe('cards follow what is on main and switched on (owner, 29 Nov)', () => {
   });
 });
 
-describe('this release (1.2.0): no signal first, then the setlist from the website', () => {
-  it('four cards, in order (five where digital scores are on: docsScores.test.ts); no place carries "New"', () => {
-    expect(CURRENT.items.map((i) => i.id)).toEqual(['digital-scores', 'no-signal-everywhere', 'sent-later', 'next-7-days', 'site-setlist']);
-    expect(itemsFor(CURRENT, { hasBand: true })).toHaveLength(4);
+describe('this release (2.0): the look, the song, Live, no signal, then the smaller things', () => {
+  const ON = { hasBand: true, flags: { live_v2: true } };
+  it('its cards in order, at most 7; the scores only where they are on (docsScores.test.ts); no place carries "New"', () => {
+    expect(CURRENT.items.map((i) => i.id)).toEqual(['new-look', 'song-ready', 'song-writing', 'one-play', 'works-offline', 'also-2-0']);
+    expect(CURRENT.items.length).toBeLessThanOrEqual(MAX_CARDS);
+    expect(itemsFor(CURRENT, ON)).toHaveLength(CURRENT.items.length);
+    expect(itemsFor(CURRENT, { hasBand: true, flags: { live_v2: false } }).map((i) => i.id)).not.toContain('one-play');
+    // Every line fits the card, so the Academy page and the card say the same.
+    expect(CURRENT.items[CURRENT.items.length - 1].lines!.length).toBeLessThanOrEqual(MAX_LINES);
     const who = { userId: 'u8', createdAt: OLD, now: NOW };
     expect(badgeShown('add-song', who)).toBe(false);
     expect(badgeShown('tour', who)).toBe(false);
@@ -113,7 +119,7 @@ describe('this release (1.2.0): no signal first, then the setlist from the websi
 
   // A card added to a release already out is never seen by who closed its cards: a new release, a new entry.
   it('a release already out keeps the cards it went out with', () => {
-    expect(RELEASES.map((r) => r.id)).toEqual(['2026-12-offline', '2026-12-todos-gear', '2026-12-no-signal', '2026-12-live-v2']);
+    expect(RELEASES.map((r) => r.id)).toEqual(['2027-01-app-2', '2026-12-todos-gear', '2026-12-no-signal', '2026-12-live-v2']);
     expect(TODOS.items.map((i) => i.id)).toEqual(['todos', 'gear-list', 'contract-ready', 'not-needed', 'timed-lyrics', 'pause', 'home-wide']);
     expect(BEFORE.items.map((i) => i.id)).toEqual(['no-signal', 'song-editor', 'one-tap-answer', 'cancel-undo', 'subs-rehearsals', 'in-front']);
     const ids = RELEASES.flatMap((r) => r.items.map((i) => i.id)).filter((id) => id !== 'practice');

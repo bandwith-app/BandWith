@@ -1,6 +1,7 @@
 import { test, expect, DEMO_USER_ID, type App } from '../fixtures';
 import { escapeRe, openEvent, SEED } from '../support/flows';
-import { openHub, openHubPage, analyticsName } from '../support/hub';
+import { openHub, openHubPage } from '../support/hub';
+import { moneyCard, openMoneyPage } from '../support/money';
 import { bandOf, planSection, switchPlansOn, type Db } from '../support/plans';
 import { openAddGear } from '../support/gear';
 
@@ -200,9 +201,7 @@ test.describe('Analytics window (analytics_days)', () => {
   const note = (app: App) => app.page.getByTestId('analytics-window').filter({ visible: true });
   /** Home → View Analytics (in the Duo Laptop pose, on the Band desk's Deck). */
   const openAnalytics = async (app: App) => {
-    // Part U: an "Analytics" quick action on Home (on the Duo Laptop Deck: View Analytics).
-    await app.page.getByRole('button', { name: analyticsName(app) }).filter({ visible: true }).first().click();
-    await app.settle();
+    await openMoneyPage(app);
   };
 
   test('@smoke on a plan with a window: the last days only, and a note about older history', async ({ app }) => {
@@ -224,7 +223,7 @@ test.describe('Analytics window (analytics_days)', () => {
     await openAnalytics(app);
     // An admin's six months are the cash-basis chart of the money overview
     // (plan F6, 212); "Monthly breakdown" is the members' one.
-    await expect(app.page.getByRole('heading', { name: app.t('Money in and out') }).filter({ visible: true }).first()).toBeVisible();
+    await expect((await moneyCard(app, 'money-cash-chart')).getByText(app.t('Left', { context: 'money' }), { exact: true })).toBeVisible();
     await expect(app.page.getByTestId('analytics-window')).toHaveCount(0);
   });
 });

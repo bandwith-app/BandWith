@@ -217,6 +217,7 @@ export const KitEditorSheet: React.FC<{
 
   return (
     <BwSheet
+      tone="light"
       portal
       open={open}
       onClose={close}
@@ -235,7 +236,7 @@ export const KitEditorSheet: React.FC<{
           {/* Dec 20 feedback 270: a refusal stays by the button, in words, with Try again. */}
           {error && <ActionError message={error} refused={refused} onRetry={confirmDelete && onDelete ? onDelete : submit} />}
           {!refused && (
-            <PillButton className={PILL_WRAPS} type="submit" form="kit-form" loading={saving} disabled={!canSave || busy}>
+            <PillButton className={PILL_WRAPS} type="submit" form="kit-form" loading={saving} idle={!!kit && !dirty && !error} disabled={!canSave || busy}>
               {kit ? t('Save changes') : t('Create kit')}
             </PillButton>
           )}
@@ -256,15 +257,15 @@ export const KitEditorSheet: React.FC<{
         }}
       >
         <fieldset disabled={refused || keeping} className="contents">
-        <PillField tone="sheet" label={t('Kit name')} required maxLength={80} placeholder={t('Club PA')} value={name} onChange={(e) => setName(e.target.value)} />
+        <PillField label={t('Kit name')} required maxLength={80} placeholder={t('Club PA')} value={name} onChange={(e) => setName(e.target.value)} />
         <fieldset className="flex flex-col gap-3">
-          <legend className="bw-label-sm text-sheet-foreground/70 mb-2 flex w-full">
+          <legend className="bw-label-sm text-muted-foreground mb-2 flex w-full">
             <span className="flex-1">{t('What goes in it')}</span>
             <span>{t('{count} selected', { count: itemIds.length })}</span>
           </legend>
           {inventoryFailed && inventory.length === 0 ? (
             <div role="alert" className="flex flex-col items-start gap-3">
-              <p className="bw-body-sm text-sheet-foreground/80">{t("Couldn't load your gear")}</p>
+              <p className="bw-body-sm text-muted-foreground">{t("Couldn't load your gear")}</p>
               {onRetryInventory && (
                 <PillButton size="md" variant="outline" fullWidth={false} onClick={onRetryInventory}>
                   {t('Try again')}
@@ -294,11 +295,10 @@ export const KitEditorSheet: React.FC<{
                 }}
                 label={t('Find or add gear')}
                 placeholder={t('Find or add gear')}
-                className="bg-white/10 text-white border-white/20 focus-within:border-white [&_button]:text-white/70 [&_input]:placeholder:text-white/60"
               />
               <p role="status" className="sr-only">{said}</p>
               {inventory.length === 0 && !q && (
-                <p className="bw-body-sm text-sheet-foreground/70">{t('Type the first thing you take, like “Shure SM58 x4”. It goes in your gear and in this kit.')}</p>
+                <p className="bw-body-sm text-muted-foreground">{t('Type the first thing you take, like “Shure SM58 x4”. It goes in your gear and in this kit.')}</p>
               )}
               {failedAdd && (
                 <div data-keep-keyboard="">
@@ -313,7 +313,7 @@ export const KitEditorSheet: React.FC<{
                 </div>
               )}
               {left.length > 0 && (
-                <ul data-keep-keyboard="" aria-label={t('Not added yet')} className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
+                <ul data-keep-keyboard="" aria-label={t('Not added yet')} className="flex flex-col rounded-[24px] bg-card px-4 divide-y divide-border">
                   {left.map((g, i) => (
                     <li key={i} className="flex items-center gap-3 py-1.5 min-h-14">
                       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -325,7 +325,7 @@ export const KitEditorSheet: React.FC<{
                       </span>
                       <IconButton
                         label={t('Leave out {name}', { name: g.name })}
-                        variant="sheet"
+                        variant="ghost"
                         icon={<X />}
                         disabled={adding}
                         onClick={() => {
@@ -339,7 +339,7 @@ export const KitEditorSheet: React.FC<{
                 </ul>
               )}
               {(shown.length > 0 || offers.length > 0) && (
-                <ul ref={results} className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
+                <ul ref={results} className="flex flex-col rounded-[24px] bg-card px-4 divide-y divide-border">
                   {shown.map((item) => {
                     const on = selected.has(item.id);
                     return (
@@ -378,9 +378,9 @@ export const KitEditorSheet: React.FC<{
             </>
           )}
         </fieldset>
-        <DetailsRow label={t('Details')} summary={notes.trim() || t('Notes')} open={more} onToggle={() => setMore((v) => !v)} tone="sheet">
+        <DetailsRow label={t('Details')} summary={notes.trim() || t('Notes')} open={more} onToggle={() => setMore((v) => !v)}>
         <div className="flex flex-col gap-2">
-          <label htmlFor="kit-notes" className="bw-label-sm text-sheet-foreground/70">
+          <label htmlFor="kit-notes" className="bw-label-sm text-muted-foreground">
             {t('Notes')}
           </label>
           <textarea
@@ -390,7 +390,7 @@ export const KitEditorSheet: React.FC<{
             placeholder={t('What it’s for, how it packs…')}
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            className="w-full px-4 py-3.5 rounded-[24px] bg-white/10 border border-white/20 text-[18px] font-medium text-white placeholder:text-white/40 outline-none focus:border-2 focus:border-white resize-none"
+            className="w-full px-4 py-3.5 rounded-[24px] bg-field border border-border text-[18px] font-medium text-foreground placeholder:text-muted-foreground outline-none focus:border-2 focus:border-foreground resize-none"
           />
         </div>
         </DetailsRow>
@@ -415,16 +415,17 @@ export const UseKitSheet: React.FC<{
   const t = useT();
   return (
     <BwSheet
+      tone="light"
       portal
       open={open}
       onClose={onClose}
       overline={kitName}
       title={t('Use for a gig')}
       zIndex={110}
-      footer={<PillButton variant="white" onClick={onClose}>{t('Done')}</PillButton>}
+      footer={<PillButton variant="outline" onClick={onClose}>{t('Done')}</PillButton>}
     >
       <div className="flex flex-col gap-4">
-        <p className="bw-body-sm text-sheet-foreground/70">{t('Every item in the kit goes with the band on that date.')}</p>
+        <p className="bw-body-sm text-muted-foreground">{t('Every item in the kit goes with the band on that date.')}</p>
         {error && <FormError>{error}</FormError>}
         {gigs === null ? (
           <div className="flex justify-center py-8">
@@ -433,7 +434,7 @@ export const UseKitSheet: React.FC<{
         ) : gigs.length === 0 ? (
           <p className="bw-body-md">{t('No upcoming gigs yet.')}</p>
         ) : (
-          <ul className="flex flex-col rounded-[24px] bg-white/[0.06] px-4 divide-y divide-white/10">
+          <ul className="flex flex-col rounded-[24px] bg-card px-4 divide-y divide-border">
             {gigs.map((gig) => {
               const on = linkedIds.has(gig.id);
               return (
@@ -453,7 +454,7 @@ export const UseKitSheet: React.FC<{
                     {busyId === gig.id ? (
                       <Loader2 className="w-5 h-5 animate-spin" />
                     ) : (
-                      <span className={cn('min-h-8 px-3 py-1 rounded-full inline-flex items-center gap-1.5 bw-label-xs shrink-0', on ? 'bg-white text-black' : 'border border-white/40')}>
+                      <span className={cn('min-h-8 px-3 py-1 rounded-full inline-flex items-center gap-1.5 bw-label-xs shrink-0', on ? 'bg-foreground text-background' : 'border border-foreground/40')}>
                         {on && <Check className="w-3.5 h-3.5" />}
                         {on ? t('Kit added') : t('Add kit')}
                       </span>

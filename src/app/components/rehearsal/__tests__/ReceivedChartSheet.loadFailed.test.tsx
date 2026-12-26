@@ -27,7 +27,7 @@ vi.mock('@/lib/services/songs', () => ({
 }));
 vi.mock('@/lib/services/songSuggestions', () => ({ suggestSongChange: vi.fn() }));
 vi.mock('@/app/components/ui/ChordChart', () => ({ chartSource: () => '', chartSummary: () => '' }));
-vi.mock('@/lib/ireal', () => ({ chartBarCount: () => 8 }));
+vi.mock('@/lib/ireal', () => ({ chartBarCount: () => 8, keyText: (key?: string) => key }));
 
 import { ReceivedChartSheet } from '../ReceivedChartSheet';
 

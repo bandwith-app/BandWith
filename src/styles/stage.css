@@ -15,6 +15,11 @@
   padding-right: max(var(--safe-right, 0px), var(--bw-status-clear-x, 0px)) !important;
   padding-bottom: calc(var(--safe-bottom, 0px) + 16px) !important;
 }
+/* In its pane on a tablet too: the detail panes' own rule (tablet.css) took this room away, and
+   Previous / Next sat on the screen's edge, under the home indicator. */
+[data-bw-wide][data-bw-tab-nav] .bw-stage.bw-pane-detail {
+  padding-bottom: calc(var(--safe-bottom, 0px) + 16px) !important;
+}
 :root[data-bw-stage-full][data-bw-rail][data-bw-rail-edge="right"] .bw-stage.bw-stage-full.bw-pane-detail {
   padding-left: 0 !important;
   padding-right: var(--bw-rail-w) !important;
@@ -95,7 +100,7 @@
    the song. The number is read from a music stand: sized on the strip's own
    width and the screen's height, twice as big when there is nothing to read
    under it (data-roomy). Its height never changes with the count. */
-.bw-countin {
+:is(.bw-countin, .bw-countin-ahead) {
   --countin-num: min(25vw, 19vh, 144px);
   container-type: inline-size;
   background: #161616;
@@ -221,11 +226,11 @@
   padding-left: max(var(--safe-left, 0px), var(--bw-status-clear-left, 0px));
   padding-right: max(var(--safe-right, 0px), var(--bw-status-clear-x, 0px));
 }
-:root[data-bw-rail][data-bw-rail-edge="right"]:not([data-bw-stage-full]) .bw-countin {
+:root[data-bw-rail][data-bw-rail-edge="right"]:not([data-bw-stage-full]) :is(.bw-countin, .bw-countin-ahead) {
   --countin-l: 0px;
   --countin-r: var(--bw-rail-w);
 }
-:root[data-bw-rail][data-bw-rail-edge="left"]:not([data-bw-stage-full]) .bw-countin {
+:root[data-bw-rail][data-bw-rail-edge="left"]:not([data-bw-stage-full]) :is(.bw-countin, .bw-countin-ahead) {
   --countin-l: var(--bw-rail-w);
   --countin-r: 0px;
 }
@@ -243,13 +248,13 @@
 /* Two panes (iPhone Duo open or as a book, a tablet with a list beside Live):
    on the trailing pane, where the song is, never across the fold. */
 :root[data-bw-rail][data-bw-two-pane]:not([data-bw-stage-full]) .bw-countin-sheet,
-:root[data-bw-two-pane] .bw-countin {
+:root[data-bw-two-pane] :is(.bw-countin, .bw-countin-ahead) {
   left: var(--bw-pane-trailing-x, 0px);
 }
 /* Laptop pose: on the Display, whole, from the clock block's top (below the
    offline bar while it shows, as the wedge); the Deck and the fold stay free.
    With nothing to read (the floor wedge) it fills the Display. */
-:root[data-bw-posture="tabletop"] .bw-countin {
+:root[data-bw-posture="tabletop"] :is(.bw-countin, .bw-countin-ahead) {
   --countin-num: calc(var(--bw-display-h) * 0.26);
   max-height: var(--bw-display-h);
   padding-top: calc(var(--bw-stage-display-top, var(--safe-top, 0px)) + 8px);
@@ -275,10 +280,12 @@
 :root:has(.bw-stage) .bw-offline-bar {
   z-index: 187;
 }
-/* On stage the bar takes Live's dark look, not the bright warning strip: it is the one offline
+/* On stage the black bar goes quieter, with a hairline under it: it is the one offline
    message there (Live's own tags step aside while it shows), quiet on an OLED-black screen while
-   everything works from the phone (audit 12-15 C-13). Back online keeps its green moment. */
-:root:has(.bw-stage) .bw-offline-bar.bg-warning {
+   everything works from the phone (audit 12-15 C-13). Back online too: it comes and goes with the
+   next song (stageSong.ts), so it can stay for a whole one. */
+:root:has(.bw-stage) .bw-offline-bar.bg-success,
+:root:has(.bw-stage) .bw-offline-bar.bg-black {
   background-color: #000;
   color: rgba(255, 255, 255, 0.8);
   box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.15);

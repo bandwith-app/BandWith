@@ -167,6 +167,7 @@ const onSongTwo = (member: ReturnType<typeof open>) => {
 };
 
 describe.each<Kind>(['gig', 'rehearsal'])('Play on another song reaches the band: %s', (kind) => {
+  // The first case also pays for the first render of all of Live (about 3 s alone, the others 0.6 s): more time on a busy machine.
   it('full screen, while song 1 plays', () => {
     const member = open(kind);
     playFirst();
@@ -174,7 +175,7 @@ describe.each<Kind>(['gig', 'rehearsal'])('Play on another song reaches the band
     cue('Low Tide in Red Hook');
     press(/^Play in sync/);
     onSongTwo(member);
-  });
+  }, 15_000);
 
   it('full screen, while song 1 is counted in', () => {
     const member = open(kind);

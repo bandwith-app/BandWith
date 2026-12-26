@@ -2,7 +2,7 @@ import type { Locator } from '@playwright/test';
 import { expect } from '../fixtures';
 import type { App } from '../fixtures';
 import { eventDetail, openEvent, SEED, systemBack } from '../support/flows';
-import { editSheet, EVENT_IDS, gigSetlistSheet, lineupList, savedSetlistButton, sectionEdit, showGigSetlist } from '../support/event';
+import { editSheet, EVENT_IDS, gigSetlistSheet, lineupList, savedSetlistButton, sectionEdit, showGigSetlist, songsEdit } from '../support/event';
 import { cardEdit, setlistDraft, type Card } from './card-edit.model.ts';
 import { stepsFor, type Ctx } from './steps.ts';
 
@@ -13,6 +13,8 @@ import { stepsFor, type Ctx } from './steps.ts';
 interface CardDef {
   event: string;
   open: (app: App) => Locator;
+  /** When opening takes more than one tap. */
+  openIt?: (app: App) => Promise<void>;
   title: string;
   change: (app: App, sheet: Locator) => Promise<void>;
   /** The change is still in the editor. */
@@ -31,6 +33,24 @@ const heroBtn = (app: App) =>
   detail(app).getByRole('button', { name: new RegExp(`${app.t('Edit date & times')}$`) }).filter({ visible: true }).first();
 const venueBtn = (app: App) => detail(app).getByRole('button', { name: app.t('Edit venue') });
 const feeBtn = (app: App) => detail(app).getByRole('button', { name: app.t('Edit fee') });
+/** The first member in today's gig or not: in the saved lineup, and on the page (the list, or the tile's count). */
+async function lineupSays(app: App, has: boolean) {
+  const read = async () => {
+    const db = await app.readDb();
+    const gig = db.events.find((e) => e.title === SEED.gigToday)!;
+    const who = db.profiles.find((p) => p.full_name === SEED.members[0])!;
+    const rows = db.event_members.filter((m) => m.event_id === gig.id);
+    return { in: rows.some((m) => m.user_id === who.id), count: rows.length };
+  };
+  await expect.poll(async () => (await read()).in).toBe(has);
+  const list = lineupList(app);
+  const tile = detail(app).getByTestId('tile-lineup');
+  await expect(list.or(tile).first()).toBeVisible();
+  if (await list.count()) {
+    if (has) await expect(list).toContainText(SEED.members[0], { ignoreCase: true });
+    else await expect(list).not.toContainText(SEED.members[0], { ignoreCase: true });
+  } else await expect(tile).toContainText(new RegExp(`\\D${(await read()).count}\\D*$`));
+}
 const NOTE = 'Lift to the roof is behind the bar.';
 
 const CARD: Record<Card, CardDef> = {
@@ -62,12 +82,21 @@ const CARD: Record<Card, CardDef> = {
   },
   lineup: {
     event: SEED.gigToday,
-    open: (app) => sectionEdit(app, 'LINEUP'),
+    open: (app) => sectionEdit(app, 'LINEUP').or(detail(app).getByTestId('tile-lineup')).first(),
+    // A gig today with everyone going holds its lineup behind the tile: its sheet edits it.
+    openIt: async (app) => {
+      const edit = sectionEdit(app, 'LINEUP');
+      const tile = detail(app).getByTestId('tile-lineup');
+      await expect(edit.or(tile).first()).toBeVisible();
+      if (await edit.isVisible()) return edit.click();
+      await tile.click();
+      await app.page.getByRole('button', { name: app.t('Edit lineup'), exact: true }).click();
+    },
     title: 'Lineup',
     change: (_app, s) => s.getByRole('checkbox', { name: SEED.members[0], exact: true }).click(),
     changed: (_app, s) => expect(s.getByRole('checkbox', { name: SEED.members[0], exact: true })).toHaveAttribute('aria-checked', 'false'),
-    saved: (app) => expect(lineupList(app)).not.toContainText(SEED.members[0], { ignoreCase: true }),
-    unchanged: (app) => expect(lineupList(app)).toContainText(SEED.members[0], { ignoreCase: true }),
+    saved: (app) => lineupSays(app, false),
+    unchanged: (app) => lineupSays(app, true),
     other: { open: feeBtn, title: 'Edit fee' },
   },
   fee: {
@@ -192,7 +221,7 @@ export const cardEditSteps = stepsFor(cardEdit, {
     OPEN_EVENT: (c) => openEvent(c.app, card(c).event),
     AS_MEMBER: (c) => c.app.setRole('member'),
     OPEN: async (c) => {
-      await card(c).open(c.app).click();
+      await (card(c).openIt?.(c.app) ?? card(c).open(c.app).click());
       await c.app.settle();
     },
     CHANGE: (c) => card(c).change(c.app, sheet(c)),
@@ -255,7 +284,7 @@ const SONGS: Record<string, SongsDef> = {
     event: SEED.rehearsalTomorrow,
     id: EVENT_IDS.weeklyRehearsal,
     open: async (app) => {
-      await sectionEdit(app, 'FOCUS SONGS').click();
+      await songsEdit(app).click();
       await expect(songsSheet(app)).toBeVisible();
       await app.settle();
     },
@@ -267,7 +296,7 @@ const SONGS: Record<string, SongsDef> = {
   },
 };
 const songs = (c: Ctx) => SONGS[c.variant];
-const songsSheet = (app: App) => app.page.getByRole('dialog').filter({ hasText: new RegExp(app.t('Focus songs'), 'i') }).last();
+const songsSheet = (app: App) => app.page.getByRole('dialog', { name: new RegExp(`^${app.t('SONGS')}`, 'i') }).last();
 /** Where the songs are edited: a sheet (rehearsal; gig on phones) or the gig's Setlist tab (tablets). */
 const songsHost = (c: Ctx) => (c.variant === 'focus songs' ? songsSheet(c.app) : gigSetlistSheet(c.app).or(eventDetail(c.app)));
 /** The sheet the songs are edited in, if any. */

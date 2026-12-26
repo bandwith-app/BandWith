@@ -5,6 +5,7 @@ import { BackButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { RailHeaderActions } from '@/lib/railActions';
 import { t } from '@/lib/i18n';
+import { useTitleBelow } from '@/app/components/bw/useTitleBelow';
 
 interface CardOrigin {
   top: string;
@@ -88,7 +89,7 @@ export const ExpandedCardWrapper: React.FC<ExpandedCardWrapperProps> = ({
       
       {/* Content Container - fades in as card expands */}
       <motion.div
-        className="bw-rail-clear bw-safe-x absolute inset-0 overflow-y-auto overflow-x-hidden flex flex-col"
+        className="bw-expanded-page bw-rail-clear bw-safe-x absolute inset-0 overflow-y-auto overflow-x-hidden flex flex-col"
         style={{ 
           willChange: 'opacity',
           paddingTop: 'var(--safe-top)',
@@ -133,22 +134,33 @@ export const ExpandedTopBar: React.FC<{
   meta?: React.ReactNode;
   /** Right-hand IconButtons. */
   actions?: React.ReactNode;
+  /**
+   * Duo in Laptop pose: the bar holds the Display, with this above the hinge (null: nothing to add),
+   * and the page scrolls on the Deck under it. Left out: the page lays itself out.
+   */
+  display?: React.ReactNode;
   className?: string;
-}> = ({ title, onBack, backLabel = t('Back'), meta, actions, className }) => (
+}> = ({ title, onBack, backLabel = t('Back'), meta, actions, display, className }) => {
+  const { row, text, below } = useTitleBelow();
+  return (
   <header
-    className={cn('sticky z-30 bg-background text-foreground px-4', className)}
+    className={cn('bw-expanded-bar sticky z-30 bg-background text-foreground px-4', className)}
     // Sticky offsets are measured inside the scroller's padding, so pin at -safe-top
     // (where the bar's flow position is) or it would slide down over the content.
     style={{ top: 'calc(-1 * var(--safe-top))', marginTop: 'calc(-1 * var(--safe-top))', paddingTop: 'var(--safe-top)' }}
   >
-    <div className="h-14 flex items-center gap-3">
+    <div ref={row} className={cn('flex items-center gap-x-3', below ? 'flex-wrap justify-between py-1.5 gap-y-1' : 'h-14')}>
       <BackButton onClick={onBack} label={backLabel} />
-      <h1 className="bw-h2 flex-1 min-w-0 truncate">{title}</h1>
+      <h1 className={cn('bw-h2 min-w-0', below ? 'order-last basis-full py-1' : 'flex-1 truncate')}>
+        <span ref={text} className="whitespace-nowrap">{title}</span>
+      </h1>
       {/* iPhone Duo: their IconButtons move into the side rail. */}
       <RailHeaderActions>
         {meta != null && <span className="shrink-0 flex items-center">{meta}</span>}
         {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
       </RailHeaderActions>
     </div>
+    {display}
   </header>
-);
+  );
+};

@@ -48,7 +48,8 @@ describe('an edit returns to what was edited', () => {
 
   // #743 × the notification PR: only the form's own close cleared it, so after a save or a notification the next one opened filled in.
   it('"Add a rehearsal" on a gig fills only that form: closed any way, the next New rehearsal starts empty', () => {
-    expect(app).toMatch(/if \(!isCreateEventOpen\) setCreateRehearsalForGig\(null\);\s*\}, \[isCreateEventOpen\]\)/);
+    // The songs of a setlist's "New rehearsal" the same way.
+    expect(app).toMatch(/if \(isCreateEventOpen\) return;\s*setCreateRehearsalForGig\(null\);\s*setCreateRehearsalSongs\(null\);\s*\}, \[isCreateEventOpen\]\)/);
   });
 
   it('Contracts left any way: the quote it was opened from does not wait for the next opening', () => {
@@ -63,7 +64,7 @@ describe('an edit returns to what was edited', () => {
 
   it('The "Tell …" sheet of a rehearsal waits behind what a notification opens, with its notices', () => {
     const waits = block(app, 'const frontOfTell =', 'const [');
-    expect(waits).toMatch(/!!holdInSheet \|\| bandFilesOpen;/);
+    expect(waits).toMatch(/!!holdInSheet \|\| !!declinedSheet \|\| bandFilesOpen;/);
     expect(waits).toMatch(/const rehearsalTell = tellAside\.waits \? null : rehearsalTellNext;/);
     expect(waits).toMatch(/useNoNoticeOverTell\(tellAside\.back \? null : rehearsalTell/);
     expect(app).toMatch(/<TellAfterDeleteHost front=\{frontOfTell\} \/>/);

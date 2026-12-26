@@ -204,7 +204,7 @@ describe('Money: two admins edit the same movement', () => {
     fireEvent.change(field(sheet, /^Amount/), { target: { value: '45' } });
     save(sheet);
     const said = await within(sheet).findByText(/Someone else changed this transaction meanwhile/);
-    expect(said.textContent).toMatch(/Guitar strings · equipment · -\S60\.00 · Nov 12, 2026/i);
+    expect(said.textContent).toMatch(/Guitar strings · equipment · -\S60 · Nov 12, 2026/i);
     expect(field(sheet, /^Amount/).value).toBe('45');
     // What was not changed here shows theirs.
     expect(field(sheet, 'Description').value).toBe('Guitar strings');
@@ -213,10 +213,11 @@ describe('Money: two admins edit the same movement', () => {
     await waitFor(() => expect(updateTransaction).toHaveBeenLastCalledWith(strings.id, { amount: 45 }, { amount: 60, type: 'expense' }));
   });
 
-  it('nothing changed: nothing is written, the sheet closes', async () => {
+  // 12-26: it closed the sheet as if it had saved.
+  it('nothing changed: Save waits, nothing is written', async () => {
     const { sheet } = await open();
+    expect(within(sheet).getByRole('button', { name: 'Save' }).getAttribute('aria-disabled')).toBe('true');
     save(sheet);
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Edit transaction' })).toBeNull(), { timeout: 5000 });
     expect(updateTransaction).not.toHaveBeenCalled();
   });
 

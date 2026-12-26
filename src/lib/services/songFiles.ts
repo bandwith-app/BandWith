@@ -136,7 +136,7 @@ export const safeName = (name: string) =>
 export const uploadSongFile = async (
   bandId: string,
   file: File,
-  opts?: { suggestedBy?: string | null },
+  opts?: { suggestedBy?: string | null; /** A backing track: its own folder says what it is (335, songAudio.ts). */ track?: boolean },
 ): Promise<{ ref: string; kind: SongFileKind; error: null } | { ref: null; kind: null; error: Error }> => {
   const problem = validateSongFile(file);
   if (problem) return { ref: null, kind: null, error: new UserError(problem) };
@@ -144,7 +144,7 @@ export const uploadSongFile = async (
   const contentType = songFileContentType(file);
   if (!contentType) return { ref: null, kind: null, error: new UserError(unsupportedTypeMessage()) };
   const id = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}`;
-  const folder = opts?.suggestedBy ? `${bandId}/suggestions/${opts.suggestedBy}/${kind}` : `${bandId}/${kind}`;
+  const folder = opts?.suggestedBy ? `${bandId}/suggestions/${opts.suggestedBy}/${kind}` : `${bandId}/${opts?.track && kind === 'audio' ? 'track' : kind}`;
   const path = `${folder}/${id}-${safeName(file.name)}`;
   const { error } = await supabase.storage.from(SONG_FILES_BUCKET).upload(path, typedForUpload(file, contentType), {
     contentType,
@@ -164,7 +164,7 @@ export const uploadSongFile = async (
 };
 
 /** These bytes don't fit in the band's plan storage (plans on, a limit set); unknown: false. */
-async function uploadOverStorage(bandId: string, bytes: number): Promise<boolean> {
+export async function uploadOverStorage(bandId: string, bytes: number): Promise<boolean> {
   try {
     const ent = await fetchBandPlan(bandId, true);
     if (!ent?.enforced || limitFor(ent, 'storage_mb') === null) return false;
@@ -205,8 +205,9 @@ export const uploadError = (error: { message?: string; statusCode?: unknown; sta
 export const resolveSongFileUrl = async (ref?: string | null): Promise<string | null> => {
   if (!ref) return null;
   // Band song files, a person's own files (109: bucket personal-files, owner
-  // only) and the band's shared files (255: bucket band-files, members read).
-  const stored = ref.match(/^sb:\/\/(song-files|personal-files|band-files)\/(.+)$/);
+  // only), the band's shared files (255: bucket band-files, members read) and a song's
+  // added pages (336: bucket song-pages, members read).
+  const stored = ref.match(/^sb:\/\/(song-files|personal-files|band-files|song-pages)\/(.+)$/);
   if (stored) {
     const { data, error } = await supabase.storage.from(stored[1]).createSignedUrl(stored[2], 60 * 60);
     return error ? null : data?.signedUrl ?? null;
@@ -284,6 +285,9 @@ const isOwnCopy = (ref: string | null | undefined, songId: string): ref is strin
   const parts = ref.slice(REF_PREFIX.length).split('/');
   return parts.length === 3 && parts[1] !== 'suggestions' && parts[2].startsWith(`${songId}-`);
 };
+
+/** The same file, moved from a member's suggestions to the band's own folder (197). */
+export const isMovedCopy = (from: string | null | undefined, to: string | null | undefined, songId: string): boolean => isSuggestionFile(from) && isOwnCopy(to, songId);
 
 async function adoptOne(client: AdoptClient, songId: string, field: Field, busyWait: BusyWait): Promise<{ ref?: string; error?: Error }> {
   const bucket = client.storage.from(SONG_FILES_BUCKET);
@@ -413,7 +417,7 @@ async function sameFile(bucket: ReturnType<AdoptClient['storage']['from']>, a: s
 }
 
 /** A Storage refusal by a policy (161's storage limit refuses this way). */
-const policyRefusal = (e: unknown) => {
+export const policyRefusal = (e: unknown) => {
   const x = e as { statusCode?: unknown; status?: unknown; message?: unknown };
   const code = String(x?.statusCode ?? x?.status ?? '');
   return (code === '400' || code === '403') && /row-level security|policy|unauthori[sz]ed/i.test(String(x?.message ?? ''));

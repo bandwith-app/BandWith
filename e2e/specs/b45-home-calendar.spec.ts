@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { test, expect, type App } from '../fixtures';
-import { SEED, back, eventDetail, openEvent, openEventHere } from '../support/flows';
+import { SEED, back, eventDetail, openEvent, openEventHere, pickType, typeFilter, wholeTurn } from '../support/flows';
 import { editSheet, openEditor, saveSheet, sectionEdit } from '../support/event';
 
 /**
@@ -39,9 +39,8 @@ function shiftClock(ms: number) {
 }
 
 const nextUp = (app: App) => app.page.getByTestId('next-up').filter({ visible: true }).first();
-const typeChip = (app: App, label: string) =>
-  app.page.getByRole('group', { name: app.t('Filter by type') }).filter({ visible: true }).first()
-    .getByRole('button', { name: new RegExp(`^${app.t(label)}`, 'i') });
+/** What the type filter says is shown ("Filter by type: Gigs"). */
+const shows = (app: App, label: string) => expect(typeFilter(app)).toHaveAttribute('aria-label', `${app.t('Filter by type')}: ${app.t(label)}`);
 
 /** Duo Laptop pose: the Band desk covers Home. */
 const laptop = () => test.info().project.name === 'duo-laptop';
@@ -91,16 +90,16 @@ test.describe('E4 home and calendar (admin)', () => {
     test.skip(laptop(), 'Laptop pose: no Home counts and the Planner covers the type filter');
     await app.page.getByRole('button', { name: new RegExp(app.t('CONFIRMED GIGS'), 'i') }).filter({ visible: true }).first().click();
     await app.settle();
-    await expect(typeChip(app, 'GIGS')).toHaveAttribute('aria-pressed', 'true');
+    await shows(app, 'Gigs');
     // Back to Home, then the Calendar again from the tab bar: everything.
     await app.tab('Home');
     await app.tab('Calendar');
-    await expect(typeChip(app, 'ALL')).toHaveAttribute('aria-pressed', 'true');
+    await shows(app, 'All types');
     await expect(app.page.getByRole('button', { name: new RegExp(SEED.rehearsalTomorrow, 'i') }).filter({ visible: true }).first()).toBeVisible();
     await shot(app, '86-calendar-all');
     // Quotes → confirm the quote → the Calendar shows it, on All.
-    await typeChip(app, 'QUOTES').click();
-    await expect(typeChip(app, 'QUOTES')).toHaveAttribute('aria-pressed', 'true');
+    await pickType(app, 'Possible gigs');
+    await shows(app, 'Possible gigs');
     await app.settle();
     // Duo Laptop pose shows one day's agenda (the Planner): the quote's day is not on it.
     const quoteCard = app.page.getByRole('button', { name: new RegExp(SEED.tentativeGig, 'i') }).filter({ visible: true }).first();
@@ -109,7 +108,7 @@ test.describe('E4 home and calendar (admin)', () => {
     await eventDetail(app).getByRole('button', { name: new RegExp(app.t('CONFIRM AS GIG'), 'i') }).first().click();
     await expect(eventDetail(app).getByRole('button', { name: new RegExp(app.t('CONFIRM AS GIG'), 'i') })).toHaveCount(0);
     await back(app);
-    await expect(typeChip(app, 'ALL')).toHaveAttribute('aria-pressed', 'true');
+    await shows(app, 'All types');
     await expect(app.page.getByText(app.t('Nothing scheduled'), { exact: false })).toHaveCount(0);
     await shot(app, '86-confirmed-gig');
   });
@@ -151,7 +150,9 @@ test.describe('E4 home and calendar (admin)', () => {
     await app.page.evaluate(() => {
       (window as unknown as { __bwDemoWrites?: Record<string, string> }).__bwDemoWrites = { setlists: 'refuse' };
     });
-    await app.page.getByRole('button', { name: `${app.t('Vote')}: ${app.t('Pick a rehearsal date')}` }).filter({ visible: true }).first().click();
+    // 2.0: the row has its dates; a tap on its name opens the poll.
+    await wholeTurn(app);
+    await app.page.locator('[data-turn="vote"] [data-card-primary]').filter({ visible: true }).last().click();
     // "Lock in" then its confirm (the Laptop pose sheet says "Lock Wed, Nov 25").
     const confirm = app.page
       .getByRole('button', { name: new RegExp(`^(${app.t('Lock in')}|Lock |${app.t('Confirm')}|${app.t('Lock in this date')}|${app.t('Confirm rehearsal')})`, 'i') })
@@ -169,7 +170,13 @@ test.describe('E4 home and calendar (admin)', () => {
       await expect(app.page.getByText(app.t('Rehearsal confirmed, but its {count} songs weren’t saved. Open it to try again.', { count: 6 }))).toBeVisible();
     }
     await expect(app.page.getByText(app.t('Rehearsal scheduled and confirmed!'))).toHaveCount(0);
-    await openEvent(app, 'Extra rehearsal');
+    // "Open it to try again": the button that does is on the notice.
+    if (laptop()) await openEvent(app, 'Extra rehearsal');
+    else {
+      await app.page.locator('.bw-toast').getByRole('button', { name: app.t('Open', { context: 'verb' }), exact: true }).click();
+      await expect(eventDetail(app)).toBeVisible();
+      await app.settle();
+    }
     const waiting = eventDetail(app).getByText(app.t('{count} songs not saved yet', { count: 6 }));
     await expect(waiting).toBeVisible();
     await waiting.scrollIntoViewIfNeeded();
@@ -195,6 +202,8 @@ test.describe('E4 home and calendar (admin)', () => {
       const pierId = '1000e4b1-0000-4000-8000-000000000309';
       db.events.push({ ...gig, id: pierId, title: 'Pier Social', event_date: reh.event_date, start_time: '21:00', end_time: '23:00', venue_name: 'Pier 17', venue_city: 'New York', setlist_id: null });
       db.event_members.push({ id: '1000e4b2-0000-4000-8000-000000000309', event_id: pierId, user_id: me, status: 'confirmed', role: 'member', fee: 0 });
+      // An invitation asks someone who hasn't answered.
+      for (const m of db.event_members) if (m.event_id === reh.id && m.user_id === me) Object.assign(m, { status: 'pending', responded_at: null });
       const when = new Date(`${reh.event_date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
       db.notifications.unshift({
         id: '1000e4b3-0000-4000-8000-000000000309', user_id: me, band_id: reh.band_id, type: 'event_invite', title: 'New Rehearsal',
@@ -206,16 +215,21 @@ test.describe('E4 home and calendar (admin)', () => {
     });
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}`) }).filter({ visible: true }).first().click();
     await expect(app.page.getByRole('heading', { name: app.t('Inbox'), exact: true })).toBeVisible();
-    await app.page.getByRole('button', { name: /New Rehearsal/ }).filter({ visible: true }).first().click();
+    // Its row says both, and so does its page.
+    const row = app.page.locator('[data-inbox-row]').filter({ hasText: SEED.rehearsalTomorrow, visible: true }).first();
+    await expect(row).toContainText(/7\sPM/);
+    await expect(row.getByTestId('inbox-conflict')).toContainText(/Pier Social · 9\sPM/);
+    await row.locator('[data-card-primary]').click();
     await expect(app.page.getByText(/ at 7 PM\./).first()).toBeVisible();
-    await expect(app.page.getByText('Pier Social · 9 PM').first()).toBeVisible();
+    // Beside the answers.
+    await expect(app.page.getByTestId('also-that-day').filter({ visible: true }).first()).toContainText(/Pier Social · 9\sPM/);
     await expect(app.page.getByText(/19:00|21:00/)).toHaveCount(0);
-    // Review: the notification card is whole on every pose (the Laptop pose cut its top off).
-    const cut = await app.page.evaluate(() => {
-      const h = [...document.querySelectorAll('[role="dialog"] h2')].find((e) => (e as HTMLElement).offsetParent && /New Rehearsal/i.test(e.textContent || '')) as HTMLElement | undefined;
-      const scroller = h?.closest('.overflow-y-auto') as HTMLElement | null;
-      if (!h || !scroller) return 'missing';
-      return h.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    // Review: the card that says why the page is open is whole on every pose (the Laptop pose cut its top off).
+    const why = app.page.getByTestId('why-here').filter({ visible: true }).first();
+    await expect(why).toContainText(/New Rehearsal/i);
+    const cut = await why.evaluate((e) => {
+      const box = e.closest('.overflow-y-auto');
+      return box ? e.getBoundingClientRect().top - box.getBoundingClientRect().top : 'missing';
     });
     expect(cut).not.toBe('missing');
     expect(cut as number).toBeGreaterThanOrEqual(0);

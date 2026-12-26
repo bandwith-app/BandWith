@@ -12,6 +12,7 @@ import { useOptionalAuth } from '@/lib/AuthContext';
 import { useOptionalBand } from '@/lib/BandContext';
 import { markPlaceSeen } from '@/lib/whatsNew';
 import { useBandFlag } from '@/lib/flags';
+import { useSongPageV2 } from '@/lib/songPageV2';
 import { splitHidden, toPractise, type PractiseGroup } from '@/lib/toPractise';
 import { closeToPractise, openToPractise, showToPractise, useToPractisePage, type PractiseFilter } from '@/lib/toPractisePage';
 import { openPracticeSong } from '@/lib/practiceOpen';
@@ -64,6 +65,7 @@ const PractiseScreen: React.FC<{ filter: PractiseFilter; bandId?: string | null 
   const bandName = band?.bands?.find((b) => b.id === bandId)?.name ?? (band?.selectedBand?.id === bandId ? band?.selectedBand?.name : undefined);
   const on = useBandFlag(bandId, 'rehearsal_notes');
   const { notes, hidden, practised, hide, loaded, unread } = useBandNotes(bandId, userId, on);
+  const songPages = useSongPageV2();
   const again = () => window.dispatchEvent(new CustomEvent(BAND_NOTES_CHANGED, { detail: { bandId } }));
   useBackOnline(again, !!unread);
   // What's new (Part N): the page is opened, its "New" badges go (Home, Repertoire).
@@ -88,7 +90,7 @@ const PractiseScreen: React.FC<{ filter: PractiseFilter; bandId?: string | null 
     if (!bandId) return;
     // The song opens over this list at once (loading, then the song; offline, the copy on this
     // phone; or why not, with Try again): closing it comes back here (case 57).
-    void openPracticeSong(g.songId, bandId, { title: g.title, userId });
+    void openPracticeSong(g.songId, bandId, { title: g.title, userId, page: songPages });
   };
 
   return (

@@ -1,4 +1,5 @@
 import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
+import { howToStart, makeBand, toYourBand } from '../support/arrival';
 
 /**
  * The onboarding in a computer's browser window (a tablet-sized window driven
@@ -7,10 +8,9 @@ import { test, expect, DB_KEY, DEMO_USER_ID, type App } from '../fixtures';
  * - The screen fills its page on every step, whatever the window's height:
  *   a short step used to end with its content and the window's own colour
  *   showed below it (most of the lower half on "Check your email").
- * - The brand page's named steps and the header's "STEP 2 OF 6" are one
+ * - The brand page's named steps and the header's "STEP 2 OF 2" are one
  *   count, on the band path and on the solo path, and nobody is told to set
  *   up a band before choosing one.
- * - A main button that can't be pressed yet doesn't look like one that can.
  * - "Check your email" reads field → Verify → two quiet ways out.
  *
  * Touch devices keep their own layout (the other specs run on them).
@@ -27,10 +27,15 @@ const WINDOWS = [
 
 /** A new person on this device: signed out, no band yet, email confirmation on. */
 async function asNewPerson(app: App) {
+  // Not while the app runs: it would see its band go, and keep "their own Home" for this account.
+  await app.page.goto('/favicon.svg');
   await app.page.evaluate(
     ({ k, me }) => {
       const d = JSON.parse(localStorage.getItem(k) || '{}');
       d.band_members = (d.band_members || []).filter((m: { user_id: string }) => m.user_id !== me);
+      // Nothing of their own either (songs, dates), or they land on their own Home.
+      d.bands = (d.bands || []).filter((b: { personal_owner?: string }) => b.personal_owner !== me);
+      d.events = (d.events || []).filter((e: { band_id?: string | null }) => e.band_id);
       d.demo_deputy_gigs = [];
       d.band_deputies = (d.band_deputies || []).filter((x: { user_id?: string }) => x.user_id !== me);
       localStorage.setItem(k, JSON.stringify(d));
@@ -138,11 +143,12 @@ async function expectPageFilled(app: App, where: string) {
 /** A step is right when its page is filled, its counts agree and the usual health rules hold. */
 async function expectStep(app: App, where: string, opts: { band: boolean }) {
   await expectPageFilled(app, where);
-  await expectOneCount(app, where, opts);
+  // The choice of how to start is no step: nothing to count, no list beside it.
+  if (where !== 'How do you start?') await expectOneCount(app, where, opts);
   await app.check(where);
 }
 
-/** Welcome → Create account → Check your email → the code: "What brings you here?". */
+/** Welcome → Create account → Check your email → the code → How do you start? → "Your band". */
 async function toChoice(app: App, each: (where: string) => Promise<void>) {
   await asNewPerson(app);
   await app.page.goto('/?start=signup');
@@ -155,8 +161,10 @@ async function toChoice(app: App, each: (where: string) => Promise<void>) {
   await expect(heading(app, 'Check your email')).toBeVisible();
   await each('Check your email');
   await codeField(app).fill(CODE);
-  await expect(heading(app, 'What brings you here?')).toBeVisible();
-  await each('What brings you here?');
+  await expect(howToStart(app)).toBeVisible();
+  await each('How do you start?');
+  await toYourBand(app);
+  await each('Your band');
 }
 
 for (const size of WINDOWS) {
@@ -169,59 +177,15 @@ for (const size of WINDOWS) {
       expect(await app.page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches), 'a mouse, not a finger').toBe(true);
     });
 
-    test('band path: every step fills the window and the two step counts agree', async ({ app }) => {
-      const undecided = (where: string) => expectStep(app, where, { band: false });
-      const band = (where: string) => expectStep(app, where, { band: true });
-      await toChoice(app, undecided);
-
-      await app.page.getByRole('radio', { name: new RegExp(app.t('Manage my band'), 'i') }).click();
-      await undecided('What brings you here?, band chosen');
-      await button(app, 'Continue').click();
-      await expect(heading(app, 'Name your band')).toBeVisible();
-      await band('Name your band');
-      expect((await headerCount(app))?.total, 'the band path has six steps').toBe(6);
-
-      await app.page.getByPlaceholder('The Groovemasters').fill('Night Owls');
-      await button(app, 'Continue').click();
-      await expect(heading(app, 'Tell us about you')).toBeVisible({ timeout: 15_000 });
-      await band('About you');
-
+    test('every step fills the window and the two step counts agree', async ({ app }) => {
+      await toChoice(app, (where) => expectStep(app, where, { band: where === 'Your band' }));
+      expect(await headerCount(app), 'the account and the band').toEqual({ step: 2, total: 2 });
       // The name typed on Create account is not asked again (UX review 12-13, #5).
-      await expect(app.page.getByPlaceholder(app.t('Your name'), { exact: true })).toHaveCount(0);
-      await expect(app.page.getByRole('button', { name: app.t('Change your name'), exact: true })).toBeVisible();
-      await button(app, 'Guitar').click();
-      await button(app, 'Continue').click();
-      await expect(heading(app, 'Invite your bandmates')).toBeVisible();
-      await band('Invite bandmates');
-
-      await button(app, 'Skip for now').click();
-      await expect(heading(app, 'Build your repertoire')).toBeVisible();
-      await band('Build your repertoire');
-
-      await button(app, 'Skip for now').click();
-      await expect(heading(app, 'Ready to rock.')).toBeVisible();
-      await expect(button(app, 'Go to Home')).toBeVisible();
-      await band('Ready to rock');
-    });
-
-    test('solo path: every step fills the window, three steps, and no band', async ({ app }) => {
-      const solo = (where: string) => expectStep(app, where, { band: false });
-      await toChoice(app, solo);
-
-      await app.page.getByRole('radio', { name: new RegExp(app.t('Solo schedule'), 'i') }).click();
-      await button(app, 'Continue').click();
-      await expect(heading(app, 'Tell us about you')).toBeVisible();
-      await solo('About you (solo)');
-      expect(await headerCount(app), 'the solo path has three steps').toEqual({ step: 3, total: 3 });
-
-      // The name typed on Create account is not asked again (UX review 12-13, #5).
-      await expect(app.page.getByPlaceholder(app.t('Your name'), { exact: true })).toHaveCount(0);
-      await expect(app.page.getByRole('button', { name: app.t('Change your name'), exact: true })).toBeVisible();
-      await button(app, 'Guitar').click();
-      await button(app, 'Continue').click();
-      await expect(heading(app, 'Ready to rock.')).toBeVisible();
-      await expect(button(app, 'Go to Home')).toBeVisible();
-      await solo('Ready to rock (solo)');
+      await expect(app.page.getByLabel(app.t('Your name'), { exact: true })).toHaveCount(0);
+      // The way on is in the window without scrolling.
+      const box = (await button(app, 'Create the band').boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+      await makeBand(app, 'Night Owls');
     });
   });
 }
@@ -231,57 +195,6 @@ test.describe('a 1440×900 window on a computer: the controls', () => {
   test.use({ viewport: size, screen: size, hasTouch: false, isMobile: false, deviceScaleFactor: 1 });
   test.beforeEach(() => {
     test.skip(test.info().project.name !== 'ipad-landscape', 'a computer-window check: one profile is enough');
-  });
-
-  /** What a button is painted with. */
-  const paint = (app: App, source: string) =>
-    button(app, source).evaluate((el) => {
-      const s = getComputedStyle(el);
-      return { fill: s.backgroundColor, text: s.color, opacity: s.opacity };
-    });
-
-  test('a main button that can’t be pressed yet is not a dimmed lime one', async ({ app }) => {
-    await toChoice(app, async () => {});
-    const continueButton = button(app, 'Continue');
-    await expect(continueButton).toBeDisabled();
-    const resting = await paint(app, 'Continue');
-    // Solid and neutral: not the lime at 40% that turns olive on a dark page.
-    expect(resting.opacity).toBe('1');
-
-    await app.page.getByRole('radio', { name: new RegExp(app.t('Solo schedule'), 'i') }).click();
-    await expect(continueButton).toBeEnabled();
-    const ready = await paint(app, 'Continue');
-    expect(ready.opacity).toBe('1');
-    expect(resting.fill, 'the fill changes with the state, not only its strength').not.toBe(ready.fill);
-    expect(resting.text).not.toBe(ready.text);
-    await app.check('What brings you here?, solo chosen');
-  });
-
-  test('the chosen path is marked on its card, and only there', async ({ app }) => {
-    await toChoice(app, async () => {});
-    const solo = app.page.getByRole('radio', { name: new RegExp(app.t('Solo schedule'), 'i') });
-    const band = app.page.getByRole('radio', { name: new RegExp(app.t('Manage my band'), 'i') });
-    const ring = (card: typeof solo) => card.evaluate((el) => getComputedStyle(el).boxShadow);
-    // Both say what a click does; neither is marked.
-    await expect(solo.getByText(app.t('Select'), { exact: true })).toBeVisible();
-    await expect(band.getByText(app.t('Select'), { exact: true })).toBeVisible();
-    expect(await ring(band)).toBe('none');
-
-    await band.click();
-    await expect(band).toBeChecked();
-    await expect(solo).not.toBeChecked();
-    await expect(band.getByText(app.t('Selected'), { exact: true })).toBeVisible();
-    await expect(solo.getByText(app.t('Select'), { exact: true })).toBeVisible();
-    await expect.poll(() => ring(band), 'a ring around the chosen card').not.toBe('none');
-    expect(await ring(solo)).toBe('none');
-    // The mark on the card is a filled pill, not a line of text beside a dotted icon.
-    const mark = (card: typeof solo, source: string) =>
-      card
-        .getByText(app.t(source), { exact: true })
-        .evaluate((el) => getComputedStyle(el.parentElement as HTMLElement).backgroundColor);
-    await expect.poll(() => mark(band, 'Selected')).not.toBe('rgba(0, 0, 0, 0)');
-    expect(await mark(solo, 'Select')).toBe('rgba(0, 0, 0, 0)');
-    await app.check('What brings you here?, band chosen');
   });
 
   test('Check your email: the field, then Verify, then two quiet links, on one measure', async ({ app }) => {

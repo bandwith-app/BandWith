@@ -81,7 +81,7 @@ export const HERO_UI: Record<string, HeroUi> = {
         `<li>${tick(true)}<span>Lineup · 5 of 5 confirmed</span></li>` +
       `</ul>`,
     notes: notes(
-      ['Book it in four steps', 'Lineup, date and venue: the gig lands on everyone’s calendar.'],
+      ['Book it on one page', 'Lineup, date and venue: the gig lands on everyone’s calendar.'],
       ['Call times for all', 'Load-in, soundcheck and show reach every phone in the lineup.'],
       ['What’s still to do', 'Show readiness ticks what’s settled and marks the rest To do.'],
     ),
@@ -107,7 +107,7 @@ export const HERO_UI: Record<string, HeroUi> = {
     from: 'basics-home-admin',
     alt: 'Fees and payouts on a phone after Hudson Valley Wedding: five musicians with their fees, Leo M. and Sara paid, and Pay next to the three still due',
     screen:
-      head('Hudson Valley Wedding', 'Fee &amp; payouts', 'Sat, Nov 21 · Payouts due $1,020') +
+      head('Hudson Valley Wedding', 'Money', 'Sat, Nov 21 · Payouts due $1,020') +
       `<ul class="hs-pay">${mark(1)}` +
         [['LM', 'Leo M.', 'Bass', '$480', true], ['SA', 'Sara', 'Vocals', '$400', true], ['NI', 'Nico', 'Drums', '$420', false], ['TO', 'Tom', 'Guitar', '$420', false], ['LP', 'Lena P.', 'Keys', '$180', false]]
           .map(([ini, n, r, fee, paid], i) => `<li${i === 1 ? ' class="is-you"' : ''}>${i === 1 ? mark(2, 'r') : ''}${avatar(ini as string)}<span><b data-i18n-skip>${n}</b><small>${r}</small></span><b class="hs-fee">${fee}</b><span class="hs-m${paid ? ' hs-dim' : ' hs-pay__go'}">${i === 2 ? mark(3) : ''}${paid ? 'Paid' : 'Pay'}</span></li>`).join('') +
@@ -209,7 +209,7 @@ export const HERO_UI: Record<string, HeroUi> = {
         `<p class="hs-btns"><span class="hs-btn hs-btn--paper">${ico('message-circle')}WhatsApp</span><span class="hs-btn hs-btn--paper">SMS</span><span class="hs-btn hs-btn--paper">${ico('mail')}Email</span></p></div>`,
     notes: notes(
       ['Ask in one tap', 'In the app, or by WhatsApp, SMS or email with a reply link.'],
-      ['The sub answers', 'Yes, Not sure yet or No, on a web page with no account.'],
+      ['The sub answers', 'I’m in, Not sure yet or I can’t, on a web page with no account.'],
       ['Same instrument first', 'Keys subs for a keys player, with their usual fee.'],
     ),
   },
@@ -235,7 +235,7 @@ export const HERO_UI: Record<string, HeroUi> = {
     alt: 'The calendar on a phone: November 2026 with the Rooftop Session, a rehearsal and Hudson Valley Wedding, the filters and the tab bar',
     screen:
       `<div class="hs-head hs-head--row">${mark(1)}<div><p class="hs-m hs-dim"><i class="hs-led hs-led--red"></i>Velvet Static · Schedule</p><p class="hs-t">Calendar</p></div></div>` +
-      `<p class="hs-filters"><span class="is-on">${ico('check')}All 9</span><span>Gigs</span><span>Rehearsals</span><span>Quotes</span></p>` +
+      `<p class="hs-filters"><span class="is-on">${ico('check')}All 9</span><span>Gigs</span><span>Rehearsals</span><span>Possible gigs</span></p>` +
       `<p class="hs-h hs-h--sm">November 2026</p>` +
       `<div class="hs-month">${mark(2)}${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => `<span class="hs-m hs-dim">${d}</span>`).join('')}` +
         Array.from({ length: 21 }, (_, i) => {

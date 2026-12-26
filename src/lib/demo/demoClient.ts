@@ -19,12 +19,15 @@ import { isDateHoldType, isQuoteStageEvent } from '@/lib/dateHoldRules';
 import { isCancelledStatus } from '@/lib/eventStatus';
 import { applyDemoFixtures, demoFileUrl } from './fixtures/tempoTestSong';
 import { demoScoreFiles, demoScoreRpc } from './fixtures/demoScores';
+import { demoPageFiles, demoPagesRpc } from './demoPages';
 import { realName } from '@/lib/personName';
 import { demoResidencyRpc } from './demoResidency';
 import { demoStageRpc, demoStageVersion } from './demoStage';
 import { demoModerationRpc, isDemoBlocked, demoWordsRefusal } from './demoModeration';
 import { demoAnswerOwnInvite } from './demoAnswerOwnInvite';
 import { demoCopySong } from './demoCopySong';
+import { demoTwoFiles } from './demoSongFiles';
+import { demoMySongsRpc, keepBarSigns } from './demoMySongs';
 import { demoQuoteAnswersRpc } from './demoQuoteAnswers';
 
 // v5: song suggestions (108) refer to seed songs added with them.
@@ -131,6 +134,7 @@ const BACK_FK: Record<string, string> = {
   song_proposals: 'proposal_id',
   rehearsal_notes: 'note_id',
   song_scores: 'song_id',
+  song_pages: 'song_id',
 };
 
 const KNOWN_TABLES = new Set([...Object.values(FK_TABLE), ...Object.keys(BACK_FK)]);
@@ -659,7 +663,7 @@ class DemoQuery implements PromiseLike<Result> {
     if (this.name === 'notifications' && out.read === undefined) out.read = false;
     if (this.name === 'messages' && out.deleted === undefined) out.deleted = false;
     // 109: my notes and files are mine (user_id default auth.uid()).
-    if ((this.name === 'song_personal_notes' || this.name === 'song_personal_files') && !out.user_id) out.user_id = demoUid();
+    if ((this.name === 'song_personal_notes' || this.name === 'song_personal_files' || this.name === 'song_personal_marks') && !out.user_id) out.user_id = demoUid();
     // 226: the code is the database's, the link starts off, the venue shows.
     if (this.name === 'public_gigs') {
       out.code = randomHex(16);
@@ -692,6 +696,7 @@ class DemoQuery implements PromiseLike<Result> {
         if (this.name === 'song_suggestions') rows.forEach(fillSuggestion);
         if (this.name === 'rehearsal_notes') rows.forEach((r) => guardNote(r));
         rows.forEach((r) => demoPlanWrite(this.name, r));
+        if (this.name === 'songs') rows.forEach((r) => demoTwoFiles(r, null));
         if (this.name === 'bands') rows.forEach(demoBandCurrency);
         t.push(...rows);
         rows.forEach((r) => emitChange({ table: this.name, eventType: 'INSERT', new: clone(r), old: null }));
@@ -743,6 +748,7 @@ class DemoQuery implements PromiseLike<Result> {
           // so a 264 Undo taken before it sees the change.
           const stamp = Math.max(Date.now(), (Date.parse(String(before.updated_at ?? '')) || 0) + 1);
           Object.assign(r, this.payload, { updated_at: new Date(stamp).toISOString() });
+          if (this.name === 'songs' && this.payload && ['audio_url', 'other_audio_url', 'backing_track'].some((k) => k in this.payload!)) demoTwoFiles(r, before);
           if (this.name === 'bands' && this.payload && 'pricing_settings' in this.payload) demoBandCurrency(r);
           // 242 (F16): a contract keeps its first send date; a rider's new version clears it.
           if (this.name === 'contracts' && before.type !== 'rider' && before.sent_at) r.sent_at = before.sent_at;
@@ -1020,21 +1026,32 @@ const auth = {
  * Demo channels: broadcast and presence reach the other tabs of the same demo
  * (BroadcastChannel), so two tabs can try live features such as Stage mode's
  * "follow the leader"; database changes arrive for REALTIME_TABLES only.
+ * Presence as the real one: whoever joins hears who is already there, and a
+ * tab that closes is said to have left.
  */
-const makeChannel = (name: string) => {
+const makeChannel = (name: string, opts?: { config?: { presence?: { key?: string } } }) => {
   const handlers: { type: string; event?: string; cb: (msg: any) => void }[] = [];
   let bc: BroadcastChannel | null = null;
-  const key = randomHex(12);
+  const key = opts?.config?.presence?.key || randomHex(12);
+  /** What this tab said of itself (track): said again to whoever joins later. */
+  let here: { meta: unknown } | null = null;
+  const leave = () => {
+    if (here) bc?.postMessage({ kind: 'leave', key });
+  };
   const open = () => {
     if (bc || typeof BroadcastChannel === 'undefined') return bc;
     bc = new BroadcastChannel(`bw-demo-rt:${name}`);
     bc.onmessage = (e: MessageEvent) => {
       const m = e.data || {};
+      if (m.to && m.to !== key) return;
+      if (m.kind === 'join' && !m.to && here) bc?.postMessage({ kind: 'join', key, meta: here.meta, to: m.key });
       for (const h of handlers) {
         if (m.kind === 'broadcast' && h.type === 'broadcast' && (!h.event || h.event === '*' || h.event === m.event)) {
           h.cb({ type: 'broadcast', event: m.event, payload: m.payload });
         } else if (m.kind === 'join' && h.type === 'presence' && h.event === 'join') {
           h.cb({ event: 'join', key: m.key, newPresences: [m.meta], currentPresences: [] });
+        } else if (m.kind === 'leave' && h.type === 'presence' && h.event === 'leave') {
+          h.cb({ event: 'leave', key: m.key, leftPresences: [], currentPresences: [] });
         }
       }
     };
@@ -1075,6 +1092,9 @@ const makeChannel = (name: string) => {
     },
     unsubscribe: async () => {
       dbListeners.delete(onChange);
+      if (here) window.removeEventListener('pagehide', leave);
+      leave();
+      here = null;
       bc?.close();
       bc = null;
       return 'ok';
@@ -1084,10 +1104,16 @@ const makeChannel = (name: string) => {
       return 'ok';
     },
     track: async (meta?: unknown) => {
-      open()?.postMessage({ kind: 'join', key, meta: meta ?? {} });
+      if (!here) window.addEventListener('pagehide', leave);
+      here = { meta: meta ?? {} };
+      open()?.postMessage({ kind: 'join', key, meta: here.meta });
       return 'ok';
     },
-    untrack: async () => 'ok',
+    untrack: async () => {
+      leave();
+      here = null;
+      return 'ok';
+    },
     presenceState: () => ({}),
   };
   return ch;
@@ -1105,18 +1131,27 @@ const storage = {
     upload: async (path: string, body?: unknown) => {
       keepDemoFile(bucket, path, body);
       if (bucket === 'song-scores') demoScoreFiles.keep(path, body);
+      demoPageFiles.keep(bucket, path, body);
       return { data: { path, id: uuid(), fullPath: `${bucket}/${path}` }, error: null };
     },
     move: async () => ({ data: { message: 'Successfully moved' }, error: null }),
-    copy: async (_from: string, to: string) => ({ data: { path: to }, error: null }),
+    copy: async (from: string, to: string) => {
+      demoPageFiles.copy(bucket, from, to);
+      return { data: { path: to }, error: null };
+    },
     update: async (path: string) => ({ data: { path }, error: null }),
     // As Storage: the objects it removed (nothing is stored in the demo, so all of them).
     remove: async (paths: string[]) => {
       if (bucket === 'song-scores') demoScoreFiles.drop(paths ?? []);
+      demoPageFiles.drop(bucket, paths ?? []);
       return { data: (paths ?? []).map((name) => ({ name, bucket_id: bucket })), error: null };
     },
     list: async () => ({ data: [], error: null }),
-    download: async (path: string) => (bucket === 'song-scores' ? demoScoreFiles.read(path) : { data: null, error: { message: 'Not available in demo mode' } }),
+    download: async (path: string) => {
+      if (bucket === 'song-scores') return demoScoreFiles.read(path);
+      const page = demoPageFiles.read(bucket, path);
+      return page ? { data: page, error: null } : { data: null, error: { message: 'Not available in demo mode' } };
+    },
     getPublicUrl: () => ({ data: { publicUrl: '' } }),
     // A test fixture's files (fixtures/tempoTestSong.ts) are on the dev server; nothing else is.
     createSignedUrl: async (path: string) => ({ data: { signedUrl: (bucket === 'chat-files' && demoChatFiles.get(path)) || demoFileUrl(bucket, path) }, error: null }),
@@ -1225,6 +1260,7 @@ function resetLineupAnswers(ev: Row) {
 /** The demo is always signed in as DEMO_USER (flip their band_members role to try a member). */
 const demoUid = (): string => DEMO_USER.id;
 const isDemoAdmin = (bandId: string, uid = demoUid()) =>
+  table('bands').some((b) => b.id === bandId && b.is_personal && b.personal_owner === uid) ||
   table('band_members').some((m) => m.band_id === bandId && m.user_id === uid && m.role === 'admin' && m.is_active !== false);
 
 // ------------------------------------------------------ date on hold (178) --
@@ -1252,12 +1288,17 @@ function demoReadable(name: string, r: Row): boolean {
       return r.user_id === demoUid();
     case 'chats':
       return !(r.type === 'event' && demoQuoteHidden(r.event_id));
+    // 108: a member reads their own suggestions, an admin the band's.
+    case 'song_suggestions':
+      return r.created_by === demoUid() || isDemoAdmin(r.band_id);
     // 314: nothing from who I blocked.
     case 'messages':
       return !isDemoBlocked(table, demoUid(), r.sender_id);
     case 'notifications':
       // Hold notices go to members only; other notices about a quote, to admins only.
       if (isDateHoldType(r.type)) return !r.band_id || !isDemoAdmin(r.band_id);
+      // A suggestion to review goes to the band's admins.
+      if (r.type === 'song_suggestion') return !r.band_id || isDemoAdmin(r.band_id);
       return !demoQuoteHidden(r.data?.event_id ?? (r.reference_type === 'event' ? r.reference_id : null));
     default:
       return true;
@@ -1365,7 +1406,7 @@ function reviewSuggestion(args: Row): { data: any; error: any } {
   if (args.p_decision === 'reject') {
     g.status = 'rejected';
     if (g.kind === 'new_song' && song && song.status === 'suggested') {
-      files = [song.audio_url, song.chart_url].filter(Boolean);
+      files = [song.audio_url, song.other_audio_url, song.chart_url].filter(Boolean);
       getDB().songs = table('songs').filter((s) => s.id !== song.id);
     }
   } else {
@@ -1387,6 +1428,7 @@ function reviewSuggestion(args: Row): { data: any; error: any } {
       }
       g.applied = apply;
       Object.assign(song, apply, { updated_at: now });
+      if ('chord_chart' in apply) keepBarSigns(song, false);
     }
   }
   if (g.created_by !== g.reviewed_by) {
@@ -1410,7 +1452,7 @@ function withdrawSuggestion(args: Row): { data: any; error: any } {
   let files: string[] = [];
   const song = table('songs').find((s) => s.id === g.song_id);
   if (g.kind === 'new_song' && song && song.status === 'suggested') {
-    files = [song.audio_url, song.chart_url].filter(Boolean);
+    files = [song.audio_url, song.other_audio_url, song.chart_url].filter(Boolean);
     getDB().songs = table('songs').filter((s) => s.id !== song.id);
   }
   persist();
@@ -1420,7 +1462,7 @@ function withdrawSuggestion(args: Row): { data: any; error: any } {
 // ------------------------------------------------- song files (197) --
 
 const SONG_REF = 'sb://song-files/';
-const demoFileInUse = (ref: string) => table('songs').some((s) => s.audio_url === ref || s.chart_url === ref);
+const demoFileInUse = (ref: string) => table('songs').some((s) => s.audio_url === ref || s.other_audio_url === ref || s.chart_url === ref);
 
 /**
  * 197's adoption RPCs, as the server answers them for one admin: the
@@ -1831,6 +1873,12 @@ const rpcOnline = (fn: string, args: Row = {}) => {
     const res = { data: stage.data ?? null, error: stage.error ?? null, count: null, status: stage.error ? 400 : 200, statusText: stage.error ? 'Bad Request' : 'OK' };
     return chainable(Promise.resolve(res));
   }
+  // The pages of a score on paper (336).
+  const paged = demoPagesRpc(fn, args, table, (b) => isDemoAdmin(b), demoUid());
+  if (paged) {
+    if (!paged.error) persist();
+    return chainable(Promise.resolve({ ...paged, count: null, status: paged.error ? 400 : 200, statusText: paged.error ? 'Bad Request' : 'OK' }));
+  }
   // Digital scores (320).
   const scored = demoScoreRpc(fn, args, table, demoUid());
   if (scored) {
@@ -1843,6 +1891,9 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = `Q-${new Date().getFullYear()}-${String(n).padStart(4, '0')}`;
       break;
     }
+    case 'bw_event_quote_hidden':
+      data = demoQuoteHidden(args.p_event_id);
+      break;
     case 'bw_my_date_holds':
       data = demoDateHolds();
       break;
@@ -1890,6 +1941,15 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       error = r.error;
       break;
     }
+    // My songs (325 and after).
+    case 'bw_my_space':
+    case 'bw_my_song_links':
+    case 'bw_bring_songs':
+    case 'bw_propose_song':
+    case 'bw_take_band_song':
+    case 'bw_review_song_version':
+      ({ data, error } = demoMySongsRpc(fn, args, { table, persist, uuid, uid: demoUid(), isAdmin: (b) => isDemoAdmin(b) })!);
+      break;
     // 284: Copy to my bands (case 55).
     case 'bw_copy_song_to_band':
       ({ data, error } = demoCopySong(args, { table, persist, uuid, uid: demoUid(), isAdmin: (b) => isDemoAdmin(b) }));
@@ -1981,7 +2041,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         error = { code: '42501', message: 'Only band admins see the answers' };
         break;
       }
-      const people = table('band_members').filter((m) => m.band_id === ev.band_id && m.is_active !== false && m.role !== 'admin');
+      // Every active member who is not an admin, and anyone else who answered (178).
+      const asked = table('band_members').filter((m) => m.band_id === ev.band_id && m.is_active !== false && m.role !== 'admin').map((m) => String(m.user_id));
+      const answered = table('event_hold_answers').filter((x) => x.event_id === ev.id).map((x) => String(x.user_id));
+      const people = [...new Set([...asked, ...answered])].map((user_id) => ({ user_id }));
       data = people.map((m) => {
         const a = table('event_hold_answers').find((x) => x.event_id === ev.id && x.user_id === m.user_id);
         const p = table('profiles').find((x) => x.id === m.user_id);
@@ -2686,6 +2749,27 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         });
       break;
     }
+    // 254: "I haven't received this" (or "Remind the admins"), kept as the server keeps it: one line per payout.
+    case 'bw_flag_payout': {
+      const row = table('event_members').find((r) => r.event_id === args.p_event_id && r.user_id === DEMO_USER.id);
+      if (!row) {
+        error = { message: 'There is no payout to report', code: 'P0002' };
+        break;
+      }
+      const at = new Date().toISOString();
+      const notes = table('payout_notes');
+      const mine = notes.find((n) => n.event_id === row.event_id && n.user_id === row.user_id);
+      if (mine) Object.assign(mine, { flagged_at: at, flag_note: args.p_note ?? null });
+      else notes.push({ event_id: row.event_id, user_id: row.user_id, paid_by: null, paid_by_name: null, flagged_at: at, flag_note: args.p_note ?? null });
+      persist();
+      data = at;
+      break;
+    }
+    case 'bw_payout_notes': {
+      const ids: string[] = Array.isArray(args.p_event_ids) ? args.p_event_ids : [];
+      data = table('payout_notes').filter((n) => ids.includes(n.event_id) && (n.user_id === DEMO_USER.id || demoManagesEvent(n.event_id)));
+      break;
+    }
     // "Received": the user's own payout of the gig.
     case 'bw_confirm_payout_received': {
       const row = table('event_members').find((r) => r.event_id === args.p_event_id && r.user_id === DEMO_USER.id && r.paid_at);
@@ -3004,6 +3088,16 @@ const rpcOnline = (fn: string, args: Row = {}) => {
           const account = !!d?.user_id;
           return { deputy_id: r.deputy_id, name: d?.name ?? r.deputy_name, role: r.role ?? d?.instrument ?? null, account, reach: account ? 'push' : d?.email ? 'email' : 'link' };
         });
+      break;
+    }
+    // 253/264: who is booked to play in someone's place (their lineup row, a no included, reads it).
+    case 'bw_event_booked_subs': {
+      const deps = table('band_deputies');
+      const mayRead = table('event_members').some((m) => m.event_id === args.p_event_id && m.user_id === demoUid())
+        || isDemoAdmin(table('events').find((x) => x.id === args.p_event_id)?.band_id);
+      data = table('deputy_requests')
+        .filter((r) => mayRead && r.event_id === args.p_event_id && r.status === 'available' && r.deputy_id)
+        .map((r) => ({ request_id: r.id, deputy_name: r.deputy_name, role: r.role ?? null, instrument: deps.find((x) => x.id === r.deputy_id)?.instrument ?? null, replaces_user_id: r.replaces_user_id ?? null }));
       break;
     }
     case 'bw_rehearsal_invite_subs': {
@@ -3818,8 +3912,8 @@ export const createDemoClient = () => {
       // Invites (block 5 H3): invite-member and send-email act on the demo's rows.
       invoke: (name: string, opts?: { body?: Record<string, unknown> }) => (asked('function', name), demoInvoke(name, opts, { table, persist, uuid, me: DEMO_USER.id })),
     },
-    channel: (name: string) => {
-      const ch = makeChannel(name);
+    channel: (name: string, opts?: Parameters<typeof makeChannel>[1]) => {
+      const ch = makeChannel(name, opts);
       channels.add(ch);
       return ch;
     },

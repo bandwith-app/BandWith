@@ -1,6 +1,7 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { act, render, screen, cleanup } from '@testing-library/react';
 import { OfflineBanner } from '../OfflineBanner';
+import { useShowsStageSong } from '@/lib/stageSong';
 
 vi.stubGlobal(
   'ResizeObserver',
@@ -65,7 +66,7 @@ describe('offline: says how old what you see is (offline phase 1)', () => {
 
   it('never updated on this phone: the old words', () => {
     render(<OfflineBanner isOnline={false} wasOffline={false} lastSyncedAt={null} />);
-    expect(screen.getByText('You’re offline · showing cached info')).toBeInTheDocument();
+    expect(screen.getByText('You’re offline · showing saved info')).toBeInTheDocument();
   });
 
   it('changes waiting come first', () => {
@@ -82,5 +83,152 @@ describe('offline: a way back', () => {
     render(<OfflineBanner isOnline={false} wasOffline={false} onSyncNow={tap} />);
     screen.getByRole('button', { name: 'Try again' }).click();
     expect(tap).toHaveBeenCalledTimes(1);
+  });
+});
+
+// GitHub, PR 807: once the words wrapped, a note written with no signal made the bar grow inside
+// the observer's own call, and Live answered "ResizeObserver loop completed with undelivered
+// notifications" on every phone.
+describe('the bar’s height, published', () => {
+  it('in the next frame, never inside the observer’s call', () => {
+    let observed: () => void = () => {};
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(cb: () => void) { observed = cb; }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    });
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb));
+    vi.stubGlobal('cancelAnimationFrame', () => {});
+    render(<OfflineBanner isOnline={false} wasOffline={false} />);
+    const bar = screen.getByRole('status');
+    Object.defineProperty(bar, 'offsetHeight', { value: 70, configurable: true });
+    const height = () => document.documentElement.style.getPropertyValue('--offline-h');
+    const before = height();
+    observed();
+    expect(height()).toBe(before);
+    frames.forEach((cb) => cb(0));
+    expect(height()).not.toBe(before);
+  });
+});
+
+describe('the bar’s own look', () => {
+  it('offline and not sent: black with white words, never a warning color', () => {
+    render(<OfflineBanner isOnline={false} wasOffline={false} />);
+    const bar = screen.getByRole('status');
+    expect(bar.className).toContain('bg-black text-white');
+    expect(bar.className).not.toMatch(/warning/);
+    expect(bar.querySelector('svg')).toBeTruthy();
+  });
+});
+
+describe('in Live, the bar waits for the next song', () => {
+  const Live = ({ song }: { song: string }) => (useShowsStageSong(song), null);
+  const page = (online: boolean, song: string | null) => (
+    <>
+      <OfflineBanner isOnline={online} wasOffline={false} />
+      {song && <Live song={song} />}
+    </>
+  );
+  const pushed = () => document.documentElement.style.getPropertyValue('--offline-h');
+
+  it('signal lost in a song: nothing moves until the next one', () => {
+    const { rerender } = render(page(true, 'song 1'));
+    rerender(page(false, 'song 1'));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(pushed()).toBe('');
+    rerender(page(false, 'song 2'));
+    expect(screen.getByRole('status')).toHaveTextContent('You’re offline');
+    // Back in the middle of song 2: the bar stays where it is, with the true words.
+    rerender(page(true, 'song 2'));
+    expect(screen.getByRole('status')).toHaveTextContent('Back online');
+    expect(pushed()).not.toBe('');
+  });
+  it('out of Live it shows at once', () => {
+    const { rerender } = render(page(true, 'song 1'));
+    rerender(page(false, 'song 1'));
+    rerender(page(false, null));
+    expect(screen.getByRole('status')).toHaveTextContent('You’re offline');
+  });
+});
+
+// Run 3 on GitHub (bell-count): "Back online" pushed the Inbox down 42 px for 3.5 s, and a tap on a row missed it.
+describe('on every page, the bar waits for the next one', () => {
+  const say = vi.fn();
+  const bar = (online: boolean, page: string, more: Partial<React.ComponentProps<typeof OfflineBanner>> = {}) => (
+    <OfflineBanner isOnline={online} wasOffline={online} page={page} onSay={say} {...more} />
+  );
+  const room = () => document.documentElement.style.getPropertyValue('--offline-h');
+  afterEach(() => { say.mockClear(); vi.useRealTimers(); });
+
+  it('signal lost with a page open: nothing moves, the words are said at once; the next page has the bar', () => {
+    const { rerender } = render(bar(true, 'home', { wasOffline: false }));
+    rerender(bar(false, 'home'));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(room()).toBe('');
+    expect(say).toHaveBeenCalledTimes(1);
+    expect(say).toHaveBeenCalledWith('You’re offline · showing saved info');
+    rerender(bar(false, 'inbox'));
+    expect(screen.getByRole('status')).toHaveTextContent('You’re offline');
+    expect(room()).not.toBe('');
+  });
+
+  it('back online with the bar there: its room stays, only the words change; it leaves with the page', () => {
+    vi.useFakeTimers();
+    const { rerender } = render(bar(false, 'home'));
+    const before = room();
+    expect(before).not.toBe('');
+    rerender(bar(true, 'home'));
+    act(() => void vi.advanceTimersByTime(10_000));
+    expect(screen.getByRole('status')).toHaveTextContent('Back online · up to date');
+    expect(room()).toBe(before);
+    expect(say).not.toHaveBeenCalled();
+    rerender(bar(true, 'inbox'));
+    expect(room()).toBe('');
+  });
+
+  it('lost and back on the same page: both said, nothing ever moves', () => {
+    const { rerender } = render(bar(true, 'home', { wasOffline: false }));
+    rerender(bar(false, 'home'));
+    rerender(bar(true, 'home'));
+    expect(say.mock.calls.map((c) => c[0])).toEqual(['You’re offline · showing saved info', 'Back online · up to date']);
+    expect(room()).toBe('');
+  });
+
+  it('a page opened just after the signal is back has no bar: it was said already', () => {
+    const { rerender } = render(bar(false, 'home'));
+    rerender(bar(true, 'home'));
+    expect(screen.getByRole('status')).toHaveTextContent('Back online');
+    rerender(bar(true, 'inbox'));
+    expect(room()).toBe('');
+    expect(say).not.toHaveBeenCalled();
+  });
+
+  it('the message never says the opposite of the bar', () => {
+    const { rerender } = render(bar(true, 'home', { wasOffline: false }));
+    rerender(bar(false, 'home'));
+    rerender(bar(false, 'inbox'));
+    // The bar is there: the message over the page goes.
+    expect(say).toHaveBeenLastCalledWith(null);
+  });
+
+  it('the app comes back to the front: the bar is as it should be', () => {
+    const { rerender } = render(bar(true, 'home', { wasOffline: false }));
+    rerender(bar(false, 'home'));
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(screen.getByRole('status')).toHaveTextContent('You’re offline');
+  });
+
+  it('in Live it is Live that says it: no message over the song', () => {
+    const Live = () => (useShowsStageSong('song 1'), null);
+    const { rerender } = render(<>{bar(true, 'home', { wasOffline: false })}<Live /></>);
+    rerender(<>{bar(false, 'home')}<Live /></>);
+    expect(say).not.toHaveBeenCalled();
+    expect(room()).toBe('');
+    // The phone locked and unlocked between two lines: the words stay where they are.
+    act(() => void document.dispatchEvent(new Event('visibilitychange')));
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(room()).toBe('');
   });
 });

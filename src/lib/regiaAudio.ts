@@ -32,6 +32,7 @@ import { transferHttpStatus } from './fileTransferError';
 import { playableAudioUrl, resolveSongFileUrl } from './services/songFiles';
 import { SAVED_AUDIO_CHANGED } from './savedAudioEvent';
 import { sessionUserId } from './sessionUser';
+import { folderOf, noteSavedAudio, replacedAudio } from './savedAudioBands';
 
 /** Older builds' folder (one for everybody, no owner): moved to its account at the first launch (#296 round 6). */
 const DIR = 'regia-audio';
@@ -221,31 +222,66 @@ export async function cachedAudio(refs: string[]): Promise<Set<string>> {
 /**
  * Download one song file onto the device, reporting progress (0–1, or null
  * when the size is unknown). A link that gives a web page instead of audio
- * (a private Drive file) is not kept.
+ * (a private Drive file) is not kept. `bandId`: whose it is, so it goes when I
+ * leave that band (offline/leftBands.ts).
  */
-export function downloadAudio(ref: string, onProgress?: (fraction: number | null) => void): Promise<DownloadResult> {
+export function downloadAudio(ref: string, onProgress?: (fraction: number | null) => void, bandId?: string | null): Promise<DownloadResult> {
+  const bands = [bandId, folderOf(ref)].filter((b): b is string => !!b);
+  // A band I'm out of: nothing of it comes down again (the next song of a pass already running).
+  if (bands.length && bands.every((b) => leftNow.has(b))) return Promise.resolve({ ok: false, reason: 'failed' });
   let run = inflight.get(ref);
   if (!run) {
+    const stop = new AbortController();
     const listeners = new Set<(fraction: number | null) => void>();
-    const promise = downloadOnce(ref, (p) => listeners.forEach((l) => l(p))).then((r) => {
+    const promise = downloadOnce(ref, (p) => listeners.forEach((l) => l(p)), stop.signal).then((r) => {
       if (r.ok) savedChanged();
       return r;
     }).finally(() => {
       // Only this run's entry (sign-out may have cleared it and a new one started).
       if (inflight.get(ref)?.promise === promise) inflight.delete(ref);
     });
-    run = { promise, listeners };
+    run = { promise, listeners, bands: new Set(), stop };
     inflight.set(ref, run);
   }
+  bands.forEach((b) => run!.bands.add(b));
   if (onProgress) run.listeners.add(onProgress);
   const listeners = run.listeners;
-  return run.promise.finally(() => {
-    if (onProgress) listeners.delete(onProgress);
-  });
+  return run.promise
+    .then(async (r) => {
+      if (r.ok) await noteSavedAudio([ref], bandId);
+      return r;
+    })
+    .finally(() => {
+      if (onProgress) listeners.delete(onProgress);
+    });
 }
 
+/** Bands I'm out of, while this app runs (offline/leftBands.ts). */
+const leftNow = new Set<string>();
+/** These are my bands: in one again, its recordings come down again. */
+export const audioBandsNow = (bands: readonly string[]) => bands.forEach((b) => leftNow.delete(b));
+/** Out of these bands: what is coming down only for them stops. False: something else is coming down now. */
+export function stopAudioOf(bands: Iterable<string>): boolean {
+  for (const b of bands) leftNow.add(b);
+  for (const [ref, run] of inflight) {
+    if (!run.bands.size || [...run.bands].some((b) => !leftNow.has(b))) continue;
+    run.stop.abort();
+    inflight.delete(ref);
+  }
+  return inflight.size === 0;
+}
+/** When what is coming down now has ended, well or not. False: nothing was. */
+export async function audioEnds(): Promise<boolean> {
+  const runs = [...inflight.values()].map((r) => r.promise.catch(() => undefined));
+  await Promise.all(runs);
+  return runs.length > 0;
+}
+
+/** The last download started for each file: one stopped before it that ends later leaves the file alone, it is this one's. */
+const newest = new Map<string, symbol>();
+
 /** Downloads running now, by song file reference (one per song, whoever asked). */
-const inflight = new Map<string, { promise: Promise<DownloadResult>; listeners: Set<(fraction: number | null) => void> }>();
+const inflight = new Map<string, { promise: Promise<DownloadResult>; listeners: Set<(fraction: number | null) => void>; bands: Set<string>; stop: AbortController }>();
 
 /** Bumped by sign-out: a download that started before it keeps nothing. */
 let generation = 0;
@@ -492,7 +528,7 @@ async function ownKeys(me: string): Promise<Set<string>> {
     if (!v || typeof v !== 'object' || depth > 8) return;
     if (Array.isArray(v)) return v.forEach((x) => collect(x, depth + 1));
     for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
-      if ((k === 'audio_url' || k === 'audio') && typeof x === 'string' && x) refs.add(x);
+      if ((k === 'audio_url' || k === 'other_audio_url' || k === 'audio') && typeof x === 'string' && x) refs.add(x);
       else collect(x, depth + 1);
     }
   };
@@ -667,11 +703,11 @@ export async function legacyAudioSignedIn(): Promise<void> {
   retryLater();
 }
 
-async function downloadOnce(ref: string, onProgress: (fraction: number | null) => void): Promise<DownloadResult> {
+async function downloadOnce(ref: string, onProgress: (fraction: number | null) => void, stop: AbortSignal): Promise<DownloadResult> {
   otherTabs();
   const started = generation;
   const mark = clearedMark();
-  const stale = () => generation !== started || clearedMark() !== mark;
+  const stale = () => stop.aborted || generation !== started || clearedMark() !== mark;
   // The account it is downloaded for: signed out (an expired session too) or someone else by the end, not kept.
   // No session (expired offline): nothing is downloaded (#296 round 5).
   // A cleanup still running (a sign-out's, a legacy move) first: it never meets this download
@@ -690,6 +726,10 @@ async function downloadOnce(ref: string, onProgress: (fraction: number | null) =
   if (!url) return { ok: false, reason: isOnline() || !ref.startsWith('sb://') ? 'link' : 'offline' };
   try {
     const key = await audioKey(ref);
+    const file = webKey(owner, key);
+    const run = Symbol(file);
+    newest.set(file, run);
+    const mine = () => newest.get(file) === run;
     if (Capacitor.isNativePlatform()) {
       const { Filesystem } = await fs();
       const { FileTransfer } = await import('@capacitor/file-transfer');
@@ -712,6 +752,7 @@ async function downloadOnce(ref: string, onProgress: (fraction: number | null) =
         void listener.remove();
       }
       if (await gone()) {
+        if (!mine()) return { ok: false, reason: 'failed' };
         // Signed out while it came down: not kept. The delete is checked; one that failed
         // stays marked for the next launch (#296 round 4).
         await Filesystem.deleteFile(loc).catch(() => undefined);
@@ -729,6 +770,7 @@ async function downloadOnce(ref: string, onProgress: (fraction: number | null) =
     }
     if (stale()) return { ok: false, reason: 'failed' };
     const abort = new AbortController();
+    stop.addEventListener('abort', () => abort.abort());
     fetches.add(abort);
     let res: Response;
     let data: ArrayBuffer;
@@ -755,7 +797,7 @@ async function downloadOnce(ref: string, onProgress: (fraction: number | null) =
     await idb('readwrite', (s) => s.put({ type, data, owner } satisfies StoredAudio, webKey(owner, key)));
     if (await gone()) {
       // Signed out while it was being written (another tab): taken back out.
-      await idb('readwrite', (s) => s.delete(webKey(owner, key))).catch(() => addPending(owner));
+      if (mine()) await idb('readwrite', (s) => s.delete(webKey(owner, key))).catch(() => addPending(owner));
       return { ok: false, reason: 'failed' };
     }
     return { ok: true };
@@ -787,8 +829,33 @@ async function readBody(res: Response, onProgress?: (fraction: number | null) =>
   return out.buffer;
 }
 
-/** The copy on this device, as a URL a player can use; null when the song isn't saved here. Never the network. */
-export async function savedAudioUrl(ref: string): Promise<string | null> {
+/** The copy of this very recording on this device, as a URL a player can use; null when it isn't saved here. Never the network. */
+export const savedAudioUrl = (ref: string): Promise<string | null> => copyUrl(ref);
+
+/**
+ * With a recording its band replaced, for when `ref` isn't here and nothing comes from its link: the same song's
+ * recording after it, or else the last before it (`previous`: whoever hears it is told), of those saved here.
+ * Only for the song asking (`songId`, of the songs table): two songs can share a link.
+ */
+export async function standInAudio(ref: string, songId: string | null | undefined): Promise<{ url: string; previous: boolean } | null> {
+  try {
+    const owner = songId ? await readOwner() : null;
+    if (!owner) return null;
+    for (const { songs, was, is } of Object.values(await replacedAudio(owner))) {
+      const all = [is, ...was];
+      if (!songs.includes(songId!) || !all.includes(ref)) continue;
+      for (const other of all.filter((r) => r !== ref)) {
+        const url = await copyUrl(other);
+        if (url) return { url, previous: all.indexOf(other) > all.indexOf(ref) };
+      }
+    }
+  } catch {
+    /* not known: none */
+  }
+  return null;
+}
+
+async function copyUrl(ref: string): Promise<string | null> {
   try {
     const key = await audioKey(ref);
     const owner = await readOwner();
@@ -805,12 +872,32 @@ export async function savedAudioUrl(ref: string): Promise<string | null> {
   }
 }
 
-/** A URL the player can use: the copy on the device, or else streamed from the network. */
-export async function playableUrl(ref: string): Promise<{ url: string; local: boolean } | null> {
+/** What a player can use for a song; `previous`: not the recording asked for but the one before it. */
+export interface PlayableAudio {
+  url: string;
+  local: boolean;
+  previous?: boolean;
+}
+
+/** A URL the player can use: the copy on the device, or else streamed from the network. `noAnswer`: that was tried, and nothing came. */
+export async function playableUrl(ref: string, songId: string | null | undefined, noAnswer = false): Promise<PlayableAudio | null> {
   const saved = await savedAudioUrl(ref);
   if (saved) return { url: saved, local: true };
-  const url = await remoteUrl(ref);
-  return url ? { url, local: false } : null;
+  const standIn = async () => {
+    const other = await standInAudio(ref, songId);
+    return other && { url: other.url, local: true, previous: other.previous };
+  };
+  if (noAnswer || !isOnline()) {
+    const other = await standIn();
+    if (other || noAnswer) return other;
+  }
+  // No answer for the link (a weak signal): the song's other recording, if it was replaced.
+  const [url, failed] = await remoteUrl(ref).then((u) => [u, null] as const, (e: unknown) => [null, e] as const);
+  if (url) return { url, local: false };
+  const other = await standIn();
+  if (other) return other;
+  if (failed) throw failed;
+  return null;
 }
 
 // ── What is kept, and taking it off the device ────────────────────────────
@@ -966,19 +1053,30 @@ export function createRegiaPlayer(): RegiaPlayer {
   };
   /** Disposed (Stage closed): a load or play still on its way does nothing (audit 06 #7). */
   let disposed = false;
+  /** Ends the wait of a load given up (another file, none): what comes of it is not that load's answer. */
+  let giveUp: (() => void) | null = null;
 
   return {
     load(url) {
       if (disposed) return Promise.resolve(false);
+      giveUp?.();
       release();
       if (url.startsWith('blob:')) objectUrl = url;
       setStatus('loading');
       return new Promise<boolean>((resolve) => {
-        const done = (ok: boolean) => {
+        const off = () => {
           audio.removeEventListener('canplay', onOk);
           audio.removeEventListener('error', onErr);
+          giveUp = null;
+        };
+        const done = (ok: boolean) => {
+          off();
           if (ok) setStatus('ready');
           resolve(ok);
+        };
+        giveUp = () => {
+          off();
+          resolve(false);
         };
         const onOk = () => done(true);
         const onErr = () => done(false);
@@ -1025,6 +1123,7 @@ export function createRegiaPlayer(): RegiaPlayer {
       setStatus('ready');
     },
     unload() {
+      giveUp?.();
       empty();
       setStatus('idle');
     },

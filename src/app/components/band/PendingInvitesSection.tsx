@@ -1,9 +1,9 @@
 import React from 'react';
 import { Capacitor } from '@capacitor/core';
-import { Copy, MoreHorizontal, Send, Trash2 } from '@/app/components/icons';
-import { Card, IconButton, Tag } from '@/app/components/bw/Screen';
+import { Copy, Send, Trash2 } from '@/app/components/icons';
+import { BwSheet, Card, Tag } from '@/app/components/bw/Screen';
+import { RowMenu } from '@/app/components/bw/AnchoredMenu';
 import { PillButton } from '@/app/components/bw/Form';
-import { cn } from '@/app/components/ui/utils';
 import { dateName, useT } from '@/lib/i18n';
 import {
   AlreadyInBandError,
@@ -23,29 +23,6 @@ const sentence = (text: string) => text.replace(/\.+$/, '');
 const shortDate = (iso: string | null) =>
   iso ? dateName(new Date(iso), { day: 'numeric', month: 'short' }) : '';
 
-const MenuRow: React.FC<{ icon: React.ReactNode; label: string; danger?: boolean; disabled?: boolean; onClick: () => void }> = ({
-  icon,
-  label,
-  danger,
-  disabled,
-  onClick,
-}) => (
-  <button
-    type="button"
-    role="menuitem"
-    onClick={onClick}
-    disabled={disabled}
-    className={cn(
-      'w-full min-h-[42px] px-3 py-3 flex items-center gap-3 rounded-[16px] text-left transition-colors hover:bg-sheet-foreground/[0.08]',
-      'disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent',
-      danger ? 'text-destructive' : 'text-sheet-foreground',
-    )}
-  >
-    <span className="shrink-0 flex [&_svg]:w-[18px] [&_svg]:h-[18px]">{icon}</span>
-    <span className="bw-label-md">{label}</span>
-  </button>
-);
-
 /**
  * Band members → Invited (admins only, migration 166): invites that haven't
  * turned into members yet, so an admin knows who is still missing and can
@@ -59,7 +36,6 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
 }) => {
   const t = useT();
   const [invites, setInvites] = React.useState<BandInvitation[]>([]);
-  const [openId, setOpenId] = React.useState<string | null>(null);
   const [confirmId, setConfirmId] = React.useState<string | null>(null);
   const [busyId, setBusyId] = React.useState<string | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
@@ -98,7 +74,6 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
           ? { bandId, invitationId: inv.id, role: inv.role, inviterName }
           : { bandId, email: inv.email, role: inv.role, inviterName },
       );
-      setOpenId(null);
       // 199: "sent again" only when the email went; otherwise say so, with
       // the link to share and Try again (an account still sees it in the app).
       if (result.emailSent) {
@@ -115,7 +90,6 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
     } catch (e) {
       // Joined meanwhile: nothing to send again (review L1).
       if (e instanceof AlreadyInBandError) {
-        setOpenId(null);
         setNotSent(null);
         setError(t('{name} is already in this band', { name: whoOf(inv) }));
         await load();
@@ -148,7 +122,6 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
     navigator.clipboard
       .writeText(inviteLink(inv.token))
       .then(() => {
-        setOpenId(null);
         flash(t('Link copied'));
       })
       .catch(() => setError(t('Couldn’t copy the invite link. Try again.')));
@@ -160,15 +133,19 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
     try {
       await cancelInvitation(inv.id);
       setInvites((list) => list.filter((i) => i.id !== inv.id));
-      setOpenId(null);
       setConfirmId(null);
-      flash(t('Invite cancelled.'));
+      flash(t('Invite canceled.'));
     } catch {
       setError(t('We couldn’t cancel the invite. Try again.'));
     } finally {
       setBusyId(null);
     }
   };
+
+  const toCancel = invites.find((i) => i.id === confirmId);
+  // Kept while the sheet goes away, so its words don't go first.
+  const asked = React.useRef(toCancel);
+  if (toCancel) asked.current = toCancel;
 
   if (invites.length === 0 && !notice && !notSent && !error) return null;
 
@@ -182,8 +159,6 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
       {invites.length > 0 && (
         <ul className="flex flex-col gap-3" aria-label={t('Invited')}>
           {invites.map((inv) => {
-            const open = openId === inv.id;
-            const confirming = confirmId === inv.id;
             const busy = busyId === inv.id;
             const role = inv.role === 'admin' ? t('Admin') : t('Member');
             // 199: the email of this invite did not go (Send again just now, or never).
@@ -202,10 +177,7 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
             return (
               <li key={inv.id} className="flex flex-col">
                 <div
-                  className={cn(
-                    'flex items-center gap-3 p-4 pr-3 rounded-[24px] bg-card text-card-foreground border-[1.5px]',
-                    open ? 'border-foreground' : 'border-transparent',
-                  )}
+                  className="flex items-center gap-3 p-4 pr-3 rounded-[24px] bg-card text-card-foreground"
                 >
                   <span className="flex-1 min-w-0 flex flex-col gap-1">
                     <span className="bw-label-md truncate">{whoOf(inv)}</span>
@@ -222,51 +194,16 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
                       <span className="bw-body-sm text-muted-foreground min-w-0 break-words">{[role, when].join(' · ')}</span>
                     </span>
                   </span>
-                  <IconButton
+                  <RowMenu
                     label={t('Actions for {email}', { email: whoOf(inv) })}
-                    variant="ghost"
-                    size="sm"
-                    icon={<MoreHorizontal />}
-                    aria-expanded={open}
-                    onClick={() => {
-                      setOpenId(open ? null : inv.id);
-                      setConfirmId(null);
-                    }}
+                    busy={busy}
+                    actions={[
+                      { label: inv.status === 'waiting' ? t('Send again') : t('Invite again'), icon: <Send />, run: () => void sendAgain(inv) },
+                      ...(inv.status === 'waiting' && !inv.hasAccount ? [{ label: t('Copy link'), icon: <Copy />, run: () => copyLink(inv) }] : []),
+                      { label: t('Cancel invite'), icon: <Trash2 />, danger: true, run: () => { setError(null); setConfirmId(inv.id); } },
+                    ]}
                   />
                 </div>
-
-                {open && (
-                  <div className="dark mt-3 p-2 rounded-[24px] bg-sheet text-sheet-foreground flex flex-col gap-1" role="menu">
-                    {confirming ? (
-                      <div className="p-3 flex flex-col gap-3">
-                        <p className="bw-body-md text-sheet-foreground">
-                          {t('Cancel the invite to {email}? The link stops working.', { email: whoOf(inv) })}
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          <PillButton size="sm" variant="danger" fullWidth={false} disabled={busy} onClick={() => void cancel(inv)}>
-                            {t('Yes, cancel it')}
-                          </PillButton>
-                          <PillButton size="sm" variant="ghost" fullWidth={false} disabled={busy} onClick={() => setConfirmId(null)}>
-                            {t('Keep it')}
-                          </PillButton>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <MenuRow
-                          icon={<Send />}
-                          label={inv.status === 'waiting' ? t('Send again') : t('Invite again')}
-                          disabled={busy}
-                          onClick={() => void sendAgain(inv)}
-                        />
-                        {inv.status === 'waiting' && !inv.hasAccount && (
-                          <MenuRow icon={<Copy />} label={t('Copy link')} onClick={() => copyLink(inv)} />
-                        )}
-                        <MenuRow icon={<Trash2 />} label={t('Cancel invite')} danger disabled={busy} onClick={() => setConfirmId(inv.id)} />
-                      </>
-                    )}
-                  </div>
-                )}
               </li>
             );
           })}
@@ -296,7 +233,30 @@ export const PendingInvitesSection: React.FC<{ bandId: string; inviterName?: str
           <p role="status" className="bw-body-sm">{notice}</p>
         </Card>
       )}
-      {error && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
+      {error && !toCancel && <p role="alert" className="bw-body-sm text-destructive">{error}</p>}
+      <BwSheet
+        tone="light"
+        open={!!toCancel}
+        onClose={() => setConfirmId(null)}
+        portal
+        title={t('Cancel invite')}
+        zIndex={102}
+        footer={
+          <div className="grid grid-cols-2 gap-2">
+            <PillButton variant="outline" onClick={() => setConfirmId(null)} disabled={!!busyId}>
+              {t('Keep it')}
+            </PillButton>
+            <PillButton variant="danger" loading={!!toCancel && busyId === toCancel.id} onClick={() => toCancel && void cancel(toCancel)}>
+              {t('Yes, cancel it')}
+            </PillButton>
+          </div>
+        }
+      >
+        <p className="bw-body-md text-muted-foreground [overflow-wrap:anywhere]">
+          {asked.current && t('Cancel the invite to {email}? The link stops working.', { email: whoOf(asked.current) })}
+        </p>
+        {error && <p role="alert" className="pt-3 bw-body-sm text-destructive">{error}</p>}
+      </BwSheet>
     </section>
   );
 };

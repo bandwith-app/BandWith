@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { X, Calendar, Clock, MapPin, CurrencyIcon, Users, Check } from '@/app/components/icons';
-import { HeaderAction, IconButton } from '@/app/components/bw/Screen';
-import { RailCover } from '@/lib/railActions';
-import { PillButton, PillField, FormError } from '@/app/components/bw/Form';
-import { DatePicker } from '@/app/components/ui/DatePicker';
+import { CurrencyIcon, Users, Check } from '@/app/components/icons';
+import { NavBackButton } from '@/app/components/bw/Screen';
+import { EventMark } from '@/app/components/bw/EventMark';
+import { PillButton, FormError } from '@/app/components/bw/Form';
+import { FormCard, FormRow, ROW_FIELD, ROW_LEAD, RowInput } from '@/app/components/bw/FormRow';
+import { HomeLabel } from '@/app/components/home/HomeLabel';
+import { cn } from '@/app/components/ui/utils';
+import { DatePicker, DayConflictHint, toDatePickerEvents } from '@/app/components/ui/DatePicker';
 import { TimePicker } from '@/app/components/ui/TimePicker';
 import { VenueAutocomplete } from '@/app/components/ui/VenueAutocomplete';
 import { venueFields } from '@/lib/services/location';
@@ -111,6 +114,8 @@ interface PersonalGigModalProps {
     /** The gig's fields as it was opened: only what changed over them is saved. */
     opened?: EventRow;
   } | null;
+  /** The person's own dates, gigs as a sub too: the form says what the day holds already. It never stops the save. */
+  existingEvents?: Parameters<typeof toDatePickerEvents>[0];
   onSaved?: (event: Event) => void;
   /** Opens band creation on top of this form (the form stays open). */
   onCreateBand?: () => void;
@@ -121,6 +126,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
   onClose,
   userId,
   initialData,
+  existingEvents,
   onSaved,
   onCreateBand,
 }) => {
@@ -128,6 +134,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
   // A message ("Practice stopped · Resume") shows above its buttons.
   const barRef = useToastClear();
   const isEditing = Boolean(initialData?.id);
+  const pickerEvents = useMemo(() => toDatePickerEvents(existingEvents, initialData?.id), [existingEvents, initialData?.id]);
 
   const [title, setTitle] = useState('');
   const [eventDate, setEventDate] = useState('');
@@ -409,7 +416,7 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
   return (
     <>
     <AnimatePresence>
-      {/* Figma: Modal / Log personal gig — full screen, pink header block */}
+      {/* A page like New gig and New rehearsal: the same bar on top, then the form (12-26: it had a pink block of its own). */}
       <motion.div
         role="dialog"
         aria-modal="true"
@@ -424,108 +431,125 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
           {/* Laptop pose: the header holds the Display, the form starts on the Deck. */}
           <div className="bw-fold-form flex-1 overflow-y-auto">
             {/* Header block */}
-            <header
-              className="bg-accent-personal text-accent-personal-foreground px-4 pb-6 flex flex-col gap-3"
-              style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}
-            >
-              <div className="max-w-xl mx-auto w-full flex flex-col gap-3">
-                <div className="flex items-end gap-3">
-                  <div className="flex-1 min-w-0 flex flex-col gap-1">
-                    <p className="bw-label-sm opacity-80">{t('Personal gig')}</p>
-                    <h2 id="personal-gig-title" className="bw-display-lg [overflow-wrap:anywhere]">
-                      {isEditing ? t('Edit personal gig') : t('Add personal gig')}
-                    </h2>
-                  </div>
-                  <RailCover pane />
-                  <HeaderAction pane label={t('Close')} variant="event" icon={<X />} onClick={close} className="self-start" />
-                </div>
-                <p className="bw-body-md">
+            <header className="sticky top-0 z-10 bg-background px-4" style={{ paddingTop: 'var(--wizard-header-pt, var(--safe-top))' }}>
+              <div className="max-w-xl mx-auto w-full h-14 flex items-center gap-3">
+                <NavBackButton pane label={t('Close')} size="sm" onClick={close} />
+                <h2 id="personal-gig-title" className="bw-h2 flex-1 min-w-0 truncate">
+                  {isEditing ? t('Edit personal gig') : t('Add personal gig')}
+                </h2>
+              </div>
+            </header>
+            <div className="px-4 pt-2">
+              <div className="max-w-xl mx-auto w-full flex items-start gap-3">
+                <EventMark kind="personal" size={24} />
+                <p className="flex-1 min-w-0 bw-body-sm text-muted-foreground">
                   {t('Only you can see it. It blocks the date for your bands and syncs to your earnings.')}
                 </p>
               </div>
-            </header>
+            </div>
 
-            <div className="px-4 pt-6 pb-6 max-w-xl mx-auto w-full flex flex-col gap-5">
+            <div className="px-4 pt-6 pb-6 max-w-xl mx-auto w-full flex flex-col gap-6">
               {error && <FormError>{error}</FormError>}
 
-              <PillField
-                label={t('Gig title *')}
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder={t('e.g. Solo acoustic set @ The Blue Room')}
-                required
-                autoFocus
-              />
-
-              <FieldShell label={t('Date *')} icon={<Calendar className="w-5 h-5" />}>
-                <DatePicker
-                  value={eventDate}
-                  onChange={setEventDate}
-                  accentColor="var(--accent-personal)"
-                  placeholder={t('Select date…')}
-                  showIcon={false}
-                  className={PICKER_CLASS}
-                />
-              </FieldShell>
-
-              <div className="grid grid-cols-2 gap-3">
-                <FieldShell label={t('Start *')} icon={<Clock className="w-5 h-5" />}>
-                  <TimePicker
-                    value={startTime}
-                    onChange={setStartTime}
+              {/* The same cards, rows and order as New gig (12-26: it had a column of bare fields). */}
+              <FormCard>
+                <FormRow label={t('Date')} cue="pick">
+                  <DatePicker
+                    value={eventDate}
+                    onChange={setEventDate}
                     accentColor="var(--accent-personal)"
-                    align="start"
-                    textSize="bw-body-lg"
+                    placeholder={t('Select date…')}
                     showIcon={false}
-                    className={PICKER_CLASS}
+                    lead
+                    className={cn(ROW_FIELD, ROW_LEAD)}
+                    events={pickerEvents}
                   />
-                </FieldShell>
-                <FieldShell label={t('End *')} icon={<Clock className="w-5 h-5" />}>
-                  <TimePicker
-                    value={endTime}
-                    onChange={setEndTime}
-                    accentColor="var(--accent-personal)"
-                    align="end"
-                    textSize="bw-body-lg"
-                    showIcon={false}
-                    className={PICKER_CLASS}
+                  {/* As in New gig: what the day holds already, and the next one with nothing on it. */}
+                  <DayConflictHint value={eventDate} events={pickerEvents} onPick={setEventDate} className="pt-1 pb-1" />
+                </FormRow>
+                <div className="grid grid-cols-2 divide-x divide-border">
+                  <FormRow label={t('Starts')} htmlFor="pgm-start" cue="pick">
+                    <TimePicker
+                      id="pgm-start"
+                      value={startTime}
+                      onChange={setStartTime}
+                      accentColor="var(--accent-personal)"
+                      textSize="text-[19px]"
+                      showIcon={false}
+                      className={ROW_FIELD}
+                    />
+                  </FormRow>
+                  <FormRow label={t('Ends')} htmlFor="pgm-end" cue="pick">
+                    <TimePicker
+                      id="pgm-end"
+                      value={endTime}
+                      onChange={setEndTime}
+                      accentColor="var(--accent-personal)"
+                      align="end"
+                      textSize="text-[19px]"
+                      showIcon={false}
+                      className={ROW_FIELD}
+                    />
+                  </FormRow>
+                </div>
+                <FormRow label={t('Place')} cue="type">
+                  <VenueAutocomplete
+                    value={venueName}
+                    onChange={setVenueName}
+                    onSelect={(place) => setVenueName(venueFields(place).location)}
+                    placeholder={t('Venue or address')}
+                    className={ROW_FIELD}
                   />
-                </FieldShell>
-              </div>
+                </FormRow>
+                <FormRow
+                  label={t('Name', { context: 'event' })}
+                  htmlFor="pgm-title"
+                  cue="type"
+                  // The one thing it can't be saved without: said while it is missing.
+                  side={title.trim() ? undefined : <span className="bw-label-sm text-muted-foreground">{t('Required')}</span>}
+                >
+                  <RowInput
+                    id="pgm-title"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder={t('e.g. Solo acoustic set @ The Blue Room')}
+                    required
+                  />
+                </FormRow>
+              </FormCard>
 
-              <FieldShell label={t('Venue / location (optional)')} icon={<MapPin className="w-5 h-5" />}>
-                <VenueAutocomplete
-                  value={venueName}
-                  onChange={setVenueName}
-                  onSelect={(place) => setVenueName(venueFields(place).location)}
-                  placeholder={t('Search venue…')}
-                  className="h-[50px] border-0 pb-0 bw-body-lg normal-case font-medium text-foreground placeholder:text-muted-foreground/60"
-                />
-              </FieldShell>
-
-              <PillField
-                label={t('My personal fee (optional)')}
-                icon={<CurrencyIcon className="w-5 h-5" />}
-                type="number"
-                inputMode="decimal"
-                step="any"
-                min="0"
-                value={fee}
-                onChange={(e) => setFee(e.target.value)}
-                placeholder="0.00"
-                hint={t('Syncs to your personal earnings tracker')}
-              />
-
-              <label className="flex flex-col gap-2 p-4 rounded-[24px] bg-field border border-border focus-within:border-foreground transition-colors">
-                <span className="bw-label-xs text-muted-foreground">{t('Personal notes (optional)')}</span>
-                <textarea
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder={t('Parking, load-in gate, wardrobe, gear checklist…')}
-                  rows={2}
-                  className="w-full bg-transparent bw-body-lg text-foreground placeholder:text-muted-foreground/60 outline-none resize-none"
-                />
-              </label>
+              <section className="flex flex-col gap-3">
+                <HomeLabel>{t('Add only if you need it')}</HomeLabel>
+                <FormCard>
+                  <FormRow label={t('Your fee')} htmlFor="pgm-fee" cue="type">
+                    <div className="flex items-center gap-2">
+                      <CurrencyIcon className="w-5 h-5 shrink-0" />
+                      <RowInput
+                        id="pgm-fee"
+                        type="number"
+                        inputMode="decimal"
+                        step="any"
+                        min="0"
+                        value={fee}
+                        onChange={(e) => setFee(e.target.value)}
+                        placeholder="0.00"
+                        // The pencil's place, free of a computer's little arrows.
+                        className="pr-8 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                      />
+                    </div>
+                  </FormRow>
+                  <FormRow label={t('Notes')} htmlFor="pgm-notes" cue="type">
+                    <textarea
+                      id="pgm-notes"
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder={t('Parking, load-in gate, wardrobe, gear checklist…')}
+                      rows={2}
+                      className="w-full py-2 pr-8 bg-transparent bw-body-lg text-foreground placeholder:text-muted-foreground outline-none resize-none rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                    />
+                  </FormRow>
+                </FormCard>
+              </section>
 
               <p className="flex items-center gap-2 bw-body-sm text-muted-foreground">
                 <Users className="w-4 h-4 shrink-0 text-foreground" />
@@ -541,14 +565,16 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
 
           {/* Actions */}
           <div ref={barRef} className="shrink-0 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+            {/* min-w-min: with large text the two go one under the other when a word has no room. */}
             <div className="max-w-xl mx-auto w-full flex items-center gap-3">
-              <PillButton variant="outline" className="flex-[0_0_36%]" onClick={close}>
+              <PillButton variant="outline" className="flex-[2_2_0%] min-w-min" onClick={close}>
                 {t('Cancel')}
               </PillButton>
               <PillButton
                 type="submit"
-                className="flex-1"
+                className="flex-[3_3_0%] min-w-min px-4 whitespace-normal leading-tight"
                 disabled={!canSubmit}
+                idle={isEditing && !dirty && !error}
                 loading={isSubmitting}
                 icon={<Check className="w-[18px] h-[18px]" />}
               >
@@ -563,17 +589,3 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
     </>
   );
 };
-
-/** Picker trigger inside a FieldShell pill: drop the pickers' underline look. */
-const PICKER_CLASS = 'h-[50px] border-0 pb-0 font-medium bw-body-lg text-foreground [&_span]:font-medium';
-
-/** Figma Input chrome (label above a 52pt pill with a leading icon) for non-<input> controls. */
-const FieldShell: React.FC<{ label: string; icon: React.ReactNode; children: React.ReactNode }> = ({ label, icon, children }) => (
-  <div className="flex flex-col gap-2 min-w-0">
-    <span className="bw-label-sm text-muted-foreground">{label}</span>
-    <div className="flex items-center gap-3 h-[52px] pl-4 pr-3 rounded-full bg-field border border-border text-foreground focus-within:border-2 focus-within:border-foreground transition-[border-color]">
-      <span className="shrink-0 flex">{icon}</span>
-      <div className="flex-1 min-w-0">{children}</div>
-    </div>
-  </div>
-);

@@ -99,7 +99,7 @@ const CheckIcon: React.FC<{ status: ReadinessCheck['status'] }> = ({ status }) =
   status === 'ok' ? (
     <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
   ) : status === 'fix' ? (
-    <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" aria-hidden />
+    <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
   ) : (
     <Info className="w-5 h-5 shrink-0 mt-0.5 text-muted-foreground" aria-hidden />
   );
@@ -161,18 +161,65 @@ const CheckList: React.FC<{
 
 const countLabel = (t: Translate, n: number) => (n === 1 ? t('1 thing to fix') : t('{count} things to fix', { count: n }));
 
-/** The song page's row. */
-export const SongReadinessRow: React.FC<{
+interface SongReadinessProps {
   song: SongRowLike;
   isAdmin: boolean;
   /** Opens the step that fixes a check (admins). */
   onFix?: (key: ReadinessKey) => void;
   /** Members: a note to the admin about a check. */
   onTellAdmin?: (note: string) => void;
-}> = ({ song, isAdmin, onFix, onTellAdmin }) => {
+}
+
+/** What Live needs from this song, check by check. */
+export const SongReadinessSheet: React.FC<SongReadinessProps & { open: boolean; onClose: () => void }> = ({ song, isAdmin, onFix, onTellAdmin, open, onClose }) => {
+  const t = useT();
+  const readiness = React.useMemo(() => readinessOfSong(song), [song]);
+  return (
+    <BwSheet
+      open={open}
+      onClose={onClose}
+      title={t('Ready for Live')}
+      tone="light"
+      zIndex={110}
+    >
+      <div className="flex flex-col gap-4 pb-2">
+        <p className="bw-body-sm text-muted-foreground">{t('What Live needs to follow this song with the band: checked before the gig.')}</p>
+        <CheckList
+          readiness={readiness}
+          isAdmin={isAdmin}
+          onFix={
+            onFix
+              ? (key) => {
+                  onClose();
+                  onFix(key);
+                }
+              : undefined
+          }
+          onTellAdmin={
+            onTellAdmin
+              ? (note) => {
+                  onClose();
+                  onTellAdmin(note);
+                }
+              : undefined
+          }
+        />
+      </div>
+    </BwSheet>
+  );
+};
+
+/** "Ready", or how many things are left to fix (the song page's Options). */
+export const songReadinessLabel = (song: SongRowLike, t: Translate): { ready: boolean; label: string } => {
+  const r = readinessOfSong(song);
+  return { ready: r.ready, label: r.ready ? t('Ready') : countLabel(t, r.toFix) };
+};
+
+/** The song page's row. */
+export const SongReadinessRow: React.FC<SongReadinessProps> = (props) => {
   const t = useT();
   const [open, setOpen] = React.useState(false);
-  const readiness = React.useMemo(() => readinessOfSong(song), [song]);
+  const readiness = React.useMemo(() => readinessOfSong(props.song), [props.song]);
   return (
     <>
       <button
@@ -183,45 +230,15 @@ export const SongReadinessRow: React.FC<{
         data-testid="live-readiness"
         className="w-full min-h-11 px-3 rounded-[14px] bg-card text-card-foreground flex items-center gap-2 text-left"
       >
-        {readiness.ready ? <CheckCircle2 className="w-[18px] h-[18px] shrink-0" aria-hidden /> : <AlertCircle className="w-[18px] h-[18px] shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />}
+        {readiness.ready ? <CheckCircle2 className="w-[18px] h-[18px] shrink-0" aria-hidden /> : <AlertCircle className="w-[18px] h-[18px] shrink-0" aria-hidden />}
         <span className="bw-label-sm flex-1 min-w-0 truncate">{t('Ready for Live')}</span>
         <span className={cn('bw-label-sm shrink-0', readiness.ready ? 'text-muted-foreground' : '')}>{readiness.ready ? t('Ready') : countLabel(t, readiness.toFix)}</span>
         <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>
-      <BwSheet
-        open={open}
-        onClose={() => setOpen(false)}
-        title={t('Ready for Live')}
-        tone="light"
-        zIndex={110}
-      >
-        <div className="flex flex-col gap-4 pb-2">
-          <p className="bw-body-sm text-muted-foreground">{t('What Live needs to follow this song with the band: checked before the gig.')}</p>
-          <CheckList
-            readiness={readiness}
-            isAdmin={isAdmin}
-            onFix={
-              onFix
-                ? (key) => {
-                    setOpen(false);
-                    onFix(key);
-                  }
-                : undefined
-            }
-            onTellAdmin={
-              onTellAdmin
-                ? (note) => {
-                    setOpen(false);
-                    onTellAdmin(note);
-                  }
-                : undefined
-            }
-          />
-        </div>
-      </BwSheet>
+      <SongReadinessSheet {...props} open={open} onClose={() => setOpen(false)} />
     </>
   );
-}
+};
 
 /** A setlist's line: how many songs won't follow live well, and which. */
 export function SetlistReadinessRow<T extends LiveSongLike>({
@@ -263,7 +280,7 @@ export function SetlistReadinessRow<T extends LiveSongLike>({
         data-testid="setlist-live-readiness"
         className="w-full min-h-11 px-4 rounded-[16px] bg-card text-card-foreground flex items-center gap-2 text-left"
       >
-        <AlertCircle className="w-[18px] h-[18px] shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+        <AlertCircle className="w-[18px] h-[18px] shrink-0" aria-hidden />
         <span className="bw-body-sm flex-1 min-w-0">{label}</span>
         <ChevronRight className="w-4 h-4 shrink-0 text-muted-foreground" aria-hidden />
       </button>

@@ -61,7 +61,7 @@ const NO_ATTRIBUTES: ReadonlyMap<string, string> = new Map();
 const NAMED: Record<string, string> = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
 
 /** "&amp;" and "&#233;" → their characters; anything else stays as written. */
-const decode = (s: string) =>
+export const decode = (s: string) =>
   !s.includes('&')
     ? s
     : s.replace(/&(?:#0*(\d{1,7})|#x0*([\da-f]{1,6})|(lt|gt|amp|quot|apos));/gi, (all, dec?: string, hex?: string, named?: string) => {

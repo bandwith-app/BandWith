@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { eventDetail, SEED, systemBack } from '../support/flows';
+import { escapeRe, eventDetail, SEED, systemBack } from '../support/flows';
 import { readFaultsFromStart, setReadFaults } from '../support/b2';
 import { signUpSolo } from '../support/solo';
 import { NOTICE_ID, seedNotice, type Notice } from '../support/spot';
@@ -300,7 +300,7 @@ test('@smoke @desktop offline: the day stays, and the app says it is offline', a
   if (!(await twoPane(app.page))) return;
   await plan(app);
   await app.page.context().setOffline(true);
-  await expect(app.page.getByRole('status').filter({ hasText: /offline/i }).first()).toBeVisible();
+  await expect(app.page.getByRole('status').getByText(/offline/i).first()).toBeVisible();
   await expect(day(app).getByTestId('next-up')).toContainText('Rooftop Session');
   await shot(app, 'day-offline');
   await app.page.context().setOffline(false);
@@ -468,15 +468,16 @@ test('@smoke @desktop a solo account: its own dates and pay, nobody else', async
   await expect(own.getByTestId('day-lineup')).toHaveCount(0);
   await expect(own.getByTestId('day-missing')).toHaveCount(0);
   await expect(own.getByTestId('day-changes')).toHaveCount(0);
-  // Nothing planned: the date to add is their own, there is no band to wait for.
-  await expect(own.getByTestId('next-up-empty').getByRole('button', { name: app.t('Add personal gig') })).toBeVisible();
-  await expect(own.getByTestId('next-up-empty')).not.toContainText(/band/i);
+  // Nothing planned: the first date is asked once, under "Start here", and it is their own.
+  const firstDate = app.page.getByTestId('solo-start').getByRole('button', { name: new RegExp(escapeRe(app.t('Add your first date'))) });
+  await expect(firstDate).toBeVisible();
+  await expect(own.getByTestId('next-up-empty')).toHaveText(app.t('No upcoming dates'));
   await shot(app, 'day-solo-empty');
   // The signal goes: there are still none, as read before, and one can be added.
   await app.page.context().setOffline(true);
-  await expect(app.page.getByRole('status').filter({ hasText: /offline/i }).first()).toBeVisible();
+  await expect(app.page.getByRole('status').getByText(/offline/i).first()).toBeVisible();
   await app.settle();
-  await expect(own.getByTestId('next-up-empty').getByRole('button', { name: app.t('Add personal gig') })).toBeVisible();
+  await expect(firstDate).toBeVisible();
   await expect(own).not.toContainText(app.t('Couldn’t load your dates'));
   await app.page.context().setOffline(false);
   await app.editDb((db, { me }) => {
@@ -488,6 +489,7 @@ test('@smoke @desktop a solo account: its own dates and pay, nobody else', async
     db.event_members = [{ id: 'e2e00000-0000-4000-8000-0000000d0098', event_id: 'e2e00000-0000-4000-8000-0000000d0099', user_id: me, role: 'solo', fee: 150, status: 'confirmed' }];
   });
   await expect(own.getByTestId('next-up')).toContainText('Riverside solo set');
+  await expect(app.page.getByTestId('solo-start')).toHaveCount(0);
   await expect(own.getByTestId('day-mine')).toContainText('$150');
   await shot(app, 'day-solo');
 });

@@ -7,6 +7,8 @@
  * admins pass it and members never do.
  */
 
+import { coverOf, placeTaken, type CoverableMember } from './covers';
+
 export type ReadinessKey = 'time' | 'venue' | 'setlist' | 'lyrics' | 'rider' | 'contract' | 'lineup' | 'tasks' | 'deposit';
 
 export interface ReadinessItem {
@@ -14,6 +16,10 @@ export interface ReadinessItem {
   done: boolean;
   /** For lineup, setlist, lyrics and to-dos: how many of how many. */
   count?: { done: number; total: number };
+  /** Lineup: who said no and has no sub, by name: their place is counted, and empty. */
+  cannot?: string[];
+  /** Lineup: the subs booked, and whose place each one takes. They are in the count. */
+  covers?: { sub: string; name: string }[];
   /** Rider: its version and where it stands. Contract: signed or not. */
   state?: 'none' | 'draft' | 'sent' | 'agreed' | 'changed' | 'changes' | 'unsigned' | 'signed';
   version?: number;
@@ -25,15 +31,7 @@ export interface ReadinessInput {
   /** The gig has a venue (not "TBD"). */
   venueSet: boolean;
   /** Event members with their RSVP status. */
-  lineup: { userId?: string | null; status?: string | null }[];
-  /**
-   * Admins only (deputy requests are theirs to read): the declined members a
-   * deputy is free to replace. A declined member with no deputy is an empty
-   * place, so the lineup isn't complete: it stays to do until a deputy says
-   * yes or the admin takes the member off the gig. Leave it out where it
-   * isn't known (members): there the declined are not counted.
-   */
-  coveredIds?: readonly string[];
+  lineup: (CoverableMember & { name?: string | null })[];
   setlistSongs: number;
   /** Setlist songs with lyrics or a chord chart (only counted with a setlist). */
   lyricsCovered?: number;
@@ -114,18 +112,19 @@ export const riderReadinessInput = (
 
 const NEXT_ORDER: ReadinessKey[] = ['time', 'venue', 'lineup', 'setlist', 'contract', 'deposit', 'rider', 'lyrics', 'tasks'];
 
-/** Places on the lineup and how many are settled (see ReadinessInput.coveredIds). */
-export function lineupPlaces(lineup: ReadinessInput['lineup'], coveredIds?: readonly string[]): { done: number; total: number } {
-  const status = (m: { status?: string | null }) => (m.status || '').toLowerCase();
-  const declined = lineup.filter((m) => status(m) === 'declined');
-  const confirmed = lineup.filter((m) => status(m) === 'confirmed').length;
-  if (!coveredIds) return { done: confirmed, total: lineup.length - declined.length };
-  const covered = declined.filter((m) => !!m.userId && coveredIds.includes(m.userId)).length;
-  return { done: confirmed + covered, total: lineup.length };
+/**
+ * The places on the gig and how many have somebody: a yes, or a sub who plays for who can't. A "no" nobody
+ * covers is an empty place, until a sub says yes or the member is taken off the lineup. The same count for
+ * everyone and everywhere (the gig's page, its readiness, Home, the Calendar's row).
+ */
+export function lineupPlaces(lineup: ReadinessInput['lineup']): { done: number; total: number } {
+  return { done: lineup.filter(placeTaken).length, total: lineup.length };
 }
 
 export function computeReadiness(input: ReadinessInput): Readiness {
-  const places = lineupPlaces(input.lineup, input.coveredIds);
+  const places = lineupPlaces(input.lineup);
+  const covers = input.lineup.flatMap((m) => { const c = coverOf(m); return c ? [{ sub: c.name, name: m.name || '' }] : []; });
+  const declined = input.lineup.filter((m) => (m.status || '').toLowerCase() === 'declined' && !coverOf(m));
   const tasksDone = input.tasks.filter((task) => task.is_completed).length;
 
   // Time and venue show on the gig's header: they only count while missing.
@@ -151,7 +150,13 @@ export function computeReadiness(input: ReadinessInput): Readiness {
   if (input.contract !== undefined) {
     every.push({ key: 'contract', done: !!input.contract?.signed, state: !input.contract ? 'none' : input.contract.signed ? 'signed' : 'unsigned' });
   }
-  every.push({ key: 'lineup', done: places.total > 0 && places.done === places.total, count: places });
+  every.push({
+    key: 'lineup',
+    done: places.total > 0 && places.done === places.total,
+    count: places,
+    ...(covers.length ? { covers } : {}),
+    ...(declined.length ? { cannot: declined.map((m) => m.name || '') } : {}),
+  });
   if (input.tasks.length > 0) {
     every.push({ key: 'tasks', done: tasksDone === input.tasks.length, count: { done: tasksDone, total: input.tasks.length } });
   }

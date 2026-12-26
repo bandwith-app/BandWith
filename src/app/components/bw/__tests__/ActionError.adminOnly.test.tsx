@@ -5,7 +5,7 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { ActionError, AskAdminHere } from '../SaveStatus';
+import { ActionError, AskAdminHere, NoAdmins } from '../SaveStatus';
 import { LoadFailed } from '../LoadFailed';
 
 afterEach(cleanup);
@@ -27,6 +27,20 @@ describe('ActionError and a permission refusal', () => {
     render(<ActionError message="Not saved: you’re not an admin anymore." onRetry={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Ask an admin' })).toBeTruthy();
+  });
+
+  it('a private song (My songs): no admin to ask, it says what can be, and Try again', () => {
+    const retry = vi.fn();
+    render(
+      <NoAdmins.Provider value>
+        <ActionError message="Not saved. You can’t change this anymore: ask a band admin." onRetry={retry} />
+        <ActionError message="Not saved. You’re offline." onRetry={retry} />
+      </NoAdmins.Provider>,
+    );
+    const [refused, other] = screen.getAllByRole('alert');
+    expect(refused.textContent).toBe('Not saved. This song is in another account of yours, or it was deleted.Try again');
+    expect(other.textContent).toContain('You’re offline.');
+    expect(screen.queryByText(/admin/i)).toBeNull();
   });
 
   it('inside Members, which answers itself, nothing else is opened', () => {

@@ -18,6 +18,7 @@ globalThis.ResizeObserver = class {
   disconnect() {}
 } as unknown as typeof ResizeObserver;
 
+import { BAND_TAB_NAME } from '@/lib/bandTab';
 import { BottomNavigation } from '../BottomNavigation';
 
 afterEach(cleanup);
@@ -42,7 +43,8 @@ describe('phone tab bar labels', () => {
       ['Home', 'Home'],
       ['Events', 'Calendar'],
       ['Chat', 'Chat'],
-      ['Settings', 'Settings'],
+      // The last tab is the band's page (2.0, lib/bandTab.ts); with no band it stays Settings.
+      ['Settings', BAND_TAB_NAME],
     ]) {
       const tab = document.querySelector(`[data-tab-key="${key}"]`) as HTMLElement;
       const label = tab.querySelector('[data-nav-label]');
@@ -56,6 +58,10 @@ describe('phone tab bar labels', () => {
     const chat = document.querySelector('[data-tab-key="Chat"]') as HTMLElement;
     expect(chat.textContent?.replace(/\s+/g, ' ').trim()).toBe('Chat 2');
     expect(document.querySelector('[data-tab-key="Home"]')?.getAttribute('aria-current')).toBe('page');
+    // Solid: with 86% white the page's words read through the names (six rules, Dec 26).
+    const bar = document.querySelector('[data-tour-bar]') as HTMLElement;
+    expect(bar.className).toMatch(/(^| )bg-white /);
+    expect(bar.className).not.toMatch(/bg-\S+\/\[?0?\.?\d/);
   });
 
   it('a long press on a tab never selects its name (Android showed Copy / Share / Select all)', () => {

@@ -57,7 +57,7 @@ describe('Create band above the docked band switcher', () => {
     buttons[buttons.length - 1].focus();
     tab();
     expect(modal.contains(document.activeElement)).toBe(true);
-    fireEvent.click(screen.getAllByRole('button', { name: 'Close' }).find((b) => modal.contains(b))!);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back' }).find((b) => modal.contains(b))!);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'New band' })).toBeNull());
     await waitFor(() => expect(sheet.contains(document.activeElement)).toBe(true));
   });

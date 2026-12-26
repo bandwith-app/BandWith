@@ -17,7 +17,7 @@ globalThis.ResizeObserver = class {
 
 /**
  * Plan R8: the venue's answer from the rider page on the rider card.
- * "Looks good · Jane D., production manager · 1 Dec", or "Needs changes" with
+ * "Approved by Jane D., production manager, Dec 1", or "Needs changes" with
  * the note; a sent rider with no answer on its version is waiting for the venue.
  */
 const AT = '2026-12-01T15:00:00Z';
@@ -28,43 +28,43 @@ const t = ((s: string, v?: Record<string, unknown>) => s.replace(/\{(\w+)\}/g, (
 
 describe("the venue's answer on the rider card", () => {
   it('one line: the answer, who gave it, the day', () => {
-    expect(riderAnswerLine(good, t)).toBe(`Looks good · Jane D., production manager · ${shortDate(AT)}`);
-    expect(riderAnswerLine(changes, t)).toBe(`Needs changes · Jane D., production manager · ${shortDate(AT)}`);
+    expect(riderAnswerLine(good, t)).toBe(`Approved by Jane D., production manager, ${shortDate(AT)}`);
+    expect(riderAnswerLine(changes, t)).toBe(`Changes asked by Jane D., production manager, ${shortDate(AT)}`);
     // A member gets the outcome without the venue contact.
-    expect(riderAnswerLine({ ...sent, answer: { answer: 'ok', version: 3, at: AT } }, t)).toBe(`Looks good · ${shortDate(AT)}`);
+    expect(riderAnswerLine({ ...sent, answer: { answer: 'ok', version: 3, at: AT } }, t)).toBe(`Approved by the venue, ${shortDate(AT)}`);
     expect(riderAnswerLine(sent, t)).toBe('Waiting for the venue');
     expect(riderAnswerLine({ ...sent, sentAt: null }, t)).toBeNull();
     expect(riderAnswerLine(null, t)).toBeNull();
   });
 
-  it('the rider card shows "Looks good" with who and when', () => {
-    render(<RiderStatusCard rider={good} eventTitle="Hudson Valley Wedding" />);
+  it('the rider card says who approved it and who and when', () => {
+    render(<RiderStatusCard rider={good} />);
     const box = screen.getByRole('group', { name: "The venue's answer" });
-    expect(within(box).getByText(`Looks good · Jane D., production manager · ${shortDate(AT)}`)).toBeTruthy();
-    expect(screen.getByText('LOOKS GOOD')).toBeTruthy();
+    expect(within(box).getByText(`Approved by Jane D., production manager, ${shortDate(AT)}`)).toBeTruthy();
+    expect(screen.getByText(/ · LOOKS GOOD$/)).toBeTruthy();
   });
 
   it('"Needs changes" comes with the note', () => {
-    render(<RiderStatusCard rider={changes} eventTitle="Hudson Valley Wedding" />);
+    render(<RiderStatusCard rider={changes} />);
     const box = screen.getByRole('group', { name: "The venue's answer" });
-    expect(within(box).getByText(/Needs changes · Jane D\., production manager/)).toBeTruthy();
+    expect(within(box).getByText(/Changes asked by Jane D\., production manager/)).toBeTruthy();
     expect(within(box).getByText('“We only have two wedges.”')).toBeTruthy();
-    expect(screen.getByText('NEEDS CHANGES')).toBeTruthy();
+    expect(screen.getByText(/ · NEEDS CHANGES$/)).toBeTruthy();
   });
 
   it('sent and not answered (or a new version since): waiting for the venue', () => {
-    render(<RiderStatusCard rider={sent} eventTitle="Hudson Valley Wedding" />);
+    render(<RiderStatusCard rider={sent} />);
     expect(within(screen.getByRole('group', { name: "The venue's answer" })).getByText('Waiting for the venue')).toBeTruthy();
   });
 
   it('a rider not sent yet has no answer box', () => {
-    render(<RiderStatusCard rider={{ ...sent, sentAt: null, status: 'draft' }} eventTitle="Hudson Valley Wedding" />);
+    render(<RiderStatusCard rider={{ ...sent, sentAt: null, status: 'draft' }} />);
     expect(screen.queryByRole('group', { name: "The venue's answer" })).toBeNull();
   });
 
   it('the gig screen card says it too', () => {
     render(<RiderStageCard rider={changes} stage={null} onOpen={vi.fn()} />);
-    expect(screen.getByText(/Needs changes · Jane D\., production manager/)).toBeTruthy();
+    expect(screen.getByText(/Changes asked by Jane D\., production manager/)).toBeTruthy();
   });
 
   it('the Rider & stage page shows the answer on its rider card', () => {

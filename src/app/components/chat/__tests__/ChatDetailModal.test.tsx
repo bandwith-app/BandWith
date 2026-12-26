@@ -125,6 +125,42 @@ const settle = async (ms = 0) => {
 };
 
 describe('ChatDetailModal', () => {
+  // 12-25: on the Duo laptop a chat opened with its newest message under the composer.
+  it('less room for the messages: at the newest one I stay on it, reading back I am not moved', async () => {
+    const seen: { el: Element; fire: () => void }[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private cb: () => void) {}
+      observe(el: Element) { seen.push({ el, fire: this.cb }); }
+      unobserve() {}
+      disconnect() {}
+    });
+    try {
+      render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
+      await settle();
+      const box = seen.find((s) => s.el.contains(screen.getByText('message 99')) && s.el.className.includes('overflow-y-auto'))!;
+      const el = box.el as HTMLElement;
+      const sizes = (clientHeight: number) => Object.entries({ scrollHeight: 2000, clientHeight }).forEach(([k, value]) => Object.defineProperty(el, k, { value, configurable: true }));
+      sizes(600);
+      el.scrollTop = 1400;
+      fireEvent.scroll(el);
+      sizes(300);
+      act(() => box.fire());
+      expect(el.scrollTop).toBe(1700);
+      // A few lines up, reading: the same lines stay above the composer.
+      el.scrollTop = 1620;
+      fireEvent.scroll(el);
+      sizes(260);
+      act(() => box.fire());
+      expect(el.scrollTop).toBe(1660);
+      el.scrollTop = 200;
+      fireEvent.scroll(el);
+      act(() => box.fire());
+      expect(el.scrollTop).toBe(200);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('does not jump to the bottom on a poll that brings nothing new', async () => {
     render(<ChatDetailModal chat={directProp} onClose={() => {}} />);
     await settle();
@@ -785,7 +821,7 @@ describe('ChatDetailModal', () => {
     await settle();
     expect(screen.getByText('yes, two of them')).toBeTruthy();
     // The quote box (black) inside the saved bubble.
-    const quotes = [...document.querySelectorAll('.bg-black')].map((el) => el.textContent);
+    const quotes = [...document.querySelectorAll('[data-quoted]')].map((el) => el.textContent);
     expect(quotes.some((q) => q?.includes('message 0'))).toBe(true);
   });
 
@@ -814,7 +850,7 @@ describe('ChatDetailModal', () => {
     expect(screen.getByText('ok then')).toBeTruthy();
     const calls = svc.sendMessage.mock.calls;
     expect(calls[calls.length - 1]?.[3]).toBeUndefined();
-    expect([...document.querySelectorAll('.bg-black')].some((el) => el.textContent?.includes('message 0'))).toBe(false);
+    expect([...document.querySelectorAll('[data-quoted]')].some((el) => el.textContent?.includes('message 0'))).toBe(false);
   });
 
   // Final re-audit 12-18 #5: deleted while the connection was down; the
@@ -856,7 +892,7 @@ describe('ChatDetailModal', () => {
     await settle();
     await act(async () => { answer({ data: { ...msg(310, 'me'), content: 'sounds good', reply_to_id: 'm0' }, error: null }); });
     await settle();
-    const quotes = [...document.querySelectorAll('.bg-black')];
+    const quotes = [...document.querySelectorAll('[data-quoted]')];
     expect(quotes.some((el) => el.textContent?.includes('message 0'))).toBe(false);
     expect(quotes.some((el) => el.textContent?.includes('Message deleted'))).toBe(true);
   });

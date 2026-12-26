@@ -37,6 +37,7 @@ vi.mock('@/lib/supabase', () => ({
 }));
 vi.mock('@/lib/flags', () => ({ fetchBandFlags: async () => null, resolveFlag: () => h.on, useBandFlag: () => h.on }));
 vi.mock('@/lib/offline/storage', () => ({
+  MY_SPACE_KEY: 'my_space',
   getCacheKey: (u: string, b: string, k: string) => `bw:${u}:${b}:${k}`,
   getOfflineItem: async (k: string) => h.device.get(k) ?? null,
   setOfflineItem: async (k: string, v: unknown, ok: () => boolean = () => true) => ok() && !!h.device.set(k, v),
@@ -49,7 +50,7 @@ import { READ_SLOW_MS, resetReadDeadlineForTests } from '@/lib/readDeadline';
 import { savedLiveSongs } from '@/lib/offline/keptLiveSetlist';
 import { withScore } from '../stage';
 import { keepRepertoireScores } from '../ahead';
-import { dropScores, heldScore, keepScores, loadScores, resetScores, scoresSpace, scoreText } from '../store';
+import { dropScores, dropScoresOf, heldScore, keepScores, loadScores, resetScores, scoresSpace, scoreText } from '../store';
 
 const row = (path: string) => ({ song_id: 's1', band_id: 'b', path, parts: [{ id: 'P1', name: 'Bass' }], form: null, song_score_players: [{ user_id: 'u', part_id: 'P1' }] });
 const files = () => [...h.device.keys()].filter((k) => k.includes('score_file:'));
@@ -111,9 +112,9 @@ describe('the scores of a gig on the device', () => {
   });
   it('go with the band left, and with everything kept offline', async () => {
     await keepScores('u', 'b', ['s1']);
-    await dropScores('u', ['b']);
+    await dropScoresOf('u', ['other']);
     expect(files()).toHaveLength(1);
-    await dropScores('u', ['other']);
+    await dropScoresOf('u', ['b']);
     expect(h.device.size).toBe(0);
     resetScores();
     await keepScores('u', 'b', ['s1']);
@@ -253,7 +254,7 @@ describe('scores kept ahead', () => {
     const going = keepScores('u', 'b', ['s1']);
     await vi.waitFor(() => expect(h.downloads).toBe(1));
     h.device.set('bw:u:left:score:x', {});
-    await dropScores('u', ['b']);
+    await dropScoresOf('u', ['left']);
     arrive();
     expect(await going).toBe(true);
     expect(files()).toHaveLength(1);
@@ -318,7 +319,7 @@ describe('scores kept ahead', () => {
     expect(await look()).toBe(1);
     expect(files()).toHaveLength(2);
     // The band left, and joined again: its scores went, the repertoire's copy did not.
-    await dropScores('v', ['other']);
+    await dropScoresOf('v', ['b']);
     expect(files()).toHaveLength(0);
     expect(await look()).toBe(1);
     expect(files()).toHaveLength(2);
@@ -331,7 +332,7 @@ describe('scores kept ahead', () => {
     h.hang = new Promise<void>((r) => (arrive = r));
     const going = keepScores('u', 'b', ['s1']);
     await vi.waitFor(() => expect(h.downloads).toBe(1));
-    await dropScores('u', ['other']);
+    await dropScoresOf('u', ['b']);
     arrive();
     expect(await going).toBe(false);
     expect(h.device.size).toBe(0);

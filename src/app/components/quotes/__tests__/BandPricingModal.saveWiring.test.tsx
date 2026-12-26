@@ -113,9 +113,10 @@ describe('Pricing › Save', () => {
     expect(saveBandPricingChanges.mock.calls[0][2]).toMatchObject({ ratesShown: true });
     cleanup();
     h.answers.push(FIRST);
-    render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" initialTab="branding" />);
+    render(<BandPricingModal isOpen onClose={() => {}} bandId="band-1" initialTab="production" />);
     await waitFor(() => expect(saveButton().hasAttribute('disabled')).toBe(false));
     expect(fee()).toBeNull();
+    fireEvent.change(screen.getAllByRole('spinbutton')[0], { target: { value: '77' } });
     fireEvent.click(saveButton());
     await waitFor(() => expect(saveBandPricingChanges).toHaveBeenCalledTimes(2));
     expect(saveBandPricingChanges.mock.calls[1][2]).toMatchObject({ ratesShown: false });
@@ -194,6 +195,7 @@ describe('Pricing › the logo and home base shown from the band (review 3 of 13
     const home = () => screen.getByLabelText('Home base (test)') as HTMLInputElement;
     expect(await screen.findByText("Band's home base: 48 Ingraham St, Brooklyn, NY")).toBeTruthy();
     expect(home().value).toBe('');
+    fireEvent.change(screen.getAllByRole('spinbutton')[0], { target: { value: '77' } });
     fireEvent.click(saveButton());
     await waitFor(() => expect(saveBandPricingChanges).toHaveBeenCalledTimes(1));
     expect(saveBandPricingChanges.mock.calls[0][2]?.fillIfEmpty ?? {}).toEqual({});
@@ -218,6 +220,7 @@ describe('Pricing › a value cleared on purpose (review 4 of 130)', () => {
     expect(home().value).toBe('');
     // Saved again (any other change): the cleared home base is not written back to the quotes.
     await waitFor(() => expect(saveButton().textContent).toMatch(/save changes/i), { timeout: 3000 });
+    fireEvent.change(screen.getAllByRole('spinbutton')[0], { target: { value: '77' } });
     fireEvent.click(saveButton());
     await waitFor(() => expect(saveBandPricingChanges).toHaveBeenCalledTimes(2));
     expect(saveBandPricingChanges.mock.calls[1][1]).not.toHaveProperty('band_origin_address');

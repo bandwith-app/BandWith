@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
 import { escapeRe } from '../support/flows';
-import { openChatTab, openHub } from '../support/hub';
+import { ROW_NOW, openChatTab, openHub } from '../support/hub';
 import { settle } from '../support/settle';
 
 /**
@@ -46,8 +46,8 @@ async function tapHubRow(app: App, row: Locator, deckTop: number) {
 const hubRow = (app: App, source: string | RegExp): Locator =>
   app.page
     .locator('.bw-pane-hub')
-    .filter({ has: app.page.getByRole('heading', { name: app.t('Who you are'), exact: true }) })
-    .getByRole('button', { name: typeof source === 'string' ? new RegExp(`^${escapeRe(app.t(source))}`, 'i') : source })
+    .filter({ has: app.page.getByRole('searchbox', { name: app.t('Find a tool or a setting') }) })
+    .getByRole('button', { name: typeof source === 'string' ? new RegExp(`^${escapeRe(app.t(ROW_NOW[source] ?? source))}`, 'i') : source })
     .first();
 
 /** Tags the page's own fold splits, so a test can tell them from the layer's. */
@@ -147,6 +147,7 @@ test.describe('Duo Laptop pose: Account hub layers on top', () => {
     ['Gear & inventory', null],
     ['Contracts & docs', null],
     ['To-do lists', null],
+    ['Riders & stage', null],
   ] as const) {
     test(`@laptop ${row} opened from Home sits on top`, async ({ app, duo }) => {
       await app.tab('Home');
@@ -156,6 +157,22 @@ test.describe('Duo Laptop pose: Account hub layers on top', () => {
       if (title) await expectOnTop(app.page.getByRole('heading', { name: app.t(title), exact: true }).filter({ visible: true }).first(), `the ${title} title`);
       await expectPageCovered(app, `${row} from Home`);
       await app.check(`${row} from Home`);
+    });
+  }
+
+  // The page's last button used to rest behind the Deck's bar (Gear's Add gear, the band rider).
+  for (const row of ['Gear & inventory', 'To-do lists', 'Riders & stage'] as const) {
+    test(`@laptop ${row}: scrolled to its end, the last button is above the bar`, async ({ app, duo }) => {
+      await openHub(app);
+      await tapHubRow(app, hubRow(app, row), duo!.foldBand!.bottom);
+      const last = () =>
+        app.page.evaluate(() => {
+          const page = [...document.querySelectorAll('.bw-pane-hub')].filter((e) => e.checkVisibility()).at(-1)!;
+          page.scrollTop = page.scrollHeight;
+          const bottoms = [...page.querySelectorAll('button')].filter((b) => b.checkVisibility()).map((b) => b.getBoundingClientRect().bottom);
+          return Math.max(...bottoms) - document.querySelector('.bw-duo-rail')!.getBoundingClientRect().top;
+        });
+      await expect.poll(last, { message: 'the last button ends above the bar' }).toBeLessThanOrEqual(0);
     });
   }
 

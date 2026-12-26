@@ -7,13 +7,13 @@ import { defineLifecycle } from './lifecycle.ts';
  * - Gigs: a pending invite shows "Your RSVP · Are you in?" with ACCEPT /
  *   DECLINE (EventDetail.tsx showRsvpCard). Once going, the member gets
  *   Options → Drop out of this gig → "Drop out?" Confirm drop / Cancel (EventDetail.tsx, U2.2 part 2).
- * - Rehearsals: RsvpChoiceCard, always shown to invited members, GOING /
- *   CAN'T; answered, it shrinks to "Going" + Change (RsvpChoiceCard.tsx).
- * - An answer saved as "maybe" by an older version asks for GOING / CAN'T:
- *   "Your answer was Maybe. Choose GOING or CAN'T." (RsvpChoiceCard.tsx,
+ * - Rehearsals: RsvpChoiceCard, always shown to invited members, I'm in /
+ *   I can't; answered, it shrinks to "I'm in" + Change (RsvpChoiceCard.tsx).
+ * - An answer saved as "maybe" by an older version asks for I'm in / I can't:
+ *   "Your answer was Maybe. Can you say yes or no now?" (RsvpChoiceCard.tsx,
  *   EventDetail.tsx showGigMaybeRsvp for gigs).
  * - A yes keeps the event open on the answer (case 77, Dec 20 feedback): "You're in" (gig) or
- *   "You're going" (rehearsal), "Your RSVP · Going" with Change. A no closes it: "You dropped
+ *   "You're going" (rehearsal), "Your answer · I\'m in" with Change. A no closes it: "You dropped
  *   out of this event." (AuthenticatedApp.tsx handleEventAccept / handleEventDecline).
  * - A member who declined no longer sees the event (src/lib/eventVisibility.ts:
  *   "band events where the user is a member: only those they are on and
@@ -33,22 +33,22 @@ export const rsvpGig = defineLifecycle({
       on: { INVITED: 'invited', OLD_MAYBE: 'maybePrompt', ALREADY_GOING: 'goingOpen', PAST_GIG: 'past' },
     },
     invited: {
-      see: '"Your RSVP · Are you in?" with ACCEPT and DECLINE, and no Maybe.',
+      see: '"Your RSVP · Are you in?" with I\'m in and I can\'t, and no Maybe.',
       source: 'EventDetail.tsx showRsvpCard',
       on: { ACCEPT: 'going', DECLINE: 'out' },
     },
     maybePrompt: {
-      see: '"Your answer was Maybe. Choose GOING or CAN\'T." with GOING and CAN\'T, neither chosen, no Maybe.',
+      see: '"Your answer was Maybe. Can you say yes or no now?" with I\'m in and I can\'t, neither chosen, no Maybe.',
       source: 'EventDetail.tsx showGigMaybeRsvp; RsvpChoiceCard.tsx',
       on: { GOING: 'going', CANT: 'out' },
     },
     going: {
-      see: 'The gig stays open with "You\'re in" and "Your RSVP · Going", and the answer is saved as confirmed.',
+      see: 'The gig stays open with "You\'re in" and "Your answer · I\'m in", and the answer is saved as confirmed.',
       source: 'AuthenticatedApp.tsx handleEventAccept',
       on: { REOPEN: 'goingOpen' },
     },
     goingOpen: {
-      see: 'No ACCEPT / GOING any more: EVENT CHAT, and Drop out in Options.',
+      see: 'No I\'m in / I\'m in any more: EVENT CHAT, and Drop out in Options.',
       source: 'EventDetail.tsx member view (accepted gig)',
       on: { DROP_OUT: 'dropPrompt' },
     },
@@ -57,11 +57,16 @@ export const rsvpGig = defineLifecycle({
       on: { CONFIRM_DROP: 'out', KEEP: 'goingOpen' },
     },
     out: {
-      see: 'The gig closes with "You dropped out of this event.", leaves the member\'s calendar, and the answer is saved as declined.',
-      source: 'AuthenticatedApp.tsx handleEventDecline; eventVisibility.ts canSeeEvent',
+      see: 'The gig closes with "You can\'t make it. The band\'s admins will be told." and Undo, stays in the member\'s calendar as a quiet row ("You can\'t make it"), and ten seconds later the answer is saved as declined and the admins are told.',
+      source: 'AuthenticatedApp.tsx handleEventDecline and sendDecline; lib/rowAnswer.ts; lib/declinedDates.ts',
+      on: { CHANGE_MIND: 'backIn' },
+    },
+    backIn: {
+      see: 'The row says "You\'re in" with Undo, then takes its color back; the answer is saved as confirmed.',
+      source: 'AuthenticatedApp.tsx changeMind; EventsView.tsx renderDeclined',
     },
     past: {
-      see: 'A past gig with an unanswered invite: no ACCEPT / DECLINE / GOING / CAN\'T, only VIEW SETLIST and EVENT CHAT.',
+      see: 'A past gig with an unanswered invite: no I\'m in / I can\'t, only VIEW SETLIST and EVENT CHAT.',
       source: 'EventDetail.tsx isPast branches',
     },
   },
@@ -70,14 +75,15 @@ export const rsvpGig = defineLifecycle({
     OLD_MAYBE: { do: 'The member\'s answer to "Hudson Valley Wedding" is a legacy "maybe"; open it.' },
     ALREADY_GOING: { do: 'The member already said yes to "Hudson Valley Wedding"; open it.' },
     PAST_GIG: { do: 'The member\'s answer to the past "Summer Fest Opening" is pending; open it.' },
-    ACCEPT: { do: 'Tap ACCEPT.' },
-    DECLINE: { do: 'Tap DECLINE.' },
-    GOING: { do: 'Tap GOING.' },
-    CANT: { do: 'Tap CAN\'T.' },
+    ACCEPT: { do: 'Tap I\'m in.' },
+    DECLINE: { do: 'Tap I can\'t.' },
+    GOING: { do: 'Tap I\'m in.' },
+    CANT: { do: 'Tap I can\'t.' },
     REOPEN: { do: 'Open the gig again from the calendar.' },
     DROP_OUT: { do: 'Options → Drop out of this gig.' },
     CONFIRM_DROP: { do: 'Tap Confirm drop.' },
     KEEP: { do: 'Tap Cancel on "Drop out?".' },
+    CHANGE_MIND: { do: 'In the calendar, tap "I can make it" on the quiet row.' },
   },
   wide: [],
   knownBugs: [],
@@ -95,36 +101,41 @@ export const rsvpRehearsal = defineLifecycle({
       on: { INVITED: 'invited', OLD_MAYBE: 'maybePrompt', PAST_REHEARSAL: 'past' },
     },
     invited: {
-      see: '"Your RSVP · Are you coming?" with GOING and CAN\'T (neither chosen), the "Answer by" line, no Maybe.',
+      see: '"Your RSVP · Are you coming?" with I\'m in and I can\'t (neither chosen), the "Answer by" line, no Maybe.',
       source: 'RsvpChoiceCard.tsx; EventDetail.tsx showRehearsalRsvp',
       on: { GOING: 'going', CANT: 'out' },
     },
     maybePrompt: {
-      see: '"Your answer was Maybe. Choose GOING or CAN\'T." with GOING and CAN\'T, neither chosen, no Maybe.',
+      see: '"Your answer was Maybe. Can you say yes or no now?" with I\'m in and I can\'t, neither chosen, no Maybe.',
       source: 'RsvpChoiceCard.tsx',
       on: { GOING: 'going', CANT: 'out' },
     },
     going: {
-      see: 'The rehearsal stays open with "You\'re going" and "Your RSVP · Going", and the answer is saved as confirmed.',
+      see: 'The rehearsal stays open with "You\'re going" and "Your answer · I\'m in", and the answer is saved as confirmed.',
       source: 'AuthenticatedApp.tsx handleEventAccept',
       on: { REOPEN: 'goingOpen' },
     },
     goingOpen: {
-      see: 'The RSVP is one line: "Your RSVP · Going" with Change.',
+      see: 'The RSVP is one line: "Your answer · I\'m in" with Change.',
       source: 'RsvpChoiceCard.tsx (answered)',
       on: { CHANGE: 'changing' },
     },
     changing: {
-      see: 'GOING (chosen) and CAN\'T again.',
+      see: 'I\'m in (chosen) and I can\'t again.',
       source: 'RsvpChoiceCard.tsx (editing)',
       on: { SAME_ANSWER: 'changing', CANT: 'out' },
     },
     out: {
-      see: 'The rehearsal closes with "You dropped out of this event.", leaves the member\'s calendar, and the answer is saved as declined.',
-      source: 'AuthenticatedApp.tsx handleEventDecline; eventVisibility.ts canSeeEvent',
+      see: 'The rehearsal closes with "You can\'t make it. The band\'s admins will be told." and Undo, stays in the member\'s calendar as a quiet row ("You can\'t make it"), and ten seconds later the answer is saved as declined and the admins are told.',
+      source: 'AuthenticatedApp.tsx handleEventDecline and sendDecline; lib/rowAnswer.ts; lib/declinedDates.ts',
+      on: { CHANGE_MIND: 'backIn' },
+    },
+    backIn: {
+      see: 'The row says "You\'re in" with Undo, then takes its color back; the answer is saved as confirmed.',
+      source: 'AuthenticatedApp.tsx changeMind; EventsView.tsx renderDeclined',
     },
     past: {
-      see: 'A past rehearsal with an unanswered invite: no GOING / CAN\'T.',
+      see: 'A past rehearsal with an unanswered invite: no I\'m in / I can\'t.',
       source: 'EventDetail.tsx showRehearsalRsvp needs !isPast',
     },
   },
@@ -132,11 +143,12 @@ export const rsvpRehearsal = defineLifecycle({
     INVITED: { do: 'The member\'s answer to "Weekly rehearsal" is pending; open it from the calendar.' },
     OLD_MAYBE: { do: 'The member\'s answer to "Weekly rehearsal" is a legacy "maybe"; open it.' },
     PAST_REHEARSAL: { do: '"Weekly rehearsal" was two days ago and the member never answered; open it.' },
-    GOING: { do: 'Tap GOING.' },
-    CANT: { do: 'Tap CAN\'T.' },
+    GOING: { do: 'Tap I\'m in.' },
+    CANT: { do: 'Tap I can\'t.' },
     REOPEN: { do: 'Open the rehearsal again from the calendar.' },
     CHANGE: { do: 'Tap Change.' },
-    SAME_ANSWER: { do: 'Tap GOING (already the answer): nothing is saved again.' },
+    CHANGE_MIND: { do: 'In the calendar, tap "I can make it" on the quiet row.' },
+    SAME_ANSWER: { do: 'Tap I\'m in (already the answer): nothing is saved again.' },
   },
   wide: ['INVITED GOING REOPEN CHANGE CANT'],
   knownBugs: [],

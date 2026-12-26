@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 // The stylesheet as written (CSS imports are stubbed in the test runner).
 const FS = 'node:fs';
-const readFollowCss = async (): Promise<string> => {
+const readStyle = async (name: string): Promise<string> => {
   const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
   const cwd = (globalThis as unknown as { process: { cwd: () => string } }).process.cwd();
-  return readFileSync(`${cwd}/src/styles/follow.css`, 'utf8');
+  return readFileSync(`${cwd}/src/styles/${name}`, 'utf8');
 };
+
+const readFollowCss = () => readStyle('follow.css');
 
 /** The declarations of the last rule whose selector is exactly `selector`. */
 const ruleOf = (css: string, selector: string): string => {
@@ -40,5 +42,10 @@ describe('Live: the lyric line being sung is easy to see', () => {
     for (const selector of ['[data-follow-on] [data-line][data-follow-now]', '[data-follow-chords] [data-line][data-follow-now]']) {
       expect(ruleOf(css, selector)).not.toMatch(/margin|border-width|font-size|padding/);
     }
+  });
+
+  it('a score’s long rest, counted on the light song page: "2/4" in the ink of the page, not lime on lime', async () => {
+    const css = await readStyle('song-reading.css');
+    expect(ruleOf(css, '.bw-song-reading [data-follow-on] [data-cell][data-follow-now] > .bw-rest-count')).toMatch(/color:\s*inherit/);
   });
 });

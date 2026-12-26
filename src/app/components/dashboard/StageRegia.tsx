@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, ChevronRight, Loader2, Maximize, Pause, Play, Plus, RotateCw, Search, Square, Volume2, X } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
+import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { formatClock, regiaPosition } from '@/lib/stageRegia';
@@ -310,7 +311,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
       );
     }
     return (
-      <div className={cn('flex items-center gap-3 shrink-0', className)}>
+      <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-1.5 shrink-0', className)}>
         <button
           type="button"
           onClick={() => {
@@ -318,12 +319,12 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
             if (regia.heldBy !== null) setAsking(true);
             else regia.turnOn();
           }}
-          className="flex items-center gap-2 min-h-11 px-3 rounded-full border border-white/40 text-white bw-label-xs whitespace-nowrap"
+          className="flex items-center gap-2 min-h-11 px-3 py-1 rounded-full border border-white/40 text-white text-left bw-label-xs"
         >
           <Volume2 className="w-4 h-4 shrink-0" aria-hidden />
           {t('Stage manager: play audio here')}
         </button>
-        <span className="bw-body-sm text-white/60 min-w-0 truncate">
+        <span className="bw-body-sm text-white/60 min-w-0 [overflow-wrap:anywhere]">
           {regia.heldBy !== null ? (regia.heldBy ? t('Stage manager: {name}', { name: regia.heldBy }) : t('Another device is the stage manager')) : t('Cable to the mixer')}
         </span>
       </div>
@@ -367,6 +368,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
           : cantPlay && shownFailed
             ? `${t('“{title}” can’t be played.', { title: shown!.title })} ${audioReasonText(shownFailed, t)}`
             : null;
+  const previous = !notice && regia.loadedId === shown?.id ? regia.previous : null;
   const listOpen = showFailed && !downloading && failed.length > 0;
   const playNext = !playing && ((ended && next && regia.nextIndex != null) || (cantPlay && nextOk && regia.nextPlayable != null));
 
@@ -460,6 +462,7 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
                 {notice}
               </p>
             )}
+            {regia.error?.kind === 'load' && regia.error.reason === 'slow' && <RegiaTryAgain regia={regia} />}
           </div>
         )}
         <div className="flex items-baseline gap-3 min-w-0 shrink-0">
@@ -474,7 +477,24 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
             </span>
           )}
         </div>
-        <Progress positionMs={regia.positionMs} durationMs={regia.durationMs} accent={accent} />
+        {/* Beside the line, in room it always has: the setlist and the words under the card don't move when it shows. */}
+        <div className="@container shrink-0 h-4 -my-1.5">
+          <div className="h-full flex items-center gap-3">
+            {previous && (
+              <>
+                <span aria-hidden className="@lg:hidden shrink-0 bw-label-xs text-white/80">
+                  {t('Previous recording')}
+                </span>
+                <span role="status" className="sr-only @lg:not-sr-only @lg:shrink-0 bw-body-sm text-white/80">
+                  {previousRecordingText(previous, t)}
+                </span>
+              </>
+            )}
+            <div className="flex-1 min-w-0">
+              <Progress positionMs={regia.positionMs} durationMs={regia.durationMs} accent={accent} />
+            </div>
+          </div>
+        </div>
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
@@ -548,6 +568,23 @@ export const RegiaBar: React.FC<BarProps> = ({ regia, songs, currentIndex, canAd
         />
       )}
     </>
+  );
+};
+
+/** The song's link didn't answer: asked again, it may. */
+export const RegiaTryAgain: React.FC<{ regia: StageRegia }> = ({ regia }) => {
+  const t = useT();
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        haptic.medium();
+        void regia.tryAgain();
+      }}
+      className="self-start shrink-0 min-h-11 px-4 rounded-full border border-white/30 text-white bw-label-xs"
+    >
+      {t('Try again')}
+    </button>
   );
 };
 
@@ -648,13 +685,29 @@ interface StripProps {
   clockOffset?: number | null;
 }
 
-/** The musicians' "Now playing · 1:12 / 3:58" (from the Regia). */
-export const NowPlayingStrip: React.FC<StripProps> = ({ nowPlaying, inView, onGo, accent, className, clockOffset }) => {
-  const t = useT();
-  const { state, receivedAt } = nowPlaying;
+/** Where the Regia's file is, ticking while it plays: "1:12 / 3:58". */
+function useTrackClock({ state, receivedAt }: StripProps['nowPlaying'], clockOffset?: number | null): string {
   useTick(state.playing);
   const shared = clockOffset != null && state.zeroAt != null;
   const pos = shared ? regiaPosition(state, receivedAt, nowMs(), clockOffset) : regiaPosition(state, receivedAt, Date.now(), null);
+  return `${formatClock(pos)}${state.durationMs ? ` / ${formatClock(state.durationMs)}` : ''}`;
+}
+
+/**
+ * Live v2, a song open: the same words inside the transport ("Track + band · 1:12 / 3:58"), never a row over
+ * the song: it would push the words down as the track starts.
+ */
+export const TrackHint: React.FC<Pick<StripProps, 'nowPlaying' | 'clockOffset'>> = ({ nowPlaying, clockOffset }) => {
+  const t = useT();
+  const clock = useTrackClock(nowPlaying, clockOffset);
+  return <span data-v2-track>{`${nowPlaying.state.playing ? t('Track + band') : t('Paused')} · ${clock}`}</span>;
+};
+
+/** The musicians' "Now playing · 1:12 / 3:58" (from the Regia). */
+export const NowPlayingStrip: React.FC<StripProps> = ({ nowPlaying, inView, onGo, accent, className, clockOffset }) => {
+  const t = useT();
+  const { state } = nowPlaying;
+  const clock = useTrackClock(nowPlaying, clockOffset);
   const label = state.playing ? t('Now playing') : t('Paused');
   return (
     <div className={cn('flex items-center gap-3 shrink-0 min-h-11', className)} role="status" aria-live="off">
@@ -664,8 +717,7 @@ export const NowPlayingStrip: React.FC<StripProps> = ({ nowPlaying, inView, onGo
         {!inView && state.title ? ` · ${state.title}` : ''}
       </span>
       <span className="bw-num text-[14px] text-white/80 shrink-0" style={MONO}>
-        {formatClock(pos)}
-        {state.durationMs ? ` / ${formatClock(state.durationMs)}` : ''}
+        {clock}
       </span>
       {!inView && onGo && (
         <button

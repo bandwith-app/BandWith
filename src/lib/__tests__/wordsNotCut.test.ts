@@ -1,0 +1,72 @@
+/**
+ * Words with a count in them are never cut: the offline bar, the payout row's
+ * role and the Practice button wrap instead (two-people pictures, Dec 25).
+ */
+import { describe, it, expect } from 'vitest';
+import banner from '@/app/components/ui/OfflineBanner.tsx?raw';
+import songPage from '@/app/components/songs/SongPage.tsx?raw';
+import payouts from '@/app/components/event/FeePayoutsContent.tsx?raw';
+import turn from '@/app/components/home/YourTurnList.tsx?raw';
+import nextUp from '@/app/components/home/NextUpCard.tsx?raw';
+import parts from '@/app/components/event/parts.tsx?raw';
+import pads from '@/app/components/answers/PollPads.tsx?raw';
+
+const FS = 'node:fs';
+const lineOf = (source: string, marker: string, before = 0) => {
+  const lines = source.split('\n');
+  const i = lines.findIndex((l) => l.includes(marker));
+  expect(i, marker).toBeGreaterThan(-1);
+  return lines.slice(i - before, i + 1).join(' ');
+};
+
+describe('words that are never cut', () => {
+  it('the offline bar', () => {
+    expect(banner).not.toContain('truncate');
+  });
+  it('the Practice button’s tempo', () => {
+    expect(lineOf(songPage, "t('Full screen · {bpm} BPM'")).not.toContain('truncate');
+  });
+  it('the role on a payout row and on the lineup', () => {
+    expect(lineOf(payouts, '{memberRoleLabel(m.role, t)}')).not.toContain('truncate');
+    expect(lineOf(parts, ': detail ?? memberRoleLabel(member.role, t)}', 1)).not.toContain('truncate');
+  });
+  it('Your turn’s "0 of 4 voted" and Next up’s "2 of 5 things ready": whole, on as many lines as they take', () => {
+    expect(turn).not.toMatch(/truncate|line-clamp/);
+    expect(turn).toContain('<MetaLine text={row.meta}');
+    // On the gig's day the facts stand in a column beside the faces; else on a line that wraps.
+    expect(nextUp).toMatch(/const readyFacts = [\s\S]{0,200}t\('\{done\} of \{total\} things ready'/);
+    expect(nextUp).toContain("<MetaLine text={readyFacts.join(' · ')} />");
+    expect(lineOf(nextUp, '{readyFacts.map(', 2)).not.toMatch(/truncate|line-clamp|nowrap/);
+    expect(lineOf(nextUp, "t('{done} of {total} in'")).not.toContain('truncate');
+  });
+  it('large text on Home: the next gig’s name breaks between words, the initials stay in their circle, the poll’s dates take two columns', () => {
+    expect(lineOf(nextUp, '<FitText as="h3"')).toMatch(/ wholeWords /);
+    expect(lineOf(nextUp, '{personInitials(', 1)).toContain('data-held-size');
+    expect(lineOf(pads, 'grid grid-cols-3')).toContain('var(--bw-text-scale)');
+  });
+  it('large text on the Duo half folded: the wide Play and the setlist’s arrows keep their height, never less than at the normal size', async () => {
+    // As written: CSS imports are stubbed in the test runner.
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const css = readFileSync('src/styles/large-text.css', 'utf8');
+    const every = css.indexOf('.bw-large-text button[data-variant] {');
+    const deck = css.search(/\.bw-large-text \[data-deck\] button\[data-variant\] \{\s*min-height: 64px;/);
+    expect(every).toBeGreaterThan(0);
+    expect(deck).toBeGreaterThan(every);
+  });
+  it('large text on a song: two keys, and the one the pages are printed in, have the whole line and all their height', async () => {
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const css = readFileSync('src/styles/large-text.css', 'utf8');
+    expect(css).toMatch(/\.bw-large-text \[data-menu="top"\] > header\[data-keys\] \{\s*flex-wrap: wrap;/);
+    expect(css).toMatch(/\.bw-large-text \[data-song-facts\] \{\s*max-height: none;/);
+  });
+  it('large text in the quote and gig pages: a field across both columns makes no second one, and an example keeps its size', async () => {
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const css = readFileSync('src/styles/large-text.css', 'utf8');
+    expect(css).toMatch(/:is\(\.grid-cols-2, \.grid-cols-3\) > \.col-span-2 \{\s*grid-column: auto;/);
+    expect(css).toMatch(/\.bw-large-text input::placeholder \{\s*font-size: calc\(1em \/ var\(--bw-text-scale\)\);/);
+  });
+  it('the noun is "Load-in", as on the gig page', () => {
+    expect(nextUp).toContain("t('Load-in')");
+    expect(nextUp).not.toContain("t('Load in')");
+  });
+});

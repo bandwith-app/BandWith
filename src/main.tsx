@@ -15,7 +15,7 @@ import { StoreBanner } from "./app/components/layout/StoreBanner";
 import { UnsentChangesSignOut } from './app/components/layout/UnsentChangesSignOut';
 import { OfflineSignOutSheet } from './app/components/layout/OfflineSignOutSheet';
 import { AppleAccountNotice } from './app/components/layout/AppleAccountNotice';
-import { enableEdgeToEdge } from "./lib/systemBars";
+import { enableEdgeToEdge, lightBarsOverSplash } from "./lib/systemBars";
 import { resyncBackdropAfterSplash } from "./lib/androidBackdrop";
 import { installDuoLayout } from "./lib/deviceRegions";
 import { installKeyboardInsets } from "./lib/keyboardInsets";
@@ -36,6 +36,7 @@ if (Capacitor.isNativePlatform()) {
     document.documentElement.setAttribute("data-platform", "android");
   }
   void enableEdgeToEdge();
+  lightBarsOverSplash();
   // Android, older WebView: the strip above the page follows it once the launch splash is gone (P10).
   resyncBackdropAfterSplash();
   // Usage analytics stay off until the user says yes (src/lib/appAnalytics.ts).
@@ -72,6 +73,7 @@ import "./styles/index.css";
 import "./styles/duo-panes.css";
 import "./styles/tablet.css";
 import "./styles/home-day.css";
+import "./styles/calendar.css";
 import "./styles/large-text.css";
 import "./styles/store-banner.css";
 

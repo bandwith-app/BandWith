@@ -142,7 +142,7 @@ test.describe('inbox opened as Home loads', () => {
       .toBe(true);
     const inbox = page.getByRole('heading', { name: app.t('Inbox'), exact: true });
     await expect(inbox).toBeVisible();
-    await expect(page.getByText(/Vote on rehearsal dates/i).first()).toBeVisible();
+    await expect(page.locator('[data-inbox-row]').filter({ hasText: SEED.poll }).first()).toBeVisible();
     // Home's events have arrived under the inbox (its gig card is there).
     await expect(page.getByText(SEED.gigToday, { exact: false }).first()).toBeAttached();
     await app.settle();
@@ -160,6 +160,18 @@ test.describe('inbox opened as Home loads', () => {
     if (twoPane) await expect(page.locator('.bw-home-day').getByTestId('next-up')).toBeVisible();
     await app.check('Home after closing the inbox');
   });
+});
+
+test('the browser Back closes one page at a time, again and again, and the app stays open', async ({ app, profileId }) => {
+  test.skip(profileId !== 'phone-portrait', 'one column: a tablet keeps the event beside the list');
+  // Safari gets its history entry back a moment after each Back (src/lib/webBack.ts): the next one still finds it.
+  for (let i = 0; i < 3; i++) {
+    await openEvent(app, SEED.gigToday);
+    await expect(eventDetail(app)).toBeVisible();
+    await app.page.goBack();
+    await expect(eventDetail(app)).toBeHidden();
+    await expect(homeTab(app)).toBeVisible();
+  }
 });
 
 test.describe('onboarding, signed out (web)', () => {

@@ -94,15 +94,15 @@ afterEach(() => {
 });
 
 // 12-11 Duo pass: right after the first Save of a rehearsal's focus songs the sheet
-// showed "Focus songs · 0" for a moment, until the events list brought the new id.
+// showed no songs for a moment, until the events list brought the new id.
 describe('EventDetail, first focus songs saved', () => {
   it('keeps the saved songs on screen while the new setlist id comes in', async () => {
     const onEventUpdated = vi.fn();
     render(<EventDetail event={rehearsal} onClose={vi.fn()} isAdmin currentUserId="u-1" onEventUpdated={onEventUpdated} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^EDIT: FOCUS SONGS$/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /^EDIT: SONGS/i }));
     fireEvent.click(await screen.findByRole('button', { name: /start from a saved setlist/i }));
     fireEvent.click(await screen.findByText('Summer set'));
-    await waitFor(() => expect(screen.getAllByText(/Focus songs · 2/i).length).toBeGreaterThan(0));
+    await waitFor(() => expect(screen.getAllByText(/ · 2 songs$/i).length).toBeGreaterThan(0));
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: /^Save$/i }));
@@ -112,7 +112,6 @@ describe('EventDetail, first focus songs saved', () => {
     await act(async () => {
       await new Promise((r) => setTimeout(r, 50));
     });
-    expect(screen.queryAllByText(/Focus songs · 0/i)).toHaveLength(0);
-    expect(screen.getAllByText(/Focus songs · 2/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/ · 2 songs$/i).length).toBeGreaterThan(0);
   });
 });

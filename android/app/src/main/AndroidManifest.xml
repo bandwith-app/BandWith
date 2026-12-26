@@ -86,9 +86,14 @@
     </application>
 
     <!-- APK → Google Play: the tester APK may see whether the Play build (fun.bandwith.app)
-         is installed and open it (Android 11+ package visibility). Only that package. -->
+         is installed and open it (Android 11+ package visibility). Only that package.
+         Mail apps: "Open mail" on the sign-up code page (MailPlugin). -->
     <queries>
         <package android:name="fun.bandwith.app" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_EMAIL" />
+        </intent>
     </queries>
 
     <!-- Permissions -->

@@ -1,0 +1,324 @@
+/* The song page that opens on the music (songs/reading, flag song_page_v2).
+   Its menus lie over the words: they come from their own edge and leave the
+   page where it was. */
+.bw-song-reading {
+  /* What the bottom edge takes: the home indicator, the app's bar, the mini player. */
+  --song-clear: max(calc(var(--safe-bottom, 0px) + 8px), var(--bw-mini-player-clear, 0px));
+}
+.bw-song-reading[data-player-beside] {
+  --song-clear: calc(var(--safe-bottom, 0px) + 8px);
+}
+.bw-song-reading [data-menu][data-over] {
+  transition: transform var(--duration-medium) cubic-bezier(0.32, 0.72, 0, 1), visibility 0s;
+}
+.bw-song-reading [data-menu][data-away] {
+  transform: translateY(-101%);
+  visibility: hidden;
+  transition: transform var(--duration-normal) var(--ease-in), visibility 0s var(--duration-normal);
+}
+.bw-song-reading [data-menu="bottom"][data-away] {
+  transform: translateY(101%);
+}
+/* The buttons follow their bar in, one after the other; the title and Play first. */
+@keyframes bw-song-menu-item {
+  from {
+    opacity: 0;
+    transform: translateY(var(--from, 15px));
+  }
+}
+.bw-song-reading [data-menu][data-over]:not([data-away]) [data-item] {
+  animation: bw-song-menu-item var(--duration-normal) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+.bw-song-reading [data-menu="top"] {
+  --from: -15px;
+}
+@keyframes bw-song-quick {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.bw-song-reading [data-quick-open] {
+  animation: bw-song-quick var(--duration-moderate) var(--ease-out);
+}
+/* Whole pixels down the page, or words side by side are drawn on two baselines. */
+.bw-song-reading [data-song-body] :is(.bw-label-xs, .bw-label-sm) {
+  line-height: 13px;
+}
+.bw-song-reading [data-song-body] .bw-label-md {
+  line-height: 14px;
+}
+.bw-song-reading [data-song-body] .bw-body-sm {
+  line-height: 20px;
+}
+.bw-song-reading [data-song-body] .bw-body-md {
+  line-height: 23px;
+}
+/* The two buttons while the menus are away have their own room (reading/ReadingButtons.tsx): 48 px and 8 of air,
+   over what the bottom edge takes. The song ends before it. The count's card stands in the same place. */
+.bw-song-reading {
+  --strip-clear: max(var(--safe-bottom, 0px), 8px, var(--bw-mini-player-clear, 0px));
+}
+.bw-song-reading[data-player-beside] {
+  --strip-clear: max(var(--safe-bottom, 0px), 8px);
+}
+.bw-song-reading :is([data-reading-strip], [data-song-dock]) {
+  padding-bottom: var(--strip-clear);
+}
+.bw-song-reading [data-reading-strip="bottom"] {
+  height: calc(56px + var(--strip-clear));
+}
+/* Only the music scrolls: a line brought into view (a notification, the keyboard) never pushes the title off the top. */
+@supports (overflow: clip) {
+  .bw-song-reading {
+    overflow: clip;
+  }
+}
+/* From a setlist: the page follows the finger, and the other song's name comes in (useSwipe.ts). */
+.bw-song-reading {
+  --dx: 0px;
+  --p: 0;
+  --dim: 0;
+}
+.bw-song-reading [data-swipeable] {
+  touch-action: pan-y;
+}
+.bw-song-reading[data-side] :is([data-slide], [data-song-head]) {
+  transform: translateX(var(--dx));
+  opacity: calc(1 - var(--dim));
+}
+.bw-song-reading[data-dragging] {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.bw-song-reading[data-settle] :is([data-slide], [data-song-head], [data-swipe]) {
+  transition: transform var(--duration-moderate) var(--ease-out), opacity var(--duration-moderate) var(--ease-out);
+}
+.bw-song-reading [data-swipe] {
+  opacity: 0;
+  transform: translate(calc((1 - var(--p)) * var(--from)), -50%);
+}
+.bw-song-reading [data-swipe="next"] {
+  --from: 40px;
+}
+.bw-song-reading [data-swipe="prev"] {
+  --from: -40px;
+}
+.bw-song-reading[data-side="next"] [data-swipe="next"],
+.bw-song-reading[data-side="prev"] [data-swipe="prev"] {
+  opacity: clamp(0, (var(--p) - 0.35) * 1.8, 1);
+}
+.bw-song-reading[data-hint] [data-swipe="next"] {
+  opacity: 1;
+  padding: 0 1px;
+  transform: translateY(-50%);
+}
+.bw-song-reading[data-hint] [data-name] {
+  display: none;
+}
+.bw-song-reading [data-arrow] {
+  transition: background-color var(--duration-fast), color var(--duration-fast), border-color var(--duration-fast);
+}
+.bw-song-reading[data-armed] [data-arrow] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+.bw-song-reading [data-song-foot] {
+  padding-bottom: var(--song-clear);
+}
+/* The lit line's tint ends a little after its last word, also when Fit fills the width. */
+.bw-song-reading [data-song-body] [data-line] {
+  padding-right: 4px;
+}
+.bw-song-reading [data-song-body][data-dock] {
+  padding-bottom: 12px;
+  /* A line on many rows goes up until its last one is in sight (FollowArea reads it). */
+  scroll-padding-bottom: 12px;
+}
+/* On its side the buttons are in a column: the song goes down to the edge, and ends over it. */
+.bw-song-reading [data-song-body][data-dock="side"] {
+  padding-right: 8px;
+  padding-bottom: calc(var(--strip-clear) + 12px);
+  scroll-padding-bottom: calc(var(--strip-clear) + 12px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bw-song-reading [data-reading-buttons] {
+    animation: bw-song-buttons var(--duration-normal) var(--ease-out);
+  }
+}
+@keyframes bw-song-buttons {
+  from {
+    opacity: 0;
+  }
+}
+/* The part being played: its name in ink, not in the accent, which can't be read on the light page. */
+.bw-song-reading [data-follow-on] :is([data-chart-section], [data-structure-section])[data-follow-now] > h3 {
+  color: var(--fg);
+}
+/* A long rest, counted on the bar ("2/4"): on the lime of that bar it is read in the page's own ink. */
+.bw-song-reading [data-follow-on] [data-cell][data-follow-now] > .bw-rest-count {
+  color: inherit;
+}
+/* The bar cursor: the app's own line and knob, a finger's height. */
+.bw-song-reading [data-song-cursor] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: -6px 0 -8px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+.bw-song-reading [data-song-cursor]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, var(--fg) var(--at, 0%), var(--border) var(--at, 0%));
+}
+.bw-song-reading [data-song-cursor]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 9999px;
+  background: var(--fg);
+}
+.bw-song-reading [data-song-cursor]::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, var(--fg) var(--at, 0%), var(--border) var(--at, 0%));
+}
+.bw-song-reading [data-song-cursor]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--fg);
+}
+.bw-song-reading [data-song-cursor]:focus-visible {
+  outline: 2px solid var(--ring);
+  border-radius: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bw-song-reading[data-side] :is([data-slide], [data-song-head]) {
+    transform: none;
+  }
+  .bw-song-reading [data-swipe] {
+    transform: translateY(-50%);
+  }
+  .bw-song-reading [data-menu][data-over] {
+    transition: opacity var(--duration-normal) linear, visibility 0s;
+  }
+  .bw-song-reading [data-menu][data-away],
+  .bw-song-reading [data-menu="bottom"][data-away] {
+    transform: none;
+    opacity: 0;
+    transition: opacity var(--duration-fast) linear, visibility 0s var(--duration-fast);
+  }
+  .bw-song-reading [data-menu] [data-item],
+  .bw-song-reading [data-quick-open] {
+    animation: none !important;
+  }
+}
+
+/* iPhone Duo standing half folded: the music is on the Display, every control
+   on the Deck, nothing across the fold. */
+:root[data-bw-posture="tabletop"] .bw-song-reading [data-song-body] {
+  flex: 0 0 auto;
+  height: calc(var(--bw-display-h) - var(--song-head, 0px));
+}
+:root[data-bw-posture="tabletop"] .bw-song-reading > [data-menu="bottom"] {
+  margin-top: calc(var(--bw-deck-top) - var(--bw-display-h));
+  border-top-color: transparent;
+  /* The whole lower half: what comes next and Play are at its bottom (DeckFoot). */
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+/* Over the app's own bar, which lies along the same edge. */
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-song-reading [data-song-foot] {
+  padding-bottom: max(var(--song-clear), var(--content-bottom-clearance));
+}
+/* Two columns, the song playing or tapped: it has the whole window (reading/useSongFull.ts). The class is said
+   twice so it wins over every column rule (index.css, tablet.css). */
+:root[data-bw-two-pane] .bw-song-page.bw-song-full.bw-song-full.bw-pane-detail.bw-pane-detail.bw-pane-detail {
+  left: 0 !important;
+  right: 0 !important;
+  width: auto !important;
+  max-width: none !important;
+  padding-left: max(var(--safe-left, 0px), var(--bw-status-clear-left, 0px)) !important;
+  padding-right: max(var(--safe-right, 0px), var(--bw-status-clear-x, 0px)) !important;
+}
+:root[data-bw-song-full] :is(.bw-duo-rail, .bw-nav-bar) {
+  display: none !important;
+}
+:root[data-bw-song-full][data-bw-two-pane] body::after {
+  display: none;
+}
+/* My pencil (songs/pencil). The highlighter lies under the ink, on the page itself: its color is its own. */
+[data-marked] {
+  isolation: isolate;
+}
+.bw-marker {
+  z-index: -1;
+}
+/* A highlighter is light on the dark page too, and what lies on it is black, whatever its own color.
+   Words: the marker lies over them there, and they are written again on it (MyMarks). Bars: their own ink turns. */
+.bw-marker > [data-again] {
+  display: none;
+}
+.dark .bw-marker[data-over-words] {
+  z-index: auto;
+}
+.dark .bw-marker > [data-again] {
+  display: block;
+  color: #000;
+}
+.bw-marker > [data-again] > span::before {
+  content: attr(data-t);
+}
+[data-on-marker] * {
+  color: #000 !important;
+}
+/* A score is one drawing in one ink: under the marker it is turned over, white to black. */
+.bw-marker > [data-turn] {
+  display: none;
+}
+.dark .bw-marker[data-over-ink] {
+  z-index: auto;
+}
+.dark .bw-marker[data-over-ink] > * {
+  mix-blend-mode: multiply;
+}
+.dark .bw-marker[data-over-ink] > [data-turn] {
+  display: block;
+  background: #fff;
+  mix-blend-mode: difference;
+}
+/* The bar being played, on a marker: its frame has a black line inside, so that it is seen on the yellow too;
+   its chord as well. On a score it lies over the turned ink. */
+[data-follow-on] [data-marked] [data-cell][data-on-marker][data-follow-now],
+[data-follow-on] [data-marked][data-score-sheet] > [data-cell][data-on-marker][data-follow-now] {
+  box-shadow: inset 0 0 0 2px var(--bw-follow), inset 0 0 0 3.5px #000;
+}
+[data-marked] > [data-measure][data-follow-now] {
+  z-index: 1;
+}
+[data-follow-chords] [data-marked] [data-on-marker] [data-follow-chord='now'],
+[data-follow-chords] [data-marked] [data-on-marker][data-follow-chord='now'] {
+  box-shadow: 0 0 0 2px #000;
+}
+/* The part being played doesn't step aside: my marks stay where its bars are. */
+[data-follow-on] [data-marked] [data-structure-section][data-follow-now] {
+  padding-left: 0;
+  box-shadow: -3px 0 0 0 var(--bw-follow);
+}
+/* Words written under a word in the middle of a long line: its rows part. */
+[data-marks-room] {
+  line-height: var(--marks-line);
+}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { AccText } from '@/app/components/ui/Accidentals';
 import {
+  CodaPageSign,
   CodaSign,
   DoubleBarSign,
   FermataSign,
@@ -9,12 +10,13 @@ import {
   RepeatEndSign,
   RepeatStartSign,
   RepeatTwoBarsSign,
+  SegnoPageSign,
   SegnoSign,
   SlashSign,
   type IconComponent,
 } from '@/app/components/icons';
 import { chordLabel } from '@/lib/ireal';
-import { LEGEND_SYMBOLS, chordTokenSymbol, musicSymbol, type MusicSymbolId } from '@/lib/musicSymbols';
+import { chordTokenSymbol, musicSymbol, type MusicSymbolId } from '@/lib/musicSymbols';
 import { useT } from '@/lib/i18n';
 import { cn } from './utils';
 
@@ -38,6 +40,8 @@ const ICONS: Partial<Record<MusicSymbolId, IconComponent>> = {
   fermata: FermataSign,
 };
 
+const PAGE_ICONS: Partial<Record<MusicSymbolId, IconComponent>> = { segno: SegnoPageSign, coda: CodaPageSign };
+
 /** Width / height of the tall bar-line icons (their viewBox). */
 const ASPECT: Partial<Record<MusicSymbolId, number>> = {
   'repeat-start': 13 / 24,
@@ -60,6 +64,8 @@ export interface MusicSymbolProps {
   className?: string;
   /** Drawn beside its name (the legend): hidden from screen readers. */
   decorative?: boolean;
+  /** The new song page's own segno and coda drawings. */
+  page?: boolean;
 }
 
 /** The symbol's accessible name, translated: "Ending 2", "Section A", "Play 3 times". */
@@ -72,14 +78,14 @@ export const useMusicSymbolName = () => {
   );
 };
 
-export const MusicSymbol: React.FC<MusicSymbolProps> = ({ id, n, name, text, size = 1, className, decorative }) => {
+export const MusicSymbol: React.FC<MusicSymbolProps> = ({ id, n, name, text, size = 1, className, decorative, page }) => {
   const nameOf = useMusicSymbolName();
   const def = musicSymbol(id);
   if (def.render === 'hidden') return null;
   if (id === 'comment') return <span className={className}>{text}</span>;
   const label = nameOf(id, { n, name });
   const a11y = decorative ? { 'aria-hidden': true as const } : { role: 'img' as const, 'aria-label': label };
-  const Icon = ICONS[id];
+  const Icon = (page && PAGE_ICONS[id]) || ICONS[id];
   if (Icon) {
     const h = `${size}em`;
     return (
@@ -132,29 +138,5 @@ export const ChordToken: React.FC<{ token: string; size?: number; className?: st
     <span className={className}>
       <AccText text={chordLabel(token)} />
     </span>
-  );
-};
-
-/** Every symbol a chart can show, with what it means: the chart's legend and the Academy's. */
-export const SymbolLegend: React.FC<{ className?: string; muted?: string }> = ({ className, muted = 'text-muted-foreground' }) => {
-  const nameOf = useMusicSymbolName();
-  const t = useT();
-  const sample: Partial<Record<MusicSymbolId, { n?: number; name?: string }>> = {
-    section: { name: 'A' },
-    'time-signature': { name: '3/4' },
-    ending: { n: 1 },
-    'repeat-times': { n: 3 },
-  };
-  return (
-    <dl className={cn('grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3 gap-y-2 items-center', className)} aria-label={t('Symbols')}>
-      {LEGEND_SYMBOLS.map((id) => (
-        <React.Fragment key={id}>
-          <dt className="flex justify-center min-w-[2.5em] text-[1.1em]">
-            <MusicSymbol id={id} {...sample[id]} size={1.3} decorative />
-          </dt>
-          <dd className={cn('bw-body-sm', muted)}>{nameOf(id, sample[id])}</dd>
-        </React.Fragment>
-      ))}
-    </dl>
   );
 };

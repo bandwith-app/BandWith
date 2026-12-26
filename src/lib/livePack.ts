@@ -13,11 +13,13 @@
  * personal notes.
  */
 import { bar1For } from './trackBar1';
-import { asSongChart, type SongChart } from './ireal';
+import { keyLabel, type SongChart } from './ireal';
+import { openMarks, type BandMarks } from './songPage/bandMarks';
 import type { PersonalNote } from './personalNotes';
 import type { RehearsalNote } from './rehearsalNotes';
 import { occurrenceOn } from './recurrenceSkips';
 import { sha256Hex } from './sha256';
+import { setShift } from './songPage/setKeys';
 
 /** Gigs and rehearsals this many days ahead come down by themselves (owner, 11-21). */
 export const LIVE_PACK_WINDOW_DAYS = 7;
@@ -62,6 +64,8 @@ export type LiveSongExtras = {
   tempoMap?: Record<string, unknown>;
   /** Live-ready songs (215, D4): songs.track_arrangement, raw: the sections the track plays (arrangement.trackArrangementFor checks it against `audio`). */
   trackArrangement?: Record<string, unknown>;
+  /** songs.band_marks (333): the band's signs, styles and colors on it. */
+  bandMarks?: BandMarks;
   /** songs.notes: the band's note on the song (shown in the setlist peek). */
   songNotes?: string;
   /** setlist_songs.notes: this gig's note on the song. */
@@ -76,7 +80,10 @@ export type LiveSong = LiveSongExtras & {
   title: string;
   artist?: string;
   duration?: string;
+  /** The key it is played in: this setlist's (setlist_songs.key, 330), else the song's. */
   key?: string;
+  /** Only when this setlist moves it: the song's own key, the one its lyrics and chart are written in. */
+  ownKey?: string;
   bpm?: number;
   lyrics?: string;
   chart?: SongChart;
@@ -90,7 +97,7 @@ export type LiveSong = LiveSongExtras & {
 /** The song columns live mode reads today. */
 export const BASE_SONG_COLUMNS = 'title, artist, duration_seconds, key, bpm, lyrics, chord_chart, audio_url, chart_url, updated_at';
 /** And the ones the other parts add (asked for, and dropped while a database doesn't have them yet). */
-export const EXTRA_SONG_COLUMNS = 'time_signature, count_in_bars, pickup_beats, backing_track, line_timing, vocal_parts, notes, first_downbeat_ms, start_cue, arrangement, tempo_map, track_arrangement';
+export const EXTRA_SONG_COLUMNS = 'time_signature, count_in_bars, pickup_beats, backing_track, line_timing, vocal_parts, notes, first_downbeat_ms, start_cue, arrangement, tempo_map, track_arrangement, band_marks';
 
 const str = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
 const posNum = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined);
@@ -103,6 +110,7 @@ const obj = (v: unknown): Record<string, unknown> | undefined =>
 export function songFromRow(row: any, unknownTitle: string): LiveSong {
   const song = row?.song ?? {};
   const secs = song.duration_seconds;
+  const { chart, marks } = openMarks(song);
   const out: LiveSong = {
     id: str(row?.id),
     songId: str(row?.song_id),
@@ -113,7 +121,7 @@ export function songFromRow(row: any, unknownTitle: string): LiveSong {
     key: str(song.key),
     bpm: posNum(song.bpm),
     lyrics: str(song.lyrics),
-    chart: asSongChart(song.chord_chart) || undefined,
+    chart: chart || undefined,
     // The Regia (stage manager mode) plays it; nobody else loads it.
     audio: str(song.audio_url),
     updatedAt: str(song.updated_at),
@@ -150,10 +158,18 @@ export function songFromRow(row: any, unknownTitle: string): LiveSong {
   if (tempo) out.tempoMap = tempo;
   const trackArr = obj(song.track_arrangement);
   if (trackArr) out.trackArrangement = trackArr;
+  if (marks) out.bandMarks = marks;
   const notes = str(typeof song.notes === 'string' ? song.notes.trim() : undefined);
   if (notes) out.songNotes = notes;
   const gigNotes = str(typeof row?.notes === 'string' ? row.notes.trim() : undefined);
   if (gigNotes) out.setlistNotes = gigNotes;
+  // Only here it is played in another key: the words and the chart stay as written, whoever draws them moves them (useKeyInSet).
+  const own = out.key ?? (out.chart ? keyLabel(out.chart.key) : undefined);
+  const inSet = str(row?.key);
+  if (own && inSet && setShift(inSet, own)) {
+    out.key = inSet;
+    out.ownKey = own;
+  }
   return out;
 }
 
@@ -341,7 +357,7 @@ export const isPackReady = (p: LivePack | null | undefined): boolean =>
  * so devices can report it (live_pack_status) and admins see who is behind.
  */
 export function packVersion(
-  songs: Array<Pick<LiveSong, 'id' | 'songId' | 'setNumber' | 'updatedAt' | 'setlistNotes' | 'setlistStartCue' | 'setlistArrangement'>>,
+  songs: Array<Pick<LiveSong, 'id' | 'songId' | 'setNumber' | 'updatedAt' | 'setlistNotes' | 'setlistStartCue' | 'setlistArrangement' | 'key' | 'ownKey'>>,
   personal: Record<string, { notes: Array<{ id: string; updated_at?: string }>; files: Array<{ id: string; created_at?: string }> }>,
 ): string {
   // This gig's note, start cue and arrangement live on the setlist row (no
@@ -350,7 +366,7 @@ export function packVersion(
     s.setlistNotes || s.setlistStartCue || s.setlistArrangement
       ? `:${fnv(`${s.setlistNotes ?? ''}|${s.setlistStartCue ? JSON.stringify(s.setlistStartCue) : ''}${s.setlistArrangement ? `|${JSON.stringify(s.setlistArrangement)}` : ''}`)}`
       : '';
-  const order = songs.map((s) => `${s.id ?? ''}:${s.songId ?? ''}:${s.setNumber ?? ''}:${s.updatedAt ?? ''}${gig(s)}`).join('|');
+  const order = songs.map((s) => `${s.id ?? ''}:${s.songId ?? ''}:${s.setNumber ?? ''}:${s.updatedAt ?? ''}${gig(s)}${s.ownKey ? `:in ${s.key}` : ''}`).join('|');
   const mine = Object.keys(personal)
     .sort()
     .map((id) => {

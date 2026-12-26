@@ -13,9 +13,11 @@ import { songViewLabel } from '@/app/components/ui/SongViews';
 import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { audioReasonText } from '@/app/components/event/audioReason';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
-import { HoldButton, RegiaRowPlay } from './StageRegia';
+import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
+import { HoldButton, RegiaRowPlay, RegiaTryAgain } from './StageRegia';
 import { usePedals, useSwipeNav } from './useSwipeNav';
 import type { Step } from '@/lib/swipeNav';
+import { DotLine, KeyTag } from '@/app/components/songs/reading/SetKey';
 import type { StageSong } from './StageMode';
 
 /**
@@ -98,6 +100,8 @@ export interface StageRegiaFullProps {
   onBig: (on: boolean) => void;
   /** The song's body in the view picked (StageMode adds transpose and Follow on the band's song). */
   renderSong: (song: StageSong, index: number) => React.ReactNode;
+  /** Whether this song's words were opened for now ("Open the words"): its tabs say so. */
+  wordsFor?: (song: StageSong, index: number) => boolean;
   canAddSongs: boolean;
   onAddSong: () => void;
   /** Back to the admin's Stage screen (the audio keeps playing). */
@@ -135,6 +139,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   big,
   onBig,
   renderSong,
+  wordsFor,
   canAddSongs,
   onAddSong,
   onExit,
@@ -208,11 +213,12 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
 
   // Every view stays on screen (the owner: choose the view at once, full screen);
   // the ones this song lacks are greyed out. Big chords when the band follows. Keys 1–4.
-  const content = useMemo(() => ({ lyrics: normalizeLyrics(shown?.lyrics), chart: shown?.chart }), [shown?.lyrics, shown?.chart]);
+  const content = useMemo(() => ({ lyrics: normalizeLyrics(shown?.lyrics), chart: shown?.chart, marks: shown?.bandMarks }), [shown?.lyrics, shown?.chart, shown?.bandMarks]);
   const views = availableViews(content);
   const tabs: (SongView | 'big')[] = [...SONG_VIEWS, ...(bigAvailable ? (['big'] as const) : [])];
   const tabOn = (v: SongView | 'big') => v === 'big' || views.includes(v);
-  const picked: SongView | 'big' | null = big && bigAvailable ? 'big' : resolveView(view, content);
+  const words = !!shown && !!wordsFor?.(shown, shownIndex);
+  const picked: SongView | 'big' | null = words ? resolveView('lyrics', content) : big && bigAvailable ? 'big' : resolveView(view, content);
   const pick = useCallback(
     (v: SongView | 'big') => {
       haptic.tap();
@@ -324,7 +330,12 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     <span className="inline-flex items-center rounded-full border border-white/40 px-2 py-0.5 bw-label-xs text-white">{t('Paused')}</span>
   ) : null;
 
-  const meta = [shown.key, shown.bpm ? `${shown.bpm} BPM` : null, shown.duration].filter(Boolean).join(' · ');
+  const meta = [
+    shown.artist,
+    shown.key && <KeyTag key="key" own={shown.ownKey ?? shown.key} inSet={shown.key} />,
+    shown.bpm ? t('{bpm} BPM', { bpm: shown.bpm }) : null,
+    shown.duration,
+  ].filter(Boolean);
   const narrow = !twoPane && !laptop && w < 640;
   const short = h < 520;
   // The song's column is narrow (a phone in landscape, the Duo as a book or turned): Stop
@@ -366,7 +377,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     ) : done ? null : !song.audio ? (
       <span className="bw-label-xs shrink-0 rounded-full border border-white/30 px-2 py-0.5 text-white/70">{t('Live')}</span>
     ) : null;
-    const songMeta = [song.key, song.duration].filter(Boolean).join(' · ');
+    const songMeta = (song.artist || song.key || song.duration) && (
+      <DotLine facts={[song.artist, song.key && <KeyTag key="key" own={song.ownKey ?? song.key} inSet={song.key} />, song.duration]} />
+    );
     return (
       <li key={song.id ?? `${song.title}-${i}`} data-regia-row={i} className="flex items-center gap-1">
         <button
@@ -398,7 +411,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
             {(tag || songMeta) && (
               <span className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
                 {tag}
-                {songMeta && <span className={cn('bw-body-sm whitespace-nowrap', isAir && playing ? 'text-black/70' : 'text-white/55')}>{songMeta}</span>}
+                {songMeta && <span className={cn('min-w-0 bw-body-sm', isAir && playing ? 'text-black/70' : 'text-white/55')}>{songMeta}</span>}
               </span>
             )}
           </span>
@@ -486,10 +499,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           onClick={() => pick(v)}
           className={cn(
             'min-h-11 px-3 rounded-full bw-label-sm whitespace-nowrap shrink-0',
-            picked === v ? 'text-black' : 'text-white/70 border border-white/20',
+            picked === v ? 'bg-white text-black' : 'text-white/70 border border-white/20',
             !tabOn(v) && 'opacity-35 border-dashed',
           )}
-          style={picked === v ? { backgroundColor: accent } : undefined}
         >
           {v === 'big' ? t('Big chords') : songViewLabel(v, t)}
         </button>
@@ -497,8 +509,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     </div>
   );
 
+  // As tall with its label as without: "Playing in sync" comes and the words under it stay where they are.
   const posLine = (
-    <span className="flex items-center gap-2 min-w-0">
+    <span className="flex items-center gap-2 min-w-0 min-h-6">
       <span className="bw-num text-[13px] text-white/60 shrink-0" style={MONO}>
         {pad2(shownIndex + 1)}/{pad2(total)}
       </span>
@@ -508,7 +521,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const titleBlock = (
     <>
       <h2 className={cn('normal-case text-white truncate', short || narrow ? 'bw-h3' : 'bw-h2')}>{shown.title}</h2>
-      {meta && !short && <span className="bw-body-sm text-white/60 truncate">{meta}</span>}
+      {meta.length > 0 && !short && <span className="bw-body-sm text-white/60"><DotLine facts={meta} /></span>}
     </>
   );
   // A phone held upright: the way back and the setlist on one row, the title under them at full width.
@@ -545,11 +558,19 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     </p>
   );
 
-  const noticeLine = notice && (
-    <p role="alert" className="bw-body-sm text-white shrink-0">
-      {notice}
+  // Under the words, over the controls: it comes and goes, and the words being read stay where they are.
+  const noticeLine = notice ? (
+    <div className="flex flex-col gap-2 shrink-0">
+      <p role="alert" className="bw-body-sm text-white">
+        {notice}
+      </p>
+      {regia.error?.kind === 'load' && regia.error.reason === 'slow' && <RegiaTryAgain regia={regia} />}
+    </div>
+  ) : isShownLoaded && regia.previous ? (
+    <p role="status" className="bw-body-sm text-white/80 shrink-0">
+      {previousRecordingText(regia.previous, t)}
     </p>
-  );
+  ) : null;
 
   const body = (ref: React.RefObject<HTMLDivElement | null>) => (
     <div ref={ref} data-regia-song className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
@@ -683,7 +704,6 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
               {head}
               {tabsBar}
               {cueBar}
-              {noticeLine}
               {body(laptopContentRef)}
             </div>
           }
@@ -695,6 +715,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
                 <div className="flex-1 min-w-0 flex justify-end">{outputWarning}</div>
               </div>
               <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">{rows()}</div>
+              {noticeLine}
               {dock}
             </div>
           }
@@ -709,8 +730,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       {head}
       {tabsBar}
       {cueBar}
-      {noticeLine}
       {body(contentRef)}
+      {noticeLine}
       {dock}
     </section>
   );

@@ -21,6 +21,9 @@ async function seedAnswer(app: App, title: string, status: string, moveDays: num
       d.setUTCDate(d.getUTCDate() + ${JSON.stringify(moveDays)});
       ev.event_date = d.toISOString().slice(0, 10);
     }
+    // Somebody to tell: Marta runs the band (as a member, Leo leaves it with no admin).
+    const marta = ids.byName('Marta C.');
+    for (const m of db.band_members) if (m.user_id === marta.id) m.role = 'admin';
     // No pop-up about it on launch: the test opens the event itself.
     db.notifications = db.notifications.filter((n) => n.type !== 'event_invite');
   }`;
@@ -42,10 +45,11 @@ async function noMaybe(app: App) {
   await expect(app.page.getByRole('radio', { name: /maybe/i })).toHaveCount(0);
 }
 
-async function closedWithToast(app: App, toast: string) {
-  await expect(app.page.getByText(app.t(toast)).first()).toBeVisible();
-  await expect(eventDetail(app)).toBeHidden();
-}
+/** The answer buttons on the event's page (Home, under it, has the same words on its own card). */
+const pageBtn = (app: App, name: string) => eventDetail(app).getByRole('button', { name: app.t(name), exact: true });
+/** My answer on the page, in words: a gig's "You're in", a rehearsal's beside its hours. */
+const myAnswer = (app: App) =>
+  eventDetail(app).getByTestId('ed-gig-answered').or(eventDetail(app).getByTestId('rsvp-answer')).filter({ hasText: app.t("You're in") }).filter({ visible: true }).first();
 
 /** The event's card in the calendar agenda (none once the member is out). */
 const agendaCard = (app: App, title: string) =>
@@ -55,24 +59,42 @@ const agendaCard = (app: App, title: string) =>
 async function answeredGoing(app: App, title: string, toast: string) {
   await expect(app.page.getByText(app.t(toast)).first()).toBeVisible();
   await expect(eventDetail(app)).toBeVisible();
-  const rsvp = eventDetail(app).getByRole('region', { name: app.t('Your RSVP') }).filter({ hasText: app.t('Going') }).first();
-  await expect(rsvp).toBeVisible();
+  await expect(myAnswer(app)).toBeVisible();
   await expect.poll(() => myStatus(app, title)).toBe('confirmed');
   await app.check(`${title}: going`);
 }
 
 async function answeredOut(app: App, title: string) {
-  await closedWithToast(app, 'You dropped out of this event.');
-  await expect.poll(() => myStatus(app, title)).toBe('declined');
-  await expect(agendaCard(app, title)).toHaveCount(0);
+  // App 2.0: the page closes at once, Undo stays for ten seconds, then the answer is sent.
+  await expect(app.page.getByText(app.t("You can't make it. The band's admins will be told.")).first()).toBeVisible();
+  await expect(eventDetail(app)).toBeHidden();
+  await expect(quietRow(app, title)).toContainText(app.t("You can't make it"));
+  await expect.poll(() => myStatus(app, title), { timeout: 20_000 }).toBe('declined');
+  await expect(quietRow(app, title).getByTestId('change-answer')).toHaveAccessibleName(`${app.t('I can make it')}: ${title}`);
   await app.check(`${title}: out`);
+}
+
+/** A date the member said no to, in the calendar. */
+const quietRow = (app: App, title: string) =>
+  app.page.locator('[data-testid="date-row"], [data-testid="series-card"]').filter({ hasText: title, has: app.page.getByTestId('change-answer') }).filter({ visible: true }).first();
+
+async function changeMind({ app }: Ctx, title: string) {
+  await quietRow(app, title).getByRole('button', { name: `${app.t('I can make it')}: ${title}`, exact: true }).click();
+  await expect(quietRow(app, title).getByRole('button', { name: `${app.t('Undo')}: ${title}`, exact: true })).toBeVisible();
+}
+
+async function answeredBackIn(app: App, title: string) {
+  await expect.poll(() => myStatus(app, title), { timeout: 20_000 }).toBe('confirmed');
+  await expect(agendaCard(app, title).first()).toBeVisible();
+  await expect(app.page.getByRole('button', { name: `${app.t('I can make it')}: ${title}`, exact: true })).toHaveCount(0);
+  await app.check(`${title}: in again`);
 }
 
 async function maybePrompt(c: Ctx) {
   const { app } = c;
-  await expect(app.page.getByText(app.t("Your answer was Maybe. Choose GOING or CAN'T."))).toBeVisible();
-  await expect(radio(app, 'GOING')).toHaveAttribute('aria-checked', 'false');
-  await expect(radio(app, "CAN'T")).toHaveAttribute('aria-checked', 'false');
+  await expect(app.page.getByText(app.t("Your answer was Maybe. Can you say yes or no now?"))).toBeVisible();
+  await expect(radio(app, "I'm in")).toHaveAttribute('aria-checked', 'false');
+  await expect(radio(app, "I can't")).toHaveAttribute('aria-checked', 'false');
   await noMaybe(app);
   await app.check('legacy maybe prompt');
 }
@@ -88,8 +110,8 @@ export const rsvpGigSteps = stepsFor(rsvpGig, {
     start,
     invited: async ({ app }) => {
       await expect(eventDetail(app).getByText(app.t('Are you in?'))).toBeVisible();
-      await expect(btn(app, 'ACCEPT')).toBeVisible();
-      await expect(btn(app, 'DECLINE')).toBeVisible();
+      await expect(pageBtn(app, "I'm in")).toBeVisible();
+      await expect(pageBtn(app, "I can't")).toBeVisible();
       await noMaybe(app);
       await app.check('gig invite');
     },
@@ -99,8 +121,8 @@ export const rsvpGigSteps = stepsFor(rsvpGig, {
       // Drop out is in the page's Options (U2.2 part 2).
       expect(await eventOptionRows(app), 'Options has Drop out').toContain('drop');
       await expect(btn(app, 'EVENT CHAT')).toBeVisible();
-      await expect(btn(app, 'ACCEPT')).toHaveCount(0);
-      await expect(radio(app, 'GOING')).toHaveCount(0);
+      await expect(pageBtn(app, "I'm in")).toHaveCount(0);
+      await expect(radio(app, "I'm in")).toHaveCount(0);
       await app.check('gig, going');
     },
     dropPrompt: async ({ app }) => {
@@ -110,9 +132,10 @@ export const rsvpGigSteps = stepsFor(rsvpGig, {
       await expect(ask.getByRole('button', { name: app.t('Cancel'), exact: true }).last()).toBeVisible();
     },
     out: ({ app }) => answeredOut(app, GIG),
+    backIn: ({ app }) => answeredBackIn(app, GIG),
     past: async ({ app }) => {
       await expect(eventDetail(app).getByText(app.t('PAST GIG')).first()).toBeVisible();
-      for (const b of ['ACCEPT', 'DECLINE']) await expect(btn(app, b)).toHaveCount(0);
+      for (const b of ["I'm in", "I can't"]) await expect(pageBtn(app, b)).toHaveCount(0);
       expect(await eventOptionRows(app), 'no Drop out on a past gig').not.toContain('drop');
       await expect(app.page.getByRole('radio')).toHaveCount(0);
       await expect(btn(app, 'VIEW SETLIST')).toBeVisible();
@@ -136,10 +159,10 @@ export const rsvpGigSteps = stepsFor(rsvpGig, {
       await seedAnswer(app, 'Summer Fest Opening', 'pending');
       await openEvent(app, 'Summer Fest Opening');
     },
-    ACCEPT: async ({ app }) => btn(app, 'ACCEPT').click(),
-    DECLINE: async ({ app }) => btn(app, 'DECLINE').click(),
-    GOING: async ({ app }) => radio(app, 'GOING').click(),
-    CANT: async ({ app }) => radio(app, "CAN'T").click(),
+    ACCEPT: async ({ app }) => pageBtn(app, "I'm in").click(),
+    DECLINE: async ({ app }) => pageBtn(app, "I can't").click(),
+    GOING: async ({ app }) => radio(app, "I'm in").click(),
+    CANT: async ({ app }) => radio(app, "I can't").click(),
     REOPEN: async ({ app }) => {
       // A yes keeps the gig open (case 77): leave it, then open it again.
       if (await eventDetail(app).isVisible()) {
@@ -156,6 +179,7 @@ export const rsvpGigSteps = stepsFor(rsvpGig, {
     DROP_OUT: async ({ app }) => eventOption(app, 'Drop out of this gig'),
     CONFIRM_DROP: async ({ app }) =>
       app.page.getByRole('dialog', { name: app.t('Drop out?') }).getByRole('button', { name: app.t('Confirm drop'), exact: true }).click(),
+    CHANGE_MIND: (c) => changeMind(c, GIG),
     KEEP: async ({ app }) => {
       const ask = app.page.getByRole('dialog', { name: app.t('Drop out?') });
       await ask.getByRole('button', { name: app.t('Cancel'), exact: true }).last().click();
@@ -172,8 +196,8 @@ export const rsvpRehearsalSteps = stepsFor(rsvpRehearsal, {
     start,
     invited: async ({ app }) => {
       await expect(eventDetail(app).getByText(app.t('Are you coming?'))).toBeVisible();
-      await expect(radio(app, 'GOING')).toHaveAttribute('aria-checked', 'false');
-      await expect(radio(app, "CAN'T")).toHaveAttribute('aria-checked', 'false');
+      await expect(radio(app, "I'm in")).toHaveAttribute('aria-checked', 'false');
+      await expect(radio(app, "I can't")).toHaveAttribute('aria-checked', 'false');
       await expect(eventDetail(app).getByText(new RegExp(escapeRe(app.t('Answer by {date} so the admin can confirm the room.', { date: '§' })).replace('§', '.+')))).toBeVisible();
       await noMaybe(app);
       await app.check('rehearsal invite');
@@ -181,18 +205,18 @@ export const rsvpRehearsalSteps = stepsFor(rsvpRehearsal, {
     maybePrompt,
     going: ({ app }) => answeredGoing(app, REH, "You're going"),
     goingOpen: async ({ app }) => {
-      const rsvp = eventDetail(app).getByRole('region', { name: app.t('Your RSVP') }).or(eventDetail(app).locator('section', { hasText: app.t('Your RSVP') })).first();
-      await expect(rsvp).toContainText(app.t('Going'));
+      await expect(myAnswer(app)).toBeVisible();
       await expect(btn(app, 'Change')).toBeVisible();
-      await expect(radio(app, 'GOING')).toHaveCount(0);
+      await expect(radio(app, "I'm in")).toHaveCount(0);
       await app.check('rehearsal, going');
     },
     changing: async ({ app }) => {
-      await expect(radio(app, 'GOING')).toHaveAttribute('aria-checked', 'true');
-      await expect(radio(app, "CAN'T")).toHaveAttribute('aria-checked', 'false');
+      await expect(radio(app, "I'm in")).toHaveAttribute('aria-checked', 'true');
+      await expect(radio(app, "I can't")).toHaveAttribute('aria-checked', 'false');
       await expect.poll(() => myStatus(app, REH)).toBe('confirmed');
     },
     out: ({ app }) => answeredOut(app, REH),
+    backIn: ({ app }) => answeredBackIn(app, REH),
     past: async ({ app }) => {
       await expect(eventDetail(app)).toBeVisible();
       await expect(app.page.getByRole('radio')).toHaveCount(0);
@@ -213,8 +237,9 @@ export const rsvpRehearsalSteps = stepsFor(rsvpRehearsal, {
       await seedAnswer(app, REH, 'pending', -2);
       await openPastEvent(app, REH);
     },
-    GOING: async ({ app }) => radio(app, 'GOING').click(),
-    CANT: async ({ app }) => radio(app, "CAN'T").click(),
+    GOING: async ({ app }) => radio(app, "I'm in").click(),
+    CHANGE_MIND: (c) => changeMind(c, REH),
+    CANT: async ({ app }) => radio(app, "I can't").click(),
     REOPEN: async ({ app }) => {
       // An answer keeps a rehearsal open (handleRespond): leave it, then open it again.
       if (await eventDetail(app).isVisible()) {
@@ -227,7 +252,7 @@ export const rsvpRehearsalSteps = stepsFor(rsvpRehearsal, {
     },
     CHANGE: async ({ app }) => btn(app, 'Change').click(),
     SAME_ANSWER: async ({ app }) => {
-      await radio(app, 'GOING').click();
+      await radio(app, "I'm in").click();
       await app.settle();
     },
   },

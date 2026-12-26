@@ -126,7 +126,7 @@ describe('a new gig’s lineup', () => {
     // The wizard opens on When & where: wait for the price list, which brings the core lineup.
     await waitFor(() => expect(getBandPricing).toHaveBeenCalled(), { timeout: 5000 });
     await act(async () => {});
-    fireEvent.click(screen.getAllByRole('button', { name: 'Close gig wizard' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
     expect(screen.queryByText('Save this gig as a draft?')).toBeNull();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -150,7 +150,7 @@ describe('a new gig’s lineup', () => {
     vi.stubGlobal('event', undefined);
     render(<Host />);
     await act(async () => { await new Promise((r) => setTimeout(r, 30)); });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Close gig wizard' })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
     expect(screen.queryByText('Save this gig as a draft?')).toBeNull();
     expect(onClose).toHaveBeenCalledTimes(1);
   });

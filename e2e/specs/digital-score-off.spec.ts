@@ -1,9 +1,10 @@
 import type { Page } from '@playwright/test';
+import { lastTabName } from '../support/tabs';
 import { test, expect } from '../fixtures';
 import { big, state } from '../support/liveBand';
 import { escapeRe, openEvent, SEED } from '../support/flows';
 import { hubRow, openHub } from '../support/hub';
-import { openRepertoire, openSong, songPage } from '../support/songs';
+import { openRepertoire, openSong, openSongOptions, playOnPage, songPage } from '../support/songs';
 
 /**
  * `digital_scores` off (every band until it is switched on): the app asks the
@@ -34,7 +35,7 @@ const nothingOf320 = ({ asked, said }: { asked: string[]; said: string[] }, has:
   expect(said.filter((s) => OF_320.test(s))).toEqual([]);
 };
 
-test('@smoke scores off: song page, Practice and Live ask nothing of 320 and show nothing of it, a deleted song only for its file', async ({ app }) => {
+test('@smoke scores off: song page, playing there and Live ask nothing of 320 and show nothing of it, a deleted song only for its file', async ({ app }) => {
   test.slow();
   const heard = await listen(app.page);
   await app.settle();
@@ -42,10 +43,10 @@ test('@smoke scores off: song page, Practice and Live ask nothing of 320 and sho
   await openSong(app, 'Paper Boats');
   await expect(songPage(app).getByRole('button', { name: app.t('Add a digital score') })).toHaveCount(0);
   await expect(app.page.getByTestId('score-pane')).toHaveCount(0);
-  await songPage(app).getByRole('button', { name: new RegExp(`^${app.t('Practice')}`) }).click();
-  await app.settle();
+  // Practice is gone: the song plays on its page.
+  await playOnPage(app);
   await expect(app.page.getByTestId('score-pane')).toHaveCount(0);
-  await app.check('Practice, scores off');
+  await app.check('song page playing, scores off');
 
   await app.page.evaluate(() => localStorage.setItem('bw-live-v2', 'on'));
   await app.page.reload();
@@ -63,9 +64,12 @@ test('@smoke scores off: song page, Practice and Live ask nothing of 320 and sho
   await app.settle();
   await openRepertoire(app);
   await openSong(app, 'Superstition');
-  await songPage(app).getByRole('button', { name: app.t('Options'), exact: true }).click();
+  const options = await openSongOptions(app);
   nothingOf320(heard, 'table songs');
-  await app.page.getByRole('button', { name: new RegExp(`^${app.t('Delete')} `) }).click();
+  // Delete is among the rare things, under More.
+  await options.getByRole('button', { name: new RegExp(`^${app.t('More', { context: 'song' })}`) }).click();
+  await app.settle();
+  await app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: new RegExp(`^${app.t('Delete')} `) }).click();
   // It is in a setlist: asked first.
   await app.page.getByRole('alertdialog').getByRole('button', { name: app.t('Delete'), exact: true }).click();
   // After its 10 seconds of Undo.
@@ -91,6 +95,6 @@ test('scores off: the account is deleted as before', async ({ app }) => {
   await dialog.getByLabel(app.t('Type DELETE to confirm')).fill('DELETE');
   await dialog.getByRole('button', { name: app.t('Delete'), exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(app.page.getByRole('button', { name: app.t('Settings'), exact: true })).toHaveCount(0);
+  await expect(app.page.getByRole('button', { name: lastTabName(app.t) })).toHaveCount(0);
   nothingOf320(heard, 'function delete-account');
 });

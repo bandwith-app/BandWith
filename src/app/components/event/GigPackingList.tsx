@@ -4,6 +4,7 @@
  * whoever may not tick reads the kit as before.
  */
 import React, { useRef, useState } from 'react';
+import { AlertCircle, ChevronDown } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { GearRowText, KitItemRow, KitReadyMeter, kitCountsLine } from '@/app/components/gear/KitParts';
@@ -22,7 +23,16 @@ const tickTime = (at: number): string => {
   return d.toLocaleString(intlLocale(), { ...(today ? {} : { weekday: 'short' }), hour: 'numeric', minute: '2-digit' });
 };
 
-export const GigPackingList: React.FC<{ name: string; summary: KitSummary; packing: GigPackedControls }> = ({ name, summary, packing }) => {
+export const GigPackingList: React.FC<{
+  /** The kit's name; none on the list of what I bring, which can come from more than one. */
+  name?: string;
+  summary: KitSummary;
+  packing: GigPackedControls;
+  /** One row (name, counts) until it is opened: the band's gear, under what I bring. */
+  folded?: boolean;
+  /** Every row at once: my own list is never cut. */
+  all?: boolean;
+}> = ({ name, summary, packing, folded, all }) => {
   const t = useT();
   const [expanded, setExpanded] = useState(false);
   const { items, total, ready } = summary;
@@ -41,8 +51,9 @@ export const GigPackingList: React.FC<{ name: string; summary: KitSummary; packi
     places.current.set(i.id, place);
     return place;
   };
-  const sorted = items.map((i) => ({ i, place: placeOf(i) })).sort((a, b) => a.place - b.place).map((x) => x.i);
-  const shown = expanded ? sorted : sorted.slice(0, SHOWN);
+  const ordered = items.map((i) => ({ i, place: placeOf(i) })).sort((a, b) => a.place - b.place).map((x) => x.i);
+  const fold = all ? total : folded ? 0 : SHOWN;
+  const shown = expanded ? ordered : ordered.slice(0, fold);
 
   const saidOf = (item: InventoryItem, mark: PackedMark): string => {
     if (!mark.packed) return item.location?.trim() ?? '';
@@ -58,13 +69,18 @@ export const GigPackingList: React.FC<{ name: string; summary: KitSummary; packi
   };
 
   return (
-    <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3" data-testid="gig-packing">
+    <div className="bg-card rounded-[24px] p-4 flex flex-col gap-3" data-testid="gig-packing">
       <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
-        <span className="inline-flex items-center min-h-7 px-3 py-1 rounded-full bg-foreground text-background bw-label-xs max-w-full [overflow-wrap:anywhere]">{name}</span>
-        <span className={cn('bw-label-xs', needs > 0 ? 'text-destructive' : 'text-muted-foreground')}>
-          {needs === 0 ? t('All ready') : needs === 1 ? t('1 needs a look') : t('{count} need a look', { count: needs })}
-        </span>
-        <span className="flex-1" />
+        {name && <span className="basis-full bw-body-md font-bold leading-tight [overflow-wrap:anywhere]">{name}</span>}
+        {/* "All ready" is about the gear's state: beside "0 of 2 packed" it would say the opposite. */}
+        {(needs > 0 || !may) && (
+          <span className={cn('inline-flex items-center gap-1.5 bw-label-xs', needs > 0 ? 'text-foreground' : 'text-muted-foreground')}>
+            {needs > 0 && <AlertCircle className="w-4 h-4 shrink-0" aria-hidden />}
+            {needs === 0 ? t('All ready') : needs === 1 ? t('1 needs a look') : t('{count} need a look', { count: needs })}
+          </span>
+        )}
+        {/* Alone on its line, how much is packed starts where the things do. */}
+        {(name || needs > 0 || !may) && <span className="flex-1" />}
         {may && total > 0 ? (
           <span role="status" className="bw-label-xs">
             {done === total && total > 1 ? t('All {count} packed', { count: total }) : t('{done} of {total} packed', { done, total })}
@@ -73,8 +89,8 @@ export const GigPackingList: React.FC<{ name: string; summary: KitSummary; packi
           <span className="bw-label-xs text-muted-foreground">{kitCountsLine(summary)}</span>
         )}
       </div>
-      {!may && <KitReadyMeter items={items} ready={ready} total={total} />}
-      {total > 0 && (
+      {!may && !(folded && !expanded) && <KitReadyMeter items={items} ready={ready} total={total} />}
+      {shown.length > 0 && (
         <ul className="flex flex-col divide-y divide-border">
           {shown.map((item) => {
             if (!may) return <KitItemRow key={item.id} item={item} compact />;
@@ -97,7 +113,7 @@ export const GigPackingList: React.FC<{ name: string; summary: KitSummary; packi
           })}
         </ul>
       )}
-      {total > SHOWN && (
+      {total > fold && (
         <button
           type="button"
           aria-expanded={expanded}
@@ -105,9 +121,10 @@ export const GigPackingList: React.FC<{ name: string; summary: KitSummary; packi
             places.current.clear();
             setExpanded((v) => !v);
           }}
-          className="self-start min-h-11 bw-button-sm text-muted-foreground hover:text-foreground"
+          className="self-start min-h-11 inline-flex items-center gap-1.5 bw-button-sm"
         >
-          {expanded ? t('Show less') : t('+ {count} MORE ITEMS', { count: total - SHOWN })}
+          {expanded ? t('Show less') : fold === 0 ? (total === 1 ? t('SEE 1 ITEM') : t('SEE {count} ITEMS', { count: total })) : t('+ {count} MORE ITEMS', { count: total - fold })}
+          <ChevronDown className={cn('w-4 h-4 shrink-0', expanded && 'rotate-180')} aria-hidden />
         </button>
       )}
     </div>

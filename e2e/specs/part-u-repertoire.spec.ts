@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openHub } from '../support/hub';
+import { hubRow, openHub } from '../support/hub';
 import { isWide } from '../support/flows';
 
 /**
@@ -12,7 +12,7 @@ import { isWide } from '../support/flows';
 
 const openRepertoire = async (app: App) => {
   await openHub(app);
-  await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).filter({ visible: true }).first().click();
+  await hubRow(app, 'Repertoire').click();
   await app.settle();
 };
 
@@ -46,11 +46,12 @@ test('@smoke Repertoire on a tablet: rail or top tabs, the songs, the setlist be
     expect(list.x).toBeGreaterThanOrEqual(rail.x + rail.width - 1);
     const a = (await add.boundingBox())!;
     expect(a.x + a.width).toBeLessThanOrEqual(rail.x + rail.width + 1);
-    await expect(shell(app).getByTestId('rep-stats')).toBeVisible();
+    // A narrow rail: the button's words stay inside it.
+    expect(await add.evaluate((b) => b.scrollWidth - b.clientWidth)).toBeLessThanOrEqual(0);
   } else {
     expect(list.width).toBeGreaterThan(W * 0.85);
     // The table columns.
-    for (const name of ['Key', 'Tempo', 'Status']) await expect(shell(app).getByText(app.t(name), { exact: true }).first()).toBeVisible();
+    for (const name of ['Key', 'Tempo', 'Status', 'Length']) await expect(shell(app).getByText(app.t(name), { exact: true }).first()).toBeVisible();
   }
 
   // The status filter keeps only those songs.
@@ -99,8 +100,8 @@ test('@smoke Repertoire on a tablet: rail or top tabs, the songs, the setlist be
     // Over the tab bar, full height, with the bar dimmed under the scrim (a/18 a/21).
     expect(Math.round(d.y + d.height)).toBe(H);
     await expect.poll(() => app.page.evaluate((y) => document.elementFromPoint(20, y)?.classList.contains('bw-hub-scrim') ?? false, H - 30)).toBe(true);
-    // The dimmed hub closes it.
-    await app.page.mouse.click(20, H / 2);
+    // The dimmed hub closes it (at its edge: a tap on one of its rows opens that row, owner 12-18).
+    await app.page.mouse.click(6, H / 2);
     await expect(editor(app)).toHaveCount(0);
   }
   await app.check('Repertoire hub shell');

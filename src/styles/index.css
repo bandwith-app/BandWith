@@ -13,6 +13,13 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  /* A title that finds its own size takes it at once: over 0.01 ms it was still the
+     old one for a frame, and jumped (FitText, useWordFit). So does what is measured right
+     after its room was changed (the signs over the words, a staff): measured too early, the
+     line and its sign moved at every frame, and never stopped. */
+  [data-fit-tier], [data-fit-tier] *, [data-word-fit], [data-word-fit] *, [data-measured], [data-measured] * {
+    transition-property: none !important;
+  }
 }
 
 /* A chat message held by a finger (src/lib/holdSelection.ts): iOS never starts
@@ -85,6 +92,10 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 [data-bw-two-pane] .bw-pane-detail header,
 [data-bw-two-pane] .bw-pane-detail .bw-status-clear {
   padding-inline-end: 1rem;
+}
+/* An event's head has its own margins, the page's: its edges are the ones of what is under it. */
+[data-bw-two-pane] .bw-event-detail header.bw-ed-hero {
+  padding-inline-end: 0;
 }
 /* Full-screen hubs (Identity, band switcher) live on the leading pane in
    book/open layouts (Figma "Duo · Identity"), never across the fold; the
@@ -275,6 +286,11 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 [data-bw-posture="tabletop"] .bw-pane-detail > .bw-deck-dialog .bw-band-required-icon {
   display: none;
 }
+/* A full-screen sheet touched all over (where each part of a song starts on its
+   pages): what stays on top fills the Display, so all that scrolls is on the Deck. */
+[data-bw-posture="tabletop"] .bw-sheet-head {
+  min-height: var(--bw-deck-top);
+}
 /* Toasts and alerts sit at the bottom of the Display, above the fold band. */
 [data-bw-posture="tabletop"] .bw-toast,
 [data-bw-posture="tabletop"] [data-sonner-toaster] {
@@ -300,6 +316,12 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 }
 /* Full-screen layers keep their bottom actions above the Deck bar. */
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-pane-detail {
+  padding-bottom: var(--content-bottom-clearance) !important;
+}
+/* A quote's own bar reaches the Deck's edge, its button above the rail's bar: nothing scrolls by under it. */
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-quote-bar {
+  bottom: calc(var(--content-bottom-clearance) * -1);
+  margin-bottom: calc(var(--content-bottom-clearance) * -1);
   padding-bottom: var(--content-bottom-clearance) !important;
 }
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-rail-sheet,
@@ -553,9 +575,24 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   min-height: var(--bw-deck-top);
   margin-bottom: 0;
 }
+/* A field brought into view (tapped, or reached with Tab) stops on the Deck,
+   under that header and over the answers pinned at the bottom (Sub gigs). */
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-fold-form.overflow-y-auto {
+  scroll-padding: calc(var(--bw-deck-top) + 8px) 0 88px;
+}
 /* The layer already keeps its bottom clear of the Deck bar (above). */
 :root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-fold-form > :last-child {
   padding-bottom: 12px !important;
+}
+/* A person's card: like a quote, its Message bar reaches the Deck's edge, the button above the rail's bar.
+   No row slides by under it, and one brought into view stops above it. */
+:root[data-bw-rail-host][data-bw-posture="tabletop"] .bw-pane-detail.bw-member-detail > .bw-sticky-cta {
+  bottom: calc(var(--content-bottom-clearance) * -1);
+  margin-bottom: calc(var(--content-bottom-clearance) * -1);
+  padding-bottom: calc(var(--content-bottom-clearance) + 12px) !important;
+}
+:root[data-bw-rail-host][data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-member-detail.bw-fold-form.overflow-y-auto {
+  scroll-padding-bottom: calc(var(--content-bottom-clearance) + 88px);
 }
 /* Keyboard up: the web view ends at the keys but the fold stays put, so only
    a ~100 px strip of the Deck is left. A form with a header on the Display,
@@ -620,6 +657,31 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   margin-top: auto;
   /* The header runs to the Deck: the summary ends 12px above the hinge band. */
   padding-bottom: calc(var(--bw-deck-top) - var(--bw-display-h) + 12px);
+}
+/* Quotes and Home's other full lists, like the hubs: the title holds the Display and
+   the rows scroll on the Deck under it, so no row or button lies across the fold. */
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page .bw-expanded-bar {
+  min-height: var(--bw-deck-top);
+  /* Pinned at the top as the page sees it: with the status bar's room counted twice it ended 8px over the hinge's
+     lower edge, and a button scrolled up to it was cut there. */
+  top: 0 !important;
+  margin-top: 0 !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: calc(var(--bw-deck-top) - var(--bw-display-h) + 12px);
+}
+/* Read from a distance: the title is what the upright half says. */
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page .bw-expanded-bar h1 {
+  font-size: 64px;
+  line-height: 1;
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page .bw-expanded-bar > .h-14 {
+  height: auto;
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page {
+  scroll-padding-top: var(--bw-deck-top);
+  scroll-padding-bottom: var(--content-bottom-clearance);
 }
 /* The Chat tab in Laptop pose, like the hubs: its header holds the Display
    and the filters and chats scroll on the Deck under it, so no chat lies
@@ -709,6 +771,15 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   }
   .bw-mini-player[data-setlist] .bw-mini-end {
     order: 2;
+  }
+  [data-docked] .bw-mini-rows {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
+  [data-docked] :is(.bw-mini-head, .bw-mini-transport) {
+    flex: 1 1 0;
+    min-width: 0;
   }
 }
 
@@ -1125,15 +1196,30 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 .bw-dot-in   { animation: bw-dot-in 380ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: var(--d, 0ms); }
 .bw-dot-rise { animation: bw-dot-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: var(--d, 0ms); }
 .bw-dot-pop  { animation: bw-dot-pop 520ms cubic-bezier(0.3, 1.5, 0.5, 1) backwards; animation-delay: var(--d, 0ms); }
+/* The stronger look: a line of music lights up once, in steps like the numerals. */
+@keyframes bw-music-in {
+  from { clip-path: inset(0 100% 0 0); }
+  to   { clip-path: inset(0 0 0 0); }
+}
+.bw-music-in { animation: bw-music-in 620ms steps(28) backwards; animation-delay: 160ms; }
+.bw-roll-in { animation: bw-roll-in 300ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.bw-roll-out { animation: bw-roll-out 300ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+.bw-check-disc { animation: bw-check-disc 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.bw-check-draw { animation: bw-check-draw 220ms 140ms ease-out both; }
+@keyframes bw-check-disc { from { transform: scale(0.4); } }
+@keyframes bw-check-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes bw-roll-in { from { transform: translateY(var(--from)); } }
+@keyframes bw-roll-out { to { transform: translateY(var(--to)); } }
 .bw-dot-cell {
   transition: background-color 240ms ease-out;
   transition-delay: var(--d, 0ms);
 }
 @media (prefers-reduced-motion: reduce) {
-  .bw-dot-in, .bw-dot-rise, .bw-dot-pop, .bw-dot-cell {
+  .bw-dot-in, .bw-dot-rise, .bw-dot-pop, .bw-music-in, .bw-roll-in, .bw-roll-out, .bw-check-disc, .bw-check-draw, .bw-dot-cell {
     animation: none !important;
     transition: none !important;
   }
+  .bw-roll-out { display: none !important; }
 }
 
 /* Messages sit above the tab bar, and above a bar of answers when the page has one
@@ -1147,6 +1233,14 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 /* A delete's Undo is up too: the other message sits above it, both can be tapped. */
 .bw-undo-toast ~ [data-bw-toast-live] .bw-toast {
   --bw-toast-bottom: calc(max(var(--content-bottom-clearance), var(--bw-answer-bar-h, 0px)) + 80px + var(--bw-toast-lift, 0px));
+}
+
+/* The inbox on one page has no menu and no bar under it: its messages sit at its foot. */
+[data-bw-inbox-list] .bw-toast {
+  --bw-toast-bottom: calc(var(--safe-bottom, 0px) + 16px + var(--bw-toast-lift, 0px));
+}
+[data-bw-inbox-list] .bw-undo-toast ~ [data-bw-toast-live] .bw-toast {
+  --bw-toast-bottom: calc(var(--safe-bottom, 0px) + 88px + var(--bw-toast-lift, 0px));
 }
 
 /* Minimal toasts centre on the content area, whichever side the rail is on. */
@@ -1224,6 +1318,11 @@ html[data-keyboard="open"] .bw-poll-cta {
   .bw-edit-head .bw-h1 {
     font-size: 24px !important;
     line-height: 1.1 !important;
+    /* A long name takes two lines here, not the whole of a low screen. */
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
   }
   .bw-edit-head .bw-edit-sub {
     display: none !important;
@@ -1235,6 +1334,111 @@ html[data-keyboard="open"] .bw-poll-cta {
   .bw-edit-cta button {
     min-height: 44px !important;
     height: 44px !important;
+  }
+}
+
+/* The Repertoire there: whose songs, Songs or Setlists and the search share one
+   row, or the first song sat under the fold. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bw-rep-find {
+    display: flex !important;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  .bw-rep-find > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .bw-rep-find > .bw-rep-kind {
+    flex: none;
+  }
+  /* As wide as their words: in halves of the narrowest row "Songs" was cut. */
+  .bw-rep-kind > * {
+    flex: none;
+  }
+  /* The chips scroll sideways in what is left; the search stays wide enough to write in. */
+  .bw-rep-find > [role="tablist"]:not(.bw-rep-kind) {
+    flex: 1 1 0;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .bw-rep-find > :last-child {
+    min-width: 130px;
+  }
+}
+
+/* Bring from a band there: the bands, Songs or Setlists and the search share one row too. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bw-bring-find {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  .bw-bring-find > * {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  .bw-bring-find > [role="group"] {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .bw-bring-find > .bw-rep-kind {
+    flex: none;
+  }
+  .bw-bring-find > :last-child {
+    flex: 1 1 0;
+    min-width: 130px;
+  }
+}
+
+/* A phone in landscape: the title sits beside Back, and Add song at the right of the
+   list, so what is left of the height is songs. (The Duo's rail has its own places.) */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page {
+    --rep-add: 200px;
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page .bw-head-row + .bw-head-titles {
+    margin: -56px 112px 0 56px;
+    min-height: 44px;
+    justify-content: center;
+    gap: 0;
+    pointer-events: none;
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page .bw-head-titles > p:first-child {
+    display: none;
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page .bw-head-titles > h1 {
+    font-size: 26px !important;
+    line-height: 1 !important;
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page > .bw-rep-body {
+    margin-left: 0;
+    padding-top: 12px;
+    padding-right: 0;
+    gap: 12px;
+    max-width: calc(100% - 16px - var(--rep-add));
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page .bw-rep-find {
+    margin-right: calc(var(--rep-add) * -1);
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page > .bw-sticky-cta {
+    background: none;
+    padding-top: 0;
+    pointer-events: none;
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page > .bw-sticky-cta > div {
+    max-width: none;
+    display: flex;
+    justify-content: flex-end;
+  }
+  :root:not([data-bw-rail-host]):not([data-bw-wide]) .bw-rep-page > .bw-sticky-cta button {
+    width: auto;
+    max-width: calc(var(--rep-add) - 16px);
+    height: auto;
+    min-height: 48px;
+    padding-inline: 16px;
+    pointer-events: auto;
   }
 }
 
@@ -1298,16 +1502,6 @@ span.bw-voice-bv[data-voice-cont='true'] {
   opacity: 0.5;
 }
 
-/* Closed iPhone Duo: the Calendar's type filters wrap instead of running
-   into the clock / camera block (84 × 174 pt on the device), where Drafts
-   was cut off beside the clock (release checklist P8). The band filter of
-   someone who plays in several bands does the same. */
-:root[data-bw-rail-host][data-bw-posture="closed"] .bw-type-pills,
-:root[data-bw-rail-host][data-bw-posture="closed"] .bw-band-pills {
-  flex-wrap: wrap;
-  overflow-x: visible;
-}
-
 /* ── Whole-card tap (hooks/useCardOpen) ─────────────────────────────────────
    A card that opens its detail on a tap anywhere. `scale` (not `transform`)
    so it never fights Motion's layout transforms. The focus ring shows on the
@@ -1323,6 +1517,11 @@ span.bw-voice-bv[data-voice-cont='true'] {
 [data-card-open]:has([data-card-primary]:focus-visible) {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+/* A page that opened takes the focus itself: no ring around the whole screen. */
+[data-bw-page]:focus,
+[data-bw-page]:focus-visible {
+  outline: none !important;
 }
 /* Rows inside a rounded, clipped list: the ring sits inside the row. */
 :is(li, tr)[data-card-open]:focus-visible,

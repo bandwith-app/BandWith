@@ -5,13 +5,17 @@ import { cn } from '@/app/components/ui/utils';
 import { ScoreView } from '@/app/components/ui/ScoreView';
 import { useTranspose } from '@/app/components/ui/Transpose';
 import { useOptionalAuth } from '@/lib/AuthContext';
+import { useSheetTone } from '@/lib/onStage';
 import { useT } from '@/lib/i18n';
 import { followedForm } from '@/lib/score/stage';
 import { partXml } from '@/lib/score/parts';
+import { fileCells, link } from '@/lib/songPage/score';
 import { scoreText, type SongScore } from '@/lib/score/store';
 import type { SongContent } from '@/lib/songFormat';
-import { ScoreJumpContext, ScoreJumpSheet } from './ScoreJump';
-import { ScoreSheet } from './ScoreSheet';
+import { ScoreJumpContext, ScoreJumpSheet, ScoreWordsContext } from './ScoreJump';
+import { DressedScore } from './DressedScore';
+import { ScoreSheet, type Box, type NoteBox } from './ScoreSheet';
+import { ScoreMarks } from '@/app/components/songs/pencil/MyMarks';
 
 /** What the Score view shows: a part's id, the whole score, or the PDF or picture the song also has. */
 const FULL = '*full';
@@ -37,14 +41,22 @@ export const ScorePane: React.FC<{
   muted: string;
   songId?: string | null;
   title?: string;
-}> = ({ song, size, muted, songId, title }) => {
+  /**
+   * The song's page (2.0): the notes on the song's own repeats, chords, parts and signs. `bars`: how
+   * many the song plays (null: not known). `chords`: the ones over its words, by bar, when it has no
+   * chart (null: their bars aren't known). `full`: every bar in playing order, no repeat signs.
+   */
+  page?: { bars: number | null; full: boolean; chords?: string[][] | null };
+}> = ({ song, size, muted, songId, title, page }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id ?? null;
   const { digital } = song;
   const { semitones } = useTranspose();
   const [open, setOpen] = React.useState(false);
+  const tone = useSheetTone();
   const jump = React.useContext(ScoreJumpContext);
   const [jumping, setJumping] = React.useState(false);
+  const openWords = React.useContext(ScoreWordsContext);
   /** A look at another part lasts as long as this song's page; only who has none of their own keeps the pick. */
   const [look, setLook] = React.useState<{ songId: string; what: string } | null>(null);
   const mine = userId ? digital.players[userId] : undefined;
@@ -90,7 +102,27 @@ export const ScorePane: React.FC<{
   const text = xml?.path === digital.path ? xml.text : null;
   const drawn = React.useMemo(() => (!text || !shown ? null : shown === FULL ? text : partXml(text, shown)), [text, shown]);
   const form = React.useMemo(() => followedForm(digital, song), [digital, song]);
+  /** What the song runs on: its chart, or the score's own when it has nothing else. */
+  const own = song.chart ?? (song.lyrics?.trim() ? null : (digital.form?.chart ?? null));
+  const paged = !!page;
+  const plays = page?.bars ?? null;
+  const said = page?.chords ?? null;
+  const linked = React.useMemo(() => (paged && text ? link(text, own, plays ?? 0, said) : null), [paged, text, own, plays, said]);
+  const whole = React.useMemo(() => (linked?.follows ? fileCells(linked) : undefined), [linked]);
 
+  // My pencil, on the song's page: on the notes of one part, or on the bars of the whole score.
+  const follows = !!linked?.follows;
+  const partIds = digital.parts.map((p) => p.id).join('\n');
+  const mineOn = (one: string | null) => (boxes: Box[], host: HTMLElement, notes: NoteBox[], cells: string[]) => <ScoreMarks host={host} boxes={boxes} notes={notes} cells={cells} follows={follows} part={one} parts={partIds.split('\n')} />;
+  const onPart = React.useCallback(mineOn(shown), [shown, follows, partIds]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onWhole = React.useCallback((boxes: Box[], host: HTMLElement, notes: NoteBox[]) => mineOn(null)(boxes, host, notes, whole ?? []), [whole, follows, partIds]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const gone = (
+    // The file no longer has this part.
+    <p role="alert" className="bw-body-md py-4">
+      {t('This part isn’t in the score any more. Choose another one.')}
+    </p>
+  );
   const part = digital.parts.find((p) => p.id === shown);
   const name = shown === FULL ? t('Full score') : shown === UPLOADED ? t('Uploaded score') : (part?.name ?? t('Choose a part'));
   const check = (what: string) => (shown === what ? <Check /> : undefined);
@@ -129,6 +161,18 @@ export const ScorePane: React.FC<{
         </button>
       )}
       </div>
+      {/* The score's bars don't light while the song has words and no chart (followedForm): said here. */}
+      {linked && !linked.follows && plays && shown !== UPLOADED ? (
+        <p className={cn('bw-body-sm', muted)}>{t('{bars} bars, the song plays {song}: this score doesn’t follow Play.', { bars: linked.bars, song: plays })}</p>
+      ) : null}
+      {openWords && shown && shown !== UPLOADED && digital.form && !song.chart && !!song.lyrics?.trim() && (
+        <p className={cn('bw-body-sm flex flex-wrap items-center gap-x-3 gap-y-1', muted)}>
+          {t('The score doesn’t follow on this song. The words do.')}
+          <button type="button" onClick={openWords} className="min-h-11 bw-label-md normal-case underline underline-offset-4">
+            {t('Open the words')}
+          </button>
+        </p>
+      )}
       {!shown ? (
         <section aria-label={t('Which part do you play?')} className="flex flex-col gap-3 pt-2">
           <h3 className="bw-h3">{t('Which part do you play?')}</h3>
@@ -143,7 +187,21 @@ export const ScorePane: React.FC<{
           </ul>
         </section>
       ) : shown === UPLOADED && song.score ? (
-        <ScoreView score={song.score} songId={songId} title={title} />
+        <ScoreView score={song.score} songId={songId} title={title} song={song} />
+      ) : drawn && linked && shown !== FULL ? (
+        <DressedScore
+          xml={text!}
+          linked={linked}
+          part={shown}
+          size={size}
+          semitones={semitones}
+          full={!!page?.full}
+          follows={linked.follows}
+          label={(bars) => t('Score: {title}, {part}, {bars} bars', { title: title ?? digital.fileName ?? '', part: name, bars })}
+          muted={muted}
+          mine={onPart}
+          gone={gone}
+        />
       ) : drawn ? (
         <ScoreSheet
           xml={drawn}
@@ -151,14 +209,14 @@ export const ScorePane: React.FC<{
           size={shown === FULL ? size * 0.65 : size}
           names={shown === FULL}
           semitones={semitones}
-          form={form}
+          form={linked ? null : form}
+          cells={linked ? whole : undefined}
+          page={paged}
+          over={paged ? onWhole : undefined}
           muted={muted}
         />
       ) : text ? (
-        // The file no longer has this part.
-        <p role="alert" className="bw-body-md py-4">
-          {t('This part isn’t in the score any more. Choose another one.')}
-        </p>
+        gone
       ) : failed ? (
         <div role="alert" className="flex flex-col items-start gap-3 py-4">
           <p className="bw-body-md">{t('This score isn’t on this device yet. It opens as soon as you’re online.')}</p>
@@ -172,7 +230,7 @@ export const ScorePane: React.FC<{
         </div>
       )}
       {form && digital.form && text && <ScoreJumpSheet open={jumping && !!jump} onClose={() => setJumping(false)} title={title} score={digital.form} form={form} xml={text} jump={jump ?? (() => false)} />}
-      <ActionSheet open={open} onClose={() => setOpen(false)} title={t('Parts')} overline={title} actions={actions} zIndex={140} />
+      <ActionSheet open={open} onClose={() => setOpen(false)} title={t('Parts')} overline={title} actions={actions} tone={tone} zIndex={140} />
     </div>
   );
 };

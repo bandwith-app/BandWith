@@ -17,6 +17,8 @@ import { openToPractise, useToPractisePage } from '../toPractisePage';
 import { __resetPracticeSession, startPractice, usePracticeSession } from '../practiceSession';
 import { forgetPollSongs, keepPollSongs, retryPollSongs, usePollSongsWaiting } from '../pollSongsRetry';
 import { clearUnsavedPartsForTests, putUnsavedPart, retryUnsavedParts, unsavedParts, useUnsavedParts } from '../unsavedEventParts';
+import { homeAsks, publishHomeAsks } from '../homeAsks';
+import { useUntoldAnswers } from '@/app/hooks/useUntoldAnswers';
 import { act, cleanup, renderHook } from '@testing-library/react';
 
 // Audit Dec 22, H1: account A's session ends by itself (expired, or another tab),
@@ -182,6 +184,27 @@ describe('what did not save, when the account leaves', () => {
   });
 });
 
+describe('what Home shows, when the account leaves', () => {
+  it('the questions on Home go with it', () => {
+    publishHomeAsks({ bandId: 'b1', settled: true, keys: new Set(['event:e1']) });
+    setDeviceAccount(null);
+    expect(homeAsks()).toBeNull();
+  });
+
+  it('an answer the admins weren’t told of: B never sees it, A finds it again', () => {
+    localStorage.setItem('bw:untold_answers:A', JSON.stringify([{ eventId: 'e1', status: 'declined', memberUserId: 'A', title: 'Harbor Lights' }]));
+    const { result } = renderHook(() => useUntoldAnswers('A'));
+    expect(result.current).toHaveLength(1);
+    act(() => { setDeviceAccount(null); });
+    expect(result.current).toEqual([]);
+    act(() => { setDeviceAccount('B'); });
+    expect(result.current).toEqual([]);
+    act(() => { setDeviceAccount('A'); });
+    expect(result.current).toHaveLength(1);
+    localStorage.removeItem('bw:untold_answers:A');
+  });
+});
+
 /** Stores a screen reads that hold nothing of the person: device settings, screen state, or cleared another way. */
 const NOT_PERSONAL: Record<string, string> = {
   'src/app/components/dashboard/countInRoom.tsx': 'the count-in strip on screen now: a song id and its height, gone when Live closes',
@@ -192,7 +215,9 @@ const NOT_PERSONAL: Record<string, string> = {
   'src/app/components/event/hiddenNotes.ts': 'ids, shown again when their delete is dropped',
   'src/app/components/layout/SigningOutScreen.tsx': 'the sign-out itself',
   'src/app/components/songs/PersonalLayer.tsx': 'sheetOwner and savedOwner: only for the account that opened it; hidden ids are shown again when their delete is dropped',
+  'src/app/components/songs/reading/useSongFull.ts': 'a song on the whole window or beside its list',
   'src/app/components/ui/ErrorState.tsx': 'online or not',
+  'src/app/hooks/useMediaQuery.ts': 'screen size and settings of the device',
   'src/lib/androidUpdate.ts': 'app version',
   'src/lib/appAnalytics.ts': 'device consent',
   'src/lib/appFlags.ts': 'app flags',
@@ -203,12 +228,18 @@ const NOT_PERSONAL: Record<string, string> = {
   'src/lib/currency.ts': 'currency codes by band id',
   'src/lib/i18n/index.ts': 'language',
   'src/lib/lastSynced.ts': 'a time',
+  'src/lib/offlineMark.ts': 'online or not',
+  'src/lib/onStage.ts': 'how many Lives are on the screen now',
   'src/lib/posture.ts': 'device posture',
   'src/lib/practiceCountIn.ts': 'device setting',
   'src/lib/quoteConfirmFailures.ts': 'clears itself on the auth event',
+  'src/lib/quoteTravelCheck.ts': 'quote ids: the warning holds for whoever may open that quote',
   'src/lib/railActions.ts': 'mounted screens',
   'src/lib/signOutWipeState.ts': 'the sign-out itself',
   'src/lib/stageChrome.ts': 'screen state',
+  'src/lib/stageSong.ts': 'the song on the open Live, gone when it closes',
+  'src/lib/songPage/pagesShown.ts': 'the score drawn on screen now, gone when its view closes',
+  'src/lib/playerDock.ts': 'the place of a mounted page and its setlist id, given back when the page closes',
   'src/lib/units.ts': 'device setting',
   'src/app/components/event/useRehearsalSession.ts': 'reads whose session it is: the account is in its key',
 };

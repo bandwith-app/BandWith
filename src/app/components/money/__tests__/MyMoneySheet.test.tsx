@@ -4,7 +4,7 @@
  * statement PDF. Nothing that is not theirs is ever asked for.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within, act, cleanup } from '@testing-library/react';
 
 const getMemberStatement = vi.fn();
 const buildStatementPdfReady = vi.fn(async (_input: Record<string, unknown>) => new Blob(['%PDF'], { type: 'application/pdf' }));
@@ -19,6 +19,7 @@ const undoPayoutReceived = vi.fn();
 const showAppToast = vi.fn();
 vi.mock('@/lib/appToast', () => ({ showAppToast: (...a: unknown[]) => showAppToast(...a) }));
 const { undoOutcome: realUndoOutcome } = await vi.importActual<typeof import('@/lib/services/payouts')>('@/lib/services/payouts');
+const getPayoutNotes = vi.fn(async (..._a: unknown[]): Promise<unknown> => ({ data: [], error: null, supported: false }));
 vi.mock('@/lib/services/payouts', () => ({
   getMemberStatement: (...a: unknown[]) => getMemberStatement(...a),
   // M1 (221): the member's own preference and their own "Received".
@@ -29,7 +30,7 @@ vi.mock('@/lib/services/payouts', () => ({
   undoPayoutReceived: (...a: unknown[]) => undoPayoutReceived(...a),
   undoOutcome: (...a: [unknown, boolean?]) => realUndoOutcome(...a),
   // 254: who sent it and "I haven't received this" (a server before 254 has neither).
-  getPayoutNotes: async () => ({ data: [], error: null, supported: false }),
+  getPayoutNotes: (...x: unknown[]) => getPayoutNotes(...x),
   flagPayout: async () => ({ flaggedAt: null, error: null }),
 }));
 vi.mock('@/lib/services/statementPdf', async (orig) => ({
@@ -37,6 +38,9 @@ vi.mock('@/lib/services/statementPdf', async (orig) => ({
   buildStatementPdfReady: (input: Record<string, unknown>) => buildStatementPdfReady(input),
 }));
 vi.mock('@/lib/nativeFiles', () => ({ shareFile: (blob: Blob, name: string) => shareFile(blob, name) }));
+
+const laptop = vi.fn(() => false);
+vi.mock('@/app/components/duo/FoldSplit', async (orig) => ({ ...(await orig<typeof import('@/app/components/duo/FoldSplit')>()), useLaptopPose: () => laptop() }));
 
 import { MyMoneySheet } from '../MyMoneySheet';
 import { reportNetworkStatus } from '@/lib/offline/networkState';
@@ -82,6 +86,22 @@ describe('My money opened on a gig', () => {
   });
 });
 
+// Run 10: a row's button lay on the hinge, where it can't be tapped.
+describe('My money on the Duo as a laptop', () => {
+  afterEach(() => { laptop.mockReturnValue(false); });
+  it('the title and the sum share the part held over the fold; the rows scroll under it', async () => {
+    laptop.mockReturnValue(true);
+    render(<MyMoneySheet {...props} />);
+    const total = await screen.findByTestId('my-money-total');
+    const form = total.closest('.bw-fold-form.overflow-y-auto')!;
+    const held = form.firstElementChild!;
+    expect(held.contains(total)).toBe(true);
+    expect(within(held as HTMLElement).getByRole('heading', { name: 'My money' })).toBeTruthy();
+    expect(held.contains(screen.getAllByText('Summer Fest Opening')[0])).toBe(false);
+    expect(form.contains(screen.getAllByText('Summer Fest Opening')[0])).toBe(true);
+  });
+});
+
 describe('My money in two currencies', () => {
   const mixed = [
     { eventId: 'e', title: 'Lisbon Jazz Night', date: '2026-10-02', venue: null, fee: 300, paidAt: null, method: null, paidOn: null, note: null, currency: 'EUR' },
@@ -96,9 +116,9 @@ describe('My money in two currencies', () => {
     expect(within(total).getByLabelText('€300')).toBeTruthy();
     expect(within(total).getByTestId('my-money-total-other').textContent).toBe('$200');
     expect(within(total).queryByLabelText(/500/)).toBeNull();
-    const due = screen.getByTestId('my-money-due').textContent || '';
-    expect(due).toContain('€300');
-    expect(due).toContain('$200');
+    const played = screen.getByTestId('my-money-played').textContent || '';
+    expect(played).toContain('€300');
+    expect(played).toContain('$200');
     const items = within(screen.getByRole('list', { name: 'Gigs' })).getAllByRole('listitem');
     expect(items[0].textContent).toContain('€300');
     expect(items[1].textContent).toContain('$200');
@@ -110,10 +130,11 @@ describe('My money', () => {
     render(<MyMoneySheet {...props} />);
     await waitFor(() => expect(getMemberStatement).toHaveBeenCalledWith('b1', 'me', '2026-01-01', '2026-12-31'));
     await screen.findByText('Summer Fest Opening');
-    // Year total = what the gigs played are worth: paid + due.
-    expect(within(screen.getByTestId('my-money-total')).getByLabelText('$500.50')).toBeTruthy();
+    // 2.0: what is still owed, first and big; then what the gigs played are worth (paid + due).
+    expect(screen.getByTestId('my-money-total').textContent).toContain('Owed to you');
+    expect(within(screen.getByTestId('my-money-total')).getByLabelText('$250.50')).toBeTruthy();
+    expect(screen.getByTestId('my-money-played').textContent).toContain('$500.50');
     expect(screen.getByTestId('my-money-paid').textContent).toContain('$250.00');
-    expect(screen.getByTestId('my-money-due').textContent).toContain('$250.50');
     expect(screen.getByTestId('my-money-upcoming').textContent).toContain('$250.00');
   });
 
@@ -122,12 +143,13 @@ describe('My money', () => {
     const list = within(await screen.findByRole('list', { name: 'Gigs' }));
     const items = list.getAllByRole('listitem');
     expect(items).toHaveLength(3);
-    expect(items[0].textContent).toContain('Private party in Montauk');
-    expect(items[0].textContent).toContain('Paid · Zelle · Nov 14');
-    expect(items[0].textContent).toContain('Sent after the gig');
-    expect(items[0].textContent).toContain('$250.00');
-    expect(items[1].textContent).toContain('Owed'); // D-7: one word for played, not sent yet
-    expect(items[2].textContent).toContain('Coming up');
+    // 2.0: still owed first, then coming up, then what is paid.
+    expect(items[0].textContent).toContain('Owed'); // D-7: one word for played, not sent yet
+    expect(items[1].textContent).toContain('Coming up');
+    expect(items[2].textContent).toContain('Private party in Montauk');
+    expect(items[2].textContent).toContain('Received · Zelle · Nov 14');
+    expect(items[2].textContent).toContain('Sent after the gig');
+    expect(items[2].textContent).toContain('$250.00');
   });
 
   it('last year', async () => {
@@ -183,6 +205,17 @@ describe('My money: "Received" and how I get paid', () => {
     { eventId: 'b', title: 'Summer Fest Opening', date: '2026-11-25', venue: 'Riverside Bandshell', fee: 300, paidAt: 'T', method: 'venmo', paidOn: '2026-11-27', note: null, receivedAt: null },
   ];
 
+  it('what an admin closed is not "Received": a quiet line says so, and it is not owed', async () => {
+    getMemberStatement.mockResolvedValue({ data: [sentRows[0], { ...sentRows[1], receivedAt: '2026-12-28T10:00:00Z', closedByAdmin: true }], error: null });
+    render(<MyMoneySheet {...props} />);
+    await screen.findByRole('list', { name: 'Gigs' });
+    expect(screen.getByTestId('my-money-paid').textContent).toContain('$250.00');
+    expect(screen.getByTestId('my-money-closed').textContent).toBe('$300.00 closed by the admin');
+    expect(screen.getByTestId('my-money-played').textContent).toContain('$550.00');
+    expect(within(screen.getByTestId('my-money-total')).getByLabelText('$0.00')).toBeTruthy();
+    expect(screen.queryByTestId('my-money-sent')).toBeNull();
+  });
+
   it('a payout sent and not confirmed is not "paid" yet; "Received" closes it', async () => {
     getMemberStatement.mockResolvedValue({ data: sentRows, error: null });
     confirmPayoutReceived.mockResolvedValue({ data: { event_id: 'b', user_id: 'me', received_at: '2026-12-01T12:00:00Z', by_member: true }, error: null });
@@ -191,14 +224,15 @@ describe('My money: "Received" and how I get paid', () => {
     expect(screen.getByTestId('my-money-paid').textContent).toContain('$250.00');
     expect(screen.getByTestId('my-money-sent').textContent).toContain('$300.00');
     // The gig was played: its money counts in the year, confirmed or not.
-    expect(within(screen.getByTestId('my-money-total')).getByLabelText('$550.00')).toBeTruthy();
-    const open = list.getAllByRole('listitem')[1];
+    expect(screen.getByTestId('my-money-played').textContent).toContain('$550.00');
+    expect(within(screen.getByTestId('my-money-total')).getByLabelText('$0.00')).toBeTruthy();
+    const open = list.getAllByRole('listitem')[0]; // the one to confirm leads
     expect(open.textContent).toContain('Sent · Venmo · Nov 27');
     fireEvent.click(within(open).getByRole('button', { name: 'Received: Summer Fest Opening' }));
     await waitFor(() => expect(confirmPayoutReceived).toHaveBeenCalledWith('b'));
     await waitFor(() => expect(screen.getByTestId('my-money-paid').textContent).toContain('$550.00'));
     expect(screen.queryByTestId('my-money-sent')).toBeNull();
-    expect(list.getAllByRole('listitem')[1].textContent).toContain('Paid · Venmo · Nov 27');
+    expect(list.getAllByRole('listitem')[0].textContent).toContain('Received · Venmo · Nov 27');
   });
 
   // 12-20 #176: a "Received" tapped by mistake is undone from the toast.
@@ -344,3 +378,28 @@ describe('My money offline (audit 12-15 C-15)', () => {
   });
 });
 
+// Owner's rules, Dec 25: the amount, two "Received" and the statement were all lime.
+describe('My money: one lime button', () => {
+  const sent = (eventId: string, title: string) => ({ eventId, title, date: '2026-10-02', venue: null, fee: 300, paidAt: '2026-10-05T10:00:00Z', receivedAt: null, method: 'zelle', paidOn: '2026-10-05', note: null, currency: 'USD' });
+  const lime = () => screen.getAllByRole('button').filter((b) => b.className.split(' ').includes('bg-accent')).map((b) => b.textContent);
+  it('the first payout to confirm; the statement when nothing waits', async () => {
+    getMemberStatement.mockResolvedValue({ data: [sent('a', 'Pier 17 Loft'), sent('b', 'Blue Lantern')], error: null });
+    render(<MyMoneySheet {...props} />);
+    await screen.findByText('Blue Lantern');
+    expect(lime()).toEqual(['Received']);
+    expect(screen.getByTestId('my-money-total').className).not.toContain('bg-accent');
+    cleanup();
+    getMemberStatement.mockResolvedValue({ data: [{ ...sent('a', 'Pier 17 Loft'), receivedAt: '2026-10-06T10:00:00Z' }], error: null });
+    render(<MyMoneySheet {...props} />);
+    await screen.findByText('Pier 17 Loft');
+    expect(lime()).toEqual(['Download statement']);
+  });
+
+  it('still owed, nothing to confirm: the reminder to the admins, until it is sent', async () => {
+    getPayoutNotes.mockResolvedValueOnce({ data: [], error: null, supported: true });
+    getMemberStatement.mockResolvedValue({ data: [{ ...sent('a', 'Pier 17 Loft'), paidAt: null, method: null, paidOn: null }], error: null });
+    render(<MyMoneySheet {...props} />);
+    await screen.findByRole('button', { name: 'Remind the admins: Pier 17 Loft' });
+    expect(lime()).toEqual(['Remind the admins']);
+  });
+});

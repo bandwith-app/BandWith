@@ -7,9 +7,10 @@ import { render, cleanup, screen, fireEvent, waitFor, act, within } from '@testi
 // chooses: load the latest version, or save theirs over it.
 // Made-up band and setlists (New York).
 
-vi.mock('@/lib/BandContext', () => ({
-  useBand: () => ({ selectedBand: { id: 'band-1', name: 'Hudson Line' }, isAdmin: true }),
-}));
+vi.mock('@/lib/BandContext', () => {
+  const useBand = () => ({ selectedBand: { id: 'band-1', name: 'Hudson Line' }, isAdmin: true });
+  return { useBand, useOptionalBand: useBand };
+});
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 vi.mock('@/lib/haptics', () => ({
@@ -58,7 +59,7 @@ afterEach(() => {
 
 const openAndSave = async () => {
   render(<SetlistManagerView onClose={() => {}} />);
-  fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+  fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
   fireEvent.click(await screen.findByText('Rooftop Session'));
   // An opened setlist reads first; Edit changes it (case 51).
   fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
@@ -103,7 +104,7 @@ describe('SetlistManagerView: saved only over the setlist as loaded', () => {
   it('Save in the leave sheet, changed meanwhile: the sheet closes and the choice shows', async () => {
     svc.replaceSetlistSongs.mockResolvedValue({ error: null, conflict: current });
     render(<SetlistManagerView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop Session'));
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     fireEvent.change(await screen.findByDisplayValue('Rooftop Session'), { target: { value: 'Rooftop Session · Saturday' } });
@@ -166,7 +167,7 @@ describe('SetlistManagerView: saved only over the setlist as loaded', () => {
     } as any);
     svc.replaceSetlistSongs.mockResolvedValueOnce({ error: null, previous: [] });
     render(<SetlistManagerView onClose={() => {}} />);
-    fireEvent.click(await screen.findByRole('button', { name: /^setlists/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /^setlists/i }));
     fireEvent.click(await screen.findByText('Rooftop Session'));
     fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
     await screen.findByDisplayValue('Rooftop Session');

@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { Check, ChevronDown, ChevronRight, ScrollText } from '@/app/components/icons';
-import { Tag } from '@/app/components/bw/Screen';
+import { AlertCircle, ArrowUpRight, Check, ChevronDown, ChevronRight, ScrollText } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { intlLocale, useT } from '@/lib/i18n';
 import { spot } from '@/lib/spotlight';
@@ -23,7 +22,7 @@ export const shortDate = (iso?: string | null): string =>
  */
 export function riderStatusLine(rider: EventRider | null, t: T, changed = false, unread = false): string {
   // Not read (no signal) is not "none": the rider may well be there.
-  if (!rider) return unread ? t('Couldn’t read the rider. Try again when you’re back online.') : t('No rider linked to this gig yet');
+  if (!rider) return unread ? t('Couldn’t read the rider. Try again when you’re back online.') : t('No rider for this gig yet');
   // 259: the venue's answer was for the stage before this change.
   if (changed) return t('Changed after the venue agreed');
   if (rider.answer) return riderAnswerLine(rider, t) ?? '';
@@ -32,15 +31,18 @@ export function riderStatusLine(rider: EventRider | null, t: T, changed = false,
 }
 
 /**
- * What the venue said on the rider page (plan R8): "Looks good · Jane D.,
- * production manager · 1 Dec", "Needs changes · …", or "Waiting for the venue"
+ * What the venue said on the rider page (plan R8): "Approved by Jane D.,
+ * production manager, Dec 1", "Changes asked by …", or "Waiting for the venue"
  * for a sent rider with no answer on its version. Null before it is sent.
+ * `short`: a list row, without the person's role.
  */
-export function riderAnswerLine(rider: EventRider | null, t: T): string | null {
+export function riderAnswerLine(rider: EventRider | null, t: T, short = false): string | null {
   const a = rider?.answer;
   if (!a) return rider?.sentAt ? t('Waiting for the venue') : null;
-  const who = [a.name, a.role].filter(Boolean).join(', ');
-  return [a.answer === 'ok' ? t('Looks good') : t('Needs changes'), who, shortDate(a.at)].filter(Boolean).join(' · ');
+  const who = [a.name, short ? null : a.role].filter(Boolean).join(', ');
+  const words = { who, date: shortDate(a.at) };
+  if (!who) return a.answer === 'ok' ? t('Approved by the venue, {date}', words) : t('Changes asked by the venue, {date}', words);
+  return a.answer === 'ok' ? t('Approved by {who}, {date}', words) : t('Changes asked by {who}, {date}', words);
 }
 
 /** The venue's note with its answer (admins), in quotes. */
@@ -191,12 +193,12 @@ const ChannelExtras: React.FC<{ detail: ReturnType<typeof detailOf>; t: T }> = (
 /** Band brings (dark card, lime ticks) | Venue provides (light card). */
 export const WhoBringsWhat: React.FC<{ stage: StageData; className?: string }> = ({ stage, className }) => {
   const t = useT();
-  const list = (items: string[], tick: string) =>
+  const list = (items: string[]) =>
     items.length > 0 ? (
       <ul className="flex flex-col gap-2">
         {items.map((it, i) => (
           <li key={i} className="flex items-start gap-2.5 bw-body-md">
-            <Check className={cn('w-4 h-4 mt-[3px] shrink-0', tick)} aria-hidden />
+            <Check className="w-4 h-4 mt-[3px] shrink-0" aria-hidden />
             <span className="min-w-0 [overflow-wrap:anywhere]">{it}</span>
           </li>
         ))}
@@ -206,13 +208,13 @@ export const WhoBringsWhat: React.FC<{ stage: StageData; className?: string }> =
     );
   return (
     <div className={cn('grid grid-cols-2 gap-2', className)}>
-      <div className="rounded-[20px] bg-black text-white p-4 flex flex-col gap-3 min-w-0">
-        <span className="bw-label-xs text-white/70">{t('BAND BRINGS')}</span>
-        {list(stage.bandBrings, 'text-accent')}
+      <div className="rounded-[20px] bg-card text-card-foreground p-4 flex flex-col gap-3 min-w-0">
+        <span className="bw-label-xs text-muted-foreground">{t('BAND BRINGS')}</span>
+        {list(stage.bandBrings)}
       </div>
-      <div className="rounded-[20px] bg-white text-black p-4 flex flex-col gap-3 min-w-0">
-        <span className="bw-label-xs text-black/60">{t('VENUE PROVIDES')}</span>
-        {list(stage.venueProvides, 'text-black')}
+      <div className="rounded-[20px] bg-card text-card-foreground p-4 flex flex-col gap-3 min-w-0">
+        <span className="bw-label-xs text-muted-foreground">{t('VENUE PROVIDES')}</span>
+        {list(stage.venueProvides)}
       </div>
     </div>
   );
@@ -220,65 +222,43 @@ export const WhoBringsWhat: React.FC<{ stage: StageData; className?: string }> =
 
 export const VenueAgreedTag: React.FC<{ agreed: boolean }> = ({ agreed }) => {
   const t = useT();
-  return agreed ? (
-    <Tag className="bg-success/15 text-success h-5 px-2">{t('VENUE AGREED')}</Tag>
-  ) : (
-    <Tag variant="subtle" className="h-5 px-2">{t('TO AGREE')}</Tag>
-  );
+  return <span className="bw-label-xs text-foreground">{agreed ? t('VENUE AGREED') : t('TO AGREE')}</span>;
 };
 
-/** Dark rider card on the Rider & stage screen: version and sent, then the ways to send it. */
+/** The rider on the Rider & stage screen: how it stands in plain words, then the ways to send it. */
 export const RiderStatusCard: React.FC<{
   rider: EventRider | null;
-  eventTitle: string;
   action?: React.ReactNode;
   /** 259: the stage changed after the venue agreed: their answer no longer holds. */
   changed?: boolean;
   /** The rider could not be read (no signal). */
   unread?: boolean;
-}> = ({ rider, eventTitle, action, changed, unread }) => {
+  /** No rider yet: what making it is for. */
+  why?: string | null;
+}> = ({ rider, action, changed, unread, why }) => {
   const t = useT();
-  const tile = (label: string, value: string) => (
-    <div className="rounded-[12px] bg-white/[0.08] px-3 py-2.5 flex flex-col gap-1 min-w-0">
-      <span className="bw-label-xs text-white/60">{label}</span>
-      <span className="bw-label-md truncate">{value || '—'}</span>
-    </div>
-  );
-  const answerLine = riderAnswerLine(rider, t);
   const answerNote = riderAnswerNote(rider);
+  /** Something to fix, not only to wait for. */
+  const wrong = !!changed || rider?.answer?.answer === 'changes';
+  const stands = changed ? t('NOT CONFIRMED') : rider?.answer ? (rider.answer.answer === 'ok' ? t('LOOKS GOOD') : t('NEEDS CHANGES')) : rider && !rider.sentAt ? t('NOT SENT YET') : null;
+  const facts = [rider?.sentAt ? t('SENT {date}', { date: shortDate(rider.sentAt).toUpperCase() }) : null, stands].filter(Boolean).join(' · ');
   return (
-    <section className="rounded-[24px] bg-black text-white p-5 flex flex-col gap-4" aria-label={t('Technical rider')}>
-      <div className="flex items-center justify-between gap-3">
-        <span className="bw-label-sm min-w-0 truncate">
-          {rider ? t('TECHNICAL RIDER · V{version}', { version: rider.version }) : t('TECHNICAL RIDER')}
-        </span>
-        {changed ? (
-          <Tag className="h-5 px-2 bg-warning text-warning-foreground">{t('NOT CONFIRMED')}</Tag>
-        ) : rider?.answer ? (
-          <Tag className={cn('h-5 px-2', rider.answer.answer === 'ok' ? 'bg-[var(--accent)] text-black' : 'bg-warning text-warning-foreground')}>
-            {rider.answer.answer === 'ok' ? t('LOOKS GOOD') : t('NEEDS CHANGES')}
-          </Tag>
-        ) : rider?.sentAt ? (
-          <Tag className="bg-white/15 text-white h-5 px-2">{t('SENT')}</Tag>
-        ) : null}
+    <section className="rounded-[24px] bg-card text-card-foreground p-5 flex flex-col gap-4" aria-label={t('Technical rider')}>
+      <div className="flex flex-col gap-1.5">
+        <h3 className="bw-h2 normal-case [overflow-wrap:anywhere]">{rider ? t('Technical rider · v{version}', { version: rider.version }) : t('Technical rider')}</h3>
+        {facts && (
+          <p className={cn('flex items-start gap-2 bw-label-sm', wrong ? 'text-foreground' : 'text-muted-foreground')}>
+            {wrong && <AlertCircle aria-hidden data-attention className="w-4 h-4 shrink-0" />}
+            <span className="min-w-0">{facts}</span>
+          </p>
+        )}
+        {!rider && <p className="bw-body-sm text-muted-foreground">{[riderStatusLine(null, t, false, unread), unread ? null : why].filter(Boolean).join('. ')}</p>}
       </div>
-      {rider ? (
-        <>
-          <div className="grid grid-cols-2 gap-2">
-            {tile(t('VERSION'), `v${rider.version}`)}
-            {tile(t('SENT'), shortDate(rider.sentAt))}
-          </div>
-          {answerLine && (
-            <div role="group" aria-label={t("The venue's answer")} {...spot('rider')} className="rounded-[12px] bg-white/[0.08] px-3 py-2.5 flex flex-col gap-1 min-w-0">
-              <span className="bw-label-xs text-white/60">{t('VENUE')}</span>
-              <span className="bw-body-sm font-medium break-words">{answerLine}</span>
-              {answerNote && <span className="bw-body-sm text-white/70 break-words">{answerNote}</span>}
-            </div>
-          )}
-          <p className="bw-body-sm text-white/70">{t('Linked to {event}.', { event: eventTitle })}</p>
-        </>
-      ) : (
-        <p className="bw-body-sm text-white/70">{riderStatusLine(null, t, false, unread)}</p>
+      {rider && (rider.answer || rider.sentAt) && (
+        <div role="group" aria-label={t("The venue's answer")} {...spot('rider')} className="flex flex-col gap-1 min-w-0">
+          <span className="bw-body-md font-medium break-words">{riderAnswerLine(rider, t)}</span>
+          {answerNote && <span className="bw-body-sm text-muted-foreground break-words">{answerNote}</span>}
+        </div>
       )}
       {action}
     </section>
@@ -298,11 +278,14 @@ export const RiderStageCard: React.FC<{
   changed?: boolean;
   /** The rider could not be read (no signal). */
   unread?: boolean;
+  /** Nobody saved this stage: it is what the app proposes. Said, so it never reads as set up. */
+  suggested?: boolean;
   onOpen: () => void;
-}> = ({ rider, stage, thumb = false, changed = false, unread = false, onOpen }) => {
+}> = ({ rider, stage, thumb = false, changed = false, unread = false, suggested = false, onOpen }) => {
   const t = useT();
   const plot = stage?.plots[0];
   const inputs = stage?.inputs.length ?? 0;
+  const line = suggested && !rider && !unread ? t('Suggested from the lineup. Check it and save it, then the band sees it.') : riderStatusLine(rider, t, changed, unread);
   const title = rider ? t('TECHNICAL RIDER · V{version}', { version: rider.version }) : t('RIDER & STAGE');
   if (thumb) {
     return (
@@ -331,7 +314,7 @@ export const RiderStageCard: React.FC<{
             ) : (
               rider?.sentAt && <span>{t('SENT {date}', { date: shortDate(rider.sentAt).toUpperCase() })}</span>
             )}
-            {!rider && <span>{riderStatusLine(null, t, false, unread)}</span>}
+            {!rider && <span>{line}</span>}
           </span>
         </span>
         <ChevronRight className="w-5 h-5 shrink-0" />
@@ -351,16 +334,14 @@ export const RiderStageCard: React.FC<{
       className="w-full bg-card rounded-[20px] p-4 flex flex-col gap-4 text-left cursor-pointer active:scale-[0.99] transition-transform"
     >
       <span className="flex items-center gap-3 w-full min-w-0">
-        <span className="w-12 h-12 rounded-[12px] bg-black text-[var(--accent)] flex items-center justify-center shrink-0" aria-hidden>
-          <ScrollText className="w-6 h-6" />
+        <span className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0" aria-hidden>
+          <ScrollText className="w-5 h-5" />
         </span>
         <span className="flex-1 min-w-0 flex flex-col gap-1">
           <span className="bw-label-sm truncate">{title}</span>
-          <span className="bw-body-sm text-muted-foreground line-clamp-2">{riderStatusLine(rider, t, changed, unread)}</span>
+          <span className="bw-body-sm text-muted-foreground line-clamp-3">{line}</span>
         </span>
-        <span className="w-11 h-11 rounded-full bg-black text-white flex items-center justify-center shrink-0" aria-hidden>
-          <ChevronRight className="w-5 h-5" />
-        </span>
+        <ArrowUpRight className="w-5 h-5 shrink-0" aria-hidden />
       </span>
       <span className="grid grid-cols-3 gap-2 w-full">
         {tile(t('STAGE PLOT'), plot ? plot.name : '—')}

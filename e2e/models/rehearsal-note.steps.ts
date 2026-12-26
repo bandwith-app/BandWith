@@ -1,6 +1,6 @@
 import { expect } from '../fixtures';
 import { eventDetail, openEvent } from '../support/flows';
-import { FOCUS, WEEKLY, liveDialog, notesBar, openLive, openWithFocusSongs, savedNotes, sheet } from '../support/live';
+import { FOCUS, WEEKLY, exitLive, liveDialog, notesBar, openLive, openWithFocusSongs, savedNotes, sheet } from '../support/live';
 import { rehearsalNote } from './rehearsal-note.model.ts';
 import { stepsFor, type Ctx } from './steps.ts';
 
@@ -8,7 +8,8 @@ const BODY = 'Count the bridge in';
 const list = (c: Ctx) => sheet(c.app, new RegExp(c.app.t('Notes · {count}', { count: 1 })));
 const editor = (c: Ctx) => sheet(c.app, c.app.t('Edit note'));
 const section = (c: Ctx) => eventDetail(c.app).getByRole('group', { name: c.app.t('Rehearsal notes') });
-const okButton = (c: Ctx) => section(c).getByRole('button', { name: c.app.t('OK', { context: 'note' }), exact: true });
+const okButton = (c: Ctx) => section(c).getByRole('button', { name: c.app.t('Done: closes this note for the whole band') });
+const undoButton = (c: Ctx) => section(c).getByRole('button', { name: c.app.t('Undo'), exact: true });
 const statuses = async (c: Ctx) => (await savedNotes(c.app)).map((n) => n.status);
 const closeSheet = async (c: Ctx, s: ReturnType<typeof sheet>) => {
   await s.getByRole('button', { name: c.app.t('Close sheet') }).first().click();
@@ -50,12 +51,13 @@ export const rehearsalNoteSteps = stepsFor(rehearsalNote, {
       await expect(liveDialog(c.app)).toHaveCount(0);
       await expect(section(c)).toContainText(c.app.t('Tempo'));
       await expect(section(c)).toContainText(BODY);
-      await expect(okButton(c)).toHaveAttribute('aria-pressed', 'false');
+      await expect(okButton(c)).toBeVisible();
       await expect.poll(() => statuses(c)).toEqual(['open']);
       await c.app.check('rehearsal page, a note');
     },
     confirmed: async (c) => {
-      await expect(okButton(c)).toHaveAttribute('aria-pressed', 'true');
+      await expect(undoButton(c)).toBeVisible();
+      await expect(okButton(c)).toHaveCount(0);
       await expect.poll(() => statuses(c)).toEqual(['ok']);
     },
   },
@@ -77,10 +79,9 @@ export const rehearsalNoteSteps = stepsFor(rehearsalNote, {
     },
     CLOSE: async (c) => closeSheet(c, list(c)),
     EXIT: async (c) => {
-      await c.app.button('Exit Live', { exact: true }).first().click();
-      await c.app.settle();
+      await exitLive(c.app);
     },
     OK: async (c) => okButton(c).click(),
-    REOPEN: async (c) => okButton(c).click(),
+    REOPEN: async (c) => undoButton(c).click(),
   },
 });

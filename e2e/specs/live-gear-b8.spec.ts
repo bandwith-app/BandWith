@@ -1,11 +1,11 @@
 import path from 'node:path';
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, eventDetail, systemBack, SEED } from '../support/flows';
+import { openEvent, eventDetail, systemBack, SEED, liveControl } from '../support/flows';
 import { openWith } from '../support/rehearsal';
 import { openHubPage, chip } from '../support/hub';
 import { openAddGear } from '../support/gear';
-import { openWithFocusSongs, openLive as openRehearsalLive, isLaptop, WEEKLY } from '../support/live';
+import { exitLive, openWithFocusSongs, openLive as openRehearsalLive, isLaptop, WEEKLY } from '../support/live';
 
 /**
  * Block 8 "Live and gear" (12-20 feedback, cases 241 242 245 264 265 266 268):
@@ -66,7 +66,7 @@ test.describe('241 · 242 · the stage manager’s audio', () => {
     const stage = app.page.getByRole('dialog', { name: app.t('Live: {title}', { title }) });
     await expect(stage).toBeAttached();
     await app.settle();
-    await stage.getByRole('button', { name: app.t('Stage manager: play audio here') }).click();
+    await (await liveControl(app, stage, 'Stage manager: play audio here')).click();
     // Its own full screen first: Back to admin, then the bar in Live.
     await visible(app.page.getByRole('button', { name: app.t('Back to admin'), exact: true })).click();
     const backAsk = app.page.getByRole('alertdialog', { name: app.t('Back to admin?') });
@@ -88,7 +88,7 @@ test.describe('241 · 242 · the stage manager’s audio', () => {
     await shot(app, '242-hold-to-turn-off');
 
     // 241: Exit Live asks; Stay in Live keeps the audio playing.
-    await visible(app.page.getByRole('button', { name: app.t('Exit Live'), exact: true })).click();
+    await exitLive(app);
     const ask = app.page.getByRole('dialog', { name: app.t('Stop the band’s audio?') });
     await expect(ask).toBeVisible();
     await expect(ask).toContainText(app.t('It’s playing to the mixer.'));
@@ -118,17 +118,14 @@ test.describe('245 · a rehearsal in Live, the Duo folded like a laptop', () => 
       await shot(app, '245-live-rehearsal');
       return;
     }
-    const deck = app.page.getByRole('region', { name: app.t('Song controls') });
+    const deck = app.page.getByRole('region', { name: app.t('Controls'), exact: true });
     // With the lyrics on the display, the deck says what comes next.
-    const lyrics = deck.getByRole('button', { name: app.t('Lyrics'), exact: true });
-    if (await lyrics.count()) {
-      if ((await lyrics.getAttribute('aria-pressed')) !== 'true') await lyrics.click();
-      await expect(deck.getByText(app.t('Next: {title}', { title: 'Harbor Lights' }))).toBeVisible();
-    }
+    await expect(app.page.locator('.bw-fold-display')).toContainText('Paper boats on the');
+    await expect(deck).toContainText('Harbor Lights');
     const end = deck.getByRole('button', { name: app.t('End rehearsal'), exact: true });
     await expect(end).toBeInViewport({ ratio: 1 });
     await shot(app, '245-laptop-deck');
-    await app.check('floor wedge with the rehearsal controls');
+    await app.check('Live folded like a laptop, with the rehearsal controls');
     await end.click();
     await deck.getByRole('button', { name: app.t('End now'), exact: true }).click();
     const summary = app.page.getByRole('dialog', { name: app.t('Rehearsal summary') });
@@ -143,7 +140,7 @@ test.describe('245 · a rehearsal in Live, the Duo folded like a laptop', () => 
     await shot(app, '245-laptop-summary');
     await done.click();
     await expect(summary).toHaveCount(0);
-    await expect(app.page.getByRole('region', { name: app.t('Song controls') })).toBeVisible();
+    await expect(deck).toBeVisible();
   });
 });
 
@@ -169,10 +166,20 @@ test.describe('264 · a gig with no gear kit', () => {
       db.event_gear_kits = [];
     });
     await openEvent(app, SEED.wedding);
-    const gear = await gigGear(app);
-    await expect(gear).toContainText(app.t('No kit yet'));
-    await shot(app, '264-gig-no-kit');
-    await gear.getByRole('button', { name: app.t('Make a gear kit'), exact: true }).click();
+    // Phones: its tile, which says there is none and opens the new kit itself.
+    await expect(eventDetail(app).getByTestId('detail-tiles').or(eventDetail(app).getByRole('tablist')).filter({ visible: true }).first()).toBeVisible();
+    if (await visible(eventDetail(app).getByTestId('detail-tiles')).count()) {
+      const tile = visible(eventDetail(app).getByTestId('tile-kit'));
+      await expect(tile).toContainText(app.t('Gear kit'));
+      await expect(tile).toContainText(app.t('None yet'));
+      await shot(app, '264-gig-no-kit');
+      await tile.click();
+    } else {
+      const gear = await gigGear(app);
+      await expect(gear).toContainText(app.t('No kit yet'));
+      await shot(app, '264-gig-no-kit');
+      await gear.getByRole('button', { name: app.t('Make a gear kit'), exact: true }).click();
+    }
     const sheet = app.page.getByRole('dialog', { name: new RegExp(app.t('New kit')) });
     await expect(sheet).toBeVisible();
     await shot(app, '264-new-kit-from-gig');

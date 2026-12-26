@@ -104,6 +104,7 @@ describe('personal gig: saving (111, 316)', () => {
     m.update.mockResolvedValue({ data: null, error: { message: 'new row violates row-level security policy', code: '42501' } });
     const onClose = vi.fn();
     open(onClose, { id: 'g1', title: 'Vocal lesson', eventDate: '2099-01-10' });
+    fireEvent.change(title(), { target: { value: 'Voice lesson' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
     });
@@ -158,5 +159,26 @@ describe('personal gig: the device can’t store the draft', () => {
     } finally {
       full.mockRestore();
     }
+  });
+});
+
+// 12-26: a column of bare fields, where New gig has cards.
+describe('personal gig: the rows of New gig', () => {
+  it('date, times, place and name in one card, fee and notes in "Add only if you need it"', () => {
+    open(vi.fn());
+    const name = screen.getByLabelText('Name');
+    const card = name.closest('.bg-card') as HTMLElement;
+    for (const row of ['Date', 'Starts', 'Ends', 'Place']) expect(within(card).getByText(row)).toBeTruthy();
+    const extras = screen.getByLabelText('Your fee').closest('.bg-card');
+    expect(extras).not.toBe(card);
+    expect(screen.getByLabelText('Notes').closest('.bg-card')).toBe(extras);
+    expect(screen.getByText('Add only if you need it')).toBeTruthy();
+  });
+
+  it('the missing name is said, until it is there', () => {
+    open(vi.fn());
+    expect(screen.getByText('Required')).toBeTruthy();
+    fireEvent.change(title(), { target: { value: 'Vocal lesson' } });
+    expect(screen.queryByText('Required')).toBeNull();
   });
 });

@@ -21,7 +21,7 @@ flowchart LR
   s10["Lineup · 5<br/><small>Rooftop Session › Lineup · 5</small>"]
   s11["Kit for this gig<br/><small>Rooftop Session › Kit for this gig</small>"]
   s12["Edit fee<br/><small>Rooftop Session › Edit fee</small>"]
-  s13["Fee & payouts<br/><small>Rooftop Session › Fee & payouts</small>"]
+  s13["Money<br/><small>Rooftop Session › Money</small>"]
   s14["Lineup<br/><small>Rooftop Session › Lineup</small>"]
   s15["Which set?<br/><small>Rooftop Session › Which set?</small>"]
   s16["Tasks<br/><small>Rooftop Session › Tasks</small>"]
@@ -32,7 +32,7 @@ flowchart LR
   s21["Band roster<br/><small>Weekly rehearsal › Band roster</small>"]
   s22["Lineup · 5<br/><small>Weekly rehearsal › Lineup · 5</small>"]
   s23["Studio cost<br/><small>Weekly rehearsal › Studio cost</small>"]
-  s24["Focus songs · 0<br/><small>Weekly rehearsal › Focus songs · 0</small>"]
+  s24["SONGS FOR TOMORROW<br/><small>Weekly rehearsal › SONGS FOR TOMORROW</small>"]
   s25["Weekly Rehearsal<br/><small>Weekly Rehearsal</small>"]
   s26["BandWith Academy<br/><small>Jazz Club Night › BandWith Academy</small>"]
   s27["YOU'RE CONFIRMED!<br/><small>YOU'RE CONFIRMED!</small>"]
@@ -59,7 +59,7 @@ flowchart LR
   s0 -->|"Lineup · 5 of 5 confi… / Open lineup details"| s10
   s0 -->|"PICK A KIT: GEAR KIT / Pick a kit from your …"| s11
   s0 -->|"Edit fee"| s12
-  s0 -->|"FEE & PAYOUTS"| s13
+  s0 -->|"MONEY"| s13
   s0 -->|"EDIT: LINEUP · 5/5 / ADD MUSICIAN"| s14
   s0 -->|"Add songs"| s15
   s0 -->|"No tasks assigned yet."| s16
@@ -110,12 +110,12 @@ flowchart LR
   s4["Setlist · 10<br/><small>Rooftop Session › Setlist · 10</small>"]
   s5["Rider & stage<br/><small>Rooftop Session › Rider & stage</small>"]
   s6["Lineup · 5<br/><small>Rooftop Session › Lineup · 5</small>"]
-  s7["Fee & payouts<br/><small>Rooftop Session › Fee & payouts</small>"]
+  s7["Your fee<br/><small>Rooftop Session › Your fee</small>"]
   s8["Logistics & notes<br/><small>Rooftop Session › Logistics & notes</small>"]
   s9["BandWith Academy<br/><small>Weekly rehearsal › BandWith Academy</small>"]
   s10["Rehearsal options<br/><small>Weekly rehearsal › Rehearsal options</small>"]
   s11["Lineup · 5<br/><small>Weekly rehearsal › Lineup · 5</small>"]
-  s12["Focus songs · 0<br/><small>Weekly rehearsal › Focus songs · 0</small>"]
+  s12["SONGS FOR TOMORROW<br/><small>Weekly rehearsal › SONGS FOR TOMORROW</small>"]
   s13["Weekly Rehearsal<br/><small>Weekly Rehearsal</small>"]
   s14["BandWith Academy<br/><small>Vocal lesson › BandWith Academy</small>"]
   s15["Logistics & notes<br/><small>Vocal lesson › Logistics & notes</small>"]
@@ -128,13 +128,13 @@ flowchart LR
   s0 -->|"Setlist · 10 songs / Lyrics & charts · 0 o… +1"| s4
   s0 -->|"No rider yet To do / OPEN: RIDER & STAGE +1"| s5
   s0 -->|"Lineup · 5 of 5 confi… / DETAILS: LINEUP · 5/5 …"| s6
-  s0 -->|"PAYOUT DETAILS"| s7
+  s0 -->|"DETAILS"| s7
   s0 -->|"Dress code All black …"| s8
   s1 -->|"Back"| x0
   s1 -->|"Help for this screen"| s9
   s1 -->|"More options"| s10
   s1 -->|"Open lineup details"| s11
-  s1 -->|"SETLIST: FOCUS SONGS / No songs picked for t…"| s12
+  s1 -->|"SETLIST: SONGS FOR TOMORROW / No songs picked for t…"| s12
   s1 -->|"REHEARSAL CHAT"| s13
   s2 -->|"Back"| x0
   s2 -->|"Help for this screen"| s14

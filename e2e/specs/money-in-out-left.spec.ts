@@ -2,7 +2,7 @@ import { test, expect, type App } from '../fixtures';
 import { addGigAbroad } from '../support/abroad';
 import { shot } from '../support/b2';
 import { cutText, largeText } from '../support/largeText';
-import { analyticsName } from '../support/hub';
+import { moneyCard, openMoneyPage } from '../support/money';
 
 /**
  * Money in, money out, left (hub, Dec 22). Home, Money flow and Analytics each had a "Revenue"
@@ -17,7 +17,8 @@ type DB = Parameters<Parameters<App['editDb']>[0]>[0];
 
 const seen = (app: App, id: string) => app.page.getByTestId(id).filter({ visible: true }).first();
 const cash = (app: App) => seen(app, 'money-cash-chart');
-const usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2 })}`;
+/** Cents only when there are some, as everywhere in Money. */
+const usd = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(n) ? 0 : 2 })}`;
 
 /** A musician the band paid this year (never a gig abroad), and the gig. */
 function paid(db: DB) {
@@ -51,10 +52,10 @@ const typedTwice = (app: App) =>
   });
 
 async function openAnalytics(app: App) {
-  const name = analyticsName(app);
-  await app.page.getByRole('button', { name }).filter({ visible: true }).first().click();
-  await expect(cash(app)).toBeVisible();
-  await app.settle();
+  await openMoneyPage(app);
+  // The year's numbers and the chart: folded on a phone.
+  await moneyCard(app, 'money-overview');
+  await moneyCard(app, 'money-cash-chart');
 }
 async function openMoneyFlow(app: App) {
   const link = cash(app).getByRole('button', { name: app.t('Open Money flow') });
@@ -68,8 +69,8 @@ test('@smoke @desktop Analytics and Money flow say the same: in, out, left', asy
   await notConfirmed(app);
   const sent = usd(Number(paid(await app.readDb()).pay.fee));
   await openAnalytics(app);
-  for (const text of ['$3,160.00', '$2,300.00', '$860.00', app.t('Left')]) await expect(cash(app)).toContainText(text);
-  await expect(cash(app)).toContainText(app.t('Money out includes {amount} sent to musicians and not confirmed yet.', { amount: sent }));
+  for (const text of ['$3,160', '$2,300', '$860', app.t('Left')]) await expect(cash(app)).toContainText(text);
+  await expect(cash(app)).toContainText(app.t('Money out includes {amount} sent to musicians and not received yet.', { amount: sent }));
   await expect(seen(app, 'money-tile-net')).toContainText(app.t('Expected profit'));
   const tile = async (id: string) => Number((await seen(app, `money-tile-${id}`).innerText()).match(/\$([\d,.]+)/)![1].replace(/,/g, ''));
   expect(await tile('net')).toBe((await tile('booked')) - (await tile('musicians')) - (await tile('expenses')));
@@ -80,9 +81,9 @@ test('@smoke @desktop Analytics and Money flow say the same: in, out, left', asy
   await app.check('Analytics, money in and out');
 
   await openMoneyFlow(app);
-  await expect(seen(app, 'flow-in')).toContainText('$3,160.00');
-  await expect(seen(app, 'flow-out')).toContainText('$2,300.00');
-  await expect(seen(app, 'flow-left')).toContainText('$860.00');
+  await expect(seen(app, 'flow-in')).toContainText('$3,160');
+  await expect(seen(app, 'flow-out')).toContainText('$2,300');
+  await expect(seen(app, 'flow-left')).toContainText('$860');
   await expect(seen(app, 'flow-notes')).toContainText(sent);
   await shot(app, 's3-flow');
   await app.check('Money flow, in, out and left');
@@ -115,10 +116,10 @@ test('@smoke a pay typed by hand too: it counts once and says so, one too many i
   await sheet.getByRole('button', { name: app.t('Delete'), exact: true }).click();
   await app.page.getByRole('dialog', { name: app.t('Delete this transaction?') }).getByRole('button', { name: app.t('Delete'), exact: true }).click();
   await expect(list).toHaveCount(0);
-  await expect(seen(app, 'flow-out')).toContainText('$2,300.00');
+  await expect(seen(app, 'flow-out')).toContainText('$2,300');
   // A list caught halfway through a scroll can have a row on the fold: the test ends on Analytics.
   await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click();
-  await expect(cash(app)).toContainText('$2,300.00');
+  await expect(cash(app)).toContainText('$2,300');
   await expect(cash(app)).not.toContainText(app.t('Some entries may be counted twice: check them in Money flow.'));
   await app.settle();
 });
@@ -142,6 +143,8 @@ for (const lang of ['de', 'fr'] as const) {
       const page = seen(app, 'flow-in').locator('xpath=ancestor::*[.//*[@data-testid="flow-check"]][1]');
       expect(await cutText(page)).toEqual([]);
       await app.page.getByRole('button', { name: app.t('Back'), exact: true }).filter({ visible: true }).last().click();
+      // Back on Money the months are folded to their row again.
+      await moneyCard(app, 'money-cash-chart');
       await cash(app).scrollIntoViewIfNeeded();
       await app.settle();
       await shot(app, `s9-analytics-200-${lang}`);

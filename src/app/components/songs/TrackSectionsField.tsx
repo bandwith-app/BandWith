@@ -29,13 +29,15 @@ export const TrackSectionsField: React.FC<{
   audio: string | undefined;
   /** A new track picked in this edit, not saved yet. */
   pendingAudio: boolean;
+  /** The song is played with its backing track, not the recording (335). */
+  onTrack?: boolean;
   /** The form's lyrics, chord chart and time signature: the sections as written. */
   lyrics: string;
   chart: SongChart | null;
   timeSignature: string | null;
   /** After a save: the form's Sync lines row reads the song again. */
   onSaved?: (value: TrackArrangement | null) => void;
-}> = ({ bandId, isAdmin, songId, songTitle, audio, pendingAudio, lyrics, chart, timeSignature, onSaved }) => {
+}> = ({ bandId, isAdmin, songId, songTitle, audio, pendingAudio, onTrack, lyrics, chart, timeSignature, onSaved }) => {
   const t = useT();
   const v2 = useLiveV2(bandId);
   const written = React.useMemo(() => buildTimeline({ chart, lyrics, timeSignature })?.sections ?? [], [chart, lyrics, timeSignature]);
@@ -80,7 +82,7 @@ export const TrackSectionsField: React.FC<{
         className="flex items-center gap-3 min-h-14 w-full text-left border-b border-border disabled:opacity-60"
       >
         <span className="flex flex-col flex-1 min-w-0">
-          <span className="bw-label-sm">{t('Song parts on the recording')}</span>
+          <span className="bw-label-sm">{onTrack ? t('Song parts on the track') : t('Song parts on the recording')}</span>
           <span className="bw-body-sm text-muted-foreground truncate">{status}</span>
         </span>
         <ChevronRight className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
@@ -90,6 +92,8 @@ export const TrackSectionsField: React.FC<{
           open={open}
           onClose={() => setOpen(false)}
           mode="track"
+          tone="light"
+          title={onTrack ? t('Song parts on the track') : undefined}
           songTitle={songTitle ?? ''}
           sections={written}
           order={order}
@@ -98,7 +102,7 @@ export const TrackSectionsField: React.FC<{
           gigScope={false}
           onSave={async (_scope, value: Arrangement | null) => {
             const next: TrackArrangement | null = value && 'order' in value ? { v: 1, audio: audioKey(audio), order: value.order } : null;
-            const { error } = await saveTrackArrangement({ songId, value: next });
+            const { error } = await saveTrackArrangement({ songId, audio, value: next });
             if (!error) {
               setStored({ value: next });
               onSaved?.(next);

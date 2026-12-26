@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { openHub, openHubPage, openChatTab } from '../support/hub';
+import { hubRow, openHub, openHubPage, openChatTab } from '../support/hub';
 
 /**
  * Part U · U1.1 one primary + Options: a hub has ONE add action (the worded
@@ -20,22 +20,22 @@ test('@smoke Band members: one Invite member', async ({ app }) => {
   await expect(visible(app, app.t('Invite member'))).toHaveCount(1);
 });
 
-test('@smoke Gear: one Add gear; delete is in the row Options', async ({ app }) => {
+test('@smoke Gear: one Add gear; an item opens with its delete inside', async ({ app }) => {
   await openHubPage(app, 'Gear & inventory');
   await expect(visible(app, app.t('Add gear'))).toHaveCount(1);
-  // No bin on the rows: each row has "…" with Edit and Delete.
+  // No bin and no "…" on the rows (2.0): a row has one arrow, and Delete is on the item it opens.
   await expect(visible(app, new RegExp(`^${app.t('Delete {name}', { name: '' })}`))).toHaveCount(0);
-  const more = visible(app, new RegExp(`^${app.t('Actions for {name}', { name: '' })}`)).first();
-  await more.click();
-  const sheet = options(app);
-  await expect(sheet.getByRole('button', { name: app.t('Edit') })).toBeVisible();
-  await expect(sheet.getByRole('button', { name: app.t('Delete item') })).toBeVisible();
-  await app.check('Gear row Options');
+  await expect(visible(app, new RegExp(`^${app.t('Actions for {name}', { name: '' })}`))).toHaveCount(0);
+  await visible(app, new RegExp(`^${app.t('Edit {name}', { name: '' })}`)).first().click();
+  const del = visible(app, app.t('Delete item'));
+  await del.scrollIntoViewIfNeeded();
+  await expect(del).toBeVisible();
+  await app.check('Gear item');
 });
 
 test('@smoke Repertoire: one Add song; import is in Options', async ({ app }) => {
   await openHub(app);
-  await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).filter({ visible: true }).first().click();
+  await hubRow(app, 'Repertoire').click();
   await app.settle();
   await expect(visible(app, app.t('Add song'))).toHaveCount(1);
   await expect(visible(app, app.t('Import song list'))).toHaveCount(0);
@@ -54,7 +54,7 @@ test('@smoke Setlist editor: export and delete are in Options', async ({ app }) 
   // Duo laptop: the page health check at the end also asserts no song row
   // lies across the fold (it did before the editor's laptop layout).
   await openHub(app);
-  await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).filter({ visible: true }).first().click();
+  await hubRow(app, 'Repertoire').click();
   await app.settle();
   // A toggle on phones, a tab of the hub shell on a tablet (U1.5 b).
   const setlistsName = new RegExp(`^${app.t('Setlists')}`);

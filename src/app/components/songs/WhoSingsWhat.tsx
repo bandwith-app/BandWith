@@ -3,8 +3,10 @@ import { BwSheet } from '@/app/components/bw/Screen';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
 import { FormError, IconButton, PillButton, PillField } from '@/app/components/bw';
 import { Check, Plus, X } from '@/app/components/icons';
+import { PERSON_NAME } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
-import { useOptionalBand } from '@/lib/BandContext';
+import { useSongBand } from '@/lib/songBand';
+import { useSheetTone } from '@/lib/onStage';
 import { useT } from '@/lib/i18n';
 import { accountEpoch, onDeviceAccountChange } from '@/lib/deviceAccount';
 import { userMessage } from '@/lib/userError';
@@ -165,7 +167,7 @@ export interface VoiceAssignmentScopeProps {
  * the legend) and, for admins, the sheet to change it.
  */
 export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ songId, setlistSongId, songTitle, lyrics, savedLyrics, songParts, setlistParts, live, children }) => {
-  const band = useOptionalBand();
+  const band = useSongBand();
   const used = React.useMemo(() => songVoiceParts(normalizeLyrics(lyrics)), [lyrics]);
   // Off with the kill switch (docs/flags.md): nothing fetched, no sheet.
   const voicesOn = useFlag('voice_parts');
@@ -175,7 +177,8 @@ export const VoiceAssignmentScope: React.FC<VoiceAssignmentScopeProps> = ({ song
   const stored = useStoredParts(songId, setlistSongId, enabled, held);
   // The song it was opened on, kept: a practiced setlist goes to its next song under the sheet.
   const [open, setOpen] = React.useState<AssignTarget | null>(null);
-  const isAdmin = !!band?.isAdmin;
+  // On a private song nobody else sings: nothing to hand out.
+  const isAdmin = !!band?.isAdmin && !band.mine;
   const value = React.useMemo(
     () => ({ parts: effectiveVocalParts(stored.song, stored.setlist), onAssign: isAdmin && enabled && songId ? () => setOpen({ songId, setlistSongId, songTitle, lyrics, savedLyrics, parts: used }) : undefined, live }),
     [stored.song, stored.setlist, isAdmin, enabled, live, songId, setlistSongId, songTitle, lyrics, savedLyrics, used],
@@ -267,7 +270,7 @@ export const WhoSingsWhatSheet: React.FC<{
   const known = !unread && !loading;
   const t = useT();
   const names = useMemberNames();
-  const band = useOptionalBand();
+  const band = useSongBand();
   const gigable = setlist !== undefined;
   const hasOwn = gigable && !!setlist;
   const choseScope = React.useRef(false);
@@ -383,17 +386,19 @@ export const WhoSingsWhatSheet: React.FC<{
     const kept = Object.fromEntries(Object.entries(lines).filter(([k]) => live.has(k)));
     return save(clean(withSingers(null, singers, kept)));
   };
-  const chip = (on: boolean) => cn('min-h-11 px-4 rounded-full bw-label-md border border-white/30 inline-flex items-center gap-1.5', on && 'bg-white text-black border-white');
+  const tone = useSheetTone();
+  const chip = (on: boolean) => cn('min-h-11 px-4 rounded-full bw-label-md border border-foreground/30 inline-flex items-center gap-1.5', on && 'bg-foreground text-background border-foreground');
   return (
     <BwSheet
       open
       onClose={onClose}
       overline={songTitle}
       title={t('Who sings what')}
+      tone={tone}
       zIndex={165}
       // A voice being added isn't in yet: Save would leave it out, so the question only offers to stay or discard.
       leaveGuard={{ dirty, busy: saving, saveError: error, onSave: addingOne ? undefined : saveShown }}
-      headerAction={<AcademyHelpButton article="who-sings-what" size="sm" variant="sheet" />}
+      headerAction={<AcademyHelpButton article="who-sings-what" size="sm" variant={tone === 'dark' ? 'sheet' : 'outline'} />}
       footer={
         <div className="flex flex-col gap-2">
           {unread && (
@@ -407,7 +412,7 @@ export const WhoSingsWhatSheet: React.FC<{
             </div>
           )}
           {error && <FormError>{error}</FormError>}
-          <PillButton variant="white" icon={<Check className="w-4 h-4" />} loading={saving} disabled={!known}
+          <PillButton icon={<Check className="w-4 h-4" />} loading={saving} disabled={!known}
             onClick={() => void saveShown()}>
             {t('Save')}
           </PillButton>
@@ -419,7 +424,7 @@ export const WhoSingsWhatSheet: React.FC<{
         </div>
       }
     >
-      <div className="dark flex flex-col gap-5">
+      <div className={cn(tone === 'dark' && 'dark', 'text-foreground flex flex-col gap-5')}>
         {gigable && (
           <div className="flex gap-2" role="group" aria-label={t('For')}>
             {(['song', 'gig'] as const).map((sc) => (
@@ -429,12 +434,12 @@ export const WhoSingsWhatSheet: React.FC<{
             ))}
           </div>
         )}
-        <p className="bw-body-sm text-white/70">
+        <p className="bw-body-sm text-muted-foreground">
           {scope === 'gig' ? t('Only for this setlist, e.g. when a sub sings.') : t('Each singer gets a color. Tap a name, then their lines.')}
         </p>
-        {known && prefilled && <p className="bw-body-sm text-white/70 -mt-3">{t('Filled in from each member’s instrument. Change it and save.')}</p>}
+        {known && prefilled && <p className="bw-body-sm text-muted-foreground -mt-3">{t('Filled in from each member’s instrument. Change it and save.')}</p>}
         {loading && (
-          <p role="status" className="bw-body-md text-white/70">
+          <p role="status" className="bw-body-md text-muted-foreground">
             {t('Loading…')}
           </p>
         )}
@@ -451,12 +456,12 @@ export const WhoSingsWhatSheet: React.FC<{
                     onClick={() => setPicked(on ? null : x.id)}
                     className={cn(
                       'flex-1 min-h-12 px-4 rounded-[16px] border text-left inline-flex items-center gap-3',
-                      on ? 'border-white bg-white/10' : 'border-white/20',
+                      on ? 'border-foreground bg-foreground/10' : 'border-foreground/20',
                     )}
                   >
                     <span className="bw-singer-dot" aria-hidden />
-                    <span className="bw-label-md text-white">{names.get(x.id) ?? t('Former member')}</span>
-                    <span className={cn('bw-body-sm text-white/70', !x.label && x.parts.length === 1 && voiceLabelClass(x.parts[0]))}>{partName(x)}</span>
+                    <span className={cn(PERSON_NAME, 'text-foreground')}>{names.get(x.id) ?? t('Former member')}</span>
+                    <span className={cn('bw-body-sm text-muted-foreground', !x.label && x.parts.length === 1 && voiceLabelClass(x.parts[0]))}>{partName(x)}</span>
                   </button>
                   <IconButton label={t('Remove {name}', { name: names.get(x.id) ?? t('Former member') })} size="sm" icon={<X />} onClick={() => remove(x.id)} />
                 </div>
@@ -474,7 +479,7 @@ export const WhoSingsWhatSheet: React.FC<{
             );
           })}
           {adding ? (
-            <div role="group" aria-label={t('New voice')} className="flex flex-col gap-3 rounded-[16px] border border-white/20 p-3">
+            <div role="group" aria-label={t('New voice')} className="flex flex-col gap-3 rounded-[16px] border border-foreground/20 p-3">
               <div className="flex flex-wrap gap-2">
                 {[...names].map(([id, name]) => (
                   <button key={id} type="button" aria-pressed={adding.id === id} onClick={() => setAdding({ ...adding, id })} className={chip(adding.id === id)}>
@@ -484,7 +489,6 @@ export const WhoSingsWhatSheet: React.FC<{
                 ))}
               </div>
               <PillField
-                tone="sheet"
                 label={t('Their part')}
                 placeholder={t('Harmony above')}
                 value={adding.label}
@@ -492,7 +496,7 @@ export const WhoSingsWhatSheet: React.FC<{
                 onChange={(e) => setAdding({ ...adding, label: e.target.value })}
               />
               <div className="flex gap-2">
-                <PillButton variant="white" fullWidth={false} disabled={!adding.id} onClick={addVoice}>
+                <PillButton variant="dark" fullWidth={false} disabled={!adding.id} onClick={addVoice}>
                   {t('Add')}
                 </PillButton>
                 <PillButton variant="ghost" fullWidth={false} onClick={() => setAdding(null)}>
@@ -508,7 +512,7 @@ export const WhoSingsWhatSheet: React.FC<{
         </div>}
         {known && lyricLines.length > 0 && singers.length > 0 && (
           <section className="flex flex-col gap-1" aria-label={t('Lines')}>
-            <h3 className="bw-label-sm text-white/70">{picked ? t('Tap {name}’s lines', { name: names.get(picked) ?? '' }) : t('Tap a name above first, then their lines')}</h3>
+            <h3 className="bw-label-sm text-muted-foreground">{picked ? t('Tap {name}’s lines', { name: names.get(picked) ?? '' }) : t('Tap a name above first, then their lines')}</h3>
             {lyricLines.map((l) => {
               const given = lines[l.key];
               const who = given && given !== 'all' ? [given] : given === 'all' ? [] : partOfLine(l.key).ids;
@@ -525,7 +529,7 @@ export const WhoSingsWhatSheet: React.FC<{
                   data-singer-color={who.length ? colorOf(who[0]) : undefined}
                   className={cn(
                     'min-h-11 px-3 py-2 rounded-[12px] text-left flex items-baseline gap-2 disabled:opacity-100',
-                    picked && given === picked ? 'bg-white/15' : 'hover:bg-white/5',
+                    picked && given === picked ? 'bg-foreground/15' : 'hover:bg-foreground/5',
                   )}
                 >
                   {label ? (
@@ -533,7 +537,7 @@ export const WhoSingsWhatSheet: React.FC<{
                       {label}
                     </span>
                   ) : null}
-                  <span className="bw-body-md text-white">{l.text}</span>
+                  <span className="bw-body-md text-foreground">{l.text}</span>
                 </button>
               );
             })}

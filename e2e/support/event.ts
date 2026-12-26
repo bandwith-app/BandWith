@@ -24,6 +24,35 @@ export function sectionAction(app: App, action: string, section: string): Locato
 /** The EDIT next to a section title of the overview. */
 export const sectionEdit = (app: App, section: string) => sectionAction(app, 'EDIT', section);
 
+/** 2.0: the songs of a rehearsal are titled by its day ("SONGS FOR TOMORROW"): their EDIT, whatever the day. */
+export const songsEdit = (app: App) => {
+  const stem = escapeRe(app.t('SONGS'));
+  const titles = ['SONGS FOR TONIGHT', 'SONGS FOR TODAY', 'SONGS FOR TOMORROW'].map((k) => escapeRe(app.t(k)));
+  const dated = ['SONGS FOR {day}', 'SONGS FOR {date}'].map((k) => escapeRe(app.t(k)).replace(/\\\{\w+\\\}/, '.+'));
+  return eventDetail(app).getByRole('button', { name: new RegExp(`^${escapeRe(app.t('EDIT'))}: (${[...titles, ...dated, stem].join('|')})`) });
+};
+
+/**
+ * 2.0: on phones, and on the day of the gig, what is still open is behind one press: the page's own
+ * button ("See what's open") or, when that button is something else, the row that says how many.
+ * Tablets have the list on the page (their button goes to it).
+ */
+export async function openReadiness(app: App): Promise<Locator> {
+  const list = eventDetail(app).getByRole('region', { name: app.t('Show readiness') });
+  const row = eventDetail(app).getByTestId('readiness-folded');
+  const button = eventDetail(app).getByRole('button', { name: app.t('See what’s open'), exact: true });
+  await expect(list.or(button).first()).toBeAttached();
+  if (await row.count()) {
+    if ((await row.getAttribute('aria-expanded')) !== 'true') await row.click();
+    await expect(row).toHaveAttribute('aria-expanded', 'true');
+  } else if (!(await list.count())) {
+    await button.click();
+    await expect(row).toHaveAttribute('aria-expanded', 'true');
+  }
+  await app.settle();
+  return list;
+}
+
 /** The to-dos of a gig or rehearsal, on its page: the block with the field that adds one. */
 export const todosOf = (app: App): Locator => eventDetail(app).locator('[data-todos]').filter({ visible: true }).first();
 /** One of them, by its words: the row is a checkbox. */
@@ -37,9 +66,12 @@ export async function addTodo(app: App, title: string, host: Locator = todosOf(a
   await expect(field).toHaveValue('');
 }
 
+/** The sheets over a gig or rehearsal: on a phone its page is a dialog too, and says "Lineup" and "Setlist · 11" itself. */
+export const sheets = (app: App): Locator => app.page.locator('[role="dialog"]:not([data-bw-page]):not(.bw-event-detail)');
+
 /** An overview edit sheet by its title (e.g. "Venue & location"). */
 export function editSheet(app: App, title: string): Locator {
-  return app.page.getByRole('dialog').filter({ has: app.page.getByText(app.t(title), { exact: true }) }).last();
+  return sheets(app).filter({ has: app.page.getByText(app.t(title), { exact: true }) }).last();
 }
 
 /** Opens an overview editor and returns its sheet. */
@@ -57,6 +89,32 @@ export async function saveSheet(app: App, sheet: Locator) {
   await expect(save).toBeEnabled();
   await save.click();
   await expect(sheet).toBeHidden();
+  await app.settle();
+}
+
+/**
+ * The lineup's editor: its EDIT on the page, or, when a gig's day has everyone going and the lineup
+ * is a tile alone (phones, 2.0), "Edit lineup" in the sheet the tile opens.
+ */
+export async function openLineupEditor(app: App, section = 'LINEUP', title = 'Lineup'): Promise<Locator> {
+  const edit = sectionEdit(app, section);
+  const tile = eventDetail(app).getByTestId('tile-lineup');
+  await expect(edit.or(tile).first()).toBeVisible();
+  if (await edit.isVisible()) return openEditor(app, edit, title);
+  await tile.click();
+  return openEditor(app, app.page.getByRole('button', { name: app.t('Edit lineup'), exact: true }), title);
+}
+
+/** Who is in the lineup, read where everybody is listed: the sheet the page's lineup opens. */
+export async function expectLineup(app: App, who: { has?: string[]; not?: string[] }) {
+  await lineupList(app).or(eventDetail(app).getByTestId('tile-lineup')).first().click();
+  const sheet = sheets(app).last();
+  await expect(sheet).toBeVisible();
+  for (const name of who.has ?? []) await expect(sheet).toContainText(name, { ignoreCase: true });
+  for (const name of who.not ?? []) await expect(sheet).not.toContainText(name, { ignoreCase: true });
+  await app.settle();
+  await app.page.keyboard.press('Escape');
+  await expect(sheet.getByText(app.t('Lineup'), { exact: true }).or(sheet.getByText(app.t('Attendance'), { exact: true }))).toHaveCount(0);
   await app.settle();
 }
 
@@ -90,7 +148,7 @@ export function savedSetlistButton(app: App, host: Locator) {
 /** The gig's setlist sheet ("Setlist · 10"), where phones edit the setlist (12-11). */
 export function gigSetlistSheet(app: App): Locator {
   const title = escapeRe(app.t('Setlist · {count}', { count: 999 })).replace('999', '\\d+');
-  return app.page.getByRole('dialog').filter({ hasText: new RegExp(title) }).last();
+  return sheets(app).filter({ hasText: new RegExp(title) }).last();
 }
 
 /**

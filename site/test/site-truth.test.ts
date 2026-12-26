@@ -110,10 +110,10 @@ describe('finding 1: the Live page and its demo are the new Live (live_v2, on in
   });
 });
 
-describe('findings 2, 3, 4: Home says Your turn, payouts go Pay, Sent, Received, and deputies are not paid in BandWith', () => {
+describe('findings 2, 3, 4: Home says Your turn, payouts go Mark as sent, Sent, Received, and deputies are not paid in BandWith', () => {
   it('the money demo writes the app’s labels', () => {
-    const LABELS = ['Payouts due', 'Payouts locked', 'Until the client has paid in full', 'SHARES LOCKED', 'They unlock when the client has paid in full.',
-      'Pay', 'Received', 'Not confirmed yet', 'Tap when the money has arrived.', 'Nothing needs you right now', 'Confirm', 'Fee & payouts', 'Your assigned fee', 'Band fee'];
+    const LABELS = ['Payouts due', 'Still to collect', 'Ask for the balance', 'The client', 'Not paid yet', 'The client hasn’t paid yet. Mark the payment, then pay the band.',
+      'Mark as sent', 'Received', 'Not confirmed yet', 'Tap when the money has arrived.', 'Nothing needs you right now', 'Confirm', 'Money', 'Your fee', 'Band fee'];
     expect(LABELS.filter((l) => !inApp(l))).toEqual([]);
     for (const l of LABELS) expect(moneyDemo.replace(/&amp;/g, '&'), l).toContain(l);
     for (const k of ['Your turn · {count}', "You're owed {amount}", '{amount} sent to you', '{amount} to {count}', 'MUSICIANS · {paid} OF {total} PAID', 'PAYOUTS DUE · {count}']) expect(inApp(k), k).toBe(true);
@@ -123,9 +123,10 @@ describe('findings 2, 3, 4: Home says Your turn, payouts go Pay, Sent, Received,
 
   for (const lang of ['it', 'es'] as const) {
     it(`${lang}: the payout labels read as in the app`, () => {
-      for (const l of ['Payouts due', 'Payouts locked', 'SHARES LOCKED', 'They unlock when the client has paid in full.', 'Pay', 'Received', 'Not confirmed yet', 'Tap when the money has arrived.', 'Nothing needs you right now', 'Confirm']) {
+      for (const l of ['Payouts due', 'Still to collect', 'Ask for the balance', 'The client hasn’t paid yet. Mark the payment, then pay the band.', 'Mark as sent', 'Received', 'Not confirmed yet', 'Tap when the money has arrived.', 'Nothing needs you right now', 'Confirm']) {
         expect(DICT[lang][l], l).toBe(APP[lang][l]);
       }
+      expect(DICT[lang]['The client · Not paid yet']).toBe(`${APP[lang]['The client']} · ${APP[lang]['Not paid yet']}`);
       expect(DICT[lang]['Your turn · {n}']).toBe(APP[lang]['Your turn · {count}'].replace('{count}', '{n}'));
       expect(DICT[lang]['You’re owed {usd}']).toBe(APP[lang]["You're owed {amount}"].replace('{amount}', '{usd}'));
     });
@@ -136,7 +137,9 @@ describe('findings 2, 3, 4: Home says Your turn, payouts go Pay, Sent, Received,
     for (const [what, s] of Object.entries({ money, moneyDemo, answers, home, channels: JSON.stringify(CHANNELS), hero: read('src/content/heroUi.ts') })) expect(s, what).not.toMatch(old);
     expect(money).toMatch(/Your turn on Home shows Payouts due/);
     expect(money).toMatch(/Sent until the musician taps Received, then Paid/);
-    expect(money).toMatch(/shares stay locked until the client has paid in full/);
+    // The client pays first: nobody can be marked as paid before (12-26, 2.0).
+    expect(money).toMatch(/Until the client has paid, Home says Still to collect/);
+    expect(money + moneyDemo).not.toMatch(/Payouts locked|SHARES LOCKED|shares stay locked/);
     expect(money).toMatch(/Analytics, at the bottom of Home/);
   });
 

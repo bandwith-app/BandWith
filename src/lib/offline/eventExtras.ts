@@ -29,11 +29,12 @@ import { openRehearsalTell, rehearsalWhen } from '@/lib/rehearsalTell';
 import { sendQueuedRemoval, type QueuedRemoval } from './queuedRemoval';
 import { t } from '@/lib/i18n';
 import { showAppToast } from '@/lib/appToast';
+import { placeOf } from '@/lib/bandTab';
 
 export interface QueuedSetlist {
   bandId: string;
   name: string;
-  songs: { song_id: string; position: number; set_number: number }[];
+  songs: { song_id: string; position: number; set_number: number; key?: string }[];
   /** Editing: every song was removed from the gig's setlist. */
   cleared?: boolean;
   /** Editing: the setlist as the wizard loaded it (never overwrite a newer one). */
@@ -116,20 +117,20 @@ export const lineupDiff = (
  * a new invitation, then the removal notice. Only who is no longer `wanted` (with `base`, only who
  * was taken off that list: lineupDiff). Returns the lineup as it was and who left. Throws when it
  * can't be read or changed: the lineup step after the update tries again, as before.
- * `found`: told who is about to leave, before they do.
+ * `found`: told who is about to leave, before they do (waited for: what to tell them is kept first).
  */
 export const takeOutRemoved = async (
   eventId: string,
   wanted: readonly string[],
   base?: readonly string[] | null,
-  found?: (removed: string[], before: { user_id: string; status?: string | null }[]) => void,
+  found?: (removed: string[], before: { user_id: string; status?: string | null }[]) => void | Promise<void>,
 ): Promise<{ before: { user_id: string; status?: string | null; role?: string | null }[]; removed: string[] }> => {
   const { data, error } = await supabase.from('event_members').select('user_id, status, role').eq('event_id', eventId);
   if (error) throw error;
   const before = (data || []) as { user_id: string; status?: string | null; role?: string | null }[];
   const { removed } = lineupDiff(before, wanted.map((user_id) => ({ user_id }) as LineupRow), base);
   if (removed.length > 0) {
-    found?.(removed, before);
+    await found?.(removed, before);
     const { error: delErr } = await supabase.from('event_members').delete().eq('event_id', eventId).in('user_id', removed);
     if (delErr) throw delErr;
   }
@@ -339,7 +340,7 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
     const own = !setlist.loaded?.id && !!setlist.clientId && existingId === setlist.clientId;
     if (own && !setlist.earlier) return tellSetlist(eventId, existingId, setlist);
     // Songs and count in one transaction (188); the setlist keeps its name.
-    const songs = setlist.songs.map(({ song_id, set_number }) => ({ song_id, set_number }));
+    const songs = setlist.songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key ? { key } : {}) }));
     try {
       await (own ? saveOverOwn(existingId, songs, setlist.earlier!) : saveExistingGigSetlist(existingId, songs, setlist.loaded));
     } catch (err) {
@@ -382,7 +383,7 @@ const saveSetlist = async (eventId: string, setlist: QueuedSetlist, owner?: stri
   const setlistId = madeBefore ? setlist.clientId : sl?.id;
   if (!setlistId) return;
   if (madeBefore && setlist.earlier) {
-    await saveOverOwn(setlistId, setlist.songs.map(({ song_id, set_number }) => ({ song_id, set_number })), setlist.earlier);
+    await saveOverOwn(setlistId, setlist.songs.map(({ song_id, set_number, key }) => ({ song_id, set_number, ...(key ? { key } : {}) })), setlist.earlier);
   }
   const { error: linkErr } = await supabase.from('events').update({ setlist_id: setlistId }).eq('id', eventId);
   if (linkErr) throw linkErr;
@@ -432,7 +433,7 @@ const saveLineup = async (eventId: string, { lineup = [], lineupBase: base, line
     feeRequest: `lineup:${eventId}:${typed.map((r) => `${r.user_id}=${r.fee}`).join(',')}`,
   }, 'refused', 'changed');
   showAppToast(kept
-    ? t('Someone else changed the fees of {title} meanwhile, so yours weren’t saved. They’re kept in {place}.', { title, place: `${t('Settings & account')} › ${t('Offline & live')}` })
+    ? t('Someone else changed the fees of {title} meanwhile, so yours weren’t saved. They’re kept in {place}.', { title, place: placeOf('offline', t) })
     : t('Saved. Someone else added {names} meanwhile with another fee: theirs stays.', { names: theirs.map(nameOf).join(', ') }), 'error');
 };
 

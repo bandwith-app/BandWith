@@ -1,6 +1,7 @@
 import { test, expect, type App } from '../fixtures';
-import { openRepertoire, openSong, songPage } from '../support/songs';
-import { calendarScreen, chatScreen } from '../support/tabs';
+import { backToList, openRepertoire, openSong, openSongMenus, playOnPage, songPage, transport } from '../support/songs';
+import { serveTrack } from '../support/practice';
+import { calendarScreen, chatScreen, lastTabName } from '../support/tabs';
 
 /**
  * Owner 12-18 (web, desktop, three columns): "when a panel is open on the
@@ -33,15 +34,13 @@ const onTop = (loc: ReturnType<App['page']['locator']>) =>
     return !!hit && el.contains(hit);
   });
 
-async function openInboxWithDetail(app: App) {
+async function openInbox(app: App) {
   // The bell is on Home's header.
   if (!(await bell(app).isVisible())) await app.tab('Home');
   await bell(app).click();
   await app.settle();
   await expect(inbox(app)).toBeVisible();
-  // Its first notification, opened beside the list (two columns) or over it.
-  await app.page.locator('.bw-pane-hub, [role="dialog"]').filter({ has: inbox(app) }).getByRole('button', { name: /Jazz Club Night/i }).first().click();
-  await app.settle();
+  // 2.0: its rows open the real thing (the gig, the poll), so nothing else opens over the list.
 }
 
 async function tabShowsItself(app: App, name: 'Calendar' | 'Chat' | 'Home') {
@@ -64,7 +63,7 @@ const reachable = (loc: ReturnType<App['page']['locator']>) => loc.click({ trial
 
 async function inboxLeavesForEveryTab(app: App) {
   for (const name of ['Calendar', 'Chat', 'Home'] as const) {
-    await openInboxWithDetail(app);
+    await openInbox(app);
     test.skip(!(await reachable(tabButton(app, name))), 'the Inbox covers the tabs here (full-screen layer)');
     await tabShowsItself(app, name);
   }
@@ -74,13 +73,13 @@ async function inboxLeavesForSettings(app: App) {
   await bell(app).click();
   await app.settle();
   await expect(inbox(app)).toBeVisible();
-  const settings = app.page.getByRole('button', { name: app.t('Settings'), exact: true }).filter({ visible: true });
+  const settings = app.page.getByRole('button', { name: lastTabName(app.t) }).filter({ visible: true });
   test.skip(!(await settings.count()), 'no Settings tab here (the Duo rail opens the hub from its avatar)');
   test.skip(!(await reachable(settings.first())), 'the Inbox covers the tabs here (full-screen layer)');
   await settings.first().click();
   await app.settle();
   await expect(inbox(app)).toHaveCount(0);
-  const hub = app.page.getByRole('heading', { name: app.t('Who you are'), exact: true }).or(app.page.getByRole('button', { name: app.t('Close Account Hub'), exact: true }));
+  const hub = app.page.getByRole('searchbox', { name: app.t('Find a tool or a setting') });
   await expect(hub.first()).toBeVisible();
   expect(await onTop(hub), 'the Account hub is on top').toBe(true);
 }
@@ -90,7 +89,7 @@ test.describe('desktop, three columns', () => {
   // One desktop window is enough: run it once, on the full-flow tablet project.
   test.beforeEach(async ({}, info) => test.skip(info.project.name !== 'ipad-landscape', 'desktop window: once'));
 
-  test('a tab change closes the Inbox and its notification in the right column', async ({ app }) => {
+  test('a tab change closes the Inbox', async ({ app }) => {
     await inboxLeavesForEveryTab(app);
   });
 
@@ -99,29 +98,38 @@ test.describe('desktop, three columns', () => {
   });
 
   test('the player stays whole above the song in the right column', async ({ app }) => {
-    // Practice has its player in the reader (case 47).
-    const player = app.page.getByRole('region', { name: app.t('Practice player') });
+    await serveTrack(app);
     await openRepertoire(app);
     await openSong(app, 'Ferry Lights');
-    await songPage(app).getByRole('button', { name: new RegExp(app.t('Practice')) }).filter({ visible: true }).first().click();
-    await expect(player).toBeVisible({ timeout: 15_000 });
-    await app.settle();
-    const hidden = await player.evaluate((el) => {
-      const b = el.getBoundingClientRect();
-      const out: string[] = [];
-      for (const x of [b.left + 28, b.left + b.width / 4, b.left + b.width / 2, b.right - b.width / 4, b.right - 28])
-        for (const y of [b.top + 14, b.top + b.height / 2, b.bottom - 14]) {
-          const hit = document.elementFromPoint(x, y);
-          if (!el.contains(hit)) out.push(`${Math.round(x)},${Math.round(y)}`);
-        }
-      return out;
-    });
-    expect(hidden, 'no part of the player is under another layer').toEqual([]);
-    const vp = app.page.viewportSize()!;
-    const box = (await player.boundingBox())!;
-    expect(box.x + box.width).toBeLessThanOrEqual(vp.width);
-    await player.getByRole('button', { name: app.t('Close the player') }).click();
-    await expect(player).toHaveCount(0);
+    // The song plays on its own page (Repertoire 2.0): its player first, then the mini player over another song.
+    await playOnPage(app);
+    const whole = async (player: ReturnType<App['page']['locator']>) => {
+      await app.settle();
+      const hidden = await player.evaluate((el) => {
+        const b = el.getBoundingClientRect();
+        const out: string[] = [];
+        for (const x of [b.left + 28, b.left + b.width / 4, b.left + b.width / 2, b.right - b.width / 4, b.right - 28])
+          for (const y of [b.top + 14, b.top + b.height / 2, b.bottom - 14]) {
+            const hit = document.elementFromPoint(x, y);
+            if (!el.contains(hit)) out.push(`${Math.round(x)},${Math.round(y)}`);
+          }
+        return out;
+      });
+      expect(hidden, 'no part of the player is under another layer').toEqual([]);
+      const vp = app.page.viewportSize()!;
+      const box = (await player.boundingBox())!;
+      expect(box.x + box.width).toBeLessThanOrEqual(vp.width);
+    };
+    await openSongMenus(app);
+    await whole(transport(app));
+    // Playing, the song has the whole window (3.35), and "Back to the list" stops it: the mini player over another
+    // song, that this test looked at too, is on the Duo's two pages only (ipad-player-switch).
+    await backToList(app);
+    await app.page.getByTestId('rep-song-row').filter({ hasText: 'Paper Boats', visible: true }).first().click();
+    // Beside the list one page comes in as the other goes.
+    await expect(songPage(app)).toHaveCount(1);
+    await expect(songPage(app)).toHaveAttribute('aria-label', 'Paper Boats');
+    await expect(app.page.getByRole('region', { name: app.t('Now playing') })).toHaveCount(0);
   });
 });
 
@@ -143,7 +151,8 @@ test('@smoke a tab tapped beside a slide-over detail opens at once', async ({ ap
   await openRepertoire(app);
   await openSong(app, 'Ferry Lights');
   test.skip(!(await scrim(app).count()), 'the detail slides over only on a tablet held upright');
-  await tapThrough(app, tabButton(app, 'Calendar'));
+  // Its start: on the narrowest tablet its middle is under the song.
+  await tapThrough(app, tabButton(app, 'Calendar'), 'start');
   await expect(songPage(app)).toHaveCount(0);
   await expect(scrim(app)).toHaveCount(0);
   await expect(calendarScreen(app.page, app.t).first()).toBeVisible();

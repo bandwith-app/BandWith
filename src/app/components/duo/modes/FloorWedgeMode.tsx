@@ -11,11 +11,14 @@ import { useLyricsSize } from '@/app/components/ui/LyricsViewer';
 import { MyNotesBar, PersonalLayerScope } from '@/app/components/songs/PersonalLayer';
 import { SongBody, SongViewTabs, useSongViewPreference } from '@/app/components/ui/SongViews';
 import { VoiceAssignmentScope } from '@/app/components/songs/WhoSingsWhat';
-import { TransposeControl, TransposeProvider, useSongTranspose } from '@/app/components/ui/Transpose';
+import { TransposeControl, TransposeProvider, useKeyInSet } from '@/app/components/ui/Transpose';
 import { normalizeLyrics, resolveView } from '@/lib/songFormat';
 import { keyLabel, type SongChart } from '@/lib/ireal';
+import type { BandMarks } from '@/lib/songPage/bandMarks';
 import type { WithScore } from '@/lib/score/stage';
+import { useBeOnStage } from '@/lib/onStage';
 import { useT } from '@/lib/i18n';
+import { KeyTag } from '@/app/components/songs/reading/SetKey';
 import { ConfirmSheet } from '@/app/components/bw/Sheets';
 import { exitBrowserFullScreen, requestBrowserFullScreen, useStageBarHidden, useStageSongOnly } from '@/lib/stageChrome';
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from '@/app/components/dashboard/StageClick';
@@ -50,6 +53,8 @@ export interface WedgeSong extends WithScore {
   title: string;
   artist?: string;
   key?: string | null;
+  /** The song's own key, when this setlist plays it in another (livePack.songFromRow). */
+  ownKey?: string;
   bpm?: number | null;
   /** "3:45" or seconds. */
   duration?: string | number | null;
@@ -63,6 +68,8 @@ export interface WedgeSong extends WithScore {
   /** Who sings what as the setlist song came with it (the live pack with no signal): songs.vocal_parts, and this gig's override. */
   vocalParts?: unknown;
   setlistVocalParts?: unknown;
+  /** songs.band_marks (333): the band's signs and styles. */
+  bandMarks?: BandMarks;
 }
 
 export interface FloorWedgeModeProps {
@@ -183,6 +190,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
   onShowSummary,
   notes: notesProp,
 }) => {
+  useBeOnStage();
   const t = useT();
   const exitLabel = exitLabelProp ?? t('Exit Live');
   // Stage mode full screen hides the rail, which holds Exit and Full screen:
@@ -229,7 +237,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
       // keys are its own. Space on its Copy button must press Copy, never move
       // the band to the next song. Stage mode's own dialog (data-bw-stage) lies
       // under the wedge: focus resting there still turns the page.
-      const layer = el?.closest?.('[role="dialog"], [role="alertdialog"], [aria-modal="true"]');
+      const layer = el?.closest?.('[role="dialog"]:not([data-bw-page="added"]), [role="alertdialog"], [aria-modal="true"]:not([data-bw-page="added"])');
       if (layer && !layer.hasAttribute('data-bw-stage')) return;
       if (['ArrowRight', 'ArrowDown', 'PageDown', ' '].includes(e.key)) {
         e.preventDefault();
@@ -268,10 +276,13 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
   };
   const lyricsSize = useLyricsSize();
   const [songView, setSongView] = useSongViewPreference(song?.digital);
-  const content = useMemo(() => ({ lyrics: normalizeLyrics(song?.lyrics), chart: song?.chart ?? undefined, digital: song?.digital }), [song?.lyrics, song?.chart, song?.digital]);
+  const content = useMemo(() => ({ lyrics: normalizeLyrics(song?.lyrics), chart: song?.chart ?? undefined, digital: song?.digital, marks: song?.bandMarks }), [song?.lyrics, song?.chart, song?.digital, song?.bandMarks]);
   const shownView = resolveView(songView, content);
-  const [semitones, setSemitones] = useSongTranspose(song?.songId);
-  const songKey = song?.key || keyLabel(song?.chart?.key) || null;
+  const { semitones, songKey, mine: myShift, setMine: setMyShift, key: keyHere } = useKeyInSet(
+    song?.songId,
+    song?.key || keyLabel(song?.chart?.key) || null,
+    song?.ownKey,
+  );
   const hasChords = showLyrics && shownView !== 'lyrics' && (!!song?.chart || /\[[A-G][^\]\s]{0,15}\]/.test(song?.lyrics || ''));
   const mine = useMemo(
     () => (song?.songId && bandId ? { id: song.songId, band_id: bandId, title: song.title, lyrics: content.lyrics } : null),
@@ -400,7 +411,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
               {song.key && (
                 <div>
                   <dt className="bw-label-sm uppercase text-white/50">{t('Key')}</dt>
-                  <dd className="bw-value-lg">{song.key}</dd>
+                  <dd className="bw-value-lg"><KeyTag own={song.ownKey ?? song.key} inSet={song.key} /></dd>
                 </div>
               )}
               {song.bpm ? (
@@ -652,7 +663,7 @@ export const FloorWedgeMode: React.FC<FloorWedgeModeProps> = ({
               was taller than the fold's lower half, and the rail covered the pads' edge. */}
           {(hasChords || (tempo.leader && tempo.shown)) && (
             <div data-deck-row="song-tools" className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 min-w-0">
-              {hasChords ? <TransposeControl tone="stage" semitones={semitones} onChange={setSemitones} songKey={songKey} /> : <span />}
+              {hasChords ? <TransposeControl tone="stage" semitones={myShift} onChange={setMyShift} songKey={keyHere} own={song?.ownKey} /> : <span />}
               {/* Too narrow for both (a 320 px Laptop pose): the buttons take the next line, at the end. */}
               <FollowLeaderButtons follow={tempo} accent="var(--accent)" big className="ml-auto" />
             </div>

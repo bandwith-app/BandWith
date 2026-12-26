@@ -13,14 +13,14 @@ export const page: ChannelPage = {
       { icon: 'calendar', label: 'Schedule directly' },
       { icon: 'users', label: 'Who votes' },
       { icon: 'clock', label: 'Vote by' },
-      { icon: 'list-music', label: 'Focus songs' },
+      { icon: 'list-music', label: 'Songs to work on' },
     ],
   },
   flow: {
     heading: { lines: ['From a question', 'to a date.'] },
     steps: [
       { title: 'Schedule it, or ask first', body: 'Tap Create, then New rehearsal. If you know the date, stay on Schedule directly: session type, roster, room, time. If you don’t, switch Scheduling mode to Poll availability.', shot: 'shot-rehearsal-wizard', region: [0.1, 0.42], badge: 'Scheduling mode' },
-      { title: 'Offer a few dates', body: 'Leave out anyone who isn’t needed under Who votes. Add the room, its cost and the focus songs, then the dates: each day shows how many members are free. Set a vote-by time and tap Publish poll.', shot: 'shot-poll-builder', region: [0.42, 0.86], badge: '5 of 5 vote' },
+      { title: 'Offer a few dates', body: 'Leave out anyone who isn’t needed under Who votes. Add the room, its cost and the songs to work on, then the dates: each day shows how many members are free. Set a vote-by time and tap Publish poll.', shot: 'shot-poll-builder', region: [0.42, 0.86], badge: '5 of 5 vote' },
       { title: 'The band votes', body: 'Everyone asked gets a push. The poll sits on Home and at the top of the Calendar. Tap each date you can make, tap it again to take it back, or None work if nothing fits. Votes update live.', shot: 'calendar-month', region: [0.19, 0.56], badge: '3 of 5 answered' },
       { title: 'Lock it in', body: 'Details · Lock in lists every date with who can make it, and the Top pick. Tap Lock in, check the place, then Confirm & create event. The rehearsal is created and the poll closes.', shot: 'shot-poll-card', region: [0.52, 0.86], badge: 'Top pick' },
     ],
@@ -39,7 +39,7 @@ export const page: ChannelPage = {
       { what: 'Publishes a poll and locks in a date', admin: true, member: false, deputy: false },
       { what: 'Votes in a poll', admin: true, member: 'When invited', deputy: false },
       { what: 'Answers GOING or CAN’T, drops out', admin: { dash: 'Marked going' }, member: true, deputy: false },
-      { what: 'Chooses the focus songs', admin: true, member: false, deputy: false },
+      { what: 'Chooses the songs to work on', admin: true, member: false, deputy: false },
       { what: 'Sees the room cost', admin: 'The total', member: 'Their share, in a poll', deputy: false },
       { what: 'Starts, pauses and ends the rehearsal timer', admin: true, member: 'Sees it', deputy: false },
       { what: 'Writes rehearsal notes', admin: 'For anyone', member: 'For the band or themselves', deputy: false },
@@ -86,7 +86,7 @@ export const page: ChannelPage = {
       {
         label: 'In the room',
         items: [
-          { title: 'Songs and to-dos', line: 'Pick focus songs from the repertoire or a setlist. Add to-dos like Bring chord charts, ticked off on the page.' },
+          { title: 'Songs and to-dos', line: 'Pick the songs to work on from the repertoire or a setlist. Add to-dos like Bring chord charts, ticked off on the page.' },
           { title: 'Mark now, write later', line: 'Tap Mark when something needs work and keep playing. At the pause, To write lists the marks to finish.' },
         ],
       },
@@ -98,6 +98,6 @@ export const page: ChannelPage = {
     { id: 'lock-in-a-poll-date', title: 'Lock in a date', line: 'Pick the winner and create the rehearsal.' },
     { id: 'create-a-rehearsal', title: 'Create a rehearsal', line: 'Schedule it directly when you know the date.' },
     { id: 'stage-mode', title: 'Live at a rehearsal', line: 'The timer, the marks, the notes and what to practice.' },
-    { id: 'the-rehearsal-page', title: 'The rehearsal page', line: 'Attendance, focus songs, to-dos and the room.' },
+    { id: 'the-rehearsal-page', title: 'The rehearsal page', line: 'Attendance, songs, to-dos and the room.' },
   ],
 };

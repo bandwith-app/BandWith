@@ -482,11 +482,12 @@ export const deleteChatOutboxEntry = async (userId: string | null | undefined, c
 /**
  * Kept per account until the person deals with them: the changes the server
  * refused (Settings › Offline & live: Stage notes and orders, rehearsal notes
- * #296), the chat messages not sent yet (#291) and the gigs on hold still to be taken off the
- * calendar (quoteHoldFailed.ts). No bulk wipe takes them,
+ * #296), the chat messages not sent yet (#291), the gigs on hold still to be taken off the
+ * calendar (quoteHoldFailed.ts) and the answers the band's admins weren't told of yet (answerNotice.ts:
+ * they go at that account's next sign-in). No bulk wipe takes them,
  * sign-out included; only deleting the account erases them (accountWrites.ts).
  */
-export const KEEP_ON_SIGN_OUT_PREFIXES = ['bw:live_refused:', 'bw:rehearsal_notes_rejected:', CHAT_OUTBOX_PREFIX, 'bw:quote-hold:'] as const;
+export const KEEP_ON_SIGN_OUT_PREFIXES = ['bw:live_refused:', 'bw:rehearsal_notes_rejected:', CHAT_OUTBOX_PREFIX, 'bw:quote-hold:', 'bw:untold_answers:'] as const;
 export const isKeptOnSignOut = (key: string): boolean => KEEP_ON_SIGN_OUT_PREFIXES.some((p) => key.startsWith(p));
 
 /**
@@ -635,13 +636,22 @@ export const pendingWriteAccount = (key: string): string | null => {
 export type BandRoles = Record<string, string>;
 
 /**
- * Cached keys a role change keeps: who the user is and which band was open.
+ * Cached keys a role change keeps: who the user is, which band was open, and My songs (325: theirs
+ * whatever they are in a band).
  * Everything else under `bw:<userId>:` was read for one role (a member's
  * rows carry no client, price or colleagues' fees) and is dropped.
  */
-const ROLE_NEUTRAL_KEYS = ['user_profile', 'selected_band_id'];
+export const MY_SPACE_KEY = 'my_space';
+/** Which band each recording saved here is of (savedAudioBands.ts), and the bands left whose copies still have to go (leftBands.ts). */
+export const SAVED_AUDIO_BANDS_KEY = 'saved_audio_bands';
+export const LEFT_BANDS_KEY = 'left_bands';
+/** Recordings a band replaced after lending them to a song of mine: the one saved here, and the new one (savedAudioBands.ts). */
+export const REPLACED_AUDIO_KEY = 'replaced_audio';
+/** The recordings saved before their bands were noted have been looked at, once (leftBands.ts). */
+export const AUDIO_NOTED_KEY = 'audio_bands_noted';
+const ROLE_NEUTRAL_KEYS = ['user_profile', 'selected_band_id', MY_SPACE_KEY, SAVED_AUDIO_BANDS_KEY, LEFT_BANDS_KEY, REPLACED_AUDIO_KEY, AUDIO_NOTED_KEY];
 
-const cachedRolesKey = (userId: string) => getCacheKey(userId, 'global', 'cache_roles');
+export const cachedRolesKey = (userId: string) => getCacheKey(userId, 'global', 'cache_roles');
 
 type RolesChangedListener = (userId: string) => void;
 const rolesChangedListeners = new Set<RolesChangedListener>();
@@ -672,15 +682,14 @@ export const syncCachedRoles = async (userId: string, roles: BandRoles): Promise
     Object.keys(previous).length === Object.keys(roles).length &&
     Object.keys(roles).every((band) => previous[band] === roles[band]);
   if (previous && !changed) {
-    // A band left (or left by it): what pages kept of it goes (keptCopy.ts). A gig's or a chat's copy doesn't say
-    // whose band it is, so all of them do: the next read keeps them again.
-    if (Object.keys(previous).some((band) => !(band in roles))) await removeOfflineItemsWhere((k) => k.startsWith(`bw:${userId}:`) && k.includes(':kept:'));
+    // A band missing from the list is not a band left yet: leftBands.ts asks again before anything goes.
     if (!sameRecord) await setOfflineItem(key, roles);
     return false;
   }
   const userPrefix = `bw:${userId}:`;
   const keep = new Set(ROLE_NEUTRAL_KEYS.map((k) => getCacheKey(userId, 'global', k)));
-  await removeOfflineItemsWhere((k) => k.startsWith(userPrefix) && !keep.has(k));
+  const mine = await getOfflineItem<string>(getCacheKey(userId, 'global', MY_SPACE_KEY)).catch(() => null);
+  await removeOfflineItemsWhere((k) => k.startsWith(userPrefix) && !keep.has(k) && !(mine && k.startsWith(getCacheKey(userId, mine, ''))));
   await setOfflineItem(key, roles);
   if (changed) {
     rolesChangedListeners.forEach((listener) => {

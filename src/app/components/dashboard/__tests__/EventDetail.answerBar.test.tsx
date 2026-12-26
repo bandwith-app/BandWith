@@ -47,6 +47,7 @@ globalThis.ResizeObserver = class {
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { EventDetail } from '../EventDetail';
 import type { EventData } from '../EventCard';
+import * as posture from '@/lib/posture';
 
 const ev = (over: Partial<EventData> = {}): EventData => ({
   id: 1,
@@ -73,15 +74,34 @@ describe('EventDetail answer bar', () => {
   it('a pending gig invite answers from a sticky bar at the bottom', () => {
     render(<EventDetail {...base} event={ev()} userResponse="pending" />);
     const b = bar();
+    // A check would say the answer is already given.
+    expect(within(b!).getByRole('button', { name: "I'm in" }).querySelector('svg')).toBeNull();
     expect(b).not.toBeNull();
     expect(b!.className).toMatch(/\bsticky\b/);
     expect(b!.className).toMatch(/\bbottom-0\b/);
-    // Outside the content columns (two columns on a wide window).
-    expect(b!.parentElement?.classList.contains('bw-ed-sheet')).toBe(true);
-    expect(within(b!).getByRole('button', { name: 'ACCEPT' })).toBeTruthy();
-    expect(within(b!).getByRole('button', { name: 'DECLINE' })).toBeTruthy();
+    // Beside the sheet, not in it: on a phone on its side the sheet begins too low, and its own
+    // bottom edge held the bar under the screen's (only 69% of "I'm in" was there).
+    expect(b!.parentElement?.classList.contains('bw-ed-scroll')).toBe(true);
+    expect(within(b!).getByRole('button', { name: "I'm in" })).toBeTruthy();
+    expect(within(b!).getByRole('button', { name: "I can't" })).toBeTruthy();
     // Only once: no second card in the page.
-    expect(screen.getAllByRole('button', { name: 'ACCEPT' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: "I'm in" })).toHaveLength(1);
+  });
+
+  it('on the Deck of the Duo in laptop pose the sheet is what scrolls: the bar is in it', () => {
+    const real = posture.getPosture();
+    const pose = vi.spyOn(posture, 'usePosture').mockReturnValue({ ...real, posture: 'tabletop', detected: true });
+    render(<EventDetail {...base} event={ev()} userResponse="pending" />);
+    expect(bar()!.parentElement?.classList.contains('bw-ed-sheet')).toBe(true);
+    pose.mockRestore();
+  });
+
+  it.each([['a gig', ev()], ['a rehearsal', ev({ eventType: 'rehearsal', status: 'REHEARSAL' })]])('%s: what else that day has is said beside the answers', (_, event) => {
+    const pier = ev({ id: 2, eventId: 'evt-b', title: 'Pier Social', time: '21:00' });
+    const { rerender } = render(<EventDetail {...base} event={event} allEvents={[event, pier, ev({ id: 3, eventId: 'evt-c', title: 'Off', status: 'CANCELLED' })]} userResponse="pending" />);
+    expect(within(bar()!).getByTestId('also-that-day').textContent).toMatch(/^Also that day: Pier Social · 9\sPM$/);
+    rerender(<EventDetail {...base} event={event} allEvents={[event, { ...pier, date: '2099-12-13' }]} userResponse="pending" />);
+    expect(screen.queryByTestId('also-that-day')).toBeNull();
   });
 
   it('how far up it reaches is there for the toast to sit above it, and gone with the bar (271)', () => {
@@ -136,18 +156,33 @@ describe('EventDetail answer bar', () => {
     rect.mockRestore();
   });
 
+  it('on a tablet, with no tile saying it, the question has the fee; a phone says it once, on its tile', () => {
+    document.documentElement.setAttribute('data-bw-wide', '');
+    render(<EventDetail {...base} event={ev({ currency: 'USD' })} memberFee={200} userResponse="pending" />);
+    expect(within(bar()!).getByTestId('answer-fee').textContent).toBe('Your fee $200');
+    // Under the question, not beside it: two things on one line fight.
+    const question = within(bar()!).getByRole('heading', { name: 'Are you in?' });
+    expect(question.nextElementSibling).toBe(within(bar()!).getByTestId('answer-fee'));
+    expect(question.parentElement!.className).toMatch(/flex-col/);
+    cleanup();
+    document.documentElement.removeAttribute('data-bw-wide');
+    render(<EventDetail {...base} event={ev({ currency: 'USD' })} memberFee={200} userResponse="pending" />);
+    expect(screen.queryByTestId('answer-fee')).toBeNull();
+    expect(screen.getByTestId('tile-money').textContent).toContain('$200');
+  });
+
   it('ACCEPT in the bar answers the invite', async () => {
     render(<EventDetail {...base} event={ev()} userResponse="pending" />);
-    fireEvent.click(within(bar()!).getByRole('button', { name: 'ACCEPT' }));
+    fireEvent.click(within(bar()!).getByRole('button', { name: "I'm in" }));
     await waitFor(() => expect(base.onAccept).toHaveBeenCalled());
   });
 
-  it('a pending rehearsal asks GOING / CAN\'T in the bar', () => {
+  it('a pending rehearsal asks I\'m in / I can\'t in the bar', () => {
     render(<EventDetail {...base} event={ev({ eventType: 'rehearsal', status: 'REHEARSAL' })} userResponse="pending" />);
     const b = bar();
     expect(b).not.toBeNull();
-    expect(within(b!).getByRole('radio', { name: 'GOING' })).toBeTruthy();
-    expect(screen.getAllByRole('radio', { name: 'GOING' })).toHaveLength(1);
+    expect(within(b!).getByRole('radio', { name: "I'm in" })).toBeTruthy();
+    expect(screen.getAllByRole('radio', { name: "I'm in" })).toHaveLength(1);
   });
 
   it('no bar once answered: the rehearsal card shows the answer in the page', () => {
@@ -171,7 +206,7 @@ describe('answer not saved (271)', () => {
     const onClose = vi.fn();
     const onAccept = vi.fn(async () => false);
     render(<EventDetail {...base} onClose={onClose} onAccept={onAccept} event={ev()} userResponse="pending" />);
-    fireEvent.click(screen.getAllByRole('button', { name: /^accept$/i })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^I'm in$/ })[0]);
     await waitFor(() => expect(onAccept).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 0));
     expect(onClose).not.toHaveBeenCalled();
@@ -181,7 +216,7 @@ describe('answer not saved (271)', () => {
     const onClose = vi.fn();
     const onAccept = vi.fn(async () => true);
     render(<EventDetail {...base} onClose={onClose} onAccept={onAccept} event={ev()} userResponse="pending" />);
-    fireEvent.click(screen.getAllByRole('button', { name: /^accept$/i })[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: /^I'm in$/ })[0]);
     await waitFor(() => expect(onAccept).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 0));
     expect(onClose).not.toHaveBeenCalled();
@@ -189,28 +224,31 @@ describe('answer not saved (271)', () => {
 });
 
 describe('77: an admin who said yes sees it too', () => {
-  it('shows "Your answer: Going" on a band gig', () => {
+  it('says "You\'re in" by the title of a band gig (2.0: a chip, not a bar of its own)', () => {
     render(<EventDetail {...base} isAdmin canRespond event={ev()} userResponse="accepted" />);
-    expect(screen.getByTestId('ed-gig-answered').textContent).toContain('Going');
+    const chip = screen.getByTestId('ed-gig-answered');
+    expect(chip.textContent).toBe("You're in");
+    expect(chip.querySelector('button')).toBeNull();
   });
   it('an admin with no place in the lineup sees no line', () => {
     render(<EventDetail {...base} isAdmin canRespond={false} event={ev()} userResponse="accepted" />);
     expect(screen.queryByTestId('ed-gig-answered')).toBeNull();
+    expect(screen.queryByText("You're in")).toBeNull();
   });
 });
 
 // Re-review of #734, medium 2: an answer kept on this phone read as a saved, green "Going".
 describe('an answer still to be sent never looks saved', () => {
   const line = () => screen.getByTestId('ed-gig-answered');
-  const waits = /Going · sends when you’re online/;
-  it('a yes on a band gig: said as sending, no green pill', () => {
+  const waits = /I'm in · sends when you’re online/;
+  it('a yes on a band gig: said as sending, not as the saved answer', () => {
     render(<EventDetail {...base} canRespond event={ev()} userResponse="accepted" rsvpWaiting="confirmed" />);
     expect(line().textContent).toMatch(waits);
-    expect(line().querySelector('.bg-success')).toBeNull();
+    expect(line().querySelector('[data-testid="rsvp-answer"]')).toBeNull();
   });
   it('a no an admin gave, and a night of a residency', () => {
     render(<EventDetail {...base} isAdmin canRespond event={ev()} userResponse="declined" rsvpWaiting="declined" />);
-    expect(line().textContent).toMatch(/Can't make it · sends when you’re online/);
+    expect(line().textContent).toMatch(/I can't · sends when you’re online/);
     cleanup();
     render(<EventDetail {...base} canRespond event={ev({ seriesId: 's-1' })} userResponse="accepted" rsvpWaiting="confirmed" />);
     expect(line().textContent).toMatch(waits);
@@ -219,6 +257,6 @@ describe('an answer still to be sent never looks saved', () => {
     render(<EventDetail {...base} canRespond event={ev({ eventType: 'rehearsal', status: 'REHEARSAL' })} userResponse="accepted" rsvpWaiting="confirmed" />);
     const card = screen.getByRole('button', { name: 'Change' }).closest('section')!;
     expect(card.textContent).toMatch(waits);
-    expect(card.querySelector('.bg-success')).toBeNull();
+    expect(card.querySelector('[data-testid="rsvp-answer"]')).toBeNull();
   });
 });

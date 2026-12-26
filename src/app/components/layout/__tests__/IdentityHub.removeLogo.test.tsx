@@ -162,7 +162,7 @@ afterEach(cleanup);
 
 const pickBand = vi.fn();
 const OTHER = { id: 2, name: 'Velvet Static', role: 'ADMIN', initials: 'VS', members: 4, genre: '', plan: 'Free' } as Band;
-const hub = (extra: { startEditingBand?: boolean } = {}) => (
+const hub = (extra: Partial<React.ComponentProps<typeof IdentityHub>> = {}) => (
     <IdentityHub
       {...extra}
       isOpen
@@ -178,10 +178,10 @@ const hub = (extra: { startEditingBand?: boolean } = {}) => (
       onOpenBandSettings={vi.fn()}
     />
 );
-const renderHub = (extra: { startEditingBand?: boolean } = {}) => render(hub(extra));
+const renderHub = (extra: Partial<React.ComponentProps<typeof IdentityHub>> = {}) => render(hub(extra));
 
 const bandCard = () => within(screen.getByRole('region', { name: 'Current band' }));
-const openEdit = () => fireEvent.click(bandCard().getByRole('button', { name: /^edit$/i }));
+const openEdit = () => fireEvent.click(bandCard().getByRole('button', { name: /^edit band details$/i }));
 const save = () => fireEvent.click(screen.getByRole('button', { name: /save details/i }));
 
 describe('Band details: the logo', () => {
@@ -201,6 +201,7 @@ describe('Band details: the logo', () => {
   it('saving without touching the logo keeps it, and leaves the price list alone', async () => {
     renderHub();
     openEdit();
+    fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Hudson Line NYC' } });
     save();
     await waitFor(() => expect(updateBand).toHaveBeenCalled());
     expect(updateBand.mock.calls[0][1]).toMatchObject({ logo_url: 'https://cdn.example.com/hudson.png' });
@@ -215,6 +216,7 @@ describe('Band details: the logo', () => {
     renderHub();
     openEdit();
     expect(screen.queryByRole('button', { name: 'Remove logo' })).toBeNull();
+    fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Hudson Line NYC' } });
     save();
     await waitFor(() => expect(updateBand).toHaveBeenCalled());
     expect(saveBandPricing).not.toHaveBeenCalled();
@@ -490,6 +492,12 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
       state.bandId = 'b2';
       view.rerender(hub());
     };
+    /** The band's name on top opens Switch band; a band picked there asks as AuthenticatedApp does (bandSwitchAsks.wiring). */
+    const switchTo = (onSwitchBand: ReturnType<typeof vi.fn>) => {
+      fireEvent.click(screen.getByRole('button', { name: /switch band/i }));
+      expect(onSwitchBand).toHaveBeenCalledTimes(1);
+      act(() => runGuarded(() => pickBand(OTHER)));
+    };
     const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 30)); });
 
     it.each([
@@ -548,6 +556,7 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
       await act(async () => { slow.done('https://cdn.example.com/hudson-new.png'); });
       await settle();
       expect(document.querySelector('img[src*="hudson-new"]')).toBeNull();
+      fireEvent.change(field(), { target: { value: 'Velvet Static NYC' } });
       save();
       await waitFor(() => expect(updateBand).toHaveBeenCalled());
       expect(JSON.stringify(updateBand.mock.calls)).not.toContain('hudson-new');
@@ -576,11 +585,12 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
       expect(field()).toHaveValue('Hudson Line Trio');
     });
 
-    it('Your bands, Save in the question: saved to the band it was typed for, then the other one opens', async () => {
-      renderHub();
+    it('Switch band, Save in the question: saved to the band it was typed for, then the other one opens', async () => {
+      const onSwitchBand = vi.fn();
+      renderHub({ onSwitchBand });
       openEdit();
       fireEvent.change(field(), { target: { value: 'Hudson Line NYC' } });
-      fireEvent.click(screen.getByRole('button', { name: /Velvet Static/ }));
+      switchTo(onSwitchBand);
       const question = await screen.findByRole('dialog');
       fireEvent.click(within(question).getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(pickBand).toHaveBeenCalledWith(OTHER));
@@ -589,11 +599,12 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
       expect(updateBand.mock.calls[0][1]).toMatchObject({ name: 'Hudson Line NYC' });
     });
 
-    it('another band tapped in Your bands: asks first when something is typed', async () => {
-      renderHub();
+    it('another band picked in Switch band: asks first when something is typed', async () => {
+      const onSwitchBand = vi.fn();
+      renderHub({ onSwitchBand });
       openEdit();
       fireEvent.change(field(), { target: { value: 'Hudson Line NYC' } });
-      fireEvent.click(screen.getByRole('button', { name: /Velvet Static/ }));
+      switchTo(onSwitchBand);
       expect(pickBand).not.toHaveBeenCalled();
       fireEvent.click(await screen.findByRole('button', { name: 'Discard' }));
       await waitFor(() => expect(pickBand).toHaveBeenCalledWith(OTHER));
@@ -642,12 +653,11 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
     expect(within(alert).getByRole('button', { name: 'Choose another' })).toBeTruthy();
   });
 
-  it('typed in the band details: closing the hub asks first; Discard closes it', async () => {
+  it('typed in the band details: another tab asks first; Discard goes there', async () => {
     const onClose = vi.fn();
     render(
       <IdentityHub
         isOpen
-        showCloseButton
         onClose={onClose}
         bands={[]}
         selectedBand={{ id: 1, name: 'Hudson Line', role: 'ADMIN', initials: 'HL', members: 5, genre: '', plan: 'Free' } as Band}
@@ -662,7 +672,8 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
     );
     openEdit();
     fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Velvet Static NYC' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Close Account Hub' }));
+    // The tabs are the way out of Band: each runs through runGuarded (AuthenticatedApp).
+    act(() => runGuarded(onClose));
     const q = await screen.findByRole('dialog', { name: 'Save your changes?' });
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(within(q).getByRole('button', { name: 'Discard' }));
@@ -672,12 +683,15 @@ describe('Band details: saved only when saved (Dec 20 feedback)', () => {
 
 
 describe('Band details: leaving the hub with changes (review)', () => {
-  it('X asks; after Discard nothing is left asking: the next move goes at once', async () => {
-    render(<IdentityHub {...(hub().props as React.ComponentProps<typeof IdentityHub>)} showCloseButton />);
+  it('another tab asks; after Discard nothing is left asking: the next move goes at once', async () => {
+    render(<IdentityHub {...(hub().props as React.ComponentProps<typeof IdentityHub>)} />);
     openEdit();
     fireEvent.change(screen.getByLabelText('Band name'), { target: { value: 'Not this one' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Close Account Hub' }));
+    const left = vi.fn();
+    act(() => runGuarded(left));
+    expect(left).not.toHaveBeenCalled();
     fireEvent.click(within(await screen.findByRole('dialog', { name: /without saving|save your changes/i })).getByRole('button', { name: 'Discard' }));
+    await waitFor(() => expect(left).toHaveBeenCalledTimes(1));
     const go = vi.fn();
     runGuarded(go);
     expect(go).toHaveBeenCalledTimes(1);

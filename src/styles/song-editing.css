@@ -1,0 +1,357 @@
+/* The song's one editor (songs/editor, flag song_page_v2): its head and its
+   foot stay, the part being edited scrolls between them. */
+.bw-song-editing {
+  /* What the bottom edge takes: the home indicator, the app's bar, the mini player. */
+  --edit-clear: max(calc(var(--safe-bottom, 0px) + 12px), var(--bw-mini-player-clear, 0px));
+}
+.bw-song-editing > [data-editor-body] {
+  padding-bottom: 40px;
+}
+.bw-song-editing > [data-editor-foot] {
+  padding-bottom: var(--edit-clear);
+}
+/* No foot (a big screen): the last field clears the app's bar on its own. */
+.bw-song-editing[data-wide] > [data-editor-body]:last-of-type {
+  padding-bottom: calc(max(var(--edit-clear), var(--bw-nav-clear, 0px)) + 32px);
+}
+/* A big screen: the editor's columns, and how the song reads beside them (38%, at most 460 px) or,
+   on a tablet held upright, in their place. Nothing is taken down for it: the caret, what is picked
+   and where the page was are still there. */
+.bw-song-editing[data-preview] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+.bw-song-editing[data-preview="beside"] {
+  grid-template-columns: minmax(0, 1fr) min(38%, 460px);
+}
+.bw-song-editing[data-preview] > [data-editor-top] {
+  grid-column: 1 / -1;
+  grid-row: 1;
+}
+.bw-song-editing[data-preview] > [data-editor-tools] {
+  grid-column: 1;
+  grid-row: 2;
+}
+.bw-song-editing[data-preview] > [data-editor-body] {
+  grid-column: 1;
+  grid-row: 3;
+}
+.bw-song-editing[data-preview] > [data-editor-foot] {
+  grid-column: 1;
+  grid-row: 4;
+}
+.bw-song-editing[data-preview] > [data-preview-page] {
+  grid-column: -2;
+  grid-row: 2 / -1;
+}
+.bw-song-editing[data-preview="over"] > :is([data-editor-tools], [data-editor-body], [data-editor-foot]) {
+  visibility: hidden;
+}
+/* The editor has the window up to the app's menu; the list it was opened from waits under it. The
+   class is said more than once so it wins over every column rule (index.css, tablet.css). */
+:root[data-bw-wide] .bw-pane-detail.bw-pane-detail.bw-pane-detail.bw-pane-detail[data-editor-room] {
+  left: var(--bw-nav-left, 0px) !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: auto !important;
+  max-width: none !important;
+  padding-left: 0 !important;
+  border-radius: 0;
+  box-shadow: none;
+}
+:root[data-bw-wide] body:has(.bw-pane-detail[data-editor-room]) .bw-hub-shell {
+  visibility: hidden;
+}
+/* Over the keys: they, not the home indicator, are under it. On an iPhone only
+   once they are there: while they rise the tools stay still under the finger
+   (they went down 34 px at the first sign of the keys, and a tap on Done put a
+   chord in the bar). */
+:root[data-keyboard-covers] .bw-song-editing > [data-editor-foot],
+:root[data-platform="android"][data-keyboard="open"] .bw-song-editing > [data-editor-foot] {
+  padding-bottom: 12px;
+}
+/* Typing: the keys take the room of the tabs. */
+:root[data-keyboard="open"] .bw-song-editing > [data-editor-foot="tabs"] {
+  display: none;
+}
+/* Tap, ÷2 and ×2 look small under the BPM: the finger gets 44 px. */
+.bw-song-editing [data-numbers] button {
+  position: relative;
+}
+.bw-song-editing [data-numbers] button::after {
+  content: "";
+  position: absolute;
+  inset: -6px -3px;
+}
+
+/* iPhone Duo standing half folded: what is edited is on the Display, the parts
+   and the pickers on the Deck, above its bar. Details use both halves. Nothing
+   lies across the fold. */
+:root[data-bw-posture="tabletop"] .bw-song-editing > [data-editor-body] {
+  flex: 0 0 auto;
+  height: calc(var(--bw-display-h) - var(--edit-head, 0px));
+}
+:root[data-bw-posture="tabletop"] .bw-song-editing > [data-editor-foot] {
+  margin-top: auto;
+  padding-bottom: max(var(--content-bottom-clearance), var(--bw-mini-player-clear, 0px));
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-song-editing[data-editor="details"] > [data-editor-body] {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-song-editing[data-editor="details"] [data-editor-columns] {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--bw-deck-top) - var(--bw-display-h));
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-song-editing [data-editor-left],
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-song-editing [data-editor-right] {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* The fields' ring and the pills' touch area keep their room. */
+  margin-inline: -16px;
+  padding: 12px 16px 24px;
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-song-editing [data-editor-left] {
+  flex: 0 0 auto;
+  height: calc(var(--bw-display-h) - var(--edit-head, 0px));
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-song-editing [data-editor-right] {
+  flex: 1 1 0;
+  min-height: 0;
+}
+/* The keys cover the Deck: one column, on the Display. */
+:root[data-bw-posture="tabletop"][data-keyboard="open"] .bw-song-editing [data-editor-right] {
+  margin-top: 40px;
+}
+
+/* Lyrics & chords: two layers with the same words in the same place. The drawn
+   one is seen; the text box under it holds the caret and the selection, so the
+   words stay black on it, and takes the taps. Its letters are clear. */
+.bw-words-typed {
+  font: inherit;
+  letter-spacing: inherit;
+  word-spacing: inherit;
+  text-rendering: inherit;
+  white-space: inherit;
+  overflow-wrap: inherit;
+  word-break: inherit;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  caret-color: var(--foreground);
+}
+.bw-words-typed::selection {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.dark .bw-words-typed::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+/* A name still to be written says so, and is no letter of the text. */
+.bw-words-drawn [data-empty]::after {
+  content: attr(data-empty);
+  opacity: 0.7;
+}
+/* A line of chords, C G Am F: its brackets keep their room, and are seen only while the line is written. */
+.bw-words-drawn [data-quiet] {
+  opacity: 0.35;
+}
+.bw-words-drawn [data-unseen] {
+  opacity: 0;
+}
+/* It is all chords: it takes their color. */
+.bw-words-drawn .bw-row-ink {
+  color: var(--chord-ink, inherit);
+}
+/* The band's styles as on the page (band-styles.css), without moving a letter: "All" is
+   thicker, not wider. */
+.bw-words-drawn .bw-voice-all {
+  font-weight: inherit;
+  -webkit-text-stroke: 0.6px currentColor;
+}
+/* A phone: Add is its plus, so the chord being typed and Done stay on one line in every language. */
+.bw-song-editing > [data-editor-foot="picker"] form > input {
+  min-width: 9rem;
+}
+@container (max-width: 519px) {
+  .bw-song-editing > [data-editor-foot="picker"] form > button[type="submit"] {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font-size: 0;
+  }
+  .bw-song-editing > [data-editor-foot="picker"] form > button[type="submit"] > span {
+    gap: 0;
+  }
+  .bw-song-editing > [data-editor-foot="picker"] form > button[type="submit"] svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+/* A phone on its side: what is played and Done go beside the bar's name, so the bar stays in view. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  [data-bars-pad] {
+    gap: 6px;
+  }
+  [data-bars-pad="road"] {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  [data-bars-pad="road"] > * {
+    flex: 1 0 100%;
+    order: 1;
+  }
+  [data-bars-pad="road"] > :first-child {
+    flex: 1 1 0;
+    order: 0;
+  }
+  [data-bars-pad="road"] > :last-child {
+    flex: 0 1 auto;
+    order: 0;
+    max-width: 45%;
+  }
+}
+
+/* A phone on its side with the phone's largest text (textScale.ts): one row of head, and the tools
+   scroll in themselves, the row with Done always in sight. The picked word keeps its place over them.
+   The same screens as LOW in EditorScreen.tsx. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-editor-head] {
+    flex-wrap: nowrap !important;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-editor-head] h1 {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 14px !important;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-head-tabs] {
+    flex: 0 1 auto;
+  }
+  .bw-large-text .bw-song-editing[data-tools-open]:not([data-wide]) :is([data-head-tabs], [data-find-paste]) {
+    display: none;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) :is([data-editor-head] h1 + span, [data-save-word], [data-bar-name]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .bw-large-text .bw-song-editing[data-tools-open]:not([data-wide]) > [data-editor-body] {
+    min-height: 104px;
+  }
+  /* A bar is taller than a line of words. Which one it is, the chart shows: its name is left to a screen reader. */
+  .bw-large-text .bw-song-editing[data-tools-open][data-editor="chart"]:not([data-wide]) > [data-editor-body] {
+    min-height: 122px;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) > [data-editor-foot="picker"] {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-top: 8px;
+    padding-bottom: 0;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) > [data-editor-foot="picker"] > :not([data-bars-pad="phrase"], [data-bars-pad="rhythm"]) {
+    flex-shrink: 0;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="road"] {
+    flex-flow: column nowrap;
+    align-items: stretch;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="road"] > * {
+    flex: none;
+    order: 0;
+    max-width: none;
+  }
+  /* The next line of them shows its edge: there is more. */
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="road"] > .flex-wrap:not(:first-child) {
+    row-gap: 4px;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-head-tabs] ~ button {
+    flex-shrink: 0;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) > [data-editor-foot="picker"] [data-done-row] {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding-bottom: max(calc(var(--safe-bottom, 0px) + 4px), var(--bw-mini-player-clear, 0px));
+    background: var(--color-background);
+  }
+  /* What it plays, beside Done: two lines at most, or the row would cover the tools. */
+  .bw-large-text .bw-song-editing:not([data-wide]) > [data-editor-foot="picker"] [data-done-row] > p {
+    -webkit-line-clamp: 2;
+    font-size: calc(19px / var(--bw-text-scale)) !important;
+    line-height: 1.25 !important;
+  }
+}
+/* The same phone at the normal text size: a bar's signs, phrase and rhythm are taller than what is left
+   under the picked bar. They scroll in themselves, in one go, and the row with Done stays. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] > [data-editor-body] {
+    min-height: 106px;
+  }
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] > [data-editor-foot="picker"] {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-top: 8px;
+    padding-bottom: 0;
+  }
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] > [data-editor-foot="picker"] > * {
+    flex-shrink: 0;
+  }
+  /* The outlined bar just above says which one it is; its line shows that the tools go on. */
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] [data-bar-name] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] [data-pad-scroll] {
+    flex: none;
+    min-height: 0;
+    overflow: visible;
+  }
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] [data-done-row] {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding-bottom: max(calc(var(--safe-bottom, 0px) + 4px), var(--bw-mini-player-clear, 0px));
+    background: var(--color-background);
+  }
+}
+/* Wide enough for a sign's time and the signs on one line. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 760px) {
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="signs"],
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] [data-bars-pad="signs"] {
+    flex-flow: row wrap;
+    align-items: center;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="signs"] > *,
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] [data-bars-pad="signs"] > * {
+    flex: 1 0 100%;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="signs"] > [data-which-time],
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] [data-bars-pad="signs"] > [data-which-time] {
+    flex: 0 0 auto;
+  }
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="signs"] > [data-which-time] + *,
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] [data-bars-pad="signs"] > [data-which-time] + * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}

@@ -111,31 +111,6 @@ export const MUSIC_SYMBOLS: Readonly<Record<MusicSymbolId, MusicSymbolDef>> = Ob
 
 export const musicSymbol = (id: MusicSymbolId): MusicSymbolDef => MUSIC_SYMBOLS[id];
 
-/** Every symbol shown in the legend (Academy, the chart's Symbols sheet), in reading order. */
-export const LEGEND_SYMBOLS: MusicSymbolId[] = [
-  'section',
-  'time-signature',
-  'repeat-start',
-  'repeat-end',
-  'ending',
-  'repeat-bar',
-  'repeat-two-bars',
-  'repeat-times',
-  'segno',
-  'coda',
-  'to-coda',
-  'dc-al-coda',
-  'ds-al-coda',
-  'dc-al-fine',
-  'fine',
-  'fermata',
-  'no-chord',
-  'slash',
-  'double-bar',
-  'final-bar',
-  'end',
-];
-
 // ── iReal Pro markers ──────────────────────────────────────────────────────
 
 /**
@@ -248,18 +223,23 @@ const foldText = (s: string) =>
  * Several road-map marks in one text ("Fine D.S. al Coda") are each read;
  * anything else stays a comment, drawn as the player wrote it.
  */
-export function textSymbols(text: string | undefined | null): TextSymbol[] {
+export const textSymbols = (text: string | undefined | null): TextSymbol[] => textPieces(text).map((p) => p.mark);
+
+/** The same, each with the letters it was written with: a mark can go and the rest stay as they were. */
+export function textPieces(text: string | undefined | null): { raw: string; mark: TextSymbol }[] {
   const raw = (text || '').trim();
   if (!raw) return [];
   const whole = matchText(raw);
-  if (whole) return [whole];
+  if (whole) return [{ raw, mark: whole }];
   // "Fine D.C. al Coda", "3x D.S. al Fine": split at the start of a mark.
-  const parts = raw.split(/\s+(?=(?:D\.?\s?[CS]\.?|Fine\b|\d{1,2}\s?x\b|x\s?\d{1,2}\b|To Coda\b))/i).filter(Boolean);
+  const parts = raw.split(/\s+(?=(?:D\.?\s?[CS]\.?|Fine\b|\d{1,2}\s?x\b|x\s?\d{1,2}\b|To Coda\b))/i).filter(Boolean)
+    // "al Fine" is one mark. Joined back here: a lookbehind breaks Safari before 16.4.
+    .reduce<string[]>((out, p) => (/\bal$/i.test(out[out.length - 1] ?? '') ? [...out.slice(0, -1), `${out[out.length - 1]} ${p}`] : [...out, p]), []);
   if (parts.length > 1) {
-    const out = parts.map((p) => matchText(p) ?? { id: 'comment' as const, text: p.trim() });
-    if (out.some((o) => o.id !== 'comment')) return out;
+    const out = parts.map((p) => ({ raw: p.trim(), mark: matchText(p) ?? { id: 'comment' as const, text: p.trim() } }));
+    if (out.some((o) => o.mark.id !== 'comment')) return out;
   }
-  return [{ id: 'comment', text: raw }];
+  return [{ raw, mark: { id: 'comment', text: raw } }];
 }
 
 function matchText(s: string): TextSymbol | null {

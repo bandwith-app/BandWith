@@ -72,15 +72,11 @@ afterEach(() => {
   document.documentElement.removeAttribute('data-bw-wide');
 });
 
-/** Phone steps: to the last step, with its Prep tasks card open. */
+/** The phone's page, with its to-dos open. */
 async function toTasks(props: Partial<React.ComponentProps<typeof RehearsalCreationWizard>> = {}) {
   const onCreate = vi.fn(async () => true);
   render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} {...props} />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
-  fireEvent.change(screen.getByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Next' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
-  fireEvent.click(await screen.findByRole('button', { name: /^Prep to-dos/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /^To-dos & notes/ }));
   return onCreate;
 }
 const sentTasks = (onCreate: ReturnType<typeof vi.fn>) => (onCreate.mock.calls[0] as any[])[0].tasks as any[];
@@ -102,13 +98,13 @@ describe('236: the task typed but not added', () => {
     expect((screen.getByRole('textbox', { name: 'Add a to-do' }) as HTMLInputElement).value).toBe('');
   });
 
-  it('wide one-page form: Schedule rehearsal saves it', async () => {
+  it('wide one-page form: Create rehearsal saves it', async () => {
     document.documentElement.setAttribute('data-bw-wide', '');
     const onCreate = vi.fn(async () => true);
     render(<RehearsalCreationWizard onClose={vi.fn()} onCreate={onCreate} />);
     fireEvent.change(await screen.findByLabelText('Location / studio'), { target: { value: 'Blackbox Studios, Queens' } });
     fireEvent.change(screen.getByRole('textbox', { name: 'Add a to-do' }), { target: { value: 'Bring the fog machine' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Schedule rehearsal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create rehearsal' }));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(sentTasks(onCreate).map((t) => t.text)).toEqual(['Bring the fog machine']);
   });

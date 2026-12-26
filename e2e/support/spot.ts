@@ -39,13 +39,18 @@ export async function tapPush(app: App, n: Notice) {
   });
 }
 
-/** From the Inbox: the bell, then its row. A quote accepted or a payment pops up as it arrives: Later first. */
+/** From the Inbox: the bell, then its row. A quote accepted pops up as it arrives: Later first. */
 export async function tapInbox(app: App, n: Notice) {
   const later = app.page.getByRole('button', { name: app.t('Later'), exact: true }).filter({ visible: true });
-  if (await later.waitFor({ timeout: 2000 }).then(() => true, () => false)) await later.click();
+  // It comes once Home has settled: on the big layouts that is after more than 2 seconds.
+  const popsUp = n.type === 'quote_accepted';
+  if (await later.waitFor({ timeout: popsUp ? 8000 : 2000 }).then(() => true, () => false)) await later.click();
   await app.page.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Notifications'))}(,|$)`) }).filter({ visible: true }).first().click();
   await app.settle();
-  await app.page.getByRole('button').filter({ hasText: n.title ?? TITLE, visible: true }).first().click();
+  // A question's row says the gig or the dates it is about, not the notice's title (2.0): it is the only row there.
+  const asks = n.type === 'event_invite' || n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal';
+  const row = asks ? app.page.locator('[data-inbox-row] [data-card-primary]').filter({ visible: true }) : app.page.getByRole('button').filter({ hasText: n.title ?? TITLE, visible: true });
+  await row.first().click();
 }
 
 /** What the person meets once the page has landed, read in one go: all of it must hold at the same moment. */

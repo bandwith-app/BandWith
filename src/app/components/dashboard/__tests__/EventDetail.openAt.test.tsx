@@ -190,10 +190,10 @@ describe('EventDetail opened from a notification', () => {
 
   it("a payout: that musician's row in Fee & payouts, with Pay", async () => {
     ask({ kind: 'payout', id: 'u-2' });
-    render(page());
+    render(settled());
     const row = await lit();
     expect(row).toHaveTextContent('Player 2');
-    expect(within(row).getByRole('button', { name: 'Pay Player 2' })).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Mark as sent: Player 2' })).toBeInTheDocument();
   });
 
   /** The client has paid in full: the shares are unlocked. */
@@ -204,20 +204,20 @@ describe('EventDetail opened from a notification', () => {
   it('the lineup could not be read again: Pay and Mark all wait, also in the sheet already open', async () => {
     ask({ kind: 'payout', id: 'u-2' });
     const { rerender } = render(settled());
-    fireEvent.click(within(await lit()).getByRole('button', { name: 'Pay Player 2' }));
+    fireEvent.click(within(await lit()).getByRole('button', { name: 'Mark as sent: Player 2' }));
     const send = await screen.findByRole('button', { name: 'Mark as sent' });
     expect(send).toBeEnabled();
     mocks.payoutsOld = true;
     rerender(settled());
     expect(send).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Pay Player 2', hidden: true })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Mark as sent: Player 2', hidden: true })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Mark all as sent', hidden: true })).toBeDisabled();
   });
 
   it('someone else paid them while the payout sheet was open: it closes, and stays closed', async () => {
     ask({ kind: 'payout', id: 'u-2' });
     const { rerender } = render(settled());
-    fireEvent.click(within(await lit()).getByRole('button', { name: 'Pay Player 2' }));
+    fireEvent.click(within(await lit()).getByRole('button', { name: 'Mark as sent: Player 2' }));
     await screen.findByRole('button', { name: 'Mark as sent' });
     mocks.members = [person(1), person(2, { paidAt: '2026-12-22', paidMethod: 'cash' })];
     rerender(settled());
@@ -253,7 +253,7 @@ describe('EventDetail opened from a notification', () => {
     mocks.members = [person(1), person(2, { status: 'pending' })];
     ask({ kind: 'answer' });
     render(page({ isAdmin: false, currentUserId: 'u-2', userResponse: 'pending', onAccept: vi.fn(), onDecline: vi.fn() }));
-    expect(within(await lit()).getByRole('button', { name: 'ACCEPT' })).toBeInTheDocument();
+    expect(within(await lit()).getByRole('button', { name: "I'm in" })).toBeInTheDocument();
   });
 
   it('the page already open hears of a new one, and a sheet left open closes', async () => {
@@ -262,14 +262,15 @@ describe('EventDetail opened from a notification', () => {
     expect(await lit()).toHaveTextContent('Player 2');
     ask({ kind: 'todo', id: 't-1' });
     expect(await lit()).toHaveTextContent('Bring the DI box');
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Pay Player 2' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark as sent: Player 2' })).toBeNull());
   });
 
   it('what changed: the tiles of the new times, nothing else', async () => {
     ask({ kind: 'details', parts: ['load-in / soundcheck'] });
     render(page());
-    await lit(4);
-    expect(lights().map((el) => el.dataset.spotPart)).toEqual(Array(4).fill('load-in / soundcheck'));
+    // Each once: no second set of tiles left out of sight in the head.
+    await lit(2);
+    expect(lights().map((el) => el.dataset.spotPart)).toEqual(Array(2).fill('load-in / soundcheck'));
   });
 
   it('a sheet closed by the reader stays closed', async () => {
@@ -277,9 +278,9 @@ describe('EventDetail opened from a notification', () => {
     ask({ kind: 'payout', id: 'u-2' });
     await lit();
     fireEvent.click(screen.getAllByRole('button', { name: 'Close sheet' })[0]);
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Pay Player 2' })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Mark as sent: Player 2' })).toBeNull());
     await pause(400);
-    expect(screen.queryByRole('button', { name: 'Pay Player 2' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mark as sent: Player 2' })).toBeNull();
   });
 
   it('another event opened, or a page opened by hand: nothing is lit', async () => {
@@ -330,11 +331,12 @@ describe('EventDetail opened from a notification', () => {
     expect(within(await lit()).getByRole('button', { name: 'Find a sub' })).toBeInTheDocument();
   });
 
-  it('a quote: who said no is lit in the sheet, not on the page behind it', async () => {
+  it('a possible gig: who said no is lit on the page, with no sub to ask yet (the server refuses it, 178)', async () => {
     ask({ kind: 'lineup', id: 'u-3' });
     const quote = page();
     render(React.cloneElement(quote, { event: { ...quote.props.event, eventType: 'quote', status: 'QUOTE' } }));
-    expect(within(await lit()).getByRole('button', { name: 'Find a sub' })).toBeInTheDocument();
+    expect(await lit()).toHaveTextContent(/Player 3/);
+    expect(screen.queryByRole('button', { name: 'Find a sub' })).toBeNull();
   });
 
   it("a sub's answer: their row in the sheet", async () => {
@@ -366,7 +368,7 @@ describe('EventDetail opened from a notification', () => {
     ['a residency night I said yes to', { eventType: 'gig', seriesId: 'series-1' }, 'accepted'],
     ['a gig that is over, answered', { eventType: 'gig', date: '2020-06-12' }, 'accepted'],
     ['a gig that is over, never answered', { eventType: 'gig', date: '2020-06-12' }, 'pending'],
-    ['a cancelled gig, never answered', { eventType: 'gig', cancelled: true, status: 'DRAFT' }, 'pending'],
+    ['a canceled gig, never answered', { eventType: 'gig', cancelled: true, status: 'DRAFT' }, 'pending'],
     ['a rehearsal that is over, answered', { eventType: 'rehearsal', status: 'REHEARSAL', date: '2020-06-12' }, 'accepted'],
   ])('an old invitation, nothing left to answer (%s): its date is lit, and nobody is called gone', async (_name, over, userResponse) => {
     const base = page({ isAdmin: false, currentUserId: 'u-2', userResponse, canRespond: true, onAccept: vi.fn(), onDecline: vi.fn() });
@@ -398,7 +400,7 @@ describe('EventDetail opened from a notification', () => {
     fireEvent.click((await screen.findAllByRole('button', { name: 'Close sheet' }))[0]);
     await pause(3200);
     expect(gone).not.toHaveBeenCalled();
-    expect(screen.queryByRole('button', { name: 'Pay Player 2' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Mark as sent: Player 2' })).toBeNull();
   }, 20_000);
 
   it('name and notes changed: both are lit', async () => {
@@ -429,11 +431,13 @@ describe('EventDetail opened from a notification', () => {
 
   it('no signal, and the tasks can\'t be read: their section is lit soon, nothing is called gone', async () => {
     const signal = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    mocks.tasks = [];
-    mocks.tasksError = 'Could not load the tasks.';
+    Object.assign(mocks, { tasks: [], loaded: false, tasksError: 'Could not load the tasks.' });
     ask({ kind: 'todo', id: 't-1' });
     render(page());
     await waitFor(() => expect(document.querySelector('[data-spotlight]')).toHaveAttribute('data-spot', 'todo'), { timeout: 5000 });
+    // Nothing went wrong: one quiet line, no button that can't help (it is read again by itself).
+    expect(document.querySelector('[data-spotlight] [data-bw-no-signal]')).toHaveTextContent('No signal.');
+    expect(document.querySelector('[data-spotlight] [role="alert"]')).toBeNull();
     expect(gone).not.toHaveBeenCalled();
     signal.mockRestore();
   }, 20_000);
@@ -596,7 +600,7 @@ describe('EventDetail opened from a notification', () => {
       expect(lights()).toHaveLength(0);
       rerender(page({ ...mine, userResponse: 'pending' }));
       await act(async () => land(true));
-      expect(within(await lit()).getByRole('button', { name: 'ACCEPT' })).toBeInTheDocument();
+      expect(within(await lit()).getByRole('button', { name: "I'm in" })).toBeInTheDocument();
     });
 
     it('the read breaks off with an error: not called gone', async () => {

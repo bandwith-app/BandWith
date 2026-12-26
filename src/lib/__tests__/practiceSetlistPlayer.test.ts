@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
  * the lyrics closed, the setlist stopped at the end of the song and nothing could move it on; the
  * browser's own player knew neither the song nor the setlist, only jumps by seconds.
  */
-vi.mock('../regiaAudio', () => ({ savedAudioUrl: async () => null }));
+vi.mock('../regiaAudio', () => ({ savedAudioUrl: async () => null, standInAudio: async () => null }));
 vi.mock('../services/songFiles', () => ({
   resolveSongFileUrl: async (ref: string) => `https://files.example/${ref}`,
   playableAudioUrl: (u: string) => u,

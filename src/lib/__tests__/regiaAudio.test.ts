@@ -143,6 +143,11 @@ vi.mock('../offline/storage', () => ({
     return [...offline.keys()].filter((k) => k.startsWith(prefix));
   },
   getOfflineItem: async (k: string) => offline.get(k) ?? null,
+  getOfflineItemStrict: async (k: string) => offline.get(k) ?? null,
+  setOfflineItem: async (k: string, v: unknown) => void offline.set(k, v),
+  getCacheKey: (user: string, scope: string, what: string) => `bw:${user}:${scope}:${what}`,
+  SAVED_AUDIO_BANDS_KEY: 'saved_audio_bands',
+  REPLACED_AUDIO_KEY: 'replaced_audio',
   clearOfflineCache: async () => {},
 }));
 /** A sign-out that ends this device's session (the failed-sign-out wipe calls it first, #296 round 8). */
@@ -155,7 +160,8 @@ vi.mock('../supabase', () => ({ supabase: { auth: { signOut: (o: unknown) => loc
 vi.mock('../appAnalytics', () => ({ ANALYTICS_CONSENT_KEY: 'bw.analytics.consent', ANALYTICS_CONSENT_VERSION_KEY: 'bw.analytics.consent_version' }));
 
 import authContext from '../AuthContext.tsx?raw';
-import { audioFailureFor, audioKey, cachedAudio, clearDownloadedAudio, downloadAudio, finishPendingAudioCleanup, legacyAudioSignedIn, looksLikeAudio, playableUrl } from '../regiaAudio';
+import { audioBandsNow, audioFailureFor, audioKey, cachedAudio, clearDownloadedAudio, downloadAudio, finishPendingAudioCleanup, legacyAudioSignedIn, looksLikeAudio, playableUrl, savedAudioUrl, standInAudio, stopAudioOf } from '../regiaAudio';
+import { changeReplacedAudio } from '../savedAudioBands';
 
 /** A tiny in-memory IndexedDB (jsdom has none): one database, one store, the calls regiaAudio makes. */
 const idbData = new Map<string, Map<IDBValidKey, unknown>>();
@@ -275,7 +281,7 @@ describe('Regia audio on a phone (native)', () => {
     expect(await downloadAudio(DRIVE)).toEqual({ ok: true });
     expect(fromUri(transfer.mock.calls[0][0].path).directory).toBe(stat.mock.calls[stat.mock.calls.length - 1][0].directory);
     expect(await cachedAudio([DRIVE])).toEqual(new Set([DRIVE]));
-    expect((await playableUrl(DRIVE))?.local).toBe(true);
+    expect((await playableUrl(DRIVE, 's1'))?.local).toBe(true);
   });
 
   it('saved in the library with no cloud backup, by the file-transfer plugin (not the deprecated download)', async () => {
@@ -582,7 +588,7 @@ describe('#296 round 3: nothing of the recordings is left behind', () => {
     auth.user = null;
     Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
     expect(await cachedAudio([DRIVE])).toEqual(new Set([DRIVE]));
-    expect((await playableUrl(DRIVE))?.local).toBe(true);
+    expect((await playableUrl(DRIVE, 's1'))?.local).toBe(true);
     transfer.mockClear();
     const other = 'https://drive.google.com/file/d/yyy111222333/view';
     expect((await downloadAudio(other)).ok).toBe(false);
@@ -677,7 +683,7 @@ describe('#296 round 6 (Codex r7 B3): after the update, the older build’s song
     await finishPendingAudioCleanup();
     Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
     expect(await cachedAudio([DRIVE])).toEqual(new Set([DRIVE]));
-    expect((await playableUrl(DRIVE))?.local).toBe(true);
+    expect((await playableUrl(DRIVE, 's1'))?.local).toBe(true);
     expect(files.has(`LIBRARY_NO_CLOUD:regia-audio-by-owner/admin-1/${k}`)).toBe(true);
     expect(files.has(`LIBRARY_NO_CLOUD:regia-audio/${k}`)).toBe(false);
     // The session expired offline afterwards: still found (read only).
@@ -714,7 +720,7 @@ describe('#296 round 6 (Codex r7 B3): after the update, the older build’s song
     expect([...idbData.get('bw-regia-audio')!.keys()]).toEqual([`admin-1/${k}`]);
     Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
     expect(await cachedAudio([DRIVE])).toEqual(new Set([DRIVE]));
-    expect((await playableUrl(DRIVE))?.local).toBe(true);
+    expect((await playableUrl(DRIVE, 's1'))?.local).toBe(true);
   });
 
   it('first launch with no session (expired offline): left in place and still found; a sign-in later (maybe someone else) deletes them', async () => {
@@ -726,7 +732,7 @@ describe('#296 round 6 (Codex r7 B3): after the update, the older build’s song
     await finishPendingAudioCleanup();
     expect(files.has(`LIBRARY_NO_CLOUD:regia-audio/${k}`)).toBe(true);
     expect(await cachedAudio([DRIVE])).toEqual(new Set([DRIVE]));
-    expect((await playableUrl(DRIVE))?.local).toBe(true);
+    expect((await playableUrl(DRIVE, 's1'))?.local).toBe(true);
     auth.user = 'member-2';
     await legacyAudioSignedIn();
     expect(files.has(`LIBRARY_NO_CLOUD:regia-audio/${k}`)).toBe(false);
@@ -954,5 +960,85 @@ describe('audioFailureFor', () => {
     expect(audioFailureFor({ online: true, downloadReason: 'link', local: false })).toBe('link');
     expect(audioFailureFor({ online: true, local: false })).toBe('link');
     expect(audioFailureFor({ online: true, local: true })).toBe('format');
+  });
+});
+
+describe('out of a band while its recordings come down', () => {
+  const slow = () => {
+    let land!: () => void;
+    transfer.mockImplementationOnce(async (o: { url: string; path: string }) => {
+      await new Promise<void>((r) => (land = r));
+      files.set(key(fromUri(o.path)), mp3());
+      return { path: o.path };
+    });
+    return () => land();
+  };
+  it('the one coming down only for that band isn’t kept, and the next ones don’t start; in the band again, they do', async () => {
+    const land = slow();
+    const coming = downloadAudio(DRIVE, undefined, 'left');
+    await vi.waitFor(() => expect(transfer).toHaveBeenCalledTimes(1));
+    expect(stopAudioOf(['left'])).toBe(true);
+    land();
+    expect((await coming).ok).toBe(false);
+    expect(await cachedAudio([DRIVE])).toEqual(new Set());
+    expect((await downloadAudio(DRIVE, undefined, 'left')).ok).toBe(false);
+    expect(transfer).toHaveBeenCalledTimes(1);
+    audioBandsNow(['left']);
+    expect(await downloadAudio(DRIVE, undefined, 'left')).toEqual({ ok: true });
+  });
+  it('one another band waits for too goes on, and says something is coming down', async () => {
+    const land = slow();
+    const a = downloadAudio(DRIVE, undefined, 'left');
+    const b = downloadAudio(DRIVE, undefined, 'mine');
+    await vi.waitFor(() => expect(transfer).toHaveBeenCalledTimes(1));
+    expect(stopAudioOf(['left'])).toBe(false);
+    land();
+    expect([await a, await b]).toEqual([{ ok: true }, { ok: true }]);
+    audioBandsNow(['left']);
+  });
+  it('stopped, and the same recording asked for again: the first one ending later leaves the new file alone', async () => {
+    const land = slow();
+    const coming = downloadAudio(DRIVE, undefined, 'left');
+    await vi.waitFor(() => expect(transfer).toHaveBeenCalledTimes(1));
+    stopAudioOf(['left']);
+    expect(await downloadAudio(DRIVE, undefined, 'mine')).toEqual({ ok: true });
+    land();
+    expect((await coming).ok).toBe(false);
+    expect(await cachedAudio([DRIVE])).toEqual(new Set([DRIVE]));
+    audioBandsNow(['left']);
+  });
+});
+
+describe('a recording its band replaced', () => {
+  const NEW = 'sb://song-files/b/audio/new.mp3';
+  const offline = () => Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+  const replaced = () => changeReplacedAudio('admin-1', (all) => void (all.l = { songs: ['mine', 'theirs'], was: [DRIVE], is: NEW }));
+  it('the new one not here yet: offline, or with no answer for the link, the one before plays, and is said to be; online the new one does', async () => {
+    expect(await downloadAudio(DRIVE)).toEqual({ ok: true });
+    await replaced();
+    const old = await savedAudioUrl(DRIVE);
+    expect(old).toBeTruthy();
+    expect(await savedAudioUrl(NEW)).toBeNull(); // the new one is not here
+    expect(await standInAudio(NEW, 'mine')).toEqual({ url: old, previous: true });
+    expect(await playableUrl(NEW, 'mine', true)).toEqual({ url: old, local: true, previous: true }); // its link gave nothing
+    offline();
+    expect(await playableUrl(NEW, 'theirs')).toEqual({ url: old, local: true, previous: true });
+    expect(await cachedAudio([NEW])).toEqual(new Set()); // still to download
+  });
+  it('the new one here, the old one gone: a pack that still asks for the old one plays the new one, which is no previous one', async () => {
+    expect(await downloadAudio(DRIVE)).toEqual({ ok: true });
+    await changeReplacedAudio('admin-1', (all) => void (all.l = { songs: ['mine', 'theirs'], was: [NEW], is: DRIVE }));
+    offline();
+    const now = await savedAudioUrl(DRIVE);
+    expect(now).toBeTruthy();
+    expect(await playableUrl(NEW, 'theirs')).toEqual({ url: now, local: true, previous: false });
+  });
+  it('never for another song with the same link, nor when it isn’t known which song asks', async () => {
+    expect(await downloadAudio(DRIVE)).toEqual({ ok: true });
+    await replaced();
+    offline();
+    expect(await standInAudio(NEW, 'another')).toBeNull();
+    expect(await standInAudio(NEW, null)).toBeNull();
+    expect(await standInAudio('sb://song-files/b/audio/other.mp3', 'mine')).toBeNull();
   });
 });

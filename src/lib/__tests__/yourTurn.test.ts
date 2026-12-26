@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { possibleGigs, yourTurn, type YourTurnInput } from '../yourTurn';
+import { coveredKey, possibleGigs, yourTurn, type YourTurnInput } from '../yourTurn';
 
 /**
  * Part U (U2.1): Home's "Your turn" merges what waits on the person into one
@@ -26,6 +26,20 @@ const gig = (id: string, date: string, extra: Record<string, unknown> = {}) => (
 });
 
 describe('yourTurn', () => {
+  it('somebody can\'t make a gig, however far off: the admin\'s turn until a sub says yes (journeys, Dec 26)', () => {
+    const lineups = { far: [{ name: 'Me', userId: ME, status: 'confirmed' }, { name: 'Gian Ferro', userId: 'u2', status: 'declined' }, { name: 'Marta Cole', userId: 'u3', status: 'confirmed' }] };
+    const events = [gig('far', '2027-03-23')];
+    const covered = new Set<string>();
+    expect(yourTurn(base({ events, lineups, covered }))).toMatchObject([{ kind: 'out', event: { id: 'far', date: '2027-03-23' }, people: [{ userId: 'u2', name: 'Gian Ferro', me: false }] }]);
+    expect(yourTurn(base({ events, lineups, covered: new Set([coveredKey('far', 'u2')]) }))).toEqual([]);
+    // Not read yet whether there is a sub, or not an admin: nobody is said to be missing.
+    expect(yourTurn(base({ events, lineups }))).toEqual([]);
+    expect(yourTurn(base({ events, lineups, covered, isAdmin: false }))).toEqual([]);
+    // A rehearsal goes on without them; one gone by asks nothing.
+    expect(yourTurn(base({ events: [gig('far', '2027-03-23', { event_type: 'rehearsal' })], lineups, covered }))).toEqual([]);
+    expect(yourTurn(base({ events: [gig('far', '2026-11-02')], lineups, covered }))).toEqual([]);
+  });
+
   it('is empty when nothing waits ("You\'re all caught up")', () => {
     expect(yourTurn(base())).toEqual([]);
   });
@@ -95,6 +109,36 @@ describe('yourTurn', () => {
     const vote = items.find((i) => i.kind === 'vote');
     expect(vote).toMatchObject({ voted: 1, invited: 5 });
     expect(items.find((i) => i.kind === 'quote')).toMatchObject({ days: 4, client: 'Sarah & Ben' });
+  });
+
+  it('a client’s question is the admins’ turn, on any open quote, instead of "no reply"', () => {
+    const quotes = [
+      { id: 'q1', status: 'negotiating', client_name: 'Northwind', event_name: 'Year-end gala', event_date: '2027-01-07' },
+      { id: 'q2', status: 'sent', client_name: 'Dana', event_name: 'Wedding', event_date: '2027-06-01', sent_at: '2026-11-01T10:00:00Z' },
+      { id: 'q3', status: 'negotiating', client_name: 'Late', event_name: 'Gone by', event_date: '2026-01-01' },
+      { id: 'q4', status: 'accepted', client_name: 'Emma', event_name: 'Booked', event_date: '2027-06-01' },
+    ];
+    const questions = new Set(['q1', 'q2', 'q3', 'q4']);
+    expect(yourTurn(base({ quotes, questions })).map((i) => i.id)).toEqual(['question-q1', 'question-q2']);
+    expect(yourTurn(base({ quotes })).map((i) => i.id)).toEqual(['quote-q2']);
+    expect(yourTurn(base({ quotes, questions, isAdmin: false }))).toEqual([]);
+  });
+
+  it('a quote changed and its client not told is the admins’ turn, after a question', () => {
+    const quotes = [
+      { id: 'q1', status: 'negotiating', client_name: 'Northwind', event_name: 'Year-end gala', event_date: '2027-01-07' },
+      { id: 'q2', status: 'sent', client_name: 'Dana', event_name: 'Wedding', event_date: '2027-06-01', sent_at: '2026-11-01T10:00:00Z' },
+      { id: 'q3', status: 'sent', client_name: 'Late', event_name: 'Out of date', event_date: '2027-06-01', valid_until: '2026-01-01' },
+      { id: 'q4', status: 'accepted', client_name: 'Emma', event_name: 'Booked', event_date: '2027-06-01' },
+    ];
+    const toTell = new Set(['q1', 'q2', 'q3', 'q4']);
+    expect(yourTurn(base({ quotes, toTell, questions: new Set(['q1']) })).filter((i) => i.kind !== 'quote').map((i) => i.id)).toEqual(['question-q1', 'changed-q2']);
+  });
+
+  it('songs members suggested are one row, for admins only', () => {
+    expect(yourTurn(base({ suggestions: 3 }))).toMatchObject([{ kind: 'suggestions', count: 3 }]);
+    expect(yourTurn(base({ suggestions: 0 }))).toEqual([]);
+    expect(yourTurn(base({ suggestions: 3, isAdmin: false }))).toEqual([]);
   });
 
   it('within a kind, the sooner date first', () => {

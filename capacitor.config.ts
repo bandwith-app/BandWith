@@ -17,21 +17,26 @@ const config: CapacitorConfig = {
   },
   plugins: {
     SplashScreen: {
-      launchShowDuration: 0,
+      // The launch screen is the splash's first frame (index.html): it stays until
+      // the page has drawn that frame and hides it, and leaves by itself after
+      // 10 s if the page never does (sooner, a slow phone would show plain black).
+      launchShowDuration: 10000,
       launchAutoHide: true,
-      backgroundColor: '#000000',
+      launchFadeOutDuration: 120,
+      backgroundColor: '#050505',
       showSpinner: false
     },
     // Edge-to-edge: the web view draws under transparent system bars and the
     // app pads its own content with --safe-top / --safe-bottom (theme.css).
     StatusBar: {
       overlaysWebView: true,
-      style: 'DEFAULT'
+      // Light icons over the launch splash; the app sets its own tone after it (systemBars.ts).
+      style: 'DARK'
     },
     SystemBars: {
       // Android: inject correct --safe-area-inset-* CSS variables
       insetsHandling: 'css',
-      style: 'DEFAULT'
+      style: 'DARK'
     },
     Keyboard: {
       // 'native' shrinks the web view itself, so full-screen `fixed inset-0`
@@ -55,9 +60,11 @@ const config: CapacitorConfig = {
   ios: {
     contentInset: 'never',
     preferredContentMode: 'mobile',
-    backgroundColor: '#000000'
+    backgroundColor: '#050505'
   },
   android: {
+    // Behind the page until its first frame: the launch screen's black, not white.
+    backgroundColor: '#050505',
     allowMixedContent: isDebugBuild,
     captureInput: false,
     webContentsDebuggingEnabled: isDebugBuild

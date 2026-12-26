@@ -27,7 +27,13 @@ vi.mock('@/lib/services/inventory', async (orig) => ({
   listInventory: vi.fn(async () => ({ data: [amp], error: null })),
   deleteInventoryItem: svc.deleteInventoryItem,
 }));
+// The Next gig tab (2.0) reads the gig's kits and what is packed.
+vi.mock('@/lib/services/gearPacked', async (orig) => ({
+  ...(await orig<typeof import('@/lib/services/gearPacked')>()),
+  loadGigPacked: vi.fn(async () => ({ data: { may: false, rows: [] }, error: null })),
+}));
 vi.mock('@/lib/services/gearKits', () => ({
+  loadGigKits: vi.fn(async () => ({ data: { uses: [], kits: [], links: [], inventory: [] }, error: null })),
   listBandKits: vi.fn(async () => ({ data: svc.kits, error: null })),
   listKitGigs: vi.fn(async () => (svc.gigs ? { data: svc.gigs, error: null } : { data: null, error: new Error('offline') })),
   createKit: vi.fn(), deleteKit: vi.fn(), updateKit: vi.fn(), addKitToGig: vi.fn(), removeKitFromGig: vi.fn(),
@@ -53,11 +59,13 @@ afterEach(() => {
   resetDeferredDeletes();
 });
 
-const row = () => screen.queryByRole('button', { name: 'Actions for Fender Twin amp' });
+const row = () => screen.queryByRole('button', { name: 'Edit Fender Twin amp' });
 
 const deleteTheAmp = async () => {
   render(<InventoryView onBack={() => {}} bandId="band-1" />);
-  fireEvent.click(await screen.findByRole('button', { name: 'Actions for Fender Twin amp' }));
+  // With a gig coming up the page opens on what goes to it (2.0): the list is its own tab.
+  fireEvent.click(await screen.findByRole('tab', { name: /^items/i }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit Fender Twin amp' }));
   const sheet = await screen.findByRole('dialog');
   fireEvent.click(within(sheet).getByRole('button', { name: 'Delete item' }));
 };

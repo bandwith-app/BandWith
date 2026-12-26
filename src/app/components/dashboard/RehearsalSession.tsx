@@ -75,7 +75,7 @@ export const RehearsalSessionBar: React.FC<{
           // Not before the saved session has been read: it may already exist (audit 06 #4).
           disabled={!session.ready}
           aria-busy={!session.ready}
-          className={cn(pill, 'w-full min-h-12 text-black disabled:opacity-60')}
+          className={cn(pill, 'w-full min-w-0 min-h-12 text-black disabled:opacity-60')}
           style={{ backgroundColor: accentColor }}
         >
           {/* Disabled until the saved rehearsal is read (Claude r8 B1): says why, seen and announced. */}
@@ -155,24 +155,30 @@ export const RehearsalSessionBar: React.FC<{
  * The rehearsal's controls on a deck, where Live's own timer bar lies under the fold split (the
  * Duo folded like a laptop: the floor wedge, Live v2's deck; 12-20 feedback case 245): Pause /
  * Resume and End rehearsal (asked first) for the admin, Summary for everyone once it ended.
- * Starting stays in Live, unfolded. `next`: the next song, said while the lyrics fill the display.
+ * Starting is over the setlist. `next`: the next song, said while the lyrics fill the display.
+ * `clock`: the time rehearsed, for everyone (Live v2's deck; the floor wedge has it on its display).
  */
 export const RehearsalDeckControls: React.FC<{
   session?: RehearsalSessionControls;
   onShowSummary?: () => void;
   next?: string | null;
+  clock?: boolean;
   className?: string;
-}> = ({ session, onShowSummary, next, className }) => {
+}> = ({ session, onShowSummary, next, clock, className }) => {
   const t = useT();
   const status = session?.status ?? 'idle';
+  const seconds = useSessionSeconds(session?.state ?? null, status);
   const canControl = !!session?.canControl;
   const [confirmEnd, setConfirmEnd] = useState(false);
   const running = status === 'live' || status === 'paused';
   useEffect(() => {
     if (!running) setConfirmEnd(false);
   }, [running]);
-  const controls = !!session?.enabled && ((canControl && running) || (status === 'ended' && !!onShowSummary));
-  if (!controls && !next) return null;
+  // Live folded like a laptop (`clock`): its Start too, the bar with it lies under the two halves.
+  const startable = !!clock && !!session?.enabled && canControl && status === 'idle';
+  const controls = startable || (!!session?.enabled && ((canControl && running) || (status === 'ended' && !!onShowSummary)));
+  const timed = !!clock && !!session?.enabled && status !== 'idle';
+  if (!controls && !next && !timed) return null;
   const pill = 'flex items-center justify-center gap-2 min-h-11 px-4 rounded-full bw-label-md uppercase whitespace-nowrap';
   const tap = (fn: () => void) => () => {
     haptic.tap();
@@ -180,8 +186,21 @@ export const RehearsalDeckControls: React.FC<{
   };
   return (
     <div role="group" aria-label={t('Rehearsal timer')} data-deck-row="rehearsal" className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 min-w-0 shrink-0', className)}>
-      {next ? <span className="flex-1 min-w-[8rem] bw-label-md normal-case text-white/70 truncate">{t('Next: {title}', { title: next })}</span> : <span className="flex-1" />}
-      {!controls ? null : confirmEnd ? (
+      {next ? <span className="flex-1 min-w-[8rem] bw-label-md normal-case text-white/70 truncate">{t('Next: {title}', { title: next })}</span> : timed ? (
+        <span className="flex-1 min-w-[5.5rem] flex flex-col">
+          <span role="timer" aria-label={t('Rehearsed {time}', { time: formatClock(seconds) })} className="bw-num text-[20px] leading-none font-medium text-white" style={MONO}>
+            {formatClock(seconds)}
+          </span>
+          <span className="bw-label-xs text-white/70" role="status">
+            {status === 'paused' ? t('Timer paused') : statusLabel(status, t)}
+          </span>
+        </span>
+      ) : startable ? null : <span className="flex-1" />}
+      {!controls ? null : startable ? (
+        <button type="button" onClick={tap(() => session?.start())} disabled={!session?.ready} aria-busy={!session?.ready} className={cn(pill, 'w-full border border-white/40 text-white disabled:opacity-60')}>
+          <Play className="w-4 h-4" aria-hidden /> {session?.ready ? t('Start rehearsal') : t('Loading the rehearsal…')}
+        </button>
+      ) : confirmEnd ? (
         <span className="flex flex-wrap items-center justify-end gap-2 ml-auto">
           <span className="bw-label-md uppercase text-white">{t('End rehearsal?')}</span>
           <button type="button" onClick={tap(() => setConfirmEnd(false))} className={cn(pill, 'border border-white/40 text-white')}>

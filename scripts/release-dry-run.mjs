@@ -9,6 +9,9 @@
 // release-dry-run-second-half.sql (the whole first half is in already) and
 // release-dry-run-fingerprint.sql. Each one stops if the database is anywhere
 // else. Never edit them by hand: run this again when the commit changes.
+// A release with an empty second half goes in all at once: "half way" is then
+// the end, and release-dry-run-second-half.sql applies nothing. It only proves,
+// once the first half is in, that everything both apps ask for is there.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -27,7 +30,7 @@ export function statements(sql) {
   const push = (end) => { if (bare.trim()) list.push({ start, end, bare: bare.replace(/\s+/g, ' ').trim() }); start = end; bare = ''; };
   while (i < sql.length) {
     const two = sql.slice(i, i + 2);
-    if (two === '--') { const e = sql.indexOf('\n', i); i = e < 0 ? sql.length : e; continue; }
+    if (two === '--') { const e = sql.slice(i).search(/[\r\n]/); i = e < 0 ? sql.length : i + e; continue; } // a lone \r ends it too, for Postgres
     if (two === '/*') { let d = 1; i += 2; while (d && i < sql.length) { if (sql.startsWith('/*', i)) { d++; i += 2; } else if (sql.startsWith('*/', i)) { d--; i += 2; } else i++; } bare += ' '; continue; }
     const c = sql[i];
     if (c === "'" || c === '"') {
@@ -51,8 +54,10 @@ if (halves.length !== 3) throw new Error('release-sources.txt: expected one "# =
 const numbers = (text) => text.split('\n').map((l) => l.match(/^(\d{3})\s+#/)?.[1]).filter(Boolean);
 const [earlier, early, late] = halves.map(numbers);
 const set = [...early, ...late];
-// What the new app may not find half way (it copes): "# until then: rpc x, col a.b"
-const known = [...halves[2].matchAll(/^# until then: (.+)$/gm)].flatMap((m) => m[1].split(',').map((x) => x.trim()));
+// What the new app may not find (it copes): "# until then: rpc x, col a.b". Under the second half's line:
+// half way. Under the first half's: before any of it (with no such line there, nobody looks).
+const untilThen = (text) => [...text.matchAll(/^# until then: (.+)$/gm)].flatMap((m) => m[1].split(',').map((x) => x.trim()));
+const known = untilThen(halves[2]), knownBefore = untilThen(halves[1]);
 const newest = Math.max(...earlier.map(Number));
 const onDisk = files.map((f) => f.match(/\/(\d{3})_/)?.[1]).filter((n) => n && Number(n) > newest);
 const missing = onDisk.filter((n) => !set.includes(n));
@@ -99,12 +104,12 @@ const appCheck = (when, allowed) => `  -- What each app asks for. Not counted: w
   IF v IS NOT NULL THEN RAISE EXCEPTION 'DRY RUN FAILED ${when}, nothing saved: missing for the %', v; END IF;`;
 const arr = (a) => `ARRAY[${a.map((n) => `'${n}'`).join(', ')}]::text[]`;
 /** The file for a database with `before` in and none of `first` and `late`. */
-const file = (before, first) => { const set = [...first, ...late]; const sql = `-- Release dry run: ${first.join(' ') || '(the first half is in already)'} | ${late.join(' ')}
+const file = (before, first) => { const set = [...first, ...late]; const sql = `-- Release dry run: ${first.join(' ') || '(the first half is in already)'} | ${late.join(' ') || '(no second half)'}
 -- Built from ${sha} by scripts/release-dry-run.mjs, old apps ${oldApps.join(' ')}. Do not edit by hand.
 -- One transaction, ROLLED BACK at the end: nothing is saved. It holds locks on
 -- live tables while it runs, so run it at a quiet hour. A lock it can't get in
--- 3 seconds stops it (nothing saved): run it again.
--- No error = all good: every check below raises an error when it fails.
+-- 5 seconds (each migration's own limit, for one lock) stops it (nothing saved): run it again.
+-- Good only if it answers DRY RUN OK: every check below raises an error when it fails.
 BEGIN;
 SET LOCAL lock_timeout = '3s';
 SET LOCAL statement_timeout = '60s';
@@ -118,7 +123,7 @@ DECLARE v text;
 BEGIN
   SELECT string_agg(migration, ' ' ORDER BY migration) INTO v FROM pg_temp.dry_before WHERE migration = ANY (${arr(before)}) AND applied IS NOT TRUE;
   IF v IS NOT NULL THEN RAISE EXCEPTION 'DRY RUN STOPPED, nothing saved: earlier migrations not in: %', v; END IF;
-${first.length ? `  IF (SELECT bool_and(applied IS TRUE) FROM pg_temp.dry_before WHERE migration = ANY (${arr(first)})) AND NOT EXISTS (SELECT 1 FROM pg_temp.dry_before WHERE migration = ANY (${arr(late)}) AND applied) THEN
+${first.length && late.length ? `  IF (SELECT bool_and(applied IS TRUE) FROM pg_temp.dry_before WHERE migration = ANY (${arr(first)})) AND NOT EXISTS (SELECT 1 FROM pg_temp.dry_before WHERE migration = ANY (${arr(late)}) AND applied) THEN
     RAISE EXCEPTION 'DRY RUN STOPPED, nothing saved: the first half is in already: run release-dry-run-second-half.sql'; END IF;
 ` : ''}  SELECT string_agg(migration, ' ' ORDER BY migration) INTO v FROM pg_temp.dry_before WHERE migration = ANY (${arr(set)}) AND applied;
   IF v IS NOT NULL THEN RAISE EXCEPTION 'DRY RUN STOPPED, nothing saved: already in: %', v; END IF;
@@ -127,7 +132,15 @@ END $dry$;
 CREATE TEMP TABLE dry_asks (app, what, who, fn, args, tbl, col) ON COMMIT DROP AS VALUES
 ${asks.join(',\n')};
 CREATE TEMP TABLE dry_missing ON COMMIT DROP AS ${MISSING};
-
+${first.length && knownBefore.length ? `DO $dry$
+DECLARE v text;
+BEGIN
+  -- The new app on the database of today: only what the list says may be missing, and what the old apps don't find either (code nobody calls any more).
+  SELECT string_agg(DISTINCT m.what || ' (' || m.problem || ')', ', ') INTO v FROM pg_temp.dry_missing m WHERE m.app = 'new' AND m.problem = 'not there' AND m.what <> ALL (${arr(knownBefore)})
+    AND NOT EXISTS (SELECT 1 FROM pg_temp.dry_missing b WHERE b.app = 'old' AND b.problem = m.problem AND b.what = m.what);
+  IF v IS NOT NULL THEN RAISE EXCEPTION 'DRY RUN FAILED before the first migration, nothing saved: missing for the new app and not on the "until then" list: %', v; END IF;
+END $dry$;
+` : ''}
 ${first.map((n) => part[n]).join('\n')}
 -- Half way: the first half is in, none of the second is.
 CREATE TEMP TABLE dry_half ON COMMIT DROP AS
@@ -160,7 +173,7 @@ BEGIN
   IF v IS NOT NULL THEN RAISE EXCEPTION 'DRY RUN FAILED, nothing saved: an earlier body is live: %', v; END IF;
 ${appCheck('at the end', [])}
 END $dry$;
-SELECT 'DRY RUN OK, nothing saved: ${set.join(' ')}' AS result;
+SELECT 'DRY RUN OK, nothing saved: ${set.join(' ') || 'every migration is in, and so is everything the apps ask for'}' AS result;
 ROLLBACK;
 `;
 // The whole file: one BEGIN first, one ROLLBACK last, nothing that ends it early.
@@ -171,8 +184,12 @@ return sql; };
 const whole = file(earlier, early);
 writeFileSync(`${out}/release-dry-run.sql`, whole);
 writeFileSync(`${out}/release-dry-run-second-half.sql`, file([...earlier, ...early], []));
-writeFileSync(`${out}/release-dry-run-fingerprint.sql`, `-- Read only. Run it before and after release-dry-run.sql: the two rows must be the same.
-SELECT count(*) AS objects, md5(string_agg(x, E'\\n' ORDER BY x COLLATE "C")) AS fingerprint FROM (
+writeFileSync(`${out}/release-dry-run-fingerprint.sql`, `-- Saves nothing. Run it before and after release-dry-run.sql: the two rows must be the same.
+-- First it proves that this file reaches the database in one piece, as the dry run must: sent statement by
+-- statement, each on its own, it stops here ("one_session" does not exist). Then don't run the dry run.
+BEGIN;
+CREATE TEMP TABLE one_session ON COMMIT DROP AS SELECT 1 AS one;
+SELECT (SELECT count(*) FROM pg_temp.one_session) AS one_session, count(*) AS objects, md5(string_agg(x, E'\\n' ORDER BY x COLLATE "C")) AS fingerprint FROM (
   SELECT 'f ' || p.oid::regprocedure::text || md5(p.prosrc) || coalesce(p.proacl::text, '') || p.prosecdef::text || coalesce(p.proconfig::text, '') AS x FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace
   UNION ALL SELECT 'c ' || c.relname || '.' || a.attname || ' ' || format_type(a.atttypid, a.atttypmod) || a.attnotnull::text || coalesce(a.attacl::text, '')
     FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid WHERE c.relnamespace = 'public'::regnamespace AND a.attnum > 0 AND NOT a.attisdropped
@@ -183,8 +200,9 @@ SELECT count(*) AS objects, md5(string_agg(x, E'\\n' ORDER BY x COLLATE "C")) AS
   UNION ALL SELECT 'j ' || jobname || schedule || command FROM cron.job
   UNION ALL SELECT 'b ' || id || public::text || coalesce(file_size_limit::text, '') FROM storage.buckets
 ) s;
+ROLLBACK;
 `);
-console.log(`${set.length} migrations from ${sha.slice(0, 9)}: ${early.join(' ')} | ${late.join(' ')}\n${whole.split('\n').length} lines, ${statements(whole).length} statements; earlier ones required: ${earlier.length}`);
+console.log(`${set.length} migrations from ${sha.slice(0, 9)}: ${early.join(' ')} | ${late.join(' ') || '(no second half)'}\n${whole.split('\n').length} lines, ${statements(whole).length} statements; earlier ones required: ${earlier.length}`);
 // Not checked by the dry run: read these by hand.
 const seen = new Set(apps.slice(0, -1).flatMap(([, c]) => c.unread));
 const fresh = apps.at(-1)[1].unread.filter((x) => !seen.has(x));

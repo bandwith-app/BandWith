@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect, closeUrgentPopup, type App } from '../fixtures';
-import { openEvent, SEED } from '../support/flows';
+import { openEvent, SEED, fullScreenOf } from '../support/flows';
 import { isLaptop, liveDialog, openWithFocusSongs, WEEKLY } from '../support/live';
 import { pressItself, tabScreenUp, type TabName } from '../support/tabs';
 import { settle } from '../support/settle';
@@ -111,9 +111,11 @@ const look = (page: Page) =>
     const num = s.querySelector<HTMLElement>('[data-testid="countin-number"]')!;
     const line = Array.from(document.querySelectorAll<HTMLElement>('[data-line]')).filter((l) => l.textContent?.includes(first) && top(l))[0];
     const r = line?.getBoundingClientRect();
+    // Under the strip, or beside it (a phone on its side: it lies over the title's column).
+    const clear = (q: DOMRect) => q.top >= box.bottom || q.left >= box.right || q.right <= box.left;
     const under = Array.from(document.querySelectorAll<HTMLElement>('[data-line]')).filter((l) => {
       const q = l.getBoundingClientRect();
-      return l.textContent?.trim() && q.top >= box.bottom && q.bottom <= innerHeight && top(l);
+      return l.textContent?.trim() && clear(q) && q.bottom <= innerHeight && top(l);
     }).length;
     // Half a row showing under the strip's foot: a button or words that cross it.
     const half = Array.from(document.querySelectorAll<HTMLElement>('[data-bw-stage] *, .bw-song-only *, .bw-fold-split *'))
@@ -144,7 +146,7 @@ const look = (page: Page) =>
       screen: { w: innerWidth, h: innerHeight },
       font: parseFloat(getComputedStyle(num).fontSize),
       numWhole: num.getBoundingClientRect().bottom <= box.bottom + 1 && num.getBoundingClientRect().top >= box.top - 1,
-      line: r ? { top: r.top, bottom: r.bottom, lit: line.matches('[data-follow-now], [data-count-first]') } : null,
+      line: r ? { top: r.top, bottom: r.bottom, clear: clear(r), lit: line.matches('[data-follow-now], [data-count-first]') } : null,
       under,
       half,
       lost,
@@ -160,7 +162,7 @@ async function expectReadable(page: Page, app: App, where: string) {
   await expect(number(page)).toHaveText(/^\d$/, { timeout: 6_000 });
   const s = await look(page);
   expect(s.line, `${where}: the first line is on screen, nothing over it`).not.toBeNull();
-  expect(s.line!.top, `${where}: the first line is clear of the strip`).toBeGreaterThanOrEqual(s.strip.bottom);
+  expect(s.line!.clear, `${where}: the first line is clear of the strip`).toBe(true);
   expect(s.line!.lit, `${where}: the first line is lit`).toBe(true);
   expect(s.under, `${where}: lines readable under the strip`).toBeGreaterThanOrEqual(2);
   expect(s.font, `${where}: the number is twice Practice's (32 px) or more`).toBeGreaterThanOrEqual(64);
@@ -178,6 +180,9 @@ async function expectReadable(page: Page, app: App, where: string) {
   }
   return s;
 }
+
+/** Where the first line stands now. */
+const firstTop = async (page: Page) => (await page.locator('[data-line]').filter({ hasText: FIRST, visible: true }).last().boundingBox())!.y;
 
 /** The first line's place in every frame, from the count (before GO) until well after the strip is gone. */
 const watchGo = (page: Page) =>
@@ -222,8 +227,11 @@ for (const kind of ['gig', 'rehearsal'] as const) {
       await settle(other.page);
     }
     await app.page.bringToFront();
+    const before = await firstTop(app.page);
     await play(app, true);
     await expectReadable(app.page, app, 'leader');
+    // 2.0: nothing that starts moves what is being read.
+    expect(Math.abs((await firstTop(app.page)) - before), 'the first line is where it was before Play').toBeLessThanOrEqual(1);
     await shot(app.page, `${kind}-leader`);
     await expectReadable(other.page, app, 'member');
     await expect(strip(app.page, app).getByRole('button')).toHaveCount(0);
@@ -300,7 +308,7 @@ test('@smoke Song only and full screen: the strip lies over the song’s own col
   await seed(app, { v2: false });
   await openLive(app, 'gig');
   await liveDialog(app, SEED.gigToday).getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab').nth(1).click();
-  await app.button('Full screen', { exact: true }).first().click();
+  await (await fullScreenOf(app)).click();
   await expect(app.page.locator('.bw-song-only')).toBeVisible();
   await play(app, false);
   const s = await expectReadable(app.page, app, 'Song only');

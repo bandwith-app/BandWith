@@ -91,9 +91,9 @@ describe('Stage mode count-in (plan §6)', () => {
     stage(other.controls, { regia: regiaPlaying });
     expect(screen.queryByRole('button', { name: 'Count in the band' })).toBeNull();
     cleanup();
-    // Forced from the song's count-in sheet.
+    // Forced from Live's Options (2.0: one tap less than the count-in sheet, where it was).
     stage(controls);
-    fireEvent.click(screen.getByRole('button', { name: 'Count-in options' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
     expect(screen.getByText('This song is played with a backing track: the track starts the band.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Count in anyway' }));
     expect(countIn.set).toHaveBeenCalledWith(expect.objectContaining({ on: true, songId: 'r2', bpm: 99 }));
@@ -115,6 +115,7 @@ describe('Stage mode count-in (plan §6)', () => {
   it('the leader sets the band’s direction in the sheet', () => {
     stage(live().controls);
     // Found by its name, not a second stopwatch next to Count in.
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
     expect(screen.getByRole('button', { name: 'Count-in options' })).toHaveTextContent('Count-in');
     fireEvent.click(screen.getByRole('button', { name: 'Count-in options' }));
     fireEvent.click(screen.getByRole('button', { name: 'Count up: 1 2 3 4' }));
@@ -153,6 +154,7 @@ describe('Stage mode count-in (plan §6)', () => {
   it('a direction that can’t be saved (no signal) goes back and says so', async () => {
     vi.mocked(setCountInStyle).mockResolvedValueOnce({ error: new Error('Load failed') });
     stage(live().controls);
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
     fireEvent.click(screen.getByRole('button', { name: 'Count-in options' }));
     await act(async () => void fireEvent.click(screen.getByRole('button', { name: 'Count up: 1 2 3 4' })));
     expect(screen.getByRole('button', { name: 'Count down: 4 3 2 1' }).getAttribute('aria-pressed')).toBe('true');
@@ -370,6 +372,11 @@ describe('Stage mode count-in (plan §6)', () => {
       expect(screen.getByRole('dialog', { name: /Count-in/ }).hasAttribute('data-roomy')).toBe(true);
       cleanup();
       stage(live({ isLeader: false }, counting()).controls);
+      expect(screen.getByRole('dialog', { name: /Count-in/ }).hasAttribute('data-roomy')).toBe(false);
+      cleanup();
+      // A digital score alone is something to read: in Laptop pose the big count pushed it off the display for the whole song.
+      const digital = { songId: 's1', path: 'p', fileName: 'a.musicxml', players: {}, parts: [{ id: 'P1', name: 'Trumpet', bars: 8 }], form: null } as unknown as StageSong['digital'];
+      render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={[{ ...list[0], digital }, songs[1]]} bandId="band-1" live={live({ isLeader: false }, counting()).controls} onClose={() => {}} />);
       expect(screen.getByRole('dialog', { name: /Count-in/ }).hasAttribute('data-roomy')).toBe(false);
     });
   });

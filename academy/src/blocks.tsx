@@ -2,16 +2,57 @@ import { useState } from 'react';
 import type { Block, Role, ShotDevice } from '../content/types';
 import { ROLE_LABEL } from '../content';
 import { u } from './ui';
+import { symbolExample } from '../content/symbolExamples';
 import { SHOT_FILES, SHOT_SIZES } from '../content/shotFiles';
 import { shotFor, useViewDevice, VIEW_DEVICE_LABEL } from './viewer';
 import { Inline } from './inline';
 import { DeviceGlyph, DEVICE_SHORT } from './devices';
 import { AlertTriangle, Lock, Sparkles, Image as ImageIcon } from 'lucide-react';
 import { MusicSymbol } from '@/app/components/ui/MusicSymbol';
-import type { MusicSymbolId } from '@/lib/musicSymbols';
+import { textSymbols, type MusicSymbolId } from '@/lib/musicSymbols';
 
 export function RoleChip({ role, on = true }: { role: Role; on?: boolean }) {
   return <span className={`chip chip--${role}${on ? '' : ' chip--off'}`}>{ROLE_LABEL[role]}</span>;
+}
+
+/** Numbered bars with the sign on them, as the song's page draws it, and the order they are played in. */
+function SymbolExample({ row }: { row: { symbol: string; n?: number } }) {
+  const ex = symbolExample(row);
+  if (!ex) return null;
+  return (
+    <>
+      <div className="symbols__bars" aria-hidden>
+        {ex.bars.map((b, i) => (
+          <div key={i} className={`symbols__bar${b.repeatStart ? ' symbols__bar--start' : ''}${b.repeatEnd ? ' symbols__bar--end' : ''}`}>
+            {b.ending && (
+              <span className="symbols__volta">
+                <MusicSymbol id="ending" n={b.ending} decorative />
+              </span>
+            )}
+            {(b.segno || b.coda) && (
+              <span className="symbols__over">
+                {b.segno && <MusicSymbol id="segno" size={1.3} page decorative />}
+                {b.coda && <MusicSymbol id="coda" size={1.3} page decorative />}
+              </span>
+            )}
+            <span className="symbols__num">
+              {b.repeatStart && <MusicSymbol id="repeat-start" size={2.4} decorative />}
+              {b.again ? <MusicSymbol id={b.again === '%' ? 'repeat-bar' : 'repeat-two-bars'} size={1.3} decorative /> : <b>{i + 1}</b>}
+              {b.repeatEnd && <MusicSymbol id="repeat-end" size={2.4} decorative />}
+            </span>
+            <span className="symbols__under">
+              {textSymbols(b.text).map((m) => (
+                <MusicSymbol key={m.id} id={m.id} n={m.n} decorative />
+              ))}
+            </span>
+          </div>
+        ))}
+      </div>
+      <span className="symbols__order">
+        {u('You play')} <b>{ex.plays.join(' ')}</b>
+      </span>
+    </>
+  );
 }
 
 function Shot({ id, caption, device: pinned }: { id: string; caption: string; device?: ShotDevice }) {
@@ -186,10 +227,14 @@ function BlockView({ block: b }: { block: Block }) {
             {b.rows.map((r, i) => (
               <div key={i} className="symbols__row">
                 <dt>
-                  <MusicSymbol id={r.symbol as MusicSymbolId} n={r.n} name={r.name} size={1.4} decorative />
+                  <MusicSymbol id={r.symbol as MusicSymbolId} n={r.n} name={r.name} size={1.4} page decorative />
                 </dt>
                 <dd>
-                  <Inline text={r.text} />
+                  <strong>{r.what}</strong>
+                  <span>
+                    <Inline text={r.text} />
+                  </span>
+                  <SymbolExample row={r} />
                 </dd>
               </div>
             ))}

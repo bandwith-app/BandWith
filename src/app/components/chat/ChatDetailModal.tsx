@@ -1,5 +1,5 @@
 import { keepCopy, readCopy, readUnanswered } from '@/lib/offline/keptCopy';
-import { SavedCopyLine } from '@/app/components/bw/LoadFailed';
+import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -30,10 +30,12 @@ import {
   Play,
   Image as ImageIcon,
   File as FileIcon,
+  ChevronRight,
 } from '@/app/components/icons';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 import { cn } from '@/app/components/ui/utils';
-import { eventKindOf, type EventKind, HeaderAction, IconButton, NavBackButton, Tag, PillButton, OptionsSheet } from '@/app/components/bw';
+import { Facts } from '@/app/components/strong/Facts';
+import { eventKindOf, type EventKind, HeaderAction, IconButton, NavBackButton, PillButton, OptionsSheet } from '@/app/components/bw';
 import { eventTileStyle, type ChatEventKind } from '@/lib/chatEventLook';
 import { supabase } from '@/lib/supabase';
 import { createChatSync } from '@/lib/chatSync';
@@ -45,11 +47,11 @@ import { ReceiptTicks } from '@/app/components/chat/ReceiptTicks';
 import { ChatPeopleSheet, ReadBySheet, type ChatPerson } from '@/app/components/chat/ChatPeopleSheet';
 import { splitMentions } from '@/lib/chatMentions';
 import { DeleteChatSheet, RemoveChatSheet } from '@/app/components/chat/DeleteChatSheet';
-import { toTitleCase } from '@/app/data/chats';
 import { markChatNotificationsAsRead } from '@/lib/services/notifications';
 import { setActiveChat } from '@/lib/services/activeChatTracker';
 import { useAuth } from '@/lib/AuthContext';
 import { useOnlinePresence } from '@/lib/services/presence';
+import { getBandMembersForChat } from '@/lib/services/bands';
 import { Capacitor } from '@capacitor/core';
 import { useT, intlLocale, clockTime } from '@/lib/i18n';
 import { CHAT_EVENT_COLUMNS, chatEventContext, type ChatEventContext } from '@/lib/chatEventContext';
@@ -87,7 +89,7 @@ const hideChatKeyboard = () => {
     import('@capacitor/keyboard').then(({ Keyboard }) => Keyboard.hide()).catch(() => {});
   }
 };
-import { personName } from '@/lib/personName';
+import { personInitials, personName } from '@/lib/personName';
 import { authorName, directChatName } from '@/lib/formerMember';
 import { clockLabel } from '@/lib/clock';
 
@@ -142,6 +144,10 @@ const EVENT_ICON: Record<EventKind, React.ComponentType<{ className?: string }>>
   past: Calendar,
 };
 
+/** A small button beside a message (Try again, Delete): 44 px, seen and tapped. */
+const SMALL_ACTION =
+  "inline-flex items-center justify-center min-h-11 px-4 rounded-full border-[1.5px] border-foreground text-foreground bw-label-xs uppercase font-semibold whitespace-nowrap active:scale-95 transition-transform cursor-pointer";
+
 /** UX audit B-7: Enter sends with a mouse and keyboard; on touch, Return adds a line. */
 const enterSends = () =>
   typeof window === 'undefined' || typeof window.matchMedia !== 'function' || !window.matchMedia('(pointer: coarse)').matches;
@@ -162,7 +168,7 @@ const withLinks = (text: string, isMe: boolean) => {
           e.stopPropagation();
           void openLinkInApp(p.href!);
         }}
-        className={cn('underline underline-offset-2 break-all', isMe ? 'decoration-accent-foreground/60' : 'text-accent-ink')}
+        className={cn('underline underline-offset-2 break-all', isMe ? 'decoration-current' : 'text-accent-ink')}
       >
         {p.text}
       </a>
@@ -184,7 +190,7 @@ const renderMessageContent = (content: string, isMe: boolean, names: string[]) =
             key={index}
             className={cn(
               "font-bold",
-              isMe ? "underline decoration-accent-foreground/60" : "text-accent-ink"
+              isMe ? "underline decoration-current" : "text-accent-ink"
             )}
           >
             {part.text}
@@ -239,6 +245,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const [restrictionReason, setRestrictionReason] = useState<string>('');
   // Band admins (user ids) for the chat's band: drives the " · Admin" sender label.
   const [bandAdminIds, setBandAdminIds] = useState<Set<string>>(() => new Set());
+  // Band chats: everyone in the band. A participant row only appears once someone has opened the chat.
+  const [bandMates, setBandMates] = useState<Array<{id: string; name: string}>>([]);
   // The thread could not be loaded (offline): not the same as an empty chat.
   const [loadError, setLoadError] = useState(false);
   // The messages on screen are the copy kept on this device, from then (no signal). And whose messages the
@@ -321,6 +329,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const [loadingOlder, setLoadingOlder] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const nearBottomRef = useRef(true);
+  // How far from the newest message, in px: kept when the box changes size.
+  const gapRef = useRef(0);
   const lastIdRef = useRef<string | null>(null);
   const prependAnchorRef = useRef<{ height: number; top: number } | null>(null);
   // Read by async handlers: what is on screen and in the composer right now.
@@ -596,6 +606,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     setCanText(true);
     setRestrictionReason('');
     setBandAdminIds(new Set());
+    setBandMates([]);
     setOtherParticipants([]);
     setChatParticipants([]);
     setChatType(chat.type);
@@ -603,6 +614,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     typeResolvedRef.current = false;
     lastIdRef.current = null;
     nearBottomRef.current = true;
+    gapRef.current = 0;
     loadedChatRef.current = null;
     setViewerFile(null);
     setFileNotice(null);
@@ -838,6 +850,12 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           setBandAdminIds(new Set((admins || []).map((a: { user_id: string }) => a.user_id)));
         }
 
+        if (fullChat.type === 'band' && fullChat.band_id) {
+          const { data: mates } = await getBandMembersForChat(fullChat.band_id);
+          if (!live()) return;
+          setBandMates((mates || []).map((m) => ({ id: m.id, name: personName(m) })));
+        }
+
         await checkPermission(fullChat);
       }
     })();
@@ -943,6 +961,18 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       messagesEndRef.current?.scrollIntoView({ behavior: firstLoad ? 'auto' : 'smooth' });
     }
   }, [messages, user?.id]);
+
+  // The room for the messages changes (a fold, the keyboard, the panes settling): someone at the
+  // newest message stays there (12-25: on the Duo laptop a chat opened with its last one hidden).
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const seen = new ResizeObserver(() => {
+      if (nearBottomRef.current && !scrollToIdRef.current && !focusPendingRef.current) el.scrollTop = el.scrollHeight - el.clientHeight - gapRef.current;
+    });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, []);
 
   // The message found (#227) in the middle of the screen.
   useLayoutEffect(() => {
@@ -1626,10 +1656,12 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
   const chatTypeLabel = chatType === 'direct' ? t('DM') : chatType === 'band' ? t('BAND') : t('EVENT');
   // Group chats: "N members · N online". Online comes from realtime presence and is
   // only shown once presence has synced (our own id is tracked) and participants are loaded.
-  const memberCount = chatParticipants.length > 0 ? chatParticipants.length + 1 : chat.members;
+  // Who is in the chat: its participants and, in a band chat, the rest of the band.
+  const inChat = [...chatParticipants, ...bandMates.filter((m) => !chatParticipants.some((p) => p.id === m.id))];
+  const memberCount = inChat.length > 0 ? inChat.length + 1 : (chat.members ?? 0) > 1 ? chat.members : 0; // a list saved before the others came in: "1 member" is never true of a band
   const onlineCount =
-    user?.id && onlineUserIds.has(user.id) && chatParticipants.length > 0
-      ? 1 + chatParticipants.filter(p => onlineUserIds.has(p.id)).length
+    user?.id && onlineUserIds.has(user.id) && inChat.length > 0
+      ? 1 + inChat.filter(p => onlineUserIds.has(p.id)).length
       : null;
   // Read the others' status live from presence. chat.isOnline is the list's
   // snapshot from when the chat was opened and never updates.
@@ -1638,6 +1670,18 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     presenceReady && chatParticipants.length > 0
       ? chatParticipants.some(p => onlineUserIds.has(p.id))
       : !!chat.isOnline;
+  // Under the name. "Online" only when they are: the opposite is not news.
+  const headFacts = [
+    ...(chatType === 'direct'
+      ? [isOtherOnline ? t('Online') : null]
+      : memberCount
+        ? [
+            memberCount === 1 ? t('{count} member', { count: memberCount }) : t('{count} members', { count: memberCount }),
+            onlineCount !== null ? t('{count} online', { count: onlineCount }) : null,
+          ]
+        : [chatType === 'band' ? t('Band chat') : t('Event chat')]),
+    chat.bandLabel,
+  ].filter((x): x is string => !!x);
   // UX audit B-8: mentions are bolded on the names of the people in this chat.
   const mentionNames = chatParticipants.map(p => p.name);
   // UX audit B-3: who is in this chat (gig chats: with each one's answer).
@@ -1652,17 +1696,18 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     answer: chatType === 'event' ? lineupAnswer.get(id) ?? null : null,
   });
   const chatPeople: ChatPerson[] = [
-    ...(user?.id ? [toPerson(user.id, t('You'), true)] : []),
-    ...chatParticipants.map(p => toPerson(p.id, p.name)),
+    ...(user?.id ? [{ ...toPerson(user.id, t('You'), true), initials: personInitials({ full_name: user.user_metadata?.full_name, email: user.email }, '') }] : []),
+    ...inChat.map(p => toPerson(p.id, p.name)),
   ];
   // UX audit B-6: who read one of my messages (band and gig chats).
-  const nameOf = (id: string) => chatParticipants.find(p => p.id === id)?.name || t('Member');
+  // A message that arrives live has no profile on it: the name comes from who is in the chat.
+  const nameOf = (id?: string | null) => inChat.find(p => p.id === id)?.name || t('Member');
   const readBy = readByTarget ? readersOf(readByTarget.created_at, otherParticipants) : null;
   const asPeople = (list: ChatParticipant[]) => list.map(p => toPerson(p.user_id, nameOf(p.user_id)));
   const eventKind = eventKindOf({ eventType: chat.eventType }) as ChatEventKind;
   const EventIcon = EVENT_ICON[eventKind];
   const eventTile = eventTileStyle({ kind: eventKind, past: !!chat.eventPast });
-  const displayTitle = toTitleCase(chatName || (chat.name && chat.name !== 'New Chat' ? chat.name : '') || (chatType === 'direct' ? t('Member') : chatType === 'band' ? t('Band Chat') : t('Event Chat')));
+  const displayTitle = chatName || (chat.name && chat.name !== 'New Chat' ? chat.name : '') || (chatType === 'direct' ? t('Member') : chatType === 'band' ? t('Band Chat') : t('Event Chat'));
 
   // A direct chat's other person: Block here too, and Unblock when they are blocked.
   const directId = chatType === 'direct' ? otherParticipants[0]?.user_id : undefined;
@@ -1679,7 +1724,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
     openReport({
       kind: 'message',
       id: m.id,
-      person: m.sender_id ? { id: m.sender_id, name: authorName(m.sender_id, m.sender, t('Member'), t('Former member')) } : null,
+      person: m.sender_id ? { id: m.sender_id, name: authorName(m.sender_id, m.sender, nameOf(m.sender_id), t('Former member')) } : null,
     });
 
   return (
@@ -1688,7 +1733,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
       animate={{ x: 0 }}
       exit={{ x: '100%' }}
       transition={{ type: 'tween', duration: 0.3, ease: 'easeOut' }}
-      className="bw-pane-detail bw-chat-detail fixed inset-0 z-[80] bg-background text-foreground flex flex-col"
+      className="bw-pane-detail bw-chat-detail outline-none fixed inset-0 z-[80] bg-background text-foreground flex flex-col"
       data-keep-keyboard=""
     >
       {/* Header and messages; in Laptop pose they fill the Display (index.css). */}
@@ -1739,14 +1784,12 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           </div>
 
           <div className="flex-1 min-w-0 flex flex-col">
-            <h3 className="bw-h3 text-foreground truncate">
+            <h3 data-chat-name className="bw-h3 text-foreground line-clamp-3 [overflow-wrap:anywhere]">
               {displayTitle}
             </h3>
-            {/* UX audit B-3: the count opens who is in this chat. A 44 px
-                target (audit 12-17, 05 #11): its extra 24 px overlap the
-                title and the row's padding (-my-3), so the header keeps its height. */}
+            {/* UX audit B-3: the count opens who is in this chat. Its 44 px reach over the title and the row's padding. */}
             <div
-              className={cn(isGroup && "min-h-11 -my-3 flex items-center min-w-0 cursor-pointer text-muted-foreground hover:text-foreground")}
+              className={cn(isGroup && "relative pt-1 after:absolute after:inset-x-0 after:-inset-y-3 after:min-h-11 after:content-[''] flex items-center gap-1 min-w-0 cursor-pointer text-muted-foreground hover:text-foreground")}
               {...(isGroup ? {
                 role: 'button',
                 tabIndex: 0,
@@ -1756,35 +1799,28 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                 onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setShowPeople(true); } },
               } : {})}
             >
-              <p className={cn("bw-body-sm truncate flex items-center gap-1.5 min-w-0", !isGroup && "text-muted-foreground")}>
+              <div className={cn('min-w-0 bw-label-sm', !isGroup && 'pt-1.5 text-muted-foreground', headFacts.length === 0 && 'sr-only')}>
                 <span className="sr-only">{chatTypeLabel} · </span>
-                {chatType === 'direct' ? (
-                  isOtherOnline ? (
-                    <>
-                      <span className="w-2 h-2 rounded-full bg-success inline-block shrink-0" />
-                      {t('Online')}
-                    </>
-                  ) : (
-                    t('Offline')
-                  )
-                ) : memberCount ? (
-                  `${memberCount === 1 ? t('{count} member', { count: memberCount }) : t('{count} members', { count: memberCount })}${onlineCount !== null ? ` · ${t('{count} online', { count: onlineCount })}` : ''}`
-                ) : chatType === 'band' ? (
-                  t('Band chat')
-                ) : (
-                  t('Event chat')
-                )}
-                {chat.bandLabel && <span className="truncate">· {chat.bandLabel}</span>}
-              </p>
+                <Facts>
+                  {headFacts.map((x) => (
+                    <span key={x}>
+                      {x === t('Online') && <span className="w-2 h-2 mr-1.5 rounded-full bg-success inline-block" aria-hidden />}
+                      {x}
+                    </span>
+                  ))}
+                </Facts>
+              </div>
+              {isGroup && <ChevronRight className="w-3.5 h-3.5 shrink-0" aria-hidden />}
             </div>
           </div>
         </div>
 
         {/* Part U · U1.1: no bin in the header; Delete chat is the red row in Options. */}
-        <HeaderAction pane label={t('Options')} variant="ghost" icon={<MoreHorizontal />} aria-haspopup="dialog" onClick={() => setShowOptions(true)} />
+        <HeaderAction pane label={t('Options')} variant="outline" icon={<MoreHorizontal />} aria-haspopup="dialog" onClick={() => setShowOptions(true)} />
       </div>
 
-      {chatType === 'event' && eventContext && (
+      {/* The third column has the gig, larger, and its way in. */}
+      {chatType === 'event' && eventContext && !(showContextPane && wide) && (
         <ChatEventStrip context={eventContext} onOpen={onOpenEvent ? () => onOpenEvent(eventContext.id) : undefined} />
       )}
 
@@ -1878,7 +1914,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
         className="flex-1 overflow-y-auto px-4 pt-2 pb-4 bg-background"
         onScroll={(e) => {
           const el = e.currentTarget;
-          nearBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+          gapRef.current = Math.max(0, el.scrollHeight - el.scrollTop - el.clientHeight);
+          nearBottomRef.current = gapRef.current < 120;
         }}
         onTouchStart={(e) => {
           swipeStartY.current = e.touches[0]?.clientY ?? null;
@@ -1900,17 +1937,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
             <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
           </div>
         ) : messages.length === 0 && loadError ? (
-          <div className="flex flex-col items-center justify-center h-full text-center gap-4" role="alert">
-            <div className="flex flex-col gap-1.5">
-              <h4 className="bw-h3 text-foreground">{t('Could not load the messages')}</h4>
-              <p className="bw-label-sm text-muted-foreground">
-                {t('Check your connection and try again.')}
-              </p>
-            </div>
-            <PillButton variant="outline" size="sm" fullWidth={false} onClick={() => void loadMessages()}>
-              {t('Try again')}
-            </PillButton>
-          </div>
+          <LoadFailed message={t('Could not load the messages')} onRetry={() => void loadMessages()} />
         ) : messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center gap-4">
             {chatType === 'event' ? (
@@ -1956,7 +1983,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
               <div key={groupIndex} className="flex flex-col gap-3">
                 {/* Date separator */}
                 <div className="flex items-center justify-center">
-                  <Tag variant="subtle">{formatDate(group.date)}</Tag>
+                  <span className="bw-label-sm text-muted-foreground">{formatDate(group.date)}</span>
                 </div>
 
                 {group.messages.map((message) => {
@@ -2009,7 +2036,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                       className={cn(
                         "flex group gap-1.5 rounded-[24px] transition-colors duration-500",
                         isMe ? "justify-end" : "justify-start",
-                        highlightId === message.id && "bg-accent/20 outline outline-8 outline-accent/20"
+                        highlightId === message.id && "bg-foreground/[0.12] outline outline-8 outline-foreground/[0.12]"
                       )}
                     >
                       {/* Mouse and keyboard: your own message's More (Reply / Delete for everyone, B-2). */}
@@ -2022,8 +2049,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                         isMe ? "items-end" : "items-start"
                       )}>
                         {!isMe && (chatType === 'band' || chatType === 'event') && (
-                          <p className="bw-label-xs text-muted-foreground">
-                            {authorName(message.sender_id, message.sender, t('Member'), t('Former member'))}
+                          <p className="px-1 text-[13px] leading-[1.3] text-muted-foreground">
+                            <span data-sender="" className="font-semibold text-foreground">{authorName(message.sender_id, message.sender, nameOf(message.sender_id), t('Former member'))}</span>
                             {message.sender_id && bandAdminIds.has(message.sender_id) ? ' · ' + t('Admin') : ''}
                           </p>
                         )}
@@ -2038,15 +2065,16 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                           className={cn(
                           "flex flex-col gap-2 px-4 py-3 rounded-[20px] max-w-full",
                           isMe
-                            ? "bg-accent text-accent-foreground"
+                            // Mine: black. Lime is the action (Send) and what is live.
+                            ? "bg-surface-inverse text-surface-inverse-foreground"
                             : "bg-card text-card-foreground"
                         )}>
                           {replyTo && message.reply_to_id && (replyTo.content || replyTo.deleted) && (
-                            <div className="flex flex-col gap-1 px-3 py-2 rounded-[20px] bg-black text-white min-w-0">
-                              <p className="bw-label-xs text-accent truncate">
-                                {authorName(replyTo.sender_id, replyTo.sender, t('Unknown'), t('Former member'))}
+                            <div data-quoted="" className={cn("flex flex-col gap-0.5 pl-3 border-l-[3px] border-current min-w-0", !isMe && "text-foreground")}>
+                              <p data-sender="" className="text-[13px] leading-[1.3] font-semibold truncate">
+                                {authorName(replyTo.sender_id, replyTo.sender, nameOf(replyTo.sender_id), t('Former member'))}
                               </p>
-                              <p className={cn("bw-body-sm text-white line-clamp-1", replyTo.deleted && "italic opacity-70")}>
+                              <p className={cn("bw-body-sm line-clamp-1 opacity-80", replyTo.deleted && "italic")}>
                                 {replyTo.deleted ? t('Message deleted') : replyTo.content}
                               </p>
                             </div>
@@ -2065,7 +2093,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
 
                         {/* Not sent: Try again / Delete are 44 px touch targets (Claude review #291 r4). */}
                         {message.failed ? (
-                          <div className="flex flex-wrap items-center justify-end gap-x-1 gap-y-1">
+                          <div className="flex flex-wrap items-center justify-end gap-x-2 gap-y-1 py-2">
                             <span role="status" aria-live="polite" className={cn("bw-label-xs", message.queued ? "text-muted-foreground" : "text-destructive")}>
                               {message.queued ? t('Waiting for connection') : t('Not sent')}
                             </span>
@@ -2077,7 +2105,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                               aria-label={t('Try again: {text}', { text: firstWords(message.content) })}
                               onClick={() => retrySend(message)}
                               disabled={sending}
-                              className="inline-flex items-center justify-center min-h-11 min-w-11 px-2 bw-label-xs text-foreground underline underline-offset-2 disabled:opacity-50 cursor-pointer"
+                              className={cn(SMALL_ACTION, 'disabled:opacity-50')}
                             >
                               {t('Try again')}
                             </button>
@@ -2085,7 +2113,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                               type="button"
                               aria-label={t('Delete unsent message: {text}', { text: firstWords(message.content) })}
                               onClick={() => discardFailed(message)}
-                              className="inline-flex items-center justify-center min-h-11 min-w-11 px-2 bw-label-xs text-muted-foreground underline underline-offset-2 cursor-pointer"
+                              className={SMALL_ACTION}
                             >
                               {t('Delete')}
                             </button>
@@ -2130,9 +2158,9 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
           </div>
         ) : !canText ? (
           <div className="px-4 pt-3 flex items-center justify-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-card text-muted-foreground">
-              <Lock className="w-3.5 h-3.5 shrink-0" />
-              <span className="bw-label-xs">{restrictionReason || t('Messaging is restricted')}</span>
+            <div className="inline-flex items-center gap-2 px-4 py-2.5 text-muted-foreground">
+              <Lock className="w-4 h-4 shrink-0" />
+              <span className="bw-body-sm">{restrictionReason || t('Messaging is restricted')}</span>
             </div>
           </div>
         ) : (
@@ -2147,10 +2175,10 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                   className="overflow-hidden"
                 >
                   <div className="bg-card px-4 py-3 flex items-center gap-3">
-                    <span className="w-[3px] h-7 rounded-full bg-accent shrink-0" aria-hidden="true" />
+                    <span className="w-[3px] h-8 rounded-full bg-foreground shrink-0" aria-hidden="true" />
                     <div className="flex-1 min-w-0 flex flex-col">
-                      <span className="bw-label-sm text-foreground truncate">
-                        {t('Replying to {name}', { name: authorName(replyingTo.sender_id, replyingTo.sender, t('Message'), t('Former member')) })}
+                      <span className="text-[13px] leading-[1.3] font-semibold text-foreground truncate">
+                        {t('Replying to {name}', { name: authorName(replyingTo.sender_id, replyingTo.sender, nameOf(replyingTo.sender_id), t('Former member')) })}
                       </span>
                       <p className="bw-body-sm text-muted-foreground line-clamp-1">{replyingTo.content}</p>
                     </div>
@@ -2216,7 +2244,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                     if (fileError.retry?.uploaded) void removeChatFile(fileError.retry.path);
                     setFileError(null);
                   }}
-                  className="self-start inline-flex items-center justify-center min-h-11 px-2 bw-label-xs text-muted-foreground underline underline-offset-2 cursor-pointer"
+                  className={cn(SMALL_ACTION, 'self-start my-2')}
                 >
                   {t('Don’t send')}
                 </button>
@@ -2266,7 +2294,7 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
                           <div className="w-7 h-7 rounded-full bg-white text-black border-[1.5px] border-border flex items-center justify-center bw-label-xs shrink-0">
                             {participant.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase()}
                           </div>
-                          <span className="bw-label-sm text-foreground truncate">{participant.name}</span>
+                          <span className="bw-body-md font-semibold text-foreground truncate">{participant.name}</span>
                         </button>
                       ))}
                     </motion.div>
@@ -2306,7 +2334,8 @@ export const ChatDetailModal: React.FC<ChatDetailModalProps> = ({ chat, onClose,
               
               <IconButton
                 label={t('Send message')}
-                variant="filled"
+                // Lime once there is something to send: before that nothing is to be done here.
+                variant={newMessage.trim() ? 'accent' : 'filled'}
                 onClick={handleSend}
                 // A tap used to blur the input first: the keyboard closed, the
                 // composer moved down and the click missed, so it took two taps.
@@ -2350,16 +2379,13 @@ const ChatFileRow: React.FC<{ message: Message; isMe: boolean; onOpen: () => voi
   return (
     <div data-chat-file="" className="flex items-center gap-3 min-w-0 w-[min(260px,60vw)] max-w-full">
       <span
-        className={cn(
-          "w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-[1.5px]",
-          isMe ? "border-accent-foreground/70" : "border-foreground"
-        )}
+        className="w-8 h-10 flex items-center justify-center shrink-0"
         aria-hidden="true"
       >
         <Icon className="w-5 h-5" />
       </span>
       <div className="flex-1 min-w-0 flex flex-col">
-        <span className="bw-label-sm truncate">{name}</span>
+        <span className="bw-body-sm font-semibold truncate">{name}</span>
         <span className={cn("bw-label-xs", isMe ? "opacity-75" : "text-muted-foreground")}>
           {message.uploading ? t('Sending…') : size}
         </span>
@@ -2371,10 +2397,7 @@ const ChatFileRow: React.FC<{ message: Message; isMe: boolean; onOpen: () => voi
           type="button"
           onClick={onOpen}
           aria-label={media ? t('Play {name}', { name }) : t('Open {name}', { name })}
-          className={cn(
-            "relative after:absolute after:-inset-1.5 after:content-[''] shrink-0 min-h-9 px-3.5 rounded-full bw-label-xs uppercase font-semibold border-[1.5px] active:scale-95 transition-transform cursor-pointer",
-            isMe ? "border-accent-foreground text-accent-foreground" : "border-foreground text-foreground"
-          )}
+          className="relative after:absolute after:-inset-1.5 after:content-[''] shrink-0 min-h-9 px-3.5 rounded-full bw-label-xs uppercase font-semibold border-[1.5px] border-current active:scale-95 transition-transform cursor-pointer"
         >
           {media ? t('Play', { context: 'verb' }) : t('Open', { context: 'verb' })}
         </button>
@@ -2388,8 +2411,6 @@ export default ChatDetailModal;
 /** Event chats: the event pinned under the header; tapping it opens the event. */
 const ChatEventStrip: React.FC<{ context: ChatEventContext; onOpen?: () => void }> = ({ context, onOpen }) => {
   const t = useT();
-  const kind = eventKindOf({ eventType: context.eventType, cancelled: context.cancelled });
-  const Icon = EVENT_ICON[kind];
   const dateLabel = context.day
     ? context.when === 'today'
       ? t('Today')
@@ -2405,24 +2426,17 @@ const ChatEventStrip: React.FC<{ context: ChatEventContext; onOpen?: () => void 
   const line = [context.when === 'past' ? t('Past event') : null, dateLabel, timeLabel].filter(Boolean).join(' · ');
   const body = (
     <>
-      <span
-        aria-hidden
-        className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
-        style={{ backgroundColor: `var(--accent-${kind})`, color: `var(--accent-${kind}-fg)` }}
-      >
-        <Icon className="w-4 h-4" />
-      </span>
       <span className="flex-1 min-w-0 flex flex-col gap-0.5">
         <span className="flex items-center gap-2 min-w-0">
-          <span className={cn('bw-label-sm truncate', context.cancelled && 'line-through text-muted-foreground')}>{line || context.title}</span>
-          {context.cancelled && <Tag>{t('Cancelled')}</Tag>}
+          <span className={cn('text-[17px] leading-[1.15] font-bold tracking-[-0.01em] [overflow-wrap:anywhere]', context.cancelled && 'line-through text-muted-foreground')}>{line || context.title}</span>
+          {context.cancelled && <span className="bw-label-sm text-muted-foreground">{t('Canceled')}</span>}
         </span>
         {context.place && <span className="bw-body-sm text-muted-foreground truncate">{context.place}</span>}
       </span>
       {onOpen && <ArrowUpRight aria-hidden className="w-4 h-4 shrink-0 text-foreground" />}
     </>
   );
-  const cls = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-[20px] bg-card text-card-foreground text-left';
+  const cls = 'w-full flex items-center gap-3 px-4 py-3 rounded-[20px] bg-card text-card-foreground text-left';
   return (
     <div className="px-4 pb-2 bg-background shrink-0">
       {onOpen ? (

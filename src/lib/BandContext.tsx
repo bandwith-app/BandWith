@@ -69,6 +69,21 @@ export const useBand = () => {
 /** Like useBand, but undefined outside a BandProvider (shared hooks, tests). */
 export const useOptionalBand = (): BandContextType | undefined => useContext(BandContext);
 
+/**
+ * The Repertoire's other places (2.0): what is inside works on this band, or
+ * on My songs, as if it were the open one, with this person's role there. The
+ * app's own band stays open around it, and `bands` stays the real ones. No
+ * band given: still loading.
+ */
+export const BandScope: React.FC<{ on: boolean; band: BandWithMembers | null; role?: MemberRole | null; children: ReactNode }> = ({ on, band, role = null, children }) => {
+  const outer = useBand();
+  const value = useMemo<BandContextType>(
+    () => (on ? { ...outer, selectedBand: band, loading: !band, error: null, isAdmin: role === 'admin', currentMemberRole: role } : outer),
+    [on, band, role, outer],
+  );
+  return <BandContext.Provider value={value}>{children}</BandContext.Provider>;
+};
+
 interface BandProviderProps {
   children: ReactNode;
 }
@@ -209,10 +224,17 @@ export const BandProvider: React.FC<BandProviderProps> = ({ children }) => {
       // The cached data was read for the roles of the last band list: a role
       // changed (member made admin, admin made member) drops it, and the data
       // hooks fetch again (offline/storage.ts syncCachedRoles).
-      const rolesSynced = syncCachedRoles(
-        user.id,
-        Object.fromEntries(fetchedBands.map((b) => [b.id, b.user_role || 'member'])),
-      ).catch(() => false);
+      const syncRoles = () => syncCachedRoles(user.id, Object.fromEntries(fetchedBands.map((b) => [b.id, b.user_role || 'member'])));
+      // A band I'm no longer in: what this device kept of it goes (offline/leftBands.ts), looked for
+      // before a role change clears the copies that say which recordings are whose.
+      const looked = import('./offline/leftBands')
+        .then(async (m) => {
+          const missing = await m.bandsMissing(user.id, fetchedBands.map((b) => b.id));
+          return () => m.clearLeftBands(user.id, missing); // with none, only what waited from before
+        })
+        .catch(() => null);
+      const rolesSynced = looked.then(syncRoles).catch(() => false);
+      void Promise.all([looked, rolesSynced]).then(([clear]) => clear?.()).catch(() => undefined);
       // Same bands and rosters as on screen: keep the objects, so a refresh
       // (picker opened, app back in front) doesn't redraw or refetch anything.
       if (openBand && bandsUnchanged(bandsRef.current, fetchedBands)) {

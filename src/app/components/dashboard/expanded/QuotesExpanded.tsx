@@ -4,24 +4,22 @@ import { motion, AnimatePresence } from 'motion/react';
 import { createPortal } from 'react-dom';
 import { deletionRefusalMessage } from '@/lib/deletionRefusal';
 import {
+  ChevronDown,
+  Loader2,
   Plus,
-  Send,
-  Edit3,
-  CheckCircle,
-  XCircle,
-  Clock,
-  FileText,
-  Loader2
+  Search,
 } from '@/app/components/icons';
-import { Card, IconButton, SearchField, Tag, type TagStyle } from '@/app/components/bw/Screen';
+import { Card, IconButton, SearchField } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
-import { DotText } from '@/app/components/bw';
+import { QuoteGroups } from '@/app/components/quotes/QuoteGroups';
+import { useQuoteSignals } from '@/app/components/quotes/useQuoteSignals';
+import type { QuoteTurn } from '@/lib/quoteTurn';
+import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
 import { 
   Quote as MockQuote, 
   QuoteStatus,
-  getStatusLabel,
 } from '@/app/data/quotes';
 import type { Quote } from '@/app/data/quotes';
 import { lazyLayer } from '@/app/components/ui/lazyLayer';
@@ -62,6 +60,7 @@ import {
 } from '@/lib/services/quotes';
 import { clearQuoteConfirmFailed, markQuoteConfirmFailed } from '@/lib/quoteConfirmFailures';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from '@/lib/services/quoteLinks';
+import { rememberSend } from '@/lib/unfinishedSends';
 import { shareStepAfterEdit } from '@/lib/quoteUpdateStep';
 import { LINEUP_BY_HAND, clearLineupOwed, clearQuoteHoldFailed, lineupOwed, markLineupOwed, markQuoteHoldFailed, quoteHoldFailed } from '@/lib/quoteHoldFailed';
 import { quoteContractTerms } from '@/lib/contractForm';
@@ -142,6 +141,8 @@ interface QuotesExpandedProps {
    * the calendar and an open gig page follow at once, no reload.
    */
   onGigChanged?: (eventId: string) => void;
+  /** The newest notice about a quote: a new one has the open quote and the list read again. */
+  newsKey?: string | null;
 }
 
 /** 12-20 #150: the list's filters (All · Sent · Accepted). */
@@ -207,8 +208,10 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   onFocusConsumed,
   onCreateNew,
   onGigChanged,
+  newsKey,
 }) => {
   const t = useT();
+  const laptop = useLaptopPose();
   const { code: bandCurrency } = useCurrency(); // re-render money labels when the band currency changes
   const { selectedBand } = useBand();
   // "New quote" and "Edit" open the wizard: fetch its code now, so it opens at once.
@@ -240,10 +243,21 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // until the delete is confirmed, retried when the device is back online.
   const failedCopyDeletesRef = useRef<Set<string>>(new Set());
 
+  // Q7: what the client answered on their page, until the quote read says it too: a list read just
+  // before the answer (or one that can't be read now) never takes the answer back.
+  const clientAnswers = useRef(new Map<string, QuoteStatus>());
+  const asAnswered = <Q extends Quote>(q: Q): Q => {
+    const said = clientAnswers.current.get(q.id);
+    if (!said) return q;
+    if (['SENT', 'VIEWED', 'NEGOTIATING'].includes(q.status)) return { ...q, status: said };
+    clientAnswers.current.delete(q.id);
+    return q;
+  };
+
   // Convert real quotes to display format (real quote number, VAT, discount etc. from the DB)
   const convertRealQuotes = (rq: RealQuote[]): MockQuote[] => rq
     .filter((q) => !failedCopyDeletesRef.current.has(q.id))
-    .map((q) => dbQuoteToAppQuote(q, services));
+    .map((q) => asAnswered(dbQuoteToAppQuote(q, services)));
 
   // Quote data state - use real quotes only
   const [quotes, setQuotes] = useState<MockQuote[]>(
@@ -253,7 +267,13 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // Update quotes when realQuotes changes (including when it becomes empty)
   useEffect(() => {
     if (realQuotes) {
-      setQuotes(convertRealQuotes(realQuotes));
+      const now = convertRealQuotes(realQuotes);
+      setQuotes(now);
+      // The open quote follows, unless what is on screen is newer (just saved or answered here).
+      setSelectedQuote((open) => {
+        const row = open && now.find((q) => q.id === open.id);
+        return row && Date.parse(row.updatedAt ?? '') > Date.parse(open.updatedAt ?? '') ? row : open;
+      });
     } else if (realQuotes === null) {
       // Another band whose quotes aren't here yet (or didn't load): never the old band's,
       // nor one of them open (its contract would be made in this band).
@@ -471,6 +491,15 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // 12-20 #150: find a quote by client or event, and show the ones out with the client or accepted.
   const [query, setQuery] = useState('');
   const [listFilter, setListFilter] = useState<QuoteListFilter>('all');
+  const [searching, setSearching] = useState(false);
+  const [chartOpen, setChartOpen] = useState(false);
+  // 2.0: whose turn it is, read for the whole list; again once an open quote or a sheet is closed.
+  const { signals } = useQuoteSignals(currentBandId, quotes, `${!!selectedQuote}:${!!sharingQuote}:${newsKey ?? ''}`);
+  // What the row's button asked the quote to open on (the reply, the deposit, the balance).
+  const [start, setStart] = useState<{ quoteId: string; what: 'reply' | 'deposit' | 'balance' } | null>(null);
+  useEffect(() => {
+    if (!selectedQuote) setStart(null);
+  }, [selectedQuote]);
   const shownQuotes = quotes.filter((q) => quoteInFilter(shownStatus(q), listFilter) && quoteMatches(q, query));
 
   /** The editor closed: a copy that was never saved is deleted (and leaves the list). */
@@ -688,6 +717,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         // Point 10: then the next step, once it does (the sheet would race
         // that publish): the update sheet for a quote the client already has,
         // emailing it by itself on Send to client.
+        if (opts?.send) rememberSend(saved, currentBandId, saved.status === 'DRAFT' ? 'sent' : 'updated');
         republishClientQuote(saved, currentBandId, selectedBand?.name || 'Band').then((republished) => {
           const { data: version, error: pubError, newRecipient } = republished;
           // Re-audit #1, round 3: the gig did not follow the quote: nothing published.
@@ -968,6 +998,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     setAnswerSteps(prev => ({ ...prev, [quote.id]: { gig: { eventId: data.eventId, confirmed: true }, undo: null } }));
     // A gig made just now comes with the quote's lineup.
     if (data.lineupError) notify(gigWithoutLineup(data.created), 'error');
+    else if (data.inviteError) notify(t('The gig is confirmed, but its lineup wasn’t told. Open the gig to try again.'), 'error');
     else notify(t('Gig confirmed'), 'success');
     onGigChanged?.(data.eventId);
     onQuotesChanged?.();
@@ -976,19 +1007,22 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   // 12-20 #145: the client answered on their page while the quote is open
   // here: the status at once, then the quote as stored (an option they chose
   // changes its total and deposit). Open in the editor: the app says so.
-  const handleClientStatus = async (q: Quote, status: string) => {
+  const handleClientStatus = async (q: Quote, status: string, how?: { opening: boolean; byClient: boolean }) => {
     const next = (status === 'discussing' ? 'NEGOTIATING' : status.toUpperCase()) as QuoteStatus;
     if (!['SENT', 'VIEWED', 'NEGOTIATING', 'ACCEPTED', 'DECLINED'].includes(next)) return;
+    if (how?.byClient && (next === 'ACCEPTED' || next === 'DECLINED')) clientAnswers.current.set(q.id, next);
+    else clientAnswers.current.delete(q.id);
     if (next === q.status) return;
     dropUndo(q.id);
     replaceQuote(q.id, x => ({ ...x, status: next }));
     const fresh = await getQuote(q.id);
     if (fresh.data) {
-      const now = dbQuoteToAppQuote(fresh.data) as MockQuote;
+      const now = asAnswered(dbQuoteToAppQuote(fresh.data) as MockQuote);
       replaceQuote(q.id, () => now);
       // In the editor too: its own banner says it, with "Reload the quote" (useClientAnswerWatch).
       const editing = isCreating && editingQuote?.id === q.id;
-      const msg = editing ? null : clientAnswerNotice(q, now, t, (n) => quoteMoney({ total: n, currency: now.currency }));
+      // Just opened: the page says it.
+      const msg = editing || how?.opening ? null : clientAnswerNotice(q, now, t, (n) => quoteMoney({ total: n, currency: now.currency }));
       if (msg) notify(msg, 'success');
     }
     onQuotesChanged?.();
@@ -1082,10 +1116,12 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     notify(
       data.lineupError
         ? gigWithoutLineup(data.created)
+        : data.inviteError
+          ? t('The gig is confirmed, but its lineup wasn’t told. Open the gig to try again.')
         : data.created
           ? t('Gig created from the quote')
           : t('Gig confirmed'),
-      data.lineupError ? 'error' : 'success',
+      data.lineupError || data.inviteError ? 'error' : 'success',
     );
     onQuotesChanged?.();
     setSelectedQuote(null);
@@ -1129,19 +1165,6 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     setIsCreating(true);
   };
 
-  const getStatusIcon = (status: QuoteStatus) => {
-    switch (status) {
-      case 'DRAFT': return <Edit3 />;
-      case 'SENT':
-      case 'VIEWED':
-      case 'NEGOTIATING': return <Send />;
-      case 'ACCEPTED': return <CheckCircle />;
-      case 'DECLINED': return <XCircle />;
-      case 'EXPIRED': return <Clock />;
-      default: return <FileText />;
-    }
-  };
-
   const getProbabilityFromStatus = (status: QuoteStatus): number => {
     switch (status) {
       case 'DRAFT': return 20;
@@ -1155,15 +1178,31 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     }
   };
 
-  const statusTag = (status: QuoteStatus): TagStyle => {
-    switch (status) {
-      case 'ACCEPTED': return 'solid';
-      case 'SENT':
-      case 'VIEWED':
-      case 'NEGOTIATING': return 'quote';
-      case 'DECLINED':
-      case 'EXPIRED': return 'outline';
-      default: return 'subtle';
+  // 2.0: the button on a quote's row goes straight to its next step.
+  const takeStep = (q: MockQuote, turn: QuoteTurn) => {
+    const share = (kind: QuoteMessageKind) => {
+      setSharingAutoSend(false);
+      setSharingKind(kind);
+      setSharingQuote(q);
+    };
+    switch (turn.step) {
+      case 'send':
+        return share('sent');
+      case 'update':
+        return share('updated');
+      case 'remind':
+        return share('reminder');
+      case 'renew':
+        return handleEditQuote(q);
+      case 'gig':
+        return void handleCreateGig(q);
+      case 'reply':
+      case 'deposit':
+      case 'balance':
+        setStart({ quoteId: q.id, what: turn.step });
+        return openQuote(q);
+      default:
+        return openQuote(q);
     }
   };
 
@@ -1173,63 +1212,38 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   const chartMax = Math.max(12000, ...chartQuotes.map(q => q.total));
   const CHART_ROWS = 8;
 
-  return (
-    <ExpandedCardWrapper
-      backgroundColor="var(--bg)"
-      onClose={onClose}
-      origin={{ top: '40%', left: '3%', right: '58%', bottom: '42%' }}
-    >
-      <ExpandedTopBar
-        title={t('Quotes')}
-        onBack={onClose}
-        meta={<span className="bw-label-sm text-muted-foreground">{quotes.length}</span>}
-        // A quote open beside the list (iPad, Duo open) gives way to the new one:
-        // the detail (z-120) would otherwise cover the wizard (z-100).
-        actions={
-          <>
-            <AcademyHelpButton article="quotes-overview" />
-            <IconButton label={t('New quote')} variant="filled" icon={<Plus />} onClick={startNewQuote} />
-          </>
-        }
-      />
-
-      <div
-        className="@container flex-1 flex flex-col gap-8 px-4 pt-2 max-w-[1100px] w-full mx-auto bg-background text-foreground"
-        style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}
-        onClick={() => setActiveChartId(null)}
-      >
-        {/* Pipeline (Figma Fee card, dark) */}
-        <motion.section
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2 }}
-          className="dark bg-sheet text-sheet-foreground rounded-[24px] p-5 flex flex-col gap-4"
-          onClick={(e) => e.stopPropagation()}
-        >
-          <div className="flex flex-col gap-2">
-            <span className="bw-label-sm">{t('Pipeline potential')}</span>
-            {/* 12-20 #155: one total per currency, never dollars and euros added up. */}
-            <ul className="flex flex-col gap-3" data-testid="quotes-pipeline">
-              {(pipeline.length > 0 ? pipeline : [{ currency: bandCurrency, count: 0, total: 0 }]).map((row, i) => (
-                <li key={row.currency} data-testid={`quotes-pipeline-${row.currency}`} className="flex items-end justify-between gap-x-3 gap-y-1 flex-wrap min-w-0">
-                  <DotText
-                    text={kShort(row.total, row.currency)}
-                    size={i === 0 ? 32 : 24}
-                    label={t('Pipeline {amount}', { amount: formatQuoteMoney(row.total, currencySymbol(row.currency), intlLocale()) })}
-                  />
-                  <span className="bw-label-sm text-sheet-foreground/70">
-                    {row.count === 1 ? t('{count} quote', { count: row.count }) : t('{count} quotes', { count: row.count })}
+  /* 2.0: what the open quotes are worth, in one calm line (what waits for you is first); the chart opens under it. */
+  // Duo in Laptop pose: on the Display, above the hinge.
+  const worth = pipeline.length > 0 && !searching && (
+          <section className="max-w-[760px] w-full mx-auto" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              aria-expanded={chartOpen}
+              aria-controls="quotes-chart"
+              onClick={() => setChartOpen((v) => !v)}
+              className="w-full min-h-11 flex items-center gap-3 text-left cursor-pointer focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-foreground"
+            >
+              {/* 12-20 #155: one total per currency, never dollars and euros added up. */}
+              <span className="flex-1 min-w-0 flex flex-col gap-2" data-testid="quotes-pipeline">
+                {pipeline.map((row) => (
+                  <span key={row.currency} data-testid={`quotes-pipeline-${row.currency}`} className="flex items-baseline gap-x-2 gap-y-1 flex-wrap min-w-0 bw-label-sm text-muted-foreground">
+                    <span>
+                      {row.count === 1 ? t('{count} open quote', { count: row.count }) : t('{count} open quotes', { count: row.count })}
+                    </span>
+                    <span aria-hidden>·</span>
+                    <span className="tabular-nums">{formatQuoteMoney(row.total, currencySymbol(row.currency), intlLocale())}</span>
                   </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
+                ))}
+              </span>
+              <ChevronDown className={'w-5 h-5 shrink-0 text-muted-foreground transition-transform' + (chartOpen ? ' rotate-180' : '')} aria-hidden />
+            </button>
+            {chartOpen && (
+              <div id="quotes-chart" className="dark bg-sheet text-sheet-foreground rounded-[20px] mt-1 p-5 pt-4">
           {/* One dot column per active quote: height = value, colour = likelihood */}
           {chartQuotes.length === 0 ? (
             <p className="bw-body-sm text-sheet-foreground/70 py-6 text-center">{t('No pipeline data')}</p>
           ) : (
-            <div className="flex justify-between gap-2 pt-6">
+            <div className="flex justify-around gap-2 pt-6">
               {chartQuotes.map((quote, qi) => {
                 const probability = getProbabilityFromStatus(shownStatus(quote));
                 const lit = Math.max(2, Math.round(Math.min(1, quote.total / chartMax) * CHART_ROWS));
@@ -1271,7 +1285,65 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             </div>
           )}
 
-        </motion.section>
+              </div>
+            )}
+          </section>
+        );
+
+  return (
+    <ExpandedCardWrapper
+      backgroundColor="var(--bg)"
+      onClose={onClose}
+      origin={{ top: '40%', left: '3%', right: '58%', bottom: '42%' }}
+    >
+      <ExpandedTopBar
+        title={t('Quotes')}
+        onBack={onClose}
+        // A quote open beside the list (iPad, Duo open) gives way to the new one:
+        // the detail (z-120) would otherwise cover the wizard (z-100).
+        actions={
+          <>
+            <AcademyHelpButton article="quotes-overview" />
+            {quotes.length > 0 && (
+              <IconButton
+                label={t('Search quotes')}
+                icon={<Search />}
+                aria-expanded={searching}
+                onClick={() => {
+                  setSearching((v) => !v);
+                  setQuery('');
+                  setListFilter('all');
+                }}
+              />
+            )}
+            <IconButton label={t('New quote')} variant="filled" icon={<Plus />} onClick={startNewQuote} />
+          </>
+        }
+        display={laptop ? worth : null}
+      />
+
+      <div
+        className="@container bw-clear-deck-bar flex-1 flex flex-col gap-7 px-4 pt-2 max-w-[760px] w-full mx-auto bg-background text-foreground"
+        style={{ paddingBottom: 'calc(var(--safe-bottom) + 40px)' }}
+        onClick={() => setActiveChartId(null)}
+      >
+        {searching && quotes.length > 0 && (
+          <div className="flex flex-col gap-3 min-w-0">
+            <SearchField value={query} onChange={setQuery} label={t('Search quotes')} placeholder={t('Client or event')} inline autoFocus />
+            <SegmentedTabs<QuoteListFilter>
+              label={t('Show quotes')}
+              value={listFilter}
+              onChange={setListFilter}
+              tabs={[
+                { value: 'all', label: t('All') },
+                { value: 'sent', label: t('Sent') },
+                { value: 'accepted', label: t('Accepted') },
+              ]}
+            />
+          </div>
+        )}
+
+        {!laptop && worth}
 
         {/* 159: the quote a notification named is gone (or couldn't be read). */}
         {missingFocus && missingFocus.state !== 'checking' && (
@@ -1294,85 +1366,39 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
           )
         )}
 
-        {/* Quote list */}
-        <section className="grid grid-cols-1 @min-[640px]:grid-cols-2 @min-[960px]:grid-cols-3 gap-4 items-stretch">
-          <h2 className="bw-label-md text-foreground col-span-full">{t('All quotes')}</h2>
-          {quotes.length > 0 && (
-            <div className="col-span-full flex flex-col gap-3 min-w-0">
-              <SearchField value={query} onChange={setQuery} label={t('Search quotes')} placeholder={t('Client or event')} inline />
-              <SegmentedTabs<QuoteListFilter>
-                label={t('Show quotes')}
-                value={listFilter}
-                onChange={setListFilter}
-                tabs={[
-                  { value: 'all', label: t('All') },
-                  { value: 'sent', label: t('Sent') },
-                  { value: 'accepted', label: t('Accepted') },
-                ]}
-              />
-            </div>
-          )}
           {quotes.length === 0 && loadFailed && !realQuotes ? (
             // Never "No quotes yet" for a list that didn't load (audit of #754, M1).
-            <LoadFailed className="col-span-full" message={t('Couldn’t load your quotes')} onRetry={onRetryLoad} retrying={loading} />
+            <LoadFailed message={t('Couldn’t load your quotes')} onRetry={onRetryLoad} retrying={loading} />
           ) : quotes.length === 0 ? (
             loading ? null : (
-              <Card className="col-span-full items-center text-center py-8 gap-3" data-testid="quotes-empty">
+              <Card className="items-center text-center py-8 gap-3" data-testid="quotes-empty">
                 <span className="flex flex-col gap-1">
                   <h3 className="bw-h3">{t('No quotes yet')}</h3>
                   <p className="bw-body-sm text-muted-foreground">{t('Create your first quote to get started.')}</p>
                 </span>
-                <PillButton size="md" variant="dark" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={startNewQuote}>
+                <PillButton size="md" fullWidth={false} icon={<Plus className="w-4 h-4" />} onClick={startNewQuote}>
                   {t('Create quote')}
                 </PillButton>
               </Card>
             )
           ) : shownQuotes.length === 0 ? (
-            <Card className="col-span-full items-center text-center py-8 gap-3" data-testid="quotes-none-match">
+            <Card className="items-center text-center py-8 gap-3" data-testid="quotes-none-match">
               <p className="bw-body-sm text-muted-foreground">{t('No quotes match your search.')}</p>
               <PillButton size="md" variant="outline" fullWidth={false} onClick={() => { setQuery(''); setListFilter('all'); }}>
                 {t('Show all quotes')}
               </PillButton>
             </Card>
-          ) : shownQuotes.map((quote, i) => {
-            const accepted = quote.status === 'ACCEPTED';
-            const status = shownStatus(quote);
-            // 12-20 #150: the gig's date, not the day the quote was made, and when it went out.
-            const when = quoteCardDates(quote, t);
-            return (
-              <motion.button
-                type="button"
-                key={quote.id}
-                onClick={() => openQuote(quote)}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 + i * 0.04 }}
-                className={
-                  'w-full h-full rounded-[24px] p-4 flex flex-col justify-between gap-3 text-left active:scale-[0.99] transition-transform ' +
-                  (accepted ? 'bg-accent-quote text-accent-quote-foreground' : 'bg-card text-card-foreground')
-                }
-              >
-                <span className="flex items-start gap-3">
-                  <span className="flex-1 min-w-0 flex flex-col gap-1">
-                    {quote.clientName && (
-                      <span className={'bw-label-sm truncate ' + (accepted ? 'opacity-85' : 'text-muted-foreground')}>{quote.clientName}</span>
-                    )}
-                    <span className="bw-h3 [overflow-wrap:anywhere]">{quote.eventTitle || t('Untitled quote')}</span>
-                  </span>
-                  <Tag variant={statusTag(status)} icon={getStatusIcon(status)}>
-                    {t(getStatusLabel(status))}
-                  </Tag>
-                </span>
-                <span className="flex items-end justify-between gap-3">
-                  <span className={'bw-label-xs min-w-0 [overflow-wrap:anywhere] ' + (accepted ? 'opacity-85' : 'text-muted-foreground')} data-testid="quote-card-dates">
-                    {when}
-                  </span>
-                  <span className="bw-num whitespace-nowrap">{quoteMoney(quote)}</span>
-                </span>
-              </motion.button>
-            );
-          })}
-        </section>
+          ) : (
+            <QuoteGroups
+              quotes={shownQuotes}
+              signals={signals}
+              money={quoteMoney}
+              busy={creatingGig}
+              openClosed={searching && (!!query.trim() || listFilter !== 'all')}
+              onOpen={openQuote}
+              onStep={takeStep}
+            />
+          )}
       </div>
 
       {/* Toasts and the screens a quote opens render at the top of the
@@ -1485,6 +1511,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
             {selectedQuote && !beneath && (
               <QuoteDetailModal
                 quote={selectedQuote}
+                start={start?.quoteId === selectedQuote.id ? start.what : undefined}
                 onClose={() => setSelectedQuote(null)}
                 onEdit={handleEditQuote}
                 onSend={handleSendQuote}
@@ -1503,7 +1530,8 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                 }
                 onOpenBandSettings={onOpenBandSettings ? (then) => onOpenBandSettings(() => returnToQuote({ quote: selectedQuote, then })) : undefined}
                 // The client opened, answered or wrote: the list and this quote follow.
-                onClientStatus={(q, status) => void handleClientStatus(q, status)}
+                onClientStatus={(q, status, how) => void handleClientStatus(q, status, how)}
+                newsKey={newsKey}
                 onCreateGig={handleCreateGig}
                 onOpenGig={(q, eventId) => {
                   const id = eventId || q.convertedToEventId || q.eventId;
@@ -1514,6 +1542,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                   setSelectedQuote(null);
                   onOpenEvent?.(id);
                 }}
+                onGigMoved={(eventId) => onGigChanged?.(eventId)}
                 onDepositChanged={(q, eventId, confirmed) => {
                   dropUndo(q.id);
                   if (confirmed && eventId) setGigStep(q.id, { eventId, confirmed: true });

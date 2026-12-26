@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { Loader2, Wallet } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
-import { Card, Tag } from '@/app/components/bw/Screen';
+import { Tag } from '@/app/components/bw/Screen';
+import { MoneyCard, MusicianMoneyLines, musicianAmount, musiciansTotal } from '@/app/components/money/MoneyOverviewCards';
+import type { MusicianYear } from '@/lib/moneyOverview';
 import { getBandMembers } from '@/lib/services/bands';
 import { getMemberStats } from '@/lib/services/memberStats';
 import { orderMemberStats, stillOwed, type MemberStats } from '@/lib/memberStats';
@@ -17,7 +19,10 @@ import { intlLocale, useT } from '@/lib/i18n';
 import { instrumentText } from '@/lib/instruments';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
 
-type Row = MemberStats & { name: string; instrument?: string };
+type Row = MemberStats & { name: string; instrument?: string; onlyMoney?: boolean };
+
+/** Someone the overview counts and the statistics do not (yet): only their gigs and money are known. */
+const NO_STATS = { is_active: true, gigs_played: 0, gigs_upcoming: 0, rehearsals: 0, declined: 0, pending: 0, earned: 0, paid: 0, sent: 0 };
 
 const hasActivity = (s: MemberStats) =>
   s.gigs_played + s.gigs_upcoming + s.rehearsals + s.declined + s.pending > 0 || s.earned > 0;
@@ -46,8 +51,14 @@ const StatsRow: React.FC<{ i: number; onOpen?: () => void; children: React.React
  * Plan F4: the viewer's own row opens "My money" (their gigs, fee, paid or
  * due, year total, statement PDF). Only on their own row: an admin makes
  * another musician's statement from the gig's fee sheet (F3).
+ *
+ * `totals` (2.0, admins): the money overview's year per musician. One row a person then says
+ * both: what their gigs are worth, paid and still to pay, and what they played.
  */
-export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; currentUserId?: string; bandName?: string | null }> = ({
+export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; currentUserId?: string; bandName?: string | null; fold?: boolean; totals?: MusicianYear[]; nameOf?: (userId: string) => string | null }> = ({
+  fold,
+  totals,
+  nameOf,
   bandId,
   isAdmin,
   currentUserId,
@@ -102,14 +113,24 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
     };
   }, [bandId, year, currentUserId, reloadKey, t]);
 
-  return (
-    <Card className="p-5 gap-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 className="bw-label-md">{isAdmin ? t('Members') : t('Your year')}</h2>
-        <span className="bw-label-sm text-muted-foreground shrink-0">{year}</span>
-      </div>
+  const totalOf = new Map((totals ?? []).map((m) => [m.userId, m]));
+  // The overview's musicians are there at once, and stay when the rest did not load.
+  const people: Row[] | null = totals
+    ? [
+        ...(rows ?? []),
+        ...totals
+          .filter((m) => !rows?.some((r) => r.user_id === m.userId))
+          .map((m) => ({ ...NO_STATS, user_id: m.userId, gigs_played: m.gigs, name: nameOf?.(m.userId) || m.name || t('Unknown musician'), onlyMoney: true })),
+      ]
+    : rows;
+  const side = totals
+    ? fold && totals.length > 0 ? musiciansTotal(totals) : year
+    : fold && error ? t("Couldn't load member stats.") : fold && rows?.length ? t('Gigs played, earned and still owed') : year;
 
-      {rows === null ? (
+  return (
+    <MoneyCard title={totals ? t('Musicians') : isAdmin ? t('Members') : t('Your year')} side={side} fold={fold} testId={totals ? 'money-musicians' : undefined}>
+
+      {people === null || (rows === null && people.length === 0) ? (
         <div className="flex justify-center py-4">
           <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
         </div>
@@ -123,11 +144,13 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
               </PillButton>
             </div>
           )}
-          {rows.length > 0 && (
+          {totals && people.length === 0 && !error && <p className="bw-body-md text-muted-foreground">{t('No musician fees on this year’s gigs yet.')}</p>}
+          {people.length > 0 && (
             <ul className="flex flex-col gap-4">
-              {rows.map((s, i) => {
+              {people.map((s, i) => {
+                const fees = totalOf.get(s.user_id);
                 const owed = stillOwed(s);
-                const facts = [
+                const facts = s.onlyMoney ? [s.gigs_played === 1 ? t('{count} gig', { count: 1 }) : t('{count} gigs', { count: s.gigs_played })] : [
                   t('{count} played', { count: s.gigs_played }),
                   t('{count} coming up', { count: s.gigs_upcoming }),
                   s.rehearsals === 1
@@ -148,21 +171,24 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
                     >
                       {initialsOf(s.name)}
                     </span>
-                    <div className="flex-1 min-w-0 flex flex-col gap-1">
-                      <div className="flex items-baseline justify-between gap-3 min-w-0">
-                        <span className="flex items-baseline gap-2 min-w-0">
+                    <div className="flex-1 min-w-0 flex flex-col gap-1" data-testid={fees ? 'money-musician-row' : undefined}>
+                      <div data-large-stack className="flex items-baseline justify-between gap-3 min-w-0">
+                        <span data-large-stack className="flex items-baseline gap-2 min-w-0">
                           <span className="bw-label-md truncate">{s.name}</span>
                           {s.instrument && (
                             <span className="bw-body-sm text-muted-foreground truncate">{instrumentText(s.instrument)}</span>
                           )}
                         </span>
-                        {s.earned > 0 && <span className="bw-label-md shrink-0 tabular-nums">{money(s.earned)}</span>}
+                        {fees ? (
+                          <span className="bw-label-md text-right tabular-nums [overflow-wrap:anywhere]">{musicianAmount(fees)}</span>
+                        ) : s.earned > 0 && <span className="bw-label-md shrink-0 tabular-nums">{money(s.earned)}</span>}
                       </div>
+                      {fees && <MusicianMoneyLines m={fees} />}
                       <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">{facts.join(' · ')}</p>
-                      {(owed > 0 || s.sent > 0 || !s.is_active) && (
+                      {((!fees && (owed > 0 || s.sent > 0)) || !s.is_active) && (
                         <div className="flex flex-wrap items-center gap-2">
-                          {s.sent > 0 && <Tag>{t('{amount} not confirmed', { amount: money(s.sent) })}</Tag>}
-                          {owed > 0 && <Tag>{t('{amount} owed', { amount: money(owed) })}</Tag>}
+                          {!fees && s.sent > 0 && <Tag>{t('{amount} not received yet', { amount: money(s.sent) })}</Tag>}
+                          {!fees && owed > 0 && <Tag>{t('{amount} owed', { amount: money(owed) })}</Tag>}
                           {!s.is_active && <Tag>{t('Former member')}</Tag>}
                         </div>
                       )}
@@ -199,6 +225,6 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
           formatMoney={(n) => moneyWithCents(n, getActiveSymbol(), intlLocale())}
         />
       )}
-    </Card>
+    </MoneyCard>
   );
 };

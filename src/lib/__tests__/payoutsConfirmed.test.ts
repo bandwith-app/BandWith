@@ -14,6 +14,7 @@ import {
   receiptOverdue,
   sharesLocked,
   statementStatus,
+  playedTotal,
   statementTotals,
   type StatementRow,
 } from '../payouts';
@@ -104,7 +105,11 @@ describe('a statement with payouts waiting for "Received"', () => {
     expect(rows.map((r) => statementStatus(r, today))).toEqual(['paid', 'sent', 'due', 'upcoming']);
   });
   it('the totals keep them apart and still add up', () => {
-    expect(statementTotals(rows, today)).toEqual({ gigs: 4, paid: 200, sent: 250.1, due: 250.2, upcoming: 300, total: 1000.3 });
+    expect(statementTotals(rows, today)).toEqual({ gigs: 4, paid: 200, closed: 0, sent: 250.1, due: 250.2, upcoming: 300, total: 1000.3 });
+    // Closed by an admin: never "Received", nor owed again; the gigs played are worth the same.
+    const shut = statementTotals(rows.map((r) => (statementStatus(r, today) === 'paid' ? { ...r, closedByAdmin: true } : r)), today);
+    expect(shut).toEqual({ gigs: 4, paid: 0, closed: 200, sent: 250.1, due: 250.2, upcoming: 300, total: 1000.3 });
+    expect(playedTotal(shut)).toBe(700.3);
   });
 });
 

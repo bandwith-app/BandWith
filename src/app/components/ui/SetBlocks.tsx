@@ -37,6 +37,12 @@ interface SetBlocksProps<S extends SortableSong> {
   /** Under the set's name, e.g. "5 songs · 19 min" (default: the song count). */
   setMeta?: (set: SetBlocksSet<S>, index: number) => string;
   renderRow?: React.ComponentProps<typeof SortableSongList<S>>['renderRow'];
+  /** Reading (not editing): a tap on a song opens it. */
+  onOpenSong?: (song: S) => void;
+  /** The same tap while editing too (a gig's setlist: there is no reading first). */
+  openWhileEditing?: boolean;
+  /** Reading: something of its own at the end of a song's row. */
+  songEnd?: (song: S) => React.ReactNode;
   /** Adding is not possible yet (the setlist is still loading). */
   addDisabled?: boolean;
   /** Stacking of the set menu (above the sheet that holds the list). */
@@ -56,6 +62,9 @@ export function SetBlocks<S extends SortableSong>({
   onRemoveSet,
   setMeta,
   renderRow,
+  onOpenSong,
+  openWhileEditing = false,
+  songEnd,
   addDisabled,
   layerZ = 120,
   className,
@@ -67,6 +76,7 @@ export function SetBlocks<S extends SortableSong>({
   const total = sets.reduce((n, s) => n + s.songs.length, 0);
   const nameOf = (i: number) => t('Set {n}', { n: i + 1 });
   const countOf = (n: number) => (n === 1 ? t('{count} song', { count: n }) : t('{count} songs', { count: n }));
+  const opens = !canEdit || openWhileEditing ? onOpenSong : undefined;
   const menuIndex = sets.findIndex((s) => s.uid === menuSet);
   const [moving, setMoving] = useState<{ setUid: string; songUid: string; title: string } | null>(null);
   const movingFrom = moving ? sets.find((s) => s.uid === moving.setUid) : undefined;
@@ -75,7 +85,9 @@ export function SetBlocks<S extends SortableSong>({
 
   return (
     <div className={cn('flex flex-col gap-4', className)}>
-      {canEdit && total > 1 && <p className="bw-label-xs text-muted-foreground">{t('Long-press a song and drag to reorder')}</p>}
+      {canEdit && total > 1 && (
+        <p className="bw-label-xs text-muted-foreground">{opens ? t('Tap a song to open it, long-press and drag to reorder') : t('Long-press a song and drag to reorder')}</p>
+      )}
 
       {sets.map((set, i) => (
         <section key={set.uid} aria-label={many ? nameOf(i) : undefined} className="flex flex-col gap-1">
@@ -119,8 +131,11 @@ export function SetBlocks<S extends SortableSong>({
                         />
                       );
                     }
-                  : undefined
+                  : !canEdit
+                    ? songEnd
+                    : undefined
               }
+              onRowClick={opens}
               renderRow={renderRow}
             />
           ) : (

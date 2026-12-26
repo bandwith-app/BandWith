@@ -4,7 +4,8 @@
  * stop asking. Nothing that exists is ever hidden.
  */
 import { test, expect, type App } from '../fixtures';
-import { eventDetail, openCreate, openEvent, pickGigDate, toGigCheckStep } from '../support/flows';
+import { eventDetail, openCreate, openEvent, openResidency, openRow, pickGigDate } from '../support/flows';
+import { openReadiness } from '../support/event';
 
 const TITLE = 'Friday at Harbor Bar';
 const READY = 'section[aria-label="Show readiness"]';
@@ -28,13 +29,23 @@ async function barGig(app: App, extra: Record<string, unknown> = {}): Promise<vo
   });
 }
 const saved = async (app: App) => (await app.readDb()).events.find((e) => e.title === TITLE)!.not_needed ?? null;
+/** 2.0: on phones the list opens from the page's own button; its count is written over it on tablets only. */
+async function expectCount(app: App, done: number, total: number, skipped = 0): Promise<void> {
+  await openReadiness(app);
+  const heading = ready(app).getByRole('heading');
+  if (await heading.count()) await expect(heading).toContainText(`${done}/${total}${skipped ? ` · ${skipped} not needed` : ''}`);
+  await expect(ready(app).locator('[data-readiness][data-state="done"]')).toHaveCount(done);
+  await expect(ready(app).locator('[data-readiness][data-state="to-do"]')).toHaveCount(total - done);
+}
+/** The page's button for what is open, the same words everywhere. */
+const next = (app: App) => eventDetail(app).getByRole('button', { name: /^See what’s open/ });
 const ready = (app: App) => eventDetail(app).locator(READY);
 const row = (app: App, key: string) => ready(app).locator(`[data-readiness="${key}"]`);
 
 test('Skip stays in place with Undo; opened again it is under the closed line, and Home counts the same @smoke', async ({ app }) => {
   await barGig(app);
   await openEvent(app, TITLE);
-  await expect(ready(app).getByRole('heading')).toContainText('3/5');
+  await expectCount(app, 3, 5);
   await expect(row(app, 'rider')).toHaveAttribute('data-state', 'to-do');
   await expect(row(app, 'rider')).toContainText('To do');
 
@@ -42,13 +53,13 @@ test('Skip stays in place with Undo; opened again it is under the closed line, a
   await expect(row(app, 'rider')).toHaveAttribute('data-state', 'not-needed');
   await expect(row(app, 'rider')).toContainText('Not needed for this gig');
   await expect(row(app, 'rider')).toContainText('We won’t ask for it or count it.');
-  await expect(ready(app).getByRole('heading')).toContainText('3/4 · 1 not needed');
+  await expectCount(app, 3, 4, 1);
   // The same place in the list: right after the lyrics.
   expect(await ready(app).locator('[data-readiness]').evaluateAll((els) => els.map((e) => e.getAttribute('data-readiness')))).toEqual(['setlist', 'lyrics', 'rider', 'contract', 'lineup']);
   await expect.poll(() => saved(app)).toEqual(['rider']);
   // Its section folds to one quiet line, and the bottom button stops naming it.
   await expect(eventDetail(app).getByTestId('rider-folded')).toBeAttached();
-  await expect(eventDetail(app).getByRole('button', { name: /^Complete/ })).not.toContainText(/rider/i);
+  await expect(next(app)).not.toContainText(/rider/i);
 
   await row(app, 'rider').getByRole('button', { name: 'Undo: Rider & stage' }).click();
   await app.check('two checks after an undo');
@@ -58,12 +69,13 @@ test('Skip stays in place with Undo; opened again it is under the closed line, a
   // Both, one right after the other.
   await row(app, 'rider').getByRole('button', { name: /^Skip/ }).click();
   await row(app, 'contract').getByRole('button', { name: /^Skip/ }).click();
-  await expect(ready(app).getByRole('heading')).toContainText('3/3 · 2 not needed');
+  await expectCount(app, 3, 3, 2);
   await expect.poll(() => saved(app)).toEqual(['rider', 'contract']);
-  await expect(eventDetail(app).getByRole('button', { name: /^Complete/ })).toHaveCount(0);
+  await expect(next(app)).toHaveCount(0);
 
   await app.page.reload();
   await openEvent(app, TITLE);
+  await openReadiness(app);
   await expect(row(app, 'rider')).toHaveCount(0);
   await ready(app).getByRole('button', { name: 'Not needed for this gig · 2' }).click();
   await row(app, 'contract').getByRole('button', { name: 'Bring back: Contract' }).click();
@@ -80,7 +92,7 @@ test('Home says the same number, and nothing about what is not needed', async ({
   await expect(card).not.toContainText(/No (rider|contract) yet/);
 });
 
-test('a rider that exists is never hidden, and members read the same words without the actions', async ({ app }) => {
+test('a rider that exists is never hidden, and members have no list of what only an admin can do', async ({ app }) => {
   await barGig(app, { not_needed: ['rider', 'contract'] });
   await app.editDb((db) => {
     const r = db.contracts.find((c) => c.type === 'rider')!;
@@ -88,30 +100,31 @@ test('a rider that exists is never hidden, and members read the same words witho
     db.contracts.push({ ...r, id: '10000999-0000-4000-8000-000000000999', event_id: e.id, title: 'Rider, Harbor Bar', version: 1, status: 'draft', sent_at: null, viewed_at: null, event_name: e.title });
   });
   await openEvent(app, TITLE);
+  await openReadiness(app);
   await expect(row(app, 'rider')).toHaveAttribute('data-state', 'to-do');
   await expect(row(app, 'rider').getByRole('button', { name: /^Skip/ })).toHaveCount(0);
-  await expect(ready(app).getByRole('heading')).toContainText('3/4 · 1 not needed');
+  await expectCount(app, 3, 4, 1);
   await expect(eventDetail(app).getByTestId('rider-folded')).toHaveCount(0);
 
   await app.editDb((db) => { db.contracts = db.contracts.filter((c) => c.id !== '10000999-0000-4000-8000-000000000999'); });
   await app.setRole('member');
   await openEvent(app, TITLE);
-  await expect(ready(app).getByRole('heading')).toContainText('3/3 · 1 not needed');
-  await ready(app).getByRole('button', { name: 'Not needed for this gig · 1' }).click();
-  await expect(row(app, 'rider')).toContainText('Rider & stage');
-  await expect(ready(app).getByRole('button', { name: /Bring back|Skip|Undo/ })).toHaveCount(0);
+  // 2.0: only an admin can do any of it, so a member has no list of it.
+  await expect(eventDetail(app).getByRole('heading', { name: new RegExp(TITLE, 'i') }).first()).toBeVisible();
+  await app.settle();
+  await expect(ready(app)).toHaveCount(0);
 });
 
 test('New gig: what is turned off is said before Create, saved with the gig, and kept for the next one @smoke', async ({ app }) => {
   await app.open();
   const chip = (name: string) => app.page.getByTestId('gig-needs').filter({ visible: true }).first().getByRole('button', { name, exact: true });
   await openCreate(app, 'New gig');
+  await openRow(app, 'What this gig needs');
   await expect(chip('Rider & stage')).toHaveAttribute('aria-pressed', 'true');
   await chip('Rider & stage').click();
   await chip('Contract').click();
   await app.check('what this gig needs');
   await pickGigDate(app);
-  await toGigCheckStep(app);
   const line = app.page.getByTestId('gig-left-out').filter({ visible: true }).first();
   await line.scrollIntoViewIfNeeded();
   await expect(line).toHaveText('Not needed: Rider & stage, Contract');
@@ -122,11 +135,15 @@ test('New gig: what is turned off is said before Create, saved with the gig, and
     .poll(async () => (await app.readDb()).events.filter((e) => !before.includes(e.id)).map((e) => e.not_needed))
     .toEqual([['rider', 'contract']]);
   await app.page.getByRole('button', { name: app.t('OPEN'), exact: true }).filter({ visible: true }).last().click();
-  await expect(ready(app).getByRole('heading')).toContainText('2 not needed');
+  await openReadiness(app);
+  await expect(ready(app).getByRole('button', { name: 'Not needed for this gig · 2' })).toBeVisible();
   await app.check('new gig with two checks left out');
 
   await app.page.reload();
   await openCreate(app, 'New gig');
+  // Kept, and said on the closed row; open, the same two are off.
+  await expect(app.page.getByTestId('gig-left-out').filter({ visible: true }).first()).toHaveText('Not needed: Rider & stage, Contract');
+  await openRow(app, 'What this gig needs');
   await expect(chip('Rider & stage')).toHaveAttribute('aria-pressed', 'false');
   await expect(chip('Contract')).toHaveAttribute('aria-pressed', 'false');
 });
@@ -166,6 +183,7 @@ async function openNextNight(app: App, profile: string): Promise<void> {
   }
   await app.settle();
   await expect(eventDetail(app).getByRole('img', { name: /Nov 20/i }).first()).toBeAttached();
+  await openReadiness(app);
 }
 
 test('a residency: Skip asks this night or all upcoming nights, and Undo takes back the same ones @smoke', async ({ app }, info) => {
@@ -194,7 +212,7 @@ test('a residency: Skip asks this night or all upcoming nights, and Undo takes b
 test('a new residency asks what its nights need, and saves it on every one', async ({ app }) => {
   await app.open();
   await openCreate(app, 'New gig');
-  await app.page.getByTestId('residency-entry').filter({ visible: true }).getByRole('radio', { name: app.t('Residency') }).click();
+  await openResidency(app);
   const layer = app.page.getByTestId('residency-layer');
   await layer.locator('#residency-venue').fill('Blue Note');
   // The venue search suggests places: pick one, as a user would.
@@ -224,6 +242,7 @@ test('a stage plot made for this gig stays on the page after Skip', async ({ app
   });
   await app.page.reload();
   await openEvent(app, TITLE);
+  await openReadiness(app);
   await row(app, 'rider').getByRole('button', { name: /^Skip/ }).click();
   await expect(row(app, 'rider')).toHaveAttribute('data-state', 'not-needed');
   await expect(eventDetail(app).getByTestId('rider-folded')).toHaveCount(0);

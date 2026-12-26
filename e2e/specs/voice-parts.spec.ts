@@ -1,6 +1,6 @@
 import { test, expect, type App } from '../fixtures';
 import { openEvent } from '../support/flows';
-import { openHub } from '../support/hub';
+import { hubRow, openHub } from '../support/hub';
 import { isLaptop, liveDialog, openLive, openWithFocusSongs, WEEKLY } from '../support/live';
 import { expectHelp } from '../support/academy';
 import { editSongSection, saveSongSection } from '../support/songs';
@@ -20,9 +20,9 @@ const LYRICS = [
   '{sp}Count it, Brooklyn{/sp}',
 ].join('\n');
 
-/** Where the song is drawn: Live mode, or the floor wedge's Display in Laptop pose. */
+/** Where the song is drawn: Live opens on it; the upright half in Laptop pose. */
 const songArea = (app: App) =>
-  isLaptop() ? app.page.getByRole('region', { name: app.t('Now playing') }) : liveDialog(app, WEEKLY);
+  isLaptop() ? app.page.locator('.bw-fold-display') : liveDialog(app, WEEKLY);
 
 test.describe('voice parts in Live mode', () => {
   test.use({ autoOpen: false });
@@ -38,12 +38,6 @@ test.describe('voice parts in Live mode', () => {
     await app.page.evaluate(() => localStorage.setItem('bw-song-view', 'chords'));
     await openEvent(app, WEEKLY);
     await openLive(app);
-    if (isLaptop()) {
-      await app.page.getByRole('region', { name: app.t('Song controls') }).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
-    } else {
-      await liveDialog(app, WEEKLY).getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab').nth(1).click();
-    }
-    await app.settle();
 
     const area = songArea(app);
     await expect(area).toContainText('Paper boats on the');
@@ -57,10 +51,16 @@ test.describe('voice parts in Live mode', () => {
     // Shape, not only colour.
     const line = (v: string) => area.locator(`p[data-voice="${v}"]`).filter({ visible: true }).first();
     await expect(line('bv')).toContainText('ooh');
-    expect(await line('bv').evaluate((el) => [getComputedStyle(el).fontStyle, parseFloat(getComputedStyle(el).borderLeftWidth) > 0])).toEqual(['italic', true]);
-    expect(await line('v2').evaluate((el) => getComputedStyle(el).textDecorationLine)).toContain('underline');
-    expect(Number(await line('all').evaluate((el) => getComputedStyle(el).fontWeight))).toBeGreaterThanOrEqual(700);
-    expect(await line('sp').evaluate((el) => getComputedStyle(el).fontVariantCaps)).toBe('all-small-caps');
+    // 2.0: the line under the words says whose they are (band-styles.css): solid, dashed, heavier and solid, dotted. No two alike.
+    const under = (v: string) =>
+      line(v).evaluate((el) => {
+        const s = getComputedStyle(el);
+        return [s.textDecorationLine, s.textDecorationStyle, Number(s.fontWeight) >= 700 ? 'heavy' : 'plain'];
+      });
+    expect(await under('v2')).toEqual(['underline', 'solid', 'plain']);
+    expect(await under('bv')).toEqual(['underline', 'dashed', 'plain']);
+    expect(await under('all')).toEqual(['underline', 'solid', 'heavy']);
+    expect(await under('sp')).toEqual(['underline', 'dotted', 'plain']);
 
     // My part (backing, from my instrument) bright; lead, 2nd and spoken dimmed; "all" is everyone's.
     // Everyone / My part (case 54): My part is on for someone with a part.
@@ -97,12 +97,6 @@ test.describe('voice parts in Live mode', () => {
     await app.page.evaluate(() => localStorage.setItem('bw-song-view', 'chords'));
     await openEvent(app, WEEKLY);
     await openLive(app);
-    if (isLaptop()) {
-      await app.page.getByRole('region', { name: app.t('Song controls') }).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
-    } else {
-      await liveDialog(app, WEEKLY).getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab').nth(1).click();
-    }
-    await app.settle();
     const area = songArea(app);
     const line = (v: string) => area.locator(`p[data-voice="${v}"]`).filter({ visible: true }).first();
     // Lead vocals by instrument: the backing line dims.
@@ -143,7 +137,7 @@ test.describe('voice parts in Live mode', () => {
       rows.songs.find((s) => s.title === 'Paper Boats')!.lyrics = LYRICS;
     });
     await openHub(app);
-    await app.page.getByRole('button', { name: new RegExp(`^${app.t('Repertoire')}:`, 'i') }).first().click();
+    await hubRow(app, 'Repertoire').click();
     await app.settle();
     // Block 3: the words are edited in the song page's Editor (Expert › Words).
     const form = await editSongSection(app, 'Paper Boats', 'lyrics');
@@ -151,11 +145,24 @@ test.describe('voice parts in Live mode', () => {
     await expect(box).toBeVisible();
     await expect(box).toHaveValue(/All the way home/);
     expect(await box.inputValue()).not.toMatch(/\{\/?(bv|v2|all|sp)\}/);
-    await expect(app.page.getByText(app.t('{n} lines have a voice part. They stay on their lines when you edit the words.', { n: 4 }))).toBeVisible();
+    // 2.0: the old editor said it in words ("4 lines have a voice part…"). Now every voice is seen on its own
+    // line while writing, with the legend over the words.
+    const drawn = (v: string) => form.locator(`.bw-words-drawn [data-voice="${v}"]`).filter({ visible: true });
+    const legend = form.getByRole('group', { name: app.t('Voice parts') });
+    for (const [key, ctx] of [['2nd voice'], ['Backing', 'voice'], ['All', 'voice'], ['Spoken']] as const)
+      await expect(legend).toContainText(app.t(key, ctx ? { context: ctx } : undefined));
+    await expect(drawn('bv')).toHaveText(['(ooh, yeah)']);
+    await expect(drawn('v2')).toHaveText(['Hudson lights are calling']);
+    await expect(drawn('all')).toHaveText(['All the way home']);
+    await expect(drawn('sp')).toHaveText(['Count it, Brooklyn']);
     await app.check('Song editor Words, voice parts kept');
 
     // Fix a word in the line everyone sings: it stays "all".
     await box.fill((await box.inputValue()).replace('All the way home', 'All the way back home'));
+    // Said at once, before it is saved: the voices are still on their lines.
+    await expect(drawn('all')).toHaveText(['All the way back home']);
+    await expect(drawn('bv')).toHaveText(['(ooh, yeah)']);
+    await expect(drawn('sp')).toHaveText(['Count it, Brooklyn']);
     await saveSongSection(app);
     await expect.poll(async () => String((await app.readDb()).songs.find((s) => s.title === 'Paper Boats')!.lyrics)).toContain('All the way back home');
     const db = await app.readDb();

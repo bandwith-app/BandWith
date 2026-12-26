@@ -41,13 +41,15 @@ export interface FindADateModeProps {
   /** Admin: confirm the best option as the rehearsal. */
   onLock?: (optionId: string) => void;
   locking?: boolean;
-  /** "None work": the member can't make any date (Laptop pose: the sheet's own button is under the split). */
+  /** "None of these dates": the member can't make any date (Laptop pose: the sheet's own button is under the split). */
   onNoneWork?: () => void;
   noneWorkOn?: boolean;
   /** A write that failed (273/274): said above the pads, with Try again. */
   notice?: React.ReactNode;
   /** Member: finished voting. */
   onDone?: () => void;
+  /** The poll's own sheet, under the split: every date to lock, who voted, place and notes, Delete poll. */
+  onDetails?: () => void;
   /** Closes the poll (admins, whose Deck shows Lock instead of Done). */
   onClose?: () => void;
   /** See FoldSplit. Default 186: over the poll modal (120) and vote sheet (184/185), under the rail. */
@@ -85,6 +87,7 @@ export const FindADateMode: React.FC<FindADateModeProps> = ({
   onLock,
   locking,
   onDone,
+  onDetails,
   onClose,
   onNoneWork,
   noneWorkOn,
@@ -131,6 +134,8 @@ export const FindADateMode: React.FC<FindADateModeProps> = ({
   const canVote = isOpen && allowedToVote;
   // After the vote-by deadline (117) votes are closed; an admin can still lock in.
   const votingClosed = isOpen && isPollVotingClosed(poll);
+
+  const showNoneWork = allowedToVote && !votingClosed && !!onNoneWork;
 
   const repeats = pollRepeatText(t, poll?.carry);
 
@@ -236,10 +241,19 @@ export const FindADateMode: React.FC<FindADateModeProps> = ({
         </div>
       )}
       <div className="mt-auto flex flex-col gap-2">
-        {allowedToVote && !votingClosed && onNoneWork && (
-          <DeckButton tone="outline" aria-pressed={!!noneWorkOn} onClick={() => { haptic.selection(); onNoneWork(); }}>
-            {t('None work')}
-          </DeckButton>
+        {(showNoneWork || (poll && onDetails)) && (
+          <div className={cn('grid gap-2', showNoneWork && poll && onDetails ? 'grid-cols-2' : 'grid-cols-1')}>
+            {showNoneWork && (
+              <DeckButton tone="outline" aria-pressed={!!noneWorkOn} onClick={() => { haptic.selection(); onNoneWork?.(); }}>
+                {t('None of these dates')}
+              </DeckButton>
+            )}
+            {poll && onDetails && (
+              <DeckButton tone="outline" onClick={() => { haptic.tap(); onDetails(); }}>
+                {isAdmin ? t('Details · Lock in') : t('Details')}
+              </DeckButton>
+            )}
+          </div>
         )}
         {isAdmin && onLock ? (
           // The sheet's own X is under the split: Close sits next to Lock.

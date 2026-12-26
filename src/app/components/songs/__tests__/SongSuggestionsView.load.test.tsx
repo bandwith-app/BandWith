@@ -7,7 +7,7 @@ import { render, screen, cleanup, act, fireEvent, within } from '@testing-librar
 // read fails: only the error with Try again, no "Nothing to review", no
 // zero counts. Made-up New York songs.
 type Row = Record<string, unknown>;
-const db = vi.hoisted(() => ({ rows: [] as Row[], songs: [] as Row[], failSongs: 0, failList: 0 }));
+const db = vi.hoisted(() => ({ admin: true, one: null as Row | null, rows: [] as Row[], songs: [] as Row[], failSongs: 0, failList: 0 }));
 
 vi.mock('@/lib/supabase', () => {
   const from = (table: string) => {
@@ -43,10 +43,10 @@ vi.mock('@/lib/services/songSuggestions', async (orig) => ({
     const want = Array.isArray(o.status) ? o.status : [o.status];
     return db.rows.filter((r) => want.includes(r.status as string)).length;
   },
-  getSongSuggestion: async () => ({ data: null, error: null }),
+  getSongSuggestion: async () => ({ data: db.one, error: null }),
 }));
 vi.mock('@/lib/BandContext', () => ({
-  useBand: () => ({ selectedBand: { id: 'b1', name: 'Velvet Static' }, isAdmin: true }),
+  useBand: () => ({ selectedBand: { id: 'b1', name: 'Velvet Static' }, isAdmin: db.admin }),
   useOptionalBand: () => ({ selectedBand: { id: 'b1' }, isAdmin: true }),
 }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'admin-1' } }), useOptionalAuth: () => ({ user: { id: 'admin-1' } }) }));
@@ -66,8 +66,7 @@ const song = (id: string, title: string): Row => ({ id, band_id: 'b1', title, ar
 afterEach(() => {
   act(() => closeSongSuggestions());
   cleanup();
-  db.failSongs = 0;
-  db.failList = 0;
+  Object.assign(db, { admin: true, one: null, failSongs: 0, failList: 0 });
 });
 
 describe('suggestions: couldn’t load is not gone (60) nor nothing (304)', () => {
@@ -120,5 +119,46 @@ describe('suggestions: couldn’t load is not gone (60) nor nothing (304)', () =
     await act(async () => fireEvent.click(within(alert).getByRole('button', { name: 'Try again' })));
     expect(await screen.findByText('Hoboken Waltz')).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+});
+
+describe('opened from a notification', () => {
+  it('one Back: to where it was opened from, not through the list', async () => {
+    db.rows = [suggestion('g1', 'lyrics', 's1', 'Ferry Lights'), suggestion('g2', 'note', 's1', 'Hoboken Waltz')];
+    db.songs = [song('s1', 'Ferry Lights')];
+    const leave = vi.fn();
+    render(<SongSuggestionsView />);
+    act(() => openSongSuggestions({ suggestionId: 'g1', leave }));
+    await screen.findByText('Lyrics correction');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(leave).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Hoboken Waltz')).toBeNull();
+  });
+
+  it('a row: title, artist, then the key and what is suggested (owner, Dec 26)', async () => {
+    db.rows = [suggestion('g1', 'new_song', 's1', 'Ferry Lights')];
+    db.songs = [{ ...song('s1', 'Ferry Lights'), key: 'C' }];
+    render(<SongSuggestionsView />);
+    act(() => openSongSuggestions());
+    expect((await screen.findByText('Ferry Lights')).closest('button')!.textContent).toMatch(/^Ferry LightsThe Hudson LineCNew song/);
+  });
+
+  it('opened from its list: Back is the list', async () => {
+    db.rows = [suggestion('g1', 'lyrics', 's1', 'Ferry Lights'), suggestion('g2', 'note', 's1', 'Hoboken Waltz')];
+    db.songs = [song('s1', 'Ferry Lights')];
+    render(<SongSuggestionsView />);
+    act(() => openSongSuggestions());
+    fireEvent.click(await screen.findByText('Ferry Lights'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Back' }));
+    expect(await screen.findByText('Hoboken Waltz')).toBeTruthy();
+  });
+
+  it('a member: one that is not theirs is never a row above "Waiting 0"', async () => {
+    Object.assign(db, { admin: false, rows: [], songs: [song('s1', 'Ferry Lights')], one: suggestion('g1', 'lyrics', 's1', 'Ferry Lights') });
+    render(<SongSuggestionsView />);
+    act(() => openSongSuggestions({ suggestionId: 'g1' }));
+    expect(await screen.findByText(/Nothing waiting/)).toBeTruthy();
+    expect(screen.queryByText('Ferry Lights')).toBeNull();
+    expect(screen.getByRole('button', { name: /Waiting/ }).textContent).toContain('0');
   });
 });

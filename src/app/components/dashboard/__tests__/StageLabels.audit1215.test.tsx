@@ -26,6 +26,11 @@ describe('audit 12-15 C-7: one name for the moving highlight, honest BPM hint', 
     expect(screen.queryByText('Follow the tempo')).toBeNull();
   });
 
+  it('nothing to light (no lines, no chart) and no reason to give: no dead switch', () => {
+    render(<FollowTempoSwitch follow={follow({ canFollow: false, needsBpm: false })} accent="#d4ff3a" />);
+    expect(screen.queryByRole('switch')).toBeNull();
+  });
+
   it('a member (who cannot edit songs) is told to ask an admin', () => {
     render(<FollowTempoSwitch follow={follow()} accent="#d4ff3a" canEditSong={false} />);
     expect(screen.getByText('No BPM yet: ask an admin to add it')).toBeTruthy();

@@ -28,9 +28,11 @@ import {
   Paperclip,
   AlertTriangle,
   ChevronRight,
+  ChevronDown,
 } from '@/app/components/icons';
+import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
-import { todayLocal } from '@/lib/dates';
+import { parseLocalDate, todayLocal } from '@/lib/dates';
 import { shareLink, openFile } from '@/lib/nativeFiles';
 import { showAppToast } from '@/lib/appToast';
 import { openSongResource } from '@/lib/services/songFiles';
@@ -100,7 +102,8 @@ import {
 } from '@/lib/services/contracts';
 import type { StageUnits } from '@/lib/stageUnits';
 import { planLimitHit } from '@/lib/planLimit';
-import { DotText } from '@/app/components/bw';
+import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { MetaLine } from '@/app/components/ui/MetaLine';
 import { ScreenHeader, IconButton, SearchField, Card, BwSheet } from '@/app/components/bw/Screen';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { useT, intlLocale, getLocale, dateName, type Locale } from '@/lib/i18n';
@@ -142,14 +145,8 @@ interface ContractsViewProps {
   stageUnits?: StageUnits;
 }
 
-/** Figma "Status": dot colour + Label/XS. */
-const STATUS_DOT: Record<ContractStatus, string> = {
-  draft: 'bg-accent-past',
-  sent: 'bg-info',
-  viewed: 'bg-warning',
-  signed: 'bg-success',
-  expired: 'bg-destructive',
-};
+/** Out and not signed yet waits: an empty dot, read or not (the words say which). */
+const STATUS_DOT: Record<ContractStatus, StatusTone> = { draft: 'off', sent: 'wait', viewed: 'wait', signed: 'yes', expired: 'no' };
 
 /**
  * Status label for display (the status itself stays the stored value).
@@ -174,27 +171,10 @@ const useStatusLabel = (rider = false) => {
 
 /** Dec 22: where it stands in words ("Viewed Nov 14 · not signed yet"), the dot beside them. 12-20 #168: edited after it went out, it says so. */
 const StatusLine: React.FC<{ contract: Contract; status: ContractStatus; words: string }> = ({ contract, status, words }) => (
-  <p className="flex items-start gap-2 bw-body-sm font-medium" data-testid="doc-status">
-    <span
-      className={cn('w-2 h-2 mt-1.5 rounded-full shrink-0', changedAfterSending(contract) ? 'bg-warning' : STATUS_DOT[isRider(contract) && status === 'viewed' ? 'sent' : status] ?? 'bg-muted-foreground')}
-      aria-hidden
-    />
+  <span className="flex items-baseline gap-2 bw-label-xs text-muted-foreground" data-testid="doc-status">
+    <StatusDot tone={changedAfterSending(contract) ? 'wait' : STATUS_DOT[status] ?? 'off'} className="self-center" />
     <span className="min-w-0 [overflow-wrap:anywhere]">{words}</span>
-  </p>
-);
-
-/** Small stat card (Figma: label + 24pt dot value). */
-const StatCard: React.FC<{ label: string; value: number; inverse?: boolean }> = ({ label, value, inverse }) => (
-  <div
-    className={cn(
-      // Large text: a tile keeps its word whole and the row takes a second line.
-      'flex-1 min-w-fit flex flex-col gap-1 px-4 py-3 rounded-[24px]',
-      inverse ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground',
-    )}
-  >
-    <span className="bw-label-sm">{label}</span>
-    <DotText text={value} size={24} label={`${label}: ${value}`} />
-  </div>
+  </span>
 );
 
 /** Info row on the dark sheet. */
@@ -212,6 +192,9 @@ const WRAP = 'min-w-0 h-auto min-h-14 py-3 whitespace-normal leading-tight text-
 const WRAP_MD = 'min-w-0 h-auto min-h-11 py-2 whitespace-normal leading-tight text-center';
 
 const TABS = ['All', 'Contracts', 'Riders'] as const;
+
+type DocPlace = 'turn' | 'waiting' | 'done';
+const PLACES: DocPlace[] = ['turn', 'waiting', 'done'];
 
 const sameText = (a?: string | null, b?: string | null) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 
@@ -1117,6 +1100,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   }, [bandId]);
 
   const q = searchQuery.toLowerCase();
+  // The documents that are done, unfolded by hand.
+  const [doneShown, setDoneShown] = useState(false);
   const filteredContracts = contracts.filter((contract) => {
     const matchesSearch =
       contract.title.toLowerCase().includes(q) ||
@@ -1129,14 +1114,12 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     return matchesSearch && matchesTab;
   });
 
-  const stats = useMemo(() => {
-    const statuses = contracts.map((c) => effectiveStatus(c, today));
-    return {
-      total: contracts.length,
-      signed: statuses.filter((s) => s === 'signed').length,
-      pending: statuses.filter((s) => s === 'draft' || s === 'sent' || s === 'viewed').length,
-    };
-  }, [contracts, today]);
+  /** Whose turn it is with each document: to send or put right, waiting for the client, done (signed, or a rider that went out). */
+  const placeOf = (c: Contract): DocPlace => {
+    const status = effectiveStatus(c, today);
+    if (movedTo(c) || (status !== 'signed' && (status === 'draft' || status === 'expired' || changedAfterSending(c)))) return 'turn';
+    return status === 'signed' || isRider(c) ? 'done' : 'waiting';
+  };
 
   const getTabCount = (tab: typeof TABS[number]) => {
     if (tab === 'All') return contracts.length;
@@ -1566,13 +1549,8 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   useSystemBack(!!hubShell && !!viewingId, () => setViewingId(null));
   usePaneFocus(docRef, !!hubShell && !!viewingContract, true, viewingId);
   const showCreateCta = !loading && !loadError && contracts.length > 0;
-  const overview = contracts.length > 0 ? (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="flex flex-wrap gap-2" aria-label={t('{signed} of {total} signed', { signed: stats.signed, total: stats.total })}>
-      <StatCard label={t('Total docs')} value={stats.total} inverse />
-      <StatCard label={t('Signed')} value={stats.signed} />
-      <StatCard label={t('Pending')} value={stats.pending} />
-    </motion.div>
-  ) : null;
+  /** Nothing to choose between with one kind only. */
+  const bothKinds = contracts.some(isRider) && contracts.some((c) => !isRider(c));
 
   /* The open document: its facts and its actions. On the dark sheet (phones,
      the Duo) or light in the tablet hub's detail column. */
@@ -1644,7 +1622,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                   className={cn('flex flex-col gap-3 p-4 rounded-[16px] min-w-0', light ? 'bg-card text-card-foreground' : 'bg-sheet-foreground/[0.08]')}
                 >
                   <p className="flex items-start gap-2 bw-body-md [overflow-wrap:anywhere]">
-                    <AlertTriangle className="w-[18px] h-[18px] shrink-0 mt-0.5 text-warning" aria-hidden />
+                    <AlertTriangle className="w-[18px] h-[18px] shrink-0 mt-0.5" aria-hidden />
                     {t('The gig moved to {date}.', { date: formatContractDate(moved, intlLocale()) })}
                   </p>
                   {/* Review H2: long labels (de, es, fr, it) wrap instead of running out at 320 px. */}
@@ -1667,7 +1645,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             {/* 12-20 #168: edited after the client got it. */}
             {changedAfterSending(c) && (
               <p data-testid="changed-after-sending" className={cn('flex items-start gap-2 p-4 rounded-[16px] bw-body-md [overflow-wrap:anywhere]', light ? 'bg-card text-card-foreground' : 'bg-sheet-foreground/[0.08]')}>
-                <AlertTriangle className="w-[18px] h-[18px] shrink-0 mt-0.5 text-warning" aria-hidden />
+                <AlertTriangle className="w-[18px] h-[18px] shrink-0 mt-0.5" aria-hidden />
                 {t('Changed after sending: the client still has the version sent before.')}
               </p>
             )}
@@ -1788,16 +1766,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             <Loader2 className="w-8 h-8 animate-spin motion-reduce:animate-none text-muted-foreground" aria-hidden />
           </div>
         ) : loadError ? (
-          <Card className="items-center text-center py-10 gap-4" role="alert">
-            <FileText className="w-10 h-10 text-muted-foreground" />
-            <div className="flex flex-col gap-1">
-              <h2 className="bw-h3">{t('Couldn\'t load documents')}</h2>
-              <p className="bw-body-sm text-muted-foreground max-w-xs [overflow-wrap:anywhere]">{loadError}</p>
-            </div>
-            <PillButton size="md" fullWidth={false} icon={<RefreshCw className="w-4 h-4" />} onClick={loadContracts}>
-              {t('Try again')}
-            </PillButton>
-          </Card>
+          <LoadFailed message={t('Couldn\'t load documents')} onRetry={loadContracts} />
         ) : contracts.length === 0 ? (
           <Card className="items-center text-center py-10 gap-4">
             <FileText className="w-10 h-10 text-muted-foreground" />
@@ -1822,82 +1791,120 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             <p className="bw-body-sm text-muted-foreground">{t('No documents match your search or filter.')}</p>
           </Card>
         ) : (
-          // isolate: the cards' raised parts (chip, "…" button, menu) stack inside the list, so they scroll under the pinned new-document button.
-          <ul className="isolate flex flex-col gap-4" aria-label={t('Documents ({count})', { count: filteredContracts.length })}>
-            {filteredContracts.map((contract, index) => {
+          <div className="flex flex-col gap-6" data-testid="docs-list">
+          {PLACES.map((place) => {
+            const docs = filteredContracts.filter((c) => placeOf(c) === place);
+            if (!docs.length) return null;
+            const name = place === 'turn' ? t('Your turn') : place === 'waiting' ? t('Waiting for the client') : t('Done');
+            // A long tail of done ones waits folded, unless it is all there is or it is being looked for.
+            const folds = place === 'done' && !q && docs.length > 3 && docs.length < filteredContracts.length;
+            const shown = !folds || doneShown;
+            return (
+          <section key={place} className="flex flex-col gap-3" aria-label={name} data-testid={`docs-${place}`}>
+            {folds ? (
+              <button type="button" aria-expanded={shown} aria-controls="docs-done-list" onClick={() => setDoneShown((v) => !v)} className="min-h-11 flex items-center gap-2 text-left bw-label-md text-foreground">
+                <span className="flex-1">{name} · {docs.length}</span>
+                <ChevronDown className={cn('w-5 h-5 transition-transform motion-reduce:transition-none', shown && 'rotate-180')} aria-hidden />
+              </button>
+            ) : (
+              <HomeLabel turn={place === 'turn'}>{name} · {docs.length}</HomeLabel>
+            )}
+          {/* isolate: the rows' raised parts ("…", the next step) stack inside the list, so they scroll under the pinned new-document button. */}
+          {shown && (
+          <ul id={place === 'done' ? 'docs-done-list' : undefined} className="isolate rounded-[24px] bg-card text-card-foreground overflow-hidden divide-y divide-border" aria-label={t('Documents ({count})', { count: docs.length })}>
+            {docs.map((contract) => {
               const rider = isRider(contract);
-              const TypeIcon = rider ? ScrollText : FileText;
               const status = effectiveStatus(contract, today);
-              // Figma: "Client · Event date …" (event name only when it adds something).
               const showEventName =
                 !!contract.event_name && !sameText(contract.event_name, contract.title) && !sameText(contract.event_name, contract.client_name);
+              const on = contract.event_date ? parseLocalDate(contract.event_date.slice(0, 10)) : null;
+              const gigDay = on && !isNaN(on.getTime()) ? on : null;
               const meta = [
+                rider ? `${t('Rider')} v${contract.version ?? 1}` : t('Contract'),
                 contract.client_name,
                 showEventName ? contract.event_name : null,
-                contract.event_date ? t('Event date {date}', { date: formatContractDate(contract.event_date, intlLocale()) }) : null,
               ]
                 .filter(Boolean)
                 .join(' · ');
               const moved = movedTo(contract);
               const rowBusy = isBusy(contract.id);
               const open = !!hubShell && viewingId === contract.id;
+              const next = place === 'done' ? null : nextStep(contract, today);
+              const step =
+                next === 'send'
+                  ? { label: changedAfterSending(contract) ? t('Send again') : contract.sent_at ? t('Resend') : t('Send'), run: () => openSend(contract) }
+                  : next === 'sign'
+                    ? { label: t('Mark as signed'), run: () => handleMarkSigned(contract) }
+                    : next === 'edit'
+                      ? { label: t('Edit'), run: () => openEdit(contract) }
+                      : next === 'attach'
+                        ? { label: t('Attach the signed copy'), run: () => pickSignedCopy(contract) }
+                        : null;
               return (
-                <motion.li
-                  key={contract.id}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: Math.min(index * 0.03, 0.3) }}
-                  className="relative"
-                >
-                  <Card className={cn('relative gap-2', open && 'bg-surface-inverse text-surface-inverse-foreground')}>
-                    <div className="flex items-center gap-3">
-                      <TypeIcon className="w-[22px] h-[22px] shrink-0" aria-hidden />
-                      <span className="flex-1 min-w-0 bw-label-xs">{rider ? t('Rider') : t('Contract')}</span>
-                      {open && <Check className="w-4 h-4 shrink-0" aria-hidden />}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          setMenuAnchor(e.currentTarget);
-                          setMenuOpenId(menuOpenId === contract.id ? null : contract.id);
-                        }}
-                        aria-label={t('Actions for {title}', { title: contract.title })}
-                        aria-expanded={menuOpenId === contract.id}
-                        aria-haspopup="menu"
-                        aria-controls={menuOpenId === contract.id ? menuId : undefined}
-                        disabled={rowBusy}
-                        className={cn('relative z-10 -m-[13px] p-[13px]', !open && 'text-foreground')}
-                      >
-                        {rowBusy ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <MoreHorizontal className="w-[18px] h-[18px]" />}
-                      </button>
-                    </div>
+                <li key={contract.id} className={cn('@container relative px-4 py-3', open && 'bg-foreground/[0.06]')}>
+                  {/* The next step under the words; beside them where there is room. */}
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] @[560px]:grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 items-start">
                     <button
                       type="button"
                       onClick={() => handleView(contract)}
                       aria-current={open ? 'true' : undefined}
-                      className="text-left flex flex-col gap-2 after:absolute after:inset-0 after:rounded-[24px] after:content-['']"
+                      data-large-stack
+                      className="min-w-0 min-h-11 flex items-start gap-3 text-left rounded-[16px] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-foreground after:absolute after:inset-0 after:content-['']"
                     >
-                      <h3 className={cn('bw-h3 [overflow-wrap:anywhere]', !open && 'text-foreground')}>{contract.title}</h3>
-                      {meta && <p className={cn('bw-body-sm line-clamp-2', open ? 'opacity-70' : 'text-muted-foreground')}>{meta}</p>}
-                      <StatusLine contract={contract} status={status} words={statusWords(contract, today, t)} />
-                      {moved && (
-                        <p className="flex items-center gap-1.5 bw-body-sm font-medium">
-                          <AlertTriangle className="w-4 h-4 shrink-0 text-warning" aria-hidden />
-                          {t('The gig moved to {date}.', { date: formatContractDate(moved, intlLocale()) })}
-                        </p>
-                      )}
-                    </button>
-                    {rider && contract.event_id && (
-                      <span className="relative z-10 pointer-events-none self-start max-w-full block min-h-7 px-3 py-1.5 rounded-[14px] bg-accent text-accent-foreground bw-label-xs [overflow-wrap:anywhere]">
-                        {[
-                          t('Linked to {event}', { event: contract.event_name || t('a gig') }),
-                          `v${contract.version ?? 1}`,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')
-                          .toUpperCase()}
+                      {/* The title is written first, for who listens: it tells one row from the next. The day and the state are seen before it. */}
+                      <span className="flex-1 min-w-0 flex flex-col gap-1">
+                        <span role="heading" aria-level={3} className={cn(ROW_TITLE, 'line-clamp-2 [overflow-wrap:anywhere]')}>{contract.title}</span>
+                        <span className="order-first"><StatusLine contract={contract} status={status} words={statusWords(contract, today, t)} /></span>
+                        <span><MetaLine text={meta} className="bw-label-sm text-muted-foreground" /></span>
+                        {moved && (
+                          <span className="flex items-start gap-1.5 bw-body-sm font-medium">
+                            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
+                            {t('The gig moved to {date}.', { date: formatContractDate(moved, intlLocale()) })}
+                          </span>
+                        )}
                       </span>
-                    )}
-                  </Card>
+                      {/* The gig's day, as in the quotes' and the calendar's rows. */}
+                      <span className="order-first w-11 shrink-0 flex flex-col items-center gap-0.5 pt-0.5 text-center">
+                        {gigDay ? (
+                          <>
+                            <span className="bw-label-xs text-muted-foreground">{dateName(gigDay, { month: 'short' })}</span>
+                            <span className={ROW_TITLE}>{gigDay.getDate()}</span>
+                            {gigDay.getFullYear() !== parseLocalDate(today).getFullYear() && <span className="bw-label-xs text-muted-foreground">{gigDay.getFullYear()}</span>}
+                          </>
+                        ) : rider ? (
+                          <ScrollText className="w-[22px] h-[22px] mt-1" aria-hidden />
+                        ) : (
+                          <FileText className="w-[22px] h-[22px] mt-1" aria-hidden />
+                        )}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        setMenuAnchor(e.currentTarget);
+                        setMenuOpenId(menuOpenId === contract.id ? null : contract.id);
+                      }}
+                      aria-label={t('Actions for {title}', { title: contract.title })}
+                      aria-expanded={menuOpenId === contract.id}
+                      aria-haspopup="menu"
+                      aria-controls={menuOpenId === contract.id ? menuId : undefined}
+                      disabled={rowBusy}
+                      className="@[560px]:col-start-3 relative z-10 shrink-0 -mr-2 w-11 h-11 flex items-center justify-center rounded-full text-foreground"
+                    >
+                      {rowBusy ? <Loader2 className="w-[18px] h-[18px] animate-spin" /> : <MoreHorizontal className="w-[18px] h-[18px]" />}
+                    </button>
+                  {step && (
+                    <button
+                      type="button"
+                      onClick={step.run}
+                      disabled={!!busy || !!attachingId}
+                      aria-label={`${step.label}: ${contract.title}`}
+                      className="col-span-2 @[560px]:col-span-1 @[560px]:col-start-2 @[560px]:row-start-1 relative z-10 justify-self-end mt-2 @[560px]:mt-0 min-h-11 px-4 py-1 rounded-full border-[1.5px] border-foreground/40 bw-label-sm text-foreground transition-transform active:scale-[var(--press-scale,0.97)] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                    >
+                      {step.label}
+                    </button>
+                  )}
+                  </div>
 
                   {/* On <body>: inside the list (its own stacking context, so the
                       cards scroll under the pinned footer) a menu opening upward
@@ -1962,10 +1969,15 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                         ))}
                     </AnchoredMenu>
                   )}
-                </motion.li>
+                </li>
               );
             })}
           </ul>
+          )}
+          </section>
+            );
+          })}
+          </div>
         )}
     </>
   );
@@ -2374,7 +2386,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                     <SaveStatus save={persist} />
                     {!refused && (
                       editingId ? (
-                        <PillButton className={WRAP} onClick={() => handleSaveContract()} loading={saving} icon={<FileText className="w-[18px] h-[18px]" />}>
+                        <PillButton className={WRAP} onClick={() => handleSaveContract()} loading={saving} idle={!formDirty && !persist.unsettled} icon={<FileText className="w-[18px] h-[18px]" />}>
                           {t('Save changes')}
                         </PillButton>
                       ) : (
@@ -2529,34 +2541,14 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
         <HubLayout
           data-testid="contracts-hub"
           title={t('Contracts & docs')}
-          overline={t('Legal & riders')}
+          overline={bandName || undefined}
           onBack={onBack}
           backLabel={t('Go back')}
           actions={<AcademyHelpButton article="contracts-and-docs" />}
           search={contracts.length > 0 ? { value: searchQuery, onChange: setSearchQuery, placeholder: t('Search') } : undefined}
-          tabs={TABS.map((x) => ({ key: x, label: tabLabel(x), count: getTabCount(x) }))}
+          tabs={bothKinds ? TABS.map((x) => ({ key: x, label: tabLabel(x), count: getTabCount(x) })) : undefined}
           tab={selectedTab}
           onTab={(k) => setSelectedTab(k as (typeof TABS)[number])}
-          extra={
-            contracts.length > 0 && !loading ? (
-              hubShell === 'rail' ? (
-                <dl className="flex flex-col gap-2 pt-2" data-testid="contract-stats">
-                  {[
-                    { label: t('Total docs'), value: stats.total },
-                    { label: t('Signed'), value: stats.signed },
-                    { label: t('Pending'), value: stats.pending },
-                  ].map((r) => (
-                    <div key={r.label} className="flex items-center justify-between gap-3">
-                      <dt className="bw-label-xs text-muted-foreground">{r.label}</dt>
-                      <dd className="bw-label-md tabular-nums">{r.value}</dd>
-                    </div>
-                  ))}
-                </dl>
-              ) : (
-                overview
-              )
-            ) : undefined
-          }
           primary={
             showCreateCta ? (
               <PillButton icon={<Plus className="w-[18px] h-[18px]" />} onClick={openCreate}>
@@ -2577,7 +2569,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
   }
 
   /** Tabs (Figma Selector MD with counts). */
-  const filters = (
+  const filters = bothKinds && (
     <div className="flex flex-wrap gap-2">
       {TABS.map((tab) => (
         <Selector key={tab} size="md" selected={selectedTab === tab} onClick={() => setSelectedTab(tab)} count={getTabCount(tab)}>
@@ -2602,9 +2594,10 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
     >
       <ScreenHeader
         sticky
+        collapseTitle={t('Contracts & docs')}
         onBack={onBack}
         backLabel={t('Go back')}
-        overline={t('Legal & riders')}
+        overline={bandName || undefined}
         title={t('Contracts & docs')}
         actions={
           <>
@@ -2617,20 +2610,14 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
             the list alone on the Deck (release gate 2, N3: the Display held the title over an
             empty area, the filters took the Deck's top). */}
         {laptop && (
-          <div className="bw-hub-fold flex flex-col gap-4">
-            {overview}
-            {filters}
-          </div>
+          <div className="bw-hub-fold flex flex-col gap-4">{filters}</div>
         )}
       </ScreenHeader>
 
       <div className="flex-1 flex flex-col gap-4 px-4 pt-4 max-w-2xl mx-auto w-full" style={{ paddingBottom: showCreateCta ? 24 : 'calc(var(--safe-bottom) + 40px)' }}>
-        <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search documents')} placeholder={t('Search')} />
+        {contracts.length > 0 && <SearchField value={searchQuery} onChange={setSearchQuery} label={t('Search documents')} placeholder={t('Search')} />}
 
         {!laptop && filters}
-
-        {/* Overview. Duo Laptop: on the Display. */}
-        {!laptop && overview}
 
         {docList}
       </div>

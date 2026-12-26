@@ -20,8 +20,8 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "Die Leiste oben",
         items: [
-          "Der Platz des Songs in der Setlist und sein Titel, zum Beispiel „04/12 Superstition“. Ein für heute gestrichener Song ist durchgestrichen.",
-          "Unter dem Titel **Weiter** und der Titel des nächsten Songs, oder **Letzter Song**. Für heute gestrichene Songs werden übersprungen.",
+          "Ganz oben klein, wer führt: **Du leitest** für den Admin, **Du folgst** und der Name des Leaders für Mitglieder. Darunter der Platz des Songs in der Setlist und sein Titel, zum Beispiel 04/12 Superstition. Ein heute ausgelassener Song ist durchgestrichen.",
+          "Unter dem Titel stehen Tonart und BPM, dann **Weiter** und der Titel des nächsten Songs oder **Letzter Song**. Heute ausgelassene Songs zählen nicht.",
           "Ein dünner Balken mit einem Stück pro Teil des Songs. Während die Band spielt, leuchtet der Teil, der gerade läuft.",
           "Tippe auf die Leiste, um die Setlist zu öffnen. Du folgst dem Leader weiter, während du sie liest.",
           "Rechts sind zwei runde Tasten: **Optionen** und X (**Live beenden**). Auf einem sehr schmalen Bildschirm ist nur **Optionen** da, mit dem Ausgang darin.",
@@ -95,7 +95,7 @@ export const liveV2Texts: AreaText['articles'] = [
             "Die Ansicht des Songs. Angeboten werden nur die Ansichten, die dieser Song hat. **Große Akkorde** zeigt den Akkord für jetzt und den nächsten sehr groß anstelle des Songs. Sie wird für einen Song mit Akkorden und BPM angeboten, und die Wahl bleibt auf diesem Gerät.",
           ],
           ["**Textgröße**", "− und + machen den Text des Songs kleiner oder größer."],
-          ["**Transponieren**", "− und + verschieben die Akkorde auf deinem Bildschirm um einen Halbton nach unten oder oben. Erscheint, wenn der Song Akkorde hat."],
+          ["**Meine Tonart**", "− und + verschieben die Akkorde um einen Halbton nach unten oder oben, nur für dich. Zu sehen, wenn der Song Akkorde hat."],
           ["**Arrangement**", "Nur Admins: die Reihenfolge, in der die Teile des Songs gespielt werden (siehe [[live-v2-arrangement]])."],
           ["**Mitlaufende Markierung**", "Eingeschaltet leuchtet der Akkord für jetzt auf, während die Band spielt. Ausgeschaltet ist er auf diesem Gerät verborgen (siehe [[live-v2-chords-on-the-beat]])."],
           ["**Nächsten Akkord zeigen**", "**Aus**, **½ Schlag** oder **1 Schlag**: wie früh der nächste Akkord umrandet wird, auf diesem Gerät."],
@@ -187,7 +187,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Wenn du Live öffnest, folgst du dem Leader. Der Song auf deinem Bildschirm wechselt, wenn der Leader weitergeht, und während die Band spielt, läuft die Markierung mit der Musik mit. Ein Schalter gilt für beides: die mittlere Taste, **Du folgst**.",
+        text: "Wenn du Live öffnest, folgst du dem Leader. Noch niemand da? In der Mitte steht **Warte auf Leader**, und du blätterst selbst. Sobald der Leader da ist, wechselt der Song auf deinem Bildschirm mit ihm, und während die Band spielt, läuft die Markierung mit der Musik. Ein Schalter gilt für beides: der Button in der Mitte, **Du folgst**.",
       },
       {
         type: "steps",
@@ -269,7 +269,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Es gibt vier Wege, in Live zu einem anderen Song zu gehen. Für heute gestrichene Songs werden übersprungen.",
+        text: "In Live gibt es vier Wege zu einem anderen Song. Heute ausgelassene Songs werden übersprungen.",
       },
       {
         type: "list",
@@ -318,7 +318,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Wenn der Einstieg dich nennt, über dein Konto oder das Instrument, das du spielst, ist die Karte mit der Markierungsfarbe gefüllt und zeigt **Du fängst an**.",
           "Die Setlist eines Gigs kann für einen Song einen eigenen Einstieg haben. Er gilt vor dem des Songs, Angabe für Angabe.",
           "Auf dem letzten Schlag des Einzählens zeigt **Erster Akkord** den Akkord des Einstiegs, sonst den ersten Akkord des Songs.",
-          "Für heute gestrichene Songs werden übersprungen: Die Karte gilt dem nächsten Song, den die Band spielt.",
+          "Heute ausgelassene Songs zählen nicht: Die Karte zeigt den nächsten Song, den die Band spielt.",
           "Der letzte Song hat keine Karte. Wenn er zu Ende gespielt ist, zeigt der Bildschirm **Ende der Setlist**.",
         ],
       },
@@ -397,14 +397,14 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Tempowechsel öffnen",
         items: [
-          "Tippe im Repertoire auf den Song, dann auf **Editor**, **Profi** und den Tab **Timing**.",
+          "Öffne die Seite des Songs und tippe auf **Song ändern**. Öffne in **Details** **Tempo & Playback**: Die Zeile steht unter **Der Aufnahme folgen**. Auf dem Handy tippst du vorher auf **Weitere Werkzeuge**, am Ende von **Details**.",
           "Tippe auf **Tempowechsel**. Die Zeile zeigt, was gespeichert ist: **Keiner**, **Ein Tempo durchgehend**, die Zahl der Tempowechsel oder **Für ein anderes Playback erstellt**.",
         ],
       },
       {
         type: "note",
         tone: "tip",
-        text: "**Tempowechsel** braucht eine hochgeladene Aufnahme, die mit dem Song gespeichert ist. Füge sie unter **Aufnahme** hinzu (in **Einfach** oder unter **Profi** › **Wörter** › **Dateien**), tippe zuerst auf **Speichern** und öffne dann den **Editor** wieder.",
+        text: "**Tempowechsel** braucht eine hochgeladene Aufnahme, die mit dem Song gespeichert ist. Füge sie in **Details** › **Dateien** hinzu, tippe zuerst auf **Speichern** und öffne dann **Song ändern** wieder.",
       },
       {
         type: "steps",
@@ -469,13 +469,13 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Vor dem Gig prüft BandWith, was Live braucht, um jedem Song mit der Band zu folgen. Auf der Seite des Songs zeigt die Zeile **Bereit für Live** einen Haken oder wie viele Punkte zu beheben sind. Tippe darauf, um die Liste zu sehen. Für einen Admin ist jede Lösung ein Button, der den **Editor** des Songs bei diesem Schritt öffnet.",
+        text: "Vor dem Gig prüft BandWith, was Live braucht, um jedem Song mit der Band zu folgen. Im Menü des Songs zeigt die Zeile **Bereit für Live** einen Haken oder wie viele Punkte zu beheben sind. Tippe darauf, um die Liste zu sehen. Für einen Admin ist jede Lösung ein Button, der den Editor des Songs bei diesem Schritt öffnet.",
       },
       {
         type: "table",
         head: ["Prüfung", "Bereit, wenn", "Wie ein Admin es behebt"],
         rows: [
-          ["**Tempo**", "Der Song hat ein BPM. Ohne kann Live ihm nicht folgen.", "„Setz das Tempo: tippe es ein oder nimm es aus der Aufnahme.“ öffnet das **BPM** unter **Profi** › **Timing**."],
+          ["**Tempo**", "Der Song hat ein BPM. Ohne kann Live ihm nicht folgen.", "„Setz das Tempo: tippe es ein oder nimm es aus der Aufnahme.“ öffnet das **BPM** in **Details**."],
           ["**Takt 1**", "Der Song hat keinen Track, oder Takt 1 ist in seinem Track gesetzt (siehe [[live-v2-tempo-map]]). Ohne können Track und Bildschirme um das Einzählen versetzt sein.", "„Leg fest, wo Takt 1 ist – unter Tempowechsel.“ öffnet **Tempowechsel**. Die App kann ihn im Track finden."],
           ["**Akkorde**", "Der Song hat ein Akkord-Chart, Akkorde über dem Text oder Akkordzeilen (siehe [[live-v2-chords-on-the-beat]]). Mit nur dem Text zeigt Live den Text. Ist nichts geschrieben, ist das nur ein Hinweis: Live spielt trotzdem den Track und das Taktlicht, und der Song zählt nicht als nicht bereit.", "Nichts zu beheben. Damit in Live Akkorde leuchten, schreib sie über den Text oder in Zeilen, oder importiere ein Akkord-Chart."],
           ["**Text-Timing**", "Mit [[live-v2-sync-lines]] getimt oder aus der Länge des Songs geschätzt (nur zur Info). Änderst du den Text, bleibt das Timing jeder Zeile, die noch da ist (ein korrigiertes Wort behält alles); eine neue Zeile braucht ihren Einsatz neu: Das ist zu beheben, zum Beispiel „Zeile 9 · Tippe ihren Einsatz neu“.", "„Timing des Textes neu setzen – unter Text-Timing.“ öffnet **Text-Timing**."],
@@ -495,7 +495,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "note",
         tone: "tip",
-        text: "Admins sehen, wie sie jede Prüfung beheben, und jede Lösung öffnet den **Editor** des Songs bei diesem Schritt. Mitglieder sehen nur den Stand, mit **Admin Bescheid sagen**, um dem Admin zu schicken, was fehlt. Bei einer Setlist lesen sie „Eure Admins können das vor dem Gig beheben.“",
+        text: "Admins sehen, wie sich jeder Punkt beheben lässt, und jede Lösung öffnet den Editor des Songs bei diesem Schritt. Mitglieder sehen nur den Stand, mit **Admin Bescheid sagen**, um dem Admin zu schicken, was fehlt. Bei einer Setlist lesen sie „Eure Admins können das vor dem Gig beheben.“",
       },
     ],
   },
@@ -516,7 +516,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Text-Timing öffnen",
         items: [
-          "Tippe im Repertoire auf den Song, dann auf **Editor**, **Profi** und den Tab **Timing**.",
+          "Öffne die Seite des Songs und tippe auf **Song ändern**. Öffne in **Details** **Tempo & Playback**: Die Zeile steht unter **Der Aufnahme folgen**. Auf dem Handy tippst du vorher auf **Weitere Werkzeuge**, am Ende von **Details**.",
           "Tippe auf **Text-Timing**. Die Zeile zeigt, was gespeichert ist: **Aus der Länge des Songs geschätzt.**, **Synchronisiert: zur Aufnahme getippt**, **Synchronisiert: Takte pro Zeile** oder **Synchronisiert: Zeiten aus einer .lrc-Datei** (siehe [[import-chords-and-lyrics]]).",
         ],
       },
@@ -586,7 +586,7 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "steps",
         title: "Die Songteile markieren",
         items: [
-          "Tippe im Repertoire auf den Song, dann auf **Editor**, **Profi** und den Tab **Timing**.",
+          "Öffne die Seite des Songs und tippe auf **Song ändern**. Öffne in **Details** **Tempo & Playback**: Die Zeile steht unter **Der Aufnahme folgen**. Auf dem Handy tippst du vorher auf **Weitere Werkzeuge**, am Ende von **Details**.",
           "Tippe auf **Songteile auf der Aufnahme**. Die Zeile zeigt **Wie notiert** oder die markierten Teile.",
           "Nimm unter **Reihenfolge** mit × die Teile heraus, die die Aufnahme auslässt, und bring die anderen mit den Pfeilen in die Reihenfolge der Aufnahme.",
           "Tippe unter **Teil hinzufügen** auf den Namen eines Teils, um ihn ans Ende zu setzen, zum Beispiel einen Refrain, den die Aufnahme noch einmal spielt.",
@@ -609,7 +609,7 @@ export const liveV2Texts: AreaText['articles'] = [
       {
         type: "roles",
         rows: [
-          { role: "admin", text: "Markiert die Songteile im **Editor** des Songs, unter **Profi** › **Timing**." },
+          { role: "admin", text: "Markiert die Songteile im Editor des Songs, unter **Tempo & Playback**." },
           { role: "member", text: "Folgt ihnen in Live. Sieht, ob der Schritt erledigt ist, mit **Admin Bescheid sagen**." },
         ],
       },

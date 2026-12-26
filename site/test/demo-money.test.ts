@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MUSICIANS, BAND_FEE, initialMoney, setClientPaid, pay, received, payoutOf, locked, due, dueTotal, paidCount, payoutsTotal, bandFund,
-  seesList, sentLine, receivedLine, type MoneyState, type Payout,
+  seesList, turnMeta, sentLine, receivedLine, type MoneyState, type Payout,
 } from '../src/ui/demos/money';
 import { makeTranslator } from '../src/i18n/translate';
 import { SAME } from '../src/i18n/same';
@@ -26,7 +26,7 @@ describe('money demo: fees and payouts', () => {
   });
 
   // Migration 221: the shares wait for the client's money.
-  it('keeps the shares locked until the client has paid in full: Pay does nothing', () => {
+  it('keeps the musicians waiting until the client has paid in full: nobody can be marked as sent', () => {
     const s = initialMoney();
     expect(locked(s)).toBe(true);
     expect(pay(s, 'sara')).toBe(s);
@@ -34,7 +34,7 @@ describe('money demo: fees and payouts', () => {
     expect(payoutOf(pay(open(), 'sara'), 'sara')).toBe('sent');
   });
 
-  it('Pay is Sent, and Paid only when the musician taps Received', () => {
+  it('Mark as sent is Sent, and Paid only when the musician taps Received', () => {
     let s = pay(open(), 'sara');
     expect(payoutOf(s, 'sara')).toBe('sent');
     expect(paidCount(s)).toBe(0); // sent is not paid: "MUSICIANS · 0 OF 5 PAID"
@@ -59,7 +59,7 @@ describe('money demo: fees and payouts', () => {
   });
 
   // Every line the log can write, whatever the order of taps: each of the 3^5 states of the
-  // five payouts, and from each one Pay or Received on any musician.
+  // five payouts, and from each one Mark as sent or Received on any musician.
   const lines = () => {
     const out = new Set<string>();
     const states: Payout[] = ['due', 'sent', 'paid'];
@@ -83,6 +83,10 @@ describe('money demo: fees and payouts', () => {
   });
 
   for (const [lang, dict] of [['it', IT], ['es', ES]] as const) {
+    it(`${lang}: the line under the admin's turn is translated, before and after the client pays`, () => {
+      const t = makeTranslator(lang, dict, SAME);
+      for (const s of [initialMoney(), open(), pay(open(), 'leo')]) expect(t.text(turnMeta(s)) ?? turnMeta(s)).not.toMatch(/Wedding|Nov/);
+    });
     it(`${lang}: every line of the log is translated, in any order of taps`, () => {
       const t = makeTranslator(lang, dict, SAME);
       const missing = lines().filter((l) => t.html(l) == null);

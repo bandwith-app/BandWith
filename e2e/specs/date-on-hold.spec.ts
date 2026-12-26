@@ -16,11 +16,11 @@ const SECRETS = [SEED.tentativeGig, '1,400', '1.400', '$1400', 'Availability che
  * sheet its desk action item opens.
  */
 async function holdCard(app: App) {
-  // Part U: Home lists it in "Your turn"; Answer opens the hold card in a sheet. Duo Laptop: the
+  // Part U: Home lists it in "Your turn"; it is answered there, and its name opens the hold card in a sheet. Duo Laptop: the
   // Band desk shows the same list (UX audit 12-15 A-2), after Home's own in the page.
   const card = app.page.getByRole('dialog').getByTestId('date-hold-card');
   if (!(await card.isVisible())) {
-    await app.page.getByRole('button', { name: `${app.t('Answer')}: ${app.t('Possible gig')}` }).filter({ visible: true }).last().click();
+    await app.page.locator('[data-turn="hold"] [data-card-primary]').filter({ visible: true }).last().click();
     await expect(card).toBeVisible();
   }
   return card;
@@ -39,7 +39,7 @@ test.describe('member: a possible gig is only a hold card', () => {
     const card = await holdCard(app);
     await expect(card).toBeVisible();
     await expect(card.getByText(app.t('Possible gig – keep the date free'))).toBeVisible();
-    await expect(card.getByText(/10 PM–1 AM|22:00–01:00/)).toBeVisible();
+    await expect(card.getByText(/10\sPM–1\sAM|22:00–01:00/)).toBeVisible();
     await expect(card.getByText(/Blue Lantern, New York/)).toBeVisible();
     const text = (await card.innerText()).toLowerCase();
     for (const s of SECRETS) expect(text, `hold card shows ${s}`).not.toContain(s.toLowerCase());
@@ -55,7 +55,7 @@ test.describe('member: a possible gig is only a hold card', () => {
     // Part U: answered, it is no longer my turn (the Calendar keeps the card to change it). The
     // Duo Laptop's Band desk shows the same list.
     await expect(app.page.getByTestId('your-turn').filter({ visible: true }).first()).toBeVisible();
-    await expect(app.page.getByRole('button', { name: `${app.t('Answer')}: ${app.t('Possible gig')}` }).filter({ visible: true })).toHaveCount(0);
+    await expect(app.page.locator('[data-turn="hold"]').filter({ visible: true })).toHaveCount(0);
     expect(await myAnswer(app)).toBe('busy');
   });
 
@@ -64,7 +64,8 @@ test.describe('member: a possible gig is only a hold card', () => {
     // while Home was still leaving this test took that one, which then went
     // away under it: "Element is not attached to the DOM", CI 11-23.)
     await app.tab('Calendar');
-    let card = app.page.getByTestId('date-hold-card').filter({ visible: true }).first();
+    // Its row in the list; in the sheet, the whole card.
+    let card = app.page.getByTestId('hold-row').filter({ visible: true }).first();
     if (test.info().project.name === 'duo-laptop') {
       // Laptop pose: the Planner. Its day (a neutral dot), then the agenda row opens the hold's sheet.
       const ev = (await app.readDb()).events.find((e) => e.title === SEED.tentativeGig)!;
@@ -76,7 +77,7 @@ test.describe('member: a possible gig is only a hold card', () => {
     }
     await card.scrollIntoViewIfNeeded();
     await expect(card).toBeVisible();
-    await expect(card.getByText(/10 PM–1 AM|22:00–01:00/)).toBeVisible();
+    await expect(card.getByText(/10\sPM–1\sAM|22:00–01:00/)).toBeVisible();
     await expect(card.getByText(/Blue Lantern, New York/)).toBeVisible();
     const text = (await card.innerText()).toLowerCase();
     for (const s of SECRETS) expect(text, `calendar hold shows ${s}`).not.toContain(s.toLowerCase());
@@ -111,7 +112,7 @@ test.describe('member: a possible gig is only a hold card', () => {
 
     await app.tab('Home');
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}`) }).filter({ visible: true }).first().click();
-    await expect(app.page.getByText(app.t('Possible gig – keep the date free')).first()).toBeVisible();
+    await expect(app.page.locator('[data-inbox-row="ask"]').filter({ hasText: app.t('Possible gig') }).filter({ visible: true }).first()).toBeVisible();
     const text = (await readableText(app)).toLowerCase();
     expect(text).not.toContain(SEED.tentativeGig.toLowerCase());
     expect(text).not.toContain('availability check');
@@ -128,11 +129,14 @@ test.describe('admin: who is free for the quote', () => {
       db.event_hold_answers = [{ event_id: ev.id, user_id: marta.id, answer: 'free', answered_at: new Date().toISOString() }];
     });
     await openEvent(app, SEED.tentativeGig);
-    const answers = eventDetail(app).getByTestId('date-hold-answers');
+    // One list: the lineup, each person's word is their answer about the date.
+    const answers = eventDetail(app).getByRole('region', { name: app.t('Lineup availability') });
     await answers.scrollIntoViewIfNeeded();
     await expect(answers).toBeVisible();
-    await expect(answers.getByTestId('hold-free')).toContainText(/Marta/);
-    await expect(answers.getByTestId('hold-none')).toContainText(/Jonah/);
+    const row = (name: RegExp) => answers.getByTestId('date-lineup-row').filter({ hasText: name });
+    await expect(row(/Marta/)).toContainText(app.t('FREE'));
+    await expect(row(/Jonah/)).toContainText(app.t('NO ANSWER'));
+    await expect(eventDetail(app).getByTestId('date-hold-answers')).toHaveCount(0);
     await app.check('quote with the hold answers');
   });
 });

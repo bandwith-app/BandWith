@@ -89,6 +89,30 @@ describe('Home, 12-15', () => {
     expect(more.className).not.toMatch(/bg-accent/);
   });
 
+  it('a new band has one lime button: its next step, the first date once the invites are out (2.0)', async () => {
+    renderHome({ isAdmin: true, onCreateGig: () => {}, onCreateQuote: () => {}, dashboardData: { upcomingEvents: [], recentQuotes: [], eventStats: { totalRevenue: 0, confirmedEvents: 0 } } });
+    await waitFor(() => expect(screen.getByText('3 invites sent · waiting for them to join')).toBeTruthy());
+    expect(screen.queryByTestId('next-up-empty')).toBeNull();
+    const lime = screen.getAllByRole('button').filter((b) => /(^| )bg-accent( |$)/.test(b.className));
+    expect(lime.map((b) => b.getAttribute('aria-label'))).toEqual([expect.stringMatching(/: Add (your songs|your first date)$/)]);
+  });
+
+  it('alone, with no date yet: a gig to add, on a phone too; no band named, no zeros (2.0)', () => {
+    const onCreateGig = vi.fn();
+    renderHome({ isAdmin: false, isSolo: true, onCreateGig, dashboardData: { upcomingEvents: [], recentQuotes: [], memberStats: { totalEarned: 0, confirmedFee: 0, pendingFee: 0, confirmedCount: 0, year: 2026 } } });
+    expect(screen.queryByText(/The band hasn’t added/)).toBeNull();
+    expect(screen.queryByText('Numbers')).toBeNull();
+    expect(screen.queryByTestId('home-numbers')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add personal gig' }));
+    expect(onCreateGig).toHaveBeenCalledTimes(1);
+  });
+
+  it('alone under "Start here": the first date is asked once, no empty Next up under it (2.0)', () => {
+    renderHome({ isAdmin: false, isSolo: true, startHere: true, onCreateGig: () => {}, dashboardData: { upcomingEvents: [], recentQuotes: [], memberStats: { totalEarned: 0, confirmedFee: 0, pendingFee: 0, confirmedCount: 0, year: 2026 } } });
+    expect(screen.queryByText('Next up')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add personal gig' })).toBeNull();
+  });
+
   it('gig day: Next up comes before Your turn on one column', () => {
     role.members = 4;
     renderHome({
@@ -106,6 +130,27 @@ describe('Home, 12-15', () => {
     const next = screen.getByText('Next up');
     const turn = screen.getByTestId('your-turn');
     expect(next.compareDocumentPosition(turn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('the band tools have the Band page’s names, and To-dos counts what is due, never the ready lists (2.0)', () => {
+    role.members = 4;
+    const base = {
+      isAdmin: true,
+      dashboardData: {
+        eventStats: { totalRevenue: 0, confirmedEvents: 0 },
+        upcomingEvents: [{ id: 'g', title: 'Gig', event_date: '2099-01-01', status: 'confirmed', band_id: 'b1' }],
+        recentQuotes: [],
+      },
+    };
+    const counts = { repertoire: 19, inventory: 16, documents: 3, templates: 0 };
+    const { unmount } = renderHome({ ...base, assetCounts: { ...counts, status: { tasksDue: 1 } } });
+    const tools = screen.getByTestId('band-tools');
+    expect(within(tools).getByRole('button', { name: /^Gear: 16 items/ })).toBeTruthy();
+    expect(within(tools).getByRole('button', { name: /^To-dos: 1 due this week/ })).toBeTruthy();
+    expect(tools.textContent).not.toMatch(/Gear & inventory|To-do lists|Set up/);
+    unmount();
+    renderHome({ ...base, assetCounts: { ...counts, status: {}, unread: ['TEMPLATES'] } });
+    expect(within(screen.getByTestId('band-tools')).getByRole('button', { name: /^To-dos$/ })).toBeTruthy();
   });
 
   it('Follow up on a quiet quote opens that quote', () => {
@@ -159,7 +204,7 @@ describe('Home, 12-15', () => {
   it('an empty tool says what it is for and Set up opens it; the count of what is ready', () => {
     const onQuickAction = vi.fn();
     renderHome({ isAdmin: true, onQuickAction, dashboardData: booked, assetCounts: { ...none, inventory: 1 } });
-    expect(tools().getByText('1 of 5 set up')).toBeTruthy();
+    expect(tools().getByText('1 of 4 set up')).toBeTruthy();
     expect(tools().getByText('Set these up once. Every gig and rehearsal uses them.')).toBeTruthy();
     expect(tools().getByRole('button', { name: /^Gear.*1 item · All in order$/ })).toBeTruthy();
     fireEvent.click(tools().getByRole('button', { name: /^Repertoire.*The songs you play, with keys and lyrics.*Set up$/ }));
@@ -170,14 +215,15 @@ describe('Home, 12-15', () => {
     renderHome({ isAdmin: true, dashboardData: { ...booked, upcomingEvents: [] }, assetCounts: none });
     expect(screen.getByTestId('get-started')).toBeTruthy();
     expect(screen.queryByText(/set up$/)).toBeNull();
-    expect(tools().getAllByText('Set up')).toHaveLength(5);
+    // Songs, members, gear, contracts. The to-dos come with the dates.
+    expect(tools().getAllByText('Set up')).toHaveLength(4);
   });
 
   it('a count that could not be read is not an empty tool', () => {
     renderHome({ isAdmin: true, dashboardData: booked, assetCounts: { ...none, unread: ['REPERTOIRE', 'INVENTORY', 'DOCUMENTS', 'TEMPLATES'] } });
     expect(tools().getByRole('button', { name: 'Repertoire' })).toBeTruthy();
     expect(tools().getAllByText('Set up')).toHaveLength(1); // Members: known, only the admin
-    expect(tools().queryByText(/of 5 set up/)).toBeNull();
+    expect(tools().queryByText(/of 4 set up/)).toBeNull();
     cleanup();
     renderHome({ isAdmin: true, dashboardData: booked, assetCounts: undefined });
     expect(tools().getByRole('button', { name: 'Repertoire' })).toBeTruthy();
@@ -186,16 +232,31 @@ describe('Home, 12-15', () => {
   it('once the band has songs and people, no count and no reason to set up', () => {
     role.members = 4;
     renderHome({ isAdmin: true, dashboardData: booked, assetCounts: { ...none, repertoire: 1, status: { ...EMPTY, songsReady: 1 } } });
-    expect(tools().queryByText(/of 5 set up/)).toBeNull();
+    expect(tools().queryByText(/of 4 set up/)).toBeNull();
     expect(tools().queryByText(/Set these up once/)).toBeNull();
     expect(tools().getByRole('button', { name: /^Repertoire.*1 song · All ready$/ })).toBeTruthy();
-    expect(tools().getAllByText('Set up')).toHaveLength(3);
+    expect(tools().getAllByText('Set up')).toHaveLength(2);
   });
 
   it('one person who plays alone, with songs and dates, is not told to set the band up for ever', () => {
     renderHome({ isAdmin: true, dashboardData: booked, assetCounts: { ...none, repertoire: 12 } });
     expect(tools().queryByText(/Set these up once/)).toBeNull();
-    expect(tools().queryByText(/of 5 set up/)).toBeNull();
+    expect(tools().queryByText(/of 4 set up/)).toBeNull();
+  });
+
+  it.each([[true], [false]])('a date I said no to is never mine: not Next up, not Coming up (admin %s)', (isAdmin) => {
+    role.isAdmin = isAdmin;
+    role.members = 4;
+    const ev = (id: string, title: string, event_date: string) => ({ id, title, event_date, status: 'confirmed', band_id: 'b1' });
+    const mine = (status: string) => [{ name: 'Me', userId: 'u1', status }, { name: 'Nora', userId: 'u2', status: 'confirmed' }];
+    renderHome({
+      isAdmin,
+      dashboardData: { recentQuotes: [], upcomingEvents: [ev('a', 'Said no', today), ev('b', 'My gig', '2099-05-01'), ev('c', 'Said no later', '2099-05-02'), ev('d', 'Also mine', '2099-05-03')] },
+      eventMembersMap: { a: mine('declined'), b: mine('confirmed'), c: mine('declined'), d: mine('confirmed') },
+    });
+    expect(within(screen.getByTestId('next-up')).getByText('My gig')).toBeTruthy();
+    expect(within(screen.getByTestId('coming-up')).getByText('Also mine')).toBeTruthy();
+    expect(screen.queryByText(/^Said no/)).toBeNull();
   });
 
   it('members read: no Set up, no Contracts, no Analytics', () => {
@@ -203,7 +264,8 @@ describe('Home, 12-15', () => {
     role.members = 4;
     renderHome({ isAdmin: false, dashboardData: booked, assetCounts: none });
     expect(tools().queryByText('Set up')).toBeNull();
-    expect(tools().getAllByText('Nothing here yet')).toHaveLength(3);
+    // 2.0: on a phone the tools are tiles; each one still says it is empty to a screen reader, and its page says it to everyone.
+    expect(tools().getAllByRole('button', { name: /: Nothing here yet$/ })).toHaveLength(2);
     expect(tools().queryByRole('button', { name: /Contracts|Analytics/ })).toBeNull();
   });
 });

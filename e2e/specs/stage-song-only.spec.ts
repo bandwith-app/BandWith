@@ -1,8 +1,8 @@
 import type { Locator } from '@playwright/test';
 import { test, expect, type App } from '../fixtures';
-import { openEvent, systemBack, SEED } from '../support/flows';
+import { openEvent, systemBack, SEED, fullScreenOf } from '../support/flows';
 import { openWith } from '../support/rehearsal';
-import { openWithFocusSongs, WEEKLY } from '../support/live';
+import { openWithFocusSongs, turnLiveV2Off, WEEKLY } from '../support/live';
 
 /**
  * "Song only" in gig Stage mode and rehearsal Live mode: the song (lyrics,
@@ -11,6 +11,8 @@ import { openWithFocusSongs, WEEKLY } from '../support/live';
  * bottom. Asked by the band (11-20): reading on stage without the run of
  * show, the tabs and the status lines in the way. One way in (11-20, the
  * band's follow-up): the header's Full screen, from the setlist or the song.
+ * 2.0: this is Live with live_v2 turned off (the switch can still do it); today's Live opens on the song
+ * and keeps its own controls in full screen (stage-fullscreen, live-v2-ui).
  */
 
 const isLaptop = () => test.info().project.name === 'duo-laptop';
@@ -141,8 +143,8 @@ async function expectWholeLabels(view: Locator, stepNames: string[]) {
   return labels;
 }
 
-/** The one way in: the header's Full screen (in Laptop pose the rail's). */
-const fullScreen = (app: App) => app.button('Full screen', { exact: true }).first();
+/** The one way in: Full screen, in the header (the rail's in Laptop pose, Live's Options on a phone). */
+const fullScreen = fullScreenOf;
 
 const songControls = (app: App, song: string) =>
   isLaptop() ? app.page.getByRole('region', { name: app.t('Song controls') }) : songOnly(app, song);
@@ -166,11 +168,12 @@ for (const kind of ['gig', 'rehearsal'] as const) {
       } else {
         await openWithFocusSongs(app);
       }
+      await turnLiveV2Off(app);
       await app.page.evaluate(() => localStorage.setItem('bw-song-view', 'chords'));
       await openEvent(app, title);
       await openLiveSong(app, kind, title);
 
-      await fullScreen(app).click();
+      await (await fullScreen(app)).click();
       await app.settle();
       await expectSongOnly(app, first, firstText);
       await expect(app.button('Song only', { exact: true }).filter({ visible: true })).toHaveCount(0);
@@ -197,17 +200,17 @@ for (const kind of ['gig', 'rehearsal'] as const) {
       await app.settle();
       await expect(songOnly(app, first)).toHaveCount(0);
       await expect.poll(() => isFull(app)).toBe(false);
-      await expect(fullScreen(app)).toBeVisible();
+      await expect(app.button('Exit full screen', { exact: true })).toHaveCount(0);
 
       // System Back leaves Song only first, not the live screen.
-      await fullScreen(app).click();
+      await (await fullScreen(app)).click();
       await app.settle();
       await expectSongOnly(app, first, firstText);
       await systemBack(app);
       await app.settle();
       await expect(songOnly(app, first)).toHaveCount(0);
       await expect(liveDialog(app, kind, title)).toBeAttached();
-      await expect(fullScreen(app)).toBeVisible();
+      await expect(app.button('Exit full screen', { exact: true })).toHaveCount(0);
       await app.check(`${kind} live, after song only`);
     });
 
@@ -222,6 +225,7 @@ for (const kind of ['gig', 'rehearsal'] as const) {
       } else {
         await openWithFocusSongs(app);
       }
+      await turnLiveV2Off(app);
       await openEvent(app, title);
       await app.button('Open Live', { exact: true }).first().click();
       await expect(liveDialog(app, kind, title)).toBeAttached();
@@ -229,7 +233,7 @@ for (const kind of ['gig', 'rehearsal'] as const) {
       const tabs = liveDialog(app, kind, title).getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab');
       await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
 
-      await fullScreen(app).click();
+      await (await fullScreen(app)).click();
       await app.settle();
       await expectSongOnly(app, first, firstText);
       const view = songOnly(app, first);
@@ -254,6 +258,7 @@ test.describe('Song view names', () => {
   test('@smoke the reader says Lyrics, Lyrics & chords and Chord chart', async ({ app }) => {
     test.skip(isLaptop(), 'the floor wedge shows the same tabs; covered in the unit tests');
     await openWithFocusSongs(app);
+    await turnLiveV2Off(app);
     await openEvent(app, WEEKLY);
     await openLiveSong(app, 'rehearsal', WEEKLY);
     // Harbor Lights has lyrics with chords and an iReal chart: all three views.

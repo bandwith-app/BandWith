@@ -1,13 +1,14 @@
 import { test, expect, type App } from '../fixtures';
-import { openEvent, systemBack, SEED } from '../support/flows';
+import { openEvent, systemBack, SEED, fullScreenOf } from '../support/flows';
 import { openWith } from '../support/rehearsal';
+import { exitLive, expectSong, liveTransport } from '../support/live';
 
 /**
  * Real full screen for gig Stage mode and rehearsal Live mode
  * (src/lib/stageChrome.ts), asked by the band after rehearsals: one tap hides
  * the app's chrome (Duo rail, list pane, nav) and the system bars, and Exit
  * full screen or system Back leaves it. With lyrics or charts in the setlist
- * Full screen is the song alone (Song only, stage-song-only.spec.ts); the
+ * Live opens on the song and full screen keeps it, with its own controls; the
  * chrome-less setlist below is for setlists with none. Every chart draws its markers as named symbols
  * (src/lib/musicSymbols.ts), never raw "%", "{" or "N1".
  */
@@ -23,77 +24,89 @@ async function openLive(app: App, kind: 'gig' | 'rehearsal', title: string) {
   await app.settle();
 }
 
-/** In Laptop pose the floor wedge's Deck covers Stage mode: its own buttons are the last ones. */
-const pick = (l: import('@playwright/test').Locator) => (isLaptop() ? l.last() : l.first());
-
 const isFull = (app: App) => app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-stage-full'));
 
-/** Full screen is on: no app chrome on screen, Exit full screen in view (and off the Laptop fold). */
-async function expectFullScreen(app: App, kind: 'gig' | 'rehearsal', title: string) {
+/** Live has the whole screen since it opens: no bar, no rail and no list of the app beside it, in both panes. */
+async function expectWholeScreen(app: App, kind: 'gig' | 'rehearsal', title: string) {
   await expect.poll(() => isFull(app)).toBe(true);
   await expect(app.page.locator('.bw-duo-rail').filter({ visible: true })).toHaveCount(0);
   await expect(app.page.locator('.bw-nav-bar').filter({ visible: true })).toHaveCount(0);
-  const exit = pick(app.button('Exit full screen', { exact: true }));
-  await expect(exit).toBeInViewport({ ratio: 1 });
-  const fold = test.info().project.use as { duo?: { foldBand?: { top: number; bottom: number } } | null };
-  const band = fold.duo?.foldBand;
-  if (band) {
-    const b = (await exit.boundingBox())!;
-    expect(b.y + b.height <= band.top || b.y >= band.bottom, 'Exit full screen sits off the fold').toBe(true);
+  const vp = app.page.viewportSize()!;
+  const box = (await liveDialog(app, kind, title).boundingBox())!;
+  expect(box.x).toBeLessThanOrEqual(1);
+  expect(box.width).toBeGreaterThanOrEqual(vp.width - 1);
+}
+
+/** The Full screen choice (the device's own bars too): a switch in Options on a phone, a button beside Exit elsewhere. */
+async function expectChosen(app: App, on: boolean) {
+  const own = app.button('Exit full screen', { exact: true }).or(app.button('Full screen', { exact: true }));
+  if (await own.count()) {
+    const button = own.last();
+    await expect(button).toHaveAccessibleName(app.t(on ? 'Exit full screen' : 'Full screen'));
+    await expect(button).toBeInViewport({ ratio: 1 });
+    const band = (test.info().project.use as { duo?: { foldBand?: { top: number; bottom: number } } | null }).duo?.foldBand;
+    if (band) {
+      const b = (await button.boundingBox())!;
+      expect(b.y + b.height <= band.top || b.y >= band.bottom, 'the Full screen button sits off the fold').toBe(true);
+    }
+    return;
   }
-  if (!isLaptop()) {
-    // The live view covers the whole window: both panes on two-pane layouts.
-    const vp = app.page.viewportSize()!;
-    const box = (await liveDialog(app, kind, title).boundingBox())!;
-    expect(box.x).toBeLessThanOrEqual(1);
-    expect(box.width).toBeGreaterThanOrEqual(vp.width - 1);
-  }
+  const row = await fullScreenOf(app);
+  if (on) await expect(row).toBeChecked();
+  else await expect(row).not.toBeChecked();
+  await app.page.keyboard.press('Escape');
+  await app.settle();
+}
+
+/** Presses it, wherever it is on this device. */
+async function pressFullScreen(app: App) {
+  const own = app.button('Exit full screen', { exact: true });
+  await ((await own.count()) ? own.last() : await fullScreenOf(app)).click();
+  await app.settle();
 }
 
 test.describe('Stage and Live mode full screen', () => {
   test.use({ autoOpen: false });
 
-  test('@smoke gig Stage mode: Full screen hides the app chrome and keeps the setlist; system Back and the button leave it; the choice is remembered', async ({ app }) => {
+  test('@smoke a setlist with nothing to read: Live has the whole screen, Full screen turns on and off, system Back leaves it first, and the choice is remembered', async ({ app }) => {
     test.slow();
-    // The chrome-less setlist is full screen for a setlist with nothing to read: with
-    // lyrics or a chart, Full screen is Song only (stage-song-only.spec). The demo's
+    // With lyrics or a chart, Live is the song's own screen (the next case). The demo's
     // closing original has lyrics, so they come off here.
     await openWith(app, (db) => {
       for (const s of db.songs) if (s.title === 'Last Train to Bay Ridge') s.lyrics = null;
     });
     await openEvent(app, SEED.gigToday);
     await openLive(app, 'gig', SEED.gigToday);
-    expect(await isFull(app)).toBe(false);
+    await expectWholeScreen(app, 'gig', SEED.gigToday);
+    await expectChosen(app, false);
 
-    await app.button('Full screen', { exact: true }).first().click();
-    await app.settle();
-    await expectFullScreen(app, 'gig', SEED.gigToday);
-    if (!isLaptop()) {
-      // The setlist and Prev / Next keep working.
-      await expect(liveDialog(app, 'gig', SEED.gigToday).getByText('Superstition', { exact: true }).first()).toBeVisible();
-    }
+    await pressFullScreen(app);
+    await expectWholeScreen(app, 'gig', SEED.gigToday);
+    await expectChosen(app, true);
+    // The setlist and Prev / Next keep working.
+    const live = liveDialog(app, 'gig', SEED.gigToday);
+    await expect(live.getByText('Superstition', { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect(live.getByRole('button', { name: app.t('Next song'), exact: true }).filter({ visible: true }).last()).toBeInViewport({ ratio: 1 });
     await app.check('gig Stage mode, full screen');
 
     // System Back leaves full screen, not Stage mode.
     await systemBack(app);
     await app.settle();
-    await expect.poll(() => isFull(app)).toBe(false);
-    await expect(liveDialog(app, 'gig', SEED.gigToday)).toBeAttached();
-    await expect(app.button('Full screen', { exact: true }).first()).toBeVisible();
+    await expect(live).toBeAttached();
+    await expectChosen(app, false);
 
-    // The button leaves it too.
-    await app.button('Full screen', { exact: true }).first().click();
-    await app.settle();
-    await expectFullScreen(app, 'gig', SEED.gigToday);
     // Exit closes Stage mode; opened again, it comes back full screen.
-    await pick(app.button('Exit Live', { exact: true })).click();
-    await app.settle();
-    await expect(liveDialog(app, 'gig', SEED.gigToday)).toHaveCount(0);
+    await pressFullScreen(app);
+    await expectChosen(app, true);
+    await exitLive(app);
+    await expect(live).toHaveCount(0);
     await openLive(app, 'gig', SEED.gigToday);
-    await expectFullScreen(app, 'gig', SEED.gigToday);
-    await pick(app.button('Exit full screen', { exact: true })).click();
-    await app.settle();
-    await expect.poll(() => isFull(app)).toBe(false);
+    await expectWholeScreen(app, 'gig', SEED.gigToday);
+    await expectChosen(app, true);
+    // The button leaves it too.
+    await pressFullScreen(app);
+    await expect(live).toBeAttached();
+    await expectChosen(app, false);
     await app.check('gig Stage mode, full screen left');
   });
 
@@ -127,14 +140,10 @@ test.describe('Stage and Live mode full screen', () => {
     await openEvent(app, SEED.rehearsalTomorrow);
     await openLive(app, 'rehearsal', SEED.rehearsalTomorrow);
 
-    // The chart in the song view (with its legend)…
-    if (isLaptop()) {
-      await app.page.getByRole('region', { name: app.t('Song controls') }).getByRole('button', { name: app.t('Lyrics'), exact: true }).click();
-    } else {
-      await liveDialog(app, 'rehearsal', SEED.rehearsalTomorrow).getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab').nth(1).click();
-    }
-    await app.settle();
-    const chart = app.page.locator('[data-chart-grid]').filter({ visible: true }).first();
+    // The chart in the song view…
+    await expectSong(app.page, 'Harbor Lights');
+    // (In Laptop pose a copy lies under the two halves: the last one is on top.)
+    const chart = app.page.locator('[data-chart-grid]').filter({ visible: true }).last();
     await expect(chart).toBeVisible();
     // On a short screen (a phone sideways) the chart still gets room: scroll to it and it is on screen.
     await chart.scrollIntoViewIfNeeded();
@@ -148,43 +157,34 @@ test.describe('Stage and Live mode full screen', () => {
     expect(text).not.toMatch(/%|[{}<>]|\bN[12]\b|\bSegno\b/);
     await app.check('rehearsal Live mode, chart');
 
-    // The legend: every symbol sits beside its meaning, never on top of it
-    // ("D.C. al Coda" is wider than an icon). The Laptop pose's floor wedge is
-    // read at a glance and has none (showLegend={false}).
-    if (!isLaptop()) {
-      await sheet.getByText(app.t('What the symbols mean'), { exact: true }).first().click();
-      await expect(sheet.getByRole('definition').first()).toBeVisible();
-      const overlaps = await sheet.locator('dl').first().evaluate((dl) => {
-        const bad: string[] = [];
-        dl.querySelectorAll('dt').forEach((dt) => {
-          const dd = dt.nextElementSibling as HTMLElement;
-          const a = (dt.firstElementChild || dt).getBoundingClientRect();
-          if (!dd || a.width === 0) bad.push(`${dd?.textContent}: nothing drawn`);
-          else if (a.right > dd.getBoundingClientRect().left + 1) bad.push(`${dd.textContent}: overlaps`);
-        });
-        return bad;
-      });
-      expect(overlaps).toEqual([]);
-    }
+    // No list of what the signs mean under the music (owner, Dec 26): it went to the Academy, "Chart symbols",
+    // where academy/seo/chartSymbols.test.ts checks it. Its layout check went with it.
+    await expect(sheet.locator('details, dl')).toHaveCount(0);
 
-    // …and full screen, where the song is all there is (Song only): the same named symbols.
-    await app.button('Full screen', { exact: true }).first().click();
+    // …and full screen: the same song, the same named symbols, the transport still there.
+    await (await fullScreenOf(app)).click();
     await app.settle();
     await expect.poll(() => isFull(app)).toBe(true);
-    const full = isLaptop()
-      ? app.page.getByRole('region', { name: app.t('Now playing') })
-      : app.page.getByRole('dialog', { name: app.t('Song only: {title}', { title: 'Harbor Lights' }) });
+    await app.page.getByRole('dialog', { name: app.t('Options') }).getByRole('button', { name: app.t('Close'), exact: true }).click();
+    await app.settle();
+    await expect(app.page.locator('.bw-duo-rail').filter({ visible: true })).toHaveCount(0);
+    await expect(app.page.locator('.bw-nav-bar').filter({ visible: true })).toHaveCount(0);
+    await expect(liveTransport(app.page)).toBeInViewport({ ratio: 1 });
+    await expectSong(app.page, 'Harbor Lights');
+    const full = app.page.locator('[data-stage-song-body], [data-v2-laptop-song]').filter({ visible: true }).last();
     const fullChart = full.locator('[data-chart-grid]').first();
     await expect(fullChart).toBeVisible();
     for (const name of ['Repeat start', 'Segno', 'Coda', 'No chord']) {
       await expect(full.getByRole('img', { name: app.t(name), exact: true }).first()).toBeAttached();
     }
-    expect((await full.innerText()).replace(/\s+/g, ' ')).not.toMatch(/%|[{}<>]|\bN[12]\b|\bSegno\b/);
+    const words = (await full.innerText()).replace(/\s+/g, ' ');
+    expect(words).not.toMatch(/%|[{}<>]|\bN[12]\b|\bSegno\b/);
     await app.check('rehearsal Live mode, full screen chart');
 
+    // System Back leaves full screen, not Live: the switch in Options says so.
     await systemBack(app);
     await app.settle();
-    await expect.poll(() => isFull(app)).toBe(false);
-    await expect(liveDialog(app, 'rehearsal', SEED.rehearsalTomorrow)).toBeAttached();
+    await expectSong(app.page, 'Harbor Lights');
+    await expect(await fullScreenOf(app)).not.toBeChecked();
   });
 });

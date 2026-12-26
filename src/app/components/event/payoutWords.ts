@@ -11,7 +11,7 @@ export const shortDay = (isoDay: string, locale?: string): string => {
   return new Date(y, m - 1, d).toLocaleDateString(locale, sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
 };
 
-/** The words of a payout in the app's language: method names and the "Paid · Zelle · Dec 6" (or "Sent · …") line. */
+/** The words of a payout in the app's language: method names and the "Received · Zelle · Dec 6" (or "Sent · …") line. */
 export function usePayoutWords() {
   const t = useT();
   const locale = useLocale();
@@ -19,9 +19,9 @@ export function usePayoutWords() {
     const methods = payoutMethodLabels(t);
     const tag = intlLocale(locale);
     const day = (isoDay: string) => shortDay(isoDay, tag);
-    // "Sent · …" while the member has not confirmed (221); "Paid · …" once they have.
-    const line = (p: { paidAt?: string | null; paidMethod?: PayoutMethod | null; paidOn?: string | null; receivedAt?: string | null }) =>
-      paidSummary({ paidAt: p.paidAt, method: p.paidMethod, paidOn: p.paidOn, receivedAt: p.receivedAt }, { paid: t('Paid'), sent: t('Sent', { context: 'payout' }), methods, day });
+    // "Sent · …" while the member has not confirmed (221); "Received · …" once they have.
+    const line = (p: { paidAt?: string | null; paidMethod?: PayoutMethod | null; paidOn?: string | null; receivedAt?: string | null; closedByAdmin?: boolean }) =>
+      paidSummary({ paidAt: p.paidAt, method: p.paidMethod, paidOn: p.paidOn, receivedAt: p.receivedAt, closedByAdmin: p.closedByAdmin }, { paid: t('Received'), sent: t('Sent', { context: 'payout' }), closed: t('Closed', { context: 'payout' }), methods, day });
     /** Over payouts that could not be read again. */
     const old = t('This may be out of date. Payments are off until it loads again.');
     return { methods, day, line, old };

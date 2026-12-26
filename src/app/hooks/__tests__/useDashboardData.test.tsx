@@ -66,6 +66,14 @@ describe('useDashboardData', () => {
     expect(result.current.data.recentQuotes).toEqual([]);
   });
 
+  it("the only band is gone: its gigs and figures, kept on this device, aren't shown (before the band is known they are)", async () => {
+    store.set('bw:me:global:dashboard_data_fallback', { bandId: 'b1', eventStats: { totalEvents: 9 }, quoteStats: null, memberStats: { totalEarned: 300 }, upcomingEvents: [{ id: 'e-b1' }], recentQuotes: [{ id: 'q-b1' }] });
+    const { result, rerender } = renderHook(({ none }) => useDashboardData(null, null, none), { initialProps: { none: false } });
+    await waitFor(() => expect(result.current.data.upcomingEvents.map((e: any) => e.id)).toEqual(['e-b1']));
+    rerender({ none: true });
+    expect(result.current.data).toMatchObject({ eventStats: null, upcomingEvents: [], recentQuotes: [], memberStats: null });
+  });
+
   // Egress: Home re-fetched 5 queries every 30 s while visible. Realtime
   // (events, event_members) and app resume cover changes; the timer is only
   // a slow safety net.

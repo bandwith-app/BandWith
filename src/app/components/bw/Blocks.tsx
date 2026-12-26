@@ -44,16 +44,18 @@ interface StepPadProps {
   selected?: boolean;
   /** Pad sits on a dark (sheet) card. */
   onDark?: boolean;
+  /** Pad sits on a card: a line around it instead of a grey fill, which reads as switched off there. */
+  onCard?: boolean;
   onClick?: () => void;
   disabled?: boolean;
 }
 
 /** A step-sequencer pad: one option of a rehearsal poll. */
-export const StepPad: React.FC<StepPadProps> = ({ day, date, time, votes = [], selected, onDark, onClick, disabled }) => {
+export const StepPad: React.FC<StepPadProps> = ({ day, date, time, votes = [], selected, onDark, onCard, onClick, disabled }) => {
   // Part U · U1.4: selected = the inverse surface with a check (white with
   // black on a dark sheet), never lime.
   const fg = selected ? (onDark ? '#000000' : 'var(--surface-inverse-fg)') : onDark ? '#FFFFFF' : 'var(--fg)';
-  const bg = selected ? (onDark ? '#FFFFFF' : 'var(--surface-inverse)') : onDark ? 'rgba(255,255,255,0.08)' : 'var(--muted)';
+  const bg = selected ? (onDark ? '#FFFFFF' : 'var(--surface-inverse)') : onDark ? 'rgba(255,255,255,0.08)' : onCard ? 'transparent' : 'var(--muted)';
   const dotOn = selected ? 'currentColor' : onDark ? '#FFFFFF' : 'var(--dot-on)';
   const dotOff = selected ? 'color-mix(in srgb, currentColor 22%, transparent)' : onDark ? 'rgba(255,255,255,0.18)' : 'var(--dot-off)';
   return (
@@ -63,13 +65,13 @@ export const StepPad: React.FC<StepPadProps> = ({ day, date, time, votes = [], s
       disabled={disabled}
       aria-pressed={!!selected}
       className="@container flex-1 min-w-0 flex flex-col gap-1.5 rounded-[16px] px-3 py-2.5 text-left cursor-pointer active:scale-[0.97] transition-[transform,background-color] disabled:cursor-default"
-      style={{ backgroundColor: bg, color: fg }}
+      style={{ backgroundColor: bg, color: fg, ...(onCard ? { boxShadow: `inset 0 0 0 1.5px ${selected ? 'transparent' : 'color-mix(in srgb, var(--fg) 40%, transparent)'}` } : {}) }}
     >
       <span className="flex items-center justify-between">
         <span className="bw-label-sm">{day}</span>
         {selected ? (
           <Check className="w-3.5 h-3.5 shrink-0" aria-hidden />
-        ) : (
+        ) : onCard ? null : (
           <span className="w-2 h-2 rounded-full" style={{ backgroundColor: dotOff }} />
         )}
       </span>
@@ -95,51 +97,3 @@ export const StepPad: React.FC<StepPadProps> = ({ day, date, time, votes = [], s
     </button>
   );
 };
-
-/* ────────────────────────── Date Tile + Upcoming Row ──────────────────── */
-
-interface DateTileProps {
-  day: string | number;
-  month: string;
-  kind: EventKind;
-}
-
-export const DateTile: React.FC<DateTileProps> = ({ day, month, kind }) => (
-  <span
-    className="w-14 h-[60px] rounded-full flex flex-col items-center justify-center shrink-0"
-    style={{ backgroundColor: `var(--accent-${kind})`, color: `var(--accent-${kind}-fg)` }}
-  >
-    <span className="bw-num">{day}</span>
-    <span className="bw-label-xs mt-0.5">{month}</span>
-  </span>
-);
-
-interface UpcomingRowProps {
-  kind: EventKind;
-  typeLabel: string;
-  title: string;
-  meta?: string;
-  day: string | number;
-  month: string;
-  value?: string;
-  onClick?: () => void;
-}
-
-export const UpcomingRow: React.FC<UpcomingRowProps> = ({ kind, typeLabel, title, meta, day, month, value, onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    className="w-full flex items-center gap-3 text-left text-foreground cursor-pointer active:scale-[0.99] transition-transform"
-  >
-    <DateTile day={day} month={month} kind={kind} />
-    <span className="flex-1 min-w-0 flex flex-col gap-1">
-      <span className="flex items-center gap-1.5">
-        <EventMark kind={kind} size={20} />
-        <span className="bw-label-sm">{typeLabel}</span>
-      </span>
-      <span className="bw-h3 truncate">{title}</span>
-      {meta && <span className="bw-label-sm text-muted-foreground truncate">{meta}</span>}
-    </span>
-    {value && <span className="bw-num shrink-0 whitespace-nowrap">{value}</span>}
-  </button>
-);

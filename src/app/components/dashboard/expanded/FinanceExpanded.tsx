@@ -16,7 +16,7 @@ import { ExpandedCardWrapper, ExpandedTopBar } from './ExpandedCardWrapper';
 import { createTransaction, deleteTransaction, getTransaction, updateTransaction } from '@/lib/services/transactions';
 import type { Transaction } from '@/lib/services/transactions';
 import { FIRST_EXPENSE_CATEGORY, onceWords, type MoneyFlow } from '@/lib/moneyFlow';
-import { formatMoneyExact } from '@/lib/services/quoteMath';
+import { moneyWithCents } from '@/lib/gigExpenses';
 import { todayLocal } from '../../../../lib/dates';
 import { parseLocalDate } from '@/lib/dates';
 import { currencySymbol, getActiveSymbol as sym, useCurrency } from '@/lib/currency';
@@ -44,8 +44,8 @@ interface FinanceExpandedProps {
   onTransactionAdded?: () => void;
 }
 
-/** Two decimals, as Analytics prints it; in the band's currency unless given another. */
-const exactMoney = (v: number, currency?: string | null): string => formatMoneyExact(v, currency ? currencySymbol(currency) : sym(), intlLocale());
+/** Cents only when there are some, as Money prints it; in the band's currency unless given another. */
+const exactMoney = (v: number, currency?: string | null): string => (v < 0 ? '−' : '') + moneyWithCents(Math.abs(v), currency ? currencySymbol(currency) : sym(), intlLocale());
 
 /** A row's words on as many lines as they need: with the phone's large text a title was cut to a few letters. */
 const Whole: React.FC<{ children: React.ReactNode }> = ({ children }) => <span className="block whitespace-normal [overflow-wrap:anywhere]">{children}</span>;
@@ -524,7 +524,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
         {flow && (
           <div className="flex flex-col gap-2 min-w-0 -mt-2 bw-body-sm text-muted-foreground [overflow-wrap:anywhere]" data-testid="flow-notes">
             <p>{t('By the day the money moved: client payments and other income in, musicians and expenses out.')}</p>
-            {flow.sent > 0 && <p>{t('Money out includes {amount} sent to musicians and not confirmed yet.', { amount: exactMoney(flow.sent) })}</p>}
+            {flow.sent > 0 && <p>{t('Money out includes {amount} sent to musicians and not received yet.', { amount: exactMoney(flow.sent) })}</p>}
             {flow.approx && <p>{t('Payments with no day recorded are on the gig’s date.')}</p>}
           </div>
         )}
@@ -630,6 +630,7 @@ export const FinanceExpanded: React.FC<FinanceExpandedProps> = ({
               <PillButton
                 onClick={handleAddTransaction}
                 loading={saving}
+                idle={!dirty && !save.unsettled}
                 disabled={!txTitle.trim() || !txAmount || deleting}
                 icon={<Check className="w-[18px] h-[18px]" />}
               >

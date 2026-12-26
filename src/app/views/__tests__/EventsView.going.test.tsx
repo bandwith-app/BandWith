@@ -66,23 +66,28 @@ const renderCalendar = (events: EventData[]) =>
 
 const lineup = ['confirmed', 'Confirmed', 'declined', 'pending', null].map((status) => ({ status }));
 
-describe('Calendar cards: who is going to a rehearsal', () => {
+describe('Calendar rows: who is going', () => {
   it('only a yes counts, of everyone asked', () => {
     expect(goingCount(lineup)).toBe(2);
     renderCalendar([rehearsal({ members: ['LM', 'MC', 'JR', 'AB', 'SK'], goingCount: goingCount(lineup) })]);
-    expect(screen.getByText('GOING')).toBeTruthy();
-    expect(screen.getByLabelText('2/5')).toBeTruthy();
-    expect(screen.queryByLabelText('5')).toBeNull();
+    expect(screen.getByTestId('date-going').textContent).toBe('2 of 5 in');
+  });
+
+  it('a sub plays for who can’t: the place counts, as on the gig’s page', () => {
+    const covered = [{ status: 'confirmed' }, { status: 'confirmed' }, { status: 'declined', coveredBy: { name: 'Sam Oduya', role: 'Piano' } }];
+    expect(goingCount(covered)).toBe(3);
+    // Asked again and not answered yet: the sub does not count as their yes.
+    expect(goingCount([{ status: 'pending', coveredBy: { name: 'Sam Oduya', role: null } }])).toBe(0);
   });
 
   it('nobody answered yet: 0 of 3', () => {
     renderCalendar([rehearsal({ members: ['LM', 'MC', 'JR'], goingCount: 0 })]);
-    expect(screen.getByLabelText('0/3')).toBeTruthy();
+    expect(screen.getByTestId('date-going').textContent).toBe('0 of 3 in');
   });
 
-  it('a gig keeps its lineup count', () => {
+  // App 2.0: a gig says the same as a rehearsal (its "LINEUP 3" counted people who had said no).
+  it('a gig counts its yeses too', () => {
     renderCalendar([rehearsal({ status: 'CONFIRMED', eventType: 'gig', members: ['LM', 'MC', 'JR'], goingCount: 1 })]);
-    expect(screen.getByText('LINEUP')).toBeTruthy();
-    expect(screen.getByLabelText('3')).toBeTruthy();
+    expect(screen.getByTestId('date-going').textContent).toBe('1 of 3 in');
   });
 });

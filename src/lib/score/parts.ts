@@ -5,6 +5,7 @@
  *
  * Pure: text in, text and plain data out. The drawing is ScoreSheet's.
  */
+import { putFor, tagsOf, without } from './tags';
 import { readScore } from '../musicxml';
 import type { SongChart } from '../ireal';
 import type { XmlElement } from '../xmlData';
@@ -63,27 +64,24 @@ export function scoreParts(xml: string): ScorePart[] {
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const ID = (id: string) => `(?=\\s)(?=[^>]*\\sid\\s*=\\s*["']${escapeRe(id)}["'])`;
-const PARTS = /<part\s[^>]*>[\s\S]*?<\/part\s*>/g;
-const MEASURE = /<measure(?:\s[^>]*)?(?:\/>|>[\s\S]*?<\/measure\s*>)/g;
-const DIRECTION = /<direction(?:\s[^>]*)?>[\s\S]*?<\/direction\s*>/g;
 /** Marks for the whole band that notation apps write once, over the top staff. */
-const SHARED = /<(?:rehearsal|metronome|segno|coda)[\s/>]|<sound\s[^>]*(?:tempo|dacapo|dalsegno|fine|tocoda)\s*=/;
+const SHARED = /<(?:rehearsal|metronome|segno|coda)[\s/>]|<sound\s[^<>]*(?:tempo|dacapo|dalsegno|fine|tocoda)\s*=/;
 /** What makes two marks the same kind: a part with its own keeps its own. */
 const kindOf = (d: string) =>
   ['rehearsal', 'metronome', 'segno', 'coda'].find((k) => new RegExp(`<${k}[\\s/>]`).test(d)) ?? 'sound';
 
-const sharedMarks = (measure: string) => (measure.match(DIRECTION) ?? []).filter((d) => SHARED.test(d));
+const sharedMarks = (measure: string) => tagsOf(measure, 'direction').map((d) => d.text).filter((d) => SHARED.test(d));
 
 /** After the bar's print and attributes (clef, key), before its first note. */
 function putMarks(measure: string, marks: string[]): string {
   if (!marks.length) return measure;
   const own = new Set(sharedMarks(measure).map(kindOf));
-  const add = marks.filter((m) => !own.has(kindOf(m))).map((m) => m.replace(/<staff>[\s\S]*?<\/staff\s*>|<offset(?:\s[^>]*)?>[\s\S]*?<\/offset\s*>/g, ''));
+  const add = marks.filter((m) => !own.has(kindOf(m))).map((m) => without(m, 'staff', 'offset'));
   if (!add.length || /\/>$/.test(measure)) return measure;
   const open = measure.match(/^<measure(?:\s[^>]*)?>/)![0].length;
   const note = measure.search(/<(?:note|backup|forward|harmony)[\s>]/);
   const head = measure.slice(open, note < 0 ? undefined : note);
-  const ends = [...head.matchAll(/<\/(?:attributes|print)\s*>|<print(?:\s[^>]*)?\/>/g)];
+  const ends = [...head.matchAll(/<\/(?:attributes|print)\s*>|<print(?:\s[^<>]*)?\/>/g)];
   const last = ends[ends.length - 1];
   const at = open + (last ? last.index! + last[0].length : 0);
   return measure.slice(0, at) + add.join('') + measure.slice(at);
@@ -95,18 +93,15 @@ function putMarks(measure: string, marks: string[]): string {
  * or its player would not find "from letter B". Null when there is no such part.
  */
 export function partXml(xml: string, partId: string): string | null {
-  let src = xml;
-  // Until none is left: taking one out can put another together.
-  for (let was = ''; was !== src; ) {
-    was = src;
-    src = src.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
-  }
-  const all = src.match(PARTS) ?? [];
-  const mine = all.find((p) => new RegExp(`^<part${ID(partId)}`).test(p));
+  // A space where a comment was: taking one out can't put another together.
+  const src = xml.replace(/<!--[\s\S]*?(?:-->|$)/g, ' ');
+  const all = tagsOf(src, 'part');
+  const isMine = new RegExp(`^<part${ID(partId)}`);
+  const mine = all.find((p) => isMine.test(p.open));
   if (!mine) return null;
-  const others = all.filter((p) => p !== mine).map((p) => p.match(MEASURE) ?? []);
+  const others = all.filter((p) => p !== mine).map((p) => tagsOf(p.inner, 'measure').map((m) => m.text));
   let bar = -1;
-  const body = mine.replace(MEASURE, (measure) => {
+  const body = putFor(mine.text, tagsOf(mine.text, 'measure'), ({ text: measure }) => {
     bar++;
     const marks: string[] = [];
     for (const measures of others) {
@@ -116,15 +111,9 @@ export function partXml(xml: string, partId: string): string | null {
     }
     return putMarks(measure, marks);
   });
-  let kept = false;
-  return src
-    .replace(PARTS, () => {
-      if (kept) return '';
-      kept = true;
-      return body;
-    })
-    .replace(/<part-group(?:\s[^>]*)?(?:\/>|>[\s\S]*?<\/part-group\s*>)/g, '')
-    .replace(/<score-part\s[^>]*>[\s\S]*?<\/score-part\s*>/g, (p) => (new RegExp(`^<score-part${ID(partId)}`).test(p) ? p : ''));
+  const isMineInList = new RegExp(`^<score-part${ID(partId)}`);
+  const one = without(putFor(src, all, (_, i) => (i ? '' : body)), 'part-group');
+  return putFor(one, tagsOf(one, 'score-part'), (p) => (isMineInList.test(p.open) ? p.text : ''));
 }
 
 // ── Following ──

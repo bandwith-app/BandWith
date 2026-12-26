@@ -108,8 +108,8 @@ afterEach(() => {
 });
 
 const feeSheet = async () => {
-  fireEvent.click(screen.getByRole('button', { name: /fee & payouts/i }));
-  const header = /^MUSICIANS · 0 SENT · 0 CONFIRMED OF 2$/;
+  fireEvent.click(screen.getByTestId('open-money'));
+  const header = /^MUSICIANS · 0 SENT · 0 RECEIVED OF 2$/;
   await screen.findByText(header);
   const found = screen.getAllByRole('dialog').find((d) => within(d).queryByText(header));
   if (!found) throw new Error('No Fee & payouts sheet');
@@ -123,7 +123,7 @@ describe('EventDetail: payouts in the gig’s own currency (final total audit #1
     mocks.prefs.mockResolvedValue({ data: { 'u-2': { method: 'paypal', handle: 'samortiz' } }, error: null });
     render(<EventDetail event={gig({ paymentStatus: 'paid', currency: 'EUR' })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
     const sheet = await feeSheet();
-    fireEvent.click(sheet.getByRole('button', { name: 'Pay Sam Ortiz' }));
+    fireEvent.click(sheet.getByRole('button', { name: 'Mark as sent: Sam Ortiz' }));
     await screen.findByTestId('pay-block');
     const paySheet = screen.getAllByRole('dialog').find((d) => within(d).queryByTestId('pay-block')) as HTMLElement;
     expect(paySheet.textContent).toContain('€250');
@@ -140,7 +140,7 @@ describe('EventDetail: payouts in the gig’s own currency (final total audit #1
     mocks.prefs.mockResolvedValue({ data: { 'u-2': { method: 'paypal', handle: 'samortiz' } }, error: null });
     render(<EventDetail event={gig({ paymentStatus: 'paid' })} onClose={vi.fn()} isAdmin currentUserId="admin" />);
     const sheet = await feeSheet();
-    fireEvent.click(sheet.getByRole('button', { name: 'Pay Sam Ortiz' }));
+    fireEvent.click(sheet.getByRole('button', { name: 'Mark as sent: Sam Ortiz' }));
     await screen.findByTestId('pay-block');
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Open and pay' }));

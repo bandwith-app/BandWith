@@ -6,7 +6,7 @@
  * yet.") and sends it again on Try again (the same request id: told once,
  * 265's unique index).
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import appSource from '@/app/AuthenticatedApp.tsx?raw';
 
 const svc = vi.hoisted(() => ({
@@ -24,6 +24,8 @@ const inv = vi.hoisted(() => ({ getOwnInviteStatus: vi.fn(async (..._a: unknown[
 vi.mock('@/lib/services/inviteResponse', () => inv);
 
 import { sendAnswerNotice, answerNoticeFailedText, answerDoneToast, adminNamesToTell, forgetUntoldFor, resendUntold, untoldAnswers, type AnswerNoticeInput } from '../answerNotice';
+
+import { __resetDeviceAccount, setDeviceAccount } from '../deviceAccount';
 
 const t = (k: string, v?: Record<string, string | number>) => k.replace(/\{(\w+)\}/g, (_m, x) => String(v?.[x] ?? ''));
 
@@ -275,8 +277,7 @@ describe('the app says "dropped out" only once the admins were told (#288)', () 
 
   // Accept says "You're going" for a rehearsal, "You're in" for a gig (Dec 20 feedback, case 77).
   for (const [name, green] of [
-    ['handleEventDecline', `t('You dropped out of this event.')`],
-    ['handleEventAccept', `eventTypeOf(ev) === 'rehearsal' ? t("You're going") : t("You're in")`],
+    ['handleEventAccept', `eventTypeOf(ev) === 'rehearsal' ? t("You're going") : eventTypeOf(ev) === 'quote' ? answerDoneText('declined') : t("You're in")`],
   ] as const) {
     it(`${name}: the toast is the notice's outcome (no green before it)`, () => {
       const fn = body(name);
@@ -284,6 +285,14 @@ describe('the app says "dropped out" only once the admins were told (#288)', () 
       expect(fn).not.toMatch(/setSaveToast\(\{ message: [^}]*(You dropped out of this event\.|You're confirmed!|You're going|You're in\b)/);
     });
   }
+
+  // App 2.0: a no from the event's page waits for its Undo; then only a notice that failed speaks.
+  it('sendDecline: nothing more once the admins were told, "wasn\'t told yet" with Try again when not', () => {
+    const fn = body('sendDecline');
+    expect(fn).toMatch(/const notice = await tellAdminsOfAnswer\(told\);\s*if \(notice\.kind === 'failed'\) sayAnswerDone\(\[notice\], answerDoneText\('declined', told\.previousStatus\), told\.bandId/);
+    expect(body('handleEventDecline')).not.toContain('tellAdminsOfAnswer');
+    expect(body('handleEventDecline')).toContain('giveAnswer(id, \'no\'');
+  });
 
   it('the toast comes from answerDoneToast; the replay of answers given offline makes one toast', () => {
     expect(body('sayAnswerDone')).toContain('answerDoneToast(t, outcomes, done, names)');
@@ -294,13 +303,49 @@ describe('the app says "dropped out" only once the admins were told (#288)', () 
   it('every answer to an invitation, one tap included, says it when the admins were not told (cases 76 and 115)', () => {
     expect(body('answerInvite')).toContain('noticeFailed = await tellInboxAnswer(');
     expect(body('quickAnswerInvite')).toMatch(/if \(noticeFailed\) sayAnswerDone\(\[noticeFailed\.outcome\]/);
-    expect(src.match(/const \{ kind, noticeFailed \} = await answerInvite\(/g)).toHaveLength(3);
+    expect(src.match(/const \{ kind, noticeFailed \} = await answerInvite\(/g)).toHaveLength(4);
   });
 
-  it('kept notices are sent again at launch and on reconnect', () => {
+  it('kept notices are sent again at launch, on reconnect and when the app comes back in front', () => {
     const at = src.indexOf('void resendUntold(me)');
     expect(at).toBeGreaterThan(-1);
     const effect = src.slice(at, src.indexOf('}, [user?.id, t]);', at));
-    expect(effect).toMatch(/resend\(\);\s*window\.addEventListener\('online', resend\)/);
+    expect(effect).toMatch(/^\s*resend\(\);$/m);
+    expect(effect).toMatch(/window\.addEventListener\('online', resend\)/);
+    expect(effect).toMatch(/visibilityState === 'visible'\) resend\(\)[\s\S]*document\.addEventListener\('visibilitychange', onFront\)/);
+  });
+});
+
+describe('an answer not told, and the account changes on this phone (2.0)', () => {
+  afterEach(() => __resetDeviceAccount());
+
+  it('Try again pressed once B is in: nothing goes as B, it stays kept for its own account', async () => {
+    setDeviceAccount('jonah');
+    svc.notifyMemberDroppedOut.mockResolvedValue({ error: new Error('Failed to fetch') });
+    await sendAnswerNotice(base);
+    svc.notifyMemberDroppedOut.mockClear();
+    setDeviceAccount(null);
+    setDeviceAccount('B');
+    expect(await sendAnswerNotice(base)).toEqual({ kind: 'failed' });
+    expect(await resendUntold('jonah')).toEqual({ told: 0, failed: 1 });
+    expect(svc.notifyMemberDroppedOut).not.toHaveBeenCalled();
+    expect(untoldAnswers('jonah')).toHaveLength(1);
+    expect(untoldAnswers('B')).toEqual([]);
+    // Back in: sent now, once.
+    svc.notifyMemberDroppedOut.mockResolvedValue({ error: null });
+    setDeviceAccount('jonah');
+    expect(await resendUntold('jonah')).toEqual({ told: 1, failed: 0 });
+    expect(untoldAnswers('jonah')).toEqual([]);
+  });
+
+  it('signed out while it was being sent again: an answer that can’t be read as nobody is not dropped', async () => {
+    setDeviceAccount('jonah');
+    svc.notifyMemberDroppedOut.mockResolvedValue({ error: new Error('Failed to fetch') });
+    await sendAnswerNotice(base);
+    svc.notifyMemberDroppedOut.mockClear();
+    inv.getOwnInviteStatus.mockImplementation(async () => { setDeviceAccount(null); return null; });
+    await resendUntold('jonah');
+    expect(untoldAnswers('jonah')).toHaveLength(1);
+    expect(svc.notifyMemberDroppedOut).not.toHaveBeenCalled();
   });
 });

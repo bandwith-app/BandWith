@@ -4,11 +4,10 @@ import { openEvent, SEED } from '../support/flows';
 import { isLaptop } from '../support/live';
 
 /**
- * Live v2 (plan part D, direction A on phones): with the band flag on (here
- * the device override bw-live-v2), Stage mode opens on the song with one
- * strip on top (song · next · section bar · Options) and the labelled
- * transport at the bottom (Prev · state · Next). Off, nothing changes
- * (every other Stage spec runs with it off).
+ * Live v2 (plan part D, direction A on phones), as everybody has it: Stage
+ * mode opens on the song with one strip on top (song · next · section bar ·
+ * Options) and the labelled transport at the bottom (Prev · state · Next).
+ * With the switch turned off: live-switch-off and stage-song-only.
  */
 
 const DB = 'bw-demo-db-v7';
@@ -157,8 +156,9 @@ test.describe('Live v2 screen', () => {
     await openV2(app);
     const { page } = app;
     // liveLayout() on the live screen's own box: B's rail when it is landscape and >= 1000 px,
-    // the top deck on a portrait tablet-sized box, else A's strip. Exactly one of them.
-    const heads = ['[data-v2-rail]', '[data-v2-top-deck]', '[data-v2-strip]'];
+    // the top deck on a portrait tablet-sized box, else A's strip; the Duo folded like a laptop has
+    // the title row over the song and the deck on the flat half. Exactly one of them.
+    const heads = ['[data-v2-rail]', '[data-v2-top-deck]', '[data-v2-strip]', '.bw-fold-display [data-v2-title-row]'];
     await expect.poll(async () => (await Promise.all(heads.map((h) => page.locator(h).count()))).reduce((a, b) => a + b, 0)).toBe(1);
     const transport = page.locator('[data-v2-transport]');
     await expect(transport).toBeVisible();
@@ -282,10 +282,13 @@ test.describe('Live v2 screen', () => {
     await sheet.getByRole('button', { name: app.t('Close') }).click();
     await expect(sheet).toHaveCount(0);
 
-    // Play: the count-in, then the section bar lights the verse.
+    // Play: the count-in, then the section bar lights the verse. No bar grows over the words.
+    const wordsTop = () => page.locator('[data-stage-song-body], .bw-fold-display').filter({ visible: true }).last().evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const stoppedTop = await wordsTop();
     await transport.getByRole('button', { name: app.t('Play: count in the band, then the song starts') }).click();
     await expect(transport.getByRole('button', { name: app.t('Stop the song for everyone') })).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('[data-section-bar] [data-now], [data-v2-section-map] [data-now]').first()).toBeVisible({ timeout: 15_000 });
+    expect(await wordsTop(), 'the words’ place is the same before Play and while the song plays').toBe(stoppedTop);
     // Wide screens: the NOW box and the lime chord in the song are the same chord in every frame.
     if (await page.locator('[data-v2-now-next]').count()) {
       const pairs = await page.evaluate(

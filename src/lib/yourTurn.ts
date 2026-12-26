@@ -12,11 +12,13 @@
 import { isQuoteExpired } from './quoteExpiry';
 import { occurrenceOn } from './recurrenceSkips';
 import { seriesEndingSoon } from './seriesEnds';
+import type { OwingClient } from './moneyOverview';
+import type { SubAsk } from './subHome';
 
-export type TurnKind = 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'received' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
+export type TurnKind = 'sub' | 'untold' | 'accepted' | 'confirmed' | 'rsvp' | 'hold' | 'out' | 'question' | 'quoteChanged' | 'received' | 'notArrived' | 'payout' | 'unconfirmed' | 'vote' | 'lock' | 'proposal' | 'todo' | 'owing' | 'suggestions' | 'seriesEnds' | 'lineup' | 'residency_end' | 'quote' | 'practise';
 
-/** Order of the kinds: answers others wait on first, then money, then the rest. */
-export const TURN_ORDER: TurnKind[] = ['accepted', 'confirmed', 'rsvp', 'hold', 'received', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
+/** Order of the kinds: a band's request to a sub (the first yes gets the gig), then the answers others wait on, then money, then the rest. */
+export const TURN_ORDER: TurnKind[] = ['sub', 'untold', 'accepted', 'confirmed', 'rsvp', 'hold', 'out', 'question', 'quoteChanged', 'received', 'notArrived', 'payout', 'unconfirmed', 'vote', 'lock', 'proposal', 'todo', 'owing', 'suggestions', 'seriesEnds', 'lineup', 'residency_end', 'quote', 'practise'];
 
 export interface TurnEvent {
   id: string;
@@ -25,37 +27,68 @@ export interface TurnEvent {
   type: 'gig' | 'rehearsal' | 'personal' | 'other';
   /** 250: a night of a residency (one row stands for all its nights). */
   seriesId?: string;
+  /** When and where, for a row that is answered as it is (My RSVPs only). */
+  start?: string | null;
+  end?: string | null;
+  place?: string;
 }
 
 export type TurnItem =
+  // Another band asks me as a sub, or changed a gig I said yes to: answered in Sub gigs.
+  | ({ kind: 'sub'; id: string; sortKey: string } & SubAsk)
+  // An answer of mine that is saved, but the notice to the admins didn't go: they don't know yet.
+  | { kind: 'untold'; id: string; eventId: string; title: string; date: string | null; sortKey: string }
   // 246, admins: a quote the client accepted, no confirmed gig yet.
   | { kind: 'accepted'; id: string; quoteId: string; client: string; title: string; date: string | null; sortKey: string }
   // 246, members: the date of an accepted quote (day, time, place; no money), until Got it.
   | { kind: 'confirmed'; id: string; quoteId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
   // possible: a gig not confirmed yet, an admin asked if they're free (members have a hold).
-  | { kind: 'rsvp'; id: string; event: TurnEvent; possible?: boolean; sortKey: string }
+  | { kind: 'rsvp'; id: string; event: TurnEvent; possible?: boolean; /** The band asking, when it isn't the one on screen. */ bandName?: string; sortKey: string }
   | { kind: 'hold'; id: string; eventId: string; date: string; place: string; time: string; bandName: string; sortKey: string }
   // currency: the gig's own (final total audit #4); absent: the band's.
   | { kind: 'payout'; id: string; eventId: string; title: string; date: string | null; total: number; people: number; locked?: boolean; sortKey: string; currency?: string }
   // M1: a payout sent to me, to confirm ("Received"); `reminder` once it has waited 3 days.
   | { kind: 'received'; id: string; eventId: string; title: string; date: string | null; amount: number; reminder: boolean; sortKey: string; currency?: string }
+  // 254, admins: a musician says the pay we marked as sent hasn't arrived. One row each: it is a person waiting.
+  | { kind: 'notArrived'; id: string; eventId: string; userId: string; name: string; title: string; date: string | null; amount: number; since: string; sortKey: string; currency?: string }
   // M1, admins: payouts sent 3 days ago or more that the musicians have not confirmed.
   | { kind: 'unconfirmed'; id: string; eventId: string; title: string; date: string | null; total: number; userIds: string[]; sortKey: string; currency?: string }
-  | { kind: 'vote'; id: string; pollId: string; title: string; voted: number; invited: number; closesAt: string | null; sortKey: string }
+  | { kind: 'vote'; id: string; pollId: string; title: string; voted: number; invited: number; closesAt: string | null; bandName?: string; sortKey: string }
   /** Admins: a poll with votes in and nothing left for them to vote, to lock in a date. */
   | { kind: 'lock'; id: string; pollId: string; title: string; voted: number; invited: number; sortKey: string }
-  | { kind: 'proposal'; id: string; pollId: string; title: string; sortKey: string }
+  | { kind: 'proposal'; id: string; pollId: string; title: string; bandName?: string; sortKey: string }
   /** Admins: a repeating rehearsal whose last date is within two weeks (owner request Dec 15). */
   | { kind: 'seriesEnds'; id: string; eventId: string; title: string; lastDate: string; sortKey: string }
   | { kind: 'lineup'; id: string; event: TurnEvent; pending: string[]; sortKey: string }
+  /** Admins: who can't make a gig, with no sub yet for their place, however far off it is. */
+  | { kind: 'out'; id: string; event: TurnEvent; people: { userId: string; name: string; me: boolean }[]; sortKey: string }
   // 250, admins: a residency's last night is two weeks away or less: extend?
   | { kind: 'residency_end'; id: string; seriesId: string; title: string; last: string; days: number; sortKey: string }
   | { kind: 'quote'; id: string; quoteId: string; title: string; client: string; days: number; sortKey: string }
+  // Admins: a client asked something on a quote and nobody answered yet.
+  | { kind: 'question'; id: string; quoteId: string; title: string; client: string; sortKey: string }
+  // Admins: a quote changed after its client got it, and nobody told them.
+  | { kind: 'quoteChanged'; id: string; quoteId: string; title: string; client: string; sortKey: string }
+  // Admins: corrections, notes and new songs members suggested, still to review.
+  | { kind: 'suggestions'; id: string; count: number; sortKey: string }
   // The to-dos given to me on one event: `first` is the one its page lights.
-  | { kind: 'todo'; id: string; event: TurnEvent; count: number; first: { id: string; title: string; due: string | null }; /** The first due day that has passed. */ late: string | null; sortKey: string }
+  | { kind: 'todo'; id: string; event: TurnEvent; count: number; /** Every one of them: a notification finds its row. */ ids?: string[]; first: { id: string; title: string; due: string | null }; /** The first due day that has passed. */ late: string | null; sortKey: string }
+  // Admins: the client whose money has waited longest (as in Money), and how many more owe. One row: the rest is in Money.
+  | { kind: 'owing'; id: string; client: OwingClient; more: number; sortKey: string }
   | { kind: 'practise'; id: string; songId: string; title: string; notes: number; lastDate: string; sortKey: string };
 
+/** A member's place on a gig. */
+export const coveredKey = (eventId: string, userId: string) => `${eventId}:${userId}`;
+
 export interface YourTurnInput {
+  /** What the person's other bands ask: their own answer on a gig or a rehearsal, their vote (lib/otherBands). */
+  elsewhere?: {
+    events: Array<YourTurnInput['events'][number] & { bandName: string }>;
+    polls: Array<NonNullable<YourTurnInput['polls']>[number] & { bandName: string; admin?: boolean }>;
+    possible?: Array<YourTurnInput['events'][number] & { bandName: string }>;
+  };
+  /** Saved answers the admins were not told about yet (lib/answerNotice). */
+  untold?: Array<{ eventId: string; title?: string; date?: string }>;
   /** The open to-dos given to this person in this band (useMyTodos), each with its event. */
   todos?: Array<{
     id: string; event_id: string; title: string; required?: boolean; due_date?: string | null;
@@ -84,6 +117,10 @@ export interface YourTurnInput {
     seriesId?: string | null;
     venue_name?: string | null;
     venueName?: string | null;
+    venue_city?: string | null;
+    venueCity?: string | null;
+    start_time?: string | null;
+    end_time?: string | null;
   }>;
   lineups?: Record<string, { name: string; userId?: string; status?: string }[]>;
   /** Gigs not confirmed yet, which `events` leaves out: only the person's own answer is taken from them. */
@@ -91,7 +128,7 @@ export interface YourTurnInput {
   holds?: Array<{ eventId: string; date: string; myAnswer: string | null; bandName?: string; place?: string; time?: string }>;
   payouts?: Array<{ eventId: string; title?: string | null; date?: string | null; total: number; payouts: unknown[]; locked?: boolean; currency?: string }>;
   /** Payouts sent and not confirmed (payoutsAwaiting): a member's own; for an admin, the musicians'. */
-  awaiting?: Array<{ eventId: string; title?: string | null; date?: string | null; userId: string; fee: number; paidAt: string; overdue: boolean; currency?: string }>;
+  awaiting?: Array<{ eventId: string; title?: string | null; date?: string | null; userId: string; fee: number; paidAt: string; overdue: boolean; currency?: string; flaggedAt?: string; name?: string }>;
   polls?: Array<{
     id: string;
     title?: string | null;
@@ -107,15 +144,29 @@ export interface YourTurnInput {
     /** Who answered "None of these work" (102). */
     unavailable?: Array<{ user_id?: string }> | null;
   }>;
+  /** Polls being answered on their row right now: they stay, voted or not, until Done. */
+  voting?: ReadonlySet<string>;
   /** Whether this person may vote in the poll (src/lib/pollPermissions canVoteInPoll). */
   canVote?: (poll: NonNullable<YourTurnInput['polls']>[number]) => boolean;
   quotes?: Array<{ id: string; status: string; client_name?: string | null; event_name?: string | null; event_date?: string | null; sent_at?: string | null; viewed_at?: string | null }>;
+  /** The quotes whose client is waiting for an answer (useClientAsks). */
+  questions?: ReadonlySet<string>;
+  /** The quotes whose client has another version than the one saved, or was not told of it. */
+  toTell?: ReadonlySet<string>;
+  /** The clients who owe the band, the longest waiting first (moneyOverview). Read for admins only. */
+  owing?: OwingClient[];
+  /** Members' song suggestions still to review (admins). */
+  suggestions?: number;
   practise?: Array<{ songId: string; title?: string | null; notes: unknown[]; lastDate: string }>;
   /** A quote accepted (246): the cards still due (shownReminders), formatted. */
   accepted?: Array<{ quoteId: string; client?: string | null; title?: string | null; date?: string | null }>;
   confirmed?: Array<{ quoteId: string; date: string; place?: string; time?: string; bandName?: string; eventId?: string | null }>;
+  /** What other bands ask me as a sub. */
+  subs?: readonly SubAsk[];
   /** Events whose date this member has as confirmed (acked or not): no "Possible gig" row for them. */
   confirmedEventIds?: ReadonlySet<string>;
+  /** The places a sub has said yes to (coveredKey). Undefined: not read yet, so nobody is said to be missing. */
+  covered?: ReadonlySet<string>;
   /** Line-ups count as waiting when the event is within this many days (admins). */
   lineupWindowDays?: number;
   /** A sent quote counts as "no reply" after this many days. */
@@ -136,6 +187,11 @@ const addDays = (iso: string, n: number) => {
   return d.toISOString().slice(0, 10);
 };
 const seriesOf = (e: YourTurnInput['events'][number]): string | undefined => e.series_id || e.seriesId || undefined;
+/** What an answer is given for: the start, the end and the place on the row. */
+const whenWhere = (e: YourTurnInput['events'][number]): Pick<TurnEvent, 'start' | 'end' | 'place'> => {
+  const known = (v?: string | null) => (v && v.trim().toUpperCase() !== 'TBD' ? v.trim() : '');
+  return { start: e.start_time ?? null, end: e.end_time ?? null, place: known(e.venue_name || e.venueName) || known(e.venue_city || e.venueCity) };
+};
 const daysBetween = (fromIso: string, to: Date) => Math.floor((to.getTime() - new Date(fromIso).getTime()) / 86_400_000);
 
 const OVER = new Set(['declined', 'rejected', 'expired', 'archived', 'cancelled']);
@@ -170,11 +226,25 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     upcoming.push({ id, e });
   }
 
+  // No answer yet before a change to confirm, the nearest first.
+  for (const s of input.subs ?? []) {
+    if (s.event.date && s.event.date < today) continue;
+    items.push({ kind: 'sub', id: `sub-${s.requestId}`, ...s, sortKey: `${s.changed ? 1 : 0}${s.event.date ?? '9999'}` });
+  }
+
+  for (const u of input.untold ?? []) {
+    items.push({ kind: 'untold', id: `untold-${u.eventId}`, eventId: u.eventId, title: u.title || '', date: day(u.date) || null, sortKey: day(u.date) || '9999' });
+  }
+
   // My RSVPs.
   // A residency (250) asks once: its first night still to answer stands for all.
   if (userId) {
     const askedSeries = new Set<string>();
-    for (const { id, e } of upcoming) {
+    // The other bands' too, under their name: only this one's have a band's work on them (line-ups, a series to extend).
+    const others = (input.elsewhere?.events ?? [])
+      .map((e) => ({ id: String(e.eventId || e.id || ''), e, bandName: e.bandName }))
+      .filter(({ id, e }) => !!id && !seen.has(id) && !!seen.add(id) && !['cancelled', 'canceled'].includes(String(e.status || '').toLowerCase()) && !(eventDay(e) && eventDay(e) < today));
+    for (const { id, e, bandName } of [...upcoming.map((u) => ({ ...u, bandName: '' })), ...others]) {
       const me = input.lineups?.[id]?.find((m) => m.userId === userId);
       if (me?.status !== 'pending') continue;
       const sid = seriesOf(e);
@@ -185,7 +255,8 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       items.push({
         kind: 'rsvp',
         id: `rsvp-${id}`,
-        event: { id, title: e.title || '', date: eventDay(e) || null, type: typeOf(e), ...(sid ? { seriesId: sid } : {}) },
+        event: { id, title: e.title || '', date: eventDay(e) || null, type: typeOf(e), ...whenWhere(e), ...(sid ? { seriesId: sid } : {}) },
+        ...(bandName ? { bandName } : {}),
         sortKey: eventDay(e) || '9999',
       });
     }
@@ -194,7 +265,8 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
   // Asked if I'm free for a gig not confirmed yet: Notifications has it under "Needs your answer", so it is here too.
   // A residency asks once here too.
   const askedNights = new Set<string>();
-  for (const e of [...(input.possible ?? [])].sort((a, b) => eventDay(a).localeCompare(eventDay(b)))) {
+  // Another band's comes under its name (an admin there: a member has a date hold).
+  for (const e of [...(input.possible ?? []).map((x) => ({ ...x, bandName: '' })), ...(input.elsewhere?.possible ?? [])].sort((a, b) => eventDay(a).localeCompare(eventDay(b)))) {
     const id = String(e.eventId || e.id || '');
     const d = eventDay(e);
     if (!userId || !id || seen.has(id) || (d && d < today) || ['cancelled', 'canceled'].includes(String(e.status || '').toLowerCase())) continue;
@@ -203,7 +275,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     const sid = seriesOf(e);
     if (sid && askedNights.has(sid)) continue;
     if (sid) askedNights.add(sid);
-    items.push({ kind: 'rsvp', id: `rsvp-${id}`, event: { id, title: e.title || '', date: d || null, type: typeOf(e), ...(sid ? { seriesId: sid } : {}) }, possible: true, sortKey: d || '9999' });
+    items.push({ kind: 'rsvp', id: `rsvp-${id}`, event: { id, title: e.title || '', date: d || null, type: typeOf(e), ...whenWhere(e), ...(sid ? { seriesId: sid } : {}) }, possible: true, ...(e.bandName ? { bandName: e.bandName } : {}), sortKey: d || '9999' });
   }
 
   // To-dos given to me: one row per event, its Required ones first (as on its page).
@@ -231,6 +303,7 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       id: `todo-${id}`,
       event: { id, title: (e ? e.title : of!.title) || '', date, type: e ? typeOf(e) : of!.type === 'rehearsal' ? 'rehearsal' : 'gig' },
       count: list.length,
+      ids: list.map((x) => x.id),
       first: { id: first.id, title: first.title, due: day(first.due_date) || null },
       late: list.map((x) => day(x.due_date)).filter((d): d is string => !!d && d < today).sort()[0] ?? null,
       // What is due first, first: a late one is on top.
@@ -263,8 +336,14 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     });
   }
 
+  // Not the ones whose gig or due date is still ahead: nothing to do for them yet.
+  const unpaid = isAdmin ? (input.owing ?? []).filter((c) => c.state !== 'notYet') : [];
+  const unpaidGigs = new Set(unpaid.map((c) => c.eventId));
+
   // Payouts after a show (admin: the musicians; member: their own fee).
   for (const p of input.payouts ?? []) {
+    // The client's money comes first, and has its own row: "hasn't paid" is not said twice.
+    if (isAdmin && p.locked && unpaidGigs.has(p.eventId)) continue;
     items.push({
       kind: 'payout',
       id: `payout-${p.eventId}`,
@@ -284,7 +363,12 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
   if (isAdmin) {
     const late = new Map<string, Extract<TurnItem, { kind: 'unconfirmed' }>>();
     for (const a of input.awaiting ?? []) {
-      if (!a.overdue || a.userId === userId) continue;
+      if (a.userId === userId) continue;
+      if (a.flaggedAt) {
+        items.push({ kind: 'notArrived', id: `not-arrived-${a.eventId}-${a.userId}`, eventId: a.eventId, userId: a.userId, name: a.name || '', title: a.title || '', date: day(a.date) || null, amount: a.fee, since: a.flaggedAt, sortKey: a.flaggedAt, ...(a.currency ? { currency: a.currency } : {}) });
+        continue;
+      }
+      if (!a.overdue) continue;
       let item = late.get(a.eventId);
       if (!item) {
         item = { kind: 'unconfirmed', id: `unconfirmed-${a.eventId}`, eventId: a.eventId, title: a.title || '', date: day(a.date) || null, total: 0, userIds: [], sortKey: a.paidAt, ...(a.currency ? { currency: a.currency } : {}) };
@@ -303,7 +387,9 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
 
   // Rehearsal polls: vote where invited and not voted yet; then, for admins, lock in a date once
   // votes are in (the Duo's Band desk shows this list: UX audit 12-15 A-2). Proposals wait on admins.
-  for (const p of input.polls ?? []) {
+  // Another band's: the vote, and a proposal where I'm an admin.
+  const allPolls = [...(input.polls ?? []).map((p) => ({ ...p, bandName: '', admin: isAdmin })), ...(input.elsewhere?.polls ?? [])];
+  for (const p of allPolls) {
     if (p.status === 'polling') {
       const voters = new Set<string>();
       for (const o of p.options ?? []) for (const v of o.votes ?? []) if (v.user_id) voters.add(v.user_id);
@@ -311,10 +397,10 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       const answered = new Set(voters);
       for (const u of p.unavailable ?? []) if (u.user_id) answered.add(u.user_id);
       const invited = p.invited_user_ids?.length || p.total_members_count || 0;
-      const voted = (p.options ?? []).some((o) => o.has_voted) || !!p.declined_all;
+      const voted = !input.voting?.has(p.id) && ((p.options ?? []).some((o) => o.has_voted) || !!p.declined_all);
       if (voted || (input.canVote && !input.canVote(p))) {
         // Lock in needs a vote for a date.
-        if (isAdmin && voters.size > 0) {
+        if (isAdmin && !p.bandName && voters.size > 0) {
           const closes = day(p.vote_deadline || p.vote_by);
           items.push({ kind: 'lock', id: `lock-${p.id}`, pollId: p.id, title: p.title || '', voted: answered.size, invited, sortKey: closes || '9999' });
         }
@@ -328,10 +414,11 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
         voted: answered.size,
         invited,
         closesAt: p.vote_deadline || p.vote_by || null,
+        ...(p.bandName ? { bandName: p.bandName } : {}),
         sortKey: day(p.vote_deadline || p.vote_by) || '9999',
       });
-    } else if (p.status === 'proposed' && isAdmin && p.created_by !== userId) {
-      items.push({ kind: 'proposal', id: `proposal-${p.id}`, pollId: p.id, title: p.title || '', sortKey: '9999' });
+    } else if (p.status === 'proposed' && p.admin && p.created_by !== userId) {
+      items.push({ kind: 'proposal', id: `proposal-${p.id}`, pollId: p.id, title: p.title || '', ...(p.bandName ? { bandName: p.bandName } : {}), sortKey: '9999' });
     }
   }
 
@@ -348,6 +435,24 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     for (const [id, e] of firstOf) {
       const last = eventDay(e) ? seriesEndingSoon(eventDay(e), e.recurrence_rule as Parameters<typeof seriesEndingSoon>[1], today) : null;
       if (last) items.push({ kind: 'seriesEnds', id: `series-ends-${id}`, eventId: id, title: e.title || '', lastDate: last, sortKey: last });
+    }
+  }
+
+  // Admins: a gig someone can't make has an empty place until a sub says yes, or they come off its lineup.
+  if (isAdmin && input.covered) {
+    const inSeries = new Set<string>();
+    for (const { id, e } of upcoming) {
+      const type = typeOf(e);
+      if (type === 'personal' || type === 'rehearsal') continue;
+      const people = (input.lineups?.[id] ?? []).flatMap((m) =>
+        m.userId && String(m.status || '').toLowerCase() === 'declined' && !input.covered!.has(coveredKey(id, m.userId)) ? [{ userId: m.userId, name: m.name, me: m.userId === userId }] : [],
+      );
+      if (!people.length) continue;
+      const sid = seriesOf(e);
+      if (sid && inSeries.has(sid)) continue;
+      if (sid) inSeries.add(sid);
+      const d = eventDay(e);
+      items.push({ kind: 'out', id: `out-${id}`, event: { id, title: e.title || '', date: d || null, type, ...(sid ? { seriesId: sid } : {}) }, people, sortKey: d || '9999' });
     }
   }
 
@@ -393,6 +498,19 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
     const quiet = input.quoteQuietDays ?? 3;
     for (const q of input.quotes ?? []) {
       const status = String(q.status || '').toLowerCase();
+      // The Quotes list's own rule (quoteTurn): a question comes first, until the date goes by.
+      if (input.questions?.has(q.id) && ['sent', 'viewed', 'negotiating'].includes(status) && !(q.event_date && day(q.event_date) < today)) {
+        items.push({ kind: 'question', id: `question-${q.id}`, quoteId: q.id, title: q.event_name || '', client: q.client_name || '', sortKey: day(q.event_date) || '9999' });
+        continue;
+      }
+      // Then a change the client doesn't have: not on an expired quote, which needs a new date first.
+      if (
+        input.toTell?.has(q.id) && ['sent', 'viewed', 'negotiating'].includes(status) && !(q.event_date && day(q.event_date) < today) &&
+        !isQuoteExpired(status.toUpperCase(), (q as { valid_until?: string | null }).valid_until, today)
+      ) {
+        items.push({ kind: 'quoteChanged', id: `changed-${q.id}`, quoteId: q.id, title: q.event_name || '', client: q.client_name || '', sortKey: day(q.event_date) || '9999' });
+        continue;
+      }
       if (status !== 'sent' && status !== 'viewed') continue;
       const since = q.viewed_at || q.sent_at;
       if (!since) continue;
@@ -410,6 +528,10 @@ export function yourTurn(input: YourTurnInput): TurnItem[] {
       });
     }
   }
+
+  if (unpaid.length > 0) items.push({ kind: 'owing', id: 'owing-client', client: unpaid[0], more: unpaid.length - 1, sortKey: '0000' });
+
+  if (isAdmin && input.suggestions) items.push({ kind: 'suggestions', id: 'suggestions', count: input.suggestions, sortKey: '9999' });
 
   // Songs with open rehearsal notes for me.
   for (const g of input.practise ?? []) {

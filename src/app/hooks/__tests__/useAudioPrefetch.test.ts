@@ -21,6 +21,9 @@ vi.mock('@/lib/regiaAudio', () => ({
   }),
 }));
 
+const noted = vi.hoisted(() => [] as string[]);
+vi.mock('@/lib/savedAudioBands', () => ({ noteSavedAudio: async (refs: Iterable<string>, band?: string) => void noted.push(...[...refs].map((r) => `${r} ${band}`)) }));
+
 import { useAudioPrefetch } from '../useAudioPrefetch';
 import { downloadAudio } from '@/lib/regiaAudio';
 
@@ -42,6 +45,13 @@ describe('audio pre-download when the app opens', () => {
     await waitFor(() => expect(downloadAudio).toHaveBeenCalledTimes(1));
     expect(inSpy).toHaveBeenCalledWith('setlist_id', ['s1']);
     expect(vi.mocked(downloadAudio).mock.calls[0][0]).toBe('a2');
+  });
+
+  it('one link two bands play, on the device already or not: noted for both', async () => {
+    noted.length = 0;
+    inSpy.mockResolvedValueOnce({ data: [...rows, { setlist_id: 's2', song: { audio_url: 'a1' } }, { setlist_id: 's2', song: { audio_url: 'a2' } }], error: null });
+    renderHook(() => useAudioPrefetch([gig, { ...gig, setlistId: 's2', band_id: 'b2' }], () => true));
+    await waitFor(() => expect(noted.slice().sort()).toEqual(['a1 b1', 'a1 b2', 'a2 b1', 'a2 b2']));
   });
 
   it('not on the web, not for members, not with no gig soon', async () => {

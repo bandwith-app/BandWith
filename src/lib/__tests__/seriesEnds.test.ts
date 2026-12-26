@@ -49,4 +49,11 @@ describe('series ends', () => {
     const after = withSeriesEnd(weekly, { mode: 'after', times: 4 }, '2026-12-22');
     expect(extendedSeriesEnd('2026-12-22', after)).toEqual({ mode: 'after', times: 16 }) // Dec 22 … Apr 6;
   });
+
+  it('a new series ends on its last date, not on the day three months are up', () => {
+    // Wednesday Nov 18: three months are up on Thursday Feb 18; the last rehearsal is Wednesday Feb 17.
+    expect(defaultSeriesEnd('2026-11-18', { frequency: 'weekly', interval: 1 })).toEqual({ mode: 'on', until: '2027-02-17' });
+    expect(defaultSeriesEnd('2026-11-18', { frequency: 'weekly', interval: 2 })).toEqual({ mode: 'on', until: '2027-02-10' });
+    expect(defaultSeriesEnd('2026-11-18', { frequency: 'monthly', interval: 1 })).toEqual({ mode: 'on', until: '2027-02-18' });
+  });
 });

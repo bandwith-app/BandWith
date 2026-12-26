@@ -7,7 +7,8 @@ import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-li
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/BandContext', () => ({ useBand: () => ({ selectedBand: { id: 'b1' }, isAdmin: true }), useOptionalBand: () => ({ selectedBand: { id: 'b1' }, isAdmin: true }) }));
 vi.mock('@/lib/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }), useOptionalAuth: () => ({ user: { id: 'me' } }) }));
-const m = vi.hoisted(() => ({ review: vi.fn(async () => ({ error: null })), save: vi.fn() }));
+const m = vi.hoisted(() => ({ review: vi.fn(async () => ({ error: null }) as { error: Error | null }), save: vi.fn(), tell: vi.fn(async () => {}) }));
+vi.mock('@/lib/services/setlistNotify', () => ({ notifySongUpdated: m.tell, notifySetlistSaved: vi.fn() }));
 vi.mock('@/lib/services/songSuggestions', async (orig) => ({
   ...(await orig<typeof import('@/lib/services/songSuggestions')>()),
   reviewSongSuggestion: m.review,
@@ -32,6 +33,7 @@ afterEach(() => {
   cleanup();
   m.review.mockClear();
   m.save.mockReset();
+  m.tell.mockClear();
 });
 
 describe('a key / tempo / length suggestion, for the admin', () => {
@@ -61,8 +63,42 @@ describe('a key / tempo / length suggestion, for the admin', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
   });
 
+  // One thing, one notice (12-26): the author reads "accepted"; the band hears of the change after it, so 327 knows to leave the author out.
+  it.each([
+    ['a suggestion applied', suggestion, 'Apply in Song info', null],
+    ['a suggested song', { ...suggestion, kind: 'new_song', proposed: {}, original: {}, message: null } as unknown as SongSuggestion, 'Accept with changes', null],
+    ['an answer that failed', suggestion, 'Apply in Song info', new Error('no signal')],
+  ])('%s: the answer first, then the band is told, once', async (_, s, button, error) => {
+    m.save.mockImplementation(async (_song: Song, _patch: unknown, opts?: { tell?: (f: string[]) => void }) => {
+      if (opts?.tell) opts.tell(['key', 'tempo']);
+      else void (m.tell as (...a: unknown[]) => unknown)('s1', ['key', 'tempo']);
+      return { saved: { ...song, key: 'C' } };
+    });
+    m.review.mockResolvedValueOnce({ error });
+    render(<SuggestionDetail s={s} song={song} isAdmin isMine={false} onBack={vi.fn()} onDone={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    const sheet = await screen.findByTestId('song-info-sheet');
+    fireEvent.change(within(sheet).getByRole('textbox', { name: 'BPM' }), { target: { value: '97' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(m.tell).toHaveBeenCalledTimes(1));
+    expect(m.tell).toHaveBeenCalledWith('s1', ['key', 'tempo']);
+    expect(m.review.mock.invocationCallOrder[0]).toBeLessThan(m.tell.mock.invocationCallOrder[0]);
+  });
+
   it('Reject stays', () => {
     render(<SuggestionDetail s={suggestion} song={song} isAdmin isMine={false} onBack={vi.fn()} onDone={vi.fn()} />);
     expect(screen.getByRole('button', { name: 'Reject' })).toBeTruthy();
+  });
+});
+
+describe('who suggested it', () => {
+  const show = (of: SongSuggestion) => render(<SuggestionDetail s={of} song={song} isAdmin isMine={false} onBack={vi.fn()} onDone={vi.fn()} />);
+
+  it('by name, or “Former member” once their account is deleted', () => {
+    show(suggestion);
+    expect(screen.getAllByText(/Dana/).length).toBeGreaterThan(0);
+    cleanup();
+    show({ ...suggestion, created_by: null, author: null } as unknown as SongSuggestion);
+    expect(screen.getAllByText(/Former member/).length).toBeGreaterThan(0);
   });
 });

@@ -1,16 +1,13 @@
 import React, { useState } from 'react';
 import { ChevronDown } from '@/app/components/icons';
+import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
-import type { LineupPerson, LineupStatus, LineupSummary } from '@/lib/lineupSoFar';
+import { lineupInitials, type LineupPerson, type LineupStatus, type LineupSummary } from '@/lib/lineupSoFar';
 import { instrumentText } from '@/lib/instruments';
+import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
 
-const DOT: Record<LineupStatus, string> = {
-  in: 'bg-success',
-  maybe: 'bg-warning',
-  pending: 'bg-warning',
-  out: 'bg-destructive',
-};
+const DOT: Record<LineupStatus, StatusTone> = { in: 'yes', maybe: 'wait', pending: 'wait', out: 'no' };
 
 /** Status dot + label ("● IN", "● PENDING"). */
 export const LineupStatusTag: React.FC<{ status: LineupStatus; className?: string }> = ({ status, className }) => {
@@ -18,33 +15,37 @@ export const LineupStatusTag: React.FC<{ status: LineupStatus; className?: strin
   const label = { in: t('In', { context: 'rsvp' }), maybe: t('Maybe'), pending: t('Pending'), out: t('Declined') }[status];
   return (
     <span className={cn('flex items-center gap-1.5 shrink-0 bw-label-xs uppercase', className)}>
-      <span aria-hidden className={cn('w-2 h-2 rounded-full', DOT[status])} />
+      <StatusDot tone={DOT[status]} />
       {label}
     </span>
   );
 };
 
-/** One person: initials, "Name · Instrument", status. */
-export const LineupPersonRow: React.FC<{ person: LineupPerson; tone?: 'card' | 'sheet' }> = ({ person, tone = 'card' }) => (
-  <li className="flex items-center gap-3 py-2.5 min-w-0">
-    <span
-      aria-hidden
-      className={cn(
-        'w-8 h-8 rounded-full flex items-center justify-center bw-label-xs shrink-0',
-        tone === 'sheet' ? 'bg-sheet-foreground text-sheet' : 'bg-background text-foreground',
-      )}
-    >
-      {person.initials}
-    </span>
-    <span className="flex-1 min-w-0 truncate bw-body-md">
-      <span className="font-semibold">{person.name}</span>
-      {person.instrument && (
-        <span className={tone === 'sheet' ? 'text-sheet-foreground/70' : 'text-muted-foreground'}> · {instrumentText(person.instrument)}</span>
-      )}
-    </span>
-    <LineupStatusTag status={person.status} />
-  </li>
-);
+/** One person (a booked sub in the place of who can't): initials, "Name · Instrument", status. */
+export const LineupPersonRow: React.FC<{ person: LineupPerson; tone?: 'card' | 'sheet' }> = ({ person, tone = 'card' }) => {
+  const t = useT();
+  const sub = person.coveredBy;
+  const part = sub?.role || person.instrument;
+  const about = [part && instrumentText(part), sub && (person.isViewer ? t('plays for you') : t('plays for {name}', { name: person.name }))].filter(Boolean).join(' · ');
+  return (
+    <li className="flex items-center gap-3 py-2.5 min-w-0">
+      <span
+        aria-hidden
+        className={cn(
+          'w-8 h-8 rounded-full flex items-center justify-center bw-label-xs shrink-0',
+          tone === 'sheet' ? 'bg-sheet-foreground text-sheet' : 'bg-background text-foreground',
+        )}
+      >
+        {sub ? lineupInitials(sub.name) : person.initials}
+      </span>
+      <span className={cn('flex-1 min-w-0 bw-body-md', sub ? '[overflow-wrap:anywhere]' : 'truncate')}>
+        <span className="font-semibold">{sub ? sub.name : person.isViewer ? t('You') : person.name}</span>
+        {about && <span className={tone === 'sheet' ? 'text-sheet-foreground/70' : 'text-muted-foreground'}> · {about}</span>}
+      </span>
+      <LineupStatusTag status={sub ? 'in' : person.status} />
+    </li>
+  );
+};
 
 /**
  * Figma "Phone · Next / Notifications / Gig invitation – lineup so far":
@@ -55,7 +56,7 @@ export const LineupSoFar: React.FC<{
   /** `sheet`: on the dark RSVP sheet. */
   tone?: 'card' | 'sheet';
   /**
-   * One line (avatars + "Lineup so far · 1 of 3 in") that opens the list on
+   * One line (avatars + "Lineup · 1 of 3 confirmed") that opens the list on
    * tap: the RSVP sheet keeps its answers in reach on a small phone.
    */
   collapsible?: boolean;
@@ -63,24 +64,29 @@ export const LineupSoFar: React.FC<{
   const t = useT();
   const [open, setOpen] = useState(false);
   if (lineup.others.length === 0) return null;
-  // The heading, the avatars, the strip and the rows all count the same people: everyone but
-  // the viewer (sim gate 12-18: "3 of 3 in" over two avatars and "2 in").
-  const others: Record<string, number> = { in: 0, maybe: 0, pending: 0, out: 0 };
-  for (const p of lineup.others) others[p.status] += 1;
+  // The heading, the avatars, the strip and the rows all count the same people (sim gate 12-18:
+  // "3 of 3 in" over two avatars and "2 in"), and the heading is the gig's own line: everyone who
+  // is on it, you included, who plays for whom, and whose place is empty.
+  const { counts, people } = lineup;
   const summary = [
-    others.in > 0 && t('{count} in', { count: others.in }),
-    others.maybe > 0 && t('{count} maybe', { count: others.maybe }),
-    others.pending > 0 && t('{count} pending', { count: others.pending }),
-    others.out > 0 && t('{count} out', { count: others.out }),
+    counts.in > 0 && t('{count} in', { count: counts.in }),
+    counts.maybe > 0 && t('{count} maybe', { count: counts.maybe }),
+    counts.pending > 0 && t('{count} pending', { count: counts.pending }),
+    counts.out > 0 && t('{count} out', { count: counts.out }),
   ]
     .filter(Boolean)
     .join(' · ');
-  const heading = t('Lineup so far · {count} of {total} in', { count: others.in, total: lineup.others.length });
+  const out = people.filter((p) => p.status === 'out' && !p.coveredBy);
+  const covers = people.flatMap((p) => (p.coveredBy ? [{ sub: p.coveredBy.name, name: p.name }] : []));
+  const heading = readinessItemLabel(
+    { key: 'lineup', done: false, count: { done: counts.in, total: people.length }, ...(covers.length ? { covers } : {}), ...(out.length ? { cannot: out.map((p) => p.name) } : {}) },
+    t,
+  );
   const muted = tone === 'sheet' ? 'text-sheet-foreground/70' : 'text-muted-foreground';
 
   const avatars = (
     <span className="flex -space-x-2 shrink-0" aria-hidden>
-      {lineup.others.slice(0, 5).map((p) => (
+      {people.slice(0, 5).map((p) => (
         <span
           key={p.userId}
           className={cn(
@@ -88,7 +94,7 @@ export const LineupSoFar: React.FC<{
             tone === 'sheet' ? 'bg-sheet-foreground text-sheet border-sheet' : 'bg-background text-foreground border-card',
           )}
         >
-          {p.initials}
+          {p.coveredBy ? lineupInitials(p.coveredBy.name) : p.initials}
         </span>
       ))}
     </span>
@@ -115,7 +121,7 @@ export const LineupSoFar: React.FC<{
         </button>
         {open && (
           <ul className={cn('flex flex-col divide-y px-3', tone === 'sheet' ? 'divide-sheet-foreground/10' : 'divide-border')}>
-            {lineup.others.map((p) => (
+            {people.map((p) => (
               <LineupPersonRow key={p.userId} person={p} tone={tone} />
             ))}
           </ul>
@@ -138,7 +144,7 @@ export const LineupSoFar: React.FC<{
           <span className={cn('bw-label-xs uppercase text-right min-w-0', muted)}>{summary}</span>
         </div>
         <ul className={cn('flex flex-col divide-y', tone === 'sheet' ? 'divide-sheet-foreground/10' : 'divide-border')}>
-          {lineup.others.map((p) => (
+          {people.map((p) => (
             <LineupPersonRow key={p.userId} person={p} tone={tone} />
           ))}
         </ul>
