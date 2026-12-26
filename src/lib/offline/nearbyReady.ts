@@ -4,10 +4,11 @@
  * leads the stage, the recordings to play.
  */
 import { noteSavedAudio } from '../savedAudioBands';
-import { bandChartFile, estimatePackBytes, isPackReady, packFileList, LIVE_PACK_WINDOW_DAYS, packAutoFor, packRowFromItem, songFromRow, upcomingOccurrences, type LivePackItem } from '@/lib/livePack';
+import { bandChartFile, estimatePackBytes, isPackReady, linkedScores, packFileList, LIVE_PACK_WINDOW_DAYS, packAutoFor, packRowFromItem, songFromRow, upcomingOccurrences, type LivePackItem } from '@/lib/livePack';
 import { chooseThisEvent, packAllowed, readChoice } from '@/lib/livePackConsent';
-import { PACK_CHART_MAX_BYTES, packFilesAvailable, remoteFileSize } from '@/lib/livePackFiles';
+import { packFilesAvailable, remoteFileSize } from '@/lib/livePackFiles';
 import { fetchPersonal, fetchSetlistRows, readPack, refreshPack, resetFileRetries } from '@/lib/livePackStore';
+import { loadPapers, pagesMissing } from '@/lib/pages/store';
 import { packIsBehind } from './keptLiveSetlist';
 import { beforeCutoff } from './cutoff';
 import { getIsNetworkOnline } from './networkState';
@@ -37,6 +38,8 @@ export interface Readiness {
   state: 'ready' | 'ready_songs' | 'songs' | 'files' | 'recordings' | 'no_setlist' | 'empty';
   /** The recordings not on this device. */
   missing: string[];
+  /** Scores that are links to another site: they open only online, whatever is downloaded. */
+  links?: number;
 }
 
 /** The band gigs that are on and the rehearsals from today to 7 days ahead, that I didn't decline. */
@@ -62,7 +65,7 @@ export function nearbyDates(events: readonly NearbyItem[], userId: string, isAdm
   return [...out.values()].sort((a, b) => a.date.localeCompare(b.date));
 }
 
-/** Nothing to download: ready, or no songs to have ready. `ready_songs`: files stay online in a browser. */
+/** Nothing to download: ready, or no songs to have ready. `ready_songs`: my own files stay online in a browser. */
 export const nothingMissing = (r: Readiness): boolean => ['ready', 'ready_songs', 'no_setlist', 'empty'].includes(r.state);
 
 /** Setlists the server said have no songs, and when, while the app is open. */
@@ -92,7 +95,9 @@ export async function readinessOf(d: NearbyDate, userId: string): Promise<Readin
   void noteSavedAudio(have, d.bandId);
   const missing = refs.filter((r) => !have.has(r));
   if (!isPackReady(pack)) return { state: 'files', missing };
-  return missing.length > 0 ? { state: 'recordings', missing } : { state: !packFilesAvailable() && packFileList(pack).length > 0 ? 'ready_songs' : 'ready', missing };
+  if (missing.length > 0) return { state: 'recordings', missing };
+  const links = linkedScores(pack.songs);
+  return { state: !packFilesAvailable() && Object.values(pack.personal).some((p) => p.files.length > 0) ? 'ready_songs' : 'ready', missing, ...(links ? { links } : {}) };
 }
 
 /** How long the sizes are asked for before saying what is known. */
@@ -103,7 +108,7 @@ export async function missingSize(dates: readonly NearbyDate[], userId: string):
   let bytes = 0;
   let unknown = 0;
   /** What to ask the size of: recordings and files, each once, whatever dates want it. */
-  const ask = new Map<string, 'chart' | 'other'>();
+  const ask = new Set<string>();
   const until = Date.now() + SIZE_WAIT_MS;
   const inTime = async <R>(read: Promise<R>): Promise<R | null> => {
     const out = await beforeCutoff(read.catch(() => null), until);
@@ -111,7 +116,7 @@ export async function missingSize(dates: readonly NearbyDate[], userId: string):
   };
   await Promise.all(dates.map(async (d) => {
     const now = await readinessOf(d, userId);
-    for (const ref of now.missing) ask.set(ref, 'other');
+    for (const ref of now.missing) ask.add(ref);
     if ((now.state !== 'songs' && now.state !== 'files') || !d.setlistId) return;
     const got = await inTime(fetchSetlistRows(d.setlistId));
     if (!got?.rows) return void unknown++;
@@ -119,19 +124,21 @@ export async function missingSize(dates: readonly NearbyDate[], userId: string):
     bytes += estimatePackBytes(songs);
     const refs = d.plays ? [...new Set(songs.map((s) => s.audio).filter((r): r is string => !!r))] : [];
     const have = refs.length > 0 ? await cachedAudio(refs) : new Set<string>();
-    refs.filter((r) => !have.has(r)).forEach((r) => ask.set(r, 'other'));
+    refs.filter((r) => !have.has(r)).forEach((r) => ask.add(r));
+    const scores = songs.flatMap((s) => (s.songId ? [{ songId: s.songId, chart: s.score }] : []));
+    await inTime(loadPapers(userId, scores.flatMap((s) => (s.chart ? [s.chart] : []))));
+    for (const ref of await pagesMissing(userId, scores)) ask.add(ref);
     if (!packFilesAvailable()) return;
     const here = new Set(packFileList(await readPack(userId, d.bandId, d.eventId).catch(() => null)).filter((f) => f.local).map((f) => f.ref));
     const personal = await inTime(fetchPersonal(userId, [...new Set(songs.map((s) => s.songId).filter((x): x is string => !!x))]));
     if (!personal) unknown++;
-    for (const f of Object.values(personal ?? {}).flatMap((p) => p.files)) if (!here.has(f.ref)) ask.set(f.ref, 'other');
-    for (const s of songs) if (s.songId && s.chartRef && !here.has(bandChartFile(s.songId, s.chartRef).ref)) ask.set(s.chartRef, 'chart');
+    for (const f of Object.values(personal ?? {}).flatMap((p) => p.files)) if (!here.has(f.ref)) ask.add(f.ref);
+    for (const s of songs) if (s.songId && s.chartRef && !here.has(bandChartFile(s.songId, s.chartRef).ref)) ask.add(s.chartRef);
   }));
-  await Promise.all([...ask].map(async ([ref, what]) => {
+  await Promise.all([...ask].map(async (ref) => {
     const size = await inTime(remoteFileSize(ref));
     if (size === null) unknown++;
-    // A chart bigger than that stays online only.
-    else if (what === 'other' || size <= PACK_CHART_MAX_BYTES) bytes += size;
+    else bytes += size;
   }));
   return { bytes, unknown };
 }
