@@ -20,7 +20,7 @@
   <aside class="note tip">To keep a quote without sending it, tap <b class="ui">Save draft</b> at the top, or go back and choose <b class="ui">Save draft</b> (see <a data-ref="quote-drafts">Save a quote as a draft</a>).</aside>
   <aside class="note tip">In <b class="ui">Kind of event and details</b> you can add the client’s <b class="ui">Company</b>, <b class="ui">Indoor or outdoor</b>, <b class="ui">Special requests</b>, <b class="ui">Meals for the band</b> (<b class="ui">Included</b>, <b class="ui">Separate fee</b> with its price, or <b class="ui">Client provides</b>) and <b class="ui">Internal notes</b>, which only admins see. The <b class="ui">Country</b> is your band’s, unless you pick the venue from the search or choose another.</aside>
   <aside class="note warning">A quote gets its number from the database, so saving it needs a connection. Offline, the app says: <b class="ui">You’re offline. This quote stays on this device as a draft: save it when you’re back online to get its number.</b> It isn’t sent by itself. If the connection drops while you save, save again: it doesn’t make a second quote.</aside>
-  <div class="devnote" data-devices="tablet">A tablet opens a one-screen composer instead of the phone’s page: five cards (<b class="ui">Client &amp; event</b>, <b class="ui">Lineup &amp; rate</b>, <b class="ui">Date &amp; venue</b>, <b class="ui">Production &amp; travel</b>, <b class="ui">Billing &amp; terms</b>) beside a <b class="ui">Live PDF</b> preview, <b class="ui">As the client sees it</b>, in the client's language. <b class="ui">Edit</b> on the last two cards opens their settings in a sheet. The header shows how many of the 5 cards are ready and has <b class="ui">Save draft</b>. At the bottom of the preview you get <b class="ui">Share</b> and <b class="ui">Preview &amp; send</b>.</div>
+  <div class="devnote" data-devices="tablet">On a tablet or a computer the same rows, with <b class="ui">More tools</b>, sit beside the <b class="ui">Live PDF</b> (<b class="ui">As the client sees it</b>), in the client's language. <b class="ui">Save draft</b> is at the top; under the PDF are <b class="ui">Share</b> and <b class="ui">Preview &amp; send</b>.</div>
   <div class="devnote" data-devices="duoBook">Opened like a book, the Duo shows the live quote on the other page while you fill it in.</div>
   <div class="devnote" data-devices="duoLaptop">In laptop posture the quote preview fills the top half and the form, with its buttons, moves to the bottom half.</div>
   <div class="devnote" data-devices="duoClosed">On the closed Duo the close button sits in the side rail, under the clock.</div>
@@ -53,7 +53,7 @@
   <h3 id="art-quote-billing-and-terms" data-roles="admin">Discount, VAT, deposit, validity and terms</h3>
   <p class="steps-title">Billing</p>
   <ol class="steps">
-    <li>In the new quote, under <b class="ui">More tools</b>, open <b class="ui">Price and discount</b>, <b class="ui">Sales tax</b> or <b class="ui">Deposit</b>. Outside the US the app says <b class="ui">VAT</b> instead of sales tax, here and in the fields below. On a tablet or a computer they are together under <b class="ui">Billing &amp; terms</b>, with <b class="ui">Edit</b>.</li>
+    <li>In the new quote, under <b class="ui">More tools</b>, open <b class="ui">Price and discount</b>, <b class="ui">Sales tax</b> or <b class="ui">Deposit</b>. Outside the US the app says <b class="ui">VAT</b> instead of sales tax, here and in the fields below.</li>
     <li>Under <b class="ui">Package discount</b> choose <b class="ui">None</b>, <b class="ui">% off</b> or <b class="ui">{currency} off</b>, then type the <b class="ui">Discount value</b>.</li>
     <li>Change the <b class="ui">Sales tax rate</b> if this quote needs a different one, or turn on <b class="ui">Sales tax exempt</b> (<b class="ui">Quote at 0% sales tax</b>). At 0% without the exemption, the client sees no tax line.</li>
     <li>Set the <b class="ui">Deposit</b> (<b class="ui">Booking deposit</b>) percentage, or <b class="ui">None</b>.</li>
@@ -164,7 +164,7 @@
   <h3 id="art-share-a-quote" data-roles="admin">Share a quote with the client</h3>
   <p>Send the client a personal link to accept or decline, or just the PDF, by WhatsApp, text, email or any app.</p>
   <ol class="steps">
-    <li>Open the send screen (<b class="ui">Send to {name}</b>): <b class="ui">Other ways</b> in the preview of a new quote, the big button at the bottom of a saved quote, or <b class="ui">More</b> › <b class="ui">Share quote</b>. On its calendar event, tap <b class="ui">SHARE QUOTE</b>. For a quote already sent, the same screen is <b class="ui">Remind {name}</b>.</li>
+    <li>Open the send screen (<b class="ui">Send to {name}</b>): <b class="ui">Other ways</b> in the preview of a new quote, the big button at the bottom of a saved quote, or <b class="ui">Options</b> › <b class="ui">Share quote</b>. On its calendar event, tap <b class="ui">SHARE QUOTE</b>. For a quote already sent, the same screen is <b class="ui">Remind {name}</b>.</li>
     <li>Pick the <b class="ui">Client language</b>.</li>
     <li>Pick how the personal link goes out: <b class="ui">Email</b> (the main button, with the PDF), <b class="ui">WhatsApp</b>, <b class="ui">Text message</b> or <b class="ui">Copy message &amp; link</b>. Each sends a ready message with the link, the total and your name.</li>
     <li>Or, under <b class="ui">PDF only</b>, tap <b class="ui">Share PDF document</b> (the system share sheet) to send the file yourself, or <b class="ui">Open PDF</b> to look at it, save it or print it.</li>
@@ -242,6 +242,7 @@
   <p>Admins get a push and an in-app notification when the client opens the quote the first time, accepts, declines or writes. An acceptance also gets a card of its own the next time an admin opens the app, with the amount and <b class="ui">Open the quote</b> (see <a data-ref="notifications-inbox">The notifications inbox</a>).</p>
   <aside class="note warning"><b class="ui">New link</b> and <b class="ui">Turn off link</b> ask first, because the client's current link stops working right away.</aside>
   <p>A quote never sent shows <b class="ui">Send to client</b> here instead.</p>
+  <p>If the client accepted an earlier version, the quote says what is not the same (for example “Accepted: $6,000. Your quote says $6,200.”). <b class="ui">Keep what the client accepted</b> puts the quote back to it. <b class="ui">Ask the client about the change</b> opens a reply with the question already written: read it, then send it. The gig says it too (<b class="ui">The client accepted an earlier version</b>, with <b class="ui">Open the quote</b>), and the notification names the parts that are not the same. The PDF and the contract carry what the client accepted.</p>
 
   <h3 id="art-record-client-answer" data-roles="admin">Record an answer given by phone or in person</h3>
   <ol class="steps">
@@ -250,7 +251,7 @@
   </ol>
   <p><b class="ui">Accepted</b> also confirms the quote's calendar event as a gig. Each step says its result: <b class="ui">Quote accepted. The gig is confirmed.</b> only when it is; if the gig could not be confirmed (its date was canceled meanwhile, for example), the quote shows <b class="ui">Gig: Not confirmed yet</b> with <b class="ui">Try again</b>. The client page then shows the quote as accepted and stops offering accept and decline. No notification is sent to you, since you did it; the other admins get <b class="ui">Quote accepted</b>, and once the gig is confirmed its lineup gets <b class="ui">Gig confirmed</b> and the other members <b class="ui">Date confirmed</b> with the day, the time and the place (never the price or the client): one notice each.</p>
   <p>Tapped the wrong one? The message has <b class="ui">Undo</b>, and so does the quote for 10 minutes. An answered quote can't be edited (<b class="ui">To change it, undo or make a copy.</b>): <b class="ui">Make a copy</b> opens a new quote with the same details.</p>
-  <p>These buttons appear on quotes that are <b class="ui">Sent</b>, <b class="ui">Viewed</b> or <b class="ui">Discussing</b>. On a <b class="ui">Draft</b> you sent outside the app, tap <b class="ui">More</b>, then <b class="ui">Mark as sent</b> first: it only changes the status, it sends nothing, and <b class="ui">Undo</b> on the message that follows puts it back to draft.</p>
+  <p>These buttons appear on quotes that are <b class="ui">Sent</b>, <b class="ui">Viewed</b> or <b class="ui">Discussing</b>. On a <b class="ui">Draft</b> you sent outside the app, tap <b class="ui">Options</b>, then <b class="ui">Mark as sent</b> first: it only changes the status, it sends nothing, and <b class="ui">Undo</b> on the message that follows puts it back to draft.</p>
 
   <h2>From quote to gig, and managing quotes</h2>
 
@@ -336,21 +337,21 @@
   <h3 id="art-edit-duplicate-delete-quote" data-roles="admin">Edit, copy or delete a quote</h3>
   <p class="steps-title">Edit</p>
   <ol class="steps">
-    <li>Open the quote and tap <b class="ui">More</b> › <b class="ui">Edit quote</b> (or <b class="ui">Options</b> › <b class="ui">Edit quote</b> on its calendar event).</li>
-    <li>Open the sections you need: <b class="ui">Client &amp; occasion</b>, <b class="ui">Date &amp; venue</b>, <b class="ui">Lineup &amp; extra sets</b>, <b class="ui">Pricing, logistics &amp; billing</b>, <b class="ui">Proposal options &amp; terms</b>.</li>
+    <li>Open the quote, or its calendar event, and tap <b class="ui">Options</b> › <b class="ui">Edit quote</b>.</li>
+    <li>It is the same page as a new quote, already filled in (<a data-ref="create-a-quote">Create a quote</a>): change what you need. The <b class="ui">Event title</b> is in <b class="ui">Kind of event and details</b>; the <b class="ui">Validity</b> and the options are in <b class="ui">Terms and options</b>.</li>
     <li>Tap <b class="ui">Save</b>, or <b class="ui">Save &amp; share</b> to send it right away.</li>
   </ol>
-  <p>You can edit quotes that are <b class="ui">Draft</b>, <b class="ui">Sent</b>, <b class="ui">Viewed</b> or <b class="ui">Discussing</b>. If the client already has the link, their page switches to the new version (<b class="ui">The client's page now shows version {n}.</b>). Then <b class="ui">Send the update</b> opens by itself: tap <b class="ui">Email the update to {name}</b> (the email says the quote was updated), or send it another way. If an email just went to them, it says when this one goes out and sends it by itself. <b class="ui">Send to client</b> on the edit emails the update straight away.</p>
+  <p>You can edit quotes that are <b class="ui">Draft</b>, <b class="ui">Sent</b>, <b class="ui">Viewed</b> or <b class="ui">Discussing</b>. If the client already has the link, their page switches to the new version (<b class="ui">The client's page now shows version {n}.</b>). Then <b class="ui">Send the update</b> opens by itself: tap <b class="ui">Email the update to {name}</b> (the email says the quote was updated), or send it another way. If an email just went to them, it says when this one goes out and sends it by itself.</p>
   <p>If the client doesn’t know about a change yet, Home says <b class="ui">Changed, client not told</b> under <b class="ui">Your turn</b>, and the quote says what the client has and what yours says now. Tap <b class="ui">Send the update</b> in either place.</p>
   <p>If the client picks an option, accepts or declines while you are editing, the quote says so, for example <b class="ui">Maya Chen chose Premium while you were editing. The total is now $6,200.</b> <b class="ui">Reload the quote</b> opens it as it is now (what you changed is not kept); <b class="ui">Keep editing</b> goes on with your edit, with a note that saving then keeps your version of the quote over the client’s choice. If someone in your band marked the quote accepted or declined, the notice says that instead of naming the client.</p>
   <p class="steps-title">Make a copy</p>
   <ol class="steps">
-    <li>Open the quote and tap <b class="ui">More</b> › <b class="ui">Make a copy</b> (on a declined quote it is the big button). The copy is a new <b class="ui">Draft</b> with its own number ("Quote duplicated as {number}"), named "{name} (copy)". It has no client link yet.</li>
-    <li>The copy opens at once in the editor, without a date: pick one in <b class="ui">Date &amp; venue</b> and <b class="ui">Save</b> (the band is asked to keep it free). It is valid from today, for the quote's validity.</li>
+    <li>Open the quote and tap <b class="ui">Options</b> › <b class="ui">Make a copy</b> (on a declined quote it is the big button). The copy is a new <b class="ui">Draft</b> with its own number ("Quote duplicated as {number}"), named "{name} (copy)". It has no client link yet.</li>
+    <li>The copy opens at once in the editor, without a date: pick one in <b class="ui">Date</b> and <b class="ui">Save</b> (the band is asked to keep it free). It is valid from today, for the quote's validity.</li>
   </ol>
   <p class="steps-title">Delete</p>
   <ol class="steps">
-    <li>Open the quote and tap <b class="ui">More</b> › <b class="ui">Delete this quote</b>. The question says what goes with it: tap <b class="ui">Delete quote</b> to confirm.</li>
+    <li>Open the quote and tap <b class="ui">Options</b> › <b class="ui">Delete this quote</b>. The question says what goes with it: tap <b class="ui">Delete quote</b> to confirm.</li>
   </ol>
   <aside class="note warning">Deleting a quote cannot be undone. Its client link stops working and its tentative date leaves the calendar too. A gig already confirmed from it stays.</aside>
 
@@ -371,7 +372,7 @@
     <li><b class="ui">{count} open quotes</b> and what they are worth, one line per currency: dollars and euros are never added together. They are the drafts and the quotes out with the client, not expired and with the gig’s day still to come. Tap the line for a chart: one dot column per quote, up to seven. Taller is bigger, bright means closer to a yes.</li>
   </ul>
   <p>Quotes also live in the calendar as tentative events. Use the <b class="ui">Quote</b> filter there.</p>
-  <p>An open quote shows the date, the client, its status and the total, then where the client is (<a data-ref="client-confirmation">follow up a sent quote</a>), <b class="ui">Prices</b> with the items, subtotal, discount, tax and deposit, and <b class="ui">Client and event</b>. The next step is the one big button at the bottom; the rest is under <b class="ui">More</b>.</p>
+  <p>An open quote shows the date, the client, its status and the total, then where the client is (<a data-ref="client-confirmation">follow up a sent quote</a>), <b class="ui">Prices</b> with the items, subtotal, discount, tax and deposit, and <b class="ui">Client and event</b>. The next step is the one big button at the bottom; the rest is under <b class="ui">Options</b>.</p>
 
   <h3 id="art-quote-statuses" data-roles="admin">Quote statuses</h3>
   <table class="grid">

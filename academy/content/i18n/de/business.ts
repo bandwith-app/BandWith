@@ -41,7 +41,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Auf einem Tablet öffnet sich statt der Seite des Handys ein Editor auf einem Bildschirm: fünf Karten (**Kunde & Event**, **Besetzung & Tarif**, **Datum & Location**, **Produktion & Anfahrt**, **Abrechnung & Bedingungen**) neben einer Vorschau **Live-PDF**, „So sieht es der Kunde“, in der Sprache des Kunden. **Ändern** auf den letzten beiden Karten öffnet ihre Einstellungen in einem Fenster. Die Kopfzeile sagt, wie viele der 5 Karten fertig sind, und hat **Entwurf speichern**. Unter der Vorschau stehen **Teilen** und **Vorschau & senden**." },
+            { devices: ["tablet", "web"], text: "Auf einem Tablet oder Computer stehen dieselben Zeilen mit **Weitere Werkzeuge** neben dem **Live-PDF** („So sieht es der Kunde“), in der Sprache des Kunden. **Entwurf speichern** ist oben; unter dem PDF stehen **Teilen** und **Vorschau & senden**." },
             { devices: ["duoBook"], text: "Aufgeklappt wie ein Buch zeigt die andere Seite das Angebot live, während du schreibst." },
             { devices: ["duoLaptop"], text: "In der Laptop-Haltung füllt die Angebotsvorschau die obere Hälfte, das Formular mit seinen Buttons wandert in die untere Hälfte." },
             { devices: ["duoClosed"], text: "Auf einem zugeklappten Dual-Screen-Handy sitzt der Schließen-Button in der seitlichen Leiste unter der Uhr." },
@@ -100,7 +100,7 @@ const business: AreaText = {
           type: "steps",
           title: "Abrechnung",
           items: [
-            "Öffne im neuen Angebot unter **Weitere Werkzeuge** **Preis und Rabatt**, **MwSt.** oder **Anzahlung**. In den USA sagt die App **Umsatzsteuer** statt MwSt., hier und in den Feldern darunter. Auf einem Tablet oder Computer steht alles zusammen unter **Abrechnung & Bedingungen**, mit **Ändern**.",
+            "Öffne im neuen Angebot unter **Weitere Werkzeuge** **Preis und Rabatt**, **MwSt.** oder **Anzahlung**. In den USA sagt die App **Umsatzsteuer** statt MwSt., hier und in den Feldern darunter.",
             "Wähle unter **Paketrabatt** **Keiner**, **% Rabatt** oder **{currency} Rabatt** und gib den **Rabattwert** ein.",
             "Ändere den **MwSt.-Satz**, wenn dieses Angebot einen anderen braucht, oder schalte **MwSt.-befreit** ein („Angebot mit 0% MwSt.“). Bei 0% ohne Befreiung sieht der Kunde keine Steuerzeile.",
             "Lege den Prozentsatz für **Anzahlung** (**Anzahlung für die Buchung**) fest oder **Keiner**.",
@@ -293,7 +293,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne den Sende-Bildschirm (**An {name} senden**): **Andere Wege** in der Vorschau eines neuen Angebots, der große Button unten in einem gespeicherten Angebot oder **Mehr** › **Teilen**. In seinem Kalendertermin tippst du auf **TEILEN**. Bei einem schon verschickten Angebot heißt derselbe Bildschirm **{name} erinnern**.",
+            "Öffne den Sende-Bildschirm (**An {name} senden**): **Andere Wege** in der Vorschau eines neuen Angebots, der große Button unten in einem gespeicherten Angebot oder **Optionen** › **Teilen**. In seinem Kalendertermin tippst du auf **TEILEN**. Bei einem schon verschickten Angebot heißt derselbe Bildschirm **{name} erinnern**.",
             "Wähle die **Sprache des Kunden**.",
             "Wähle, wie der persönliche Link rausgeht: **E-Mail** (der Hauptbutton, mit dem PDF), **WhatsApp**, **SMS** oder **Nachricht und Link kopieren**. Jeder Weg schickt eine fertige Nachricht mit Link, Summe und deinem Namen.",
             "Oder tippe unter **Nur PDF** auf **PDF teilen** (das Teilen-Menü des Systems), um die Datei selbst zu verschicken, oder auf **PDF öffnen**, um sie anzusehen, zu speichern oder zu drucken.",
@@ -422,7 +422,8 @@ const business: AreaText = {
         },
         { type: "p", text: "Admins bekommen eine Push- und eine In-App-Mitteilung, wenn der Kunde das Angebot zum ersten Mal öffnet, es annimmt, ablehnt oder schreibt. Eine Annahme bekommt außerdem eine eigene Karte, wenn ein Admin die App das nächste Mal öffnet, mit dem Betrag und **Angebot öffnen** ([[notifications-inbox]])." },
         { type: "note", tone: "warning", text: "**Neuer Link** und **Link deaktivieren** fragen vorher nach, weil der aktuelle Link des Kunden sofort aufhört zu funktionieren." },
-        { type: "p", text: "Ein nie verschicktes Angebot zeigt hier stattdessen **An Kunden senden**. Ebenso ein verschicktes Angebot, das du einem anderen Kunden gibst (E-Mail oder Telefon ersetzt oder entfernt, oder ein neuer Name mit neuem Kontakt): Der alte Link funktioniert nicht mehr, und sobald du es sendest, sieht der neue Kunde nur seine eigene Unterhaltung. Ein angenommenes Angebot behält seinen Kunden, denn die Annahme, die Anzahlung und der Restbetrag gehören zu ihm: Seine Angaben kannst du weiter korrigieren (ein Tippfehler im Namen, die Telefonnummer mit Ländervorwahl, ein Tippfehler in der E-Mail, bis du den Restbetrag anforderst), aber um es jemand anderem zu schicken, nutze **Mehr** › **Kopie erstellen**." },
+        { type: "p", text: "Ein nie verschicktes Angebot zeigt hier stattdessen **An Kunden senden**. Ebenso ein verschicktes Angebot, das du einem anderen Kunden gibst (E-Mail oder Telefon ersetzt oder entfernt, oder ein neuer Name mit neuem Kontakt): Der alte Link funktioniert nicht mehr, und sobald du es sendest, sieht der neue Kunde nur seine eigene Unterhaltung. Ein angenommenes Angebot behält seinen Kunden, denn die Annahme, die Anzahlung und der Restbetrag gehören zu ihm: Seine Angaben kannst du weiter korrigieren (ein Tippfehler im Namen, die Telefonnummer mit Ländervorwahl, ein Tippfehler in der E-Mail, bis du den Restbetrag anforderst), aber um es jemand anderem zu schicken, nutze **Optionen** › **Kopie erstellen**." },
+        { type: "p", text: "Hat der Kunde eine frühere Version angenommen, sagt das Angebot, was nicht gleich ist, zum Beispiel „Angenommen: $6,000. Dein Angebot sagt $6,200.“ **Behalten, was der Kunde angenommen hat** setzt das Angebot darauf zurück. **Den Kunden nach der Änderung fragen** öffnet eine Antwort mit der fertigen Frage: Lies sie und schick sie ab. Auch der Gig sagt es (**Der Kunde hat eine frühere Version angenommen**, mit **Angebot öffnen**), und die Benachrichtigung nennt die Teile, die nicht gleich sind. PDF und Vertrag enthalten, was der Kunde angenommen hat." },
       ],
     },
     {
@@ -442,7 +443,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Angenommen** bestätigt außerdem den Kalendertermin des Angebots als Gig. Jeder Schritt sagt sein Ergebnis: „Angebot angenommen. Der Gig ist bestätigt.“ nur, wenn er es ist; konnte der Gig nicht bestätigt werden (etwa weil der Termin inzwischen abgesagt wurde), zeigt das Angebot **Gig: Noch nicht bestätigt** mit **Erneut versuchen**. Die Kundenseite zeigt das Angebot dann als angenommen und bietet Annehmen und Ablehnen nicht mehr an. Du bekommst keine Benachrichtigung, da du es selbst warst; die anderen Admins bekommen **Angebot angenommen**, und sobald der Gig bestätigt ist, bekommt seine Besetzung **Gig bestätigt** und die übrigen Mitglieder **Termin bestätigt** mit Tag, Uhrzeit und Ort (nie Preis oder Kunde): eine Nachricht pro Person. Falschen Button getippt? Die Meldung hat **Rückgängig**, und das Angebot auch, 10 Minuten lang, bis du die Angebote verlässt. Ein beantwortetes Angebot lässt sich nicht bearbeiten: „Um es zu ändern, mach es rückgängig oder erstelle eine Kopie.“ **Kopie erstellen** öffnet ein neues Angebot mit denselben Angaben." },
-        { type: "p", text: "Diese Buttons erscheinen bei Angeboten mit Status **Gesendet**, **Angesehen** oder **In Klärung**. Bei einem **Entwurf**, den du außerhalb der App verschickt hast, tippe zuerst auf **Mehr**, dann auf **Als gesendet markieren**: Das ändert nur den Status, verschickt nichts, und **Rückgängig** in der Meldung danach macht ihn wieder zum Entwurf." },
+        { type: "p", text: "Diese Buttons erscheinen bei Angeboten mit Status **Gesendet**, **Angesehen** oder **In Klärung**. Bei einem **Entwurf**, den du außerhalb der App verschickt hast, tippe zuerst auf **Optionen**, dann auf **Als gesendet markieren**: Das ändert nur den Status, verschickt nichts, und **Rückgängig** in der Meldung danach macht ihn wieder zum Entwurf." },
       ],
     },
     {
@@ -611,23 +612,23 @@ const business: AreaText = {
           type: "steps",
           title: "Bearbeiten",
           items: [
-            "Öffne das Angebot und tippe auf **Mehr** › **Bearbeiten** (oder **Optionen** › **Bearbeiten** in seinem Kalendertermin).",
-            "Öffne die Bereiche, die du brauchst: **Kunde & Anlass**, **Datum & Location**, **Besetzung & Extra-Sets**, **Preise, Logistik & Abrechnung**, **Angebotsoptionen & Bedingungen**.",
+            "Öffne das Angebot oder seinen Kalendertermin und tippe auf **Optionen** › **Bearbeiten**.",
+            "Es ist dieselbe Seite wie bei einem neuen Angebot ([[create-a-quote]]), schon ausgefüllt: Ändere, was du brauchst. Der **Eventtitel** steht in **Art des Events und Details**, die **Gültigkeit** und die Optionen in **Bedingungen und Optionen**.",
             "Tippe auf **Speichern** oder auf **Speichern & teilen**, um es sofort zu verschicken.",
           ],
         },
-        { type: "p", text: "Bearbeiten kannst du Angebote mit dem Status **Entwurf**, **Gesendet**, **Angesehen** oder **In Klärung**. Hat der Kunde den Link schon, wechselt seine Seite auf die neue Version: „Die Kundenseite zeigt jetzt Version {n}.“ Danach öffnet sich **Update senden** von selbst: Tippe auf **Update per E-Mail an {name} senden** (die E-Mail sagt, dass das Angebot aktualisiert wurde) oder schick es anders. Ging gerade eine E-Mail an ihn, steht da, wann diese rausgeht, und sie geht von selbst. **An Kunden senden** beim Bearbeiten schickt das Update sofort per E-Mail." },
+        { type: "p", text: "Bearbeiten kannst du Angebote mit dem Status **Entwurf**, **Gesendet**, **Angesehen** oder **In Klärung**. Hat der Kunde den Link schon, wechselt seine Seite auf die neue Version: „Die Kundenseite zeigt jetzt Version {n}.“ Danach öffnet sich **Update senden** von selbst: Tippe auf **Update per E-Mail an {name} senden** (die E-Mail sagt, dass das Angebot aktualisiert wurde) oder schick es anders. Ging gerade eine E-Mail an ihn, steht da, wann diese rausgeht, und sie geht von selbst." },
         { type: "p", text: "Weiß der Kunde noch nichts von einer Änderung, steht auf Start unter **Du bist dran** **Geändert, Kunde weiß es nicht**, und das Angebot sagt, was der Kunde hat und was deines jetzt sagt. Tippe an einer der beiden Stellen auf **Update senden**." },
         { type: "p", text: "Wählt der Kunde eine Option, nimmt an oder lehnt ab, während du bearbeitest, sagt das Angebot es dir, zum Beispiel „Maya Chen hat Premium gewählt, während du bearbeitet hast. Der Gesamtbetrag ist jetzt $6,200.“ **Angebot neu laden** öffnet es so, wie es jetzt ist (deine Änderungen bleiben nicht); **Weiter bearbeiten** macht mit deiner Bearbeitung weiter, mit einem Hinweis, dass beim Speichern deine Version des Angebots bleibt, nicht die Wahl des Kunden. Hat jemand aus deiner Band das Angebot als angenommen oder abgelehnt markiert, sagt die Meldung das, statt den Kunden zu nennen." },
         {
           type: "steps",
           title: "Eine Kopie erstellen",
-          items: ["Öffne das Angebot und tippe auf **Mehr** › **Kopie erstellen** (bei einem abgelehnten Angebot ist es der große Button). Die Kopie ist ein neuer **Entwurf** mit eigener Nummer („Angebot dupliziert als {number}“) und heißt „{name} (Kopie)“. Sie hat noch keinen Kundenlink.", "Die Kopie öffnet sich sofort im Editor, ohne Datum: Wähle eines unter **Datum & Location** und tippe auf **Speichern** (die Band wird gebeten, es freizuhalten). Sie gilt ab heute, so lange wie das Angebot."],
+          items: ["Öffne das Angebot und tippe auf **Optionen** › **Kopie erstellen** (bei einem abgelehnten Angebot ist es der große Button). Die Kopie ist ein neuer **Entwurf** mit eigener Nummer („Angebot dupliziert als {number}“) und heißt „{name} (Kopie)“. Sie hat noch keinen Kundenlink.", "Die Kopie öffnet sich sofort im Editor, ohne Datum: Wähle eines unter **Datum** und tippe auf **Speichern** (die Band wird gebeten, es freizuhalten). Sie gilt ab heute, so lange wie das Angebot."],
         },
         {
           type: "steps",
           title: "Löschen",
-          items: ["Öffne das Angebot und tippe auf **Mehr** › **Dieses Angebot löschen**. Die Frage sagt, was mit verschwindet: Tippe zum Bestätigen auf **Angebot löschen**."],
+          items: ["Öffne das Angebot und tippe auf **Optionen** › **Dieses Angebot löschen**. Die Frage sagt, was mit verschwindet: Tippe zum Bestätigen auf **Angebot löschen**."],
         },
         { type: "note", tone: "warning", text: "Ein gelöschtes Angebot lässt sich nicht wiederherstellen. Sein Kundenlink funktioniert nicht mehr, und auch sein vorläufiger Termin verschwindet aus dem Kalender. Ein Gig, der daraus schon bestätigt wurde, bleibt." },
       ],
@@ -663,7 +664,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Angebote stehen außerdem als vorläufige Termine im Kalender. Nutze dort den Filter **Angebot**." },
-        { type: "p", text: "Ein geöffnetes Angebot zeigt Datum, Kunde, Status und Gesamtbetrag, dann, wo der Kunde steht ([[client-confirmation]]), **Preise** mit Positionen, Zwischensumme, Rabatt, Steuer und Anzahlung, und **Kunde und Event**. Der nächste Schritt ist der große Button unten; der Rest steht unter **Mehr**." },
+        { type: "p", text: "Ein geöffnetes Angebot zeigt Datum, Kunde, Status und Gesamtbetrag, dann, wo der Kunde steht ([[client-confirmation]]), **Preise** mit Positionen, Zwischensumme, Rabatt, Steuer und Anzahlung, und **Kunde und Event**. Der nächste Schritt ist der große Button unten; der Rest steht unter **Optionen**." },
       ],
     },
     {

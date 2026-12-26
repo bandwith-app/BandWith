@@ -246,3 +246,22 @@ describe('Academy: exports, one total per currency (review L6)', () => {
     expect(hits).toEqual([]);
   });
 });
+
+// 2.0: New quote and Edit quote are one page of rows, a quote's other actions are under Options, and an
+// earlier version the client accepted has its two ways out. The guide still told of five cards and sections.
+describe('Academy: quotes as they are in 2.0', () => {
+  const WAYS = ['Keep what the client accepted', 'Ask the client about the change', 'The client accepted an earlier version', 'Open the quote'];
+  const read = (lang: string) => {
+    const by = lang === 'en' ? english : translated(lang);
+    const say = (s: string) => (lang === 'en' ? s : DICTS[lang][s]);
+    return { say, make: bodyOf(by.get('create-a-quote')!), edit: bodyOf(by.get('edit-duplicate-delete-quote')!), follow: bodyOf(by.get('client-confirmation')!) };
+  };
+  it.each(['en', ...Object.keys(ACADEMY)])('%s', (lang) => {
+    const { say, make, edit, follow } = read(lang);
+    expect(make).not.toMatch(/\b5\b/);
+    for (const row of ['More tools', 'Live PDF']) expect(labelsOf(make)).toContain(say(row));
+    for (const row of ['Edit quote', 'Kind of event and details', 'Terms and options', 'Options']) expect(labelsOf(edit)).toContain(say(row));
+    if (say('More') !== say('Options')) expect(labelsOf(edit)).not.toContain(say('More'));
+    for (const way of WAYS) expect(labelsOf(follow)).toContain(say(way));
+  });
+});

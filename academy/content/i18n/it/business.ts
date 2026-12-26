@@ -41,7 +41,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Un tablet apre un compositore a schermata unica al posto della pagina del telefono: cinque schede (**Cliente ed evento**, **Formazione e tariffa**, **Data e locale**, **Produzione e viaggio**, **Fatturazione e condizioni**) accanto a un’anteprima **PDF dal vivo** “Come la vede il cliente”, nella lingua del cliente. **Modifica** sulle ultime due schede apre le loro impostazioni in un pannello. L’intestazione dice quante delle 5 schede sono pronte e ha **Salva bozza**. In fondo all’anteprima ci sono **Condividi** e **Anteprima e invio**." },
+            { devices: ["tablet", "web"], text: "Su un tablet o un computer le stesse righe, con **Altri strumenti**, stanno accanto al **PDF dal vivo** (“Come lo vede il cliente”), nella lingua del cliente. **Salva bozza** è in alto; sotto il PDF ci sono **Condividi** e **Anteprima e invio**." },
             { devices: ["duoBook"], text: "Aperto a libro, l’altra pagina mostra il preventivo dal vivo mentre scrivi." },
             { devices: ["duoLaptop"], text: "In posizione laptop l’anteprima del preventivo occupa la metà alta e il modulo, con i suoi pulsanti, passa nella metà bassa." },
             { devices: ["duoClosed"], text: "Su un telefono a doppio schermo chiuso il pulsante di chiusura si trova nella barra laterale, sotto l’orologio." },
@@ -100,7 +100,7 @@ const business: AreaText = {
           type: "steps",
           title: "Fatturazione",
           items: [
-            "Nel nuovo preventivo, in **Altri strumenti**, apri **Prezzo e sconto**, **IVA** o **Acconto**. Negli Stati Uniti l’app dice **Imposta sulle vendite** al posto di IVA, qui e nei campi sotto. Su un tablet o un computer sono insieme in **Fatturazione e condizioni**, con **Modifica**.",
+            "Nel nuovo preventivo, in **Altri strumenti**, apri **Prezzo e sconto**, **IVA** o **Acconto**. Negli Stati Uniti l’app dice **Imposta sulle vendite** al posto di IVA, qui e nei campi sotto.",
             "Sotto **Sconto pacchetto** scegli **Nessuno**, **% sconto** o **{currency} sconto**, poi scrivi il **Valore dello sconto**.",
             "Cambia l’**Aliquota IVA** se questo preventivo ne richiede una diversa, oppure attiva **Esente IVA** (“Preventivo con IVA allo 0%”). Allo 0% senza l’esenzione, il cliente non vede nessuna riga per l’IVA.",
             "Imposta la percentuale dell’**Acconto** (**Acconto di prenotazione**), oppure **Nessuno**.",
@@ -293,7 +293,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri la schermata di invio (**Invia a {name}**): **Altri modi** nell’anteprima di un preventivo nuovo, il pulsante grande in fondo a un preventivo salvato, oppure **Altro** › **Condividi**. Sul suo evento in calendario, tocca **CONDIVIDI**. Per un preventivo già inviato la stessa schermata è **Ricorda a {name}**.",
+            "Apri la schermata di invio (**Invia a {name}**): **Altri modi** nell’anteprima di un preventivo nuovo, il pulsante grande in fondo a un preventivo salvato, oppure **Opzioni** › **Condividi**. Sul suo evento in calendario, tocca **CONDIVIDI**. Per un preventivo già inviato la stessa schermata è **Ricorda a {name}**.",
             "Scegli la **Lingua del cliente**.",
             "Scegli come mandare il link personale: **Email** (il pulsante principale, con il PDF), **WhatsApp**, **SMS** o **Copia messaggio e link**. Ognuno manda un messaggio pronto con il link, il totale e il tuo nome.",
             "Oppure, sotto **Solo PDF**, tocca **Condividi il PDF** (il foglio di condivisione del sistema) per mandare tu il file, o **Apri PDF** per guardarlo, salvarlo o stamparlo.",
@@ -422,7 +422,8 @@ const business: AreaText = {
         },
         { type: "p", text: "Gli admin ricevono una push e una notifica nell’app quando il cliente apre il preventivo per la prima volta, lo accetta, lo rifiuta o scrive. Quando il cliente accetta compare anche una scheda dedicata alla prossima apertura dell’app da parte di un admin, con l’importo e **Apri il preventivo** ([[notifications-inbox]])." },
         { type: "note", tone: "warning", text: "**Nuovo link** e **Disattiva link** chiedono conferma, perché il link attuale del cliente smette subito di funzionare." },
-        { type: "p", text: "Un preventivo mai inviato mostra qui **Invia al cliente**. Lo stesso vale per un preventivo inviato che passi a un altro cliente (email o telefono sostituiti o tolti, o un nuovo nome con un nuovo contatto): il vecchio link smette di funzionare e, quando lo invii, il nuovo cliente vede solo la propria conversazione. Un preventivo accettato resta al suo cliente, perché l’accettazione, l’acconto e il saldo sono suoi: puoi ancora correggerne i dati (un refuso nel nome, il telefono scritto con il prefisso internazionale, un refuso nell’email finché non chiedi il saldo), ma per mandarlo a qualcun altro usa **Altro** › **Fai una copia**." },
+        { type: "p", text: "Un preventivo mai inviato mostra qui **Invia al cliente**. Lo stesso vale per un preventivo inviato che passi a un altro cliente (email o telefono sostituiti o tolti, o un nuovo nome con un nuovo contatto): il vecchio link smette di funzionare e, quando lo invii, il nuovo cliente vede solo la propria conversazione. Un preventivo accettato resta al suo cliente, perché l’accettazione, l’acconto e il saldo sono suoi: puoi ancora correggerne i dati (un refuso nel nome, il telefono scritto con il prefisso internazionale, un refuso nell’email finché non chiedi il saldo), ma per mandarlo a qualcun altro usa **Opzioni** › **Fai una copia**." },
+        { type: "p", text: "Se il cliente ha accettato una versione precedente, il preventivo dice che cosa non è uguale, per esempio “Accettato: $6,000. Il tuo preventivo dice $6,200.” **Tieni quello che il cliente ha accettato** riporta il preventivo a quella versione. **Chiedi al cliente della modifica** apre una risposta con la domanda già scritta: leggila, poi inviala. Lo dice anche il gig (**Il cliente ha accettato una versione precedente**, con **Apri il preventivo**), e la notifica nomina le parti che non sono uguali. Il PDF e il contratto riportano quello che il cliente ha accettato." },
       ],
     },
     {
@@ -442,7 +443,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Accettato** conferma anche l’evento del preventivo in calendario come gig. Ogni passaggio dice il suo esito: “Preventivo accettato. Il gig è confermato.” solo quando lo è; se il gig non si è potuto confermare (per esempio la data è stata annullata nel frattempo), il preventivo mostra **Gig: Non ancora confermato** con **Riprova**. La pagina del cliente mostra allora il preventivo come accettato e non offre più accetta e rifiuta. Tu non ricevi notifiche, perché l’hai fatto tu; gli altri admin ricevono **Preventivo accettato** e, quando il gig è confermato, la sua formazione riceve **Gig confermato** e gli altri membri **Data confermata** con il giorno, l’orario e il luogo (mai il prezzo o il cliente): un avviso a testa. Toccato quello sbagliato? Il messaggio ha **Annulla**, e anche il preventivo, per 10 minuti, finché non esci dai Preventivi. Un preventivo con risposta non si modifica: “Per cambiarlo, annulla o fanne una copia.” **Fai una copia** apre un nuovo preventivo con gli stessi dati." },
-        { type: "p", text: "Questi pulsanti compaiono sui preventivi **Inviato**, **Visualizzato** o **In discussione**. Su una **Bozza** che hai mandato fuori dall’app, tocca prima **Altro**, poi **Segna come inviato**: cambia solo lo stato, non invia niente, e **Annulla** nel messaggio che segue la riporta a bozza." },
+        { type: "p", text: "Questi pulsanti compaiono sui preventivi **Inviato**, **Visualizzato** o **In discussione**. Su una **Bozza** che hai mandato fuori dall’app, tocca prima **Opzioni**, poi **Segna come inviato**: cambia solo lo stato, non invia niente, e **Annulla** nel messaggio che segue la riporta a bozza." },
       ],
     },
     {
@@ -611,23 +612,23 @@ const business: AreaText = {
           type: "steps",
           title: "Modificare",
           items: [
-            "Apri il preventivo e tocca **Altro** › **Modifica** (oppure **Opzioni** › **Modifica** sul suo evento in calendario).",
-            "Apri le sezioni che ti servono: **Cliente e occasione**, **Data e locale**, **Formazione e set extra**, **Prezzi, logistica e fatturazione**, **Opzioni della proposta e condizioni**.",
+            "Apri il preventivo, o il suo evento in calendario, e tocca **Opzioni** › **Modifica**.",
+            "È la stessa pagina di un preventivo nuovo ([[create-a-quote]]), già compilata: cambia quello che ti serve. Il **Titolo dell’evento** è in **Tipo di evento e dettagli**; la **Validità** e le opzioni sono in **Condizioni e opzioni**.",
             "Tocca **Salva**, oppure **Salva e condividi** per inviarlo subito.",
           ],
         },
-        { type: "p", text: "Puoi modificare i preventivi in stato **Bozza**, **Inviato**, **Visualizzato** o **In discussione**. Se il cliente ha già il link, la sua pagina passa alla nuova versione: “La pagina del cliente ora mostra la versione {n}.” Poi si apre da sola **Invia l’aggiornamento**: tocca **Invia l’aggiornamento a {name} via email** (l’email dice che il preventivo è stato aggiornato) oppure invialo in un altro modo. Se un’email gli è appena partita, ti dice quando parte questa e la invia da sola. **Invia al cliente** sulla modifica invia subito l’aggiornamento via email." },
+        { type: "p", text: "Puoi modificare i preventivi in stato **Bozza**, **Inviato**, **Visualizzato** o **In discussione**. Se il cliente ha già il link, la sua pagina passa alla nuova versione: “La pagina del cliente ora mostra la versione {n}.” Poi si apre da sola **Invia l’aggiornamento**: tocca **Invia l’aggiornamento a {name} via email** (l’email dice che il preventivo è stato aggiornato) oppure invialo in un altro modo. Se un’email gli è appena partita, ti dice quando parte questa e la invia da sola." },
         { type: "p", text: "Se il cliente non sa ancora di una modifica, la Home dice **Modificato, il cliente non lo sa** sotto **Tocca a te**, e il preventivo dice che cosa ha il cliente e che cosa dice ora il tuo. In un posto o nell’altro, tocca **Invia l’aggiornamento**." },
         { type: "p", text: "Se il cliente sceglie un’opzione, accetta o rifiuta mentre modifichi, il preventivo lo dice, per esempio «Maya Chen ha scelto Premium mentre lo modificavi. Ora il totale è $6,200.» **Ricarica il preventivo** lo apre com’è ora (le tue modifiche non restano); **Continua a modificare** prosegue con le tue modifiche, con una nota che avvisa che salvando resta la tua versione del preventivo, non la scelta del cliente. Se qualcuno della band ha segnato il preventivo come accettato o rifiutato, l’avviso lo dice invece di nominare il cliente." },
         {
           type: "steps",
           title: "Fai una copia",
-          items: ["Apri il preventivo e tocca **Altro** › **Fai una copia** (su un preventivo rifiutato è il pulsante grande). La copia è una nuova **Bozza** con un suo numero (“Preventivo duplicato come {number}”), chiamata “{name} (copia)”. Non ha ancora un link per il cliente.", "La copia si apre subito nell’editor, senza data: scegline una in **Data e locale** e tocca **Salva** (la band riceve la richiesta di tenerla libera). È valida da oggi, per la validità del preventivo."],
+          items: ["Apri il preventivo e tocca **Opzioni** › **Fai una copia** (su un preventivo rifiutato è il pulsante grande). La copia è una nuova **Bozza** con un suo numero (“Preventivo duplicato come {number}”), chiamata “{name} (copia)”. Non ha ancora un link per il cliente.", "La copia si apre subito nell’editor, senza data: scegline una in **Data** e tocca **Salva** (la band riceve la richiesta di tenerla libera). È valida da oggi, per la validità del preventivo."],
         },
         {
           type: "steps",
           title: "Eliminare",
-          items: ["Apri il preventivo e tocca **Altro** › **Elimina questo preventivo**. La domanda dice che cosa se ne va insieme: tocca **Elimina preventivo** per confermare."],
+          items: ["Apri il preventivo e tocca **Opzioni** › **Elimina questo preventivo**. La domanda dice che cosa se ne va insieme: tocca **Elimina preventivo** per confermare."],
         },
         { type: "note", tone: "warning", text: "Eliminare un preventivo non si può annullare. Il suo link per il cliente smette di funzionare e anche la sua data provvisoria esce dal calendario. Un gig già confermato a partire da quel preventivo resta." },
       ],
@@ -663,7 +664,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "I preventivi stanno anche nel calendario come eventi provvisori. Usa lì il filtro **Preventivo**." },
-        { type: "p", text: "Un preventivo aperto mostra la data, il cliente, lo stato e il totale, poi a che punto è il cliente ([[client-confirmation]]), **Prezzi** con voci, subtotale, sconto, tasse e acconto, e **Cliente ed evento**. Il prossimo passo è il pulsante grande in fondo; il resto sta sotto **Altro**." },
+        { type: "p", text: "Un preventivo aperto mostra la data, il cliente, lo stato e il totale, poi a che punto è il cliente ([[client-confirmation]]), **Prezzi** con voci, subtotale, sconto, tasse e acconto, e **Cliente ed evento**. Il prossimo passo è il pulsante grande in fondo; il resto sta sotto **Opzioni**." },
       ],
     },
     {

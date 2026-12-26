@@ -20,7 +20,7 @@
   <aside class="note tip">Per conservare un preventivo senza inviarlo, toccare <b class="ui">Save draft</b> in alto, oppure tornare indietro e scegliere <b class="ui">Save draft</b> (vedi <a data-ref="quote-drafts">Bozze</a>).</aside>
   <aside class="note tip">In <b class="ui">Kind of event and details</b> si possono aggiungere <b class="ui">Company</b> del cliente, <b class="ui">Indoor or outdoor</b>, <b class="ui">Special requests</b>, <b class="ui">Meals for the band</b> (<b class="ui">Included</b>, <b class="ui">Separate fee</b> con il suo prezzo, o <b class="ui">Client provides</b>) e <b class="ui">Internal notes</b>, che vedono solo gli admin. Il <b class="ui">Country</b> è quello della band, salvo scegliere il luogo dalla ricerca o un altro paese.</aside>
   <aside class="note warning">Il preventivo riceve il numero dal database, quindi per salvarlo serve la connessione. Offline l'app avvisa: <b class="ui">You’re offline. This quote stays on this device as a draft: save it when you’re back online to get its number.</b> Non parte da solo. Se la connessione cade durante il salvataggio, salvare di nuovo non crea un secondo preventivo.</aside>
-  <div class="devnote" data-devices="tablet">Su tablet si apre un compositore a schermata unica al posto della pagina del telefono: cinque schede (<b class="ui">Client &amp; event</b>, <b class="ui">Lineup &amp; rate</b>, <b class="ui">Date &amp; venue</b>, <b class="ui">Production &amp; travel</b>, <b class="ui">Billing &amp; terms</b>) accanto a un'anteprima <b class="ui">Live PDF</b> <b class="ui">As the client sees it</b>, nella lingua del cliente. <b class="ui">Edit</b> sulle ultime due schede apre le relative impostazioni in un pannello. L'intestazione indica quante delle 5 schede sono pronte e contiene <b class="ui">Save draft</b>. In fondo all'anteprima ci sono <b class="ui">Share</b> e <b class="ui">Preview &amp; send</b>.</div>
+  <div class="devnote" data-devices="tablet">Su un tablet o un computer le stesse righe, con <b class="ui">More tools</b>, stanno accanto al <b class="ui">Live PDF</b> (<b class="ui">As the client sees it</b>), nella lingua del cliente. <b class="ui">Save draft</b> è in alto; sotto il PDF ci sono <b class="ui">Share</b> e <b class="ui">Preview &amp; send</b>.</div>
   <div class="devnote" data-devices="duoBook">Con il Duo aperto a libro, mentre si compila l'altra pagina mostra il preventivo in tempo reale.</div>
   <div class="devnote" data-devices="duoLaptop">In postura laptop l'anteprima del preventivo occupa la metà superiore; il modulo, con i suoi pulsanti, passa nella metà inferiore.</div>
   <div class="devnote" data-devices="duoClosed">Sul Duo chiuso il pulsante di chiusura si trova nella barra laterale, sotto l'orologio.</div>
@@ -53,7 +53,7 @@
   <h3 id="art-quote-billing-and-terms" data-roles="admin">Sconto, IVA, acconto, validità e condizioni</h3>
   <p class="steps-title">Fatturazione</p>
   <ol class="steps">
-    <li>Nel nuovo preventivo, in <b class="ui">More tools</b>, aprire <b class="ui">Price and discount</b>, <b class="ui">VAT</b> o <b class="ui">Deposit</b>. Negli Stati Uniti l’app dice <b class="ui">Sales tax</b> al posto di VAT, qui e nei campi sotto. Su un tablet o un computer sono insieme in <b class="ui">Billing &amp; terms</b>, con <b class="ui">Edit</b>.</li>
+    <li>Nel nuovo preventivo, in <b class="ui">More tools</b>, aprire <b class="ui">Price and discount</b>, <b class="ui">VAT</b> o <b class="ui">Deposit</b>. Negli Stati Uniti l’app dice <b class="ui">Sales tax</b> al posto di VAT, qui e nei campi sotto.</li>
     <li>In <b class="ui">Package discount</b> scegliere <b class="ui">None</b>, <b class="ui">% off</b> o <b class="ui">{currency} off</b> e inserire il <b class="ui">Discount value</b>.</li>
     <li>Cambiare la <b class="ui">VAT rate</b> se il preventivo richiede un'aliquota diversa, oppure attivare <b class="ui">VAT exempt</b> (<b class="ui">Quote at 0% VAT</b>). Allo 0% senza l'esenzione, il cliente non vede nessuna riga per l'IVA.</li>
     <li>Impostare la percentuale di <b class="ui">Deposit</b> (<b class="ui">Booking deposit</b>) oppure <b class="ui">None</b>.</li>
@@ -164,7 +164,7 @@
   <h3 id="art-share-a-quote" data-roles="admin">Condividere un preventivo con il cliente</h3>
   <p>Al cliente si invia un link personale per accettare o rifiutare, oppure solo il PDF, tramite WhatsApp, SMS, email o qualsiasi app.</p>
   <ol class="steps">
-    <li>Aprire la schermata di invio (<b class="ui">Send to {name}</b>): <b class="ui">Other ways</b> nell’anteprima di un preventivo nuovo, il pulsante grande in fondo a un preventivo salvato, oppure <b class="ui">More</b> › <b class="ui">Share quote</b>. Sul suo evento in calendario, toccare <b class="ui">SHARE QUOTE</b>. Per un preventivo già inviato la stessa schermata è <b class="ui">Remind {name}</b>.</li>
+    <li>Aprire la schermata di invio (<b class="ui">Send to {name}</b>): <b class="ui">Other ways</b> nell’anteprima di un preventivo nuovo, il pulsante grande in fondo a un preventivo salvato, oppure <b class="ui">Options</b> › <b class="ui">Share quote</b>. Sul suo evento in calendario, toccare <b class="ui">SHARE QUOTE</b>. Per un preventivo già inviato la stessa schermata è <b class="ui">Remind {name}</b>.</li>
     <li>Scegliere la <b class="ui">Client language</b>.</li>
     <li>Scegliere come inviare il link personale: <b class="ui">Email</b> (il pulsante principale, con il PDF), <b class="ui">WhatsApp</b>, <b class="ui">Text message</b> o <b class="ui">Copy message &amp; link</b>. Ciascuno invia un messaggio pronto con link, totale e nome del mittente.</li>
     <li>In alternativa, in <b class="ui">PDF only</b>, toccare <b class="ui">Share PDF document</b> (foglio di condivisione di sistema) per inviare il file in autonomia, oppure <b class="ui">Open PDF</b> per guardarlo, salvarlo o stamparlo.</li>
@@ -242,6 +242,7 @@
   <p>Gli admin ricevono una notifica push e in app quando il cliente apre il preventivo per la prima volta, accetta, rifiuta o scrive. Un'accettazione ha anche una scheda tutta sua alla successiva apertura dell'app da parte di un admin, con l'importo e <b class="ui">Open the quote</b> (vedi <a data-ref="notifications-inbox">L'inbox delle notifiche</a>).</p>
   <aside class="note warning"><b class="ui">New link</b> e <b class="ui">Turn off link</b> chiedono conferma, perché il link attuale del cliente smette subito di funzionare.</aside>
   <p>Su un preventivo mai inviato, al posto di questa sezione compare <b class="ui">Send to client</b>.</p>
+  <p>Se il cliente ha accettato una versione precedente, il preventivo dice che cosa non è uguale (per esempio “Accepted: $6,000. Your quote says $6,200.”). <b class="ui">Keep what the client accepted</b> riporta il preventivo a quella versione. <b class="ui">Ask the client about the change</b> apre una risposta con la domanda già scritta: leggerla, poi inviarla. Lo dice anche il gig (<b class="ui">The client accepted an earlier version</b>, con <b class="ui">Open the quote</b>), e la notifica nomina le parti che non sono uguali. Il PDF e il contratto riportano quello che il cliente ha accettato.</p>
 
   <h3 id="art-record-client-answer" data-roles="admin">Registrare una risposta data a voce o per telefono</h3>
   <ol class="steps">
@@ -250,7 +251,7 @@
   </ol>
   <p><b class="ui">Accepted</b> conferma anche l'evento in calendario del preventivo come gig. Ogni passaggio dice il suo esito: <b class="ui">Quote accepted. The gig is confirmed.</b> solo quando lo è; se il gig non si è potuto confermare (per esempio la data è stata annullata nel frattempo), il preventivo mostra <b class="ui">Gig: Not confirmed yet</b> con <b class="ui">Try again</b>. La pagina del cliente mostra quindi il preventivo come accettato e non offre più accetta e rifiuta. A chi registra la risposta non arriva alcuna notifica; gli altri admin ricevono <b class="ui">Quote accepted</b> e, quando il gig è confermato, la sua formazione riceve <b class="ui">Gig confirmed</b> e gli altri membri <b class="ui">Date confirmed</b>, con giorno, orario e luogo (mai il prezzo o il cliente): un solo avviso ciascuno.</p>
   <p>Toccato quello sbagliato? Il messaggio ha <b class="ui">Undo</b>, e anche il preventivo per 10 minuti. Un preventivo con risposta non si modifica (<b class="ui">To change it, undo or make a copy.</b>): <b class="ui">Make a copy</b> apre un nuovo preventivo con gli stessi dati.</p>
-  <p>Questi pulsanti compaiono sui preventivi <b class="ui">Sent</b>, <b class="ui">Viewed</b> o <b class="ui">Discussing</b>. Su una <b class="ui">Draft</b> inviata fuori dall’app, toccare prima <b class="ui">More</b>, poi <b class="ui">Mark as sent</b>: cambia solo lo stato e non invia nulla; <b class="ui">Undo</b> nel messaggio che segue la riporta a bozza.</p>
+  <p>Questi pulsanti compaiono sui preventivi <b class="ui">Sent</b>, <b class="ui">Viewed</b> o <b class="ui">Discussing</b>. Su una <b class="ui">Draft</b> inviata fuori dall’app, toccare prima <b class="ui">Options</b>, poi <b class="ui">Mark as sent</b>: cambia solo lo stato e non invia nulla; <b class="ui">Undo</b> nel messaggio che segue la riporta a bozza.</p>
 
   <h2>Dal preventivo al gig e gestione dei preventivi</h2>
 
@@ -336,21 +337,21 @@
   <h3 id="art-edit-duplicate-delete-quote" data-roles="admin">Modifica, copia o elimina un preventivo</h3>
   <p class="steps-title">Modificare</p>
   <ol class="steps">
-    <li>Aprire il preventivo e toccare <b class="ui">More</b> › <b class="ui">Edit quote</b> (oppure <b class="ui">Options</b> › <b class="ui">Edit quote</b> sul suo evento in calendario).</li>
-    <li>Aprire le sezioni necessarie: <b class="ui">Client &amp; occasion</b>, <b class="ui">Date &amp; venue</b>, <b class="ui">Lineup &amp; extra sets</b>, <b class="ui">Pricing, logistics &amp; billing</b>, <b class="ui">Proposal options &amp; terms</b>.</li>
+    <li>Aprire il preventivo, o il suo evento in calendario, e toccare <b class="ui">Options</b> › <b class="ui">Edit quote</b>.</li>
+    <li>È la stessa pagina di un preventivo nuovo, già compilata (<a data-ref="create-a-quote">Creare un preventivo</a>): cambiare quello che serve. L’<b class="ui">Event title</b> è in <b class="ui">Kind of event and details</b>; la <b class="ui">Validity</b> e le opzioni sono in <b class="ui">Terms and options</b>.</li>
     <li>Toccare <b class="ui">Save</b>, oppure <b class="ui">Save &amp; share</b> per inviarlo subito.</li>
   </ol>
-  <p>Si possono modificare i preventivi <b class="ui">Draft</b>, <b class="ui">Sent</b>, <b class="ui">Viewed</b> o <b class="ui">Discussing</b>. Se il cliente ha già il link, la sua pagina passa alla nuova versione (<b class="ui">The client's page now shows version {n}.</b>). Poi si apre da solo <b class="ui">Send the update</b>: toccare <b class="ui">Email the update to {name}</b> (l'email dice che il preventivo è stato aggiornato), oppure inviarlo in un altro modo. Se un'email è appena partita, dice quando parte questa e la manda da sola. <b class="ui">Send to client</b> nella modifica invia subito l'aggiornamento per email.</p>
+  <p>Si possono modificare i preventivi <b class="ui">Draft</b>, <b class="ui">Sent</b>, <b class="ui">Viewed</b> o <b class="ui">Discussing</b>. Se il cliente ha già il link, la sua pagina passa alla nuova versione (<b class="ui">The client's page now shows version {n}.</b>). Poi si apre da solo <b class="ui">Send the update</b>: toccare <b class="ui">Email the update to {name}</b> (l'email dice che il preventivo è stato aggiornato), oppure inviarlo in un altro modo. Se un'email è appena partita, dice quando parte questa e la manda da sola.</p>
   <p>Se il cliente non sa ancora di una modifica, Home dice <b class="ui">Changed, client not told</b> sotto <b class="ui">Your turn</b>, e il preventivo dice che cosa ha il cliente e che cosa dice ora il preventivo della band. In un posto o nell’altro, toccare <b class="ui">Send the update</b>.</p>
   <p>Se il cliente sceglie un'opzione, accetta o rifiuta durante la modifica, il preventivo lo dice, per esempio <b class="ui">Maya Chen chose Premium while you were editing. The total is now $6,200.</b> <b class="ui">Reload the quote</b> lo apre com'è ora (le modifiche fatte non vengono tenute); <b class="ui">Keep editing</b> prosegue con la modifica, con una nota che avvisa che salvando resta la vostra versione del preventivo al posto della scelta del cliente. Se qualcuno della band ha segnato il preventivo come accettato o rifiutato, l'avviso lo dice invece di nominare il cliente.</p>
   <p class="steps-title">Fare una copia</p>
   <ol class="steps">
-    <li>Aprire il preventivo e toccare <b class="ui">More</b> › <b class="ui">Make a copy</b> (su un preventivo rifiutato è il pulsante grande). La copia è una nuova <b class="ui">Draft</b> con un suo numero (“Quote duplicated as {number}”), chiamata “{name} (copy)”. Non ha ancora un link per il cliente.</li>
-    <li>La copia si apre subito nell'editor, senza data: sceglierne una in <b class="ui">Date &amp; venue</b> e toccare <b class="ui">Save</b> (alla band viene chiesto di tenerla libera). È valida da oggi, per la validità del preventivo.</li>
+    <li>Aprire il preventivo e toccare <b class="ui">Options</b> › <b class="ui">Make a copy</b> (su un preventivo rifiutato è il pulsante grande). La copia è una nuova <b class="ui">Draft</b> con un suo numero (“Quote duplicated as {number}”), chiamata “{name} (copy)”. Non ha ancora un link per il cliente.</li>
+    <li>La copia si apre subito nell'editor, senza data: sceglierne una in <b class="ui">Date</b> e toccare <b class="ui">Save</b> (alla band viene chiesto di tenerla libera). È valida da oggi, per la validità del preventivo.</li>
   </ol>
   <p class="steps-title">Eliminare</p>
   <ol class="steps">
-    <li>Aprire il preventivo e toccare <b class="ui">More</b> › <b class="ui">Delete this quote</b>. La domanda dice che cosa se ne va insieme: toccare <b class="ui">Delete quote</b> per confermare.</li>
+    <li>Aprire il preventivo e toccare <b class="ui">Options</b> › <b class="ui">Delete this quote</b>. La domanda dice che cosa se ne va insieme: toccare <b class="ui">Delete quote</b> per confermare.</li>
   </ol>
   <aside class="note warning">L'eliminazione è irreversibile. Il link del cliente smette di funzionare e anche la data provvisoria lascia il calendario. Un gig già confermato dal preventivo resta.</aside>
 
@@ -371,7 +372,7 @@
     <li><b class="ui">{count} open quotes</b> e quanto valgono, una riga per valuta: dollari ed euro non si sommano mai. Sono le bozze e i preventivi dal cliente, non scaduti e con il giorno del gig ancora da venire. Un tocco sulla riga apre il grafico: una colonna di punti per preventivo, fino a sette. Più è alta, più vale; più è luminosa, più è vicina a un sì.</li>
   </ul>
   <p>I preventivi compaiono anche nel calendario come eventi provvisori, con il filtro <b class="ui">Quote</b>.</p>
-  <p>Un preventivo aperto mostra la data, il cliente, lo stato e il totale, poi a che punto è il cliente (<a data-ref="client-confirmation">seguire un preventivo inviato</a>), <b class="ui">Prices</b> con voci, subtotale, sconto, tasse e acconto, e <b class="ui">Client and event</b>. Il prossimo passo è il pulsante grande in fondo; il resto sta sotto <b class="ui">More</b>.</p>
+  <p>Un preventivo aperto mostra la data, il cliente, lo stato e il totale, poi a che punto è il cliente (<a data-ref="client-confirmation">seguire un preventivo inviato</a>), <b class="ui">Prices</b> con voci, subtotale, sconto, tasse e acconto, e <b class="ui">Client and event</b>. Il prossimo passo è il pulsante grande in fondo; il resto sta sotto <b class="ui">Options</b>.</p>
 
   <h3 id="art-quote-statuses" data-roles="admin">Stati del preventivo</h3>
   <table class="grid">

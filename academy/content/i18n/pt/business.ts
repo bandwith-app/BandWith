@@ -41,7 +41,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Um tablet abre um editor em uma só tela no lugar da página do celular: cinco cartões (**Cliente e evento**, **Formação e tarifa**, **Data e local**, **Produção e viagem**, **Faturação e condições**) ao lado de uma prévia **PDF ao vivo** “Como o cliente vê”, no idioma do cliente. **Editar** nos dois últimos cartões abre os ajustes em um painel. O cabeçalho diz quantos dos 5 cartões estão prontos e tem **Salvar rascunho**. No fim da prévia ficam **Compartilhar** e **Prévia e envio**." },
+            { devices: ["tablet", "web"], text: "Em um tablet ou computador, as mesmas linhas, com **Mais ferramentas**, ficam ao lado do **PDF ao vivo** (“Como o cliente vê”), no idioma do cliente. **Salvar rascunho** fica no alto; abaixo do PDF ficam **Compartilhar** e **Prévia e envio**." },
             { devices: ["duoBook"], text: "Aberto como um livro, a outra página mostra o orçamento ao vivo enquanto você escreve." },
             { devices: ["duoLaptop"], text: "Na posição notebook, a prévia do orçamento ocupa a metade de cima e o formulário, com os botões, passa para a metade de baixo." },
             { devices: ["duoClosed"], text: "Com um celular de duas telas fechado, o botão de fechar fica na barra lateral, abaixo do relógio." },
@@ -100,7 +100,7 @@ const business: AreaText = {
           type: "steps",
           title: "Cobrança",
           items: [
-            "No orçamento novo, em **Mais ferramentas**, abra **Preço e desconto**, **IVA** ou **Sinal**. Nos Estados Unidos, o app diz **Imposto sobre vendas** em vez de IVA, aqui e nos campos abaixo. Em um tablet ou computador, ficam juntos em **Faturação e condições**, com **Editar**.",
+            "No orçamento novo, em **Mais ferramentas**, abra **Preço e desconto**, **IVA** ou **Sinal**. Nos Estados Unidos, o app diz **Imposto sobre vendas** em vez de IVA, aqui e nos campos abaixo.",
             "Em **Desconto do pacote**, escolha **Nenhum**, **% desc.** ou **{currency} desc.** e digite o **Valor do desconto**.",
             "Mude a **Taxa de IVA** se este orçamento precisar de outra, ou ative **Isento de IVA** (“Orçamento com IVA de 0%”). Com 0% e sem a isenção, o cliente não vê nenhuma linha de imposto.",
             "Defina a porcentagem do **Sinal** (**Sinal da reserva**), ou **Nenhum**.",
@@ -293,7 +293,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra a tela de envio (**Enviar para {name}**): **Outras formas** na prévia de um orçamento novo, o botão grande no final de um orçamento salvo, ou **Mais** › **Compartilhar**. No evento dele no calendário, toque em **COMPARTILHAR**. Para um orçamento já enviado, a mesma tela é **Lembrar {name}**.",
+            "Abra a tela de envio (**Enviar para {name}**): **Outras formas** na prévia de um orçamento novo, o botão grande no final de um orçamento salvo, ou **Opções** › **Compartilhar**. No evento dele no calendário, toque em **COMPARTILHAR**. Para um orçamento já enviado, a mesma tela é **Lembrar {name}**.",
             "Escolha o **Idioma do cliente**.",
             "Escolha como o link pessoal vai sair: **E-mail** (o botão principal, com o PDF), **WhatsApp**, **SMS** ou **Copiar mensagem e link**. Cada um envia uma mensagem pronta com o link, o total e o seu nome.",
             "Ou, em **Só o PDF**, toque em **Compartilhar o PDF** (o painel de compartilhamento do sistema) para enviar o arquivo você mesmo, ou em **Abrir PDF** para ver, salvar ou imprimir.",
@@ -422,7 +422,8 @@ const business: AreaText = {
         },
         { type: "p", text: "Os admins recebem um push e uma notificação no app quando o cliente abre o orçamento pela primeira vez, aceita, recusa ou escreve. Um aceite também ganha um cartão próprio na próxima vez que um admin abre o app, com o valor e **Abrir o orçamento** ([[notifications-inbox]])." },
         { type: "note", tone: "warning", text: "**Novo link** e **Desativar link** pedem confirmação antes, porque o link atual do cliente para de funcionar na hora." },
-        { type: "p", text: "Um orçamento que nunca foi enviado mostra **Enviar ao cliente** aqui. O mesmo vale para um orçamento enviado que você passa a outro cliente (email ou telefone trocado ou removido, ou um novo nome com um novo contato): o link antigo deixa de funcionar e, quando você envia, o novo cliente vê só a própria conversa. Um orçamento aceito fica com o seu cliente, porque a aceitação, o sinal e o saldo são dele: você ainda pode corrigir os dados (um erro de digitação no nome, o telefone escrito com o código do país, um erro no email até pedir o saldo), mas para enviá-lo a outra pessoa use **Mais** › **Fazer uma cópia**." },
+        { type: "p", text: "Um orçamento que nunca foi enviado mostra **Enviar ao cliente** aqui. O mesmo vale para um orçamento enviado que você passa a outro cliente (email ou telefone trocado ou removido, ou um novo nome com um novo contato): o link antigo deixa de funcionar e, quando você envia, o novo cliente vê só a própria conversa. Um orçamento aceito fica com o seu cliente, porque a aceitação, o sinal e o saldo são dele: você ainda pode corrigir os dados (um erro de digitação no nome, o telefone escrito com o código do país, um erro no email até pedir o saldo), mas para enviá-lo a outra pessoa use **Opções** › **Fazer uma cópia**." },
+        { type: "p", text: "Se o cliente aceitou uma versão anterior, o orçamento diz o que não é igual, por exemplo “Aceito: $6,000. Seu orçamento diz $6,200.” **Manter o que o cliente aceitou** volta o orçamento para essa versão. **Perguntar ao cliente sobre a mudança** abre uma resposta com a pergunta já escrita: leia e envie. O show também diz isso (**O cliente aceitou uma versão anterior**, com **Abrir o orçamento**), e a notificação cita as partes que não são iguais. O PDF e o contrato trazem o que o cliente aceitou." },
       ],
     },
     {
@@ -442,7 +443,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Aceito** também confirma como show o evento do orçamento no calendário. Cada passo diz o seu resultado: “Orçamento aceito. O show está confirmado.” só quando está; se o show não pôde ser confirmado (a data foi cancelada nesse meio-tempo, por exemplo), o orçamento mostra **Show: Ainda não confirmado** com **Tentar de novo**. A página do cliente passa a mostrar o orçamento como aceito e deixa de oferecer aceitar e recusar. Você não recebe notificação, porque foi você; os outros admins recebem **Orçamento aceito** e, quando o show está confirmado, a formação dele recebe **Show confirmado** e os outros membros **Data confirmada** com o dia, o horário e o local (nunca o preço nem o cliente): um aviso por pessoa. Tocou no errado? A mensagem tem **Desfazer**, e o orçamento também, por 10 minutos, até você sair de Orçamentos. Um orçamento respondido não se edita: “Para mudar, desfaça ou faça uma cópia.” **Fazer uma cópia** abre um orçamento novo com os mesmos dados." },
-        { type: "p", text: "Esses botões aparecem nos orçamentos **Enviado**, **Visualizado** ou **Em conversa**. Num **Rascunho** que você enviou fora do app, toque primeiro em **Mais** e depois em **Marcar como enviado**: só muda o status, não envia nada, e **Desfazer** na mensagem que aparece o devolve a rascunho." },
+        { type: "p", text: "Esses botões aparecem nos orçamentos **Enviado**, **Visualizado** ou **Em conversa**. Num **Rascunho** que você enviou fora do app, toque primeiro em **Opções** e depois em **Marcar como enviado**: só muda o status, não envia nada, e **Desfazer** na mensagem que aparece o devolve a rascunho." },
       ],
     },
     {
@@ -611,23 +612,23 @@ const business: AreaText = {
           type: "steps",
           title: "Editar",
           items: [
-            "Abra o orçamento e toque em **Mais** › **Editar** (ou **Opções** › **Editar** no evento dele no calendário).",
-            "Abra as seções de que você precisa: **Cliente e ocasião**, **Data e local**, **Formação e sets extras**, **Preços, logística e cobrança**, **Opções da proposta e condições**.",
+            "Abra o orçamento, ou o evento dele no calendário, e toque em **Opções** › **Editar**.",
+            "É a mesma página de um orçamento novo ([[create-a-quote]]), já preenchida: mude o que precisar. O **Título do evento** fica em **Tipo de evento e detalhes**; a **Validade** e as opções, em **Condições e opções**.",
             "Toque em **Salvar**, ou em **Salvar e compartilhar** para enviar na hora.",
           ],
         },
-        { type: "p", text: "Você pode editar orçamentos **Rascunho**, **Enviado**, **Visualizado** ou **Em conversa**. Se o cliente já tem o link, a página dele passa para a nova versão: “A página do cliente agora mostra a versão {n}.” Depois, **Enviar a atualização** abre sozinha: toque em **Enviar a atualização para {name} por email** (o email diz que o orçamento foi atualizado) ou envie de outro jeito. Se um email acabou de ir para ele, a tela diz quando este sai e envia sozinha. **Enviar ao cliente** na edição envia a atualização por email na hora." },
+        { type: "p", text: "Você pode editar orçamentos **Rascunho**, **Enviado**, **Visualizado** ou **Em conversa**. Se o cliente já tem o link, a página dele passa para a nova versão: “A página do cliente agora mostra a versão {n}.” Depois, **Enviar a atualização** abre sozinha: toque em **Enviar a atualização para {name} por email** (o email diz que o orçamento foi atualizado) ou envie de outro jeito. Se um email acabou de ir para ele, a tela diz quando este sai e envia sozinha." },
         { type: "p", text: "Se o cliente ainda não souber de uma alteração, a tela Início diz **Alterado, o cliente não sabe** em **Sua vez**, e o orçamento diz o que o cliente tem e o que o seu diz agora. Em qualquer um dos dois lugares, toque em **Enviar a atualização**." },
         { type: "p", text: "Se o cliente escolher uma opção, aceitar ou recusar enquanto você edita, o orçamento avisa, por exemplo “Maya Chen escolheu Premium enquanto você editava. Agora o total é $6,200.” **Recarregar o orçamento** abre como está agora (suas mudanças não ficam); **Continuar editando** segue com a sua edição, com uma nota avisando que, ao salvar, fica a sua versão do orçamento, não a escolha do cliente. Se alguém da sua banda marcou o orçamento como aceito ou recusado, o aviso diz isso em vez de citar o cliente." },
         {
           type: "steps",
           title: "Fazer uma cópia",
-          items: ["Abra o orçamento e toque em **Mais** › **Fazer uma cópia** (num orçamento recusado é o botão grande). A cópia é um novo **Rascunho** com número próprio (“Orçamento duplicado como {number}”), chamado “{name} (cópia)”. Ela ainda não tem link do cliente.", "A cópia abre na hora no editor, sem data: escolha uma em **Data e local** e toque em **Salvar** (a banda recebe o pedido de deixá-la livre). Ela vale a partir de hoje, pela validade do orçamento."],
+          items: ["Abra o orçamento e toque em **Opções** › **Fazer uma cópia** (num orçamento recusado é o botão grande). A cópia é um novo **Rascunho** com número próprio (“Orçamento duplicado como {number}”), chamado “{name} (cópia)”. Ela ainda não tem link do cliente.", "A cópia abre na hora no editor, sem data: escolha uma em **Data** e toque em **Salvar** (a banda recebe o pedido de deixá-la livre). Ela vale a partir de hoje, pela validade do orçamento."],
         },
         {
           type: "steps",
           title: "Excluir",
-          items: ["Abra o orçamento e toque em **Mais** › **Excluir este orçamento**. A pergunta diz o que vai junto: toque em **Excluir orçamento** para confirmar."],
+          items: ["Abra o orçamento e toque em **Opções** › **Excluir este orçamento**. A pergunta diz o que vai junto: toque em **Excluir orçamento** para confirmar."],
         },
         { type: "note", tone: "warning", text: "Não dá para desfazer a exclusão de um orçamento. O link do cliente para de funcionar e a data provisória também sai do calendário. Um show já confirmado a partir dele continua." },
       ],
@@ -663,7 +664,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Os orçamentos também ficam no calendário como eventos provisórios. Use ali o filtro **Orçamento**." },
-        { type: "p", text: "Um orçamento aberto mostra a data, o cliente, o status e o total, depois em que pé está o cliente ([[client-confirmation]]), **Preços** com itens, subtotal, desconto, impostos e sinal, e **Cliente e evento**. O próximo passo é o botão grande no final; o resto fica em **Mais**." },
+        { type: "p", text: "Um orçamento aberto mostra a data, o cliente, o status e o total, depois em que pé está o cliente ([[client-confirmation]]), **Preços** com itens, subtotal, desconto, impostos e sinal, e **Cliente e evento**. O próximo passo é o botão grande no final; o resto fica em **Opções**." },
       ],
     },
     {

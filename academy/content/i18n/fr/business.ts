@@ -41,7 +41,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Une tablette ouvre un éditeur sur un seul écran à la place de la page du téléphone : cinq cartes (**Client et événement**, **Formation et tarif**, **Date et salle**, **Production et trajet**, **Facturation et conditions**) à côté d’un aperçu **PDF en direct** « Comme le voit le client », dans la langue du client. **Modifier** sur les deux dernières ouvre leurs réglages dans un panneau. L’en-tête dit combien des 5 cartes sont prêtes et contient **Enregistrer le brouillon**. En bas de l’aperçu, il y a **Partager** et **Aperçu et envoi**." },
+            { devices: ["tablet", "web"], text: "Sur une tablette ou un ordinateur, les mêmes lignes, avec **Plus d’outils**, sont à côté du **PDF en direct** (« Tel que le client le voit »), dans la langue du client. **Enregistrer le brouillon** est en haut ; sous le PDF, il y a **Partager** et **Aperçu et envoi**." },
             { devices: ["duoBook"], text: "Ouvert comme un livre, l’autre page montre le devis en direct pendant que tu écris." },
             { devices: ["duoLaptop"], text: "En position ordinateur, l’aperçu du devis occupe la moitié haute et le formulaire, avec ses boutons, passe sur la moitié basse." },
             { devices: ["duoClosed"], text: "Sur un téléphone à double écran fermé, le bouton de fermeture se trouve dans le rail latéral, sous l’heure." },
@@ -100,7 +100,7 @@ const business: AreaText = {
           type: "steps",
           title: "Facturation",
           items: [
-            "Dans le nouveau devis, sous **Plus d’outils**, ouvre **Prix et remise**, **TVA** ou **Acompte**. Aux États-Unis, l’appli dit **Taxe de vente** au lieu de TVA, ici et dans les champs ci-dessous. Sur une tablette ou un ordinateur, tout est réuni sous **Facturation et conditions**, avec **Modifier**.",
+            "Dans le nouveau devis, sous **Plus d’outils**, ouvre **Prix et remise**, **TVA** ou **Acompte**. Aux États-Unis, l’appli dit **Taxe de vente** au lieu de TVA, ici et dans les champs ci-dessous.",
             "Sous **Remise sur la formule**, choisis **Aucun**, **% remise** ou **{currency} remise**, puis saisis le **Montant de la remise**.",
             "Change le **Taux de TVA** si ce devis en demande un autre, ou active **Exonéré de TVA** (« Devis à 0 % de TVA »). À 0 % sans l’exonération, le client ne voit aucune ligne de TVA.",
             "Règle le pourcentage d’**Acompte** (**Acompte de réservation**), ou **Aucun**.",
@@ -293,7 +293,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Ouvre l’écran d’envoi (**Envoyer à {name}**) : **Autres moyens** dans l’aperçu d’un nouveau devis, le grand bouton en bas d’un devis enregistré, ou **Plus** › **Partager**. Sur son événement dans le calendrier, touche **PARTAGER**. Pour un devis déjà envoyé, le même écran est **Rappeler à {name}**.",
+            "Ouvre l’écran d’envoi (**Envoyer à {name}**) : **Autres moyens** dans l’aperçu d’un nouveau devis, le grand bouton en bas d’un devis enregistré, ou **Options** › **Partager**. Sur son événement dans le calendrier, touche **PARTAGER**. Pour un devis déjà envoyé, le même écran est **Rappeler à {name}**.",
             "Choisis la **Langue du client**.",
             "Choisis comment le lien personnel part : **E-mail** (le bouton principal, avec le PDF), **WhatsApp**, **SMS** ou **Copier le message et le lien**. Chacun envoie un message tout prêt avec le lien, le total et ton nom.",
             "Ou, sous **PDF seul**, touche **Partager le PDF** (la feuille de partage du système) pour envoyer le fichier toi-même, ou **Ouvrir le PDF** pour le consulter, l’enregistrer ou l’imprimer.",
@@ -422,7 +422,8 @@ const business: AreaText = {
         },
         { type: "p", text: "Les admins reçoivent un push et une notification dans l’app quand le client ouvre le devis pour la première fois, l’accepte, le refuse ou écrit. Une acceptation a aussi sa propre carte à la prochaine ouverture de l’app par un admin, avec le montant et **Ouvrir le devis** ([[notifications-inbox]])." },
         { type: "note", tone: "warning", text: "**Nouveau lien** et **Désactiver le lien** demandent confirmation, car le lien actuel du client cesse de fonctionner aussitôt." },
-        { type: "p", text: "Un devis jamais envoyé affiche ici **Envoyer au client** à la place. De même pour un devis envoyé que tu passes à un autre client (e-mail ou téléphone remplacé ou retiré, ou un nouveau nom avec un nouveau contact) : l’ancien lien ne fonctionne plus et, une fois le devis envoyé, le nouveau client ne voit que sa propre conversation. Un devis accepté garde son client, car l’acceptation, l’acompte et le solde sont les siens : tu peux encore corriger ses coordonnées (une faute dans le nom, le téléphone écrit avec l’indicatif du pays, une faute dans l’e-mail tant que tu n’as pas demandé le solde), mais pour l’envoyer à quelqu’un d’autre, utilise **Plus** › **Faire une copie**." },
+        { type: "p", text: "Un devis jamais envoyé affiche ici **Envoyer au client** à la place. De même pour un devis envoyé que tu passes à un autre client (e-mail ou téléphone remplacé ou retiré, ou un nouveau nom avec un nouveau contact) : l’ancien lien ne fonctionne plus et, une fois le devis envoyé, le nouveau client ne voit que sa propre conversation. Un devis accepté garde son client, car l’acceptation, l’acompte et le solde sont les siens : tu peux encore corriger ses coordonnées (une faute dans le nom, le téléphone écrit avec l’indicatif du pays, une faute dans l’e-mail tant que tu n’as pas demandé le solde), mais pour l’envoyer à quelqu’un d’autre, utilise **Options** › **Faire une copie**." },
+        { type: "p", text: "Si le client a accepté une version précédente, le devis dit ce qui n’est pas pareil, par exemple « Accepté : $6,000. Ton devis dit $6,200. » **Garder ce que le client a accepté** remet le devis à cette version. **Demander au client pour le changement** ouvre une réponse avec la question déjà écrite : lis-la, puis envoie-la. Le concert le dit aussi (**Le client a accepté une version précédente**, avec **Ouvrir le devis**), et la notification nomme les parties qui ne sont pas pareilles. Le PDF et le contrat reprennent ce que le client a accepté." },
       ],
     },
     {
@@ -442,7 +443,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Accepté** confirme aussi l’événement du devis dans le calendrier comme concert. Chaque étape donne son résultat : « Devis accepté. Le concert est confirmé. » seulement quand c’est le cas ; si le concert n’a pas pu être confirmé (la date a été annulée entre-temps, par exemple), le devis affiche **Concert : Pas encore confirmé** avec **Réessayer**. La page du client affiche alors le devis comme accepté et ne propose plus d’accepter ou de refuser. Tu ne reçois pas de notification, puisque c’est toi ; les autres admins reçoivent **Devis accepté** et, une fois le concert confirmé, son line-up reçoit **Concert confirmé** et les autres membres **Date confirmée** avec le jour, l’heure et le lieu (jamais le prix ni le client) : une notification chacun. Tu as touché le mauvais ? Le message propose **Annuler**, et le devis aussi, pendant 10 minutes, tant que tu ne quittes pas les devis. Un devis qui a sa réponse ne se modifie pas : « Pour le modifier, annule ou fais-en une copie. » **Faire une copie** ouvre un nouveau devis avec les mêmes informations." },
-        { type: "p", text: "Ces boutons apparaissent sur les devis **Envoyé**, **Vu** ou **En discussion**. Sur un **Brouillon** envoyé en dehors de l’appli, touche d’abord **Plus**, puis **Marquer comme envoyé** : cela change seulement l’état, n’envoie rien, et **Annuler** dans le message qui suit le remet en brouillon." },
+        { type: "p", text: "Ces boutons apparaissent sur les devis **Envoyé**, **Vu** ou **En discussion**. Sur un **Brouillon** envoyé en dehors de l’appli, touche d’abord **Options**, puis **Marquer comme envoyé** : cela change seulement l’état, n’envoie rien, et **Annuler** dans le message qui suit le remet en brouillon." },
       ],
     },
     {
@@ -611,23 +612,23 @@ const business: AreaText = {
           type: "steps",
           title: "Modifier",
           items: [
-            "Ouvre le devis et touche **Plus** › **Modifier** (ou **Options** › **Modifier** sur son événement dans le calendrier).",
-            "Ouvre les sections voulues : **Client et occasion**, **Date et salle**, **Line-up et sets en plus**, **Tarifs, logistique et facturation**, **Options de la proposition et conditions**.",
+            "Ouvre le devis, ou son événement dans le calendrier, et touche **Options** › **Modifier**.",
+            "C’est la même page qu’un nouveau devis ([[create-a-quote]]), déjà remplie : change ce qu’il faut. Le **Titre de l’événement** est dans **Type d’événement et détails** ; la **Validité** et les options sont dans **Conditions et options**.",
             "Touche **Enregistrer**, ou **Enregistrer et partager** pour l’envoyer tout de suite.",
           ],
         },
-        { type: "p", text: "Tu peux modifier les devis **Brouillon**, **Envoyé**, **Vu** ou **En discussion**. Si le client a déjà le lien, sa page passe à la nouvelle version : « La page du client affiche maintenant la version {n}. » Ensuite **Envoyer la mise à jour** s’ouvre tout seul : touche **Envoyer la mise à jour à {name} par e-mail** (l’e-mail dit que le devis a été mis à jour), ou envoie-la autrement. Si un e-mail vient de lui partir, l’écran dit quand celui-ci part et l’envoie tout seul. **Envoyer au client** sur la modification envoie la mise à jour par e-mail tout de suite." },
+        { type: "p", text: "Tu peux modifier les devis **Brouillon**, **Envoyé**, **Vu** ou **En discussion**. Si le client a déjà le lien, sa page passe à la nouvelle version : « La page du client affiche maintenant la version {n}. » Ensuite **Envoyer la mise à jour** s’ouvre tout seul : touche **Envoyer la mise à jour à {name} par e-mail** (l’e-mail dit que le devis a été mis à jour), ou envoie-la autrement. Si un e-mail vient de lui partir, l’écran dit quand celui-ci part et l’envoie tout seul." },
         { type: "p", text: "Si le client n’est pas encore au courant d’un changement, l’accueil indique **Modifié, client pas prévenu** sous **À vous**, et le devis dit ce que le client a et ce que dit maintenant le tien. À l’un ou l’autre endroit, touche **Envoyer la mise à jour**." },
         { type: "p", text: "Si le client choisit une option, accepte ou refuse pendant que tu modifies le devis, il te le dit, par exemple « Maya Chen a choisi Premium pendant que tu le modifiais. Le total est maintenant de $6,200. » **Recharger le devis** l’ouvre tel qu’il est maintenant (tes changements ne sont pas gardés) ; **Continuer à modifier** poursuit ta modification, avec une note qui prévient qu’en enregistrant, c’est ta version du devis qui reste, pas le choix du client. Si quelqu’un de ton groupe a marqué le devis comme accepté ou refusé, l’avis le dit au lieu de nommer le client." },
         {
           type: "steps",
           title: "Faire une copie",
-          items: ["Ouvre le devis et touche **Plus** › **Faire une copie** (sur un devis refusé, c’est le grand bouton). La copie est un nouveau **Brouillon** avec son propre numéro (« Devis dupliqué sous le numéro {number} »), nommé « {name} (copie) ». Elle n’a pas encore de lien client.", "La copie s’ouvre tout de suite dans l’éditeur, sans date : choisis-en une dans **Date et salle** et touche **Enregistrer** (le groupe est invité à la garder libre). Elle est valable à partir d’aujourd’hui, pour la durée de validité du devis."],
+          items: ["Ouvre le devis et touche **Options** › **Faire une copie** (sur un devis refusé, c’est le grand bouton). La copie est un nouveau **Brouillon** avec son propre numéro (« Devis dupliqué sous le numéro {number} »), nommé « {name} (copie) ». Elle n’a pas encore de lien client.", "La copie s’ouvre tout de suite dans l’éditeur, sans date : choisis-en une dans **Date** et touche **Enregistrer** (le groupe est invité à la garder libre). Elle est valable à partir d’aujourd’hui, pour la durée de validité du devis."],
         },
         {
           type: "steps",
           title: "Supprimer",
-          items: ["Ouvre le devis et touche **Plus** › **Supprimer ce devis**. La question dit ce qui part avec lui : touche **Supprimer le devis** pour confirmer."],
+          items: ["Ouvre le devis et touche **Options** › **Supprimer ce devis**. La question dit ce qui part avec lui : touche **Supprimer le devis** pour confirmer."],
         },
         { type: "note", tone: "warning", text: "La suppression d’un devis est irréversible. Son lien client cesse de fonctionner et sa date provisoire quitte aussi le calendrier. Un concert déjà confirmé à partir de ce devis reste." },
       ],
@@ -663,7 +664,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Les devis figurent aussi dans le calendrier comme événements provisoires. Utilise-y le filtre **Devis**." },
-        { type: "p", text: "Un devis ouvert montre la date, le client, son état et le total, puis où en est le client ([[client-confirmation]]), **Prix** avec les lignes, le sous-total, la remise, les taxes et l’acompte, et **Client et événement**. La prochaine étape est le grand bouton en bas ; le reste est sous **Plus**." },
+        { type: "p", text: "Un devis ouvert montre la date, le client, son état et le total, puis où en est le client ([[client-confirmation]]), **Prix** avec les lignes, le sous-total, la remise, les taxes et l’acompte, et **Client et événement**. La prochaine étape est le grand bouton en bas ; le reste est sous **Options**." },
       ],
     },
     {
