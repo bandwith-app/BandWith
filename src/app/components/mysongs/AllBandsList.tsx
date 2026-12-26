@@ -7,7 +7,8 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { BandDot } from '@/app/components/bw/BandDot';
 import type { BandMark } from '@/lib/bandColor';
-import { SONG_TITLE, SongFactsRow, songRow } from '@/app/components/strong/SongRows';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { SongFactsRow, songRow } from '@/app/components/strong/SongRows';
 import { useBandMarks } from '@/lib/useBandMarks';
 import { formatDuration } from '@/lib/songFields';
 import { listOf } from '@/lib/mySongs/lists';
@@ -30,7 +31,7 @@ const look = (on: boolean) => cn(row, on ? 'bg-surface-inverse text-surface-inve
 export const PlaceSongRow: React.FC<{ song: Song; band?: string; mark?: BandMark; state?: React.ReactNode; open?: boolean; onOpen: () => void }> = ({ song, band, mark, state, open = false, onOpen }) => (
   <button type="button" data-testid="rep-other-row" aria-current={open ? 'true' : undefined} onClick={onOpen} className={songRow(open)}>
     <span className="flex-1 min-w-0 flex flex-col gap-1.5">
-      <span className={SONG_TITLE}>{song.title}</span>
+      <span className={cn(ROW_TITLE, '[overflow-wrap:anywhere]')}>{song.title}</span>
       <SongFactsRow on={open} before={band && <>{mark && <BandDot color={mark.color} />}<span className="min-w-0 [overflow-wrap:anywhere]">{band}</span></>} artist={song.artist} songKey={song.key} />
       {state}
     </span>
@@ -45,7 +46,7 @@ const OneSongRow: React.FC<{ row: OneSong; song: Song; nameOf: (id: string) => s
   return (
     <button type="button" data-testid="rep-other-row" aria-current={open ? 'true' : undefined} onClick={onOpen} className={songRow(open)}>
       <span className="flex-1 min-w-0 flex flex-col gap-1.5">
-        <span className={SONG_TITLE}>{song.title}</span>
+        <span className={cn(ROW_TITLE, '[overflow-wrap:anywhere]')}>{song.title}</span>
         <SongFactsRow on={open} artist={song.artist} songKey={song.key} />
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 bw-label-xs">
           {row.mine && row.bands.length > 0 && <span className={cn('px-1.5 py-0.5 -my-0.5 rounded-[6px]', open ? 'bg-white/20 dark:bg-black/15' : 'bg-foreground/[0.1]')}>{t('My version')}</span>}

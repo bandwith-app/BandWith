@@ -1355,6 +1355,8 @@ html[data-keyboard="open"] .bw-poll-cta {
   /* The chips scroll sideways in what is left; the search stays wide enough to write in. */
   .bw-rep-find > [role="tablist"] {
     flex: 1 1 0;
+    margin-inline: 0;
+    padding-inline: 0;
   }
   .bw-rep-find > :last-child {
     min-width: 130px;

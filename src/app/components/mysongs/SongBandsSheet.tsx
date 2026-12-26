@@ -32,21 +32,24 @@ export const SongStateRow: React.FC<{ song: Song; links: SongLink[]; onOpen: () 
     : null;
   const text = main ? stateText(main.state, main.link.band_name, t) : t('Only you see this song');
   const body = (
-    <>
+    // Large text: the band's name keeps its line, what a tap leads to goes under it.
+    <span className="bw-body-md flex-[1_1_9em] min-w-0 flex items-center gap-3">
       <StateIcon state={main?.state ?? null} className="w-5 h-5 shrink-0" />
       <span className="flex-1 min-w-0 flex flex-col">
-        <span className="bw-body-md line-clamp-2 [overflow-wrap:anywhere]">{text}</span>
+        <span className="[overflow-wrap:anywhere]">{text}</span>
         {recordingStopped(song, links) && <span className="bw-body-sm text-muted-foreground">{t('The band’s recording is no longer available')}</span>}
       </span>
-    </>
+    </span>
   );
-  const look = 'w-full min-h-11 px-4 py-1 rounded-[20px] bg-card text-card-foreground flex items-center gap-3 text-left';
+  const look = 'w-full min-h-11 px-4 py-1 rounded-[20px] bg-card text-card-foreground flex flex-wrap items-center gap-x-3 text-left';
   if (!canPropose && !main) return <div className={look}>{body}</div>;
   return (
     <button type="button" onClick={onOpen} aria-haspopup="dialog" className={look} data-testid="my-song-state">
       {body}
-      <span className="shrink-0 bw-label-sm">{next}</span>
-      <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
+      <span className="shrink-0 ml-auto inline-flex items-center gap-3 bw-label-sm">
+        {next}
+        <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
+      </span>
     </button>
   );
 };
