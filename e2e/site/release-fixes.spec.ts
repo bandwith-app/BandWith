@@ -37,7 +37,7 @@ test.describe('Stage demo: the click and the count-in over Bluetooth', () => {
     const demo = page.locator('[data-stage-demo]');
     await demo.scrollIntoViewIfNeeded();
     await demo.locator('[data-sd-wifi]').click();
-    await expect(demo.locator('[data-sd-note]')).toContainText('with the click and the count-in, over Bluetooth');
+    await expect(demo.locator('[data-sd-note]')).toContainText('with the beat light and the count-in, over Bluetooth');
     await expect(demo.locator('[data-sd-note]')).toContainText('The web app has no Bluetooth');
     await expect(demo.locator('[data-sd-note]')).not.toContainText(/click needs the internet|needs a connection|only the leader/);
     // The click lives in Options, under "For rehearsals" (StageV2Options).
