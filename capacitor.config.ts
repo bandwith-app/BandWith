@@ -19,8 +19,8 @@ const config: CapacitorConfig = {
     SplashScreen: {
       // The launch screen is the splash's first frame (index.html): it stays until
       // the page has drawn that frame and hides it, and leaves by itself after
-      // 4 s if the page never does.
-      launchShowDuration: 4000,
+      // 10 s if the page never does (sooner, a slow phone would show plain black).
+      launchShowDuration: 10000,
       launchAutoHide: true,
       launchFadeOutDuration: 120,
       backgroundColor: '#050505',

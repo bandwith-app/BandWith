@@ -136,8 +136,8 @@ describe('the launch screen of the phone is the first frame of the splash', () =
   it('stays up until the page has drawn that frame, and never for good', () => {
     const config = file('capacitor.config.ts');
     const duration = Number(/launchShowDuration:\s*(\d+)/.exec(config)?.[1]);
-    expect(duration).toBeGreaterThan(1500);
-    expect(duration).toBeLessThanOrEqual(4000);
+    expect(duration).toBeGreaterThanOrEqual(8000); // a slow start must not end in plain black
+    expect(duration).toBeLessThanOrEqual(12_000);
     expect(config).toMatch(/launchAutoHide:\s*true/);
     launch();
     expect(hideNative).not.toHaveBeenCalled();
@@ -199,7 +199,7 @@ describe('launch splash timing', () => {
           vi.advanceTimersByTime(17);
           expect(hideNative).not.toHaveBeenCalled(); // painted, not up yet
           vi.advanceTimersByTime(17);
-        } else vi.advanceTimersByTime(600); // the browser never says
+        } else vi.advanceTimersByTime(3100); // the browser never says
         expect(hideNative).toHaveBeenCalledTimes(1);
       }
     } finally {

@@ -469,7 +469,7 @@
             }
           } catch (e) { tells = false; }
           if (!tells) window.requestAnimationFrame(then);
-          later(then, tells ? 1500 : 100);
+          later(then, tells ? 4000 : 100);
         }
         var begun = false;
         function begin() {
