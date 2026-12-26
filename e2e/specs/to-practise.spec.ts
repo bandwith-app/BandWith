@@ -1,6 +1,8 @@
 import { test, expect, type App } from '../fixtures';
 import { eventDetail, openCreate, openEvent, openRow } from '../support/flows';
 import { FOCUS, WEEKLY, isLaptop, liveDialog, openLive, openWithFocusSongs, savedNotes, sheet, type SeedNote } from '../support/live';
+import { leaveSong, openToPractise } from '../support/practice';
+import { songPage } from '../support/songs';
 
 /**
  * "To practice" (plan A3): open rehearsal notes on Home, on the song page
@@ -60,6 +62,17 @@ for (const role of ['admin', 'member'] as const) {
         await expect(app.page.getByRole('dialog').last()).toContainText(what);
       }
       await app.check('song page, From rehearsals');
+    });
+
+    test(`${role}: a song opened from Home, Back, and opened again: its page both times, not the Repertoire's list`, async ({ app }) => {
+      test.skip(isLaptop(), 'Duo Laptop: Home is the Band desk');
+      await openWithFocusSongs(app, undefined, LAST_WEEK);
+      for (const time of ['the first time', 'the second time']) {
+        await openToPractise(app, FOCUS[1]);
+        await expect(songPage(app).getByRole('heading', { level: 1 }), time).toHaveText(FOCUS[1]);
+        await leaveSong(app);
+        await expect(app.page.getByTestId('your-turn')).toBeVisible();
+      }
     });
 
     test(`${role}: Home → See all → the To practice page; a song hidden from Home leaves Your turn and comes back`, async ({ app }) => {

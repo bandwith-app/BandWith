@@ -72,6 +72,24 @@ afterEach(() => {
   localStorage.clear();
 });
 
+describe('the end of the song', () => {
+  it('has the menu’s room under it while the menu is out, and gives it back when it goes', () => {
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.dataset.menu === 'bottom' ? 160 : 0;
+    });
+    known();
+    render(<SongPage {...props()} />);
+    const room = () => page().querySelector<HTMLElement>('[data-menu-room]')!.style.height;
+    expect(room()).toBe('');
+    tap(within(music()).getByRole('tabpanel'));
+    expect(parseFloat(room())).toBeGreaterThan(100);
+    tap(within(music()).getByRole('tabpanel'));
+    expect(away()).toBe(true);
+    expect(room()).toBe('');
+    height.mockRestore();
+  });
+});
+
 describe('a notification about the song', () => {
   const lit = (el: Element | null) => el?.hasAttribute('data-spot-around');
   const spot = (fields: string[]) => ({ id: 'song-1', fields, n: 1, ready: true });

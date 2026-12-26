@@ -957,7 +957,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       ...base,
       state: 'filled',
       line: [count === 1 ? one : `${count} ${unit}`, ...parts.map(statusPartText)].join(' · '),
-      attention: parts.some((p) => p.attention),
+      attention: parts.filter((p) => p.attention).map(statusPartText).join(' · ') || undefined,
     };
   });
   const shortMoney = (value: number, code?: string | null) => formatRevenue(value, code).replace('.0k', 'k');

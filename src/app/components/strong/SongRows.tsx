@@ -40,9 +40,18 @@ export const LearningCard: React.FC<{ title: string; line: React.ReactNode; seco
 };
 
 /** Artist, key and tempo under a song: the key as it is written ("Dm", never "DM"). */
-export const SongFacts: React.FC<{ artist?: string | null; songKey?: string | null; bpm?: number | null }> = ({ artist, songKey, bpm }) => {
+export const SongFacts: React.FC<{ artist?: string | null; songKey?: string | null; bpm?: number | null; row?: boolean }> = ({ artist, songKey, bpm, row }) => {
   const t = useT();
   const key = keyText(songKey ?? undefined);
+  // In a list a long artist gives way; the key and the tempo stay whole.
+  if (row) {
+    return (
+      <span className="min-w-0 flex gap-[1ch]">
+        {(artist || !(key || bpm)) && <span className="min-w-0 truncate">{artist || t('Unknown artist')}</span>}
+        {(key || !!bpm) && <span className="shrink-0 whitespace-nowrap">{artist ? '· ' : ''}{key && <span className="normal-case">{key}</span>}{key && bpm ? ' · ' : ''}{!!bpm && `${bpm} BPM`}</span>}
+      </span>
+    );
+  }
   return (
     <>
       {artist || (key || bpm ? '' : t('Unknown artist'))}

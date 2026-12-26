@@ -37,8 +37,12 @@ describe('what waits is told without its color', () => {
     expect(icons()).toBe(1);
   });
 
-  it('gear in use is told by its word', () => {
-    render(<GearStatus status="in_use" />);
+  it('gear: what is broken or missing has its mark, in use is a plain word', () => {
+    const { container, rerender } = render(<GearStatus status="in_use" />);
     expect(screen.getByText('In use')).toBeTruthy();
+    expect(container.querySelector('svg')).toBeNull();
+    rerender(<GearStatus status="maintenance" />);
+    expect(screen.getByText('In repair')).toBeTruthy();
+    expect(container.querySelector('svg')).toBeTruthy();
   });
 });
