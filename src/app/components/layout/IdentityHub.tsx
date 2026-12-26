@@ -677,6 +677,65 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
   const leaveBandForm = () => {
     if (!savingBandDetails) bandGuard.leave(closeBandForm);
   };
+  // The band's logo and color: over its name on the page; on the Duo as a laptop they are on the upright half.
+  const bandLook = (
+    <>
+      {/* Logo row: in a narrow pane (phone, closed Duo) the buttons go under the text instead of cutting it. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div className="w-12 h-12 rounded-full bg-white text-black border-[1.5px] border-border flex items-center justify-center overflow-hidden shrink-0">
+          {editBandLogoUrl ? (
+            <img
+              src={editBandLogoUrl}
+              alt={t('Band logo')}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <span className="bw-label-md">{bandInitials}</span>
+          )}
+        </div>
+        <div className="flex flex-col min-w-0 flex-1 basis-[8rem] gap-0.5">
+          <span className="bw-label-md text-foreground whitespace-nowrap">{t('Band logo')}</span>
+          <span className="bw-body-sm text-muted-foreground">
+            {t('Band card, switcher & quote PDFs')}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+          <PillButton
+            size="sm"
+            variant="outline"
+            fullWidth={false}
+            onClick={() => bandLogoInputRef.current?.click()}
+            loading={uploadingBandLogo}
+            // The save closes the form: a picture picked now would be lost.
+            disabled={savingBandDetails}
+            icon={<Upload aria-hidden className="w-3.5 h-3.5" />}
+          >
+            {editBandLogoUrl ? t('Change') : t('Upload')}
+          </PillButton>
+          {editBandLogoUrl && (
+            <IconButton
+              label={t('Remove logo')}
+              variant="ghost"
+              size="sm"
+              icon={<Trash2 aria-hidden />}
+              onClick={() => setEditBandLogoUrl('')}
+              className="text-destructive"
+            />
+          )}
+        </div>
+      </div>
+
+      {bandLogoError && (
+        <ActionError
+          message={bandLogoError}
+          action={{ label: t('Choose another'), onClick: () => bandLogoInputRef.current?.click() }}
+        />
+      )}
+
+      <BandColorPicker value={editBandColor} onChange={setEditBandColor} automatic={automaticBandColor} />
+    </>
+  );
   // The band's details on their own page, as Edit profile.
   const bandDetailsPage = createPortal(
     <AnimatePresence>
@@ -690,77 +749,36 @@ export const IdentityHub: React.FC<IdentityHubProps> = ({
           onSubmit={handleSaveBandIdentity}
           className="bw-pane-detail bw-identity-detail bw-fold-form fixed inset-0 z-[100] flex flex-col overflow-hidden bg-background text-foreground"
         >
-          <header className="px-4 shrink-0 bg-background" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
-            <div className="max-w-xl mx-auto w-full flex items-center gap-3 min-h-11">
-              <NavBackButton label={t('Go back')} onClick={leaveBandForm} />
-              <h2 id="band-details-title" className="bw-h2 text-foreground min-w-0 [overflow-wrap:anywhere]">{t('Edit band details')}</h2>
-            </div>
-          </header>
+          {/* On the Duo as a laptop: logo and color on the upright half, under the title; the fields and Save on the
+              Deck, all in view. Typing, the page scrolls as one. */}
+          <div className={cn('shrink-0 flex flex-col', laptop && 'max-h-[var(--bw-display-h)]')}>
+            <header className="px-4 shrink-0 bg-background" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
+              <div className="max-w-xl mx-auto w-full flex items-center gap-3 min-h-11">
+                <NavBackButton label={t('Go back')} onClick={leaveBandForm} />
+                <h2 id="band-details-title" className="bw-h2 text-foreground min-w-0 [overflow-wrap:anywhere]">{t('Edit band details')}</h2>
+              </div>
+            </header>
+            {laptop && (
+              <div className="flex-1 min-h-0 overflow-y-auto px-4">
+                <div className="pt-6 pb-3 max-w-xl mx-auto w-full flex flex-col gap-6">
+                  <fieldset disabled={bandSave.refused} className="contents">{bandLook}</fieldset>
+                </div>
+              </div>
+            )}
+          </div>
           <div className="flex-1 overflow-y-auto px-4">
-            <div className="pt-6 pb-6 max-w-xl mx-auto w-full flex flex-col gap-6">
+            <div className={cn('max-w-xl mx-auto w-full flex flex-col', laptop ? 'pt-3 pb-3 gap-5' : 'pt-6 pb-6 gap-6')}>
               {/* Refused for good (219): the saved details, read-only. */}
               <fieldset disabled={bandSave.refused} className="contents">
-                {/* Logo row: in a narrow pane (phone, closed Duo) the buttons go under the text instead of cutting it. */}
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  <div className="w-12 h-12 rounded-full bg-white text-black border-[1.5px] border-border flex items-center justify-center overflow-hidden shrink-0">
-                    {editBandLogoUrl ? (
-                      <img
-                        src={editBandLogoUrl}
-                        alt={t('Band logo')}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <span className="bw-label-md">{bandInitials}</span>
-                    )}
-                  </div>
-                  <div className="flex flex-col min-w-0 flex-1 basis-[8rem] gap-0.5">
-                    <span className="bw-label-md text-foreground whitespace-nowrap">{t('Band logo')}</span>
-                    <span className="bw-body-sm text-muted-foreground">
-                      {t('Band card, switcher & quote PDFs')}
-                    </span>
-                  </div>
-
-                  <input
-                    ref={bandLogoInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleBandLogoFileChange}
-                    className="hidden"
-                  />
-                  <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-                    <PillButton
-                      size="sm"
-                      variant="outline"
-                      fullWidth={false}
-                      onClick={() => bandLogoInputRef.current?.click()}
-                      loading={uploadingBandLogo}
-                      // The save closes the form: a picture picked now would be lost.
-                      disabled={savingBandDetails}
-                      icon={<Upload aria-hidden className="w-3.5 h-3.5" />}
-                    >
-                      {editBandLogoUrl ? t('Change') : t('Upload')}
-                    </PillButton>
-                    {editBandLogoUrl && (
-                      <IconButton
-                        label={t('Remove logo')}
-                        variant="ghost"
-                        size="sm"
-                        icon={<Trash2 aria-hidden />}
-                        onClick={() => setEditBandLogoUrl('')}
-                        className="text-destructive"
-                      />
-                    )}
-                  </div>
-                </div>
-
-                {bandLogoError && (
-                  <ActionError
-                    message={bandLogoError}
-                    action={{ label: t('Choose another'), onClick: () => bandLogoInputRef.current?.click() }}
-                  />
-                )}
-
-                <BandColorPicker value={editBandColor} onChange={setEditBandColor} automatic={automaticBandColor} />
+                {!laptop && bandLook}
+                {/* Kept here in every pose: the Duo folded while a picture is being chosen doesn't lose it. */}
+                <input
+                  ref={bandLogoInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleBandLogoFileChange}
+                  className="hidden"
+                />
 
                 <PillField
                   id="hub-band-name"
