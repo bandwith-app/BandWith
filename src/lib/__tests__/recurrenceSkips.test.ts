@@ -35,7 +35,7 @@ vi.mock('@/lib/supabase', () => {
   return { supabase: { from, rpc } };
 });
 
-import { isSkippedOccurrence, skippedDates, withSkippedDate } from '../recurrenceSkips';
+import { isSkippedOccurrence, nextDayOf, skippedDates, withSkippedDate } from '../recurrenceSkips';
 import { skipRehearsalDate } from '../services/rehearsalSkip';
 
 beforeEach(() => {
@@ -107,5 +107,16 @@ describe('a deleted date is what the calendar feed reads (Codex #297 B4)', () =>
     expect(feedSrc).toMatch(/skip_dates/);
     expect(feedSrc).toContain('/^\\d{4}-\\d{2}-\\d{2}$/');
     expect(feedSrc).toMatch(/EXDATE/);
+  });
+});
+
+describe('the next night, the same as the database’s (339)', () => {
+  // Read through a variable: the app has no Node types.
+  const NODE_FS = 'node:fs';
+  it('from a day on, deleted ones left out, the first one too', async () => {
+    const { readFileSync } = (await import(/* @vite-ignore */ NODE_FS)) as { readFileSync: (path: string, encoding: string) => string };
+    const { cases } = JSON.parse(readFileSync('supabase/tests/fixtures/next-night.json', 'utf8')) as { cases: { what: string; first: string; rule: unknown; from: string; next: string | null }[] };
+    // None left: the app keeps its first date, so it reads as past.
+    expect(cases.map((c) => [c.what, nextDayOf({ event_date: c.first, is_recurring: true, recurrence_rule: c.rule }, c.from)])).toEqual(cases.map((c) => [c.what, c.next ?? c.first]));
   });
 });

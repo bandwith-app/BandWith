@@ -1,0 +1,13 @@
+{
+  "about": "The next night of a repeating rehearsal from a day on, without the deleted ones: the same cases for the database (bw_event_night_from, repeat_nights.pglite.mjs) and the app (nextDayOf, recurrenceSkips.test.ts). Null: none left.",
+  "cases": [
+    {"what": "its first night is still ahead", "first": "2027-01-06", "rule": {"freq": "weekly", "interval": 1}, "from": "2027-01-04", "next": "2027-01-06"},
+    {"what": "its first night, still ahead, was deleted", "first": "2027-01-06", "rule": {"freq": "weekly", "interval": 1, "skip_dates": ["2027-01-06"]}, "from": "2027-01-04", "next": "2027-01-13"},
+    {"what": "the first two were deleted", "first": "2027-01-06", "rule": {"freq": "weekly", "interval": 1, "skip_dates": ["2027-01-06", "2027-01-13"]}, "from": "2026-12-20", "next": "2027-01-20"},
+    {"what": "today's", "first": "2026-12-02", "rule": {"freq": "weekly", "interval": 1}, "from": "2026-12-16", "next": "2026-12-16"},
+    {"what": "today's was deleted", "first": "2026-12-02", "rule": {"freq": "weekly", "interval": 1, "skip_dates": ["2026-12-16"]}, "from": "2026-12-16", "next": "2026-12-23"},
+    {"what": "every two weeks, over New Year", "first": "2026-12-02", "rule": {"freq": "biweekly"}, "from": "2026-12-31", "next": "2027-01-13"},
+    {"what": "every month from the 31st", "first": "2026-08-31", "rule": {"freq": "monthly"}, "from": "2026-09-01", "next": "2026-09-30"},
+    {"what": "ended", "first": "2026-10-06", "rule": {"freq": "weekly", "interval": 1, "until": "2026-10-20"}, "from": "2026-12-16", "next": null}
+  ]
+}

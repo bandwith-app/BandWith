@@ -194,6 +194,88 @@ describe('editing a saved quote keeps a copy on the device', () => {
   });
 });
 
+describe('a save on a quote changed since it was opened', () => {
+  // As the parents do: the server refuses an edit that starts from an older version.
+  const saving = () => {
+    const kept: Record<string, unknown>[] = [];
+    const onCreate = vi.fn(async (q: Record<string, unknown>, opts?: { base?: { updatedAt?: string } }) => {
+      if (server.quote && (opts?.base?.updatedAt ?? saved.updatedAt) !== server.quote.updatedAt) return 'moved';
+      kept.push(q);
+      return true;
+    });
+    return { kept, onCreate: onCreate as unknown as ((...a: unknown[]) => unknown) & typeof onCreate };
+  };
+  const close = async () => { fireEvent.click(screen.getByRole('button', { name: 'Close' })); await saveInQuestion(); };
+
+  it('the copy opened with no signal, saved once it is back: never over the newer price, and what was typed is shown', async () => {
+    const first = await edit();
+    fireEvent.click(screen.getByRole('button', { name: /Price/ }));
+    fireEvent.change(await screen.findByLabelText('Band fee'), { target: { value: '2600' } });
+    setName('The Loft, Brooklyn', 'Pier 60');
+    await killApp(first.unmount);
+
+    const { kept, onCreate } = saving();
+    const { onReloaded, onClose } = await edit(saved, onCreate);
+    await goOn(); // no signal: over the quote this phone has
+    server.quote = { ...saved, baseFee: 3000, updatedAt: '2026-11-16T12:00:00Z' };
+    await close();
+    const note = await screen.findByTestId('quote-changed-since');
+    expect(kept).toEqual([]);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onReloaded).toHaveBeenCalledWith(server.quote);
+    expect(note.textContent).toMatch(/Price and discount/);
+    expect(note.textContent).toMatch(/2,600/);
+    await settle();
+    expect(screen.getByDisplayValue('Pier 60')).toBeTruthy();
+
+    // Seen: the next save goes through, with their price and this place.
+    await close();
+    await waitFor(() => expect(kept).toHaveLength(1));
+    expect(kept[0]).toMatchObject({ baseFee: 3000, venueName: 'Pier 60' });
+  });
+
+  it('different parts changed: saved together, nothing asked', async () => {
+    const { kept, onCreate } = saving();
+    await edit(saved, onCreate);
+    setName('The Loft, Brooklyn', 'Pier 60');
+    server.quote = { ...saved, baseFee: 3000, status: 'VIEWED', updatedAt: '2026-11-16T12:00:00Z' };
+    await close();
+    await waitFor(() => expect(kept).toHaveLength(1));
+    expect(kept[0]).toMatchObject({ baseFee: 3000, venueName: 'Pier 60', status: 'VIEWED' });
+    expect(onCreate.mock.calls[1][1]).toMatchObject({ base: server.quote });
+  });
+
+  it('gone to another client meanwhile: seen first, whatever was changed here', async () => {
+    const { kept, onCreate } = saving();
+    await edit(saved, onCreate);
+    setName('The Loft, Brooklyn', 'Pier 60');
+    server.quote = { ...saved, clientName: 'Theo Brooks', clientEmail: 'theo@example.com', updatedAt: '2026-11-16T12:00:00Z' };
+    await close();
+    expect((await screen.findByTestId('quote-changed-since')).textContent).toMatch(/Client/);
+    expect(kept).toEqual([]);
+  });
+
+  it('can’t be read again: not saved, and it stays open as typed', async () => {
+    await edit(saved, vi.fn(async () => 'moved'));
+    setName('The Loft, Brooklyn', 'Pier 60');
+    await close();
+    await settle();
+    expect(screen.getByDisplayValue('Pier 60')).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Save your changes?' })).toBeTruthy();
+  });
+
+  it('a change made and undone isn’t offered later', async () => {
+    const first = await edit();
+    setName('Maya Chen', 'Maya C');
+    await settle(700);
+    expect(listFormDraftKeys('quote-edit')).toHaveLength(1);
+    setName('Maya C', 'Maya Chen');
+    await settle();
+    first.unmount();
+    expect(listFormDraftKeys('quote-edit')).toEqual([]);
+  });
+});
+
 describe('a custom request still being typed', () => {
   const typeLine = async () => {
     fireEvent.click(within(screen.getByTestId('quote-lineup')).getAllByRole('button')[0]);

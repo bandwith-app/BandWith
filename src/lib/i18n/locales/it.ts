@@ -9,6 +9,8 @@ const dict: Dictionary = {
   // Block 7 review fixes (draft banner, client answer, hotel, to-do list)
   "You have an unsaved draft from {date}.": "Hai una bozza non salvata del {date}.",
   "What you had typed here was not put back over it:": "Quello che avevi scritto qui non è stato rimesso al suo posto:",
+  "This quote was changed meanwhile, so nothing was saved. What you typed is kept: check it, then save again.": "Nel frattempo questo preventivo è stato modificato, quindi non è stato salvato niente. Quello che hai scritto c’è ancora: controllalo, poi salva di nuovo.",
+  "This quote was changed meanwhile, and it couldn’t be read again. Nothing was saved: try again in a moment.": "Nel frattempo questo preventivo è stato modificato e non siamo riusciti a rileggerlo. Non è stato salvato niente: riprova tra poco.",
   "The saved quote has changed since then: {parts}.": "Il preventivo salvato è cambiato nel frattempo: {parts}.",
   "See it as saved": "Vedi com’è salvato",
   "Continuing your changes from {date}": "Stai riprendendo le tue modifiche del {date}",
@@ -7687,7 +7689,7 @@ const dict: Dictionary = {
   "To check": "Da controllare",
   "Open Money flow": "Apri Flusso di cassa",
   "Gigs dated in {year}, paid or not. Expected profit = booked − musicians − expenses, once everyone has paid and been paid.": "Gig con data nel {year}, pagati o no. Utile previsto = confermato − musicisti − spese, quando tutti avranno pagato e saranno stati pagati.",
-  "Expected profit also includes {amount} you kept from clients of canceled gigs.": "L’utile previsto comprende anche {amount} che avete tenuto da clienti di gig annullati.",
+  "Expected profit also includes {amount} from clients that isn’t in your prices: kept from canceled gigs, or paid over the price.": "L’utile previsto comprende anche {amount} dai clienti che non sono nei prezzi: tenuti da gig annullati, o pagati in più del prezzo.",
   "By the day the money moved: client payments and other income in, musicians and expenses out.": "In base al giorno in cui i soldi si sono mossi: in entrata i pagamenti dei clienti e gli altri incassi, in uscita musicisti e spese.",
   "Money out includes {amount} sent to musicians and not received yet.": "Le uscite comprendono {amount} inviati ai musicisti e non ancora ricevuti.",
   "Payments with no day recorded are on the gig’s date.": "I pagamenti senza un giorno registrato sono alla data del gig.",

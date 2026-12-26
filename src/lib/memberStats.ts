@@ -40,6 +40,8 @@ export interface MemberEventRow {
   event_status?: string | null;
   /** 339: a rehearsal that repeats, its nights in the period (lib/recurrenceSkips daysOf), in order. */
   nights?: string[] | null;
+  /** 339: the day their present yes counts from, once it changed (lib/seriesNights). */
+  since?: string | null;
 }
 
 const lower = (v?: string | null) => (v || '').trim().toLowerCase();
@@ -56,6 +58,8 @@ export function memberStatsFromRows(
   rows: MemberEventRow[],
   members: { user_id: string; is_active?: boolean | null; joined_at?: string | null; left_at?: string | null }[],
   today: string,
+  /** 339: the nights kept from before an answer, a series or their place in the band changed, in the period. */
+  kept: { user_id: string; nights: string[] }[] = [],
 ): MemberStats[] {
   const out = new Map<string, MemberStats>();
   for (const m of members) {
@@ -94,10 +98,14 @@ export function memberStatsFromRows(
     if (bookedGig && !past) s.gigs_upcoming += 1;
     if (rehearsal && !cancelled && answer === 'confirmed') {
       const { from, to } = time.get(r.user_id) ?? {};
-      s.rehearsals += nights ? nights.filter((n) => n < today && (!from || n >= from) && (!to || n <= to)).length : past ? 1 : 0;
+      s.rehearsals += nights ? nights.filter((n) => n < today && (!r.since || n >= r.since) && (!from || n >= from) && (!to || n <= to)).length : past && (!r.since || r.event_date >= r.since) ? 1 : 0;
     }
     if (answer === 'declined') s.declined += 1;
     if (answer === 'pending' && !cancelled && !past) s.pending += 1;
+  }
+  for (const k of kept) {
+    const s = out.get(k.user_id);
+    if (s) s.rehearsals += k.nights.filter((n) => n < today).length;
   }
   return [...out.values()];
 }

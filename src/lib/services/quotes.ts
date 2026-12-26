@@ -408,12 +408,24 @@ export const createQuote = async (
   }
 };
 
+/** The quote is no longer the one the edit started from: nothing was written. */
+const quoteMoved = () => Object.assign(new Error('Quote changed since it was opened'), { hint: 'BW_QUOTE_MOVED' });
+export const isQuoteMovedError = (e: unknown): boolean => (e as { hint?: string } | null)?.hint === 'BW_QUOTE_MOVED';
+
 export const updateQuote = async (
   quoteId: string,
-  updates: Partial<Quote>
+  updates: Partial<Quote>,
+  /** Only while the quote is still this version (`updated_at`): another one is refused (isQuoteMovedError). */
+  onlyIf?: string | null,
 ): Promise<{ data: Quote | null; error: Error | null }> => {
   try {
-    const run = (u: Partial<Quote>) => supabase.from('quotes').update(u).eq('id', quoteId).select().single();
+    const run = async (u: Partial<Quote>) => {
+      if (!onlyIf) return supabase.from('quotes').update(u).eq('id', quoteId).select().single();
+      const r = await supabase.from('quotes').update(u).eq('id', quoteId).eq('updated_at', onlyIf).select();
+      if (r.error) return { data: null, error: r.error };
+      if (!r.data?.length) throw quoteMoved();
+      return { data: r.data[0], error: null };
+    };
     let { data, error } = await run(updates);
     // A database before 183 has no edit_base_at: the same edit without it.
     // Round 6: and with the totals the app worked out (that database has no
@@ -585,16 +597,22 @@ const rpcError = (error: { message?: string; code?: string; hint?: string; detai
  * changed kept their removed musician's fee in its total while the lineup
  * was refused, and every retry was refused again. `lineup` null: only the
  * quote (updateQuote, as before). A database without the function: the two
- * calls of round 5.
+ * calls of round 5. `onlyIf`: updateQuote's; with a lineup it is read just before the call.
  */
 export const saveQuoteWithLineup = async (
   quoteId: string,
   updates: Partial<Quote>,
   lineup: ReturnType<typeof changedQuoteLineup>,
+  onlyIf?: string | null,
 ): Promise<{ data: Quote | null; lineup: QuoteLineupSaved | null; error: Error | null; lineupError?: Error | null }> => {
   if (!lineup) {
-    const r = await updateQuote(quoteId, updates);
+    const r = await updateQuote(quoteId, updates, onlyIf);
     return { data: r.data, lineup: null, error: r.error };
+  }
+  if (onlyIf) {
+    const { data: now, error: unread } = await supabase.from('quotes').select('updated_at').eq('id', quoteId).maybeSingle();
+    if (unread) return { data: null, lineup: null, error: rpcError(unread) };
+    if (now?.updated_at !== onlyIf) return { data: null, lineup: null, error: quoteMoved() };
   }
   const rows = (list: Omit<QuoteMusician, 'id' | 'quote_id' | 'created_at'>[]) => list.map((m) => ({
     user_id: m.user_id ?? null,

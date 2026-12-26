@@ -568,7 +568,10 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
     const received = receivedCents(g);
     // On its own: more than the price paid on one gig doesn't pay for another.
     const due = Math.max(0, fee - received);
+    // Over the price and said to be so: the band's, as in "Money in and out".
+    const more = Math.max(0, received - fee);
     const currency = otherOf(g);
+    (currency ? other(currency) : t).kept += more;
     if (currency) {
       const o = other(currency);
       o.booked += fee;
@@ -593,7 +596,7 @@ export function moneyOverview(rows: OverviewRows, opts: { year: number; today: s
       feeState: feeState(g.fee, g.paymentStatus),
       musicians: money(musicians),
       expenses: money(expenses),
-      profit: money(fee - musicians - expenses),
+      profit: money(fee + more - musicians - expenses),
       received: money(received),
       due: money(due),
     });

@@ -9,6 +9,8 @@ const dict: Dictionary = {
   // Block 7 review fixes (draft banner, client answer, hotel, to-do list)
   "You have an unsaved draft from {date}.": "Tu as un brouillon non enregistré du {date}.",
   "What you had typed here was not put back over it:": "Ce que tu avais saisi ici n’a pas été remis par-dessus :",
+  "This quote was changed meanwhile, so nothing was saved. What you typed is kept: check it, then save again.": "Ce devis a été modifié entre-temps, donc rien n’a été enregistré. Ce que tu as écrit est conservé : vérifie-le, puis enregistre à nouveau.",
+  "This quote was changed meanwhile, and it couldn’t be read again. Nothing was saved: try again in a moment.": "Ce devis a été modifié entre-temps et n’a pas pu être relu. Rien n’a été enregistré : réessaie dans un instant.",
   "The saved quote has changed since then: {parts}.": "Le devis enregistré a changé depuis : {parts}.",
   "See it as saved": "Voir la version enregistrée",
   "Continuing your changes from {date}": "Tu reprends tes modifications du {date}",
@@ -7687,7 +7689,7 @@ const dict: Dictionary = {
   "To check": "À vérifier",
   "Open Money flow": "Ouvrir la Trésorerie",
   "Gigs dated in {year}, paid or not. Expected profit = booked − musicians − expenses, once everyone has paid and been paid.": "Concerts datés de {year}, payés ou non. Bénéfice prévu = confirmé − musiciens − dépenses, quand tout le monde aura payé et été payé.",
-  "Expected profit also includes {amount} you kept from clients of canceled gigs.": "Le bénéfice prévu compte aussi {amount} que tu as gardés de clients de concerts annulés.",
+  "Expected profit also includes {amount} from clients that isn’t in your prices: kept from canceled gigs, or paid over the price.": "Le bénéfice prévu compte aussi {amount} venant de clients et hors de tes prix : gardés de concerts annulés, ou payés en plus du prix.",
   "By the day the money moved: client payments and other income in, musicians and expenses out.": "Selon le jour où l’argent a bougé : en entrée, les paiements des clients et les autres recettes ; en sortie, les musiciens et les dépenses.",
   "Money out includes {amount} sent to musicians and not received yet.": "Les sorties comprennent {amount} envoyés aux musiciens et pas encore reçus.",
   "Payments with no day recorded are on the gig’s date.": "Les paiements sans jour enregistré sont à la date du concert.",

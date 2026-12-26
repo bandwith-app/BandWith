@@ -238,6 +238,13 @@ describe('Remind: what the client accepted is said first', () => {
     expect(screen.queryByTestId('remind-accepted')).toBeNull();
   });
 
+  it('the same number in another currency is not the same amount', async () => {
+    db.row = { ...db.row, fee: 600 };
+    yes.version.mockResolvedValue({ snapshot: { total: 600, currency: 'EUR' }, lang: 'en' });
+    sheet();
+    expect((await screen.findByTestId('remind-accepted')).textContent).toBe('The client accepted €600. The gig’s price is now $600.');
+  });
+
   it('it can’t be read: it says so, with Try again', async () => {
     yes.version.mockRejectedValueOnce(new Error('offline'));
     sheet();

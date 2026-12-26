@@ -49,6 +49,7 @@ import {
   dbQuoteToAppQuote,
   saveQuoteWithLineup,
   isLineupChangedError,
+  isQuoteMovedError,
   getQuote,
   type QuoteLineupSaved,
   changedQuoteLineup,
@@ -553,7 +554,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
   }, [discardUnsavedCopy]);
 
   // Handlers (all persist through src/lib/services/quotes.ts; optimistic changes are reverted on failure)
-  const handleCreateQuote = async (quoteData: Partial<Quote>, opts?: { share?: boolean; askAvailability?: boolean; send?: boolean; openSavedDraft?: boolean }) => {
+  const handleCreateQuote = async (quoteData: Partial<Quote>, opts?: { share?: boolean; askAvailability?: boolean; send?: boolean; openSavedDraft?: boolean; base?: Partial<Quote> }) => {
     // False: nothing was saved (the wizard stays open as typed, its leave question with Try again).
     if (isSaving) return false;
     if (!currentBandId) {
@@ -600,7 +601,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         // Round 5: the quote as the wizard opened it, never the list as it
         // reloaded since: its read time (updated_at) is what the server's
         // stale-edit check compares with a change of client.
-        const baseline = editingQuote && editingQuote.id === existing.id ? editingQuote : existing;
+        const baseline = (opts?.base as MockQuote | undefined) ?? (editingQuote && editingQuote.id === existing.id ? editingQuote : existing);
         const updates = quoteUpdateRecord(quoteData, currentBandId, baseline);
         // Round 5: only a lineup changed in the wizard, checked against the
         // one it opened with: a save of the venue alone never brings back a
@@ -609,10 +610,12 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
         // changed meanwhile refuses both, so the total never counts it.
         const lineupEdit = changedQuoteLineup(quoteData.musicians, baseline.musicians);
         const { data, lineup, error, lineupError } = lineupEdit
-          ? await saveQuoteWithLineup(existing.id, updates, lineupEdit)
-          : { ...(await updateQuoteDB(existing.id, updates)), lineup: null, lineupError: null };
+          ? await saveQuoteWithLineup(existing.id, updates, lineupEdit, baseline.updatedAt)
+          : { ...(await updateQuoteDB(existing.id, updates, baseline.updatedAt)), lineup: null, lineupError: null };
         if (error || !data) {
           setQuotes(previous);
+          // Changed by someone else since: the editor compares, and saves again or asks.
+          if (isQuoteMovedError(error)) return 'moved' as const;
           if (isLineupChangedError(error)) {
             // Nothing was saved: the wizard opens again on the quote and lineup as stored now.
             const fresh = await getQuote(existing.id);

@@ -105,9 +105,9 @@ const Tile: React.FC<{ id: keyof OverviewTotals; label: string; value: number; h
   </div>
 );
 
-/** Money of cancelled gigs is in the profit and in none of the other numbers: said, or they don't add up. */
+/** Clients' money that no price has (kept of a cancelled gig, or paid over the price) is in the profit and not in "Booked": said, or they don't add up. */
 const keptWords = (kept: number, currency?: string | null): string =>
-  tr('Expected profit also includes {amount} you kept from clients of canceled gigs.', { amount: overviewMoney(kept, currency) });
+  tr('Expected profit also includes {amount} from clients that isn’t in your prices: kept from canceled gigs, or paid over the price.', { amount: overviewMoney(kept, currency) });
 
 /** Booked · Collected · To collect · Musicians · Expenses · Expected profit. */
 export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: boolean; fold?: boolean; children?: React.ReactNode }> = ({ overview, threeAcross, fold, children }) => {

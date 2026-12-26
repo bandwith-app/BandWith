@@ -63,6 +63,36 @@ describe('the year’s profit and "Money in and out" agree', () => {
     expect(f.others.map((x) => x.currency)).toEqual(['EUR', 'GBP']);
   });
 
+  it('paid over the price: once an admin says so it is the band’s, on that gig and in the total; before, the price is what counts', () => {
+    const gigs = (kept_amount: number | null) => [
+      gig({ id: 'over', fee: 800, payment_status: 'paid', paid_on: '2026-10-12', paid_amount: 1000, kept_amount }),
+      gig({ id: 'euro', currency: 'EUR', fee: 300, payment_status: 'paid', paid_on: '2026-10-12', paid_amount: 350.5, kept_amount: kept_amount && 350.5 }),
+    ];
+    const said = both(read({ gigs: gigs(1000), payouts: [pay('over', 'leo', 250, '2026-10-13')] }));
+    expect(said.o.totals).toMatchObject({ booked: 800, collected: 1000, kept: 200, net: 750 });
+    expect(said.o.gigs.find((g) => g.id === 'over')?.profit).toBe(750);
+    expect(said.o.totals.net).toBe(said.f.left);
+    expect([said.o.otherTotals[0].net, said.f.others[0].left]).toEqual([350.5, 350.5]);
+    const asked = both(read({ gigs: gigs(null) }));
+    expect([asked.o.totals.net, asked.f.left, asked.o.totals.kept, asked.o.unsettled.length]).toEqual([800, 800, 0, 2]);
+  });
+
+  it('the price cleared after "Paid": asked like a lowered one, and nothing counts until it is answered', () => {
+    for (const fee of [0, null]) {
+      const cleared = (kept_amount: number | null) => both(read({ gigs: [gig({ id: 'g', fee, payment_status: 'paid', paid_on: '2026-10-12', paid_amount: 1000, kept_amount })] }));
+      const { o, f } = cleared(null);
+      expect([o.totals.collected, o.totals.net, f.left]).toEqual([0, 0, 0]);
+      expect(o.unsettled).toMatchObject([{ eventId: 'g', paid: 1000, price: 0 }]);
+      const said = cleared(1000);
+      expect([said.o.totals.collected, said.o.totals.net, said.f.left, said.o.unsettled]).toEqual([1000, 1000, 1000, []]);
+    }
+  });
+
+  it('a deposit over a price lowered later counts up to the price, in both', () => {
+    const { o, f } = both(read({ gigs: [gig({ id: 'g', fee: 200, deposit_amount: 300, deposit_paid: true, deposit_paid_on: '2026-08-01' })] }));
+    expect([o.totals.net, f.left]).toEqual([200, 200]);
+  });
+
   it('what is still to collect and still to pay is the whole difference', () => {
     const rows = read({
       gigs: [

@@ -12,7 +12,8 @@ import { demoInvitationRpc } from './demoInvitations';
 import { voicesKey } from '@/lib/voicesKey';
 import { toLocalDateString, todayLocal } from '@/lib/dates';
 import { memberStatsFromRows } from '@/lib/memberStats';
-import { daysOf } from '@/lib/recurrenceSkips';
+import { daysOf, nextDayOf } from '@/lib/recurrenceSkips';
+import { demoKeepNights, demoKeptNights } from './demoNights';
 import { freeSlotsFromRows, type MemberCommitment } from '@/lib/freeSlots';
 import { computeEntitlements, entitlementsRow, limitFor, resolvePlan, type BandPlanRow, type Entitlements, type LimitKey } from '@/lib/plans';
 import { reportPlanLimit } from '@/lib/planLimit';
@@ -66,6 +67,7 @@ const getDB = (): DemoDB => {
       for (const t of Object.keys(seed)) if (!(t in db)) db[t] = seed[t];
       // A test fixture this device asked for (live v2 part T's emulator gate).
       if (applyDemoFixtures(db)) persist();
+      else demoKeepNights(db);
       return db;
     } catch {
       /* corrupt: reseed */
@@ -77,7 +79,9 @@ const getDB = (): DemoDB => {
   return db;
 };
 const persist = () => {
-  if (db) writeLS(DB_KEY, JSON.stringify(db));
+  if (!db) return;
+  demoKeepNights(db);
+  writeLS(DB_KEY, JSON.stringify(db));
 };
 const table = (name: string): Row[] => {
   const d = getDB();
@@ -794,7 +798,7 @@ class DemoQuery implements PromiseLike<Result> {
           const now = new Date();
           const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
           for (const m of rows) {
-            const events = table('events').filter((e) => e.band_id === m.band_id && !['cancelled', 'canceled', 'completed'].includes(String(e.status || '')) && (!e.event_date || String(e.event_date) >= today));
+            const events = table('events').filter((e) => e.band_id === m.band_id && !['cancelled', 'canceled', 'completed'].includes(String(e.status || '')) && (!e.event_date || String(nextDayOf(e, today)) >= today));
             const ids = new Set(events.map((e) => e.id));
             for (const em of table('event_members')) {
               if (em.user_id === m.user_id && ids.has(em.event_id) && em.status !== 'declined') {
@@ -1981,6 +1985,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       error = r.error;
       break;
     }
+    // 339: the person's own kept nights, for "Export my data".
+    case 'bw_my_kept_nights':
+      data = table('event_member_nights').filter((k) => k.user_id === demoUid()).map((k) => ({ event_id: k.event_id, nights: k.nights, counts_from: k.since === 'infinity' ? null : k.since }));
+      break;
     // My songs (325 and after).
     case 'bw_my_space':
     case 'bw_my_song_links':
@@ -2398,6 +2406,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
           .filter((e) => (e.nights ? e.nights.length > 0 : e.event_date >= from && e.event_date <= to))
           .map((e) => [e.id, e]),
       );
+      const { kept, sinceOf } = demoKeptNights(getDB(), bandId, from, to);
       const rows = table('event_members')
         .filter((em) => events.has(em.event_id))
         .map((em) => {
@@ -2407,11 +2416,12 @@ const rpcOnline = (fn: string, args: Row = {}) => {
             // 223: paid only once the payout has a receipt (221).
             closed: receiptOf(em) != null,
             event_date: String(e.event_date), event_type: e.event_type, event_status: e.status, nights: e.nights,
+            since: sinceOf(em.event_id, em.user_id),
           };
         });
       const visible = (isAdmin ? members : members.filter((r) => r.user_id === DEMO_USER.id))
         .map((r) => ({ user_id: String(r.user_id), is_active: r.is_active !== false, joined_at: r.joined_at, left_at: r.left_at }));
-      data = memberStatsFromRows(rows, visible, String(args.p_today ?? new Date().toISOString().slice(0, 10)));
+      data = memberStatsFromRows(rows, visible, String(args.p_today ?? new Date().toISOString().slice(0, 10)), kept);
       break;
     }
     // Fees and payouts (071). The demo user is the band admin.

@@ -139,3 +139,31 @@ describe('the device can’t store the draft', () => {
     expect(writeFormDraft(null, 'x')).toBe(false);
   });
 });
+
+describe('a change made and undone', () => {
+  const Form: React.FC<{ open?: boolean }> = ({ open = true }) => {
+    const [text, setText] = React.useState('As saved');
+    useFormDraft('f:1', text, open && text !== 'As saved', undefined, open);
+    return <input aria-label="Text" value={text} onChange={(e) => setText(e.target.value)} />;
+  };
+  const type = (value: string) => { fireEvent.change(screen.getByLabelText('Text'), { target: { value } }); act(() => vi.advanceTimersByTime(600)); };
+
+  it('is not offered again later', () => {
+    vi.useFakeTimers();
+    const view = render(<Form />);
+    type('Changed');
+    expect(readFormDraft('f:1')?.value).toBe('Changed');
+    type('As saved');
+    expect(readFormDraft('f:1')).toBeNull();
+    type('Changed again');
+    view.unmount();
+    expect(readFormDraft('f:1')?.value).toBe('Changed again');
+  });
+  it('a form that closes with something typed keeps it', () => {
+    vi.useFakeTimers();
+    const view = render(<Form />);
+    type('Changed');
+    view.rerender(<Form open={false} />);
+    expect(readFormDraft('f:1')?.value).toBe('Changed');
+  });
+});

@@ -252,6 +252,8 @@ const BandTaskTemplates: React.FC<TaskTemplatesViewProps> = ({ onBack, bandId, o
     showCreateModal ? formDraftKey('todo-list', userId, bandId, editingId ?? 'new') : null,
     { name: formName, description: formDescription, category: formCategory, tasks: formTasks, typed, base: base.current },
     formDirty,
+    undefined,
+    showCreateModal && !refused,
   );
   clearDraft.current = draft.clear;
   const canSaveForm = !!formName.trim() && tasksToSave.length > 0;

@@ -22,6 +22,9 @@ import { t } from '@/lib/i18n';
  *   database before 221
  * - mySongs, mySetlists: their own private songs and setlists (My songs, 325);
  *   empty when they have none, or on a database before 325
+ * - rehearsalNights: the nights of repeating rehearsals kept as played when
+ *   their answer or the rehearsal changed (339), and the day the count goes on
+ *   from (null: it doesn't); empty on a database before 339
  * Any Supabase error aborts the export (no partial or made-up data).
  */
 
@@ -49,6 +52,7 @@ export interface MyDataExport {
   payoutReceipts: Array<{ event_id: string; received_at: string; closed_by: 'me' | 'admin' | null }>;
   mySongs: Record<string, unknown>[];
   mySetlists: Record<string, unknown>[];
+  rehearsalNights: Array<{ event_id: string; nights: string[]; counts_from: string | null }>;
 }
 
 const fail = (what: string, error: { message?: string } | null | undefined): never => {
@@ -73,7 +77,7 @@ export const buildMyDataExport = async (): Promise<MyDataExport> => {
   if (authError) fail('your account', authError);
   if (!user) throw new Error('You need to be signed in to export your data.');
 
-  const [profileRes, membershipsRes, gigsRes, eventMembersRes, payoutPrefRes, receiptsRes, mine] = await Promise.all([
+  const [profileRes, membershipsRes, gigsRes, eventMembersRes, payoutPrefRes, receiptsRes, mine, nightsRes] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
     supabase
       .from('band_members')
@@ -94,6 +98,8 @@ export const buildMyDataExport = async (): Promise<MyDataExport> => {
     // null = all of the caller's own receipts (the table itself is not readable).
     getPayoutReceipts(null),
     readMySongs(),
+    // Answers with the caller's own rows only (the table itself is not readable).
+    supabase.rpc('bw_my_kept_nights'),
   ]);
 
   if (profileRes.error) fail('your profile', profileRes.error);
@@ -104,6 +110,7 @@ export const buildMyDataExport = async (): Promise<MyDataExport> => {
   if (payoutPrefRes.error && !isMissingTable(payoutPrefRes.error)) fail('your payout preference', payoutPrefRes.error);
   // Before 221 the function is missing: `data` is empty and `error` null.
   if (receiptsRes.error) fail('your payout receipts', receiptsRes.error);
+  if (nightsRes.error && !isMissingRpc(nightsRes.error)) fail('your rehearsal nights', nightsRes.error);
   const pref = payoutPrefRes.error ? null : (payoutPrefRes.data as { method?: string; handle?: string | null; updated_at?: string | null } | null);
 
   const memberships = ((membershipsRes.data || []) as any[]).map((m) => {
@@ -136,6 +143,7 @@ export const buildMyDataExport = async (): Promise<MyDataExport> => {
       .map((r) => ({ event_id: r.event_id, received_at: r.received_at, closed_by: r.by_member ? ('me' as const) : r.by_admin ? ('admin' as const) : null })),
     mySongs: mine.songs,
     mySetlists: mine.setlists,
+    rehearsalNights: nightsRes.error ? [] : ((nightsRes.data ?? []) as MyDataExport['rehearsalNights']),
   };
 };
 
