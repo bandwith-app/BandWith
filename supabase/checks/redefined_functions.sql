@@ -83,7 +83,7 @@ FROM (VALUES
   ('bw_trg_song_file_left', '335', '197', 'ARRAY[OLD.audio_url, OLD.other_audio_url, OLD.chart_url]'),
   ('bw_trg_song_file_not_removed', '335', '197', 'ARRAY[NEW.audio_url, NEW.other_audio_url, NEW.chart_url]'),
   ('bw_live_pack_invite_row', '339', '170, 198', '''night'', to_char(p_date, ''YYYY-MM-DD''),'),
-  ('bw_live_pack_invite_sweep', '339', '170, 198', 'IF r.sent = 0 OR (r.repeats AND NOT r.told AND r.downloaded > r.last_sent) THEN'),
+  ('bw_live_pack_invite_sweep', '339', '170, 198', 'IF r.sent = 0 OR (r.repeats AND NOT r.told AND r.downloaded) THEN'),
   ('bw_live_pack_mark_stale', '339', '235', 'e.is_recurring, e.recurrence_rule, current_date - 1) IS NOT NULL'),
   ('bw_live_pack_queue', '339', '170', 'AND n.night <= greatest(d.today, current_date) + 7'),
   ('bw_live_pack_remind', '339', '170, 198', 'PERFORM public.bw_live_pack_night_passed(p_event_id);'),
