@@ -40,7 +40,7 @@ const business: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Una tableta abre un compositor de una sola pantalla en vez de la página del teléfono: cinco tarjetas (**Cliente y evento**, **Formación y tarifa**, **Fecha y sala**, **Producción y viaje**, **Facturación y condiciones**) junto a una vista **PDF en vivo** «Como lo ve el cliente», en el idioma del cliente. **Editar** en las dos últimas abre sus ajustes en un panel. La cabecera dice cuántas de las 5 tarjetas están listas y tiene **Guardar borrador**. Al final de la vista previa están **Compartir** y **Vista previa y envío**." },
+            { devices: ["tablet", "web"], text: "En una tableta o un ordenador, las mismas filas, con **Más herramientas**, están junto al **PDF en vivo** («Como lo ve el cliente»), en el idioma del cliente. **Guardar borrador** está arriba; debajo del PDF están **Compartir** y **Vista previa y envío**." },
             { devices: ["duoBook"], text: "Abierto como un libro, la otra página muestra el presupuesto en vivo mientras escribes." },
             { devices: ["duoLaptop"], text: "En postura portátil, la vista previa del presupuesto ocupa la mitad de arriba y el formulario, con sus botones, pasa a la de abajo." },
             { devices: ["duoClosed"], text: "En un móvil de doble pantalla cerrado, el botón de cerrar está en la barra lateral, bajo el reloj." },
@@ -75,7 +75,7 @@ const business: AreaText = {
             ["Sets extra y extras", "**Formación**, los extras de tu catálogo, con un toque cada uno. Los conceptos por persona siguen el tamaño de la formación; los que van por km siguen la distancia."],
             ["Conceptos personalizados", "**Formación**, **Petición personalizada**: escribe **Nombre de la petición**, **Precio** y **Cantidad** y toca **Añadir**; toca la nueva etiqueta para cambiarla o usa **Quitar**. O en **Viaje, sonido y hotel**, en **Sets elegidos y conceptos personalizados**: **Añadir concepto** añade una línea vacía, con precio 0: escribe **Nombre del concepto**, **Cantidad** y **Precio**. **Quitar concepto** la elimina."],
             ["Sonido e iluminación", "**Viaje, sonido y hotel**, **Producción de sonido e iluminación**: **Incluido en la base** o **Coste aparte**, nivel **PA estándar**, **PA pro** o **PA del cliente**, y el **Coste de producción**."],
-            ["Viaje", "Cuando eliges **Lugar**, la app calcula la distancia de ida desde vuestra base; la línea de abajo dice **Desde la sede de la banda:** y el lugar, y **Cambiar** abre **Viaje y sonido** en tu hoja de precios para moverla. **A def.** borra la distancia. En **Viaje, sonido y hotel**, en **Viaje y transporte**, elige **Incluido**, **Coste aparte** o **Por el cliente**, y ajusta la distancia o el **Coste del viaje**."],
+            ["Viaje", "Cuando eliges **Lugar**, la app calcula la distancia de ida desde vuestra base y la muestra en la fila **Viaje**. **A def.** borra la distancia. En **Viaje, sonido y hotel**, en **Viaje y transporte**, elige **Incluido**, **Coste aparte** o **Por el cliente**, y ajusta la distancia o el **Coste del viaje**. Ahí, **Desde la sede de la banda:** dice desde dónde se mide, y **Cambiar** abre **Viaje y sonido** en tu hoja de precios para moverla."],
             ["Alojamiento", "**Hotel y alojamiento**: **Incluido**, **Coste aparte**, **Hotel del cliente** o **No hace falta**, con **Habitaciones**, **Noches** y el precio **Por habitación y noche**: el hotel cuesta habitaciones × noches × ese precio (5 habitaciones × 3 noches × 40 $ = 600 $). Con **Incluido** u **Hotel del cliente** el presupuesto lo dice."],
           ],
         },
@@ -99,7 +99,7 @@ const business: AreaText = {
           type: "steps",
           title: "Facturación",
           items: [
-            "En el presupuesto nuevo, en **Más herramientas**, abre **Precio y descuento**, **IVA** o **Anticipo**. En Estados Unidos la app dice **Impuesto sobre las ventas** en vez de IVA, aquí y en los campos de abajo. En una tableta o un ordenador están juntos en **Facturación y condiciones**, con **Editar**.",
+            "En el presupuesto nuevo, en **Más herramientas**, abre **Precio y descuento**, **IVA** o **Anticipo**. En Estados Unidos la app dice **Impuesto sobre las ventas** en vez de IVA, aquí y en los campos de abajo.",
             "En **Descuento del paquete**, elige **Ninguno**, **% dto.** o **{currency} dto.**, y escribe el **Valor del descuento**.",
             "Cambia el **Tipo de IVA** si este presupuesto necesita otro, o activa **Exento de IVA** («Presupuesto con IVA al 0%»). Al 0% sin la exención, el cliente no ve ninguna línea de IVA.",
             "Fija el porcentaje del **Anticipo** (**Anticipo de reserva**), o **Ninguno**.",
@@ -292,7 +292,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Abre la pantalla de envío (**Enviar a {name}**): **Otras formas** en la vista previa de un presupuesto nuevo, el botón grande al final de un presupuesto guardado, o **Más** › **Compartir**. En su evento del calendario, toca **COMPARTIR**. Para un presupuesto ya enviado, la misma pantalla es **Recordar a {name}**.",
+            "Abre la pantalla de envío (**Enviar a {name}**): **Otras formas** en la vista previa de un presupuesto nuevo, el botón grande al final de un presupuesto guardado, o **Opciones** › **Compartir**. En su evento del calendario, toca **COMPARTIR**. Para un presupuesto ya enviado, la misma pantalla es **Recordar a {name}**.",
             "Elige el **Idioma del cliente**.",
             "Elige cómo sale el enlace personal: **Email** (el botón principal, con el PDF), **WhatsApp**, **SMS** o **Copiar mensaje y enlace**. Cada uno envía un mensaje listo con el enlace, el total y tu nombre.",
             "O, en **Solo PDF**, toca **Compartir el PDF** (la hoja de compartir del sistema) para enviar tú el archivo, o **Abrir PDF** para verlo, guardarlo o imprimirlo.",
@@ -421,7 +421,8 @@ const business: AreaText = {
         },
         { type: "p", text: "Los admins reciben una push y una notificación en la app cuando el cliente abre el presupuesto por primera vez, lo acepta, lo rechaza o escribe. Una aceptación tiene además su propia tarjeta la próxima vez que un admin abre la app, con el importe y **Abrir el presupuesto** ([[notifications-inbox]])." },
         { type: "note", tone: "warning", text: "**Enlace nuevo** y **Desactivar enlace** preguntan antes, porque el enlace actual del cliente deja de funcionar al momento." },
-        { type: "p", text: "Un presupuesto que nunca se ha enviado muestra aquí **Enviar al cliente**. También uno enviado que pasas a otro cliente (email o teléfono cambiados o quitados, o un nombre nuevo con un contacto nuevo): el enlace anterior deja de funcionar y, cuando lo envías, el nuevo cliente solo ve su propia conversación. Un presupuesto aceptado se queda con su cliente, porque la aceptación, el anticipo y el saldo son suyos: puedes corregir sus datos (una errata en el nombre, el teléfono escrito con el prefijo internacional, una errata en el email hasta que pidas el saldo), pero para enviarlo a otra persona usa **Más** › **Hacer una copia**." },
+        { type: "p", text: "Un presupuesto que nunca se ha enviado muestra aquí **Enviar al cliente**. También uno enviado que pasas a otro cliente (email o teléfono cambiados o quitados, o un nombre nuevo con un contacto nuevo): el enlace anterior deja de funcionar y, cuando lo envías, el nuevo cliente solo ve su propia conversación. Un presupuesto aceptado se queda con su cliente, porque la aceptación, el anticipo y el saldo son suyos: puedes corregir sus datos (una errata en el nombre, el teléfono escrito con el prefijo internacional, una errata en el email hasta que pidas el saldo), pero para enviarlo a otra persona usa **Opciones** › **Hacer una copia**." },
+        { type: "p", text: "Si el cliente aceptó una versión anterior, el presupuesto dice qué no es igual, por ejemplo «Aceptado: $6,000. Tu presupuesto dice $6,200.» **Mantener lo que aceptó el cliente** devuelve el presupuesto a esa versión. **Preguntar al cliente por el cambio** abre una respuesta con la pregunta ya escrita: léela y envíala. El concierto también lo dice (**El cliente aceptó una versión anterior**, con **Abrir el presupuesto**), y la notificación nombra las partes que no son iguales. El PDF y el contrato llevan lo que aceptó el cliente." },
       ],
     },
     {
@@ -441,7 +442,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "**Aceptado** también confirma como concierto el evento del presupuesto en el calendario. Cada paso dice su resultado: «Presupuesto aceptado. El concierto está confirmado.» solo cuando lo está; si el concierto no se pudo confirmar (por ejemplo, la fecha se canceló mientras tanto), el presupuesto muestra **Concierto: Aún sin confirmar** con **Reintentar**. La página del cliente muestra entonces el presupuesto como aceptado y deja de ofrecer aceptar y rechazar. Tú no recibes notificación, porque lo hiciste tú; los otros admins reciben **Presupuesto aceptado** y, cuando el concierto está confirmado, su formación recibe **Concierto confirmado** y los demás miembros **Fecha confirmada** con el día, la hora y el lugar (nunca el precio ni el cliente): un aviso por persona. ¿Tocaste el que no era? El mensaje tiene **Deshacer**, y el presupuesto también, durante 10 minutos, hasta que sales de Presupuestos. Un presupuesto respondido no se edita: «Para cambiarlo, deshaz o haz una copia.» **Hacer una copia** abre un presupuesto nuevo con los mismos datos." },
-        { type: "p", text: "Estos botones aparecen en los presupuestos **Enviado**, **Visto** o **En conversación**. En un **Borrador** que enviaste fuera de la app, toca primero **Más** y luego **Marcar como enviado**: solo cambia el estado, no envía nada, y **Deshacer** en el mensaje que sigue lo devuelve a borrador." },
+        { type: "p", text: "Estos botones aparecen en los presupuestos **Enviado**, **Visto** o **En conversación**. En un **Borrador** que enviaste fuera de la app, toca primero **Opciones** y luego **Marcar como enviado**: solo cambia el estado, no envía nada, y **Deshacer** en el mensaje que sigue lo devuelve a borrador." },
       ],
     },
     {
@@ -610,23 +611,23 @@ const business: AreaText = {
           type: "steps",
           title: "Editar",
           items: [
-            "Abre el presupuesto y toca **Más** › **Editar** (o **Opciones** › **Editar** en su evento del calendario).",
-            "Abre las secciones que necesites: **Cliente y ocasión**, **Fecha y sala**, **Formación y sets extra**, **Precios, logística y facturación**, **Opciones de la propuesta y condiciones**.",
+            "Abre el presupuesto, o su evento del calendario, y toca **Opciones** › **Editar**.",
+            "Es la misma página que un presupuesto nuevo ([[create-a-quote]]), ya rellenada: cambia lo que necesites. El **Título del evento** está en **Tipo de evento y detalles**; la **Validez** y las opciones, en **Condiciones y opciones**.",
             "Toca **Guardar**, o **Guardar y compartir** para enviarlo al momento.",
           ],
         },
-        { type: "p", text: "Puedes editar presupuestos en **Borrador**, **Enviado**, **Visto** o **En conversación**. Si el cliente ya tiene el enlace, su página pasa a la nueva versión: «La página del cliente ya muestra la versión {n}.» Luego se abre sola **Enviar la actualización**: toca **Enviar la actualización a {name} por email** (el email dice que el presupuesto se actualizó) o envíala de otra forma. Si le acaba de llegar un email, te dice cuándo sale este y lo envía solo. **Enviar al cliente** en la edición envía la actualización por email al momento." },
+        { type: "p", text: "Puedes editar presupuestos en **Borrador**, **Enviado**, **Visto** o **En conversación**. Si el cliente ya tiene el enlace, su página pasa a la nueva versión: «La página del cliente ya muestra la versión {n}.» Luego se abre sola **Enviar la actualización**: toca **Enviar la actualización a {name} por email** (el email dice que el presupuesto se actualizó) o envíala de otra forma. Si le acaba de llegar un email, te dice cuándo sale este y lo envía solo." },
         { type: "p", text: "Si el cliente aún no sabe de un cambio, Inicio dice **Cambiado, el cliente no lo sabe** en **Te toca**, y el presupuesto dice qué tiene el cliente y qué dice ahora el tuyo. En cualquiera de los dos sitios, toca **Enviar la actualización**." },
         { type: "p", text: "Si el cliente elige una opción, acepta o rechaza mientras editas, el presupuesto lo dice, por ejemplo «Maya Chen eligió Premium mientras lo editabas. El total ahora es $6,200.» **Volver a cargar el presupuesto** lo abre como está ahora (tus cambios no se guardan); **Seguir editando** continúa con tu edición, con una nota que avisa de que al guardar se queda tu versión del presupuesto, no la elección del cliente. Si alguien de tu banda marcó el presupuesto como aceptado o rechazado, el aviso lo dice en vez de nombrar al cliente." },
         {
           type: "steps",
           title: "Haz una copia",
-          items: ["Abre el presupuesto y toca **Más** › **Hacer una copia** (en un presupuesto rechazado es el botón grande). La copia es un nuevo **Borrador** con su propio número («Presupuesto duplicado como {number}»), llamado «{name} (copia)». Todavía no tiene enlace para el cliente.", "La copia se abre al momento en el editor, sin fecha: elige una en **Fecha y sala** y toca **Guardar** (la banda recibe la petición de reservarla). Es válida desde hoy, durante la validez del presupuesto."],
+          items: ["Abre el presupuesto y toca **Opciones** › **Hacer una copia** (en un presupuesto rechazado es el botón grande). La copia es un nuevo **Borrador** con su propio número («Presupuesto duplicado como {number}»), llamado «{name} (copia)». Todavía no tiene enlace para el cliente.", "La copia se abre al momento en el editor, sin fecha: elige una en **Fecha** y toca **Guardar** (la banda recibe la petición de reservarla). Es válida desde hoy, durante la validez del presupuesto."],
         },
         {
           type: "steps",
           title: "Eliminar",
-          items: ["Abre el presupuesto y toca **Más** › **Eliminar este presupuesto**. La pregunta dice qué se va con él: toca **Eliminar presupuesto** para confirmar."],
+          items: ["Abre el presupuesto y toca **Opciones** › **Eliminar este presupuesto**. La pregunta dice qué se va con él: toca **Eliminar presupuesto** para confirmar."],
         },
         { type: "note", tone: "warning", text: "Eliminar un presupuesto no se puede deshacer. Su enlace para el cliente deja de funcionar y su fecha provisional también sale del calendario. Un concierto ya confirmado a partir de él se queda." },
       ],
@@ -662,7 +663,7 @@ const business: AreaText = {
           ],
         },
         { type: "p", text: "Los presupuestos también están en el calendario como eventos provisionales. Usa allí el filtro **Presupuesto**." },
-        { type: "p", text: "Un presupuesto abierto muestra la fecha, el cliente, su estado y el total, luego en qué punto está el cliente ([[client-confirmation]]), **Precios** con los conceptos, el subtotal, el descuento, los impuestos y el anticipo, y **Cliente y evento**. El siguiente paso es el botón grande del final; el resto está en **Más**." },
+        { type: "p", text: "Un presupuesto abierto muestra la fecha, el cliente, su estado y el total, luego en qué punto está el cliente ([[client-confirmation]]), **Precios** con los conceptos, el subtotal, el descuento, los impuestos y el anticipo, y **Cliente y evento**. El siguiente paso es el botón grande del final; el resto está en **Opciones**." },
       ],
     },
     {
