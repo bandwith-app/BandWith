@@ -18,6 +18,7 @@ import { MyNotesBar, usePersonalScope } from '@/app/components/songs/PersonalLay
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { useRailLayout } from '@/lib/deviceRegions';
 import { usePlayerSide } from '@/lib/musicPlace';
+import { watchSize } from '@/lib/watchSize';
 import { useT } from '@/lib/i18n';
 import type { SongContent } from '@/lib/songFormat';
 import type { SongScore } from '@/lib/score/parts';
@@ -154,13 +155,14 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   const { can: canFull, full: wholeWindow } = useSongFull(pane);
   const beside = usePlayerSide() === 'lead' && pane && twoPane && !wholeWindow;
   const picking = !!usePersonalScope()?.picking;
-  // Back to two columns: the song stops, and its menus are there again.
+  // Back to two columns: the song stops, and its menus are there again. In a setlist the arrow is Back, as on
+  // a phone: it closes the song on its setlist, which goes on playing.
   const backToList = () => {
     if (live || phase === 'paused') play.stop();
     soon?.stop();
     setSongFull(false);
   };
-  useSystemBack(wholeWindow, () => {
+  useSystemBack(wholeWindow && !set, () => {
     backToList();
     return true;
   });
@@ -234,13 +236,12 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   React.useLayoutEffect(() => {
     const el = top.current;
     const r = root.current;
-    if (!laptop || !el || !r || typeof ResizeObserver === 'undefined') return;
+    if (!laptop || !el || !r) return;
     const see = () => r.style.setProperty('--song-head', `${el.offsetHeight}px`);
     see();
-    const ro = new ResizeObserver(see);
-    ro.observe(el);
+    const stop = watchSize(el, see);
     return () => {
-      ro.disconnect();
+      stop();
       r.style.removeProperty('--song-head');
     };
   }, [laptop]);
@@ -552,7 +553,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
       <SongMenuBar ref={top} side="top" away={away} over={over} onTouch={menus.touched}>
         <header className="px-4 pb-1 flex items-center gap-3" style={{ paddingTop: 'var(--safe-top)', minHeight: 'calc(var(--safe-top) + 60px)' }}>
           <span data-item style={{ ['--i' as string]: 1 }} className="shrink-0 flex empty:hidden">
-            {wholeWindow ? <IconButton label={t('Back to the list')} icon={<ArrowLeft />} onClick={backToList} size="sm" /> : <NavBackButton pane={pane} onClick={p.onClose} label={t('Back')} size="sm" />}
+            {wholeWindow && !set ? <IconButton label={t('Back to the list')} icon={<ArrowLeft />} onClick={backToList} size="sm" /> : <NavBackButton pane={pane} onClick={p.onClose} label={t('Back')} size="sm" />}
           </span>
           <div ref={over ? undefined : p.parts.title} data-item className="flex-1 min-w-0 flex flex-col gap-0.5">
             {over ? <span className={TITLE}>{song.title}</span> : <h1 className={TITLE}>{song.title}</h1>}

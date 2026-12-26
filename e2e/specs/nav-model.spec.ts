@@ -5,7 +5,7 @@ import path from 'node:path';
 import { escapeRe, eventDetail, isWide, openCreate, SEED, systemBack, quoteMore } from '../support/flows';
 import { hubRow, openHub, openHubPage } from '../support/hub';
 import { serveTrack } from '../support/practice';
-import { playersOnScreen, playOnPage, transport } from '../support/songs';
+import { openSongMenus, playersOnScreen, playOnPage, transport } from '../support/songs';
 
 /**
  * One navigation model (src/app/nav, Dec 20 feedback block 2): one item says
@@ -380,7 +380,12 @@ test.describe('navigation model', () => {
     const beside = await app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane'));
     // Two columns: always one player on screen, of the song that plays. Never two, never none while it sounds.
     const onlyFerry = () => expect.poll(() => playersOnScreen(app)).toEqual([{ song: 'Ferry Lights', sounds: true }]);
-    if (beside) await onlyFerry();
+    // On its page: its menus are there, or a tap away when it has the whole window (3.35).
+    const onItsPage = () => expect(async () => {
+      await openSongMenus(app);
+      expect(await playersOnScreen(app)).toEqual([{ song: 'Ferry Lights', sounds: true }]);
+    }).toPass({ timeout: 15_000 });
+    if (beside) await onItsPage();
     const chat = ((await app.readDb()).chats as Array<{ id: string }>)[0].id;
     await push(app.page, { screen: 'chat', chatId: chat });
     await app.settle();
@@ -393,7 +398,7 @@ test.describe('navigation model', () => {
     if (beside) expect(await coveredByPlayer(app.page, '.bw-chat-detail')).toEqual([]);
     await systemBack(app);
     // Back on the song: its own player again, and only that.
-    if (beside) await onlyFerry();
+    if (beside) await onItsPage();
     // A recording Drive won't play keeps the player up, in its tallest state.
     await app.page.route('**://drive.usercontent.google.com/**', (r) => r.fulfill({ status: 403, contentType: 'text/html', body: '<html>403</html>' }));
     await app.editDb((db) => {

@@ -113,6 +113,7 @@ vi.mock('@/lib/audioPlayer', async () => {
 });
 
 import { SongPage, type SongPageProps } from '../SongPage';
+import { useSongBehind } from '../reading/useSongFull';
 import { PersonalLayerSheets } from '../PersonalLayer';
 import { handleBackFromStack } from '@/lib/backStack';
 import type { Song } from '@/lib/services/songs';
@@ -692,6 +693,8 @@ describe('beside its list, on two columns', () => {
     expect(away()).toBe(false);
     wait(4100);
     expect(away()).toBe(true);
+    // Its way back is in the menu, a tap away.
+    tap(music());
     tap(back()!);
     expect(whole()).toBe(false);
     expect(document.documentElement.hasAttribute('data-bw-song-full')).toBe(false);
@@ -714,12 +717,30 @@ describe('beside its list, on two columns', () => {
     expect(p.onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('a gig or a chat opened over it: both columns are in sight, and Back gives the song its window again', () => {
+    wide();
+    const Behind: React.FC<{ on: boolean }> = ({ on }) => {
+      useSongBehind(on);
+      return null;
+    };
+    show({ pane: true });
+    press();
+    expect(whole()).toBe(true);
+    const other = render(<Behind on />);
+    expect(whole()).toBe(false);
+    expect(document.documentElement.hasAttribute('data-bw-song-full')).toBe(false);
+    other.rerender(<Behind on={false} />);
+    expect(whole()).toBe(true);
+  });
+
   it('in a setlist the next song starts with the whole window too, and a song opened again starts beside its list', () => {
     wide();
     const at = (index: number, start?: SongInSetlist['start']): SongInSetlist => ({ name: 'Weekly rehearsal', index, total: 2, prev: null, next: null, key: null, go: vi.fn(), goesOn: true, setGoesOn: vi.fn(), ended: vi.fn(), start: start ?? null }) as unknown as SongInSetlist;
     const { rerender } = render(<SongPage {...props({ pane: true, setlist: at(0) })} />);
     press();
     expect(whole()).toBe(true);
+    // The arrow closes the song on its setlist, which goes on playing, as on a phone.
+    expect(back()).toBeNull();
     rerender(<SongPage {...props({ pane: true, song: { ...song, id: 'song-2', title: 'Paper Boats' } as Song, setlist: at(1, { n: 1, wait: true } as SongInSetlist['start']) })} />);
     expect(whole()).toBe(true);
     wait(200);

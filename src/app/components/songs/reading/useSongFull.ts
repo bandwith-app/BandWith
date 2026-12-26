@@ -8,6 +8,7 @@ import { useFoldPanes, useRailLayout } from '@/lib/deviceRegions';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 
 let full = false;
+let behind = false;
 const listeners = new Set<() => void>();
 
 export const setSongFull = (on: boolean): void => {
@@ -22,9 +23,25 @@ const subscribe = (l: () => void) => {
   };
 };
 
+/**
+ * A gig, a chat, a notification's page opened over this one, in the song's own column: the list and what is
+ * beside it are both in sight again. Back from it, the song has its whole window as before.
+ */
+export function useSongBehind(on: boolean): void {
+  React.useLayoutEffect(() => {
+    if (!on) return;
+    const say = (is: boolean) => {
+      behind = is;
+      listeners.forEach((l) => l());
+    };
+    say(true);
+    return () => say(false);
+  }, [on]);
+}
+
 /** `can`: there is a list beside this page, and no fold down the middle of the window. */
 export function useSongFull(pane: boolean): { can: boolean; full: boolean } {
-  const asked = React.useSyncExternalStore(subscribe, () => full, () => false);
+  const asked = React.useSyncExternalStore(subscribe, () => full && !behind, () => false);
   const { twoPane } = useRailLayout();
   const fold = useFoldPanes();
   const laptop = useLaptopPose();

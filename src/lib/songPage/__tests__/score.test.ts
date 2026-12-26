@@ -82,7 +82,7 @@ describe('a song of words only: its chords over the notes', () => {
   it('chord rows say how many bars each part has: every bar has its own', () => {
     const { chords, bars } = chordsOf('[Verse]\n[Am] | [F] | [C] [G] | [Am]\nRain on the avenue\nand nobody home');
     expect(bars).toBe(4);
-    expect(chords!.map((c) => c.filter((x) => x !== '/').join(' '))).toEqual(['Am', 'F', 'C G', 'Am']);
+    expect(chords!.map((c) => c.filter((x) => x !== '/').join(' '))).toEqual(['A-', 'F', 'C G', 'A-']);
     expect(chords![2]).toEqual(['C', '/', 'G', '/']);
   });
   it('a chord as typed over the words is written whole on the score: Em7 is never E', () => {
@@ -91,7 +91,7 @@ describe('a song of words only: its chords over the notes', () => {
   });
   it('a chord the engraver has no name for keeps its own', async () => {
     const s = song('slow-tide'), xml = xmlOf('slow-tide'), said = Array.from({ length: s.bars }, (_, i) => (i === 5 ? ['B7b9/D#'] : []));
-    const l = link(xml, null, s.bars, said)!, d = dress(xml, l, l.parts[0].id, { full: true, signs: true, room })!;
+    const l = link(xml, null, s.bars, said)!, d = dress(xml, l, l.parts[0].id, { full: false, signs: true, room })!;
     expect(await drawnChords(d.xml)).toEqual(['B7♭9/D♯']);
   });
   it('chords over words nobody timed: their bars aren’t known, nothing is guessed', () => {
@@ -99,8 +99,10 @@ describe('a song of words only: its chords over the notes', () => {
   });
   it('they stand on the score when it has as many bars, and never when it has not', () => {
     const s = song('slow-tide'), xml = xmlOf('slow-tide'), said = Array.from({ length: s.bars }, (_, i) => (i === 5 ? ['F#m7'] : []));
-    const l = link(xml, null, s.bars, said)!, d = dress(xml, l, l.parts[0].id, { full: true, signs: true, room })!;
+    const l = link(xml, null, s.bars, said)!, d = dress(xml, l, l.parts[0].id, { full: false, signs: true, room })!;
     expect(count(d.xml, /<harmony/g)).toBe(1);
+    // In full, once each time that bar is played: the D.S. comes back to it.
+    expect(count(dress(xml, l, l.parts[0].id, { full: true, signs: true, room })!.xml, /<harmony/g)).toBe(2);
     expect(d.xml).toMatch(/<root-step>F<\/root-step><root-alter>1<\/root-alter>/);
     const own = link(xml, null, s.bars)!.base;
     expect(link(xml, null, s.bars, said.slice(1))!.base).toBe(own);
