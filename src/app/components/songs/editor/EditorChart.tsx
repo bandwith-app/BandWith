@@ -163,13 +163,16 @@ export const EditorChart: React.FC<{
           {t('The same bars come back. With repeat signs it’s {short} bars, not {long}.', { short: chartBarCount(fold), long: count })}
         </EditorNote>
       )}
-      {road && (
-        <div role="group" aria-label={t('How the chart is shown')} className="self-start flex max-w-full rounded-full bg-card p-1 overflow-x-auto scrollbar-hide">
-          {view(!full, t('With repeats'), false)}
-          {view(full, t('Every bar'), true)}
-        </div>
-      )}
-      <p className="bw-body-sm text-muted-foreground">{t('Tap a bar or a section’s name to change it.')}</p>
+      {/* One line where there is room: in Laptop pose and on a phone on its side the bars start higher. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-4">
+        {road && (
+          <div role="group" aria-label={t('How the chart is shown')} className="self-start flex max-w-full rounded-full bg-card p-1 overflow-x-auto scrollbar-hide">
+            {view(!full, t('With repeats'), false)}
+            {view(full, t('Every bar'), true)}
+          </div>
+        )}
+        <p className="bw-body-sm text-muted-foreground">{t('Tap a bar or a section’s name to change it.')}</p>
+      </div>
       <div data-bars>
         <ChordChartView page chart={out?.chart ?? chart} cells={out?.cells} pick={out ? written(bars.pick, out.cells) : bars.pick} size={24} showSummary={false} className="w-full flex flex-col gap-6" />
       </div>
