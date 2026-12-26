@@ -1524,6 +1524,10 @@ export default function AuthenticatedApp() {
   // How they read their songs, the same on every device of theirs (331).
   const songPagesOn = useSongPageV2();
   useEffect(() => (songPagesOn && user?.id ? startSongPrefs(user.id) : undefined), [songPagesOn, user?.id]);
+  // The band's four styles as the new pages draw them (band-styles.css).
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-bw-song-v2', songPagesOn);
+  }, [songPagesOn]);
   // Remote kill switches (app_flags, docs/flags.md): read at start, on resume and back online.
   useEffect(() => startAppFlags(), []);
 

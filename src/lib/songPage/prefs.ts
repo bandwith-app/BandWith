@@ -16,6 +16,8 @@ export const OPENS_KEY = 'bw-song-opens';
 export const CHORDS_KEY = 'bw-song-chords';
 /** The chart's repeat signs; 'off': every bar, in the order it is played. */
 const REPEATS_KEY = 'bw-song-repeats';
+/** What the band wrote on the songs (signs, styles, colors); 'off': the words and the chords alone. */
+export const BAND_MARKS_KEY = 'bw-song-band-marks';
 export const HABIT_KEY = 'bw-song-habit';
 /** How many times this person opened the menus themselves. */
 export const MENUS_KEY = 'bw-song-menus';
@@ -25,7 +27,7 @@ const DIGITAL_KEY = 'bw-song-view-digital';
 /** When something was last chosen here, and whose choices these are. */
 const AT_KEY = 'bw-song-prefs-at';
 const OWNER_KEY = 'bw-song-prefs-of';
-const PLAIN = { opens: OPENS_KEY, chords: CHORDS_KEY, live: LIVE_KEY, digital: DIGITAL_KEY, repeats: REPEATS_KEY } as const;
+const PLAIN = { opens: OPENS_KEY, chords: CHORDS_KEY, live: LIVE_KEY, digital: DIGITAL_KEY, repeats: REPEATS_KEY, band: BAND_MARKS_KEY } as const;
 const ALL = [...Object.values(PLAIN), HABIT_KEY, MENUS_KEY, AT_KEY];
 /** The choices kept here changed from outside this page: read them again. */
 export const SONG_PREFS = 'bw:song-prefs';
@@ -78,6 +80,15 @@ const onPrefs = (l: () => void) => {
 export const useRepeatSigns = (): boolean => React.useSyncExternalStore(onPrefs, repeatSigns, () => true);
 export const keepRepeatSigns = (on: boolean) => {
   put(REPEATS_KEY, on ? null : 'off');
+  songPrefsChanged();
+  window.dispatchEvent(new Event(SONG_PREFS));
+};
+
+const bandMarks = () => get(BAND_MARKS_KEY) !== 'off';
+/** The band's signs, styles and colors on the songs, here, in Practice and in Live. */
+export const useBandMarks = (): boolean => React.useSyncExternalStore(onPrefs, bandMarks, () => true);
+export const keepBandMarks = (on: boolean) => {
+  put(BAND_MARKS_KEY, on ? null : 'off');
   songPrefsChanged();
   window.dispatchEvent(new Event(SONG_PREFS));
 };

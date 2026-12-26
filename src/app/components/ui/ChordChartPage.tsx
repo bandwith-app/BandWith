@@ -5,6 +5,8 @@ import { chordLabel, type ChartBar, type SongChart } from '@/lib/ireal';
 import { chordTokenSymbol, textSymbols, type MusicSymbolId } from '@/lib/musicSymbols';
 import { unrollChart } from '@/lib/unrollChart';
 import { cuesOf } from '@/lib/songPage/play';
+import { signText } from '@/lib/songPage/signWords';
+import { SongOverLayer } from './SongOver';
 import { MusicSymbol, useMusicSymbolName } from './MusicSymbol';
 import { ChevronDown } from '@/app/components/icons';
 import { RhythmMarks } from '@/app/components/score/RhythmMarks';
@@ -272,22 +274,22 @@ export const ChordChartPage: React.FC<ChordChartProps> = ({ chart: original, cel
   const plain = plainWords(tr);
   return (
     <div className="w-full" style={{ containerType: 'inline-size', fontSize: size }}>
-      <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-6 pt-4'} style={{ fontSize: oneSize(chart, size), lineHeight: 1.2 }} data-chart-size={size} {...{ [FULL]: cells ? '' : undefined }}>
+      <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-6 pt-4'} style={{ position: 'relative', fontSize: oneSize(chart, size), lineHeight: 1.2 }} data-chart-size={size} {...{ [FULL]: cells ? '' : undefined }}>
         {showSummary && summary && <p className={cn('bw-label-sm normal-case', muted)}>{summary}</p>}
         {chart.sections.map((s, i) => {
           const times = Math.max(1, ...s.bars.map((_, j) => played.get(`${i}:${j}`) ?? 0));
-          const around = aroundOf(s.bars, s.bars.map((b, j) => cuesOf(b, played.get(`${i}:${j}`) ?? 1)), s.bars.map((_, j) => { const at = codas.indexOf(`${i}:${j}`); return at >= 0 && at < codas.length - 1; }));
-          const words = cuesOf(s, times);
+          const around = aroundOf(s.bars, s.bars.map((b, j) => cuesOf(b, played.get(`${i}:${j}`) ?? 1).map((x) => signText(x, tr))), s.bars.map((_, j) => { const at = codas.indexOf(`${i}:${j}`); return at >= 0 && at < codas.length - 1; }));
+          const words = cuesOf(s, times).map((x) => signText(x, tr));
           const strips = stripsOf(s.bars);
           // The standard names in the reader's language, as over the words.
           const name = s.label && s.label.length > 2 ? sectionLabel(s.label, tr) : s.label;
           return (
             <section key={i} data-chart-section={cells?.[i]?.[0]?.split(':')[0] ?? i} className="flex flex-col gap-1" aria-label={name ? tr('Section {name}', { name }) : undefined}>
               {(s.label || words.length > 0 || pick) && (
-                <h3 data-chart-name={i} {...pick?.section(i)} className={cn('bw-label-md uppercase flex flex-wrap items-center gap-2', muted, pick && 'self-start min-h-11 min-w-11 -ml-2 px-2 rounded-[8px] cursor-pointer', pick?.section(i)['data-picked'] && PICKED)}>
+                <h3 data-chart-name={i} {...pick?.section(i)} className={cn('bw-label-md uppercase flex flex-wrap items-center gap-2', pick && 'self-start min-h-11 min-w-11 -ml-2 px-2 rounded-[8px] cursor-pointer', pick?.section(i)['data-picked'] && PICKED)}>
                   {/* A one-letter iReal mark is a rehearsal letter in a box; a name stays a heading. */}
-                  {s.label ? s.label.length <= 2 ? <MusicSymbol id="section" name={s.label} /> : name : pick && tr('Untitled section')}
-                  {words.map((w) => <span key={w} data-cue className="min-w-0 rounded-[4px] border-[1.5px] border-current px-1 normal-case font-sans font-bold text-[12px] leading-[15px] tracking-normal text-foreground">{w}</span>)}
+                  {(s.label || pick) && <span className={cn('contents', muted)}>{s.label ? s.label.length <= 2 ? <MusicSymbol id="section" name={s.label} /> : name : tr('Untitled section')}</span>}
+                  {words.map((w) => <span key={w} data-cue className="min-w-0 rounded-[4px] border-[1.5px] border-current px-1 normal-case font-sans font-bold text-[12px] leading-[15px] tracking-normal">{w}</span>)}
                 </h3>
               )}
               <div data-chart-grid className="grid grid-cols-4 gap-y-[0.45em]" style={{ containerType: 'inline-size' }}>
@@ -318,6 +320,7 @@ export const ChordChartPage: React.FC<ChordChartProps> = ({ chart: original, cel
             </dl>
           </details>
         )}
+        {!pick && <SongOverLayer lyrics="" view="chart" size={size} />}
       </div>
     </div>
   );

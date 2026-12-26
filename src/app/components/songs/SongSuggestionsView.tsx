@@ -2,11 +2,10 @@ import React from 'react';
 import { raiseAboveOpenPanes } from '@/lib/raiseLayer';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { FormError, PillButton, Selector, Tag } from '@/app/components/bw';
-import { BwSheet, Card, ListRow, ScreenHeader } from '@/app/components/bw/Screen';
+import { FormError, PillButton, Selector } from '@/app/components/bw';
+import { BwSheet, Card, ScreenHeader } from '@/app/components/bw/Screen';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
-import { AlertTriangle, BookOpen, Check, ChevronRight, Copy, Edit3, FileText, Flag, Loader2, Mic, Music2, Play, RotateCcw, StickyNote, X } from '@/app/components/icons';
-import { cn } from '@/app/components/ui/utils';
+import { AlertTriangle, BookOpen, Check, ChevronRight, Edit3, FileText, Flag, Loader2, Mic, Music2, Play, RotateCcw, StickyNote, X } from '@/app/components/icons';
 import { SongInfoSheet } from '@/app/components/songs/SongSectionSheets';
 import { SongDetailsChange } from '@/app/components/songs/SongDetailsChange';
 import { parseDetailsMessage } from '@/lib/songDetailsSuggestion';
@@ -30,7 +29,6 @@ import {
   notesWithNote,
   songChangedSince,
   type SongSuggestion,
-  type SuggestionKind,
   type SuggestionStatus,
 } from '@/lib/songSuggestions';
 import {
@@ -50,19 +48,13 @@ import { hasVoiceMarkers, keepVoiceParts, stripVoiceMarkers } from '@/lib/voiceP
 import { useVoiceSafeText } from './VoiceSafeText';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { useMusicPage } from '@/lib/musicPlace';
+import { Facts } from '@/app/components/strong/Facts';
+import { SONG_TITLE, songRow } from '@/app/components/strong/SongRows';
 import { DiffView } from './DiffView';
 import { VersionReview } from './VersionReview';
 import { MiniPlayerEndSpacer } from '@/app/components/ui/MiniPlayerEndSpacer';
 
 type SongRow = Pick<Song, 'id' | 'band_id' | 'title' | 'artist' | 'key' | 'bpm' | 'duration_seconds' | 'status' | 'lyrics' | 'notes' | 'audio_url' | 'chart_url' | 'youtube_url' | 'genre' | 'chord_chart' | 'time_signature' | 'created_at' | 'updated_at' | 'priority'>;
-
-const KIND_ICON: Record<SuggestionKind, React.ReactNode> = {
-  new_song: <Music2 />,
-  lyrics: <BookOpen />,
-  chords: <Music2 />,
-  note: <StickyNote />,
-  version: <Copy />,
-};
 
 /**
  * Suggestions from members (108). Admins: the band's suggestions, to accept,
@@ -444,16 +436,26 @@ export const SongSuggestionsView: React.FC<{ /** The gig or chat on screen (its 
                     </p>
                   </Card>
                 )}
-                {shown.map((s) => (
-                  <ListRow
-                    key={s.id}
-                    icon={KIND_ICON[s.kind]}
-                    title={s.song_title || t('Song')}
-                    subtitle={[kindLabel(s, t), isAdmin ? authorName(s.created_by, s.author, t('Member'), t('Former member')) : null, shortDate(s.created_at)].filter(Boolean).join(' · ')}
-                    trailing={s.status !== 'pending' ? <StatusTag status={s.status} /> : undefined}
-                    onClick={() => setSelectedId(s.id)}
-                  />
-                ))}
+                {shown.length > 0 && (
+                  <ul className="flex flex-col divide-y divide-border" aria-label={isAdmin ? t('Suggestions') : t('My suggestions')}>
+                    {shown.map((s) => (
+                      <li key={s.id}>
+                        <button type="button" onClick={() => setSelectedId(s.id)} className={songRow(false)}>
+                          <span className="flex-1 min-w-0 flex flex-col gap-1.5">
+                            <span className={SONG_TITLE}>{s.song_title || t('Song')}</span>
+                            <Facts className="bw-label-xs text-muted-foreground">
+                              <span className="text-foreground">{kindLabel(s, t)}</span>
+                              {s.status !== 'pending' && <span className="text-foreground">{statusLabel(s.status, t)}</span>}
+                              {isAdmin && <span className="[overflow-wrap:anywhere]">{authorName(s.created_by, s.author, t('Member'), t('Former member'))}</span>}
+                              <span className="whitespace-nowrap">{shortDate(s.created_at)}</span>
+                            </Facts>
+                          </span>
+                          <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 {items && more[tab] && (
                   <PillButton size="md" variant="outline" loading={loadingMore} onClick={() => void showMore()}>
                     {t('Load older suggestions')}
@@ -498,14 +500,8 @@ const shortDate = (iso?: string | null) => {
   }
 };
 
-const StatusTag: React.FC<{ status: SuggestionStatus }> = ({ status }) => {
-  const t = useT();
-  if (status === 'accepted') return <Tag variant="accent">{t('Accepted')}</Tag>;
-  if (status === 'accepted_edited') return <Tag variant="accent">{t('Accepted with changes')}</Tag>;
-  if (status === 'rejected') return <Tag variant="outline">{t('Not accepted')}</Tag>;
-  if (status === 'withdrawn') return <Tag variant="outline">{t('Withdrawn')}</Tag>;
-  return <Tag variant="outline">{t('Waiting')}</Tag>;
-};
+const statusLabel = (status: SuggestionStatus, t: (s: string) => string) =>
+  status === 'accepted' ? t('Accepted') : status === 'accepted_edited' ? t('Accepted with changes') : status === 'rejected' ? t('Not accepted') : status === 'withdrawn' ? t('Withdrawn') : t('Waiting');
 
 // ───────────────────────────── Detail ─────────────────────────────
 
@@ -753,7 +749,7 @@ export const SuggestionDetail: React.FC<{
           <span className="bw-body-sm text-muted-foreground">
             {isMine ? t('You suggested this · {date}', { date: shortDate(s.created_at) }) : t('{name} suggested this · {date}', { name: author, date: shortDate(s.created_at) })}
           </span>
-          <StatusTag status={s.status} />
+          <span className="bw-label-sm">{statusLabel(s.status, t)}</span>
           {!isMine && (
             <button
               type="button"

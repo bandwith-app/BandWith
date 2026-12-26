@@ -128,6 +128,8 @@ export interface ChordPlacer {
   ghost: React.ReactNode;
   undo: () => void;
   canUndo: boolean;
+  /** The song's chords: on its words, then the chart's. */
+  palette: string[];
   /** A word or a line end is picked. */
   picking: boolean;
   /** Where: its data-line and data-word (null when none, or while copying chords). */
@@ -742,6 +744,7 @@ export function useChordPlacer({
     undo,
     canUndo: history.length > 0,
     picking: !!selected || copyTo !== null,
+    palette,
     picked: selected && { ...selected, chord: selIdx },
     pick: (line, word, chord = 0) => {
       setCopyTo(null);

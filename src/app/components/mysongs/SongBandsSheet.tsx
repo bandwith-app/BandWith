@@ -2,6 +2,7 @@ import React from 'react';
 import { BwSheet, IconButton } from '@/app/components/bw/Screen';
 import { FormError, PillButton, Selector } from '@/app/components/bw/Form';
 import { ArrowLeft, ChevronRight } from '@/app/components/icons';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { useBand } from '@/lib/BandContext';
 import { intlLocale, useT } from '@/lib/i18n';
 import { showAppToast } from '@/lib/appToast';
@@ -200,7 +201,7 @@ export const SongBandsSheet: React.FC<{
                 <li key={r.id} className="min-h-16 py-2 flex items-center gap-3 border-b border-border last:border-0">
                   <StateIcon state={r.state} className="w-5 h-5 shrink-0" />
                   <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-                    <span className="bw-label-md truncate">{r.name}</span>
+                    <span className={ROW_TITLE}>{r.name}</span>
                     <span className="bw-body-sm text-muted-foreground">{r.state ? bandStateText(r.state, t) : t('Not there yet')}</span>
                   </span>
                   {act && (

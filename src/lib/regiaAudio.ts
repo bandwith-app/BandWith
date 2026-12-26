@@ -829,17 +829,15 @@ async function readBody(res: Response, onProgress?: (fraction: number | null) =>
   return out.buffer;
 }
 
-/**
- * The copy on this device, as a URL a player can use; null when the song isn't saved here. Never the network.
- * Offline, or when its link gave nothing (`noAnswer`): with a recording its band replaced, the one of the two
- * that is here. Only for the song asking (`songId`, of the songs table): two songs can share a link.
- */
-export async function savedAudioUrl(ref: string, songId: string | null | undefined, noAnswer = false): Promise<string | null> {
-  return (await copyUrl(ref)) ?? (isOnline() && !noAnswer ? null : standInUrl(ref, songId));
-}
+/** The copy of this very recording on this device, as a URL a player can use; null when it isn't saved here. Never the network. */
+export const savedAudioUrl = (ref: string): Promise<string | null> => copyUrl(ref);
 
-/** The same song's recording after this one, or else the last before it, of those here. */
-async function standInUrl(ref: string, songId: string | null | undefined): Promise<string | null> {
+/**
+ * With a recording its band replaced, for when `ref` isn't here and nothing comes from its link: the same song's
+ * recording after it, or else the last before it (`previous`: whoever hears it is told), of those saved here.
+ * Only for the song asking (`songId`, of the songs table): two songs can share a link.
+ */
+export async function standInAudio(ref: string, songId: string | null | undefined): Promise<{ url: string; previous: boolean } | null> {
   try {
     const owner = songId ? await readOwner() : null;
     if (!owner) return null;
@@ -848,7 +846,7 @@ async function standInUrl(ref: string, songId: string | null | undefined): Promi
       if (!songs.includes(songId!) || !all.includes(ref)) continue;
       for (const other of all.filter((r) => r !== ref)) {
         const url = await copyUrl(other);
-        if (url) return url;
+        if (url) return { url, previous: all.indexOf(other) > all.indexOf(ref) };
       }
     }
   } catch {
@@ -874,15 +872,30 @@ async function copyUrl(ref: string): Promise<string | null> {
   }
 }
 
+/** What a player can use for a song; `previous`: not the recording asked for but the one before it. */
+export interface PlayableAudio {
+  url: string;
+  local: boolean;
+  previous?: boolean;
+}
+
 /** A URL the player can use: the copy on the device, or else streamed from the network. `noAnswer`: that was tried, and nothing came. */
-export async function playableUrl(ref: string, songId: string | null | undefined, noAnswer = false): Promise<{ url: string; local: boolean } | null> {
-  const saved = await savedAudioUrl(ref, songId, noAnswer);
-  if (saved || noAnswer) return saved ? { url: saved, local: true } : null;
+export async function playableUrl(ref: string, songId: string | null | undefined, noAnswer = false): Promise<PlayableAudio | null> {
+  const saved = await savedAudioUrl(ref);
+  if (saved) return { url: saved, local: true };
+  const standIn = async () => {
+    const other = await standInAudio(ref, songId);
+    return other && { url: other.url, local: true, previous: other.previous };
+  };
+  if (noAnswer || !isOnline()) {
+    const other = await standIn();
+    if (other || noAnswer) return other;
+  }
   // No answer for the link (a weak signal): the song's other recording, if it was replaced.
   const [url, failed] = await remoteUrl(ref).then((u) => [u, null] as const, (e: unknown) => [null, e] as const);
   if (url) return { url, local: false };
-  const other = await standInUrl(ref, songId);
-  if (other) return { url: other, local: true };
+  const other = await standIn();
+  if (other) return other;
   if (failed) throw failed;
   return null;
 }
@@ -1040,19 +1053,30 @@ export function createRegiaPlayer(): RegiaPlayer {
   };
   /** Disposed (Stage closed): a load or play still on its way does nothing (audit 06 #7). */
   let disposed = false;
+  /** Ends the wait of a load given up (another file, none): what comes of it is not that load's answer. */
+  let giveUp: (() => void) | null = null;
 
   return {
     load(url) {
       if (disposed) return Promise.resolve(false);
+      giveUp?.();
       release();
       if (url.startsWith('blob:')) objectUrl = url;
       setStatus('loading');
       return new Promise<boolean>((resolve) => {
-        const done = (ok: boolean) => {
+        const off = () => {
           audio.removeEventListener('canplay', onOk);
           audio.removeEventListener('error', onErr);
+          giveUp = null;
+        };
+        const done = (ok: boolean) => {
+          off();
           if (ok) setStatus('ready');
           resolve(ok);
+        };
+        giveUp = () => {
+          off();
+          resolve(false);
         };
         const onOk = () => done(true);
         const onErr = () => done(false);
@@ -1099,6 +1123,7 @@ export function createRegiaPlayer(): RegiaPlayer {
       setStatus('ready');
     },
     unload() {
+      giveUp?.();
       empty();
       setStatus('idle');
     },

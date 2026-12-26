@@ -10,6 +10,7 @@ import type { SongChart } from '@/lib/ireal';
 import { chartSectionChords, copySectionChords, matchChartSection, normalizeLyrics, parseLine, proposeChordsFromChart, textSections, type TextSection } from '@/lib/songFormat';
 import { caretAt, emptyName, hide, isName as isHead, settle } from '@/lib/songPage/shownWords';
 import { change, compose, open, ownLines, paste, placed, section, taken, voicesOf, type Edited, type Model } from '@/lib/songPage/words';
+import { setWordChordAt } from '@/lib/songFormat';
 import { setLineVoice, type VoicePart, type VoiceTag } from '@/lib/voiceParts';
 import type { ChordPlacer } from '../ChordEditor';
 import { tapRoom } from './tapRoom';
@@ -91,6 +92,8 @@ export interface WordsBox {
   sectionNames: readonly string[];
   /** Places a chord, from the word at the caret; pressed again, back to writing. */
   toggleChord: () => void;
+  /** The song's chords, one tap from the word at the caret; `on`: the one it has. `put` null: no word there. */
+  chords: { list: string[]; on: string | null; put: ((chord: string) => void) | null };
   /** Ends placing. `write`: back in the words, where the chord was, if it started there. */
   stop: (write?: boolean) => void;
   /** Leaves the words: the keys go down. */
@@ -264,6 +267,22 @@ export function useWordsBox({
     }
     setHeadAt(null);
     placer.pick(b.line, b.word, b.n);
+  };
+  /** The word being written: the caret is in it, or right after it; past the last one, that one. */
+  const here = (() => {
+    const line = lineAt(sel[0]);
+    const all = parsed[line] && !parsed[line]!.row ? wordAt(line) : [];
+    if (!all.length) return null;
+    const at = all.findIndex((w) => w.e >= sel[0]);
+    const word = at < 0 ? all.length - 1 : at;
+    return { line, word, chord: parsed[line]!.words[word]?.chords[0]?.chord ?? null };
+  })();
+  /** On it, without leaving the words: the caret and the keys stay. */
+  const putHereChord = (chord: string) => {
+    if (!here || here.chord === chord) return;
+    const next = ownLines(text);
+    next[here.line] = setWordChordAt(next[here.line], here.word, 0, chord);
+    onChange(next.join('\n'));
   };
   const last = React.useRef<Spot | null>(null);
   const quiet = React.useRef(false);
@@ -810,6 +829,7 @@ export function useWordsBox({
     addSection,
     sectionNames: NAMES,
     toggleChord,
+    chords: { list: placer.palette, on: here?.chord ?? null, put: here && putHereChord },
     stop,
     done: () => area.current?.blur(),
   };
