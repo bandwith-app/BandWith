@@ -3,6 +3,7 @@ import { BwSheet, PillButton, Selector, FormError } from '@/app/components/bw';
 import { Check, Flag, Pencil, Plus, StickyNote, Trash2 } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
+import { NoteText } from '@/app/components/ui/Accidentals';
 import { cn } from '@/app/components/ui/utils';
 import { formatClock } from '@/lib/rehearsalSession';
 import { sectionLabel } from '@/lib/songFormat';
@@ -451,11 +452,11 @@ export const NoteItem: React.FC<{
   return (
     <li className={cn('flex flex-col gap-2 py-3 border-b last:border-b-0', dark ? 'border-white/15' : 'border-border')} aria-label={headline}>
       <span className="flex items-baseline justify-between gap-3">
-        <span className="bw-label-md min-w-0">{headline}</span>
+        <span className={cn('bw-label-md min-w-0', !note.preset && 'normal-case')}><NoteText text={headline} /></span>
         <span className={cn('bw-label-xs shrink-0', dark ? 'text-white/70' : 'text-muted-foreground')}>{stateLabel(note, me, t)}</span>
       </span>
       {note.body && note.status !== 'marked' && !!note.preset && (
-        <span className={cn('bw-body-sm whitespace-pre-wrap', dark ? 'text-white/85' : 'text-foreground')}>{note.body}</span>
+        <span className={cn('bw-body-sm whitespace-pre-wrap', dark ? 'text-white/85' : 'text-foreground')}><NoteText text={note.body} /></span>
       )}
       <span className={cn('bw-body-sm', dark ? 'text-white/60' : 'text-muted-foreground')}>{forLabel(note, members, t)}</span>
       <span className="flex flex-wrap gap-2">

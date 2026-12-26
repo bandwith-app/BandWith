@@ -8,7 +8,7 @@
  */
 import { getLocale, intlLocale, loadLocale, translate, type Locale } from '@/lib/i18n';
 import { moneyByCurrency, moneyIn, statementStatus, statementTotals, statementTotalsByCurrency, payoutDay, type PayoutMethod, type StatementRow, type StatementStatus } from '@/lib/payouts';
-import { helveticaFontObject, textWidth, toWinAnsi, wrapText } from './contracts';
+import { helveticaFontObject, pdfString, textOp, textWidth, toWinAnsi, wrapText } from './contracts';
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -57,7 +57,6 @@ export const payoutMethodLabels = (tr: (s: string, vars?: Record<string, string 
   other: tr('Other'),
 });
 
-const pdfString = (winAnsi: string) => `(${winAnsi.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)')})`;
 const n = (v: number) => (Math.round(v * 100) / 100).toString();
 /** WinAnsi, with the thin and non-breaking spaces some locales put in numbers as plain ones. */
 const w = (s: string) => toWinAnsi(s.replace(/[    ]/g, ' '));
@@ -88,7 +87,7 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
   let y = PAGE_H - MARGIN;
 
   const textAt = (s: string, x: number, at: number, size: number, bold = false, gray = 0) => {
-    if (s) ops.push(`BT /${bold ? 'F2' : 'F1'} ${size} Tf ${gray} g ${n(x)} ${n(at)} Td ${pdfString(s)} Tj ET`);
+    if (s) ops.push(textOp(s, x, at, size, bold, gray));
   };
   const text = (s: string, x: number, size: number, bold = false, gray = 0) => textAt(s, x, y, size, bold, gray);
   const right = (s: string, edge: number, size: number, bold = false, gray = 0) => text(s, edge - textWidth(s, size, bold), size, bold, gray);

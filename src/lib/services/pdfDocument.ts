@@ -39,6 +39,14 @@ const PAGE_H_PX = 2339;
 const sizeOf = (font: string) => Number(/(\d+(?:\.\d+)?)px/.exec(font)?.[1]) || 16;
 const accWidth = (c: AccidentalChar, em: number) => ((ACCIDENTALS[c].w / ACC_H) * ACC_EM.height + 2 * ACC_EM.margin) * em;
 
+/** How far under `y` the letters stand: the quote gives each line by its top, not by the line they stand on. */
+const toBaseline = (ctx: CanvasRenderingContext2D, size: number): number => {
+  const base = ctx.textBaseline;
+  if (base === 'top' || base === 'hanging') return size * 0.8;
+  if (base === 'middle') return size * 0.35;
+  return base === 'bottom' || base === 'ideographic' ? size * -0.2 : 0;
+};
+
 /** From here on `ctx` writes ♭ and ♯ as the app draws them: canvas fonts have none, each system puts its own. */
 function drawsAccidentals(ctx: CanvasRenderingContext2D): void {
   const fill = ctx.fillText.bind(ctx);
@@ -62,7 +70,7 @@ function drawsAccidentals(ctx: CanvasRenderingContext2D): void {
       if (p in ACCIDENTALS) {
         const k = (ACC_EM.height * em) / ACC_H;
         ctx.save();
-        ctx.translate(at + ACC_EM.margin * em, y + (ACC_EM.below - ACC_EM.height) * em);
+        ctx.translate(at + ACC_EM.margin * em, y + toBaseline(ctx, em) + (ACC_EM.below - ACC_EM.height) * em);
         ctx.scale(k, k);
         ctx.strokeStyle = ctx.fillStyle;
         ctx.lineWidth = accStroke(bold);
@@ -99,16 +107,7 @@ export function recordCanvasText(ctx: CanvasRenderingContext2D): PdfTextRun[] {
     if (maxWidth !== undefined && Number.isFinite(maxWidth)) width = Math.min(width, maxWidth);
     const align = ctx.textAlign;
     const left = align === 'right' || align === 'end' ? x - width : align === 'center' ? x - width / 2 : x;
-    const base = ctx.textBaseline;
-    const baseline =
-      base === 'top' || base === 'hanging'
-        ? y + size * 0.8
-        : base === 'middle'
-          ? y + size * 0.35
-          : base === 'bottom' || base === 'ideographic'
-            ? y - size * 0.2
-            : y;
-    runs.push({ text: s, x: left, y: baseline, size, width });
+    runs.push({ text: s, x: left, y: y + toBaseline(ctx, size), size, width });
   };
   return runs;
 }

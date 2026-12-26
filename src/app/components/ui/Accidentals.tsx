@@ -9,6 +9,7 @@
  */
 import React from 'react';
 import { ACC_H, ACC_SPLIT, ACCIDENTALS, drawnPitches, type AccidentalChar } from '@/lib/accidentalShapes';
+import { drawnChords } from '@/lib/drawnChords';
 import '@/styles/accidentals.css';
 
 /** One accidental: the hidden character for text, the drawn one for the eye. */
@@ -24,13 +25,19 @@ export const Accidental: React.FC<{ kind: AccidentalChar }> = ({ kind }) => (
 /** A part's name as the file wrote it, its pitch drawn: "Trumpet in B♭". */
 export const PartName: React.FC<{ name: string }> = ({ name }) => <AccText text={drawnPitches(name)} />;
 
+/** What someone typed in a note, its chords drawn: "Bridge goes to E♭". */
+export const NoteText: React.FC<{ text: string | null | undefined }> = ({ text }) => <AccText text={text && drawnChords(text)} />;
+
+const drawn = (word: string) => word.split(ACC_SPLIT).map((part, i) => (part === '♭' || part === '♯' ? <Accidental key={i} kind={part} /> : part ? <React.Fragment key={i}>{part}</React.Fragment> : null));
+
 /** Text with its ♭ / ♯ drawn ("E♭m", "F♯7/C♯"); plain text passes through. */
 export const AccText: React.FC<{ text: string | null | undefined }> = ({ text }) => {
   if (!text) return null;
   if (!ACC_SPLIT.test(text)) return <>{text}</>;
+  // A chord is one word: "F♯m7♭5" never breaks in two, nor turns into F♯M7 in a label in capitals.
   return (
     <>
-      {text.split(ACC_SPLIT).map((part, i) => (part === '♭' || part === '♯' ? <Accidental key={i} kind={part} /> : part ? <React.Fragment key={i}>{part}</React.Fragment> : null))}
+      {text.split(/(\s+)/).map((word, w) => (ACC_SPLIT.test(word) ? <span key={w} className="normal-case whitespace-nowrap">{drawn(word)}</span> : word))}
     </>
   );
 };

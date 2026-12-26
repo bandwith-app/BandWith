@@ -320,7 +320,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     return () => window.removeEventListener('keydown', undo);
   });
 
-  const scoreParts = useScoreParts({ edit, waiting: isNew?.parts, onSaved });
+  const scoreParts = useScoreParts({ edit });
   const take = ({ song, score, recording, parts }: Taken) => {
     setImporting(null);
     // Who plays what is asked at once, over the part of the editor the rest went to.
@@ -491,8 +491,9 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
             <span className="shrink-0 flex empty:hidden">
               <NavBackButton pane={pane} onClick={back} label={t('Close the editor')} icon={<X />} size="sm" />
             </span>
-            <span className="flex-1 min-w-[88px] flex flex-col gap-0.5">
-              <h1 className={cn('bw-h3 !leading-[1.05] line-clamp-3 [overflow-wrap:anywhere]', name.length > 30 && '!text-[17px]')}>{name}</h1>
+            <span data-head-name className="flex-1 min-w-[88px] flex flex-col gap-0.5">
+              {/* Never cut: a long name is smaller, on the lines it needs. */}
+              <h1 data-long={name.length > 60 ? 'very' : name.length > 30 || undefined} className={cn('bw-h3 !leading-[1.05] text-balance [overflow-wrap:anywhere]', name.length > 60 ? '!text-[14px]' : name.length > 30 && '!text-[17px]')}>{name}</h1>
               <span className="bw-label-xs normal-case text-muted-foreground line-clamp-2">{mine ? t('Only you') : isNew ? t('New, for the band') : t('Editing for the band')}</span>
             </span>
             {tabsInHead && (

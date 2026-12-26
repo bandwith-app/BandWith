@@ -655,7 +655,7 @@ export function useChordPlacer({
                   )}
                   {side ? (
                     <div className="flex items-center gap-2">
-                      <p className="flex-1 min-w-0 truncate bw-label-sm text-muted-foreground">
+                      <p data-chord-on className="flex-1 min-w-0 line-clamp-2 [overflow-wrap:anywhere] bw-label-sm text-muted-foreground">
                         {selWord ? t('Chord on “{word}”', { word: selWord.text }) : selModel?.row ? t('Line of chords') : t('Chords at the end of the line')}
                       </p>
                       {selected.word >= 0 && side}

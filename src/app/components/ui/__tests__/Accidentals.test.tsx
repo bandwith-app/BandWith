@@ -19,6 +19,13 @@ describe('♭ / ♯ drawn at the letters\' size (Geist has no glyph for them)', 
     container.querySelectorAll('svg').forEach((svg) => expect(svg).toHaveAttribute('aria-hidden'));
   });
 
+  it('a chord is one word, its small m kept in a label in capitals', () => {
+    const { container } = render(<AccText text="Hold F♯m7♭5 here" />);
+    const word = container.querySelector('.whitespace-nowrap');
+    expect(word).toHaveTextContent('F♯m7♭5');
+    expect(word).toHaveClass('normal-case');
+  });
+
   it('plain text passes through untouched', () => {
     const { container } = render(
       <p>

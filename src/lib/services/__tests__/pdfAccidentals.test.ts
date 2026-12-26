@@ -79,6 +79,18 @@ describe('the setlist PDF', () => {
 });
 
 describe('an accidental on the canvas', () => {
+  // The quote's lines are given by their top: its flats stood on the line above.
+  it('stands with its letters wherever the text is measured from', () => {
+    const at: number[] = [];
+    const ctx = fakeCtx();
+    recordCanvasText(ctx);
+    (ctx as unknown as { translate: (x: number, y: number) => void }).translate = (_x, y) => at.push(y);
+    ctx.fillText('E♭', 0, 50);
+    ctx.textBaseline = 'top';
+    ctx.fillText('E♭', 0, 50);
+    expect(at[1] - at[0]).toBeCloseTo(8);
+  });
+
   it('the letters after it follow it, and the text ends where it was asked to', () => {
     calls.length = 0;
     const ctx = fakeCtx();
