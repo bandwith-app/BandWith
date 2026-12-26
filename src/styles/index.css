@@ -1252,6 +1252,23 @@ html[data-keyboard="open"] .bw-poll-cta {
   }
 }
 
+/* The Repertoire there: whose songs, Songs or Setlists and the search share one
+   row, or the first song sat under the fold. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bw-rep-find {
+    display: flex !important;
+    align-items: center;
+    gap: 8px;
+  }
+  .bw-rep-find > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .bw-rep-find > .bw-rep-kind {
+    flex: none;
+  }
+}
+
 /* ── Voice parts in the lyrics (plan "live offline & tempo" §5) ─────────────
    Shape + colour, never colour alone (sunlight, dark, colour-blind players):
    second voice underlined, backing italic with a bar on the left and softer,

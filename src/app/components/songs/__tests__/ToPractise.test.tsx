@@ -98,6 +98,15 @@ describe('song page "From rehearsals" (A3)', () => {
     expect(render(<FromRehearsalStrip songId="s1" bandId="b" title="Paper Boats" />).container).toBeEmptyDOMElement();
   });
 
+  it('on the page that opens on the music it is one line; from To practice, already open', () => {
+    state.notes = [note()];
+    const folded = render(<FromRehearsalStrip compact songId="s1" bandId="b" title="Paper Boats" />);
+    expect(folded.container.querySelector('details')!.open).toBe(false);
+    cleanup();
+    const asked = render(<FromRehearsalStrip compact startOpen songId="s1" bandId="b" title="Paper Boats" />);
+    expect(asked.container.querySelector('details')!.open).toBe(true);
+  });
+
   it('a member turns a tempo note into a suggestion to the band (108)', () => {
     state.notes = [note({ id: 't', preset: 'tempo', body: 'Tempo: 96' })];
     render(<FromRehearsalStrip songId="s1" bandId="b" title="Paper Boats" />);

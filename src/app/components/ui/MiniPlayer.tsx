@@ -71,7 +71,8 @@ export const MiniPlayer: React.FC<{ bandName?: string | null }> = ({ bandName })
   const song = p.track ?? silent;
   // The song's own page has it too (Repertoire 2.0); its editor doesn't, nor the words one tap away.
   const onScreen = useSongOnScreen();
-  const itsPage = !!song && (!setlist || setlist.page) && onScreen?.id === song.id ? onScreen.as : null;
+  // (Under another page of its column, a gig from a notification, it is not on screen.)
+  const itsPage = side !== 'lead' && !!song && (!setlist || setlist.page) && onScreen?.id === song.id ? onScreen.as : null;
   // Its words, chart or score: on its page, where it goes on playing from the same point.
   const openBand = useOptionalBand()?.selectedBand?.id;
   const pages = useSongPageV2();
