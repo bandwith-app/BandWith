@@ -146,6 +146,14 @@ export const NextUpCard: React.FC<{
   const strong = !!strongOn && !day && valid;
   const steps = strong && isToday && !until ? daySteps(event.date, { loadIn: event.load_in_time, soundcheck: event.soundcheck_time, show: event.start_time, end: event.end_time }) : [];
 
+  const shareLine = steps.length > 0 && going.length > 0;
+  const readyFacts = readiness && isAdmin && !isRehearsal ? [
+    t('{done} of {total} things ready', { done: readiness.done, total: readiness.total }),
+    readiness.next && readiness.done < readiness.total
+      // The count is beside the faces already: here only who can't.
+      ? readiness.next.key === 'lineup' && going.length > 0 ? lineupNo(readiness.next, t) : readinessItemLabel(readiness.next, t)
+      : readiness.skipped.length > 0 ? leftOutCount(readiness.skipped.length, t) : '',
+  ].filter(Boolean) : [];
   return (
     <article
       ref={article}
@@ -246,17 +254,14 @@ export const NextUpCard: React.FC<{
             <button
               type="button"
               onClick={onOpenReadiness ?? onOpen}
-              className={cn('min-h-11 -my-3 flex items-center gap-2 text-left', steps.length > 0 && going.length > 0 && 'flex-1 basis-[9.5rem] min-w-0 justify-between pl-2', 'bw-label-sm rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nu-fg)]')}
+              className={cn('min-h-11 -my-3 flex items-center gap-2 text-left', shareLine && 'grow max-w-full justify-between', 'bw-label-sm rounded-[12px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--nu-fg)]')}
             >
-              <MetaLine
-                text={[
-                  t('{done} of {total} things ready', { done: readiness.done, total: readiness.total }),
-                  readiness.next && readiness.done < readiness.total
-                    // The count is beside the faces already: here only who can't.
-                    ? readiness.next.key === 'lineup' && going.length > 0 ? lineupNo(readiness.next, t) : readinessItemLabel(readiness.next, t)
-                    : readiness.skipped.length > 0 ? leftOutCount(readiness.skipped.length, t) : '',
-                ].filter(Boolean).join(' · ')}
-              />
+              {shareLine ? (
+                // Beside the faces only when each fact fits on its line; else they go under, together.
+                <span className="flex flex-col">
+                  {readyFacts.map((x) => <span key={x}>{x}</span>)}
+                </span>
+              ) : <MetaLine text={readyFacts.join(' · ')} />}
               <ChevronRight className="w-4 h-4 shrink-0" aria-hidden />
             </button>
           )}

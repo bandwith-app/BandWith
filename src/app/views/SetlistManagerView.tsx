@@ -1,4 +1,4 @@
-import { LearningCard, SetlistDisplay, SongFacts } from '@/app/components/strong/SongRows';
+import { LearningCard, SetlistDisplay, SONG_TITLE, SongFacts, SongFactsRow } from '@/app/components/strong/SongRows';
 import { canDraw, songShape } from '@/lib/songShape';
 import { useStrongLook } from '@/lib/strongLook';
 import { getIsNetworkOnline } from '@/lib/offline/networkState';
@@ -249,6 +249,8 @@ const REPERTOIRE_SPOTS = ['song', 'setlist'] as const;
 type OwnAsk = SpotAsk & { id: string };
 /** The last one opened: left and opened again by hand, the Repertoire doesn't open it once more. */
 let openedAsk = 0;
+
+const SET_KEY_DONE = 'bw-set-key-changed';
 
 export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose, onCreateBand, soonSetlists }) => {
   const t = useT();
@@ -1884,6 +1886,22 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setEditorBlocks((prev) => prev.map((b) => (b.songs.some((x) => x.rowId === rowId) ? { ...b, songs: b.songs.map((x) => (x.rowId === rowId ? { ...x, key } : x)) } : b)));
     keyInPractice(rowId, key);
   };
+  // Said until it has been done once on this device: the framed keys are buttons to see.
+  const [keyChanged, setKeyChanged] = useState(() => {
+    try {
+      return localStorage.getItem(SET_KEY_DONE) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const noteKeyChanged = () => {
+    setKeyChanged(true);
+    try {
+      localStorage.setItem(SET_KEY_DONE, '1');
+    } catch {
+      // Private mode: only for this visit.
+    }
+  };
   const saveSetKey = useSetKeySaver(showSetKey, (rowId, key) => {
     // The copy kept for offline says it too.
     const keep = (rows: SetlistSong[] | undefined) => rows?.map((r) => (r.id === rowId ? { ...r, key } : r));
@@ -2224,11 +2242,8 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                             <IconButton label={t('Play {title}', { title: song.title })} size="sm" icon={<Play />} disabled={!canPlay} onClick={() => handlePlaySong(song, true)} />
                             <button type="button" onClick={() => openSongRow(song, false)} data-testid="rep-song-row" className="flex-1 min-w-0 min-h-11 flex items-center gap-3 text-left active:opacity-70">
                               <span className="flex-1 min-w-0 flex flex-col gap-1.5">
-                                <span className="line-clamp-2 [overflow-wrap:anywhere] [font-family:var(--font-display)] font-bold text-[20px] leading-[1.15] tracking-[-0.02em]">{song.title}</span>
-                                <span className="flex items-center gap-1.5 min-w-0 bw-label-xs text-muted-foreground">
-                                  {(song.status === 'suggested' || song.status === 'learning') && <span className="shrink-0 text-foreground">{song.status === 'suggested' ? t('Suggested') : t('Learning')} ·</span>}
-                                  <SongFacts row artist={song.artist} songKey={song.key} bpm={song.bpm} />
-                                </span>
+                                <span className={SONG_TITLE}>{song.title}</span>
+                                <SongFactsRow before={song.status === 'suggested' ? t('Suggested') : song.status === 'learning' ? t('Learning') : null} artist={song.artist} songKey={song.key} bpm={song.bpm} />
                                 {mine && <SongStateLine links={linksOf(song.id)} song={song} />}
                                 <RowState state={rowState(song.id)} />
                               </span>
@@ -2418,7 +2433,11 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         song={keyRow ? songsById.get(keyRow.songId) ?? null : null}
         inSet={keyRow ? keyInRow(keyRow.rowId) : null}
         set={keyRow?.name ?? ''}
-        onChange={(key) => keyRow && saveSetKey(keyRow.rowId, keyInRow(keyRow.rowId), key)}
+        onChange={(key) => {
+          if (!keyRow) return;
+          noteKeyChanged();
+          saveSetKey(keyRow.rowId, keyInRow(keyRow.rowId), key);
+        }}
         onClose={() => setKeyRow(null)}
       />
       {/* Part U · U2.4: tapping a song opens its page (a pane beside the list on tablets and the open Duo). */}
@@ -2856,7 +2875,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                     }
                   />
 
-                  <div className="px-4 pt-6 pb-8 flex flex-col gap-6 max-w-2xl mx-auto w-full">
+                  <div className={cn('px-4 pb-8 flex flex-col gap-6 max-w-2xl mx-auto w-full', strongSet ? 'pt-3' : 'pt-6')}>
                     {editMode && (
                       <PillField
                         label={t('Setlist name')}
@@ -2926,7 +2945,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                           )}
                         </Card>
                       )}
-                      {songPages && canEditThis && !editMode && editorRows.length > 0 && (
+                      {songPages && canEditThis && !editMode && editorRows.length > 0 && !(strongSet && keyChanged) && (
                         <p className="bw-body-sm text-muted-foreground">{t('Tap a key to change it only here.')}</p>
                       )}
                       {/* The sets as blocks, the same as in a gig (SetBlocks). */}
@@ -2981,7 +3000,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                                 <span className="bw-label-sm text-muted-foreground min-w-5 shrink-0 tabular-nums">{number}</span>
                               )}
                               <span data-setlist-row={item.rowId} className="flex-1 min-w-0 flex flex-col">
-                                <span className={cn('bw-body-md text-foreground truncate', item.uid === practicedRow && 'font-semibold')}>{song?.title || t('Untitled song')}</span>
+                                <span className={strongSet ? SONG_TITLE : cn('bw-body-md text-foreground truncate', item.uid === practicedRow && 'font-semibold')}>{song?.title || t('Untitled song')}</span>
                                 <span className="bw-label-xs text-muted-foreground truncate mt-1">{song?.artist || t('Unknown artist')}</span>
                                 {fromSite?.id === editingSetlistId && item.rowId && fromSite.notes.has(item.rowId) && (
                                   <span className="bw-body-sm text-muted-foreground mt-1 [overflow-wrap:anywhere]">{fromSite.notes.get(item.rowId)}</span>

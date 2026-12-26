@@ -6,7 +6,7 @@ import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
 import { BandDot } from '@/app/components/bw/BandDot';
 import type { BandMark } from '@/lib/bandColor';
-import { SongFacts } from '@/app/components/strong/SongRows';
+import { SONG_TITLE, SongFactsRow } from '@/app/components/strong/SongRows';
 import { useCalmMarks } from '@/lib/strongLook';
 import { formatDuration } from '@/lib/songFields';
 import { listOf } from '@/lib/mySongs/lists';
@@ -52,12 +52,8 @@ const StrongSongRow: React.FC<{ song: Song; band: string; mark?: BandMark; open:
   return (
     <button type="button" data-testid="rep-other-row" aria-current={open ? 'true' : undefined} onClick={onOpen} className={cn('w-full min-h-16 flex items-center gap-3 py-2.5 text-left active:opacity-70', open && 'opacity-70')}>
       <span className="flex-1 min-w-0 flex flex-col gap-1.5">
-        <span className="line-clamp-2 [overflow-wrap:anywhere] [font-family:var(--font-display)] font-bold text-[20px] leading-[1.15] tracking-[-0.02em]">{song.title}</span>
-        <span className="flex items-center gap-1.5 min-w-0 bw-label-xs">
-          {mark && <BandDot color={mark.color} />}
-          <span className="shrink-0 max-w-[50%] truncate">{band}</span>
-          <span className="min-w-0 truncate text-muted-foreground">· <SongFacts artist={song.artist} songKey={song.key} /></span>
-        </span>
+        <span className={SONG_TITLE}>{song.title}</span>
+        <SongFactsRow before={<>{mark && <BandDot color={mark.color} />}<span className="min-w-0 truncate">{band}</span></>} artist={song.artist} songKey={song.key} />
       </span>
       {!!song.duration_seconds && <span className="bw-label-md shrink-0">{formatDuration(song.duration_seconds)}</span>}
       <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />
