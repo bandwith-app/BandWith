@@ -37,7 +37,8 @@ export interface TempoSegment {
   bpm: number;
 }
 
-export type TempoSource = 'click' | 'midi' | 'tap';
+/** audio: found in the recording itself (tempoFinder); an app from before reads it as a click's. */
+export type TempoSource = 'click' | 'midi' | 'tap' | 'audio';
 
 export interface TempoMap {
   v: 1;
@@ -71,7 +72,7 @@ export function parseTempoMap(raw: unknown): TempoMap | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const r = raw as { v?: unknown; audio?: unknown; source?: unknown; segments?: unknown };
   if (r.v !== 1 || typeof r.audio !== 'string' || !r.audio || !Array.isArray(r.segments)) return null;
-  const source: TempoSource = r.source === 'midi' || r.source === 'tap' ? r.source : 'click';
+  const source: TempoSource = r.source === 'midi' || r.source === 'tap' || r.source === 'audio' ? r.source : 'click';
   const segments: TempoSegment[] = [];
   for (const s of r.segments) {
     if (segments.length >= TEMPO_MAP_MAX_SEGMENTS) break;

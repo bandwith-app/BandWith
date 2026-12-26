@@ -34,10 +34,10 @@ beforeEach(() => {
 });
 
 describe('a timing and its file', () => {
-  it('lines say whose they are, and are read as before', async () => {
+  it('lines say whose they are, and are read with it', async () => {
     await saveLineTiming({ songId: 'song-1', audio: TAKE, lineTiming: lines });
     expect(db.writes[0].update).toEqual({ line_timing: { ...lines, audio: audioKey(TAKE) } });
-    expect(asLineTiming(db.writes[0].update.line_timing)).toEqual(lines);
+    expect(asLineTiming(db.writes[0].update.line_timing)).toEqual({ ...lines, audio: audioKey(TAKE) });
     await saveLineTiming({ songId: 'song-1', lineTiming: lines });
     expect(db.writes[1].update).toEqual({ line_timing: lines });
   });

@@ -19,6 +19,7 @@ import { transposeChart } from '@/lib/transpose';
 import { useTranspose } from './Transpose';
 import { FULL } from '@/lib/songPage/drawnCell';
 import { chartSource, chartSummary, chordFits, chordFontSize, closingSign, type ChartPick, type ChordChartProps } from './ChordChart';
+import { NoteText } from '@/app/components/ui/Accidentals';
 
 /** The editor: the bar, or the section's name, whose tools are open. */
 const PICKED = 'bg-card shadow-[inset_0_0_0_2px_currentColor] text-foreground';
@@ -256,7 +257,7 @@ export const ChordChartPage: React.FC<ChordChartProps> = ({ chart: original, cel
               {(s.label || words.length > 0 || pick) && (
                 <h3 data-chart-name={i} {...pick?.section(i)} className={cn('bw-label-md uppercase flex flex-wrap items-center gap-2', pick && 'self-start min-h-11 min-w-11 -ml-2 px-2 rounded-[8px] cursor-pointer', pick?.section(i)['data-picked'] && PICKED)}>
                   {/* A one-letter iReal mark is a rehearsal letter in a box; a name stays a heading. */}
-                  {(s.label || pick) && <span className={cn('contents', muted)}>{s.label ? s.label.length <= 2 ? <MusicSymbol id="section" name={s.label} /> : name : tr('Untitled section')}</span>}
+                  {(s.label || pick) && <span className={cn('contents', muted)}>{s.label ? s.label.length <= 2 ? <MusicSymbol id="section" name={s.label} /> : <NoteText text={name} /> : tr('Untitled section')}</span>}
                   {words.map((w) => <span key={w} data-cue className="min-w-0 rounded-[4px] border-[1.5px] border-current px-1 normal-case font-sans font-bold text-[12px] leading-[15px] tracking-normal">{w}</span>)}
                 </h3>
               )}

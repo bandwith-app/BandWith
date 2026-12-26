@@ -95,6 +95,7 @@ export function carryLineTiming(oldLyrics: string | null | undefined, newLyrics:
   const retap = from.flatMap((o, i) => (o == null || before.has(o) ? [i] : []));
   const hash = lyricsHash(newLyrics);
   const over = carryOver(saved.over, from, oldLyrics, newLyrics);
+  const on = saved.audio ? { audio: saved.audio } : {};
 
   if (saved.mode === 'bars' && saved.bars?.length === oldLines.length) {
     const perBar = ticksPerBar(saved);
@@ -102,7 +103,7 @@ export function carryLineTiming(oldLyrics: string | null | undefined, newLyrics:
       const bars = from.map((o) => (o == null ? NEW_LINE_BARS : saved.bars![o]));
       const at: number[] = [];
       bars.reduce((tick, b) => (at.push(tick), tick + Math.max(0, b) * perBar), saved.at[0] ?? 0);
-      return { timing: withRetap({ v: 1, hash, at, mode: 'bars', bars, ...over }, retap), retap };
+      return { timing: withRetap({ v: 1, hash, at, mode: 'bars', bars, ...over, ...on }, retap), retap };
     }
   }
 
@@ -110,7 +111,7 @@ export function carryLineTiming(oldLyrics: string | null | undefined, newLyrics:
   const at = placed(from, saved.at, 4);
   // A .lrc's lines keep the moments of the file the same way (2 s a new line at the end).
   const file = saved.from ? { from: saved.from, ...(saved.ms ? { ms: placed(from, saved.ms, 2000) } : {}) } : {};
-  return { timing: withRetap({ v: 1, hash, at, mode: saved.mode, ...file, ...over }, retap), retap };
+  return { timing: withRetap({ v: 1, hash, at, mode: saved.mode, ...file, ...over, ...on }, retap), retap };
 }
 
 /** Where each line starts now: a known one where it was, a run of new ones shares the span between two known ones. */

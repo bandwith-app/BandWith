@@ -49,7 +49,13 @@ export interface LineTiming {
    * that doesn't know it lights one line at a time, as before.
    */
   over?: [number, number][];
+  /** The recording they were tapped on (tempoMap.audioKey), as saved. */
+  audio?: string;
 }
+
+/** Tapped on a recording replaced since: they may not fall on this one's words. */
+export const tappedElsewhere = (timing: LineTiming | null | undefined, key: string | null | undefined): boolean =>
+  !!timing?.audio && !!key && timing.mode === 'tap' && !timing.from && timing.audio !== key;
 
 /** Voice part markers (plan §5.3): {bv}…{/bv}, {v2}, {all}, {sp}. */
 const VOICE_MARKERS = /\{\/?(?:bv|v2|all|sp)\}/gi;
@@ -126,6 +132,7 @@ export function asLineTiming(v: unknown): LineTiming | null {
     ...(o.from === 'lrc' ? { from: 'lrc' as const } : {}),
     ...(o.from === 'lrc' && Array.isArray(o.ms) && o.ms.length === at.length && o.ms.every((x) => typeof x === 'number' && Number.isFinite(x)) ? { ms: o.ms as number[] } : {}),
     ...(over.length ? { over } : {}),
+    ...(typeof o.audio === 'string' && o.audio ? { audio: o.audio } : {}),
   };
 }
 

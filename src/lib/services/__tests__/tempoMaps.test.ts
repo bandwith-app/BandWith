@@ -85,8 +85,15 @@ describe('lines timed from a .lrc file', () => {
     expect(updates()[0].update).toMatchObject({ first_downbeat_ms: 4000, line_timing: { at: [8, 36], from: 'lrc' } });
   });
 
-  it('lines tapped by hand are left alone', async () => {
+  // 12-26: a line is tapped on a moment of the recording too. It stayed in ticks from bar 1, and so moved with it.
+  it('lines tapped by hand: the same', async () => {
     db.row = { ...row, line_timing: { ...timing, from: undefined } };
+    await saveTempoMap({ songId: 'song-1', tempoMap: null, firstDownbeatMs: 4000 });
+    expect(updates()[0].update).toMatchObject({ first_downbeat_ms: 4000, line_timing: { at: [8, 36], mode: 'tap' } });
+  });
+
+  it('counted in bars: they follow the 1', async () => {
+    db.row = { ...row, line_timing: { v: 1, hash: timing.hash, at: [0, 16], mode: 'bars' } };
     await saveTempoMap({ songId: 'song-1', tempoMap: null, firstDownbeatMs: 4000 });
     expect(updates()[0].update).not.toHaveProperty('line_timing');
   });

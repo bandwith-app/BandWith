@@ -85,8 +85,12 @@ export const buildInvoicePdfBytes = (input: InvoicePdfInput): Uint8Array => {
   // Header: band + what this paper is.
   const kind = w(receipt ? tr('RECEIPT') : tr('INVOICE'));
   const kindW = textWidth(kind, 10, true);
-  text(fit(w((input.bandName || '').toUpperCase()), 10, CONTENT_W - kindW - 16, true), MARGIN, 10, true, 0.35);
   text(kind, PAGE_W - MARGIN - kindW, 10, true, 0.35);
+  // Who asks for the money, who pays it and for what: whole, on more lines when long.
+  wrapText(w((input.bandName || '').toUpperCase()), 10, CONTENT_W - kindW - 16, true).forEach((line, i) => {
+    if (i) y -= 13;
+    text(line, MARGIN, 10, true, 0.35);
+  });
   y -= 36;
   const title = number
     ? receipt ? tr('Receipt {number}', { number }) : tr('Invoice {number}', { number })
@@ -120,8 +124,10 @@ export const buildInvoicePdfBytes = (input: InvoicePdfInput): Uint8Array => {
   const payer = inv.payer;
   for (const [line, bold] of [[payer?.name, true], [payer?.company, false], [payer?.email, false]] as [string | undefined, boolean][]) {
     if (!line) continue;
-    text(fit(w(line), 10.5, HALF - 16, bold), MARGIN, 10.5, bold, bold ? 0 : 0.3);
-    y -= 14;
+    for (const part of wrapText(w(line), 10.5, HALF - 16, bold)) {
+      text(part, MARGIN, 10.5, bold, bold ? 0 : 0.3);
+      y -= 14;
+    }
   }
   const leftEnd = y;
   y = top;
@@ -129,8 +135,10 @@ export const buildInvoicePdfBytes = (input: InvoicePdfInput): Uint8Array => {
   y -= 16;
   for (const [line, bold] of [[input.eventTitle, true], [date(input.eventDate), false], [input.venue, false]] as [string | null | undefined, boolean][]) {
     if (!line) continue;
-    text(fit(w(line), 10.5, HALF, bold), MARGIN + HALF, 10.5, bold, bold ? 0 : 0.3);
-    y -= 14;
+    for (const part of wrapText(w(line), 10.5, HALF, bold)) {
+      text(part, MARGIN + HALF, 10.5, bold, bold ? 0 : 0.3);
+      y -= 14;
+    }
   }
   y = Math.min(y, leftEnd) - 14;
   rule();
@@ -168,8 +176,12 @@ export const buildInvoicePdfBytes = (input: InvoicePdfInput): Uint8Array => {
       const pair = (label: string, value: string) => {
         if (!room(14)) return;
         text(fit(w(label), 9.5, 150, false), MARGIN, 9.5, false, 0.35);
-        text(fit(w(value), 9.5, CONTENT_W - 160, true), MARGIN + 160, 9.5, true);
-        y -= 15;
+        // To be copied as it is: an account's name or a link cut short pays nobody.
+        for (const [i, line] of wrapText(w(value), 9.5, CONTENT_W - 160, true).entries()) {
+          if (i && !room(14)) break;
+          text(line, MARGIN + 160, 9.5, true);
+          y -= 15;
+        }
       };
       for (const r of bank) pair(r.label, r.value);
       if (bank.length && b.reference) pair(tr('Reference'), b.reference);

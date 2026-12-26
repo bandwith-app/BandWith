@@ -17,10 +17,11 @@ import { useOnlyMine } from '@/lib/songBand';
 import { useT } from '@/lib/i18n';
 import { haptic } from '@/lib/haptics';
 import { userMessage } from '@/lib/userError';
-import { barMs, type Meter } from '@/lib/meter';
+import type { Meter } from '@/lib/meter';
 import { audioKey, tempoMapFor, TEMPO_MAX_BPM, TEMPO_MIN_BPM, type TempoMap, type TempoSegment, type TempoSource } from '@/lib/tempoMap';
-import { clickBeats, clickSegments, guessDownbeat, midiSegments, parseMidiTempo } from '@/lib/tempoSources';
-import { beatTimes, decodeMono, waveformPeaks } from '@/lib/audioDecode';
+import { clockFileText, clockFromClick, clockFromMidi, type ClockFile } from '@/lib/clockFiles';
+import { decodeMono, waveformPeaks } from '@/lib/audioDecode';
+import { listenPlan, playSong, songBeats, type Playing } from '@/lib/songSound';
 import { detectBar1, type Bar1Guess } from '@/lib/trackBar1';
 
 const BUCKETS = 600;
@@ -33,17 +34,6 @@ export function clockMs(ms: number): string {
   const m = Math.floor(v / 60000);
   const s = Math.floor((v % 60000) / 1000);
   return `${m}:${String(s).padStart(2, '0')}.${String(v % 1000).padStart(3, '0')}`;
-}
-
-/** A picked file's bytes (FileReader where a File has no arrayBuffer: older WebViews). */
-function fileBytes(f: File): Promise<ArrayBuffer> {
-  if (typeof f.arrayBuffer === 'function') return f.arrayBuffer();
-  return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(r.result as ArrayBuffer);
-    r.onerror = () => reject(r.error);
-    r.readAsArrayBuffer(f);
-  });
 }
 
 export interface TempoMapSheetProps {
@@ -109,60 +99,30 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadTrack]);
 
-  const beatsPerBar = songBpm ? Math.max(1, Math.round((barMs(meter, songBpm) * songBpm) / 60000)) : meter.beats.length;
   // The click to check by: the map, or with none yet the song's own tempo from bar 1.
-  const clickSegs: TempoSegment[] = segments.length ? segments : songBpm ? [{ at: downbeat, bpm: songBpm }] : [];
+  const beats = React.useMemo(() => ({ segments, bpm: songBpm, meter, bar1: downbeat }), [segments, songBpm, meter, downbeat]);
+  const counted = segments.length > 0 || !!songBpm;
 
-  const fromClick = async (file: File) => {
-    setBusy(t('Finding the clicks…'));
+  const fromFile = async (doing: string, read: Promise<ClockFile>, done: (clicks: number) => string) => {
+    setBusy(doing);
     setNote(null);
     setError(null);
-    try {
-      const dec = await decodeMono(await fileBytes(file), 22050);
-      const clicks = dec ? clickBeats(dec.samples, dec.sampleRate) : [];
-      const seg = clickSegments(clicks, songBpm);
-      if (seg.length === 0) {
-        setNote(t('No clicks found in that file. Pick the click track on its own.'));
-        return;
-      }
-      setSegments(seg);
-      setSource('click');
-      setDownbeat(guessDownbeat(clicks) ?? seg[0].at);
-      if (!songBpm && onBpm) onBpm(Math.round(seg[0].bpm));
-      haptic.confirm();
-      setNote(t('{n} clicks found. Listen to check it.', { n: clicks.length }));
-    } catch {
-      setNote(t('That file can’t be read here.'));
-    } finally {
-      setBusy(null);
-    }
+    const got = await read;
+    setBusy(null);
+    if ('problem' in got) return setNote(clockFileText(got.problem, t));
+    setSegments(got.time.segments);
+    setSource(got.time.source);
+    // A MIDI file says it only when nobody did.
+    if (got.time.bar1 != null && (got.time.source === 'click' || !downbeatSet)) setDownbeat(got.time.bar1);
+    if (!songBpm && onBpm) onBpm(Math.round(got.time.segments[0].bpm));
+    haptic.confirm();
+    setNote(done(got.clicks));
   };
-
-  const fromMidi = async (file: File) => {
-    setBusy(t('Reading the tempo track…'));
-    setNote(null);
-    setError(null);
-    try {
-      const midi = parseMidiTempo(new Uint8Array(await fileBytes(file)));
-      if (!midi) {
-        setNote(t('That is not a MIDI file we can read. Export it as a standard MIDI file.'));
-        return;
-      }
-      const seg = midiSegments(midi, meter);
-      setSegments(seg);
-      setSource('midi');
-      if (!songBpm && onBpm) onBpm(Math.round(seg[0].bpm));
-      haptic.confirm();
-      setNote(t('Read from the MIDI file. Listen to check it.'));
-    } catch {
-      setNote(t('That file can’t be read here.'));
-    } finally {
-      setBusy(null);
-    }
-  };
+  const fromClick = (file: File) => fromFile(t('Finding the clicks…'), clockFromClick(file, songBpm), (n) => t('{n} clicks found. Listen to check it.', { n }));
+  const fromMidi = (file: File) => fromFile(t('Reading the tempo track…'), clockFromMidi(file, meter), () => t('Read from the MIDI file. Listen to check it.'));
 
   // ── Preview: the track with a click on the map's beats ──
-  const preview = React.useRef<{ ctx: AudioContext; stop: () => void } | null>(null);
+  const preview = React.useRef<Playing | null>(null);
   const [playing, setPlaying] = React.useState(false);
   const stopPreview = React.useCallback(() => {
     preview.current?.stop();
@@ -172,44 +132,8 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
   React.useEffect(() => stopPreview, [stopPreview]);
   const startPreview = () => {
     if (!track) return;
-    const Ctx = (globalThis as { AudioContext?: typeof AudioContext }).AudioContext ?? (globalThis as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!Ctx) return;
-    const ctx = new Ctx();
-    const from = Math.max(0, downbeat - 1000);
-    const t0 = ctx.currentTime + 0.1;
-    const src = ctx.createBufferSource();
-    src.buffer = track.buffer;
-    src.connect(ctx.destination);
-    src.start(t0, from / 1000);
-    const nodes: AudioScheduledSourceNode[] = [src];
-    const beats = clickSegs.length ? beatTimes(clickSegs, downbeat, beatsPerBar, Math.min(track.durationMs, from + 180_000)) : [];
-    for (const b of beats.slice(0, 2000)) {
-      const at = t0 + (b.at - from) / 1000;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.frequency.value = b.bar ? 1760 : 1320;
-      gain.gain.setValueAtTime(0.4, at);
-      gain.gain.exponentialRampToValueAtTime(0.001, at + 0.05);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(at);
-      osc.stop(at + 0.06);
-      nodes.push(osc);
-    }
-    src.onended = () => stopPreview();
-    preview.current = {
-      ctx,
-      stop: () => {
-        nodes.forEach((n) => {
-          try {
-            n.stop();
-          } catch {
-            /* already stopped */
-          }
-        });
-        void ctx.close().catch(() => {});
-      },
-    };
-    setPlaying(true);
+    preview.current = playSong(listenPlan(beats, Math.max(0, downbeat - 1000), track.durationMs), track.buffer, stopPreview);
+    setPlaying(!!preview.current);
   };
 
   const nudge = (d: number) => {
@@ -261,11 +185,7 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
 
   const round = 'w-11 h-11 min-[390px]:w-12 min-[390px]:h-12 shrink-0 flex items-center justify-center rounded-full border border-border text-foreground disabled:opacity-30';
   const dur = track?.durationMs ?? Math.max(downbeat + 10_000, (segments[segments.length - 1]?.at ?? 0) + 10_000);
-  const ticks = React.useMemo(
-    () => (clickSegs.length ? beatTimes(clickSegs, downbeat, beatsPerBar, dur).filter((b) => b.bar) : []),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [segments, songBpm, downbeat, beatsPerBar, dur],
-  );
+  const ticks = React.useMemo(() => songBeats(beats, dur).filter((x) => x.bar && x.at >= downbeat - 1), [beats, dur, downbeat]);
 
   return (
     <BwSheet
@@ -394,7 +314,7 @@ export const TempoMapSheet: React.FC<TempoMapSheetProps> = ({ songTitle, audio, 
         <PillButton
           variant="outline"
           icon={playing ? <Square className="w-4 h-4" /> : <Play className="w-4 h-4" />}
-          disabled={!track || !clickSegs.length}
+          disabled={!track || !counted}
           onClick={() => (playing ? stopPreview() : startPreview())}
         >
           {playing ? t('Stop') : t('Listen with the click')}
