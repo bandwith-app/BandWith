@@ -67,7 +67,8 @@ export const BandTools: React.FC<BandToolsProps> = ({ title, tools, canSetUp, in
                 <button
                   type="button"
                   onClick={tool.onOpen}
-                  aria-label={tool.line ? `${tool.label}: ${tool.line}` : tool.label}
+                  // What the tile shows first, so the name holds it (WCAG 2.5.3).
+                  aria-label={[[tool.label, tool.attention].filter(Boolean).join(': '), tool.line].filter(Boolean).join(tool.attention ? '. ' : ': ')}
                   className="relative w-full min-w-0 min-h-[84px] flex flex-col items-start justify-between gap-3 p-4 text-left text-foreground cursor-pointer transition-colors hover:bg-foreground/[0.04] active:bg-foreground/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 >
                   <Icon className="w-5 h-5" aria-hidden />
