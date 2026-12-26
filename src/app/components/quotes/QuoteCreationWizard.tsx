@@ -5206,7 +5206,7 @@ const QuoteWizardForm: React.FC<
         onClick={() => {
           if (eventDate) return openSendPreview();
           setDateNudge(true);
-          document.querySelector('[data-testid="quote-row-date"]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          document.querySelector('[data-testid="quote-row-date"]')?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
         }}
       >
         {t('Preview & send')}

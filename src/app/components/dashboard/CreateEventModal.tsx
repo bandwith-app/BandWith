@@ -3338,7 +3338,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
             onClick={() => {
               if (details.date) return void handleCreate();
               setDateNudge(true);
-              document.querySelector('[data-testid="gig-row-date"]')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+              document.querySelector('[data-testid="gig-row-date"]')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
             }}
             disabled={!eventType}
             loading={isSaving}
