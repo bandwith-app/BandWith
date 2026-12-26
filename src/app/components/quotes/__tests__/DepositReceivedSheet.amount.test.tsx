@@ -39,7 +39,7 @@ describe('DepositReceivedSheet: the amount as typed', () => {
     render(<DepositReceivedSheet open onClose={() => {}} quote={quote} />);
     const field = await screen.findByRole('textbox');
     fireEvent.change(field, { target: { value: '1.250' } });
-    const button = screen.getAllByRole('button').find((b) => /anzahlung|deposit/i.test(b.textContent || '') && !b.hasAttribute('disabled'));
+    const button = screen.getAllByRole('button').find((b) => /anzahlung|deposit/i.test(b.getAttribute('aria-label') ?? b.textContent ?? '') && !b.hasAttribute('disabled'));
     expect(button).toBeTruthy();
     fireEvent.click(button!);
     await waitFor(() => expect(mocks.record).toHaveBeenCalled());
@@ -52,7 +52,7 @@ describe('DepositReceivedSheet: the amount as typed', () => {
     const field = await screen.findByRole('textbox');
     fireEvent.change(field, { target: { value: '1,2,5' } });
     expect(await screen.findByText(/Enter an amount/)).toBeTruthy();
-    const button = screen.getAllByRole('button').find((b) => /deposit received/i.test(b.textContent || ''));
+    const button = screen.getAllByRole('button').find((b) => /deposit received/i.test(b.getAttribute('aria-label') ?? b.textContent ?? ''));
     expect(button?.hasAttribute('disabled')).toBe(true);
   });
 });

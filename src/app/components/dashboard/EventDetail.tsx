@@ -2663,6 +2663,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   );
   if (notForMe) return null;
   const stillOpen = readiness.items.filter((i) => !i.done);
+  const openNames = stillOpen.map((i) => primaryItemName(i.key, t)).join(', ');
   const primaryText = !primary
     ? null
     : primary.kind === 'live'
@@ -2702,8 +2703,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         : {
             // The list of what is open, each with its way there (or Skip): it opens on a phone, and is on the page
             // on a tablet or a computer. The second line says what is in it.
-            title: stillOpen.length === 1 ? t('1 to do') : t('{count} to do', { count: stillOpen.length }),
-            sub: stillOpen.map((i) => primaryItemName(i.key, t)).join(', '),
+            title: t('See list'),
+            sub: stillOpen.length === 1 ? t('1 to do: {what}', { what: openNames }) : t('{count} to do: {what}', { count: stillOpen.length, what: openNames }),
           };
   const primarySubId = `ed-primary-sub-${event.id}`;
   const answerByDate = dayBefore(event.date);

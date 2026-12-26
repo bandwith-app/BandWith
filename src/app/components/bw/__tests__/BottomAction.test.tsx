@@ -20,8 +20,8 @@ describe('the page’s main action: one or two large words, what it is about ove
   it('a screen reader has the whole sentence, always with the words that are seen', () => {
     const { rerender } = render(<BottomAction words="Reply" spoken="Reply to Northwind Conferences" />);
     expect(screen.getByRole('button').getAttribute('aria-label')).toBe('Reply to Northwind Conferences');
-    rerender(<BottomAction words="2 to do" spoken="See what’s open" />);
-    expect(screen.getByRole('button').getAttribute('aria-label')).toBe('2 to do: See what’s open');
+    rerender(<BottomAction words="See list" spoken="See what’s open" />);
+    expect(screen.getByRole('button').getAttribute('aria-label')).toBe('See list: See what’s open');
     rerender(<BottomAction words="Preview" />);
     expect(screen.getByRole('button').hasAttribute('aria-label')).toBe(false);
     expect(screen.getByRole('button').hasAttribute('aria-describedby')).toBe(false);

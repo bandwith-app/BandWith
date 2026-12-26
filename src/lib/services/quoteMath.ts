@@ -216,6 +216,13 @@ export const quoteDepositPercent = (
 export const calculateDepositAmount = (total: number, depositPercentage: number): number =>
   roundCents(finite(total) * (clamp(roundPercent(finite(depositPercentage), 2), 0, 100) / 100));
 
+/** The deposit a quote asks for, in money: 0 when it asks for none. As on the PDF and the client's page. */
+export const quoteDepositMoney = (q: QuoteLikeForTotals & { total?: number | null; subtotal?: number | null; depositRequired?: boolean | null; depositPercentage?: number | null }): number => {
+  const pct = quoteDepositPercent(q);
+  if (pct <= 0) return 0;
+  return calculateDepositAmount(Number(q.total) > 0 ? Number(q.total) : totalsForQuote(q, { subtotal: q.subtotal || 0 }).total, pct);
+};
+
 /**
  * Money formatting shared by the wizard and the PDF: whole amounts without decimals,
  * otherwise two decimals (e.g. "€1,250" / "€1,250.50").

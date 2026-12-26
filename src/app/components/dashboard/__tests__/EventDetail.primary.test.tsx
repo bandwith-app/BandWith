@@ -103,8 +103,8 @@ describe('EventDetail · the primary button follows the date (U2.2)', () => {
     members.list = [{ userId: 'u-a', name: 'Marcus Reed', initials: 'MR', role: 'Drums', fee: 450, status: 'confirmed', paidAt: null }];
     render(<EventDetail onClose={vi.fn()} isAdmin currentUserId="u-1" event={gig('2099-12-12')} />);
     await waitFor(() => expect(bar()).not.toBeNull());
-    const button = within(bar()!).getByRole('button', { name: /^\d to do: See what’s open$/ });
-    expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toMatch(/^setlist, rider(, contract)?$/);
+    const button = within(bar()!).getByRole('button', { name: /^See list: See what’s open$/ });
+    expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toMatch(/^\d to do: setlist, rider(, contract)?$/);
     expect(screen.queryByTestId('readiness-folded')).toBeNull();
     fireEvent.click(button);
     // The list, with each check's way to its fix.

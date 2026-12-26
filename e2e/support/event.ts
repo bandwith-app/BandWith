@@ -34,7 +34,7 @@ export const songsEdit = (app: App) => {
 
 /**
  * 2.0: on phones, and on the day of the gig, what is still open is behind one press: the page's own
- * button ("2 to do", said "2 to do: See what's open") or, when that button is something else, the row that says how many.
+ * button ("See list", said "See list: See what's open") or, when that button is something else, the row that says how many.
  * Tablets have the list on the page (their button goes to it).
  */
 export async function openReadiness(app: App): Promise<Locator> {

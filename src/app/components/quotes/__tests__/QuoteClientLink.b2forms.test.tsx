@@ -172,6 +172,20 @@ describe('2.0 · the gig first, as the list says', () => {
   });
 });
 
+describe('2.0 · the deposit to mark', () => {
+  it('the button says what a tap does, the line above how much', async () => {
+    mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
+    mocks.gig.mockResolvedValue(gigRow({ status: 'confirmed', deposit_paid: false, deposit_amount: 960 }));
+    const onDeposit = vi.fn();
+    render(<QuoteClientLink quote={{ ...accepted, currency: 'USD' }} onSend={() => {}} hasGig onCreateGig={vi.fn()} onDeposit={onDeposit} onBalance={vi.fn()} />);
+    const button = await screen.findByRole('button', { name: 'Mark received: Mark deposit received' });
+    expect(button.textContent).toBe('Mark received');
+    expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toBe('Deposit $960');
+    fireEvent.click(button);
+    expect(onDeposit).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Review H1 · an accepted quote is not a failure', () => {
   it('tentative gig, nothing failed: neutral "Not confirmed yet", and "Confirm & open gig" comes before the balance', async () => {
     mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });

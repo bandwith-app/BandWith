@@ -51,7 +51,8 @@ import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { isTbdVenue } from '@/lib/venueTbd';
 import { isQuoteExpired } from '@/lib/quoteExpiry';
 import { parseLocalDate, todayLocal } from '@/lib/dates';
-import { quoteDepositPercent } from '@/lib/services/quoteMath';
+import { formatQuoteMoney, quoteDepositMoney, quoteDepositPercent } from '@/lib/services/quoteMath';
+import { currencySymbol } from '@/lib/currency';
 import { noteQuoteGigStatus, useQuoteConfirmFailure } from '@/lib/quoteConfirmFailures';
 import { askSpot, spot, useSpotAsk, useSpotLoaded, type SpotAsk } from '@/lib/spotlight';
 import { SkeletonRows } from '@/app/components/ui/EmptyState';
@@ -435,6 +436,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     const gigDay = String(gig?.event_date || quote.eventDate || '').slice(0, 10);
     const gigPlayed = !onOpenGig || !gig || (!!gigDay && gigDay <= todayLocal());
     const depositDue = !!onDeposit && depositAsked && !depositDone && gigState !== 'cancelled';
+    // As the sheet it opens: the gig's own amount, else the quote's.
+    const depositSum = Number(gig?.deposit_amount) > 0 ? Number(gig?.deposit_amount) : quoteDepositMoney(quote);
+    const depositMoney = depositSum > 0 ? formatQuoteMoney(depositSum, currencySymbol((quote.currency || gig?.currency || 'EUR').toUpperCase()), intlLocale()) : '';
     // The gig first, as in the list (quoteTurn): without it the musicians know nothing.
     const gigFirst = !!onCreateGig && (gigState === 'none' || (gigState === 'pending' && !gigFailed));
     const rows: { key: string; label: string; value: string; done: boolean; warn?: boolean; action?: { label: string; onClick: () => void; loading?: boolean } }[] = [];
@@ -487,7 +491,13 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       gigFirst && onCreateGig
         ? { label: gigState === 'none' ? t('Create gig from quote') : t('Confirm & open gig'), icon: <CalendarPlus className="w-4 h-4" />, onClick: onCreateGig, loading: !!creatingGig }
         : depositDue && onDeposit
-          ? { label: t('Mark deposit received'), icon: <Receipt className="w-4 h-4" />, onClick: onDeposit, loading: false }
+          ? {
+              label: t('Mark deposit received'),
+              icon: <Receipt className="w-4 h-4" />,
+              onClick: onDeposit,
+              loading: false,
+              big: { words: t('Mark received'), about: depositMoney ? t('Deposit {amount}', { amount: depositMoney }) : t('Deposit'), spoken: t('Mark deposit received') },
+            }
           : onBalance && linkKnown && !balancePaid && !balanceAsked && gigState !== 'cancelled' && gigPlayed
             ? { label: t('Ask for the balance'), icon: <Wallet className="w-4 h-4" />, onClick: onBalance, loading: false }
             : // Nothing left to do on the quote: an earlier version they accepted is settled first, else it leads to its gig.

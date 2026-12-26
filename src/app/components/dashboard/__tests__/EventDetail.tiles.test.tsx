@@ -186,8 +186,8 @@ describe('a gig on a tablet or a computer', () => {
     page();
     fireEvent.click(await screen.findByRole('tab', { name: 'SETLIST' }));
     expect(screen.queryByRole('region', { name: 'Show readiness' })).toBeNull();
-    const button = await within(await screen.findByTestId('ed-primary-bar')).findByRole('button', { name: /^\d+ to do: See what’s open$/ });
-    expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toMatch(/rider/);
+    const button = await within(await screen.findByTestId('ed-primary-bar')).findByRole('button', { name: /^See list: See what’s open$/ });
+    expect(document.getElementById(button.getAttribute('aria-describedby')!)?.textContent).toMatch(/^\d+ to do: .*rider/);
     fireEvent.click(button);
     const list = await screen.findByRole('region', { name: 'Show readiness' });
     await waitFor(() => expect(list.contains(document.activeElement)).toBe(true));
