@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { expect } from '../fixtures';
 import type { App } from '../fixtures';
-import { escapeRe, eventDetail, eventOption, openCreate, openEvent, SEED } from '../support/flows';
+import { escapeRe, eventDetail, eventOption, offerNextWeek, openEvent, openPollBuilder, pollDays, rehearsalTitle, SEED } from '../support/flows';
 import { poll } from './poll.model.ts';
 import { stepsFor } from './steps.ts';
 
@@ -13,7 +13,6 @@ export const SEED_POLL = '100005dc-0000-4000-8000-000000001500';
 const TITLE = 'Horn section run-through';
 
 export const builderTitle = (app: App) => app.page.getByRole('textbox', { name: app.t('Poll title'), exact: true }).filter({ visible: true }).first();
-const wizardStep1 = (app: App) => app.page.getByPlaceholder(app.t('e.g. New setlist run-through'));
 const discardSheet = (app: App) => app.page.getByRole('dialog').filter({ hasText: app.t('Discard this poll?') });
 export const publishBtn = (app: App) => app.page.getByRole('button', { name: app.t('Publish poll'), exact: true });
 
@@ -138,19 +137,19 @@ export const pollSteps = stepsFor(poll, {
       await app.check('discard this poll?');
     },
     wizardKeepsTitle: async ({ app }) => {
-      await expect(wizardStep1(app)).toHaveValue(TITLE);
+      await expect(rehearsalTitle(app)).toHaveValue(TITLE);
       await expect(builderTitle(app)).toBeHidden();
       await expect(discardSheet(app)).toHaveCount(0);
       expect(await dbPoll(app, TITLE)).toBeUndefined();
     },
     wizard: async ({ app }) => {
-      await expect(wizardStep1(app)).toBeVisible();
+      await expect(rehearsalTitle(app)).toBeVisible();
       await expect(builderTitle(app)).toBeHidden();
       await expect(discardSheet(app)).toHaveCount(0);
       expect(await dbPoll(app, TITLE)).toBeUndefined();
     },
     builderReady: async ({ app }) => {
-      await expect(app.page.getByRole('heading', { name: new RegExp(`${escapeRe(app.t('Candidate slots'))} · 4`) })).toBeVisible();
+      await expect(pollDays(app)).toHaveCount(4);
       await expect(publishBtn(app)).toBeEnabled();
     },
     published: async ({ app }) => {
@@ -223,8 +222,7 @@ export const pollSteps = stepsFor(poll, {
   },
   events: {
     OPEN_BUILDER: async ({ app }) => {
-      await openCreate(app, 'New rehearsal');
-      await app.page.getByRole('radio', { name: app.t('Poll availability') }).click();
+      await openPollBuilder(app);
       await expect(builderTitle(app)).toBeVisible();
       await app.settle();
     },
@@ -242,8 +240,7 @@ export const pollSteps = stepsFor(poll, {
       await app.settle();
     },
     ADD_SLOTS: async ({ app }) => {
-      await app.page.getByRole('group', { name: app.t('Week of'), exact: true }).getByRole('button', { name: app.t('Next week'), exact: true }).click();
-      await app.page.getByRole('button', { name: app.t('Add selected days to poll') }).click();
+      await offerNextWeek(app, [0, 1, 2, 3]);
       await app.settle();
     },
     PUBLISH: async ({ app }) => {

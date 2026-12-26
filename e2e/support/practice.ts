@@ -2,6 +2,7 @@ import { expect, type Locator } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { App } from '../fixtures';
+import { isLaptop } from './live';
 import { openRepertoire, openSong, openSongMenus, pagePlay, songPage } from './songs';
 
 /** Practice helpers: the demo's recording served as a hum, its clock run by the test, the song page playing. */
@@ -251,4 +252,13 @@ export async function stubPlayer(app: App, url: string, label: string) {
       body: `<!doctype html><body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#111;color:#eee;font:14px sans-serif">${label}</body>`,
     }),
   );
+}
+
+/** Home's Your turn (Band desk in Laptop pose) → Open: the song to practice. */
+export async function openToPractise(app: App, title: string) {
+  const name = `${app.t('Open')}: ${title}, ${app.t('To practice')}`;
+  const where = isLaptop() ? app.page.getByRole('region', { name: app.t('Band desk') }).getByTestId('your-turn') : app.page.getByTestId('your-turn');
+  const more = where.getByRole('button', { name: /^\d+ / }).filter({ hasText: /\d/ }).last();
+  if (!(await where.getByRole('button', { name }).isVisible()) && (await more.isVisible())) await more.click();
+  await where.getByRole('button', { name }).click();
 }

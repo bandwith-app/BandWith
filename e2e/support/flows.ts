@@ -250,6 +250,46 @@ export async function openRow(app: App, name: string) {
   await app.settle();
 }
 
+/** The name of a new rehearsal, on the one page and in the tablet's composer. */
+export const rehearsalTitle = (app: App) =>
+  app.page.getByRole('textbox', { name: app.t('Name'), exact: true }).filter({ visible: true }).first();
+
+/** The place of a new rehearsal or of its poll. */
+export const rehearsalPlace = (app: App) => app.page.getByPlaceholder(app.t('Studio or address')).filter({ visible: true }).first();
+
+/** Create, whatever it says: "Create rehearsal", or "Create and invite" when a gig's subs are asked too. */
+export const createRehearsal = (app: App) =>
+  app.page
+    .getByRole('button', { name: new RegExp(`^(${['Create rehearsal', 'Create and invite'].map((w) => escapeRe(app.t(w))).join('|')})$`, 'i') })
+    .filter({ visible: true })
+    .last();
+
+/** New rehearsal, then "Not sure of the day?": the band votes. Its name is behind a row on phones: opened too. */
+export async function openPollBuilder(app: App) {
+  await openCreate(app, 'New rehearsal');
+  await askTheBand(app);
+}
+export async function askTheBand(app: App) {
+  await app.page.getByTestId('rehearsal-ask-band').filter({ visible: true }).last().click();
+  await expect(app.page.getByRole('heading', { name: app.t('Ask the band'), exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await app.settle();
+  await openRow(app, 'Name and notes');
+}
+
+/** The poll offers these days of the week after this one, and no other (0: Monday). */
+export async function offerNextWeek(app: App, days: number[]) {
+  await app.page.getByRole('button', { name: app.t('Next week'), exact: true }).filter({ visible: true }).first().click();
+  const week = app.page.getByRole('group', { name: app.t('Days to vote on'), exact: true }).filter({ visible: true }).first().getByRole('button');
+  await expect(week).toHaveCount(7);
+  for (let i = 0; i < 7; i++) {
+    if (((await week.nth(i).getAttribute('aria-pressed')) === 'true') !== days.includes(i)) await week.nth(i).click();
+  }
+  await expect(pollDays(app)).toHaveCount(days.length);
+}
+/** What the band will vote on, one line per day. */
+export const pollDays = (app: App) =>
+  app.page.getByRole('list', { name: app.t('The band votes on'), exact: true }).filter({ visible: true }).first().getByRole('listitem');
+
 /** The residency form of a new gig: "Repeats every week" on the phone's one page, the Residency switch in the composer. */
 export async function openResidency(app: App) {
   const entry = app.page.getByTestId('residency-entry').filter({ visible: true }).first();

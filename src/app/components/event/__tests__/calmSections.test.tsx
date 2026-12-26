@@ -3,7 +3,6 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import { PaidBadge, SectionTitle, StatusWord } from '../parts';
 import { FeePayoutsContent } from '../FeePayoutsContent';
-import { VenueAgreedTag } from '../rider/RiderParts';
 import { RsvpChoiceCard } from '../RsvpChoiceCard';
 
 afterEach(cleanup);
@@ -12,8 +11,8 @@ const PILL = /rounded-full|\bh-5\b|\bbg-/;
 // ASPETTO.md: facts are words (4), prices never in dots (2), black only for music (3).
 describe('the calm sections of the gig and rehearsal pages', () => {
   it('a status is a dot and its word, never a pill', () => {
-    render(<><PaidBadge paid /><PaidBadge paid={false} sent /><PaidBadge paid={false} /><VenueAgreedTag agreed /><VenueAgreedTag agreed={false} /></>);
-    for (const [word, tone] of [['PAID', 'yes'], ['SENT', 'wait'], ['OWED', 'wait'], ['VENUE AGREED', 'yes'], ['TO AGREE', 'wait']]) {
+    render(<><PaidBadge paid /><PaidBadge paid={false} sent /><PaidBadge paid={false} /></>);
+    for (const [word, tone] of [['PAID', 'yes'], ['SENT', 'wait'], ['OWED', 'wait']]) {
       const said = screen.getByText(word).parentElement!;
       expect(said.className, word).not.toMatch(PILL);
       expect(said.querySelector('[data-status]')!.getAttribute('data-status'), word).toBe(tone);

@@ -5,14 +5,14 @@
  */
 import React, { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { ChevronDown, ChevronRight, ListChecks, Loader2, Plus, LayoutTemplate } from '@/app/components/icons';
+import { AlertCircle, ChevronDown, ChevronRight, ListChecks, Loader2, Plus, LayoutTemplate } from '@/app/components/icons';
 import { useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { BwSheet, Card, ScreenHeader } from '@/app/components/bw/Screen';
 import { PillButton, Selector } from '@/app/components/bw/Form';
 import { LoadFailed, SavedCopyLine } from '@/app/components/bw/LoadFailed';
 import { DotCheckbox } from '@/app/components/ui/DotCheckbox';
 import { cn } from '@/app/components/ui/utils';
-import { HomeLabel, ROW_TITLE } from '@/app/components/home/HomeLabel';
+import { HomeLabel, LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { HubGroup, HubRow } from '@/app/components/band/hub/HubGroup';
 import { GigTodos } from '@/app/components/tasks/GigTodos';
 import { taskPeopleNames, type TaskPerson } from '@/app/components/tasks/people';
@@ -57,7 +57,8 @@ const Row: React.FC<{ todo: ShownTodo; who: string; today: string; onToggle: () 
               ? t('Due tomorrow')
               : t('Due {date}', { date: shortDay(due) });
   const tone = todo.event.type === 'rehearsal' ? 'bg-accent-rehearsal' : 'bg-accent-gig';
-  const gig = [todo.event.title || t('Untitled'), todo.day ? whole(shortDay(todo.day)) : null].filter(Boolean).join(' · ');
+  // The day first, as in every list: a long name is what gets cut.
+  const gig = [todo.day ? whole(shortDay(todo.day)) : null, todo.event.title || t('Untitled')].filter(Boolean).join(' · ');
   const meta = [who || null, dueText].filter(Boolean).join(' · ');
   return (
     <li className="flex items-stretch" data-testid="band-todo">
@@ -78,16 +79,16 @@ const Row: React.FC<{ todo: ShownTodo; who: string; today: string; onToggle: () 
         className="flex-1 min-w-0 min-h-[72px] flex items-center gap-3 py-3 pr-4 text-left cursor-pointer transition-colors hover:bg-foreground/[0.04] active:bg-foreground/[0.08] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       >
         <span className="flex-1 min-w-0 flex flex-col gap-1">
-          <span className={cn(ROW_TITLE, todo.is_completed && 'text-muted-foreground line-through')}>{todo.title}</span>
+          <span className={cn(LIST_TITLE, todo.is_completed && 'text-muted-foreground line-through')}>{todo.title}</span>
           {meta && (
             <span className={cn('flex items-baseline gap-2 bw-label-sm', todo.late ? 'text-foreground' : 'text-muted-foreground')}>
-              {todo.late && <span aria-hidden className="w-2 h-2 rounded-full bg-destructive-solid shrink-0" />}
+              {todo.late && <AlertCircle aria-hidden data-attention className="w-4 h-4 shrink-0 -my-0.5 translate-y-[3px]" />}
               <span className="min-w-0">{meta}</span>
             </span>
           )}
           <span className="flex items-baseline gap-2 bw-label-sm text-muted-foreground">
             <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0', tone)} />
-            <span className="min-w-0 [overflow-wrap:anywhere]">{gig}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere] line-clamp-2">{gig}</span>
           </span>
           {todo.waiting && <span className="bw-label-xs text-muted-foreground">{t('Waiting for connection')}</span>}
         </span>
@@ -240,7 +241,7 @@ export const BandTodosView: React.FC<{
             ) : (
               <>
                 <section className="flex flex-col gap-3" aria-label={t('Yours', { context: 'todos' })}>
-                  <HomeLabel turn={groups.mine.length > 0} meta={groups.mine.length > 0 ? String(groups.mine.length) : undefined}>
+                  <HomeLabel meta={groups.mine.length > 0 ? String(groups.mine.length) : undefined}>
                     {t('Yours', { context: 'todos' })}
                   </HomeLabel>
                   {groups.mine.length > 0 ? (

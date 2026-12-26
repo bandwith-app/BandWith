@@ -24,8 +24,11 @@ const starts = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]
 /** The song page's menus: always there on two columns and in Laptop pose, else the button at the top right brings them. */
 export async function openSongMenus(app: App) {
   const options = songPage(app).getByRole('button', { name: app.t('Options'), exact: true });
-  if (!(await options.isVisible())) await songPage(app).locator('[data-way-in]').click();
-  await expect(options).toBeVisible();
+  // They can come by themselves meanwhile (a recording that won't play): then the way in is under them.
+  await expect(async () => {
+    if (!(await options.isVisible())) await songPage(app).locator('[data-way-in]').click({ timeout: 1500 });
+    await expect(options).toBeVisible({ timeout: 1500 });
+  }).toPass({ timeout: 10_000 });
 }
 
 /** The song page's Options, open. */

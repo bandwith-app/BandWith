@@ -71,11 +71,11 @@ export const GigPackingList: React.FC<{
   return (
     <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3" data-testid="gig-packing">
       <div className="flex items-center gap-x-2 gap-y-1 flex-wrap">
-        {name && <span className="bw-body-md font-semibold leading-tight max-w-full [overflow-wrap:anywhere]">{name}</span>}
+        {name && <span className="basis-full bw-body-md font-bold leading-tight [overflow-wrap:anywhere]">{name}</span>}
         {/* "All ready" is about the gear's state: beside "0 of 2 packed" it would say the opposite. */}
         {(needs > 0 || !may) && (
-          <span className={cn('bw-label-xs inline-flex items-center gap-1.5', needs === 0 && 'text-muted-foreground')}>
-            {needs > 0 && <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden />}
+          <span className={cn('inline-flex items-center gap-1.5 bw-label-xs', needs > 0 ? 'text-foreground' : 'text-muted-foreground')}>
+            {needs > 0 && <AlertCircle className="w-4 h-4 shrink-0" aria-hidden />}
             {needs === 0 ? t('All ready') : needs === 1 ? t('1 needs a look') : t('{count} need a look', { count: needs })}
           </span>
         )}

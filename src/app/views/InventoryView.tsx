@@ -4,10 +4,10 @@ import { useBackOnline } from '@/app/hooks/useBackOnline';
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { Package, Loader2, Plus, Trash2, MoreHorizontal, Check, Pencil, Music, Mic, Link, Box, Sun, Briefcase, Info, Volume2, Lock } from '@/app/components/icons';
+import { Package, Loader2, Plus, Trash2, Check, ChevronRight, Music, Mic, Link, Box, Sun, Briefcase, Info, Volume2, Lock } from '@/app/components/icons';
+import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
 import { ScreenHeader, IconButton, SearchField, Card, BwSheet } from '@/app/components/bw/Screen';
-import { OptionsSheet } from '@/app/components/bw/Sheets';
 import { PillButton, PillField, Selector, FormError } from '@/app/components/bw/Form';
 import { DetailsRow } from '@/app/components/bw/QuickAdd';
 import {
@@ -144,7 +144,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   /** The form as it was opened: changes ask before they are lost (Dec 20 feedback 23, 267). */
   const [initialForm, setInitialForm] = useState<InventoryInput>(EMPTY_GEAR);
   /** The row whose Options ("…") are open. */
-  const [rowOptions, setRowOptions] = useState<InventoryItem | null>(null);
   /** Gear in a kit for an upcoming gig asks first, naming the gigs (U2.5). */
   const [pendingDelete, setPendingDelete] = useState<{ item: InventoryItem; gigs: ImpactGig[] | null } | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -490,7 +489,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   const requestDeleteItem = (item: InventoryItem) => {
     const gigsHit = kitsError || gigsFailed ? null : gearUpcomingGigs(item.id, links, uses, gigs);
     if (needsDeleteConfirm(gigsHit)) {
-      setRowOptions(null);
       setPendingDelete({ item, gigs: gigsHit });
       return;
     }
@@ -514,7 +512,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
   };
 
   const deleteItemWithUndo = (item: InventoryItem) => {
-    setRowOptions(null);
     // Another one open beside the list, or gear being added, stays as it is.
     setEditing((cur) => (cur && cur !== 'new' && cur.id === item.id ? null : cur));
     setItems((prev) => prev.filter((i) => i.id !== item.id));
@@ -862,7 +859,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
             </div>
           </Card>
         ) : (
-          <ul className="flex flex-col gap-4">
+          <ul className="flex flex-col gap-2">
             {filteredItems.map((item) => {
               const category = canonicalCategory(item.category);
               const Icon = CATEGORY_ICON[category] ?? Package;
@@ -884,83 +881,39 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
                   data-just-added={justAdded === item.id ? 'true' : undefined}
                   ref={justAdded === item.id ? scrollToJustAdded : undefined}
                   className={cn(
-                    // isolate: its "…" is above the row's own tap area, never above Add gear over the list.
-                    'relative isolate flex items-center gap-3 p-4 pr-2 rounded-[24px]',
+                    'relative isolate flex items-center gap-3 p-4 rounded-[24px]',
                     selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-card text-card-foreground',
                   )}
                 >
-                  <span className="w-11 h-11 rounded-full bg-foreground/[0.08] flex items-center justify-center shrink-0">
+                  <span className={cn('w-11 h-11 rounded-full flex items-center justify-center shrink-0', selected ? 'bg-current/10' : 'bg-background/60 dark:bg-black/25')}>
                     <Icon className="w-5 h-5" />
                   </span>
-                  {/* The status goes under the words when there is no room beside them (larger text). */}
-                  <span className="flex-1 min-w-0 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    {editable ? (
-                      <button
-                        type="button"
-                        // Dec 20 feedback 267: changes in the form beside the list ask first.
-                        onClick={() => guard.leave(() => openEdit(item))}
-                        aria-label={t('Edit {name}', { name: item.name })}
-                        aria-current={selected ? 'true' : undefined}
-                        className="grow basis-[6.5rem] min-w-0 flex flex-col gap-1 text-left after:absolute after:inset-0 after:rounded-[24px] after:content-['']"
-                      >
-                        <span className="bw-label-md [overflow-wrap:anywhere]">
-                          {item.name}
-                          {Number(item.quantity) > 1 && <span className="opacity-70 font-normal"> ×{item.quantity}</span>}
-                        </span>
-                        <span className={cn('bw-body-sm [overflow-wrap:anywhere]', selected ? 'text-surface-inverse-foreground/70' : 'text-muted-foreground')}>{meta}</span>
-                      </button>
-                    ) : (
-                      // The band's gear (admins) or another member's: opens to read (case 266).
-                      <button
-                        type="button"
-                        // A member's own item being changed beside it asks first (case 267).
-                        onClick={() =>
-                          guard.leave(() => {
-                            setJustAdded(null);
-                            setEditing(null);
-                            setViewing(item);
-                          })
-                        }
-                        aria-label={t('Open {name}', { name: item.name })}
-                        aria-haspopup="dialog"
-                        className="grow basis-[6.5rem] min-w-0 flex flex-col gap-1 text-left after:absolute after:inset-0 after:rounded-[24px] after:content-['']"
-                      >
-                        <span className="bw-label-md [overflow-wrap:anywhere]">
-                          {item.name}
-                          {Number(item.quantity) > 1 && <span className="opacity-70 font-normal"> ×{item.quantity}</span>}
-                        </span>
-                        <span className={cn('bw-body-sm [overflow-wrap:anywhere]', selected ? 'text-surface-inverse-foreground/70' : 'text-muted-foreground')}>{meta}</span>
-                      </button>
-                    )}
+                  {/* The same row for everyone: a tap opens the item, to change or to read (case 266). */}
+                  <button
+                    type="button"
+                    // Dec 20 feedback 267: changes in the form beside the list ask first.
+                    onClick={() =>
+                      guard.leave(() => {
+                        if (editable) return openEdit(item);
+                        setJustAdded(null);
+                        setEditing(null);
+                        setViewing(item);
+                      })
+                    }
+                    aria-label={editable ? t('Edit {name}', { name: item.name }) : t('Open {name}', { name: item.name })}
+                    aria-haspopup={editable ? undefined : 'dialog'}
+                    aria-current={selected ? 'true' : undefined}
+                    className="flex-1 min-w-0 flex flex-col gap-1 text-left after:absolute after:inset-0 after:rounded-[24px] after:content-['']"
+                  >
+                    <span className={LIST_TITLE}>
+                      {item.name}
+                      {Number(item.quantity) > 1 && <span className="opacity-70 font-normal"> ×{item.quantity}</span>}
+                    </span>
                     {/* What is fine says nothing: only what isn't stands out. */}
                     {item.status !== 'available' && <GearStatus status={item.status} />}
-                  </span>
-                  {selected && <Check className="w-4 h-4 shrink-0" aria-hidden />}
-                  {editable ? (
-                    // Part U · U1.1: one row action ("…"), the delete inside it.
-                    <IconButton
-                      label={t('Actions for {name}', { name: item.name })}
-                      variant="ghost"
-                      size="sm"
-                      icon={<MoreHorizontal />}
-                      aria-haspopup="dialog"
-                      className={cn('relative z-10', selected ? 'text-surface-inverse-foreground' : 'text-muted-foreground')}
-                      onClick={() => setRowOptions(item)}
-                    />
-                  ) : (
-                    // Read only: the band's gear (admins) or another member's.
-                    <span
-                      role="img"
-                      className={cn('w-9 h-9 flex items-center justify-center shrink-0', selected ? 'text-surface-inverse-foreground/70' : 'text-muted-foreground')}
-                      aria-label={
-                        item.owner_id
-                          ? t('Only {name} and the admins can change this item.', { name: ownerName(item.owner_id) })
-                          : t('Band gear: only the admins can change it.')
-                      }
-                    >
-                      <Lock className="w-4 h-4" />
-                    </span>
-                  )}
+                    <span className={cn('bw-label-sm [overflow-wrap:anywhere]', selected ? 'text-surface-inverse-foreground/70' : 'text-muted-foreground')}>{meta}</span>
+                  </button>
+                  {selected ? <Check className="w-4 h-4 shrink-0" aria-hidden /> : <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />}
                 </li>
               );
             })}
@@ -968,10 +921,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
         )}
 
         {!loading && !loadError && items.some((i) => !mayEdit(i)) && (
-          // Members: why some rows have a lock instead of the bin.
+          // Members: what they can change here, and who changes the rest.
           <p className="flex gap-2 bw-body-sm text-muted-foreground px-1">
             <Lock className="w-4 h-4 shrink-0 mt-0.5" />
-            {t('Items with a lock belong to the band or to another member: only the admins or their owner can change them.')}
+            {t('You can change your own gear. The rest is changed by the admins, or by whoever owns it.')}
           </p>
         )}
 
@@ -1059,22 +1012,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
       >
         {itemForm(false)}
       </BwSheet>
-
-      {/* A row's Options ("…"): Edit, and Delete item last and red. */}
-      <OptionsSheet
-        open={!!rowOptions}
-        onClose={() => setRowOptions(null)}
-        overline={rowOptions?.name}
-        zIndex={101}
-        actions={
-          rowOptions
-            ? [
-                { key: 'edit', label: t('Edit'), icon: <Pencil />, onSelect: () => guard.leave(() => openEdit(rowOptions)) },
-                { key: 'delete', label: t('Delete item'), icon: <Trash2 />, danger: true, onSelect: () => requestDeleteItem(rowOptions) },
-              ]
-            : []
-        }
-      />
 
       {/* Case 266: an item the user can't change, to read: where it is (whole) and its notes. */}
       <BwSheet

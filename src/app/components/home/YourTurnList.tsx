@@ -531,7 +531,7 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
     );
   }
   return (
-    <li {...card} className={cn('flex flex-wrap items-center gap-x-3 px-4 py-3 min-h-[72px]', under && 'pb-2.5', under ? 'gap-y-0' : 'gap-y-3')} data-turn={item.kind}>
+    <li {...card} className={cn('flex flex-wrap items-center gap-x-3 px-4 py-3 min-h-[72px]', under && 'pb-2.5', under ? 'gap-y-1' : 'gap-y-3')} data-turn={item.kind}>
       {/* As wide as the longest word at least: with large text the button goes under, instead of splitting it. */}
       {/* The payout's button has three words: on a phone it goes under the amount, not beside a name cut in two. */}
       <span className={cn('grow shrink min-w-0 max-w-full flex items-center gap-3', item.kind === 'payout' && isAdmin && !strong ? 'basis-[17rem]' : large || under ? 'basis-full' : 'basis-[min-content]')}>
@@ -545,7 +545,6 @@ const TurnRow: React.FC<{ item: TurnItem; first: boolean; isAdmin: boolean; hand
         // The row's subject is in the name: "Pay: Summer Fest Opening, Payouts due".
         aria-label={`${row.action}: ${row.subject ?? row.title}, ${row.kind}`}
         className={cn(
-          under && '-mt-1.5',
           'ml-auto shrink-0 min-h-11 min-w-11 px-4 rounded-full bw-label-sm whitespace-nowrap',
           'transition-transform active:scale-[var(--press-scale,0.97)]',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground',

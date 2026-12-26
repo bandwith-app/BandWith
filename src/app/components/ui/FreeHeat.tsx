@@ -23,7 +23,7 @@ export const heatStyle = (c: FreeCount | null | undefined): React.CSSProperties 
   };
 };
 
-/** Tone of a free count: everyone → success, most → plain black, few → muted. */
+/** Tone of a free count: everyone → success, most → plain, few → muted (never orange). */
 export const freeTone = (c: FreeCount | null | undefined): string => {
   const level = heatLevel(c);
   return level === 4 ? 'text-success' : level >= 2 ? 'text-foreground' : 'text-muted-foreground';

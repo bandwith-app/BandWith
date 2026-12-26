@@ -62,8 +62,8 @@ describe('a new poll published, its notices failed, published again', () => {
     publish.mockResolvedValueOnce({ data: saved, error: null });
     render(<RehearsalPollModal isOpen onClose={() => {}} bandId="bA" adminId="admin" />);
     await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: /^Name and notes/ }));
     for (const f of screen.getAllByLabelText('Poll title') as HTMLInputElement[]) fireEvent.change(f, { target: { value: 'Thursday rehearsal' } });
-    await act(async () => { fireEvent.click(screen.getAllByRole('button', { name: 'Add selected days to poll' })[0]); });
     const btn = () => (screen.getAllByRole('button', { name: /Publish poll/ }) as HTMLButtonElement[]).find((b) => !b.disabled)!;
     await act(async () => { fireEvent.click(btn()); });
     // Dec 20 feedback 272: said by the Publish button, with Send it again.

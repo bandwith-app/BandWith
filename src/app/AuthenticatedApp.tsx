@@ -2399,8 +2399,9 @@ export default function AuthenticatedApp() {
       } else if (d.screen === "repertoire") {
         closeLayersFor("view");
         setShowSetlistManager(true);
-        // Its list, not the song or setlist left open there. One asked for: the Repertoire opens it (useSpotAsk).
-        if (!d.focus) window.dispatchEvent(new Event(REPERTOIRE_LIST));
+        // Its list, not the song or setlist left open there. One asked for: the Repertoire opens it (useSpotAsk),
+        // or has it already (openSongAt): already loaded, it takes the song before this line runs.
+        if (!d.focus && !d.song) window.dispatchEvent(new Event(REPERTOIRE_LIST));
       } else if (d.screen === "newGig") {
         // "Add a gig" in the quiet band reminder email (230): the new gig form.
         if (isAdminRef.current) {
@@ -7601,6 +7602,7 @@ export default function AuthenticatedApp() {
                 refetchEvents();
               }}
               carry={pollCarry}
+              existingEvents={events}
               onScheduleDirectly={scheduleDirectlyFromPoll}
               onShowToast={(msg, type) => setSaveToast({ message: msg, type })}
             />

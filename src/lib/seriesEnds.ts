@@ -30,10 +30,14 @@ export function readSeriesEnd(rule: Rule | null | undefined): SeriesEnd {
   return { mode: 'never' };
 }
 
-/** A new series: 3 months from its first date (owner request Dec 15). */
-export function defaultSeriesEnd(startYmd: string): SeriesEnd {
+/**
+ * A new series: 3 months from its first date (owner request Dec 15). With its
+ * rhythm, the end is the last date itself: every line then says the same day.
+ */
+export function defaultSeriesEnd(startYmd: string, rule?: Rule | null): SeriesEnd {
   const until = monthlyOccurrence(startYmd.slice(0, 10), 3);
-  return until ? { mode: 'on', until } : { mode: 'never' };
+  if (!until) return { mode: 'never' };
+  return { mode: 'on', until: (rule && seriesSpan(startYmd, { ...rule, until, count: null })?.last) || until };
 }
 
 /** The rule with this end: `until` / `count` set or taken out, the rest kept. */

@@ -52,6 +52,7 @@ describe('Poll builder with nothing typed', () => {
     render(<RehearsalPollModal isOpen onClose={() => {}} bandId="b1" adminId="a1" onScheduleDirectly={back} />);
     await act(async () => {});
     // 12-02 (#6): the title is offered as a placeholder, never typed in.
+    fireEvent.click(screen.getByRole('button', { name: /^Name and notes/ }));
     expect(screen.getByPlaceholderText('Upcoming Rehearsal Availability')).toBeTruthy();
     fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
     expect(screen.queryByText('Discard this poll?')).toBeNull();
@@ -65,6 +66,7 @@ describe('Poll builder with nothing typed', () => {
     const close = vi.fn();
     render(<RehearsalPollModal isOpen onClose={close} bandId="b1" adminId="a1" onScheduleDirectly={back} />);
     await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: /^Name and notes/ }));
     fireEvent.change(screen.getByPlaceholderText('Upcoming Rehearsal Availability'), { target: { value: 'Horn run-through' } });
     fireEvent.click(screen.getAllByRole('button', { name: 'Back' })[0]);
     expect(screen.queryByText('Discard this poll?')).toBeNull();
@@ -84,6 +86,7 @@ describe('Poll builder with nothing typed', () => {
       />,
     );
     await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: /^Name and notes/ }));
     expect(screen.getByDisplayValue('Horn sectional')).toBeTruthy();
     expect(screen.getByDisplayValue('Brooklyn Rehearsal Lab')).toBeTruthy();
     expect(screen.getByDisplayValue('Bring the charts')).toBeTruthy();
@@ -98,6 +101,7 @@ describe('Poll builder with something typed, and another page opened over it', (
     const close = vi.fn();
     render(<RehearsalPollModal isOpen onClose={close} bandId="b1" adminId="a1" />);
     await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: /^Name and notes/ }));
     fireEvent.change(screen.getByPlaceholderText('Upcoming Rehearsal Availability'), { target: { value: 'Horn run-through' } });
     const go = vi.fn();
     act(() => runGuarded(go));
