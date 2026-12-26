@@ -4,7 +4,7 @@ import { AlsoThatDay } from '@/app/components/event/AlsoThatDay';
 import { cn } from '@/app/components/ui/utils';
 import { PillButton } from '@/app/components/bw/Form';
 import { AnswerPair } from '@/app/components/answers/AnswerPair';
-import { PollPads } from '@/app/components/answers/PollPads';
+import { PollPads, PollPadsComing } from '@/app/components/answers/PollPads';
 import { MetaLine } from '@/app/components/ui/MetaLine';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { useCardOpen } from '@/app/hooks/useCardOpen';
@@ -45,12 +45,14 @@ export interface InboxRowProps {
   onTellAdmins?: () => void;
   /** The one button of a question that needs its page. */
   openLabel?: string;
+  /** The poll's dates are on their way: their place is kept. */
+  reading?: boolean;
   poll?: Pick<React.ComponentProps<typeof PollPads>, 'userId' | 'onTouched' | 'touched' | 'onDone' | 'onOpen' | 'onUpdated' | 'onShowToast'>;
 }
 
 export const InboxRow: React.FC<InboxRowProps> = ({
   state, icon, dot, typeLine, time, title, facts, was, body, note, alsoThatDay, unread, waiting, given,
-  onOpen, onAnswer, onUndo, onNote, onTellAdmins, openLabel, poll,
+  onOpen, onAnswer, onUndo, onNote, onTellAdmins, openLabel, reading, poll,
 }) => {
   const t = useT();
   const card = useCardOpen(onOpen);
@@ -150,11 +152,13 @@ export const InboxRow: React.FC<InboxRowProps> = ({
             ) : state.kind === 'poll' && state.poll && poll ? (
               <PollPads poll={state.poll} {...poll} />
             ) : (
-              openLabel && (
+              openLabel && (state.kind === 'poll' && reading ? (
+                <PollPadsComing label={openLabel} name={title} onOpen={onOpen} />
+              ) : (
                 <PillButton size="md" onClick={onOpen} data-card-ignore aria-label={`${openLabel}: ${title}`}>
                   {openLabel}
                 </PillButton>
-              )
+              ))
             )}
           </div>
         )}

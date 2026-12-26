@@ -15,6 +15,15 @@ describe('the inbox row under the keyboard', () => {
     rerender(row({ state: { kind: 'voted' }, openLabel: undefined }));
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /Extra rehearsal/ }));
   });
+  it('the dates still being read keep their place, with the way to the poll under it', () => {
+    const { rerender } = render(row({ reading: true }));
+    expect(screen.getByTestId('poll-pads-coming').textContent).toContain('Tap every date that works');
+    expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label')).filter(Boolean)).toEqual(['Vote on dates: Extra rehearsal']);
+    // Not read, and not coming: only the button.
+    rerender(row({}));
+    expect(screen.queryByTestId('poll-pads-coming')).toBeNull();
+    expect(screen.getByRole('button', { name: /^Vote on dates/ })).toBeTruthy();
+  });
   it('the focus elsewhere: the row does not take it', () => {
     const { rerender } = render(row({}));
     rerender(row({ state: { kind: 'voted' }, openLabel: undefined }));

@@ -443,7 +443,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
   const isPollNotif = (n: NotificationData) => n.type === 'rehearsal_poll' || n.type === 'rehearsal_proposal';
   const given = useGivenAnswers();
   const untold = useUntoldAnswers(authUser?.id);
-  const { polls, reload: reloadPoll } = useInboxPolls(allNotifications.filter((n) => isOpen || !n.read).map(pollIdOf).filter((id): id is string => !!id), authUser?.id, isOpen);
+  const { polls, reading: readingPoll, reload: reloadPoll } = useInboxPolls(allNotifications.filter((n) => isOpen || !n.read).map(pollIdOf).filter((id): id is string => !!id), authUser?.id, isOpen);
   const now = new Date();
   const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   // Case 298: an invite whose answer waits on this phone is sending, not still to answer.
@@ -735,6 +735,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
         onNote={onAnswerNote && state.kind === 'ask' ? (answer) => onAnswerNote(state.eventId, answer, state.via) : undefined}
         onTellAdmins={state.kind === 'answered' && onTellAdmins && untold.some((u) => u.eventId === state.eventId) ? onTellAdmins : undefined}
         openLabel={state.kind === 'open' ? (notif.type === 'rehearsal_proposal' ? t('View proposal') : t('Answer')) : state.kind === 'poll' && !state.poll ? t('Vote on dates') : undefined}
+        reading={!!pollId && !!authUser?.id && readingPoll(pollId)}
         poll={
           pollId && authUser?.id
             ? {
