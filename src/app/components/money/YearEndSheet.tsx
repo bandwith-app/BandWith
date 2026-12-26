@@ -285,7 +285,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                 </p>
               )}
               {waiting && (
-                <p className="rounded-[16px] bg-foreground/[0.06] px-4 py-3 bw-body-sm [overflow-wrap:anywhere]" role="note" data-testid="year-end-waiting">
+                <p className="rounded-[16px] bg-card px-4 py-3 bw-body-sm [overflow-wrap:anywhere]" role="note" data-testid="year-end-waiting">
                   {t('{amount} was sent and is waiting for the musician’s “Received”. It counts once they tap it.', { amount: waiting })}
                 </p>
               )}
@@ -388,7 +388,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                 </ul>
               )}
               {pack.us && pack.threshold && (
-                <p className="rounded-[16px] bg-foreground/[0.06] px-4 py-3 bw-body-sm" role="note" data-testid="year-end-us-note">
+                <p className="rounded-[16px] bg-card px-4 py-3 bw-body-sm" role="note" data-testid="year-end-us-note">
                   {t('1099-NEC threshold for payments made in {year}: {amount}', { year: pack.threshold.asOf, amount: money(pack.threshold.amount) })}
                   {'. '}
                   {t('BandWith keeps only a yes or no for the W-9, never the form.')} {t('A helper for your records, not tax advice. Check with your accountant.')}

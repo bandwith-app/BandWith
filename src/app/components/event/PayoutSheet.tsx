@@ -208,7 +208,7 @@ export const PayoutSheet: React.FC<{
           </p>
         )}
         {lines && lines.length > 0 ? (
-          <ul className="flex flex-col rounded-[20px] bg-foreground/[0.08] px-4 py-1" aria-label={t('Who gets it')}>
+          <ul className="flex flex-col rounded-[20px] bg-card px-4 py-1" aria-label={t('Who gets it')}>
             {(allLines || lines.length <= 2 ? lines : lines.slice(0, 1)).map((l, i) => (
               <li
                 key={i}
@@ -239,7 +239,7 @@ export const PayoutSheet: React.FC<{
             )}
           </ul>
         ) : (
-          <div className="flex items-center justify-between gap-3 rounded-[20px] bg-foreground/[0.08] px-4 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-[20px] bg-card px-4 py-3">
             <span className="bw-label-sm break-words min-w-0">{who}</span>
             <span className="bw-label-md tabular-nums shrink-0">{amount}</span>
           </div>

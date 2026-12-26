@@ -1145,7 +1145,7 @@ const FeeSheet: React.FC<SheetBase & { lineup: ResolvedMember[]; agreed?: Agreed
         </p>
       )}
       {agreed && !tbd && !feesNotRead && (
-        <div className="flex flex-col gap-3 rounded-[20px] bg-foreground/[0.06] px-4 py-3" data-testid="fee-agreed">
+        <div className="flex flex-col gap-3 rounded-[20px] bg-card px-4 py-3" data-testid="fee-agreed">
           <div className="flex items-center justify-between gap-3">
             <span className="bw-label-sm text-muted-foreground">
               {agreed.ref ? t('Accepted quote · {ref}', { ref: agreed.ref }) : t('Accepted quote')}

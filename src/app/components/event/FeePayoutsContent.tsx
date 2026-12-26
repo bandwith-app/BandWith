@@ -21,7 +21,7 @@ import { useExpenseLabels } from './GigExpenseSheet';
 import { usePayoutWords } from './payoutWords';
 
 /** Rows to read, with a line between them: a filled pill for each looked like a button. */
-const LIST = 'flex flex-col rounded-[20px] bg-foreground/[0.08] divide-y divide-foreground/10 overflow-hidden';
+const LIST = 'flex flex-col rounded-[20px] bg-card divide-y divide-foreground/10 overflow-hidden';
 
 /**
  * Fee & payouts sheet body (Figma 23:1104, "iPad · 03 Fee & payouts"):
@@ -234,7 +234,7 @@ export const FeePayoutsContent: React.FC<{
       )}
 
       {isAdmin && client && (
-        <section className="flex flex-col gap-3 rounded-[20px] bg-foreground/[0.08] px-4 py-3" data-testid="client-payment" aria-label={t('The client')}>
+        <section className="flex flex-col gap-3 rounded-[20px] bg-card px-4 py-3" data-testid="client-payment" aria-label={t('The client')}>
           <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <span className="flex flex-col gap-1 min-w-0">
               <span className="bw-label-xs text-muted-foreground">{t('The client')}</span>
@@ -279,7 +279,7 @@ export const FeePayoutsContent: React.FC<{
       )}
 
       {ownPaidLine && (
-        <div className="flex flex-col gap-0.5 rounded-[20px] bg-foreground/[0.08] px-4 py-3" data-testid="own-payout" {...(viewerId ? spot('payout', viewerId) : {})}>
+        <div className="flex flex-col gap-0.5 rounded-[20px] bg-card px-4 py-3" data-testid="own-payout" {...(viewerId ? spot('payout', viewerId) : {})}>
           <span className="bw-label-sm">{ownPaidLine}</span>
           {ownPayout?.paidNote && <span className="bw-body-sm text-muted-foreground break-words">{ownPayout.paidNote}</span>}
           {ownState === 'paid' && ownPayout?.closedByAdmin && <span className="bw-body-sm text-muted-foreground">{t('Closed by an admin, without “Received”')}</span>}
@@ -295,7 +295,7 @@ export const FeePayoutsContent: React.FC<{
       )}
 
       {allSent && (
-        <div role="status" className="flex items-center gap-3 rounded-[20px] bg-foreground/[0.08] px-4 py-3" data-testid="shares-all-sent">
+        <div role="status" className="flex items-center gap-3 rounded-[20px] bg-card px-4 py-3" data-testid="shares-all-sent">
           <Check className="w-4 h-4 shrink-0" aria-hidden />
           <span className="bw-label-sm">{t('ALL SENT')}</span>
         </div>
@@ -311,7 +311,7 @@ export const FeePayoutsContent: React.FC<{
       )}
 
       {isAdmin && paidSupported && members.length > 0 && dueTotal > 0 && !someNotRead && (
-        <div className="flex items-center justify-between gap-3 rounded-[20px] px-4 py-3 bg-foreground/[0.08]" data-testid="payouts-total">
+        <div className="flex items-center justify-between gap-3 rounded-[20px] px-4 py-3 bg-card" data-testid="payouts-total">
           <span className="bw-label-sm">{gigAhead ? `${t('COMING UP')} · ${due.length}` : t('PAYOUTS DUE · {count}', { count: due.length })}</span>
           <span className="bw-label-md tabular-nums">{formatMoney(dueTotal)}</span>
         </div>

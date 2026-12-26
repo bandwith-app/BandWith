@@ -4778,7 +4778,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                         data-testid={isQuote ? 'date-lineup-row' : undefined}
                         key={m.userId || i}
                         {...(m.userId ? { ...spot('lineup', m.userId), role: 'group', 'aria-label': m.name } : {})}
-                        className="flex items-center justify-between gap-3 rounded-[16px] bg-foreground/[0.08] px-3 py-3"
+                        className="flex items-center justify-between gap-3 rounded-[16px] bg-card px-3 py-3"
                       >
                         <MemberRow member={m} availability={isQuote} noWord={m.unread} detail={m.offLineup ? t('Not on the lineup') : undefined} />
                         {(isAdmin || m.userId === currentUserId) && m.fee > 0 && m.status !== 'declined' && (
@@ -4804,7 +4804,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                                 key={r.id}
                                 type="button"
                                 {...spot('sub', r.id)}
-                                className="text-left flex items-center justify-between gap-3 rounded-[16px] bg-foreground/[0.08] px-3 py-3"
+                                className="text-left flex items-center justify-between gap-3 rounded-[16px] bg-card px-3 py-3"
                                 onClick={() => setDeputyFor(replaced || resolvedMembers.find((m) => m.status === 'declined') || null)}
                               >
                                 <span className="flex-1 min-w-0 flex flex-col gap-0.5">
@@ -4845,7 +4845,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {activeSheet === 'notes' && (
               <div className="flex flex-col gap-3">
                 {/* Venue & address */}
-                <div className="rounded-[16px] bg-foreground/[0.08] p-4 flex flex-col gap-3">
+                <div className="rounded-[16px] bg-card p-4 flex flex-col gap-3">
                   <div className="min-w-0 flex flex-col gap-1">
                     <span className="bw-label-sm text-muted-foreground">{t('Venue & location')}</span>
                     {personalNoPlace ? (
@@ -4879,7 +4879,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 {/* Client & event metadata: only what was entered */}
                 {!isPersonalGig &&
                   (clientName || clientPhone || clientEmail || event.dressCode || event.guests || event.performanceMinutes != null || event.indoorOutdoor) && (
-                    <div className="rounded-[16px] bg-foreground/[0.08] p-4 flex flex-col gap-3">
+                    <div className="rounded-[16px] bg-card p-4 flex flex-col gap-3">
                       {clientName && <KeyValueRow label={t('Client')} value={clientName} muted />}
                       {clientPhone && (
                         <KeyValueRow
@@ -4915,7 +4915,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   )}
 
                 {/* Notes */}
-                <div className="rounded-[16px] bg-foreground/[0.08] p-4 flex flex-col gap-2">
+                <div className="rounded-[16px] bg-card p-4 flex flex-col gap-2">
                   <span className="bw-label-sm text-muted-foreground">{t('Notes')}</span>
                   <p className="bw-body-md whitespace-pre-wrap select-text">
                     {event.notes || t('No additional notes recorded for this event.')}
