@@ -10,7 +10,7 @@ import { causeOf, isAnsweredLate, isNoAnswer, isOfflineError, isServerUnreachabl
  *
  * What comes from the device carries `savedAt` (ms): the page says how old it is ("Saved 7:05 PM"), reads
  * again when the signal is back, and never writes from it. Kept per person and band under the `bw:` keys, so
- * signing out, a role change and leaving the band clear it with the rest (storage.ts).
+ * signing out and a role change clear it with the rest (storage.ts), leaving the band too (leftBands.ts).
  */
 type Copy<T> = { v: T; at: number };
 type Answer = { data: unknown; error: unknown };

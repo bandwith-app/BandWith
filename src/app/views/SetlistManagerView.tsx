@@ -2801,7 +2801,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
 
                     {/* Its recordings on this device, for every member (nothing without recordings): over the
                         songs only when they are played in the next days, else a line under them. */}
-                    {audioFirst && <OfflineAudioCard personal songs={editorAudio} />}
+                    {audioFirst && <OfflineAudioCard personal songs={editorAudio} bandId={editorBandRef.current.id} />}
 
                     {/* Setlist order: nothing to say about one that couldn't be loaded. */}
                     {!editorLoadFailed && <section className="flex flex-col gap-3">
@@ -2896,7 +2896,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
                         }}
                       />
                     </section>}
-                    {!audioFirst && <OfflineAudioCard personal line songs={editorAudio} />}
+                    {!audioFirst && <OfflineAudioCard personal line songs={editorAudio} bandId={editorBandRef.current.id} />}
                   </div>
                   {/* Its last songs rest above the mini player. */}
                   <MiniPlayerEndSpacer watch={editMode} />

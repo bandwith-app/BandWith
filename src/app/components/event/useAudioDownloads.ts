@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { audioSession, cachedAudio, downloadAudio, type AudioFailure } from '@/lib/regiaAudio';
+import { noteSavedAudio } from '@/lib/savedAudioBands';
 import { sessionUserId } from '@/lib/sessionUser';
 
 /** What a download pass is bound to: the sign-in (audioSession) and the account it was asked under. */
@@ -51,10 +52,14 @@ export function useAudioDownloads(refs: string[], /** Whose they are. */ bandId?
   refsRef.current = unique;
 
   const check = useCallback(async (): Promise<Set<string>> => {
-    const have = await cachedAudio(refsRef.current);
+    const refs = refsRef.current;
+    const have = await cachedAudio(refs);
+    void noteSavedAudio(have, bandRef.current);
     setCached(have);
     setAudio((a) => {
       const next = { ...a };
+      // Taken off the device meanwhile: not ready any more.
+      for (const r of refs) if (next[r]?.state === 'ready' && !have.has(r)) delete next[r];
       for (const r of have) next[r] = { state: 'ready' };
       return next;
     });
@@ -89,6 +94,7 @@ export function useAudioDownloads(refs: string[], /** Whose they are. */ bandId?
       if (!(await stillHere())) return;
       const refs = refsRef.current;
       const have = await cachedAudio(refs);
+      void noteSavedAudio(have, bandRef.current);
       setCached(have);
       const todo = refs.filter((r) => !have.has(r));
       const states: Record<string, SongAudio> = {};

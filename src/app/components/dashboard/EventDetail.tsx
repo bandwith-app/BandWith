@@ -1446,6 +1446,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     !isPersonalGig && !isQuote && !isPast && !setlistLoading && setlistSongs.some((s) => !!s.audio) ? (
       <OfflineAudioCard
         songs={setlistSongs}
+        bandId={isPersonalGig ? undefined : event.band_id}
         rehearsal={isRehearsal}
         personal={!canLead}
         userId={currentUserId}

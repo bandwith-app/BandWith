@@ -21,8 +21,9 @@ const isOnline = () => (typeof navigator === 'undefined' ? true : navigator.onLi
  * data). `personal`: every other member, and a setlist in
  * Repertoire, to rehearse with no signal (partner, 12-11).
  */
-export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string }[]; auto?: boolean; userId?: string | null; rehearsal?: boolean; personal?: boolean; /** One quiet line, no card: nothing is played soon. */ line?: boolean; className?: string }> = ({
+export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string }[]; /** Whose songs they are. */ bandId?: string | null; auto?: boolean; userId?: string | null; rehearsal?: boolean; personal?: boolean; /** One quiet line, no card: nothing is played soon. */ line?: boolean; className?: string }> = ({
   songs,
+  bandId,
   auto = false,
   userId,
   rehearsal = false,
@@ -33,7 +34,7 @@ export const OfflineAudioCard: React.FC<{ songs: { title: string; audio?: string
   const t = useT();
   const refs = useMemo(() => [...new Set(songs.map((s) => s.audio).filter((a): a is string => !!a))], [songs]);
   const key = refs.join('|');
-  const dl = useAudioDownloads(refs);
+  const dl = useAudioDownloads(refs, bandId);
   const { check, prepare } = dl;
   const started = useRef<'auto' | 'hand' | null>(null);
   const may = useCallback(() => !waitsForWifi(userId), [userId]);

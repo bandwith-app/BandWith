@@ -294,7 +294,8 @@ describe('removal', () => {
   it('goes when I am no longer in the band', async () => {
     await savePackSongs({ userId: me, event: gig(), songs });
     await savePackSongs({ userId: me, event: gig({ id: 'e2', band_id: 'b2', setlist_id: 's2' }), songs });
-    expect(await sweepPacks(me, ['b2'])).toBe(1);
+    expect(await sweepPacks(me)).toBe(0);
+    await dropPacksOf(me, ['b1']);
     expect((await listPacks(me)).map((p) => p.eventId)).toEqual(['e2']);
   });
 
@@ -302,17 +303,17 @@ describe('removal', () => {
     signedForgot.length = 0;
     await savePackSongs({ userId: me, event: gig(), songs });
     await savePackSongs({ userId: me, event: gig({ id: 'e2', band_id: 'b2', setlist_id: 's2' }), songs });
-    await sweepPacks(me, ['b2']);
+    await dropPacksOf(me, ['b1']);
     expect(signedForgot).toEqual([`${me}:e1`]);
   });
 
-  it('takes the digital scores along: the left band\'s, and all of them with "Delete all"', async () => {
+  it('"Delete all" takes the digital scores along', async () => {
     const kept = (b: string) => getCacheKey(me, b, 'score:s1');
     for (const b of ['b1', 'b2']) await setOfflineItem(kept(b), { songId: 's1' });
-    await sweepPacks(me, ['b2']);
-    expect([await getOfflineItem(kept('b1')), await getOfflineItem(kept('b2'))]).toEqual([null, { songId: 's1' }]);
+    await sweepPacks(me);
+    expect(await getOfflineItem(kept('b1'))).toEqual({ songId: 's1' });
     await deleteAllPacks(me);
-    expect(await getOfflineItem(kept('b2'))).toBeNull();
+    expect([await getOfflineItem(kept('b1')), await getOfflineItem(kept('b2'))]).toEqual([null, null]);
   });
 
   it('a digital score that did not come down (320): the gig says files are missing, not ready', async () => {
@@ -482,9 +483,6 @@ describe('runLivePackPrefetch', () => {
     answers.setlist_songs = () => ({ data: [row('ss1', 'song1', 'Paper Boats'), row('ss2', 'song2', 'Harbor Lights')], error: null });
     expect(await runLivePackPrefetch({ userId: me, bandIds: ['b1'], events, online: true, force: ['e1'] })).toBe(1);
     expect((await readPack(me, 'b1', 'e1'))?.songs).toHaveLength(2);
-    // A list that didn't load is no band left.
-    await sweepPacks(me, []);
-    expect(await readPack(me, 'b1', 'e1')).not.toBeNull();
     await dropPacksOf(me, ['b2']);
     expect(await readPack(me, 'b1', 'e1')).not.toBeNull();
     await dropPacksOf(me, ['b1']);
@@ -513,7 +511,7 @@ describe('runLivePackPrefetch with downloads off', () => {
     row: gig({ id, event_date: date, ...over }),
   });
 
-  it('still moves the old copies in and removes packs of bands I left, downloads nothing', async () => {
+  it('still moves the old copies in, downloads nothing; a band missing from the list keeps its packs (leftBands.ts asks first)', async () => {
     writeChoice(me, { auto: true, events: [], wifiOnly: false });
     answers.setlist_songs = () => ({ data: [row('ss1', 'song1', 'Paper Boats')], error: null });
     await savePackSongs({ userId: me, event: gig({ id: 'e9', band_id: 'b2', setlist_id: 's9' }), songs });
@@ -524,7 +522,7 @@ describe('runLivePackPrefetch with downloads off', () => {
     expect(localStorage.getItem('bw-setlist-songs:s1')).toBeNull();
     expect((await readPack(me, 'b1', 'e1'))?.songs).toHaveLength(2); // the old copy, not a download
     expect(await readPack(me, 'b1', 'e2')).toBeNull();
-    expect(await readPack(me, 'b2', 'e9')).toBeNull();
+    expect(await readPack(me, 'b2', 'e9')).not.toBeNull();
   });
 
   it('switched off while downloading: the next event is not fetched', async () => {
@@ -1159,7 +1157,7 @@ describe('Codex round (review #273, 11-22)', () => {
       await refreshPack({ userId: me, event: gig({ id: 'e2', event_date: inDays(6) }), withFiles: true });
       expect((await readPack(me, 'b1', 'e2'))?.personal.song1.files[0].local?.path).toBe(PATH);
       // e1 is over (24 h after the event): its pack goes, the file stays for e2.
-      await sweepPacks(me, ['b1'], new Date(Date.now() + 3 * 24 * 3600 * 1000));
+      await sweepPacks(me, new Date(Date.now() + 3 * 24 * 3600 * 1000));
       expect(await readPack(me, 'b1', 'e1')).toBeNull();
       expect(await readPack(me, 'b1', 'e2')).not.toBeNull();
       expect(files.removed).not.toContain(PATH);
@@ -2138,7 +2136,7 @@ describe('round 5: write order, files and "Delete all"', () => {
     const real = window.localStorage.getItem.bind(window.localStorage);
     // Read as absent at that moment (being saved again).
     const spy = vi.spyOn(window.localStorage, 'getItem').mockImplementation((k: string) => (k === key ? null : real(k)));
-    const swept = sweepPacks(me, ['b1']);
+    const swept = sweepPacks(me);
     await tick();
     spy.mockRestore();
     await swept;
