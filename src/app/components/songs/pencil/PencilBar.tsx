@@ -74,7 +74,7 @@ export const PencilBar: React.FC<{
     />
   );
   const said = (
-    <div className="flex-1 min-w-0 flex flex-wrap items-center gap-x-1">
+    <div data-pencil-said className="flex-1 min-w-0 flex flex-wrap items-center gap-x-1">
       <p role={help.bad ? 'alert' : 'status'} data-pencil-help className={cn('bw-body-sm', help.bad ? 'text-destructive' : 'text-muted-foreground')}>
         {help.text}
       </p>
@@ -112,7 +112,7 @@ export const PencilBar: React.FC<{
     </div>
   );
   const grid = (
-    <div role="group" aria-label={t('My pencil')} className={cn('grid grid-cols-8 gap-0.5', short && 'flex-1 min-w-[338px]')}>
+    <div role="group" aria-label={t('My pencil')} data-pencil-tools={short ? 'short' : 'named'} className={cn('grid grid-cols-8 gap-0.5', short && 'flex-1 min-w-[338px]')}>
       {tools.map((k) => {
         const is = p.tool === k && !p.rub;
         return (
@@ -127,16 +127,16 @@ export const PencilBar: React.FC<{
           >
             <span className="h-4 flex items-center" aria-hidden>
               {k === 'marker' ? (
-                <span className="block w-6 h-4 rounded-[4px] text-black text-[13px] leading-4 font-semibold text-center" style={{ background: colorOf(p.color) }}>
+                <span data-tool-letter className="block w-6 h-4 rounded-[4px] text-black text-[13px] leading-4 font-semibold text-center" style={{ background: colorOf(p.color) }}>
                   A
                 </span>
               ) : k === 'text' ? (
-                <span className="text-[16px] leading-none font-semibold italic">Aa</span>
+                <span data-tool-letter className="text-[16px] leading-none font-semibold italic">Aa</span>
               ) : (
                 <Stroke k={k} w={k === 'breath' || k === 'stop' ? 12 : 24} h={k === 'louder' || k === 'softer' ? 10 : 14} />
               )}
             </span>
-            {!short && <span className="text-[10px] leading-3 font-medium max-w-full truncate max-[380px]:text-[9px] max-[350px]:text-[8.5px]">{nameOf(k)}</span>}
+            {!short && <span data-tool-name className="text-[10px] leading-3 font-medium max-w-full truncate max-[380px]:text-[9px] max-[350px]:text-[8.5px]">{nameOf(k)}</span>}
           </button>
         );
       })}
@@ -193,7 +193,7 @@ export const PencilBar: React.FC<{
         </>
       ) : (
         <>
-          <div className="flex items-center gap-3 min-h-11">
+          <div data-pencil-head className="flex items-center gap-3 min-h-11">
             {where ? <div className="flex-1 min-w-0">{where}</div> : said}
             {buttons}
           </div>

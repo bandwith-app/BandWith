@@ -460,4 +460,59 @@
       border-inline-width: 0;
     }
   }
+
+  /* ── My pencil: every tool with its whole name, in two rows on a phone; what to do now over the buttons ── */
+  .bw-large-text [data-pencil-head] {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .bw-large-text [data-pencil-said] {
+    flex-basis: 100%;
+  }
+  .bw-large-text [data-pencil-tools='named'] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .bw-large-text [data-pencil-tools] [data-tool-letter] {
+    font-size: calc(15px / var(--bw-text-scale));
+  }
+  .bw-large-text [data-pencil-tools] [data-tool-name] {
+    font-size: calc(10px * min(1, 1.5 / var(--bw-text-scale)));
+    line-height: 1.2;
+  }
+  @media (min-width: 700px) {
+    .bw-large-text [data-pencil-tools='named'] {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+  }
+
+  /* ── Live's Options: the views on as many rows as their names need, the steps under what they change ── */
+  .bw-large-text [data-v2-views] {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .bw-large-text [data-v2-views] > * {
+    flex: 1 1 auto;
+    padding-inline: 12px;
+    white-space: nowrap;
+  }
+  .bw-large-text [data-step-row] {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    padding-block: 8px;
+  }
+  .bw-large-text [data-step-row] > :first-child {
+    flex: 1 1 100%;
+  }
+  .bw-large-text [data-step-row] .bw-num {
+    white-space: nowrap;
+  }
+
+  /* ── The stage manager's Play: its words whole ── */
+  .bw-large-text [data-play-words] {
+    white-space: normal;
+    overflow: visible;
+    text-align: left;
+    font-size: calc(12px * min(1, 1.6 / var(--bw-text-scale)));
+    line-height: 1.15;
+  }
 }

@@ -291,6 +291,9 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       : !shown.audio
         ? t('No audio')
         : null;
+  // As Live's own: white while there is something to stop, lime when it starts.
+  const goes = !loading && !syncPaused && (syncHere || pauseHere);
+  const stops = goes && syncHere && !syncPause;
   const onPlay = () => {
     haptic.medium();
     if (loading) return;
@@ -617,15 +620,15 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           type="button"
           onClick={onPlay}
           // Counting in: this is the leader's Stop (StageCountIn, stopOnScreen). Not while it says "Loading…": it does nothing then.
-          data-count-stop={syncHere && !syncPause && !loading ? '' : undefined}
+          data-count-stop={stops ? '' : undefined}
           aria-busy={loading || undefined}
           aria-label={playHint && cued ? `${playLabel} · ${playHint}` : playLabel}
           className="flex-1 min-w-0 flex items-center justify-center gap-2 min-h-14 px-3 rounded-[20px] text-black"
-          style={{ backgroundColor: accent }}
+          style={{ backgroundColor: goes ? '#fff' : accent }}
         >
           {loading ? <Loader2 className="w-6 h-6 shrink-0 animate-spin" aria-hidden /> : syncHere && !syncPause ? <Square className="w-6 h-6 shrink-0" aria-hidden /> : syncPause || (pauseHere && !syncPaused) ? <Pause className="w-6 h-6 shrink-0" aria-hidden /> : <Play className="w-6 h-6 shrink-0" aria-hidden />}
           <span className="min-w-0 flex flex-col items-start leading-tight">
-            <span className="bw-button-sm truncate max-w-full">{playLabel}</span>
+            <span data-play-words className="bw-button-sm truncate max-w-full">{playLabel}</span>
             {playHint && (!compactDock || syncPaused) && <span className="bw-body-sm text-black/70 truncate max-w-full">{playHint}</span>}
           </span>
         </button>
@@ -641,7 +644,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
           >
             {t('From the top')}
           </button>
-        ) : (
+        ) : stops ? null : (
+          // (The big button is the Stop then: one is enough.)
           <HoldButton
             label={t('Stop')}
             hint={t('Hold to stop')}
