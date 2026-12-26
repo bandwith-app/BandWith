@@ -3267,7 +3267,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
         {showFilters && (
           <div className={cn('flex gap-3', hubShell === 'rail' ? 'flex-col' : 'flex-wrap items-center justify-between')}>
             {hubShell === 'rail' && <h2 className="bw-label-xs text-muted-foreground">{t('Filter')}</h2>}
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Filter by status')}>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-4" role="group" aria-label={t('Filter by status')}>
               {filters.map((f) => (
                 <Selector key={f.key} size="sm" selected={songFilter === f.key} onClick={() => setSongFilter(f.key)} count={f.count}>
                   {f.label}

@@ -825,7 +825,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
     <>
       {allNotifications.length > 0 && (
         // One line; where it doesn't fit (a tablet's list pane) "Mark all read" goes under.
-        <div data-bw-inbox-filters className="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <div data-bw-inbox-filters className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <div className="flex items-center gap-2">
             <Selector size="md" selected={filter === 'all'} onClick={() => setFilter('all')} count={rows.length}>
               {t('All')}

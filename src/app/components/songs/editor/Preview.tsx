@@ -85,7 +85,7 @@ export const Preview: React.FC<{
       )}
       <div className={cn('shrink-0 pt-4 pb-3 flex flex-wrap items-center gap-x-3 gap-y-2', back ? 'px-4' : 'px-5')}>
         <h2 className="bw-label-sm text-muted-foreground flex-1 whitespace-nowrap">{t('How it reads')}</h2>
-        <div role="group" aria-label={t('Who reads it')} className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label={t('Who reads it')} className="flex flex-wrap gap-x-1.5 gap-y-2">
           {WHO.map(([x, label]) => (
             <Selector key={x} size="md" selected={who === x} onClick={() => onWho(x)}>
               {t(label)}

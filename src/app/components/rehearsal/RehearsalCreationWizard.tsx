@@ -1689,7 +1689,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
             className={ROW_FIELD}
           />
           {placeSet && data.address && <p className="bw-body-sm text-muted-foreground pb-1 [overflow-wrap:anywhere]">{data.address}</p>}
-          <div role="group" aria-label={t('Recent places')} className="flex flex-wrap gap-2 pt-1 pb-2">
+          <div role="group" aria-label={t('Recent places')} className="flex flex-wrap gap-x-2 gap-y-4 pt-1 pb-2">
             {recentPlaces.filter((place) => place.name !== data.location).map((place) => (
               <Selector key={place.name} size="sm" selected={false} onClick={() => setData(prev => ({ ...prev, location: place.name, address: place.address ?? '' }))}>
                 {place.name}

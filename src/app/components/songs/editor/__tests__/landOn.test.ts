@@ -90,6 +90,87 @@ describe('landOn', () => {
     });
   });
 
+  describe('a screen reader moves on: no tap, wheel or key', () => {
+    /** The step in a column that scrolls by itself (the Duo as a laptop), the body still. */
+    const column = () => {
+      const step = body.querySelector<HTMLElement>('[data-editor-step]')!;
+      const col = document.createElement('div');
+      body.append(col);
+      col.append(step);
+      Object.defineProperty(col, 'scrollHeight', { value: 4000 });
+      Object.defineProperty(col, 'clientHeight', { value: 500, configurable: true });
+      const page = { above: 400 };
+      step.getBoundingClientRect = () => ({ top: page.above - col.scrollTop }) as DOMRect;
+      step.scrollIntoView = vi.fn(() => void (col.scrollTop = page.above));
+      return { step, col, page, top: () => step.getBoundingClientRect().top };
+    };
+    it('focus on something else, while the row is still off', async () => {
+      stop = landOn(() => body, 'timing');
+      await tick(100);
+      const other = body.querySelector<HTMLButtonElement>('[data-other]')!;
+      other.focus();
+      row().disabled = false;
+      await tick(100);
+      expect(document.activeElement).toBe(other);
+    });
+    it('focus in the step itself, or as the editor opens, is not going on', async () => {
+      stop = landOn(() => body, 'timing');
+      body.querySelector<HTMLButtonElement>('[data-other]')!.focus();
+      await tick(100);
+      row().disabled = false;
+      await tick(0);
+      expect(document.activeElement).toBe(row());
+    });
+    it('a scroll while the row is still off is not pulled back', async () => {
+      const { col, top } = column();
+      stop = landOn(() => body, 'timing');
+      await tick(100);
+      expect(top()).toBe(0);
+      col.scrollTop = 1500;
+      body.append(document.createElement('p')); // something else is read
+      await tick(100);
+      expect(col.scrollTop).toBe(1500);
+      row().disabled = false;
+      await tick(100);
+      expect(col.scrollTop).toBe(1500);
+      expect(document.activeElement).not.toBe(row());
+    });
+    it('a column scrolled after it has landed stays where it was left', async () => {
+      const { col, page, top } = column();
+      row().disabled = false;
+      stop = landOn(() => body, 'timing');
+      await tick(100);
+      page.above = 1400;
+      await tick(100);
+      expect(top()).toBe(0);
+      col.scrollTop = 200;
+      await tick(200);
+      expect(col.scrollTop).toBe(200);
+    });
+    it('a page that got shorter is brought back, not left', async () => {
+      const { col, page, top } = column();
+      stop = landOn(() => body, 'timing');
+      await tick(100);
+      col.scrollTop = 300;
+      Object.defineProperty(col, 'clientHeight', { value: 3700 });
+      page.above = 280;
+      body.append(document.createElement('p'));
+      await tick(0);
+      expect(top()).toBe(0);
+    });
+    it('a page shorter by a hair and then longer, between two looks (a tablet), is not a scroll', async () => {
+      const { col, page, top } = column();
+      stop = landOn(() => body, 'timing');
+      await tick(100);
+      col.scrollTop = 397;
+      page.above = 525;
+      row().disabled = false;
+      await tick(100);
+      expect(top()).toBe(0);
+      expect(document.activeElement).toBe(row());
+    });
+  });
+
   it('never takes the focus from someone who has gone on', async () => {
     stop = landOn(() => body, 'timing');
     await tick(100);

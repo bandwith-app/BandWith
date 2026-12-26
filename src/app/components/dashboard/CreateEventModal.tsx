@@ -1908,7 +1908,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           {t("On top of the musicians’ fees: what the band keeps for gear, travel or extras. Members don’t see it.")}
         </span>
         {activeServices.length > 0 && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-x-2 gap-y-4">
             {activeServices.map(service => (
               <Selector
                 key={service.id}
@@ -2168,7 +2168,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           setDetails(prev => ({ ...prev, guests: Number.isFinite(n) && n > 0 ? n : 0 }));
         }}
       />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-x-2 gap-y-4">
         {[50, 100, 150, 200, 300].map(n => (
           <Selector
             key={n}
@@ -2475,7 +2475,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           )}
           {!placeSet && (
             // The band's own recent venues (gigs and quotes, latest first), or "not known yet".
-            <div role="group" aria-label={t('Recent venues')} className="flex flex-wrap gap-2 pt-1 pb-2">
+            <div role="group" aria-label={t('Recent venues')} className="flex flex-wrap gap-x-2 gap-y-4 pt-1 pb-2">
               {recentVenues.map(v => (
                 <Selector key={`${v.name}|${v.city || ''}`} size="sm" selected={false} onClick={() => pickVenue(v)}>
                   {v.name}
