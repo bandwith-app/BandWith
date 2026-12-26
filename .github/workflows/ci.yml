@@ -367,13 +367,37 @@ jobs:
           # Dot folders: upload-artifact@v4 skips hidden files unless asked.
           include-hidden-files: true
 
+  # The web app as it is released (production build): its worker installs and the
+  # app opens again with no signal (e2e/prod).
+  e2e-prod:
+    name: E2E production build
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/e2e-setup
+      - run: pnpm e2e:prod
+      - name: Upload report and traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report-prod
+          path: |
+            e2e/.report/
+            e2e/.results-prod/
+          retention-days: 7
+          # Dot folders: upload-artifact@v4 skips hidden files unless asked.
+          include-hidden-files: true
+
   # The one required E2E check on main: green when every E2E job passed, or was
   # skipped on purpose by "Changed areas". Shard counts can change without
   # touching branch protection.
   e2e-gate:
     name: E2E
     if: always()
-    needs: [changes, e2e, e2e-lifecycles, e2e-site]
+    needs: [changes, e2e, e2e-lifecycles, e2e-site, e2e-prod]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

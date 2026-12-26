@@ -33,7 +33,7 @@ while [ $# -gt 0 ]; do
 done
 
 SHA="$(git rev-parse HEAD)"
-if [ -n "$(git status --porcelain --untracked-files=no -- src academy public index.html '*.html' vite.config.ts package.json pnpm-lock.yaml vercel.json 2>/dev/null)" ]; then
+if [ -n "$(git status --porcelain --untracked-files=no -- src academy public index.html '*.html' vite.config.ts scripts/shell-worker-plugin.ts package.json pnpm-lock.yaml vercel.json 2>/dev/null)" ]; then
   echo "Uncommitted app changes: deploy from a clean checkout of the checked commit." >&2
   exit 1
 fi
