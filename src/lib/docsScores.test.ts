@@ -81,7 +81,7 @@ describe('the What’s new card for digital scores', () => {
   const cards = (digital_scores: boolean, hasBand = true) => itemsFor(CURRENT, { hasBand, flags: { live_v2: true, digital_scores } });
 
   const SCORES_LINE = 'Sheet music, a part for every player';
-  const lines = (on: boolean) => cards(on).at(-1)!.lines!.map((l) => l.title);
+  const lines = (on: boolean) => cards(on).slice(-1)[0].lines!.map((l) => l.title);
 
   it('flag off: nobody sees it, and the other lines are as they were', () => {
     expect(lines(false)).not.toContain(SCORES_LINE);
@@ -97,7 +97,7 @@ describe('the What’s new card for digital scores', () => {
   });
 
   it('is translated', () => {
-    const line = cards(true).at(-1)!.lines![0];
+    const line = cards(true).slice(-1)[0].lines![0];
     for (const l of ['it', 'es', 'fr', 'de', 'pt'] as const) {
       for (const k of [line.title, line.text]) expect(WHATS_NEW_STRINGS[l][k], `${l}: ${k}`).toBeTruthy();
     }

@@ -45,6 +45,10 @@ test('@smoke a gig: the forecast, the place and the night’s times each on thei
   if (await times.count()) expect(await cutText(times.first())).toEqual([]);
   const place = app.page.locator('[data-place-row]').filter({ visible: true });
   if (await place.count()) expect(await cutText(place.first())).toEqual([]);
+});
+
+test('@smoke a gig on another day: the weekday and the month beside the big date keep their air', async ({ app }) => {
+  await openEvent(app, SEED.wedding);
   // The big date: the weekday and the month keep their air, no taller together than the number beside them allows.
   const words = app.page.locator('[data-big-word]').filter({ visible: true });
   const [day, month] = await Promise.all([0, 1].map((i) => words.nth(i).evaluate((el) => ({ size: parseFloat(getComputedStyle(el).fontSize), top: el.getBoundingClientRect().top }))));

@@ -110,7 +110,7 @@ describe('this release (2.0): the look, the song, Live, no signal, then the smal
     expect(itemsFor(CURRENT, ON)).toHaveLength(CURRENT.items.length);
     expect(itemsFor(CURRENT, { hasBand: true, flags: { live_v2: false } }).map((i) => i.id)).not.toContain('one-play');
     // Every line fits the card, so the Academy page and the card say the same.
-    expect(CURRENT.items.at(-1)!.lines!.length).toBeLessThanOrEqual(MAX_LINES);
+    expect(CURRENT.items[CURRENT.items.length - 1].lines!.length).toBeLessThanOrEqual(MAX_LINES);
     const who = { userId: 'u8', createdAt: OLD, now: NOW };
     expect(badgeShown('add-song', who)).toBe(false);
     expect(badgeShown('tour', who)).toBe(false);

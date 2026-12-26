@@ -179,7 +179,15 @@ test('194: deleting a gig with Noa booked asks to tell Noa first @smoke', async 
 
 test('195: cancelling a booked sub asks first, and Keep keeps them @smoke', async ({ app }) => {
   await weddingWithNoa(app);
-  const sheet = await findSubFor(app, 'Marta C.');
+  await openEvent(app, SEED.wedding);
+  await eventDetail(app).getByRole('button', { name: new RegExp(escapeRe(app.t('Open lineup details'))) }).first().click();
+  const lineup = app.page.getByRole('dialog').filter({ visible: true }).last();
+  // Noa plays for Marta: her place asks for nobody else, and the request opens from Noa's own row.
+  await expect(lineup.getByRole('group', { name: 'Marta C.' }).getByRole('button', { name: app.t('Find a sub', { context: 'button' }) })).toHaveCount(0);
+  await lineup.getByRole('button', { name: /^Noa B\./ }).click();
+  const sheet = dialog(app, 'Find a sub');
+  await expect(sheet).toBeVisible();
+  await app.settle();
   await sheet.getByRole('button', { name: app.t('Cancel request') }).click();
   const ask = app.page.getByRole('dialog', { name: app.t('Cancel {name}’s booking?', { name: 'Noa B.' }) });
   await expect(ask).toBeVisible();
