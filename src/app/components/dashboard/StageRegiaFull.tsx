@@ -92,8 +92,9 @@ export interface StageRegiaFullProps {
   /** "Venue · City" and the set, under "Stage manager". */
   place: string | null;
   offline: string | null;
-  view: SongView;
-  onView: (v: SongView) => void;
+  /** The view of a song: one with pages can be read on them, the next one on its words. */
+  viewOf: (song: StageSong | undefined) => SongView;
+  onView: (v: SongView, song: StageSong) => void;
   /** Big chords (live v2): the tab, and whether it is picked. */
   bigAvailable: boolean;
   big: boolean;
@@ -133,7 +134,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   skipped,
   place,
   offline,
-  view,
+  viewOf,
   onView,
   bigAvailable,
   big,
@@ -166,6 +167,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   const autoCue = regia.status === 'ended' && regia.nextIndex != null ? regia.nextIndex : null;
   const shownIndex = Math.max(0, Math.min(cue ?? autoCue ?? onAir, total - 1));
   const shown = songs[shownIndex];
+  const view = viewOf(shown);
   const cued = shownIndex !== onAir;
   const onAirSong = songs[onAir];
 
@@ -212,10 +214,11 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   }, [listOpen]);
 
   // Every view stays on screen (the owner: choose the view at once, full screen);
-  // the ones this song lacks are greyed out. Big chords when the band follows. Keys 1–4.
-  const content = useMemo(() => ({ lyrics: normalizeLyrics(shown?.lyrics), chart: shown?.chart, marks: shown?.bandMarks }), [shown?.lyrics, shown?.chart, shown?.bandMarks]);
+  // the ones this song lacks are greyed out. Score when a song of the setlist has one, Big chords when the band follows.
+  // Keys 1 to 5, in this order.
+  const content = useMemo(() => ({ lyrics: normalizeLyrics(shown?.lyrics), chart: shown?.chart, score: shown?.score ?? null, digital: shown?.digital, marks: shown?.bandMarks }), [shown?.lyrics, shown?.chart, shown?.score, shown?.digital, shown?.bandMarks]);
   const views = availableViews(content);
-  const tabs: (SongView | 'big')[] = [...SONG_VIEWS, ...(bigAvailable ? (['big'] as const) : [])];
+  const tabs: (SongView | 'big')[] = [...SONG_VIEWS, ...(songs.some((s) => s.score || s.digital) ? (['score'] as const) : []), ...(bigAvailable ? (['big'] as const) : [])];
   const tabOn = (v: SongView | 'big') => v === 'big' || views.includes(v);
   const words = !!shown && !!wordsFor?.(shown, shownIndex);
   const picked: SongView | 'big' | null = words ? resolveView('lyrics', content) : big && bigAvailable ? 'big' : resolveView(view, content);
@@ -225,11 +228,20 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       if (v === 'big') onBig(true);
       else {
         onBig(false);
-        onView(v);
+        if (shown) onView(v, shown);
       }
     },
-    [onBig, onView],
+    [onBig, onView, shown],
   );
+  // On a phone the views don't all fit: the one picked is in sight.
+  const tabsRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const bar = tabsRef.current;
+    const tab = bar?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!bar || !tab) return;
+    const [b, r] = [bar.getBoundingClientRect(), tab.getBoundingClientRect()];
+    if (r.left < b.left || r.right > b.right) bar.scrollLeft += r.left - b.left - (b.width - r.width) / 2;
+  }, [picked, shownIndex, tabs.length]);
   useEffect(() => {
     if (confirming || listOpen) return;
     const onKey = (e: KeyboardEvent) => {
@@ -488,7 +500,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   );
 
   const tabsBar = (
-    <div role="tablist" aria-label={t('Song view')} className="flex items-center gap-1 overflow-x-auto shrink-0 -mx-1 px-1 [scrollbar-width:none]">
+    <div ref={tabsRef} role="tablist" aria-label={t('Song view')} className="flex items-center gap-1 overflow-x-auto shrink-0 -mx-1 px-1 [scrollbar-width:none]">
       {tabs.map((v) => (
         <button
           key={v}
@@ -520,7 +532,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
   );
   const titleBlock = (
     <>
-      <h2 className={cn('normal-case text-white truncate', short || narrow ? 'bw-h3' : 'bw-h2')}>{shown.title}</h2>
+      <h2 className={cn('normal-case text-white break-words', short || narrow ? 'bw-h3' : 'bw-h2')}>{shown.title}</h2>
       {meta.length > 0 && !short && <span className="bw-body-sm text-white/60"><DotLine facts={meta} /></span>}
     </>
   );

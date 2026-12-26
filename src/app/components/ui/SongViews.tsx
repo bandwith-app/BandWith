@@ -104,6 +104,15 @@ export function keepSongViews(): () => void {
  * Practice too. Picked here, it lasts while the songs go by, and a song without one keeps the view of its text.
  */
 export function useSongViewPreference(digital?: SongScore | null, paper?: string | null): [SongView, (v: SongView) => void] {
+  const { viewFor, pick } = useSongViewsPreference();
+  return [viewFor(digital, paper), React.useCallback((v: SongView) => pick(v, digital, paper), [pick, digital, paper])];
+}
+
+/** The same, for a screen that shows any song of the setlist (the stage manager's): the view of each one. */
+export function useSongViewsPreference(): {
+  viewFor: (digital?: SongScore | null, paper?: string | null) => SongView;
+  pick: (v: SongView, digital?: SongScore | null, paper?: string | null) => void;
+} {
   const auth = useOptionalAuth();
   const uid = auth?.user?.id;
   const instrument = useMyInstrument();
@@ -111,8 +120,6 @@ export function useSongViewPreference(digital?: SongScore | null, paper?: string
   const [digitalChoice, setDigitalChoice] = React.useState(readDigital);
   const [opensOnScore, setOpensOnScore] = React.useState(readOpensOnScore);
   const [paperPicked, setPaperPicked] = React.useState<boolean | null>(null);
-  const hasDigital = !!digital;
-  const knowsPaper = paper !== undefined;
   React.useEffect(() => {
     const l = () => {
       setChoice(readChoice());
@@ -126,8 +133,8 @@ export function useSongViewPreference(digital?: SongScore | null, paper?: string
       listeners.delete(l);
     };
   }, []);
-  const set = React.useCallback((v: SongView) => {
-    if (hasDigital) {
+  const pick = React.useCallback((v: SongView, digital?: SongScore | null, paper?: string | null) => {
+    if (digital) {
       try {
         localStorage.setItem(DIGITAL_KEY, v === 'score' ? 'score' : 'text');
       } catch {
@@ -140,8 +147,9 @@ export function useSongViewPreference(digital?: SongScore | null, paper?: string
         return;
       }
     }
-    if (knowsPaper && !hasDigital) {
-      setPaperPicked(v === 'score');
+    if (paper !== undefined && !digital) {
+      // Picked where there are no pages, it says nothing about the songs that have them.
+      if (paper) setPaperPicked(v === 'score');
       if (v === 'score') return;
     }
     // The score belongs to the one song that has it: not kept as the view for every other song (review M9).
@@ -157,12 +165,15 @@ export function useSongViewPreference(digital?: SongScore | null, paper?: string
     setChoice(v);
     listeners.forEach((l) => l());
     songPrefsChanged();
-  }, [hasDigital, knowsPaper]);
-  const own = digital && (digitalChoice ? digitalChoice === 'score' : !!uid && !!digital.players[uid]);
+  }, []);
   // With the new song page, Live and the reader start where the page does (opening.ts).
   const byPage = useSongPageV2();
-  const onPaper = !!paper && (paperPicked ?? (byPage && opensOnScore));
-  return [own || onPaper ? 'score' : choice ?? (byPage ? roleSongView(instrument) : defaultSongView(instrument)), set];
+  const viewFor = (digital?: SongScore | null, paper?: string | null): SongView => {
+    const own = digital && (digitalChoice ? digitalChoice === 'score' : !!uid && !!digital.players[uid]);
+    const onPaper = !!paper && (paperPicked ?? (byPage && opensOnScore));
+    return own || onPaper ? 'score' : choice ?? (byPage ? roleSongView(instrument) : defaultSongView(instrument));
+  };
+  return { viewFor, pick };
 }
 
 /**
