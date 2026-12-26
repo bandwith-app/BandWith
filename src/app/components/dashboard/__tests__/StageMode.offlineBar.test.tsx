@@ -61,6 +61,13 @@ describe('Live under the app offline bar (C-13)', () => {
     expect(screen.getByText('Offline')).toBeTruthy();
   });
 
+  it('"Offline" keeps the room of the longer words it replaces: the row under the title never loses a line', () => {
+    render(<StageMode title="Rooftop Session" dateLabel="Fri 27 Nov" date="2026-11-27" steps={[]} songs={songs} live={{ ...live, connected: true, isLeader: true }} onClose={vi.fn()} />);
+    const words = screen.getByText(/^Leading/).textContent;
+    act(() => reportNetworkStatus(false));
+    expect(screen.getByText('Offline').closest('[data-room]')?.getAttribute('data-room')).toBe(words);
+  });
+
   it('on stage the black bar goes quieter', async () => {
     const { readFileSync } = (await import(/* @vite-ignore */ ['node', 'fs'].join(':'))) as { readFileSync: (p: string, e: 'utf8') => string };
     const css = readFileSync(`${(globalThis as unknown as { process: { cwd(): string } }).process.cwd()}/src/styles/stage.css`, 'utf8');

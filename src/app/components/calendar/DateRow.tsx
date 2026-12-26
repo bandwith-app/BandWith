@@ -45,7 +45,8 @@ export const DayColumn: React.FC<{ date?: string | null }> = ({ date }) => {
  * carries its dot at its left, and the left edge hides the first one's).
  */
 export const DotLine: React.FC<{ parts: (string | null | undefined | false)[]; className?: string }> = ({ parts, className }) => (
-  <span className={cn('block overflow-hidden bw-label-sm', className)}>
+  // Words only: a tap on them goes to the card's button under them (its parts are positioned, so they would stand over it).
+  <span className={cn('block overflow-hidden bw-label-sm pointer-events-none', className)}>
     <span className="flex flex-wrap" style={{ marginLeft: `calc(-1 * ${DOT_GAP})` }}>
       {parts.filter((p): p is string => !!p).map((p, i) => (
         <span key={i} className="relative flex min-w-0 max-w-full" style={{ paddingLeft: DOT_GAP }}>

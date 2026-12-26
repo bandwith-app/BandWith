@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SongLink } from '@/lib/services/mySongs';
 import { SongBandsSheet, SongStateRow } from '../SongBandsSheet';
+import { SongStateLine } from '../state';
 
 const calls = vi.hoisted(() => ({ propose: vi.fn(), take: vi.fn(), withdraw: vi.fn() }));
 const BANDS = [{ id: 'a', name: 'Velvet Static', user_role: 'member' }, { id: 'b', name: 'Night Owls', user_role: 'admin' }];
@@ -35,6 +36,17 @@ describe('the line at the top of my song', () => {
   });
 });
 
+describe('the same in the list', () => {
+  it('says the band in full, and is readable in the row open now (its color is turned over)', () => {
+    const { container, rerender } = render(<SongStateLine links={[link('b', { proposal: { id: 'p', status: 'pending' } as never }), link('a')]} song={song} />);
+    expect(container.textContent).toBe('Waiting for Night Owls · 2 bands');
+    expect(container.querySelector('.truncate')).toBeNull();
+    expect(container.querySelector('.text-muted-foreground')).not.toBeNull();
+    rerender(<SongStateLine on links={[link('a')]} song={song} />);
+    expect(container.querySelector('.text-muted-foreground')).toBeNull();
+  });
+});
+
 describe('the bands of a song', () => {
   beforeEach(() => {
     band.list = BANDS;
@@ -45,8 +57,8 @@ describe('the bands of a song', () => {
     const on = show([link('a', { song: { ...base, bpm: 80 } }), link('b')]);
     expect(screen.queryByRole('radio')).toBeNull();
     const lines = within(screen.getByRole('list', { name: 'Your bands' })).getAllByRole('listitem');
-    expect(lines.map((l) => l.textContent)).toEqual(['Velvet StaticChanged its songSee', 'Night OwlsSame as yoursOpen']);
-    fireEvent.click(screen.getByRole('button', { name: 'Open · Night Owls' }));
+    expect(lines.map((l) => l.textContent)).toEqual(['Velvet StaticChanged its songSee', 'Night OwlsSame as yoursOpen the song']);
+    fireEvent.click(screen.getByRole('button', { name: 'Open the song · Night Owls' }));
     expect(on.onOpenInBand).toHaveBeenCalledWith('b', 'b-song');
     // The other one opens its own page, and there is a way back.
     fireEvent.click(screen.getByRole('button', { name: 'See · Velvet Static' }));

@@ -129,10 +129,11 @@ test.describe('a gig answered yes, as a member', () => {
       const day = eventDetail(app).getByTestId('gig-day-card').filter({ visible: true }).first();
       await expect(day).toBeVisible();
       await app.settle();
-      const { touching, first } = await day.evaluate((el) => {
+      const { touching, first, columns } = await day.evaluate((el) => {
         const page = el.closest('.bw-ed-sheet')!.firstElementChild!;
         // The rows above the tabs share one block on tablets and computers.
-        const cards = [...page.children].flatMap((c) => (c.contains(el) && c !== el ? [...c.children] : [c])).filter((c) => (c as HTMLElement).offsetHeight > 0);
+        // Every card of the sections is in a box of its own (BoardCards), which holds the gap under it.
+        const cards = [...page.children].flatMap((c) => (c.hasAttribute('data-board-card') || (c.contains(el) && c !== el) ? [...c.children] : [c])).filter((c) => (c as HTMLElement).offsetHeight > 0);
         // Each piece as drawn: in two columns WebKit adds pieces with no height, and the box around them all
         // starts under the first card for every card (3 px at 1440, while the cards are 24 px apart).
         const at = cards.flatMap((c) => [...c.getClientRects()].filter((r) => r.height > 1).map((r) => ({ r, what: (c.textContent || '').trim().slice(0, 30) })));
@@ -142,11 +143,22 @@ test.describe('a gig answered yes, as a member', () => {
           for (const b of at)
             if (a !== b && b.r.top >= a.r.top && b.r.left < a.r.right && a.r.left < b.r.right && b.r.top - a.r.bottom < 8 && b.r.top - a.r.bottom > -4)
               touching.push(`${a.what} | ${b.what}: ${Math.round(b.r.top - a.r.bottom)}px`);
-        return { touching, first: cards[0] === el || cards[0].contains(el) };
+        // Two columns (a wide window): where each one starts.
+        const boxes = [...page.querySelectorAll('[data-board-card]')].flatMap((c) => [...c.getClientRects()].filter((r) => r.height > 1));
+        const columns = [...new Set(boxes.map((r) => Math.round(r.left)))].map((x) => Math.round(Math.min(...boxes.filter((r) => Math.round(r.left) === x).map((r) => r.top))));
+        return { touching, first: cards[0] === el || cards[0].contains(el), columns };
       });
       await shot(app, `gig-member-${width ?? 'own'}`);
       expect(touching, `cards that touch (${width ?? 'device'} width)`).toEqual([]);
       expect(first, 'the next step is the first card').toBe(true);
+      if (width) {
+        expect(columns, 'two columns at 1440').toHaveLength(2);
+        expect(columns[1], 'the second column starts level with the first').toBe(columns[0]);
+        // A window taller than the page: the button stays at its bottom.
+        await app.page.setViewportSize({ width, height: 1300 });
+        await expect.poll(async () => { const b = await eventDetail(app).getByTestId('ed-primary-bar').boundingBox(); return b && Math.round(b.y + b.height); }).toBe(1300);
+        await app.page.setViewportSize({ width, height: 900 });
+      }
       const chat = eventDetail(app).getByRole('button', { name: /event chat/i }).last();
       await chat.scrollIntoViewIfNeeded();
       await shot(app, `gig-member-end-${width ?? 'own'}`);

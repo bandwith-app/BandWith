@@ -108,4 +108,17 @@ describe('EventDetail in Laptop pose', () => {
     expect(wedge()).toBeNull();
     expect(splits()).toBe(1);
   });
+
+  it('on the gig\'s day its times are said once, in the day\'s card; another day they are on the Display', () => {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const inHero = () => document.querySelector('.bw-ed-times-hero');
+    tabletop();
+    const { unmount } = render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={{ ...gig('evt-a', 'sl-a'), date: today, time: '23:59' }} />);
+    expect(document.querySelector('[data-testid="gig-day-card"]')).not.toBeNull();
+    expect(inHero()).toBeNull();
+    unmount();
+    render(<EventDetail onClose={vi.fn()} isAdmin={false} currentUserId="u-1" event={gig('evt-a', 'sl-a')} />);
+    expect(inHero()).not.toBeNull();
+  });
 });

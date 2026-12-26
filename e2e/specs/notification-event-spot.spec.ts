@@ -50,7 +50,8 @@ async function opensOn(app: App, title: string, focus: { kind: string; id?: stri
   expect(await el.evaluate((e) => (e.hasAttribute('data-spotlight') ? getComputedStyle(e).outlineStyle : 'solid')), `${focus.kind} on ${title}: outlined`).toBe('solid');
   // Taken while it is lit.
   if (process.env.SHOTS_DIR) await app.page.screenshot({ path: `${process.env.SHOTS_DIR}/${test.info().project.name}-${name.replace(/[^a-z]+.*/i, '')}-${title.slice(0, 6).trim()}.png` });
-  await expect(el).toContainText(at);
+  // Its words, and what is drawn in dots (a date's number) by the name it is read out with.
+  await expect.poll(() => el.evaluate((e) => [e.textContent, ...[e, ...Array.from(e.querySelectorAll('[aria-label]'))].map((x) => x.getAttribute('aria-label'))].join(' ')), { message: `${focus.kind}: what it shows` }).toMatch(typeof at === 'string' ? new RegExp(escapeRe(at)) : at);
   await expect.poll(() => covered(el), { message: `${focus.kind} on ${title}: in view, nothing over it` }).toEqual([]);
   // The focus is on it, on its action, or on the button it is a row of (the lineup).
   await expect.poll(() => el.evaluate((e) => e.contains(document.activeElement) || !!e.closest('button,a[href]')?.matches(':focus')), { message: `${focus.kind}: focused` }).toBe(true);
