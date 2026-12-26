@@ -3,14 +3,16 @@
 //      ended, a night taken out, the first one taken out, cancelled, deleted, one that starts later, a year only;
 //      from the day the member joined to the day they left; a series not answered; gigs and money as before;
 //      a band with none; who reads whose;
-//   2. offline copies: the next night is in the window (its day and its words), a night is told once and the next
-//      one again, an invitation of before 339 was the first night's; the day-before reminder as today;
+//   2. offline copies: the next night is in the window (its day and its words); a series is offered once, its next
+//      nights are told only to who downloaded since, never twice; an invitation of before 339 was the first night's;
+//      the day-before reminder only for what doesn't repeat;
 //      ended, taken out, cancelled, deleted, more than 7 days away: nobody is told;
-//   3. a copy downloaded for a night that has passed isn't ready any more; one downloaded since is;
+//   3. a copy downloaded for a night that has passed isn't ready any more, for the sweep and for Remind; one downloaded since is;
 //   4. a changed setlist or song: the phones are refreshed and the copies not ready, after the first night too;
 //   5. around midnight: bands fourteen hours ahead and twelve behind the server;
 //   6. the server's nights are the app's (the vectors of src/lib/__tests__/recurrence*.test.ts);
-//   7. twice, the check, the rights, the undo.
+//   7. a big band's numbers, and a song in many sets, come at once (a band's time zone is slow to read);
+//   8. twice, the check, the rights, the undo.
 // Failing first: with /dev/null as 339 the first lines fail.
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node repeat_nights.pglite.mjs <repo>
@@ -167,9 +169,21 @@ const gone = (e) => q(`DELETE FROM events WHERE id = $1`, [e]);
   await sweep(e);
   same((await told(e)).length, 1, 'the same night is told once');
   // A week on: as if today's rows were from before.
-  await q(`UPDATE notifications SET data = data || jsonb_build_object('night', $2::text), created_at = created_at - interval '7 days' WHERE type = 'live_pack_ready' AND data ->> 'event_id' = $1`, [e, await day(-4)]);
+  const weekOn = async (night, days) => q(`UPDATE notifications SET data = data || jsonb_build_object('night', $2::text), created_at = now() - make_interval(days => $3)
+    WHERE type = 'live_pack_ready' AND data ->> 'event_id' = $1 AND data ->> 'night' = $4`, [e, await day(night), days, await day(3)]);
+  await weekOn(-4, 7);
   await sweep();
-  same((await told(e)).map((n) => n.night), [await day(-4), await day(3)], 'the next night is told again');
+  same((await told(e)).length, 1, 'no answer, or "Not now": the next night asks nothing');
+  await q(`INSERT INTO live_pack_status (event_id, user_id, device_id, version, downloaded_at) VALUES ($1, $2, 'phone', 'v1', now() - interval '6 days')`, [e, LEO]);
+  await sweep();
+  await sweep();
+  same((await told(e)).map((n) => n.night), [await day(-4), await day(3)], 'downloaded last week: the next night is told, once');
+  // They download this night's too, then a song changes: not ready, and still not asked twice for the same night.
+  await q(`UPDATE live_pack_status SET downloaded_at = now() + interval '1 second', partial = true WHERE event_id = $1`, [e]);
+  await sweep();
+  same((await told(e)).length, 2, 'their copy not ready again after a change: the same night is not told twice');
+  await q(`DELETE FROM live_pack_status`);
+  await q(`DELETE FROM notifications WHERE type = 'live_pack_ready' AND user_id <> $1`, [LEO]);
   await gone(e);
   same(await sweep(), 0, 'deleted: nobody is told');
 }
@@ -178,19 +192,22 @@ const gone = (e) => q(`DELETE FROM events WHERE id = $1`, [e]);
   await q(`INSERT INTO notifications (user_id, band_id, type, title, body, data, read, created_at) VALUES ($1, $2, 'live_pack_ready', 'x', 'x', $3, false, now() - interval '9 days')`,
     [LEO, BAND, JSON.stringify({ kind: 'invite', round: 1, event_id: e })]);
   await sweep();
-  same((await told(e)).map((n) => n.night), [null, await day(1)], 'an invitation of before 339 was about the first night: the next one is told');
-  await q(`UPDATE notifications SET created_at = now() - interval '2 days' WHERE type = 'live_pack_ready'`);
+  same((await told(e)).length, 1, 'an invitation of before 339, not answered: the series was offered already');
+  await q(`INSERT INTO live_pack_status (event_id, user_id, device_id, version, downloaded_at) VALUES ($1, $2, 'phone', 'v1', now() - interval '8 days')`, [e, LEO]);
   await sweep();
-  same((await told(e)).length, 2, 'the day before a later night nobody is asked twice');
+  same((await told(e)).map((n) => n.night), [null, await day(1)], 'and answered with a download: it was the first night’s, the next one is told');
+  await q(`UPDATE notifications SET created_at = now() - interval '2 days' WHERE type = 'live_pack_ready' AND data ? 'night'`);
+  await sweep();
+  same((await told(e)).length, 2, 'the day before a night nobody is asked twice');
   await gone(e);
 }
-for (const [rule, what] of [[null, 'a rehearsal that does not repeat'], [weekly(), 'the first night of a series']]) {
+for (const [rule, rounds, what] of [[null, ['1', '2'], 'a rehearsal that does not repeat: asked, and once more the day before, as today'], [weekly(), ['1'], 'a series: asked once, on its first night too']]) {
   const e = await series(await day(1), rule);
   await sweep();
   await q(`UPDATE notifications SET created_at = now() - interval '2 days' WHERE type = 'live_pack_ready'`);
   await sweep();
   await sweep();
-  same((await told(e)).map((n) => n.round), ['1', '2'], `${what}: asked, and once more the day before, as today`);
+  same((await told(e)).map((n) => n.round), rounds, what);
   await gone(e);
 }
 for (const [what, first, rule, more, want] of [
@@ -239,6 +256,12 @@ for (const [what, first, rule, more, want] of [
   await copy(1);
   await sweep();
   same([await ready(), (await told(e)).length], [true, 0], 'downloaded since: ready, and nobody is asked');
+  // An admin's Remind, before the daily sweep has passed.
+  const remind = async () => (await as(ANA, `SELECT bw_live_pack_remind($1, $2) AS y`, [e, LEO]))[0];
+  same((await remind()).y, false, 'Remind, with this night’s copy on their phone: nothing to ask');
+  await q(`DELETE FROM live_pack_status`);
+  await copy(5);
+  same([(await remind()).y, await ready()], [true, false], 'Remind, with last week’s copy: sent, and it isn’t ready any more');
   await gone(e);
   const once = await series(await day(3), null);
   await q(`INSERT INTO live_pack_status (event_id, user_id, device_id, version, downloaded_at) VALUES ($1, $2, 'phone', 'v1', now() - interval '20 days')`, [once, LEO]);
@@ -289,11 +312,44 @@ if (await one(`SELECT 1 AS y WHERE to_regprocedure('public.bw_event_nights(date,
   same((await list('2020-01-01', weekly(), '0001-01-01', '9999-01-01')).length, 400, 'a made-up period stops at 400');
 }
 
-// ── 7. twice, the check, the rights, the undo ──────────────────────────────
+// ── 7. at once ─────────────────────────────────────────────────────────────
+{
+  const people = Array.from({ length: 10 }, (_, i) => id(500 + i));
+  for (const [i, u] of people.entries()) {
+    await q(`INSERT INTO auth.users (id, email) VALUES ($1, $2)`, [u, `member${i}@example.com`]);
+    await q(`INSERT INTO profiles (id, full_name, email) VALUES ($1, $2, $3) ON CONFLICT (id) DO NOTHING`, [u, `Member ${i}`, `member${i}@example.com`]);
+    await q(`INSERT INTO band_members (band_id, user_id, role, joined_at) VALUES ($1, $2, 'member', '2024-01-01T12:00:00Z') ON CONFLICT DO NOTHING`, [EMPTY, u]);
+  }
+  const many = [];
+  await q(`INSERT INTO setlists (id, band_id, name, created_by) VALUES ($1, $2, 'Long set', $3)`, [id(34), EMPTY, ANA]);
+  await q(`INSERT INTO setlist_songs (setlist_id, song_id, position) VALUES ($1, $2, 1)`, [id(34), SONG]);
+  for (let i = 0; i < 10; i++) {
+    const e = await event(`2025-11-${String(17 + i).padStart(2, '0')}`, weekly(), { band_id: EMPTY, setlist_id: id(34) });
+    many.push(e);
+    for (const u of people) await says(e, u, 'confirmed');
+  }
+  await db.exec('ANALYZE events; ANALYZE event_members; ANALYZE band_members');
+  const time = async (fn) => { const t = performance.now(); const r = await fn(); return [performance.now() - t, r]; };
+  const [ms, r] = await time(() => stats(ANA, EMPTY, ['2025-11-17', '2026-11-16', '2026-11-16']));
+  same(people.map((u) => r.get(u)?.rehearsals), people.map(() => 517), 'ten weekly series for a year, ten members: 517 rehearsals each');
+  ok(ms < 1000, `and they come at once (${Math.round(ms)} ms)`);
+  await q(`INSERT INTO push_tokens (user_id, token, platform) SELECT u, 'token-' || u, 'ios' FROM unnest($1::uuid[]) u`, [people]);
+  for (const [what, fn] of [
+    ['the window of every band', () => q(`SELECT * FROM bw_live_pack_window_events(NULL)`)],
+    ['the refresh after a song changed', () => q(`SELECT bw_live_pack_queue(NULL, $1)`, [SONG])],
+    ['the daily sweep', () => sweep()],
+  ]) {
+    const [took] = await time(fn);
+    ok(took < 1000, `${what}, with those ten series: at once (${Math.round(took)} ms)`);
+  }
+  await q(`DELETE FROM events WHERE id = ANY ($1)`, [many]);
+}
+
+// ── 8. twice, the check, the rights, the undo ──────────────────────────────
 const mine = await schemaOf(db);
 await db.exec(readFileSync(MIG, 'utf8'));
 same(schemaDiff(mine, await schemaOf(db)), [], 'run twice: the same');
-for (const fn of ['bw_event_night_from(date, boolean, jsonb, date)', 'bw_event_nights(date, boolean, jsonb, date, date)', 'bw_live_pack_window_events(uuid)', 'bw_live_pack_invite_sweep(uuid)']) {
+for (const fn of ['bw_event_night_from(date, boolean, jsonb, date)', 'bw_event_nights(date, boolean, jsonb, date, date)', 'bw_live_pack_window_events(uuid)', 'bw_live_pack_invite_sweep(uuid)', 'bw_live_pack_night_passed(uuid)']) {
   same((await one(`SELECT has_function_privilege('authenticated', to_regprocedure($1), 'EXECUTE') OR has_function_privilege('anon', to_regprocedure($1), 'EXECUTE') AS y`, [`public.${fn}`])).y, false, `no app can call ${fn.split('(')[0]}`);
 }
 const rights = (m) => [...m].filter(([k]) => k.startsWith('function ')).map(([k, v]) => [k, v.slice(v.lastIndexOf('$') + 1), /search_path[^\n]*/i.exec(v)?.[0]]);
