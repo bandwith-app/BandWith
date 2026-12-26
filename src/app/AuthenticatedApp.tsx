@@ -2408,8 +2408,11 @@ export default function AuthenticatedApp() {
         // The repertoire beneath (the leading page on the open Duo / iPad),
         // the suggestion on top.
         closeLayersFor("view");
+        // Not there already: it leaves with the suggestion, so one Back is enough (12-25).
+        const at = nav.now();
         setShowSetlistManager(true);
-        openSongSuggestions(d.suggestionId ? { suggestionId: String(d.suggestionId) } : {});
+        const withIt = nav.now().stack.length !== at.stack.length || placeKey(topOf(nav.now())) !== placeKey(topOf(at));
+        openSongSuggestions(d.suggestionId ? { suggestionId: String(d.suggestionId), ...(withIt ? { leave: () => setShowSetlistManager(false) } : {}) } : {});
       } else if (d.screen === "deputyGigs") {
         closeLayersFor("view");
         setShowDeputyGigs(true);

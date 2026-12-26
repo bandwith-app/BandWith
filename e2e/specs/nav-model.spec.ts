@@ -437,8 +437,8 @@ test.describe('navigation model', () => {
       expect((await lit(app.page)).join(' ')).toMatch(new RegExp(`${app.t('Band')}|${app.t('Settings')}`));
     }
     await shot(app.page, '18-inbox-page');
-    // Back closes the suggestion, then the song list it came with, then the Inbox shows again.
-    for (let i = 0; i < 3 && !(await inbox.first().isVisible()); i++) await systemBack(app);
+    // One Back: straight to the Inbox, not through Suggestions and the Repertoire, never opened (12-25).
+    await systemBack(app);
     await expect(suggestion).toHaveCount(0);
     await expect(inbox.first()).toBeVisible();
     // The list is there, with the other items still to handle (review 2 H1).
