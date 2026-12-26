@@ -9,7 +9,7 @@ import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
 import { canonicalCategory, type InventoryItem } from '@/lib/services/inventory';
 import { isItemReady, type KitGig, type KitSummary } from '@/lib/gearKits';
-import { intlLocale, t, useT } from '@/lib/i18n';
+import { dateName, t, useT } from '@/lib/i18n';
 import { parseLocalDate } from '@/lib/dates';
 
 export const gearStatusLabel = (status: string): string =>
@@ -57,7 +57,7 @@ export const kitGigDate = (date: string, withMonth = true): string => {
   if (!date) return '';
   const d = parseLocalDate(date);
   if (isNaN(d.getTime())) return '';
-  return d.toLocaleDateString(intlLocale(), withMonth ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'short', day: 'numeric' });
+  return dateName(d, withMonth ? { weekday: 'short', day: 'numeric', month: 'short' } : { weekday: 'short', day: 'numeric' });
 };
 
 export const kitGigLine = (gig: KitGig, withMonth = true): string => [gig.title, kitGigDate(gig.date, withMonth)].filter(Boolean).join(' · ');

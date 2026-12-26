@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { intlLocale, useLocale, useT } from '@/lib/i18n';
+import { dayIn } from '@/lib/dayName';
 import { paidSummary, type PayoutMethod } from '@/lib/payouts';
 import { payoutMethodLabels } from '@/lib/services/statementPdf';
 
@@ -8,7 +9,7 @@ export const shortDay = (isoDay: string, locale?: string): string => {
   const [y, m, d] = isoDay.split('-').map(Number);
   if (!y || !m || !d) return isoDay;
   const sameYear = y === new Date().getFullYear();
-  return new Date(y, m - 1, d).toLocaleDateString(locale, sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
+  return dayIn(locale ?? intlLocale(), new Date(y, m - 1, d), sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
 };
 
 /** The words of a payout in the app's language: method names and the "Received · Zelle · Dec 6" (or "Sent · …") line. */

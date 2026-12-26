@@ -7,7 +7,7 @@ import { supabase, getSafeUser } from '../supabase';
 import { parseLocalDate } from '@/lib/dates';
 import { isDeviceAccount } from '@/lib/deviceAccount';
 import { getActiveSymbol } from '@/lib/currency';
-import { LANGUAGES, intlLocale, loadLocale, translate, type Locale } from '@/lib/i18n';
+import { LANGUAGES, dateName, loadLocale, translate, type Locale } from '@/lib/i18n';
 
 // Types
 export type NotificationType =
@@ -717,7 +717,7 @@ export const notifyEventCreated = async (
     user_id: userId,
     type: (eventType === 'rehearsal' ? 'rehearsal_reminder' : 'event_invite') as NotificationType,
     title: eventType === 'rehearsal' ? 'New Rehearsal' : 'New Gig',
-    body: `${eventTitle} on ${parseLocalDate(eventDate).toLocaleDateString('en-US')}`,
+    body: `${eventTitle} on ${noticeDay(eventDate)}`,
     band_id: bandId,
     data: { event_id: eventId, event_title: eventTitle, event_date: eventDate },
   }));
@@ -994,7 +994,7 @@ export const notifyEventMembersRemoved = async (
     const rows = userIds.map((userId) => {
       const lang = langOf.get(userId) ?? 'en';
       const when = day && !isNaN(day.getTime())
-        ? day.toLocaleDateString(intlLocale(lang), { weekday: 'short', day: 'numeric', month: 'short' })
+        ? dateName(day, { weekday: 'short', day: 'numeric', month: 'short' }, lang)
         : '';
       // t('Lineup changed: {title}')
       // t('{name} took you off the lineup of “{title}” ({when}). You no longer need to keep the date free.')

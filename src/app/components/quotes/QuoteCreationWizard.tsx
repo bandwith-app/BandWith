@@ -4923,10 +4923,7 @@ const QuoteWizardForm: React.FC<
           year: 'numeric',
         })
       : tr('Date TBD');
-    const validUntilLabel = new Date(validUntilDate + 'T00:00:00').toLocaleDateString(intlLocale(docLang), {
-      day: 'numeric',
-      month: 'short',
-    });
+    const validUntilLabel = dateName(new Date(validUntilDate + 'T00:00:00'), { day: 'numeric', month: 'short' }, docLang);
     const depositAmount = depositRequired ? calculateDepositAmount(totals.total, depositPercentage) : 0;
     const bandInitials = (selectedBand?.name || 'BW')
       .split(/\s+/)

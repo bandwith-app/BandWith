@@ -72,7 +72,7 @@ import type { ContractPrefill } from '@/app/views/ContractsView';
 import { useBand } from '@/lib/BandContext';
 import { getActiveSymbol as sym, useCurrency, currencySymbol } from '@/lib/currency';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
-import { useT, intlLocale, localDecimal } from '@/lib/i18n';
+import { dateName, useT, intlLocale, localDecimal } from '@/lib/i18n';
 import { useBeneath, usePageInFront, type PageInFrontRef } from '@/app/nav/useBeneath';
 import { shownQuoteStatus } from '@/lib/quoteExpiry';
 import { quoteErrorText } from '@/lib/quoteSaveError';
@@ -185,7 +185,7 @@ export const quoteCardDates = (
   now: Date = new Date(),
 ): string => {
   const day = (d: Date) =>
-    d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
+    dateName(d, { month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) });
   const gig = q.eventDate ? parseLocalDate(String(q.eventDate).slice(0, 10)) : null;
   const sent = q.sentAt && q.status !== 'DRAFT' ? new Date(q.sentAt) : null;
   return [
@@ -1226,7 +1226,7 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
 
   const dayOf = (ymd?: string | null) => {
     const d = ymd ? parseLocalDate(ymd) : null;
-    return d && !isNaN(d.getTime()) ? d.toLocaleDateString(intlLocale(), { month: 'short', day: 'numeric' }) : null;
+    return d && !isNaN(d.getTime()) ? dateName(d, { month: 'short', day: 'numeric' }) : null;
   };
   /** One dot column per open quote: height = value, the lime mark = your turn, as in the list. `named`: each with its amount and its day (the Duo as a laptop). */
   const chart = (named: boolean) => (

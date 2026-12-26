@@ -1243,7 +1243,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
       const d = new Date(iso);
       return isNaN(d.getTime())
         ? t('Draft')
-        : t('Draft · saved {date}', { date: d.toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' }) });
+        : t('Draft · saved {date}', { date: dateName(d, { day: 'numeric', month: 'short' }) });
     };
     return (
       <motion.div variants={dashboardItemVariants} className="@container flex flex-col gap-4" aria-label={t('Drafts')}>

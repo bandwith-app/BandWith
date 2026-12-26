@@ -13,6 +13,7 @@
 import { clockRange } from '@/lib/clock';
 import { currencySymbol } from '@/lib/currency';
 import { parseLocalDate } from '@/lib/dates';
+import { dayIn } from '@/lib/dayName';
 import { intlLocale, loadLocale, translate, type Locale } from '@/lib/i18n';
 import { chosenOption } from '@/lib/quoteFacts';
 import { formatQuoteMoney } from '@/lib/services/quoteMath';
@@ -144,8 +145,8 @@ const said = (fact: QuoteFact, v: string | null, t: T, tag: string = intlLocale(
   if (fact === 'day' || fact === 'validUntil') {
     const d = parseLocalDate(v);
     if (isNaN(d.getTime())) return v;
-    const day = d.toLocaleDateString(tag, { weekday: 'short', month: 'short', day: 'numeric' });
-    return fact === 'day' ? day : t('valid until {date}', { date: d.toLocaleDateString(tag, { month: 'short', day: 'numeric' }) });
+    const day = dayIn(tag, d, { weekday: 'short', month: 'short', day: 'numeric' });
+    return fact === 'day' ? day : t('valid until {date}', { date: dayIn(tag, d, { month: 'short', day: 'numeric' }) });
   }
   if (fact === 'hours') {
     const [a, b] = v.split('-');

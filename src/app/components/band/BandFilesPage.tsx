@@ -9,7 +9,7 @@ import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
 import { SaveStatus } from '@/app/components/bw/SaveStatus';
 import { FileText, Flag, Folder, Pencil, Plus, Trash2 } from '@/app/components/icons';
 import { AcademyHelpButton } from '@/app/components/academy/AcademyHelpButton';
-import { useT } from '@/lib/i18n';
+import { dateName, useT } from '@/lib/i18n';
 import { openReport, type Person } from '@/lib/moderation';
 import { personName } from '@/lib/personName';
 import { lastSyncedAt } from '@/lib/lastSynced';
@@ -264,7 +264,7 @@ const BandFilesScreen: React.FC<{ bandId?: string | null }> = ({ bandId: forBand
 
   const day = (iso: string) => {
     const d = new Date(iso);
-    return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+    return Number.isNaN(d.getTime()) ? '' : dateName(d, { month: 'short', day: 'numeric', year: 'numeric' });
   };
 
   return (

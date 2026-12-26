@@ -24,7 +24,7 @@ import type { BandWithMembers } from '@/lib/services/bands';
 import type { Event } from '@/lib/services/events';
 import { personName, personInitials } from '@/lib/personName';
 import { useSheetDrag } from '@/app/components/bw/useSheetDrag';
-import { useT, intlLocale } from '@/lib/i18n';
+import { dateName, useT } from '@/lib/i18n';
 import { chatEventGroups } from '@/lib/chatBandRows';
 import { parseLocalDate } from '@/lib/dates';
 import { instrumentText } from '@/lib/instruments';
@@ -206,7 +206,7 @@ export const NewChatModal: React.FC<NewChatModalProps> = ({ onClose, onChatCreat
     // "2026-11-14" is a calendar day: read it in local time, not as UTC
     // midnight (which is the day before west of Greenwich).
     const date = parseLocalDate(dateStr);
-    return date.toLocaleDateString(intlLocale(), { 
+    return dateName(date, { 
       weekday: 'short',
       day: 'numeric',
       month: 'short',

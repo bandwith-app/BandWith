@@ -9,7 +9,7 @@ import {
   type ProposalEligibility,
   type UnsentNotices,
 } from '@/lib/services/rehearsalPolls';
-import { useT, intlLocale, shortWeekday } from '@/lib/i18n';
+import { dateName, useT, shortWeekday } from '@/lib/i18n';
 import { userMessage } from '@/lib/userError';
 import { ActionError } from '@/app/components/bw/SaveStatus';
 
@@ -216,7 +216,7 @@ export const ProposeRehearsalModal: React.FC<ProposeRehearsalModalProps> = ({
               <p className="bw-label-sm text-muted-foreground">{t('Next available proposal')}</p>
               <div className="flex items-center justify-between gap-3">
                 <span className="bw-h3">
-                  {eligibility.nextAvailableDate.toLocaleDateString(intlLocale(), {
+                  {dateName(eligibility.nextAvailableDate, {
                     weekday: 'long',
                     month: 'short',
                     day: 'numeric',

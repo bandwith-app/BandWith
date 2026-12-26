@@ -7,7 +7,7 @@ import { BigDate } from '@/app/components/strong/BigDate';
 import { Facts } from '@/app/components/strong/Facts';
 import { MapsLink } from '@/app/components/ui/MapsLink';
 import { LineupPersonRow } from '@/app/components/event/LineupSoFar';
-import { useT, intlLocale } from '@/lib/i18n';
+import { dateName, useT } from '@/lib/i18n';
 import type { ChatEventContext } from '@/lib/chatEventContext';
 import type { LineupSummary } from '@/lib/lineupSoFar';
 import { clockLabel } from '@/lib/clock';
@@ -40,7 +40,7 @@ export const ChatEventContextPane: React.FC<{
   const kindLabel = { gig: t('Gig'), rehearsal: t('Rehearsal'), quote: t('Possible gig'), personal: t('Personal'), past: t('Past event') }[kind] ?? t('Gig');
   const statusLabel = context.cancelled ? t('Canceled', context.eventType === 'rehearsal' ? { context: 'rehearsal' } : undefined) : d.status === 'confirmed' ? t('Confirmed') : null;
   const dayLabel = context.day
-    ? new Date(`${context.day}T12:00:00`).toLocaleDateString(intlLocale(), { weekday: 'short', day: 'numeric', month: 'short' })
+    ? dateName(new Date(`${context.day}T12:00:00`), { weekday: 'short', day: 'numeric', month: 'short' })
     : null;
   const whenLine = [dayLabel, clockLabel(d.start)].filter(Boolean).join(' · ');
   const times = [

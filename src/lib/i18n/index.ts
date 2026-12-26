@@ -22,6 +22,7 @@
  * `loadLocale` and `useLocaleReady`.
  */
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { dayIn } from '@/lib/dayName';
 
 export type Locale = 'en' | 'it' | 'es' | 'fr' | 'de' | 'pt';
 export type LocalePref = Locale | 'system';
@@ -242,13 +243,11 @@ const INTL_TAGS: Record<Exclude<Locale, 'en'>, string> = { it: 'it-IT', es: 'es-
 export const intlLocale = (l: Locale = getLocale()): string => (l === 'en' ? 'en-US' : INTL_TAGS[l]);
 
 /**
- * A month or weekday name on its own ("Mar", "Tue"), e.g. in a date tile.
- * Other languages drop the abbreviation dot ("janv." → "janv", "Di." → "Di").
+ * A short day ("Tue, Sep 1"), or a month or weekday name on its own ("Mar", "Tue"), e.g. in a date tile.
+ * Other languages drop the dot it ends with ("janv." → "janv", "ter., 1 de set." → "ter., 1 de set"): lib/dayName,
+ * the one way to write a day. `l`: the reader's language, for what is written to someone else.
  */
-export const dateName = (d: Date, opts: Intl.DateTimeFormatOptions): string => {
-  const s = d.toLocaleDateString(intlLocale(), opts);
-  return getLocale() === 'en' ? s : s.replace(/\.$/, '');
-};
+export const dateName = (d: Date, opts: Intl.DateTimeFormatOptions, l?: Locale): string => dayIn(intlLocale(l), d, opts);
 
 /**
  * A time of day on a message ("7:09 PM"). English uses the 12-hour clock,

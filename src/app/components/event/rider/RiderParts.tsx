@@ -3,7 +3,7 @@ import { AlertCircle, ArrowUpRight, Check, ChevronDown, ChevronRight, ScrollText
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
 import { SegmentedTabs } from '@/app/components/bw/SegmentedTabs';
 import { cn } from '@/app/components/ui/utils';
-import { intlLocale, useT } from '@/lib/i18n';
+import { dateName, useT } from '@/lib/i18n';
 import { spot } from '@/lib/spotlight';
 import { channelLabel, playersOf, type InputChannel, type StageData, type StagePlot } from '@/lib/stagePlot';
 import type { EventRider } from '@/lib/services/eventStage';
@@ -16,7 +16,7 @@ type T = ReturnType<typeof useT>;
 
 /** "Dec 2" in English (American, like the rest of the gig page), "2 dic" in Italian. */
 export const shortDate = (iso?: string | null): string =>
-  iso ? new Date(iso).toLocaleDateString(intlLocale(), { day: 'numeric', month: 'short' }) : '';
+  iso ? dateName(new Date(iso), { day: 'numeric', month: 'short' }) : '';
 
 /**
  * "Sent Dec 1", "Not sent yet". Whether the venue has seen it is not shown:

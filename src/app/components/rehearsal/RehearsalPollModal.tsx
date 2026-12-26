@@ -32,7 +32,7 @@ import {
 import { toLocalDateString } from '../../../lib/dates';
 import { DatePicker } from '@/app/components/ui/DatePicker';
 import { personName, personInitials } from '@/lib/personName';
-import { useT, intlLocale, shortWeekday } from '@/lib/i18n';
+import { dateName, useT, shortWeekday } from '@/lib/i18n';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { userMessage } from '@/lib/userError';
 import { ActionError } from '@/app/components/bw/SaveStatus';
@@ -920,7 +920,7 @@ export const RehearsalPollModal: React.FC<RehearsalPollModalProps> = ({
     );
   }
 
-  const dayLabel = (d: string, opts: Intl.DateTimeFormatOptions) => new Date(d + 'T12:00:00').toLocaleDateString(intlLocale(), opts);
+  const dayLabel = (d: string, opts: Intl.DateTimeFormatOptions) => dateName(new Date(d + 'T12:00:00'), opts);
   const slotsInOrder = [...effectiveSlots].sort((a, b) => (a.proposed_date + a.start_time).localeCompare(b.proposed_date + b.start_time));
 
   /** The week's seven days: a tap offers one, black is offered, with how many are free. */
