@@ -66,7 +66,7 @@ function listHtml(s: StageState) {
       `<button type="button" class="sdl__go" data-k="go-${i}" data-act="go" data-i="${i}" aria-label="Go to ${esc(x.title)}"${cur ? ' aria-current="true"' : ''}>` +
       `<b>${n2(i)}</b><span class="sdl__t">${esc(x.title)}</span><em>${x.key}</em><i>${x.dur}</i></button>` +
       (cur ? '<span class="sdl__x" aria-hidden="true"></span>' :
-        `<button type="button" class="sdl__x" data-k="x-${i}" data-act="strike" data-i="${i}" aria-label="${struck ? 'Bring back' : 'Strike'} ${esc(x.title)}${struck ? '' : ' off tonight'}">${struck ? '+' : '−'}</button>`) +
+        `<button type="button" class="sdl__x" data-k="x-${i}" data-act="strike" data-i="${i}" aria-label="${struck ? 'Bring back' : 'Skip'} ${esc(x.title)}${struck ? '' : ' tonight'}">${struck ? 'Bring back' : 'Skip'}</button>`) +
       `</li>`;
   }).join('');
   return `<div class="sdl__head"><span>Setlist <em>${SETLIST.length} songs</em></span></div><ol class="sdl">${rows}</ol>`;
@@ -76,7 +76,7 @@ function optionsHtml(s: StageState) {
   const song = SETLIST[s.leaderSong];
   return `<div class="sdo"><p class="sdo__h">Options</p>` +
     `<p class="sdo__lab">For rehearsals</p>` +
-    `<button type="button" class="sdp__b sdp__click${s.click ? ' is-on' : ''}" data-k="click" data-act="click" aria-pressed="${s.click}" aria-label="${s.click ? 'Stop the click' : 'Start the click'}, ${song.bpm} BPM"><b>${song.bpm}</b>Click</button>` +
+    `<button type="button" class="sdp__b sdp__click${s.click ? ' is-on' : ''}" data-k="click" data-act="click" aria-pressed="${s.click}" aria-label="${s.click ? 'Turn the beat light off' : 'Turn the beat light on'}, ${song.bpm} BPM"><b>${song.bpm}</b>Beat light</button>` +
     `<p class="sdo__lab">Connection</p>` +
     `<p class="sdo__con"><span${s.online ? ' class="is-on"' : ''}><i></i>Internet</span><span class="is-on"><i></i>Bluetooth</span></p></div>`;
 }
@@ -184,7 +184,7 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
       }
     });
     if (wifi) { wifi.setAttribute('aria-checked', String(s.online)); wifi.classList.toggle('is-off', !s.online); }
-    if (note) note.textContent = s.online ? '' : 'No internet: the phone apps keep following, with the click and the count-in, over Bluetooth. The web app has no Bluetooth: it catches up when the internet is back.';
+    if (note) note.textContent = s.online ? '' : 'No internet: the phone apps keep following, with the beat light and the count-in, over Bluetooth. The web app has no Bluetooth: it catches up when the internet is back.';
     root.classList.toggle('is-click', clickOn(s));
     if (focusKey) root.querySelector<HTMLElement>(`[data-k="${focusKey}"]:not([disabled])`)?.focus({ preventScroll: true });
     restartBeat();
@@ -313,8 +313,8 @@ export function initStageDemo(root: HTMLElement | null, reduce: boolean) {
       // The point of the demo: the leader moved and the band came along.
       if (inSync(s) > 0) demoComplete(root);
     }
-    else if (act === 'strike') say(s.struck.includes(i) ? `${esc(SETLIST[i].title)} struck off tonight · Prev / Next skip it` : `${esc(SETLIST[i].title)} is back in the set`);
-    else if (act === 'click') say(!s.click ? 'Click off' : s.online ? `Click on · ${SETLIST[s.leaderSong].bpm} BPM on every phone` : `Click on · ${SETLIST[s.leaderSong].bpm} BPM over Bluetooth · the web app misses it`);
+    else if (act === 'strike') say(s.struck.includes(i) ? `${esc(SETLIST[i].title)} skipped tonight, for everyone` : `${esc(SETLIST[i].title)} is back in the set`);
+    else if (act === 'click') say(!s.click ? 'Beat light off' : s.online ? `Beat light on · ${SETLIST[s.leaderSong].bpm} BPM on every phone` : `Beat light on · ${SETLIST[s.leaderSong].bpm} BPM over Bluetooth · the web app misses it`);
     else if (act === 'play') {
       say(!s.count ? 'Stop · for the whole band' : s.online ? 'Play · 4 3 2 1 on every phone, then the song' : 'Play · 4 3 2 1 over Bluetooth · the web app misses it');
       if (s.count) demoComplete(root);

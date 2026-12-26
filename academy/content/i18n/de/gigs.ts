@@ -196,7 +196,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Im Tablet-Editor steht der Monat direkt in der Karte **Datum & Uhrzeit**, mit denselben Zahlen darunter." },
+            { devices: ["tablet"], text: "Im Tablet-Editor ist der Monat in der Zeile **Datum** offen, bis du einen Tag wählst, mit denselben Zahlen." },
             { devices: ["duoLaptop"], text: "Der Planer zeigt oben die **Freie Wochenenden** des Monats. Siehe [[calendar-on-tablet-and-duo]]." },
           ],
         },
@@ -251,7 +251,7 @@ const gigs: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Auf Tablet und Computer ist ein neuer Gig ein Bildschirm mit fünf Karten und Live-Vorschau. Siehe [[create-a-gig-on-ipad]]." },
+            { devices: ["tablet"], text: "Auf Tablet und Computer ist ein neuer Gig ein Bildschirm: dieselben Zeilen in Spalten, daneben eine Live-Vorschau. Siehe [[create-a-gig-on-ipad]]." },
             { devices: ["duoBook", "duoLand"], text: "Die linke Seite zeigt den Gig so, wie die Band ihn sieht, und füllt sich beim Tippen." },
           ],
         },
@@ -348,30 +348,28 @@ const gigs: AreaText = {
     {
       id: "create-a-gig-on-ipad",
       title: "Einen Gig auf dem iPad erstellen",
-      summary: "Auf dem Tablet ist ein neuer Gig ein Bildschirm mit fünf nummerierten Karten, Zusatzfenstern und Live-Vorschau.",
+      summary: "Auf dem Tablet ist ein neuer Gig ein Bildschirm: dieselben Zeilen wie auf dem Handy, in Spalten, daneben eine Live-Vorschau.",
       roles: ["admin"],
       kind: "task",
       keywords: ["iPad", "Tablet", "Editor", "Live-Vorschau", "neuer Gig iPad"],
       related: ["create-a-gig", "rider-and-stage", "gig-drafts"],
       body: [
         { type: "p", text: "Auf Tablet und Computer öffnet **Neuer Gig** den Editor. Er hat dieselben Felder wie auf dem Handy und speichert denselben Gig. Danach bearbeitest du einen Gig direkt auf seiner Seite ([[edit-a-gig]])." },
-        { type: "shot", id: "ipad-gig-composer", caption: "Der Tablet-Editor: nummerierte Karten links, die Live-Vorschau rechts." },
+        { type: "shot", id: "ipad-gig-composer", caption: "Der Tablet-Editor: die Zeilen des Gigs, was du nur bei Bedarf hinzufügst, und rechts die Live-Vorschau." },
         {
           type: "steps",
           items: [
             "Tippe auf **Erstellen** und wähle **Neuer Gig**.",
-            "Wähle in der Karte **1 Event** den Eventtyp und trag Titel und Kunde ein.",
-            "Schalte unter **Was braucht dieser Gig?** **Rider & Bühne** oder **Vertrag** ab, wenn dieser Gig ohne auskommt. Was du abschaltest, steht über **Gig erstellen**, und der nächste Gig beginnt genauso.",
-            "Tippe in der Karte **2 Datum & Uhrzeit** auf einen Tag im Monat und lege **Beginn** und **Ende** fest. Unter dem Monat steht, wie viele frei sind.",
-            "Such in der Karte **3 Location** die Location.",
-            "Wähle in der Karte **4 Besetzung** eine Vorlage oder hak Musiker an und prüfe ihre Gagen.",
-            "Wähle in der Karte **5 Gage** **Fest** oder **Offen**. Die Karte zeigt **Musiker {amount}** und **Band {amount}**.",
-            "Füge mit den Buttons unter den Karten Extras hinzu: **Setlist**, **Rider & Bühne**, **Logistik** (Treffzeiten, Ort, Gäste, Dauer) und **Aufgaben**. Jeder öffnet ein Fenster; tippe auf **Fertig**, um es zu schließen.",
-            "Prüfe die **Live-Vorschau** (**So sieht es die Band**) und die Checkliste darunter.",
+            "**Datum**: Tippe auf einen Tag im Monat. Die Zahl an jedem Tag sagt, wie viele Mitglieder frei sind. Stell dann **Beginnt** und **Endet** ein.",
+            "**Ort**: Such ihn oder tippe auf einen der Orte, an denen die Band zuletzt gespielt hat. **Offen**, wenn du ihn noch nicht kennst.",
+            "**Name** kann leer bleiben: Die App schreibt einen aus Kunde, Art des Gigs oder Ort.",
+            "Tippe auf **Wer spielt**, um die Besetzung zu ändern und die Gagen zu prüfen ([[gig-lineup-and-fees]]).",
+            "Tippe unter **Nur wenn du es brauchst** auf das, was dieser Gig braucht: **Kunde**, **Art des Gigs**, **Load-in und Soundcheck**, **Setlist**, **Rider & Bühne**, **Aufgaben & Bandnotizen** oder **Was dieser Gig braucht**. **Rider & Bühne** öffnet ein Fenster; tippe auf **Fertig**, um es zu schließen.",
+            "Prüfe die **Live-Vorschau** (**So sieht es die Band**) und die Zeile darunter, die sagt, was noch fehlt.",
             "Tippe auf **Gig erstellen** oder auf **Entwurf speichern**, um später weiterzumachen.",
           ],
         },
-        { type: "p", text: "**Gig erstellen** braucht nur ein Datum; die Checkliste unter der Vorschau sagt, was sonst noch offen ist. Im Querformat stehen Karten und Vorschau nebeneinander." },
+        { type: "p", text: "**Gig erstellen** braucht nur ein Datum. Im Querformat bilden die Zeilen, die Extras und die Vorschau drei Spalten; im Hochformat steht die Vorschau neben den Zeilen." },
         { type: "note", tone: "tip", text: "Mit **Rider & Bühne** bereitest du Bühnenplan und Rider vor, bevor es den Gig gibt. Beides wird mit dem Gig gespeichert, sobald du ihn erstellst. Siehe [[rider-and-stage]]." },
       ],
     },
@@ -1161,7 +1159,7 @@ const gigs: AreaText = {
           type: "list",
           title: "Was du im Gig siehst",
           items: [
-            "Admins bekommen eine Benachrichtigung, und eine Push-Mitteilung, wenn sie eingeschaltet sind, sobald die Location antwortet.",
+            "Admins bekommen eine Mitteilung, und eine Push-Mitteilung, wenn sie eingeschaltet sind, sobald die Location antwortet.",
             "Die Rider-Karte zeigt **PASST SO** oder **ÄNDERUNGEN NÖTIG**. Darunter steht eine Zeile wie Freigegeben von Jane D., Produktionsleitung, 1. Dez., mit der Notiz der Location. Ändert sich die Bühne nach der Zustimmung der Location, zeigt die Karte **NICHT BESTÄTIGT** und bietet **Neue Version senden** an.",
             "Ein gesendeter Rider ohne Antwort auf seine aktuelle Version zeigt **Warten auf die Location**.",
             "Die Show-Bereitschaft zeigt **Rider v{version} · für die Location passt er** oder **Rider v{version} · die Location wünscht Änderungen** ([[show-readiness]]). Nach einer Änderung an einer Bühne, der die Location zugestimmt hatte, zeigt sie **Rider v{version} · geändert, nachdem die Location zugestimmt hat**, bis die Location wieder antwortet.",
@@ -1179,7 +1177,7 @@ const gigs: AreaText = {
         {
           type: "roles",
           rows: [
-            { role: "admin", text: "Sieht die Antwort, wer sie gegeben hat und die Notiz, und bekommt die Benachrichtigung." },
+            { role: "admin", text: "Sieht die Antwort, wer sie gegeben hat und die Notiz, und bekommt die Mitteilung." },
             { role: "member", text: "Sieht, ob die Location gesagt hat, dass es passt, oder Änderungen wünscht, und wann. Name, Funktion und Notiz sind für Admins." },
           ],
         },
@@ -1422,7 +1420,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Eine Residency anlegen (Admins)",
           items: [
-            "Beginne einen neuen Gig ([[create-a-gig]]) und tippe auf **Jede Woche wiederholen**. Auf Tablet und Computer wählst du oben **Residency** (**Ein Abend** ist ein einzelner Gig).",
+            "Beginne einen neuen Gig ([[create-a-gig]]) und tippe auf **Jede Woche wiederholen**.",
             "Such die **Location**, wähl die Tage (zum Beispiel Freitag und Samstag) und stell Beginn und Ende ein.",
             "Der erste Abend beginnt heute; ändere **Von** bei Bedarf. Dann wähl, wann sie endet: **Ein letztes Datum** oder **Eine Anzahl Abende**.",
             "Schalte unter **Was braucht dieser Gig?** **Rider & Bühne** oder **Vertrag** ab, wenn die Abende ohne auskommen. Das gilt für alle Abende, auch für die, die du später mit **Verlängern** hinzufügst.",
@@ -1526,7 +1524,7 @@ const gigs: AreaText = {
             "Ein gelöschter Gig zeigt **Gig abgesagt**, eine zurückgezogene Anfrage **Anfrage zurückgezogen**, ein vergangener Gig **Gig vorbei**.",
           ],
         },
-        { type: "note", tone: "privacy", text: "Eine Vertretung sieht nur ihre eigene Gage und die Logistik. Kunde, Band-Gage, Gagen anderer Musiker und Bandfinanzen sieht sie nie." },
+        { type: "note", tone: "privacy", text: "Eine Vertretung sieht nur ihre eigene Gage und die Logistik und, sobald sie gebucht ist, die Setlist dieses Gigs und die dafür angesetzten Proben. Kunde, Band-Gage, Gagen anderer Musiker und Bandfinanzen sieht sie nie." },
       ],
     },
     {
@@ -1647,7 +1645,7 @@ const gigs: AreaText = {
             "**Als Nächstes** zeigt deinen nächsten Gig oder deine nächste Probe: wann, wo, Load-in und Soundcheck, und wie viele dabei sind. Admins sehen auch, wie viel bereit ist und was fehlt. Ein Auftritt über Mitternacht bleibt hier, bis er endet.",
             "Am Tag des Gigs ist der große Button **Live**: Er öffnet den Gig direkt in Live, mit **Route** daneben. An anderen Tagen öffnet **Öffnen** den Gig, genau wie ein Tipp auf die Karte.",
             "**Du bist dran** listet **Offene Auszahlungen** für Admins oder **Dir stehen {amount} zu** für Mitglieder auf. Siehe [[fee-and-payouts-on-a-gig]].",
-            "**Entwürfe** (Admins): deine unfertigen Gigs, Proben und Angebote. **Nur du siehst sie.**",
+            "**Entwürfe** (Admins): deine unfertigen Gigs, Proben und Angebote. Gigs und Proben siehst nur du, ein Angebot auch die anderen Admins der Band.",
           ],
         },
         {

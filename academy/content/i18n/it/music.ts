@@ -174,7 +174,7 @@ const music: AreaText = {
           items: [
             "Tocca la pagina, oppure la freccia in basso a destra (**Mostra il menu**). Il menu compare in alto e in basso, sopra le parole. Tocca di nuovo la pagina per nasconderlo.",
             "In alto: **Indietro**, **Modifica** (admin), **Le mie impostazioni** e **Opzioni** (•••).",
-            "In basso: **La mia tonalità**, **Dimensione** e **Conteggio**, poi **Testo**, **Griglia** e **Spartito** (solo quelli che il brano ha), **Accordi** per mostrare o nascondere gli accordi sopra le parole, e **Riproduci**.",
+            "In basso: **Tonalità** (la tua), **Dim.** (dimensione del testo) e **Conteggio**, poi **Testo**, **Griglia** e **Spartito** (solo quelli che il brano ha), **Accordi** per mostrare o nascondere gli accordi sopra le parole, e **Riproduci**.",
             "Tocca **Riproduci**: un conteggio, poi il brano segue la sua registrazione o i suoi BPM (vedi [[play-a-song-recording]]). Mentre suona il menu se ne va; il pulsante in basso a destra è **Pausa**.",
           ],
         },
@@ -1097,7 +1097,7 @@ const music: AreaText = {
             "Quando un admin corregge le parole, i tuoi segni restano sulle loro. Se una parola o una battuta non c’è più, la matita dice quanti segni aveva, con **Cancella**.",
             "I tuoi segni sono nel tuo account: li ritrovi sugli altri tuoi dispositivi, anche senza segnale. In Live li leggi; spegnendo **Le mie note** si nascondono.",
             "Hai altro da dire? Un testo più lungo continua in una nota: vedi [[my-notes-and-files]].",
-            "Sulle pagine di un PDF o di una foto non si può scrivere.",
+            "La matita scrive anche sulle pagine di un PDF o di foto: prima tocca **Spartito**. Un segno resta sulla sua pagina, anche se un admin cambia l’ordine. Se la pagina viene tolta, la matita dice quanti segni c’erano.",
           ],
         },
       ],

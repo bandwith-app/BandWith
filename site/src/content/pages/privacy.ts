@@ -4,7 +4,7 @@ export const page: ChannelPage = {
   slug: 'privacy',
   title: 'Privacy by role',
   seoTitle: 'Role-Based Privacy for Band Fees & Plans | BandWith',
-  description: 'Admins see the whole deal. Members see their own fee and the logistics. Subs see only their request, and the address after a yes. The server enforces it.',
+  description: 'Admins see the whole deal. Members see their own fee and the logistics. Subs see their request; the address and setlist after a yes. The server enforces it.',
   ogTitle: 'Privacy by role · Everyone sees their part.',
   hero: {
     heading: { lines: ['Everyone sees', 'their part.'], em: 'part.' },
@@ -20,8 +20,8 @@ export const page: ChannelPage = {
     heading: { lines: ['Three views,', 'and your own.'] },
     steps: [
       { title: 'Admins run the deal', body: 'The admin sees the whole gig: the client, the band fee, the deposit, the contract and every musician’s fee. Show readiness counts the contract and the deposit too.', shot: 'gig-workspace-admin', region: [0.517, 0.97], badge: 'Readiness 5/6' },
-      { title: 'Members get their part', body: 'A member sees the times, the venue and address, the lineup and its answers, the setlist and rider to read, and their own fee. Never the client, the band fee or anyone else’s fee.', shot: 'gig-workspace-member', region: [0.47, 0.84], badge: 'Readiness 3/4' },
-      { title: 'Subs get the request', body: 'A sub sees only what they’re asked: date, times, venue, city, role and the fee offered. The street address arrives after they say yes. Nothing else of the band.', shot: 'people-deputy-gigs', region: [0.12, 0.47], badge: 'Fee offered' },
+      { title: 'Members get their part', body: 'A member sees the times, the venue and address, the lineup and its answers, the setlist and rider to read, and their own fee. Never the client, the band fee or anyone else’s fee.', shot: 'gig-workspace-member', region: [0.47, 0.84], badge: 'Your fee' },
+      { title: 'Subs get the request', body: 'A sub sees only what they’re asked: date, times, venue, city, role and the fee offered. After they say yes, the street address, that gig’s setlist and its rehearsals. Nothing else of the band.', shot: 'people-deputy-gigs', region: [0.12, 0.47], badge: 'Fee offered' },
       { title: 'Your data, your account', body: 'In Privacy & account, export a JSON copy of your data, read the Terms and Privacy Policy, or delete your account. Your personal gigs stay yours: bands only see that you’re busy.', shot: 'basics-settings-privacy', region: [0.08, 0.5], badge: 'JSON copy' },
     ],
   },
@@ -39,13 +39,14 @@ export const page: ChannelPage = {
       { what: 'Fees', admin: 'Everyone’s', member: 'Their own', deputy: 'Fee offered' },
       { what: 'Client, band fee, deposit, quote and contract', admin: true, member: false, deputy: false },
       { what: 'Lineup and answers', admin: true, member: 'Without fees', deputy: false },
-      { what: 'Setlist and rider', admin: 'Edit', member: 'Read-only', deputy: false },
+      { what: 'Setlist', admin: 'Edit', member: 'Read-only', deputy: 'After a yes' },
+      { what: 'Rider', admin: 'Edit', member: 'Read-only', deputy: false },
       { what: 'Direct messages', admin: 'Anyone in the band', member: 'Admins only', deputy: false },
     ],
   },
   details: {
     heading: { lines: ['Not hidden.', 'Never sent.'], em: 'sent.' },
-    lead: 'Three things to know first. The other six are sorted by role, by phone and by report.',
+    lead: 'Three things to know first. The other eight are sorted by who sees what, on which phone.',
     featured: [
       {
         title: 'A hold, not the quote',
@@ -75,6 +76,13 @@ export const page: ChannelPage = {
         ],
       },
       {
+        label: 'Only you see it',
+        items: [
+          { title: 'My songs', line: 'Your own songs, setlists and versions. No band sees one until you suggest it or add it, and neither do the admins.' },
+          { title: 'Your marks and notes', line: 'What you write on a song with My pencil, your notes and your files stay in your account.' },
+        ],
+      },
+      {
         label: 'On your phone',
         items: [
           { title: 'New role, fresh copy', line: 'When a role changes, the phone drops what it kept of the band and loads it again.' },
@@ -94,7 +102,7 @@ export const page: ChannelPage = {
     { id: 'who-sees-what', title: 'Who sees what', line: 'Every kind of band data, role by role.' },
     { id: 'what-members-see-on-a-gig', title: 'On a gig', line: 'The privacy rules of a gig, field by field.' },
     { id: 'what-members-see-of-money', title: 'Money', line: 'Your own fee, and nothing else of the band’s money.' },
-    { id: 'deputies-on-a-gig', title: 'What a sub sees', line: 'The request, the fee offered, the address after a yes.' },
+    { id: 'deputies-on-a-gig', title: 'What a sub sees', line: 'The request, the fee offered, and what a yes adds.' },
     { id: 'who-can-message-whom', title: 'Who can message whom', line: 'The chat rules for each role.' },
     { id: 'privacy-and-account-settings', title: 'Privacy & account', line: 'App lock, export your data, delete your account.' },
   ],

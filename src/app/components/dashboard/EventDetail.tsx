@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
+import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { motion, AnimatePresence, useIsPresent } from 'motion/react';
 import {
   ArrowUpRight,
@@ -188,6 +189,7 @@ import { useEventStage } from '@/app/components/event/rider/useEventStage';
 import { RiderStageCard } from '@/app/components/event/rider/RiderParts';
 import { RiderStageContent, RiderStageScreen } from '@/app/components/event/rider/RiderStage';
 import { useRailLayout } from '@/lib/deviceRegions';
+import { songSeen, type GigInside } from '@/lib/offline/gigInside';
 import { waitingGigSetlist, withWaitingSongs } from '@/lib/offline/gigSetlistKept';
 import { subscribeToSyncQueue } from '@/lib/offline/syncQueue';
 import { quoteStands } from '@/lib/possibleGig';
@@ -249,7 +251,8 @@ interface EventDetailProps {
    * Delete. On a repeating rehearsal the admin picks: 'date' takes only this
    * date out of the series, 'series' deletes every date (audit 05 #4).
    */
-  onDelete?: (scope?: 'date' | 'series', subs?: DeputyRequestContext) => void;
+  /** `inside`: its to-dos and songs as they are here, for a delete that waits for the signal. */
+  onDelete?: (scope?: 'date' | 'series', subs?: DeputyRequestContext, inside?: GigInside) => void;
   /**
    * Admins: "Cancel gig" (Dec 20 feedback #75): the gig stays, with its lineup,
    * money and notes; the lineup is told. Undone with onRestoreGig.
@@ -1825,15 +1828,18 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       onSelect: () => setAsk('drop'),
     });
   }
+  const insideNow = (): GigInside => ({
+    todos: eventTasks.map((task) => task.id),
+    ...(todos.loaded || todos.savedAt ? { allTodos: true as const } : {}),
+    ...(event.setlistId && !setlistLoading && !setlistError ? { songs: setlistSongs.map(songSeen) } : {}),
+  });
   // M3: every "Confirm delete" goes through here, so the subs our email should
   // reach are checked once the gig is gone.
   const deleteGig = (scope?: 'series') => {
     const ctx = deputyCtx && (scope && isRehearsal ? { ...deputyCtx, series: true } : deputyCtx);
     if (event.eventId && ctx) armTellAfterDelete({ eventId: event.eventId, ctx, subs: emailSubs.current });
     // The subs are read again when it is sent, if it waits for the signal.
-    if (canTellSubs && ctx) onDelete?.(scope, ctx);
-    else if (scope) onDelete?.(scope);
-    else onDelete?.();
+    onDelete?.(scope, canTellSubs && ctx ? ctx : undefined, insideNow());
   };
   // Dec 20 feedback #74: what goes with it, and who hears of it. A past gig leaves
   // the archive quietly (290); an upcoming one tells its lineup and its subs (292).
@@ -1872,7 +1878,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     emailSubs.current = [];
     if (!canTellSubs || !event.eventId || !event.band_id) {
       setAsk(null);
-      return onDelete?.('series');
+      return onDelete?.('series', undefined, insideNow());
     }
     if (!online) {
       setAsk(null);
@@ -1889,7 +1895,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     setDeleteCheck('idle');
     if (!subs || subs.error) {
       onToast?.(t('Couldn’t check the booked subs: tell them about the change yourself.'), 'error');
-      return onDelete?.('series');
+      return onDelete?.('series', undefined, insideNow());
     }
     emailSubs.current = subs.byEmail ?? [];
     // They left the page meanwhile: the delete they chose goes on, and the subs
@@ -2908,9 +2914,10 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // Read and empty is "Not set up yet"; not read is not a fact (no signal).
   const riderFact =
     [
-      riderStage.rider ? t('Rider v{version}', { version: riderStage.rider.version }) : null,
+      riderStage.rider ? t('Rider v{version}', { context: 'tile', version: riderStage.rider.version }) : null,
       riderInputs ? (riderInputs === 1 ? t('1 input') : t('{count} inputs', { count: riderInputs })) : riderPlot && !riderStage.rider ? t('Stage plot') : null,
-    ].filter(Boolean).join(' · ') || (riderStage.stageRead && riderStage.riderRead ? t('Not set up yet') : riderStage.settled ? t('Not loaded') : null);
+      // On a small phone it breaks at the dot, never inside "13 inputs".
+    ].filter((x): x is string => !!x).map((x) => x.replace(/ /g, '\u00a0')).join(' · ') || (riderStage.stageRead && riderStage.riderRead ? t('Not set up yet') : riderStage.settled ? t('Not loaded') : null);
   // Nothing set up, and only an admin can: a member gets no box that leads nowhere.
   const riderShown = showRiderStage && !riderHidden && (isAdmin || !!riderStage.rider || riderInputs > 0 || riderPlot || (riderStage.settled && !(riderStage.stageRead && riderStage.riderRead)));
   // Phones (tablets have these as tabs): jump to a section of a band gig.
@@ -3300,9 +3307,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <section className={cn('flex flex-col', inLine ? 'gap-2' : 'gap-6')} aria-label={isRehearsal ? t('Attendance') : t('Lineup')} {...spot('lineup')} data-spot-around>
             {!inLine && (
               <SectionTitle
-                title={`${isRehearsal ? t('ATTENDANCE') : t('LINEUP')}${
-                  memberCount > 0 ? ` · ${confirmedExact}/${memberCount}` : ''
-                }`}
+                title={isRehearsal ? t('ATTENDANCE') : t('LINEUP')}
+                meta={memberCount > 0 ? `${confirmedExact}/${memberCount}` : undefined}
                 action={lineupAction?.label === t('EDIT') ? 'edit' : 'open'}
                 actionLabel={lineupAction?.label}
                 onAction={lineupAction?.run}
@@ -4052,7 +4058,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
           <div role="group" aria-label={isQuote ? t('Are you free?') : isRehearsal ? t('Are you coming?') : t('Are you in?')} {...spot('answer')} data-spot-inset className="rounded-[24px] p-4">
           <div className={cn('mx-auto w-full', tab ? 'max-w-[1120px] @min-[700px]:px-4' : 'max-w-[640px]')}>
             {/* A residency checks each of its nights itself. */}
-            {!event.seriesId && <AlsoThatDay what={alsoOn(allEvents, { eventId: event.eventId, date: event.date }, t('Event'))} className="pb-2.5" />}
+            {!event.seriesId && <AboveButton><AlsoThatDay what={alsoOn(allEvents, { eventId: event.eventId, date: event.date }, t('Event'))} className="pb-2.5" /></AboveButton>}
             {showRsvpCard && event.seriesId ? (
               <ResidencyAnswerBar
                 seriesId={event.seriesId}
@@ -4067,6 +4073,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               />
             ) : showRsvpCard ? (
               <div className="flex flex-col gap-2.5">
+                <AboveButton>
                 <div className="flex flex-col gap-1">
                   <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
                   {/* With no tile above to say it, the fee was far down the page: it is part of the question. */}
@@ -4076,6 +4083,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     </span>
                   )}
                 </div>
+                </AboveButton>
                 <div className="grid grid-cols-2 gap-2">
                   {/* The same two answers as on Home and in the inbox (2.0). No check: that says an answer is given. */}
                   <PillButton variant="primary" size="md" onClick={handleAccept} disabled={isSubmitting}>
@@ -4360,9 +4368,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             }}
           />
 
+          <AboveButtonHome>
           {/* ═══ CONTENT SHEET ═══ */}
           {/* A short page (a personal gig, 111) still reaches the bottom of the screen. */}
           <div className={cn('bw-ed-sheet @container relative -mt-8 grow shrink-0 flex flex-col rounded-t-[32px] bg-background', !tabletop && (showAnswerBar || (primary && primaryText)) && 'pb-6')}>
+            {/* With large text the question is the first thing under the date, its two answers alone at the bottom. */}
+            {showAnswerBar && <AboveButtonSlot className={cn('mx-auto w-full px-4 pt-5', tab ? 'max-w-[1120px]' : 'max-w-[640px]')} />}
             <div
               className={cn(
                 // Grows on a short page: the bar under it is at the bottom of the window, not in the middle.
@@ -4635,6 +4646,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             {tabletop && bottomBars}
           </div>
           {!tabletop && bottomBars}
+          </AboveButtonHome>
         </div>
 
         <UnsavedChangesSheet

@@ -41,16 +41,45 @@ const WORDS: { en: RegExp; word: Record<L, RegExp>; /** Said without the word on
     word: { it: /formazion/i, de: /besetzung/i, es: /formaci/i, fr: /formation/i, pt: /formaç/i },
     fine: /default lineup size|^(Everyone in the lineup|All lineup)/i,
   },
+  {
+    en: /\b(\d+|\{\}) inputs?\b|\bchannels? (with )?details/i,
+    word: { it: /canal[ei]/i, de: /kan[aä]l/i, es: /canal/i, fr: /voie/i, pt: /cana(l|is)/i },
+  },
+  {
+    en: /\bnotifications?\b/i,
+    word: { it: /notific/i, de: /mitteilung/i, es: /notificaci|avis/i, fr: /notification|alerte/i, pt: /notifica|aviso/i },
+  },
 ];
 
 /** The words the list replaced, each with the thing it stood for. */
 const LEFT_BEHIND: Record<L, { word: RegExp; fine?: RegExp }> = {
   it: { word: /\bsetlist\b|capobanda|\bbatterista\/|\bvostr[aoie]\b/i, fine: /quote from/ },
-  de: { word: /aushilfe|\bline-?up\b|\bsubs\b/i, fine: /High-output PA/ },
+  de: { word: /aushilfe|\bline-?up\b|\bsubs\b|benachrichtigung/i, fine: /High-output PA/ },
   es: { word: /\bbolos?\b|\bgigs?\b|suplente|^Repertorio, tareas|\bvuestr[oa]s?\b/i },
-  fr: { word: /\bgigs?\b|\brider\b|\bline-?up\b/i },
+  // "vous" is for the client's texts, and for two people at once.
+  fr: { word: /\bgigs?\b|\brider\b|\bline-?up\b|\b(vous|votre|vos)\b|\b(?!(chez|assez|rendez)\b)\w+ez\b/i, fine: /both|quote|only you and the admins|^(Read it and download the PDF|Is that OK for you|Scan to pay|Please |Open it here to accept it|Save the date$|You accepted: )/ },
   pt: { word: /\bgigs?\b|\b(teus?|tuas?|tens|estás|ficheiros?|morada|registad[oa]s?|partilh\w+|secç\w+)\b/i },
 };
+
+describe('words that share a line with others', () => {
+  // The song's quick settings, three pills in a row on a 390 phone: 31 letters is what the row holds with "A +2" and "21"
+  // (the store picture in Italian showed "Conteggio 1 battuta" cut).
+  it.each(LANGS)('the three pills over the song’s menu fit in one row in %s', (l) => {
+    const d = DICTIONARIES[l];
+    const row = [`${d['My key|pill']} A +2`, `${d['Size|text pill']} 21`, `${d['Count-in']} ${d['2 bars|pill']}`].join('');
+    expect(row.length).toBeLessThanOrEqual(33);
+  });
+
+  it.each(LANGS)('the rider’s box on a gig fits on one line in %s', (l) => {
+    const d = DICTIONARIES[l];
+    const box = `${d['Rider v{version}|tile'] ?? d['Rider v{version}']} · ${d['{count} inputs']}`.replace('{version}', '3').replace('{count}', '13');
+    expect(box.length).toBeLessThanOrEqual(21);
+  });
+
+  it.each(LANGS)('the balance on a quote says its state in few words in %s', (l) => {
+    expect(DICTIONARIES[l]['Not asked yet'].length).toBeLessThanOrEqual(18);
+  });
+});
 
 describe('one word per thing (locales/WORDS.md)', () => {
   it.each(LANGS)('%s uses the word of the list', (l) => {

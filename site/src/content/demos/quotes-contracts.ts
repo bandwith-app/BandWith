@@ -2,7 +2,7 @@
  * Quotes & contracts demo markup: "Be the client" (script: ui/demos/quotes-contracts.ts,
  * styles: styles/demos/quotes-contracts.css). Left, the client's personal quote page
  * (labels from src/quote/strings.ts, the real /quote.html); right, Leo's phone with
- * Client confirmation (Academy: client-quote-page, client-confirmation, quote-to-gig).
+ * the quote on Leo's phone (Academy: client-quote-page, client-confirmation, quote-to-gig).
  * Amounts in dollars, no tax line: the total, $2,400, is the band fee the gig gets; the deposit is 25% of it.
  */
 const ico = (id: string) => `<svg class="ico" aria-hidden="true"><use href="#i-${id}"/></svg>`;
@@ -71,5 +71,5 @@ export const markup = () =>
   `<div class="qdp" data-qd-phone></div></div>` +
   `</div>` +
   `<ol class="qd__log mono" data-qd-log aria-live="polite" aria-label="What happened"></ol>` +
-  `<noscript><p class="qd__nojs">The demo needs JavaScript. Here is Client confirmation as Leo sees it in the app:</p><img src="/shots/quote-client-confirmation@phone.webp" alt="Client confirmation on a quote" width="390" height="844" /></noscript>` +
+  `<noscript><p class="qd__nojs">The demo needs JavaScript. Here is the quote as Leo sees it in the app:</p><img src="/shots/quote-client-confirmation@phone.webp" alt="A quote in the app: its state and the client’s message" width="390" height="844" /></noscript>` +
   `</div>`;

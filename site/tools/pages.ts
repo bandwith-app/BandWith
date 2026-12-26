@@ -42,6 +42,8 @@ export const PAGES: Record<string, string> = {
   startABand: 'guides/how-to-start-a-band/index.html',
   compareOnsong: 'compare/onsong/index.html',
   bringYourBand: 'bring-your-band/index.html',
+  sheetMusicApp: 'sheet-music-app/index.html',
+  transposeASong: 'guides/transpose-a-song/index.html',
 };
 
 const read = (name: string) => readFileSync(path.resolve(SITE_ROOT, 'partials', `${name}.html`), 'utf8');

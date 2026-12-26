@@ -1,7 +1,7 @@
 /**
  * Try a rehearsal poll: Sara's phone (the visitor, a member) and Leo's (the
  * admin who published it), built in HTML so every control works. Labels follow
- * the app (RehearsalPollCard, RehearsalPollVoteSheet) and the Academy articles
+ * the app (PollRow in the calendar, RehearsalPollVoteSheet) and the Academy articles
  * vote-in-a-rehearsal-poll and lock-in-a-poll-date. A locked-in date reaches the
  * band in the bell, with no push.
  */
@@ -132,7 +132,7 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
       const who = t.rows[i].map((v) => `<i class="${v.you && !admin ? 'you' : ''}" title="${v.name}">${v.you && !admin ? 'You' : v.ini}</i>`).join('');
       const fix = admin && s.locking === i && s.locked < 0
         ? `<div class="rpo__fix${freshOnce.has('fix') ? ' is-fresh' : ''}"><label class="rfield"><span>Rehearsal location</span><span class="rfield__in">${ico('map-pin')}<input type="text" data-k="place" data-place value="${s.place.replace(/"/g, '&quot;')}" placeholder="Location / practice studio" /></span></label>` +
-          `<button type="button" class="rbtn rbtn--lime" data-act="confirm" data-k="confirm">${ico('check')}Confirm &amp; create event</button></div>`
+          `<button type="button" class="rbtn rbtn--lime" data-act="confirm" data-k="confirm">${ico('check')}Confirm rehearsal</button></div>`
         : '';
       return `<li class="rpo${top ? ' is-top' : ''}" data-opt="${i}"><div class="rpo__row"><span class="rpo__tx"><span class="rpo__d">${x.app}${top ? '<em class="rtag rtag--lime">Top pick</em>' : ''}</span>` +
         `<span class="rpo__s">7:00 – 10:00 PM · ${t.rows[i].length}/${BAND} available</span></span>` +
@@ -155,27 +155,30 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
       `<h3 class="rpc__t">${TITLE}</h3><p class="rpc__when">${ico('calendar')}${x.app} · 7:00 – 10:00 PM</p><p class="rpc__when">${ico('map-pin')}${s.place || 'Band Practice Space'}</p>` +
       `<p class="rpc__s">${admin ? 'Created from the poll: the room cost and the songs came along. The poll is closed.' : 'Answer GOING or CAN’T on the rehearsal page.'}</p></article>`;
   }
+  /** The poll in the calendar, as the app's PollRow: what it is, its name, the next step on the button. */
   function card(admin: boolean) {
     const t = tally(s.sara, s.saraNone, s.arrived);
-    const badge = admin ? 'Voted' : s.sara.length ? 'Voted' : s.saraNone ? 'None work' : 'Vote now';
-    const picks = admin ? OTHERS[0].picks : s.sara;
-    return `<p class="rpp__sec">Rehearsal scheduling (1)</p><article class="rpc"><p class="rpc__k"><span><i class="rpc__dot"></i>Poll · Active</span><em class="rtag rtag--lime">${badge}</em></p>` +
-      `<h3 class="rpc__t">${TITLE}</h3><p class="rpc__s">${NOTE} — ${t.answered} of ${BAND} answered</p>` +
-      pads(admin ? 'leo' : 'card', picks, t.rows, !admin) +
-      (admin ? `<button type="button" class="rpc__more" data-act="details" data-k="details" aria-expanded="${s.details}">${s.details ? 'Hide details' : 'Details · Lock in'}${ico('chevron-down')}</button>` +
-        (s.details ? `<div class="rpc__list${freshOnce.has('list') ? ' is-fresh' : ''}"><p class="rpc__lab">Your availability</p>${options(true)}</div>` : '') : '') +
+    const mine = s.saraNone ? 'None of these dates' : s.sara.length ? `You picked ${listJoin(s.sara.map((i) => SLOTS[i].app))}` : '';
+    const lines = [admin ? `Top pick ${t.top.length ? SLOTS[t.top[0]].app : ''}` : mine, `${t.answered} of ${BAND} answered`].filter(Boolean);
+    const btn = admin
+      ? `<button type="button" class="rpill rpill--lime" data-act="details" data-k="details" aria-expanded="${s.details}">Lock in</button>`
+      : `<button type="button" class="rpill${mine ? '' : ' rpill--lime'}" data-act="open" data-k="open">${mine ? 'Change' : 'Vote'}</button>`;
+    return `<p class="rpp__sec">Calendar</p><article class="rpc"><div class="rpc__row"><div><p class="rpc__k"><span><i class="rpc__dot rpc__dot--blue"></i>Rehearsal poll</span></p>` +
+      `<h3 class="rpc__t">${TITLE}</h3>${lines.map((l) => `<p class="rpc__s">${l}</p>`).join('')}</div>${btn}</div>` +
+      (admin && s.details ? `<div class="rpc__list${freshOnce.has('list') ? ' is-fresh' : ''}"><p class="rpc__lab">Your availability</p>${pads('leo', OTHERS[0].picks, t.rows, false)}` +
+        `<p class="rpc__lab">Responses · Lock in a date</p>${options(true)}</div>` : '') +
       `</article>`;
   }
   function voteSheet() {
     const t = tally(s.sara, s.saraNone, s.arrived);
-    const tag = s.sara.length ? 'Voted' : s.saraNone ? 'None work' : 'Active';
+    const tag = s.sara.length ? 'Voted' : s.saraNone ? 'None of these dates' : '';
     const resp = t.rows.some((r) => r.length) ? `<p class="rps__lab">Responses</p>${options(false)}` : '';
     return `<div class="rps__body"><p class="rps__k"><i class="rpc__dot"></i>Rehearsal poll · Active</p>` +
       `<button type="button" class="rps__x" data-act="close" data-k="close" aria-label="Close">${ico('x')}</button>` +
-      `<h3 class="rps__t">${TITLE}</h3><p class="rps__meta"><em class="rtag rtag--lime">${tag}</em>Vote by ${VOTE_BY}, 6:00 PM · ${t.voted} of ${BAND} voted</p>` +
+      `<h3 class="rps__t">${TITLE}</h3><p class="rps__meta">${tag ? `<em class="rtag">${tag}</em>` : ''}Vote by ${VOTE_BY}, 6:00 PM · ${t.answered} of ${BAND} answered</p>` +
       `<p class="rps__note">${NOTE}</p><p class="rps__place">${ico('map-pin')}${PLACE} · $12 each</p>` +
       `<p class="rps__lab">Select the dates that work for you</p>${pads('sheet', s.sara, t.rows, true)}${resp}</div>` +
-      `<div class="rps__cta"><button type="button" class="rbtn rbtn--ghost" data-act="none" data-k="none">None work</button><button type="button" class="rbtn rbtn--lime" data-act="done" data-k="done">Done</button></div>`;
+      `<div class="rps__cta"><button type="button" class="rbtn rbtn--ghost" data-act="none" data-k="none">None of these dates</button><button type="button" class="rbtn rbtn--lime" data-act="done" data-k="done">Done</button></div>`;
   }
   function bellSheet() {
     return `<div class="rps__body"><p class="rps__k">${ico('bell')}Notifications</p><button type="button" class="rps__x" data-act="bell" data-k="bellx" aria-label="Close notifications">${ico('x')}</button>` +
@@ -231,9 +234,9 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
     if (s.stage === 'push') return 'A push just landed on Sara’s phone. Tap it to vote.';
     if (s.stage === 'vote') return s.sara.length
       ? `Top pick so far: ${tops}. Tap Done when you’re set, or change your dates.`
-      : 'Tap the dates you can make. Tap one again to take it back, or None work if nothing fits.';
+      : 'Tap the dates you can make. Tap one again to take it back, or None of these dates if nothing fits.';
     if (s.stage === 'leo') return s.locking >= 0
-      ? 'Check the place, then Confirm & create event.'
+      ? 'Check the place, then Confirm rehearsal.'
       : `Now you hold Leo’s phone. Tap Lock in next to the Top pick${t.top.length > 1 ? ` (${tops} are tied: his call)` : ''}.`;
     return 'Locked in. The band finds it in the bell: no push for this one.';
   }
@@ -266,9 +269,9 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
   function act(a: string, i: number) {
     const t0 = tally(s.sara, s.saraNone, s.arrived);
     switch (a) {
-      case 'push':
+      case 'push': case 'open':
         s.stage = 'vote'; s.sheet = true; s.unread = 0; s.hold = 'sara';
-        say('Sara opens the push · the vote sheet: Rehearsal availability');
+        say(a === 'push' ? 'Sara opens the push · the vote sheet: Rehearsal availability' : 'Sara opens the poll from the calendar');
         if (!s.opened) {
           s.opened = true;
           OTHERS.filter((v) => v.at).forEach((v) => later(v.at!, () => {
@@ -292,7 +295,7 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
       }
       case 'none':
         s.sara = []; s.saraNone = true; s.sheet = false;
-        say('Sara · None work · her votes are cleared, Leo sees “No date works for Sara”');
+        say('Sara · None of these dates · her votes are cleared, Leo sees “No date works for Sara”');
         render(); later(reduce ? 0 : 550, toLeo); return;
       case 'done': case 'close':
         s.sheet = false;

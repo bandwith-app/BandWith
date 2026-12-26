@@ -32,6 +32,10 @@ SongMenuBar.displayName = 'SongMenuBar';
 export interface QuickItem {
   id: string;
   label: string;
+  /** The label on the pill, where the full one doesn't fit three to a row; opened, the setting has its full name. */
+  short?: string;
+  /** The value says what it is without a label ("A +2"): on the smallest phones it stands alone. */
+  plain?: boolean;
   value: React.ReactNode;
   /** Opens in the row. Without it a tap is the change itself (`onTap`). */
   control?: React.ReactNode;
@@ -79,7 +83,7 @@ export const QuickRow: React.FC<{ items: QuickItem[]; inline?: boolean; onOpen?:
     <div ref={row} data-quick role="group" aria-label={t('Quick settings')} className={cn('flex gap-1.5', inline ? 'shrink-0 ml-auto' : 'overflow-x-auto scrollbar-hide -mx-4 px-4')}>
       {items.map((x) => (
         <button key={x.id} type="button" data-q={x.id} onClick={() => (x.onTap ? x.onTap() : setOpen(x.id))} className="h-11 px-3.5 rounded-full border border-border shrink-0 inline-flex items-center gap-2 bw-label-sm">
-          <span className="text-muted-foreground">{x.label}</span>
+          <span className={cn('text-muted-foreground', x.plain && !inline && 'max-[359px]:sr-only')}>{x.short ?? x.label}</span>
           <span className="normal-case">{x.value}</span>
         </button>
       ))}

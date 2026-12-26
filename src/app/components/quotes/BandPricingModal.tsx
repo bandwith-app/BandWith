@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { AboveButton, AboveButtonHome, AboveButtonSlot } from '@/app/components/bw/AboveButton';
 import { createPortal } from 'react-dom';
 import { stageUnitsFor, withStageUnits, type StageUnits } from '@/lib/stageUnits';
 import { useSystemBack } from '@/lib/backStack';
@@ -1109,6 +1110,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       className="bw-pane-detail fixed inset-0 z-[130] bg-background text-foreground flex flex-col overflow-hidden"
       style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
     >
+      <AboveButtonHome>
       {/* bw-fold-form: on the Duo as a laptop the title and the sample quote hold the upright half, the parts scroll on the flat one. */}
       <div ref={pageRef} className="bw-fold-form @container flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain">
         <FoldColumn split={laptop}>
@@ -2563,6 +2565,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
               </Section>
             </>,
           )}
+          <AboveButtonSlot />
           {/* Every rate and service, not one part's: at the end of the page. */}
           {pricesReady && (
             <div className="pt-3 px-1">
@@ -2588,7 +2591,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
       {/* What a quote comes to with these prices, always in sight, and Save: the same foot as New quote. */}
       <div className="shrink-0 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
         <div className="px-4 max-w-2xl mx-auto w-full flex flex-col gap-3">
-          {!laptop && sample}
+          {!laptop && <AboveButton>{sample}</AboveButton>}
           {save.error && !savePricesFailed && <ActionError message={save.error} onRetry={() => void save.retry()} retrying={saving} />}
           {savePricesFailed && (
             <p role="alert" className="bw-body-sm text-destructive text-center">
@@ -2616,6 +2619,7 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
           </PillButton>
         </div>
       </div>
+      </AboveButtonHome>
       {guard.sheet}
     </motion.div>,
     document.body,

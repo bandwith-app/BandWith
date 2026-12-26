@@ -47,7 +47,7 @@ const together: AreaText = {
         {
           type: "devices",
           rows: [
-            { devices: ["tablet"], text: "Ein Bildschirm mit vier Karten: **Session**, **Datum & Uhrzeit**, **Ort & Kosten** und **Schwerpunkt, Notiz & Aufgaben**, daneben **Live-Vorschau**. **Nächste 7 Tage** zeigt, wie viele Mitglieder an jedem Tag frei sind." },
+            { devices: ["tablet"], text: "Ein Bildschirm: dieselben Zeilen wie auf dem Handy, in Spalten, daneben die **Live-Vorschau**." },
             { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "Ein Telefon mit zwei Bildschirmen nutzt die Seite des Telefons. Schließen und Zurück wandern in die Seitenleiste, wenn sie zu sehen ist." },
           ],
         },
@@ -528,7 +528,7 @@ const together: AreaText = {
             "Eine bestätigte Probe wird an diesem Datum und zu dieser Uhrzeit erstellt, mit Titel, Ort und Notiz der Umfrage.",
             "Die Raumkosten werden zu den Studiokosten der Probe, die Songs zu ihrer Setlist. Konnten die Songs nicht gespeichert werden, sagt die Seite der Probe, wie viele fehlen, mit **Erneut versuchen**.",
             "Die eingeladenen Mitglieder kommen in die Probe. Wer für den gewählten Termin gestimmt hat, ist schon als dabei markiert und wird nicht noch einmal gefragt; die anderen antworten wie gewohnt ([[answer-a-rehearsal-invite]]). Du bist als dabei markiert. War die Umfrage für einen Gig, gehört die Probe zu diesem Gig und seine gebuchten Vertretungen werden eingeladen.",
-            "Wiederholt sich die Probe, ist eine Stimme kein Ja für die ganze Serie: Alle außer dir werden einmal für alle Termine gefragt, und die Benachrichtigung sagt, wie oft und bis wann sie sich wiederholt.",
+            "Wiederholt sich die Probe, ist eine Stimme kein Ja für die ganze Serie: Alle außer dir werden einmal für alle Termine gefragt, und die Mitteilung sagt, wie oft und bis wann sie sich wiederholt.",
             "Die Umfrage wird geschlossen und verschwindet von Start und aus dem Kalender. Alle in der Probe bekommen die Mitteilung „Probe bestätigt!“ und einen Push.",
           ],
         },

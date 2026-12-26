@@ -133,6 +133,6 @@ describe('the site’s New gig demo', () => {
     const page = JSON.stringify([PAGES['calendar-gigs'], PAGES['quotes-contracts'], bySlug('calendar-gigs'), bySlug('quotes-contracts'), ANSWERS], (k, v) => (k === 'shot' ? undefined : v));
     expect(page).toContain('One page.');
     expect(page.match(/(three|four)[- ]steps?|Step \d|wizard/gi)).toBeNull();
-    expect(PAGES['calendar-gigs'].flow.steps.map((s) => s.title)).toEqual(['See the month', 'Set the date and venue', 'Pick who plays', 'Create it, then run it']);
+    expect(PAGES['calendar-gigs'].flow.steps.map((s) => s.title)).toEqual(['See every date', 'Set the date and venue', 'Pick who plays', 'Create it, then run it']);
   });
 });

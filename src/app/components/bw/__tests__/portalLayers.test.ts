@@ -72,6 +72,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/views/HomeView.tsx': { not: 'page content beside Home, out of reach (inert) under what opens on it' },
   // Not above a sheet or the composer.
   '/src/app/components/ui/SortableSongList.tsx': { not: 'the drag preview of a song: no controls' },
+  // Large text: the words over a bottom button go in the page that scrolls, in the same page or sheet.
+  '/src/app/components/bw/AboveButton.tsx': { not: 'words of the page they are in, moved to its end' },
   // Gate 12-03 (D2): a row's "…" menu on <body>; its button points at it (aria-controls), so it is part of the button's layer.
   '/src/app/components/bw/AnchoredMenu.tsx': { not: 'a row menu, controlled from its button (aria-controls)' },
   // 12-02: on <body> so no pane clips it; a non-modal region under every sheet (z-96), never above one.

@@ -187,7 +187,7 @@ const business: AreaModule = {
     {
       id: 'quote-drafts',
       title: 'Save a quote as a draft',
-      summary: 'Keep an unfinished quote and pick it up later; nobody else sees it.',
+      summary: 'Keep an unfinished quote and pick it up later; the client and the members don\'t see it.',
       roles: ['admin'],
       kind: 'task',
       keywords: ['draft', 'save for later', 'unsaved changes', 'discard'],

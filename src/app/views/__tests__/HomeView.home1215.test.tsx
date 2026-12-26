@@ -8,10 +8,12 @@
  * placeholder bars named differently from the menu.
  */
 import React from 'react';
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, vi, beforeEach } from 'vitest';
 import { render, cleanup, screen, fireEvent, waitFor, within } from '@testing-library/react';
 
 const role = { isAdmin: true, members: 1 };
+const kept = vi.hoisted(() => ({ drafts: [] as unknown[] }));
+vi.mock('@/lib/wizardDrafts', async (orig) => ({ ...(await orig<Record<string, unknown>>()), useEventDrafts: () => kept.drafts }));
 vi.mock('@/lib/BandContext', async (orig) => ({
   ...(await orig<typeof import('@/lib/BandContext')>()),
   useBand: () => ({
@@ -265,5 +267,21 @@ describe('Home, 12-15', () => {
     // 2.0: on a phone the tools are tiles; each one still says it is empty to a screen reader, and its page says it to everyone.
     expect(tools().getAllByRole('button', { name: /: Nothing here yet$/ })).toHaveLength(2);
     expect(tools().queryByRole('button', { name: /Contracts|Analytics/ })).toBeNull();
+  });
+});
+
+describe('who sees the drafts', () => {
+  beforeEach(() => void (kept.drafts = [gigDraft]));
+  afterEach(() => void (kept.drafts = []));
+  const gigDraft = { id: 'd1', eventType: 'gig', title: 'Harbor party', savedAt: '2026-12-20T10:00:00Z' };
+  const quote = { id: 'q1', status: 'draft', client_name: 'Kessler', event_name: 'Kessler wedding' };
+  it('a gig still being written is only mine', () => {
+    renderHome({ isAdmin: true, dashboardData: { upcomingEvents: [], recentQuotes: [] } });
+    expect(screen.getByText(/Only you can see these/)).toBeTruthy();
+  });
+  it('a quote is seen by the other admins too, and it says so', () => {
+    renderHome({ isAdmin: true, dashboardData: { upcomingEvents: [], recentQuotes: [quote] } });
+    expect(screen.getByText(/The band’s other admins see the quotes too/)).toBeTruthy();
+    expect(screen.queryByText(/Only you can see these/)).toBeNull();
   });
 });

@@ -169,7 +169,7 @@ const music: AreaText = {
           items: [
             "Toca la página, o la flecha de abajo a la derecha (**Mostrar el menú**). El menú aparece arriba y abajo, sobre la letra. Toca otra vez la página para ocultarlo.",
             "Arriba: **Atrás**, **Editar tema** (admins), **Mis ajustes** y **Opciones** (•••).",
-            "Abajo: **Mi tonalidad**, **Tamaño** y **Cuenta**, luego **Letra**, **Cuadro** y **Partitura** (solo los que tiene la canción), **Acordes** para mostrar u ocultar los acordes sobre la letra, y **Reproducir**.",
+            "Abajo: **Tonalidad** (la tuya), **Tamaño** y **Cuenta**, luego **Letra**, **Cuadro** y **Partitura** (solo los que tiene la canción), **Acordes** para mostrar u ocultar los acordes sobre la letra, y **Reproducir**.",
             "Toca **Reproducir**: una cuenta de entrada y la canción sigue su grabación o sus BPM (consulta [[play-a-song-recording]]). Mientras suena, el menú se va; el botón de abajo a la derecha es **Pausa**.",
           ],
         },
@@ -1071,7 +1071,7 @@ const music: AreaText = {
             "Cuando un admin corrige la letra, tus marcas siguen en sus palabras. Si una palabra o un compás ya no está, el lápiz dice cuántas marcas tenía, con **Borrar**.",
             "Tus marcas están en tu cuenta: las encuentras en tus otros dispositivos, también sin señal. En Live las lees; si apagas **Mis notas**, se esconden.",
             "¿Más que decir? Un texto más largo sigue en una nota: consulta [[my-notes-and-files]].",
-            "En las páginas de un PDF o de una foto no se puede escribir.",
+            "El lápiz también escribe en las páginas de un PDF o de fotos: toca antes **Partitura**. Una marca se queda en su página, aunque un admin cambie el orden. Si la página se quita, el lápiz dice cuántas marcas tenía.",
           ],
         },
       ],
@@ -1326,7 +1326,7 @@ const music: AreaText = {
       summary: "Una setlist puede tener su propia tonalidad para una canción. La canción y los demás setlists se quedan como están.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["tonalidad del setlist", "otra tonalidad", "tonalidad solo aquí"],
+      keywords: ["tonalidad de la setlist", "otra tonalidad", "tonalidad solo aquí"],
       related: ["build-a-setlist", "transpose-and-tempo", "setlists-and-sets"],
       body: [
         {

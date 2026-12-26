@@ -661,7 +661,7 @@ const basics: AreaText = {
     {
       id: "drafts",
       title: "Entwürfe",
-      summary: "Unfertige Gigs, Proben und Angebote bleiben als Entwürfe erhalten, die nur du siehst.",
+      summary: "Unfertige Gigs und Proben bleiben als Entwürfe erhalten, die nur du siehst; den Entwurf eines Angebots sehen auch die anderen Admins der Band.",
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["Entwurf", "unfertig", "fortsetzen", "weiter bearbeiten", "gespeicherter Assistent"],
@@ -677,7 +677,7 @@ const basics: AreaText = {
             "Oder tippe auf **Entwurf löschen** und dann bei **Diesen Entwurf löschen?** auf **Löschen**.",
           ],
         },
-        { type: "note", tone: "privacy", text: "Einen Entwurf siehst nur du. Mitglieder werden nicht benachrichtigt, und er steht erst in ihrem Kalender, wenn du den Gig, die Probe oder das Angebot erstellst." },
+        { type: "note", tone: "privacy", text: "Den Entwurf eines Gigs oder einer Probe siehst nur du. Mitglieder werden nicht benachrichtigt, und er steht erst in ihrem Kalender, wenn du ihn erstellst. Den Entwurf eines Angebots sehen auch die anderen Admins der Band: siehe [[quote-drafts]]." },
         { type: "note", tone: "warning", text: "Wenn du einen Entwurf löschst, ist alles Eingegebene weg. An die Band wurde nichts geschickt, es betrifft also niemanden sonst." },
         { type: "p", text: "Gig- und Probenentwürfe liegen auf dem Gerät (sie funktionieren offline) und folgen dir auf deine anderen Geräte, sobald du online bist. Ein auf einem Gerät gelöschter Entwurf verschwindet auch auf den anderen." },
       ],
@@ -703,7 +703,7 @@ const basics: AreaText = {
           ],
         },
         { type: "p", text: "Die Detailseite einer Gig-Einladung zeigt **Eventdetails**: Datum, **Zeiten** (Load-in, Soundcheck, Beginn), **Location**, **Deine Gage** und einen eventuellen **Terminkonflikt** mit deinem Kalender. Tippe auf **Dabei**, um mit einem Tipp zu antworten (hast du am selben Tag einen anderen Termin, öffnet sich zuerst das Antwortfenster), auf **Kann nicht** (das Antwortfenster öffnet sich mit dieser Auswahl, für eine Notiz vor dem Senden) oder auf **Zum Kalender hinzufügen**. Probenumfragen haben **Termine abstimmen**." },
-        { type: "note", tone: "warning", text: "**Alle Benachrichtigungen löschen?** entfernt sie endgültig aus deiner Liste. Das lässt sich nicht rückgängig machen. Einladungen und Umfragen, auf die du noch antworten musst, bleiben." },
+        { type: "note", tone: "warning", text: "**Alle Mitteilungen löschen?** entfernt sie endgültig aus deiner Liste. Das lässt sich nicht rückgängig machen. Einladungen und Umfragen, auf die du noch antworten musst, bleiben." },
         { type: "note", tone: "privacy", text: "Eine Gig-Einladung zeigt nur deine eigene Gage und wer sonst in der Besetzung ist, nie deren Gagen." },
         { type: "p", text: "Eine Mitteilung aus einer anderen Band fragt zuerst, ob du die Band wechseln möchtest ([[several-bands]])." },
         {
@@ -855,7 +855,7 @@ const basics: AreaText = {
           type: "steps",
           items: [
             "Öffne das Menü, tippe auf **Einstellungen & Konto** und dann auf **Mitteilungen**.",
-            "Schalte in der App auf dem Handy **Push-Mitteilungen** (Gig-Einladungen, Umfragen, Chatnachrichten) ein oder aus. Im Web gibt es kein Push: Die Seite sagt **Push-Benachrichtigungen kommen in der App auf dem Handy.**",
+            "Schalte in der App auf dem Handy **Push-Mitteilungen** (Gig-Einladungen, Umfragen, Chatnachrichten) ein oder aus. Im Web gibt es kein Push: Die Seite sagt **Push-Mitteilungen kommen in der App auf dem Handy.**",
             "Schalte **E-Mail-Mitteilungen** (Einladungen und neue Mitglieder per E-Mail) ein oder aus.",
             "Schalte **Produktneuigkeiten** (was es Neues in BandWith gibt, ein paar Mal im Jahr) ein oder aus. Solange E-Mail-Mitteilungen aus sind, ist das ebenfalls aus. In Europa ist das anfangs aus: Schalte es ein, wenn du es möchtest.",
           ],
@@ -1213,7 +1213,7 @@ const basics: AreaText = {
       body: [
         { type: "p", text: "Auf dem Handy siehst du einen Bildschirm nach dem anderen, mit der Tab-Leiste unten. Fenster gleiten von unten herein; du schließt sie mit ihrem Schließen-Button, durch Wischen nach unten oder unter Android mit Zurück." },
         { type: "p", text: "Drehst du das Handy quer, bleibt es beim Handy-Layout: Ein Handy im Querformat ist nie breit genug für zwei Bereiche. Die Tab-Leiste verschwindet, solange die Tastatur offen ist, damit sie nicht verdeckt, was du tippst." },
-        { type: "p", text: "Solange BandWith vor dir geöffnet ist, geht der Bildschirm nie aus, auf jeder Seite und jedem Gerät. Im Hintergrund geht er wie gewohnt aus. Am Computer oder im Browser kann ein niedriger Akku ihn trotzdem ausschalten." },
+        { type: "p", text: "Solange BandWith vor dir geöffnet ist, geht der Bildschirm nie aus, auf keiner Seite und keinem Gerät. Im Hintergrund geht er wie gewohnt aus. Am Computer oder im Browser kann ein niedriger Akku ihn trotzdem ausschalten." },
         { type: "p", text: "Gibt es im Store eine neuere Version, meldet ein Fenster **Eine neue Version von BandWith ist da**, mit **Aktualisieren** und **Später**. Durch das Aktualisieren geht nichts verloren." },
       ],
     },
@@ -1235,7 +1235,7 @@ const basics: AreaText = {
             "Fenster öffnen sich als zentrierte Karten ohne Griff. **Erstellen** öffnet sich als Popover über seinem Button im Hochformat, neben der Leiste im Querformat.",
             "Das Menü, der Posteingang und andere Übersichten füllen das ganze Fenster, bis du etwas öffnest; dann treten sie in die Listenspalte zurück.",
             "**Bandmitglieder**, **Verträge & Docs** und **Equipment & Kits** haben dasselbe Layout. Im Querformat: links eine Spalte mit Titel, Suche, den Tabs mit ihren Zählern und einem einzigen Hauptbutton am Fuß, dann die Liste, dann das, was du öffnest. Im Hochformat: Die Tabs stehen oben, die Liste nimmt die ganze Breite ein, und was du öffnest, schiebt sich von rechts darüber, die Liste dahinter abgedunkelt. Im Querformat klappt die linke Spalte weg, solange etwas geöffnet ist.",
-            "Neuer Gig, neue Probe und neues Angebot öffnen sich als Editoren auf einem Bildschirm: alle Schritte in nummerierten Karten, daneben eine Live-Vorschau. Gespeichert wird genau wie auf dem Handy.",
+            "Neuer Gig, neue Probe und neues Angebot öffnen sich auf einem Bildschirm: dieselben Zeilen wie auf dem Handy, in Spalten, daneben eine Live-Vorschau. Gespeichert wird genau wie auf dem Handy.",
             "Event-Chats zeigen im Querformat drei Spalten: die Chatliste, den Verlauf und die Details des Termins.",
             "Mit einer Hardware-Tastatur schließt Escape die oberste Ebene.",
           ],

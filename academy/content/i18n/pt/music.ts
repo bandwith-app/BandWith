@@ -174,7 +174,7 @@ const music: AreaText = {
           items: [
             "Toque na página, ou na seta embaixo à direita (**Mostrar o menu**). O menu aparece em cima e embaixo, sobre a letra. Toque de novo na página para escondê-lo.",
             "No alto: **Voltar**, **Editar música** (admins), **Meus ajustes** e **Opções** (•••).",
-            "Embaixo: **Meu tom**, **Tamanho** e **Contagem**, depois **Letra**, **Grade** e **Partitura** (só os que a música tem), **Acordes** para mostrar ou esconder os acordes sobre a letra, e **Reproduzir**.",
+            "Embaixo: **Tom** (o seu), **Tam.** (tamanho do texto) e **Contagem**, depois **Letra**, **Grade** e **Partitura** (só os que a música tem), **Acordes** para mostrar ou esconder os acordes sobre a letra, e **Reproduzir**.",
             "Toque em **Reproduzir**: uma contagem, e a música segue a gravação ou o BPM (veja [[play-a-song-recording]]). O menu some enquanto toca; o botão embaixo à direita é **Pausar**.",
           ],
         },
@@ -1099,7 +1099,7 @@ const music: AreaText = {
             "Quando um admin corrige a letra, suas marcas continuam nas palavras delas. Se uma palavra ou um compasso não existe mais, o lápis diz quantas marcas havia ali, com **Apagar**.",
             "Suas marcas ficam na sua conta: você as encontra nos seus outros aparelhos, mesmo sem sinal. No Live você as lê; desligando **Minhas notas**, elas se escondem.",
             "Mais a dizer? Um texto mais longo continua em uma nota: veja [[my-notes-and-files]].",
-            "Não dá para escrever nas páginas de um PDF ou de uma foto.",
+            "O lápis também escreve nas páginas de um PDF ou de fotos: toque antes em **Partitura**. Uma marca fica na página dela, mesmo se um admin mudar a ordem. Se a página for removida, o lápis diz quantas marcas havia nela.",
           ],
         },
       ],

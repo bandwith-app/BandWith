@@ -395,3 +395,16 @@ describe('already in the language (data-i18n-skip)', () => {
     expect(t.html('Nov 9 has a rehearsal — <button type="button" data-k="nf" data-act="day" data-day="10">Nov 10</button> is free.')).toMatch(/^Il 9 nov c’è una prova — il <button[^>]*>.+<\/button> è libero\.$/);
   });
 });
+
+describe('no sentence carries the translation of another one', () => {
+  // 12-26: eight lines pasted one after the other had slipped by five. Every key was there, so nothing else noticed.
+  const bare = (s: string) => s.replace(/<[^>]+>/g, '').trim();
+  test.each([['it', IT], ['es', ES]] as const)('%s: a question stays a question, a line stays about as long', (_lang, dict) => {
+    const off = Object.entries(dict).filter(([en, tr]) => {
+      const [a, b] = [bare(en), bare(tr)];
+      if (a.endsWith('?')) return !b.endsWith('?');
+      return a.length >= 25 && (b.length / a.length < 0.5 || b.length / a.length > 2.1);
+    });
+    expect(off).toEqual([]);
+  });
+});

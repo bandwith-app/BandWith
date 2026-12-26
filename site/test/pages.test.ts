@@ -148,7 +148,7 @@ describe('channel pages', () => {
     const d = PAGES.stage.details;
     expect(d.featured.map((f) => f.title)).toEqual(['The chord to play now', 'Ready before the gig', 'The stage manager plays the songs']);
     expect(d.featured.map((f) => ('fragment' in f.ui ? f.ui.fragment : ''))).toEqual(['stage-tempo', 'stage-offline', 'stage-manager']);
-    expect(d.groups.map((g) => [g.label, g.items.length])).toEqual([['Keeping time', 2], ['On your own screen', 4], ['Running the set', 4]]);
+    expect(d.groups.map((g) => [g.label, g.items.length])).toEqual([['Keeping time', 2], ['On your own screen', 6], ['Running the set', 4]]);
   });
 
   it('draws fragments with the app’s own labels, and every fragment is used', () => {

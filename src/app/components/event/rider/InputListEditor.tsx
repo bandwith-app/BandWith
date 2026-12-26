@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { HintField } from '@/app/components/bw/HintField';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import {
@@ -366,6 +367,7 @@ const ChannelRow: React.FC<{
           </div>
           <label className="flex flex-col gap-1.5 min-w-0">
             <span className="bw-label-xs text-muted-foreground">{t('NOTES')}</span>
+            <HintField hint={t('Inside the kick, boom low…')}>
             <input
               className={field}
               value={detail.notes}
@@ -373,6 +375,7 @@ const ChannelRow: React.FC<{
               placeholder={t('Inside the kick, boom low…')}
               onChange={(e) => onDetail({ notes: e.target.value })}
             />
+            </HintField>
           </label>
           <button type="button" onClick={onEdit} className="self-end bw-button-sm min-h-11 min-w-11 px-1 cursor-pointer">
             {t('DONE')}
