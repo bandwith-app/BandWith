@@ -7,7 +7,10 @@
 //   5. a quote's gig: "Balance paid" and its undo (185);
 //   6. a copied gig and the nights of a residency start with nothing;
 //   7. who reads it: admins, in the two answers; a member and a visitor nowhere; what older apps read is the same;
-//   8. twice, the check, the rights, the undo written in 338, 212's days untouched.
+//   8. the part that came later, with its day, in the year it came;
+//   9. how much was kept of a cancelled gig: with a deposit or paid, not answered, changed, put back on;
+//  10. the musician's statement: a fee paid on a cancelled gig is there, one never paid is not;
+//  11. twice, the check, the rights, the undo written in 338, 212's days untouched.
 // Failing first: with /dev/null as 338 the first line fails.
 //
 //   cd <dir with @electric-sql/pglite@0.5.15> && node paid_amount.pglite.mjs <repo>
@@ -48,6 +51,7 @@ for (const [u, n] of [[ANA, 'Ana'], [LEO, 'Leo'], [VISITOR, 'Vic']]) {
 await q(`INSERT INTO bands (id, name, created_by) VALUES ($1, 'Velvet Static', $2)`, [BAND, ANA]);
 for (const [u, role] of [[ANA, 'admin'], [LEO, 'member']]) await q(`INSERT INTO band_members (band_id, user_id, role) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, [BAND, u, role]);
 
+const same = (is, want, msg) => ok(is === want, is === want ? msg : `${msg}: ${is}, not ${want}`);
 let next = 100;
 /** A gig as an app makes one. */
 const gig = async (more = {}) => {
@@ -64,6 +68,7 @@ const set = async (g, fields) => {
   if (r.error) throw new Error(r.error);
 };
 const column = async () => !!(await one(`SELECT 1 FROM information_schema.columns WHERE table_name = 'events' AND column_name = 'paid_amount'`));
+const all = async (g) => { const e = await one(`SELECT concat_ws(' ', coalesce(paid_amount::float::text, '-'), coalesce(paid_later_amount::float::text, '-'), coalesce(paid_later_on::text, '-'), coalesce(kept_amount::float::text, '-')) AS v FROM events WHERE id = $1`, [g]); return e.v; };
 const paid = async (g) => ((await column()) ? (await one(`SELECT paid_amount::float AS v FROM events WHERE id = $1`, [g])).v : undefined);
 
 // Marked paid before 338: nothing on record.
@@ -170,6 +175,8 @@ ok(row?.paid_amount === 600 && row?.fee === 700 && row?.payment_status === 'paid
 ok((await overviewOf(ANA)).rows[0].r.gigs.find((g) => g.id === oldSame)?.paid_amount === null, 'nothing on record: null');
 ok((await privateOf(LEO, a)) === undefined, 'a member reads nothing of it');
 ok(/Only band admins/.test((await overviewOf(LEO)).error ?? ''), 'nor Money');
+for (const col of ['paid_later_amount', 'paid_later_on', 'kept_amount'])
+  for (const u of [LEO, ANA]) ok(/permission denied/.test((await as(u, `SELECT ${col} FROM events WHERE id = $1`, [a])).error ?? ''), `${u === LEO ? 'a member' : 'an admin'}: not ${col} from the gig`);
 for (const [who, u] of [['a member', LEO], ['a visitor', VISITOR], ['an admin']].map(([w, u]) => [w, u ?? ANA]))
   ok(/permission denied/.test((await as(u, `SELECT paid_amount FROM events WHERE id = $1`, [a])).error ?? ''), `${who}: not from the gig itself`);
 ok(/permission denied/.test((await as(LEO, `SELECT id FROM events WHERE paid_amount > 0`)).error ?? ''), 'nor by asking which gigs have one');
@@ -177,12 +184,93 @@ await as(LEO, `UPDATE events SET paid_amount = 1 WHERE id = $1`, [a]);
 ok((await paid(a)) === 600, 'a member can\'t write it');
 const theirs = await q(`SELECT p.proname FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace AND p.prosrc ~ 'paid_amount' AND p.prosrc !~ 'deposit_paid_amount' ORDER BY 1`);
 ok(theirs.map((t) => t.proname).join() === 'bw_338_lines,bw_event_private,bw_money_overview,bw_trg_event_paid_amount', `only these name it (${theirs.map((t) => t.proname)})`);
-const same = (was, is) => Object.keys(was).every((k) => JSON.stringify(was[k]) === JSON.stringify(is[k])) && Object.keys(is).filter((k) => !(k in was)).join() === 'paid_amount';
+const sameKeys = (was, is) => Object.keys(was).every((k) => JSON.stringify(was[k]) === JSON.stringify(is[k])) && Object.keys(is).filter((k) => !(k in was)).sort().join() === 'kept_amount,paid_amount,paid_later_amount,paid_later_on';
 await set(old, { fee: 600, paid_amount: null });
-ok(same(wasPrivate, await privateOf(ANA, old)), 'what an older app reads of a gig is the same, one key more');
-ok(same(wasGig, (await overviewOf(ANA)).rows[0].r.gigs.find((g) => g.id === old)), 'and of Money');
+ok(sameKeys(wasPrivate, await privateOf(ANA, old)), 'what an older app reads of a gig is the same, four keys more');
+ok(sameKeys(wasGig, (await overviewOf(ANA)).rows[0].r.gigs.find((g) => g.id === old)), 'and of Money');
 
-// ── 8. The migration ────────────────────────────────────────────────────────
+// ── 8. The part that came later ─────────────────────────────────────────────
+const today = (await one(`SELECT bw_money_today()::text AS d`)).d;
+const f = await gig({ payment_status: 'paid' });
+await q(`UPDATE events SET paid_on = '2025-12-20' WHERE id = $1`, [f]);
+await set(f, { fee: 700 });
+await set(f, { paid_amount: 700, paid_later_amount: 100 });
+ok((await all(f)) === `700 100 ${today} -`, `the other $100, today (${await all(f)})`);
+ok((await one(`SELECT paid_on::text AS d FROM events WHERE id = $1`, [f])).d === '2025-12-20', 'the first $600 stay on their day');
+await set(f, { paid_later_on: '2026-01-09' });
+same(await all(f), '700 100 2026-01-09 -', 'its day can be put right');
+const inYear = async (from, to) => ((await as(ANA, `SELECT bw_money_overview($1, $2, $3) AS r`, [BAND, from, to])).rows[0].r.gigs).find((g) => g.id === f);
+await q(`UPDATE events SET event_date = '2025-11-30', date = '2025-11-30', paid_on = '2025-12-20' WHERE id = $1`, [f]);
+ok((await inYear('2026-01-01', '2026-12-31'))?.paid_later_on === '2026-01-09' && !(await inYear('2027-01-01', '2027-12-31')), 'Money of the year it came has it, the others don\'t');
+await set(f, { fee: 800 });
+same(await all(f), '700 100 2026-01-09 -', 'a phone of 1.1.0 raises the price again: nothing changes');
+await set(f, { paid_amount: 800, paid_later_amount: 200 });
+same(await all(f), `800 200 ${today} -`, 'a second later payment adds up, on its own day');
+await set(f, { paid_amount: 150 });
+same(await all(f), `150 150 ${today} -`, 'never more than what was paid');
+await set(f, { paid_later_amount: null });
+same(await all(f), '150 - - -', 'taken back: no day left behind');
+await set(f, { paid_later_amount: 50, paid_later_on: '2026-02-01' });
+await set(f, { currency: 'EUR', fee: 900 });
+same(await all(f), '- - - -', 'price and currency together: nothing on record');
+await set(f, { paid_amount: 900, paid_later_amount: 100 });
+await set(f, { payment_status: 'pending' });
+same(await all(f), '- - - -', 'not paid any more: nothing');
+await set(f, { payment_status: 'pending', paid_later_amount: 10, paid_later_on: '2026-02-01' });
+same(await all(f), '- - - -', 'nor on a gig that isn\'t paid');
+
+// ── 9. How much was kept ────────────────────────────────────────────────────
+const k = await gig();
+await set(k, { kept_amount: 100 });
+same(await all(k), '- - - -', 'no money in: nothing to keep');
+await set(k, { payment_status: 'partial', deposit_paid: true, deposit_amount: 300 });
+await set(k, { status: 'cancelled' });
+same(await all(k), '- - - -', 'cancelled with a deposit: not answered');
+await set(k, { kept_amount: 150 });
+same(await all(k), '- - - 150', 'half of the deposit kept');
+await set(k, { fee: 0 });
+await set(k, { status: 'confirmed', title: 'Back on' });
+same(await all(k), '- - - 150', 'its price taken off, the gig put back on: still that');
+await set(k, { deposit_paid: true, deposit_amount: 300, payment_status: 'partial' });
+same(await all(k), '- - - 150', 'the same deposit written again: still that');
+await set(k, { deposit_amount: 400 });
+same(await all(k), '- - - -', 'another deposit: to be answered again');
+await set(k, { kept_amount: 0 });
+same(await all(k), '- - - 0', 'nothing kept is an answer');
+await set(k, { kept_amount: null });
+same(await all(k), '- - - -', 'and can be taken back');
+await set(k, { kept_amount: 200, fee: 800 });
+await set(k, { payment_status: 'paid' });
+same(await all(k), '800 - - -', 'paid in full after: its price, nothing on record of what was kept');
+await set(k, { status: 'cancelled', kept_amount: 400 });
+same(await all(k), '800 - - 400', 'paid, cancelled, half kept: both');
+await set(k, { status: 'confirmed' });
+await set(k, { paid_amount: 900 });
+same(await all(k), '900 - - -', 'what was paid is another: to be answered again');
+await set(k, { kept_amount: 400 });
+await set(k, { payment_status: 'partial' });
+same(await all(k), '- - - -', 'not paid in full any more: the same');
+await set(k, { kept_amount: 100 });
+await set(k, { deposit_paid: false, payment_status: 'pending' });
+same(await all(k), '- - - -', 'no money in any more: nothing');
+ok(/events_paid_amount_check/.test((await as(ANA, `UPDATE events SET deposit_paid = true, kept_amount = -5 WHERE id = $1`, [k])).error ?? ''), 'less than nothing is refused');
+
+// ── 10. The musician's statement ────────────────────────────────────────────
+const [offPaid, offOpen, on] = [await gig({ fee: 500 }), await gig({ fee: 500 }), await gig({ fee: 500 })];
+await db.exec(`SET session_replication_role = replica`);
+for (const [g, at] of [[offPaid, '2026-03-20T15:00:00Z'], [offOpen, null], [on, null]])
+  await q(`INSERT INTO event_members (event_id, user_id, status, fee, paid_at) VALUES ($1, $2, 'confirmed', 150, $3)`, [g, LEO, at]);
+await q(`UPDATE events SET status = 'cancelled' WHERE id IN ($1, $2)`, [offPaid, offOpen]);
+await db.exec(`SET session_replication_role = origin`);
+const statement = async (uid) => (await as(uid, `SELECT * FROM bw_member_statement($1, $2, '2026-01-01', '2026-12-31')`, [BAND, LEO])).rows;
+for (const [who, uid] of [['an admin', ANA], ['the musician', LEO]]) {
+  const rows = await statement(uid);
+  ok(rows.length === 2 && rows.some((x) => x.event_id === offPaid && Number(x.fee) === 150) && rows.some((x) => x.event_id === on), `${who} reads the fee paid on a cancelled gig, not the one never paid (${rows.length})`);
+  ok(Object.keys(rows[0]).join() === 'event_id,title,event_date,venue,fee,paid_at,paid_method,paid_on,paid_note', 'the same columns as before');
+}
+ok((await statement(VISITOR)).length === 0, 'and nobody else');
+
+// ── 11. The migration ────────────────────────────────────────────────────────
 const e = await gig({ payment_status: 'paid' });
 await q(`UPDATE events SET paid_on = '2026-04-02' WHERE id = $1`, [e]);
 await set(e, { fee: 700 });

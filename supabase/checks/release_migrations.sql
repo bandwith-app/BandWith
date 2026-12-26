@@ -636,7 +636,7 @@ marker(m, f, txt) AS (VALUES
   ('337', 'bw_song_updated_write', 'AND g.status IN (''accepted'', ''accepted_edited'') AND g.reviewed_at > p_since - interval ''1 minute'')'),
   ('337', 'bw_song_news_text', 'L’ha suggerito {who} e ora è nel repertorio.'),
   ('337', 'bw_song_notice_flush', 'HAVING max(w.queued_at) <= now() - interval ''2 minutes'' OR min(w.first_at) <= now() - interval ''10 minutes'''),
-  ('338', 'bw_trg_event_paid_amount', 'NEW.paid_amount := round(coalesce(NEW.paid_amount, CASE WHEN OLD.fee > 0 THEN OLD.fee END), 2);')
+  ('338', 'bw_trg_event_paid_amount', 'NEW.paid_later_amount := round(CASE WHEN NEW.paid_later_amount IS NOT NULL THEN least(NEW.paid_later_amount, NEW.paid_amount) END, 2);')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -1616,13 +1616,14 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_extras' AND strpos(src, '''own_key''') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_rehearsal' AND strpos(src, '''own_key''') > 0),
           'table song_notice_queue (closed), emptied every minute by bw_song_notice_flush; two triggers on songs, one on notifications; one line more in five live bodies'),
-  -- 338 (2.0): what the client had paid when a gig was marked paid, kept when its price changes; read by admins only.
-  ('338', EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = to_regclass('public.events') AND a.attname = 'paid_amount' AND NOT a.attisdropped
-                    AND NOT has_column_privilege('authenticated', a.attrelid, a.attnum, 'SELECT') AND NOT has_column_privilege('anon', a.attrelid, a.attnum, 'SELECT'))
+  -- 338 (2.0): what the client had paid, kept when the price changes or the gig is cancelled, read by admins only; a fee paid on a cancelled gig is on the statement.
+  ('338', (SELECT count(*) = 4 AND NOT bool_or(has_column_privilege('authenticated', a.attrelid, a.attnum, 'SELECT') OR has_column_privilege('anon', a.attrelid, a.attnum, 'SELECT'))
+             FROM pg_attribute a WHERE a.attrelid = to_regclass('public.events') AND NOT a.attisdropped AND a.attname IN ('paid_amount', 'paid_later_amount', 'paid_later_on', 'kept_amount'))
           AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.events') AND tg.tgenabled <> 'D' AND tg.tgname = 'bw_event_paid_amount')
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_event_private' AND strpos(src, '''paid_amount'', e.paid_amount') > 0)
-          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_money_overview' AND strpos(src, 'e.paid_amount,') > 0),
-          'column events.paid_amount (no grant to read it), kept by a trigger of its own; one line more in two live bodies'),
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_money_overview' AND strpos(src, 'g.paid_later_on BETWEEN') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_statement' AND strpos(src, 'AND em.paid_at IS NOT NULL') > 0),
+          'columns paid_amount, paid_later_amount, paid_later_on, kept_amount on events (no grant to read them), kept by a trigger of its own; a line more in three live bodies'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)
