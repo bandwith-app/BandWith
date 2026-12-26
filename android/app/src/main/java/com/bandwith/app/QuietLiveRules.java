@@ -23,12 +23,35 @@ final class QuietLiveRules {
      */
     static Next atCheck(boolean live, boolean seen, boolean sound, long awaySince, long now) {
         if (!live) return Next.OFF; // closed, killed, crashed, restarted
-        if (seen || sound) return Next.KEEP;
-        return awaySince > 0 && now - awaySince < AWAY_MS ? Next.KEEP : Next.OFF;
+        return sound || inUse(live, seen, awaySince, now) ? Next.KEEP : Next.OFF;
     }
 
-    /** Android 9 and older have one Do Not Disturb for everybody: given back only while it is still as we set it. */
-    static boolean giveBack(int current, int ours, int before) {
-        return current == ours && before != ours;
+    /** Someone is in Live: on the screen, or left a short while ago. One left open behind a locked screen is over. */
+    static boolean inUse(boolean live, boolean seen, long awaySince, long now) {
+        return live && (seen || (awaySince > 0 && now - awaySince < AWAY_MS));
+    }
+
+    /** BandWith's own notifications come without a sound: while someone is in Live, or something plays. */
+    static boolean quiet(boolean live, boolean seen, boolean sound, long awaySince, long now) {
+        return sound || inUse(live, seen, awaySince, now);
+    }
+
+    /* Android 7 to 9 have one Do Not Disturb for everybody (`filter`: NotificationManager's numbers). `ours`: Live turned it on. */
+    static final int ALL = 1;
+    static final int ALARMS_ONLY = 4;
+
+    /** Turned on by Live only where none was: the person's own (a night schedule, "for one hour") is never touched. */
+    static boolean turnOn(int filter, boolean ours) {
+        return filter == ALL && !ours; // ours and off: the person turned it off during Live
+    }
+
+    /** Given back only while it is still the one Live turned on. */
+    static boolean giveBack(int filter, boolean ours) {
+        return ours && filter == ALARMS_ONLY;
+    }
+
+    /** The person's own is on: it lets through whom they chose, and Live can't add to it. (0: the system doesn't know.) */
+    static boolean personsOwn(int filter, boolean ours) {
+        return filter != ALL && filter != 0 && !giveBack(filter, ours);
     }
 }

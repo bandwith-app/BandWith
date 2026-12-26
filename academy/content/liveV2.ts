@@ -56,7 +56,7 @@ export const liveV2Articles: Article[] = [
         title: "Quiet during Live",
         items: [
           "While Live is open, BandWith’s own notifications don’t show and make no sound: they wait in the inbox with its red count, and one line says how many arrived once Live is closed. While a song, a click or a count plays outside Live it is the same.",
-          "On Android, tap **Allow** beside **Silence calls and notifications during Live**, once, and turn on the access for BandWith. From then on Do Not Disturb turns on with Live and off after it: calls and other apps stay silent and off the screen. Alarms still ring.",
+          "On Android, tap **Allow** beside **Silence calls and notifications during Live**, once, and turn on the access for BandWith. From then on Do Not Disturb turns on with Live and off after it: calls and other apps stay silent. On an older phone an incoming call can still show on the screen, and if your own Do Not Disturb is already on, it decides who can ring. Alarms still ring.",
           "On iPhone and iPad an app can’t turn on Do Not Disturb. Tap **How** beside **Silence calls during Live**: the steps make it turn on by itself whenever BandWith is open. On an iPad, also turn off the calls that come from your iPhone.",
           "On a computer, turn on Do Not Disturb yourself: a web page can’t silence other programs.",
           "The row shows before the first song, never over one that has started. Once closed, find it in **Settings** › **Notifications**.",

@@ -60,6 +60,8 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
     });
   }, []);
 
+  /** The first that waited, only when nothing is on screen. It leaves the queue once it shows (below): none is lost. */
+  const showWaiting = useCallback(() => setNow((cur) => cur ?? waiting.current[0] ?? null), []);
   useEffect(() => {
     const tap = (e: Event) => {
       if (onStageNow() && !(e.target as Element | null)?.closest?.(LIVE_PAGE)) outsideTap.current = performance.now();
@@ -86,8 +88,7 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
           type: 'info',
           ...(open.current ? { action: { label: t('See'), onClick: () => open.current?.(chats) } } : {}),
         });
-      const first = waiting.current.shift();
-      if (first) setNow((cur) => cur ?? first);
+      showWaiting();
     };
     document.addEventListener('pointerdown', tap, true);
     const off = onStageChange(change);
@@ -95,17 +96,16 @@ export function useSaveToast(onArrived?: (chats: boolean) => void) {
       off();
       document.removeEventListener('pointerdown', tap, true);
     };
-  }, []);
+  }, [showWaiting]);
   // The next that waited, once the one shown is gone.
   useEffect(() => {
+    if (saveToast) waiting.current = waiting.current.filter((w) => w !== saveToast);
     if (saveToast || onStageNow() || waiting.current.length === 0) return;
     const id = setTimeout(() => {
-      if (onStageNow()) return;
-      const next = waiting.current.shift();
-      if (next) setNow((cur) => cur ?? next);
+      if (!onStageNow()) showWaiting();
     }, 250);
     return () => clearTimeout(id);
-  }, [saveToast]);
+  }, [saveToast, showWaiting]);
   useEffect(() => {
     if (!saveToast) return;
     if (saveToast.type === 'success') {

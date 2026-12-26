@@ -4,7 +4,8 @@
  * What each system lets an app do:
  * - Android: with "Do Not Disturb access" (granted once by the person) the app's own Do Not Disturb
  *   rule goes on when Live opens and off when it closes (QuietLive.java). Its own rule: the person's
- *   settings are never touched. Alarms still ring.
+ *   settings are never touched. Alarms still ring. Android 7 to 9 have one Do Not Disturb for everybody:
+ *   when the person's own is on it stays, and the row says that it decides.
  * - iPhone and iPad: no app can turn on Do Not Disturb or refuse a call, nor see whether a Focus is on
  *   without an entitlement for messaging apps. The app asks that alerts don't take its sound
  *   (AudioOutputPlugin.swift); the person sets the Focus once, by hand.
@@ -31,6 +32,8 @@ interface NativeState {
   ruleOff: boolean;
   /** Do Not Disturb is on now, asked of the system. */
   active: boolean;
+  /** Android 7 to 9: the one that is on is the person's own (a schedule, "for one hour"). Live leaves it as it is. */
+  own?: boolean;
 }
 
 interface QuietLivePlugin {
@@ -67,10 +70,10 @@ let native: NativeState | null = null;
 const listeners = new Set<() => void>();
 const tell = () => listeners.forEach((l) => l());
 const same = (a: NativeState | null, b: NativeState) =>
-  !!a && a.supported === b.supported && a.granted === b.granted && a.ruleOff === b.ruleOff && a.active === b.active;
+  !!a && a.supported === b.supported && a.granted === b.granted && a.ruleOff === b.ruleOff && a.active === b.active && !!a.own === !!b.own;
 const take = (s: Partial<NativeState> | null | undefined) => {
   if (!s) return;
-  const next: NativeState = { supported: s.supported === true, granted: s.granted === true, ruleOff: s.ruleOff === true, active: s.active === true };
+  const next: NativeState = { supported: s.supported === true, granted: s.granted === true, ruleOff: s.ruleOff === true, active: s.active === true, own: s.own === true };
   if (same(native, next)) return;
   native = next;
   tell();
@@ -92,6 +95,8 @@ export type QuietKnown =
   | 'yes'
   /** Allowed, but BandWith's rule was turned off in the settings, or Live is open and the system says it is not on. */
   | 'off'
+  /** Android 7 to 9: the person's own Do Not Disturb is on, and the calls it allows still ring. */
+  | 'own'
   /** Android, not allowed yet. */
   | 'ask'
   /** Can't be known. */
@@ -102,6 +107,7 @@ export function quietKnown(): QuietKnown {
   const s = devQuiet()?.state ?? native;
   if (!s) return 'unknown';
   if (!s.granted) return 'ask';
+  if (s.own) return 'own';
   if (s.ruleOff || (starting === 0 && onStageNow() && !s.active)) return 'off';
   return 'yes';
 }
@@ -257,7 +263,7 @@ export function quietRowStarted(): void {
 const MIXER: AudioOutput['kind'][] = ['usb', 'wired', 'hdmi'];
 export const intoMixer = (o: AudioOutput | null | undefined): boolean => !!o && MIXER.includes(o.kind);
 
-export type QuietRow = 'ask' | 'off' | 'quiet' | null;
+export type QuietRow = 'ask' | 'off' | 'own' | 'quiet' | null;
 
 /**
  * The row in Live and in the stage manager's panel, or null.
@@ -271,7 +277,7 @@ export function quietRow({ mixer, started }: { mixer: boolean; started: boolean 
   if (memory === 'set' && known === 'unknown') return null;
   if (memory === 'closed' && !mixer) return null;
   if (quietDevice() === 'android' && known === 'unknown') return null; // not asked of the system yet
-  return known === 'off' ? 'off' : 'ask';
+  return known === 'off' || known === 'own' ? known : 'ask';
 }
 export const useQuietRow = (o: { mixer: boolean; started: boolean }): QuietRow => useSyncExternalStore(subscribe, () => quietRow(o), () => null);
 

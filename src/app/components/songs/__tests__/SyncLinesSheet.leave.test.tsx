@@ -13,6 +13,7 @@ vi.mock('@/lib/haptics', () => ({
 }));
 
 import { SyncLinesSheet } from '../SyncLinesSheet';
+import { onQuietChange, soundNow } from '@/lib/liveMode';
 import { keepTapsWith } from '@/lib/syncLinesDraft';
 import { liveLines, lyricsHash } from '@/lib/lineTiming';
 import { meterOf } from '@/lib/meter';
@@ -89,6 +90,21 @@ describe('Lyrics timing: closing with lines tapped asks first (case 38)', () => 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /Save 3 lines\?/ })).toBeNull());
     expect(onClose).not.toHaveBeenCalled();
     expect(screen.getByText('3 of 6 lines')).toBeTruthy();
+  });
+
+  it('Quiet Live: the track that plays says so (the phone is told too), until it stops or the page closes', async () => {
+    const told: boolean[] = [];
+    const off = onQuietChange(() => told.push(soundNow()));
+    const { unmount } = open();
+    const dialog = await screen.findByRole('dialog', { name: /Lyrics timing/ });
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: /^Tap/ })).not.toBeDisabled());
+    const el = document.querySelector('audio')!;
+    act(() => void fireEvent.play(el));
+    act(() => void fireEvent.pause(el));
+    act(() => void fireEvent.play(el));
+    unmount();
+    off();
+    expect(told).toEqual([true, false, true, false]);
   });
 
   it('Back asks the same question', async () => {

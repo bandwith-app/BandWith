@@ -34,10 +34,89 @@ public class QuietLiveRulesTest {
     }
 
     @Test
-    public void onOldAndroidsOnlyOursIsGivenBack() {
-        assertTrue(QuietLiveRules.giveBack(4, 4, 1));
-        // The person changed it during Live: theirs.
-        assertFalse(QuietLiveRules.giveBack(2, 4, 1));
-        assertFalse(QuietLiveRules.giveBack(1, 4, 1));
+    public void ourNoticesSoundAgainWhenLiveWasLeftBehind() {
+        long away = QuietLiveRules.AWAY_MS;
+        assertTrue(QuietLiveRules.quiet(true, true, false, 0, NOW));
+        assertTrue(QuietLiveRules.quiet(true, false, false, NOW - away + 1, NOW));
+        // Live left open, the phone locked: Do Not Disturb is given back, and so are they.
+        assertFalse(QuietLiveRules.quiet(true, false, false, NOW - away, NOW));
+        assertTrue(QuietLiveRules.quiet(true, false, true, NOW - away, NOW));
+        assertTrue(QuietLiveRules.quiet(false, false, true, 0, NOW));
+        assertFalse(QuietLiveRules.quiet(false, true, false, 0, NOW));
+    }
+
+    /** Android 7 to 9: one Do Not Disturb for everybody, as QuietLive.on and off use it. */
+    private static final class OldPhone {
+        int filter;
+        boolean ours;
+
+        OldPhone(int filter) {
+            this.filter = filter;
+        }
+
+        void liveOpens() {
+            if (QuietLiveRules.turnOn(filter, ours)) {
+                ours = true;
+                filter = QuietLiveRules.ALARMS_ONLY;
+            }
+        }
+
+        void liveCloses() {
+            if (QuietLiveRules.giveBack(filter, ours)) filter = QuietLiveRules.ALL;
+            ours = false;
+        }
+
+        boolean personsOwn() {
+            return QuietLiveRules.personsOwn(filter, ours);
+        }
+    }
+
+    @Test
+    public void onOldAndroidsOursGoesOnAndOff() {
+        OldPhone phone = new OldPhone(1);
+        phone.liveOpens();
+        assertEquals(4, phone.filter);
+        assertFalse(phone.personsOwn());
+        phone.liveOpens(); // back in front
+        assertEquals(4, phone.filter);
+        phone.liveCloses();
+        assertEquals(1, phone.filter);
+    }
+
+    @Test
+    public void onOldAndroidsThePersonsOwnIsNeverTouched() {
+        // Priority (a schedule, "for one hour"), total silence, alarms only.
+        for (int own : new int[] { 2, 3, 4 }) {
+            OldPhone phone = new OldPhone(own);
+            phone.liveOpens();
+            assertEquals(own, phone.filter);
+            assertTrue(phone.personsOwn());
+            phone.liveCloses();
+            assertEquals(own, phone.filter);
+        }
+    }
+
+    @Test
+    public void onOldAndroidsWhatThePersonChangesDuringLiveStays() {
+        OldPhone phone = new OldPhone(1);
+        phone.liveOpens();
+        phone.filter = 2;
+        assertTrue(phone.personsOwn());
+        phone.liveCloses();
+        assertEquals(2, phone.filter);
+        // Turned off by hand: not on again when Live comes back in front.
+        phone = new OldPhone(1);
+        phone.liveOpens();
+        phone.filter = 1;
+        phone.liveOpens();
+        assertEquals(1, phone.filter);
+        // Their own ends during Live: Live's turn.
+        phone = new OldPhone(2);
+        phone.liveOpens();
+        phone.filter = 1;
+        phone.liveOpens();
+        assertEquals(4, phone.filter);
+        phone.liveCloses();
+        assertEquals(1, phone.filter);
     }
 }

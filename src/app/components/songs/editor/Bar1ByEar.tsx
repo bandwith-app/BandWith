@@ -3,6 +3,7 @@ import { Minus, Play, Plus, Square } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { haptic } from '@/lib/haptics';
 import { useT } from '@/lib/i18n';
+import { useHoldSound } from '@/lib/liveMode';
 import { onOutsideStop } from '@/lib/outsideSound';
 import { moment } from '@/lib/songClock';
 import { playableUrl } from '@/lib/tempoFinder/listen';
@@ -30,6 +31,7 @@ export const Bar1ByEar: React.FC<{ clock: SongClock; sound: SongSound }> = ({ cl
   /** Moved along by hand: it is heard from there. */
   const [sought, setSought] = React.useState(false);
   const at = time.bar1;
+  useHoldSound(playing && !failed); // no notification over the recording
   React.useEffect(() => {
     let made: string | null = null;
     let gone = false;

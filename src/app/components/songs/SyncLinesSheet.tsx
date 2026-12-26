@@ -23,6 +23,7 @@ import { cn } from '@/app/components/ui/utils';
 import { Switch } from '@/app/components/ui/switch';
 import { useT } from '@/lib/i18n';
 import { useKeepAwake } from '@/lib/posture';
+import { useHoldSound } from '@/lib/liveMode';
 import { haptic } from '@/lib/haptics';
 import { useSystemBack } from '@/lib/backStack';
 import { useFocusTrap } from '@/lib/focusTrap';
@@ -386,6 +387,7 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
   useFocusTrap(deckRef, laptop);
 
   const tapping = mode === 'tap' && !!trackUrl && !trackFailed;
+  useHoldSound(playing && tapping); // no notification over the track
   // Tap along picked while the track can't be played: only the message.
   const tapUnavailable = mode === 'tap' && trackFailed;
   const pickTab = (v: Mode) => {
