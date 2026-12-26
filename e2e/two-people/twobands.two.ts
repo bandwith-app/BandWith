@@ -67,12 +67,14 @@ test('one person, two bands, two devices', async () => {
       await sees(p, { home: [new RegExp(`^rsvp:.*${REHEARSAL}`, 'i'), new RegExp(`^rsvp:.*${OTHER}.*${GIG}|^rsvp:.*${GIG}.*${OTHER}`, 'i')], calendar: [REHEARSAL] }, note);
     }
     // Admin here, member there: Home says which.
+    await phone.tab('Home');
     await expect(header(phone).locator('xpath=..')).toContainText(new RegExp(phone.t('Admin'), 'i'));
     await toBand(tablet, OTHER);
     await expect(header(tablet).locator('xpath=..')).toContainText(new RegExp(tablet.t('Member'), 'i'));
     await sees(tablet, { calendar: [GIG] }, note);
   });
   await step('T2 a yes from the phone: the row goes from the tablet by itself, and the right band hears it', async () => {
+    await phone.tab('Home');
     await (await turnRow(phone, 'rsvp', new RegExp(GIG, 'i'))).getByRole('button', { name: phone.t("I'm in"), exact: true }).first().click();
     await onServer('his yes', () => answer(GIG), ['confirmed']);
     for (const p of [phone, tablet]) await sees(p, { noHome: [new RegExp(GIG, 'i')] }, note, 60_000);

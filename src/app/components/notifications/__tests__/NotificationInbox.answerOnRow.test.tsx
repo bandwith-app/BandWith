@@ -76,7 +76,7 @@ describe('the inbox, answered on its rows', () => {
     inbox([invite('e1')], events, props as Props);
     expect(row().getByText(words)).toBeTruthy();
     expect(row().queryByRole('button', { name: /^(I'm in|I'm free|I can't|Answer)/ })).toBeNull();
-    expect(screen.queryByRole('group', { name: 'Needs your answer' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Your turn' })).toBeNull();
   });
 
   it('a poll that is not there any more: no "Vote on dates"', async () => {

@@ -46,8 +46,8 @@ for (const role of ['admin', 'member'] as const) {
       const before = await dots.count();
       await markAll.click();
       await expect(markAll).toBeHidden();
-      // What is left unread is exactly the "Needs your answer" group.
-      await expect(app.page.getByText(app.t('Needs your answer'), { exact: true }).first()).toBeVisible();
+      // What is left unread is exactly the "Your turn" group.
+      await expect(app.page.getByRole('group', { name: app.t('Your turn'), exact: true }).filter({ visible: true }).first()).toBeVisible();
       await expect.poll(() => dots.count()).toBeLessThan(before);
       const left = await dots.count();
       await expect(unreadFilter).toHaveAccessibleName(new RegExp(`^${app.t('Unread')}\\s*${left}$`));
