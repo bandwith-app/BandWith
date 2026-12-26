@@ -22,6 +22,8 @@ export const scoresArticles: Article[] = [
         "Tap the part’s name to open another part or, when there is more than one, the **Full score**.",
       ] },
       { type: "list", title: "Follow the band", items: [
+        "On the song's page too, your part moves with the song when you tap **Play**.",
+        "On your part, **My pencil** writes on a note or on the whole bar. A mark on a note stays on that part; one on a bar shows on the chart and on every part. See [[my-pencil]].",
         "In Live, while the song is followed (see [[follow-the-tempo]]), the bar being played lights up on your part. In a long rest, you see the bars counted.",
         "If the score’s bars aren’t the ones the song follows, the score stays still.",
         "With no signal: with **Automatic download** on, the phone and tablet apps keep the scores of your band’s setlists. Get the gig ready while you have internet, and your part opens at the venue. With **Wi-Fi only** on, they wait for Wi-Fi. On the web, open the score once with a connection.",
@@ -48,7 +50,7 @@ export const scoresArticles: Article[] = [
         "Under **Files**, **Parts** changes who plays what.",
         "**Replace the file** puts in a corrected version. People keep the part that is still in it.",
         "**Remove the score** takes it away from the whole band. The song stays.",
-        "Only a PDF? Add it with **Add a file**. It isn’t split into parts and doesn’t follow the band.",
+        "Only a PDF? Add it with **Add a file**. It isn’t split into parts, but its pages can follow the song: see [[score-pages]].",
         "A file can be up to 20 MB. Adding one needs a connection.",
       ] },
     ],

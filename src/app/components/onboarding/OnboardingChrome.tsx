@@ -42,17 +42,19 @@ export const StepIndicator: React.FC<{ step: number; total: number; className?: 
 export const CLOCK_CLEAR_END = '[[data-bw-posture=closed][data-bw-status-edge=right]_&]:pe-[max(0px,calc(var(--bw-status-clear-x)-1rem))]';
 
 /** Figma "Wizard top": back · step indicator · step label. Pass to AuthScreen `top`. */
-export const WizardTop: React.FC<{ onBack: () => void; step: number; total: number; backLabel?: string }> = ({
-  onBack,
-  step,
-  total,
-  backLabel,
-}) => {
+export const WizardTop: React.FC<{
+  onBack: () => void;
+  step: number;
+  total: number;
+  backLabel?: string;
+  /** A form of its own (Your band): its name in small beside the arrow, as on New band, New gig and New rehearsal. */
+  title?: string;
+}> = ({ onBack, step, total, backLabel, title }) => {
   const t = useT();
   return (
   <div className="w-full flex items-center justify-between gap-3">
     <BackButton onClick={onBack} label={backLabel} />
-    <StepIndicator step={step} total={total} />
+    {title ? <h1 className="bw-h2 flex-1 min-w-0 [overflow-wrap:anywhere]">{title}</h1> : <StepIndicator step={step} total={total} />}
     <p className="bw-label-sm text-muted-foreground whitespace-nowrap" aria-label={t('Step {step} of {total}', { step, total })}>
       {t('Step {step} of {total}', { step, total })}
     </p>

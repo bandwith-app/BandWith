@@ -1043,7 +1043,7 @@ const business: AreaText = {
             "Enregistre ou envoie le PDF comme d’habitude.",
           ],
         },
-        { type: "p", text: "Le relevé liste les paiements que le groupe a enregistrés dans BandWith. Ce n’est pas un document fiscal." },
+        { type: "p", text: "Reçu ne compte que ce que le musicien a confirmé. Si un admin a clôturé un paiement sans cette confirmation, une ligne à part le dit, par exemple 350 $ clôturés par l’admin : ici, dans le relevé et dans les totaux de l’année. Le relevé liste les paiements que le groupe a enregistrés dans BandWith. Ce n’est pas un document fiscal." },
         {
           type: "roles",
           rows: [
@@ -1317,7 +1317,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "Dans **Tâches**, touche **+** (**Nouvelle liste de tâches**).",
+            "Dans **Tâches**, touche **Nouvelle liste de tâches** en bas.",
             "Saisis le **Nom de la liste** (par exemple « Préparation festival »).",
             "Sous **Tâches**, écris dans **Ajouter une tâche** (par exemple « Charger les in-ears ») et appuie sur Entrée ou touche **+**. Si tu colles plusieurs lignes, chaque ligne devient une tâche.",
             "Sous celle que tu viens d’ajouter, choisis **Qui** s’en charge à chaque fois et **Quand** : **2 semaines avant**, **1 semaine avant**, **3 jours avant**, **La veille**, **Le jour même** ou **Le lendemain**. Les deux peuvent rester vides. Le champ est prêt pour la suivante.",

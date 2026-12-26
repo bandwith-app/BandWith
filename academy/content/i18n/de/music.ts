@@ -149,7 +149,7 @@ const music: AreaText = {
             ["Die Akkorde", "**Details**, **Text & Akkorde**, **Chart**", "**Akkorde importieren** liest eine Datei oder das Kopierte (siehe [[import-chords-and-lyrics]]). Von Hand kommen sie auf die Wörter oder in die Takte: siehe [[chord-editor]]."],
             ["**Aufnahme**", "**Details** › **Dateien**", "Die Datei, die **Abspielen** nutzt: siehe [[play-a-song-recording]]. Auf dem Handy liegt ein Link statt einer Datei unter **Weitere Werkzeuge**."],
             ["**YouTube-Video**, **Spotify**", "**Details** › **Dateien**", "Links, die die Band über die **Optionen** des Songs öffnet."],
-            ["**Noten**", "**Details** › **Dateien**", "Ein PDF oder ein Foto der Seite, bis 20 MB."],
+            ["**Noten**", "**Details** › **Dateien**", "PDFs oder Fotos, je bis 20 MB. Ihre Seiten können dem Song folgen: siehe [[score-pages]]."],
             ["**Band-Notiz**", "**Details**", "Ideen zum Arrangement, Tonartwechsel. Die ganze Band liest sie über der Musik. In **Meine Songs** heißt sie **Song-Notiz**, und nur du liest sie."],
             ["**Tempo & Playback**", "**Details**", "Die Taktart, der Einzähler und was Live braucht: siehe [[song-live-settings]]."],
             ["**Status & Genre**", "**Details** › **Weitere Werkzeuge**", "**Wird geübt** oder **Bereit**, und die Genres, nach denen sich die Bibliothek beim Bauen einer Setlist filtern lässt."],
@@ -174,7 +174,7 @@ const music: AreaText = {
           items: [
             "Tippe auf die Seite oder oben rechts auf **Tippen: Play und Bearbeiten** (Mitglieder lesen **Tippen: Play und mehr**). Das Menü erscheint oben und unten über dem Text. Tippe noch einmal auf die Seite, um es auszublenden.",
             "Oben: **Zurück**, **Song ändern** (Admins), **Meine Ansicht** und **Optionen** (•••).",
-            "Unten: **Meine Tonart**, **Größe** und **Einzählen**, dann **Songtext**, **Noten** und **Notenblatt** (nur was der Song hat), **Akkorde** zum Ein- und Ausblenden der Akkorde über dem Text und **Abspielen**.",
+            "Unten: **Meine Tonart**, **Größe** und **Einzählen**, dann **Songtext**, **Chart** und **Noten** (nur was der Song hat), **Akkorde** zum Ein- und Ausblenden der Akkorde über dem Text und **Abspielen**.",
             "Tippe auf **Abspielen**: Erst wird eingezählt, dann läuft der Song mit seiner Aufnahme oder seinem BPM-Wert (siehe [[play-a-song-recording]]). Währenddessen verschwindet das Menü; für **Pause** tippe auf die Seite.",
           ],
         },
@@ -386,13 +386,13 @@ const music: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["Songtext", "Akkorde", "Struktur", "Reader", "Schriftgröße", "Songansicht", "Chart", "Text & Akkorde", "Akkordchart"],
-      related: ["lyrics-and-chords-format", "transpose-and-tempo", "my-notes-and-files", "stage-mode"],
+      related: ["lyrics-and-chords-format", "transpose-and-tempo", "my-pencil", "score-pages", "my-notes-and-files", "stage-mode"],
       body: [
         {
           type: "steps",
           items: [
             "Tippe im Repertoire auf den Song: Seine Seite öffnet sich mit Text, Chart oder Noten.",
-            "Tippe für das Menü auf die Seite, dann auf **Songtext**, **Noten** oder **Notenblatt** für eine andere Ansicht und auf **Akkorde**, um die Akkorde über dem Text ein- oder auszublenden.",
+            "Tippe für das Menü auf die Seite, dann auf **Songtext**, **Chart** oder **Noten** für eine andere Ansicht und auf **Akkorde**, um die Akkorde über dem Text ein- oder auszublenden.",
             "**Größe** ändert die Textgröße. **Ganz** macht einen kurzen Song so groß, wie der Bildschirm es erlaubt; ein langer scrollt in deiner Größe. Tippe auf einen Akkord, über dem Text oder im Chart, um seinen Griff auf der Gitarre zu sehen.",
             "**Meine Tonart** verschiebt die Akkorde nur für dich, auf diesem Gerät. Der Song der Band bleibt in seiner Tonart.",
           ],
@@ -402,8 +402,8 @@ const music: AreaText = {
           head: ["Ansicht", "Was sie zeigt"],
           rows: [
             ["**Songtext**", "Der Text, mit den Akkorden darüber, wenn **Akkorde** an ist."],
-            ["**Noten**", "Die Akkorde Takt für Takt oder die Akkorde jedes Abschnitts in Kästen."],
-            ["**Notenblatt**", "Das hochgeladene Foto oder PDF. Zeigt dein Gerät ein PDF nicht auf der Seite an, tippe auf **Notenblatt öffnen**."],
+            ["**Chart**", "Die Akkorde Takt für Takt oder die Akkorde jedes Abschnitts in Kästen."],
+            ["**Noten**", "Das hochgeladene Foto oder PDF. Zeigt dein Gerät ein PDF nicht auf der Seite an, tippe auf **Notenblatt öffnen**."],
           ],
         },
         {
@@ -548,8 +548,9 @@ const music: AreaText = {
           type: "steps",
           title: "Griffe für Gitarre",
           items: [
-            "Tippe auf **Griffe**: Es gibt eine Karte für jeden Akkord des Songs. Die Pfeile gehen durch die Griffe, die die App kennt; mit **Zeichnen** zeichnest du einen eigenen.",
+            "Tippe auf einem größeren Bildschirm, etwa einem Tablet, unter **Text & Akkorde** oder **Chart** auf **Griffe**: Es gibt eine Karte für jeden Akkord des Songs. Die Pfeile gehen durch die Griffe, die die App kennt; mit **Zeichnen** zeichnest du einen eigenen.",
             "Schalte **Im Song zeigen** ein, und die ganze Band sieht sie bei den Akkorden. Ist es aus, kann trotzdem jeder auf einen Akkord tippen, über dem Text oder im Chart, um den Griff zu sehen.",
+            "**Zeichnen** steht auf jeder Karte: Tippe dorthin, wo die Finger liegen, und über eine Saite für leer oder nicht gespielt. **Ab Bund** geht den Hals hinauf. **Diesen nehmen** behält deinen Griff.",
           ],
         },
         {
@@ -559,6 +560,15 @@ const music: AreaText = {
             "Tippe auf **Chart**. Gibt es noch kein Chart, beginne mit **Aus den Akkorden im Text**, **Von Hand schreiben** oder **Chart importieren**.",
             "Tippe auf einen Takt, um seine Akkorde, Wiederholungen und das, was danach kommt, zu ändern, ein Zeichen zu setzen oder einen Rhythmus oder eine kurze Phrase darüber zu schreiben. Tippe auf den Namen eines Teils, um ihn umzubenennen, zu verschieben, zu kopieren oder zu löschen.",
             "**Mit Wiederholungen** zeigt das Chart kurz, mit seinen Zeichen; **Jeder Takt** zeigt es in der Reihenfolge, in der gespielt wird.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Ein Rhythmus oder eine Phrase",
+          items: [
+            "Tippe in **Chart** auf einen Takt, dann auf **Rhythmus**: Wähle einen unter **Häufige Rhythmen** oder bau einen aus den Notenwerten.",
+            "Für ein Riff oder ein paar Töne tippe auf **Phrase**: Sag, wer sie spielt und wie viele Takte sie dauert, und schreib die Noten. Auf dem Handy gibt es ein kleines Klavier; auf einem größeren Bildschirm schreibst du auf das Notensystem.",
+            "Die Band liest sie über den Takten. Jeder kann sie unter **Meine Ansicht** mit **Phrasen und Rhythmus** ausschalten.",
           ],
         },
         {
@@ -1010,6 +1020,82 @@ const music: AreaText = {
           type: "devices",
           rows: [{ devices: ["phone", "phoneLand", "duoClosed"], text: "In Live zeigt die Leiste **Notiz** und ein Symbol für **Datei hinzufügen**, damit sie in eine Zeile über dem Songtext passt." }],
         },
+      ],
+    },
+    {
+      id: "my-pencil",
+      title: "Mit meinem Stift auf einen Song schreiben",
+      summary: "Markiere einen Atem, einen gehaltenen Ton, ein wichtiges Wort oder zeichne von Hand auf den Text oder den Chart: Nur du siehst es.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["Stift", "auf den Song schreiben", "markieren", "Marker", "Atemzeichen", "zeichnen", "Anmerkungen", "meine Markierungen", "Radierer"],
+      related: ["read-a-song", "my-notes-and-files", "chord-editor"],
+      body: [
+        { type: "note", tone: "privacy", text: "Was du schreibst, ist nur für dich: Niemand sonst in der Band sieht es, auch Admins nicht. Der Song der Band ändert sich nicht." },
+        {
+          type: "steps",
+          items: [
+            "Tippe auf der Songseite oben auf **Mein Stift**. Admins haben dort **Song ändern** und finden den Stift in den **Optionen**. Läuft der Song gerade, hält er an.",
+            "Wähle unten auf dem Bildschirm ein Werkzeug und tippe auf ein Wort oder einen Takt. Mit **Marker**, **Kreis**, **Lauter** und **Leiser** kannst du auch über mehrere ziehen.",
+            "**Text** schreibt ein, zwei Wörter dorthin, wo du tippst; zieh sie, um sie zu verschieben. **Zeichnen** zeichnet mit einem Finger, zwei Finger bewegen die Seite.",
+            "**Radierer** radiert: Tippe auf eine Markierung oder zieh über mehrere. **Rückgängig** nimmt den letzten Schritt zurück.",
+            "Tippe auf **Fertig**, um den Stift wegzulegen.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Gut zu wissen",
+          items: [
+            "Der Marker ist **Gelb**, **Blau** oder **Violett**. **Atem** gibt es, wenn du singst; alle anderen haben dort **Stopp**.",
+            "Korrigiert ein Admin den Text, bleiben deine Markierungen an ihren Wörtern. Ist ein Wort oder ein Takt weg, sagt der Stift, wie viele Markierungen dort waren, mit **Wegradieren**.",
+            "Deine Markierungen sind in deinem Konto: Du findest sie auf deinen anderen Geräten, auch ohne Empfang. In Live liest du sie; schaltest du **Meine Notizen** aus, sind sie verborgen.",
+            "Mehr zu sagen? Ein längerer Text geht in einer Notiz weiter: siehe [[my-notes-and-files]].",
+            "Auf die Seiten eines PDFs oder eines Fotos kann man nicht schreiben.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "score-pages",
+      title: "Die Seiten von Noten, und Seiten, die dem Song folgen",
+      summary: "Füge ein PDF oder Fotos hinzu, ordne die Seiten und zeig einmal, wo jeder Teil beginnt: Die Seiten bewegen sich mit dem Song.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["PDF", "Noten", "Seiten", "Fotos", "Reihenfolge der Seiten", "der Musik folgen", "umblättern", "drehen"],
+      related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording"],
+      body: [
+        {
+          type: "steps",
+          title: "Seiten hinzufügen",
+          items: [
+            "Tippe auf der Songseite auf **Song ändern**, dann auf **Details**. Tippe unter **Dateien** auf **Noten** und wähle ein PDF oder Fotos, je bis 20 MB.",
+            "**Seiten hinzufügen** am Ende der Reihe fügt weitere hinzu: bis zu 40 pro Song.",
+            "Tippe auf eine Seite für **Nach rechts drehen**, **Nach vorne schieben**, **Nach hinten schieben** oder **Seite entfernen**.",
+            "Tippe auf **Speichern**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Dem Song folgen lassen",
+          items: [
+            "Tippe unter den Seiten auf **Der Musik folgen**: **Wo jeder Teil beginnt** öffnet sich.",
+            "Tippe auf der Seite dorthin, wo der genannte Teil beginnt. Danach wird nach dem nächsten gefragt.",
+            "Ein Teil, der wiederkommt, wird an derselben Stelle gelesen. Tippe nur auf die Seite, wenn er noch einmal geschrieben ist.",
+            "Tippe auf **Fertig**, dann auf **Speichern**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Beim Lesen",
+          items: [
+            "Tippst du auf der Songseite auf **Abspielen**, leuchtet der gespielte Teil und die Seite bewegt sich dorthin.",
+            "Mit zwei Fingern vergrößerst du die Seiten.",
+            "„Diese Seiten bewegen sich beim Abspielen nicht.“ heißt: Niemand hat gezeigt, wo die Teile beginnen. Admins haben daneben **Zeigen, wo jeder Teil beginnt**.",
+            "Die Teile sind die Abschnitte des Charts oder des Textes. Ohne Abschnitte gibt es **Der Musik folgen** nicht.",
+            "Bei einem PDF öffnet **PDF öffnen** die Datei außerhalb der Seite.",
+          ],
+        },
+        { type: "p", text: "Admins machen das für die Band. Bei einem eigenen Song unter [[my-songs]] machst du es für dich." },
       ],
     },
 

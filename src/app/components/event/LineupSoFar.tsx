@@ -3,7 +3,7 @@ import { ChevronDown } from '@/app/components/icons';
 import { StatusDot, type StatusTone } from '@/app/components/bw/StatusDot';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
-import type { LineupPerson, LineupStatus, LineupSummary } from '@/lib/lineupSoFar';
+import { lineupInitials, type LineupPerson, type LineupStatus, type LineupSummary } from '@/lib/lineupSoFar';
 import { instrumentText } from '@/lib/instruments';
 import { readinessItemLabel } from '@/app/components/event/ReadinessSection';
 
@@ -21,9 +21,12 @@ export const LineupStatusTag: React.FC<{ status: LineupStatus; className?: strin
   );
 };
 
-/** One person: initials, "Name · Instrument", status. */
+/** One person (a booked sub in the place of who can't): initials, "Name · Instrument", status. */
 export const LineupPersonRow: React.FC<{ person: LineupPerson; tone?: 'card' | 'sheet' }> = ({ person, tone = 'card' }) => {
   const t = useT();
+  const sub = person.coveredBy;
+  const part = sub?.role || person.instrument;
+  const about = [part && instrumentText(part), sub && (person.isViewer ? t('plays for you') : t('plays for {name}', { name: person.name }))].filter(Boolean).join(' · ');
   return (
     <li className="flex items-center gap-3 py-2.5 min-w-0">
       <span
@@ -33,15 +36,13 @@ export const LineupPersonRow: React.FC<{ person: LineupPerson; tone?: 'card' | '
           tone === 'sheet' ? 'bg-sheet-foreground text-sheet' : 'bg-background text-foreground',
         )}
       >
-        {person.initials}
+        {sub ? lineupInitials(sub.name) : person.initials}
       </span>
-      <span className="flex-1 min-w-0 truncate bw-body-md">
-        <span className="font-semibold">{person.isViewer ? t('You') : person.name}</span>
-        {person.instrument && (
-          <span className={tone === 'sheet' ? 'text-sheet-foreground/70' : 'text-muted-foreground'}> · {instrumentText(person.instrument)}</span>
-        )}
+      <span className={cn('flex-1 min-w-0 bw-body-md', sub ? '[overflow-wrap:anywhere]' : 'truncate')}>
+        <span className="font-semibold">{sub ? sub.name : person.isViewer ? t('You') : person.name}</span>
+        {about && <span className={tone === 'sheet' ? 'text-sheet-foreground/70' : 'text-muted-foreground'}> · {about}</span>}
       </span>
-      <LineupStatusTag status={person.status} />
+      <LineupStatusTag status={sub ? 'in' : person.status} />
     </li>
   );
 };
@@ -65,7 +66,7 @@ export const LineupSoFar: React.FC<{
   if (lineup.others.length === 0) return null;
   // The heading, the avatars, the strip and the rows all count the same people (sim gate 12-18:
   // "3 of 3 in" over two avatars and "2 in"), and the heading is the gig's own line: everyone who
-  // hasn't said no, you included, and who can't be there by name.
+  // is on it, you included, who plays for whom, and whose place is empty.
   const { counts, people } = lineup;
   const summary = [
     counts.in > 0 && t('{count} in', { count: counts.in }),
@@ -75,9 +76,10 @@ export const LineupSoFar: React.FC<{
   ]
     .filter(Boolean)
     .join(' · ');
-  const out = people.filter((p) => p.status === 'out');
+  const out = people.filter((p) => p.status === 'out' && !p.coveredBy);
+  const covers = people.flatMap((p) => (p.coveredBy ? [{ sub: p.coveredBy.name, name: p.name }] : []));
   const heading = readinessItemLabel(
-    { key: 'lineup', done: false, count: { done: counts.in, total: people.length - counts.out }, ...(out.length ? { cannot: out.map((p) => p.name) } : {}) },
+    { key: 'lineup', done: false, count: { done: counts.in, total: people.length }, ...(covers.length ? { covers } : {}), ...(out.length ? { cannot: out.map((p) => p.name) } : {}) },
     t,
   );
   const muted = tone === 'sheet' ? 'text-sheet-foreground/70' : 'text-muted-foreground';
@@ -92,7 +94,7 @@ export const LineupSoFar: React.FC<{
             tone === 'sheet' ? 'bg-sheet-foreground text-sheet border-sheet' : 'bg-background text-foreground border-card',
           )}
         >
-          {p.initials}
+          {p.coveredBy ? lineupInitials(p.coveredBy.name) : p.initials}
         </span>
       ))}
     </span>

@@ -1043,7 +1043,7 @@ const business: AreaText = {
             "Salva o manda il PDF come fai di solito.",
           ],
         },
-        { type: "p", text: "L’estratto elenca i pagamenti che la band ha registrato in BandWith. Non è un documento fiscale." },
+        { type: "p", text: "Ricevuto conta solo quello che il musicista ha confermato. Se un admin ha chiuso un pagamento senza conferma, lo dice una riga a parte, per esempio 350 $ chiusi dall’admin: qui, nell’estratto e nei totali dell’anno. L’estratto elenca i pagamenti che la band ha registrato in BandWith. Non è un documento fiscale." },
         {
           type: "roles",
           rows: [
@@ -1317,7 +1317,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "In **Checklist**, tocca **+** (**Nuova checklist**).",
+            "In **Checklist**, tocca **Nuova checklist** in basso.",
             "Scrivi il **Nome della lista** (per esempio “Preparazione festival”).",
             "Sotto **Cose da fare**, scrivi in **Aggiungi una cosa da fare** (per esempio “Caricare gli in-ear”) e premi Invio o tocca **+**. Se incolli più righe, ogni riga diventa una cosa da fare.",
             "Sotto quella appena aggiunta, scegli **Chi** la fa ogni volta e **Quando**: **2 settimane prima**, **1 settimana prima**, **3 giorni prima**, **Il giorno prima**, **Il giorno stesso** o **Il giorno dopo**. Puoi anche lasciarli vuoti. Il campo è pronto per la prossima.",

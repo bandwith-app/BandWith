@@ -16,6 +16,8 @@ export const scoresTexts: AreaText['articles'] = [
         "Touche le nom de la partie pour en ouvrir une autre ou, s’il y en a plusieurs, la **Partition complète**.",
       ] },
       { type: "list", title: "Suivre le groupe", items: [
+        "Sur la page du morceau aussi, ta partie avance avec le morceau quand tu touches **Lire**.",
+        "Sur ta partie, **Mon crayon** écrit sur une note ou sur toute la mesure. Une marque sur une note reste sur cette partie ; une marque sur une mesure se voit sur la grille et sur chaque partie. Voir [[my-pencil]].",
         "En Live, pendant que le morceau est suivi (voir [[follow-the-tempo]]), la mesure jouée s’allume sur ta partie. Dans un long silence, tu vois le compte des mesures.",
         "Si les mesures de la partition ne sont pas celles que suit le morceau, la partition reste fixe.",
         "Sans réseau : avec **Téléchargement automatique** activé, les apps téléphone et tablette gardent les partitions des setlists de ton groupe. Prépare le concert tant que tu as internet et ta partie s’ouvre dans la salle. Avec **Wi-Fi uniquement** activé, elles attendent le Wi-Fi. Sur le web, ouvre la partition une fois avec une connexion.",
@@ -42,7 +44,7 @@ export const scoresTexts: AreaText['articles'] = [
         "Sous **Fichiers**, **Parties** change qui joue quoi.",
         "**Remplacer le fichier** met une version corrigée. Chacun garde la partie qui s’y trouve encore.",
         "**Retirer la partition** la retire à tout le groupe. Le morceau reste.",
-        "Seulement un PDF ? Ajoute-le avec **Ajouter un fichier**. Il n’est pas découpé en parties et ne suit pas le groupe.",
+        "Seulement un PDF ? Ajoute-le avec **Ajouter un fichier**. Il n’est pas découpé en parties, mais ses pages peuvent suivre le morceau : voir [[score-pages]].",
         "Un fichier peut faire jusqu’à 20 Mo. Pour l’ajouter, il faut une connexion.",
       ] },
     ],

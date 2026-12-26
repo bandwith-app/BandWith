@@ -1038,7 +1038,7 @@ const business: AreaText = {
             "Guarda o envía el PDF como siempre.",
           ],
         },
-        { type: "p", text: "El extracto recoge los pagos que la banda registró en BandWith. No es un documento fiscal." },
+        { type: "p", text: "Recibido suma solo lo que el músico confirmó. Si un admin cerró un pago sin esa confirmación, lo dice una línea aparte, por ejemplo 350 $ cerrados por el admin: aquí, en el extracto y en los totales del año. El extracto recoge los pagos que la banda registró en BandWith. No es un documento fiscal." },
         {
           type: "roles",
           rows: [
@@ -1308,7 +1308,7 @@ const business: AreaText = {
         {
           type: "steps",
           items: [
-            "En **Tareas**, toca **+** (**Nueva lista de tareas**).",
+            "En **Tareas**, toca **Nueva lista de tareas** abajo.",
             "Escribe el **Nombre de la lista** (por ejemplo «Preparación del festival»).",
             "En **Tareas**, escribe en **Añadir una tarea** (por ejemplo «Cargar los in-ears») y pulsa Intro o toca **+**. Si pegas varias líneas, cada línea pasa a ser una tarea.",
             "Debajo de la que acabas de añadir, elige **Quién** la hace cada vez y **Cuándo**: **2 semanas antes**, **1 semana antes**, **3 días antes**, **El día antes**, **El mismo día** o **El día después**. Los dos pueden quedar vacíos. El campo está listo para la siguiente.",

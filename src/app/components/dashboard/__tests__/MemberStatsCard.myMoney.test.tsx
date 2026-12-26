@@ -89,8 +89,8 @@ describe('member stats: the whole own row opens My money', () => {
 // 2.0: Money had "Musicians · year totals" and "Members" one after the other: one list now.
 describe('with the overview: one row a musician, their money and what they played', () => {
   const totals = [
-    { userId: 'u2', name: 'Jonah R.', gigs: 2, total: 400, paid: 100, sent: 0, due: 300, other: {} },
-    { userId: 'sub', name: 'Kim S.', gigs: 1, total: 150, paid: 150, sent: 0, due: 0, other: {} },
+    { userId: 'u2', name: 'Jonah R.', gigs: 2, total: 400, paid: 100, closed: 50, sent: 0, due: 250, other: {} },
+    { userId: 'sub', name: 'Kim S.', gigs: 1, total: 150, paid: 150, closed: 0, sent: 0, due: 0, other: {} },
   ];
   it('says both on the same row, and nothing twice', async () => {
     stats.rows = [row('u2', 400)];
@@ -99,7 +99,8 @@ describe('with the overview: one row a musician, their money and what they playe
     expect(screen.getAllByText('Jonah R.')).toHaveLength(1);
     const jonah = screen.getByText('Jonah R.').closest('li')!;
     expect(jonah.textContent).toMatch(/400/);
-    expect(jonah.textContent).toMatch(/Received .100 · still owed .300/);
+    expect(jonah.textContent).toMatch(/Received .100 · still owed .250/);
+    expect(within(jonah).getByTestId('money-musician-closed').textContent).toMatch(/^.50 closed by the admin$/);
     expect(jonah.textContent).toContain('3 rehearsals');
     expect(within(jonah).queryByText(/ owed$/)).toBeNull();
   });

@@ -73,8 +73,8 @@ describe('statement', () => {
   });
 
   it('totals add up to the cent', () => {
-    expect(statementTotals(rows, today)).toEqual({ gigs: 5, paid: 500, sent: 0, due: 500.3, upcoming: 300, total: 1300.3 });
-    expect(statementTotals([], today)).toEqual({ gigs: 0, paid: 0, sent: 0, due: 0, upcoming: 0, total: 0 });
+    expect(statementTotals(rows, today)).toEqual({ gigs: 5, paid: 500, closed: 0, sent: 0, due: 500.3, upcoming: 300, total: 1300.3 });
+    expect(statementTotals([], today)).toEqual({ gigs: 0, paid: 0, closed: 0, sent: 0, due: 0, upcoming: 0, total: 0 });
   });
 
   it('periods: this year, last year, a custom range', () => {

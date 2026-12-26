@@ -1,6 +1,6 @@
 /**
  * Payout statement of one musician for a period (plan F3): every gig with
- * its date, fee, paid or due, method and paid date, then the totals.
+ * its date, fee, received or owed, method and paid date, then the totals.
  *
  * Written like the contract and rider PDF (contracts.ts): plain PDF text in
  * Helvetica, no library, works offline. Only rows the caller may see reach
@@ -74,7 +74,7 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
     return new Date(y, (m || 1) - 1, d || 1).toLocaleDateString(tag, { day: 'numeric', month: 'short', year: 'numeric' });
   };
   const methods = payoutMethodLabels(tr);
-  const statusWord: Record<StatementStatus, string> = { paid: tr('Received'), sent: tr('Sent, not received yet'), due: tr('Due', { context: 'payout' }), upcoming: tr('Coming up') };
+  const statusWord: Record<StatementStatus, string> = { paid: tr('Received'), sent: tr('Sent, not received yet'), due: tr('Owed', { context: 'payout' }), upcoming: tr('Coming up') };
   const totals = statementTotals(input.rows, input.today);
   // Final total audit #4: totals per currency, each fee in its gig's currency.
   const byCurrency = statementTotalsByCurrency(input.rows, input.today);
@@ -144,13 +144,13 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
   text(period, MARGIN, 11, false, 0.35);
   y -= 30;
 
-  // Totals: gigs, paid, due, coming up.
+  // Totals: gigs, received, owed, coming up.
   const cells: [string, string][] = [
     [tr('GIGS'), String(totals.gigs)],
     [tr('RECEIVED', { context: 'payout' }), sum((x) => x.paid)],
     // Sent by the band, not confirmed by the musician (221): only when there is some.
     ...(totals.sent > 0 ? ([[tr('NOT RECEIVED YET'), sum((x) => x.sent)]] as [string, string][]) : []),
-    [tr('DUE', { context: 'payout' }), sum((x) => x.due)],
+    [tr('OWED', { context: 'payout' }), sum((x) => x.due)],
     [tr('COMING UP'), sum((x) => x.upcoming)],
   ];
   const cellW = CONTENT_W / cells.length;
@@ -158,15 +158,26 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
   // smaller only when a line would not fit its cell.
   const valueLines = cells.map(([, value]) => value.split(' · ').map((part) => w(part)));
   const lineGap = 19;
+  // One size for the names, smaller when the longest would touch the next one (German).
+  const labelSize = Math.min(8, ...cells.map(([label]) => (8 * (cellW - 10)) / Math.max(textWidth(w(label), 8, true), 1)));
   cells.forEach(([label], i) => {
     const x = MARGIN + i * cellW;
-    textAt(w(label), x, y, 8, true, 0.45);
+    textAt(w(label), x, y, labelSize, true, 0.45);
     valueLines[i].forEach((line, k) => {
       const size = Math.min(16, (16 * (cellW - 10)) / Math.max(textWidth(line, 16, true), 1));
       textAt(line, x, y - 20 - k * lineGap, size, true);
     });
   });
   y -= 46 + (Math.max(...valueLines.map((l) => l.length)) - 1) * lineGap;
+  // "Received" is only what the musician confirmed: what an admin closed is said under it.
+  if (totals.closed > 0) {
+    y += 10;
+    for (const line of wrapText(w(tr('{amount} closed by the admin', { amount: sum((x) => x.closed) })), 9.5, CONTENT_W)) {
+      text(line, MARGIN, 9.5, false, 0.35);
+      y -= 12;
+    }
+    y -= 16;
+  }
 
   if (input.rows.length === 0) {
     rule();
@@ -179,13 +190,20 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
       const status = statementStatus(r, input.today);
       const noteLines = r.note ? wrapText(w(r.note), 8, COL_FEE_RIGHT - COL_GIG - 70).slice(0, 2) : [];
       // Closed by an admin after 30 days with no "Received" (221): paid, and on record as such.
-      if (status === 'paid' && r.closedByAdmin) noteLines.push(fit(w(tr('Closed by an admin, without “Received”')), 8, COL_FEE_RIGHT - COL_GIG - 70));
-      const height = 16 + (r.venue ? 11 : 0) + noteLines.length * 11 + 10;
+      if (status === 'paid' && r.closedByAdmin) noteLines.push(...wrapText(w(tr('Closed by an admin, without “Received”')), 8, COL_FEE_RIGHT - COL_GIG - 70));
+      // The status keeps to its column, on as many lines as it takes: "Sent, not received yet" was printed over how it was sent.
+      const word = w(status === 'paid' && r.closedByAdmin ? tr('Closed', { context: 'payout' }) : statusWord[status]);
+      const strong = status !== 'upcoming';
+      const statusW = COL_PAID - COL_STATUS - 6;
+      const statusSize = Math.min(9.5, ...word.split(' ').map((x) => (9.5 * statusW) / Math.max(textWidth(x, 9.5, strong), 1)));
+      const statusLines = wrapText(word, statusSize, statusW, strong);
+      const under = Math.max((r.venue ? 1 : 0) + noteLines.length, statusLines.length - 1);
+      const height = 16 + under * 11 + 10;
       ensure(height);
       text(w(date(r.date)), MARGIN, 9.5);
       text(fit(w(r.title || tr('Untitled')), 10, COL_FEE_RIGHT - COL_GIG - 70, true), MARGIN + COL_GIG, 10, true);
       right(w(moneyIn(input.formatMoney, r.currency, tag)(r.fee)), MARGIN + COL_FEE_RIGHT, 10);
-      text(w((status === 'paid' && r.closedByAdmin ? tr('Closed', { context: 'payout' }) : statusWord[status])), MARGIN + COL_STATUS, 9.5, status !== 'upcoming', status === 'upcoming' ? 0.45 : 0);
+      statusLines.forEach((line, k) => textAt(line, MARGIN + COL_STATUS, y - k * 11, statusSize, strong, strong ? 0 : 0.45));
       if (status === 'paid' || status === 'sent') {
         if (r.method) text(w(methods[r.method]), MARGIN + COL_PAID, 9.5);
         // The date under the method (or alone, for a payout marked without one).
@@ -200,7 +218,7 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
         y -= 11;
         text(line, MARGIN + COL_GIG, 8, false, 0.45);
       }
-      y -= 11;
+      y -= 11 * (under - (r.venue ? 1 : 0) - noteLines.length) + 11;
       rule(0.9);
       y -= 16;
     }
