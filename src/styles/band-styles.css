@@ -8,12 +8,38 @@
   --voice-bv: #00735a;
   --voice-all: currentColor;
   --voice-sp: #6b6b6b;
+  /* The colors a band can give its words and chords (songPage/inks.ts). */
+  --ink-blue: #0a50d8;
+  --ink-teal: #00707a;
+  --ink-green: #1c7a2c;
+  --ink-violet: #7a2bd1;
+  --ink-wine: #701034;
+  --ink-olive: #4f5a12;
+  --ink-grey: #6b6b6b;
 }
 :root[data-bw-song-v2] :is(.dark, .bw-stage, .bw-song-only, .bg-black, .bg-sheet),
 :root[data-bw-song-v2].dark {
   --voice-v2: #8aa8ff;
   --voice-bv: #3ddcb0;
   --voice-sp: #a8a8a8;
+  --ink-blue: #8ab4ff;
+  --ink-teal: #4fd6df;
+  --ink-green: #7ddc84;
+  --ink-violet: #c9a2ff;
+  --ink-wine: #d98a9c;
+  --ink-olive: #b3ba6d;
+  --ink-grey: #a8a8a8;
+}
+/* Weak on purpose: the chord Play lights, and the line it sings, always win (follow.css). */
+:where([data-inked]) .bw-chord,
+:where([data-inked]) :where([data-cell]) :where([data-chord]) {
+  color: var(--chord-ink, inherit);
+}
+.bw-ink {
+  color: var(--ink);
+}
+[data-follow-on]:not([data-follow-chords]) [data-line][data-follow-now] .bw-ink {
+  color: inherit;
 }
 :root[data-bw-song-v2] :is(.bw-voice-v2, .bw-voice-bv, .bw-voice-all, .bw-voice-sp) {
   font-style: inherit;

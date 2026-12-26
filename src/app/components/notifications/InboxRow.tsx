@@ -19,7 +19,8 @@ import { useT } from '@/lib/i18n';
 export interface InboxRowProps {
   state: RowState;
   icon: React.ReactNode;
-  iconClass: string;
+  /** The kind's color, on the dot before its word. */
+  dot: string;
   typeLine: string;
   time: string;
   title: string;
@@ -48,7 +49,7 @@ export interface InboxRowProps {
 }
 
 export const InboxRow: React.FC<InboxRowProps> = ({
-  state, icon, iconClass, typeLine, time, title, facts, was, body, note, alsoThatDay, unread, waiting, given,
+  state, icon, dot, typeLine, time, title, facts, was, body, note, alsoThatDay, unread, waiting, given,
   onOpen, onAnswer, onUndo, onNote, onTellAdmins, openLabel, poll,
 }) => {
   const t = useT();
@@ -93,12 +94,15 @@ export const InboxRow: React.FC<InboxRowProps> = ({
           onClick={onOpen}
           className="flex-1 min-w-0 min-h-11 text-left flex items-start gap-3 rounded-[16px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
         >
-          <span aria-hidden className={cn('w-11 h-11 rounded-full flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5', state.kind === 'over' ? 'bg-foreground/10 text-foreground' : iconClass)}>
+          <span aria-hidden className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5">
             {icon}
           </span>
           <span className="flex-1 min-w-0 flex flex-col gap-1">
             <span className="flex items-start gap-2">
-              <span className="flex-1 min-w-0 bw-label-xs text-muted-foreground [overflow-wrap:break-word]">{typeLine}</span>
+              <span className="flex-1 min-w-0 flex items-baseline gap-2 bw-label-xs text-muted-foreground">
+                <span aria-hidden data-testid="inbox-kind-dot" className={cn('w-2 h-2 rounded-full shrink-0', state.kind === 'over' ? 'bg-muted-foreground/60' : dot)} />
+                <span className="min-w-0 [overflow-wrap:break-word]">{typeLine}</span>
+              </span>
               <span className="bw-label-xs text-muted-foreground shrink-0">{time}</span>
               {unread && <span role="img" className="mt-[0.2em] w-2 h-2 rounded-full bg-destructive shrink-0" aria-label={t('Unread')} />}
             </span>

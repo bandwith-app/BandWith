@@ -21,6 +21,7 @@ import { songViewLabel } from '@/app/components/ui/SongViews';
 import { peekSecondsLeft } from '@/lib/followPeek';
 import { FollowLeaderButtons, useChordAnticipation, useFollowFrame, useSimplifiedChords, type FollowTempo } from './StageFollow';
 import { usePersonalScope } from '@/app/components/songs/PersonalLayer';
+import { watchSize } from '@/lib/watchSize';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -46,14 +47,12 @@ function useContentWidth(ref: React.RefObject<HTMLElement | null>, mounted: bool
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const cs = getComputedStyle(el);
-    setWidth(el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
-    const ro = new ResizeObserver((entries) => {
-      const w = entries[0]?.contentRect.width;
-      if (w) setWidth(w);
+    return watchSize(el, () => {
+      const cs = getComputedStyle(el);
+      const now = el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      // Out of sight it has none: as it was.
+      setWidth((was) => now || was);
     });
-    ro.observe(el);
-    return () => ro.disconnect();
   }, [ref, mounted]);
   return width;
 }
@@ -97,16 +96,35 @@ export const StageV2SectionBar: React.FC<{ follow: FollowTempo; accent: string; 
  * Who leads, or "Offline" ("Offline · band via Bluetooth", "Offline · content from 21:40"), in the one place
  * that is always there: when the signal drops only the words change, and the song under them stays where it is.
  */
-export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean; accent: string; className?: string; room?: string }> = ({ text, offline, lit, accent, className, room }) => (
-  <span data-v2-status {...(offline ? { 'data-v2-offline': '' } : {})} className={cn('inline-flex items-center gap-1.5 min-w-0 max-w-full bw-label-xs whitespace-nowrap text-white/80', className)} style={MONO}>
-    <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={lit && !offline ? { backgroundColor: accent } : { boxShadow: 'inset 0 0 0 1.5px rgba(255,255,255,0.7)' }} />
-    {/* `room`: as wide as the longest of its words, so nothing wraps when they change. */}
-    <span className="grid min-w-0">
-      <span className="truncate [grid-area:1/1]">{text}</span>
-      {room && <span aria-hidden data-room={room} className="invisible h-0 overflow-hidden [grid-area:1/1] after:content-[attr(data-room)]" />}
+export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean; accent: string; className?: string; room?: string }> = ({ text, offline, lit, accent, className, room }) => {
+  const words = (
+    <>
+      <span aria-hidden className="w-2 h-2 rounded-full shrink-0" style={lit && !offline ? { backgroundColor: accent } : { boxShadow: 'inset 0 0 0 1.5px rgba(255,255,255,0.7)' }} />
+      <span className="truncate min-w-0">{text}</span>
+    </>
+  );
+  return (
+    <span data-v2-status {...(offline ? { 'data-v2-offline': '' } : {})} className={cn('min-w-0 max-w-full bw-label-xs whitespace-nowrap text-white/80', room ? 'inline-grid items-center' : 'inline-flex items-center gap-1.5', className)} style={MONO}>
+      {room ? (
+        <>
+          {/* As wide as the longest of its words, so nothing wraps when they change; what is said stands at the right edge. */}
+          <span className="inline-flex items-center gap-1.5 min-w-0 justify-self-end max-w-full [grid-area:1/1]">{words}</span>
+          <span aria-hidden data-room={room} className="invisible h-0 overflow-hidden pl-3.5 [grid-area:1/1] after:content-[attr(data-room)]" />
+        </>
+      ) : (
+        words
+      )}
     </span>
-  </span>
-);
+  );
+};
+
+/** What is said beside the song's name: "E♭m · 120 BPM", "D (+2) · 120 BPM" in another key for this setlist, "My key D · …" when I moved it. */
+export interface V2Facts {
+  shown: React.ReactNode;
+  said: string;
+  /** "D, 2 semitones up from C": only when the setlist plays it in another key. */
+  setKey?: string | null;
+}
 
 export const StageV2Strip: React.FC<{
   songs: StripSong[];
@@ -127,8 +145,7 @@ export const StageV2Strip: React.FC<{
   leader?: boolean;
   /** Who leads, when known. */
   leaderName?: string | null;
-  /** "E♭m · 120 BPM". */
-  facts?: string | null;
+  facts?: V2Facts | null;
   className?: string;
 }> = ({ songs, index, skipped, mode, peekUntil, onStay, onSetlist, onOptions, onExit, follow, accent, offline, leader = false, leaderName, facts, className }) => {
   const t = useT();
@@ -150,10 +167,10 @@ export const StageV2Strip: React.FC<{
           }}
           aria-label={t('{where} {title}. {next}. Open the setlist', {
             where,
-            title: line.title,
+            title: facts?.setKey ? `${line.title}, ${facts.setKey}` : line.title,
             next: line.next ? t('Next: {title}', { title: line.next.title }) : t('Last song'),
           })}
-          aria-description={facts ?? undefined}
+          aria-description={facts?.said}
           className="flex-1 min-w-0 min-h-14 flex items-center gap-3 text-left"
         >
           <span className="flex flex-col min-w-0 flex-1">
@@ -187,8 +204,8 @@ export const StageV2Strip: React.FC<{
             {!peeking && (
               <span className="flex flex-wrap items-center gap-x-3 min-w-0 bw-label-xs text-white/60" style={MONO}>
                 {facts && (
-                  <span data-v2-strip-facts className="normal-case text-white shrink-0">
-                    <AccText text={facts} />
+                  <span data-v2-strip-facts data-v2-facts className="normal-case text-white shrink-0">
+                    {facts.shown}
                   </span>
                 )}
                 <span data-v2-strip-next className="flex items-center gap-1 min-w-0 max-w-full">
@@ -469,7 +486,7 @@ const StateButton: React.FC<{
       );
     case 'leading':
       return (
-        <div data-state="leading" role="status" className={cn(base, 'border-2 text-white')} style={{ borderColor: `${accent}80` }}>
+        <div data-state="leading" role="status" className={cn(base, 'text-white')}>
           {words(t('Leading'), hint ?? t('The band follows you'), accent)}
         </div>
       );
@@ -490,9 +507,9 @@ const StateButton: React.FC<{
         </button>
       );
     case 'alone':
-      // No leader on the channel or linked: nothing is followed, Prev / Next move this phone.
+      // No leader on the channel or linked: nothing is followed, Prev / Next move this phone. A fact: no outline, it isn't a button.
       return (
-        <div data-state="alone" role="status" className={cn(base, 'border-2 border-white/40 text-white')}>
+        <div data-state="alone" role="status" className={cn(base, 'text-white')}>
           {words(t('Waiting for leader'), t('On your own'), undefined, true)}
         </div>
       );

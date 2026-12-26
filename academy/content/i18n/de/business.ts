@@ -938,7 +938,7 @@ const business: AreaText = {
             { role: "deputy", text: "Sieht nur die Gage, die in der Anfrage angeboten wird. Admins sehen die gebuchte Vertretung unter **VERTRETUNGEN · {count}** bei Gage & Auszahlungen, ihre Gage geht von der Bandkasse ab. Vertretungen werden in BandWith nicht als bezahlt markiert: bezahle sie außerhalb der App." },
           ],
         },
-        { type: "devices", rows: [{ devices: ["tablet"], text: "Auf einem Tablet hat der Arbeitsbereich des Gigs einen Tab **GELD** (nur Admins) mit derselben Liste von Gage und Auszahlungen." }] },
+        { type: "devices", rows: [{ devices: ["tablet"], text: "Auf einem Tablet hat die Seite des Gigs einen Tab **GELD** (nur Admins) mit derselben Liste von Gage und Auszahlungen." }] },
       ],
     },
     {

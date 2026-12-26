@@ -98,7 +98,8 @@ import { timingFromBars } from '@/lib/lineTiming';
 import { normalizeLyrics } from '@/lib/songFormat';
 import { audioKey } from '@/lib/tempoMap';
 import { __setAppFlagsForTest } from '@/lib/appFlags';
-import type { SongChart } from '@/lib/ireal';
+import { asSongChart, type SongChart } from '@/lib/ireal';
+import { BROKEN_CHARTS } from '@/lib/__fixtures__/brokenCharts';
 
 // 4/4 at 120, two bars a line (no timing), 24 s of recording: a line every 4 s. Verse 0, 4, 8, 12 s; Chorus 16, 20 s.
 const LYRICS = [
@@ -525,6 +526,25 @@ describe('Codex review 12-18: Practice holds up', () => {
     await waitFor(() => expect(litLine()).toBe('0:2'));
     expect(screen.getByText('Ferry lights across the water')).toBeTruthy();
   });
+
+  it.each(['old', 'new'].flatMap((page) => BROKEN_CHARTS.flatMap(([name, chart]) => (['lyrics', 'chords', 'structure'] as const).map((v) => [name, v, page, chart] as const))))(
+    '#1 %s, on %s (the %s page): drawn, and the lyrics followed',
+    async (_n, v, page, chart) => {
+      localStorage.setItem('bw-song-page-v2', page === 'new' ? 'on' : 'off');
+      view(v);
+      render(<LyricsViewer />);
+      act(() => openLyrics(doc({}, { chart: asSongChart(chart) })));
+      playing(9);
+      if (v === 'structure') await waitFor(() => expect(document.querySelector('[data-chart-section], [data-cell]')).not.toBeNull());
+      else await waitFor(() => expect(litLine()).toBe('0:2'));
+      cleanup();
+      // As stored, straight from a screen that didn't open it: the same.
+      render(<LyricsViewer />);
+      act(() => openLyrics(doc({}, { chart: chart as unknown as SongChart })));
+      if (v !== 'structure') await waitFor(() => expect(litLine()).toBe('0:2'));
+      expect(document.querySelector(v === 'structure' ? '[data-chart-section], [data-cell]' : '[data-line="0:0"]')).not.toBeNull();
+    },
+  );
 
   it('#2 a fermata doesn’t stop the follow: the recording goes on, so does the lit bar', async () => {
     view('structure');

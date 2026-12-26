@@ -269,7 +269,10 @@ describe('Money: what comes first', () => {
   it('what clients owe is the first number; only its first row asks in lime', async () => {
     open(true);
     const owing = await screen.findByTestId('money-owing');
-    expect(within(owing).getByTestId('money-head').lastElementChild!.className).toContain('bw-display-xl');
+    // In dots, as the other first numbers; the only one on the page.
+    const inDots = [...document.querySelectorAll('svg[role="img"]')].filter((el) => /[$€£]/.test(el.getAttribute('aria-label') ?? ''));
+    expect(inDots).toHaveLength(1);
+    expect(within(owing).getByTestId('money-head').contains(inDots[0])).toBe(true);
     const lime = screen.getAllByRole('button').filter((b) => b.className.split(' ').includes('bg-accent'));
     expect(lime.map((b) => b.textContent)).toEqual(['Remind']);
   });

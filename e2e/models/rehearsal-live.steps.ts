@@ -1,6 +1,6 @@
 import { expect } from '../fixtures';
 import { eventDetail, openEvent } from '../support/flows';
-import { FOCUS, WEEKLY, liveDialog, openLive, openWithFocusSongs, savedSession, timer, timerBar } from '../support/live';
+import { FOCUS, WEEKLY, exitLive, expectSong, liveDialog, openLive, openWithFocusSongs, savedSession, timer, timerBar } from '../support/live';
 import { rehearsalLive } from './rehearsal-live.model.ts';
 import { stepsFor, type Ctx } from './steps.ts';
 
@@ -89,7 +89,7 @@ export const rehearsalLiveSteps = stepsFor(rehearsalLive, {
       if (!c.data.second) {
         await barButton(c, 'Keep going').click();
         await liveDialog(c.app).getByRole('button', { name: c.app.t('Next song') }).click();
-        await expect(liveDialog(c.app).getByRole('button', { name: c.app.t('Now playing: {title}', { title: FOCUS[1] }) }).first()).toBeVisible();
+        await expectSong(c.app.page, FOCUS[1]);
         c.data.second = true;
         await barButton(c, 'End', { context: 'session' }).click();
       }
@@ -102,8 +102,7 @@ export const rehearsalLiveSteps = stepsFor(rehearsalLive, {
     },
     SHOW_SUMMARY: async (c) => barButton(c, 'Summary').click(),
     EXIT: async (c) => {
-      await c.app.button('Exit Live', { exact: true }).first().click();
-      await c.app.settle();
+      await exitLive(c.app);
     },
     RELOAD: async (c) => {
       await expect.poll(async () => (await savedSession(c.app))?.started_at ?? null).not.toBeNull();

@@ -20,8 +20,8 @@ export const liveV2Texts: AreaText['articles'] = [
         type: "list",
         title: "La striscia in alto",
         items: [
-          "Il posto del brano nella scaletta e il suo titolo, per esempio “04/12 Superstition”. Un brano tolto per stasera è barrato.",
-          "Sotto il titolo, **Avanti** e il titolo del brano successivo, oppure **Ultimo brano**. I brani tolti per stasera vengono saltati.",
+          "In alto, in piccolo, chi guida: **Guidi tu** per l’admin, **Stai seguendo** e il nome del leader per un membro. Sotto, il posto del brano in scaletta e il titolo, per esempio 04/12 Superstition. Un brano saltato stasera è barrato.",
+          "Sotto il titolo, la tonalità e i BPM, poi **Avanti** e il titolo del brano dopo, o **Ultimo brano**. I brani saltati stasera non contano.",
           "Una barra sottile con un pezzo per ogni sezione del brano. Mentre la band suona, la sezione in corso è accesa.",
           "Tocca la striscia per aprire la scaletta. Mentre la leggi continui a seguire il leader.",
           "A destra ci sono due pulsanti rotondi: **Opzioni** e X (**Esci da Live**). Su uno schermo molto stretto c’è solo **Opzioni**, con l’uscita al suo interno.",
@@ -43,7 +43,7 @@ export const liveV2Texts: AreaText['articles'] = [
         items: [
           "**Dopo**, verso la fine del brano (vedi [[live-v2-up-next]]).",
           "Le tue note sul brano, quando sono attive (vedi [[my-notes-and-files]]).",
-          "Quando l’ultimo brano della scaletta è finito, **Fine della scaletta** con il numero di brani suonati e **Esci dal live**.",
+          "Quando l’ultimo brano della scaletta è finito, **Fine della scaletta** con il numero di brani suonati e **Esci da Live**.",
         ],
       },
       {
@@ -95,7 +95,7 @@ export const liveV2Texts: AreaText['articles'] = [
             "La vista del brano. Vengono proposte solo le viste che questo brano ha. **Accordi grandi** mostra l’accordo da suonare ora e il successivo in caratteri molto grandi al posto del brano. È proposta per un brano con accordi e BPM, e la scelta resta su questo dispositivo.",
           ],
           ["**Dimensione testo**", "− e + rimpiccioliscono o ingrandiscono il testo del brano."],
-          ["**Trasponi**", "− e + spostano gli accordi di un semitono in giù o in su sul tuo schermo. Compare quando il brano ha accordi."],
+          ["**La mia tonalità**", "− e + abbassano o alzano gli accordi di un semitono, solo per te. C’è quando il brano ha accordi."],
           ["**Arrangiamento**", "Solo admin: l’ordine in cui si suonano le sezioni del brano (vedi [[live-v2-arrangement]])."],
           ["**Evidenziazione mobile**", "Attiva, l’accordo da suonare ora si accende mentre la band suona. Disattivata, lo nasconde su questo dispositivo (vedi [[live-v2-chords-on-the-beat]])."],
           ["**Mostra l’accordo successivo**", "**Disattivata**, **½ movimento** o **1 movimento**: con quanto anticipo viene contornato l’accordo successivo, su questo dispositivo."],
@@ -106,7 +106,7 @@ export const liveV2Texts: AreaText['articles'] = [
           ["Le tue note", "L’interruttore e i pulsanti delle tue note su questo brano (vedi [[my-notes-and-files]])."],
           ["**Regia: audio da qui**", "Gli admin, e il membro scelto come regia per l’evento: fa di questo dispositivo quello che riproduce l’audio dei brani (vedi [[stage-manager]]). Quando riproduce, i suoi comandi tornano sullo schermo."],
           ["**Schermo intero**", "Dà a Live tutto lo schermo. La striscia e i pulsanti restano."],
-          ["**Esci dal live**", "Chiude Live."],
+          ["**Esci da Live**", "Chiude Live."],
         ],
       },
     ],
@@ -187,7 +187,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Quando apri Live segui il leader. Il brano sul tuo schermo cambia quando il leader si sposta, e mentre la band suona l’evidenziazione si muove con la musica. Un solo interruttore vale per entrambe le cose: il pulsante al centro, **Stai seguendo**.",
+        text: "Quando apri Live segui il leader. Non c’è ancora nessuno? Al centro leggi **In attesa del leader** e muovi il tuo schermo da solo. Quando il leader è dentro, il brano sul tuo schermo cambia con il suo, e mentre la band suona l’evidenziazione segue la musica. Un interruttore vale per tutti e due: il pulsante al centro, **Stai seguendo**.",
       },
       {
         type: "steps",
@@ -269,7 +269,7 @@ export const liveV2Texts: AreaText['articles'] = [
     body: [
       {
         type: "p",
-        text: "Ci sono quattro modi per passare a un altro brano in Live. I brani tolti per stasera vengono saltati.",
+        text: "In Live ci sono quattro modi per passare a un altro brano. I brani saltati stasera vengono scavalcati.",
       },
       {
         type: "list",
@@ -318,7 +318,7 @@ export const liveV2Texts: AreaText['articles'] = [
           "Quando l’attacco nomina te, per account o per lo strumento che suoni, la scheda è piena del colore di evidenziazione e dice **Parti tu**.",
           "La scaletta di un gig può avere un attacco suo per un brano. Vince su quello del brano, dettaglio per dettaglio.",
           "Sull’ultimo movimento del conteggio, **Primo accordo** mostra l’accordo dell’attacco, oppure il primo accordo del brano.",
-          "I brani tolti per stasera vengono saltati: la scheda riguarda il prossimo brano che la band suonerà.",
+          "I brani saltati stasera non contano: la scheda parla del prossimo brano che la band suonerà.",
           "L’ultimo brano non ha scheda. Quando è finito, lo schermo dice **Fine della scaletta**.",
         ],
       },

@@ -402,6 +402,8 @@ export function togglePlay(): void {
     held = false;
     if (fetching) return set({ status: 'loading' });
   }
+  // Asked for already and on its way (its length may be here before its sound): told again, it isn't a pause.
+  if (state.status === 'loading' && (fetching || !a.paused)) return;
   const token = loadToken;
   const take = takes;
   if (!a.paused) return a.pause();

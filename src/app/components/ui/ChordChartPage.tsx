@@ -6,7 +6,7 @@ import { chordTokenSymbol, textSymbols, type MusicSymbolId } from '@/lib/musicSy
 import { unrollChart } from '@/lib/unrollChart';
 import { cuesOf } from '@/lib/songPage/play';
 import { signText } from '@/lib/songPage/signWords';
-import { SongOverLayer } from './SongOver';
+import { inkStyle, SongOverLayer, useBandInks } from './SongOver';
 import { MusicSymbol, useMusicSymbolName } from './MusicSymbol';
 import { ChevronDown } from '@/app/components/icons';
 import { RhythmMarks } from '@/app/components/score/RhythmMarks';
@@ -272,9 +272,10 @@ export const ChordChartPage: React.FC<ChordChartProps> = ({ chart: original, cel
   const codas = chart.sections.flatMap((s, i) => s.bars.flatMap((b, j) => (b.coda ? [`${i}:${j}`] : [])));
   const signs = usedSigns(chart);
   const plain = plainWords(tr);
+  const { inks } = useBandInks('');
   return (
     <div className="w-full" style={{ containerType: 'inline-size', fontSize: size }}>
-      <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-6 pt-4'} style={{ position: 'relative', fontSize: oneSize(chart, size), lineHeight: 1.2 }} data-chart-size={size} {...{ [FULL]: cells ? '' : undefined }}>
+      <div className={className ?? 'max-w-3xl mx-auto w-full flex flex-col gap-6 pt-4'} data-inked={!!inks?.chords || undefined} style={{ ...inkStyle(inks), position: 'relative', fontSize: oneSize(chart, size), lineHeight: 1.2 }} data-chart-size={size} {...{ [FULL]: cells ? '' : undefined }}>
         {showSummary && summary && <p className={cn('bw-label-sm normal-case', muted)}>{summary}</p>}
         {chart.sections.map((s, i) => {
           const times = Math.max(1, ...s.bars.map((_, j) => played.get(`${i}:${j}`) ?? 0));

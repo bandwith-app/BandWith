@@ -432,7 +432,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
           aria-describedby={hintId}
           className="bw-code-field contents [&>label]:col-span-full [&>label]:row-start-1 [&>label]:mb-2 [&>div]:row-start-2 [&>div]:col-start-1 [&>p]:row-start-3 [&>p]:col-span-full [&>p]:mt-2 max-[340px]:[&>div>svg]:hidden"
           // Small phones: six digits and the button beside them, whole (at 320 px the error keeps its words and red line).
-          inputClassName="text-center text-[24px] max-[374px]:text-[20px] tracking-[0.3em] tabular-nums placeholder:tracking-[0.3em]"
+          inputClassName="text-center text-[24px] max-[374px]:text-[20px] tracking-[0.3em] max-[340px]:tracking-[0.2em] tabular-nums placeholder:tracking-[0.3em] max-[340px]:placeholder:tracking-[0.2em]"
           autoFocus
         />
         {canPaste && (
@@ -443,7 +443,7 @@ export const ConfirmEmailCode: React.FC<ConfirmEmailCodeProps> = ({
             // The keyboard stays as it is: the field keeps the focus.
             onMouseDown={(e) => e.preventDefault()}
             disabled={busy}
-            className="bw-code-paste row-start-2 shrink-0 h-[52px]"
+            className="bw-code-paste row-start-2 shrink-0 h-[52px] [&>:first-child]:mr-px"
           >
             {t('Paste code')}
           </PillButton>

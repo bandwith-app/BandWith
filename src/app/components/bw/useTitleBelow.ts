@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { onFontsChanged } from '@/lib/fontsChanged';
+import { watchSize } from '@/lib/watchSize';
 
 /**
  * A top bar whose title has no room beside its buttons ("PRESUP…" on a small phone)
@@ -21,14 +22,10 @@ export function useTitleBelow() {
       const taken = others.reduce((sum, c) => sum + (c as HTMLElement).offsetWidth + gap, 0);
       setBelow(taken + words.offsetWidth > el.clientWidth + 1);
     };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    if (text.current) ro.observe(text.current);
+    const stop = watchSize([el, text.current], measure);
     const stopFonts = onFontsChanged(measure);
     return () => {
-      ro.disconnect();
+      stop();
       stopFonts();
     };
   });

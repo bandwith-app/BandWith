@@ -268,8 +268,9 @@ describe('EventDetail opened from a notification', () => {
   it('what changed: the tiles of the new times, nothing else', async () => {
     ask({ kind: 'details', parts: ['load-in / soundcheck'] });
     render(page());
-    await lit(4);
-    expect(lights().map((el) => el.dataset.spotPart)).toEqual(Array(4).fill('load-in / soundcheck'));
+    // Each once: no second set of tiles left out of sight in the head.
+    await lit(2);
+    expect(lights().map((el) => el.dataset.spotPart)).toEqual(Array(2).fill('load-in / soundcheck'));
   });
 
   it('a sheet closed by the reader stays closed', async () => {

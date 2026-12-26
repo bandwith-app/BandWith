@@ -26,13 +26,8 @@ export async function openHub(app: App) {
         .filter({ visible: true })
         .first(),
     );
-  // Phones: a layer with a close button. Duo/tablet: a pane, with its search on top.
-  await expect(
-    app.page
-      .getByRole('button', { name: app.t('Close Account Hub'), exact: true })
-      .or(app.page.getByRole('searchbox', { name: app.t('Find a tool or a setting') }))
-      .first(),
-  ).toBeVisible();
+  // Its search is on top everywhere (no X: the tabs are the way out, 2.0).
+  await expect(app.page.getByRole('searchbox', { name: app.t('Find a tool or a setting') }).first()).toBeVisible();
 }
 
 /**

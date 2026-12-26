@@ -106,11 +106,37 @@ describe('which day is locked in', () => {
     // The day most can: said once, on its own card, and the only button that stands out.
     expect(screen.getAllByText('Top pick')).toHaveLength(1);
     fireEvent.click(screen.getAllByRole('button', { name: 'Lock in' })[pressed]);
+    // A day fewer can: the better one is named, and Confirm is still one tap.
+    expect(screen.queryByText('Sun, Dec 6 works for more people: 2 of 5') !== null).toBe(pressed !== 1);
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Confirm rehearsal' }));
     });
     expect(finalize).toHaveBeenCalledTimes(1);
     expect(finalize.mock.lastCall![0]).toMatchObject({ winningOptionId: `o${pressed}` });
+  });
+});
+
+describe('one lime at a time', () => {
+  it('Lock in on the best day, then Confirm; Done is outlined', async () => {
+    await show();
+    const lime = () => screen.getAllByRole('button').filter((b) => /(^| )bg-accent( |$)/.test(b.className)).map((b) => b.textContent);
+    expect(lime()).toEqual(['Lock in']);
+    fireEvent.click(screen.getByRole('button', { name: 'Lock in' }));
+    expect(lime()).toEqual(['Confirm rehearsal']);
+  });
+});
+
+describe('as many people on two days', () => {
+  it('no day is said to be better', async () => {
+    const two = poll('Studio');
+    two.options = [2, 2].map((votes, i) => ({ ...two.options![0], id: `o${i}`, proposed_date: `2099-12-0${i + 5}`, vote_count: votes }));
+    fetched.poll = two;
+    render(<RehearsalPollVoteSheet pollId="p1" currentUserId="admin" isAdmin onClose={() => {}} onShowToast={shown} />);
+    await act(async () => {});
+    for (const i of [0, 1]) {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Lock in' })[i]);
+      expect(screen.queryByTestId('better-day')).toBeNull();
+    }
   });
 });
 

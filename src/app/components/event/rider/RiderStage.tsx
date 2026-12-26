@@ -38,6 +38,7 @@ import { samePlots, type EventStageState } from './useEventStage';
 import { useSystemBack } from '@/lib/backStack';
 import { useUnsavedGuard } from '@/lib/unsavedGuard';
 import { UnsavedChangesSheet } from '@/app/components/bw/UnsavedChanges';
+import { watchSize } from '@/lib/watchSize';
 
 type T = ReturnType<typeof useT>;
 
@@ -73,10 +74,7 @@ function useWidth<E extends HTMLElement>(): [React.RefObject<E | null>, number] 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    setW(el.clientWidth);
-    const ro = new ResizeObserver(() => setW(el.clientWidth));
-    ro.observe(el);
-    return () => ro.disconnect();
+    return watchSize(el, () => setW(el.clientWidth));
   }, []);
   return [ref, w];
 }

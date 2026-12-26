@@ -211,6 +211,6 @@ describe('EventDetail: payouts paid and confirmed (221)', () => {
     const sheet = await feeSheet();
     expect(sheet.queryByTestId('shares-locked')).toBeNull();
     expect(sheet.getByRole('switch', { name: 'Sam Ortiz paid' })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: 'Mark all as paid' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Mark all as sent' }).length).toBeGreaterThan(0);
   });
 });

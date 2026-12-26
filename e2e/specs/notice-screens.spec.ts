@@ -84,7 +84,7 @@ test.describe('229: Clear keeps what waits for my answer', () => {
     expect(await mine()).toBe(all);
     await clear.click();
 
-    const waiting = app.page.getByRole('group', { name: app.t('Needs your answer') }).filter({ visible: true }).first();
+    const waiting = app.page.getByRole('group', { name: app.t('Your turn'), exact: true }).filter({ visible: true }).first();
     await expect(waiting).toContainText(SEED.wedding);
     await expect(waiting).toContainText(SEED.poll);
     await expect(app.page.getByText('Load-in moved to 5 PM')).toHaveCount(0);

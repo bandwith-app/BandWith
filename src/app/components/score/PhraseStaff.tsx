@@ -4,6 +4,7 @@ import { useT } from '@/lib/i18n';
 import { cutBars, type Phrase } from '@/lib/phrase';
 import { playerName } from '@/lib/songPage/barMusic';
 import { inkOptions, loadEngraver, measureBoxes, measureNotes, type Box, type NoteBox, type Osmd } from './ScoreSheet';
+import { watchSize } from '@/lib/watchSize';
 
 export interface Drawn { boxes: Box[]; notes: NoteBox[]; width: number; /** px between two lines. */ gap: number }
 /** The editor's scale: its own, or smaller to fit the room, never under 0.8. */
@@ -75,7 +76,7 @@ export const PhraseStaff: React.FC<{ xml: string; label: string; semitones?: num
 export const PhraseStrip: React.FC<{ phrase: Phrase; from: number; bars: number; col: number; first: number; cell: string; size: number; muted: string }> = ({ phrase, from, bars, col, first, cell, size, muted }) => {
   const xml = React.useMemo(() => cutBars(phrase.xml, from, bars), [phrase.xml, from, bars]), [full, setFull] = React.useState(false), box = React.useRef<HTMLDivElement>(null), wide = full || bars === 4;
   React.useEffect(() => setFull(false), [xml, size, phrase.up]);
-  React.useEffect(() => { const el = box.current; if (!el || typeof ResizeObserver === 'undefined') return; let w = el.clientWidth; const o = new ResizeObserver(() => { if (Math.abs(el.clientWidth - w) > 1) { w = el.clientWidth; setFull(false); } }); o.observe(el); return () => o.disconnect(); }, []);
+  React.useEffect(() => { const el = box.current; if (!el) return; let w = el.clientWidth; return watchSize(el, () => { if (Math.abs(el.clientWidth - w) > 1) { w = el.clientWidth; setFull(false); } }); }, []);
   const t = useT(), who = playerName(phrase.name, t);
   const where = bars > 1 ? t('bars {from}–{to}', { from: first + 1, to: first + bars }) : t('bar {bar}', { bar: first + 1 });
   return (

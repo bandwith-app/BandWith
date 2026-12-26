@@ -39,7 +39,7 @@ import { ScorePane } from '@/app/components/score/ScorePane';
 import { ScorePartsSheet } from '@/app/components/score/ScorePartsSheet';
 import { useSystemBack } from '@/lib/backStack';
 import { closeLyrics, useLyricsDoc } from '@/lib/lyrics';
-import { asSongChart } from '@/lib/ireal';
+import { openMarks } from '@/lib/songPage/bandMarks';
 import { hasInlineChords, normalizeLyrics, availableViews, type SongView } from '@/lib/songFormat';
 import { togglePlay, usePlayer } from '@/lib/audioPlayer';
 import { startPractice } from '@/lib/practiceSession';
@@ -71,6 +71,7 @@ import type { ReadinessKey } from '@/lib/liveReadiness';
 import { useLiveV2 } from '@/lib/liveV2';
 import { lightAround, songPartsOf } from '@/lib/repertoireSpot';
 import { useSongPageV2 } from '@/lib/songPageV2';
+import { setSongFull, useSongFull } from '@/app/components/songs/reading/useSongFull';
 import { SongReading } from '@/app/components/songs/reading/SongReading';
 import type { SongStatus } from '@/app/components/songs/reading/SongOptions';
 import { usePersonalLayer } from '@/lib/services/personalLayer';
@@ -184,6 +185,16 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
   const t = useT();
   // Its own band's people and role, whichever band is open.
   const band = useBandOf(song?.band_id, props.isAdmin, props.mySongs?.own);
+  // The whole window for the song while it is read or played on two columns (reading/useSongFull.ts).
+  const { full } = useSongFull(pane);
+  const open = !!song || !!waiting;
+  React.useEffect(() => (open ? () => setSongFull(false) : undefined), [open]);
+  const whole = full && open;
+  React.useLayoutEffect(() => {
+    if (!whole) return;
+    document.documentElement.setAttribute('data-bw-song-full', '');
+    return () => document.documentElement.removeAttribute('data-bw-song-full');
+  }, [whole]);
   useSystemBack(!!song || !!waiting, () => {
     onClose();
     return true;
@@ -209,7 +220,7 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
           animate={pane ? { x: 0 } : { opacity: 1, y: 0 }}
           exit={pane ? { x: '100%' } : { opacity: 0, y: 24 }}
           transition={pane ? { type: 'tween', duration: 0.3, ease: 'easeOut' } : { type: 'spring', damping: 32, stiffness: 340 }}
-          className="bw-pane-detail bw-song-page fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden"
+          className={cn('bw-pane-detail bw-song-page fixed inset-0 z-[72] bg-background text-foreground flex flex-col overflow-y-auto overflow-x-hidden', whole && 'bw-song-full')}
           style={{ overscrollBehaviorX: 'none', touchAction: 'pan-y' }}
           role="dialog"
           aria-label={song?.title ?? waiting?.title ?? t('Song')}
@@ -328,8 +339,8 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   }, [song.id]);
 
   const lyrics = normalizeLyrics(current.lyrics);
-  const chart = asSongChart(current.chord_chart);
-  const content = React.useMemo(() => ({ lyrics, chart }), [lyrics, chart]);
+  const { chart, marks } = React.useMemo(() => openMarks({ chord_chart: current.chord_chart, band_marks: current.band_marks }), [current.chord_chart, current.band_marks]);
+  const content = React.useMemo(() => ({ lyrics, chart, marks }), [lyrics, chart, marks]);
   const textViews = availableViews(content);
   const hasChords = !!chart || hasInlineChords(current.lyrics);
   // The band's recording and sheet, on a song of mine that has none: only to play and read. `current` is what is saved.
@@ -353,10 +364,14 @@ const SongPageBody: React.FC<SongPageProps & { song: Song }> = ({
   const [scoreView, setScoreView] = React.useState(false);
   // The page that opens on the music picks its view its own way.
   const reading = useSongPageV2();
-  const readable = React.useMemo(() => ({ lyrics, chart, score, digital }), [lyrics, chart, score, digital]);
+  const readable = React.useMemo(() => ({ lyrics, chart, marks, score, digital }), [lyrics, chart, marks, score, digital]);
   const read = useReadingView(song.id, readable);
   // Playing, in the page itself (Repertoire 2.0): nothing of it runs on today's page, nor under the editor.
   const play = useSongPlay({ song: heard, lyrics, chart, form: digital?.form?.chart ?? null, on: reading && !(editing && isAdmin), onEnd: setlist?.ended, goesOn: !!setlist?.goesOn });
+  // The editor is beside the list again.
+  React.useEffect(() => {
+    if (editing) setSongFull(false);
+  }, [editing]);
   const soon = useSetlistStart(reading && !(editing && isAdmin) ? setlist : null, play, views.length > 0 || play.sources.length > 0);
   useSayOnScreen(reading ? song.id : null, editing && isAdmin ? 'editor' : 'page');
   const placeName = usePlaceName();

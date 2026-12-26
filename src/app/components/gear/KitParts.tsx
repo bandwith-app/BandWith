@@ -5,7 +5,7 @@
  */
 import React from 'react';
 import { AlertCircle, Box, Calendar, ChevronRight } from '@/app/components/icons';
-import { LIST_TITLE } from '@/app/components/home/HomeLabel';
+import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
 import { canonicalCategory, type InventoryItem } from '@/lib/services/inventory';
 import { isItemReady, type KitGig, type KitSummary } from '@/lib/gearKits';
@@ -143,7 +143,7 @@ export const KitCard: React.FC<{ name: string; summary: KitSummary; selected?: b
       >
         <KitIcon selected={selected} />
         <span className="flex-1 min-w-0 flex flex-col gap-1">
-          <span className={LIST_TITLE}>{name}</span>
+          <span className={ROW_TITLE}>{name}</span>
           <RepairTag count={summary.repair} />
           <span className="bw-label-sm text-muted-foreground">{kitCountsLine(summary)}</span>
           <span className="flex items-start gap-1.5 bw-label-sm min-w-0">

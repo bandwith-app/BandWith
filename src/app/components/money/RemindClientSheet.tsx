@@ -113,7 +113,7 @@ export const RemindClientSheet: React.FC<{
             )}
             <div className="flex flex-col gap-2">
               {ways.map((w, i) => (
-                <PillButton key={w.label} variant={i === 0 ? 'white' : 'outline'} disabled={!text.trim()} onClick={w.run}>
+                <PillButton key={w.label} variant={i === 0 ? 'primary' : 'outline'} disabled={!text.trim()} onClick={w.run}>
                   {w.label}
                 </PillButton>
               ))}
