@@ -25,7 +25,7 @@ describe('the band’s signs over a song', () => {
   });
   it('with a chart: its signs on the words it is played on, and how long the part nobody sings is', () => {
     draw({ chart });
-    expect(document.querySelector('[data-wait]')).toHaveTextContent('Intro · 2 barsbar 2 Soft');
+    expect(document.querySelector('[data-wait]')).toHaveTextContent('Intro · 2 barsbar 2: Soft');
     expect(cues()).toContain('Stop');
     expect(cues()).toContain('Hold');
   });
