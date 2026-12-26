@@ -49,7 +49,7 @@ import { firstChordOf, resolveStartCue } from '@/lib/setlistAware';
 import { transposeChord } from '@/lib/transpose';
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from './StageClick';
 import { FollowArea, FollowChordReadout, FollowStrip, FollowTempoSwitch, placeText, useFollowTempo, type StageFollowPlayhead } from './StageFollow';
-import { CountInButton, CountInSheet, StageCountInOverlay, useBandCountInStyle, useCountInUi, type StageCountInControls } from './StageCountIn';
+import { CountInAhead, CountInButton, CountInSheet, StageCountInOverlay, useBandCountInStyle, useCountInUi, type StageCountInControls } from './StageCountIn';
 import { StageOptionsSheet } from './StageOptions';
 import { countInAgain } from './countInRoom';
 import { useKeepAwake } from '@/lib/posture';
@@ -2243,6 +2243,8 @@ export const StageMode: React.FC<StageModeProps> = ({
         />
         </VoiceAssignmentScope>
       )}
+      {/* Live v2: the song keeps clear of the count from the start, so Play moves no word (on its side the count lies beside them). */}
+      {live?.v2 && live.countIn && !sideways && !regiaFull && showLyrics && !!lyricsSong?.bpm && hasText(lyricsSong) && <CountInAhead />}
       {live?.countIn?.state?.on && (
         <StageCountInOverlay
           key={live.countIn.state.seq}
@@ -2254,7 +2256,8 @@ export const StageMode: React.FC<StageModeProps> = ({
           onStop={countUi.stop}
           // No lyrics or chart to read, or the floor wedge showing "Chorus in 4" instead of them.
           roomy={(!!countSong && !hasText(countSong)) || (laptop && !live.v2 && !regiaFull && (follow.active || !showLyrics))}
-          over={songOnly && !laptop && !regiaFull ? '.bw-song-only > div' : undefined}
+          over={songOnly && !laptop && !regiaFull ? '.bw-song-only > div' : live.v2 && sideways && !laptop && !regiaFull ? '[data-v2-strip]' : undefined}
+          aside={!songOnly}
           firstChord={countFirst}
         />
       )}
