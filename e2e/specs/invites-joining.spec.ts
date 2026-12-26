@@ -51,6 +51,8 @@ const invitedByAnotherBand = (email: string) => (db: Db, { me }: { me: string })
 
 /** A new account on this device: signed in, no band yet, at "Your band". */
 async function asNewAccount(app: App) {
+  // Not while the app runs: it would see its band go, and keep "their own Home" for this account.
+  await app.page.goto('/favicon.svg');
   await app.page.evaluate(
     ({ k, me }) => {
       const d = JSON.parse(localStorage.getItem(k) || '{}');
@@ -69,7 +71,7 @@ async function asNewAccount(app: App) {
     },
     { k: DB_KEY, me: DEMO_USER_ID },
   );
-  await app.page.reload();
+  await app.page.goto('/');
   await expect(howToStart(app)).toBeVisible({ timeout: 30_000 });
 }
 

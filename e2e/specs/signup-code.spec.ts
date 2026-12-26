@@ -20,6 +20,8 @@ const EMAIL = 'alex.rivera@example.com';
 
 /** A new person on this device: signed out, no band yet, confirmation on. */
 async function asNewPerson(app: App) {
+  // Not while the app runs: it would see its band go, and keep "their own Home" for this account.
+  await app.page.goto('/favicon.svg');
   await app.page.evaluate(
     ({ k, me }) => {
       const d = JSON.parse(localStorage.getItem(k) || '{}');

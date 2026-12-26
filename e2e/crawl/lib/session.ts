@@ -254,6 +254,8 @@ export class Session {
     // Role set-up on the demo database, then a fresh start (like a fresh
     // install: the offline cache of the admin session is cleared).
     if (this.role !== 'admin') {
+      // Not while the app runs: it would see its band go.
+      await page.goto('/favicon.svg');
       await page.evaluate(
         ({ k, me, role }) => {
           const d = JSON.parse(localStorage.getItem(k) || '{}');
@@ -278,7 +280,8 @@ export class Session {
     } else {
       await page.evaluate((d) => localStorage.setItem('bw-event-drafts-v1', JSON.stringify([d])), CRAWL_DRAFT);
     }
-    await page.reload();
+    if (this.role !== 'admin') await page.goto('/');
+    else await page.reload();
     await this.ready();
     await this.dismissPopups();
     this.base = await this.storage();

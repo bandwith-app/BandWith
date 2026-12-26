@@ -391,6 +391,8 @@ export async function checkWholeScreen(app: App, where: string, maxSteps = 8) {
  * install, the offline cache of the band session is cleared.
  */
 export async function leaveBand(app: App, keepDeputyGigs: boolean) {
+  // Not while the app runs: it would see its band go, and keep "their own Home" for this account.
+  await app.page.goto('/favicon.svg');
   await app.page.evaluate(
     ({ k, me, keep }) => {
       const d = JSON.parse(localStorage.getItem(k) || '{}');
@@ -408,7 +410,7 @@ export async function leaveBand(app: App, keepDeputyGigs: boolean) {
     },
     { k: DB_KEY, me: DEMO_USER_ID, keep: keepDeputyGigs },
   );
-  await app.page.reload();
+  await app.page.goto('/');
 }
 
 /**
