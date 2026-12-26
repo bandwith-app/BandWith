@@ -57,6 +57,21 @@ export interface ScoreViewProps {
   still?: { onPlace?: () => void };
 }
 
+/** The file in the phone's own viewer (or a new tab), and why it didn't open. */
+function useOpenScore(score: string, songId: string | null | undefined) {
+  const t = useT();
+  const userId = useOptionalAuth()?.user?.id ?? null;
+  const [problem, setProblem] = React.useState<string | null>(null);
+  React.useEffect(() => setProblem(null), [score, songId]);
+  const open = async () => {
+    setProblem(null);
+    const r = songId ? await openBandChart(userId, { id: songId, chart_url: score }) : 'failed';
+    if (r === 'offline-missing') setProblem(t(CHART_OFFLINE_MISSING));
+    else if (r === 'failed') setProblem(t('Could not open the chart. Try again.'));
+  };
+  return { open, problem };
+}
+
 /** Only the band's own files are drawn in the page: a link to another site opens outside (audit of #725, L2). */
 const isOwnFile = (score: string) => score.startsWith('sb://') || OWN_STORAGE.some((base) => score.startsWith(base));
 
@@ -69,6 +84,7 @@ const isOwnFile = (score: string) => score.startsWith('sb://') || OWN_STORAGE.so
 export const ScoreView: React.FC<ScoreViewProps> = (p) => {
   const v2 = useSongPageV2();
   const { score } = p;
+  const outside = useOpenScore(score, p.songId);
   const [failed, setFailed] = React.useState<{ score: string; why: FileTrouble } | null>(null);
   const why = failed?.score === score ? failed.why : null;
   // Not on this device, and no signal: tried again once there is.
@@ -81,7 +97,7 @@ export const ScoreView: React.FC<ScoreViewProps> = (p) => {
   if (!v2 || why || !isOwnFile(score)) return <ScoreFile {...p} />;
   return (
     <div data-testid="score-view" className={cn('w-full pt-4', p.className)}>
-      <PagesView score={score} songId={p.songId} title={p.title} song={p.song} still={p.still} onFail={(w) => setFailed({ score, why: w })} />
+      <PagesView score={score} songId={p.songId} title={p.title} song={p.song} still={p.still} outside={scoreKind(score) === 'pdf' ? outside : undefined} onFail={(w) => setFailed({ score, why: w })} />
     </div>
   );
 };
@@ -90,10 +106,9 @@ const ScoreFile: React.FC<ScoreViewProps> = ({ score, songId, title, className }
   const t = useT();
   const userId = useOptionalAuth()?.user?.id ?? null;
   const [state, setState] = React.useState<{ ref: string; url: string | null } | null>(null);
-  const [problem, setProblem] = React.useState<string | null>(null);
+  const { open, problem } = useOpenScore(score, songId);
   React.useEffect(() => {
     let live = true;
-    setProblem(null);
     void scoreUrl(score, userId, songId).then((url) => live && setState({ ref: score, url }));
     return () => {
       live = false;
@@ -101,12 +116,6 @@ const ScoreFile: React.FC<ScoreViewProps> = ({ score, songId, title, className }
   }, [score, userId, songId]);
   const kind = scoreKind(score);
   const ownFile = isOwnFile(score);
-  const open = async () => {
-    setProblem(null);
-    const r = songId ? await openBandChart(userId, { id: songId, chart_url: score }) : 'failed';
-    if (r === 'offline-missing') setProblem(t(CHART_OFFLINE_MISSING));
-    else if (r === 'failed') setProblem(t('Could not open the chart. Try again.'));
-  };
   const url = state?.ref === score ? state.url : undefined;
   const label = title ? t('Score · {title}', { title }) : t('Score');
   return (

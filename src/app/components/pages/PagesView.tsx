@@ -14,6 +14,7 @@ import { PageSheet, scrollerOf } from './PageSheet';
 import { troubleOf, usePageFiles, type FileTrouble } from './usePageFiles';
 
 const MOST_ZOOM = 3;
+const LINK = 'min-h-11 bw-label-md normal-case text-foreground underline underline-offset-4';
 /** Between two pages. */
 const GAP = 8;
 /** A part this tall, of what can be read, stays still while it plays: its top near the top. */
@@ -80,8 +81,10 @@ export const PagesView: React.FC<{
   onFail: (why: FileTrouble) => void;
   /** The song's own page says when the pages don't move; an admin goes from there to show where the parts start. */
   still?: { onPlace?: () => void };
+  /** A PDF: its file in the phone's own viewer, always one tap away (46, review M3). */
+  outside?: { open: () => void; problem: string | null };
   className?: string;
-}> = ({ score, songId, title, song, onFail, still, className }) => {
+}> = ({ score, songId, title, song, onFail, still, outside, className }) => {
   const t = useT();
   const userId = useOptionalAuth()?.user?.id ?? null;
   const canPlace = useFlag('song_pages');
@@ -216,17 +219,27 @@ export const PagesView: React.FC<{
     );
   }
   const total = pages.length;
-  const moves = !!starts && startsOn(pages, starts).length > 0;
+  const quiet = !!still && canPlace && run.names.length > 0 && !(!!starts && startsOn(pages, starts).length > 0);
   return (
     <div ref={root} data-pages data-testid="score-pages" className={cn('w-full flex flex-col gap-3', className)}>
-      {still && canPlace && run.names.length > 0 && !moves && (
-        <p className="bw-body-sm text-muted-foreground flex flex-wrap items-center gap-x-3">
-          {t('These pages stay still while it plays.')}
-          {still.onPlace && (
-            <button type="button" onClick={still.onPlace} className="min-h-11 bw-label-md normal-case text-foreground underline underline-offset-4">
+      {(quiet || outside) && (
+        <div className="bw-body-sm text-muted-foreground flex flex-wrap items-center gap-x-4">
+          {quiet && <span>{t('These pages stay still while it plays.')}</span>}
+          {quiet && still?.onPlace && (
+            <button type="button" onClick={still.onPlace} className={LINK}>
               {t('Show where each part starts')}
             </button>
           )}
+          {outside && (
+            <button type="button" onClick={outside.open} className={LINK}>
+              {t('Open the score')}
+            </button>
+          )}
+        </div>
+      )}
+      {outside?.problem && (
+        <p role="alert" className="bw-body-sm text-destructive">
+          {outside.problem}
         </p>
       )}
       <div ref={side} className="w-full overflow-x-auto overflow-y-hidden scrollbar-hide" style={{ overscrollBehaviorX: 'contain' }}>
