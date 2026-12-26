@@ -111,19 +111,20 @@
     <li><b class="ui">Date</b>: the only thing needed. The picked day shows how many members are free (<a data-ref="free-slots-and-conflicts">availability</a>).</li>
     <li><b class="ui">Starts</b> and <b class="ui">Ends</b> (8 PM and 11:30 PM to start with); the length shows next to <b class="ui">Ends</b>.</li>
     <li><b class="ui">Place</b>: search and pick a result, or <b class="ui">TBD</b>, or one of the band’s recent venues (from its gigs and quotes, latest first), which fills in the address and city too.</li>
-    <li><b class="ui">Name</b>: left empty, the app builds one ("Wedding - Emma Parker" from the kind and the client, "Gig at Blue Lantern" from the place, or "Club Gig").</li>
+    <li><b class="ui">Name</b>: left empty, the app writes one ("Wedding - Emma Parker" from the kind and the client, "Gig at Blue Lantern" from the place).</li>
     <li><b class="ui">Who plays</b> starts as the band’s usual lineup: the one of the last gig created, or else the core lineup. Tap it for <b class="ui">Solo</b>, <b class="ui">Duo</b>, <b class="ui">Trio</b> or <b class="ui">Full band</b>, the musicians each with their fee, <b class="ui">Fee to be discussed (TBD)</b>, and the <b class="ui">Extra band fee / services</b> the band keeps, which members don’t see (<a data-ref="gig-lineup-and-fees">lineup and fees</a>).</li>
     <li><b class="ui">Create gig</b>. The line above it says what is still missing: only the date stops it, the rest can come later.</li>
   </ol>
   <figure class="shot" data-shot="gig-wizard-step1" data-device="phone"><figcaption>New gig: the date, the times, the place, the name and who plays, on one page.</figcaption></figure>
   <p class="steps-title">Add only if you need it</p>
   <ul>
-    <li><b class="ui">Client</b> and <b class="ui">Kind of gig</b> (<b class="ui">Club</b> to start with), with <b class="ui">Setting</b> (<b class="ui">Indoor</b>/<b class="ui">Outdoor</b>), <b class="ui">Estimated guests</b> and <b class="ui">Performance duration</b>.</li>
+    <li><b class="ui">Client</b>, and <b class="ui">Kind of gig</b> with <b class="ui">Setting</b> (<b class="ui">Indoor</b>/<b class="ui">Outdoor</b>), <b class="ui">Estimated guests</b> and <b class="ui">Performance duration</b>. A gig has no kind until someone picks one.</li>
     <li><b class="ui">Load-in and soundcheck</b> for call times.</li>
     <li><b class="ui">Setlist</b>: a saved setlist with <b class="ui">Start from a saved setlist</b>, songs from the library with <b class="ui">Add songs</b>, more sets with <b class="ui">New set</b> (<a data-ref="build-a-setlist">build a setlist</a>).</li>
     <li><b class="ui">To-dos &amp; band notes</b>: to-dos typed in <b class="ui">Add a to-do</b> and added with <b class="ui">+</b>, each with who does it and when, or a list from <b class="ui">Or use a list</b> (see <a data-ref="event-tasks">Write and tick off to-dos</a>); <b class="ui">Band notes</b> for directions.</li>
     <li><b class="ui">What this gig needs</b>: turn off <b class="ui">Rider &amp; stage</b> or <b class="ui">Contract</b> if this gig goes without. The next gig starts the same way.</li>
     <li><b class="ui">Repeats every week</b> books the same venue every week in one go (<a data-ref="gig-residency">residency</a>).</li>
+    <li>Only a possible date? <b class="ui">Start a quote: the band keeps the day free and says who can.</b></li>
   </ul>
   <p class="steps-title">After Create gig</p>
   <ul>
@@ -141,8 +142,8 @@
   <h3 id="art-gig-lineup-and-fees" data-roles="admin">Lineup and fees in the gig wizard</h3>
   <ul>
     <li>Under <b class="ui">Who’s playing</b>, <b class="ui">Solo</b>, <b class="ui">Duo</b> and <b class="ui">Trio</b> pick the first 1, 2 or 3 people of the roster, and <b class="ui">Full band</b> picks everyone; the admin is always included. Their row, <b class="ui">You · {role}</b>, starts ticked: untick it when the admin doesn’t play. They still manage the gig, with no fee, invitation or RSVP of their own.</li>
-    <li>The card reads <b class="ui">Musicians · {count} of {total}</b>; tap <b class="ui">Customize</b> to tick each musician one by one, with the instrument from the band roster (or <b class="ui">Admin</b> / <b class="ui">Member</b> when none is set).</li>
-    <li>Folded, the card shows up to five avatars, the musician count and <b class="ui">{amount} est. total</b>.</li>
+    <li>Tap a musician to add them or take them off; next to each name are the instrument from the band roster (or <b class="ui">Admin</b> / <b class="ui">Member</b> when none is set) and the fee.</li>
+    <li>Folded, the row says who plays and the total, for example Full band · 5 musicians · $1,300.</li>
   </ul>
   <p class="steps-title">Each musician’s fee</p>
   <ul>
@@ -178,7 +179,7 @@
   </div>
 
   <h3 id="art-create-a-gig-on-ipad" data-roles="admin">Create a gig on iPad</h3>
-  <p>On iPad (or another wide window without the dual-screen rail) <b class="ui">New gig</b> opens the composer: the same fields, the same gig as the step wizard. Once created, the gig is changed right on its page (<a data-ref="edit-a-gig">edit a gig</a>).</p>
+  <p>On a tablet (or another wide window without the dual-screen rail) <b class="ui">New gig</b> opens the composer: the same fields and the same gig as on a phone. Once created, the gig is changed right on its page (<a data-ref="edit-a-gig">edit a gig</a>).</p>
   <figure class="shot" data-shot="ipad-gig-composer" data-device="tablet"><figcaption>The iPad composer: numbered cards on the left, the live preview on the right.</figcaption></figure>
   <ol class="steps">
     <li><b class="ui">Create</b> → <b class="ui">New gig</b>.</li>

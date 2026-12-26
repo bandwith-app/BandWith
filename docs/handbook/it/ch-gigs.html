@@ -111,19 +111,20 @@
     <li><b class="ui">Date</b>: l'unica cosa necessaria. Il giorno scelto mostra quanti membri sono liberi (<a data-ref="free-slots-and-conflicts">disponibilità</a>).</li>
     <li><b class="ui">Starts</b> e <b class="ui">Ends</b> (all'inizio 8 PM e 11:30 PM); la durata compare accanto a <b class="ui">Ends</b>.</li>
     <li><b class="ui">Place</b>: si cerca e si sceglie un risultato, oppure <b class="ui">TBD</b>, o uno dei luoghi recenti della band (da gig e preventivi, dal più recente), che compila anche indirizzo e città.</li>
-    <li><b class="ui">Name</b>: se vuoto l'app ne compone uno ("Wedding - Emma Parker" da tipo e cliente, "Gig at Blue Lantern" dal luogo, oppure "Club Gig").</li>
+    <li><b class="ui">Name</b>: se vuoto l'app ne scrive uno ("Wedding - Emma Parker" da tipo e cliente, "Gig at Blue Lantern" dal luogo).</li>
     <li><b class="ui">Who plays</b> parte dalla formazione abituale della band: quella dell'ultimo gig creato, altrimenti la formazione base. Toccandola si trovano <b class="ui">Solo</b>, <b class="ui">Duo</b>, <b class="ui">Trio</b> o <b class="ui">Full band</b>, i musicisti ciascuno con il compenso, <b class="ui">Fee to be discussed (TBD)</b> e l'<b class="ui">Extra band fee / services</b> che la band trattiene e i membri non vedono (<a data-ref="gig-lineup-and-fees">formazione e compensi</a>).</li>
     <li><b class="ui">Create gig</b>. La riga sopra dice che cosa manca ancora: solo la data lo ferma, il resto può arrivare dopo.</li>
   </ol>
   <figure class="shot" data-shot="gig-wizard-step1" data-device="phone"><figcaption>Nuovo gig: data, orari, luogo, nome e chi suona, in una pagina.</figcaption></figure>
   <p class="steps-title">Solo se serve (Add only if you need it)</p>
   <ul>
-    <li><b class="ui">Client</b> e <b class="ui">Kind of gig</b> (all'inizio <b class="ui">Club</b>), con <b class="ui">Setting</b> (<b class="ui">Indoor</b>/<b class="ui">Outdoor</b>), <b class="ui">Estimated guests</b> e <b class="ui">Performance duration</b>.</li>
+    <li><b class="ui">Client</b>, e <b class="ui">Kind of gig</b> con <b class="ui">Setting</b> (<b class="ui">Indoor</b>/<b class="ui">Outdoor</b>), <b class="ui">Estimated guests</b> e <b class="ui">Performance duration</b>. Un gig non ha un tipo finché non lo si sceglie.</li>
     <li><b class="ui">Load-in and soundcheck</b> per gli orari di convocazione.</li>
     <li><b class="ui">Setlist</b>: una scaletta salvata con <b class="ui">Start from a saved setlist</b>, brani dalla libreria con <b class="ui">Add songs</b>, altri set con <b class="ui">New set</b> (<a data-ref="build-a-setlist">creare una scaletta</a>).</li>
     <li><b class="ui">To-dos &amp; band notes</b>: cose da fare scritte in <b class="ui">Add a to-do</b> e aggiunte con <b class="ui">+</b>, ognuna con chi la fa e quando, oppure una lista da <b class="ui">Or use a list</b> (vedi <a data-ref="event-tasks">Scrivere e spuntare le cose da fare</a>); <b class="ui">Band notes</b> con indicazioni.</li>
     <li><b class="ui">What this gig needs</b>: si spegne <b class="ui">Rider &amp; stage</b> o <b class="ui">Contract</b> se per questo gig non servono. Il gig dopo parte allo stesso modo.</li>
     <li><b class="ui">Repeats every week</b> prenota lo stesso locale ogni settimana in un colpo solo (<a data-ref="gig-residency">residenza</a>).</li>
+    <li>Solo una data possibile? <b class="ui">Start a quote: the band keeps the day free and says who can.</b></li>
   </ul>
   <p class="steps-title">Dopo Create gig</p>
   <ul>
@@ -141,8 +142,8 @@
   <h3 id="art-gig-lineup-and-fees" data-roles="admin">Formazione e compensi nella procedura</h3>
   <ul>
     <li>In <b class="ui">Who’s playing</b>, <b class="ui">Solo</b>, <b class="ui">Duo</b> e <b class="ui">Trio</b> scelgono le prime 1, 2 o 3 persone dell'elenco, e <b class="ui">Full band</b> sceglie tutti; l'admin è sempre incluso. La sua riga, <b class="ui">You · {role}</b>, parte spuntata: la si deseleziona quando l'admin non suona. Continua comunque a gestire il gig, senza compenso, invito o risposta propri.</li>
-    <li>La scheda riporta <b class="ui">Musicians · {count} of {total}</b>; con <b class="ui">Customize</b> ogni musicista si spunta singolarmente, con lo strumento dell'elenco della band (o <b class="ui">Admin</b> / <b class="ui">Member</b> se manca).</li>
-    <li>Chiusa, la scheda mostra fino a cinque avatar, il numero di musicisti e <b class="ui">{amount} est. total</b>.</li>
+    <li>Un tocco su un musicista lo aggiunge o lo toglie; accanto a ogni nome ci sono lo strumento dell'elenco della band (o <b class="ui">Admin</b> / <b class="ui">Member</b> se manca) e il compenso.</li>
+    <li>Chiusa, la riga dice chi suona e il totale, per esempio Full band · 5 musicians · $1,300.</li>
   </ul>
   <p class="steps-title">Compenso di ogni musicista</p>
   <ul>
@@ -178,7 +179,7 @@
   </div>
 
   <h3 id="art-create-a-gig-on-ipad" data-roles="admin">Creare un gig su iPad</h3>
-  <p>Su iPad (o un'altra finestra ampia senza la barra laterale dual screen) <b class="ui">New gig</b> apre il composer: stessi campi, stesso gig della procedura a passi. Dopo la creazione il gig si modifica direttamente dalla sua pagina (<a data-ref="edit-a-gig">modificare un gig</a>).</p>
+  <p>Su un tablet (o un'altra finestra ampia senza la barra laterale dual screen) <b class="ui">New gig</b> apre il composer: stessi campi e stesso gig del telefono. Dopo la creazione il gig si modifica direttamente dalla sua pagina (<a data-ref="edit-a-gig">modificare un gig</a>).</p>
   <figure class="shot" data-shot="ipad-gig-composer" data-device="tablet"><figcaption>Il composer per iPad: schede numerate a sinistra, anteprima dal vivo a destra.</figcaption></figure>
   <ol class="steps">
     <li><b class="ui">Create</b> → <b class="ui">New gig</b>.</li>
