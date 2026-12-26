@@ -120,7 +120,8 @@ test('@smoke Contracts: a tap outside the Options only closes them (gate 2, N1)'
   // A finger where the device has one (the gate's Android): the click comes after the touch ends.
   const touch = !!test.info().project.use.hasTouch;
   const at = await sheet.evaluate((el) => {
-    for (let y = 60; y < window.innerHeight; y += 20)
+    // From the very top: on a phone held sideways the sheet leaves only the first 45 px.
+    for (let y = 5; y < window.innerHeight; y += 10)
       for (let x = 20; x < window.innerWidth; x += 20) {
         const top = document.elementFromPoint(x, y);
         if (top && top === el.previousElementSibling) return { x, y };

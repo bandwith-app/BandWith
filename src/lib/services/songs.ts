@@ -586,22 +586,29 @@ export const getSetlists = async (
  */
 export const getSetlistSongIds = async (
   setlistIds: string[]
-): Promise<{ data: Map<string, string[]>; error: Error | null }> => {
+): Promise<{ data: Map<string, string[]>; /** By setlist, then song: the key it has there, when it has its own (330). */ keys?: Map<string, Record<string, string>>; error: Error | null }> => {
   const ids = new Map<string, string[]>();
-  if (setlistIds.length === 0) return { data: ids, error: null };
-  const { data, error } = await supabase
-    .from('setlist_songs')
-    .select('setlist_id, song_id')
-    .in('setlist_id', setlistIds)
-    .order('set_number', { ascending: true })
-    .order('position', { ascending: true });
-  if (error) return { data: ids, error };
-  for (const row of (data ?? []) as { setlist_id: string; song_id: string }[]) {
+  const keys = new Map<string, Record<string, string>>();
+  if (setlistIds.length === 0) return { data: ids, keys, error: null };
+  const read = (columns: string) =>
+    supabase
+      .from('setlist_songs')
+      .select(columns)
+      .in('setlist_id', setlistIds)
+      .order('set_number', { ascending: true })
+      .order('position', { ascending: true });
+  let { data, error } = await read('setlist_id, song_id, key');
+  // Before 330: no key to read.
+  if (error && (error.code === '42703' || error.code === 'PGRST204')) ({ data, error } = await read('setlist_id, song_id'));
+  if (error) return { data: ids, keys, error };
+  for (const row of (data ?? []) as unknown as { setlist_id: string; song_id: string; key?: string | null }[]) {
     const list = ids.get(row.setlist_id) ?? [];
     list.push(row.song_id);
     ids.set(row.setlist_id, list);
+    // Twice in a setlist: the first one's, as the rehearsal takes the song once.
+    if (row.key && list.indexOf(row.song_id) === list.length - 1) keys.set(row.setlist_id, { ...keys.get(row.setlist_id), [row.song_id]: row.key });
   }
-  return { data: ids, error: null };
+  return { data: ids, keys, error: null };
 };
 
 export const getSetlist = async (setlistId: string): Promise<{ data: SetlistWithSongs | null; error: Error | null }> => {

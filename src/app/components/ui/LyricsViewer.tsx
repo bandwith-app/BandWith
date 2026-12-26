@@ -16,7 +16,7 @@ import { asSongChart, keyLabel, wholeChart } from '@/lib/ireal';
 import { ChordToken } from './MusicSymbol';
 import { useChordTap } from './ChordShapes';
 import { transposeChord } from '@/lib/transpose';
-import { TransposeControl, TransposeProvider, useSongTranspose, useTranspose } from './Transpose';
+import { TransposeControl, TransposeProvider, useKeyInSet, useTranspose } from './Transpose';
 import { playTrack, usePlayer } from '@/lib/audioPlayer';
 import { PracticeEmbed, PracticeNextRow, PracticePlayerBar, PracticeQueueBar, PracticeStartBar } from './PracticePlayer';
 import { practiceStep } from '@/lib/practiceSession';
@@ -429,8 +429,9 @@ export const LyricsViewer: React.FC = () => {
   const showChords = view !== 'lyrics' && (hasChart || hasInlineChords(doc?.lyrics));
   const kind = songViewLabel(view, tr);
   // Transpose on this device: only when there are chords to move.
-  const [semitones, setSemitones] = useSongTranspose(doc?.songId);
-  const songKey = doc?.songKey || keyLabel(asSongChart(doc?.chart)?.key) || null;
+  // In a setlist with its own key for the song: that one first, then mine.
+  const ownKey = doc?.songKey || keyLabel(asSongChart(doc?.chart)?.key) || null;
+  const { semitones, songKey, key: keyHere, mine: myShift, setMine: setMyShift } = useKeyInSet(doc?.songId, doc?.setKey || ownKey, ownKey);
   const hasChords = hasChart || /\[[A-G][^\]\s]{0,15}\]/.test(doc?.lyrics || '');
   // My notes and files on this band song (109), only for its band's members.
   const bandId = doc?.bandId ?? band?.selectedBand?.id ?? null;
@@ -571,7 +572,7 @@ export const LyricsViewer: React.FC = () => {
                     <div className="shrink-0 px-4 pb-2 flex flex-wrap items-center justify-between gap-2">
                       <SongViewTabs song={song} view={view} onChange={pick} />
                       <PracticeFollowSwitch practice={practice} canEditSong={!!band?.isAdmin} />
-                      {hasChords && showChords && <TransposeControl semitones={semitones} onChange={setSemitones} songKey={songKey} />}
+                      {hasChords && showChords && <TransposeControl semitones={myShift} onChange={setMyShift} songKey={keyHere} own={ownKey} />}
                     </div>
                   )}
                   {mine && <MyNotesBar className="shrink-0 px-4 pb-2" />}

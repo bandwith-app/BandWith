@@ -103,7 +103,8 @@ test('@smoke Band details: no field or button rests under the dock', async ({ ap
   // Closed: the dock is back where the device has one.
   const dock = app.page.locator('.bw-nav-bar, .bw-duo-rail').first();
   const had = await dock.count();
-  await form.getByRole('button', { name: app.t('Go back'), exact: true }).click();
+  // (On the Duo Back is in the rail, outside the page.)
+  await app.page.getByRole('button', { name: app.t('Go back'), exact: true }).filter({ visible: true }).last().click();
   await expect(form).toBeHidden();
   if (had) await expect(dock).toBeVisible();
 });

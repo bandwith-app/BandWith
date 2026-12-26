@@ -5,8 +5,9 @@ import { useT } from '@/lib/i18n';
 import type { PreviousWhy } from '@/lib/previousRecording';
 import { openSongAt } from '@/lib/songEdit';
 
-export const previousRecordingText = (why: PreviousWhy, t: ReturnType<typeof useT>) =>
-  `${t('Playing the previous recording.')} ${
+/** `held`: it is ready, but it isn't started with the band's count (its bars are the old ones); by hand only. */
+export const previousRecordingText = (why: PreviousWhy, t: ReturnType<typeof useT>, held = false) =>
+  `${held ? t('Only the previous recording is here: it doesn’t start with the count.') : t('Playing the previous recording.')} ${
     why === 'offline' ? t('The new one isn’t on this device yet.') : why === 'slow' ? t('The new one isn’t loading.') : t('The new one can’t be opened.')
   }`;
 

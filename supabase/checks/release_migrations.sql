@@ -632,9 +632,11 @@ marker(m, f, txt) AS (VALUES
   ('335', 'bw_trg_song_files_kept', 'RAISE EXCEPTION ''BW_FILE_IN_USE: this song has a recording and a backing track (BW_SONG_TWO_FILES). Update BandWith to change one of them'''),
   ('336', 'bw_song_pages_unused', 'RAISE EXCEPTION ''Only band admins can tidy the pages'' USING ERRCODE = ''42501'';'),
   ('337', 'bw_trg_song_news', 'WHERE u IS DISTINCT FROM auth.uid() AND u IS DISTINCT FROM NEW.added_by'),
+  ('337', 'bw_trg_song_added_once', 'NEW.data := NEW.data - ''kind'' - ''server'';'),
   ('337', 'bw_song_updated_write', 'AND g.status IN (''accepted'', ''accepted_edited'') AND g.reviewed_at > p_since - interval ''1 minute'')'),
   ('337', 'bw_song_news_text', 'L’ha suggerito {who} e ora è nel repertorio.'),
-  ('337', 'bw_song_notice_flush', 'HAVING max(w.queued_at) <= now() - interval ''2 minutes'' OR min(w.first_at) <= now() - interval ''10 minutes''')
+  ('337', 'bw_song_notice_flush', 'HAVING max(w.queued_at) <= now() - interval ''2 minutes'' OR min(w.first_at) <= now() - interval ''10 minutes'''),
+  ('338', 'bw_trg_event_paid_amount', 'greatest(NEW.deposit_amount, (SELECT max(l.deposit_received_amount) FROM public.quote_links l')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -768,7 +770,8 @@ source(m, pr) AS (VALUES
   ('334', '#814'),
   ('335', '#814'),
   ('336', '#814'),
-  ('337', '#814')
+  ('337', '#814'),
+  ('338', '#814')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1613,6 +1616,14 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_extras' AND strpos(src, '''own_key''') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_rehearsal' AND strpos(src, '''own_key''') > 0),
           'table song_notice_queue (closed), emptied every minute by bw_song_notice_flush; two triggers on songs, one on notifications; one line more in five live bodies'),
+  -- 338 (2.0): what the client had paid, kept when the price changes or the gig is cancelled, read by admins only; a fee paid on a cancelled gig is on the statement.
+  ('338', (SELECT count(*) = 4 AND NOT bool_or(has_column_privilege('authenticated', a.attrelid, a.attnum, 'SELECT') OR has_column_privilege('anon', a.attrelid, a.attnum, 'SELECT'))
+             FROM pg_attribute a WHERE a.attrelid = to_regclass('public.events') AND NOT a.attisdropped AND a.attname IN ('paid_amount', 'paid_later_amount', 'paid_later_on', 'kept_amount'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.events') AND tg.tgenabled <> 'D' AND tg.tgname = 'bw_event_paid_amount')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_event_private' AND strpos(src, '''paid_amount'', e.paid_amount') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_money_overview' AND strpos(src, 'g.paid_later_on BETWEEN') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_statement' AND strpos(src, 'AND em.paid_at IS NOT NULL') > 0),
+          'columns paid_amount, paid_later_amount, paid_later_on, kept_amount on events (no grant to read them), kept by a trigger of its own; a line more in three live bodies'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

@@ -297,8 +297,16 @@ export function useStageRegia({
   const [error, setError] = useState<RegiaError | null>(null);
   /** A song's recording is on its way into the player: its link asked for, or its file. */
   const [opening, setOpening] = useState(false);
-  /** The song's previous recording is in the player (row id), and why the new one isn't. */
-  const [standIn, setStandIn] = useState<{ id: string; why: PreviousWhy } | null>(null);
+  /**
+   * The song's previous recording is in the player (row id), and why the new one isn't. `held`: the band's count
+   * didn't start it. Bar 1 and the tempo are the new recording's: the old one would play off the band, so by hand only.
+   */
+  const [standIn, setStandInState] = useState<{ id: string; why: PreviousWhy; held?: boolean } | null>(null);
+  const standInRef = useRef(standIn);
+  const setStandIn = useCallback((next: typeof standIn) => {
+    standInRef.current = next;
+    setStandInState(next);
+  }, []);
   /** The last song asked for, as it was asked: Try again. */
   const askedRef = useRef<[song: StartSong, at?: number, from?: number] | null>(null);
   /** Live v2: the cue the file plays on, while it does (sent with the state: the band reads it on the shared clock). */
@@ -511,7 +519,8 @@ export function useStageRegia({
       askedRef.current = [song, at, from];
       setError(null);
       setOpening(false);
-      if (fileRef.current !== song.id || ['idle', 'error'].includes(player.snapshot().status)) {
+      // Counted in again with only the previous recording here: the new one may have come.
+      if (fileRef.current !== song.id || ['idle', 'error'].includes(player.snapshot().status) || (at != null && standInRef.current?.id === song.id)) {
         // The card shows this song from now on (also when it can't play: the message is about it).
         loadedRef.current = { id: song.id, title: song.title };
         fileRef.current = null;
@@ -531,7 +540,7 @@ export function useStageRegia({
         const got = await loadRecording(player, song.audio, song.songId ?? song.id, current);
         if (!got || !current()) return false;
         setOpening(false);
-        if (got.why && got.ok) setStandIn({ id: song.id, why: got.why });
+        if (got.why && got.ok) setStandIn({ id: song.id, why: got.why, held: at != null });
         if (got.ok) fileRef.current = song.id;
         else {
           const known = audioRef.current[song.audio];
@@ -551,6 +560,10 @@ export function useStageRegia({
         }
       }
       if (!current()) return false;
+      if (at != null && standInRef.current) {
+        publish({ on: true, playing: false, positionMs: 0 });
+        return false;
+      }
       if (at != null) {
         // On the shared playhead: wait for the moment, or start late from where the song is.
         const { waitMs, seekMs } = audioStart(at, clockNow(), from);
@@ -607,12 +620,13 @@ export function useStageRegia({
     }
     // A song is loaded but the band moved on: play the current song instead.
     if (fileRef.current && fileRef.current === cur && s !== 'idle' && s !== 'error') {
+      if (standInRef.current?.held) setStandIn({ ...standInRef.current, held: false });
       await player.play();
       return;
     }
     const i = Math.max(0, list.findIndex((x) => x.id === cur));
     await play(i);
-  }, [on, play, askLead]);
+  }, [on, play, askLead, setStandIn]);
 
   const stop = useCallback(async () => {
     // A song still loading doesn't start after Stop either.
@@ -648,9 +662,12 @@ export function useStageRegia({
     }
     const player = playerRef.current;
     const snapNow = player?.snapshot();
-    if (prev && prev.songId === song.id && fileRef.current === song.id && snapNow?.status === 'playing') {
+    // The previous recording, started by hand, has other bars: left where it is, until the song is counted in again.
+    const older = standInRef.current?.id === song.id;
+    if (prev && prev.songId === song.id && fileRef.current === song.id && snapNow?.status === 'playing' && !(older && (next.startAt ?? next.zeroAt) > clockNow())) {
       // Same song, moved (Sync here): back on the playhead if it drifted.
       cueRef.current = next;
+      if (older) return;
       // Resume, its count-in heard after it (this device just opened Live): silent until its bar.
       if (next.startAt != null && next.startAt > clockNow()) {
         const file = { id: song.id, songId: song.songId, title: song.title, audio: song.audio };
@@ -857,6 +874,8 @@ export function useStageRegia({
     tryAgain,
     /** The song loaded plays its previous recording: why the new one doesn't. */
     previous: standIn && standIn.id === loadedId ? standIn.why : null,
+    /** …and it is ready but silent: the band's count doesn't start it, `toggle` does. */
+    previousHeld: !!standIn?.held && standIn.id === loadedId,
     dismissError: () => setError(null),
     /** Where this device's sound comes out (native apps; null in a browser). */
     output,

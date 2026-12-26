@@ -6790,6 +6790,8 @@ const dict: Dictionary = {
   "Change the recording": "Changer l’enregistrement",
   "Previous recording": "Enregistrement précédent",
   "Playing the previous recording.": "L’enregistrement précédent est en lecture.",
+  "Only the previous recording is here: it doesn’t start with the count.": "Seul l’enregistrement précédent est là : il ne part pas avec le décompte.",
+  "Play it by hand": "Le lancer à la main",
   "The new one can’t be opened.": "Le nouveau ne s’ouvre pas.",
   "The new one isn’t loading.": "Le nouveau ne se charge pas.",
   "The new one isn’t on this device yet.": "Le nouveau n’est pas encore sur cet appareil.",
