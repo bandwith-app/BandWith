@@ -59,7 +59,7 @@ export const payoutMethodLabels = (tr: (s: string, vars?: Record<string, string 
 
 const n = (v: number) => (Math.round(v * 100) / 100).toString();
 /** WinAnsi, with the thin and non-breaking spaces some locales put in numbers as plain ones. */
-const w = (s: string) => toWinAnsi(s.replace(/[    ]/g, ' '));
+const w = (s: string) => toWinAnsi(s.replace(/−/g, '-').replace(/[    ]/g, ' '));
 
 /** Builds the PDF bytes. */
 export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => {
@@ -116,7 +116,9 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
     if (pages.length > 1) {
       // Later pages say whose statement they belong to.
       const kw = textWidth(kind, 8, true);
-      text(fit(w(`${input.musician} · `) + period, 8, CONTENT_W - kw - 16, true), MARGIN, 8, true, 0.45);
+      // The period is whole: a long name gives way.
+      const when = w(' · ') + period;
+      text(fit(w(input.musician), 8, CONTENT_W - kw - 16 - textWidth(when, 8, true), true) + when, MARGIN, 8, true, 0.45);
       text(kind, PAGE_W - MARGIN - kw, 8, true, 0.45);
       y -= 9;
       rule(0.85);
@@ -133,8 +135,11 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
 
   // Header: band + document kind, then the musician and the period.
   const kindW = textWidth(kind, 10, true);
-  text(fit(band, 10, CONTENT_W - kindW - 16, true), MARGIN, 10, true, 0.35);
   text(kind, PAGE_W - MARGIN - kindW, 10, true, 0.35);
+  wrapText(band, 10, CONTENT_W - kindW - 16, true).forEach((line, i) => {
+    if (i) y -= 13;
+    text(line, MARGIN, 10, true, 0.35);
+  });
   y -= 34;
   for (const line of wrapText(w(input.musician), 24, CONTENT_W, true)) {
     text(line, MARGIN, 24, true);
@@ -178,6 +183,8 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
     y -= 16;
   }
 
+  const about = wrapText(w(tr('This statement lists the payouts the band recorded in BandWith. It is not a tax form.')), 8.5, CONTENT_W);
+  const aboutH = about.length * 12 + 8;
   if (input.rows.length === 0) {
     rule();
     y -= 24;
@@ -185,7 +192,7 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
     y -= 20;
   } else {
     tableHead();
-    for (const r of input.rows) {
+    for (const [at, r] of input.rows.entries()) {
       const status = statementStatus(r, input.today);
       const noteLines = r.note ? wrapText(w(r.note), 8, COL_FEE_RIGHT - COL_GIG - 70).slice(0, 2) : [];
       // Closed by an admin after 30 days with no "Received" (221): paid, and on record as such.
@@ -196,11 +203,17 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
       const statusW = COL_PAID - COL_STATUS - 6;
       const statusSize = Math.min(9.5, ...word.split(' ').map((x) => (9.5 * statusW) / Math.max(textWidth(x, 9.5, strong), 1)));
       const statusLines = wrapText(word, statusSize, statusW, strong);
-      const under = Math.max((r.venue ? 1 : 0) + noteLines.length, statusLines.length - 1);
+      // The gig's name and its venue whole, on as many lines as they take.
+      const gigW = COL_FEE_RIGHT - COL_GIG - 70;
+      const nameLines = wrapText(w(r.title || tr('Untitled')), 10, gigW, true);
+      const more = nameLines.length - 1;
+      const venueLines = r.venue ? wrapText(w(r.venue), 8, gigW) : [];
+      const under = Math.max(more + venueLines.length + noteLines.length, statusLines.length - 1);
       const height = 16 + under * 11 + 10;
-      ensure(height);
+      // The last gig takes the closing words with it: they are never alone on a page.
+      ensure(height + (at === input.rows.length - 1 ? aboutH + 12 : 0));
       text(w(date(r.date)), MARGIN, 9.5);
-      text(fit(w(r.title || tr('Untitled')), 10, COL_FEE_RIGHT - COL_GIG - 70, true), MARGIN + COL_GIG, 10, true);
+      nameLines.forEach((line, k) => textAt(line, MARGIN + COL_GIG, y - k * 11, 10, true));
       right(w(moneyIn(input.formatMoney, r.currency, tag)(r.fee)), MARGIN + COL_FEE_RIGHT, 10);
       statusLines.forEach((line, k) => textAt(line, MARGIN + COL_STATUS, y - k * 11, statusSize, strong, strong ? 0 : 0.45));
       if (status === 'paid' || status === 'sent') {
@@ -209,23 +222,19 @@ export const buildStatementPdfBytes = (input: StatementPdfInput): Uint8Array => 
         textAt(w(date(payoutDay(r))), MARGIN + COL_PAID, r.method ? y - 11 : y, r.method ? 8 : 9.5, false, r.method ? 0.45 : 0);
       }
       y -= 5;
-      if (r.venue) {
-        y -= 11;
-        text(fit(w(r.venue), 8, COL_FEE_RIGHT - COL_GIG - 70), MARGIN + COL_GIG, 8, false, 0.45);
-      }
-      for (const line of noteLines) {
+      y -= 11 * more;
+      for (const line of [...venueLines, ...noteLines]) {
         y -= 11;
         text(line, MARGIN + COL_GIG, 8, false, 0.45);
       }
-      y -= 11 * (under - (r.venue ? 1 : 0) - noteLines.length) + 11;
+      y -= 11 * (under - more - venueLines.length - noteLines.length) + 11;
       rule(0.9);
       y -= 16;
     }
   }
 
   // What this paper is, once, after the last gig.
-  const about = wrapText(w(tr('This statement lists the payouts the band recorded in BandWith. It is not a tax form.')), 8.5, CONTENT_W);
-  ensure(about.length * 12 + 8);
+  ensure(aboutH);
   y -= 4;
   for (const line of about) {
     text(line, MARGIN, 8.5, false, 0.45);

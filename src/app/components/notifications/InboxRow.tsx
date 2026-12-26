@@ -11,6 +11,7 @@ import { useCardOpen } from '@/app/hooks/useCardOpen';
 import type { OverWhy, RowState } from '@/lib/inboxAsk';
 import type { GivenAnswer, RowAnswer } from '@/lib/rowAnswer';
 import { useT } from '@/lib/i18n';
+import { NoteText } from '@/app/components/ui/Accidentals';
 
 /**
  * One notice of the inbox (2.0). A question has its answers on it; a tap on its
@@ -112,7 +113,7 @@ export const InboxRow: React.FC<InboxRowProps> = ({
             <span className="flex items-start gap-2">
               <span className="flex-1 min-w-0 flex items-baseline gap-2 bw-label-xs text-muted-foreground">
                 <span aria-hidden data-testid="inbox-kind-dot" className={cn('w-2 h-2 rounded-full shrink-0', state.kind === 'over' ? 'bg-muted-foreground/60' : dot)} />
-                <span className="min-w-0 [overflow-wrap:break-word]">{typeLine}</span>
+                <span className="min-w-0 [overflow-wrap:break-word]"><NoteText text={typeLine} /></span>
               </span>
               <span className="bw-label-xs text-muted-foreground shrink-0">{time}</span>
               {unread && <span role="img" className="mt-[0.2em] w-2 h-2 rounded-full bg-destructive shrink-0" aria-label={t('Unread')} />}

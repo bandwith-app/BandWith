@@ -70,6 +70,7 @@ import { clockLabel, clockRange } from '@/lib/clock';
 import { useToastClear } from '@/app/hooks/useToastClear';
 import { englishClockInText } from '@/lib/noticeText';
 import { AddToCalendar } from '@/app/components/calendar/AddToCalendar';
+import { NoteText } from '@/app/components/ui/Accidentals';
 
 /** Calendar item fields the gig-invitation page reads (subset of EventItem). */
 export interface NotificationCalendarEvent extends CalendarEventLike {
@@ -908,7 +909,7 @@ export const NotificationDetailModal: React.FC<NotificationDetailModalProps> = (
                           <span className="flex-1" />
                           <span className="bw-label-xs opacity-85">{formatTime(detailNotif.created_at)}</span>
                         </div>
-                        <h2 className="bw-display-lg [overflow-wrap:anywhere]">{shownTitle(detailNotif)}</h2>
+                        <h2 className="bw-display-lg [overflow-wrap:anywhere]"><NoteText text={shownTitle(detailNotif)} /></h2>
                         {shownBody(detailNotif) && <p className="bw-body-md">{shownBody(detailNotif)}</p>}
                       </div>
                     );

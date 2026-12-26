@@ -12,7 +12,7 @@
  * The transport stays A's (StageV2Transport, with Options).
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { AccText } from '@/app/components/ui/Accidentals';
+import { AccText, NoteText } from '@/app/components/ui/Accidentals';
 import { KeyTag } from '@/app/components/songs/reading/SetKey';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -187,7 +187,7 @@ export const SectionMap: React.FC<{ follow: FollowTempo; accent: string; labels?
           <span className="h-1.5 rounded-full" style={{ backgroundColor: i === at ? accent : i < at ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.15)' }} />
           {labels && (
             <span className={cn('bw-label-xs truncate', i === at ? '' : 'text-white/45')} style={{ ...MONO, fontSize: 10, ...(i === at ? { color: accent } : null) }} aria-hidden>
-              {s.label ? sectionLabel(s.label, t) : ''}
+              <NoteText text={s.label ? sectionLabel(s.label, t) : ''} />
             </span>
           )}
         </span>
@@ -482,8 +482,8 @@ export const StageV2TopDeck: React.FC<{
         <NowNextChord follow={follow} accent={accent} size="lg" source={chordSource} always />
         {where && (
           <p className="bw-label-xs text-right shrink-0" style={MONO}>
-            <span className="block">{where.here}</span>
-            <span className="block text-white/60">{where.then}</span>
+            <span className="block"><NoteText text={where.here} /></span>
+            <span className="block text-white/60"><NoteText text={where.then} /></span>
           </p>
         )}
       </div>
@@ -531,8 +531,8 @@ export const StageV2LaptopDeck: React.FC<{
         </div>
         {where && (
           <p className="bw-label-xs text-right shrink-0" style={MONO}>
-            <span data-whole className="block">{where.here}</span>
-            <span data-whole className="block text-white/60">{where.then}</span>
+            <span data-whole className="block"><NoteText text={where.here} /></span>
+            <span data-whole className="block text-white/60"><NoteText text={where.then} /></span>
           </p>
         )}
       </div>

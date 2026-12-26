@@ -34,6 +34,7 @@ import { signText } from '@/lib/songPage/signWords';
 import { ChartZoom, PinchSize } from './PinchToRead';
 import { StyleNamesProvider } from './VoiceParts';
 import { cn } from './utils';
+import { NoteText } from '@/app/components/ui/Accidentals';
 
 const VIEW_KEY = 'bw-song-view';
 /** On songs with a digital score: 'score', or 'text' for the view kept in VIEW_KEY. */
@@ -243,7 +244,7 @@ const LyricsStructure: React.FC<{ lyrics: string; size: number; muted: string; l
         <section key={i} data-structure-section={s.index} className="flex flex-col gap-2">
           {s.name && (
             <div className="flex items-center gap-2 min-w-0">
-              <h3 className={cn('bw-label-md uppercase', muted)}>{sectionLabel(s.name, t)}</h3>
+              <h3 className={cn('bw-label-md uppercase', muted)}><NoteText text={sectionLabel(s.name, t)} /></h3>
               {signs[s.index]?.head && sign(signs[s.index].head!)}
             </div>
           )}

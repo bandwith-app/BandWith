@@ -40,6 +40,7 @@ import { useKeepAwake, usePosture } from '@/lib/posture';
 import { useCollapsingHeader } from '@/lib/collapsingHeader';
 import { FollowArea } from '@/app/components/dashboard/StageFollow';
 import { PRACTICE_ACCENT, PracticeFollowSwitch, PracticeTempoButton, usePracticeFollow } from './PracticeFollow';
+import { NoteText } from '@/app/components/ui/Accidentals';
 
 const SIZES = [18, 21, 24, 28, 33, 40];
 const SIZE_KEY = 'bw-lyrics-size';
@@ -349,7 +350,7 @@ const LyricsSections: React.FC<LyricsTextProps> = ({
         sections.map((s, i) => (
           // data-lyric-section / LyricsLine's data-line: Follow the tempo (StageFollow) lights the line being sung.
           <section key={i} data-lyric-section={i} className="flex flex-col gap-1">
-            {s.name && <h3 className={`bw-label-md ${muted} uppercase mb-1`}>{sectionLabel(s.name, tr)}</h3>}
+            {s.name && <h3 className={`bw-label-md ${muted} uppercase mb-1`}><NoteText text={sectionLabel(s.name, tr)} /></h3>}
             {s.lines.map((line, j) =>
               line.trim() ? (
                 refs?.get(`${i}:${j}`) ? (

@@ -16,6 +16,7 @@ import {
   undoDelete,
   useDeferredDeletes,
 } from '@/lib/deferredDelete';
+import { NoteText } from '@/app/components/ui/Accidentals';
 
 const FAILURE_MS = 8_000;
 
@@ -63,7 +64,7 @@ export const UndoDeleteToast: React.FC = () => {
           style={{ bottom: 'var(--bw-toast-bottom)' }}
         >
           <span className="flex-1 min-w-0 bw-label-md line-clamp-2 [overflow-wrap:anywhere]">
-            {latest.message ?? t('Deleted “{name}”', { name: latest.label })}
+            <NoteText text={latest.message ?? t('Deleted “{name}”', { name: latest.label })} />
             {more > 0 && <span className="text-white/70"> {t('+{count} more', { count: more })}</span>}
           </span>
           <button
