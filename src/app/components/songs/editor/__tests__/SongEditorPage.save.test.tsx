@@ -613,6 +613,31 @@ describe('what the band writes on the song (block 9)', () => {
     expect(await saved()).toEqual({ band_marks: { signs: [{ a: 'paper lamps on canal|0|1', w: 'lamps', l: 1, hold: true }] } });
   });
 
+  it('its tools take room at the foot: the word picked comes back into sight', () => {
+    const told: { el: Element; cb: () => void }[] = [];
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private cb: () => void) {}
+      observe(el: Element) { told.push({ el, cb: this.cb }); }
+      unobserve() {}
+      disconnect() {}
+    });
+    const was = Element.prototype.scrollIntoView;
+    laidOut();
+    try {
+      open({ lyrics: WORDS, band_marks: null }, 'words');
+      at('lamps');
+      press('Chord');
+      press('Signs');
+      const seen: (string | null)[] = [];
+      Element.prototype.scrollIntoView = function () { seen.push(this.getAttribute('aria-pressed')); };
+      act(() => told.filter((x) => x.el.matches('[data-editor-body]')).forEach((x) => x.cb()));
+      expect(seen).toEqual(['true']);
+    } finally {
+      Element.prototype.scrollIntoView = was;
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('the band’s own words; a repeat is no sign', async () => {
     open({ lyrics: WORDS, band_marks: null }, 'words');
     at('conductor');

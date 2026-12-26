@@ -19,6 +19,7 @@ import { getCountInStyle, setCountInStyle } from '@/lib/services/countInStyle';
 import { useFlag } from '@/lib/appFlags';
 import type { StageClickControls } from './StageClick';
 import { hideCut, setCountInStrip, showCut, stopOnScreen, useCountInStrip } from './countInRoom';
+import { watchSize } from '@/lib/watchSize';
 
 /** useStageLive().countIn */
 export interface StageCountInControls {
@@ -423,11 +424,9 @@ const CountInOverlay: React.FC<{
     const el = rootRef.current;
     if (!shown || !el) return;
     const say = () => setCountInStrip({ songId, bottom: Math.round(el.getBoundingClientRect().bottom) });
-    say();
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(say);
-    ro?.observe(el);
+    const stop = watchSize(el, say);
     return () => {
-      ro?.disconnect();
+      stop();
       setCountInStrip(null, !reachedGo.current);
     };
   }, [shown, songId]);

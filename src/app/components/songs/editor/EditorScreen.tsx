@@ -157,7 +157,6 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     const r = root.current;
     if (!laptop || !el || !r) return;
     const see = () => r.style.setProperty('--edit-head', `${el.offsetHeight}px`);
-    see();
     const stop = watchSize(el, see);
     return () => {
       stop();

@@ -4,6 +4,7 @@ import { IconButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
+import { watchSize } from '@/lib/watchSize';
 import type { SongTab } from '@/lib/songPage/opening';
 import '@/styles/song-reading.css';
 
@@ -139,14 +140,9 @@ export const SongMainRow: React.FC<{
   React.useLayoutEffect(() => {
     const r = row.current;
     const u = ruler.current;
-    if (!r || !u || typeof ResizeObserver === 'undefined') return;
+    if (!r || !u) return;
     // The ruler is the names as written: it grows with the font and the phone's text size.
-    const see = () => setRoom(`${r.clientWidth}:${u.offsetWidth}:${words}`);
-    see();
-    const ro = new ResizeObserver(see);
-    ro.observe(r);
-    ro.observe(u);
-    return () => ro.disconnect();
+    return watchSize([r, u], () => setRoom(`${r.clientWidth}:${u.offsetWidth}:${words}`));
   }, [words]);
   React.useLayoutEffect(() => {
     const r = row.current;

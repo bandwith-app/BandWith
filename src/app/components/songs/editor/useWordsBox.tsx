@@ -5,7 +5,6 @@ import { ChordToken } from '@/app/components/ui/MusicSymbol';
 import { voiceClass } from '@/app/components/ui/VoiceParts';
 import { useFlag } from '@/lib/appFlags';
 import { boxInset } from '@/lib/boxInset';
-import { watchSize } from '@/lib/watchSize';
 import { useT } from '@/lib/i18n';
 import type { SongChart } from '@/lib/ireal';
 import { chartSectionChords, copySectionChords, matchChartSection, normalizeLyrics, parseLine, proposeChordsFromChart, textSections, type TextSection } from '@/lib/songFormat';
@@ -20,6 +19,7 @@ import { setLineVoice, type VoicePart, type VoiceTag } from '@/lib/voiceParts';
 import type { ChordPlacer } from '../ChordEditor';
 import { SIGN } from '@/app/components/ui/SongOver';
 import { tapRoom } from './tapRoom';
+import { watchSize } from '@/lib/watchSize';
 
 /*
  * Lyrics & chords (Repertoire 2.0, block 4): the words are written in a plain
@@ -273,7 +273,9 @@ export function useWordsBox({
     let ro: ResizeObserver | null = null;
     if (page && typeof ResizeObserver !== 'undefined') {
       ro = new ResizeObserver(() => {
-        if (document.activeElement !== a || a.readOnly) return;
+        // Its tools opened, or are taller now: what was picked isn't left under them.
+        if (a.readOnly) return layer.current?.querySelector('[data-place][aria-pressed="true"]')?.scrollIntoView?.({ block: 'nearest' });
+        if (document.activeElement !== a) return;
         const y = letterTop(drawn.current, a.selectionEnd);
         if (y == null) return;
         const p = page.getBoundingClientRect();

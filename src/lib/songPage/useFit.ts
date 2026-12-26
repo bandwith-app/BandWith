@@ -1,4 +1,5 @@
 import React from 'react';
+import { watchSize } from '@/lib/watchSize';
 
 export const FIT = { min: 18, max: 34, /** On a tablet or a computer. */ wide: 52 };
 type Hunt = { key: string; lo: number; hi: number; size: number; done: boolean; none: boolean; wide: number; again: number };
@@ -27,7 +28,7 @@ export function useFit(body: React.RefObject<HTMLElement | null>, on: boolean, w
   React.useLayoutEffect(() => {
     const B = body.current; if (!on || !B) return;
     const see = () => { if (!live.current) setRoom(`${B.clientWidth}x${B.clientHeight}`); };
-    see(); const o = new ResizeObserver(see); o.observe(B); return () => o.disconnect();
+    return watchSize(B, see);
   }, [on, what, rest]);
   React.useLayoutEffect(() => {
     const B = body.current, el = B?.querySelector<HTMLElement>('[data-fit]'); if (!on || !B || !el || still) return;
@@ -41,8 +42,7 @@ export function useFit(body: React.RefObject<HTMLElement | null>, on: boolean, w
   // A phrase is engraved a moment later and takes its room then.
   React.useEffect(() => {
     const el = body.current?.querySelector<HTMLElement>('[data-fit]'); if (!on || !el || !h.done || rest) return;
-    const o = new ResizeObserver(() => { if (Math.abs(el.offsetHeight - tall.current) > 3 && h.again < 3) setH(start(h.key, h.again + 1, top(), from)); });
-    o.observe(el); return () => o.disconnect();
+    return watchSize(el, () => { if (Math.abs(el.offsetHeight - tall.current) > 3 && h.again < 3) setH(start(h.key, h.again + 1, top(), from)); });
   }, [on, h, rest]);
   return on && !h.none ? h.size : null;
 }

@@ -165,8 +165,7 @@ export const SongOverLayer: React.FC<{ lyrics: string; view: 'words' | 'chart'; 
       setPuts((was) => (JSON.stringify(was) === JSON.stringify(out) ? was : out));
       setPlace((was) => ({ root, lyrics, view, rev: (was?.rev ?? 0) + 1 }));
     };
-    measure();
-    let seen = `${root.clientWidth}x${root.clientHeight}`;
+    let seen = '';
     const unwatch = watchSize(root, () => {
       const now = `${root.clientWidth}x${root.clientHeight}`;
       if (now === seen) return;

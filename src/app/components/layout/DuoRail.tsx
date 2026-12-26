@@ -19,6 +19,7 @@ import { KEYBOARD_EVENT, isKeyboardOpen } from '@/lib/keyboardInsets';
 import { personInitials } from '@/lib/personName';
 import { useT } from '@/lib/i18n';
 import { badgeText, unreadName, withVisibleText } from '@/lib/a11yNames';
+import { watchSize } from '@/lib/watchSize';
 
 /* ─────────────────────────────────────────────────────────────────────────
  * iPhone Duo side rail, 1:1 with Figma "11 · Foldables":
@@ -202,14 +203,12 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
       return;
     }
     const measure = () => setFit(railFit(el));
-    measure();
-    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    ro?.observe(el);
+    const stop = watchSize(el, measure);
     const mo = new MutationObserver(measure);
     mo.observe(el, { childList: true, subtree: true });
     window.addEventListener('bwlayout', measure);
     return () => {
-      ro?.disconnect();
+      stop();
       mo.disconnect();
       window.removeEventListener('bwlayout', measure);
     };

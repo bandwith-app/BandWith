@@ -49,6 +49,8 @@ export interface BarsBox {
   /** The tools of what is picked, for the foot of the page. */
   pad: React.ReactNode;
   picked: boolean;
+  /** "section:bar", as the chart names its bars. */
+  at: string | null;
   /** Picks a bar (a new section's first one). `signs`: at what is written on it, `time`: the time round it is played. */
   open: (at: At, tools?: 'signs', time?: number) => void;
   stop: () => void;
@@ -481,7 +483,7 @@ export function useBars({ chart, stored: saved, words, songKey, shown, wide, onC
       }
     }
   }
-  return { pick, pad, picked: !!here, /** "section:bar", as the chart names its bars. */ at: here ? `${here[0]}:${Math.max(0, here[1])}` : null, open, stop, removed: chart ? null : (gone ?? asSongChart(saved)), remove: () => put(null, null) };
+  return { pick, pad, picked: !!here, at: here ? `${here[0]}:${Math.max(0, here[1])}` : null, open, stop, removed: chart ? null : (gone ?? asSongChart(saved)), remove: () => put(null, null) };
 }
 
 /** The chords to tap: the chart's own as they are stored, then those over the words. */

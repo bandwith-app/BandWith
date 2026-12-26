@@ -23,8 +23,9 @@
 -- "Alex updated ..." (107) is unchanged: with only this changed it says that
 -- the song was updated, with no field named.
 --
--- Additive, idempotent, no row is written. Needs 215, 235, 284, 326. Before the
--- app: without the column a song with signs could not be saved.
+-- Additive, idempotent, no row is written. Needs 215, 235, 284, 326: after
+-- running one of them again, run this again, or copies silently lose the signs.
+-- Before the app: without the column a song with signs could not be saved.
 -- Quiet hour; on lock timeout nothing is applied, run it again.
 --
 -- To take it off (the signs on the words, the names, the colors and the shapes
