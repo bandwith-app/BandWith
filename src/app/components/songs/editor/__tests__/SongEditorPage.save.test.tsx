@@ -95,6 +95,16 @@ afterEach(() => {
   setOnline(true);
 });
 
+it('words nobody touched come back as the band keeps them: chords on their own line are no change of mine', async () => {
+  const lyrics = 'Am        G\nHello from the river';
+  open({ lyrics });
+  type('Artist', 'Nora W');
+  await pressSave();
+  await waitFor(() => expect(onSaved).toHaveBeenCalled());
+  expect(db.writes[0]).toEqual({ artist: 'Nora W' });
+  expect((onSaved.mock.calls[0][0] as Song).lyrics).toBe(lyrics);
+});
+
 /** Songs as bands really have them: old formats, stray spaces, signs, line ends. */
 const STORED: [string, Row][] = [
   ['inline chords and sections', {}],
