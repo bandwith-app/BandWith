@@ -99,7 +99,8 @@ describe('its gig was moved on its own page', () => {
     mocks.days.mockResolvedValue({ date: '2027-01-23', start: '20:00:00', end: null, status: 'pending' });
     askSpot({ kind: 'quote', id: 'match' }, { scope: quote.id });
     render(<div {...spotScope(quote.id)}><QuoteClientLink quote={quote} onSend={() => {}} /></div>);
-    await waitFor(() => expect(document.querySelector('[data-spotlight]')?.textContent).toContain('Use the gig’s date'), { timeout: 4000 });
+    await waitFor(() => expect(document.querySelector('[data-spotlight]')?.textContent).toContain('The gig is on Sat, Jan 23 now.'), { timeout: 4000 });
+    expect(screen.getByTestId('quote-main-action').textContent).toBe('Use the gig’s date');
     clearSpot();
   });
 

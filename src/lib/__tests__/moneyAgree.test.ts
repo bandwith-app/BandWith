@@ -88,9 +88,9 @@ describe('the year’s profit and "Money in and out" agree', () => {
     }
   });
 
-  it('a deposit over a price lowered later is the band’s too', () => {
+  it('a deposit over a price lowered later counts up to the price, in both', () => {
     const { o, f } = both(read({ gigs: [gig({ id: 'g', fee: 200, deposit_amount: 300, deposit_paid: true, deposit_paid_on: '2026-08-01' })] }));
-    expect([o.totals.net, f.left]).toEqual([300, 300]);
+    expect([o.totals.net, f.left]).toEqual([200, 200]);
   });
 
   it('what is still to collect and still to pay is the whole difference', () => {

@@ -23,7 +23,7 @@ let fails = 0;
 const ok = (cond, msg) => { if (!cond) fails++; console.log(cond ? 'ok  ' : 'FAIL', msg); };
 const same = (is, want, msg) => ok(JSON.stringify(is) === JSON.stringify(want), JSON.stringify(is) === JSON.stringify(want) ? msg : `${msg}: ${JSON.stringify(is)}, not ${JSON.stringify(want)}`);
 
-const db = await fullSchema({ PGlite, pgcrypto, uuid_ossp }, REPO, { until: '340' });
+const db = await fullSchema({ PGlite, pgcrypto, uuid_ossp }, REPO, { until: '341' });
 await db.exec(`GRANT USAGE ON SCHEMA auth, public TO authenticated, anon`);
 // Live, quotes has these columns and its status is plain text.
 await db.exec(`ALTER TABLE quotes ADD COLUMN IF NOT EXISTS deposit_amount numeric, ADD COLUMN IF NOT EXISTS accepted_at timestamptz, ADD COLUMN IF NOT EXISTS responded_at timestamptz,
