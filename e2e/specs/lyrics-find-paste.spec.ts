@@ -64,6 +64,23 @@ async function openEditor(app: App, title = 'Paper Boats') {
   await openRepertoire(app);
   await openSongEditor(app, title);
 }
+/**
+ * Find and Paste for the words: in Details on a phone; a big screen has them over the words
+ * once the song has some (Lyrics & chords is one tab away, and Details isn't said twice).
+ */
+async function findPaste(app: App) {
+  const ed = editor(app);
+  const inDetails = ed.getByRole('button', { name: app.t('Paste lyrics'), exact: true });
+  if (await inDetails.count()) return { find: ed.getByRole('button', { name: app.t('Find lyrics'), exact: true }), paste: inDetails, search: /^Paper Boats .*lyrics$/ };
+  await editorPart(app, 'words');
+  return {
+    find: ed.getByRole('button', { name: app.t('Find lyrics and chords'), exact: true }),
+    paste: ed.getByRole('button', { name: app.t('Paste lyrics and chords'), exact: true }),
+    search: /^Paper Boats .*lyrics chords$/,
+  };
+}
+/** The words as they are read: the box keeps a section's # as signs nobody sees. */
+const read = (value: string) => value.replace(/[\u2060-\u2064]/g, '');
 const wordsBox = (app: App) => editor(app).getByRole('textbox', { name: app.t('Lyrics'), exact: true });
 
 /**
@@ -106,15 +123,15 @@ test.describe('Find and paste lyrics', () => {
     const before = await words.inputValue();
     await editorPart(app, 'details');
 
-    const find = ed.getByRole('button', { name: app.t('Find lyrics'), exact: true });
+    const { find, paste, search } = await findPaste(app);
     await find.scrollIntoViewIfNeeded();
     await shot(app, info, 'lyrics-tools');
     await fits(app);
     await find.click();
     await expect.poll(() => opened(app)).toHaveLength(1);
-    expect(new URL((await opened(app))[0]).searchParams.get('q')).toMatch(/^Paper Boats .*lyrics$/);
+    expect(new URL((await opened(app))[0]).searchParams.get('q')).toMatch(search);
 
-    await ed.getByRole('button', { name: app.t('Paste lyrics'), exact: true }).click();
+    await paste.click();
     const sheet = app.page.getByRole('dialog', { name: app.t('Paste lyrics') });
     await expect(sheet.getByText('Harbor lanterns on the water')).toBeVisible();
     await expect(sheet.locator('[data-left-out]')).toContainText('12 Contributors · You might also like · 34Embed');
@@ -126,7 +143,7 @@ test.describe('Find and paste lyrics', () => {
     await use.scrollIntoViewIfNeeded();
     await expect(use).toBeInViewport({ ratio: 0.99 });
     await use.click();
-    await expect(words).toHaveValue(/^# Verse 1\nHarbor lanterns[\s\S]*# Chorus\nHold the light[\s\S]*# Verse 2\nSilver[\s\S]*# Chorus\nHold the light[^\n]*\nTill the morning comes again$/);
+    await expect.poll(async () => read(await words.inputValue())).toMatch(/^Verse 1\nHarbor lanterns[\s\S]*\nChorus\nHold the light[\s\S]*\nVerse 2\nSilver[\s\S]*\nChorus\nHold the light[^\n]*\nTill the morning comes again$/);
     await shot(app, info, 'lyrics-in');
 
     // The editor's Undo, over the words, takes the pasted ones out again.
@@ -149,7 +166,7 @@ test.describe('Find and paste lyrics', () => {
   test('a clipboard the browser refuses: a box to paste into', async ({ app }, info) => {
     await openEditor(app);
     await stub(app, null);
-    await editor(app).getByRole('button', { name: app.t('Paste lyrics'), exact: true }).click();
+    await (await findPaste(app)).paste.click();
     const sheet = app.page.getByRole('dialog', { name: app.t('Paste lyrics') });
     await expect(sheet.getByRole('alert')).toContainText(app.t('Could not read the clipboard: paste into the box below.'));
     await sheet.getByRole('textbox', { name: app.t('Lyrics'), exact: true }).fill(COPIED);
@@ -176,9 +193,10 @@ test.describe('Find and paste lyrics', () => {
   test('@smoke 200% text: every button and note whole, in the editor and in the preview', async ({ app }, info) => {
     await openEditor(app);
     await stub(app, COPIED);
+    const { paste } = await findPaste(app);
     await largeText(app);
     expect(await cutText(editor(app).locator('[data-find-paste]')), 'the buttons for the words').toEqual([]);
-    await editor(app).getByRole('button', { name: app.t('Paste lyrics'), exact: true }).click();
+    await paste.click();
     const sheet = app.page.getByRole('dialog', { name: app.t('Paste lyrics') });
     await expect(sheet.locator('[data-lyrics-preview]')).toBeVisible();
     await shot(app, info, 'lyrics-large');
