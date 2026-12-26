@@ -1429,7 +1429,7 @@ const gigs: AreaText = {
           items: [
             "Accettando compare **Ci sei** (dalle notifiche: **Ci sarai**) e gli admin della band vengono avvisati.",
             "Se hai detto che non puoi esserci e poi il gig cambia data, la sua notifica mostra il nuovo giorno e quello vecchio (“Era …”): tocca **Posso suonare** per dire di sì con un tocco, oppure **Ancora no**.",
-            "Rifiutando, il gig sparisce dal tuo calendario. Se non lo avevi ancora accettato, gli admin ricevono un avviso tranquillo **Rifiutato**: non puoi esserci, con la tua nota. Se avevi detto Ci sono, vengono avvisati che ti sei ritirato e che serve un sostituto.",
+            "Rifiutando, la data resta nel tuo Calendario, in grigio, con **Non ci sei** e **Posso esserci**, nel caso cambi qualcosa. Se non lo avevi ancora accettato, gli admin ricevono un avviso tranquillo **Rifiutato**: non puoi esserci, con la tua nota. Se avevi detto Ci sono, vengono avvisati che ti sei ritirato e che serve un sostituto.",
           ],
         },
         { type: "note", tone: "privacy", text: "L’invito mostra solo il tuo compenso, oppure “Da discutere”. L’elenco della formazione mostra nomi, strumenti e risposte, mai il compenso di nessuno." },
@@ -1453,8 +1453,8 @@ const gigs: AreaText = {
             "In **Ti ritiri?**, tocca **Conferma**, oppure **Annulla** per restare.",
           ],
         },
-        { type: "p", text: "Vedi **Ti sei ritirato da questo evento.** Il gig sparisce dal tuo calendario. Ogni admin attivo della band riceve una notifica che ti sei ritirato e che serve un sostituto. Se non si riesce ad avvisarli subito (per esempio senza campo), vedi **La tua risposta è salvata. Non abbiamo ancora avvisato Emma.** con **Riprova**; l’app la invia di nuovo anche quando torni online." },
-        { type: "note", tone: "warning", text: "Non puoi annullare da solo un ritiro. Se alla fine puoi suonare, chiedi a un admin di rimetterti in formazione." },
+        { type: "p", text: "Vedi **Ti sei ritirato da questo evento.** La data resta nel tuo Calendario, in grigio, con **Non ci sei**: non conta più tra i tuoi impegni. Ogni admin attivo della band riceve una notifica che ti sei ritirato e che serve un sostituto. Se non si riesce ad avvisarli subito (per esempio senza campo), vedi **La tua risposta è salvata. Non abbiamo ancora avvisato Emma.** con **Riprova**; l’app la invia di nuovo anche quando torni online." },
+        { type: "note", tone: "tip", text: "Alla fine puoi suonare? Apri **Calendario** e tocca **Posso esserci** su quella data: gli admin della band vengono avvisati. Se al tuo posto suona già un sostituto, tocca la data per scrivere all’admin. Quando la data è passata non c’è più niente da cambiare." },
         { type: "p", text: "**Ritirati da questo gig** compare in **Opzioni** quando la tua risposta è stata caricata. Con una connessione debole vedi **Impossibile caricare la tua risposta. Controlla la connessione.**" },
       ],
     },
@@ -1808,7 +1808,7 @@ const gigs: AreaText = {
   faq: [
     { q: "Perché non riesco a creare un gig?", a: "Solo gli admin della band creano i gig. Come membro puoi registrare un gig personale o proporre una prova da **Crea**.", roles: ["member"] },
     { q: "I membri vedono quanto viene pagata la band?", a: "No. I membri vedono solo il proprio compenso. Il compenso della band, il cliente, l’acconto e i compensi degli altri musicisti non arrivano mai sulla loro app.", roles: ["admin", "member"] },
-    { q: "Perché un gig è sparito dal mio calendario?", a: "L’hai rifiutato o ti sei ritirato, un admin ti ha tolto dalla formazione, oppure il gig è stato eliminato. Anche un gig tornato a essere un preventivo sparisce dal calendario dei membri.", roles: ["member"] },
+    { q: "Perché un gig è sparito dal mio calendario?", a: "Un admin ti ha tolto dalla formazione, oppure ha eliminato il gig. Anche un gig tornato preventivo esce dai calendari dei membri. Un gig che hai rifiutato non sparisce: resta nell’elenco in grigio, con **Non ci sei**. Se dopo il tuo no il gig viene annullato, esce anche quello.", roles: ["member"] },
     { q: "Il mio show finisce alle 2 di notte. A mezzanotte risulterà passato?", a: "No. Un gig con l’orario di fine prima di quello di inizio va oltre la mezzanotte e resta in arrivo nella Home, nell’elenco del Calendario e nella sua pagina finché lo show non finisce. Solo l’archivio degli eventi passati va per data." },
     { q: "Come confermo la data prima di aver concordato il compenso?", a: "Attiva **Compenso da definire** nella procedura. Il gig è confermato e gli inviti dicono che il compenso è da definire. Imposta i compensi più tardi con la matita sulla scheda del compenso (**Modifica compenso**).", roles: ["admin"] },
     { q: "Posso duplicare un gig?", a: "Per ora no. Crea un nuovo gig e carica la stessa scaletta da **Parti da una scaletta salvata** e le stesse cose da fare da una checklist, sotto **Oppure usa una checklist**. Per tenere quelle del primo gig come checklist, tocca **Salva come checklist** nella sua pagina.", roles: ["admin"] },

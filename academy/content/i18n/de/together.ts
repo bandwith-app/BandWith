@@ -323,11 +323,7 @@ const together: AreaText = {
             "Tippe bei **Aussteigen?** auf **Bestätigen**. Die Admins der Band werden informiert.",
           ],
         },
-        {
-          type: "note",
-          tone: "warning",
-          text: "Wenn du **KANN NICHT** antwortest oder aussteigst, verschwindet die Probe aus deinem Kalender. Frag einen Admin, wenn du wieder dabei sein willst.",
-        },
+        { type: "note", tone: "tip", text: "Nach **KANN NICHT** oder einem Ausstieg bleibt der Termin grau in deinem Kalender, mit **Du kannst nicht**. Kannst du doch kommen, tippe dort auf **Ich kann doch**: Die Admins der Band werden informiert." },
         {
           type: "devices",
           rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Auf einem Dual-Screen-Handy sitzt **Optionen** zusammen mit den anderen Aktionen der Kopfzeile in der seitlichen Leiste." }],

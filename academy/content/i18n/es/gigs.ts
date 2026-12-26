@@ -1421,7 +1421,7 @@ const gigs: AreaText = {
           items: [
             "Al aceptar aparece **Estás dentro** (desde el buzón: **Vas a ir**) y se avisa a los admins de la banda.",
             "Si dijiste que no puedes ir y luego el concierto cambia de fecha, su notificación muestra el nuevo día y el anterior («Era el …»): toca **Puedo tocar** para decir que sí con un toque, o **Sigo sin poder**.",
-            "Al rechazar, el concierto desaparece de tu calendario. Si aún no lo habías aceptado, los admins reciben un aviso tranquilo **Rechazado** de que no puedes ir, con tu nota. Si habías dicho Voy, se les avisa de que te has retirado y de que hace falta un sustituto.",
+            "Al rechazar, la fecha se queda en tu Calendario, en gris, con **No puedes ir** y **Puedo ir**, por si algo cambia. Si aún no lo habías aceptado, los admins reciben un aviso tranquilo **Rechazado** de que no puedes ir, con tu nota. Si habías dicho Voy, se les avisa de que te has retirado y de que hace falta un sustituto.",
           ],
         },
         { type: "note", tone: "privacy", text: "La invitación solo muestra tu propio caché, o «Por hablar». La lista de la formación muestra nombres, instrumentos y respuestas, nunca el caché de nadie." },
@@ -1445,8 +1445,8 @@ const gigs: AreaText = {
             "En **¿Te retiras?**, toca **Confirmar**, o **Cancelar** para quedarte.",
           ],
         },
-        { type: "p", text: "Ves **Te diste de baja de este evento.** El concierto desaparece de tu calendario. Todos los admins activos de la banda reciben un aviso de que te has retirado y hace falta un sustituto. Si no se les puede avisar en ese momento (por ejemplo, sin cobertura), ves **Tu respuesta está guardada. Emma aún no recibió el aviso.** con **Reintentar**; la app también lo vuelve a enviar cuando recuperas la conexión." },
-        { type: "note", tone: "warning", text: "No puedes deshacer tú mismo la retirada. Si al final puedes tocar, pide a un admin que te vuelva a añadir a la formación." },
+        { type: "p", text: "Ves **Te diste de baja de este evento.** La fecha se queda en tu Calendario, en gris, con **No puedes ir**: ya no cuenta entre tus fechas. Todos los admins activos de la banda reciben un aviso de que te has retirado y hace falta un sustituto. Si no se les puede avisar en ese momento (por ejemplo, sin cobertura), ves **Tu respuesta está guardada. Emma aún no recibió el aviso.** con **Reintentar**; la app también lo vuelve a enviar cuando recuperas la conexión." },
+        { type: "note", tone: "tip", text: "¿Al final puedes tocar? Abre **Calendario** y toca **Puedo ir** en esa fecha: se avisa a los admins de la banda. Si ya toca un sustituto en tu lugar, toca la fecha para escribir al admin. Cuando la fecha ha pasado ya no hay nada que cambiar." },
         { type: "p", text: "**Retirarme de este concierto** aparece en **Opciones** cuando se ha cargado tu propia respuesta. Con poca cobertura ves **No se pudo cargar tu respuesta. Revisa la conexión.**" },
       ],
     },
@@ -1800,7 +1800,7 @@ const gigs: AreaText = {
   faq: [
     { q: "¿Por qué no puedo crear un concierto?", a: "Solo los admins de la banda crean conciertos. Como miembro, puedes apuntar un concierto personal o proponer un ensayo desde **Crear**.", roles: ["member"] },
     { q: "¿Los miembros pueden ver cuánto cobra la banda?", a: "No. Los miembros solo ven su propio caché. El caché de la banda, el cliente, el anticipo y los cachés de los demás músicos nunca llegan a su app.", roles: ["admin", "member"] },
-    { q: "¿Por qué ha desaparecido un concierto de mi calendario?", a: "Lo rechazaste o te retiraste, un admin te quitó de la formación o el concierto se eliminó. Un concierto que vuelve a ser presupuesto también sale de los calendarios de los miembros.", roles: ["member"] },
+    { q: "¿Por qué desapareció un concierto de mi calendario?", a: "Un admin te quitó de la formación o eliminó el concierto. Un concierto que vuelve a ser presupuesto también sale de los calendarios de los miembros. Un concierto que rechazaste no desaparece: se queda en la lista en gris, con **No puedes ir**. Si se cancela después de tu no, también sale.", roles: ["member"] },
     { q: "Mi show acaba a las 2:00. ¿Aparecerá como pasado a medianoche?", a: "No. Un concierto cuya hora de fin es anterior a la de inicio pasa de medianoche y sigue entre los próximos en Inicio, en la lista del Calendario y en su propia página hasta que termina el show. Solo el archivo de eventos pasados se guía por la fecha." },
     { q: "¿Cómo confirmo la fecha antes de cerrar el caché?", a: "Activa **Caché por definir** en el asistente. El concierto queda confirmado y las invitaciones dicen que el caché está por hablar. Fija los cachés más tarde con el lápiz de la tarjeta del caché (**Editar caché**).", roles: ["admin"] },
     { q: "¿Puedo duplicar un concierto?", a: "De momento no. Crea un concierto nuevo y carga la misma setlist desde **Empezar con un setlist guardado** y las mismas tareas desde una lista, en **O usa una lista**. Para conservar las tareas del primer concierto como lista, toca **Guardar como lista** en su página.", roles: ["admin"] },

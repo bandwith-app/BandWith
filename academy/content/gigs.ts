@@ -1438,7 +1438,7 @@ const gigs: AreaModule = {
           items: [
             'Accepting shows **You’re in** (from the inbox: **You’re going**) and tells the band’s admins.',
             'If you said you can’t make it and the gig then moves, its notification shows the new day and the old one ("Was …"): tap **I can play** to say yes in one tap, or **Still can’t**.',
-            'Declining removes the gig from your calendar. If you had not accepted it yet, the admins get a calm **Declined** notice that you can\'t make it, with your note. If you had said Going, they are told you dropped out and a replacement is needed.',
+            'Declining keeps the date in your Calendar, in gray, with **You can\'t make it** and **I can make it**, in case things change. If you had not accepted it yet, the admins get a calm **Declined** notice that you can\'t make it, with your note. If you had said Going, they are told you dropped out and a replacement is needed.',
           ],
         },
         { type: 'note', tone: 'privacy', text: 'The invitation shows only your own fee, or “to be discussed”. The lineup list shows names, instruments and answers, never anyone’s fee.' },
@@ -1462,8 +1462,8 @@ const gigs: AreaModule = {
             'At **Drop out?**, tap **Confirm drop**, or **Cancel** to stay.',
           ],
         },
-        { type: 'p', text: 'You see **You dropped out of this event.** The gig leaves your calendar. Every active admin of the band gets a notification that you dropped out and a replacement is needed. If they can\'t be told right then (no signal, for example), you see **Your answer is saved. Emma wasn\'t told yet.** with **Try again**; the app also sends it again when you\'re back online.' },
-        { type: 'note', tone: 'warning', text: 'You can’t undo a drop out yourself. To play after all, ask an admin to add you to the lineup again.' },
+        { type: 'p', text: 'You see **You dropped out of this event.** The date stays in your Calendar, in gray, with **You can\'t make it**: it isn\'t counted among your dates any more. Every active admin of the band gets a notification that you dropped out and a replacement is needed. If they can\'t be told right then (no signal, for example), you see **Your answer is saved. Emma wasn\'t told yet.** with **Try again**; the app also sends it again when you\'re back online.' },
+        { type: 'note', tone: 'tip', text: 'Can you play after all? Open **Calendar** and tap **I can make it** on that date: the band\'s admins are told. If a sub is already playing in your place, tap the date to write to the admin instead. Once the date has passed there is nothing left to change.' },
         { type: 'p', text: '**Drop out of this gig** shows in **Options** once your own answer has loaded. On a weak connection you see **Could not load your answer. Check your connection.**' },
       ],
     },
@@ -1817,7 +1817,7 @@ const gigs: AreaModule = {
   faq: [
     { q: 'Why can’t I create a gig?', a: 'Only band admins create gigs. As a member you can log a personal gig or propose a rehearsal from **Create**.', roles: ['member'] },
     { q: 'Can members see what the band is paid?', a: 'No. Members see only their own fee. The band fee, client, deposit and other musicians’ fees never reach their app.', roles: ['admin', 'member'] },
-    { q: 'Why did a gig disappear from my calendar?', a: 'You declined it or dropped out, an admin removed you from the lineup, or the gig was deleted. A gig turned back into a quote also leaves members’ calendars.', roles: ['member'] },
+    { q: 'Why did a gig disappear from my calendar?', a: 'An admin took you off the lineup, or deleted the gig. A gig turned back into a quote also leaves members’ calendars. A gig you declined does not disappear: it stays in the list in gray, with **You can\'t make it**. A gig canceled after you declined it goes too.', roles: ['member'] },
     { q: 'My show ends at 2 am. Will it show as past at midnight?', a: 'No. A gig whose end time is earlier than its start runs past midnight and stays upcoming on Home, in the Calendar list and on its own page until the show ends. Only the past events archive goes by the date.' },
     { q: 'How do I confirm the date before the fee is agreed?', a: 'Turn on **Fee to be discussed (TBD)** in the wizard. The gig is confirmed and invitations say the fee is to be discussed. Set the fees later with the pencil on the fee card (**Edit fee**).', roles: ['admin'] },
     { q: 'Can I duplicate a gig?', a: 'Not at the moment. Create a new gig and load the same setlist from **Start from a saved setlist** and the same to-dos from a list, under **Or use a list**. To keep the to-dos of the first gig as a list, tap **Save as a list** on its page.', roles: ['admin'] },

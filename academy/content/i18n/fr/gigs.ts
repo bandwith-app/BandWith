@@ -1429,7 +1429,7 @@ const gigs: AreaText = {
           items: [
             "Accepter affiche **Tu en es** (depuis la boîte de réception : **Tu y vas**) et prévient les admins du groupe.",
             "Si tu as dit que tu ne pouvais pas et que le concert change de date, sa notification montre le nouveau jour et l’ancien (« Avant : … ») : touche **Je peux jouer** pour dire oui d’une seule touche, ou **Toujours pas**.",
-            "Refuser retire le concert de ton calendrier. Si tu ne l’avais pas encore accepté, les admins reçoivent un avis calme **Refusé** disant que tu ne peux pas venir, avec ta note. Si tu avais dit Présent, ils sont prévenus que tu t’es retiré et qu’il faut un remplaçant.",
+            "Si tu refuses, la date reste dans ton Calendrier, en gris, avec **Tu ne peux pas venir** et **Je peux venir**, au cas où ça change. Si tu ne l’avais pas encore accepté, les admins reçoivent un avis calme **Refusé** disant que tu ne peux pas venir, avec ta note. Si tu avais dit Présent, ils sont prévenus que tu t’es retiré et qu’il faut un remplaçant.",
           ],
         },
         { type: "note", tone: "privacy", text: "L’invitation montre seulement ton propre cachet, ou « à discuter ». La liste du line-up montre les noms, les instruments et les réponses, jamais le cachet de quiconque." },
@@ -1453,8 +1453,8 @@ const gigs: AreaText = {
             "À **Tu te retires ?**, touche **Confirmer**, ou **Annuler** pour rester.",
           ],
         },
-        { type: "p", text: "Tu vois **Tu t’es retiré de cet événement.** Le concert quitte ton calendrier. Chaque admin actif du groupe reçoit une notification indiquant que tu t’es retiré et qu’il faut un remplaçant. S’ils ne peuvent pas être prévenus tout de suite (sans réseau, par exemple), tu vois **Ta réponse est enregistrée. Emma n’a pas encore reçu l’avis.** avec **Réessayer** ; l’app le renvoie aussi quand tu retrouves du réseau." },
-        { type: "note", tone: "warning", text: "Tu ne peux pas annuler toi-même un retrait. Pour jouer finalement, demande à un admin de te remettre dans le line-up." },
+        { type: "p", text: "Tu vois **Tu t’es retiré de cet événement.** La date reste dans ton Calendrier, en gris, avec **Tu ne peux pas venir** : elle ne compte plus parmi tes dates. Chaque admin actif du groupe reçoit une notification indiquant que tu t’es retiré et qu’il faut un remplaçant. S’ils ne peuvent pas être prévenus tout de suite (sans réseau, par exemple), tu vois **Ta réponse est enregistrée. Emma n’a pas encore reçu l’avis.** avec **Réessayer** ; l’app le renvoie aussi quand tu retrouves du réseau." },
+        { type: "note", tone: "tip", text: "Tu peux jouer finalement ? Ouvre **Calendrier** et touche **Je peux venir** sur cette date : les admins du groupe sont prévenus. Si un remplaçant joue déjà à ta place, touche la date pour écrire à l’admin. Une fois la date passée, il n’y a plus rien à changer." },
         { type: "p", text: "**Me retirer de ce concert** apparaît dans **Options** une fois ta propre réponse chargée. Avec une connexion faible, tu vois **Impossible de charger ta réponse. Vérifie ta connexion.**" },
       ],
     },
@@ -1808,7 +1808,7 @@ const gigs: AreaText = {
   faq: [
     { q: "Pourquoi je ne peux pas créer de concert ?", a: "Seuls les admins du groupe créent des concerts. En tant que membre, tu peux noter un concert perso ou proposer une répétition depuis **Créer**.", roles: ["member"] },
     { q: "Les membres voient-ils combien le groupe est payé ?", a: "Non. Les membres ne voient que leur propre cachet. Le cachet du groupe, le client, l’acompte et les cachets des autres musiciens n’arrivent jamais dans leur app.", roles: ["admin", "member"] },
-    { q: "Pourquoi un concert a-t-il disparu de mon calendrier ?", a: "Tu l’as refusé ou tu t’es retiré, un admin t’a retiré du line-up, ou le concert a été supprimé. Un concert repassé en devis quitte aussi le calendrier des membres.", roles: ["member"] },
+    { q: "Pourquoi un concert a disparu de mon calendrier ?", a: "Un admin t’a retiré du line-up ou a supprimé le concert. Un concert redevenu devis quitte aussi les calendriers des membres. Un concert que tu as refusé ne disparaît pas : il reste dans la liste en gris, avec **Tu ne peux pas venir**. S’il est annulé après ton refus, il s’en va aussi.", roles: ["member"] },
     { q: "Mon concert finit à 2 h. Va-t-il passer dans les concerts passés à minuit ?", a: "Non. Un concert dont l’heure de fin est plus tôt que le début dépasse minuit et reste à venir sur l’accueil, dans la liste du calendrier et sur sa propre page jusqu’à la fin du concert. Seules les archives des événements suivent la date." },
     { q: "Comment confirmer la date avant que le cachet soit fixé ?", a: "Active **Cachet à définir** dans l’assistant. Le concert est confirmé et les invitations indiquent que le cachet reste à discuter. Fixe les cachets plus tard avec le crayon de la carte du cachet (**Modifier le cachet**).", roles: ["admin"] },
     { q: "Puis-je dupliquer un concert ?", a: "Pas pour l’instant. Crée un nouveau concert et charge la même setlist depuis **Partir d'une setlist enregistrée** et les mêmes tâches depuis une liste, sous **Ou utilise une liste**. Pour garder les tâches du premier concert comme liste, touche **Enregistrer comme liste** sur sa page.", roles: ["admin"] },

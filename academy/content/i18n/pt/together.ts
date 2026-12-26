@@ -323,11 +323,7 @@ const together: AreaText = {
             "Em **Desistir?**, toque em **Confirmar**. Os admins da banda são avisados.",
           ],
         },
-        {
-          type: "note",
-          tone: "warning",
-          text: "Depois que você responde **NÃO POSSO** ou desiste, o ensaio sai do seu calendário. Peça a um admin se quiser ser incluído de novo.",
-        },
+        { type: "note", tone: "tip", text: "Depois de responder **NÃO POSSO** ou de desistir, a data continua no seu Calendário, em cinza, com **Você não pode ir**. Se no fim você puder ir, toque ali em **Posso ir**: os admins da banda são avisados." },
         {
           type: "devices",
           rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Num celular de duas telas, **Opções** fica na barra lateral com as outras ações do cabeçalho." }],

@@ -654,7 +654,7 @@
   <ul>
     <li>Accettando compare <b class="ui">You’re in</b> (dalla inbox: <b class="ui">You’re going</b>) e gli admin della band vengono avvisati.</li>
     <li>Se si era risposto di non potere e il gig poi si sposta, la notifica mostra il giorno nuovo e quello vecchio (<b class="ui">Was …</b>): toccare <b class="ui">I can play</b> per dire sì con un tocco, oppure <b class="ui">Still can’t</b>.</li>
-    <li>Rifiutando, il gig esce dal proprio calendario. Se non si era ancora accettato, gli admin ricevono un tranquillo avviso <b class="ui">Declined</b>: la persona non può, con la sua nota. Se si era detto Going, vengono avvisati del ritiro e che serve un sostituto.</li>
+    <li>Rifiutando, la data resta nel Calendario, in grigio, con <b class="ui">You can't make it</b> e <b class="ui">I can make it</b>, nel caso cambi qualcosa. Se non si era ancora accettato, gli admin ricevono un tranquillo avviso <b class="ui">Declined</b>: la persona non può, con la sua nota. Se si era detto Going, vengono avvisati del ritiro e che serve un sostituto.</li>
   </ul>
   <aside class="note privacy">L'invito mostra solo il compenso del destinatario (o <b class="ui">to be discussed</b>); l'elenco della formazione mostra nomi, strumenti e risposte, mai compensi.</aside>
   <p>Un preventivo può chiedere di tenere libera una data: nella Home, <b class="ui">Your turn</b> elenca <b class="ui">Possible gig</b> con il giorno, l'orario e il luogo. Un tocco sulla riga (o su <b class="ui">Answer</b>) apre la scheda con <b class="ui">I'm free</b> e <b class="ui">I can't</b>. La risposta riguarda solo la data; il gig arriva quando l'admin lo conferma. Alla conferma del gig arriva una push: <b class="ui">Gig confirmed</b> se si è in formazione; altrimenti la riga diventa <b class="ui">Date confirmed</b> con il giorno, l'orario e il luogo: toccare <b class="ui">Got it</b> dopo averla annotata (vale su tutti i propri dispositivi). Vedi <a data-ref="ask-lineup-availability">Data in sospeso: chi è libero prima del sì del cliente</a>.</p>
@@ -664,8 +664,8 @@
     <li>In alto, <b class="ui">Options</b> (il pulsante …) → <b class="ui">Drop out of this gig</b>.</li>
     <li>In <b class="ui">Drop out?</b>, <b class="ui">Confirm drop</b> (o <b class="ui">Cancel</b>).</li>
   </ol>
-  <p>Appare <b class="ui">You dropped out of this event.</b> e il gig esce dal calendario del membro; tutti gli admin attivi della band ricevono la notifica che serve un sostituto. Se non possono essere avvisati subito (per esempio senza segnale), compare <b class="ui">Your answer is saved. Emma wasn't told yet.</b> con <b class="ui">Try again</b>; l'app lo invia di nuovo anche al ritorno online.</p>
-  <aside class="note warning">Il ritiro non si annulla da soli: per tornare a suonare serve che un admin reinserisca il membro in formazione.</aside>
+  <p>Appare <b class="ui">You dropped out of this event.</b> La data resta nel Calendario del membro, in grigio, con <b class="ui">You can't make it</b>, e non conta più tra i suoi impegni; tutti gli admin attivi della band ricevono la notifica che serve un sostituto. Se non possono essere avvisati subito (per esempio senza segnale), compare <b class="ui">Your answer is saved. Emma wasn't told yet.</b> con <b class="ui">Try again</b>; l'app lo invia di nuovo anche al ritorno online.</p>
+  <aside class="note tip">Se alla fine si può suonare, toccare <b class="ui">I can make it</b> su quella data in <b class="ui">Calendar</b>: gli admin della band vengono avvisati. Se al proprio posto suona già un sostituto, toccare la data per scrivere all'admin. Quando la data è passata non c'è più niente da cambiare.</aside>
   <p><b class="ui">Drop out of this gig</b> compare in <b class="ui">Options</b> quando la propria risposta è caricata; con connessione debole appare <b class="ui">Could not load your answer. Check your connection.</b></p>
 
   <h3 id="art-find-a-deputy" data-roles="admin">Trovare un sostituto</h3>
@@ -824,7 +824,7 @@
     <dt>Come si annulla un gig?</dt>
     <dd>Aprire il gig, toccare <b class="ui">Options</b>, poi <b class="ui">Cancel gig</b>. La formazione viene avvisata e il gig conserva soldi e note; <b class="ui">Undo</b> o <b class="ui">Put the gig back</b> lo rimettono in programma. <b class="ui">Delete this gig</b> invece lo toglie con tutto. Se torna in trattativa, usare <b class="ui">Revert to quote</b> (anche in <b class="ui">Options</b>).</dd>
     <dt>Perché un gig è sparito dal calendario?</dt>
-    <dd>Il membro lo ha rifiutato o si è ritirato, un admin lo ha tolto dalla formazione o il gig è stato eliminato. Anche un gig riportato a preventivo esce dai calendari dei membri.</dd>
+    <dd>Un admin ha tolto il membro dalla formazione o ha eliminato il gig. Anche un gig riportato a preventivo esce dai calendari dei membri. Un gig rifiutato non sparisce: resta nell'elenco in grigio, con <b class="ui">You can't make it</b>; esce solo se poi il gig viene annullato.</dd>
     <dt>Come si conferma la data prima di concordare il compenso?</dt>
     <dd>Con <b class="ui">Fee to be discussed (TBD)</b>: il gig è confermato e gli inviti indicano il compenso come da definire; i compensi si impostano poi con la matita sulla scheda del compenso (<b class="ui">Edit fee</b>).</dd>
     <dt>Si può duplicare un gig?</dt>

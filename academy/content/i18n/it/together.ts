@@ -323,11 +323,7 @@ const together: AreaText = {
             "In **Ti ritiri?**, tocca **Conferma**. Gli admin della band vengono avvisati.",
           ],
         },
-        {
-          type: "note",
-          tone: "warning",
-          text: "Dopo aver risposto **NON POSSO** o esserti ritirato, la prova sparisce dal tuo calendario. Chiedi a un admin se vuoi essere aggiunto di nuovo.",
-        },
+        { type: "note", tone: "tip", text: "Dopo aver risposto **NON POSSO** o esserti ritirato, la data resta nel tuo Calendario, in grigio, con **Non ci sei**. Se alla fine puoi venire, tocca lì **Posso esserci**: gli admin della band vengono avvisati." },
         {
           type: "devices",
           rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Su un telefono a doppio schermo, **Opzioni** si trova nella barra laterale con le altre azioni dell’intestazione." }],

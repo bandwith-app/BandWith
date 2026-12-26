@@ -330,11 +330,7 @@ const together: AreaModule = {
             'At **Drop out?**, tap **Confirm drop**. The band’s admins are notified.',
           ],
         },
-        {
-          type: 'note',
-          tone: 'warning',
-          text: 'After you answer **CAN\'T** or drop out, the rehearsal leaves your calendar. Ask an admin if you want to be added back.',
-        },
+        { type: 'note', tone: 'tip', text: 'After you answer **CAN\'T** or drop out, the date stays in your Calendar, in gray, with **You can\'t make it**. If you can come after all, tap **I can make it** there: the band\'s admins are told.' },
         {
           type: 'devices',
           rows: [{ devices: ['duoClosed', 'duoBook', 'duoLand'], text: 'On a dual-screen phone, **Options** sits in the side rail with the other header actions.' }],

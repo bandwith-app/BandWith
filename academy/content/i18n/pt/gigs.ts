@@ -1429,7 +1429,7 @@ const gigs: AreaText = {
           items: [
             "Ao aceitar aparece **Você está dentro** (pela caixa de entrada: **Você vai**) e os admins da banda são avisados.",
             "Se você disse que não pode ir e depois o show muda de data, a notificação dele mostra o novo dia e o antigo (“Era …”): toque em **Posso tocar** para dizer sim com um toque, ou em **Ainda não posso**.",
-            "Ao recusar, o show sai do seu calendário. Se você ainda não o tinha aceitado, os admins recebem um aviso tranquilo **Recusado** de que você não pode ir, com a sua nota. Se você tinha dito Vou, eles são avisados de que você desistiu e de que é preciso um substituto.",
+            "Ao recusar, a data continua no seu Calendário, em cinza, com **Você não pode ir** e **Posso ir**, caso algo mude. Se você ainda não o tinha aceitado, os admins recebem um aviso tranquilo **Recusado** de que você não pode ir, com a sua nota. Se você tinha dito Vou, eles são avisados de que você desistiu e de que é preciso um substituto.",
           ],
         },
         { type: "note", tone: "privacy", text: "O convite mostra só o seu cachê, ou “a combinar”. A lista da formação mostra nomes, instrumentos e respostas, nunca o cachê de ninguém." },
@@ -1453,8 +1453,8 @@ const gigs: AreaText = {
             "Em **Desistir?**, toque em **Confirmar**, ou em **Cancelar** para continuar no show.",
           ],
         },
-        { type: "p", text: "Você vê **Você saiu deste evento.** O show sai do seu calendário. Todos os admins ativos da banda recebem uma notificação de que você desistiu e de que é preciso um substituto. Se não der para avisá-los na hora (sem sinal, por exemplo), você vê **Sua resposta está salva. Emma ainda não recebeu o aviso.** com **Tentar de novo**; o app também envia de novo quando você volta a ficar online." },
-        { type: "note", tone: "warning", text: "Você não consegue desfazer uma desistência sozinho. Para tocar mesmo assim, peça a um admin para incluir você de novo na formação." },
+        { type: "p", text: "Você vê **Você saiu deste evento.** A data continua no seu Calendário, em cinza, com **Você não pode ir**: ela não conta mais entre as suas datas. Todos os admins ativos da banda recebem uma notificação de que você desistiu e de que é preciso um substituto. Se não der para avisá-los na hora (sem sinal, por exemplo), você vê **Sua resposta está salva. Emma ainda não recebeu o aviso.** com **Tentar de novo**; o app também envia de novo quando você volta a ficar online." },
+        { type: "note", tone: "tip", text: "Dá para tocar, afinal? Abra **Calendário** e toque em **Posso ir** nessa data: os admins da banda são avisados. Se um substituto já vai tocar no seu lugar, toque na data para escrever para o admin. Depois que a data passa, não há mais nada para mudar." },
         { type: "p", text: "**Desistir deste show** aparece em **Opções** quando a sua resposta carrega. Com conexão fraca, você vê **Não foi possível carregar sua resposta. Verifique sua conexão.**" },
       ],
     },
@@ -1808,7 +1808,7 @@ const gigs: AreaText = {
   faq: [
     { q: "Por que não consigo criar um show?", a: "Só os admins da banda criam shows. Como membro, você pode registrar um show pessoal ou propor um ensaio em **Criar**.", roles: ["member"] },
     { q: "Os membros veem quanto a banda recebe?", a: "Não. Os membros veem só o próprio cachê. O cachê da banda, o cliente, o sinal e os cachês dos outros músicos nunca chegam ao app deles.", roles: ["admin", "member"] },
-    { q: "Por que um show sumiu do meu calendário?", a: "Você recusou ou desistiu, um admin tirou você da formação ou o show foi excluído. Um show que voltou a ser orçamento também sai do calendário dos membros.", roles: ["member"] },
+    { q: "Por que um show sumiu do meu calendário?", a: "Um admin tirou você da formação ou excluiu o show. Um show que volta a ser orçamento também sai dos calendários dos membros. Um show que você recusou não some: ele fica na lista em cinza, com **Você não pode ir**. Se ele for cancelado depois do seu não, também sai.", roles: ["member"] },
     { q: "Meu show termina às 2h. Ele vai aparecer como passado à meia-noite?", a: "Não. Um show com horário de término anterior ao de início passa da meia-noite e continua entre os próximos na tela Início, na lista do Calendário e na página dele até terminar. Só o arquivo de eventos passados segue a data." },
     { q: "Como confirmo a data antes de acertar o cachê?", a: "Ative **Cachê a definir** no assistente. O show fica confirmado e os convites dizem que o cachê está a combinar. Defina os cachês depois com o lápis no cartão do cachê (**Editar cachê**).", roles: ["admin"] },
     { q: "Dá para duplicar um show?", a: "Por enquanto, não. Crie um novo show e carregue a mesma setlist em **Começar de um setlist salvo** e as mesmas tarefas de uma lista, em **Ou use uma lista**. Para guardar as tarefas do primeiro show como lista, toque em **Salvar como lista** na página dele.", roles: ["admin"] },

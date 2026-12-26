@@ -1424,7 +1424,7 @@ const gigs: AreaText = {
           items: [
             "Nach dem Zusagen erscheint **Du bist dabei** (aus dem Posteingang: **Du kommst**), und die Admins der Band werden benachrichtigt.",
             "Hast du abgesagt und der Gig wird verschoben, zeigt seine Mitteilung den neuen und den alten Tag („Vorher …“): Tippe auf **Ich kann spielen**, um mit einem Tippen zuzusagen, oder auf **Immer noch nicht**.",
-            "Eine Absage entfernt den Gig aus deinem Kalender. Hattest du noch nicht zugesagt, bekommen die Admins eine ruhige Mitteilung **Abgelehnt**, dass du nicht kannst, mit deiner Notiz. Hattest du Dabei gewählt, erfahren sie, dass du ausgestiegen bist und Ersatz nötig ist.",
+            "Nach einer Absage bleibt der Termin grau in deinem Kalender, mit **Du kannst nicht** und **Ich kann doch**, falls sich etwas ändert. Hattest du noch nicht zugesagt, bekommen die Admins eine ruhige Mitteilung **Abgelehnt**, dass du nicht kannst, mit deiner Notiz. Hattest du Dabei gewählt, erfahren sie, dass du ausgestiegen bist und Ersatz nötig ist.",
           ],
         },
         { type: "note", tone: "privacy", text: "Die Einladung zeigt nur deine eigene Gage oder „Noch offen“. Die Besetzungsliste zeigt Namen, Instrumente und Antworten, nie die Gage von jemandem." },
@@ -1448,8 +1448,8 @@ const gigs: AreaText = {
             "Tippe bei **Aussteigen?** auf **Bestätigen** oder auf **Abbrechen**, um dabei zu bleiben.",
           ],
         },
-        { type: "p", text: "Du siehst **Du hast für dieses Event abgesagt.** Der Gig verschwindet aus deinem Kalender. Alle aktiven Admins der Band bekommen eine Mitteilung, dass du ausgestiegen bist und Ersatz nötig ist. Können sie nicht sofort erreicht werden (zum Beispiel ohne Netz), siehst du **Deine Antwort ist gespeichert. Emma weiß es noch nicht.** mit **Erneut versuchen**; die App sendet es auch erneut, sobald du wieder online bist." },
-        { type: "note", tone: "warning", text: "Einen Ausstieg kannst du nicht selbst rückgängig machen. Willst du doch spielen, bitte einen Admin, dich wieder in die Besetzung aufzunehmen." },
+        { type: "p", text: "Du siehst **Du hast für dieses Event abgesagt.** Der Termin bleibt grau in deinem Kalender, mit **Du kannst nicht**: Er zählt nicht mehr zu deinen Terminen. Alle aktiven Admins der Band bekommen eine Mitteilung, dass du ausgestiegen bist und Ersatz nötig ist. Können sie nicht sofort erreicht werden (zum Beispiel ohne Netz), siehst du **Deine Antwort ist gespeichert. Emma weiß es noch nicht.** mit **Erneut versuchen**; die App sendet es auch erneut, sobald du wieder online bist." },
+        { type: "note", tone: "tip", text: "Kannst du doch spielen? Öffne **Kalender** und tippe bei dem Termin auf **Ich kann doch**: Die Admins der Band werden informiert. Spielt schon eine Vertretung für dich, tippe auf den Termin, um dem Admin zu schreiben. Ist der Termin vorbei, lässt sich nichts mehr ändern." },
         { type: "p", text: "**Aus diesem Gig aussteigen** erscheint in **Optionen**, sobald deine eigene Antwort geladen ist. Bei schwacher Verbindung siehst du **Deine Antwort konnte nicht geladen werden. Prüf deine Verbindung.**" },
       ],
     },
@@ -1803,7 +1803,7 @@ const gigs: AreaText = {
   faq: [
     { q: "Warum kann ich keinen Gig erstellen?", a: "Nur Band-Admins erstellen Gigs. Als Mitglied kannst du über **Erstellen** einen privaten Gig eintragen oder eine Probe vorschlagen.", roles: ["member"] },
     { q: "Sehen Mitglieder, was die Band bekommt?", a: "Nein. Mitglieder sehen nur ihre eigene Gage. Band-Gage, Kunde, Anzahlung und die Gagen anderer Musiker erreichen ihre App nie.", roles: ["admin", "member"] },
-    { q: "Warum ist ein Gig aus meinem Kalender verschwunden?", a: "Du hast abgesagt oder bist ausgestiegen, ein Admin hat dich aus der Besetzung genommen, oder der Gig wurde gelöscht. Auch ein Gig, der wieder zum Angebot wurde, verschwindet aus den Kalendern der Mitglieder.", roles: ["member"] },
+    { q: "Warum ist ein Gig aus meinem Kalender verschwunden?", a: "Ein Admin hat dich aus der Besetzung genommen oder den Gig gelöscht. Auch ein Gig, der wieder zum Angebot wird, verschwindet aus den Kalendern der Mitglieder. Ein Gig, den du abgelehnt hast, verschwindet nicht: Er bleibt grau in der Liste, mit **Du kannst nicht**. Wird er nach deiner Absage abgesagt, geht auch er.", roles: ["member"] },
     { q: "Meine Show endet um 2 Uhr nachts. Wird sie um Mitternacht als vergangen angezeigt?", a: "Nein. Ein Gig, dessen Endzeit vor dem Beginn liegt, geht über Mitternacht und bleibt auf Start, in der Liste im Kalender und auf seiner eigenen Seite anstehend, bis die Show endet. Nur das Archiv vergangener Termine richtet sich nach dem Datum." },
     { q: "Wie bestätige ich das Datum, bevor die Gage feststeht?", a: "Schalte im Assistenten **Gage noch offen** ein. Der Gig ist bestätigt, und die Einladungen sagen, dass die Gage noch besprochen wird. Die Gagen legst du später mit dem Stift auf der Gagen-Karte fest (**Gage bearbeiten**).", roles: ["admin"] },
     { q: "Kann ich einen Gig duplizieren?", a: "Im Moment nicht. Erstelle einen neuen Gig und lade dieselbe Setlist über **Mit einer gespeicherten Setlist starten** und dieselben Aufgaben aus einer Liste, unter **Oder eine Liste verwenden**. Um die Aufgaben des ersten Gigs als Liste zu behalten, tippe auf seiner Seite auf **Als Liste speichern**.", roles: ["admin"] },
