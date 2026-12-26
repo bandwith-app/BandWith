@@ -50,8 +50,8 @@ test('the evening of a gig, and the day after', async () => {
     UPDATE songs SET lyrics = E'# Verse 1\\n[G]One line to [C]play\\n[D]Another line to [G]play\\n# Chorus\\n' || repeat(E'[G]Hold it [C]tight\\n[D]All through the [G]night\\n', 14) WHERE band_id = '${BAND_ID}';
     INSERT INTO setlists (id, band_id, name, created_by) VALUES ('${LIST}', '${BAND_ID}', '${GIG} setlist', auth.uid());
     INSERT INTO setlist_songs (setlist_id, song_id, position, set_number) SELECT '${LIST}', s.id, w.n, 1 FROM songs s JOIN unnest(ARRAY[${SONGS.map((s) => `'${s}'`).join(', ')}]) WITH ORDINALITY w(t, n) ON w.t = s.title WHERE s.band_id = '${BAND_ID}';
-    INSERT INTO events (id, band_id, title, event_type, event_date, start_time, end_time, status, setlist_id, created_by, venue, venue_name)
-      VALUES ('${EVENT}', '${BAND_ID}', '${GIG}', 'gig', ${TODAY}, '20:00', '23:00', 'confirmed', '${LIST}', auth.uid(), 'Blue Lantern', 'Blue Lantern');
+    INSERT INTO events (id, band_id, title, event_type, event_date, start_time, end_time, status, setlist_id, created_by, venue, venue_name, fee)
+      VALUES ('${EVENT}', '${BAND_ID}', '${GIG}', 'gig', ${TODAY}, '20:00', '23:00', 'confirmed', '${LIST}', auth.uid(), 'Blue Lantern', 'Blue Lantern', 600);
     INSERT INTO event_members (event_id, user_id, status, fee) SELECT '${EVENT}', user_id, 'confirmed', CASE user_id WHEN 'a0000000-0000-4000-8000-000000000002' THEN 250 WHEN 'a0000000-0000-4000-8000-000000000003' THEN 200 ELSE 0 END FROM band_members WHERE band_id = '${BAND_ID}'
       ON CONFLICT (event_id, user_id) DO UPDATE SET status = 'confirmed', fee = EXCLUDED.fee;`);
   const people: Person[] = [];
@@ -218,7 +218,14 @@ test('the evening of a gig, and the day after', async () => {
     await toni.reopen();
     await openEvent(toni, GIG);
     await toni.shot('gig-paid');
-    await expect(eventDetail(toni)).toContainText(new RegExp(toni.t('Received'), 'i'));
+    await btn(toni, 'FEE & PAYOUTS').first().click();
+    await toni.settle();
+    await toni.shot('who-has-it');
+    // Gian said he has it, Marta hasn't yet.
+    const money = toni.page.getByRole('dialog').filter({ hasText: new RegExp(toni.t('Fee & payouts'), 'i') }).last();
+    await expect(money).toContainText(new RegExp(toni.t('Received'), 'i'));
+    await expect(money).toContainText(new RegExp(toni.t('Sent'), 'i'));
+    note(`  - he reads: ${(await money.innerText()).replace(/\s+/g, ' ')}`);
   });
   notices();
   expect(failed, 'steps that failed').toEqual([]);

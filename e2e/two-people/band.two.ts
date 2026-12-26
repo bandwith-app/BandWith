@@ -155,13 +155,17 @@ test('a new band: made, joined, and its first rehearsal agreed', async () => {
     const sheet = ada.page.getByRole('dialog').filter({ has: ada.page.locator('#poll-vote-title') });
     // The day most people can says so.
     await expect(sheet.getByText(ada.t('Top pick'))).toHaveCount(1);
-    await btn(ada, 'Lock in').first().click();
+    // The button of that day: each date has its own.
+    await sheet.locator('div').filter({ has: ada.page.getByText(ada.t('Top pick')) }).filter({ has: ada.page.getByRole('button', { name: ada.t('Lock in'), exact: true }) }).last().getByRole('button', { name: ada.t('Lock in'), exact: true }).click();
     await ada.settle();
     await ada.shot('lock-in');
     await btn(ada, 'Confirm rehearsal').click();
     await onServer('the rehearsal, on that day', () => sql<{ d: string }>(`select extract(day from event_date)::int::text as d from events where title = '${REHEARSAL}'`), [{ d: two }]);
     expect(answers(), 'who voted for the day is in, and is not asked twice').toEqual({ ada: 'confirmed', ben: 'confirmed', cleo: 'confirmed' });
     await ada.reopen();
+    const told = sql<{ body: string }>(`select body from notifications where type = 'rehearsal_poll_finalized'`).map((r) => r.body);
+    expect(told.length, 'the two others are told').toBe(2);
+    for (const words of told) expect(words, 'the day in the notice').toMatch(new RegExp(`(^|\\D)${two}(\\D|$)`));
     const day = sql<{ d: string }>(`select event_date::text as d from events where title = '${REHEARSAL}'`)[0].d;
     for (const p of people) await sees(p, { calendar: [new RegExp(`${day} .*${REHEARSAL}`, 'i')], noHome: [new RegExp(`^(vote|lock|rsvp)`)] }, note);
     for (const p of [ben, cleo]) await sees(p, { inbox: [REHEARSAL], noInbox: [/^(poll|ask)/], bell: 'some' }, note);
