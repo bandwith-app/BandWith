@@ -5,7 +5,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-const st = vi.hoisted(() => ({ online: true, opensOnline: true, kept: null as null | { id: string; local?: object }, opensKept: true, native: true, onlineAsked: 0 }));
+const st = vi.hoisted(() => ({ online: true, opensOnline: true, kept: null as null | { id: string; local?: object }, opensKept: true, native: true, onlineAsked: 0, copy: null as Blob | null, shown: [] as string[] }));
 vi.mock('../offline/networkState', () => ({ getIsNetworkOnline: () => st.online }));
 vi.mock('../services/songFiles', () => ({
   openSongResource: async () => (st.onlineAsked++, st.opensOnline),
@@ -14,11 +14,14 @@ const keptAsked = vi.hoisted(() => [] as unknown[][]);
 vi.mock('../livePackStore', () => ({ bandChartFromPacks: async (...a: unknown[]) => (keptAsked.push(a), st.kept) }));
 vi.mock('../livePackFiles', () => ({ packFilesAvailable: () => st.native, openPackFile: async () => st.opensKept }));
 
+vi.mock('../pages/store', () => ({ keptScore: async () => st.copy }));
+vi.mock('../nativeFiles', () => ({ openFile: async (_: Blob, name: string) => (st.shown.push(name), 'opened') }));
+
 import { openBandChart } from '../bandChartOpen';
 
 const song = { id: 'song1', chart_url: 'sb://song-files/b1/chart/x-paper-boats.pdf' };
 
-beforeEach(() => Object.assign(st, { online: true, opensOnline: true, kept: null, opensKept: true, native: true, onlineAsked: 0 }));
+beforeEach(() => Object.assign(st, { online: true, opensOnline: true, kept: null, opensKept: true, native: true, onlineAsked: 0, copy: null, shown: [] }));
 
 describe('Open chart (D-21)', () => {
   it('online: opens the band chart as before', async () => {
@@ -49,5 +52,12 @@ describe('Open chart (D-21)', () => {
   it('online but the link fails and no copy: failed', async () => {
     st.opensOnline = false;
     expect(await openBandChart('u1', song)).toBe('failed');
+  });
+
+  // One from the band's files is kept beside the pack, on phones too (bb44aa377): this never looked there.
+  it.each([true, false])('offline, kept beside the pack (phone: %s): it opens', async (native) => {
+    Object.assign(st, { online: false, native, copy: new Blob(['%PDF']) });
+    expect(await openBandChart('u1', { id: 'song1', chart_url: 'sb://band-files/b1/0b6f7c1e-2a3b-4c5d-8e9f-a0b1c2d3e4f5-real-book.pdf' })).toBe('opened');
+    expect(st.shown).toEqual(['real-book.pdf']);
   });
 });

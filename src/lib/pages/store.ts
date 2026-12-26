@@ -15,9 +15,12 @@ import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { isFlagOn, useFlag } from '@/lib/appFlags';
 import { useOptionalAuth } from '@/lib/AuthContext';
-import { getCacheKey, getOfflineItem, listOfflineKeys, removeOfflineItem, setOfflineItem } from '@/lib/offline/storage';
+import { beforeCutoff } from '@/lib/offline/cutoff';
+import { getIsNetworkOnline } from '@/lib/offline/networkState';
+import { getCacheKey, getOfflineItem, getOfflineItemStrict, listOfflineKeys, removeOfflineItem, setOfflineItem } from '@/lib/offline/storage';
 import { isOwnFile } from '@/lib/livePack';
-import { packFilesAvailable } from '@/lib/livePackFiles';
+import { packFilesAvailable, remoteFileSize } from '@/lib/livePackFiles';
+import { retryWait } from '@/lib/retryWait';
 import { resolveSongFileUrl } from '@/lib/services/songFiles';
 import { patiently, scoresKeptSince } from '@/lib/score/store';
 import { bytesOf } from './draw';
@@ -27,8 +30,11 @@ export const PAGES_BUCKET = 'song-pages';
 export const pageRef = (path: string) => `sb://${PAGES_BUCKET}/${path}`;
 
 const COLUMNS = 'song_id, band_id, chart_ref, files, pages, starts, updated_at';
-/** A score only looked at is kept up to here, so that looking through many doesn't fill the device; a gig's always is (keepPages). */
-const LOOKED_AT_BYTES = 5 * 1024 * 1024;
+/**
+ * Over this a score is large: one only looked at isn't kept, so that looking through many doesn't fill the device, and
+ * a gig's comes down in a browser only with the yes to downloads (keepPages).
+ */
+export const LARGE_SCORE_BYTES = 5 * 1024 * 1024;
 /** 20 MB on a slow phone line; given up earlier when the server can't be reached. */
 const FILE_WAIT_MS = 180_000;
 
@@ -144,7 +150,8 @@ export function useSongPaper(songId: string | null | undefined, ref: string | nu
 
 // ── The files ──
 
-const typeOf = (ref: string) => (/\.pdf(?:[?#]|$)/i.test(ref) ? 'application/pdf' : '');
+const TYPES: Record<string, string> = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
+const typeOf = (ref: string) => TYPES[/\.(\w+)(?:[?#]|$)/.exec(ref.split('/').pop() ?? '')?.[1].toLowerCase() ?? ''] ?? '';
 /** A venue's Wi-Fi sign-in page answers for the file. */
 const isPageOfSignIn = (type: string) => /^text\/html/i.test(type);
 
@@ -185,13 +192,16 @@ async function here(userId: string | null | undefined, ref: string): Promise<Blo
   return v instanceof ArrayBuffer && v.byteLength > 0 ? new Blob([v], { type: typeOf(ref) }) : null;
 }
 
+/** The copy kept here, asking nobody: for the views that don't draw the pages themselves. */
+export const keptScore = here;
+
 /** A file of the score: the device's copy first, else brought down and kept. null: no copy and no signal, or it is gone. */
 export async function pageFile(userId: string | null | undefined, ref: string, songId?: string | null): Promise<Blob | null> {
   const kept = keepsSince(userId, ref);
   const copy = (await here(userId, ref)) ?? (await fromPack(userId, songId, ref));
   if (copy) return copy;
   const got = await download(ref);
-  if (got && (got.size <= LOOKED_AT_BYTES || ref.startsWith(pageRef('')))) await keep(userId, ref, got, kept).catch(() => false);
+  if (got && (got.size <= LARGE_SCORE_BYTES || ref.startsWith(pageRef('')))) await keep(userId, ref, got, kept).catch(() => false);
   return got;
 }
 
@@ -223,23 +233,71 @@ export async function pagesMissing(userId: string | null | undefined, songs: rea
   return files.filter((f) => !here.has(fileKey(userId, f)));
 }
 
-/** The device is full: the scores of no gig kept here, nor of `now`, go. True when something went. */
+/** How large the stored files say they are, this session. */
+const sizes = new Map<string, number>();
+async function sizeOf(ref: string): Promise<number | null> {
+  const size = sizes.get(ref) ?? (await remoteFileSize(ref).catch(() => null));
+  if (size !== null) sizes.set(ref, size);
+  return size;
+}
+/** How long the sizes are asked for before saying what is known. */
+const SIZE_WAIT_MS = 6000;
+
+/** What would come down for the scores of these songs. `unknown`: files that don't say their size. */
+export async function scoresToCome(userId: string, songs: readonly ScoreOf[]): Promise<{ bytes: number; unknown: number }> {
+  const until = Date.now() + SIZE_WAIT_MS;
+  const charts = stored(songs);
+  await beforeCutoff(loadPapers(userId, charts.map((c) => c.ref)), until);
+  const files = new Set(await pagesMissing(userId, songs));
+  const ofPack = charts.filter((c) => inPack(c.ref));
+  if (ofPack.length) {
+    const { bandChartFromPacks } = await import('@/lib/livePackStore');
+    for (const c of ofPack) if (!(await bandChartFromPacks(userId, c.songId, c.ref))?.local) files.add(c.ref);
+  }
+  const said = await Promise.all([...files].map((f) => beforeCutoff(sizeOf(f), until)));
+  const weigh = said.map((s) => (s.done ? s.value : null));
+  return { bytes: weigh.reduce<number>((n, s) => n + (s ?? 0), 0), unknown: weigh.filter((s) => s === null).length };
+}
+
+/**
+ * A score that came down and found no room, or was given up on a slow line: when it is tried again (in memory, as the
+ * pack's own files: livePackStore.ts). 20 MB at every look would be a phone's whole data plan.
+ */
+const retries = new Map<string, { at: number; tries: number; noRoom: boolean }>();
+/** Asked for by hand: at once. */
+export const resetScoreTries = () => retries.clear();
+if (typeof window !== 'undefined')
+  window.addEventListener('online', () => {
+    for (const [k, r] of retries) if (!r.noRoom) retries.delete(k);
+  });
+
+/**
+ * The device is full: the scores of no gig kept here, nor of `now`, go. True when something went. Rejects, and nothing
+ * goes, when it can't be told which are in use. No gig is saved meanwhile.
+ */
 async function makeRoom(userId: string, now: readonly { songId: string; ref: string }[]): Promise<boolean> {
-  const { listPacks } = await import('@/lib/livePackStore');
-  const used = [...now, ...(await listPacks(userId)).flatMap((p) => stored(p.songs.map((s) => ({ songId: s.songId ?? '', chart: s.score }))))];
-  await readKept(userId, used.map((u) => u.ref));
-  const keep = new Set(used.flatMap((u) => [u.ref, ...filesOf(userId, u.songId, u.ref)]).map((f) => fileKey(userId, f)));
-  const spare = [...(await keptKeys(userId))].filter((k) => !keep.has(k));
-  for (const k of spare) await removeOfflineItem(k);
-  return spare.length > 0;
+  const { withPackSongs } = await import('@/lib/livePackStore');
+  return withPackSongs(userId, async (songs) => {
+    const keep = new Set<string>();
+    for (const { ref } of [...now, ...stored(songs.map((s) => ({ songId: s.songId ?? '', chart: s.score })))]) {
+      // Also with `song_pages` off: it may be on again before the gig.
+      const papers = known.get(seen(userId, ref))?.papers ?? (await getOfflineItemStrict<SongPaper[]>(rowKey(userId, ref)));
+      const added = Array.isArray(papers) ? papers.flatMap((p) => p.files.map((f) => pageRef(f.path))) : [];
+      for (const f of [ref, ...added]) keep.add(fileKey(userId, f));
+    }
+    const spare = [...(await keptKeys(userId))].filter((k) => !keep.has(k));
+    for (const k of spare) await removeOfflineItem(k);
+    return spare.length > 0;
+  });
 }
 
 /**
  * The pages of a gig's songs on this device, before the gig (the live pack), as large as they are.
  * In a browser the first file too, which a phone keeps in the pack itself.
- * True when all are here. `may`: asked right before each file comes down.
+ * True when all are here. `may`: asked right before each file comes down. `large` false: nobody said yes to downloads,
+ * so what is over 5 MB, or doesn't say its size, is left.
  */
-export async function keepPages(userId: string, songs: readonly ScoreOf[], may: () => boolean = () => true): Promise<boolean> {
+export async function keepPages(userId: string, songs: readonly ScoreOf[], may: () => boolean = () => true, large = true): Promise<boolean> {
   const charts = stored(songs);
   if (!charts.length) return true;
   let all = await loadPapers(userId, charts.map((c) => c.ref));
@@ -251,9 +309,11 @@ export async function keepPages(userId: string, songs: readonly ScoreOf[], may: 
   for (const { songId, ref } of charts) {
     const files = filesOf(userId, songId, ref);
     for (const f of files) {
+      const key = fileKey(userId, f);
+      if (here.has(key)) continue;
       const kept = keepsSince(userId, f);
-      if (here.has(fileKey(userId, f))) continue;
-      if (!may() || !kept()) {
+      const last = retries.get(key);
+      if (!may() || !kept() || (last && last.at > Date.now()) || !(large || ((await sizeOf(f)) ?? Infinity) <= LARGE_SCORE_BYTES)) {
         all = false;
         continue;
       }
@@ -264,8 +324,15 @@ export async function keepPages(userId: string, songs: readonly ScoreOf[], may: 
         roomMade = true;
         done = (await makeRoom(userId, charts).catch(() => false)) && (await write());
       }
-      if (done) here.add(fileKey(userId, f));
-      else all = false;
+      if (done) {
+        here.add(key);
+        retries.delete(key);
+        continue;
+      }
+      all = false;
+      // With no signal nothing came down: it is tried as soon as there is one.
+      const tries = (last?.tries ?? 0) + 1;
+      if (kept() && (got || getIsNetworkOnline())) retries.set(key, { at: Date.now() + retryWait(tries), tries, noRoom: !!got });
     }
     await dropLeft(userId, songId, files.filter((f) => f.startsWith(pageRef(''))));
   }

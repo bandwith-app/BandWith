@@ -947,6 +947,8 @@ describe('"Wi-Fi only" and what comes down by itself', () => {
     const run = refreshPack({ userId: me, event: gig(), withFiles: true });
     await new Promise((r) => setTimeout(r, 30));
     setDeviceAccount(null);
+    // What was kept until then goes with the sign-out; nothing comes after it.
+    await clearOfflineCache();
     open();
     await run;
     await new Promise((r) => setTimeout(r, 30));

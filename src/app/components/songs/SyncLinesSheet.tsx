@@ -368,7 +368,9 @@ export const SyncLinesSheet: React.FC<SyncLinesSheetProps> = ({
     // Lines tapped and not all done stay here, to finish later (bars per line saved in their place: no; saved only for Together: yes).
     const left = tap.taps.length > 0 && tap.taps.length < total && (starts !== byBars || (overChanged && !barsChanged));
     writeDraft(draftKey, value && left ? { v: 1, mode: 'tap', taps: tap.taps } : null);
-    dropBefore();
+    // All timed now: the lines tapped before are older than these, whatever recording they were on.
+    if (value && !left && recording) writeDraft(draftKeyOf(songId, lyrics), null);
+    else dropBefore();
     haptic.confirm();
     onClose();
     return true;

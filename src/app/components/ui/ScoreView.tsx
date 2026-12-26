@@ -32,16 +32,20 @@ const OWN_STORAGE = [import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUP
  */
 const inlinePdf = () => Capacitor.getPlatform() !== 'android';
 
-/** The score's address to show: a signed link online; offline, the copy a gig's pack keeps on this device. */
+/** The score's address to show: a signed link online; offline, the copy kept on this device (the gig's pack, or beside it: a `blob:` to let go after). */
 async function scoreUrl(ref: string, userId: string | null | undefined, songId: string | null | undefined): Promise<string | null> {
   if (getIsNetworkOnline()) {
     const url = await resolveSongFileUrl(ref).catch(() => null);
     if (url) return url;
   }
-  if (!userId || !songId || !Capacitor.isNativePlatform()) return null;
+  if (!userId) return null;
   const { bandChartFromPacks } = await import('@/lib/livePackStore');
-  const kept = await bandChartFromPacks(userId, songId, ref).catch(() => null);
-  if (!kept?.local) return null;
+  const kept = songId && Capacitor.isNativePlatform() ? await bandChartFromPacks(userId, songId, ref).catch(() => null) : null;
+  if (!kept?.local) {
+    const { keptScore } = await import('@/lib/pages/store');
+    const copy = await keptScore(userId, ref).catch(() => null);
+    return copy && URL.createObjectURL(copy);
+  }
   const { Filesystem } = await import('@capacitor/filesystem');
   const { uri } = await Filesystem.getUri({ path: kept.local.path, directory: kept.local.directory as never });
   return Capacitor.convertFileSrc(uri);
@@ -112,9 +116,16 @@ const ScoreFile: React.FC<ScoreViewProps> = ({ score, songId, title, className }
   const { open, problem } = useOpenScore(score, songId);
   React.useEffect(() => {
     let live = true;
-    void scoreUrl(score, userId, songId).then((url) => live && setState({ ref: score, url }));
+    let mine: string | null = null;
+    const letGo = () => mine?.startsWith('blob:') && URL.revokeObjectURL(mine);
+    void scoreUrl(score, userId, songId).then((url) => {
+      mine = url;
+      if (live) setState({ ref: score, url });
+      else letGo();
+    });
     return () => {
       live = false;
+      letGo();
     };
   }, [score, userId, songId]);
   const kind = scoreKind(score);

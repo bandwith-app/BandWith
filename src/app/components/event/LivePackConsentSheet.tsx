@@ -7,7 +7,9 @@ import { PillButton } from '@/app/components/bw/Form';
 import { haptic } from '@/lib/haptics';
 import { localDecimal, useT } from '@/lib/i18n';
 import { estimatePackBytes, packSizeMb, type LiveSong } from '@/lib/livePack';
-import { refreshPack } from '@/lib/livePackStore';
+import { refreshPack, resetFileRetries } from '@/lib/livePackStore';
+import { resetScoreTries } from '@/lib/pages/store';
+import { useScoresToCome } from './useScoresToCome';
 import { chooseAutomatic, chooseNotNow, chooseThisEvent } from '@/lib/livePackConsent';
 import { placeOf } from '@/lib/bandTab';
 
@@ -20,6 +22,9 @@ export async function downloadPackNow(args: {
   occurrenceDate?: string;
   unknownTitle: string;
 }): Promise<boolean> {
+  // Asked by hand: a file that just failed is tried again at once.
+  resetFileRetries();
+  resetScoreTries();
   const p = await refreshPack({ ...args, withFiles: true }).catch(() => null);
   // Partial: a file or a part didn't come down. Not a success (the row says so).
   return !!p && !p.partial;
@@ -45,7 +50,8 @@ const LivePackConsentSheetInner: React.FC<{
   const t = useT();
   const [busy, setBusy] = useState(false);
   const eventId = String(event.id ?? '');
-  const size = packSizeMb(estimatePackBytes(songs));
+  const scores = useScoresToCome(userId, songs, open);
+  const size = localDecimal(packSizeMb(estimatePackBytes(songs) + (scores?.bytes ?? 0)));
 
   const answer = (a: LivePackAnswer) => {
     if (!userId || busy) return;
@@ -105,7 +111,13 @@ const LivePackConsentSheetInner: React.FC<{
         </div>
         <div className="flex flex-col gap-1">
           <p className="bw-label-sm text-muted-foreground">{t('Size')}</p>
-          <p className="bw-body-md">{t('About {size} MB, plus your own files.', { size: localDecimal(size) })}</p>
+          <p className="bw-body-md" aria-live="polite">
+            {!scores
+              ? t('Checking…')
+              : scores.unknown
+                ? t('At least {size} MB: some files don’t say their size.', { size })
+                : t('About {size} MB, plus your own files.', { size })}
+          </p>
         </div>
         <p className="bw-body-sm text-muted-foreground">{t('You can change this anytime in {place}.', { place: placeOf('offline', t) })}</p>
       </div>
