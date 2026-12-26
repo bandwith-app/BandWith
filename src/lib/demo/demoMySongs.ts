@@ -6,7 +6,7 @@
  */
 import { changesFor, pickParts, PART_FIELDS, samePart, SONG_PARTS, type SongFields, type SongPart } from '@/lib/mySongs/versions';
 import { keepVoiceParts, stripVoiceMarkers } from '@/lib/voiceParts';
-import { asBandMarks, mergeMarks, tidy } from '@/lib/songPage/bandMarks';
+import { asBandMarks, sameMarks, takeMarks, tidy } from '@/lib/songPage/bandMarks';
 import type { Row } from './seed';
 
 export interface DemoMySongsCtx {
@@ -22,17 +22,20 @@ const ok = (data: unknown): Out => ({ data, error: null });
 
 /** 333: what the band wrote on it goes with them, no part of its own. */
 const fieldsOf = (s: Row): SongFields => ({ ...pickParts(s as SongFields, SONG_PARTS), band_marks: s.band_marks ?? null });
-/** The band's signs come with its words (333 bw_take_band_marks). Gives back the base to keep. */
-function takeMarks(mine: Row, base: Row, song: Row, parts: SongPart[]): Row {
+/** The band's signs with its words (333 bw_take_band_marks), before the parts are written. Gives back the base to keep. */
+function takeSigns(mine: Row, base: Row, song: Row, parts: SongPart[]): Row {
   const now = fieldsOf(song) as Row;
+  const kept = { ...now, band_marks: base.band_marks ?? null };
+  if (!parts.length) return kept;
   const [b, m, t] = [base.band_marks, mine.band_marks, song.band_marks].map(asBandMarks);
-  const words = parts.length > 0 && samePart(mine as SongFields, now as SongFields, 'words');
-  if (parts.length) {
-    const bars = samePart(mine as SongFields, now as SongFields, 'chart') ? t?.bars : m?.bars;
-    mine.band_marks = tidy({ ...(words ? mergeMarks(b, t, m).marks : m), bars });
-  }
-  return words ? now : { ...now, band_marks: base.band_marks ?? null };
+  const same = (x: Row, y: Row, part: SongPart) => samePart(x as SongFields, y as SongFields, part);
+  const words = parts.includes('words') || same(mine, now, 'words');
+  const bars = parts.includes('chart') || same(mine, now, 'chart') ? t?.bars : m?.bars;
+  mine.band_marks = tidy({ ...(words ? takeMarks(b, m, t) : m), bars });
+  return words ? now : kept;
 }
+/** The base of a link (333 bw_link_base): the band's signs are in it only if my song has them. */
+const linkBase = (song: Row, mine: Row): SongFields => ({ ...fieldsOf(song), ...(sameMarks(asBandMarks(mine.band_marks), asBandMarks(song.band_marks)) ? {} : { band_marks: null }) });
 /** Who sings what stays the band's (327 bw_keep_voice_parts). */
 const voicesKept = (band: unknown, words: unknown) => keepVoiceParts(String(band ?? ''), stripVoiceMarkers(String(words)));
 const nameKey = (s: Row) => `${String(s.title ?? '').trim().toLowerCase()}|${String(s.artist ?? '').trim().toLowerCase()}`;
@@ -109,7 +112,7 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
             table('songs').push(mine);
             added++;
           }
-          table('song_links').push({ id: ctx.uuid(), song_id: mine.id, owner_id: uid, band_id: band.id, band_name: band.name, source_song_id: id, base: fieldsOf(src), recording: !!src.audio_url, created_at: now });
+          table('song_links').push({ id: ctx.uuid(), song_id: mine.id, owner_id: uid, band_id: band.id, band_name: band.name, source_song_id: id, base: linkBase(src, mine), recording: !!src.audio_url, created_at: now });
         }
         mineOf.set(id, String(mine.id));
       }
@@ -150,7 +153,7 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
       if (!there) {
         const named = table('songs').find((s) => s.band_id === band.id && !['suggested', 'archived'].includes(s.status) && nameKey(s) === nameKey(mine) && !table('song_links').some((l) => l.owner_id === uid && l.source_song_id === s.id));
         if (named) {
-          relink({ source_song_id: named.id, base: fieldsOf(named), suggestion_id: null });
+          relink({ source_song_id: named.id, base: linkBase(named, mine), suggestion_id: null });
           ctx.persist();
           return ok({ status: 'linked' });
         }
@@ -185,8 +188,8 @@ export function demoMySongsRpc(fn: string, args: Row, ctx: DemoMySongsCtx): Out 
       if (!mine || !link || !song) return refused('Not your song or not your band');
       if (!asSeen(args.p_seen, song, ALL)) return ok({ status: 'conflict' });
       const parts = (args.p_parts ?? []) as SongPart[];
+      link.base = takeSigns(mine, link.base as Row, song, parts);
       Object.assign(mine, pickParts(song as SongFields, parts), { updated_at: now });
-      link.base = takeMarks(mine, link.base as Row, song, parts);
       link.recording = !!song.audio_url;
       ctx.persist();
       return ok({ status: 'taken', song: mine });

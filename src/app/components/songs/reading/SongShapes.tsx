@@ -54,9 +54,10 @@ export const SongShapes: React.FC<{ content: SongContent; view: SongView | null 
     if (!o) return;
     const r = el.getBoundingClientRect();
     const scroller = root.current!.closest('[data-song-body]')?.getBoundingClientRect();
-    // Over the chord, not under the finger; under its word when there's no room above.
+    // Over the chord, not under the finger; under its word (or its bar) when there's no room above.
+    const under = el.closest('[data-bar]') ? 12 : 40;
     const over = r.top - CARD_H - 8 > (scroller?.top ?? 0);
-    const at = { chord, x: Math.round(Math.max(0, Math.min(r.left - o.left - 12, o.width - CARD_W))), y: Math.round(over ? r.top - o.top - CARD_H - 8 : r.bottom - o.top + 40) };
+    const at = { chord, x: Math.round(Math.max(0, Math.min(r.left - o.left - 12, o.width - CARD_W))), y: Math.round(over ? r.top - o.top - CARD_H - 8 : r.bottom - o.top + under) };
     setOne((was) => (was?.chord === chord && was.x === at.x && was.y === at.y ? null : at));
   }, []);
   const shape = one ? shapeOf(one.chord, own) : undefined;

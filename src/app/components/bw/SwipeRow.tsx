@@ -23,8 +23,9 @@ export const SwipeRow: React.FC<{
   actionText?: string;
   actionIcon?: React.ReactNode;
   actionClassName?: string;
+  className?: string;
   children: React.ReactNode;
-}> = ({ open, onOpenChange, onDelete, deleteLabel, surfaceClassName = 'bg-background', actionText, actionIcon, actionClassName, children }) => {
+}> = ({ open, onOpenChange, onDelete, deleteLabel, surfaceClassName = 'bg-background', className, actionText, actionIcon, actionClassName, children }) => {
   const t = useT();
   const x = useMotionValue(0);
   // Hidden at rest so no red edge peeks out next to the row.
@@ -37,7 +38,7 @@ export const SwipeRow: React.FC<{
   }, [open, x]);
 
   return (
-    <div className="relative overflow-hidden">
+    <div className={cn('relative overflow-hidden', className)}>
       <motion.button
         type="button"
         onClick={onDelete}

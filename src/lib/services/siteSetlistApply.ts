@@ -34,6 +34,7 @@ import {
   type SiteSongDetails,
   type WaitingSiteSetlist,
 } from '../siteSetlist';
+import { marksOf } from '../songPage/myMarks';
 import { readAllPages } from './allPages';
 import * as songs from './songs';
 
@@ -439,6 +440,8 @@ export async function undoSiteSetlist(
       const used = new Set<unknown>([
         ...hanging.flat().filter((r) => r.setlist_id !== setlistId || keptSetlist).map((r) => r.song_id),
         ...polls.flatMap((p) => (Array.isArray(p.focus_song_ids) ? p.focus_song_ids : [])),
+        // My pencil on it: whole on this device (myMarks.ts).
+        ...createdIds.filter((id) => marksOf(id).length > 0),
       ]);
       for (const song of now) {
         const id = song.id as string;

@@ -3,7 +3,7 @@ import { MusicSymbol } from '@/app/components/ui/MusicSymbol';
 import { sectionLabel } from '@/lib/songFormat';
 import { useT } from '@/lib/i18n';
 import { dress, ROOM, type Linked, type Over } from '@/lib/songPage/score';
-import { ScoreSheet, scoreZoom, type Box } from './ScoreSheet';
+import { ScoreSheet, scoreZoom, type Box, type NoteBox } from './ScoreSheet';
 
 /** The filler the engraver keeps a row's place with: one "m" at this size, in px. */
 const CHAR = 18;
@@ -25,16 +25,27 @@ export const DressedScore: React.FC<{
   /** For screen readers, with how many bars are drawn. */
   label: (bars: number) => string;
   muted: string;
+  /** Mine, over all of it: `cells`, the bar each measure is. */
+  mine?: (boxes: Box[], host: HTMLElement, notes: NoteBox[], cells: string[]) => React.ReactNode;
   /** The file no longer has this part. */
   gone: React.ReactNode;
-}> = ({ xml, linked, part, size, semitones, full, follows, label, muted, gone }) => {
+}> = ({ xml, linked, part, size, semitones, full, follows, label, muted, mine, gone }) => {
   const zoom = scoreZoom(size);
   const sheet = React.useMemo(
     () => dress(xml, linked, part, { full, signs: true, room: (px) => 'm'.repeat(Math.max(1, Math.round(px / (CHAR * zoom)) - 1)) }),
     [xml, linked, part, full, zoom],
   );
   const over = sheet?.over;
-  const marks = React.useCallback((boxes: Box[], host: HTMLElement) => (over ? <Marks boxes={boxes} host={host} over={over} /> : null), [over]);
+  const cells = sheet?.cells;
+  const marks = React.useCallback(
+    (boxes: Box[], host: HTMLElement, notes: NoteBox[]) => (
+      <>
+        {over && <Marks boxes={boxes} host={host} over={over} />}
+        {cells && mine?.(boxes, host, notes, cells)}
+      </>
+    ),
+    [over, cells, mine],
+  );
   if (!sheet) return <>{gone}</>;
   return <ScoreSheet page xml={sheet.xml} cells={follows ? sheet.cells : undefined} size={size} semitones={semitones} label={label(sheet.cells.length)} muted={muted} over={marks} />;
 };

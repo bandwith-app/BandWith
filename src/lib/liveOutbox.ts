@@ -9,6 +9,7 @@
  */
 import { isNoAnswer, isOfflineError, isServerUnreachable } from './offline/networkErrors';
 import type { NoteAnchor, PersonalNote } from './personalNotes';
+import type { PencilMark } from './songPage/pencil';
 import { OUTBOX_EVENT, readOutbox, writeOutbox } from './rehearsalNotesOutbox';
 
 export interface OrderRow {
@@ -32,6 +33,8 @@ export type LiveOp = (
   /** A personal note written or edited; `isNew`: not on the server yet. */
   | { kind: 'note'; id: string; songId: string; anchor: NoteAnchor; body: string; isNew?: boolean }
   | { kind: 'noteDelete'; id: string; songId: string }
+  /** My pencil on a song (334), all of its changes in one: by mark, as it is now; null: rubbed out. */
+  | { kind: 'marks'; songId: string; set: Record<string, Omit<PencilMark, 'id'> | null> }
   /** A suggestion to the band (song_suggestions row, with its own id). */
   | { kind: 'suggestion'; id: string; row: Record<string, unknown> }
   /**
@@ -53,6 +56,8 @@ const keyOfOp = (op: LiveOp): string => {
     case 'note':
     case 'noteDelete':
       return `note:${op.id}`;
+    case 'marks':
+      return `marks:${op.songId}`;
     case 'suggestion':
       return `suggestion:${op.id}`;
     case 'order':
@@ -70,6 +75,7 @@ export function addLiveOp(ops: LiveOp[], next: LiveOp): LiveOp[] {
   // A new note deleted while it waits: the delete goes all the same. Its first send may have landed with no
   // answer (or be on its way), and the note would come back (final audit M5). No such note: nothing to do there.
   if (op.kind === 'note' && prev?.kind === 'note' && prev.isNew) return [...kept, { ...op, isNew: true }];
+  if (op.kind === 'marks' && prev?.kind === 'marks') return [...kept, { ...op, set: { ...prev.set, ...op.set } }];
   if (op.kind === 'order' && prev?.kind === 'order') return [...kept, { ...op, before: prev.before }];
   return [...kept, op];
 }
@@ -380,6 +386,7 @@ type Res = Promise<{ error: unknown }>;
 export interface LiveOutboxApi {
   note: (op: Extract<LiveOp, { kind: 'note' }>, userId: string) => Res;
   noteDelete: (op: Extract<LiveOp, { kind: 'noteDelete' }>, userId: string) => Res;
+  marks: (op: Extract<LiveOp, { kind: 'marks' }>, userId: string) => Res;
   suggestion: (op: Extract<LiveOp, { kind: 'suggestion' }>, userId: string) => Res;
   order: (op: Extract<LiveOp, { kind: 'order' }>, userId: string) => Res;
   /** Is `userId` the account signed in now? Not: the flush stops, the change waits. */
@@ -392,6 +399,8 @@ const send = (api: LiveOutboxApi, op: LiveOp, userId: string): Res => {
       return api.note(op, userId);
     case 'noteDelete':
       return api.noteDelete(op, userId);
+    case 'marks':
+      return api.marks(op, userId);
     case 'suggestion':
       return api.suggestion(op, userId);
     case 'order':

@@ -821,7 +821,7 @@ describe('ChatDetailModal', () => {
     await settle();
     expect(screen.getByText('yes, two of them')).toBeTruthy();
     // The quote box (black) inside the saved bubble.
-    const quotes = [...document.querySelectorAll('.bg-black')].map((el) => el.textContent);
+    const quotes = [...document.querySelectorAll('[data-quoted]')].map((el) => el.textContent);
     expect(quotes.some((q) => q?.includes('message 0'))).toBe(true);
   });
 
@@ -850,7 +850,7 @@ describe('ChatDetailModal', () => {
     expect(screen.getByText('ok then')).toBeTruthy();
     const calls = svc.sendMessage.mock.calls;
     expect(calls[calls.length - 1]?.[3]).toBeUndefined();
-    expect([...document.querySelectorAll('.bg-black')].some((el) => el.textContent?.includes('message 0'))).toBe(false);
+    expect([...document.querySelectorAll('[data-quoted]')].some((el) => el.textContent?.includes('message 0'))).toBe(false);
   });
 
   // Final re-audit 12-18 #5: deleted while the connection was down; the
@@ -892,7 +892,7 @@ describe('ChatDetailModal', () => {
     await settle();
     await act(async () => { answer({ data: { ...msg(310, 'me'), content: 'sounds good', reply_to_id: 'm0' }, error: null }); });
     await settle();
-    const quotes = [...document.querySelectorAll('.bg-black')];
+    const quotes = [...document.querySelectorAll('[data-quoted]')];
     expect(quotes.some((el) => el.textContent?.includes('message 0'))).toBe(false);
     expect(quotes.some((el) => el.textContent?.includes('Message deleted'))).toBe(true);
   });
