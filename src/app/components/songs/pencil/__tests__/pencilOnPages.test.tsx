@@ -169,7 +169,7 @@ describe('my pencil on a PDF or photos', () => {
   it('is read in Live: whatever draws the pages for me, only to be read', async () => {
     act(() => void writeMarks('song-1', [{ a: 'p|1|0.3,0.3', k: 'breath', f: '1f-ferry.pdf' }]));
     render(
-      <PersonalLayerScope song={{ id: 'song-1', title: 'Ferry Lights', lyrics: '' }} stage>
+      <PersonalLayerScope song={{ id: 'song-1', band_id: 'band-1', title: 'Ferry Lights', lyrics: '' }} stage>
         <PagesView score={score} songId="song-1" onFail={vi.fn()} />
       </PersonalLayerScope>,
     );

@@ -65,7 +65,9 @@ describe('the tools on a page', () => {
   });
   it('a highlight over another takes its place', () => {
     const small = applyOnPaper([], s, 'marker', { x: 0.3, y: 0.5 }, { x: 0.4, y: 0.5 }, 1, 'y');
-    expect(applyOnPaper(small, s, 'marker', { x: 0.2, y: 0.5 }, { x: 0.6, y: 0.5 }, 1, 'b').map((m) => m.t)).toEqual(['b']);
+    const over = applyOnPaper(small, s, 'marker', { x: 0.2, y: 0.5 }, { x: 0.6, y: 0.5 }, 1, 'b');
+    expect(over).toHaveLength(1);
+    expect(over[0]).toMatchObject({ t: 'b' });
   });
   it('a line keeps its ends and corners, and any line fits what the server takes', () => {
     const l = Array.from({ length: 41 }, (_, i) => ({ x: 0.1 + Math.min(i, 20) * 0.01, y: 0.1 + Math.max(0, i - 20) * 0.01 }));
