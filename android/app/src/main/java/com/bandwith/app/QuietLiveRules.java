@@ -50,6 +50,23 @@ final class QuietLiveRules {
         return ours && filter == ALARMS_ONLY;
     }
 
+    /** Live is closed and the access was taken away: nothing can be turned off until it is given again. */
+    enum Left { NOTHING, NOTED, CHECK }
+
+    /**
+     * Android 10 and newer: the settings took our rule away with the access, so what is on is the person's. Only noted,
+     * for the app's next start; a check would wake the phone for good. Older: ours stays on without the access.
+     */
+    static Left withoutAccess(int sdk, int filter, boolean ours) {
+        if (sdk < 29) return giveBack(filter, ours) ? Left.CHECK : Left.NOTHING;
+        return filter == ALL ? Left.NOTHING : Left.NOTED;
+    }
+
+    /** The system refused to turn it off: asked again for about an hour, then at the app's next start or the phone's. */
+    static boolean askAgain(int refused) {
+        return refused <= 6;
+    }
+
     /** The person's own is on: it lets through whom they chose, and Live can't add to it. (0: the system doesn't know.) */
     static boolean personsOwn(int filter, boolean ours) {
         return filter != ALL && filter != 0 && !giveBack(filter, ours);

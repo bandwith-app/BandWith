@@ -115,7 +115,7 @@ final class QuietLive {
     static void on(Context context, String when) {
         if (!granted(context)) return;
         // Noted and checked before it is on: whatever happens next, it ends.
-        prefs(context).edit().putBoolean("on", true).commit();
+        prefs(context).edit().putBoolean("on", true).remove("refused").commit();
         check(context, QuietLiveRules.CHECK_MS);
         try {
             if (Build.VERSION.SDK_INT >= 29) {
@@ -138,14 +138,11 @@ final class QuietLive {
         if (!prefs(context).getBoolean("on", false)) return;
         try {
             NotificationManager m = manager(context);
-            // The access was taken away: nothing can be asked. While some Do Not Disturb is still on it
-            // stays noted, and the next check asks once more.
-            if (!granted(context) && active(context)) {
-                check(context, QuietLiveRules.AWAY_MS);
-                return;
-            }
             if (!granted(context)) {
-                // All off, the rule went with the access.
+                QuietLiveRules.Left left = QuietLiveRules.withoutAccess(Build.VERSION.SDK_INT, m.getCurrentInterruptionFilter(), ours(context));
+                if (left == QuietLiveRules.Left.CHECK) check(context, QuietLiveRules.AWAY_MS);
+                else noCheck(context);
+                if (left != QuietLiveRules.Left.NOTHING) return;
             } else if (Build.VERSION.SDK_INT >= 29) {
                 String id = findRule(m);
                 if (id != null) m.setAutomaticZenRuleState(id, new Condition(CONDITION, "", Condition.STATE_FALSE));
@@ -154,10 +151,17 @@ final class QuietLive {
             }
         } catch (RuntimeException e) {
             // Not given back: it stays noted, and the next check tries again.
-            check(context, QuietLiveRules.CHECK_MS);
+            int refused = prefs(context).getInt("refused", 0) + 1;
+            prefs(context).edit().putInt("refused", refused).commit();
+            if (QuietLiveRules.askAgain(refused)) check(context, QuietLiveRules.CHECK_MS);
+            else noCheck(context);
             return;
         }
-        prefs(context).edit().remove("on").remove("ours").commit();
+        prefs(context).edit().remove("on").remove("ours").remove("refused").commit();
+        noCheck(context);
+    }
+
+    private static void noCheck(Context context) {
         AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarms != null) alarms.cancel(checkIntent(context));
     }

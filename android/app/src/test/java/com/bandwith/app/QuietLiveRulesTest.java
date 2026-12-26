@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import com.bandwith.app.QuietLiveRules.Left;
 import com.bandwith.app.QuietLiveRules.Next;
 
 import org.junit.Test;
@@ -118,5 +119,24 @@ public class QuietLiveRulesTest {
         assertEquals(4, phone.filter);
         phone.liveCloses();
         assertEquals(1, phone.filter);
+    }
+
+    @Test
+    public void accessTakenAwayNoCheckGoesOnForThePersonsOwn() {
+        // Android 10 and newer: the rule went with the access, whatever is on is theirs.
+        for (int own : new int[] { 2, 3, 4 }) assertEquals(Left.NOTED, QuietLiveRules.withoutAccess(36, own, false));
+        assertEquals(Left.NOTHING, QuietLiveRules.withoutAccess(29, 1, false));
+        // Older: only while the one Live turned on is still there.
+        assertEquals(Left.CHECK, QuietLiveRules.withoutAccess(28, 4, true));
+        assertEquals(Left.NOTHING, QuietLiveRules.withoutAccess(28, 2, true));
+        assertEquals(Left.NOTHING, QuietLiveRules.withoutAccess(28, 1, true));
+        for (int own : new int[] { 2, 3, 4 }) assertEquals(Left.NOTHING, QuietLiveRules.withoutAccess(24, own, false));
+    }
+
+    @Test
+    public void aSystemThatKeepsRefusingIsNotAskedForGood() {
+        assertTrue(QuietLiveRules.askAgain(1));
+        assertTrue(QuietLiveRules.askAgain(6));
+        assertFalse(QuietLiveRules.askAgain(7));
     }
 }
