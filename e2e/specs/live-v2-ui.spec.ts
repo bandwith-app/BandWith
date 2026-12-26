@@ -281,10 +281,13 @@ test.describe('Live v2 screen', () => {
     await sheet.getByRole('button', { name: app.t('Close') }).click();
     await expect(sheet).toHaveCount(0);
 
-    // Play: the count-in, then the section bar lights the verse.
+    // Play: the count-in, then the section bar lights the verse. No bar grows over the words.
+    const wordsTop = () => page.locator('[data-stage-song-body], .bw-fold-display').filter({ visible: true }).last().evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const stoppedTop = await wordsTop();
     await transport.getByRole('button', { name: app.t('Play: count in the band, then the song starts') }).click();
     await expect(transport.getByRole('button', { name: app.t('Stop the song for everyone') })).toBeVisible({ timeout: 15_000 });
     await expect(page.locator('[data-section-bar] [data-now], [data-v2-section-map] [data-now]').first()).toBeVisible({ timeout: 15_000 });
+    expect(await wordsTop(), 'the words’ place is the same before Play and while the song plays').toBe(stoppedTop);
     // Wide screens: the NOW box and the lime chord in the song are the same chord in every frame.
     if (await page.locator('[data-v2-now-next]').count()) {
       const pairs = await page.evaluate(

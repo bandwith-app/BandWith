@@ -2082,7 +2082,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   // the maps link need it to find the place.
   const venueCityPart = event.venueCity && !venueAddress.toLowerCase().includes(event.venueCity.toLowerCase()) ? event.venueCity : '';
   const fullLocationQuery = [venueName !== 'TBD' ? venueName : '', venueAddress, venueCityPart].filter(Boolean).join(', ');
-  const venueShown = venueName === 'TBD' ? t('TBD') : venueName;
+  const venueShown = venueName === 'TBD' ? t('No venue yet') : venueName;
   // A personal gig never filled a place: no "TBD" line, an "Add a place" button instead (Dec 20 feedback 111).
   const personalNoPlace = isPersonalGig && !hasValidLocation;
 
@@ -2591,8 +2591,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             : canLead
             ? t('The band follows your screen')
             : stageLive.leaderName
-              ? t('Lyrics and chords, in sync with {name}', { name: stageLive.leaderName })
-              : t('Lyrics and chords, in sync with the leader'),
+              ? t('In sync with {name}', { name: stageLive.leaderName })
+              : t('In sync with the leader'),
         }
       : primary.kind === 'pickSongs'
         ? { title: t('Pick songs'), sub: t('No songs yet') }
@@ -3817,11 +3817,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     </button>
   );
   // The place's name whole, on two lines if it needs them; what to do with it on the line of its address.
-  const heroPlace = dayView ? null : personalNoPlace ? (
-    onEdit && (
-      <button type="button" onClick={onEdit} className="relative self-start h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-sm cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']">
+  const editPlace = canEditOverview ? () => openEdit('venue') : hasValidLocation ? undefined : onEdit;
+  // Nothing written yet: what to do about it is a button with its name, not a pencil alone on its line.
+  const askPlace = personalNoPlace ? onEdit : venueName === 'TBD' && !hasValidLocation ? editPlace : undefined;
+  const heroPlace = dayView ? null : personalNoPlace || askPlace ? (
+    askPlace && (
+      <button type="button" onClick={askPlace} className="relative self-start h-7 px-2.5 rounded-full border border-current inline-flex items-center gap-1 bw-label-sm cursor-pointer active:opacity-70 after:absolute after:-inset-2 after:content-['']">
         <Plus className="w-2.5 h-2.5" aria-hidden />
-        {t('Add a place')}
+        {personalNoPlace ? t('Add a place') : t('Add a venue')}
       </button>
     )
   ) : (
@@ -3830,7 +3833,6 @@ export const EventDetail: React.FC<EventDetailProps> = ({
       <span className="min-w-0 [overflow-wrap:anywhere]">{venueShown}</span>
     </span>
   );
-  const editPlace = canEditOverview ? () => openEdit('venue') : hasValidLocation ? undefined : onEdit;
   const heroPlaceDo = dayView || personalNoPlace ? null : (
     <div className="flex flex-col items-start gap-3 empty:hidden">
       <span className="max-w-full flex flex-wrap items-center gap-x-2 gap-y-1 empty:hidden">
@@ -3851,7 +3853,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             <ArrowUpRight className="w-2.5 h-2.5" aria-hidden />
           </button>
         )}
-        {editPlace && (
+        {editPlace && !askPlace && (
           <button
             type="button"
             onClick={editPlace}
@@ -4127,7 +4129,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <section
                   role="status"
                   data-testid="ed-gig-cancelled"
-                  className="rounded-[16px] border border-destructive-solid/40 bg-destructive-solid/5 p-5 flex flex-col gap-3"
+                  className="rounded-[16px] bg-card p-5 flex flex-col gap-3"
                 >
                   <h2 className="bw-h3">{t('This gig was canceled')}</h2>
                   <p className="bw-body-sm text-muted-foreground">{t('Its lineup, money and notes are kept.')}</p>
@@ -4144,7 +4146,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 <section
                   role="status"
                   data-testid="ed-date-cancelled"
-                  className="rounded-[16px] border border-destructive-solid/40 bg-destructive-solid/5 p-5 flex flex-col gap-3"
+                  className="rounded-[16px] bg-card p-5 flex flex-col gap-3"
                 >
                   <h2 className="bw-h3">{t('This date was canceled')}</h2>
                   <p className="bw-body-sm text-muted-foreground">

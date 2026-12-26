@@ -300,6 +300,20 @@ describe('Live v2 UI on a phone (plan part D, direction A)', () => {
     expect(document.querySelector('[data-v2-status]')).toHaveTextContent('Following Marcus');
   });
 
+  it.each([['a phone', 360, 740], ['iPad landscape', 1194, 834], ['iPad portrait', 834, 1194]])('%s: in another key for this setlist, the song says by how much, also when read aloud; mine comes first when I moved it', (_, w, h) => {
+    size(w, h);
+    const inD = [{ ...songs[0], key: 'D', ownKey: 'C' }, ...songs.slice(1)];
+    render(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={inD} bandId="band-1" live={live().controls} onClose={onClose} />);
+    const facts = () => document.querySelector('[data-v2-facts]')!;
+    expect(facts().querySelector('[data-moved]')).toHaveTextContent('D (+2)');
+    expect(facts()).toHaveTextContent(/· 120 BPM$/);
+    expect(screen.getByRole('button', { name: /^01\/\d\d Canal Street, D, 2 semitones up from C\. Next: .*Open the setlist$/ })).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Options' })[0]);
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Options' })).getByRole('button', { name: 'Up a semitone' }));
+    expect(facts()).toHaveTextContent(/^My key (D♯|E♭) · 120 BPM$/);
+    expect(facts().querySelector('[data-moved]')).toBeNull();
+  });
+
   it('a key moved in Options is only mine, and says so there and over the words', () => {
     stage(live().controls);
     fireEvent.click(screen.getByRole('button', { name: 'Options' }));
@@ -404,6 +418,21 @@ describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => 
     for (const f of [controls.select, controls.go, controls.setFollowing, controls.stayHere, countIn.set, playhead.set]) expect(f).not.toHaveBeenCalled();
   });
 
+  it.each([['the leader', true], ['a member', false]])('the setlist opened over the song keeps its bar at the bottom and its one way to follow: %s', (_, isLeader) => {
+    size(390, 844);
+    wide(live({ isLeader }).controls);
+    const bar = () => [...document.querySelectorAll('[data-v2-transport] button')].map((b) => b.getAttribute('aria-label') ?? b.textContent);
+    const song = bar();
+    expect(song.length).toBeGreaterThan(2);
+    fireEvent.click(screen.getByRole('button', { name: /Open the setlist$/ }));
+    expect(bar()).toEqual(song);
+    expect(screen.getByRole('tab', { name: 'Song' })).toBeTruthy();
+    if (!isLeader) expect(screen.getAllByText(/^Following/)).toHaveLength(1);
+    // What was beside the old bar: the beat light, in Options.
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    expect(within(screen.getByRole('dialog', { name: 'Options' })).getByRole('switch', { name: /Beat light/ })).toHaveAttribute('aria-checked', 'false');
+  });
+
   it('the stage manager starts the track: where it is shows inside the transport, no row pushes the words down', () => {
     size(390, 844);
     const { controls } = live({}, playing(2_500));
@@ -423,6 +452,20 @@ describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => 
     // The leader is on another song than the file: the transport says what it always does.
     rerender(ui(file({ songId: 'r2' })));
     expect(transport()).not.toHaveTextContent('1:12');
+  });
+
+  it('a tablet held upright: the first chord holds the place of NOW, so Play moves no word', () => {
+    size(744, 1133);
+    const ui = (l: StageLiveControls) => <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={cued} bandId="band-1" live={l} onClose={onClose} />;
+    const { rerender } = render(ui(live().controls));
+    const rows = () => [...document.querySelector('[data-v2-top-deck]')!.children].map((c) => c.childElementCount > 0);
+    const box = () => document.querySelector('[data-v2-top-deck] [data-v2-now-next]')!;
+    expect(box()).toHaveTextContent('First chord');
+    expect(box().querySelector('[data-v2-next-chord]')).toHaveTextContent('C');
+    const stopped = rows();
+    rerender(ui(live({}, playing(2_500)).controls));
+    expect(box().querySelector('[aria-label^="Now:"]')).not.toBeNull();
+    expect(rows()).toEqual(stopped);
   });
 
   it('the cue is mine: a lime "You start" card in the top deck', () => {

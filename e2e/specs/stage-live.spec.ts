@@ -449,7 +449,7 @@ test.describe('Stage manager mode (Regia): the admin plays, the band follows', (
     await regiaBackToAdmin(app);
     await expect(stage.getByRole('region', { name: app.t('Stage manager') })).toBeVisible();
     await openSetlistView(app);
-    await expect(stage.getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab', { name: app.t('Lyrics & chords') })).toBeVisible();
+    await expect(stage.getByRole('tablist', { name: app.t('Setlist') }).getByRole('tab', { name: app.t('Song'), exact: true })).toBeVisible();
     const rowPlays = stage.getByRole('button', { name: /^Play (?!a song not in)/ });
     for (const i of [0, 1, 2]) await expect(rowPlays.nth(i)).toBeInViewport({ ratio: 1 });
   });

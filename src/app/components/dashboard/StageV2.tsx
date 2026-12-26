@@ -108,6 +108,14 @@ export const LiveStatus: React.FC<{ text: string; offline: boolean; lit: boolean
   </span>
 );
 
+/** What is said beside the song's name: "E♭m · 120 BPM", "D (+2) · 120 BPM" in another key for this setlist, "My key D · …" when I moved it. */
+export interface V2Facts {
+  shown: React.ReactNode;
+  said: string;
+  /** "D, 2 semitones up from C": only when the setlist plays it in another key. */
+  setKey?: string | null;
+}
+
 export const StageV2Strip: React.FC<{
   songs: StripSong[];
   index: number;
@@ -127,8 +135,7 @@ export const StageV2Strip: React.FC<{
   leader?: boolean;
   /** Who leads, when known. */
   leaderName?: string | null;
-  /** "E♭m · 120 BPM". */
-  facts?: string | null;
+  facts?: V2Facts | null;
   className?: string;
 }> = ({ songs, index, skipped, mode, peekUntil, onStay, onSetlist, onOptions, onExit, follow, accent, offline, leader = false, leaderName, facts, className }) => {
   const t = useT();
@@ -150,10 +157,10 @@ export const StageV2Strip: React.FC<{
           }}
           aria-label={t('{where} {title}. {next}. Open the setlist', {
             where,
-            title: line.title,
+            title: facts?.setKey ? `${line.title}, ${facts.setKey}` : line.title,
             next: line.next ? t('Next: {title}', { title: line.next.title }) : t('Last song'),
           })}
-          aria-description={facts ?? undefined}
+          aria-description={facts?.said}
           className="flex-1 min-w-0 min-h-14 flex items-center gap-3 text-left"
         >
           <span className="flex flex-col min-w-0 flex-1">
@@ -187,8 +194,8 @@ export const StageV2Strip: React.FC<{
             {!peeking && (
               <span className="flex flex-wrap items-center gap-x-3 min-w-0 bw-label-xs text-white/60" style={MONO}>
                 {facts && (
-                  <span data-v2-strip-facts className="normal-case text-white shrink-0">
-                    <AccText text={facts} />
+                  <span data-v2-strip-facts data-v2-facts className="normal-case text-white shrink-0">
+                    {facts.shown}
                   </span>
                 )}
                 <span data-v2-strip-next className="flex items-center gap-1 min-w-0 max-w-full">
@@ -469,7 +476,7 @@ const StateButton: React.FC<{
       );
     case 'leading':
       return (
-        <div data-state="leading" role="status" className={cn(base, 'border-2 text-white')} style={{ borderColor: `${accent}80` }}>
+        <div data-state="leading" role="status" className={cn(base, 'text-white')}>
           {words(t('Leading'), hint ?? t('The band follows you'), accent)}
         </div>
       );
@@ -490,9 +497,9 @@ const StateButton: React.FC<{
         </button>
       );
     case 'alone':
-      // No leader on the channel or linked: nothing is followed, Prev / Next move this phone.
+      // No leader on the channel or linked: nothing is followed, Prev / Next move this phone. A fact: no outline, it isn't a button.
       return (
-        <div data-state="alone" role="status" className={cn(base, 'border-2 border-white/40 text-white')}>
+        <div data-state="alone" role="status" className={cn(base, 'text-white')}>
           {words(t('Waiting for leader'), t('On your own'), undefined, true)}
         </div>
       );

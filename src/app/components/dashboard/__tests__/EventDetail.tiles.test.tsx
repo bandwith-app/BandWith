@@ -106,7 +106,7 @@ describe('Open Live says who follows whom, on the day', () => {
   };
   it.each([
     [true, 'The band follows your screen'],
-    [false, 'Lyrics and chords, in sync with the leader'],
+    [false, 'In sync with the leader'],
   ])('with songs (admin: %s)', async (isAdmin, words) => {
     page({ isAdmin, event: { ...gig, date: today, time: '23:59' } as EventData });
     await waitFor(() => expect(sub()).toBe(words));
