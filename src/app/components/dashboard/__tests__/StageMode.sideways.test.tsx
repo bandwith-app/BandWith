@@ -7,6 +7,8 @@ vi.mock('@/lib/haptics', () => ({
   haptic: { tap: vi.fn(), medium: vi.fn(), confirm: vi.fn(), delete: vi.fn(), selection: vi.fn() },
 }));
 
+import { startCountIn } from '@/lib/countIn';
+import { songMeter } from '@/lib/meter';
 import { StageMode, type StageLiveControls, type StageSong } from '../StageMode';
 
 globalThis.ResizeObserver = class {
@@ -85,5 +87,24 @@ describe('Live on a phone on its side', () => {
     expect(screen.getByRole('button', { name: 'Skip a song' })).toBeInTheDocument();
     expect(screen.queryByText('Leading · the band follows you')).toBeNull();
     expect(screen.getAllByText('Leading').length).toBeGreaterThan(0);
+  });
+
+  it('the count lies over the title’s column, never over the words', () => {
+    hold(844, 390);
+    const rectOf = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function (this: Element) {
+      return this.matches('[data-v2-strip]') ? new DOMRect(75, 12, 268, 90) : new DOMRect(0, 0, 844, 390);
+    };
+    try {
+      const l = leader();
+      l.countIn = { state: startCountIn({ from: 'leader-phone', bpm: 60, bars: 1, songId: 'r1', meter: songMeter({ timeSignature: '4/4' }), now: Date.now() }), mine: true, offset: 0, set: vi.fn() };
+      render(<StageMode title="Rooftop Session" dateLabel="Nov 16" steps={[]} songs={songs} live={l} onClose={vi.fn()} />);
+      const strip = document.querySelector('.bw-countin') as HTMLElement;
+      expect(strip.style.left).toBe('75px');
+      expect(strip.style.width).toBe('268px');
+      expect(strip).toHaveAttribute('data-beside');
+    } finally {
+      Element.prototype.getBoundingClientRect = rectOf;
+    }
   });
 });

@@ -286,8 +286,8 @@ test('@smoke 91 Missing info opens the missing field', async ({ app }) => {
   // Two panes side by side: the gig is already open beside the list when the chip is tapped.
   // (A tablet held upright is wide with one pane: there the gig would cover the list.)
   if (await app.page.evaluate(() => document.documentElement.hasAttribute('data-bw-two-pane'))) {
-    // A tap anywhere on the card opens it: here on its title.
-    await card.getByRole('heading').first().click();
+    // A tap anywhere on the card opens it: here on its title (the card's own button lies over it and takes the tap).
+    await card.getByRole('heading').first().click({ force: true });
     await expect(eventDetail(app)).toBeVisible();
     await app.settle();
   }

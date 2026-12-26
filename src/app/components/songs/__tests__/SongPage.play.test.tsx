@@ -484,7 +484,7 @@ describe('with the band’s recording', () => {
       press();
       await flush();
       wait(COUNTED);
-      tap(screen.getAllByTestId('song-reading').at(-1)!.querySelector('[data-song-transport] button')!);
+      tap(screen.getAllByTestId('song-reading').slice(-1)[0].querySelector('[data-song-transport] button')!);
       expect(state()).toBe('stopped');
       expect(audio.get().track?.id).toBe('song-1');
     };

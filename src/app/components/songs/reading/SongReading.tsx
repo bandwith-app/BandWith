@@ -271,16 +271,14 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     if (picking) hideMenus();
   }, [picking]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // My pencil: the song stops, the menus go, and every tap on the page writes. An uploaded page can't be written on yet.
-  const writable = read.tabs.filter((x) => x !== 'score' || !!digital);
-  const canPencil = !empty && writable.length > 0;
+  // My pencil: the song stops, the menus go, and every tap on the page writes. The pages of a file can't be written on yet.
+  const canPencil = !empty && !paper;
   const takePencil = () => {
     // Options was opened from a menu that is about to go: the sheet would give the focus to the first button of the page, and bring it into view.
     root.current?.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
     setSheet(null);
     if (live || phase === 'paused') play.stop();
     soon?.stop();
-    if (paper) read.show(writable.includes('structure') ? 'structure' : 'chords');
     mineHere?.setShow(true);
     menus.hide();
     pencil.start();
@@ -638,7 +636,7 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
           {!empty && (
             <span data-item style={{ ['--i' as string]: 2 }} className="shrink-0 flex gap-3">
               {/* A band's admin edits here, and has the pencil first in Options. */}
-              {isAdmin ? <IconButton label={t('Edit song')} size="sm" icon={<Pencil />} onClick={() => p.onEdit(null)} /> : canPencil && !paper && !pencil.on && <IconButton label={t('My pencil')} size="sm" icon={<MyPencilIcon />} onClick={takePencil} />}
+              {isAdmin ? <IconButton label={t('Edit song')} size="sm" icon={<Pencil />} onClick={() => p.onEdit(null)} /> : canPencil && !pencil.on && <IconButton label={t('My pencil')} size="sm" icon={<MyPencilIcon />} onClick={takePencil} />}
               <IconButton label={t('My setup')} size="sm" icon={<Sliders />} onClick={() => setSheet('setup')} aria-haspopup="dialog" />
             </span>
           )}

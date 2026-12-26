@@ -454,6 +454,17 @@ describe('Live v2 UI on wide screens (B\'s rail, the portrait top deck)', () => 
     expect(transport()).not.toHaveTextContent('1:12');
   });
 
+  it('a tablet on its side: under the setlist the first chord is there before Play, so no song gives up its row', () => {
+    size(1194, 834);
+    const ui = (l: StageLiveControls) => <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={cued} bandId="band-1" live={l} onClose={onClose} />;
+    const { rerender } = render(ui(live().controls));
+    const foot = () => [...document.querySelector('[data-v2-rail]')!.lastElementChild!.children].map((c) => c.tagName);
+    expect(document.querySelector('[data-v2-rail] [data-v2-now-next]')).toHaveTextContent('First chordC');
+    const stopped = foot();
+    rerender(ui(live({}, playing(2_500)).controls));
+    expect(foot()).toEqual(stopped);
+  });
+
   it('a tablet held upright: the first chord holds the place of NOW, so Play moves no word', () => {
     size(744, 1133);
     const ui = (l: StageLiveControls) => <StageMode title="Gig" dateLabel="Fri" steps={[]} songs={cued} bandId="band-1" live={l} onClose={onClose} />;

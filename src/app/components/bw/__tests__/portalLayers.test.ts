@@ -86,6 +86,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/components/event/ShareGigSheet.tsx': { not: 'the card preview of Share this gig in Laptop pose: a picture, no controls' },
   // 2.0: the quote's one main button, drawn in the quote page's own bar; the confirm card stays inside the page.
   '/src/app/components/quotes/QuoteClientLink.tsx': { not: 'the main button of the quote page, in its bar: not a layer' },
+  // The phrase's "Next: quarter, bar 2" line, drawn beside Done in the bar's tools on a phone.
+  '/src/app/components/songs/editor/PhraseBox.tsx': { not: 'one line of text beside Done, in the same box: no controls' },
   '/src/app/components/duo/FoldSplit.tsx': { not: 'Duo fold layout of a screen, not a layer above one' },
   '/src/app/components/duo/companion.tsx': { not: 'Duo leading-page companion beside the screen' },
   '/src/app/components/chat/ChatDetailModal.tsx': { not: 'event context pane beside a chat (Duo / iPad page)' },

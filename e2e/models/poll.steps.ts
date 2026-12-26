@@ -51,8 +51,8 @@ export const actionItem = (app: App, title: string) =>
     .locator('[data-card-primary]')
     .first();
 
-/** Slot pad of the published poll: "MON 23 8 PM–10 PM …" (24-hour "20:00–22:00" outside English). */
-const pad = (app: App, day: string) => app.page.getByRole('button', { name: new RegExp(`^${day} (8 PM|20:00)`) }).last();
+/** Slot pad of the published poll: "MON 23 6:30 PM–9:30 PM …" (24-hour "18:30–21:30" outside English): the band's usual hour, offered by the builder. */
+const pad = (app: App, day: string) => app.page.getByRole('button', { name: new RegExp(`^${day} \\d{1,2}(:\\d\\d)?( [AP]M)?–\\d`) }).last();
 
 export async function dbPoll(app: App, title: string) {
   const db = await app.readDb();

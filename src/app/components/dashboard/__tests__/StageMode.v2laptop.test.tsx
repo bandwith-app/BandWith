@@ -127,6 +127,14 @@ describe('Live v2 in Laptop pose (the Duo folded like a laptop): the song up, th
     expect(bottom()).toContainElement(deck()!.querySelector('[data-v2-transport]') as HTMLElement);
     // Before Play the first chord is there already: the map under it does not jump.
     expect(deck()!.querySelector('[data-v2-now-next] [data-v2-next-chord]')).toHaveTextContent('C');
+    // It stands where NOW will light up: Play lights the place, it doesn't push it aside.
+    const first = deck()!.querySelector('[data-v2-now-next]')!.firstElementChild as HTMLElement;
+    expect(first).toHaveTextContent('First chordC');
+    expect(first).toBeVisible();
+    // Who leads is read right after the tempo, as on a phone.
+    const meta = display()!.querySelector('[data-v2-title-meta]') as HTMLElement;
+    expect(meta.children[0]).toHaveTextContent('120 BPM');
+    expect(meta.children[1].className).not.toMatch(/ml-auto/);
     rerender(<StageMode title="Gig" dateLabel="Fri" steps={[]} songs={songs} bandId="band-1" live={controls(playing(2_500))} onClose={vi.fn()} />);
     expect(bottom()).toContainElement(next());
   });
