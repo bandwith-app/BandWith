@@ -52,6 +52,8 @@ export interface BarsBox {
   picked: boolean;
   /** Tools longer than a phone leaves room for: they scroll in the foot, which gives way to the picked bar. */
   long: boolean;
+  /** Tools taller than a phone on its side has under the picked bar (styles/song-editing.css). */
+  tall: boolean;
   /** "section:bar", as the chart names its bars. */
   at: string | null;
   /** Picks a bar (a new section's first one). `signs`: at what is written on it, `time`: the time round it is played. */
@@ -510,7 +512,7 @@ export function useBars({ chart, stored: saved, song, words, songKey, shown, wid
       }
     }
   }
-  return { pick, pad, picked: !!here, long: !wide && !!here && here[1] >= 0 && (mode === 'phrase' || mode === 'rhythm'), at: here ? `${here[0]}:${Math.max(0, here[1])}` : null, open, stop, removed: chart ? null : (gone ?? asSongChart(saved)), remove: () => put(null, null) };
+  return { pick, pad, picked: !!here, tall: !wide && !!here && (mode === 'signs' || (here[1] >= 0 && (mode === 'phrase' || mode === 'rhythm'))), long: !wide && !!here && here[1] >= 0 && (mode === 'phrase' || mode === 'rhythm'), at: here ? `${here[0]}:${Math.max(0, here[1])}` : null, open, stop, removed: chart ? null : (gone ?? asSongChart(saved)), remove: () => put(null, null) };
 }
 
 /** The chords to tap: the chart's own as they are stored, then those over the words. */

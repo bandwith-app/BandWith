@@ -458,7 +458,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
   );
   return (
     <StyleNamesProvider value={marks?.names ?? null}>
-      <div ref={root} {...steady} data-testid="song-editor" data-editor={tab} data-tools-open={foot === 'picker' || undefined} data-wide={wide || undefined} data-preview={beside ? 'beside' : peeking ? 'over' : wide && !laptop ? 'off' : undefined} data-inked={!!marks?.inks?.chords || undefined} style={inkStyle(marks?.inks)} className="bw-song-editing relative flex-1 min-h-0 w-full flex flex-col overflow-hidden @container">
+      <div ref={root} {...steady} data-testid="song-editor" data-editor={tab} data-tools-open={foot === 'picker' || undefined} data-tools-tall={(tab === 'chart' && !shaping && bars.tall) || undefined} data-wide={wide || undefined} data-preview={beside ? 'beside' : peeking ? 'over' : wide && !laptop ? 'off' : undefined} data-inked={!!marks?.inks?.chords || undefined} style={inkStyle(marks?.inks)} className="bw-song-editing relative flex-1 min-h-0 w-full flex flex-col overflow-hidden @container">
         <div ref={top} data-editor-top className="shrink-0">
           <header data-editor-head className="shrink-0 px-4 pb-2 flex flex-wrap items-center gap-x-3 gap-y-2" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
             <span className="shrink-0 flex empty:hidden">

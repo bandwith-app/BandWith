@@ -201,18 +201,16 @@ test.describe('Block 3 · song page and editor', () => {
     expect((await song(app, 'Paper Boats')).lyrics).not.toBe(before);
   });
 
-  test('37 the largest text on a phone held sideways: one row of head, Done in reach, what is picked clear of the tools', async ({ app }, info) => {
+  test('37 a phone held sideways, normal and largest text: Done in reach, what is picked clear of the tools; the largest has one row of head', async ({ app }, info) => {
     test.skip(info.project.name !== 'phone-portrait', 'one phone, turned');
     await app.page.setViewportSize({ width: 844, height: 390 });
     await openRepertoire(app);
     const ed = await openSongEditor(app, 'Harbor Lights', 'Chords');
-    await largeText(app);
     const foot = ed.locator('[data-editor-foot="picker"]');
     const done = foot.getByRole('button', { name: app.t('Done'), exact: true });
     const fits = async (picked: Locator) => {
       await expect(done).toBeInViewport({ ratio: 0.99 });
       await expect(saveButton(app)).toBeInViewport({ ratio: 0.99 });
-      expect((await ed.locator('[data-editor-head]').boundingBox())!.height).toBeLessThanOrEqual(72);
       await expect
         .poll(() =>
           picked.evaluate((w) => {
@@ -222,15 +220,31 @@ test.describe('Block 3 · song page and editor', () => {
         )
         .toBe(true);
     };
+    // The normal text: the tall tools of a bar.
+    await editorPart(app, 'chart');
+    await ed.locator('[data-cell="0:1"]').click();
+    const modes = foot.getByRole('group', { name: app.t('What to change') }).getByRole('button');
+    for (const mode of [app.t('Signs', { context: 'band' }), app.t('Phrase')]) {
+      await modes.filter({ hasText: mode }).click();
+      await fits(ed.locator('[data-cell="0:1"]'));
+      // To the end of them and back: Done hasn't moved.
+      const y = (await done.boundingBox())!.y;
+      await foot.evaluate((el) => (el.scrollTop = el.scrollHeight));
+      expect(Math.abs((await done.boundingBox())!.y - y)).toBeLessThanOrEqual(1);
+      await shot(app, info, `37-sideways-${mode === app.t('Phrase') ? 'phrase' : 'signs'}`);
+    }
+    await done.click();
+    await editorPart(app, 'words');
+    await largeText(app);
     await ed.locator('[data-chord]').nth(3).click();
     await fits(ed.locator('[data-chord][aria-pressed="true"]').or(ed.locator('[data-place][aria-pressed="true"]')).first());
     await expect(foot.getByRole('textbox')).toBeInViewport({ ratio: 0.99 });
     await expect(ed.locator('[data-find-paste]')).toBeHidden();
+    expect((await ed.locator('[data-editor-head]').boundingBox())!.height).toBeLessThanOrEqual(72);
     await shot(app, info, '37-large-text-sideways');
     await done.click();
     await editorPart(app, 'chart');
     await ed.locator('[data-cell="0:1"]').click();
-    const modes = foot.getByRole('group', { name: app.t('What to change') }).getByRole('button');
     for (let i = 0; i < (await modes.count()); i++) {
       await modes.nth(i).click();
       await fits(ed.locator('[data-cell="0:1"]'));

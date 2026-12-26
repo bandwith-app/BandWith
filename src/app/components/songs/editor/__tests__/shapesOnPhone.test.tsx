@@ -111,6 +111,8 @@ it('every tool has the row with its Done marked, so it can stay in reach while t
   expect(root).toHaveAttribute('data-tools-open');
   for (const tool of ['Chords', 'Signs', 'Phrase', 'Repeats', 'Bar']) {
     fireEvent.click(within(screen.getByRole('group', { name: 'What to change' })).getByRole('button', { name: tool }));
+    // The tall ones scroll in themselves at every text size.
+    expect(root.hasAttribute('data-tools-tall'), tool).toBe(tool === 'Signs' || tool === 'Phrase');
     expect(done().closest('[data-done-row]'), tool).toBeTruthy();
   }
   fireEvent.click(screen.getAllByRole('button', { name: /^Whole section/ })[0]);

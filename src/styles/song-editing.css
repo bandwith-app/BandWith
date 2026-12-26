@@ -295,19 +295,62 @@
     line-height: 1.25 !important;
   }
 }
+/* The same phone at the normal text size: a bar's signs, phrase and rhythm are taller than what is left
+   under the picked bar. They scroll in themselves, in one go, and the row with Done stays. */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 560px) {
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] > [data-editor-body] {
+    min-height: 106px;
+  }
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] > [data-editor-foot="picker"] {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-top: 8px;
+    padding-bottom: 0;
+  }
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] > [data-editor-foot="picker"] > * {
+    flex-shrink: 0;
+  }
+  /* The outlined bar just above says which one it is; its line shows that the tools go on. */
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] [data-bar-name] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] [data-pad-scroll] {
+    flex: none;
+    min-height: 0;
+    overflow: visible;
+  }
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] [data-done-row] {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding-bottom: max(calc(var(--safe-bottom, 0px) + 4px), var(--bw-mini-player-clear, 0px));
+    background: var(--color-background);
+  }
+}
 /* Wide enough for a sign's time and the signs on one line. */
 @media (orientation: landscape) and (max-height: 500px) and (min-width: 760px) {
-  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="signs"] {
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="signs"],
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] [data-bars-pad="signs"] {
     flex-flow: row wrap;
     align-items: center;
   }
-  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="signs"] > * {
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="signs"] > *,
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] [data-bars-pad="signs"] > * {
     flex: 1 0 100%;
   }
-  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="signs"] > [data-which-time] {
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="signs"] > [data-which-time],
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] [data-bars-pad="signs"] > [data-which-time] {
     flex: 0 0 auto;
   }
-  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="signs"] > [data-which-time] + * {
+  .bw-large-text .bw-song-editing:not([data-wide]) [data-bars-pad="signs"] > [data-which-time] + *,
+  body:not(.bw-large-text) .bw-song-editing[data-tools-tall] [data-bars-pad="signs"] > [data-which-time] + * {
     flex: 1 1 0;
     min-width: 0;
   }
