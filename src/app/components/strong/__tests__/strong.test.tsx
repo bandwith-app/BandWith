@@ -6,6 +6,7 @@ import { BigDate } from '../BigDate';
 import { cardLeft, leaveCard } from '../CardGrow';
 import { MusicDisplay, type DisplaySong } from '../MusicDisplay';
 import { Facts } from '../Facts';
+import { MusicDots } from '../MusicDots';
 import { NextStep } from '../NextStep';
 import { LearningCard, SetlistDisplay, SongFactsRow, SongKey } from '../SongRows';
 
@@ -121,7 +122,7 @@ describe('a song in a list', () => {
     const rest = screen.getByText(/130 BPM/);
     expect(rest.textContent).toBe('E♭ · 130 BPM');
     expect(rest.className).toContain('whitespace-nowrap');
-    expect(rest.parentElement).toBe(screen.getByText('Learning').parentElement);
+    expect(rest.closest('.overflow-hidden')).toBe(screen.getByText('Marvin Gaye & Tammi Terrell').closest('.overflow-hidden'));
   });
 });
 
@@ -156,5 +157,20 @@ describe('the facts under a song', () => {
     expect(first).toBe('Velvet Static');
     expect(second).toMatch(/^Marvin Gaye & Tammi Terrell · E/);
     expect(container.querySelector('.inline-block')!.textContent).toMatch(/^Terrell · E/);
+  });
+});
+
+describe('the names under a line of music', () => {
+  const names = (width: number) => {
+    const was = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => width });
+    const { container } = render(<MusicDots pieces={['Intro', 'Verse 1', 'Chorus', 'Verse 2', 'Chorus', 'Bridge', 'Chorus'].map((label, i) => ({ size: [8, 24, 20, 26, 20, 12, 28][i], label }))} cols={62} />);
+    if (was) Object.defineProperty(HTMLElement.prototype, 'clientWidth', was);
+    else delete (HTMLElement.prototype as unknown as Record<string, unknown>).clientWidth;
+    return [...container.querySelectorAll('.absolute')].map((e) => e.textContent);
+  };
+  it('all of them on a wide line, none on one too narrow for most: never one over the next', () => {
+    expect(names(700)).toHaveLength(7);
+    expect(names(200)).toEqual([]);
   });
 });

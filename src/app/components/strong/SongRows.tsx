@@ -21,8 +21,8 @@ export const LearningCard: React.FC<{ title: string; line: React.ReactNode; seco
   const t = useT();
   return (
     <button type="button" data-testid="learning-card" onClick={onOpen} className={cn(DISPLAY, 'w-full rounded-[24px] px-4 pt-3.5 pb-3.5 flex flex-col gap-3 text-left cursor-pointer active:opacity-90')}>
-      <span className="w-full flex items-center gap-2 bw-label-xs">
-        <span className="flex-1 min-w-0 truncate text-muted-foreground">
+      <span className="w-full flex items-start gap-2 bw-label-xs">
+        <span className="flex-1 min-w-0 pt-1 line-clamp-2 text-muted-foreground">
           <span className="text-foreground">{t('Learning')}{count > 1 ? ` · ${count}` : ''}</span> · {line}
         </span>
         <ArrowUpRight className="w-[18px] h-[18px] shrink-0" aria-hidden />
@@ -43,7 +43,7 @@ export const LearningCard: React.FC<{ title: string; line: React.ReactNode; seco
 
 const keyAndTempo = (songKey?: string | null, bpm?: number | null) => {
   const key = keyText(songKey ?? undefined);
-  return key || bpm ? <>{key && <span className="normal-case">{key}</span>}{key && bpm ? ' · ' : ''}{!!bpm && `${bpm} BPM`}</> : null;
+  return key || bpm ? <span className="whitespace-nowrap">{key && <span className="normal-case">{key}</span>}{key && bpm ? ' · ' : ''}{!!bpm && `${bpm} BPM`}</span> : null;
 };
 
 /** A song's key at the end of its row: "E♭m", never "Ebm" or "EBM". */
@@ -117,7 +117,8 @@ export const SetlistDisplay: React.FC<{ songs: DisplaySong[]; className?: string
       <span className="flex items-end gap-2">
         <DotText text={long ? `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}` : String(minutes)} size={48} air={2} label={t('Total running time {duration}', { duration: long ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes} min` })} />
         <span aria-hidden className="bw-display !text-[20px]">{long ? 'h' : 'min'}</span>
-        {sets > 1 && <span aria-hidden className="flex-1 text-right bw-label-sm">{t('{count} sets', { count: sets })}</span>}
+        {/* One set has no line of its own to say how many songs it has. */}
+        <span className="flex-1 text-right bw-label-sm">{sets > 1 ? t('{count} sets', { count: sets }) : songs.length === 1 ? t('1 song') : t('{count} songs', { count: songs.length })}</span>
       </span>
       <SetLines songs={songs} sweep />
     </section>
