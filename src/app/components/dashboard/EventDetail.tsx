@@ -3892,7 +3892,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               />
             ) : showRsvpCard ? (
               <div className="flex flex-col gap-2.5">
-                <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 className="bw-label-md">{isQuote ? t('Are you free?') : t('Are you in?')}</h2>
+                  {/* With no tile above to say it, the fee was far down the page: it is part of the question. */}
+                  {!detailTiles && !isAdmin && !isQuote && !feeTbd && (myResolvedFee ?? 0) > 0 && (
+                    <span className="bw-label-sm text-right" data-testid="answer-fee">
+                      {t('Your fee')} <span className="bw-label-md tabular-nums">{feeShownValue}</span>
+                    </span>
+                  )}
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   {/* The same two answers as on Home and in the inbox (2.0). */}
                   <PillButton variant="primary" size="md" onClick={handleAccept} disabled={isSubmitting}>
@@ -3950,9 +3958,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                   }
                 } else {
                   haptic.tap();
-                  if (detailTiles) {
-                    setOpenListAsked((n) => n + 1);
-                  } else primaryOpen[primary.open]?.();
+                  // The list is in the overview.
+                  if (!inOverview) setGigTab('overview');
+                  setOpenListAsked((n) => n + 1);
                 }
               }}
               // Named by its first line ("Open Live", as the header icon was): the

@@ -132,14 +132,14 @@ describe('148 · after the yes, one step at a time', () => {
 });
 
 describe('142 · a gig not confirmed says so', () => {
-  it('a confirm that failed in this session: red "Not confirmed yet" with Try again', async () => {
+  it('a confirm that failed in this session: "Not confirmed yet", marked, with Try again', async () => {
     markQuoteConfirmFailed(QUOTE_ID);
     mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
     mocks.gig.mockResolvedValue(gigRow({ status: 'tentative', deposit_paid: false, deposit_amount: null, payment_status: 'pending' }));
     const onCreateGig = vi.fn();
     render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={onCreateGig} onDeposit={vi.fn()} onBalance={vi.fn()} />);
     const state = await screen.findByText('Not confirmed yet');
-    expect(state.className).toMatch(/text-destructive/);
+    expect(state).toHaveAttribute('data-warn');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(onCreateGig).toHaveBeenCalledTimes(1);
   });
@@ -149,7 +149,7 @@ describe('142 · a gig not confirmed says so', () => {
     mocks.state.mockResolvedValue({ data: { link: linkAccepted, activity: [] }, error: null });
     mocks.gig.mockResolvedValue(gigRow({ status: 'tentative', deposit_paid: false, deposit_amount: null, payment_status: 'pending' }));
     render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={vi.fn()} gigRetryAbove onDeposit={vi.fn()} onBalance={vi.fn()} />);
-    expect((await screen.findByText('Not confirmed yet')).className).toMatch(/text-destructive/);
+    expect(await screen.findByText('Not confirmed yet')).toHaveAttribute('data-warn');
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 });
@@ -179,7 +179,7 @@ describe('Review H1 · an accepted quote is not a failure', () => {
     const onCreateGig = vi.fn();
     render(<QuoteClientLink quote={accepted} onSend={() => {}} hasGig onCreateGig={onCreateGig} onDeposit={vi.fn()} onBalance={vi.fn()} />);
     const state = await screen.findByText('Not confirmed yet');
-    expect(state.className).not.toMatch(/text-destructive/);
+    expect(state).not.toHaveAttribute('data-warn');
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ask for the balance' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm & open gig' }));

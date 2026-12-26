@@ -243,6 +243,36 @@
   min-height: calc(var(--bw-deck-top, 0px) - var(--safe-top, 0px) - 88px);
 }
 
+/* A quote: its colour, name and price hold the Display and stay, the rows and buttons scroll on the Deck under it,
+   so none is ever cut by the hinge (the list: .bw-expanded-page). Keyboard up: one plain scroll. */
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-quote-page {
+  scroll-padding-top: calc(var(--bw-deck-top) + 8px);
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-quote-page > header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: var(--bw-deck-top);
+  /* The band at the hinge: the page's own colour. */
+  border-bottom: calc(var(--bw-deck-top) - var(--bw-display-h)) solid var(--color-background);
+  overflow-y: auto;
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-quote-page > header > div {
+  flex: 1 0 auto;
+  padding-bottom: 20px;
+}
+/* The client, the day and the total rest at the Display's foot. */
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-quote-page > header > div > :last-child {
+  margin-top: auto;
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-quote-page > .bw-quote-sheet {
+  margin-top: 0;
+  border-radius: 0;
+}
+
 /* ── Part U · U1.5 (d) hubs as a book (designs a/19 a/23) ───────────────
    HubLayout "book": the hub is the leading page (.bw-pane-hub); its detail
    is the trailing page. While nothing is open there, the trailing page shows

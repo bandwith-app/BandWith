@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronRight } from '@/app/components/icons';
+import { AlertTriangle, ChevronRight } from '@/app/components/icons';
 import { cn } from '@/app/components/ui/utils';
 import { Card } from '@/app/components/bw/Screen';
 import { FoldCard } from '@/app/components/bw/FoldCard';
@@ -82,23 +82,17 @@ export const MoneyCard: React.FC<{ title: string; side?: React.ReactNode; fold?:
 
 // ------------------------------------------------------------------ the six numbers
 
-const Tile: React.FC<{ id: keyof OverviewTotals; label: string; value: number; tone?: 'accent' | 'inverse' | 'loss'; hint?: string; currency?: string | null; testPrefix?: string }> = ({ id, label, value, tone, hint, currency, testPrefix = 'money-tile' }) => (
+const Tile: React.FC<{ id: keyof OverviewTotals; label: string; value: number; tone?: 'inverse'; hint?: string; currency?: string | null; testPrefix?: string }> = ({ id, label, value, tone, hint, currency, testPrefix = 'money-tile' }) => (
   <div
     data-testid={`${testPrefix}-${id}`}
     className={cn(
       'min-w-0 flex flex-col gap-1 px-3.5 py-3 rounded-[18px]',
-      tone === 'accent'
-        ? 'bg-accent text-accent-foreground'
-        : tone === 'inverse'
-          ? 'bg-surface-inverse text-surface-inverse-foreground'
-          : tone === 'loss'
-            ? 'bg-destructive/15 text-destructive'
-            : 'bg-foreground/[0.06]',
+      tone === 'inverse' ? 'bg-surface-inverse text-surface-inverse-foreground' : 'bg-foreground/[0.06]',
     )}
   >
-    <dt className="bw-label-sm truncate">{label}</dt>
+    <dt className="bw-label-sm [overflow-wrap:anywhere]">{label}</dt>
     <dd className="text-[19px] leading-6 font-bold tracking-[-0.01em] tabular-nums [overflow-wrap:anywhere]">{overviewMoney(value, currency)}</dd>
-    {hint && <dd className="bw-label-xs opacity-70 truncate">{hint}</dd>}
+    {hint && <dd className="bw-label-xs opacity-70 [overflow-wrap:anywhere]">{hint}</dd>}
   </div>
 );
 
@@ -115,12 +109,12 @@ export const MoneyTilesCard: React.FC<{ overview: MoneyOverview; threeAcross?: b
       testId="money-overview"
     >
       <dl className={cn('grid gap-2', threeAcross ? 'grid-cols-3' : 'grid-cols-2')}>
-        <Tile id="booked" label={t('Booked', { context: 'money' })} value={totals.booked} tone="accent" />
+        <Tile id="booked" label={t('Booked', { context: 'money' })} value={totals.booked} />
         <Tile id="collected" label={t('Collected')} value={totals.collected} />
         <Tile id="toCollect" label={t('To collect')} value={totals.toCollect} />
         <Tile id="musicians" label={t('Musicians')} value={totals.musicians} />
         <Tile id="expenses" label={t('Expenses')} value={totals.expenses} />
-        <Tile id="net" label={t('Expected profit')} value={totals.net} tone={totals.net < 0 ? 'loss' : 'inverse'} />
+        <Tile id="net" label={t('Expected profit')} value={totals.net} tone="inverse" />
       </dl>
       {overview.otherTotals.map((o) => (
         <OtherCurrencyTiles key={o.currency} totals={o} threeAcross={threeAcross} />
@@ -149,7 +143,7 @@ const OtherCurrencyTiles: React.FC<{ totals: OtherCurrencyTotals; threeAcross?: 
         <Tile id="toCollect" label={t('To collect')} value={o.toCollect} {...tile} />
         <Tile id="musicians" label={t('Musicians')} value={o.musicians} {...tile} />
         <Tile id="expenses" label={t('Expenses')} value={o.expenses} {...tile} />
-        <Tile id="net" label={t('Expected profit')} value={o.net} tone={o.net < 0 ? 'loss' : undefined} {...tile} />
+        <Tile id="net" label={t('Expected profit')} value={o.net} {...tile} />
       </dl>
     </section>
   );
@@ -170,8 +164,11 @@ const ProfitRow: React.FC<{ g: OverviewGigLine; onOpenEvent?: (eventId: string) 
       {/* The list item stays a list item; the row inside is the button (screen readers, axe). */}
       <div {...(onOpenEvent ? card : {})} className="flex flex-col gap-1 min-w-0">
         <div className="flex items-baseline justify-between gap-3 min-w-0">
-          <span className="bw-label-md truncate">{title}</span>
-          <span className={cn('bw-label-md shrink-0 tabular-nums', g.profit < 0 && 'text-destructive')}>{m(g.profit)}</span>
+          <span className="bw-label-md line-clamp-2 [overflow-wrap:anywhere]">{title}</span>
+          <span className="shrink-0 flex items-center gap-1">
+            <span className="bw-label-md tabular-nums">{m(g.profit)}</span>
+            {onOpenEvent && <ChevronRight className="w-4 h-4 text-muted-foreground" aria-hidden />}
+          </span>
         </div>
         <p className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
           {shortDay(g.date)} · {t('Fee {fee} − musicians {musicians} − expenses {expenses}', { fee: m(g.fee), musicians: m(g.musicians), expenses: m(g.expenses) })}
@@ -232,14 +229,14 @@ const OwingRow: React.FC<{ c: OwingClient; first: boolean; number: string | null
         className="w-full min-w-0 min-h-11 flex items-start gap-3 text-left rounded-[16px] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
       >
         <span className="flex-1 min-w-0 flex flex-col gap-1">
-          <span className={cn('flex items-baseline gap-2 bw-label-xs', c.late ? 'text-destructive' : 'text-muted-foreground')}>
-            <span aria-hidden className={cn('w-2 h-2 rounded-full shrink-0', c.late ? 'bg-destructive-solid' : 'bg-muted-foreground/60')} />
+          <span className={cn('flex items-center gap-2 bw-label-xs', c.late ? 'text-foreground' : 'text-muted-foreground')}>
+            {c.late ? <AlertTriangle aria-hidden className="w-3.5 h-3.5 shrink-0" /> : <span aria-hidden className="w-2 h-2 rounded-full shrink-0 bg-muted-foreground/60" />}
             {c.late
               ? c.daysLate === 1 ? t('{count} day late', { count: c.daysLate }) : t('{count} days late', { count: c.daysLate })
               : t('Due {date}', { date: shortDay(c.dueDate) })}
             {c.asked ? ` · ${t('Asked')}` : ''}
           </span>
-          <span className={ROW_TITLE}>{name}</span>
+          <span className={cn(ROW_TITLE, 'line-clamp-2 [overflow-wrap:break-word]')}>{name}</span>
           <MetaLine
             className="bw-label-sm text-muted-foreground"
             text={[c.client ? c.title : null, number, c.late ? t('Due {date}', { date: shortDay(c.dueDate) }) : null].filter(Boolean).join(' · ')}

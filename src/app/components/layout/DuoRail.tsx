@@ -65,7 +65,7 @@ const RAIL_TOUR: Record<string, string> = { Home: 'home', Events: 'calendar', Ch
 
 const Cell: React.FC<{
   label: string;
-  onClick: () => void;
+  onClick: React.MouseEventHandler<HTMLButtonElement>;
   dot?: boolean;
   active?: boolean;
   badgeCount?: number;
@@ -430,7 +430,7 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
                   aria-label={a.label}
                   title={a.label}
                   disabled={a.disabled}
-                  onClick={() => { haptic.tap(); a.run(); }}
+                  onClick={(e) => { haptic.tap(); a.run(e.currentTarget); }}
                   whileTap={{ scale: 0.94 }}
                   className="relative after:absolute after:-inset-0.5 after:rounded-full after:content-[''] w-10 h-10 shrink-0 rounded-full flex items-center justify-center cursor-pointer bg-surface-inverse text-surface-inverse-foreground disabled:opacity-40 [&_svg]:w-5 [&_svg]:h-5"
                 >
@@ -440,7 +440,7 @@ export const DuoRail: React.FC<DuoRailProps> = ({ tabs, isPlusMenuOpen, onPlus, 
                 <Cell
                   key={a.id}
                   label={a.label}
-                  onClick={() => { if (a.disabled) return; haptic.tap(); a.run(); }}
+                  onClick={(e) => { if (a.disabled) return; haptic.tap(); a.run(e.currentTarget); }}
                   badgeCount={a.badgeCount}
                   active={!a.disabled}
                   tone={a.destructive ? 'destructive' : undefined}
