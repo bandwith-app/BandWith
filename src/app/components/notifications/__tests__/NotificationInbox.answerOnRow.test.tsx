@@ -86,6 +86,21 @@ describe('the inbox, answered on its rows', () => {
     expect(row().queryByRole('button', { name: /Vote on dates/ })).toBeNull();
   });
 
+  it('a poll waiting for me is read before the inbox opens: its dates are there at once, so no row under them moves from under a finger', async () => {
+    const poll = {
+      id: 'p1', title: 'Extra rehearsal', status: 'polling', voting_deadline: null, declined_all: false,
+      options: [{ id: 'o1', proposed_date: '2099-12-04', start_time: '19:00', end_time: '22:00', votes: [], has_voted: false }],
+    };
+    pollRead.answer = { data: poll, error: null };
+    const notice = { id: 'n-p', type: 'rehearsal_poll', title: 'Vote on rehearsal dates', body: '', created_at: at, read: false, data: { poll_id: 'p1' } };
+    const at0 = (isOpen: boolean) => <NotificationDetailModal isOpen={isOpen} onClose={() => {}} notification={null} notifications={[notice] as unknown as Props['notifications']} onNavigate={vi.fn()} onOpenPoll={vi.fn()} />;
+    const { rerender } = render(at0(false));
+    await act(async () => {});
+    rerender(at0(true));
+    expect(row().getByText('Extra rehearsal')).toBeTruthy();
+    expect(row().queryByRole('button', { name: /^Vote on dates/ })).toBeNull();
+  });
+
   it('a yes to a possible gig kept with no signal says "free", not "in", also once the phone shows it as mine', () => {
     inbox([invite('e1', 'Holiday Party', { tentative: true })], [gig('e1', { status: 'QUOTE' })], {
       waitingAnswers: { e1: 'confirmed' }, myAnswers: { e1: { status: 'confirmed', respondedAt: new Date().toISOString() } },

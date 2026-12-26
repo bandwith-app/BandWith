@@ -627,6 +627,27 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
   /* The header runs to the Deck: the summary ends 12px above the hinge band. */
   padding-bottom: calc(var(--bw-deck-top) - var(--bw-display-h) + 12px);
 }
+/* Quotes and Home's other full lists, like the hubs: the title holds the Display and
+   the rows scroll on the Deck under it, so no row or button lies across the fold. */
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page .bw-expanded-bar {
+  min-height: var(--bw-deck-top);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: calc(var(--bw-deck-top) - var(--bw-display-h) + 12px);
+}
+/* Read from a distance: the title is what the upright half says. */
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page .bw-expanded-bar h1 {
+  font-size: 64px;
+  line-height: 1;
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page .bw-expanded-bar > .h-14 {
+  height: auto;
+}
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-expanded-page {
+  scroll-padding-top: var(--bw-deck-top);
+  scroll-padding-bottom: var(--content-bottom-clearance);
+}
 /* The Chat tab in Laptop pose, like the hubs: its header holds the Display
    and the filters and chats scroll on the Deck under it, so no chat lies
    across the fold (five chats put the fifth on it, emulator pass 11-28). */
