@@ -6,6 +6,8 @@ import detail from '../QuoteDetailModal.tsx?raw';
 import topBar from '../../dashboard/expanded/ExpandedCardWrapper.tsx?raw';
 import quotesList from '../../dashboard/expanded/QuotesExpanded.tsx?raw';
 import finance from '../../dashboard/expanded/FinanceExpanded.tsx?raw';
+import datePicker from '../../ui/DatePicker.tsx?raw';
+import timePicker from '../../ui/TimePicker.tsx?raw';
 import contracts from '../../../views/ContractsView.tsx?raw';
 
 const files = import.meta.glob(['../*.tsx', '../../money/*.tsx', '../../event/StatementSheet.tsx', '../../../views/AnalyticsView.tsx', '../../contracts/ContractGigPicker.tsx'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -50,5 +52,22 @@ describe('Quotes & Money as the best sections', () => {
 
   it('nothing in the quotes casts a shadow', () => {
     for (const [name, src] of Object.entries(files)) expect(src, name).not.toMatch(/[ "]shadow-(?!none)/);
+  });
+
+  it('one round button at the top of every page, 44 px: Back and Options as on Money and the gig', () => {
+    for (const [name, src] of Object.entries(files)) {
+      for (const button of src.match(/<(?:NavBackButton|HeaderAction)\b[\s\S]*?\/>/g) ?? []) expect(button, name).not.toMatch(/size="sm"/);
+    }
+  });
+
+  it('a value typed in a row is as big as one picked, and what is still to fill in has one gray', async () => {
+    // index.html gives every input 16 px, stronger than the row's own class.
+    // The stylesheet as written (CSS imports are stubbed in the test runner).
+    const FS = 'node:fs';
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const cwd = (globalThis as unknown as { process: { cwd(): string } }).process.cwd();
+    expect(readFileSync(`${cwd}/src/styles/index.css`, 'utf8')).toMatch(/input\.bw-row-title \{ font-size: 19px; \}/);
+    expect(datePicker).toMatch(/!value && 'text-muted-foreground'/);
+    expect(timePicker).toMatch(/!displayTime && 'text-muted-foreground'/);
   });
 });
