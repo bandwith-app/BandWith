@@ -153,7 +153,7 @@ export function initRehearsalsPollsDemo(root: HTMLElement | null, reduce: boolea
     const x = SLOTS[s.locked];
     return `<article class="rpc rpc--ok${freshOnce.has('ok') ? ' is-fresh' : ''}"><p class="rpc__k"><span><i class="rpc__dot rpc__dot--blue"></i>Rehearsal · Confirmed</span>${admin ? '<em class="rtag rtag--lime">Going</em>' : ''}</p>` +
       `<h3 class="rpc__t">${TITLE}</h3><p class="rpc__when">${ico('calendar')}${x.app} · 7:00 – 10:00 PM</p><p class="rpc__when">${ico('map-pin')}${s.place || 'Band Practice Space'}</p>` +
-      `<p class="rpc__s">${admin ? 'Created from the poll: the room cost and focus songs came along. The poll is closed.' : 'Answer GOING or CAN’T on the rehearsal page.'}</p></article>`;
+      `<p class="rpc__s">${admin ? 'Created from the poll: the room cost and the songs came along. The poll is closed.' : 'Answer GOING or CAN’T on the rehearsal page.'}</p></article>`;
   }
   function card(admin: boolean) {
     const t = tally(s.sara, s.saraNone, s.arrived);

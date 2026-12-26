@@ -64,7 +64,7 @@ export const page: ChannelPage = {
         title: 'The band fund',
         tag: 'Musicians plus band',
         body: 'The band fee is the musicians’ fees plus any extra band fee. What isn’t paid out stays with the band.',
-        ui: { shot: 'gig-wizard-step1', region: [0.566, 0.886], alt: 'Fee & payouts on a gig: the band fee of $3,200, the payouts due and the musicians with their fees' },
+        ui: { shot: 'gig-wizard-step1', region: [0.566, 0.886], alt: 'The money of a gig: the band fee of $3,200, the payouts due and the musicians with their fees' },
       },
     ],
     groups: [

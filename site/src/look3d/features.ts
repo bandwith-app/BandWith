@@ -6,7 +6,7 @@ const PADS = {
   'calendar-gigs': [['Load-in', '3:00'], ['Check', '4:30'], ['Show', '8:30'], ['Saturday', 'Hudson', 'Valley', 'Wedding', '~Glenwood', '~Manor'], ['Lineup', '5 of 5'], ['Songs', '18'], ['Ready', '5 of 6'], ['NOV', '21']],
   'quotes-contracts': [['Quote', 'Sent'], ['Client', 'Viewed'], ['Deposit', '$960'], ['The quote', 'Five-piece', 'Four hours', '~PA and', '~lights'], ['Total', '$3,600'], ['Answer', 'Yes'], ['Contract', 'Signed'], ['', '@ck']],
   money: [['Leo', '$300'], ['Sara', '$400'], ['Nico', '$400'], ['After the show', 'Leo paid', 'Sara paid', 'Nico paid', '~Tom', '~Lena'], ['Booked', '$13,200'], ['Collected', '$3,160'], ['Your fee', '$300'], ['PAID', '5']],
-  'rehearsals-polls': [['Leo', 'Yes'], ['Sara', 'Yes'], ['Nico', 'Yes'], ['Focus songs', 'September', 'Valerie', 'My Girl', '~Sir Duke'], ['Room', '7 PM'], ['Tom', 'Yes'], ['Voted', '5 of 5'], ['DEC', '10']],
+  'rehearsals-polls': [['Leo', 'Yes'], ['Sara', 'Yes'], ['Nico', 'Yes'], ['Songs to work on', 'September', 'Valerie', 'My Girl', '~Sir Duke'], ['Room', '7 PM'], ['Tom', 'Yes'], ['Voted', '5 of 5'], ['DEC', '10']],
   people: [['Bass', 'Leo'], ['Vocals', 'Sara'], ['Drums', 'Nico'], ['Keys', '~Lena', '~can’t', 'Ivo can'], ['Guitar', 'Tom'], ['Gear', '16 items'], ['Asked', 'Ivo M.'], ['', '@keys']],
   chat: [['Leo', 'Read'], ['Sara', 'Read'], ['Nico', 'Read'], ['Event chat', 'Load-in', 'is at 3', '~Park at', '~the back'], ['Unread', '2'], ['Tom', 'Read'], ['Lena', 'Read'], ['', '@chat']],
   songs: [['Key', 'Eb'], ['Tempo', '104'], ['Length', '3:35'], ['Second set', 'September', 'Superstition', 'Valerie', '~My Girl', '~Sir Duke'], ['Songs', '83'], ['Capo', '1'], ['Your key', 'F'], ['', '@note']],

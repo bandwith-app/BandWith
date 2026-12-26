@@ -2,7 +2,7 @@ import { gsap } from 'gsap';
 
 /**
  * Fees & payouts: Hudson Valley Wedding is over. Leo's phone shows Your turn
- * on Home and the Fee & payouts sheet; Sara's phone shows only her own payout.
+ * on Home and the Money sheet; Sara's phone shows only her own payout.
  * Labels and rules are the app's (YourTurnList.tsx, FeePayoutsContent.tsx,
  * src/lib/payouts.ts, migration 221):
  * - the musicians are paid after the client: until the client has paid in
@@ -107,7 +107,7 @@ function adminHtml(s: MoneyState) {
   }).join('');
   return `<div class="mdp__screen" data-md-screen>` +
     `<p class="mdp__k"><span class="mdp__dot"></span>Admin</p><p class="mdp__h1">Velvet Static</p>${home}` +
-    `<div class="mdp__sheet" data-md-own tabindex="-1"><span class="mdp__grab"></span><p class="mdp__k">Admin only</p><p class="mdp__h2">Fee &amp; payouts</p>` +
+    `<div class="mdp__sheet" data-md-own tabindex="-1"><span class="mdp__grab"></span><p class="mdp__k">Admin only</p><p class="mdp__h2">Money</p>` +
     `<p class="mdp__lab">Band fee</p><p class="mdp__big">${usd(BAND_FEE)}</p>` +
     (lock ? `<div class="mdp__lock"><p><b>The client · Not paid yet</b><span>The client hasn’t paid yet. Mark the payment, then pay the band.</span></p></div>` : '') +
     (total > 0 ? `<p class="mdp__due"><span>PAYOUTS DUE · ${d.length}</span><b data-md-due="sheet">${usd(total)}</b></p>` : '') +
@@ -127,8 +127,8 @@ function memberHtml(s: MoneyState) {
       (p === 'sent' ? `<button type="button" class="mdp__all" data-k="rec-sara" data-md-act="received" data-id="sara"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg>Received</button><p class="mdp__hint">Tap when the money has arrived.</p>` : '') + `</div>`;
   return `<div class="mdp__screen" data-md-screen>` +
     `<p class="mdp__k"><span class="mdp__dot mdp__dot--m"></span>Member</p><p class="mdp__h1">Velvet Static</p>${home}` +
-    `<div class="mdp__sheet" data-md-own tabindex="-1"><span class="mdp__grab"></span><p class="mdp__k">Hudson Valley Wedding</p><p class="mdp__h2">Fee &amp; payouts</p>` +
-    `<div class="mdp__own"><div><p class="mdp__lab">Your assigned fee</p><p class="mdp__big">${usd(sara.fee)}</p></div>${badge(p)}</div>${own}</div></div>`;
+    `<div class="mdp__sheet" data-md-own tabindex="-1"><span class="mdp__grab"></span><p class="mdp__k">Hudson Valley Wedding</p><p class="mdp__h2">Your fee</p>` +
+    `<div class="mdp__own"><div><p class="mdp__big">${usd(sara.fee)}</p></div>${badge(p)}</div>${own}</div></div>`;
 }
 
 export function initMoneyDemo(root: HTMLElement | null, reduce: boolean) {

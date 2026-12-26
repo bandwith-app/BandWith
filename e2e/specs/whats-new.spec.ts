@@ -73,10 +73,12 @@ test('@smoke an account from before the release sees What’s new once, card by 
     await press(app, app.t('Next'));
   }
   expect(titles).toEqual([
+    'A new look, and your next step first',
+    'Open a song and play',
+    'Write a song the way you play it',
+    'One Play, and everybody follows',
     'Your band, with no signal',
-    'Changes wait for the signal',
-    'Get your next 7 days ready',
-    'Bring your setlist from our website',
+    'Smaller things',
   ].map((title) => app.t(title)));
   await expect(app.page.locator('[data-whats-new]')).toHaveCount(0);
 
@@ -101,7 +103,7 @@ test('@smoke who closed the cards of the release before sees the new ones, once'
   expect(seen).not.toBe('2026-12-todos-gear');
   await app.page.reload();
   await cardsUp(app);
-  expect((await readCard(app))!.title).toBe(app.t('Your band, with no signal'));
+  expect((await readCard(app))!.title).toBe(app.t('A new look, and your next step first'));
   await press(app, app.t('Skip'));
   await app.page.reload();
   await app.settle();

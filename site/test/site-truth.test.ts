@@ -113,7 +113,7 @@ describe('finding 1: the Live page and its demo are the new Live (live_v2, on in
 describe('findings 2, 3, 4: Home says Your turn, payouts go Mark as sent, Sent, Received, and deputies are not paid in BandWith', () => {
   it('the money demo writes the app’s labels', () => {
     const LABELS = ['Payouts due', 'Still to collect', 'Ask for the balance', 'The client', 'Not paid yet', 'The client hasn’t paid yet. Mark the payment, then pay the band.',
-      'Mark as sent', 'Received', 'Not confirmed yet', 'Tap when the money has arrived.', 'Nothing needs you right now', 'Confirm', 'Fee & payouts', 'Your assigned fee', 'Band fee'];
+      'Mark as sent', 'Received', 'Not confirmed yet', 'Tap when the money has arrived.', 'Nothing needs you right now', 'Confirm', 'Money', 'Your fee', 'Band fee'];
     expect(LABELS.filter((l) => !inApp(l))).toEqual([]);
     for (const l of LABELS) expect(moneyDemo.replace(/&amp;/g, '&'), l).toContain(l);
     for (const k of ['Your turn · {count}', "You're owed {amount}", '{amount} sent to you', '{amount} to {count}', 'MUSICIANS · {paid} OF {total} PAID', 'PAYOUTS DUE · {count}']) expect(inApp(k), k).toBe(true);

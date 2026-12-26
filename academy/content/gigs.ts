@@ -612,7 +612,7 @@ const gigs: AreaModule = {
             '**LINEUP**: who plays and their answers. Admins tap **EDIT** or **ADD MUSICIAN**.',
             '**CLIENT & NOTES** (for a member, **NOTES**): dress code, guests and the notes for the band.',
             '**Rehearsals for this gig**, then **SETLIST** ([[gig-setlist]]), and a line that says whether its songs are ready for Live and for no signal.',
-            '**RIDER & STAGE** ([[rider-and-stage]]), then the money: **FEE & PAYOUTS** for admins, **PAYOUT DETAILS** for members.',
+            '**RIDER & STAGE** ([[rider-and-stage]]), then **MONEY** for admins, **DETAILS** for members.',
             '**EVENT CHAT**, for admins and for who said yes ([[event-and-rehearsal-chats]]).',
           ],
         },
@@ -623,7 +623,7 @@ const gigs: AreaModule = {
           rows: [
             { devices: ['tablet'], text: 'The parts are tabs: **OVERVIEW**, **SETLIST**, **RIDER & STAGE** and, for admins, **MONEY**. The gig opens beside the calendar.' },
             { devices: ['duoClosed'], text: 'Back and **Open Live** sit in the rail. On the gig day Live is the rail’s main action.' },
-            { devices: ['duoBook', 'duoLand'], text: 'The gig opens on the right page. A sheet such as **Fee & payouts** takes the right page and the gig moves to the left.' },
+            { devices: ['duoBook', 'duoLand'], text: 'The gig opens on the right page. A sheet such as **Money** takes the right page and the gig moves to the left.' },
             { devices: ['duoLaptop'], text: 'The title and the times sit on the top half, the rest on the bottom half. Live turns into a floor wedge.' },
           ],
         },
@@ -1209,7 +1209,7 @@ const gigs: AreaModule = {
           type: 'steps',
           title: 'Pay the musicians (admins)',
           items: [
-            'Open the gig and tap **FEE & PAYOUTS** on the fee card. (On a tablet, open the **MONEY** tab.)',
+            'Open the gig and tap **MONEY** on the fee card. (On a tablet, open the **MONEY** tab.)',
             'The sheet, marked **Admin only**, shows the **Band fee**, **PAYOUTS DUE · {count}** with the amount still owed, and **MUSICIANS · {sent} SENT · {paid} RECEIVED OF {total}**: sent waits for the musician’s **Received**, received has it.',
             'Right under the fee, **The client** says **Paid** or **Not paid yet**. When the money arrives, open **FINAL BALANCE** if the gig comes from an accepted quote ([[final-balance]]), or tap **Mark as paid** if it has no quote (**Undo** takes it back).',
             'The musicians are paid after the client. Before the gig the sheet says **SHARES LOCKED** until the client has paid in full. After it, it says “The client hasn’t paid yet. Mark the payment, then pay the band.”',
@@ -1226,7 +1226,7 @@ const gigs: AreaModule = {
           items: [
             'When the gig comes from a quote the client accepted, the fee sheet shows the **Accepted quote** with its number and amount.',
             'Type another amount and the sheet asks why: fill in **Why it differs (required)**, for example a cash discount or an agency commission. Or tap **Match the quote** to go back to the amount the client accepted.',
-            'While the two differ, the fee card says so in orange, with your reason, and **FEE & PAYOUTS** offers **Match the quote or say why**.',
+            'While the two differ, the fee card says so in orange, with your reason, and **MONEY** offers **Match the quote or say why**.',
             'When they agree, the sheet shows **As agreed · …** with the quote’s number, or **As agreed with the client** when the quote has no number.',
           ],
         },
@@ -1235,7 +1235,7 @@ const gigs: AreaModule = {
           title: 'What the fee card shows',
           items: [
             'Admins: the **Band fee**, **Musician payouts ({count})**, the expenses, the **Band fund** (what stays with the band, after payouts and expenses) and the **Deposit** with its share and **paid**. Tags: **DEPOSIT DUE** and **To be discussed** (Fee TBD).',
-            'Members: **Your fee**, and **PAYOUT DETAILS**, which opens **Your fee** with your payout: **COMING UP** before the gig, **OWED** after it. Once an admin has paid you, it shows how and when, with a **Received** button: tap it when the money has arrived.',
+            'Members: **Your fee**, and **DETAILS**, which opens **Your fee** with your payout: **COMING UP** before the gig, **OWED** after it. Once an admin has paid you, it shows how and when, with a **Received** button: tap it when the money has arrived.',
           ],
         },
         {
@@ -1267,7 +1267,7 @@ const gigs: AreaModule = {
           type: 'steps',
           title: 'Add an expense',
           items: [
-            'Open the gig and tap **FEE & PAYOUTS** on the fee card. (On a tablet, open the **MONEY** tab.)',
+            'Open the gig and tap **MONEY** on the fee card. (On a tablet, open the **MONEY** tab.)',
             'Tap **Add expense**.',
             'Pick the kind: **Mileage**, **Rental**, **Commission**, **Parking & tolls**, **Food**, **Gear** or **Other**.',
             'For **Mileage**, type the **Miles** and check the **Rate per mile** (**Kilometers** and **Rate per km** outside the US). For **Commission**, type the percent of the gig fee. For the rest, type the **Amount**.',
@@ -1305,7 +1305,7 @@ const gigs: AreaModule = {
           type: 'steps',
           title: 'Mark a musician paid (admins)',
           items: [
-            'Open the gig and tap **FEE & PAYOUTS** on the fee card. (On a tablet, open the **MONEY** tab.)',
+            'Open the gig and tap **MONEY** on the fee card. (On a tablet, open the **MONEY** tab.)',
             'Tap **Mark as sent** next to a musician. A sheet with the same name opens. When the musician has said how they want to be paid, it shows that on top, with **Open and pay** or **Copy and pay** to pay them in your own app.',
             'Under **How it was sent**, pick **Zelle**, **Venmo**, **PayPal**, **Cash**, **Check** or **Bank transfer**. **More methods** shows the others.',
             'Check **Sent on**: it starts on today. Pick an earlier day if you paid before. A later day is not accepted.',
@@ -1841,7 +1841,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'gig-expense-mileage',
-      how: 'Open the web demo. Tap **Calendar**, then **Hudson Valley Wedding**, then **FEE & PAYOUTS** (on tablet, the **MONEY** tab). Tap **Add expense**, keep **Mileage** and type 120 in **Miles**: the rate is the IRS one, the button reads Add $91.20.',
+      how: 'Open the web demo. Tap **Calendar**, then **Hudson Valley Wedding**, then **MONEY** (on tablet, the **MONEY** tab). Tap **Add expense**, keep **Mileage** and type 120 in **Miles**: the rate is the IRS one, the button reads Add $91.20.',
       role: 'admin',
       viewport: 'phone',
     },
@@ -1865,7 +1865,7 @@ const gigs: AreaModule = {
     },
     {
       id: 'payout-how-paid',
-      how: 'Open the web demo with the client of Hudson Valley Wedding marked as paid in full (capture.mjs sets it: until then the musicians’ shares are locked). Tap **Calendar**, then **Hudson Valley Wedding**, then **FEE & PAYOUTS** (on tablet, the **MONEY** tab). Tap **Mark as sent** next to Lena P. and type a note.',
+      how: 'Open the web demo with the client of Hudson Valley Wedding marked as paid in full (capture.mjs sets it: until then the musicians’ shares are locked). Tap **Calendar**, then **Hudson Valley Wedding**, then **MONEY** (on tablet, the **MONEY** tab). Tap **Mark as sent** next to Lena P. and type a note.',
       role: 'admin',
       viewport: 'phone',
     },

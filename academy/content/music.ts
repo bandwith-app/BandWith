@@ -1442,7 +1442,7 @@ const music: AreaModule = {
             "A gig with no setlist yet gets one when you save, named after the gig.",
             "Leaving the gig with changes not saved asks “Save the setlist changes?”.",
             "**+ … more songs** under the preview opens the whole setlist read-only; **Edit setlist** at the bottom of the sheet switches to editing.",
-            "The overview never edits the setlist itself: no grips and no X there. A quote's page has no setlist section; a rehearsal’s songs open with **EDIT** next to **FOCUS SONGS**.",
+            "The overview never edits the setlist itself: no grips and no X there. A quote's page has no setlist section; a rehearsal’s songs open with **EDIT** next to their title, like **SONGS FOR TOMORROW**.",
           ],
         },
         {
@@ -1634,14 +1634,14 @@ const music: AreaModule = {
           title: "At a rehearsal",
           items: [
             "The same screen, with the rehearsal's title and date in the setlist.",
-            "The setlist is the rehearsal's focus songs, in their order. With none picked it says “No songs picked for this rehearsal yet.”",
+            "The setlist is the rehearsal’s songs, in their order. With none picked it says “No songs picked for this rehearsal yet.”",
             "Lyrics, chords, **My key**, text size, the beat light and **My notes** work as on a gig.",
             "The admin leads and members follow, over the internet and over Bluetooth, as on a gig. Everyone on the rehearsal can open it.",
             "No run of show (no load-in, soundcheck, show or end times) and no **Skip a song**.",
           ],
         },
         { type: "shot", id: "music-song-only", caption: "Live on a song: the strip at the top, the song with its chords, and Prev, the middle button and Next at the bottom." },
-        { type: "shot", id: "music-rehearsal-live", caption: "Live at a rehearsal: the focus songs and the current song's chords, with no run of show." },
+        { type: "shot", id: "music-rehearsal-live", caption: "Live at a rehearsal: the rehearsal’s songs and the current song's chords, with no run of show." },
         {
           type: "list",
           title: "The rehearsal timer",
@@ -1675,7 +1675,7 @@ const music: AreaModule = {
             "On the **To practice** page, tap the crossed-out eye on a song to **Hide from Home**. It waits under **Hidden**; **Show on Home** brings it back. Only you see this, on all your devices, and a new note on the song shows it on Home again.",
             "The song's page shows **From rehearsals** above the song, under the band's note. A **Tempo** or **Key** note that names the value (for example “Tempo: 96” or “Key: Bb”) gets a button: admins **Set on the song: …** (it says **Saved: …** and the song shows the new value at once), members **Suggest to the band**.",
             "The next rehearsal's page shows **FROM LAST TIME**: open notes from earlier rehearsals on its songs. Admins tap **OK** when the band has it. In Live a badge on each song opens its notes from last time.",
-            "When an admin creates a rehearsal, **From open rehearsal notes** offers the songs with open notes as focus songs, one tap each. A new rehearsal poll picks them in advance; remove the ones you don't need.",
+            "When an admin creates a rehearsal, **From open rehearsal notes** offers the songs with open notes, one tap each to add them. A new rehearsal poll picks them in advance; remove the ones you don't need.",
             "When a rehearsal ends, everyone with songs to practice gets one push with them (“To practice: …”), in their own language; whoever ended it sees the summary instead. **Push notifications** in Settings turns it off.",
           ],
         },
@@ -2519,7 +2519,7 @@ const music: AreaModule = {
     },
     {
       id: "music-rehearsal-live",
-      how: "Give Weekly rehearsal focus songs (Paper Boats, Harbor Lights, Superstition, I Wish), open it from the Calendar, tap Open Live: Live opens on the first song. Pick Lyrics & chords in Options.",
+      how: "Give Weekly rehearsal its songs (Paper Boats, Harbor Lights, Superstition, I Wish), open it from the Calendar, tap Open Live: Live opens on the first song. Pick Lyrics & chords in Options.",
       role: "admin",
       viewport: "phone",
     },
@@ -2599,7 +2599,7 @@ const music: AreaModule = {
     },
     {
       id: "settings-offline-live",
-      how: "As a member, open Rooftop Session and Weekly rehearsal (with its focus songs) so two setlists are kept, then the menu › Settings & account › Offline & live, and turn Automatic download on.",
+      how: "As a member, open Rooftop Session and Weekly rehearsal (with its songs) so two setlists are kept, then the menu › Settings & account › Offline & live, and turn Automatic download on.",
       role: "member",
       viewport: "phone",
     },

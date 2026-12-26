@@ -419,7 +419,7 @@ const together: AreaText = {
           title: "Qué ves mientras votas",
           items: [
             "Si el ensayo se repite, cómo: por ejemplo «Se repite cada semana hasta el 16 mar». Tu voto vale solo para la primera fecha.",
-            "El lugar y tu parte de la sala («Blackbox Studios · $12 cada uno») y las canciones a trabajar.",
+            "El lugar y tu parte de la sala («Blackbox Studios · $12 cada uno») y las canciones del ensayo.",
             "«{answered} de {total} han respondido», y la fecha límite de votación si la hay.",
             "En **Respuestas**, quién ha votado qué fecha, en cuanto alguien vota.",
           ],
@@ -457,7 +457,7 @@ const together: AreaText = {
           title: "Qué pasa",
           items: [
             "Se crea un ensayo confirmado en esa fecha y hora, con el título, el lugar y la nota de la encuesta.",
-            "El coste de la sala pasa a ser el coste de sala del ensayo, y las canciones a trabajar pasan a ser su setlist. Si las canciones no se pudieron guardar, la página del ensayo dice cuántas faltan, con **Reintentar**.",
+            "El coste de la sala pasa a ser el coste de sala del ensayo, y las canciones pasan a ser su setlist. Si las canciones no se pudieron guardar, la página del ensayo dice cuántas faltan, con **Reintentar**.",
             "Los miembros invitados entran en el ensayo. Quien votó por la fecha elegida ya queda marcado como que va y no se le vuelve a preguntar; los demás responden como siempre ([[answer-a-rehearsal-invite]]). Tú quedas marcado como que vas. Si la encuesta era para un bolo, el ensayo es para ese bolo y se invita a sus suplentes reservados.",
             "Si el ensayo se repite, un voto no es un sí para toda la serie: se pregunta a todos menos a ti una vez por todas las fechas, y la notificación dice cada cuánto se repite y hasta cuándo.",
             "La encuesta se cierra y sale de Inicio y del Calendario. Todas las personas del ensayo reciben una notificación de ensayo confirmado y una push.",
@@ -873,7 +873,7 @@ const together: AreaText = {
     { term: "Ninguna de estas fechas", definition: "Una respuesta a una encuesta: ningún día ofrecido te va bien. Quita tus votos y avisa al admin.", see: "vote-in-a-rehearsal-poll" },
     { term: "Fijar", definition: "Elegir la fecha ganadora de una encuesta, lo que crea el ensayo.", see: "lock-in-a-poll-date" },
     { term: "Número de libres", definition: "Cuántos miembros no tienen nada más en su calendario a una hora, por ejemplo «4 de 5 libres». Solo se muestra el número.", see: "create-a-rehearsal-poll" },
-    { term: "Canciones a trabajar", definition: "Las canciones que se trabajan en un ensayo. Pasan a ser la setlist del ensayo.", see: "rehearsal-songs-and-prep-tasks" },
+    { term: "Canciones de un ensayo", definition: "Las canciones que se trabajan ese día. En la página del ensayo el título dice el día, como **CANCIONES DE MAÑANA**.", see: "rehearsal-songs-and-prep-tasks" },
     { term: "Tipo de sesión", definition: "Banda completa, Voces, Rítmica, Acústico u Otro: da nombre al ensayo y preselecciona la plantilla.", see: "create-a-rehearsal" },
     { term: "Chat de la banda", definition: "El único chat en el que están todos los miembros activos de una banda.", see: "start-a-chat" },
     { term: "Chat del evento", definition: "El chat de un concierto o un ensayo, para su formación y los admins.", see: "event-and-rehearsal-chats" },

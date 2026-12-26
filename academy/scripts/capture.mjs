@@ -119,7 +119,7 @@ const SILENT_WAV = (() => {
 })();
 const AUDIO = 'https://media.example/academy-audio/';
 const SEEDS = {
-  // As e2e/support/live.ts: Weekly rehearsal gets Paper Boats, Harbor Lights and Superstition as focus songs.
+  // As e2e/support/live.ts: Weekly rehearsal gets Paper Boats, Harbor Lights and Superstition as its songs.
   focus: `(() => {
     const k = 'bw-demo-db-v7';
     const db = JSON.parse(localStorage.getItem(k) || '{}');
@@ -348,10 +348,10 @@ const RECIPES = {
   // Plan R5: what the venue opens from the rider link.
   'rider-venue-page': ['venue:Hudson Valley Wedding'],
   // Plan F3 + M1: paying Lena P. on a gig the client has paid in full: how she gets paid, the method, the date, a note.
-  'payout-how-paid': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Fee & payouts', 'wait:1200', ...PAY_LENA, 'top:How it was paid|16', 'wait:400'],
+  'payout-how-paid': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', ...PAY_LENA, 'top:How it was paid|16', 'wait:400'],
   'payout-how-paid@wide': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', ...PAY_LENA, 'top:How it was paid|16', 'wait:400'],
   // Plan F4: the demo user's own year (one gig paid by Zelle, one due, three coming up).
-  'payouts-fee-sheet': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Fee & payouts', 'wait:1500'],
+  'payouts-fee-sheet': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1500'],
   'payouts-fee-sheet@wide': ['seed:settled', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1500', 'top:Band fee|130', 'wait:500'],
   'gig-setlist-preview': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1500', "js:(() => { const h = [...document.querySelectorAll('h2,h3')].find((e) => /^SETLIST\\b/i.test(e.innerText.trim()) && e.getBoundingClientRect().width > 0); h.scrollIntoView({ block: 'start' }); let p = h.parentElement; while (p && p.scrollHeight <= p.clientHeight) p = p.parentElement; if (p) p.scrollTop -= 120; return true; })()", 'wait:600'],
   'my-money': ['click:Members', 'wait:1000', 'click:Open Leo M.', 'wait:1200', 'click:My money', 'wait:1500'],
@@ -371,14 +371,14 @@ const RECIPES = {
   // Plan F7: the exports sheet, with the year-end totals and W-9 on file.
   'exports-year-end': ['click:Analytics', 'wait:2000', 'click:Open exports', 'wait:2000', 'click:W-9 on file · Jonah R.', 'wait:800', SCROLL_TOP, 'wait:300'],
   // Plan F2: 120 miles at the IRS rate in the Add expense sheet.
-  'gig-expense-mileage': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Fee & payouts', 'wait:1200', 'click:Add expense', 'wait:1000',
+  'gig-expense-mileage': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', 'click:Add expense', 'wait:1000',
     MILES_120, 'wait:600'],
   'gig-expense-mileage@wide': ['click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200', 'click:Money', 'wait:1200', 'click:Add expense', 'wait:1000', MILES_120, 'wait:600'],
   // A member's page: their fee is one of its tiles.
   'gig-workspace-member': ['member', 'click:Calendar', 'click:Hudson Valley Wedding', 'wait:1200'],
   // The song's page is the reader: Harbor Lights, its words and nothing else.
   'music-reader': ['click:Repertoire', 'wait:800', SONG('Harbor Lights'), 'wait:1500'],
-  // Weekly rehearsal (tomorrow) with focus songs, in Live mode on the current song.
+  // Weekly rehearsal (tomorrow) with songs, in Live mode on the current song.
   // Tomorrow's Weekly rehearsal from Upcoming (a tap on tomorrow's day cell misses it on the last day of a month).
   'music-rehearsal-live': ['seed:v2', 'seed:focus', 'click:Calendar', 'wait:800', 'click:Weekly rehearsal', 'wait:1500', 'click:Open Live', 'wait:1500'],
   'music-song-only': ['seed:v2', 'seed:live', ...STAGE],

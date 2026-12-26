@@ -1,6 +1,6 @@
 /**
  * Fees & payouts demo markup (script: ui/demos/money.ts, styles: styles/demos/money.css).
- * Hudson Valley Wedding is over: Leo's Fee & payouts sheet, then Sara's phone.
+ * Hudson Valley Wedding is over: Leo's Money sheet, then Sara's phone.
  * Numbers match the home page's "Same gig" card: band fee $2,400, five fees
  * $1,900 to pay out, Sara $400 (Academy: payouts-due,
  * fee-and-payouts-on-a-gig, what-members-see-of-money). The switch says whether

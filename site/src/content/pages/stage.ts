@@ -92,7 +92,7 @@ export const page: ChannelPage = {
           { title: 'Strike a song tonight', line: 'Tap − on a row of the setlist. Prev and Next jump over it on every phone; the gig’s setlist keeps it.' },
           { title: 'The screen stays awake', line: 'For as long as Live is open. Keep the leader’s phone unlocked.' },
           { title: 'A secret key per gig', line: 'Only the band’s active members get it, and only their phones find the leader over Bluetooth.' },
-          { title: 'Rehearsals too', line: 'On a rehearsal Live has the focus songs, chords and the click, plus the timer and notes.' },
+          { title: 'Rehearsals too', line: 'On a rehearsal Live has the rehearsal’s songs, chords and the click, plus the timer and notes.' },
         ],
       },
     ],

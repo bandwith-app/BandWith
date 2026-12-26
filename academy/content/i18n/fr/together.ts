@@ -481,7 +481,7 @@ const together: AreaText = {
           title: "Ce que tu vois pendant le vote",
           items: [
             "Si la répétition revient, à quel rythme : par exemple « Se répète chaque semaine jusqu’au 16 mars ». Ton vote ne vaut que pour la première date.",
-            "Le lieu et ta part de la salle (« Blackbox Studios · 12 $ chacun ») et les morceaux à travailler.",
+            "Le lieu et ta part de la salle (« Blackbox Studios · 12 $ chacun ») et les morceaux de la répétition.",
             "« {answered} sur {total} ont répondu », et la date limite du vote s’il y en a une.",
             "Sous **Réponses**, qui a voté pour quelle date, dès que quelqu’un a voté.",
           ],
@@ -526,7 +526,7 @@ const together: AreaText = {
           title: "Ce qui se passe",
           items: [
             "Une répétition confirmée est créée à cette date et à cette heure, avec le titre, le lieu et la note du sondage.",
-            "Le coût de la salle devient le coût du studio de la répétition, et les morceaux à travailler deviennent sa setlist. Si les morceaux n’ont pas pu être enregistrés, la page de la répétition dit combien il en manque, avec **Réessayer**.",
+            "Le coût de la salle devient le coût du studio de la répétition, et les morceaux deviennent sa setlist. Si les morceaux n’ont pas pu être enregistrés, la page de la répétition dit combien il en manque, avec **Réessayer**.",
             "Les membres invités sont mis sur la répétition. Ceux qui ont voté pour la date choisie sont déjà marqués présents et on ne leur repose pas la question ; les autres répondent comme d’habitude ([[answer-a-rehearsal-invite]]). Tu es marqué présent. Si le sondage était pour un concert, la répétition est pour ce concert et ses remplaçants réservés sont invités.",
             "Si la répétition revient, un vote n’est pas un oui pour toute la série : tout le monde sauf toi est sollicité une fois pour toutes les dates, et la notification dit à quel rythme elle revient et jusqu’à quand.",
             "Le sondage est fermé et quitte l’accueil et le Calendrier. Toutes les personnes de la répétition reçoivent une notification « Répétition confirmée » et un push.",
@@ -1018,7 +1018,7 @@ const together: AreaText = {
     { term: "Aucune de ces dates", definition: "Une réponse à un sondage : aucun jour proposé ne te convient. Elle efface tes votes et prévient l’admin.", see: "vote-in-a-rehearsal-poll" },
     { term: "Valider", definition: "Choisir la date gagnante d’un sondage, ce qui crée la répétition.", see: "lock-in-a-poll-date" },
     { term: "Nombre de libres", definition: "Combien de membres n’ont rien d’autre dans leur agenda à un moment donné, par exemple « 4 sur 5 libres ». Seul le nombre s’affiche.", see: "create-a-rehearsal-poll" },
-    { term: "Morceaux à travailler", definition: "Les morceaux à bosser pendant une répétition. Ils deviennent la setlist de la répétition.", see: "rehearsal-songs-and-prep-tasks" },
+    { term: "Morceaux d’une répétition", definition: "Les morceaux à travailler ce jour-là. Sur la page de la répétition, leur titre dit le jour, comme **MORCEAUX DE DEMAIN**.", see: "rehearsal-songs-and-prep-tasks" },
     { term: "Type de séance", definition: "Groupe complet, Voix, Rythmique, Acoustique ou Autre : il donne son nom à la répétition et présélectionne l’effectif.", see: "create-a-rehearsal" },
     { term: "Discussion du groupe", definition: "La discussion unique où se trouvent tous les membres actifs d’un groupe.", see: "start-a-chat" },
     { term: "Discussion d’événement", definition: "La discussion d’un concert ou d’une répétition, pour sa formation et les admins.", see: "event-and-rehearsal-chats" },

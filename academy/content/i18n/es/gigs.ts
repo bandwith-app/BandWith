@@ -598,7 +598,7 @@ const gigs: AreaText = {
             "**FORMACIÓN**: quién toca y sus respuestas. Los admins tocan **EDITAR** o **AÑADIR MÚSICO**.",
             "**CLIENTE Y NOTAS** (para un miembro, **NOTAS**): vestimenta, invitados y las notas para la banda.",
             "**Ensayos para este bolo**, luego **SETLIST** ([[gig-setlist]]), y una línea que dice si sus canciones están listas para Live y sin cobertura.",
-            "**RIDER Y ESCENARIO** ([[rider-and-stage]]), luego el dinero: **CACHÉ Y PAGOS** para los admins, **DETALLES DEL PAGO** para los miembros.",
+            "**RIDER Y ESCENARIO** ([[rider-and-stage]]), luego **DINERO** para los admins, **DETALLES** para los miembros.",
             "**CHAT DEL EVENTO**, para los admins y para quien dijo que sí ([[event-and-rehearsal-chats]]).",
           ],
         },
@@ -609,7 +609,7 @@ const gigs: AreaText = {
           rows: [
             { devices: ["tablet"], text: "Las partes son pestañas: **RESUMEN**, **SETLIST**, **RIDER Y ESCENARIO** y, para los admins, **DINERO**. El concierto se abre junto al calendario." },
             { devices: ["duoClosed"], text: "Atrás y **Abrir Live** están en la barra lateral. El día del concierto, Live es su acción principal." },
-            { devices: ["duoBook", "duoLand"], text: "El concierto se abre en la página derecha. Un panel como **Caché y pagos** ocupa la derecha y el concierto pasa a la izquierda." },
+            { devices: ["duoBook", "duoLand"], text: "El concierto se abre en la página derecha. Un panel como **Dinero** ocupa la derecha y el concierto pasa a la izquierda." },
             { devices: ["duoLaptop"], text: "El título y los horarios van en la mitad de arriba, el resto en la de abajo. Live se convierte en un monitor de suelo." },
           ],
         },
@@ -1195,7 +1195,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Paga a los músicos (admins)",
           items: [
-            "Abre el concierto y toca **CACHÉ Y PAGOS** en la tarjeta del caché. (En una tablet, abre la pestaña **DINERO**).",
+            "Abre el concierto y toca **DINERO** en la tarjeta del caché. (En una tablet, abre la pestaña **DINERO**).",
             "La hoja, marcada **Solo admins**, muestra el **Caché de la banda**, **PAGOS PENDIENTES · {count}** con el importe que aún se debe, y **MÚSICOS · {sent} ENVIADOS · {paid} RECIBIDOS DE {total}**: «enviados» esperan el **Recibido** del músico, «recibidos» ya lo tienen.",
             "Justo debajo del caché, **El cliente** dice **Pagado** o **Aún sin pagar**. Cuando llega el dinero, abre **SALDO FINAL** si el concierto viene de un presupuesto aceptado ([[final-balance]]), o toca **Marcar como pagado** si no tiene presupuesto (**Deshacer** lo deshace).",
             "A los músicos se les paga después del cliente. Antes del concierto, el panel dice **PARTES BLOQUEADAS** hasta que el cliente lo haya pagado todo. Después dice «El cliente aún no ha pagado. Marca el pago y luego paga a la banda.»",
@@ -1212,7 +1212,7 @@ const gigs: AreaText = {
           items: [
             "Cuando el concierto viene de un presupuesto que el cliente aceptó, la hoja del caché muestra el **Presupuesto aceptado** con su número y su importe.",
             "Escribe otro importe y la hoja pregunta por qué: rellena **Por qué es distinto (obligatorio)**, por ejemplo un descuento por pago en efectivo o una comisión de agencia. O toca **Igualar al presupuesto** para volver al importe que aceptó el cliente.",
-            "Mientras los dos sean distintos, la tarjeta del caché lo indica en naranja, con tu motivo, y **CACHÉ Y PAGOS** ofrece **Iguálalo al presupuesto o explica por qué**.",
+            "Mientras los dos sean distintos, la tarjeta del caché lo indica en naranja, con tu motivo, y **DINERO** ofrece **Iguálalo al presupuesto o explica por qué**.",
             "Cuando coinciden, la hoja muestra **Según lo acordado · …** con el número del presupuesto, o **Según lo acordado con el cliente** cuando el presupuesto no tiene número.",
           ],
         },
@@ -1221,7 +1221,7 @@ const gigs: AreaText = {
           title: "Qué muestra la tarjeta del caché",
           items: [
             "Admins: el **Caché de la banda**, **Pagos a músicos ({count})**, los gastos, el **Fondo de la banda** (lo que se queda la banda, después de los pagos y los gastos) y el **Anticipo** con su parte y **pagado**. Etiquetas: **FALTA ANTICIPO** y **Por hablar** (caché por definir).",
-            "Miembros: **Tu caché** y **DETALLES DEL PAGO**, que abre **Tu caché** con tu pago: **PRÓXIMAMENTE** antes del concierto, **PENDIENTE** después. Cuando un admin te ha pagado, muestra cómo y cuándo, con un botón **Recibido**: tócalo cuando haya llegado el dinero.",
+            "Miembros: **Tu caché** y **DETALLES**, que abre **Tu caché** con tu pago: **PRÓXIMAMENTE** antes del concierto, **PENDIENTE** después. Cuando un admin te ha pagado, muestra cómo y cuándo, con un botón **Recibido**: tócalo cuando haya llegado el dinero.",
           ],
         },
         {
@@ -1252,7 +1252,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Añade un gasto",
           items: [
-            "Abre el concierto y toca **CACHÉ Y PAGOS** en la tarjeta del caché. (En una tablet, abre la pestaña **DINERO**).",
+            "Abre el concierto y toca **DINERO** en la tarjeta del caché. (En una tablet, abre la pestaña **DINERO**).",
             "Toca **Añadir gasto**.",
             "Elige el tipo: **Kilometraje**, **Alquiler**, **Comisión**, **Aparcamiento y peajes**, **Comida**, **Equipo** u **Otro**.",
             "Para **Kilometraje**, escribe las **Millas** y revisa la **Tarifa por milla** (**Kilómetros** y **Tarifa por km** fuera de EE. UU.). Para **Comisión**, escribe el porcentaje del caché del concierto. Para el resto, escribe el **Importe**.",
@@ -1290,7 +1290,7 @@ const gigs: AreaText = {
           type: "steps",
           title: "Marca a un músico como pagado (admins)",
           items: [
-            "Abre el concierto y toca **CACHÉ Y PAGOS** en la tarjeta del caché. (En una tablet, abre la pestaña **DINERO**).",
+            "Abre el concierto y toca **DINERO** en la tarjeta del caché. (En una tablet, abre la pestaña **DINERO**).",
             "Toca **Marcar como enviado** junto a un músico. Se abre un panel con el mismo nombre. Si el músico ha dicho cómo quiere cobrar, lo muestra arriba, con **Abrir y pagar** o **Copiar y pagar** para pagarle en tu propia app.",
             "En **Cómo se envió**, elige **Zelle**, **Venmo**, **PayPal**, **Efectivo**, **Cheque** o **Transferencia**. **Más métodos** muestra los demás.",
             "Revisa **Enviado el**: empieza en hoy. Elige un día anterior si pagaste antes. No se acepta un día posterior.",

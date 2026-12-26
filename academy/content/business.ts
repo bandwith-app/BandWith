@@ -941,20 +941,20 @@ const business: AreaModule = {
           type: 'steps',
           title: 'Pay one musician or all of them (admins)',
           items: [
-            'On Home, under Your turn, tap **Payouts due** (or its **Mark as sent** button). You can also open the gig and tap **FEE & PAYOUTS**.',
-            'The **Fee & payouts** sheet shows the **Band fee**, whether **The client** has paid, **PAYOUTS DUE · {count}** with the amount, and each musician with their fee. If the client hasn’t paid yet, close that first, with **FINAL BALANCE** or **Mark as paid**: until then the musicians have no button.',
+            'On Home, under Your turn, tap **Payouts due** (or its **Mark as sent** button). You can also open the gig and tap **MONEY**.',
+            'The **Money** sheet shows the **Band fee**, whether **The client** has paid, **PAYOUTS DUE · {count}** with the amount, and each musician with their fee. If the client hasn’t paid yet, close that first, with **FINAL BALANCE** or **Mark as paid**: until then the musicians have no button.',
             'Tap **Mark as sent** next to a musician: a sheet asks how and when ([[how-a-musician-was-paid]]). The row then reads “Sent” with the method and the day, and **Not received yet**. It becomes “Received” when the musician taps **Received**. After 30 days with no answer, you can **Close** it yourself.',
             'Or tap **Mark all as sent**, under the list. It records the payment for the musicians who are owed: those who confirmed, have a fee above zero and are not paid yet. Musicians who have not confirmed stay as they are.',
           ],
         },
-        { type: 'shot', id: 'payouts-fee-sheet', caption: 'The Fee & payouts sheet: the band fee, whether the client has paid, the payouts due and a button for each musician still owed.' },
+        { type: 'shot', id: 'payouts-fee-sheet', caption: 'The Money sheet: the band fee, whether the client has paid, the payouts due and a button for each musician still owed.' },
         { type: 'p', text: '**Money** has the same list, under **You owe musicians**, with **Mark as sent** for each gig: it shows who gets what, asks how and when, and **Confirm and tell them** records it. The message that follows has **Undo**. A musician you paid leaves the list at once; on Home, **1 payout not received yet** stays under Your turn until they confirm. See [[analytics]].' },
         {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Sees every musician owed on every gig, records each payment and sees who confirmed it.' },
-            { role: 'member', text: "Sees only their own payout: **You're owed {amount}** under Your turn on Home, with **Open**. Once an admin has paid, the line reads **{amount} sent to you** with **Confirm**. On the gig, **PAYOUT DETAILS** shows **Your fee** and the payout, with **Received** to tap when the money has arrived. **My money** lists every gig and payout of the year ([[my-money]]). Members can't change fees or payouts." },
-            { role: 'deputy', text: 'Sees only the fee offered in their request. Admins see the booked sub under **SUBS · {count}** on Fee & payouts, with that fee taken out of the band fund. Subs are not marked paid in BandWith: pay them outside the app.' },
+            { role: 'member', text: "Sees only their own payout: **You're owed {amount}** under Your turn on Home, with **Open**. Once an admin has paid, the line reads **{amount} sent to you** with **Confirm**. On the gig, **DETAILS** shows **Your fee** and the payout, with **Received** to tap when the money has arrived. **My money** lists every gig and payout of the year ([[my-money]]). Members can't change fees or payouts." },
+            { role: 'deputy', text: 'Sees only the fee offered in their request. Admins see the booked sub under **SUBS · {count}** on Money, with that fee taken out of the band fund. Subs are not marked paid in BandWith: pay them outside the app.' },
           ],
         },
         { type: 'devices', rows: [{ devices: ['tablet'], text: 'On a tablet the gig page has a **MONEY** tab (admins only) with the same fee and payouts list.' }] },
@@ -1425,7 +1425,7 @@ const business: AreaModule = {
     { q: 'I changed a quote after sending it. Does the client see the change?', a: 'Yes, their page shows the new version with "Updated on". After you save, Send the update opens: tap Email the update to let them know.', roles: ['admin'] },
     { q: 'Can I send the quote in Italian while my app is in English?', a: 'Yes. Pick IT under Client language on the share screen. It is remembered for that client on this device.', roles: ['admin'] },
     { q: 'Why does Booked on Home differ from Money in?', a: 'Booked adds up the fees of this year’s confirmed gigs, paid or not. Money in, in Money flow and in Analytics, is what has already arrived this year.', roles: ['admin'] },
-    { q: 'How do I pay a sub or a member?', a: 'Pay a member outside the app, then tap Pay on the gig\'s Fee & payouts sheet (or Mark all as sent) and say how and when: the member confirms with Received. Subs are not marked paid in BandWith: the year-end totals show the fee agreed with them.', roles: ['admin'] },
+    { q: 'How do I pay a sub or a member?', a: 'Pay a member outside the app, then tap Pay on the gig\'s Money sheet (or Mark all as sent) and say how and when: the member confirms with Received. Subs are not marked paid in BandWith: the year-end totals show the fee agreed with them.', roles: ['admin'] },
     { q: 'Is the numbered invoice a tax invoice?', a: 'No. It is a numbered payment request for your client and your records, and a receipt once paid. Where the law asks for a tax invoice, issue it the way you do today.', roles: ['admin'] },
     { q: 'Does BandWith file a 1099 or keep W-9 forms?', a: 'No. It keeps a yes or a no for "W-9 on file" and marks who is at or over the 1099-NEC threshold, as a reminder for your own bookkeeping. It is not tax advice.', roles: ['admin'] },
     { q: 'Can a member change their own fee?', a: 'No. Only admins change fees and payouts.', roles: ['member'] },
@@ -1458,7 +1458,7 @@ const business: AreaModule = {
   shots: [
     {
       id: 'payouts-fee-sheet',
-      how: 'Open the web demo with the client of Hudson Valley Wedding marked as paid in full (capture.mjs sets it). Tap **Calendar**, then **Hudson Valley Wedding**, then **FEE & PAYOUTS** (on tablet, the **MONEY** tab): the band fee, **PAYOUTS DUE** and **Mark as sent** on each musician still owed.',
+      how: 'Open the web demo with the client of Hudson Valley Wedding marked as paid in full (capture.mjs sets it). Tap **Calendar**, then **Hudson Valley Wedding**, then **MONEY** (on tablet, the **MONEY** tab): the band fee, **PAYOUTS DUE** and **Mark as sent** on each musician still owed.',
       role: 'admin',
       viewport: 'phone',
     },
