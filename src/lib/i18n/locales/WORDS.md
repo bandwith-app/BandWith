@@ -1,0 +1,51 @@
+# The words of the app, one per thing and per language
+
+The English text is the key; these are the words the translations use for it.
+Pick from this list before you write a new string: a thing has the same name on
+every screen, in the messages the band gets and in the Academy.
+`src/lib/i18n/__tests__/oneWord.test.ts` fails when a string uses another one.
+
+| English | Italian | German | Spanish | French | Portuguese (Brazil) |
+| --- | --- | --- | --- | --- | --- |
+| setlist | scaletta (f.) | Setlist (die) | setlist (la) | setlist (la) | setlist (a) |
+| gig | gig (il) | Gig (der) | concierto | concert | show |
+| rehearsal | prova | Probe | ensayo | répétition | ensaio |
+| sub (a musician) | sostituto | Vertretung | sustituto | remplaçant | substituto |
+| sub gigs (the page) | Gig da sostituto | Vertretungen | Conciertos como sustituto | Remplacements | Shows como substituto |
+| chart (bars and chords) | griglia | Akkordchart (das) | cuadro (de acordes) | grille | grade (de acordes) |
+| score, chart as a file | spartito | Noten | partitura | partition | partitura |
+| rider | rider | Rider | rider | fiche technique | rider |
+| lineup | formazione | Besetzung | formación | formation | formação |
+| band leader | Leader | Bandleader | Líder | Leader | Líder |
+| fee | compenso | Gage | caché | cachet | cachê |
+
+## How we write
+
+- Like a musician of that country says it: short, never word for word.
+- One reader, so "tu", "du", "tú", "você". The formal form is only for texts the
+  client or the venue reads: quote messages, the document and the mail with the rider.
+- Portuguese is Brazilian: "arquivo", "salvar", "compartilhar", "você".
+- For the client a gig is their event: "evento", "concerto", "Veranstaltung".
+  In a residency Italian says "serata" for one night.
+- "sub" for a subwoofer (the PA package) is not a musician: leave it.
+
+## One English word, two meanings
+
+When a word means two things, give each its own key with a context,
+`t('Next', { context: 'song' })` reads `"Next|song"`:
+
+| Key | Where | Italian |
+| --- | --- | --- |
+| Next | a button that goes on | Avanti |
+| Next, song | the song after this one | Prossimo |
+| COMING UP | gigs ahead | IN ARRIVO |
+| COMING UP, payouts | money the band still pays out | DA PAGARE |
+| None yet, kit | a gear kit | Ancora nessuno |
+| Confirmed, count | several gigs | Confermati |
+
+The same goes for gender and number: "None", "Ready" or "Declined" next to
+a feminine or a plural thing need their own key.
+
+Instruments and roles are translated when they are the app's own ("Drums",
+"Band leader") and stay as typed when someone wrote them. Show them with
+`instrumentText` or `memberRoleLabel`, never raw.
