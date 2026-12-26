@@ -311,7 +311,7 @@ describe('Contracts & docs · block 6 review', () => {
     h.rows = [{ ...signedWedding, file_url: 'sb://band-files/b-1/signed-contracts/c-1-x-copy.pdf' }];
     render(<ContractsView onBack={() => {}} bandId="b-1" />);
     fireEvent.click(await screen.findByRole('button', { name: 'Actions for Wedding agreement' }));
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+    fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: 'Delete' }));
     fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(h.deleted).toEqual([{ id: 'c-1', copy: 'sb://band-files/b-1/signed-contracts/c-1-x-copy.pdf' }]));
   });

@@ -140,8 +140,6 @@ export interface PillFieldProps extends React.InputHTMLAttributes<HTMLInputEleme
   error?: string | null;
   /** Helper shown under the field when there is no error. */
   hint?: React.ReactNode;
-  /** Dark sheet variant (invite code sheet). */
-  tone?: 'default' | 'sheet';
   /** Hide the visual label but keep it for screen readers. */
   hideLabel?: boolean;
   /** Classes for the input itself (`className` styles the whole field), e.g. a code's wide digits. */
@@ -150,14 +148,13 @@ export interface PillFieldProps extends React.InputHTMLAttributes<HTMLInputEleme
 
 /** Text field: label in micro caps above a 52pt pill (Figma "Input"). */
 export const PillField = React.forwardRef<HTMLInputElement, PillFieldProps>(
-  ({ label, icon, trailing, error, hint, tone = 'default', hideLabel, inputClassName, id, className, 'aria-describedby': describedBy, ...rest }, ref) => {
+  ({ label, icon, trailing, error, hint, hideLabel, inputClassName, id, className, 'aria-describedby': describedBy, ...rest }, ref) => {
     const autoId = React.useId();
     const fieldId = id ?? autoId;
     const msgId = `${fieldId}-msg`;
-    const sheet = tone === 'sheet';
     return (
       <div className={cn('flex flex-col gap-2 w-full', className)}>
-        <label htmlFor={fieldId} className={cn('bw-label-sm', sheet ? 'text-white/70' : 'text-muted-foreground', hideLabel && 'sr-only')}>
+        <label htmlFor={fieldId} className={cn('bw-label-sm text-muted-foreground', hideLabel && 'sr-only')}>
           {label}
         </label>
         <div
@@ -166,16 +163,11 @@ export const PillField = React.forwardRef<HTMLInputElement, PillFieldProps>(
             if (e.target === e.currentTarget) e.currentTarget.querySelector('input')?.focus();
           }}
           className={cn(
-            'flex items-center gap-3 h-[52px] px-4 rounded-full border cursor-text transition-[border-color,box-shadow]',
-            sheet ? 'bg-white/10 border-white/20 text-white' : 'bg-field border-border text-foreground',
-            error
-              ? 'border-2 border-destructive'
-              : sheet
-                ? 'focus-within:border-2 focus-within:border-white'
-                : 'focus-within:border-2 focus-within:border-foreground',
+            'flex items-center gap-3 h-[52px] px-4 rounded-full border cursor-text transition-[border-color,box-shadow] bg-field text-foreground',
+            error ? 'border-2 border-destructive' : 'border-border focus-within:border-2 focus-within:border-foreground',
           )}
         >
-          {icon && <span className={cn('shrink-0 flex', sheet ? 'text-white/70' : 'text-foreground')}>{icon}</span>}
+          {icon && <span className="shrink-0 flex text-foreground">{icon}</span>}
           <input
             ref={ref}
             id={fieldId}
@@ -183,8 +175,7 @@ export const PillField = React.forwardRef<HTMLInputElement, PillFieldProps>(
             // The field's own message first, then what the caller ties to it.
             aria-describedby={[error || hint ? msgId : null, describedBy].filter(Boolean).join(' ') || undefined}
             className={cn(
-              'flex-1 min-w-0 bg-transparent outline-none text-[18px] font-medium leading-[1.35] tracking-[-0.005em]',
-              sheet ? 'placeholder:text-white/40' : 'placeholder:text-muted-foreground/60',
+              'flex-1 min-w-0 bg-transparent outline-none text-[18px] font-medium leading-[1.35] tracking-[-0.005em] placeholder:text-muted-foreground/60',
               inputClassName,
             )}
             {...rest}
@@ -200,7 +191,7 @@ export const PillField = React.forwardRef<HTMLInputElement, PillFieldProps>(
             {error}
           </p>
         ) : hint ? (
-          <p id={msgId} className={cn('text-[14px] leading-[1.4]', sheet ? 'text-white/60' : 'text-muted-foreground')}>
+          <p id={msgId} className="text-[14px] leading-[1.4] text-muted-foreground">
             {hint}
           </p>
         ) : null}

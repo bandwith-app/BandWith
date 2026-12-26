@@ -44,7 +44,7 @@ export const quoteSteps = stepsFor(quote, {
     },
     draft: async ({ app }) => {
       await expect(app.page.getByText('Q-2026-0012').first()).toBeVisible();
-      await expect((await quoteMenu(app)).getByRole('menuitem', { name: new RegExp(`^${app.t('Mark as sent')}`) })).toBeVisible();
+      await expect((await quoteMenu(app)).getByRole('button', { name: new RegExp(`^${app.t('Mark as sent')}`) })).toBeVisible();
       await app.page.keyboard.press('Escape');
       for (const b of answerButtons(app)) await expect(b).toHaveCount(0);
       await app.check('quote draft');

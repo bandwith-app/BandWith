@@ -117,7 +117,7 @@ const show = async () => {
 };
 const menu = async (item: string) => {
   fireEvent.click(screen.getByRole('button', { name: /Actions for|More|Options/ }));
-  fireEvent.click(await screen.findByRole('menuitem', { name: item }));
+  fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: item }));
 };
 const openEdit = async () => {
   await menu('Edit');
@@ -544,7 +544,7 @@ describe('M3 an email with no clear answer', () => {
     db.email = async () => noAnswer;
     const sheet = await sendEmail();
     await within(sheet).findByTestId('contract-email-unconfirmed');
-    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    fireEvent.click(within(sheet.closest('[role="dialog"]') as HTMLElement).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByTestId('contract-send')).toBeNull(), { timeout: 5000 });
     await menu('Send to client');
     expect(await screen.findByTestId('contract-email-unconfirmed')).toBeTruthy();
@@ -581,7 +581,7 @@ describe('M3 an email with no clear answer', () => {
 describe('C1 a send from an older copy', () => {
   const openSend = async () => {
     await menu(row().type === 'rider' ? 'Send rider' : 'Send to client').catch(async () => {
-      fireEvent.click(await screen.findByRole('menuitem', { name: /^(Send|Resend)/ }));
+      fireEvent.click(await within(await screen.findByRole('dialog', { name: 'Options' })).findByRole('button', { name: /^(Send|Resend)/ }));
     });
     return screen.findByTestId('contract-send');
   };

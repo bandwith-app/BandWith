@@ -281,16 +281,16 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
         </div>
       </div>
 
-      {/* Suggestions: dark sheet list (Figma Picker sheets: bg/sheet, radius 24, pill rows) */}
+      {/* Suggestions, as light or dark as the form */}
       {isOpen && suggestions.length > 0 && (
         <div
           id={listboxId}
           role="listbox"
-          className="absolute z-50 left-0 right-0 top-full mt-2 p-2 bg-sheet text-sheet-foreground rounded-3xl shadow-[0_12px_32px_rgba(0,0,0,0.14)] max-h-72 overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-150"
+          className="absolute z-50 left-0 right-0 top-full mt-2 p-2 bg-popover text-popover-foreground border border-border rounded-3xl shadow-[0_12px_32px_rgba(0,0,0,0.14)] max-h-72 overflow-y-auto animate-in fade-in slide-in-from-top-1 duration-150"
         >
           <div className="px-3 pt-2 pb-2 flex items-center justify-between gap-3">
-            <span className="bw-label-sm text-sheet-foreground/85">{heading ?? t('Suggested venues')}</span>
-            <span className="bw-label-xs text-sheet-foreground/60">
+            <span className="bw-label-sm text-muted-foreground">{heading ?? t('Suggested venues')}</span>
+            <span className="bw-label-xs text-muted-foreground">
               {suggestions[0]?.provider === 'google' ? 'Google Maps' : 'OpenStreetMap'}
             </span>
           </div>
@@ -328,15 +328,15 @@ export const VenueAutocomplete: React.FC<VenueAutocompleteProps> = ({
                   }}
                   className={cn(
                     'w-full text-left p-3 rounded-full flex items-center gap-3 transition-colors',
-                    isSelected ? 'bg-sheet-foreground/[0.08]' : 'hover:bg-sheet-foreground/[0.08]'
+                    isSelected ? 'bg-foreground/[0.06]' : 'hover:bg-foreground/[0.06]'
                   )}
                 >
-                  <MapPin className="w-5 h-5 shrink-0 text-sheet-foreground/85" aria-hidden />
+                  <MapPin className="w-5 h-5 shrink-0 text-muted-foreground" aria-hidden />
                   <span className="flex-1 min-w-0 flex flex-col">
-                    <span className="bw-label-md text-sheet-foreground truncate">{title}</span>
-                    {subtext && <span className="bw-body-sm text-sheet-foreground/70 truncate">{subtext}</span>}
+                    <span className="bw-label-md text-foreground truncate">{title}</span>
+                    {subtext && <span className="bw-body-sm text-muted-foreground truncate">{subtext}</span>}
                   </span>
-                  <span className="bw-label-xs text-sheet-foreground/60 shrink-0">
+                  <span className="bw-label-xs text-muted-foreground shrink-0">
                     {item.provider === 'google' ? 'Google' : t('Map')}
                   </span>
                 </button>

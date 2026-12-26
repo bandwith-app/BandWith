@@ -181,7 +181,6 @@ export const IrealForumImport: React.FC<{
         </div>
         {list.songs.length > 1 && (
           <PillField
-            tone={dark ? 'sheet' : 'default'}
             label={t('Find a song')}
             hideLabel
             icon={<Search className="w-5 h-5" />}
@@ -275,7 +274,6 @@ export const IrealForumImport: React.FC<{
     >
       {editableQuery && (
         <PillField
-          tone={dark ? 'sheet' : 'default'}
           label={t('Search the forum')}
           icon={<Search className="w-5 h-5" />}
           value={query}
@@ -319,7 +317,6 @@ export const IrealForumImport: React.FC<{
         <span className={cn('flex-1 h-px', dark ? 'bg-sheet-foreground/20' : 'bg-border')} />
       </div>
       <PillField
-        tone={dark ? 'sheet' : 'default'}
         label={t('iReal Pro link')}
         value={text.length > 200 ? `${text.slice(0, 200)}…` : text}
         // A long pasted link shows shortened: editing it starts over.

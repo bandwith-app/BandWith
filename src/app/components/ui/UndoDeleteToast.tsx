@@ -73,7 +73,7 @@ export const UndoDeleteToast: React.FC = () => {
               haptic.tap();
               undoDelete(latest.key);
             }}
-            className="shrink-0 h-10 min-w-11 px-4 rounded-full bg-accent text-accent-foreground bw-label-sm flex items-center gap-2 cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform"
+            className="shrink-0 h-11 min-w-11 px-4 rounded-full bg-accent text-accent-foreground bw-label-sm flex items-center gap-2 cursor-pointer active:scale-[var(--press-scale,0.97)] transition-transform"
           >
             <RotateCcw className="w-4 h-4" aria-hidden />
             {t('Undo')}

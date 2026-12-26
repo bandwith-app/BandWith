@@ -44,7 +44,6 @@ export const BpmField: React.FC<BpmFieldProps> = ({ value, onChange, label = 'BP
         id={id}
         label={label}
         hideLabel={hideLabel}
-        tone={tone}
         type="text"
         inputMode="numeric"
         pattern="[0-9]*"

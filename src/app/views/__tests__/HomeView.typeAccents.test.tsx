@@ -52,8 +52,6 @@ const renderHome = (upcomingEvents: any[], upcomingRehearsals: any[] = []) =>
       expandedCard={null as any}
       setExpandedCard={() => {}}
       upcomingRehearsals={upcomingRehearsals}
-      currentRehearsal={null}
-      onRehearsalClick={() => {}}
       isHidden={false}
       dashboardData={{ upcomingEvents, recentQuotes: [] } as any}
       isAdmin

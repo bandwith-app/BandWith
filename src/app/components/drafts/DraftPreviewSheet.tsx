@@ -95,7 +95,7 @@ export const DraftPreviewSheet: React.FC<{
       footer={
         confirm ? (
           <div className="grid grid-cols-2 gap-2">
-            <PillButton variant="white" onClick={() => setConfirm(false)}>
+            <PillButton variant="dark" onClick={() => setConfirm(false)}>
               {tr('Cancel')}
             </PillButton>
             <PillButton variant="danger" icon={<Trash2 className="w-4 h-4" />} onClick={() => d && onDelete(d)}>

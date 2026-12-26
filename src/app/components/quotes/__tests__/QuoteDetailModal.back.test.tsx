@@ -4,7 +4,7 @@
  * quote (back to the list), and the next Back closes Quotes.
  */
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, act, cleanup, screen, fireEvent } from '@testing-library/react';
+import { render, act, cleanup, screen, fireEvent, waitFor } from '@testing-library/react';
 
 const band = { id: 'b1', name: 'Velvet Static' };
 vi.mock('@/lib/supabase', () => {
@@ -67,15 +67,15 @@ describe('Back from a quote (case 8)', () => {
     expect(handleBackFromStack(floor)).toBe(false);
   });
 
-  it('with the More menu open, Back closes the menu and the quote stays', () => {
+  it('with Options open, Back closes them and the quote stays', async () => {
     const floor = backDepth();
     const onClose = vi.fn();
     render(<QuoteDetailModal quote={quote} onClose={onClose} onEdit={vi.fn()} />);
-    fireEvent.click(screen.getByRole('button', { name: 'More' }));
-    expect(screen.getByRole('button', { name: 'More' }).getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }));
+    expect(screen.getByRole('dialog', { name: 'Options' })).toBeTruthy();
     act(() => { expect(handleBackFromStack(floor)).toBe(true); });
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'More' }).getAttribute('aria-expanded')).toBe('false');
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Options' })).toBeNull());
     act(() => { handleBackFromStack(floor); });
     expect(onClose).toHaveBeenCalledTimes(1);
   });

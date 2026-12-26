@@ -23,7 +23,7 @@ test('an Apple account: told where to remove BandWith, everything in reach, then
   await app.settle();
   await app.page.getByRole('button', { name: app.t('Delete account'), exact: true }).filter({ visible: true }).first().click();
 
-  const dialog = app.page.getByRole('alertdialog');
+  const dialog = app.page.getByRole('dialog', { name: app.t('Delete account?') });
   await expect(dialog).toContainText(app.t('BandWith stays in your Apple Account until you remove it: account.apple.com › Sign-In & Security › Sign in with Apple.'));
   await app.settle();
   // The card never leaves the screen: what doesn't fit scrolls inside it.

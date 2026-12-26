@@ -286,7 +286,7 @@ export const NoteEditorSheet: React.FC<{
     >
       {/* Being sent: what is typed now would not go with it. */}
       <fieldset disabled={busy} className="contents">
-      <div className="dark flex flex-col gap-5">
+      <div className="flex flex-col gap-5">
         <div className="flex flex-col gap-2">
           <span className="bw-label-sm text-muted-foreground">{t('Song')}</span>
           <div className="flex flex-wrap gap-2" role="group" aria-label={t('Song')}>
@@ -667,8 +667,8 @@ export const NotesListSheet: React.FC<{
         </PillButton>
       }
     >
-      <div className="dark flex flex-col gap-3">
-        <RejectedNotes controls={controls} dark />
+      <div className="flex flex-col gap-3">
+        <RejectedNotes controls={controls} />
         {notes.length === 0 && controls.loadFailed ? (
           // Dec 20 feedback 249: not read is not "No notes yet".
           <LoadFailed compact message={t('Couldn’t load the notes')} onRetry={controls.retry} />

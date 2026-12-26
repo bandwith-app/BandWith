@@ -71,6 +71,19 @@ beforeEach(() => {
 
 // Final total audit #4: €300 and $200 are two totals, never "$500".
 // Final total audit #13: in January, Confirm on a December payout opens last year.
+describe('My money, not read', () => {
+  it('says so in the shared box, and Try again reads it', async () => {
+    getMemberStatement.mockResolvedValueOnce({ data: [], error: new Error('Failed to fetch') });
+    render(<MyMoneySheet {...props} />);
+    const box = await screen.findByRole('alert');
+    expect(box.hasAttribute('data-bw-load-failed')).toBe(true);
+    fireEvent.click(within(box).getByRole('button', { name: 'Try again' }));
+    expect((await screen.findAllByText('Summer Fest Opening')).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('alert')).toBeNull();
+    cleanup();
+  });
+});
+
 describe('My money opened on a gig', () => {
   it('opens on the year of the gig it was opened for', async () => {
     render(<MyMoneySheet {...props} today="2027-01-05" focusEventId="a" focusDate="2026-12-20" />);

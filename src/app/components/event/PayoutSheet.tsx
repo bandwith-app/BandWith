@@ -200,7 +200,7 @@ export const PayoutSheet: React.FC<{
         </PillButton>
       }
     >
-      <div className="dark flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
         {old && (
           <p role="status" className="flex items-start gap-2 bw-body-sm text-foreground">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden />
@@ -208,7 +208,7 @@ export const PayoutSheet: React.FC<{
           </p>
         )}
         {lines && lines.length > 0 ? (
-          <ul className="flex flex-col rounded-[20px] bg-foreground/[0.08] px-4 py-1" aria-label={t('Who gets it')}>
+          <ul className="flex flex-col rounded-[20px] bg-card px-4 py-1" aria-label={t('Who gets it')}>
             {(allLines || lines.length <= 2 ? lines : lines.slice(0, 1)).map((l, i) => (
               <li
                 key={i}
@@ -239,7 +239,7 @@ export const PayoutSheet: React.FC<{
             )}
           </ul>
         ) : (
-          <div className="flex items-center justify-between gap-3 rounded-[20px] bg-foreground/[0.08] px-4 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-[20px] bg-card px-4 py-3">
             <span className="bw-label-sm break-words min-w-0">{who}</span>
             <span className="bw-label-md tabular-nums shrink-0">{amount}</span>
           </div>
@@ -256,7 +256,7 @@ export const PayoutSheet: React.FC<{
               <>
                 <span className="bw-label-md break-all">{action?.recipient ? `${methods[pay.pref.method]} · ${action.recipient}` : methods[pay.pref.method]}</span>
                 {action?.way === 'open' && (
-                  <PillButton variant="white" onClick={openAndPay} disabled={old} trailingIcon={<ArrowUpRight className="w-4 h-4" />}>
+                  <PillButton variant="dark" onClick={openAndPay} disabled={old} trailingIcon={<ArrowUpRight className="w-4 h-4" />}>
                     {t('Open and pay')}
                   </PillButton>
                 )}
@@ -272,7 +272,7 @@ export const PayoutSheet: React.FC<{
                   </p>
                 )}
                 {action?.way === 'copy' && (
-                  <PillButton variant="white" onClick={copyAndPay} disabled={old} icon={<Copy className="w-4 h-4" />}>
+                  <PillButton variant="dark" onClick={copyAndPay} disabled={old} icon={<Copy className="w-4 h-4" />}>
                     {t('Copy and pay')}
                   </PillButton>
                 )}

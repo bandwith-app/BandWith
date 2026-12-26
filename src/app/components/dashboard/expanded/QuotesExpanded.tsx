@@ -58,6 +58,7 @@ import {
   gigFromAcceptedQuote,
   undoQuoteSent,
 } from '@/lib/services/quotes';
+import { asAccepted } from '@/lib/services/acceptedVersion';
 import { clearQuoteConfirmFailed, markQuoteConfirmFailed } from '@/lib/quoteConfirmFailures';
 import { isGigMismatchError, republishClientQuote, type QuoteMessageKind } from '@/lib/services/quoteLinks';
 import { rememberSend } from '@/lib/unfinishedSends';
@@ -1128,7 +1129,15 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
     onOpenEvent?.(data.eventId);
   };
 
-  const handlePrepareContract = async (quote: Quote) => {
+  const handlePrepareContract = async (saved: Quote) => {
+    // 2.0: the contract says what the client accepted, not a change made meanwhile.
+    let quote: Quote;
+    try {
+      quote = await asAccepted(saved);
+    } catch {
+      notify(t('Couldn’t read what the client accepted. Try again.'), 'error');
+      return;
+    }
     setSelectedQuote(null);
     // 12-20 review L4: a deposit already recorded on the gig (#306) is the one the contract states.
     let recorded: number | null = null;
@@ -1543,6 +1552,12 @@ export const QuotesExpanded: React.FC<QuotesExpandedProps> = ({
                   onOpenEvent?.(id);
                 }}
                 onGigMoved={(eventId) => onGigChanged?.(eventId)}
+                onQuoteChanged={(q) => {
+                  void getQuote(q.id).then(({ data }) => {
+                    if (data) replaceQuote(q.id, () => dbQuoteToAppQuote(data, services) as MockQuote);
+                    onQuotesChanged?.();
+                  });
+                }}
                 onDepositChanged={(q, eventId, confirmed) => {
                   dropUndo(q.id);
                   if (confirmed && eventId) setGigStep(q.id, { eventId, confirmed: true });

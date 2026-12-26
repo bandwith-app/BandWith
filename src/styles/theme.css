@@ -191,18 +191,39 @@
   --ring: #D5FB46;
 }
 
-/* One gray on dark sheets: a card in a sheet is the sheet's own gray step (bg-sheet-foreground/[0.08]),
-   not the dark theme's page card, which read as a second, lighter gray. */
+/* One gray on dark sheets: a card in a sheet is the sheet's own gray step, not the dark theme's page card,
+   which read as a second, lighter gray; a field in it is one step more. */
 .bg-sheet .dark,
 .bg-sheet.dark,
 .dark .bg-sheet {
   --card: rgb(255 255 255 / 0.08);
+  --field: rgb(255 255 255 / 0.1);
 }
 
-/* One black too: with the light theme every sheet is this black, also the two that take the dark theme's
-   colors for what is inside them (New chat, the rehearsal poll). */
-:root:not(.dark) .bw-sheet-card.bg-sheet {
+/* One black too: with the light theme every black sheet is this one, though what is inside it takes the
+   dark theme's colors. */
+:root:not(.dark) :is(.bw-sheet, .bw-sheet-card).bg-sheet {
   --sheet: #050505;
+}
+
+/* A sheet over a page is the page's own color (BwSheet, light or dark theme). What was written for a black
+   sheet reads as the page's here: its ink, its quiet gray, its cards, a field in a card. */
+.bw-sheet-page {
+  --sheet: var(--bg);
+  --sheet-fg: var(--fg);
+  --sheet-destructive: var(--destructive);
+}
+.bw-sheet-page :is(.text-sheet-foreground\/60, .text-sheet-foreground\/70, .text-sheet-foreground\/75, .text-sheet-foreground\/80, .text-sheet-foreground\/85) {
+  color: var(--muted-fg);
+}
+.bw-sheet-page :is(.bg-sheet-foreground\/\[0\.06\], .bg-sheet-foreground\/\[0\.08\], .bg-sheet-foreground\/\[0\.1\]) {
+  background-color: var(--card);
+}
+.bw-sheet-page :is(.bg-card, .bg-sheet-foreground\/\[0\.08\]) :is(.bg-sheet-foreground\/\[0\.06\], .bg-sheet-foreground\/\[0\.08\], .bg-sheet-foreground\/\[0\.1\]) {
+  background-color: var(--field);
+}
+.bw-sheet-page .bg-sheet-foreground {
+  --bw-pill-danger: var(--surface-inverse-destructive);
 }
 
 /* ═══ Safe System Insets on Android Native & WebViews ═══ */

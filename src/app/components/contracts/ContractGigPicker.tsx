@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronRight, FileText, Loader2, ScrollText } from '@/app/components/icons';
+import { ChevronRight, FileText, ScrollText } from '@/app/components/icons';
 import { ScreenHeader, SearchField } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { LoadFailed } from '@/app/components/bw/LoadFailed';
@@ -11,6 +11,7 @@ import { contractClient } from '@/lib/contractForm';
 import { parseLocalDate, showsYear } from '@/lib/dates';
 import { ROW_TITLE } from '@/app/components/home/HomeLabel';
 import { type LinkableEvent } from '@/lib/services/contracts';
+import { SkeletonRows } from '@/app/components/ui/EmptyState';
 
 /**
  * Dec 22: a new contract starts with one choice, the gig: its client, date and (from the accepted
@@ -138,9 +139,7 @@ export const ContractGigPicker: React.FC<ContractGigPickerProps> = ({ kind, gigs
         {failed ? (
           <LoadFailed message={t('Couldn’t load your gigs')} onRetry={onRetry} />
         ) : loading ? (
-          <div role="status" aria-label={t('Loading…')} className="flex items-center justify-center py-16">
-            <Loader2 className="w-8 h-8 animate-spin motion-reduce:animate-none text-muted-foreground" aria-hidden />
-          </div>
+          <SkeletonRows label={t('Loading your gigs')} lead="date" />
         ) : gigs.length === 0 ? (
           <p className="bw-body-md text-muted-foreground">{t('No gigs coming up. You can still write one without a gig.')}</p>
         ) : (

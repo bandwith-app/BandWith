@@ -101,7 +101,7 @@ export const PayoutPrefSheet: React.FC<{
         </PillButton>
       }
     >
-      <div className="dark flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-2">
           <span className="bw-label-sm text-muted-foreground" id="payout-pref-method">
             {t('Preferred method')}

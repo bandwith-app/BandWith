@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => ({
   state: vi.fn(),
   email: vi.fn(),
   gig: vi.fn(),
-  accepted: vi.fn(),
+  accepted: vi.fn(), patch: vi.fn(async (): Promise<Record<string, unknown>> => ({})),
   writeText: vi.fn(async () => {}),
 }));
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), functions: { invoke: vi.fn() } } }));
@@ -47,6 +47,8 @@ vi.mock('@/lib/services/quoteLinks', async (orig) => ({
   getQuoteGigSchedule: mocks.gig,
   getAcceptedSchedule: mocks.accepted,
 }));
+
+vi.mock('@/lib/services/acceptedVersion', () => ({ acceptedPatch: mocks.patch }));
 
 import { QuoteShareModal } from '../QuoteShareModal';
 
@@ -73,6 +75,7 @@ beforeEach(() => {
   mocks.upload.mockImplementation(async (_b: string, _n: string, _blob: Blob, name: string) => `https://files.example/${name}`);
   mocks.markSent.mockResolvedValue({ data: 'sent', error: null });
   mocks.contact.mockResolvedValue({ data: jordan, error: null });
+  mocks.patch.mockResolvedValue({});
   mocks.state.mockResolvedValue({ data: { link: linkB, activity: [] }, error: null });
   mocks.publish.mockResolvedValue({ data: { token: TOKEN_B, status: 'sent', version: 3, revoked: false }, error: null });
   mocks.email.mockResolvedValue({ ok: true });
@@ -124,6 +127,26 @@ describe('an accepted quote is reshared with what the client accepted (re-audit 
     expect(last).toMatchObject({ eventDate: '2099-06-12', eventTimeStart: '19:00', eventTimeEnd: '23:00' });
     expect(mocks.accepted).toHaveBeenCalledWith(quote.id);
     expect(screen.queryByTestId('quote-gig-mismatch')).toBeNull();
+  });
+});
+
+describe('2.0: the rest of the accepted version, on the same PDF', () => {
+  it.each([
+    ['place', { venueName: 'Old Mill' }],
+    ['city', { venueCity: 'Beacon, NY' }],
+    ['lineup', { musicianCount: 4 }],
+    ['sets', { numberOfSets: 2, setDuration: 45 }],
+    ['notes', { clientNotes: 'Load in from the back.' }],
+    ['terms', { specialTerms: 'Two parking spots.' }],
+    ['valid until', { validUntil: '2099-05-01' }],
+  ])('%s', async (_name, theirs) => {
+    mocks.accepted.mockResolvedValue({ date: '2099-06-12', start: '19:00', end: '23:00' });
+    mocks.patch.mockResolvedValue(theirs);
+    mocks.state.mockResolvedValue({ data: { link: { ...linkB, status: 'accepted' }, activity: [] }, error: null });
+    const changed = { venueName: 'Harbor Hall', venueCity: 'Hudson, NY', musicianCount: 6, numberOfSets: 3, setDuration: 40, clientNotes: 'New.', specialTerms: 'New.', validUntil: '2099-06-01' };
+    render(sheet({ ...quote, status: 'ACCEPTED', ...changed }));
+    await waitFor(() => expect(mocks.generate).toHaveBeenCalled(), { timeout: 20_000 });
+    expect(mocks.generate.mock.calls.at(-1)![0]).toMatchObject({ ...changed, ...theirs });
   });
 });
 

@@ -222,11 +222,11 @@ test.describe('Block 3 · song page and editor', () => {
     };
     // The normal text: the tall tools of a bar.
     await editorPart(app, 'chart');
-    await ed.locator('[data-cell="0:1"]').click();
+    await ed.locator('[role="button"][data-cell="0:1"]').click();
     const modes = foot.getByRole('group', { name: app.t('What to change') }).getByRole('button');
     for (const mode of [app.t('Signs', { context: 'band' }), app.t('Phrase')]) {
       await modes.filter({ hasText: mode }).click();
-      await fits(ed.locator('[data-cell="0:1"]'));
+      await fits(ed.locator('[role="button"][data-cell="0:1"]'));
       // To the end of them and back: Done hasn't moved.
       const y = (await done.boundingBox())!.y;
       await foot.evaluate((el) => (el.scrollTop = el.scrollHeight));
@@ -244,10 +244,10 @@ test.describe('Block 3 · song page and editor', () => {
     await shot(app, info, '37-large-text-sideways');
     await done.click();
     await editorPart(app, 'chart');
-    await ed.locator('[data-cell="0:1"]').click();
+    await ed.locator('[role="button"][data-cell="0:1"]').click();
     for (let i = 0; i < (await modes.count()); i++) {
       await modes.nth(i).click();
-      await fits(ed.locator('[data-cell="0:1"]'));
+      await fits(ed.locator('[role="button"][data-cell="0:1"]'));
     }
   });
 
