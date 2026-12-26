@@ -526,7 +526,6 @@ const dict: Dictionary = {
   "EXPIRED": "VENCIDO",
   "Missing venue": "Falta la sala",
   "Missing date": "Falta la fecha",
-  "Missing fee": "Falta el caché",
   "No venue address": "Sin dirección de la sala",
   "No team assigned": "Sin equipo asignado",
   "No end time": "Sin hora de fin",
