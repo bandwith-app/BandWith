@@ -16,7 +16,7 @@ const PADS = {
   'compare-onsong': [['', '@note'], ['Quote', 'Sent'], ['', '@people'], ['Live', 'Valerie', '~My Girl', '~Sir Duke'], ['', '@cal'], ['Key', 'Eb'], ['', '@cash'], ['', '@ck']],
   'bring-your-band': [['Songs', '18'], ['Length', '3:35'], ['', '@note'], ['Second set', 'September', 'Superstition', 'Valerie', '~My Girl', '~Sir Duke'], ['Key', 'Eb'], ['', '@doc'], ['Tempo', '104'], ['', '@ck']],
   'setlist-maker': [['Set 1', '11 songs'], ['To spare', '0:48'], ['Encore', '1'], ['Set 1', 'Borrowed Amp', 'Exit 14', '~Slow Ferry Home'], ['Key', 'Em'], ['Tempo', '118'], ['', '@mic'], ['', '@note']],
-  'sheet-music-app': [['', '@note'], ['Pages', '3'], ['Key', 'Eb'], ['Tonight', 'Harbor', 'Lights', '~Slow Ferry', '~Exit 14'], ['', '@doc'], ['Verse', '2'], ['', '@mic'], ['', '@ck']],
+  'sheet-music-app': [['', '@note'], ['Pages', '3'], ['Key', 'Eb'], ['Tonight', 'Exit 14', 'Borrowed Amp', '~Slow Ferry Home'], ['', '@doc'], ['Verse', '2'], ['', '@mic'], ['', '@ck']],
   'transpose-a-song': [['Key', 'G'], ['Up', '2'], ['Key', 'A'], ['Chords', 'A', 'E', 'F#m', '~D'], ['Capo', '2'], ['', '@note'], ['', '@mic'], ['', '@ck']],
   'songs-in-a-setlist': [['1 hour', '12'], ['Length', '3:35'], ['Tempo', '104'], ['Second set', 'September', 'Superstition', 'Valerie', '~My Girl', '~Sir Duke'], ['Key', 'Eb'], ['90 minutes', '18'], ['', '@mic'], ['', '@note']],
 };
