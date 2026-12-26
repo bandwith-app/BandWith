@@ -1,5 +1,5 @@
 import { test, expect, type App } from '../fixtures';
-import { sheetTitled } from '../support/flows';
+import { escapeRe, sheetTitled } from '../support/flows';
 import { hubRow, openHub } from '../support/hub';
 import { openMoneyPage } from '../support/money';
 
@@ -71,6 +71,41 @@ test.describe('175: Money, "Mark as sent" asks first, and can be undone', () => 
     await app.page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
     expect((await festPayouts(app)).filter((m) => m.paid_at)).toEqual([]);
+  });
+});
+
+// Dec 26: a gig with a fee and no quote had no place to say the client had paid.
+test.describe('Mark as paid, a gig with no quote', () => {
+  const GIG = 'Private party — Montauk';
+  const paidWord = async (app: App) => (await app.readDb()).events.find((e) => e.title === GIG)?.payment_status;
+
+  test('@smoke Money: still to collect, marked paid, undone; then marked on the gig, which says Paid', async ({ app }) => {
+    await openMoneyPage(app);
+    const row = app.page.getByTestId('money-owing-row').filter({ hasText: 'Alex Rivera', visible: true }).first();
+    await expect(row).toContainText(app.t('Still to collect'));
+    await expect(row).not.toContainText(app.t('{count} days late', { count: 19 }));
+    const mark = row.getByRole('button', { name: `${app.t('Mark as paid')}: Alex Rivera` });
+    await mark.click();
+    await expect.poll(() => paidWord(app)).toBe('paid');
+    const done = toast(app, 'Balance marked as received');
+    await expect(done).toBeVisible();
+    await expect(row).toHaveCount(0);
+    await done.getByRole('button', { name: app.t('Undo'), exact: true }).click();
+    // The deposit had arrived: it still has.
+    await expect.poll(() => paidWord(app)).toBe('partial');
+    await expect(row).toBeVisible();
+
+    await row.getByRole('button', { name: new RegExp(`^${escapeRe(app.t('Open the gig'))}`) }).click();
+    await app.settle();
+    const money = app.page.getByRole('button', { name: app.t('FEE & PAYOUTS') }).filter({ visible: true }).first();
+    if (await money.count()) await money.click();
+    const client = app.page.getByTestId('client-payment').filter({ visible: true }).first();
+    await expect(client).toContainText(app.t('Not paid yet'));
+    await app.check('Fee & payouts, the client has not paid');
+    await client.getByRole('button', { name: app.t('Mark as paid'), exact: true }).click();
+    await expect.poll(() => paidWord(app)).toBe('paid');
+    await expect(client.getByRole('button', { name: app.t('Undo'), exact: true })).toBeVisible();
+    await app.check('Fee & payouts, the client has paid');
   });
 });
 

@@ -134,7 +134,7 @@ describe('Analytics "Payouts due": locked shares', () => {
   it('a locked gig has no "Mark as sent", and says why', () => {
     render(<AnalyticsPayoutsCard gigs={[gig({ locked: true })]} people={people} />);
     expect(screen.queryByRole('button', { name: /^Mark as sent: / })).toBeNull();
-    expect(screen.getByTestId('shares-locked').textContent).toMatch(/unlock when the client has paid in full/);
+    expect(screen.getByTestId('shares-locked').textContent).toBe('The client hasn’t paid yet. Mark the payment, then pay the band.');
   });
 
   it('"Mark as sent" goes through the function that checks the lock (221)', async () => {
