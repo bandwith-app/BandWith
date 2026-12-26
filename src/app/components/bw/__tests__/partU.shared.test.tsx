@@ -229,4 +229,15 @@ describe('Empty state', () => {
     expect(status.getAttribute('aria-busy')).toBe('true');
     expect(status.children).toHaveLength(3);
   });
+
+  it('skeleton rows take the shape of the real ones: one card, a card each, or none', () => {
+    const { rerender } = render(<SkeletonRows count={2} />);
+    const status = () => screen.getByRole('status');
+    expect(status().className).toContain('bg-card');
+    rerender(<SkeletonRows count={2} look="cards" lead="circle" />);
+    expect(status().className).not.toContain('bg-card');
+    expect([...status().children].every((r) => r.className.includes('bg-card') && r.firstElementChild!.className.includes('w-11'))).toBe(true);
+    rerender(<SkeletonRows count={2} look="plain" />);
+    expect(status().outerHTML).not.toContain('bg-card');
+  });
 });
