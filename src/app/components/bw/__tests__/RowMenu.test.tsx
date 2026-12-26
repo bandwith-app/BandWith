@@ -9,7 +9,7 @@ afterEach(cleanup);
 describe('the "…" of a row, the same in every list', () => {
   it('opens its actions, runs one and closes', () => {
     const edit = vi.fn();
-    render(<RowMenu label="Actions for Jonah" actions={[{ label: 'Edit', run: edit }, { label: 'Delete', danger: true, run: vi.fn() }]} />);
+    render(<RowMenu label="Actions for Jonah" actions={[{ label: 'Edit', icon: null, run: edit }, { label: 'Delete', icon: null, danger: true, run: vi.fn() }]} />);
     fireEvent.click(screen.getByRole('button', { name: 'Actions for Jonah' }));
     expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Edit', 'Delete']);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }));
