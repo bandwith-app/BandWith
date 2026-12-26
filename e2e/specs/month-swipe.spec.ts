@@ -71,7 +71,8 @@ test('the date picker turns months with a swipe and with the arrows', async ({ a
   // A day of the month on screen is still a tap away.
   await sheet.getByRole('button', { name: /Friday, November 20, 2026/ }).click();
   await expect(sheet).toBeHidden();
-  await expect(app.page.getByRole('button', { name: /Nov 20, 2026/ }).filter({ visible: true }).first()).toBeVisible();
+  // The day is written whole, without this year's number.
+  await expect(app.page.getByRole('button', { name: /Fri, Nov 20/ }).filter({ visible: true }).first()).toBeVisible();
 });
 
 /**

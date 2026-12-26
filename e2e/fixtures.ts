@@ -175,7 +175,27 @@ export const test = base.extend<Options & { app: App }>({
         }
         const errs: string[] = [];
         (window as unknown as { __e2eErrors: string[] }).__e2eErrors = errs;
-        window.addEventListener('error', (e) => errs.push(`error: ${e.message}`));
+        // "ResizeObserver loop …" names nothing: keep the last observers that ran, to say who resized.
+        const seen: string[] = [];
+        const Native = window.ResizeObserver;
+        if (Native) {
+          window.ResizeObserver = class extends Native {
+            constructor(cb: ResizeObserverCallback) {
+              super((entries, o) => {
+                seen.push(
+                  entries
+                    .map((x) => `${x.target.tagName}.${String(x.target.getAttribute('class')).slice(0, 60)} ${Math.round(x.contentRect.width)}x${Math.round(x.contentRect.height)}`)
+                    .join(', '),
+                );
+                if (seen.length > 6) seen.shift();
+                cb(entries, o);
+              });
+            }
+          };
+        }
+        window.addEventListener('error', (e) =>
+          errs.push(`error: ${e.message}${e.message.includes('ResizeObserver loop') ? ` [last observed: ${seen.join(' | ')}]` : ''}`),
+        );
         window.addEventListener('unhandledrejection', (e) =>
           errs.push(`unhandled rejection: ${String((e.reason && e.reason.message) || e.reason)}`),
         );
