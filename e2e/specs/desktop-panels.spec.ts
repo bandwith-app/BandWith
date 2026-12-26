@@ -148,7 +148,8 @@ test('@smoke a tab tapped beside a slide-over detail opens at once', async ({ ap
   await openRepertoire(app);
   await openSong(app, 'Ferry Lights');
   test.skip(!(await scrim(app).count()), 'the detail slides over only on a tablet held upright');
-  await tapThrough(app, tabButton(app, 'Calendar'));
+  // Its start: on the narrowest tablet its middle is under the song.
+  await tapThrough(app, tabButton(app, 'Calendar'), 'start');
   await expect(songPage(app)).toHaveCount(0);
   await expect(scrim(app)).toHaveCount(0);
   await expect(calendarScreen(app.page, app.t).first()).toBeVisible();

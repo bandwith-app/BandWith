@@ -150,6 +150,8 @@ export interface SongPageProps {
   extraActions?: (song: Song) => SheetAction[];
   /** Asked for from elsewhere and not read yet: the page is there at once, and says why when the song can't be shown. */
   waiting?: { id: string; title: string | null; inSetlist?: boolean; failed: string | null; retry?: () => void } | null;
+  /** The page of its setlist, when that one comes after it (Resume): this one goes in front again. */
+  over?: string | null;
   /** A gig opened since covers it (two columns): what is asked of it opens it anew, in front. */
   beneath?: boolean;
   /** Opened from To practice: the rehearsal's notes on it are open. */
@@ -210,7 +212,7 @@ export const SongPage: React.FC<SongPageProps> = (props) => {
           aria-label={song?.title ?? waiting?.title ?? t('Song')}
           data-testid="song-page"
         >
-          <span ref={raiseAboveOpenPanes} hidden aria-hidden />
+          <span key={props.over ?? ''} ref={raiseAboveOpenPanes} hidden aria-hidden />
           {waiting && <SongWait {...waiting} pane={pane} onClose={onClose} />}
           {song && props.setlist && (
             <span role="status" className="sr-only">
