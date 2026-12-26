@@ -388,7 +388,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
         )}
       >
         {/* ═══ HERO (quote colour) ═══ */}
-        <header className="w-full bg-accent-quote text-accent-quote-foreground">
+        <header className="shrink-0 w-full bg-accent-quote text-accent-quote-foreground">
           <div
             className="max-w-[640px] mx-auto w-full px-4 pb-14 flex flex-col gap-5"
             style={{ paddingTop: 'calc(var(--wizard-header-pt, max(var(--safe-top), 44px)) + 4px)' }}
@@ -519,7 +519,7 @@ export const QuoteDetailModal: React.FC<QuoteDetailModalProps> = ({
           role="region"
           aria-label={t('Next step')}
           data-testid="quote-bar"
-          className="bw-ed-primary-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)] empty:hidden [&>*]:mx-auto [&>*]:max-w-[640px]"
+          className="bw-ed-primary-bar sticky bottom-0 z-10 dark bg-sheet text-sheet-foreground rounded-t-[24px] px-4 pt-3 shadow-[0_-8px_24px_rgba(0,0,0,0.18)] flex flex-col items-center gap-2 empty:hidden [&>*]:w-full [&>*]:max-w-[640px]"
           style={{ paddingBottom: 'calc(var(--safe-bottom) + 12px)' }}
         />
       </motion.div>

@@ -2908,7 +2908,8 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
           accent={activeAccentColor}
           accentFg={activeAccentFg}
         />
-        <div className="grid grid-cols-2 gap-3">
+        {/* No clock in the narrow columns of a tablet on its side: "11:30 PM" was cut. */}
+        <div className="grid grid-cols-2 gap-3 lg:max-xl:[&_button_svg]:hidden">
           <div className="flex flex-col gap-2 min-w-0">
             <FieldLabel htmlFor="cmp-start-time">{t('Start time')}</FieldLabel>
             <TimePicker

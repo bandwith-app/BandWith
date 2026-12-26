@@ -3226,7 +3226,8 @@ const QuoteWizardForm: React.FC<
           />
       );
   const setsFields = (
-      <div className="grid grid-cols-2 gap-3">
+      // One under the other in the narrow columns of a tablet on its side: side by side, "120 +" ran out of the card.
+      <div className="grid grid-cols-2 lg:max-xl:grid-cols-1 gap-3">
         <StepperCard
           label={t('Number of sets')}
           value={numberOfSets}
@@ -3324,8 +3325,8 @@ const QuoteWizardForm: React.FC<
         {dateNotes}
       </div>
 
-      {/* Start / end */}
-      <div className="grid grid-cols-2 gap-3">
+      {/* Start / end (no clock in the narrow columns of a tablet on its side: "11:30 PM" was cut) */}
+      <div className="grid grid-cols-2 gap-3 lg:max-xl:[&_button_svg]:hidden">
         <div className="flex flex-col gap-2 min-w-0">
           <FieldLabel>{t('Start')}</FieldLabel>
           <TimePicker
