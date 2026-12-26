@@ -1,15 +1,16 @@
 /* Who sings each line (12-20 feedback, cases 53/54): every singer of a song
    gets a color, always drawn with their name (never the color alone). Eight
-   colors, then round again; lighter ones on dark screens (the reader in the
+   colors, then round again (4 a slate, 7 an olive: no orange or yellow, and
+   apart from the others also without red and green, singers.test.ts); lighter ones on dark screens (the reader in the
    dark theme, Stage, the sheet). */
 :root {
   --singer-1: #0147ff;
   --singer-2: #c2004e;
   --singer-3: #0a7f50;
-  --singer-4: #b04f00;
+  --singer-4: #2c3657;
   --singer-5: #6d32e8;
   --singer-6: #00727d;
-  --singer-7: #8a6a00;
+  --singer-7: #4a5216;
   --singer-8: #a3248f;
 }
 .dark,
@@ -20,10 +21,10 @@
   --singer-1: #8aa8ff;
   --singer-2: #ff4d8f;
   --singer-3: #4fd69a;
-  --singer-4: #ffa050;
+  --singer-4: #b5e2fd;
   --singer-5: #b99bff;
   --singer-6: #4fd3df;
-  --singer-7: #f0c94a;
+  --singer-7: #a9ae62;
   --singer-8: #f07ade;
 }
 [data-singer-color='1'] { --singer: var(--singer-1); }

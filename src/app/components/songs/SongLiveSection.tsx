@@ -291,7 +291,7 @@ export const SongLiveSection: React.FC<{
           >
             <div className="flex items-center gap-3 min-h-9">
               {s.problem ? (
-                <AlertCircle className="w-5 h-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+                <AlertCircle className="w-5 h-5 shrink-0" aria-hidden />
               ) : s.done ? (
                 <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden />
               ) : (

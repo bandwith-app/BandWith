@@ -23,7 +23,7 @@ export const useSetKeySpoken = () => {
   };
 };
 
-/** The song's key; framed, with how far it moved, when the setlist plays it in another. The band's own ink: never the color of what is only mine. */
+/** The song's key; bold, with how far it moved, when the setlist plays it in another. Framed only where a tap changes it. The band's own ink: never the color of what is only mine. */
 export const KeyTag: React.FC<{ own: string; inSet?: string | null; /** It can be tapped: a frame also around the song's own key, a lighter one. */ framed?: boolean; className?: string }> = ({ own, inSet, framed, className }) => {
   const spoken = useSetKeySpoken();
   const n = setShift(inSet, own);
@@ -34,7 +34,7 @@ export const KeyTag: React.FC<{ own: string; inSet?: string | null; /** It can b
       </span>
     );
   return (
-    <span data-moved={n} className={cn('inline-flex items-center shrink-0 rounded-full border-[1.5px] border-current px-2 min-h-6 normal-case whitespace-nowrap', className)}>
+    <span data-moved={n} className={cn('inline-flex items-center shrink-0 normal-case whitespace-nowrap font-bold', framed && 'rounded-full border-[1.5px] border-current px-2 min-h-6', className)}>
       <span aria-hidden>
         <AccText text={drawnKey(inSet!)} /> <b className="font-bold">({semitoneLabel(n)})</b>
       </span>
