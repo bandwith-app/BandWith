@@ -86,6 +86,11 @@ describe('QuoteShareModal: the success popup after Send to client (item 7)', () 
     expect(screen.getByText('Text message')).toBeTruthy();
     expect(screen.getByText('Download PDF')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
+    // Two-day walk, Dec 25: Email stayed the green way right after the email went. One main button: Done.
+    const ways = screen.getAllByRole('button').filter((b) => /^(Email|WhatsApp|Text message|Copy message & link)/.test(b.textContent || ''));
+    expect(ways.map((b) => [b.textContent!.match(/^(Email|WhatsApp|Text message|Copy message & link)/)![0], b.dataset.primary ?? null])).toEqual([
+      ['WhatsApp', null], ['Text message', null], ['Copy message & link', null], ['Email', null],
+    ]);
   });
 
   it('the edit of a sent quote: "Update sent to Maya"', async () => {
@@ -99,6 +104,13 @@ describe('QuoteShareModal: the success popup after Send to client (item 7)', () 
     open({ autoSendEmail: true });
     await waitFor(() => expect(screen.getByTestId('quote-email-note').textContent).toContain('This quote changed meanwhile'), { timeout: 20_000 });
     expect(screen.queryByTestId('quote-sent-hero')).toBeNull();
+  });
+
+  it('a day gone by is never offered to the client: said, and no way to send it', async () => {
+    open({ autoSendEmail: true, quote: { ...quote, eventDate: '2020-06-12' } });
+    expect((await screen.findByTestId('quote-date-gone', {}, { timeout: 20_000 })).textContent).toBe('This date has already passed. Change it to send the quote.');
+    expect(screen.queryByText('Copy message & link')).toBeNull();
+    expect(mocks.email).not.toHaveBeenCalled();
   });
 
   it('sharing by hand (no automatic email): the send screen as before (12-20 #138: "Send to Maya")', async () => {

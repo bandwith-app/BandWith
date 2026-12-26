@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { APP_TOAST_EVENT } from '@/lib/appToast';
 
+const laptop = vi.hoisted(() => ({ on: false }));
+vi.mock('@/app/components/duo/FoldSplit', () => ({ useLaptopPose: () => laptop.on }));
 const h = vi.hoisted(() => ({ state: {} as Record<string, unknown> }));
 vi.mock('@/lib/supabase', () => ({ supabase: {}, isDemoMode: false }));
 vi.mock('@/lib/services/bandTodos', () => ({ useBandTodos: () => h.state }));
@@ -71,6 +73,8 @@ describe('To-dos', () => {
     await act(async () => { fireEvent.click(screen.getByRole('checkbox', { name: 'Bring the in-ear mixer' })); });
     expect(toasts[toasts.length - 1]?.type).toBe('error');
     expect(toasts[toasts.length - 1]?.action).toBeUndefined();
+    // Members tick too: never "Only band admins can do this".
+    expect(JSON.stringify(toasts[toasts.length - 1])).not.toMatch(/Only band admins/);
   });
 
   it('a row opens its gig at that to-do', () => {
@@ -90,5 +94,20 @@ describe('To-dos', () => {
     show({}, { todos: null, failed: true });
     expect(screen.getByText('Couldn’t load the to-dos')).toBeTruthy();
     expect(screen.queryByText('Nothing to do yet')).toBeNull();
+  });
+});
+
+describe('To-dos on the iPhone Duo as a laptop', () => {
+  it('the first to-do is large on the Display, and its row stays the only one to tick', () => {
+    laptop.on = true;
+    show();
+    laptop.on = false;
+    expect(screen.getByTestId('first-todo')).toHaveTextContent('Bring the in-ear mixer');
+    expect(screen.getByTestId('first-todo').getAttribute('aria-hidden')).toBe('true');
+    expect(screen.getAllByRole('checkbox', { name: 'Bring the in-ear mixer' })).toHaveLength(1);
+  });
+  it('elsewhere there is no second copy of it', () => {
+    show();
+    expect(screen.queryByTestId('first-todo')).toBeNull();
   });
 });

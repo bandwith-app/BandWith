@@ -34,6 +34,8 @@ export interface HubRowProps {
   attention?: boolean;
   /** Before the arrow: faces, a "New" badge. */
   trailing?: React.ReactNode;
+  /** Faces: whole beside the words, or not at all where the column is narrow (tablet 1024). */
+  faces?: React.ReactNode;
   /** The arrow at the end; a row that opens in place has its own mark. */
   arrow?: React.ReactNode;
   ariaLabel?: string;
@@ -44,7 +46,7 @@ export interface HubRowProps {
   children?: React.ReactNode;
 }
 
-export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, attention, trailing, arrow, ariaLabel, expanded, testId, onClick, children }) => {
+export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, attention, trailing, faces, arrow, ariaLabel, expanded, testId, onClick, children }) => {
   const inside = (
     <>
       {leading ?? (
@@ -52,7 +54,7 @@ export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, atte
           {icon}
         </span>
       )}
-      <span className="flex-1 min-w-0 flex flex-col gap-1">
+      <span className={cn('flex flex-col gap-1', faces ? 'grow shrink-0' : 'flex-1 min-w-0')}>
         <span className={ROW_TITLE}>{title}</span>
         {line && (
           <span className={cn('flex items-baseline gap-2 bw-label-sm', attention ? 'text-foreground' : 'text-muted-foreground')}>
@@ -61,6 +63,12 @@ export const HubRow: React.FC<HubRowProps> = ({ icon, leading, title, line, atte
           </span>
         )}
       </span>
+      {faces && (
+        <span aria-hidden className="min-w-0 h-8 overflow-hidden flex flex-wrap justify-end" data-testid="row-faces">
+          <span className="w-px h-8" />
+          <span className="h-8 pr-0.5 shrink-0 flex items-center">{faces}</span>
+        </span>
+      )}
       {trailing}
       {onClick && (arrow ?? <ChevronRight className="w-5 h-5 shrink-0" aria-hidden />)}
     </>

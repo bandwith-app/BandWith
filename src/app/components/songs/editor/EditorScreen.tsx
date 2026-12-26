@@ -14,7 +14,9 @@ import { useRailLayout } from '@/lib/deviceRegions';
 import { useT } from '@/lib/i18n';
 import type { Song } from '@/lib/services/songs';
 import type { SongStep } from '@/lib/songEdit';
+import { normalizeLyrics } from '@/lib/songFormat';
 import type { ImportedSong } from '@/lib/songImport';
+import { replaceWords } from '@/lib/songPage/words';
 import { AnalyzeAudioSheet } from '../AnalyzeAudio';
 import { useChordPlacer } from '../ChordEditor';
 import type { SongEdit } from '../useSongEdit';
@@ -23,10 +25,11 @@ import { EditorDetails, type NewSongParts } from './EditorDetails';
 import { EditorWords } from './EditorWords';
 import { ImportSheet, type Taken } from './ImportSheet';
 import { EditorNote } from './parts';
+import { useSteadyTaps } from './steadyTaps';
 import { useBars } from './useBars';
 import { useDraftSteps } from './useDraftSteps';
 import { useWordsBox } from './useWordsBox';
-import { LostChords, SectionChords, WordsBar, WordsTools } from './WordsTools';
+import { LostChords, lostText, SectionChords, WordsBar, WordsTools } from './WordsTools';
 
 /*
  * The song's editor, one for everyone (Repertoire 2.0, block 3; behind
@@ -82,6 +85,8 @@ export function placeOf(step: SongStep | null | undefined): Place {
     case 'notes':
       return { tab: 'details', focus: step };
     case 'tempo':
+      // The BPM itself, beside the key.
+      return { tab: 'details', focus: 'bpm' };
     case 'count':
       return { tab: 'details', focus: 'tempo', tempo: true };
     case 'changes':
@@ -151,6 +156,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     hint: false,
     // Who sings is marked on the words selected.
     voices: false,
+    fade: true,
   });
   const words = useWordsBox({ text: draft.lyrics, onChange: (lyrics, typing) => steps.change({ lyrics }, typing), placer, chart: draft.chart, shown: tab === 'words', onUndo: steps.undo });
   const bars = useBars({ chart: draft.chart, stored: loaded.chord_chart as typeof draft.chart, words: draft.lyrics, songKey: draft.key || null, shown: tab === 'chart', wide, onChange: (chart, typing) => steps.change({ chart }, typing) });
@@ -221,7 +227,10 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
 
   const take = ({ song, score, recording }: Taken) => {
     setImporting(null);
-    const patch = edit.importPatch(song);
+    // The same words without chords (a page copied, a .txt): the song's chords stay on them.
+    const words = song.lyrics ? replaceWords(normalizeLyrics(draft.lyrics), normalizeLyrics(song.lyrics)) : null;
+    const lost = words?.lost ?? [];
+    const patch = edit.importPatch(words ? { ...song, lyrics: words.text } : song);
     edit.setDraft((d) => ({
       ...d,
       ...patch.to,
@@ -231,10 +240,11 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
     // Each part goes where it is edited, and Undo there takes it out again.
     const to: EditorTab = song.lyrics || song.times ? 'words' : song.chart ? 'chart' : 'details';
     go(to, to === 'details' ? undefined : patch);
-    showAppToast(t('Added. Save to keep it'), 'success');
+    showAppToast(lost.length ? lostText(t, lost) : t('Added. Save to keep it'), lost.length ? 'info' : 'success');
   };
   const paste = (song: ImportedSong) => take({ song });
 
+  const steady = useSteadyTaps();
   const canSave = !!draft.title.trim() && (dirty || persist.state.status === 'error');
   const save = () => {
     if (persist.saving) return;
@@ -332,16 +342,17 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
         {notice}
       </div>
     );
+  const name = draft.title.trim() || loaded.title || t('New song');
   return (
     <>
-      <div ref={root} data-testid="song-editor" data-editor={tab} data-wide={wide || undefined} className="bw-song-editing relative flex-1 min-h-0 w-full flex flex-col overflow-hidden @container">
+      <div ref={root} {...steady} data-testid="song-editor" data-editor={tab} data-wide={wide || undefined} className="bw-song-editing relative flex-1 min-h-0 w-full flex flex-col overflow-hidden @container">
         <div ref={top} className="shrink-0">
           <header data-editor-head className="shrink-0 px-4 pb-2 flex flex-wrap items-center gap-x-3 gap-y-2" style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
             <span className="shrink-0 flex empty:hidden">
               <NavBackButton pane={pane} onClick={back} label={t('Close the editor')} icon={<X />} size="sm" />
             </span>
             <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-              <h1 className="bw-h3 !leading-[1.05] line-clamp-2 [overflow-wrap:anywhere]">{draft.title.trim() || loaded.title || t('New song')}</h1>
+              <h1 className={cn('bw-h3 !leading-[1.05] line-clamp-3 [overflow-wrap:anywhere]', name.length > 30 && '!text-[17px]')}>{name}</h1>
               <span className="bw-label-xs normal-case text-muted-foreground line-clamp-2">{mine ? t('Only you') : isNew ? t('New, for the band') : t('Editing for the band')}</span>
             </span>
             {tabsInHead && (
@@ -374,7 +385,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
               {t('Save')}
             </PillButton>
           </header>
-          <div data-editor-strip className="px-4 pb-2 empty:pb-0">
+          <div data-editor-strip className="px-4 pt-1 pb-2 empty:py-0">
             <SaveStatus save={persist} />
           </div>
           {wide && tab === 'words' && (
@@ -424,6 +435,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
               <EditorWords
                 edit={edit}
                 words={words}
+                wide={wide}
                 onChange={(lyrics) => steps.change({ lyrics })}
                 onFix={(to) => steps.change(to)}
                 onPaste={paste}

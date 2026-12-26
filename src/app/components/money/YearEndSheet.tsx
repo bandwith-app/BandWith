@@ -313,7 +313,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                           </p>
                         )}
                         {member && p.unconfirmed > 0 && (
-                          <p className="bw-body-sm text-warning [overflow-wrap:anywhere]" data-testid="year-end-unconfirmed">
+                          <p className="bw-body-sm text-foreground [overflow-wrap:anywhere]" data-testid="year-end-unconfirmed">
                             {t('Sent, not confirmed: {amount}', { amount: money(p.unconfirmed) })}
                           </p>
                         )}
@@ -328,7 +328,7 @@ export const YearEndSheet: React.FC<YearEndSheetProps> = ({ open, onClose, bandI
                               </p>
                             )}
                             {o.unconfirmed > 0 && (
-                              <p className="bw-body-sm text-warning [overflow-wrap:anywhere]" data-testid="year-end-unconfirmed">
+                              <p className="bw-body-sm text-foreground [overflow-wrap:anywhere]" data-testid="year-end-unconfirmed">
                                 {t('Sent, not confirmed: {amount}', { amount: moneyIn(o.unconfirmed, o.currency) })}
                               </p>
                             )}

@@ -195,6 +195,8 @@ test.describe('E4 home and calendar (admin)', () => {
       const pierId = '1000e4b1-0000-4000-8000-000000000309';
       db.events.push({ ...gig, id: pierId, title: 'Pier Social', event_date: reh.event_date, start_time: '21:00', end_time: '23:00', venue_name: 'Pier 17', venue_city: 'New York', setlist_id: null });
       db.event_members.push({ id: '1000e4b2-0000-4000-8000-000000000309', event_id: pierId, user_id: me, status: 'confirmed', role: 'member', fee: 0 });
+      // An invitation asks someone who hasn't answered.
+      for (const m of db.event_members) if (m.event_id === reh.id && m.user_id === me) Object.assign(m, { status: 'pending', responded_at: null });
       const when = new Date(`${reh.event_date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
       db.notifications.unshift({
         id: '1000e4b3-0000-4000-8000-000000000309', user_id: me, band_id: reh.band_id, type: 'event_invite', title: 'New Rehearsal',
@@ -206,16 +208,21 @@ test.describe('E4 home and calendar (admin)', () => {
     });
     await app.page.getByRole('button', { name: new RegExp(`^${app.t('Notifications')}`) }).filter({ visible: true }).first().click();
     await expect(app.page.getByRole('heading', { name: app.t('Inbox'), exact: true })).toBeVisible();
-    await app.page.getByRole('button', { name: /New Rehearsal/ }).filter({ visible: true }).first().click();
+    // Its row says both, and so does its page.
+    const row = app.page.locator('[data-inbox-row]').filter({ hasText: SEED.rehearsalTomorrow, visible: true }).first();
+    await expect(row).toContainText(/7\sPM/);
+    await expect(row.getByTestId('inbox-conflict')).toContainText(/Pier Social · 9\sPM/);
+    await row.locator('[data-card-primary]').click();
     await expect(app.page.getByText(/ at 7 PM\./).first()).toBeVisible();
-    await expect(app.page.getByText('Pier Social · 9 PM').first()).toBeVisible();
+    // Beside the answers.
+    await expect(app.page.getByTestId('also-that-day').filter({ visible: true }).first()).toContainText(/Pier Social · 9\sPM/);
     await expect(app.page.getByText(/19:00|21:00/)).toHaveCount(0);
-    // Review: the notification card is whole on every pose (the Laptop pose cut its top off).
-    const cut = await app.page.evaluate(() => {
-      const h = [...document.querySelectorAll('[role="dialog"] h2')].find((e) => (e as HTMLElement).offsetParent && /New Rehearsal/i.test(e.textContent || '')) as HTMLElement | undefined;
-      const scroller = h?.closest('.overflow-y-auto') as HTMLElement | null;
-      if (!h || !scroller) return 'missing';
-      return h.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+    // Review: the card that says why the page is open is whole on every pose (the Laptop pose cut its top off).
+    const why = app.page.getByTestId('why-here').filter({ visible: true }).first();
+    await expect(why).toContainText(/New Rehearsal/i);
+    const cut = await why.evaluate((e) => {
+      const box = e.closest('.overflow-y-auto');
+      return box ? e.getBoundingClientRect().top - box.getBoundingClientRect().top : 'missing';
     });
     expect(cut).not.toBe('missing');
     expect(cut as number).toBeGreaterThanOrEqual(0);

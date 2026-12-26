@@ -4,7 +4,7 @@ import { t } from '@/lib/i18n';
 import { playPracticeSong } from '@/lib/practiceSession';
 import { isFile } from '@/lib/songPage/sources';
 import type { SongInSetlist } from '@/lib/songPage/inSetlist';
-import type { SongPlay } from './useSongPlay';
+import { AWAY_MS, type SongPlay } from './useSongPlay';
 
 /** Between a song's end and the next one's count: time to turn to it, and to stop it. */
 export const BETWEEN_MS = 3000;
@@ -14,6 +14,8 @@ export const NOTHING_MS = 10_000;
 export interface SetlistStart {
   /** `soon`: it starts in a moment. `nothing`: there is nothing to start, the next one comes in a moment. */
   state: 'soon' | 'nothing' | null;
+  /** When (Date.now), so the wait can be counted down. */
+  until: number;
   /** Everything stays where it is until Play is pressed. */
   stop: () => void;
 }
@@ -29,6 +31,7 @@ export function useSetlistStart(set: SongInSetlist | null | undefined, play: Son
   const nothing = !!start && !canPlay && !!set?.next && !!set.goesOn;
   const [stopped, setStopped] = React.useState(0);
   const [begun, setBegun] = React.useState(0);
+  const [until, setUntil] = React.useState(0);
   const due = !!start && stopped !== n && begun !== n;
   const state = !due ? null : canPlay ? (start.wait ? 'soon' : null) : nothing ? 'nothing' : null;
   /** Nobody chose this song's Play: nobody is asked about it either. */
@@ -42,25 +45,39 @@ export function useSetlistStart(set: SongInSetlist | null | undefined, play: Son
       setBegun(n);
       const now = live.current;
       if (!canPlay) return now.set?.go(1, true);
-      alone.current = !!start?.wait;
+      alone.current = !!start?.wait || !!now.set?.goesOn;
       now.play.playBar(0);
     };
     if (canPlay && !start?.wait) {
       go();
       return;
     }
-    const id = window.setTimeout(go, canPlay ? BETWEEN_MS : NOTHING_MS);
-    // The phone locked meanwhile: a count nobody sees is not given, the recording starts at once.
-    const see = () => {
-      if (document.visibilityState !== 'hidden') return;
+    let id = 0;
+    let away = 0;
+    const wait = () => {
       window.clearTimeout(id);
-      setBegun(n);
-      if (canPlay && isFile(live.current.play.source)) playPracticeSong();
+      if (document.visibilityState !== 'hidden') {
+        if (away && Date.now() - away > AWAY_MS) setStopped(n);
+        else {
+          const ms = canPlay ? BETWEEN_MS : NOTHING_MS;
+          setUntil(Date.now() + ms);
+          id = window.setTimeout(go, ms);
+        }
+        away = 0;
+      } else if (!canPlay) go();
+      else if (isFile(live.current.play.source)) {
+        // The phone is locked: a count nobody sees is not given, the recording starts at once (a
+        // phone may stop the page's own clock as soon as nothing is heard).
+        setBegun(n);
+        alone.current = true;
+        playPracticeSong();
+      } else away = Date.now(); // Nothing to hear: it waits for somebody to read it.
     };
-    document.addEventListener('visibilitychange', see);
+    wait();
+    document.addEventListener('visibilitychange', wait);
     return () => {
       window.clearTimeout(id);
-      document.removeEventListener('visibilitychange', see);
+      document.removeEventListener('visibilitychange', wait);
     };
   }, [n, due, canPlay, nothing]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -78,5 +95,5 @@ export function useSetlistStart(set: SongInSetlist | null | undefined, play: Son
     live.current.play.playWith('none');
   }, [cannot]);
 
-  return { state, stop: () => setStopped(n) };
+  return { state, until, stop: () => setStopped(n) };
 }

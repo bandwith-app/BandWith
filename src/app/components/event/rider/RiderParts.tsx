@@ -256,9 +256,9 @@ export const RiderStatusCard: React.FC<{
           {rider ? t('TECHNICAL RIDER · V{version}', { version: rider.version }) : t('TECHNICAL RIDER')}
         </span>
         {changed ? (
-          <Tag className="h-5 px-2 bg-warning text-warning-foreground">{t('NOT CONFIRMED')}</Tag>
+          <Tag className="h-5 px-2 bg-white text-black">{t('NOT CONFIRMED')}</Tag>
         ) : rider?.answer ? (
-          <Tag className={cn('h-5 px-2', rider.answer.answer === 'ok' ? 'bg-[var(--accent)] text-black' : 'bg-warning text-warning-foreground')}>
+          <Tag className={cn('h-5 px-2', rider.answer.answer === 'ok' ? 'bg-[var(--accent)] text-black' : 'bg-white text-black')}>
             {rider.answer.answer === 'ok' ? t('LOOKS GOOD') : t('NEEDS CHANGES')}
           </Tag>
         ) : rider?.sentAt ? (

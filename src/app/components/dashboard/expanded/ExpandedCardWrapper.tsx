@@ -89,7 +89,7 @@ export const ExpandedCardWrapper: React.FC<ExpandedCardWrapperProps> = ({
       
       {/* Content Container - fades in as card expands */}
       <motion.div
-        className="bw-rail-clear bw-safe-x absolute inset-0 overflow-y-auto overflow-x-hidden flex flex-col"
+        className="bw-expanded-page bw-rail-clear bw-safe-x absolute inset-0 overflow-y-auto overflow-x-hidden flex flex-col"
         style={{ 
           willChange: 'opacity',
           paddingTop: 'var(--safe-top)',
@@ -139,7 +139,7 @@ export const ExpandedTopBar: React.FC<{
   const { row, text, below } = useTitleBelow();
   return (
   <header
-    className={cn('sticky z-30 bg-background text-foreground px-4', className)}
+    className={cn('bw-expanded-bar sticky z-30 bg-background text-foreground px-4', className)}
     // Sticky offsets are measured inside the scroller's padding, so pin at -safe-top
     // (where the bar's flow position is) or it would slide down over the content.
     style={{ top: 'calc(-1 * var(--safe-top))', marginTop: 'calc(-1 * var(--safe-top))', paddingTop: 'var(--safe-top)' }}

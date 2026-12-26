@@ -22,6 +22,8 @@ const letters = (s: string) => s.replace(/\s+/g, '');
 export const EditorWords: React.FC<{
   edit: SongEdit;
   words: WordsBox;
+  /** The tools are over the page, not over the keys. */
+  wide: boolean;
   onChange: (lyrics: string) => void;
   /** The words, or the chart, moved to the song's key. */
   onFix: (to: Partial<SongEdit['draft']>) => void;
@@ -29,7 +31,7 @@ export const EditorWords: React.FC<{
   onImport: () => void;
   /** The song has no chart: one can be added from here. */
   onChart?: () => void;
-}> = ({ edit, words, onChange, onFix, onPaste, onImport, onChart }) => {
+}> = ({ edit, words, wide, onChange, onFix, onPaste, onImport, onChart }) => {
   const t = useT();
   const mine = useOnlyMine();
   const voicesOn = useFlag('voice_parts');
@@ -47,7 +49,10 @@ export const EditorWords: React.FC<{
     ? [t('Chords in the text go on their words.')]
     : words.placing
       ? [words.head ? null : t('Tap another word to put a chord there. Done goes back to writing.')]
-      : [voicesOn && (mine ? t('Select words to mark who sings them.') : t('Select words to mark them for the band.')), words.hasChords ? t('Tap a chord to change it.') : t('Chord puts one on a word.')];
+      : wide
+        ? [words.hasChords ? t('Tap a chord to change it.') : t('Chord puts one on a word.'), voicesOn && (mine ? t('Select words to mark who sings them.') : t('Select words to mark them for the band.'))]
+        : // On a phone Chord comes with the keys: how to get there is said, marking has its button there.
+          [words.hasChords ? t('Tap a chord to change it. To add one, tap a word, then Chord.') : t('To add a chord, tap a word, then Chord.')];
   return (
     <VoiceAssignmentScope songId={loaded.id || undefined} songTitle={draft.title} lyrics={draft.lyrics} savedLyrics={loaded.lyrics}>
       <div data-editor-step="words" className="flex flex-col gap-4 max-w-3xl">

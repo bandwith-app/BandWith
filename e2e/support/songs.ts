@@ -19,43 +19,109 @@ export async function openSong(app: App, title: string) {
   await expect(songPage(app)).toBeVisible();
 }
 
-/** A song's action from its page's Options (Edit, Mark as ready, Delete…). */
+const starts = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+
+/** The song page's menus: always there on two columns and in Laptop pose, else the button at the top right brings them. */
+export async function openSongMenus(app: App) {
+  const options = songPage(app).getByRole('button', { name: app.t('Options'), exact: true });
+  if (!(await options.isVisible())) await songPage(app).locator('[data-way-in]').click();
+  await expect(options).toBeVisible();
+}
+
+/** The song page's Options, open. */
+export async function openSongOptions(app: App) {
+  await openSongMenus(app);
+  await songPage(app).getByRole('button', { name: app.t('Options'), exact: true }).click();
+  await app.settle();
+  return app.page.getByRole('dialog').filter({ visible: true }).last();
+}
+
+/** Ready for Live, in the song page's Options: among the first rows while there is something to fix (`fix`), else in More. */
+export async function openReadyRow(app: App, fix = true) {
+  const options = await openSongOptions(app);
+  if (fix) return options.getByRole('button', { name: starts(app.t('Ready for Live')) });
+  await options.getByRole('button', { name: starts(app.t('More', { context: 'song' })) }).click();
+  await app.settle();
+  return app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: starts(app.t('Ready for Live')) });
+}
+
+/** The status is changed where it is read: its chip in Options. */
+const STATUS: Record<string, string> = { 'Mark as ready': 'Ready', 'Back to learning': 'Learning', 'Approve · learning': 'Learning' };
+
+/** A song's action from its page's Options, or from More behind them (copy, delete, Ultimate Guitar). */
 export async function songAction(app: App, title: string, action: string) {
   await openSong(app, title);
-  await songPage(app).getByRole('button', { name: app.t('Options'), exact: true }).click();
-  await app.page
-    .getByRole('dialog')
-    .filter({ visible: true })
-    .last()
-    // Exact: "Edit", not "Edit chords" (a row with a hint, like Delete, adds its hint to the name).
-    .getByRole('button', { name: app.t(action), exact: true })
-    .first()
-    .click();
+  const options = await openSongOptions(app);
+  if (STATUS[action]) {
+    await options.locator('[data-status-chip]').click();
+    await options.getByRole('tablist', { name: app.t('Status') }).getByRole('tab', { name: app.t(STATUS[action]), exact: true }).click();
+    await app.settle();
+    return;
+  }
+  // From its start: a row with a hint has the hint in its name.
+  const row = options.getByRole('button', { name: starts(app.t(action)) }).first();
+  if (await row.count()) await row.click();
+  else {
+    await options.getByRole('button', { name: starts(app.t('More', { context: 'song' })) }).click();
+    await app.settle();
+    await app.page.getByRole('dialog').filter({ visible: true }).last().getByRole('button', { name: starts(app.t(action)) }).first().click();
+  }
   await app.settle();
 }
 
-/** The song page's editor (block 3, Dec 20): where the 12-15 section sheets were. */
+/** The song page's editor: one, with Details, Lyrics & chords and Chart (Repertoire 2.0). */
 export const songEditor = (app: App) => songPage(app).getByTestId('song-editor');
+/** Where to be in it. The five tabs Expert had, by the names the specs know, are places in the three parts. */
 export type EditorTab = 'Words' | 'Chords' | 'Structure' | 'Voices' | 'Timing';
+const PART: Record<'Easy' | EditorTab, 'details' | 'words' | 'chart'> = { Easy: 'details', Words: 'words', Chords: 'words', Voices: 'words', Structure: 'chart', Timing: 'details' };
 
-/** Opens a song's page and its Editor, in Easy or in Expert on a tab; returns the editor. */
-export async function openSongEditor(app: App, title: string, at: 'Easy' | EditorTab = 'Words') {
+export async function editorPart(app: App, part: 'details' | 'words' | 'chart') {
+  await songEditor(app).locator(`[data-editor-tabs] [data-tab="${part}"]`).click();
+  await expect(songEditor(app)).toHaveAttribute('data-editor', part);
+  await app.settle();
+}
+
+/** The phone's rarer tools (status, genre, transpose, links): a big screen has them in view. */
+export async function openMoreTools(app: App) {
+  const more = songEditor(app).locator('button[data-more]');
+  if (await more.count()) await more.click();
+  await app.settle();
+}
+
+/** Tempo & track: time signature, count-in, the recording's own steps. */
+export async function openTempo(app: App) {
+  const tempo = songEditor(app).locator('[data-editor-step="tempo"]');
+  const head = tempo.getByRole('button', { name: starts(app.t('Tempo & track')) });
+  if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
+  await app.settle();
+  return tempo;
+}
+
+/** Edit song, from the page that is open. */
+export async function editOpenSong(app: App) {
+  const options = await openSongOptions(app);
+  await options.getByRole('button', { name: starts(app.t('Edit song')) }).first().click();
+  await app.settle();
+  await expect(songEditor(app)).toBeVisible();
+  return songEditor(app);
+}
+
+/** Opens a song's page and its editor at a place; returns the editor. */
+export async function openSongEditor(app: App, title: string, at: 'Easy' | EditorTab = 'Easy') {
   await openSong(app, title);
-  await songPage(app).getByRole('button', { name: app.t('Editor'), exact: true }).click();
-  await app.settle();
-  const editor = songEditor(app);
-  await expect(editor).toBeVisible();
-  const mode = editor.getByRole('group', { name: app.t('Editor mode') });
-  await mode.getByRole('button', { name: app.t(at === 'Easy' ? 'Easy' : 'Expert'), exact: true }).click();
-  if (at !== 'Easy') await editor.getByRole('tablist', { name: app.t('Editor sections') }).getByRole('tab', { name: app.t(at), exact: true }).click();
-  await app.settle();
+  const editor = await editOpenSong(app);
+  if (PART[at] !== 'details') await editorPart(app, PART[at]);
+  if (at === 'Timing') {
+    await openMoreTools(app);
+    await openTempo(app);
+  }
   return editor;
 }
 
-/** The old sections (info, lyrics, files, notes) are all on the editor's Words tab now. */
+/** What to change: the title and the files are in Details, with the band's note; the words have their own part. */
 export type SongSection = 'info' | 'lyrics' | 'files' | 'notes';
-export async function editSongSection(app: App, title: string, _section: SongSection) {
-  return openSongEditor(app, title, 'Words');
+export async function editSongSection(app: App, title: string, section: SongSection) {
+  return openSongEditor(app, title, section === 'lyrics' ? 'Words' : 'Easy');
 }
 
 /** The editor's one Save (it goes back to the song once saved). */
@@ -64,15 +130,31 @@ export async function saveSongSection(app: App) {
   await app.settle();
 }
 
-/** Opens a song's editor on Timing; returns a step: the tempo, the count-in fields, or a step on the recording. */
+/** Opens a song's Tempo & track; returns a step: the tempo, the count-in fields, or a step on the recording. */
 export async function openLiveSteps(app: App, title: string) {
   const editor = await openSongEditor(app, title, 'Timing');
-  return (step: 'tempo' | 'count' | 'changes' | 'parts' | 'timing') =>
-    step === 'tempo' ? editor.locator('[data-editor-step="tempo"]') : step === 'count' ? editor : editor.locator(`[data-live-step="${step}"]`);
+  // The BPM is in Details with the key: `tempo` is the whole part of the page.
+  return (step: 'tempo' | 'count' | 'changes' | 'parts' | 'timing') => (step === 'tempo' || step === 'count' ? editor : editor.locator(`[data-editor-step="${step}"]`));
 }
 
-/** Plays the song's recording from the page's Files (block 3: the Audio & files tab before). */
+/** Plays the song's recording from its row in Files (Options → Files): the sheet closes and it plays on the page. */
 export async function playRecording(app: App) {
+  const options = await openSongOptions(app);
+  await options.getByRole('button', { name: starts(app.t('Files')) }).first().click();
+  await app.settle();
   const play = new RegExp(`^${app.t('Play').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} · `);
-  await songPage(app).getByRole('list', { name: app.t('Files'), exact: true }).getByRole('button', { name: play }).first().click();
+  await app.page.getByRole('list', { name: app.t('Files'), exact: true }).filter({ visible: true }).getByRole('button', { name: play }).first().click();
+}
+
+/** The page's own player: its one Play button (`data-play` says what it is doing) and, while it plays, Stop and the position. */
+export const pagePlay = (app: App) => songPage(app).locator('[data-main-row] [data-play]');
+export const transport = (app: App) => songPage(app).locator('[data-song-transport]');
+
+/** Play, from the menu; the count-in over, it is playing. */
+export async function playOnPage(app: App) {
+  await openSongMenus(app);
+  await pagePlay(app).click();
+  await expect(songPage(app).locator('[data-song-count]')).toHaveCount(0, { timeout: 20_000 });
+  await openSongMenus(app);
+  await expect(pagePlay(app)).toHaveAttribute('data-play', 'playing', { timeout: 20_000 });
 }

@@ -118,6 +118,7 @@ export const SetlistReadOnly: React.FC<{
             return (
             <Row
               key={number}
+              data-setlist-song={song.songId}
               {...(songId ? { type: 'button' as const, onClick: () => onOpenSong?.(songId) } : {})}
               className={cn('w-full min-h-14 text-left flex items-center justify-between gap-3 rounded-[16px] bg-foreground/[0.08] px-4 py-3', songId && 'cursor-pointer active:opacity-70')}
             >

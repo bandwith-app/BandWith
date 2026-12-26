@@ -10,7 +10,7 @@ import { NextGigGear } from '../NextGigGear';
 import type { InventoryItem } from '@/lib/services/inventory';
 
 const item = (id: string, name: string) => ({ id, name, status: 'maintenance', owner_id: null, location: null }) as unknown as InventoryItem;
-const show = (linked: string[]) =>
+const show = (linked: string[], display?: HTMLElement) =>
   render(
     <NextGigGear
       bandId="b1"
@@ -25,6 +25,7 @@ const show = (linked: string[]) =>
       needsLook={[item('i1', 'Bass amp'), item('i2', 'Spare mic')]}
       ownerName={() => ''}
       onOpenItem={() => {}}
+      display={display}
     />,
   );
 afterEach(cleanup);
@@ -42,5 +43,12 @@ describe('Next gig', () => {
     show([]);
     expect(screen.queryByRole('group', { name: 'Fix before this gig' })).toBeNull();
     expect(within(screen.getByRole('region', { name: 'Broken or missing' })).getAllByRole('button')).toHaveLength(2);
+  });
+  it('iPhone Duo as a laptop: the gig’s name goes up on the Display, once', () => {
+    const display = document.body.appendChild(document.createElement('div'));
+    show([], display);
+    expect(within(display).getByText('Winter Gala')).toBeTruthy();
+    expect(screen.getAllByText('Winter Gala')).toHaveLength(1);
+    display.remove();
   });
 });

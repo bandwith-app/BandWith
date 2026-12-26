@@ -7,7 +7,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: vi.fn(), storage: { from: vi.fn() } } }));
 
-import { buildClientQuoteSnapshot } from '../quoteLinks';
+import { buildClientQuoteSnapshot, clientLinkMessage } from '../quoteLinks';
 import { generateQuotePdf } from '../quotePdf';
 import { DEFAULT_BAND_PRICING, type BandPricingSettings } from '../pricing';
 import type { Quote, QuotePackageOption } from '@/app/data/quotes';
@@ -159,5 +159,28 @@ describe('the page and the PDF say the same other facts', () => {
     const over = await both({ ...base, depositPercentage: 120 });
     expect(over.page.deposit?.percent).toBe(100);
     expect(over.pdf).toContain('Deposit 100%');
+  });
+});
+
+// Two-day walk, Dec 25: a client got "Wedding - Dana Whitfield" and "4-piece band"; nobody had said either.
+describe('what nobody chose is not said to the client', () => {
+  const plain = { ...base, clientName: 'Dana Whitfield', eventName: 'Dana Whitfield', eventType: '' as Quote['eventType'] };
+  it('no title: the day is the title, on the page, in the PDF and in the message', async () => {
+    const { page, pdf } = await both({ ...plain, musicians: people(5) });
+    expect(page.title).toBe('June 12, 2027');
+    expect(page.eventType).toBeNull();
+    expect(pdf).toContain('JUNE 12, 2027');
+    expect(pdf.join(' ')).not.toMatch(/wedding/i);
+    const text = clientLinkMessage(plain, { bandName: 'Hudson Brass Co.', url: 'https://x.test', lang: 'en', kind: 'sent', total: '$3,000' });
+    expect(text).toContain('Hudson Brass Co. sent you a quote for June 12, 2027: $3,000.');
+  });
+  it('a title the band wrote stays', async () => {
+    expect((await both({ ...plain, eventName: 'Garden party' })).page.title).toBe('Garden party');
+  });
+  it('nobody picked to play: no size', async () => {
+    const { page, pdf } = await both({ ...plain, musicians: [], musicianCount: 0 });
+    expect(page.lineup).toBeNull();
+    expect(page.items[0].detail).toBeNull();
+    expect(pdf.join(' ')).not.toMatch(/-piece band|Solo/);
   });
 });

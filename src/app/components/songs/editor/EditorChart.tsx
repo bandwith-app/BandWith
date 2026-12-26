@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileMusic, Mic, Music2, Plus, RotateCcw, Upload, X } from '@/app/components/icons';
+import { FileMusic, Mic, Music2, Plus, RotateCcw, Trash2, Upload } from '@/app/components/icons';
 import { PillButton } from '@/app/components/bw';
 import { IconButton } from '@/app/components/bw/Screen';
 import { ChordChartView } from '@/app/components/ui/ChordChart';
@@ -109,19 +109,16 @@ export const EditorChart: React.FC<{
       <div className="flex items-center gap-2 pl-4 pr-2 py-2 rounded-[16px] bg-card text-card-foreground">
         <FileMusic className="w-5 h-5 shrink-0 mr-1" aria-hidden />
         <span className="flex-1 min-w-0 flex flex-col gap-0.5">
-          <span className="bw-body-lg truncate">{chart.title || t('Chord chart')}</span>
+          <span className="bw-body-lg line-clamp-2 [overflow-wrap:anywhere]">{chart.title || t('Chord chart')}</span>
           <span className="bw-body-sm text-muted-foreground [overflow-wrap:anywhere]">
             {countOf(count)}
             {played > count && ` · ${t('{count} played', { count: played, context: 'bars' })}`}
           </span>
         </span>
-        <IconButton label={t('Replace the chart')} icon={<Upload />} variant="ghost" onClick={onImport} />
-        <IconButton
-          label={t('Remove the chart')}
-          icon={<X />}
-          variant="ghost"
-          onClick={bars.remove}
-        />
+        <PillButton size="sm" variant="outline" fullWidth={false} aria-label={t('Replace the chart')} onClick={onImport}>
+          {t('Replace')}
+        </PillButton>
+        <IconButton label={t('Remove the chart')} icon={<Trash2 />} variant="ghost" size="sm" onClick={bars.remove} />
       </div>
       {chart.source === 'audio-analysis' && beforeAnalysis && (
         <EditorNote
@@ -163,14 +160,17 @@ export const EditorChart: React.FC<{
           {t('The same bars come back. With repeat signs it’s {short} bars, not {long}.', { short: chartBarCount(fold), long: count })}
         </EditorNote>
       )}
-      {road && (
-        <div role="group" aria-label={t('How the chart is shown')} className="self-start flex max-w-full rounded-full bg-card p-1 overflow-x-auto scrollbar-hide">
-          {view(!full, t('With repeats'), false)}
-          {view(full, t('Every bar'), true)}
-        </div>
-      )}
-      <p className="bw-body-sm text-muted-foreground">{t('Tap a bar or a section’s name to change it.')}</p>
-      <div data-bars>
+      {/* One line where there is room: in Laptop pose and on a phone on its side the bars start higher. */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        {road && (
+          <div role="group" aria-label={t('How the chart is shown')} className="self-start flex max-w-full rounded-full bg-card p-1 overflow-x-auto scrollbar-hide">
+            {view(!full, t('With repeats'), false)}
+            {view(full, t('Every bar'), true)}
+          </div>
+        )}
+        <p className="bw-body-sm text-muted-foreground">{t('Tap a bar or a section’s name to change it.')}</p>
+      </div>
+      <div data-bars className="-mt-2">
         <ChordChartView page chart={out?.chart ?? chart} cells={out?.cells} pick={out ? written(bars.pick, out.cells) : bars.pick} size={24} showSummary={false} className="w-full flex flex-col gap-6" />
       </div>
       <div role="group" aria-label={t('Add a section')} className="flex flex-col gap-2">

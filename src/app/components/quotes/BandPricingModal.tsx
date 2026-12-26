@@ -57,6 +57,7 @@ import {
   type LineupPackagePreset,
   type TravelCalcMode,
   type BandMarkupType,
+  usualLineupSize,
 } from '@/lib/services/pricing';
 import { ONLINE_DEPOSITS_ENABLED } from '@/lib/services/pricing';
 import { safePaymentUrl } from '@/lib/quoteBalance';
@@ -85,11 +86,11 @@ type TabType = PricingModalTabType;
 const TAB_ORDER: TabType[] = ['rates', 'services', 'production', 'commercial', 'branding'];
 
 // 132: older twins kept in step with a field on screen (one change, not two).
-const TWIN_KEYS = new Set(['core_member_rate', 'margin_divisor', 'session_musician_rate', 'band_origin_lat', 'band_origin_lng']);
+const TWIN_KEYS = new Set(['core_members_chosen', 'core_member_rate', 'margin_divisor', 'session_musician_rate', 'band_origin_lat', 'band_origin_lng']);
 // 133: where a key changed elsewhere is shown, to name it in "Compare".
 const RATES_KEYS = new Set([
   'pricing_mode', 'base_musician_rate', 'use_roster_member_fees', 'enable_external_sub_rate', 'external_sub_rate',
-  'lineup_packages', 'core_members_count', 'core_member_rate', 'session_musician_rate', 'ceremony_musician_fee',
+  'lineup_packages', 'core_members_count', 'core_members_chosen', 'core_member_rate', 'session_musician_rate', 'ceremony_musician_fee',
   'cocktail_musician_fee', 'dj_hourly_rate', 'band_markup_type', 'band_markup_value', 'margin_divisor',
 ]);
 const COMMERCIAL_KEYS = new Set([
@@ -613,10 +614,11 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
     );
   }, [settings.lineup_packages]);
 
+  const lineupSize = usualLineupSize(settings, bandLineup.length);
   const sampleMusiciansCount =
     settings.pricing_mode === 'flat_packages'
-      ? activeFullPackage?.musiciansCount || settings.core_members_count || 4
-      : settings.core_members_count || 4;
+      ? activeFullPackage?.musiciansCount || lineupSize
+      : lineupSize;
 
   // Live quote benchmark calculation (80 km one-way trip, standard PA)
   const sampleQuote = useMemo(() => {
@@ -1237,17 +1239,19 @@ export const BandPricingModal: React.FC<BandPricingModalProps> = ({
                   <SettingRow label={t('Default lineup size')} hint={t('Members pre-selected on a new quote')}>
                     <Stepper
                       label={t('default lineup size')}
-                      value={settings.core_members_count}
+                      value={lineupSize}
                       onDec={() =>
                         setSettings({
                           ...settings,
-                          core_members_count: Math.max(1, settings.core_members_count - 1),
+                          core_members_count: Math.max(1, lineupSize - 1),
+                          core_members_chosen: true,
                         })
                       }
                       onInc={() =>
                         setSettings({
                           ...settings,
-                          core_members_count: Math.min(15, settings.core_members_count + 1),
+                          core_members_count: Math.min(15, lineupSize + 1),
+                          core_members_chosen: true,
                         })
                       }
                     />

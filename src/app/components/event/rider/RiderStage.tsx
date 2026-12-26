@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
-import { Check, Download, Link, Pencil, Plus, ScrollText, Send, Share2, Trash2 } from '@/app/components/icons';
+import { AlertCircle, Check, Download, Link, Pencil, Plus, ScrollText, Send, Share2, Trash2 } from '@/app/components/icons';
 import { BwSheet, IconButton, NavBackButton } from '@/app/components/bw/Screen';
 import { PillButton } from '@/app/components/bw/Form';
 import { showAppToast } from '@/lib/appToast';
@@ -371,8 +371,11 @@ export const RiderStageContent: React.FC<RiderStageProps & { layout: 'stack' | '
   // Not read (no signal): never "create" one next to the gig's own.
   const riderUnread = !template && !draft && !!state.settled && !state.riderRead;
   const changedNote = changed && (
-    <section className="rounded-[20px] border-[1.5px] border-warning bg-warning/10 p-4 flex flex-col gap-3" aria-label={t('Changed after the venue agreed')}>
-      <span className="bw-h3 normal-case">{t('Changed after the venue agreed')}</span>
+    <section className="rounded-[20px] border-[1.5px] border-foreground bg-card p-4 flex flex-col gap-3" aria-label={t('Changed after the venue agreed')}>
+      <span className="flex items-start gap-2 bw-h3 normal-case">
+        <AlertCircle className="w-5 h-5 shrink-0 mt-px" aria-hidden />
+        <span className="min-w-0">{t('Changed after the venue agreed')}</span>
+      </span>
       <span className="bw-body-sm text-muted-foreground">
         {!isAdmin
           ? t("The venue hasn't seen these changes yet.")

@@ -22,7 +22,7 @@ const bell = (app: App) => app.page.getByRole('button', { name: new RegExp(`^${a
 const number = async (app: App) => Number(/\d+/.exec((await bell(app).getAttribute('aria-label')) ?? '')?.[0] ?? 0);
 /** 2.0: a question's row carries the gig's or the poll's name, not the notice's words. */
 const SHOWN: Record<string, string> = { [INVITE]: SEED.wedding, [POLL]: SEED.poll };
-const row = (app: App, title: string) => app.page.getByRole('listitem').locator('[data-card-primary]').filter({ hasText: SHOWN[title] ?? title }).filter({ visible: true }).first();
+const row = (app: App, title: string) => app.page.locator('[data-inbox-row] [data-card-primary]').filter({ hasText: SHOWN[title] ?? title }).filter({ visible: true }).first();
 
 async function withThree(app: App) {
   await app.editDb((db, { me }) => {

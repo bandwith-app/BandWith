@@ -91,6 +91,8 @@ const PORTALS: Record<string, Kind> = {
   '/src/app/views/TaskTemplatesView.tsx': { not: 'to-do list form, opened from its hub page' },
   '/src/app/views/ContractsView.tsx': { not: 'document form, opened from its hub page' },
   '/src/app/views/InventoryView.tsx': { not: 'kit detail, opened from the gear hub page' },
+  // Gear 2.0, Laptop pose: the next gig's name and date on the upright half.
+  '/src/app/components/gear/NextGigGear.tsx': { not: 'the next gig on the Display in Laptop pose: page content, not a layer' },
   '/src/app/components/bw/HubLayout.tsx': { not: 'the scrim behind a tablet hub detail: a close button, no other controls' },
   // Report and block (#787): just under the sheet's own shade, where that one leaves the docked nav bare.
   '/src/app/components/moderation/BarGuard.tsx': { not: 'aria-hidden, under the shade of the open sheet: a tap closes that sheet, no controls' },

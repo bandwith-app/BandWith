@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect, closeUrgentPopup, type App } from '../fixtures';
 import { hubRow, openHub } from '../support/hub';
-import { escapeRe, openEvent, SEED } from '../support/flows';
+import { escapeRe, liveOptions, openEvent, SEED } from '../support/flows';
 import { settle } from '../support/settle';
 import { pressItself, tabScreenUp, type TabName } from '../support/tabs';
 import { openLiveSteps, saveSongSection } from '../support/songs';
@@ -33,7 +33,8 @@ test.describe('Song page: live mode fields', () => {
     await app.page.getByRole('button', { name: app.t('2 bars'), exact: true }).click();
     await app.button('One beat earlier', { exact: true }).click();
     await expect(app.page.getByText(app.t('First note on beat {n}', { n: 2 }))).toBeVisible();
-    await app.page.getByRole('switch', { name: app.t('Played with a backing track') }).click();
+    // How you play it: the band alone, or with a track.
+    await app.page.getByRole('tablist', { name: app.t('How you play it') }).getByRole('tab', { name: app.t('With a track'), exact: true }).click();
     await app.check('song editor, Timing');
 
     // One Save for the song (case 41).
@@ -166,7 +167,7 @@ test.describe('Count-in: every meter', () => {
     // 2.0: in Live's Options, "Count in anyway" right there; the wedge keeps its count-in sheet.
     if (await app.page.getByRole('button', { name: app.t('Count-in options'), exact: true }).filter({ visible: true }).count()) {
       await app.page.getByRole('button', { name: app.t('Count-in options'), exact: true }).last().click();
-    } else await app.page.locator('[data-bw-stage]').getByRole('button', { name: app.t('Options'), exact: true }).last().click();
+    } else await liveOptions(app, app.page.locator('[data-bw-stage]')).click();
     // Nothing on the fold (Laptop pose: the title on the Display, the options on the Deck).
     await app.check('count-in options, backing-track song');
     await app.page.getByRole('button', { name: app.t('Count in anyway'), exact: true }).click();

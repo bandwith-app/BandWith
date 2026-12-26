@@ -58,6 +58,8 @@ export interface SongSetupProps {
   /** Null: the size does nothing here (an uploaded score). */
   size: { value: React.ReactNode; step: (d: 1 | -1) => void; min: boolean; max: boolean } | null;
   fit: { on: boolean; tooLong: boolean; set: (on: boolean) => void } | null;
+  /** The chart on the page has repeat signs. */
+  repeats?: { on: boolean; set: (on: boolean) => void } | null;
   songKey: { key: string | null; semitones: number; set: (n: number) => void; /** The song's own key, when this setlist plays it in another. */ own?: string | null } | null;
   /** Null: nothing to play. */
   play: SongPlay | null;
@@ -68,7 +70,7 @@ export interface SongSetupProps {
 }
 
 /** My setup: how this person reads, on this device. Nothing here changes the band's song. */
-export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, size, fit, songKey, play, isAdmin, hasBpm, goesOn }) => {
+export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, size, fit, repeats, songKey, play, isAdmin, hasBpm, goesOn }) => {
   const t = useT();
   const label = useTabLabel();
   const opensOn = nearestTab(read.tabs, read.usual);
@@ -109,6 +111,11 @@ export const SongSetupSheet: React.FC<SongSetupProps> = ({ open, onClose, read, 
         {songKey && (
           <Setting label={t('My key')} hint={songKey.own && songKey.key ? t('The setlist plays it in {key}. Yours, only on this device', { key: `${drawnKey(songKey.key)} (${semitoneLabel(setShift(songKey.key, songKey.own))})` }) : t('This song, only on this device')}>
             <TransposeControl semitones={songKey.semitones} songKey={songKey.key} onChange={songKey.set} />
+          </Setting>
+        )}
+        {repeats && (
+          <Setting label={t('Repeat signs')} hint={repeats.on ? t('Off: every bar, in the order you play it') : t('Every bar, in the order you play it')}>
+            <Toggle aria-label={t('Repeat signs')} checked={repeats.on} onCheckedChange={repeats.set} />
           </Setting>
         )}
         {read.chordsHere && (

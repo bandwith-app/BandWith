@@ -133,10 +133,11 @@ test('@smoke 39 a saved Lyrics timing shows its step Done at once', async ({ app
   await expect(lineCount(app, 8, 8)).toBeVisible();
   await syncSheet(app).getByRole('button', { name: app.t('Save'), exact: true }).click();
   await app.settle();
-  const step = songPage(app).locator('[data-live-step="timing"]');
-  await expect(step.getByLabel(app.t('Done'), { exact: true })).toBeVisible();
-  await step.scrollIntoViewIfNeeded();
-  await app.check('Get ready for Live: line timing done');
+  // The step's own row says it is done, and how (the list of steps with their checks is gone with Expert).
+  const row = syncRow(app);
+  await expect(row).toContainText(app.t('Synced: tapped along with the track'));
+  await row.scrollIntoViewIfNeeded();
+  await app.check('Tempo & track: lyrics timing done');
   await shot(app, '39');
 });
 
@@ -186,9 +187,8 @@ test.describe('rehearsal notes', () => {
     ]);
     await openRepertoire(app);
     await openSong(app, 'Paper Boats');
-    // The band's notes on the song (a tab before the one-page song, a block after).
-    const bandTab = songPage(app).getByRole('tab', { name: app.t('Band notes'), exact: true });
-    if (await bandTab.count()) await bandTab.click();
+    // What was said at rehearsals is one line over the song, opened with a tap.
+    await songPage(app).getByRole('group', { name: app.t('From rehearsals') }).getByText(app.t('From rehearsals · {count}', { count: 1 })).click();
     const set = songPage(app).getByRole('button', { name: app.t('Set on the song: {what}', { what: app.t('Key: {key}', { key: 'D' }) }) });
     await set.click();
     await expect(songPage(app).getByRole('button', { name: app.t('Saved: {what}', { what: app.t('Key: {key}', { key: 'D' }) }) })).toBeVisible();
