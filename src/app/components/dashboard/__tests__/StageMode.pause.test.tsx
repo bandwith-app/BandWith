@@ -406,7 +406,7 @@ const regia = (over: Partial<StageRegia> = {}): StageRegia =>
   ({
     available: true, on: true, turnOn: vi.fn(), turnOff: vi.fn(), heldBy: null, lostTo: null, dismissLost: vi.fn(),
     readiness: { withAudio: 1, ready: 1, missing: 0, noAudio: 1 }, downloading: null, cached: new Set(), audio: {}, failed: [], retry: vi.fn(),
-    nextPlayable: 1, checking: false, error: null, dismissError: vi.fn(), output: null, outputWarning: null, status: 'playing', positionMs: 0,
+    nextPlayable: 1, checking: false, error: null, output: null, outputWarning: null, status: 'playing', positionMs: 0,
     durationMs: null, loadedId: 'r1', nextIndex: 1, play: vi.fn(), toggle: vi.fn(), stop: vi.fn(), playExtra: vi.fn(), nowPlaying: null, ...over,
   }) as StageRegia;
 const layer = () => within(screen.getByRole('dialog', { name: 'Stage manager' }));

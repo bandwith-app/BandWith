@@ -160,6 +160,28 @@ describe('Quiet Live, the device', () => {
     expect(row()).not.toBeNull();
   });
 
+  // Closed, or allowed in the settings: the words under it jumped up while someone was reading them.
+  it('closed by hand, its room stays until the next song', async () => {
+    native({ granted: false });
+    end = startQuietLive();
+    await settle();
+    render(<Live />);
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(row()).toBeNull();
+    expect(document.querySelector('[data-quiet-room]')).not.toBeNull();
+  });
+
+  it('Android: what it says after the settings has its room from the start', async () => {
+    native({ granted: false });
+    end = startQuietLive();
+    await settle();
+    render(<Live />);
+    await settle();
+    const kept = Array.from(row()!.querySelectorAll('[data-room]')).map((e) => e.getAttribute('data-room'));
+    expect(kept).toEqual(expect.arrayContaining(['This device goes quiet in Live. Alarms still ring.', 'Do Not Disturb didn’t turn on: check BandWith in the settings.', 'Settings']));
+  });
+
   it('closed, it stays closed; for the stage manager into a mixer it comes back at the next Live', async () => {
     native({ granted: false });
     end = startQuietLive();

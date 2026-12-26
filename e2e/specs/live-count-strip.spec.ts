@@ -247,6 +247,24 @@ for (const kind of ['gig', 'rehearsal'] as const) {
   });
 }
 
+test("a member reading the song: the leader's count moves nothing", async ({ app }) => {
+  test.setTimeout(120_000);
+  await openWithFocusSongs(app);
+  await seed(app, { v2: true });
+  await openLive(app, 'rehearsal');
+  // The third focus song.
+  for (let i = 0; i < 2; i++) await app.page.getByRole('button', { name: app.t('Next song'), exact: true }).filter({ visible: true }).last().click();
+  await app.settle();
+  const other = await memberPhone(app);
+  await openLive(other, 'rehearsal');
+  await expect(other.page.locator('[data-line]').filter({ hasText: FIRST, visible: true }).last()).toBeVisible();
+  const before = await firstTop(other.page);
+  await app.page.bringToFront();
+  await play(app, true);
+  await expect(number(other.page)).toHaveText(/^\d$/, { timeout: 8_000 });
+  expect(Math.abs((await firstTop(other.page)) - before)).toBeLessThanOrEqual(1);
+});
+
 test('@smoke a song with nothing to read: the count is big, the transport still free', async ({ app }) => {
   await seed(app, { v2: true, words: false });
   await openLive(app, 'gig');

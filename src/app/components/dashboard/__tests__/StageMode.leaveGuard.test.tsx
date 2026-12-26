@@ -36,7 +36,7 @@ const playing = (): StageRegia =>
     available: true, on: true, turnOn: vi.fn(), turnOff: vi.fn(), heldBy: null, lostTo: null, dismissLost: vi.fn(),
     readiness: { withAudio: 1, ready: 1, missing: 0, noAudio: 0 }, downloading: null, cached: new Set(),
     audio: { 'sb://song-files/b/audio/1.mp3': { state: 'ready' } }, failed: [], retry: vi.fn(), nextPlayable: 0,
-    checking: false, error: null, dismissError: vi.fn(), output: null, outputWarning: null, status: 'playing',
+    checking: false, error: null, output: null, outputWarning: null, status: 'playing',
     positionMs: 1000, durationMs: 200000, loadedId: 'r1', nextIndex: null, play: vi.fn(), toggle: vi.fn(), stop: vi.fn(),
     playExtra: vi.fn(), nowPlaying: null,
   }) as unknown as StageRegia;

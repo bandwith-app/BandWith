@@ -41,7 +41,7 @@ const live = (over: Partial<StageLiveControls> = {}) =>
   ({ index: 0, select: vi.fn(), go: vi.fn(), following: true, setFollowing: vi.fn(), leaderSeen: true, connected: true, isLeader: true, canReorder: true, move: vi.fn(), saveState: 'idle', skipped: new Set(), v2: true, ...over }) as unknown as StageLiveControls;
 const regia = {
   available: true, on: true, turnOn: vi.fn(), turnOff: vi.fn(), heldBy: null, lostTo: null, dismissLost: vi.fn(), readiness: { withAudio: 0, ready: 0, missing: 0, noAudio: 2 }, downloading: null, cached: new Set(), audio: {}, failed: [],
-  retry: vi.fn(), nextPlayable: null, checking: false, error: null, dismissError: vi.fn(), output: null, outputWarning: null, status: 'ready', positionMs: 0, durationMs: null, loadedId: null, nextIndex: 1, play: vi.fn(), toggle: vi.fn(), stop: vi.fn(), playExtra: vi.fn(), nowPlaying: null,
+  retry: vi.fn(), nextPlayable: null, checking: false, error: null, output: null, outputWarning: null, status: 'ready', positionMs: 0, durationMs: null, loadedId: null, nextIndex: 1, play: vi.fn(), toggle: vi.fn(), stop: vi.fn(), playExtra: vi.fn(), nowPlaying: null,
 } as unknown as StageRegia;
 const words = (el: Element) => el.innerHTML.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ');
 const stage = (over: { songs?: StageSong[]; live?: StageLiveControls; regia?: StageRegia } = {}) =>

@@ -117,6 +117,36 @@ describe('Live follow scroll under a pinned title (Duo laptop, N2)', () => {
   });
 });
 
+describe('the count starts (Live)', () => {
+  // On a phone held sideways, in a rehearsal, the first line went up 21 px under the eyes of who was reading it.
+  const start = (top: number, height = 46) => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return this.hasAttribute('data-box') ? rect(0, 366) : this.getAttribute('data-line') === '0:2' ? rect(top, height) : rect(0, 0);
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => 366);
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => 2000);
+    HTMLElement.prototype.scrollTo = function (this: HTMLElement, o?: ScrollToOptions | number) {
+      if (typeof o === 'object') scrolledTo = o.top ?? null;
+    } as typeof HTMLElement.prototype.scrollTo;
+    render(
+      <div data-box="" style={{ overflowY: 'auto' }}>
+        <FollowArea follow={followAt({ ...FRAME, chords: null })} accent="#d4ff3a">
+          <p data-line="0:2">Staten Island fading slow</p>
+        </FollowArea>
+      </div>,
+    );
+    return scrolledTo;
+  };
+
+  it('the first line can be read, and the one after it: nothing moves', () => expect(start(154)).toBeNull());
+  it('at the foot of the screen, or out of it: it comes up', () => {
+    expect(start(300)).toBeGreaterThan(0);
+    cleanup();
+    scrolledTo = null;
+    expect(start(520)).toBeGreaterThan(0);
+  });
+});
+
 describe('the song’s own page: what the edge takes at its end (2.0)', () => {
   it('a line on many rows goes up until its last row is in sight; a short one stays where it was', () => {
     const real = window.getComputedStyle.bind(window);

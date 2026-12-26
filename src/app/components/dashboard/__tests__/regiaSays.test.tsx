@@ -48,6 +48,8 @@ const songs: StageSong[] = [
 ];
 const FULL = 'The sound is coming from this device’s speaker. Plug in the cable to the mixer.';
 const SHORT = 'Sound from this device. Plug in the mixer.';
+/** A message, with how many more are behind it. */
+const starts = (words: string) => new RegExp(`^${words.replace(/[.“”]/g, '\\$&')}`);
 
 const live = (over: Partial<StageLiveControls> = {}): StageLiveControls => ({
   index: 0, select: vi.fn(), go: vi.fn(), following: true, setFollowing: vi.fn(), leaderSeen: true, connected: true, isLeader: true, canReorder: true,
@@ -58,7 +60,7 @@ const regia = (over: Partial<StageRegia> = {}): StageRegia =>
     available: true, on: true, turnOn: vi.fn(), turnOff: vi.fn(), heldBy: null, lostTo: null, dismissLost: vi.fn(),
     readiness: { withAudio: 2, ready: 2, missing: 0, noAudio: 1 }, downloading: null, cached: new Set(),
     audio: { [file(1)]: { state: 'ready' }, [file(2)]: { state: 'ready' } }, failed: [], retry: vi.fn(), nextPlayable: 1, checking: false,
-    error: null, dismissError: vi.fn(), tryAgain: vi.fn(), previous: null, previousHeld: false, output: null, outputWarning: null, status: 'ready',
+    error: null, tryAgain: vi.fn(), previous: null, previousHeld: false, output: null, outputWarning: null, status: 'ready',
     positionMs: 0, durationMs: null, loadedId: null, nextIndex: 1, play: vi.fn(), toggle: vi.fn(), stop: vi.fn(), playExtra: vi.fn(), nowPlaying: null, leadAsk: null, cancelLeadAsk: vi.fn(),
     ...over,
   }) as unknown as StageRegia;
@@ -72,7 +74,7 @@ describe('a warning of the stage manager is whole', () => {
     render(stage(regia({ outputWarning: 'speaker' })));
     expect(within(card()).getByRole('alert')).toHaveTextContent(SHORT);
     expect(card()).not.toHaveTextContent(FULL);
-    fireEvent.click(within(card()).getByRole('button', { name: SHORT }));
+    fireEvent.click(within(card()).getByRole('button', { name: starts(SHORT) }));
     const sheet = screen.getByRole('dialog', { name: 'Stage manager' });
     expect(sheet).toHaveTextContent(FULL);
     fireEvent.click(within(sheet).getAllByRole('button', { name: 'Close' })[0]);
@@ -106,6 +108,37 @@ describe('a warning of the stage manager is whole', () => {
     expect(screen.queryByRole('dialog', { name: 'Stage manager' })).toBeNull();
   });
 
+  // The setlist changed an hour ago: that hid "Sound from this device" while a track sounded into the room.
+  it.each([[375, 667], [844, 390], [466, 678]])('%i × %i: while a track plays, where it sounds comes first, and how many more there are', (w, h) => {
+    screenOf(w, h);
+    render(stage(regia({ outputWarning: 'speaker', status: 'playing', loadedId: 'r1', error: { kind: 'changed' } })));
+    const says = () => within(screen.getByTestId('regia-messages')).getAllByRole('alert');
+    expect(says()[0]).toHaveTextContent(SHORT);
+    if (h < 700 && says().length === 1) expect(says()[0]).toHaveTextContent('+1');
+    expect(within(says().slice(-1)[0]).queryByText('+0')).toBeNull();
+    fireEvent.click(within(says()[0]).getByRole('button'));
+    const sheet = screen.getByRole('dialog', { name: 'Stage manager' });
+    expect(Array.from(sheet.querySelectorAll('li')).map((li) => li.textContent).slice(0, 2)).toEqual([FULL, 'The setlist changed meanwhile. Pick the song again.']);
+  });
+
+  it('nothing plays: the song that can’t comes first, then the pick not added, then the output', () => {
+    screenOf(466, 678);
+    render(stage(regia({ ...failedSecond, outputWarning: 'speaker', loadedId: 'r2', error: { kind: 'insert' } })));
+    fireEvent.click(within(screen.getByTestId('regia-messages')).getAllByRole('button')[0]);
+    const lines = Array.from(screen.getByRole('dialog', { name: 'Stage manager' }).querySelectorAll('li')).map((li) => li.textContent);
+    expect(lines[0]).toMatch(/^“Low Tide in Red Hook” can’t be played\./);
+    expect(lines.slice(1, 3)).toEqual(['The song couldn’t be added to the setlist.', FULL]);
+  });
+
+  it('full screen, a phone in landscape: the output first while a track plays', () => {
+    localStorage.removeItem('bw-regia-full-v1');
+    screenOf(844, 390);
+    render(stage(regia({ outputWarning: 'speaker', loadedId: 'r1', status: 'playing', error: { kind: 'changed' } })));
+    const song = within(screen.getByRole('dialog', { name: 'Stage manager' })).getByRole('region', { name: 'Song' });
+    expect(within(song).getByRole('alert')).toHaveTextContent(SHORT);
+    expect(within(song).getByRole('alert')).toHaveTextContent('+1');
+  });
+
   it('a message is never in lime: lime is what to press', () => {
     screenOf(1194, 834);
     render(stage(regia({ outputWarning: 'speaker' })));
@@ -128,6 +161,20 @@ describe('a warning of the stage manager is whole', () => {
   });
 });
 
+describe('a phone on its side', () => {
+  // The Duo closed: tabs, "Leading" and Skip took two lines, and the second song's Play was cut.
+  it.each([[844, 390], [678, 466]])('%i × %i: "Leading" is under the gig’s name; the tabs and Skip share one line', (w, h) => {
+    screenOf(w, h);
+    render(stage(regia()));
+    const status = screen.getAllByRole('status').find((s) => s.textContent === 'Leading')!;
+    expect(status.closest('[data-bw-clock-row]')).not.toBeNull();
+    const line = screen.getByRole('button', { name: 'Skip a song' }).parentElement!.parentElement!;
+    expect(line).toContainElement(screen.getByRole('tablist', { name: 'Setlist' }));
+    expect(line).not.toContainElement(status);
+    expect(line).not.toHaveClass('flex-wrap');
+  });
+});
+
 describe('the step to silence the device, on a small screen', () => {
   const ASK = 'Turn on Do Not Disturb on this computer';
   const row = () => document.querySelector('[data-quiet-live]');
@@ -144,11 +191,18 @@ describe('the step to silence the device, on a small screen', () => {
     expect(card()).not.toHaveTextContent(ASK);
   });
 
+  it('the previous recording waits for a tap: the step is still there, over its row', () => {
+    screenOf(466, 678);
+    render(stage(regia({ previous: 'offline', previousHeld: true, loadedId: 'r1', output: { kind: 'usb', name: 'USB-C' } } as unknown as Partial<StageRegia>)));
+    expect(screen.getByTestId('regia-messages')).toHaveTextContent(ASK);
+    expect(within(card()).getByText('Previous recording')).toBeInTheDocument();
+  });
+
   it('comes after a warning, one line at a time on a short phone', () => {
     screenOf(466, 678);
     render(stage(regia({ outputWarning: 'speaker' })));
     expect(card()).not.toHaveTextContent(ASK);
-    fireEvent.click(within(card()).getByRole('button', { name: SHORT }));
+    fireEvent.click(within(card()).getByRole('button', { name: starts(SHORT) }));
     expect(screen.getByRole('dialog', { name: 'Stage manager' })).toHaveTextContent(ASK);
   });
 
@@ -234,6 +288,23 @@ describe('Live v2: one button in lime at a time', () => {
     screenOf(1194, 834);
     render(stage(regia({ nextPlayable: null }), { ...v2(), index: 2 }));
     expect(inLime()).toEqual(['Play: count in the band, then the song starts']);
+  });
+
+  // "Play next" in lime took everyone past the song they were about to play.
+  it.each([
+    ['no audio', { nextPlayable: 0 }, 2, 'Play next: Harbor Lights'],
+    ['a dead link', { ...failedSecond, nextPlayable: 0 }, 1, 'Play next: Harbor Lights'],
+  ] as const)('the song shown can’t play here (%s): Count in is lime, the next track’s button calm', (_, over, index, next) => {
+    screenOf(1194, 834);
+    render(stage(regia(over as Partial<StageRegia>), { ...v2(), index }));
+    expect(inLime()).toEqual(['Play: count in the band, then the song starts']);
+    expect(within(card()).getByRole('button', { name: next })).toBeInTheDocument();
+  });
+
+  it('a track ended: the next one is what to press', () => {
+    screenOf(1194, 834);
+    render(stage(regia({ status: 'ended', loadedId: 'r1', nextIndex: 1 }), v2()));
+    expect(inLime()).toEqual(['Next: Low Tide in Red Hook']);
   });
 
   it('leading with no stage manager here: Play in lime, as always', () => {

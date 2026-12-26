@@ -1315,6 +1315,26 @@ export const StageMode: React.FC<StageModeProps> = ({
   // A score that can't follow says so in Live, with the words one tap away (ScorePane).
   const openWords = live ? () => wordsOnce.open() : null;
 
+  const leaderStatus = live?.isLeader ? (
+    <LiveStatus
+      // Without signal nobody follows, whatever the channel still believes for a while.
+      on={leadsBand}
+      label={
+        showSave
+          ? saveLabel(live.saveState, t)
+          : leadsBand
+            ? live.removed
+              ? t('Removed from the setlist')
+              : leadingLabel
+            : t('Offline')
+      }
+      room={leadingLabel}
+      accentColor={accentColor}
+    />
+  ) : null;
+  // A phone on its side: said under the gig's name, where there is room. Beside the tabs it took a line of the setlist's.
+  const statusLeft = sideways && skipOffered && views.length > 1 && !!leaderStatus;
+
   return (
     <ScoreWordsContext.Provider value={openWords}>
     <motion.div
@@ -1462,6 +1482,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               </span>
             </span>
             <FitText as="h1" text={title} sizes={compactHead ? FIT.stageCompact : FIT.stage} maxLines={compactHead ? 1 : 2} wholeWords className="bw-display-lg text-white" />
+            {statusLeft && leaderStatus}
             {(venue || city) && !compactHead && (
               <span className="bw-label-md text-white truncate">
                 {[venue, city && city !== venue ? city : ''].filter(Boolean).join(' · ')}
@@ -1661,7 +1682,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               "Waiting for leader" by Count-in on a phone), the pills take a line of their own.
               Live v2 with a song open: the strip and the transport say all this. */}
           {!v2Song && (
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 shrink-0 pb-2 [@media(max-height:520px)]:pb-1 min-h-11">
+          <div className={cn('flex items-center justify-between gap-y-1 shrink-0 pb-2 [@media(max-height:520px)]:pb-1 min-h-11', statusLeft ? 'gap-x-2' : 'flex-wrap gap-x-3')}>
             {views.length > 1 ? (
               // The app's own tabs, on black. A phone: a line of their own, the words beside them under it.
               // Wider: both halves as wide as the longer name needs, so none is cut and the words still fit beside them.
@@ -1705,22 +1726,8 @@ export const StageMode: React.FC<StageModeProps> = ({
             )}
             {live && songs.length > 0 && (
               <span className={cn('flex items-center gap-2 min-w-0 max-w-full ml-auto', phone && views.length > 1 ? 'w-full justify-between' : 'justify-end')}>
-                {live.isLeader ? (
-                  <LiveStatus
-                    // Without signal nobody follows, whatever the channel still believes for a while.
-                    on={leadsBand}
-                    label={
-                      showSave
-                        ? saveLabel(live.saveState, t)
-                        : leadsBand
-                          ? live.removed
-                            ? t('Removed from the setlist')
-                            : leadingLabel
-                          : t('Offline')
-                    }
-                    room={leadingLabel}
-                    accentColor={accentColor}
-                  />
+                {statusLeft ? null : live.isLeader ? (
+                  leaderStatus
                 ) : overSong ? null : live.followMode === 'peeking' && live.peekUntil && live.stayHere ? (
                   <StagePeekPill
                     until={live.peekUntil}
@@ -1759,7 +1766,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                       haptic.tap();
                       setSkipping((v) => !v);
                     }}
-                    className={cn('min-h-11 px-3 rounded-full border bw-label-xs whitespace-nowrap shrink-0', skipNow ? 'bg-white text-black border-white' : 'border-white/40 text-white')}
+                    className={cn('min-h-11 px-3 rounded-full border bw-label-xs', statusLeft ? 'min-w-0 leading-[1.2] text-center' : 'whitespace-nowrap shrink-0', skipNow ? 'bg-white text-black border-white' : 'border-white/40 text-white')}
                   >
                     {skipNow ? t('Cancel') : t('Skip a song')}
                   </button>
