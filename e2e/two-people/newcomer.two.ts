@@ -205,7 +205,7 @@ test('a new person joins, and the band asks and answers', async () => {
     await marta.reopen();
     await openEvent(marta, GIG);
     await expect(btn(marta, 'Add expense')).toHaveCount(0);
-    await expect(eventDetail(marta)).not.toContainText(/FEE & PAYOUTS/);
+    await expect(eventDetail(marta)).not.toContainText(/MONEY/);
   });
   notices();
   expect(failed, 'steps that failed').toEqual([]);

@@ -118,9 +118,9 @@ describe('EventDetail: a gig whose fee was never set', () => {
 describe('EventDetail: a played gig, what comes next', () => {
   const next = () => screen.queryByRole('region', { name: 'Next step' });
 
-  it('the client has not paid: Fee & payouts, where it is marked', async () => {
+  it('the client has not paid: Money, where it is marked', async () => {
     await page(gig('400'));
-    const button = await waitFor(() => within(next()!).getByRole('button', { name: 'Fee & payouts' }));
+    const button = await waitFor(() => within(next()!).getByRole('button', { name: 'Money' }));
     expect(button).toHaveTextContent('The client · Not paid yet');
     fireEvent.click(button);
     const row = await screen.findByTestId('client-payment');

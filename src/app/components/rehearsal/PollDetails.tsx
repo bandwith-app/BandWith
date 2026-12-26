@@ -85,7 +85,7 @@ export const PollDetails: React.FC<{
         <div className="flex items-start gap-2 min-w-0">
           <Music2 aria-hidden className="w-4 h-4 shrink-0 mt-[2px]" />
           <p className="bw-body-sm min-w-0 [overflow-wrap:anywhere]">
-            <span className="sr-only">{t('Focus songs')}: </span>
+            <span className="sr-only">{t('Songs')}: </span>
             {songs.join(' · ')}
           </p>
         </div>

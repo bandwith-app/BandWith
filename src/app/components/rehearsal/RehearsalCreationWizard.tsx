@@ -1945,7 +1945,7 @@ export const RehearsalCreationWizard: React.FC<Props> = ({ onClose, onDismiss, o
           })()}
         >
           {songsInSetlistSheet ? (
-            <p className="bw-body-md text-muted-foreground">{t("Edit focus songs from the rehearsal's Setlist sheet.")}</p>
+            <p className="bw-body-md text-muted-foreground">{t('Change the songs on the rehearsal’s page.')}</p>
           ) : (<>
           {data.setlistSnapshotFinal ? (
             <button
