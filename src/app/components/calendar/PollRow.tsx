@@ -72,7 +72,8 @@ export const PollRow: React.FC<{
 
   return (
     <li {...card} className="flex items-center gap-3 px-4 py-3 min-h-[72px]" data-testid="poll-row" data-poll-step={step}>
-      <span aria-hidden className="w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5">
+      {/* The narrowest phones give its room to the words: the blue dot says what it is there too. */}
+      <span aria-hidden className="max-[340px]:hidden w-11 h-11 rounded-full bg-background/60 dark:bg-black/25 flex items-center justify-center shrink-0 [&_svg]:w-5 [&_svg]:h-5">
         <Poll />
       </span>
       <span className="flex-1 min-w-0 flex flex-col gap-1">

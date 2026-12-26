@@ -35,4 +35,9 @@ describe('PollRow', () => {
   it('a proposal the same way', () => {
     expect(parts(poll({ status: 'proposed', created_by: 'me' } as Partial<RehearsalPoll>))).toMatchObject({ kind: 'Your rehearsal proposal', title: NAME });
   });
+
+  it('on the narrowest phones the icon gives its room to the words', () => {
+    parts(poll());
+    expect(screen.getByTestId('poll-row').firstElementChild?.className).toContain('max-[340px]:hidden');
+  });
 });

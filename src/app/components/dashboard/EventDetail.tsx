@@ -4253,8 +4253,9 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                     </div>
                     <div className="flex flex-col gap-1.5">
                       {heroPlace}
-                      <div data-place-row className="flex items-end justify-between gap-3">
-                        <div className="flex-1 min-w-0">{heroPlaceDo}</div>
+                      <div data-place-row className="flex flex-wrap items-end justify-between gap-x-1.5 gap-y-3">
+                        {/* No narrower than its pill: the weather goes under it, never over it. */}
+                        <div className="flex-1 min-w-min">{heroPlaceDo}</div>
                         <div className="shrink-0">{heroAside}</div>
                       </div>
                     </div>
@@ -4292,8 +4293,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
               </div>
 
               {/* Venue + date·time | weather */}
-              <div data-place-row className="flex items-end justify-between gap-3">
-                <div className="flex-1 min-w-0 flex flex-col items-start gap-1.5">
+              <div data-place-row className="flex flex-wrap items-end justify-between gap-x-1.5 gap-y-3">
+                <div className="flex-1 min-w-min flex flex-col items-start gap-1.5">
                   {heroPlace}
                   {heroPlaceDo}
                   <span className="mt-1.5">{heroWhen}</span>
