@@ -8,7 +8,7 @@ export const liveV2Texts: AreaText['articles'] = [
     summary: "O que há na tela do Live: a faixa no alto, a música, os três botões embaixo, e como ela muda em telas largas.",
     roles: ["admin", "member"],
     kind: "reference",
-    keywords: ["tela do live", "faixa do alto", "transporte", "anterior", "próximo", "coluna", "deck", "fim do setlist", "offline"],
+    keywords: ["tela do live", "faixa do alto", "transporte", "anterior", "próximo", "coluna", "deck", "fim da setlist", "offline"],
     related: ["live-v2-options", "live-v2-lead-a-song", "live-v2-follow-the-leader", "stage-mode"],
     body: [
       {

@@ -1367,7 +1367,7 @@ const music: AreaText = {
       summary: "Uma setlist pode ter o seu próprio tom para uma música. A música e as outras setlists ficam como estão.",
       roles: ["admin", "member"],
       kind: "task",
-      keywords: ["tom do setlist", "outro tom", "tom só aqui"],
+      keywords: ["tom da setlist", "outro tom", "tom só aqui"],
       related: ["build-a-setlist", "transpose-and-tempo", "setlists-and-sets"],
       body: [
         {
