@@ -526,7 +526,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ edit, pane, step, st
               icon={<Check className="w-4 h-4" />}
               loading={persist.saving}
               aria-disabled={!canSave || undefined}
-              className="h-11 min-w-11 aria-disabled:opacity-40"
+              className="h-11 min-w-11 ml-auto aria-disabled:opacity-40"
               onClick={save}
             >
               <span data-save-word>{t('Save')}</span>

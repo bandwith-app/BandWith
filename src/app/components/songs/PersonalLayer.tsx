@@ -461,7 +461,7 @@ export const MyNotesBar: React.FC<{ className?: string; parts?: 'all' | 'control
           >
             <Info className="w-5 h-5" />
           </button>
-          <div className={cn('flex items-center gap-2', inOptions ? 'order-3 w-full [&>button:first-child]:flex-1' : 'ml-auto')}>
+          <div className={cn('flex items-center gap-2', inOptions ? 'order-3 w-full [&>button:first-child]:flex-1' : 'flex-wrap ml-auto')}>
             {/* Always here: adding a note turns My notes on (no need to switch them on first). */}
             <button
               type="button"

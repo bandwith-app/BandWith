@@ -96,5 +96,7 @@ describe('names too long for the row (German at the phone’s largest text)', ()
   });
   it('with room they stay beside them', () => {
     expect(draw(170).getAttribute('data-level')).toBe('0');
+    // With Reduce Motion a width measured at once is still the old one, unless it says so (index.css): the names went on two lines with half the row free.
+    expect(document.querySelector('[data-main-row]')!.hasAttribute('data-measured')).toBe(true);
   });
 });

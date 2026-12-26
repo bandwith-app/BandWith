@@ -292,9 +292,9 @@ export const Selector: React.FC<{
     size === 'sm' ? 'h-7 px-3' : 'h-9 px-4',
     selected ? 'bg-surface-inverse text-surface-inverse-foreground' : 'border border-foreground/25 text-foreground',
     onClick && 'active:scale-[var(--press-scale,0.97)] transition-transform',
-    // A 44 px tap on a 28/36 px chip (U1.6): the hit area grows above and below.
+    // A 44 px tap on a 28/36 px chip (U1.6): the hit area grows above and below (from inside its border).
     onClick && "relative after:absolute after:inset-x-0 after:content-['']",
-    onClick && (size === 'sm' ? 'after:-inset-y-2' : 'after:-inset-y-1'),
+    onClick && (size === 'sm' ? 'after:-inset-y-2.5' : 'after:-inset-y-1.5'),
     className,
   );
   // The full text on hover when a long label is cut (the accessible name already has it).

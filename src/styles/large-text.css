@@ -402,6 +402,14 @@
   .bw-large-text .flex:not(.flex-col):has(> button[data-variant]) > .flex-1 {
     flex-basis: min(100%, 14rem);
   }
+  /* A song's last row measures itself (SongMainRow): it is on two lines only when it says so, or a phone
+     on its side kept the quick settings on a second one, over a line of the words. */
+  .bw-large-text [data-main-row]:not([data-level="3"]) {
+    flex-wrap: nowrap !important;
+  }
+  .bw-large-text [data-main-row] > [data-play] {
+    flex-shrink: 0 !important;
+  }
   /* The date and time fields, and a chip with its price: as tall as their words. */
   .bw-large-text button[class~="h-[52px]"]:has(> .truncate) {
     height: auto;

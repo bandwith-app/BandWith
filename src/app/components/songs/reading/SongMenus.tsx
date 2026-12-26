@@ -171,7 +171,7 @@ export const SongMainRow: React.FC<{
   return (
     <>
       {chosen?.above && <div className="pb-1.5">{chosen.above}</div>}
-      <div ref={row} data-main-row data-level={level} data-middle={middle ? at : undefined} className={cn('relative flex items-center gap-2 min-h-11', level >= 3 && 'flex-wrap gap-y-1')}>
+      <div ref={row} data-main-row data-measured data-level={level} data-middle={middle ? at : undefined} className={cn('relative flex items-center gap-2 min-h-11', level >= 3 && 'flex-wrap gap-y-1')}>
         <span ref={ruler} aria-hidden className="absolute invisible whitespace-pre bw-label-sm pointer-events-none">
           {words}
         </span>

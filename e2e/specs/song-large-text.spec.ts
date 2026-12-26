@@ -36,6 +36,8 @@ test('@smoke a song’s menu: its views and Chords', async ({ app }) => {
   await openSong(app, 'Paper Boats');
   await openSongMenus(app);
   await whole(songPage(app).locator('[data-main-row]'));
+  // A phone on its side: one row at the bottom. The quick settings (they are in My setup too) had a second one, over the words.
+  if (app.page.viewportSize()!.height < 480) expect((await songPage(app).locator('[data-main-row]').boundingBox())!.height).toBeLessThan(64);
 });
 
 test('the editor: its three parts, and who sings', async ({ app }) => {
