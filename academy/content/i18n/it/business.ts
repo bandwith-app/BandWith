@@ -1048,15 +1048,15 @@ const business: AreaText = {
     // ─────────────────────────── ANALYTICS ───────────────────────────
     {
       id: "analytics",
-      title: "Statistiche (Analisi dati)",
+      title: "Soldi (Statistiche)",
       summary: "L’anno della band in numeri: la panoramica dei soldi, eventi, entrate e uscite, tipi di gig, pagamenti, esportazioni e statistiche per membro.",
       roles: ["admin"],
       kind: "reference",
       keywords: ["statistiche", "analisi", "numeri", "dati", "ricavi per tipo", "panoramica dei soldi", "entrate e uscite", "report"],
       related: ["money-overview", "exports-and-year-end", "money-on-home", "payouts-due", "member-stats"],
       body: [
-        { type: "p", text: "Nella Home, in **Strumenti della band**, tocca **Statistiche**. La schermata si chiama **Analisi dati**, con il nome della band e l’anno sopra. Riguarda l’anno solare in corso." },
-        { type: "shot", id: "analytics", caption: "Analisi dati: la panoramica dei soldi, i totali degli eventi e la variazione degli incassi." },
+        { type: "p", text: "Nella Home, in **Strumenti della band**, tocca **Statistiche**. La schermata si chiama **Soldi**, con il nome della band e l’anno sopra. Riguarda l’anno solare in corso." },
+        { type: "shot", id: "analytics", caption: "Soldi: la panoramica dei soldi, i totali degli eventi e la variazione degli incassi." },
         {
           type: "table",
           head: ["Scheda", "Cosa mostra"],
@@ -1069,9 +1069,8 @@ const business: AreaText = {
             ["**Utile per gig**", "Il compenso di ogni gig meno i suoi musicisti e le sue spese."],
             ["**Ricavi per tipo di evento**", "I gig fissati quest’anno raggruppati per tipo (Matrimonio, Aziendale, Festa privata, Festival, Club, Pub, Gig, Altro), dal più alto, con numero di gig, importo e quota. Prove e gig personali sono esclusi."],
             ["**Pagamenti da fare**", "Una scheda per ogni gig finito che deve ancora soldi ai musicisti: a chi spetta cosa, il totale e **Segna tutti come inviati**."],
-            ["**Musicisti**", "I gig di ogni musicista, il totale, il pagato, quanto è inviato ma non confermato e quanto resta da pagare."],
+            ["**Musicisti**", "I gig di ogni musicista, il totale, il pagato, quanto è inviato ma non confermato e quanto resta da pagare. Un solo elenco, con quello che hanno suonato: vedi [[member-stats]]."],
             ["**Esportazioni e fine anno**", "File CSV per data di pagamento e i totali dell’anno per musicista, vedi [[exports-and-year-end]]."],
-            ["**Membri**", "Le statistiche dell’anno per membro, vedi [[member-stats]]."],
           ],
         },
         { type: "note", tone: "privacy", text: "Le statistiche si aprono da un pulsante riservato agli admin. La panoramica dei soldi, i compensi per tipo, i pagamenti e le esportazioni arrivano da dati che solo gli admin possono leggere." },
@@ -1094,7 +1093,7 @@ const business: AreaText = {
       keywords: ["panoramica dei soldi", "confermato", "utile previsto", "incassato", "da incassare", "netto", "utile", "utile per gig", "per cassa", "entrate", "uscite", "clienti che devono pagare", "in ritardo", "pagamento in ritardo", "totali dell’anno"],
       related: ["analytics", "exports-and-year-end", "invoice-and-receipt", "final-balance", "gig-expenses-and-mileage", "payouts-due", "what-members-see-of-money"],
       body: [
-        { type: "p", text: "Nella Home, in **Strumenti della band**, tocca **Statistiche**. La schermata si apre su **Panoramica dei soldi**, per l’anno in corso. È riservata agli admin, e ogni importo ha due decimali." },
+        { type: "p", text: "Nella Home, in **Strumenti della band**, tocca **Statistiche**. La schermata si apre su **Panoramica dei soldi**, per l’anno in corso. È riservata agli admin, e i centesimi compaiono solo quando ci sono." },
         {
           type: "table",
           head: ["Riquadro", "Cosa conta"],
