@@ -224,6 +224,26 @@ describe('a recording and a backing track (335)', () => {
     await flush();
     expect(audio.get().ref).toBe(TAKE);
   });
+  // Run 12, iPad on its side: 4, 3, 2, 1 and nothing. The count's own end came a millisecond before the file's start, and took it away.
+  it('the count’s end comes a moment before the file’s start: the song starts all the same, once', async () => {
+    show({ song: two });
+    wait(450);
+    // Between one look at the clock and the next a moment goes by, as on a device.
+    const now = performance.now.bind(performance);
+    let looks = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now() + looks++);
+    tap(page().querySelector('[data-play]')!);
+    await flush();
+    clock.mockRestore();
+    expect(state()).toBe('counting');
+    wait(1000);
+    for (let i = 0; i < 3000 && state() === 'counting'; i++) wait(1);
+    expect(state()).toBe('playing');
+    wait(500);
+    expect(state()).toBe('playing');
+    expect(audio.log.filter((x) => x === 'play')).toHaveLength(1);
+    expect(audio.log).not.toContain('pause');
+  });
   it('Files has both, each with its own Play', async () => {
     show({ song: two });
     tap(within(music()).getByRole('tabpanel'));
