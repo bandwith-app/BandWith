@@ -5,7 +5,8 @@ import React, { useEffect, useRef } from 'react';
  * top → bottom, "1" = lit.
  */
 const GLYPHS: Record<string, string> = {
-  '0': '01110/10001/10011/10101/11001/10001/01110',
+  // Plain, with no slash: small and with its unlit dots showing, a slashed zero reads as an 8.
+  '0': '01110/10001/10001/10001/10001/10001/01110',
   '1': '00100/01100/00100/00100/00100/00100/01110',
   '2': '01110/10001/00001/00010/00100/01000/11111',
   '3': '11111/00010/00100/00010/00001/10001/01110',
