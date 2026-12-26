@@ -48,7 +48,8 @@ import { askSpot } from '@/lib/spotlight';
 import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { useWidth } from '@/app/hooks/useWidth';
 import { LoadFailed, StaleCopyNote } from '@/app/components/bw/LoadFailed';
-import { getActiveSymbol as sym, useCurrency } from '@/lib/currency';
+import { currencySymbol, getActiveSymbol as sym, useCurrency } from '@/lib/currency';
+import { moneyWithCents } from '@/lib/gigExpenses';
 import { PlannerMode, useLaptopPose, type PlannerEvent } from '@/app/components/duo';
 import { keyboardSafeTap } from '@/lib/keyboardSafeTap';
 import { isSkippedOccurrence, occurrenceOn } from '@/lib/recurrenceSkips';
@@ -215,6 +216,9 @@ const tagLabel = (tag: string): string => {
 
 /** A date on hold in the month grid: neutral, like an empty day but marked. */
 const HOLD_CELL_BG = 'color-mix(in srgb, var(--fg) 16%, transparent)';
+
+/** A date I haven't given a yes to: a possible gig (178), or another band asking me as a sub. */
+const isAsked = (e: EventData): boolean => !!e.holdOf || !!e.subOf?.asked;
 
 const calendarKind = (event: EventData, isPast = false): EventKind => {
   if (isPast || isCancelledGig(event)) return 'past';
@@ -417,6 +421,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
    * to who may read the fee: a member is told nothing, the band's fee is not theirs to see.
    */
   const feeTextOf = (event: EventData): { label?: string; text: string; quiet?: boolean } | undefined => {
+    // As a sub: my pay, in its currency, and nothing said when none was offered.
+    if (event.subOf) return Number(event.price) > 0 ? { label: t('YOUR FEE'), text: event.currency ? moneyWithCents(Number(event.price), currencySymbol(event.currency), intlLocale()) : getDisplayFee(event) } : undefined;
     const badge = getPrimaryBadge(event);
     if (badge === 'REHEARSAL') return undefined;
     // My own fee stays, also while the band's is still to agree.
@@ -529,7 +535,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
   // Dates on hold and drafts are read apart from the events: with only those,
   // the calendar did not load, and there is no "saved copy" to speak of.
-  const nothingRead = ![...allEvents, ...rawEvents].some((e) => !e.holdOf && !e.draftOf);
+  const nothingRead = ![...allEvents, ...rawEvents].some((e) => !e.holdOf && !e.subOf && !e.draftOf);
 
   // Close the missing-info popover automatically when scrolling begins
   useEffect(() => {
@@ -564,7 +570,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
   // Bands are told apart only where they are mixed: with one of them picked, everything on the page is its own.
   const mixed = bands.length > 1 && (selectedBandPill === ALL_BANDS || selectedBandPill === 'all');
-  const bandMarkOf = (event: { band_id?: string | null }) => (mixed && event.band_id ? bandMarks[event.band_id] : undefined);
+  // A sub's date is of a band that isn't mine: always said.
+  const bandMarkOf = (event: Pick<EventData, 'band_id' | 'subOf'>) => event.subOf?.band ?? (mixed && event.band_id ? bandMarks[event.band_id] : undefined);
 
   // The band whose free count the day panel shows: the one picked, or the only one.
   const countBandId =
@@ -1001,7 +1008,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     () =>
       Object.values(datesMapOf(rawEvents && rawEvents.length > 0 ? rawEvents : filteredAllEvents))
         .flat()
-        .filter((e) => !(e as { draftOf?: unknown }).draftOf)
+        .filter((e) => !(e as { draftOf?: unknown }).draftOf && !e.subOf)
         .map((e) => ({ band_id: e.band_id, date: e.date, status: e.status, eventType: e.eventType, memberUserIds: e.bookedUserIds })),
     [datesMapOf, rawEvents, filteredAllEvents],
   );
@@ -1035,7 +1042,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
           fee: feeForViewer(ev.band_id, Number.isFinite(fee) && fee > 0 ? fee : null, adminOfBand),
           currency: ev.currency ?? null,
           draft: !!ev.draftOf,
-          hold: !!ev.holdOf,
+          hold: isAsked(ev),
           cancelled: isCancelledGig(ev),
           band: bandMarkOf(ev),
         });
@@ -1264,6 +1271,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
 
     const typeLabel = draftOf
       ? draftOf === 'quote' ? t('Possible gig') : t('DRAFT · ONLY YOU')
+      : event.subOf?.asked && kind === 'gig' ? t('Possible gig')
       : residency ? t('Residency')
       : cancelled ? t('CANCELED')
       : badge === 'REHEARSAL' ? t('REHEARSAL')
@@ -1280,7 +1288,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
     const later = (event.seriesNext ?? []).slice(1).map((d) => dateName(parseLocalDate(d), { month: 'short', day: 'numeric' }));
     // Own personal gigs: the user's own fee. Band events: role in that band.
     const manages = event.band_id ? adminOfBand(event.band_id) : true;
-    const issues = cancelled || residency || draftOf ? [] : [...getEventWarnings(event, manages), ...(manages && event.band_id ? getEventSuggestions(event) : [])];
+    const issues = cancelled || residency || draftOf || event.subOf ? [] : [...getEventWarnings(event, manages), ...(manages && event.band_id ? getEventSuggestions(event) : [])];
     const total = event.members?.length || 0;
     const live = !cancelled && !draftOf;
 
@@ -1290,7 +1298,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         domId={domId}
         series={!!event.seriesNext}
         kind={kind}
-        neutral={cancelled || (badge === 'DRAFT' && !draftOf)}
+        neutral={cancelled || !!event.subOf?.asked || (badge === 'DRAFT' && !draftOf)}
         draft={!!draftOf}
         typeLabel={typeLabel}
         title={event.title}
@@ -1300,7 +1308,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
         onAnswer={() => {
           // A residency's night too: its page answers for this night or all of them.
           onEventClick(event);
-          if (event.eventId) askSpot({ kind: 'answer' }, { scope: event.eventId });
+          if (event.eventId && !event.subOf) askSpot({ kind: 'answer' }, { scope: event.eventId });
         }}
         value={live ? feeTextOf(event) : undefined}
         label={draftOf ? t('{title}, draft, only you can see it', { title: event.title }) : undefined}
@@ -1331,7 +1339,8 @@ export const EventsView: React.FC<EventsViewProps> = ({
                 <RefreshCw className="w-2.5 h-2.5 animate-spin motion-reduce:animate-none" aria-hidden /> {t('Sync')}
               </Fact>
             )}
-            {mixed && event.band_name && event.band_id && <BandFact name={event.band_name} color={bandMarkOf(event)?.color} />}
+            {event.subOf?.maybe && <Fact>{t('Not sure yet')}</Fact>}
+            {(mixed || event.subOf) && event.band_name && event.band_id && <BandFact name={event.band_name} color={bandMarkOf(event)?.color} />}
           </>
         }
       />
@@ -1465,16 +1474,16 @@ export const EventsView: React.FC<EventsViewProps> = ({
         </span>
         {shown.map((e) => {
           const kind = calendarKind(e, d.isPastDay);
-          const plain = !!e.holdOf || isCancelledGig(e);
+          const plain = isAsked(e) || isCancelledGig(e);
           return (
             <span
               key={String(e.id)}
               className={cn('flex items-center gap-1 min-w-0 bw-label-xs', d.events.length === 1 ? 'min-h-5 px-1 py-1 rounded-[12px]' : 'h-5 px-1.5 rounded-full')}
               style={{
-                backgroundColor: e.holdOf ? HOLD_CELL_BG : e.seriesRepeat ? 'transparent' : `var(--accent-${kind})`,
-                color: plain && e.holdOf ? 'var(--fg)' : e.seriesRepeat ? 'var(--fg)' : `var(--accent-${kind}-fg)`,
+                backgroundColor: isAsked(e) ? HOLD_CELL_BG : e.seriesRepeat ? 'transparent' : `var(--accent-${kind})`,
+                color: plain && isAsked(e) ? 'var(--fg)' : e.seriesRepeat ? 'var(--fg)' : `var(--accent-${kind}-fg)`,
                 ...(e.seriesRepeat ? { boxShadow: `inset 0 0 0 2px var(--accent-${kind})` } : null),
-                ...(e.holdOf || e.draftOf ? { outline: '1.5px dashed currentColor', outlineOffset: -3 } : null),
+                ...(isAsked(e) || e.draftOf ? { outline: '1.5px dashed currentColor', outlineOffset: -3 } : null),
                 ...(e.draftOf ? { filter: 'saturate(0.3)' } : null),
                 ...(isCancelledGig(e) ? { textDecoration: 'line-through' } : null),
               }}
@@ -1522,18 +1531,18 @@ export const EventsView: React.FC<EventsViewProps> = ({
           // Real events lead the day; a day with only drafts is desaturated and dashed.
           // A date on hold (178) is neutral: dashed, no event colour.
           const onlyDrafts = hasEvents && eventsOnDay.every((e) => !!e.draftOf);
-          const onlyHolds = hasEvents && eventsOnDay.every((e) => !!e.holdOf);
+          const onlyHolds = hasEvents && eventsOnDay.every(isAsked);
           const onlyRepeats = hasEvents && eventsOnDay.every((e) => !!e.seriesRepeat);
           const onlyCancelled = hasEvents && eventsOnDay.every((e) => isCancelledGig(e));
           // Several bands: the bands playing that day, each once, in the order of the day.
           const dayBands = [...new Map(eventsOnDay.map((e) => [e.band_id, bandMarkOf(e)] as const)).values()].filter(
             (m): m is NonNullable<typeof m> => !!m,
           );
-          const cellColor = (e: EventData) => (e.holdOf ? HOLD_CELL_BG : `var(--accent-${calendarKind(e, isPastDay)})`);
+          const cellColor = (e: EventData) => (isAsked(e) ? HOLD_CELL_BG : `var(--accent-${calendarKind(e, isPastDay)})`);
           if (onlyHolds) {
             style = { backgroundColor: HOLD_CELL_BG, color: 'var(--fg)', outline: '1.5px dashed currentColor', outlineOffset: -3 };
           } else if (hasEvents) {
-            const primary = eventsOnDay.find((e) => !e.draftOf && !e.holdOf && !isCancelledGig(e)) || eventsOnDay.find((e) => !e.draftOf && !e.holdOf) || eventsOnDay.find((e) => !e.holdOf) || eventsOnDay[0];
+            const primary = eventsOnDay.find((e) => !e.draftOf && !isAsked(e) && !isCancelledGig(e)) || eventsOnDay.find((e) => !e.draftOf && !isAsked(e)) || eventsOnDay.find((e) => !isAsked(e)) || eventsOnDay[0];
             const k = calendarKind(primary, isPastDay);
             style = { backgroundColor: `var(--accent-${k})`, color: `var(--accent-${k}-fg)` };
             if (multipleEvents) {
@@ -1560,7 +1569,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
             if (!isSelected) style.boxShadow = 'inset 0 0 0 1.5px var(--border)';
           }
 
-          const label = `${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${eventsOnDay.some((e) => !!e.holdOf) ? `, ${t('Possible gig')}` : ''}${onlyRepeats ? `, ${t('repeat')}` : ''}${onlyCancelled ? `, ${t('CANCELED')}` : ''}${iAmBusy ? `, ${t("you're busy")}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`;
+          const label = `${dateName(new Date(year, month, day), { weekday: 'long', month: 'long', day: 'numeric' })}${hasEvents ? `, ${eventsOnDay.length > 1 ? t('{count} events', { count: eventsOnDay.length }) : t('{count} event', { count: eventsOnDay.length })}` : ''}${onlyDrafts ? `, ${t('draft')}` : ''}${eventsOnDay.some((e) => isAsked(e) && calendarKind(e) === 'gig') ? `, ${t('Possible gig')}` : ''}${onlyRepeats ? `, ${t('repeat')}` : ''}${onlyCancelled ? `, ${t('CANCELED')}` : ''}${iAmBusy ? `, ${t("you're busy")}` : ''}${dayBands.length > 0 ? `, ${dayBands.map((b) => b.name).join(', ')}` : ''}${isToday ? `, ${t('today')}` : ''}`;
           const pick = () => {
             if (!isInteractive) return;
             const whole = wholeDay(dateKey);
@@ -1670,7 +1679,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
   ) : null;
 
   const holdInMonth = Array.from({ length: currMonthInfo.daysInMonth }, (_, i) => eventDatesMap[`${currMonthInfo.year}-${currMonthInfo.month}-${i + 1}`]).some(
-    (day) => day?.some((e) => !!e.holdOf),
+    (day) => day?.some(isAsked),
   );
   const legend = (
           <div className="flex items-center gap-4 flex-wrap">
@@ -1827,7 +1836,7 @@ export const EventsView: React.FC<EventsViewProps> = ({
                                   onClick={() => onEventClick(ev)}
                                   className="w-full flex items-center gap-3 rounded-[16px] bg-foreground/[0.06] p-3 text-left cursor-pointer active:scale-[0.99] transition-transform"
                                 >
-                                  <span className={ev.holdOf ? 'saturate-0 opacity-70' : undefined}>
+                                  <span className={isAsked(ev) ? 'saturate-0 opacity-70' : undefined}>
                                     <EventMark kind={kind} size={24} />
                                   </span>
                                   <span className="flex-1 min-w-0 flex flex-col gap-0.5">
