@@ -175,7 +175,7 @@ export function applySeo(doc: Document, enRel: string, lang: Lang, tr: (s: strin
     isAccessibleForFree: true,
     offers: enRel === 'pricing/index.html' ? [free, ...paidOffers(url)] : free,
     downloadUrl: [PLAY_URL, APP_URL],
-    featureList: CHANNELS.map((c) => tr(c.name)),
+    featureList: [...CHANNELS.map((c) => c.name), 'Sheet music from PDFs and photos', 'Private notes and drawings on a song', 'Setlists that open with no signal'].map(tr),
     sameAs: APP_SAME_AS,
     screenshot: ['gig-workspace-admin', 'calendar-month', 'live-v2-screen'].map((id) => `${SITE_ORIGIN}${shot(id)}`),
     publisher: { '@id': ORG },

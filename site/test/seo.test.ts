@@ -235,7 +235,7 @@ describe('every built page', () => {
       expect(offers.price).toBe('0');
       expect(app.aggregateRating).toBeUndefined();
       expect(app.review).toBeUndefined();
-      expect((app.featureList as string[]).length).toBe(CHANNELS.length);
+      expect((app.featureList as string[]).length).toBe(CHANNELS.length + 3); // the tools, then what 2.0 added
     }
   });
 
