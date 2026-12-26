@@ -453,7 +453,8 @@ export const PersonalGigModal: React.FC<PersonalGigModalProps> = ({
                 <BarTitle as="h2" id="personal-gig-title">{isEditing ? t('Edit personal gig') : t('Add personal gig')}</BarTitle>
               </div>
               {laptop && (
-                <div className="max-w-xl mx-auto w-full pt-1 flex flex-col gap-2">
+                // Under the clock: as wide as the form, not stopped at the clock's side like the title.
+                <div className="max-w-xl mx-auto pt-1 flex flex-col gap-2" style={{ marginRight: 'calc(1rem - max(1rem, var(--bw-status-clear-x, 0px)))' }}>
                   <div className="-mx-4">
                   <LiveGigPreview
                     compact

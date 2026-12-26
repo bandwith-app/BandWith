@@ -2184,6 +2184,49 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       </div>
     </section>
   );
+  const gets = formType === 'contract' && draftSlot !== 'other' && (
+    <GetsCard gets={formGets} email={formClientEmail} terms={quoteTerms} onAddPlace={canAddPlace ? addPlace : undefined}>
+      {apartNow && (
+        <p role="status" data-testid="terms-apart" className="flex items-start gap-2 bw-body-md">
+          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
+          <span className="min-w-0">{t('The text below was written without these terms. Check it before you send.')}</span>
+        </p>
+      )}
+      {apartNow && !formChanges.length && canRewrite() && rewriteButton}
+      {olderDate && (
+        <p role="status" data-testid="other-date" className="flex items-start gap-2 bw-body-md">
+          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
+          <span className="min-w-0">{otherDateWords(olderDate)}</span>
+        </p>
+      )}
+      {otherFee && (
+        <p role="status" data-testid="other-fee" className="flex items-start gap-2 bw-body-md">
+          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
+          <span className="min-w-0">{t('The text still has the fee of the other gig, {fee}. Change it before you send.', { fee: otherFee })}</span>
+        </p>
+      )}
+    </GetsCard>
+  );
+  const asksSomething = asked.title || asked.client || asked.email || asked.event;
+  const askedFields = asksSomething && (
+    <>
+      {asked.title && titleField}
+      {asked.client && clientField}
+      {asked.email && emailField}
+      {asked.event && (
+        <>
+          {eventField}
+          {dateField}
+        </>
+      )}
+    </>
+  );
+  // On the Duo as a laptop, over the fold: what the client gets, to read while the fields are filled in under it.
+  // A rider and a blank document have none: what they ask (their name), else their details.
+  const docTop = gets || askedFields || detailsRow;
+
+  const detailsHere = !(laptop && docTop === detailsRow) && detailsRow;
+
   const docOverlays = (
     <>
       {createPortal(
@@ -2546,49 +2589,6 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
       ))}
     </div>
   );
-
-  const gets = formType === 'contract' && draftSlot !== 'other' && (
-    <GetsCard gets={formGets} email={formClientEmail} terms={quoteTerms} onAddPlace={canAddPlace ? addPlace : undefined}>
-      {apartNow && (
-        <p role="status" data-testid="terms-apart" className="flex items-start gap-2 bw-body-md">
-          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
-          <span className="min-w-0">{t('The text below was written without these terms. Check it before you send.')}</span>
-        </p>
-      )}
-      {apartNow && !formChanges.length && canRewrite() && rewriteButton}
-      {olderDate && (
-        <p role="status" data-testid="other-date" className="flex items-start gap-2 bw-body-md">
-          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
-          <span className="min-w-0">{otherDateWords(olderDate)}</span>
-        </p>
-      )}
-      {otherFee && (
-        <p role="status" data-testid="other-fee" className="flex items-start gap-2 bw-body-md">
-          <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden />
-          <span className="min-w-0">{t('The text still has the fee of the other gig, {fee}. Change it before you send.', { fee: otherFee })}</span>
-        </p>
-      )}
-    </GetsCard>
-  );
-  const asksSomething = asked.title || asked.client || asked.email || asked.event;
-  const askedFields = asksSomething && (
-    <>
-      {asked.title && titleField}
-      {asked.client && clientField}
-      {asked.email && emailField}
-      {asked.event && (
-        <>
-          {eventField}
-          {dateField}
-        </>
-      )}
-    </>
-  );
-  // On the Duo as a laptop, over the fold: what the client gets, to read while the fields are filled in under it.
-  // A rider and a blank document have none: what they ask (their name), else their details.
-  const docTop = gets || askedFields || detailsRow;
-
-  const detailsHere = !(laptop && docTop === detailsRow) && detailsRow;
 
   return (
     <motion.div
