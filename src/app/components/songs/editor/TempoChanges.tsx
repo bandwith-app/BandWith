@@ -193,7 +193,7 @@ const ChangeForm: React.FC<{ at: number | null; bpm: number | null; limits: [num
       }}
     >
       <div className="flex flex-wrap gap-3 items-end">
-        {at != null && <PillField className="flex-1 min-w-[8rem]" label={t('From (minutes:seconds)')} value={from} placeholder="1:32" inputMode="numeric" autoFocus onChange={(e) => setFrom(e.target.value)} error={asked && !okAt ? t('Write a time like 1:32, between the lines around it.') : undefined} />}
+        {at != null && <PillField className="flex-1 min-w-[8rem]" label={t('From minute')} aria-label={t('From minute (minutes:seconds)')} value={from} placeholder="1:32" inputMode="numeric" autoFocus onChange={(e) => setFrom(e.target.value)} error={asked && !okAt ? t('Write a time like 1:32, between the lines around it.') : undefined} />}
         <PillField className="flex-1 min-w-[6rem]" label="BPM" value={value} placeholder="120" inputMode="numeric" autoFocus={at == null} onChange={(e) => setValue(e.target.value.replace(/\D/g, '').slice(0, 3))} error={asked && !okBpm ? t('Between {a} and {b}.', { a: MIN_BPM, b: MAX_BPM }) : undefined} />
       </div>
       <span className="flex gap-2">

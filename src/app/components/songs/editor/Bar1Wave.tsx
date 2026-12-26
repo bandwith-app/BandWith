@@ -37,16 +37,18 @@ export const Bar1Wave: React.FC<{ clock: SongClock; sound: SongSound }> = ({ clo
   const at = time.bar1 ?? 0;
   const beat = beatMs(clock.lines[0]?.bpm ?? bpm);
   const span = Math.min(12_000, Math.max(6_000, beat * 14));
+  const set = time.bar1 != null;
+  /** With no 1 yet, the recording from its start. */
+  const home = set ? at - span * 0.3 : -span * 0.03;
   /** The part of the recording in view: it stays put while the 1 is moved in it. */
-  const [from, setFrom] = React.useState(() => at - span * 0.3);
+  const [from, setFrom] = React.useState(home);
   const [drag, setDrag] = React.useState<number | null>(null);
   const shown = drag ?? at;
-  const set = time.bar1 != null;
   const playing = sound.playing === 'bar1' || sound.playing === 'song';
 
   React.useEffect(() => {
-    if (drag == null && !playing && (at < from + span * 0.12 || at > from + span * 0.85)) setFrom(at - span * 0.3);
-  }, [at, drag, playing, from, span]);
+    if (drag == null && !playing && set && (at < from + span * 0.12 || at > from + span * 0.85)) setFrom(home);
+  }, [at, set, home, drag, playing, from, span]);
 
   // Read as it comes into view: a long recording is not fetched for someone who only fixes a title.
   const { open } = sound;

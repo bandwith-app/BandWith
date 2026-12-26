@@ -187,14 +187,14 @@ describe('what it has', () => {
     const lines = () => within(document.querySelector<HTMLElement>('[data-tempo-lines]')!).getAllByRole('listitem').map((l) => l.textContent);
     expect(lines()).toEqual(['From the start: 118', 'From 1:32: 128']);
     await tap(at.getByRole('button', { name: 'Change: From 1:32, 128 BPM' }));
-    fireEvent.change(screen.getByRole('textbox', { name: 'From (minutes:seconds)' }), { target: { value: '1:36' } });
+    fireEvent.change(screen.getByRole('textbox', { name: 'From minute (minutes:seconds)' }), { target: { value: '1:36' } });
     await tap(within(document.querySelector<HTMLElement>('[data-tempo-lines]')!).getByRole('button', { name: 'Done' }));
     expect(lines()).toEqual(['From the start: 118', 'From 1:36: 128']);
     await tap(at.getByRole('button', { name: 'Remove: From 1:36, 128 BPM' }));
     expect(at.getByText('Steady: the same tempo all through.')).toBeTruthy();
     await tap(at.getByRole('button', { name: 'Add a change' }));
     const group = within(at.getByRole('group', { name: 'Tempo changes' }));
-    fireEvent.change(group.getByRole('textbox', { name: 'From (minutes:seconds)' }), { target: { value: '2:00' } });
+    fireEvent.change(group.getByRole('textbox', { name: 'From minute (minutes:seconds)' }), { target: { value: '2:00' } });
     fireEvent.change(group.getByRole('textbox', { name: 'BPM' }), { target: { value: '90' } });
     await tap(group.getByRole('button', { name: 'Done' }));
     expect((await save()).tempo_map.segments).toEqual([{ at: 0, bpm: 118 }, { at: 120_000, bpm: 90 }]);

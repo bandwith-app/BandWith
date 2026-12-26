@@ -227,7 +227,7 @@ export const EditorTempo: React.FC<{
                     {t('Bar 1 of the recording comes after the tempo: find it or tap it first.')}
                   </p>
                 ) : (
-                  <Bar1Wave clock={clock} sound={sound} />
+                  <Bar1Wave key={typeof clock.source === 'string' ? clock.source : clock.source?.name} clock={clock} sound={sound} />
                 )}
               </div>
             )}
