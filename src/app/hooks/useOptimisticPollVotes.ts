@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import { applyVoteOverlay, PollVoteSync, type PollLike, type VoteStep } from '@/lib/pollVoteSync';
+import { deviceAccount } from '@/lib/deviceAccount';
+import { hold as holdWrite } from '@/lib/heldWrites';
 import { beforeCutoff, SEND_CUTOFF_MS } from '@/lib/offline/cutoff';
 import { isKeepable, waitingAction } from '@/lib/offline/keptActions';
 import { actionKey, trackSend } from '@/lib/offline/keptActionReplay';
@@ -57,6 +59,7 @@ export function useOptimisticPollVotes<P extends PollLike | null>(
           if (getIsNetworkOnline()) requestSync();
           return true;
         },
+        (overlay) => (pollId && deviceAccount() === userId ? holdWrite({ kind: 'tap', key: `poll_vote:${pollId}`, type: 'poll_vote', payload: { pollId, userId, overlay } }) : null),
       ),
     [pollId, userId]
   );

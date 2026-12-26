@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { t } from '@/lib/i18n';
 import { onAppResume } from '@/lib/appResume';
 import { showAppToast } from '@/lib/appToast';
+import { hold, type Held } from '@/lib/heldWrites';
 import { isRefusal } from '@/lib/saveAction';
 import { userMessage } from '@/lib/userError';
 import { useAlive } from '@/lib/useAlive';
@@ -153,6 +154,8 @@ export function useGigPacked(eventId: string, bandId: string, userId: string | n
 
   const sending = useRef(new Set<string>());
   const latest = useRef(new Map<string, PackTick>());
+  /** On this device from the tap: the app closed before it is saved, it still goes. */
+  const held = useRef(new Map<string, Held | null>());
   /** One tick of an item at a time, the last tap last. */
   const send = useCallback(
     async (itemId: string) => {
@@ -184,6 +187,7 @@ export function useGigPacked(eventId: string, bandId: string, userId: string | n
           }
           if (latest.current.get(itemId) !== tick) continue;
           latest.current.delete(itemId);
+          held.current.get(itemId)?.done();
           if (failed) {
             showAppToast(isRefusal(failed) ? t('Not saved: you’re no longer on this gig.') : userMessage(failed, t('Not saved')), 'error');
             void load();
@@ -210,6 +214,7 @@ export function useGigPacked(eventId: string, bandId: string, userId: string | n
       const tick: PackTick = { gigId: eventId, itemId, packed: !(before ?? markOf(itemId)).packed, at, tap };
       setLoaded(true); // the rows keep their places from the first tap
       latest.current.set(itemId, tick);
+      held.current.set(itemId, hold({ kind: 'tap', key: `gear:${eventId}:${itemId}`, type: 'pack_gear', payload: tick }));
       setMine((m) => new Map(m).set(itemId, tick));
       void send(itemId);
     },

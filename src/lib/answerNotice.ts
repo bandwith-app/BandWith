@@ -14,7 +14,8 @@ import {
   notifyMemberDroppedOut,
   notifyMemberNote,
 } from '@/lib/services/notifications';
-import { isDeviceAccount } from '@/lib/deviceAccount';
+import { deviceAccount, isDeviceAccount } from '@/lib/deviceAccount';
+import { hold } from '@/lib/heldWrites';
 import type { QueuedRsvp } from '@/lib/offline/syncQueue';
 import { personFirstName } from '@/lib/personName';
 import { getOwnInviteStatus } from '@/lib/services/inviteResponse';
@@ -51,6 +52,10 @@ export type AnswerNoticeOutcome = { kind: 'told' | 'none' | 'failed' };
 export const NOTICE_TIMEOUT_MS = 15_000;
 
 export async function sendAnswerNotice(r: AnswerNoticeInput, opts: { resend?: boolean } = {}): Promise<AnswerNoticeOutcome> {
+  // The app closed before the admins were told: they are when it opens again (offline/handOver.ts).
+  const held = opts.resend || !r.eventId || deviceAccount() !== r.memberUserId || (r.previousStatus === r.status && !r.note?.trim())
+    ? null
+    : hold({ kind: 'tap', key: `untold:${r.eventId}`, type: 'untold', payload: r });
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<Sent>((res) => {
     timer = setTimeout(() => res({ kind: 'failed' }), NOTICE_TIMEOUT_MS);
@@ -63,6 +68,7 @@ export async function sendAnswerNotice(r: AnswerNoticeInput, opts: { resend?: bo
   const sent = await Promise.race([sendOnce(input), late]);
   clearTimeout(timer);
   settleUntold(input, sent, !!opts.resend);
+  held?.done();
   return { kind: sent.kind };
 }
 
@@ -151,6 +157,11 @@ export function untoldRaw(memberUserId: string | null | undefined): string | nul
 }
 
 const sameRequest = (a: AnswerNoticeInput, b: AnswerNoticeInput) => (a.requestId ?? a.status) === (b.requestId ?? b.status) && a.status === b.status;
+
+/** The app was closed while its admins were being told: kept as not told. */
+export function keepUntold(r: AnswerNoticeInput): void {
+  writeUntold(r.memberUserId, [...readUntold(r.memberUserId).filter((x) => x.eventId !== r.eventId), { ...r, keptAt: new Date().toISOString() }]);
+}
 
 /** A new answer to this event (saved, or waiting on this phone): the notice kept for an older one goes. */
 export function forgetUntoldFor(memberUserId: string | undefined, eventId: string | undefined) {

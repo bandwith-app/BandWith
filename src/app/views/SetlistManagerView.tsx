@@ -61,6 +61,7 @@ import {
   getSetlists, getSetlist, createSetlist, deleteSetlist,
   replaceSetlistSongs, bulkCreateSongs, deleteSongs, songsThere,
   getSongUsage, getUpcomingGigsForSetlists, updateSetlist } from '@/lib/services/songs';
+import { deleteOp, useDeleteRefused, withoutGone } from '@/lib/heldDeletes';
 import { flushDeletes, scheduleDelete } from '@/lib/deferredDelete';
 import { dismissAppToastSaying, showAppToast } from '@/lib/appToast';
 import { needsDeleteConfirm, setlistDeleteText, songDeleteText } from '@/lib/deleteImpact';
@@ -629,9 +630,9 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     const here = () => alive.current && bandIdRef.current === bandId;
     if (kept && !answered && here()) {
       // Only where there is nothing yet: a list read since is newer than the copy.
-      if (!has('songs')) setSongs(kept.songs);
+      if (!has('songs')) setSongs(withoutGone('song', kept.songs));
       // A key changed here meanwhile (330) is in it from the start.
-      if (!has('setlists')) setSetlists(kept.setlists.map((s) => (s.rows ? { ...s, rows: withMyKeys(s.rows, kept.savedAt) } : s)));
+      if (!has('setlists')) setSetlists(withoutGone('setlist', kept.setlists).map((s) => (s.rows ? { ...s, rows: withMyKeys(s.rows, kept.savedAt) } : s)));
       listOf.current = { songs: bandId, setlists: bandId };
       setLoading(false);
     }
@@ -659,6 +660,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     setLoading(false);
   };
   fetchDataRef.current = fetchData;
+  useDeleteRefused(fetchData);
 
   // The website's setlist added, or taken back: the lists are read again.
   useEffect(() => {
@@ -736,6 +738,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     scheduleDelete({
       key: `song:${song.id}`,
       label: song.title,
+      keep: deleteOp('song', song, song.title),
       run: () => deleteSongHere(song.id),
       // Not in the list of a band chosen since.
       restore: () => bandIdRef.current === song.band_id && setSongs((prev) => putBack(prev, song, index)),
@@ -1650,6 +1653,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
     scheduleDelete({
       key: `setlist:${id}`,
       label: editingSetlistName.trim() || t('Setlist'),
+      keep: deleteOp('setlist', removed ?? { id }, editingSetlistName.trim() || t('Setlist')),
       run: () => deleteSetlist(id),
       restore: () => {
         if (removed && bandIdRef.current === removed.band_id) setSetlists((prev) => putBack(prev, removed, index));

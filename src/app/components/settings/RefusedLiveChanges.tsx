@@ -7,7 +7,7 @@ import { queueRefusedAgain } from '@/lib/offline/repertoireQueue';
 import { requestSync } from '@/lib/offline/syncNow';
 import { sendAgain } from '@/lib/songPage/myMarks';
 import type { SetKeyOp } from '@/lib/songPage/setKeyOutbox';
-import { sendKeyAgain } from '@/lib/services/liveOutboxApi';
+import { sendDeleteAgain, sendKeyAgain } from '@/lib/services/liveOutboxApi';
 import { drawnKey } from '@/app/components/songs/reading/SetKey';
 import { cn } from '@/app/components/ui/utils';
 import { useT } from '@/lib/i18n';
@@ -47,8 +47,8 @@ export function actionText(op: RefusedAction, t: T): string {
 
 /** Why it is asked again: someone changed the same gig meanwhile. */
 export function actionWhy(op: RefusedLiveOp, t: T): string | null {
-  if (op.kind !== 'action' || op.reason !== 'changed') return null;
-  if (op.what === 'delete') return t('Someone changed it meanwhile, so it wasn’t deleted. Check it, then decide.');
+  if ((op.kind !== 'action' && op.kind !== 'delete') || op.reason !== 'changed') return null;
+  if (op.kind === 'delete' || op.what === 'delete') return t('Someone changed it meanwhile, so it wasn’t deleted. Check it, then decide.');
   if (op.what === 'cancel') return t('Someone changed it meanwhile, so it wasn’t canceled. Check it, then decide.');
   if (op.what === 'expense') {
     return op.theirs
@@ -60,9 +60,15 @@ export function actionWhy(op: RefusedLiveOp, t: T): string | null {
 
 /** The button that sends it again; none for a stage changed on both sides (picked on the gig's page). */
 export function actionAgain(op: RefusedLiveOp, t: T): string | null {
-  if (op.kind !== 'action') return null;
+  if (op.kind !== 'action' && op.kind !== 'delete') return null;
   if (op.reason !== 'changed') return t('Try again');
-  return op.what === 'delete' ? t('Delete anyway') : op.what === 'cancel' ? t('Cancel it anyway') : op.what === 'expense' ? t('Use mine') : null;
+  return op.kind === 'delete' || op.what === 'delete' ? t('Delete anyway') : op.what === 'cancel' ? t('Cancel it anyway') : op.what === 'expense' ? t('Use mine') : null;
+}
+
+/** Sent again by hand. Throws when it could not be kept to go. */
+export async function sendAgainByHand(userId: string, op: RefusedLiveOp): Promise<void> {
+  if (op.kind !== 'delete') return sendActionAgain(userId, op);
+  if (!(await sendDeleteAgain(userId, op))) throw new Error('not kept');
 }
 
 /** The key given, and to which song. */
@@ -104,6 +110,11 @@ export function refusedText(op: LiveOp | RefusedLiveOp, t: T, titles: Record<str
       return eventChangeText(op, t);
     case 'action':
       return actionText(op, t);
+    case 'delete':
+      return t('Deleting {title}', { title: op.title });
+    case 'date':
+    case 'tap':
+      return t('Your answer to an invite');
     case 'setKey':
       return [keyText(op, t), op.set].filter(Boolean).join('\n');
     case 'repertoire':
@@ -227,7 +238,7 @@ export const RefusedLiveChanges: React.FC<{ userId?: string | null }> = ({ userI
     if (sending.current || !userId) return;
     sending.current = true;
     setNotSent(null);
-    await sendActionAgain(userId, op).catch(() => setNotSent(refusedId(op)));
+    await sendAgainByHand(userId, op).catch(() => setNotSent(refusedId(op)));
     sending.current = false;
   };
   const keyAgain = async (op: RefusedLiveOp) => {
