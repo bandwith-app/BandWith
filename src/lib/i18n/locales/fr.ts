@@ -6424,7 +6424,6 @@ const dict: Dictionary = {
   "The client has not paid this gig in full yet. The shares unlock when they have.": "Le client n’a pas encore tout payé pour ce concert. Les parts se débloquent quand ce sera fait.",
   "They unlock when the client has paid in full.": "Elles se débloquent quand le client a tout payé.",
   "UPI ID": "Identifiant UPI",
-  "Until the client has paid in full": "Jusqu’à ce que le client ait tout payé",
   "You pay in your own app, then mark it here.": "Tu paies depuis ta propre appli, puis tu le marques ici.",
   "Your {method} username": "Ton nom d’utilisateur {method}",
   "{amount} sent to you": "{amount} envoyés pour toi",
@@ -8926,7 +8925,6 @@ const dict: Dictionary = {
   "No signal: it’s saved on this device. {count} members get a notification when you’re back online.": "Pas de réseau : elle est enregistrée sur cet appareil. {count} membres reçoivent une notification à ton retour en ligne.",
   "No signal: the poll can’t go out now. Keep this page open and publish it when you’re back online.": "Pas de réseau : le sondage ne peut pas partir maintenant. Garde cette page ouverte et publie-le à ton retour en ligne.",
   "1 more client is late": "1 autre client est en retard",
-  "{count} more clients are late": "{count} autres clients sont en retard",
   "Pick songs": "Choisir les morceaux",
   "Not on your calendar": "Pas dans votre calendrier",
   "{name} on {day} isn't confirmed. If an admin confirms it, it comes back to your calendar by itself.": "{name} du {day} n’est pas confirmé. Si un admin le confirme, il revient tout seul dans votre calendrier.",
@@ -9040,6 +9038,9 @@ const dict: Dictionary = {
   "1 person has something else that day.": "1 personne a autre chose ce jour-là.",
   "{count} people have something else that day.": "{count} personnes ont autre chose ce jour-là.",
   "Maybe free: someone has something else that day. It counts in the total, and only they see what it is.": "Peut-être libre : quelqu’un a autre chose ce jour-là. Ça compte dans le total, et seule cette personne voit ce que c’est.",
+  "1 more client hasn’t paid": "1 autre client n’a pas payé",
+  "{count} more clients haven’t paid": "{count} autres clients n’ont pas payé",
+  "The client hasn’t paid yet": "Le client n’a pas encore payé",
 };
 
 export default dict;

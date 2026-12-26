@@ -203,9 +203,9 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
       if (isAdmin && item.locked) {
         return {
           icon: <Lock />,
-          kind: t('Payouts locked'),
+          kind: t('Payouts due'),
           title: item.title || t('Untitled Event'),
-          meta: [shortDate(item.date), t('Until the client has paid in full')].filter(Boolean).join(' · '),
+          meta: [shortDate(item.date), t('The client hasn’t paid yet')].filter(Boolean).join(' · '),
           tone: 'muted',
           action: t('Open', { context: 'verb' }),
           onAction: () => h.onPay(item.eventId, item.date ?? undefined),
@@ -323,18 +323,19 @@ function useRow(item: TurnItem, isAdmin: boolean, h: YourTurnHandlers): RowView 
         onAction: () => openAt(item.event.id, { kind: 'todo', id: item.first.id }, () => h.onOpenEvent(item.event.id, item.event.date ?? undefined)),
       };
     }
-    case 'late': {
+    case 'owing': {
       const c = item.client;
       return {
         icon: <Wallet />,
-        kind: c.daysLate === 1 ? t('{count} day late', { count: 1 }) : t('{count} days late', { count: c.daysLate }),
+        // Late only from a due date the client was sent; before that, money still to collect.
+        kind: c.state !== 'late' ? t('Still to collect') : c.daysLate === 1 ? t('{count} day late', { count: 1 }) : t('{count} days late', { count: c.daysLate }),
         title: c.client || c.title || t('Untitled Event'),
         meta: [
           gigMoney(c.due, c.currency ?? undefined),
           c.client ? c.title : '',
-          item.more === 0 ? '' : item.more === 1 ? t('1 more client is late') : t('{count} more clients are late', { count: item.more }),
+          item.more === 0 ? '' : item.more === 1 ? t('1 more client hasn’t paid') : t('{count} more clients haven’t paid', { count: item.more }),
         ].filter(Boolean).join(' · '),
-        tone: 'danger',
+        tone: c.state === 'late' ? 'danger' : 'muted',
         action: askWord(c, t),
         onAction: () => h.onAskClient?.(c),
       };
@@ -451,7 +452,7 @@ const leadOf = (item: TurnItem): Lead => {
 };
 /** The amount a row is about, when money is what waits. */
 const amountOf = (item: TurnItem): string | null =>
-  item.kind === 'payout' || item.kind === 'unconfirmed' ? gigMoney(item.total, item.currency) : item.kind === 'received' ? gigMoney(item.amount, item.currency) : item.kind === 'late' ? gigMoney(item.client.due, item.client.currency ?? undefined) : null;
+  item.kind === 'payout' || item.kind === 'unconfirmed' ? gigMoney(item.total, item.currency) : item.kind === 'received' ? gigMoney(item.amount, item.currency) : item.kind === 'owing' ? gigMoney(item.client.due, item.client.currency ?? undefined) : null;
 
 const RowLead: React.FC<{ lead: { day: string } }> = ({ lead }) => {
   const d = parseLocalDate(lead.day);

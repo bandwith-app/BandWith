@@ -172,13 +172,18 @@ test('the evening of a gig, and the day after', async () => {
     // The night goes by: nobody moved the date, so nobody is told it moved.
     asToni(`RESET ROLE; ALTER TABLE events DISABLE TRIGGER USER; UPDATE events SET event_date = event_date - 1 WHERE id = '${EVENT}'; ALTER TABLE events ENABLE TRIGGER USER;`);
     for (const p of people) await p.reopen();
-    // The client hasn't paid yet: the row says so, and gives no button that pays.
-    await sees(toni, { home: [/^payout: .*client has paid/i] }, note);
-    // The client pays. A gig with no quote has no place in the app to say it (told to the hub, Dec 26): by hand here.
-    asToni(`UPDATE events SET payment_status = 'paid', paid_on = current_date WHERE id = '${EVENT}';`);
-    note('  - the client has paid: written in the database, the app has no button for a gig with no quote');
-    await toni.reopen();
-    await sees(toni, { home: [/^payout: .*450/], noHome: [/^late/] }, note);
+    // The client's money comes first, said once: to collect, not late (nobody sent a due date).
+    await sees(toni, { home: [new RegExp(`^owing: still to collect .*${GIG}.*600`, 'i')], noHome: [/^payout/, /days? late/i] }, note);
+    await toni.tab('Home');
+    await (await turnRow(toni, 'owing', GIG)).locator('[data-card-primary]').first().click();
+    const remind = toni.page.getByTestId('remind-client').filter({ visible: true }).last();
+    await expect(remind).toBeVisible();
+    await toni.settle();
+    await toni.shot('client-owes');
+    await remind.getByRole('button', { name: toni.t('Mark as paid'), exact: true }).tap();
+    await onServer('the client has paid', () => sql<{ s: string }>(`select payment_status as s from events where id = '${EVENT}'`)[0].s, 'paid');
+    // The next thing takes its place by itself: the musicians.
+    await sees(toni, { home: [/^payout: .*450/], noHome: [/^owing/] }, note);
     await sees(gian, { home: [/^payout: .*250/], noHome: [/^received/, '200', '450'] }, note);
     await sees(marta, { home: [/^payout: .*200/], noHome: [/^received/, '250', '450'] }, note);
   });
