@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { set, env } = vi.hoisted(() => ({ set: vi.fn((_o: { color: string }) => Promise.resolve()), env: { platform: 'android' } }));
+const { set, scrim, env } = vi.hoisted(() => ({ set: vi.fn((_o: { color: string }) => Promise.resolve()), scrim: vi.fn(() => Promise.resolve()), env: { platform: 'android' } }));
 vi.mock('@capacitor/core', () => ({
   Capacitor: { isNativePlatform: () => env.platform !== 'web', getPlatform: () => env.platform },
-  registerPlugin: () => ({ set }),
+  registerPlugin: () => ({ set, scrim }),
 }));
 
-import { syncAndroidBackdrop, topSurfaceColor, resetAndroidBackdropForTests, resyncBackdropAfterSplash } from '../androidBackdrop';
+import { navigationScrimBack, syncAndroidBackdrop, topSurfaceColor, resetAndroidBackdropForTests, resyncBackdropAfterSplash } from '../androidBackdrop';
 
 const flushFrames = () => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0))));
 
@@ -74,6 +74,24 @@ describe('androidBackdrop', () => {
     window.dispatchEvent(new Event('bw:splash-gone'));
     await flushFrames();
     expect(set).toHaveBeenLastCalledWith({ color: '#e5e3e0' });
+  });
+
+  it('stays the splash\'s black over the light app behind it (the keyboard of the system PIN page)', async () => {
+    const w = window as unknown as { __bwSplash?: unknown };
+    w.__bwSplash = { still: true };
+    syncAndroidBackdrop(() => []);
+    await flushFrames();
+    delete w.__bwSplash;
+    expect(set).toHaveBeenLastCalledWith({ color: '#050505' });
+  });
+
+  it('asks for the veil behind the navigation buttons on Android only', () => {
+    scrim.mockClear();
+    navigationScrimBack();
+    expect(scrim).toHaveBeenCalledTimes(1);
+    env.platform = 'ios';
+    navigationScrimBack();
+    expect(scrim).toHaveBeenCalledTimes(1);
   });
 
   it('does nothing on iOS or the web (they draw under the bars)', async () => {

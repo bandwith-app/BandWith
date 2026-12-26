@@ -1,5 +1,5 @@
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
-import { syncAndroidBackdrop } from './androidBackdrop';
+import { navigationScrimBack, syncAndroidBackdrop } from './androidBackdrop';
 import { onSplashGone, splashGone } from './splash';
 
 /**
@@ -115,8 +115,12 @@ export async function enableEdgeToEdge(): Promise<void> {
  * page's own tone comes back as the bar opens onto it.
  */
 export function lightBarsOverSplash(): void {
-  if (splashGone()) return;
-  const restore = setStatusBarTone('dark', true);
+  if (splashGone()) return navigationScrimBack();
+  const release = setStatusBarTone('dark', true);
+  const restore = () => {
+    release();
+    navigationScrimBack();
+  };
   window.addEventListener('bw:splash-open', () => window.setTimeout(restore, 260), { once: true });
   onSplashGone(restore);
 }

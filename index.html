@@ -136,9 +136,12 @@
         var overlay = document.getElementById('bw-splash');
         var done = false, timers = [], frame = 0;
         function later(fn, ms) { var id = window.setTimeout(fn, ms); timers.push(id); return id; }
+        // Behind the splash too: a web view that grows (a keyboard closing) shows this first.
+        function behind(color) { document.documentElement.style.backgroundColor = color; }
         function finish() {
           if (done) return;
           done = true;
+          behind('');
           window.cancelAnimationFrame(frame);
           timers.forEach(function (id) { window.clearTimeout(id); });
           window.removeEventListener('resize', layout);
@@ -323,6 +326,7 @@
           if (phase === 'dive' || done) return;
           var from = current();
           phase = 'dive';
+          behind('');
           window.dispatchEvent(new Event('bw:splash-open'));
           later(finish, DIVE + 1500);
           var canvas = document.createElement('canvas'), c = null;
@@ -409,7 +413,7 @@
         }
         var asked = 0;
         function tryOpen() {
-          if (done || held || !wanted || started === null || phase === 'dive') return;
+          if (done || held || !wanted || !seen || phase === 'dive') return;
           var wait = Math.max(OPEN - clock(), moving - now());
           window.clearTimeout(asked);
           if (wait > 0) asked = later(tryOpen, wait);
@@ -424,6 +428,8 @@
         window.__bwSplash = {
           still: false,
           open: function () { wanted = true; tryOpen(); },
+          // Android: the launch screen is really gone.
+          shown: function () { up(); },
           // The app is running and has nothing to show yet: the logo is better than an
           // empty page, for 12 s at most (a list of bands that never comes).
           loading: function () {
@@ -485,8 +491,17 @@
         function begin() {
           if (begun || done) return;
           begun = true;
-          started = now();
           hideLaunchScreen();
+          if (!android) return up();
+          // Android takes its launch screen away in its own time (seconds, on a slow phone), and
+          // nothing in the page tells: LaunchScreen.java calls shown().
+          later(up, 4000);
+        }
+        var seen = false;
+        function up() {
+          if (seen || done) return;
+          seen = true;
+          started = now();
           films.forEach(function (f) { f.play(); });
           (function wait() {
             var left = phase === 'intro' ? STILL - clock() : 0;
@@ -504,6 +519,7 @@
           place(rest);
           overlay.setAttribute('data-cut', reduced ? 'still' : short ? 'short' : 'full');
           overlay.hidden = false;
+          behind(BLACK);
           window.addEventListener('resize', layout);
           started = now();
           if (intro) playIntro();

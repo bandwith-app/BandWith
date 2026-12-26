@@ -24,6 +24,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ClipboardTextPlugin.class);
         super.onCreate(savedInstanceState);
         PrivacyPlugin.apply(this);
+        new LaunchScreen(this).handOver();
     }
 
     @Override

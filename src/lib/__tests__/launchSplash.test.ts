@@ -46,12 +46,12 @@ function fakeCanvas() {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation((() => ctx) as never);
 }
 
-function launch({ native = true, search = '' }: { native?: boolean; search?: string } = {}) {
+function launch({ native = true, search = '', platform = 'ios' }: { native?: boolean; search?: string; platform?: string } = {}) {
   document.body.innerHTML = overlayHtml + '<div id="root"></div>';
   window.history.replaceState(null, '', '/' + search);
   win.Capacitor = {
     isNativePlatform: () => native,
-    getPlatform: () => (native ? 'ios' : 'web'),
+    getPlatform: () => (native ? platform : 'web'),
     nativePromise: hideNative,
   };
   new Function('window', 'document', script)(window, document);
@@ -207,6 +207,37 @@ describe('launch splash timing', () => {
     }
   });
 
+  it('Android: the pieces wait until the launch screen is really gone, however long it takes', () => {
+    let from: number | null = null;
+    const play = vi.fn(() => { from = performance.now(); });
+    const proto = HTMLElement.prototype as unknown as { animate?: unknown };
+    proto.animate = () => ({ get currentTime() { return from === null ? 0 : performance.now() - from; }, cancel() {}, pause() {}, play });
+    try {
+      launch({ platform: 'android' });
+      splashAppMounted();
+      vi.advanceTimersByTime(3000);
+      expect(hideNative).toHaveBeenCalledTimes(1);
+      expect(play).not.toHaveBeenCalled();
+      expect(frames.length).toBe(0);
+      (win.__bwSplash as { shown(): void }).shown();
+      expect(play).toHaveBeenCalledTimes(7);
+      vi.advanceTimersByTime(1750);
+      expect(frames.length).toBe(0); // all the pieces are seen coming in
+      vi.advanceTimersByTime(300 + OPENING);
+      expect(gone).toHaveBeenCalledTimes(1);
+
+      const opened = frames.filter((f) => f.length).length;
+      launch({ platform: 'android' }); // SHORT, and never told
+      splashAppMounted();
+      vi.advanceTimersByTime(3000);
+      expect(frames.filter((f) => f.length).length).toBe(opened); // not under the launch screen
+      vi.advanceTimersByTime(2200); // it starts by itself
+      expect(gone).toHaveBeenCalledTimes(2);
+    } finally {
+      delete proto.animate;
+    }
+  });
+
   it('plays SHORT when storage cannot be read', () => {
     vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
       throw new DOMException('denied', 'SecurityError');
@@ -317,6 +348,20 @@ describe('launch splash timing', () => {
       delete proto.animate;
       (window as { innerHeight: number }).innerHeight = height;
     }
+  });
+
+  it('is black behind too until it opens: no flash of the page as the web view grows', () => {
+    laterToday();
+    const behind = () => document.documentElement.style.backgroundColor;
+    launch();
+    expect(behind()).toBe('rgb(5, 5, 5)');
+    window.addEventListener('bw:splash-open', () => expect(behind()).toBe(''), { once: true });
+    splashAppMounted();
+    vi.advanceTimersByTime(1000);
+    expect(gone).toHaveBeenCalledTimes(1);
+    expect(behind()).toBe('');
+    launch({ native: false });
+    expect(behind()).toBe('');
   });
 
   it('still lets the app in when frames never come', () => {

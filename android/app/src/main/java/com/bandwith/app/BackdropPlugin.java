@@ -41,4 +41,18 @@ public class BackdropPlugin extends Plugin {
             call.resolve();
         });
     }
+
+    /** The launch splash is over: the veil behind the navigation buttons comes back. */
+    @PluginMethod
+    public void scrim(PluginCall call) {
+        final Activity activity = getActivity();
+        if (activity == null) {
+            call.resolve();
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            LaunchScreen.over(activity);
+            call.resolve();
+        });
+    }
 }
