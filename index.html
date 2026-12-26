@@ -105,12 +105,12 @@
       /* The mark, laid out at the size it stands still at; only transforms move it, so
          it stays smooth while the app starts up underneath. 286 units: cells of 88,
          gaps of 11, radius 30. */
-      #bw-mark { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+      #bw-mark { position: absolute; left: 0; top: 0; }
       #bw-mark i {
-        position: absolute; width: 30.7692%; height: 30.7692%; background: #D5FB46;
-        border-radius: 34.0909%; will-change: transform;
+        position: absolute; left: 0; top: 0; width: 30.7692%; height: 30.7692%; background: #D5FB46;
+        border-radius: 34.0909%; transform-origin: 0 0; will-change: transform;
       }
-      #bw-mark i:first-child { left: 34.6154%; top: 34.6154%; height: 65.3846%; border-radius: 34.0909% / 16.0428%; }
+      #bw-mark i:first-child { height: 65.3846%; border-radius: 34.0909% / 16.0428%; }
       #bw-door { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
     </style>
   </head>
@@ -152,7 +152,7 @@
         // The phone's launch screen is up until this page has something to show.
         function hideLaunchScreen() {
           try {
-            if (isNative && cap.nativePromise) cap.nativePromise('SplashScreen', 'hide', { fadeOutDuration: 0 }).catch(function () {});
+            if (isNative && cap.nativePromise) cap.nativePromise('SplashScreen', 'hide', { fadeOutDuration: 80 }).catch(function () {});
           } catch (e) { /* it leaves by itself (launchShowDuration) */ }
         }
         var q = window.location.search;
@@ -163,6 +163,7 @@
 
         var BLACK = '#050505', LIME = '#D5FB46';
         var UNIT = 286, PITCH = 99 / UNIT, CELL = 88 / 99, BAR = 187 / 99;
+        var LEAD = 150;                                    // the launch screen gives way, the same picture
         var FIRST = 600, GAP = 135, TRAVEL = 330;          // FULL: the first cell, then one every beat
         var LOCK = FIRST + 5 * GAP + TRAVEL * 0.75;        // the last one is in
         var ORDER = [[-1, 1], [1, 1], [-1, 0], [1, 0], [-1, -1], [1, -1]];
@@ -178,8 +179,8 @@
           window.localStorage.setItem('bw:launch-day', today);
         } catch (e) { short = true; }
         var intro = !short && !reduced;
-        var STILL = intro ? LOCK + 40 : 40;                // the system check may come over it from here
-        var OPEN = intro ? LOCK + 170 : 110;               // the bar may open from here
+        var STILL = intro ? LEAD + LOCK + 40 : 40;                // the system check may come over it from here
+        var OPEN = intro ? LEAD + LOCK + 170 : 110;               // the bar may open from here
         var DIVE = short ? 480 : 540;
 
         function clamp(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
@@ -222,20 +223,29 @@
           var back = easeOut(seg(t, FIRST + i * GAP - 40, FIRST + i * GAP + TRAVEL));
           return ORDER[i][0] * (t < 560 ? out : 1 - back) * (W / 2 + s * PITCH);
         }
-        function css(p) {
-          return 'translate(' + (p.x - p.s / 2) + 'px,' + (p.y - p.s / 2) + 'px) scale(' + p.s / base + ')';
+        // Piece n (0: the bar, then ORDER) of a mark in pose p, `off` px from its place.
+        function css(n, p, off) {
+          var o = n ? ORDER[n - 1] : [0, 0], unit = p.s * PITCH;
+          return 'translate(' + (p.x - p.s / 2 + (o[0] + 1) * unit + (off || 0)) + 'px,' +
+            (p.y - p.s / 2 + (o[1] + 1) * unit) + 'px) scale(' + p.s / base + ')';
         }
 
         var phase = 'intro', started = null, pose, rest;   // rest: where the mark stands when nothing moves it
         var held = false, wanted = false, moving = 0, cap4 = 0;
         function now() { return window.performance.now(); }
+        var film = null;                                   // act one, playing
+        // Where act one is. The film starts with the first frame on screen, which may come
+        // late; without one (no frames at all) the clock on the wall decides, 2.5 s later.
+        function clock() {
+          var wall = now() - started;
+          return film ? Math.max(film.currentTime || 0, wall - 2500) : wall;
+        }
         function place(p) {
           pose = p;
-          mark.style.transform = css(p);
+          for (var n = 0; n < 7; n++) parts[n].style.transform = css(n, p);
         }
-        function animate(node, frames, ms) {
-          if (!node.animate) return;
-          node.animate(frames, { duration: ms, easing: 'linear', fill: 'forwards' });
+        function play(n, frames, ms) {
+          return parts[n].animate(frames, { duration: ms, easing: 'linear', fill: 'forwards' });
         }
         function still() {
           (overlay.getAnimations ? overlay.getAnimations({ subtree: true }) : []).forEach(function (a) {
@@ -244,39 +254,37 @@
         }
         // The whole of act one goes to the compositor as keyframes: the app is starting
         // on this same thread, and frames drawn from here would stutter with it.
+        // They are made here, before the app's own script runs, so they leave with the very
+        // first frame: once that script blocks the thread, nothing new would reach the screen.
         function playIntro() {
-          var total = FIRST + 2400, step = 1000 / 60, group = [], cells = [[], [], [], [], [], []];
-          if (!mark.animate) return;
+          if (!parts[0].animate) return;
+          var total = LEAD + FIRST + 2400, step = 1000 / 60, frames = [[], [], [], [], [], [], []];
           for (var t = 0; t < total + step; t += step) {
-            var at = Math.min(t, total), p = introPose(at), offset = at / total;
-            group.push({ transform: css(p), offset: offset });
-            if (at <= LOCK + 100) {
-              for (var i = 0; i < 6; i++) {
-                cells[i].push({ transform: 'translateX(' + away(i, at, p.s) * base / p.s + 'px)', offset: Math.min(1, at / (LOCK + 100)) });
-              }
+            var at = Math.min(t, total), p = introPose(at - LEAD);
+            for (var n = 0; n < 7; n++) {
+              frames[n].push({ transform: css(n, p, n ? away(n - 1, at - LEAD, p.s) : 0), offset: at / total });
             }
           }
-          for (var j = 0; j < 6; j++) {
-            cells[j].push({ transform: 'translateX(0px)', offset: 1 });
-            parts[j + 1].animate(cells[j], { duration: LOCK + 100, easing: 'linear' });
-          }
-          animate(mark, group, total);
+          for (var j = 0; j < 7; j++) film = play(j, frames[j], total);
         }
         function current() {
-          return phase === 'intro' && started !== null ? introPose(now() - started) : pose;
+          return phase === 'intro' && started !== null ? introPose(clock() - LEAD) : pose;
         }
         // From where it stands to `to`, in one move.
         function glide(to, ms) {
-          var from = current(), frames = [];
+          var from = current();
           phase = 'rest';
           still();
           place(to);
           if (!ms || reduced) return;
-          for (var i = 0; i <= 24; i++) {
-            var k = easeInOut(i / 24);
-            frames.push({ transform: css({ x: lerp(from.x, to.x, k), y: lerp(from.y, to.y, k), s: lerp(from.s, to.s, k) }) });
+          for (var n = 0; n < 7 && parts[n].animate; n++) {
+            var frames = [];
+            for (var i = 0; i <= 24; i++) {
+              var k = easeInOut(i / 24);
+              frames.push({ transform: css(n, { x: lerp(from.x, to.x, k), y: lerp(from.y, to.y, k), s: lerp(from.s, to.s, k) }) });
+            }
+            play(n, frames, ms);
           }
-          animate(mark, frames, ms);
           moving = now() + ms;
         }
         function layout() {
@@ -384,7 +392,7 @@
         var asked = 0;
         function tryOpen() {
           if (done || held || !wanted || started === null || phase === 'dive') return;
-          var wait = Math.max(started + OPEN, moving) - now();
+          var wait = Math.max(OPEN - clock(), moving - now());
           window.clearTimeout(asked);
           if (wait > 0) asked = later(tryOpen, wait);
           else settle(function () { if (!held && wanted) dive(); });
@@ -434,33 +442,33 @@
           }
         };
 
+        var begun = false;
         function begin() {
-          if (started !== null || done) return;
-          started = now();
+          if (begun || done) return;
+          begun = true;
           hideLaunchScreen();
-          if (intro) playIntro();
-          later(function () {
+          (function wait() {
+            var left = phase === 'intro' ? STILL - clock() : 0;
+            if (left > 0) return later(wait, left);
             window.__bwSplash.still = true;
             window.dispatchEvent(new Event('bw:splash-still'));
-          }, STILL);
+          })();
           if (!cap4) arm(5000);
           tryOpen();
         }
         try {
           measure();
           mark.style.width = mark.style.height = base + 'px';
-          ORDER.forEach(function (o, i) {
-            parts[i + 1].style.left = (o[0] + 1) * 100 * PITCH + '%';
-            parts[i + 1].style.top = (o[1] + 1) * 100 * PITCH + '%';
-          });
           rest = introPose(0);
           place(rest);
           overlay.setAttribute('data-cut', reduced ? 'still' : short ? 'short' : 'full');
           overlay.hidden = false;
           window.addEventListener('resize', layout);
-          // Two frames: the first one is on screen. Under Android's launch screen no
-          // frame may ever come, so a timer starts it too.
-          window.requestAnimationFrame(function () { window.requestAnimationFrame(begin); });
+          started = now();
+          if (intro) playIntro();
+          // With the first frame. Under Android's launch screen none may ever come, so a
+          // timer starts it too.
+          window.requestAnimationFrame(begin);
           later(begin, 100);
         } catch (e) {
           hideLaunchScreen();

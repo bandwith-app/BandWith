@@ -22,7 +22,7 @@ const config: CapacitorConfig = {
       // 3 s if the page never does.
       launchShowDuration: 3000,
       launchAutoHide: true,
-      launchFadeOutDuration: 0,
+      launchFadeOutDuration: 120,
       backgroundColor: '#050505',
       showSpinner: false
     },
@@ -63,6 +63,8 @@ const config: CapacitorConfig = {
     backgroundColor: '#050505'
   },
   android: {
+    // Behind the page until its first frame: the launch screen's black, not white.
+    backgroundColor: '#050505',
     allowMixedContent: isDebugBuild,
     captureInput: false,
     webContentsDebuggingEnabled: isDebugBuild

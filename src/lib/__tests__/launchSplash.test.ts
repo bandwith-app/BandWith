@@ -142,7 +142,7 @@ describe('the launch screen of the phone is the first frame of the splash', () =
     launch();
     expect(hideNative).not.toHaveBeenCalled();
     vi.advanceTimersByTime(120);
-    expect(hideNative).toHaveBeenCalledExactlyOnceWith('SplashScreen', 'hide', { fadeOutDuration: 0 });
+    expect(hideNative).toHaveBeenCalledExactlyOnceWith('SplashScreen', 'hide', { fadeOutDuration: 80 });
   });
 });
 
@@ -155,6 +155,26 @@ describe('launch splash timing', () => {
     expect(launch()?.getAttribute('data-cut')).toBe('full');
   });
 
+  it('hands the whole of act one over before the app\'s script runs, from the still first frame', () => {
+    const films: Keyframe[][] = [];
+    const proto = HTMLElement.prototype as unknown as { animate?: unknown };
+    proto.animate = (frames: Keyframe[]) => { films.push(frames); return { currentTime: null, cancel() {} }; };
+    try {
+      const overlay = launch(); // no timer and no frame has run yet
+      expect(films.length).toBe(7);
+      films.forEach((f, n) => {
+        const piece = overlay?.querySelectorAll<HTMLElement>('#bw-mark > i')[n];
+        for (const frame of f.slice(0, 9)) expect(frame.transform).toBe(piece?.style.transform);
+        expect(f[f.length - 1].offset).toBe(1);
+      });
+      // Its clock never starts (no frames): the app still gets in.
+      vi.advanceTimersByTime(9000);
+      expect(gone).toHaveBeenCalledTimes(1);
+    } finally {
+      delete proto.animate;
+    }
+  });
+
   it('plays SHORT when storage cannot be read', () => {
     vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
       throw new DOMException('denied', 'SecurityError');
@@ -165,7 +185,7 @@ describe('launch splash timing', () => {
   it('FULL: a ready app never cuts the pieces short, and the bar opens as soon as they are in', () => {
     launch();
     splashAppMounted();
-    vi.advanceTimersByTime(1600);
+    vi.advanceTimersByTime(1750);
     expect(frames.length).toBe(0);
     vi.advanceTimersByTime(300 + OPENING);
     expect(gone).toHaveBeenCalledTimes(1);
@@ -310,8 +330,8 @@ describe('the bar opens onto the app', () => {
 });
 
 describe('the unlock opens the app', () => {
-  it('Face ID waits for the finished logo: 1.6 s in FULL, at once in SHORT', async () => {
-    for (const [cut, notYet, by] of [['full', 1400, 1750], ['short', 0, 200]] as const) {
+  it('Face ID waits for the finished logo: 1.7 s in FULL, at once in SHORT', async () => {
+    for (const [cut, notYet, by] of [['full', 1550, 1900], ['short', 0, 200]] as const) {
       localStorage.clear();
       if (cut === 'short') laterToday();
       launch();
