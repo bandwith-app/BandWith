@@ -1860,6 +1860,7 @@ const BandContracts: React.FC<ContractsViewProps> = ({ onBack, bandId, prefill, 
                       aria-current={open ? 'true' : undefined}
                       // Read title first: that is what tells one row from the next.
                       aria-labelledby={`${said('title')} ${said('status')} ${said('meta')}${gigDay ? ` ${said('day')}` : ''}${moved ? ` ${said('moved')}` : ''}`}
+                      data-large-stack
                       className="min-w-0 min-h-11 flex items-start gap-3 text-left rounded-[16px] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-foreground after:absolute after:inset-0 after:content-['']"
                     >
                       {/* The gig's day, as in the quotes' and the calendar's rows. */}

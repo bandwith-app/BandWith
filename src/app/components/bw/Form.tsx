@@ -301,7 +301,7 @@ export const Selector: React.FC<{
     </>
   );
   return onClick ? (
-    <button type="button" aria-pressed={action ? undefined : selected} aria-label={ariaLabel} title={tooltip} onClick={onClick} className={cls}>
+    <button type="button" data-chip aria-pressed={action ? undefined : selected} aria-label={ariaLabel} title={tooltip} onClick={onClick} className={cls}>
       {body}
     </button>
   ) : (

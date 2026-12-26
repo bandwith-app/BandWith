@@ -144,4 +144,131 @@
   .bw-large-text [data-setlist-row] + * {
     margin-left: 56px;
   }
+
+  /* ── Forms, sheets and lists (12-26) ── a button's words on more lines instead of out of it, and the
+     parts of a row one under the other. */
+  .bw-large-text button[data-variant] {
+    height: auto;
+    min-width: 0;
+    min-height: 44px;
+    max-width: 100%;
+    padding-block: 10px;
+    border-radius: 28px;
+    white-space: normal;
+    line-height: 1.1;
+    overflow-wrap: break-word;
+    flex-shrink: 1;
+  }
+  .bw-large-text button[data-variant] > span:first-child {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .bw-large-text button[data-variant] svg {
+    flex-shrink: 0;
+  }
+  .bw-large-text .flex:not(.flex-col, .overflow-x-auto):has(> :is(button[data-variant], button[data-chip])) {
+    flex-wrap: wrap;
+  }
+  .bw-large-text .flex:not(.flex-col):has(> button[data-variant]) > .flex-1 {
+    flex-basis: min(100%, 14rem);
+  }
+  /* One of a few: as many to a line as fit whole. */
+  .bw-large-text :is([role="radiogroup"], [role="tablist"]).flex:not(.overflow-x-auto, .flex-col) {
+    flex-wrap: wrap;
+    border-radius: 28px;
+  }
+  .bw-large-text :is([role="radiogroup"], [role="tablist"]).flex:not(.overflow-x-auto) > button {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 44px;
+    max-width: 100%;
+    padding-block: 6px;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+  .bw-large-text :is([role="radiogroup"], [role="tablist"]).flex:not(.overflow-x-auto) > button > .truncate {
+    white-space: normal;
+    overflow: visible;
+  }
+  .bw-large-text button[data-chip] {
+    height: auto;
+    min-height: 28px;
+    max-width: 100%;
+    padding-block: 4px;
+    border-radius: 20px;
+    white-space: normal;
+    text-align: left;
+    flex-shrink: 1;
+  }
+  .bw-large-text button[data-chip] .truncate {
+    white-space: normal;
+    overflow: visible;
+    max-width: none;
+  }
+  /* Titles are big already: they grow a little, so a long word stays whole. */
+  .bw-large-text .bw-display-lg {
+    font-size: min(44px, calc(46px / var(--bw-text-scale)));
+  }
+  .bw-large-text :is(.bw-display, .bw-h1) {
+    font-size: min(32px, calc(38px / var(--bw-text-scale)));
+  }
+  .bw-large-text .bw-h2 {
+    font-size: min(24px, calc(32px / var(--bw-text-scale)));
+  }
+  /* A page's name beside its buttons: whole ("Angebote"). */
+  .bw-large-text .bw-expanded-bar h1 {
+    font-size: calc(27px / var(--bw-text-scale));
+  }
+  /* A field shows what is in it whole. */
+  .bw-large-text :is(.rounded-full > input, select.rounded-full) {
+    font-size: min(18px, calc(26px / var(--bw-text-scale))) !important;
+  }
+  /* The days of a month: seven to a line have no room to grow. */
+  .bw-large-text [data-month-days] * {
+    font-size: calc(15px / var(--bw-text-scale)) !important;
+  }
+  .bw-large-text [data-large-stack] {
+    flex-wrap: wrap;
+  }
+  .bw-large-text [data-large-stack].grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bw-large-text [data-large-stack] > * {
+    max-width: 100%;
+  }
+  .bw-large-text [data-large-stack] .w-11:not(button) {
+    width: auto;
+    min-width: 44px;
+  }
+  .bw-large-text [data-large-stack] .pt-4 {
+    padding-top: 0;
+  }
+  .bw-large-text [data-large-stack] > .flex-1 {
+    flex-basis: min(100%, 14rem);
+  }
+  .bw-large-text [data-large-stack] .truncate {
+    white-space: normal;
+    overflow: visible;
+  }
+  .bw-large-text [data-large-stack] .line-clamp-2 {
+    -webkit-line-clamp: 4;
+  }
+  @media (max-width: 700px) {
+    .bw-large-text .grid:has(> button[data-variant] ~ button[data-variant]) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .bw-large-text .grid:has(> button[data-variant] ~ button[data-variant]) > * {
+      grid-column: auto;
+    }
+    .bw-large-text [data-wizard-type] .truncate {
+      white-space: normal;
+      overflow: visible;
+    }
+    .bw-large-text [data-wizard-type] :is(.grid-cols-2, .grid-cols-3) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .bw-large-text [data-wizard-type] .divide-x > * {
+      border-inline-width: 0;
+    }
+  }
 }

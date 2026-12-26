@@ -172,8 +172,8 @@ export const MemberStatsCard: React.FC<{ bandId: string; isAdmin: boolean; curre
                       {initialsOf(s.name)}
                     </span>
                     <div className="flex-1 min-w-0 flex flex-col gap-1" data-testid={fees ? 'money-musician-row' : undefined}>
-                      <div className="flex items-baseline justify-between gap-3 min-w-0">
-                        <span className="flex items-baseline gap-2 min-w-0">
+                      <div data-large-stack className="flex items-baseline justify-between gap-3 min-w-0">
+                        <span data-large-stack className="flex items-baseline gap-2 min-w-0">
                           <span className="bw-label-md truncate">{s.name}</span>
                           {s.instrument && (
                             <span className="bw-body-sm text-muted-foreground truncate">{instrumentText(s.instrument)}</span>

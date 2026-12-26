@@ -241,6 +241,7 @@ const Chip: React.FC<{
   <button
     type="button"
     aria-pressed={selected}
+    data-chip
     onClick={onClick}
     title={title}
     disabled={disabled}
@@ -3639,7 +3640,7 @@ const QuoteWizardForm: React.FC<
     <div className="flex flex-col gap-5">
       {/* Sound & lighting tier */}
       <div className="flex flex-col gap-2">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <FieldLabel>{t('Sound & lighting production')}</FieldLabel>
           {productionTier !== 'none' && (
             <Chip
@@ -4347,7 +4348,7 @@ const QuoteWizardForm: React.FC<
 
   const renderLiveEstimateBar = () => (
     <div className="px-4 pt-3 bg-background" data-testid="quote-estimate">
-      <div className="max-w-xl mx-auto w-full flex items-center justify-between gap-3">
+      <div data-large-stack className="max-w-xl mx-auto w-full flex items-center justify-between gap-3">
         <div className="flex flex-col gap-1 min-w-0">
           <span className="bw-label-sm">{t('Total estimate')}</span>
           {/* Up to two lines. Each number stays with the word before it ("VAT 21% €220.50" whole); a long
