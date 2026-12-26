@@ -276,6 +276,27 @@ describe('Lyrics timing: closing with lines tapped asks first (case 38)', () => 
     expect(localStorage.getItem(old)).toBeNull();
   });
 
+  it('not answered, then every line tapped anew and saved: the old ones go, and it doesn’t ask again', async () => {
+    keepOld();
+    const first = open({ recording: 'a1' });
+    const dialog = await tapLines(6);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(first.onClose).toHaveBeenCalled());
+    first.unmount();
+    expect(localStorage.getItem(old)).toBeNull();
+    open({ recording: 'a1' });
+    expect((await opened()).queryByText(/You tapped 3 lines before/)).toBeNull();
+  });
+
+  it('not answered, and the save failed: they stay', async () => {
+    keepOld();
+    open({ recording: 'a1', onSave: async () => new Error('no') });
+    const dialog = await tapLines(6);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await screen.findByText('Couldn’t save the lines. Try again.');
+    expect(localStorage.getItem(old)).toContain('9000');
+  });
+
   it('lines already tapped on this recording stay, and so do the ones from before', async () => {
     keepOld();
     localStorage.setItem(`${old}:a1`, JSON.stringify({ v: 1, mode: 'tap', taps: [700] }));

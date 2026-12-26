@@ -1,10 +1,10 @@
 /** Case 4 (offline, Dec 24): Offline & live says, for each near date, ready or what is missing. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const m = vi.hoisted(() => ({ pack: null as unknown, have: new Set<string>(), refresh: vi.fn(), audio: vi.fn(), reset: vi.fn(), native: true, rows: null as unknown[] | null, behind: false, kept: null as unknown, sizes: {} as Record<string, number>, personal: {} as unknown, pages: [] as string[] }));
+const m = vi.hoisted(() => ({ pack: null as unknown, have: new Set<string>(), refresh: vi.fn(), audio: vi.fn(), reset: vi.fn(), scores: vi.fn(), native: true, rows: null as unknown[] | null, behind: false, kept: null as unknown, sizes: {} as Record<string, number>, personal: {} as unknown, pages: [] as string[] }));
 vi.mock('@/lib/livePackFiles', () => ({ packFilesAvailable: () => m.native, remoteFileSize: async (ref: string) => m.sizes[ref] ?? null }));
 vi.mock('@/lib/livePackStore', () => ({ readPack: async () => m.pack, refreshPack: m.refresh, resetFileRetries: m.reset, fetchSetlistRows: async () => ({ rows: m.rows, error: null }), fetchPersonal: async () => m.personal }));
-vi.mock('@/lib/pages/store', async (orig) => ({ ...(await orig<typeof import('@/lib/pages/store')>()), loadPapers: async () => true, pagesMissing: async () => m.pages }));
+vi.mock('@/lib/pages/store', async (orig) => ({ ...(await orig<typeof import('@/lib/pages/store')>()), loadPapers: async () => true, pagesMissing: async () => m.pages, resetScoreTries: m.scores }));
 vi.mock('@/lib/offline/repertoire', () => ({ readRepertoire: async () => (m.kept ? { savedAt: 1 } : null), keptSetlist: () => m.kept }));
 vi.mock('@/lib/offline/keptLiveSetlist', () => ({ packIsBehind: async () => m.behind }));
 vi.mock('@/lib/regiaAudio', () => ({ cachedAudio: async (refs: string[]) => new Set(refs.filter((r) => m.have.has(r))), downloadAudio: m.audio }));
@@ -118,6 +118,7 @@ describe('ready, or what is missing', () => {
   it('asked by hand: a file that just failed is tried again at once', async () => {
     await downloadDate(date(), 'me', 'Unknown Song');
     expect(m.reset).toHaveBeenCalled();
+    expect(m.scores).toHaveBeenCalled();
   });
   it('something didn’t come down: said', async () => {
     m.audio.mockResolvedValue({ ok: false, reason: 'offline' });

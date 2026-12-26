@@ -2,7 +2,8 @@
  * Is somebody at this device? The screen stays on while the app is in front (keepAwake.ts), so a page on screen says
  * nothing: what counts is the last touch. A touch is a finger, a mouse that moves, a key, typing, a wheel; bringing the
  * app back to the front is one too, as is a notification tapped (noteTouch). A list that scrolls by itself is not:
- * that is why 'scroll' isn't listened to, only what a hand does to scroll.
+ * that is why 'scroll' isn't listened to, only what a hand does to scroll. VoiceOver and TalkBack may send no finger at
+ * all, only the click or the focus they move: those count too, but not the ones the app makes itself.
  */
 const HANDS = ['pointerdown', 'touchmove', 'wheel', 'keydown', 'input'] as const;
 
@@ -32,6 +33,23 @@ export function watchTouches(): void {
     const moved = !!mouse && at !== mouse;
     mouse = at;
     if (moved) noteTouch();
+  }, { capture: true, passive: true });
+  window.addEventListener('click', (e) => {
+    if (e.isTrusted) noteTouch();
+  }, { capture: true, passive: true });
+  // The browser says the same of a focus moved by the page and by a person: the page's own go through here.
+  let byApp = 0;
+  const focus = HTMLElement.prototype.focus;
+  HTMLElement.prototype.focus = function (this: HTMLElement, options?: FocusOptions) {
+    byApp++;
+    try {
+      focus.call(this, options);
+    } finally {
+      byApp--;
+    }
+  };
+  window.addEventListener('focusin', () => {
+    if (!byApp) noteTouch();
   }, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => {
     if (isInFront()) noteTouch();

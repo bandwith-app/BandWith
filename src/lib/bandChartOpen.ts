@@ -1,7 +1,10 @@
 import { openSongResource } from './services/songFiles';
 import { getIsNetworkOnline } from './offline/networkState';
 import { bandChartFromPacks } from './livePackStore';
+import { bandChartFile } from './livePack';
 import { openPackFile, packFilesAvailable } from './livePackFiles';
+import { openFile } from './nativeFiles';
+import { keptScore } from './pages/store';
 
 /** opened · offline and no copy on this device · it didn't open (link gone, viewer error). */
 export type BandChartOpen = 'opened' | 'offline-missing' | 'failed';
@@ -20,6 +23,9 @@ export async function openBandChart(userId: string | null | undefined, song: { i
     const kept = await bandChartFromPacks(userId, song.id, song.chart_url).catch(() => null);
     if (kept && (await openPackFile(kept))) return 'opened';
   }
+  // One from the band's files, or any score in a browser: kept beside the pack.
+  const copy = song.chart_url ? await keptScore(userId, song.chart_url).catch(() => null) : null;
+  if (copy && (await openFile(copy, bandChartFile(song.id, song.chart_url!).name).then(() => true, () => false))) return 'opened';
   return online && getIsNetworkOnline() ? 'failed' : 'offline-missing';
 }
 

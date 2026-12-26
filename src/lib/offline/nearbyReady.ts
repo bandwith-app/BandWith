@@ -8,7 +8,7 @@ import { bandChartFile, estimatePackBytes, isPackReady, linkedScores, packFileLi
 import { chooseThisEvent, packAllowed, readChoice } from '@/lib/livePackConsent';
 import { packFilesAvailable, remoteFileSize } from '@/lib/livePackFiles';
 import { fetchPersonal, fetchSetlistRows, readPack, refreshPack, resetFileRetries } from '@/lib/livePackStore';
-import { loadPapers, pagesMissing } from '@/lib/pages/store';
+import { loadPapers, pagesMissing, resetScoreTries } from '@/lib/pages/store';
 import { packIsBehind } from './keptLiveSetlist';
 import { beforeCutoff } from './cutoff';
 import { getIsNetworkOnline } from './networkState';
@@ -148,6 +148,7 @@ export async function downloadDate(d: NearbyDate, userId: string, unknownTitle: 
   let now = await readinessOf(d, userId);
   // Asked by hand: a file that just failed is tried again at once.
   resetFileRetries();
+  resetScoreTries();
   if (now.state === 'songs' || now.state === 'files') {
     // The tap is this person's yes for this date.
     if (!packAllowed(readChoice(userId), d.eventId)) chooseThisEvent(userId, d.eventId);
