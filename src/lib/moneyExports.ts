@@ -24,7 +24,7 @@
 import { distanceUnitFor, irsMileageRate } from '@/lib/gigExpenses';
 import { payoutDay, type PayoutMethod } from '@/lib/payouts';
 import { OTHER_THINGS } from '@/lib/moneyFlow';
-import { clientPayments, countsAsMusician, countsInCash, gigOtherCurrency, isBookedGig, isPaidOut, isSentUnconfirmed, type OverviewRows } from '@/lib/moneyOverview';
+import { clientPayments, countsAsMusician, countsInCash, gigOtherCurrency, isBookedGig, isClosedByAdmin, isPaidOut, isSentUnconfirmed, type OverviewRows } from '@/lib/moneyOverview';
 
 // ------------------------------------------------------------------ CSV
 
@@ -91,6 +91,8 @@ export interface ExportLabels {
   stillToPay: string;
   /** "Sent, not received yet": the column appears only when a payout is waiting (M1). */
   unconfirmed: string;
+  /** "Closed by the admin": the column appears only when a payout was closed without "Received". */
+  closed: string;
   agreed: string;
   w9: string;
   reaches1099: string;
@@ -257,6 +259,8 @@ interface PaidPayout {
   eventId: string;
   fee: number;
   method: string | null;
+  /** By an admin, without the musician's "Received". */
+  closed: boolean;
 }
 
 /**
@@ -271,7 +275,7 @@ const paidPayouts = (rows: OverviewRows, sent = false): PaidPayout[] => {
   for (const p of rows.payouts) {
     if (!(sent ? isSentUnconfirmed(p) : isPaidOut(p)) || !counted.has(p.eventId) || !countsAsMusician(p)) continue;
     const day = payoutDay({ paidAt: p.paidAt, paidOn: p.paidOn });
-    if (day) out.push({ day, userId: p.userId, name: p.name, eventId: p.eventId, fee: p.fee, method: p.method });
+    if (day) out.push({ day, userId: p.userId, name: p.name, eventId: p.eventId, fee: p.fee, method: p.method, closed: isClosedByAdmin(p) });
   }
   return out.sort((a, b) => a.day.localeCompare(b.day) || a.eventId.localeCompare(b.eventId) || a.userId.localeCompare(b.userId));
 };
@@ -343,6 +347,7 @@ export interface YearEndOther {
   paid: number;
   due: number;
   unconfirmed: number;
+  closed: number;
   agreed: number;
 }
 
@@ -355,19 +360,21 @@ export interface YearEndPayee {
   name: string | null;
   /** Gigs of the year they are on (not declined), in every currency. */
   gigs: number;
-  /** Members: paid in the year, by payment date, in the band's currency. */
+  /** Members: received (confirmed by them) in the year, by payment date, in the band's currency. */
   paid: number;
   /** Members: fees on the year's gigs not paid yet (not sent), in the band's currency. */
   due: number;
   /** Members: sent in the year, not confirmed by them yet, in the band's currency. Not counted as paid (M1). */
   unconfirmed: number;
+  /** Members: closed by an admin in the year, without their "Received", in the band's currency. Never in `paid`. */
+  closed: number;
   /** Deputies: the fees agreed for the year's gigs (the app does not mark deputies paid), in the band's currency. */
   agreed: number;
   /** The same figures on gigs in other currencies, one entry per currency, by code (180). */
   other: YearEndOther[];
   /** US bands only (null elsewhere). */
   w9OnFile: boolean | null;
-  /** US bands only: paid (deputies: agreed) in the band's currency is at or over the threshold. */
+  /** US bands only: paid or closed (deputies: agreed) in the band's currency is at or over the threshold. */
   reaches1099: boolean | null;
 }
 
@@ -376,15 +383,15 @@ export interface YearEndPack {
   us: boolean;
   payees: YearEndPayee[];
   /** In the band's currency. */
-  totals: { paid: number; due: number; unconfirmed: number; agreed: number };
+  totals: { paid: number; due: number; unconfirmed: number; closed: number; agreed: number };
   /** The other currencies' totals, one per currency, by code (180): never in `totals`. */
-  otherTotals: { currency: string; paid: number; due: number; unconfirmed: number; agreed: number }[];
+  otherTotals: { currency: string; paid: number; due: number; unconfirmed: number; closed: number; agreed: number }[];
   /** US bands only. */
   threshold: { amount: number; asOf: number } | null;
 }
 
-type Money = { gigs: number; paid: number; due: number; unconfirmed: number; agreed: number };
-const noMoney = (): Money => ({ gigs: 0, paid: 0, due: 0, unconfirmed: 0, agreed: 0 });
+type Money = { gigs: number; paid: number; due: number; unconfirmed: number; closed: number; agreed: number };
+const noMoney = (): Money => ({ gigs: 0, paid: 0, due: 0, unconfirmed: 0, closed: 0, agreed: 0 });
 
 /**
  * Totals per musician and deputy for `year`. `w9`: payeeKey of everyone whose W-9 is on file.
@@ -420,7 +427,7 @@ export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolea
     if (!p.paidAt) m.due += toCents(p.fee);
   }
   // Paid in the year, by payment date: also for a gig of another year.
-  for (const p of paidPayouts(rows)) if (inYear(p.day, year)) at(member(p.userId, p.name), p.eventId).paid += toCents(p.fee);
+  for (const p of paidPayouts(rows)) if (inYear(p.day, year)) at(member(p.userId, p.name), p.eventId)[p.closed ? 'closed' : 'paid'] += toCents(p.fee);
   // Sent in the year and still waiting for the member's "Received": shown apart, never as paid.
   for (const p of paidPayouts(rows, true)) if (inYear(p.day, year)) at(member(p.userId, p.name), p.eventId).unconfirmed += toCents(p.fee);
 
@@ -443,7 +450,7 @@ export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolea
     [...r.money.entries()]
       .filter(([c]) => c !== band)
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([currency, m]) => ({ currency, gigs: m.gigs, paid: m.paid / 100, due: m.due / 100, unconfirmed: m.unconfirmed / 100, agreed: m.agreed / 100 }));
+      .map(([currency, m]) => ({ currency, gigs: m.gigs, paid: m.paid / 100, due: m.due / 100, unconfirmed: m.unconfirmed / 100, closed: m.closed / 100, agreed: m.agreed / 100 }));
   const payee = (kind: PayeeKind, id: string, flaggable: boolean, r: Row): YearEndPayee => {
     const own = r.money.get(band) ?? noMoney();
     const other = others(r);
@@ -456,18 +463,19 @@ export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolea
       paid: own.paid / 100,
       due: own.due / 100,
       unconfirmed: own.unconfirmed / 100,
+      closed: own.closed / 100,
       agreed: own.agreed / 100,
       other,
-      // Only the band's currency: the threshold is in it (a euro payout is never "$").
-      ...flag(kind, id, flaggable, kind === 'member' ? own.paid : own.agreed),
+      // Only the band's currency: the threshold is in it (a euro payout is never "$"). Money an admin closed went out all the same.
+      ...flag(kind, id, flaggable, kind === 'member' ? own.paid + own.closed : own.agreed),
     };
   };
 
   const payees: YearEndPayee[] = [
     ...[...members.entries()]
       .map(([id, m]) => payee('member', id, true, m))
-      .filter((p) => p.gigs > 0 || p.paid > 0 || p.unconfirmed > 0 || p.other.some((o) => o.paid > 0 || o.unconfirmed > 0))
-      .sort((a, b) => b.paid - a.paid || b.due - a.due || (a.name ?? '').localeCompare(b.name ?? '') || a.id.localeCompare(b.id)),
+      .filter((p) => p.gigs > 0 || p.paid > 0 || p.unconfirmed > 0 || p.closed > 0 || p.other.some((o) => o.paid > 0 || o.unconfirmed > 0 || o.closed > 0))
+      .sort((a, b) => b.paid + b.closed - (a.paid + a.closed) || b.due - a.due || (a.name ?? '').localeCompare(b.name ?? '') || a.id.localeCompare(b.id)),
     ...[...deputies.values()].map((d) => payee('deputy', d.id, d.flaggable, d)).sort((a, b) => b.agreed - a.agreed || (a.name ?? '').localeCompare(b.name ?? '')),
   ];
 
@@ -479,6 +487,7 @@ export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolea
       t.paid += toCents(o.paid);
       t.due += toCents(o.due);
       t.unconfirmed += toCents(o.unconfirmed);
+      t.closed += toCents(o.closed);
       t.agreed += toCents(o.agreed);
     }
 
@@ -486,10 +495,10 @@ export function yearEndPack(rows: OverviewRows, opts: { year: number; us: boolea
     year,
     us,
     payees,
-    totals: { paid: sum(payees.map((p) => p.paid)), due: sum(payees.map((p) => p.due)), unconfirmed: sum(payees.map((p) => p.unconfirmed)), agreed: sum(payees.map((p) => p.agreed)) },
+    totals: { paid: sum(payees.map((p) => p.paid)), due: sum(payees.map((p) => p.due)), unconfirmed: sum(payees.map((p) => p.unconfirmed)), closed: sum(payees.map((p) => p.closed)), agreed: sum(payees.map((p) => p.agreed)) },
     otherTotals: [...otherTotals.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
-      .map(([currency, t]) => ({ currency, paid: t.paid / 100, due: t.due / 100, unconfirmed: t.unconfirmed / 100, agreed: t.agreed / 100 })),
+      .map(([currency, t]) => ({ currency, paid: t.paid / 100, due: t.due / 100, unconfirmed: t.unconfirmed / 100, closed: t.closed / 100, agreed: t.agreed / 100 })),
     threshold,
   };
 }
@@ -503,13 +512,16 @@ export function yearEndCsv(pack: YearEndPack, l: ExportLabels, currency: string,
   const yn = (v: boolean | null) => (v === null ? null : v ? l.yes : l.no);
   // "Sent, not received yet" only when something is waiting: a pack with every payout confirmed keeps its columns.
   const waiting = pack.totals.unconfirmed > 0 || (pack.otherTotals ?? []).some((o) => o.unconfirmed > 0);
-  const head: CsvCell[] = [l.name, l.type, l.gigs, l.paidInYear.replace('{year}', String(pack.year)), l.stillToPay, ...(waiting ? [l.unconfirmed] : []), l.agreed, l.currency];
+  // The same for what an admin closed.
+  const closed = pack.totals.closed > 0 || (pack.otherTotals ?? []).some((o) => o.closed > 0);
+  const head: CsvCell[] = [l.name, l.type, l.gigs, l.paidInYear.replace('{year}', String(pack.year)), l.stillToPay, ...(waiting ? [l.unconfirmed] : []), ...(closed ? [l.closed] : []), l.agreed, l.currency];
   if (pack.us) head.push(l.w9, l.reaches1099);
-  const line = (member: boolean, first: CsvCell[], m: { paid: number; due: number; unconfirmed: number; agreed: number }, code: string): CsvCell[] => [
+  const line = (member: boolean, first: CsvCell[], m: { paid: number; due: number; unconfirmed: number; closed: number; agreed: number }, code: string): CsvCell[] => [
     ...first,
     member ? amount(m.paid) : null,
     member ? amount(m.due) : null,
     ...(waiting ? [member ? amount(m.unconfirmed) : null] : []),
+    ...(closed ? [member ? amount(m.closed) : null] : []),
     member ? null : amount(m.agreed),
     code,
   ];
@@ -521,7 +533,7 @@ export function yearEndCsv(pack: YearEndPack, l: ExportLabels, currency: string,
     const type = member ? l.member : l.deputy;
     const out: CsvCell[][] = [];
     // The band's currency row; left out for someone only on gigs in other currencies.
-    if (other.length === 0 || p.gigs > otherGigs || p.paid > 0 || p.due > 0 || p.unconfirmed > 0 || p.agreed > 0) {
+    if (other.length === 0 || p.gigs > otherGigs || p.paid > 0 || p.due > 0 || p.unconfirmed > 0 || p.closed > 0 || p.agreed > 0) {
       const row = line(member, [name, type, p.gigs - otherGigs], p, cur);
       if (pack.us) row.push(yn(p.w9OnFile), yn(p.reaches1099));
       out.push(row);
@@ -535,7 +547,7 @@ export function yearEndCsv(pack: YearEndPack, l: ExportLabels, currency: string,
     return out;
   });
   const totals: CsvCell[][] = [{ currency: cur, ...pack.totals }, ...(pack.otherTotals ?? [])].map((t) => {
-    const row: CsvCell[] = [l.total, null, null, amount(t.paid), amount(t.due), ...(waiting ? [amount(t.unconfirmed)] : []), amount(t.agreed), t.currency];
+    const row: CsvCell[] = [l.total, null, null, amount(t.paid), amount(t.due), ...(waiting ? [amount(t.unconfirmed)] : []), ...(closed ? [amount(t.closed)] : []), amount(t.agreed), t.currency];
     if (pack.us) row.push(null, null);
     return row;
   });

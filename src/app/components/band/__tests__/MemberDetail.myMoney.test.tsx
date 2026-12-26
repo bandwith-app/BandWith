@@ -6,7 +6,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 
-const stats = vi.hoisted(() => ({ sent: 0 }));
+const stats = vi.hoisted(() => ({ sent: 0, statement: { data: [] as object[], error: null as Error | null } }));
+vi.mock('@/lib/services/payouts', async (orig) => ({ ...(await orig<object>()), getMemberStatement: async () => stats.statement }));
 vi.mock('@/lib/services/memberStats', () => ({
   getMemberStats: async () => ({
     data: [
@@ -63,7 +64,9 @@ describe('member page: My money', () => {
 describe('member page: the "Paid" tile counts only confirmed payouts', () => {
   beforeEach(() => {
     stats.sent = 0;
+    stats.statement = { data: [], error: null };
   });
+  const shut = { eventId: 'a', title: 'Loft party', date: '2020-01-10', venue: null, fee: 100, paidAt: '2020-01-11T10:00:00Z', receivedAt: '2020-02-12T10:00:00Z', closedByAdmin: true, method: null, paidOn: null, note: null };
   const tile = async () => (await screen.findByText(/Received · \d{4}/)).closest('section') as HTMLElement;
 
   it('money sent and not confirmed is shown apart, and is not owed twice', async () => {
@@ -75,6 +78,23 @@ describe('member page: the "Paid" tile counts only confirmed payouts', () => {
     expect(within(t).getByText(/^[€$]250(\.00)?$/)).toBeTruthy();
     expect(within(t).getByText(/^[€$]100(\.00)? owed$/)).toBeTruthy();
     expect(t.getAttribute('aria-label')).toMatch(/^Received \d{4}: [€$]250(\.00)?, [€$]150(\.00)? not received yet, [€$]100(\.00)? owed$/);
+  });
+
+  it('what an admin closed is not received: said apart, and not owed again', async () => {
+    stats.statement = { data: [shut], error: null };
+    render(<MemberDetail {...base} member={member('me', 'Marta C.')} viewerId="me" viewerIsAdmin={false} />);
+    const t = await tile();
+    expect(within(t).getByText(/^[€$]150(\.00)?$/)).toBeTruthy();
+    expect(within(t).getByTestId('paid-tile-closed').textContent).toMatch(/^[€$]100(\.00)? closed by the admin$/);
+    expect(within(t).getByText(/^[€$]250(\.00)? owed$/)).toBeTruthy();
+    expect(t.getAttribute('aria-label')).toMatch(/closed by the admin$/);
+  });
+
+  it('not known which part was closed: no "Received" is made up', async () => {
+    stats.statement = { data: [], error: new Error('offline') };
+    render(<MemberDetail {...base} member={member('me', 'Marta C.')} viewerId="me" viewerIsAdmin={false} />);
+    await screen.findByText('Stats are not available right now.');
+    expect(screen.queryByText(/Received · \d{4}/)).toBeNull();
   });
 
   it('nothing waiting: the tile reads as before', async () => {

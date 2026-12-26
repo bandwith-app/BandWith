@@ -53,6 +53,12 @@ describe('words that are never cut', () => {
     expect(every).toBeGreaterThan(0);
     expect(deck).toBeGreaterThan(every);
   });
+  it('large text in the quote and gig pages: a field across both columns makes no second one, and an example keeps its size', async () => {
+    const { readFileSync } = (await import(/* @vite-ignore */ FS)) as { readFileSync: (p: string, enc: 'utf8') => string };
+    const css = readFileSync('src/styles/large-text.css', 'utf8');
+    expect(css).toMatch(/:is\(\.grid-cols-2, \.grid-cols-3\) > \.col-span-2 \{\s*grid-column: auto;/);
+    expect(css).toMatch(/\.bw-large-text input::placeholder \{\s*font-size: calc\(1em \/ var\(--bw-text-scale\)\);/);
+  });
   it('the noun is "Load-in", as on the gig page', () => {
     expect(nextUp).toContain("t('Load-in')");
     expect(nextUp).not.toContain("t('Load in')");

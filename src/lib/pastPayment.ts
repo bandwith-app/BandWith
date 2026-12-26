@@ -69,9 +69,12 @@ export interface PastYearMoney {
   received: number;
   /** Still to collect for the year's gigs and the earlier years' (review L8: a December gig still unpaid on January 1 stays). */
   toCollect: number;
-  /** Per other currency, never in the two above (180). */
+  /** The viewer's own fees an admin closed without their "Received": in neither of the two above. */
+  closed: number;
+  /** Per other currency, never in the ones above (180). */
   otherReceived: Record<string, number>;
   otherToCollect: Record<string, number>;
+  otherClosed: Record<string, number>;
 }
 
 const cents = (n: unknown) => Math.round((Number(n) || 0) * 100);
@@ -93,7 +96,8 @@ const feeOf = (price?: string) => {
  *   received, else the deposit asked; never more than the fee).
  * - Any other gig: the viewer's own fee, received once their payout is in
  *   (`ownPaid`) and they confirmed it (My money's rule, M1: `ownConfirmed`
- *   false = sent, not confirmed yet), else still to collect.
+ *   false = sent, not confirmed yet), else still to collect. One an admin
+ *   closed (`ownClosed`) is neither: `closed`.
  * Received is the money that came in during `year`, on the day it was recorded,
  * upcoming and cancelled gigs included: what Analytics calls "Money in" and the
  * income export adds up (`clientReceived`, by band, from the money overview).
@@ -114,6 +118,8 @@ export function pastYearMoney(
     ownPaid: Record<string, boolean>;
     /** The viewer's payout receipt where it was sent (false: not confirmed yet); absent: unknown, as sent = paid before 221. */
     ownConfirmed?: Record<string, boolean>;
+    /** The viewer's payouts an admin closed without their "Received". */
+    ownClosed?: Record<string, boolean>;
     /** What the clients paid in `year`, per currency, by band the viewer manages (receivedInYear); a band not in it: unknown. */
     clientReceived?: Record<string, Record<string, number>>;
     mainCurrency: string;
@@ -121,15 +127,17 @@ export function pastYearMoney(
   },
 ): PastYearMoney {
   const main = iso(opts.mainCurrency);
-  const acc = { received: 0, toCollect: 0 };
+  const acc = { received: 0, toCollect: 0, closed: 0 };
   const otherReceived: Record<string, number> = {};
   const otherToCollect: Record<string, number> = {};
+  const otherClosed: Record<string, number> = {};
   for (const e of events) {
     const y = String(e.date ?? '').slice(0, 4);
     if (!(isBillableEvent(e) || e.cancelled) || !/^\d{4}$/.test(y) || y > opts.year) continue;
     const thisYear = y === opts.year;
     let fee: number;
     let got: number;
+    let shut = 0;
     if (opts.manages(e)) {
       fee = cents(feeOf(e.price));
       const deposit = e.depositPaid ? cents(e.depositReceivedAmount ?? e.depositAmount) : 0;
@@ -140,18 +148,22 @@ export function pastYearMoney(
       if (e.cancelled || !e.eventId || opts.ownFee[e.eventId] == null) continue;
       fee = cents(opts.ownFee[e.eventId]);
       got = opts.ownPaid[e.eventId] === true && opts.ownConfirmed?.[e.eventId] !== false ? fee : 0;
+      if (got && opts.ownClosed?.[e.eventId]) [shut, got] = [got, 0];
     }
-    const due = e.cancelled ? 0 : Math.max(0, fee - got);
+    const due = e.cancelled ? 0 : Math.max(0, fee - got - shut);
     // Counted with its band below, on the day it came in; else by the gig's year (an earlier one: only what is still due).
     const byDay = opts.manages(e) && !!e.band_id && !!opts.clientReceived?.[e.band_id];
     const received = thisYear && !byDay ? got : 0;
+    const closed = thisYear ? shut : 0;
     const cur = e.band_id ? iso(e.currency) ?? iso(opts.bandCurrency?.(e.band_id)) ?? main : main;
     if (cur && main && cur !== main) {
       if (received) otherReceived[cur] = (otherReceived[cur] ?? 0) + received;
       if (due) otherToCollect[cur] = (otherToCollect[cur] ?? 0) + due;
+      if (closed) otherClosed[cur] = (otherClosed[cur] ?? 0) + closed;
     } else {
       acc.received += received;
       acc.toCollect += due;
+      acc.closed += closed;
     }
   }
   for (const byCurrency of Object.values(opts.clientReceived ?? {})) {
@@ -162,5 +174,5 @@ export function pastYearMoney(
     }
   }
   const out = (m: Record<string, number>) => Object.fromEntries(Object.entries(m).map(([k, c]) => [k, c / 100]));
-  return { received: acc.received / 100, toCollect: acc.toCollect / 100, otherReceived: out(otherReceived), otherToCollect: out(otherToCollect) };
+  return { received: acc.received / 100, toCollect: acc.toCollect / 100, closed: acc.closed / 100, otherReceived: out(otherReceived), otherToCollect: out(otherToCollect), otherClosed: out(otherClosed) };
 }

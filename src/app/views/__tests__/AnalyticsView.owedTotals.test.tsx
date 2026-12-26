@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   markSent: vi.fn(),
   email: vi.fn(),
 }));
+const pose = vi.hoisted(() => ({ laptop: false }));
 
 vi.mock('@/lib/supabase', () => {
   const chain: any = { select: () => chain, eq: () => chain, gte: () => chain, lte: () => chain, in: () => chain, or: () => chain, order: () => chain, limit: () => chain, then: (f: any) => Promise.resolve({ data: [], error: null }).then(f) };
@@ -34,7 +35,7 @@ vi.mock('@/app/components/dashboard/MemberStatsCard', async (orig) => {
   return { MemberStatsCard: (p: React.ComponentProps<typeof Real>) => <div data-testid="member-stats"><Real {...p} /></div> };
 });
 vi.mock('@/app/components/academy/AcademyHelpButton', () => ({ AcademyHelpButton: () => null }));
-vi.mock('@/app/components/duo/FoldSplit', () => ({ useLaptopPose: () => false }));
+vi.mock('@/app/components/duo/FoldSplit', () => ({ useLaptopPose: () => pose.laptop }));
 vi.mock('@/lib/services/eventPrivate', () => ({ getEventPrivate: vi.fn(async () => ({ data: [], error: null })) }));
 vi.mock('@/lib/services/eventMemberMoney', () => ({ getEventMemberMoney: vi.fn(async () => ({ data: [], error: null })) }));
 vi.mock('@/lib/services/moneyOverview', () => ({ getMoneyOverviewRows: mocks.rows }));
@@ -227,6 +228,36 @@ describe('180: one total per currency in Analytics', () => {
     expect(leo.textContent).toContain('$300');
     expect(leo.textContent).toContain('€250');
     expect(leo.textContent).not.toContain('$550');
+  });
+});
+
+// Dec 26: the same order everywhere, on the Duo as a laptop too.
+describe('the Duo as a laptop', () => {
+  beforeEach(() => {
+    pose.laptop = true;
+  });
+  afterEach(() => {
+    pose.laptop = false;
+  });
+  it('what clients owe is on the upright half, its rows open the flat one, the year comes after', async () => {
+    open();
+    const list = await screen.findByTestId('money-owing');
+    const upright = document.querySelector('.bw-hub-fold') as HTMLElement;
+    expect(within(upright).getByRole('heading', { name: 'Clients owe you' })).toBeTruthy();
+    expect(within(upright).getByRole('img').getAttribute('aria-label')).toMatch(/^\$/);
+    // Said once, and no row up there.
+    expect(screen.getAllByRole('heading', { name: 'Clients owe you' })).toHaveLength(1);
+    expect(within(upright).queryByTestId('money-owing-row')).toBeNull();
+    expect(within(list).getAllByTestId('money-owing-row').length).toBeGreaterThan(0);
+    const year = screen.getByTestId('money-overview');
+    expect(upright.contains(year)).toBe(false);
+    expect(list.compareDocumentPosition(year) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+  it('nobody owes: the whole part is up there, once', async () => {
+    mocks.rows.mockResolvedValue({ data: { ...rows, gigs: rows.gigs.map((g) => ({ ...g, paymentStatus: 'paid' })) }, missing: false, error: null });
+    open();
+    expect(await screen.findAllByText('Nobody owes the band right now.')).toHaveLength(1);
+    expect(document.querySelector('.bw-hub-fold')!.textContent).toContain('Nobody owes the band right now.');
   });
 });
 
