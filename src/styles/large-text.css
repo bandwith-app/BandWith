@@ -702,6 +702,78 @@
   .bw-large-text .bw-picker .bw-h3.truncate[aria-live] {
     white-space: normal;
     overflow: visible;
+    font-size: calc(28px / var(--bw-text-scale));
+  }
+  /* What it says of the day stays by its button, as large as a label: at 320 px one week of days was left. */
+  .bw-large-text [data-picker-sheet] {
+    max-height: 96dvh;
+  }
+  .bw-large-text [data-picker-overline] {
+    display: none;
+  }
+  .bw-large-text [data-picker-foot] {
+    gap: 8px;
+  }
+  .bw-large-text [data-picker-foot] > p {
+    font-size: min(14px, 22px / var(--bw-text-scale));
+    line-height: 1.25;
+  }
+
+  /* What to check before a quote goes: over its two buttons, as large as a label, so the client's page shows above it. */
+  .bw-large-text [role="dialog"] [data-testid="quote-travel-changed"] {
+    font-size: min(14px, 22px / var(--bw-text-scale));
+    line-height: 1.25;
+  }
+
+  /* ── A notice with a new date: the day it is, the day it was and the two answers each whole, its page's name too ── */
+  .bw-large-text [data-testid="reask-answer"] > div {
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+  .bw-large-text [data-testid="reask-answer"] > div > span {
+    font-size: min(14px, 22px / var(--bw-text-scale));
+    line-height: 1.25;
+  }
+  .bw-large-text [data-testid="reask-answer"] button[data-variant] {
+    width: auto;
+    flex: 1 1 max-content;
+    min-width: 0;
+  }
+  .bw-large-text [data-notice-head] {
+    font-size: calc(18px / var(--bw-text-scale));
+    line-height: 1.05;
+    white-space: normal;
+    overflow: visible;
+  }
+
+  /* ── Inbox: how long ago goes under what it is when both do not fit ("POSSIB / LE GIG") ── */
+  .bw-large-text [data-inbox-row] span:has(> span > [data-testid="inbox-kind-dot"]) {
+    flex-wrap: wrap;
+  }
+  .bw-large-text [data-inbox-row] span:has(> [data-testid="inbox-kind-dot"]) {
+    flex: 1 1 auto;
+    min-width: min-content;
+  }
+
+  /* ── A tag is as tall as its word: with a fixed height the letters lay on its edge ── */
+  .bw-large-text [data-tag] {
+    height: auto;
+    padding-block: 3px;
+  }
+
+  /* ── The answer bar on a gig: the two answers side by side where they fit whole, what is read before as large as a label ── */
+  .bw-large-text .bw-ed-answer-bar .grid:has(> button[data-variant] ~ button[data-variant]) {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .bw-large-text .bw-ed-answer-bar .grid > button[data-variant] {
+    width: auto;
+    flex: 1 1 max-content;
+    min-width: 0;
+  }
+  .bw-large-text .bw-ed-answer-bar :is([data-testid="also-that-day"], [data-testid="residency-moved"] :is(p, span)) {
+    font-size: min(14px, 22px / var(--bw-text-scale));
+    line-height: 1.25;
   }
 
   /* ── Welcome: Get started, Sign in and Join right under the title. They were under a whole screen of text,
