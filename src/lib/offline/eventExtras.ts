@@ -117,20 +117,20 @@ export const lineupDiff = (
  * a new invitation, then the removal notice. Only who is no longer `wanted` (with `base`, only who
  * was taken off that list: lineupDiff). Returns the lineup as it was and who left. Throws when it
  * can't be read or changed: the lineup step after the update tries again, as before.
- * `found`: told who is about to leave, before they do.
+ * `found`: told who is about to leave, before they do (waited for: what to tell them is kept first).
  */
 export const takeOutRemoved = async (
   eventId: string,
   wanted: readonly string[],
   base?: readonly string[] | null,
-  found?: (removed: string[], before: { user_id: string; status?: string | null }[]) => void,
+  found?: (removed: string[], before: { user_id: string; status?: string | null }[]) => void | Promise<void>,
 ): Promise<{ before: { user_id: string; status?: string | null; role?: string | null }[]; removed: string[] }> => {
   const { data, error } = await supabase.from('event_members').select('user_id, status, role').eq('event_id', eventId);
   if (error) throw error;
   const before = (data || []) as { user_id: string; status?: string | null; role?: string | null }[];
   const { removed } = lineupDiff(before, wanted.map((user_id) => ({ user_id }) as LineupRow), base);
   if (removed.length > 0) {
-    found?.(removed, before);
+    await found?.(removed, before);
     const { error: delErr } = await supabase.from('event_members').delete().eq('event_id', eventId).in('user_id', removed);
     if (delErr) throw delErr;
   }

@@ -9270,6 +9270,10 @@ const dict: Dictionary = {
   "Could not move the gig. Try again.": "Impossible de déplacer le concert. Réessaie.",
   "Sent to {name} now: the app was closed before it finished.": "Envoyé maintenant à {name} : l’app avait été fermée avant la fin.",
   "The quote for {name} did not go out. Open it to send it again.": "Le devis pour {name} n’est pas parti. Ouvre-le pour le renvoyer.",
+  "Tell the lineup": "Prévenir le line-up",
+  "The lineup of {title} wasn’t told. Write to them.": "Le line-up de {title} n’a pas été prévenu. Écris-leur.",
+  "The lineup wasn’t told. Write to them.": "Le line-up n’a pas été prévenu. Écris-leur.",
+  "The gig is confirmed, but its lineup wasn’t told. Open the gig to try again.": "Le concert est confirmé, mais le line-up n’a pas été prévenu. Ouvre le concert pour réessayer.",
 };
 
 export default dict;

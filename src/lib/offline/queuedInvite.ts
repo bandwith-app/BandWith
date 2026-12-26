@@ -7,6 +7,7 @@
 import { supabase } from '@/lib/supabase';
 import { todayLocal } from '@/lib/dates';
 import { inviteFees, readFees } from '@/lib/eventInvites';
+import { saveEventLineup, type LineupRow } from '@/lib/services/eventMemberMoney';
 import { notifyEventMembersCreated } from '@/lib/services/notifications';
 
 export interface QueuedInvite {
@@ -20,6 +21,21 @@ export interface QueuedInvite {
   wholeBand?: boolean;
   memberFees?: Record<string, number>;
   feeTbd?: boolean;
+}
+
+/**
+ * A new gig's lineup that may never have been written (the app closed right after the gig was made):
+ * written while nobody but its maker is on it. With anyone on it, it was, or someone chose since.
+ */
+export async function saveQueuedLineup(eventId: string, rows: LineupRow[], actorId?: string): Promise<void> {
+  const { data: row, error } = await supabase.from('events').select('status').eq('id', eventId).maybeSingle();
+  if (error) throw error;
+  if (!row || (row as { status?: string | null }).status === 'cancelled') return;
+  const { data, error: readError } = await supabase.from('event_members').select('user_id').eq('event_id', eventId);
+  if (readError) throw readError;
+  if (((data || []) as { user_id: string }[]).some((r) => r.user_id !== actorId)) return;
+  const { error: saveError } = await saveEventLineup(eventId, rows);
+  if (saveError) throw saveError;
 }
 
 export async function sendQueuedInvite(eventId: string, invite: QueuedInvite): Promise<void> {
