@@ -152,9 +152,10 @@ interface CreateEventModalProps {
   initialType?: EventType | null;
   initialDate?: string;
   /** A rehearsal started from a gig's page (190). */
-  forGig?: { id: string; title: string; date: string; memberIds?: string[]; songIds?: string[] } | null;
+  forGig?: { id: string; title: string; date: string; memberIds?: string[]; songIds?: string[]; songKeys?: Record<string, string> } | null;
   /** A rehearsal started from a setlist: its songs. */
   startSongIds?: string[] | null;
+  startSongKeys?: Record<string, string> | null;
   layoutId?: string;
   bandMembers?: BandMember[];
   currentUserId?: string;
@@ -398,6 +399,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
   initialDate,
   forGig,
   startSongIds,
+  startSongKeys,
   bandMembers = [],
   currentUserId,
   editingEvent,
@@ -1665,6 +1667,7 @@ export const CreateEventModal: React.FC<CreateEventModalProps> = ({
         initialDate={initialDate}
         forGig={forGig}
         startSongIds={startSongIds}
+        startSongKeys={startSongKeys}
       />
     );
   }

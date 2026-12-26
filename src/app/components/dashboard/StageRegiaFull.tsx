@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, ListMusic, Loader2, Pause, Play, Plus, Square, Volume2, X } from '@/app/components/icons';
 import { haptic } from '@/lib/haptics';
 import { cn } from '@/app/components/ui/utils';
+import { useSongTranspose } from '@/app/components/ui/Transpose';
+import { transposeKey } from '@/lib/transpose';
 import { useT } from '@/lib/i18n';
 import { formatClock } from '@/lib/stageRegia';
 import { stepOver } from '@/lib/stageLive';
@@ -14,7 +16,7 @@ import { FoldSplit, useLaptopPose } from '@/app/components/duo/FoldSplit';
 import { audioReasonText } from '@/app/components/event/audioReason';
 import type { StageRegia } from '@/app/components/event/useStageRegia';
 import { previousRecordingText } from '@/app/components/ui/PreviousRecording';
-import { HoldButton, RegiaRowPlay, RegiaTryAgain } from './StageRegia';
+import { HoldButton, RegiaPlayPrevious, RegiaRowPlay, RegiaTryAgain } from './StageRegia';
 import { usePedals, useSwipeNav } from './useSwipeNav';
 import type { Step } from '@/lib/swipeNav';
 import { DotLine, KeyTag } from '@/app/components/songs/reading/SetKey';
@@ -250,6 +252,7 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   });
 
+  const [myKey] = useSongTranspose(shown?.songId);
   if (!shown) return null;
 
   // ── the transport ─────────────────────────────
@@ -342,7 +345,8 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
 
   const meta = [
     shown.artist,
-    shown.key && <KeyTag key="key" own={shown.ownKey ?? shown.key} inSet={shown.key} />,
+    // As Live's own line: the key its words are in, mine when I moved it.
+    shown.key && <React.Fragment key="key">{myKey ? `${t('My key')} ` : ''}<KeyTag own={shown.ownKey ?? shown.key} inSet={transposeKey(shown.key, myKey)} /></React.Fragment>,
     shown.bpm ? t('{bpm} BPM', { bpm: shown.bpm }) : null,
     shown.duration,
   ].filter(Boolean);
@@ -581,9 +585,12 @@ export const StageRegiaFull: React.FC<StageRegiaFullProps> = ({
       {regia.error?.kind === 'load' && regia.error.reason === 'slow' && <RegiaTryAgain regia={regia} />}
     </div>
   ) : isShownLoaded && regia.previous ? (
-    <p role="status" className="bw-body-sm text-white/80 shrink-0">
-      {previousRecordingText(regia.previous, t)}
-    </p>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 shrink-0">
+      <p role="status" className="flex-[1_1_12rem] min-w-0 bw-body-sm text-white/80">
+        {previousRecordingText(regia.previous, t, regia.previousHeld)}
+      </p>
+      {regia.previousHeld && <RegiaPlayPrevious regia={regia} />}
+    </div>
   ) : null;
 
   const body = (ref: React.RefObject<HTMLDivElement | null>) => (

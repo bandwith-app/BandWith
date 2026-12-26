@@ -25,12 +25,12 @@ export type ChordSource = 'chart' | 'lyric' | null;
 import { sectionLabel } from '@/lib/songFormat';
 import { transposeChord } from '@/lib/transpose';
 import { useTranspose } from '@/app/components/ui/Transpose';
-import { resolveStartCue, setlistLine } from '@/lib/setlistAware';
+import { setlistLine } from '@/lib/setlistAware';
 import { liveLayout, type LiveLayout } from '@/lib/liveLayout';
 import { placeText, useFollowFrame, statusText, type FollowTempo } from './StageFollow';
 import { LiveStatus, type V2Facts } from './StageV2';
 import { useWholeOrHidden } from './wholeOrHidden';
-import { cueWords, type CrewMember } from './StageSetlist';
+import { useStartCue, type CrewMember } from './StageSetlist';
 import { watchSize } from '@/lib/watchSize';
 
 const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
@@ -38,6 +38,7 @@ type T = ReturnType<typeof useT>;
 
 export interface WideSong {
   id?: string;
+  songId?: string;
   title: string;
   artist?: string;
   key?: string;
@@ -212,8 +213,8 @@ export const NextSongCue: React.FC<{
   const t = useT();
   const line = setlistLine(songs, index, skipped);
   const next = line?.next ? songs[line.next.index] : null;
+  const cue = useStartCue(next, me, crew);
   if (!line?.next || !next) return null;
-  const cue = cueWords(resolveStartCue(next.startCue, next.setlistStartCue), me, crew, t);
   const num = String(line.next.index + 1).padStart(2, '0');
   if (cue?.mine) {
     return (
@@ -344,6 +345,7 @@ export const StageV2Rail: React.FC<{
   const where = useWhere(follow, t);
   const line = setlistLine(songs, index, skipped);
   const nextIndex = line?.next?.index ?? -1;
+  const nextCue = useStartCue(songs[nextIndex], me, crew);
   return (
     <aside data-v2-rail aria-label={t('Setlist')} className={cn('flex flex-col min-h-0 rounded-[28px] bg-[#0E0E0E] px-4 py-4 gap-3', className)}>
       <div className="shrink-0 px-1">
@@ -359,7 +361,7 @@ export const StageV2Rail: React.FC<{
           const current = i === index;
           const next = i === nextIndex;
           const struck = !!s.id && !!skipped?.has(s.id);
-          const cue = next ? cueWords(resolveStartCue(s.startCue, s.setlistStartCue), me, crew, t) : null;
+          const cue = next ? nextCue : null;
           return (
             <li key={s.id ?? i}>
               <button

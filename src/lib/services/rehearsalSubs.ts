@@ -241,7 +241,13 @@ export interface RehearsalGigSeed {
   date: string;
   memberIds: string[];
   songIds?: string[];
+  /** By song: the key the gig plays it in, when it isn't the song's (330). */
+  songKeys?: Record<string, string>;
 }
+
+/** The key each song has in a setlist (330), by song: the first one's, when it is there twice. */
+export const firstKeys = (rows: { song_id?: string | null; key?: string | null }[]): Record<string, string> =>
+  Object.fromEntries(rows.flatMap((r, i) => (r.song_id && r.key && rows.findIndex((x) => x.song_id === r.song_id) === i ? [[r.song_id, r.key]] : [])));
 
 /** What "Add a rehearsal" on a gig starts from: its lineup and its songs (190). */
 export async function loadRehearsalGigSeed(gigId: string, title: string, date: string): Promise<RehearsalGigSeed> {
@@ -254,7 +260,10 @@ export async function loadRehearsalGigSeed(gigId: string, title: string, date: s
     if (slId) {
       const { rows } = await fetchSetlistRows(slId);
       const ids = (rows ?? []).map((r: { song_id: string | null }) => r.song_id).filter((x: string | null): x is string => !!x);
-      if (ids.length > 0) seed.songIds = ids;
+      if (ids.length > 0) {
+        seed.songIds = ids;
+        seed.songKeys = firstKeys(rows ?? []);
+      }
     }
   } catch {
     // A rehearsal can still be started by hand: the form opens without the extras.

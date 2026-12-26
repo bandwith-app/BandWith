@@ -50,6 +50,7 @@ import {
 import { ultimateGuitarSearchUrl } from '@/lib/ultimateGuitar';
 import { openLinkInApp } from '@/lib/openLink';
 import { closeLyrics, currentLyricsDoc, openLyrics } from '@/lib/lyrics';
+import { firstKeys } from '@/lib/services/rehearsalSubs';
 import { asSongChart } from '@/lib/ireal';
 import { LIST_TITLE } from '@/app/components/home/HomeLabel';
 import { cn } from '@/app/components/ui/utils';
@@ -222,7 +223,7 @@ interface SetlistManagerViewProps {
   /** Setlists of a gig or a rehearsal in the next days: having their audio on the device comes first. */
   soonSetlists?: readonly string[];
   /** "New rehearsal" in a setlist's options (admins): the page that makes one, with these songs. */
-  onNewRehearsal?: (bandId: string, songIds: string[]) => void;
+  onNewRehearsal?: (bandId: string, songIds: string[], keys?: Record<string, string>) => void;
 }
 
 type ViewMode = 'songs' | 'setlists';
@@ -1295,7 +1296,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
           title: song.title,
           artist: song.artist,
           // The key this setlist plays it in.
-          ...(setShift(item.key, ownKeyOf(song)) ? { key: item.key, moved: setShift(item.key, ownKeyOf(song)) } : { key: song.key }),
+          ...(setShift(item.key, ownKeyOf(song)) ? { key: item.key, moved: setShift(item.key, ownKeyOf(song)) } : { key: ownKeyOf(song) }),
           bpm: song.bpm,
           durationSeconds: song.duration_seconds,
           setNumber: editorSets[fullIndex] ?? 1,
@@ -2753,7 +2754,7 @@ export const SetlistManagerView: React.FC<SetlistManagerViewProps> = ({ onClose,
             : []),
           // Not while the setlist is being changed: the rehearsal takes the saved one.
           ...(onNewRehearsal && canEditThis && !editMode && !own && editorBandRef.current.id && editorRows.length > 0
-            ? [{ key: 'rehearsal', label: t('New rehearsal'), icon: <Calendar />, onSelect: () => onNewRehearsal(editorBandRef.current.id!, editorRows.map((r) => r.item.songId)) }]
+            ? [{ key: 'rehearsal', label: t('New rehearsal'), icon: <Calendar />, onSelect: () => onNewRehearsal(editorBandRef.current.id!, editorRows.map((r) => r.item.songId), firstKeys(editorRows.map((r) => ({ song_id: r.item.songId, key: r.item.key })))) }]
             : []),
           {
             key: 'export',
