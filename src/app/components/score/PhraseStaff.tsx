@@ -6,6 +6,9 @@ import { playerName } from '@/lib/songPage/barMusic';
 import { inkOptions, loadEngraver, measureBoxes, measureNotes, type Box, type NoteBox, type Osmd } from './ScoreSheet';
 
 export interface Drawn { boxes: Box[]; notes: NoteBox[]; width: number; /** px between two lines. */ gap: number }
+/** The editor's scale: its own, or smaller to fit the room, never under 0.8. */
+export const growZoom = (zoom: number, room: number, need: number) => (room > 0 ? Math.max(Math.min(0.8, zoom), Math.min(zoom, room / need)) : zoom);
+
 /**
  * A few bars on one line of staff, by the same engraver as the scores.
  * The ink is the text colour itself, so every theme is right at once, with nothing to draw again.
@@ -42,7 +45,13 @@ export const PhraseStaff: React.FC<{ xml: string; label: string; semitones?: num
         // Its own width, on one endless line; then the size it is read at.
         const rules = o.EngravingRules, draw = (z: number, one = false) => { rules.RenderSingleHorizontalStaffline = one; rules.StretchLastSystemLine = !one; o.Zoom = z; o.render(); return measureBoxes(o); };
         el.style.width = ''; const one = draw(1, true), need = Math.max(...one.map((b) => b.left + b.width)) + 6; let z = zoom, boxes: Box[];
-        if (grow) { el.style.width = `${Math.max(look.width, Math.ceil(need * z))}px`; boxes = draw(z); }
+        if (grow) {
+          // The editor's own strip (`data-roll`): smaller first, so that two bars read whole on a phone 360 wide, and only then it scrolls (7.6).
+          const strip = el.closest<HTMLElement>('[data-roll]');
+          const room = strip ? strip.clientWidth - parseFloat(getComputedStyle(strip).paddingLeft) * 2 : look.width;
+          z = growZoom(zoom, room, need);
+          el.style.width = `${Math.max(Math.min(look.width, room), Math.ceil(need * z))}px`; boxes = draw(z);
+        }
         else {
           z = Math.min(zoom, look.width / need); if (z < min) { z = min; cb.current.onTight?.(); }
           const lines = () => new Set(boxes.map((b) => Math.round(b.top))).size; boxes = draw(z);

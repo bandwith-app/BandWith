@@ -222,7 +222,7 @@ export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, measure,
         <span className="flex-1" />
         <Key label={now == null ? t('Play the phrase') : t('Stop')} off={!ph} onClick={play} className="w-11 shrink-0">{now == null ? <Play className="w-5 h-5" aria-hidden /> : <Pause className="w-5 h-5" aria-hidden />}</Key>
       </div>
-      <div ref={roll} className="shrink-0 overflow-x-auto scrollbar-hide -mx-4 px-4">
+      <div ref={roll} data-roll className="shrink-0 overflow-x-auto scrollbar-hide -mx-4 px-4">
         <div ref={sheetRef} data-sheet tabIndex={fixed ? undefined : 0} role={fixed ? undefined : 'group'}
           aria-label={fixed ? undefined : drums ? t('Staff, {bars}. X writes a hit, 1 to 5 set the length, arrows move.', { bars: barsSaid }) : t('Staff, {bars}. Letters A to G write notes, 1 to 5 set the length, arrows move.', { bars: barsSaid })}
           className={cn('relative w-max min-w-full outline-none rounded-[8px] py-1.5 focus-visible:outline-2 focus-visible:outline-foreground', !fixed && 'cursor-crosshair touch-pan-x')}>

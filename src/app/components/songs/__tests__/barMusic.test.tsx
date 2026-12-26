@@ -3,15 +3,17 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import type { ChartBar, SongChart } from '@/lib/ireal';
-import { readPhrase, toXml, type Staff } from '@/lib/phrase';
+import { addPhraseBar, dropPhraseBar, readPhrase, toXml, type Staff } from '@/lib/phrase';
 import { editBar } from '@/lib/songPage/build';
 import { takeFrom } from '@/lib/songPage/barMusic';
 import { PhrasePad, RhythmButton, RhythmPad } from '../editor/barMusic';
 import { ChordChartView } from '@/app/components/ui/ChordChart';
 import { keepPhrases } from '@/lib/songPage/prefs';
+import { growZoom } from '@/app/components/score/PhraseStaff';
 
 // The engraver draws in a real browser only.
-vi.mock('@/app/components/score/PhraseStaff', () => ({
+vi.mock('@/app/components/score/PhraseStaff', async (real) => ({
+  ...(await real<typeof import('@/app/components/score/PhraseStaff')>()),
   PhraseStaff: ({ label }: { label: string }) => <div role="img" aria-label={label} />,
   PhraseStrip: ({ phrase, first }: { phrase: { name: string }; first: number }) => <div role="img" aria-label={`${phrase.name}, notes for bar ${first + 1}`} />,
 }));
@@ -167,5 +169,26 @@ describe('reading what is written on the bars', () => {
     }
     render(<ChordChartView page chart={read()} size={24} pick={{ bar: () => ({}), section: () => ({}) }} />);
     expect(screen.getByRole('img', { name: 'Rhythm: eighth, quarter' })).toBeTruthy();
+  });
+});
+
+describe('the editor’s staff on a narrow phone (7.6)', () => {
+  it('gets smaller to fit two bars, down to 0.8, then scrolls', () => {
+    expect(growZoom(1, 328, 390)).toBeCloseTo(0.84, 2);
+    expect(growZoom(1, 328, 600)).toBe(0.8);
+    expect(growZoom(1, 700, 390)).toBe(1);
+    expect(growZoom(1.25, 0, 390)).toBe(1.25);
+  });
+});
+
+describe('a stored phrase with nothing to read in it', () => {
+  const broken = { xml: '<nothing/>', bars: 2, name: 'Sax' };
+  it('still gains and loses bars under it', () => {
+    expect(dropPhraseBar(broken, 0)).toEqual({ ...broken, bars: 1 });
+    expect(addPhraseBar(broken, 0)).toEqual({ ...broken, bars: 3 });
+  });
+  it('opens in the editor as it is', () => {
+    mount(PhrasePad, chartOf([{ chords: ['C'], phrase: broken }, { chords: ['F'] }]));
+    expect(screen.getByRole('button', { name: 'Remove the phrase' })).toBeTruthy();
   });
 });

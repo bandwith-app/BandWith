@@ -248,6 +248,8 @@ const numbered = (xml: string) => { let n = 0; return putFor(xml, tagsOf(xml, 'm
 /** Bars put in or taken out under a phrase. */
 export const dropPhraseBar = (ph: Phrase, k: number): Phrase | undefined => {
   if (ph.bars < 2) return undefined;
+  // A stored phrase with no part to cut: only its width changes.
+  if (!tagsOf(ph.xml, 'part')[0]) return { ...ph, bars: ph.bars - 1 };
   const bars = (xml: string) => tagsOf(xml, 'measure').map((m) => m.text), one = (from: number, n: number) => bars(cutBars(ph.xml, from, n)).join(''), part = tagsOf(ph.xml, 'part')[0];
   const body = k ? one(0, k) + (k < ph.bars - 1 ? bars(part.inner).slice(k + 1).join('') : '') : one(1, ph.bars - 1);
   return { ...ph, bars: ph.bars - 1, xml: `${ph.xml.slice(0, part.from)}${part.open}${numbered(body)}</part>${ph.xml.slice(part.to)}` };
