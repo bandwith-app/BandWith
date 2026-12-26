@@ -80,12 +80,16 @@ export const KitDetail: React.FC<{
       aria-modal={twoPane ? undefined : 'true'}
       aria-label={kit.name}
     >
-      <div className="flex-1 overflow-y-auto">
-        <ScreenHeader pane onBack={onBack} backLabel={t('Back to kits')} overline={t('Kit · from inventory')} title={kit.name} />
+      <div className="bw-fold-form flex-1 overflow-y-auto">
+        {/* On the Duo in Laptop pose the name and the count hold the Display, the rest scrolls on the Deck: no row across the fold. */}
+        <div className="bg-background">
+          <ScreenHeader pane onBack={onBack} backLabel={t('Back to kits')} overline={t('Kit · from inventory')} title={kit.name} />
+          <div className="px-4 pt-4 max-w-2xl mx-auto w-full">
+            <Count items={summary.total} ready={summary.ready} cases={summary.cases} />
+          </div>
+        </div>
 
         <div className="flex flex-col gap-4 px-4 pt-4 pb-6 max-w-2xl mx-auto w-full">
-          <Count items={summary.total} ready={summary.ready} cases={summary.cases} />
-
           {needsLook > 0 && (
             <div className="flex gap-3 p-4 rounded-[20px] bg-card text-card-foreground" role="status">
               <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />

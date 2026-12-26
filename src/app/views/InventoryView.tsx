@@ -816,7 +816,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ onBack, bandId, ca
               </p>
             )}
             {!hubShell && canEdit && !kitsError && !loadError && (
-              <div className="bw-sticky-cta sticky bottom-0 -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
+              <div className="bw-sticky-cta sticky bottom-0 mt-auto -mx-4 px-4 pt-3 bg-background" style={{ paddingBottom: 'calc(var(--safe-bottom) + 16px)' }}>
                 <PillButton className={PILL_WRAPS} icon={<Plus className="w-[18px] h-[18px] shrink-0" />} onClick={() => openKitEditor('new')}>
                   {t('New kit')}
                 </PillButton>
