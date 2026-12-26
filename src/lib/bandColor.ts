@@ -21,11 +21,11 @@
 export const BAND_COLORS = [
   { key: 'violet', hex: '#6F5FD6' },
   { key: 'tangerine', hex: '#A9C4DC' },
-  { key: 'teal', hex: '#1F8A86' },
-  { key: 'orchid', hex: '#A77BC9' },
-  { key: 'amber', hex: '#5D6B80' },
+  { key: 'teal', hex: '#0F8C88' },
+  { key: 'orchid', hex: '#AD78D4' },
+  { key: 'amber', hex: '#1F3B9B' },
   { key: 'cyan', hex: '#3E93BD' },
-  { key: 'emerald', hex: '#2F6F5E' },
+  { key: 'emerald', hex: '#84D2BD' },
   { key: 'moss', hex: '#C9BFE8' },
 ] as const;
 
