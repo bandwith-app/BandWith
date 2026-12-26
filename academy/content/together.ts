@@ -20,69 +20,50 @@ const together: AreaModule = {
     {
       id: 'create-a-rehearsal',
       title: 'Create a rehearsal',
-      summary: 'Schedule a rehearsal directly: who comes, when, where, what it costs and what to work on.',
+      summary: 'One page: the day, the hours, the place and who comes. The rest only if you need it.',
       roles: ['admin'],
       kind: 'task',
       keywords: ['new rehearsal', 'schedule rehearsal', 'practice', 'band practice', 'session'],
       related: ['rehearsal-songs-and-prep-tasks', 'create-a-rehearsal-poll', 'propose-a-rehearsal', 'recurring-rehearsals', 'rehearsal-drafts'],
       body: [
-        {
-          type: 'p',
-          text: 'Admins schedule a rehearsal directly when they already know the date. If you first want to find out when people are free, run an availability poll instead: see [[create-a-rehearsal-poll]].',
-        },
+        { type: 'p', text: 'Admins create a rehearsal when the day is known. Not sure of the day? Ask the band instead: see [[create-a-rehearsal-poll]].' },
         {
           type: 'steps',
           title: 'On a phone',
           items: [
-            'Tap **Create** (the + button in the bottom bar) and choose **New rehearsal**. You can also open the **Calendar**, tap an empty day and choose **Rehearsal**.',
-            'The wizard asks in the same order as a new gig: **What**, **When and where**, **Who and fees**, then **Check and create**.',
-            'On **What**, leave **Scheduling mode** on **Schedule directly**.',
-            'Optionally type a **Rehearsal title (optional)**. Without one, the rehearsal is named after its session type, for example "Full Band Rehearsal".',
-            'Pick a **Session type**: **Full Band**, **Vocals**, **Rhythm**, **Acoustic** or **Other**. Vocals, Rhythm and Acoustic preselect the members whose instrument matches; Other opens the full roster. Tap **Next**.',
-            'On **When and where**, under **Search venue or studio…** type the place, or tap one of the places your band rehearsed at lately. Tap **Not booked yet** if you have not booked a room yet.',
-            'Set the **Rehearsal date**, **Start time** and **End time**.',
-            'Choose a **Recurrence**: **One time**, **Weekly**, **Biweekly** or **Monthly**. Tap **Next**.',
-            'On **Who and fees**, check the **Band roster**. Tap a member to add or remove them, or tap **Select all**. If nobody fits the session (no singer for Vocals, say), nobody is picked and the roster says so: pick people one by one.',
-            'Under **Venue cost** choose **Free** or **Paid**. For a paid room, enter the **Total studio cost**: the card shows the amount **Per person**. Tap **Next**.',
-            'On **Check and create**, optionally add songs and prep to-dos (see [[rehearsal-songs-and-prep-tasks]]).',
-            'Last comes the summary. Tap **Band roster** or **Date & studio** to go back and change something.',
-            'Above the button, a line says how many members get a notification. Tap **Create rehearsal**.',
+            'Tap **Create** (the + in the bottom bar) and choose **New rehearsal**. Or tap a free day in the **Calendar**.',
+            'The page proposes the next day with nothing on it and says how many members are free. Tap **Date**, **Starts** or **Ends** to change them.',
+            'Type the **Place**, or tap one where the band rehearsed lately. No room yet? Tap **Not booked yet**: the rehearsal’s page asks for it later.',
+            '**Who comes** starts with the whole band. Tap it for only a part: **Vocals**, **Rhythm**, **Acoustic**, or people one by one.',
+            'Tap **Create rehearsal**. The line above it says how many people get a notification.',
           ],
         },
+        { type: 'shot', id: 'shot-rehearsal-wizard', caption: 'A new rehearsal: the day, the hours, the place and who comes, on one page.' },
         {
-          type: 'note',
-          tone: 'tip',
-          text: '**Next** on the second step stays disabled until the rehearsal has a place and a date, and a line under the place says so. Pick **Not booked yet** if you have not booked a room yet: the rehearsal page asks for the place later.',
+          type: 'list',
+          title: 'Add only if you need it',
+          items: [
+            '**Repeats**: **One time**, **Weekly**, **Biweekly** or **Monthly** ([[recurring-rehearsals]]).',
+            '**What to practice** and **To-dos & notes** ([[rehearsal-songs-and-prep-tasks]]).',
+            '**For a gig**: the gig it prepares. The subs booked for it can be asked too.',
+            '**Room cost**: **Free** or **Paid**. For a paid room, the page shows how much it is each.',
+          ],
         },
-        {
-          type: 'note',
-          tone: 'tip',
-          text: 'Without a connection the rehearsal is kept on your device ("Saved offline · Will sync when connected") and sent when you are back online.',
-        },
-        {
-          type: 'p',
-          text: 'Every member on the roster gets a "New Rehearsal" notification and a push, and the rehearsal appears in their calendar with an **Are you coming?** card (see [[answer-a-rehearsal-invite]]). You are marked as going, unless you took yourself off the roster: you still manage the rehearsal.',
-        },
+        { type: 'p', text: 'Everyone who comes gets a notification, and the rehearsal shows up in their calendar with **Are you coming?** ([[answer-a-rehearsal-invite]]). You are marked as going, unless you took yourself off the list: you still manage the rehearsal. The **Name** can stay empty: the rehearsal takes it from who comes.' },
+        { type: 'note', tone: 'tip', text: 'With no connection the rehearsal is saved on this device and sent when you are back online.' },
         {
           type: 'devices',
           rows: [
-            {
-              devices: ['tablet'],
-              text: 'On a tablet the wizard is one screen with four cards: **Session**, **Date & time**, **Place & cost** and **Focus, note & to-dos**, plus a **Live preview** "As the band sees it". The date strip shows **Next 7 days** with how many members are free each day **From band calendars**. You can also write a **Goal / notes (optional)** for the band. Tap **Schedule rehearsal** when the card counter is complete.',
-            },
-            {
-              devices: ['duoClosed', 'duoBook', 'duoLaptop', 'duoLand'],
-              text: 'On a dual-screen phone the phone wizard is used. Close and back controls move to the side rail when the rail is shown.',
-            },
+            { devices: ['tablet'], text: 'One screen with four cards: **Session**, **Date & time**, **Place & cost** and **Focus, note & to-dos**, with a **Live preview** beside them. **Next 7 days** shows how many members are free each day.' },
+            { devices: ['duoClosed', 'duoBook', 'duoLaptop', 'duoLand'], text: 'A dual-screen phone uses the phone’s page. Close and Back move to the side rail when the rail is shown.' },
           ],
         },
-        { type: 'shot', id: 'shot-rehearsal-wizard', caption: 'Step 1 of the rehearsal wizard: the session type.' },
         {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Creates, edits and deletes rehearsals.' },
-            { role: 'member', text: 'Cannot create a rehearsal. The same **Create** menu shows **Propose rehearsal** instead: see [[propose-a-rehearsal]].' },
-            { role: 'deputy', text: 'Subs are not band members and never see the rehearsal wizard. Subs booked for a gig are asked from it: **For a gig (optional)** and **Subs**.' },
+            { role: 'member', text: 'Can’t create one: **Create** shows **Propose rehearsal** instead ([[propose-a-rehearsal]]).' },
+            { role: 'deputy', text: 'Never sees this page. Subs booked for a gig are asked from a rehearsal made for that gig.' },
           ],
         },
       ],
@@ -98,13 +79,13 @@ const together: AreaModule = {
       body: [
         {
           type: 'p',
-          text: 'Songs and to-dos are added on the last wizard step (**Check and create**) or later from [[edit-a-rehearsal]]. The songs become the rehearsal setlist, which members see as **FOCUS SONGS** on the rehearsal page.',
+          text: 'Add songs and to-dos while you create the rehearsal, under **Add only if you need it**, or later on its page ([[edit-a-rehearsal]]). Members see the songs on the rehearsal’s page.',
         },
         {
           type: 'steps',
           title: 'Songs',
           items: [
-            'In the **Setlist** card, tap **Add songs** and pick songs from your repertoire.',
+            'Open **What to practice**, tap **Add songs** and pick them from your repertoire.',
             'Or tap **Setlist template** to start from one of the band\'s saved setlists. In the setlist editor you can search the library, add a song by hand (**New song** opens the same sheet as **Add song**: **Song title \***, **Original artist**, key, BPM and length), then tap **Done**. A new setlist\'s **Setlist name** starts empty, with “New Setlist” in gray: tap :check: at the right of the field to use it, or type your own.',
             'To remove a song, tap the X next to it under **Selected songs**.',
           ],
@@ -113,7 +94,7 @@ const together: AreaModule = {
           type: 'steps',
           title: 'Prep to-dos',
           items: [
-            'In the **Prep to-dos** card, type in **Add a to-do** and tap **+**, or tap a list under **Or use a list**. On a phone there are also **Quick add** suggestions such as **Bring chord charts** or **Record audio**.',
+            'Open **To-dos & notes**, type in **Add a to-do** and tap **+**, or use one of your lists.',
             'Under the one you just added, pick **Who** does it and **When**. Both can stay empty.',
             'Tap the arrow on a to-do to change it or remove it.',
           ],
@@ -125,14 +106,14 @@ const together: AreaModule = {
         {
           type: 'note',
           tone: 'privacy',
-          text: 'Only admins choose and change the rehearsal setlist. Members can open it from **FOCUS SONGS** but cannot edit it.',
+          text: 'Only admins choose and change the rehearsal’s songs. Members open the list with **SETLIST** but can’t edit it.',
         },
       ],
     },
     {
       id: 'edit-a-rehearsal',
       title: 'Edit a rehearsal',
-      summary: 'Change the date, times, room, roster, cost, focus songs, notes or to-dos of a scheduled rehearsal, right on its page.',
+      summary: 'Change the day, hours, place, people, cost, songs, notes or to-dos right on the rehearsal’s page.',
       roles: ['admin'],
       kind: 'task',
       keywords: ['change rehearsal', 'move rehearsal', 'reschedule', 'update rehearsal'],
@@ -142,14 +123,14 @@ const together: AreaModule = {
           type: 'steps',
           items: [
             'Open the rehearsal from the **Calendar** or from Home.',
-            'Tap what you want to change: **Options** (…) → **Edit title, date & times** the **START**, **END** and **LENGTH** tiles, the pencil next to the place, or **EDIT** next to **ATTENDANCE**, **FOCUS SONGS**, **NOTES FOR THE BAND** or **STUDIO COST**. To-dos are written right on the page, under **TO-DOS**.',
+            'Tap what you want to change: the day and hours, the pencil next to the place, **Going**, or **EDIT** next to the songs, **NOTES FOR THE BAND** or **STUDIO COST**. To-dos are written right on the page, under **TO-DOS**.',
             'A sheet opens with only that part. **Title, date & times** also has **Recurrence**; **Band roster** has **Select all**.',
             'Tap **Save**. It stays off until something changed.',
           ],
         },
         {
           type: 'p',
-          text: 'Closing the sheet with **Cancel**, :x:, Back or a swipe down keeps the rehearsal as it was. If you changed something, **Save your changes?** (for the lineup, **Save the lineup?**) asks first: **Save**, **Discard** or **Keep editing**. Opening another part of the rehearsal asks the same. Focus songs are saved with **Save** in the setlist sheet.',
+          text: 'Closing the sheet with **Cancel**, :x:, Back or a swipe down keeps the rehearsal as it was. If you changed something, **Save your changes?** asks first: **Save**, **Discard** or **Keep editing**. Opening another part of the rehearsal asks the same. The songs have their own **Save** in the setlist sheet.',
         },
         {
           type: 'list',
@@ -199,7 +180,7 @@ const together: AreaModule = {
     {
       id: 'rehearsal-drafts',
       title: 'Save a rehearsal as a draft',
-      summary: 'Leave the wizard halfway and finish the rehearsal later.',
+      summary: 'Leave a new rehearsal halfway and finish it later.',
       roles: ['admin'],
       kind: 'task',
       keywords: ['draft', 'unfinished', 'save for later'],
@@ -208,10 +189,10 @@ const together: AreaModule = {
         {
           type: 'steps',
           items: [
-            'In the wizard, tap **Cancel** or the close button after you have typed something.',
+            'In a new rehearsal, close the page (:x: or Back) after you have typed something.',
             'In **Save this rehearsal as a draft?**, tap **Save draft**. **Discard** throws it away, the :x: (**Keep editing**) goes back.',
             'To finish it, open the draft from Drafts on the Home screen, or from its day in the calendar.',
-            'To throw away a draft you reopened, close the wizard and tap **Delete draft**.',
+            'To throw away a draft you reopened, close it and tap **Delete draft**.',
           ],
         },
         {
@@ -221,7 +202,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'If saving fails, the wizard stays open and the rehearsal is also kept as a draft, so nothing you typed is lost.',
+          text: 'If saving fails, the page stays open and the rehearsal is also kept as a draft, so nothing you typed is lost.',
         },
         {
           type: 'devices',
@@ -240,11 +221,11 @@ const together: AreaModule = {
       body: [
         {
           type: 'p',
-          text: 'When you set a **Recurrence** other than **One time**, BandWith saves one rehearsal with a repeat rule. The **Upcoming** list shows the series once: one card with :refresh: and how often it repeats, the **NEXT** date big and the two after it. A date moved on its own (**MOVED TO …**) or canceled (**DATE CANCELED**) has its own card. Home shows only the next date. The month grid shows every date, up to two years ahead: the next one in the rehearsal color, the later ones outlined with :refresh: (**repeat** in the legend). On the rehearsal page, **UPCOMING DATES** lists the next 8 (**SHOW MORE** for the rest); tap a date to open it. Admins tap ⋯ on a date to **Move this date** or **Cancel this date** alone, or tap **EDIT THE WHOLE SERIES**. Under **Recurrence**, **Ends** sets when the series stops: **Never**, **On a date**, or **After…** a number of times. A new series ends after 3 months, and the line under it says what that makes, for example 13 rehearsals · EVERY TUESDAY · Dec 22 – Mar 16. Two weeks before a series ends, admins see “This series ends …” on Home: **Extend** adds 3 months.',
+          text: 'When **Repeats** is not **One time**, BandWith saves one rehearsal with a repeat rule. The **Upcoming** list shows the series once: one card with :refresh: and how often it repeats, the **NEXT** date big and the two after it. A date moved on its own (**MOVED TO …**) or canceled (**DATE CANCELED**) has its own card. Home shows only the next date. The month grid shows every date, up to two years ahead: the next one in the rehearsal color, the later ones outlined with :refresh: (**repeat** in the legend). On the rehearsal page, **UPCOMING DATES** lists the next 8 (**SHOW MORE** for the rest); tap a date to open it. Admins tap ⋯ on a date to **Move this date** or **Cancel this date** alone, or tap **EDIT THE WHOLE SERIES**. Under **Repeats**, **Ends** sets when the series stops: **Never**, **On a date**, or **After…** a number of times. A new series ends after 3 months, and the line under it says what that makes, for example 13 rehearsals · EVERY TUESDAY · Dec 22 – Mar 16. Two weeks before a series ends, admins see “This series ends …” on Home: **Extend** adds 3 months.',
         },
         {
           type: 'table',
-          head: ['Recurrence', 'Shown on the rehearsal'],
+          head: ['Repeats', 'Shown on the rehearsal'],
           rows: [
             ['One time', 'no cadence chip: just REHEARSAL'],
             ['Weekly', 'EVERY {day}, for example EVERY TUESDAY'],
@@ -270,28 +251,28 @@ const together: AreaModule = {
       body: [
         {
           type: 'p',
-          text: 'Open a rehearsal from the **Calendar** or Home. Its page is blue, the rehearsal color, and has these parts:',
+          text: 'Open a rehearsal from the **Calendar** or Home. From the top, its page has:',
         },
         {
           type: 'list',
           items: [
-            '**Are you coming?**: the answer card for invited members (see [[answer-a-rehearsal-invite]]).',
-            '**Open Live**, the play button at the top right (in the side rail on a dual-screen device), on upcoming rehearsals (on the rehearsal day it is the big button at the bottom instead): the focus songs with lyrics, chords and the beat light, the admin leading. See [[stage-mode]].',
-            'Time tiles: **START**, **END** and **LENGTH** (how many hours). The place is under the title, with **MAP**.',
-            '**Stage manager**, under the focus songs (admins): let one member play the songs\' audio and move everyone\'s screen for this rehearsal only. See [[stage-manager]].',
-            '**ATTENDANCE**: who is invited and what they answered.',
-            '**FOCUS SONGS**: up to eight songs, with **+ {count} MORE** and **SETLIST** to see the whole list.',
+            '**Are you coming?** in the bar at the bottom, until you answer; then **Your answer**, with **Change** ([[answer-a-rehearsal-invite]]).',
+            '**Live**, at the top right: the songs with lyrics, chords and the beat light, the admin leading ([[stage-mode]]). On the rehearsal day, **Open Live** is the big button at the bottom; with no songs yet, an admin sees **Pick songs** there.',
+            'The day, the hours and how long it lasts, together. Admins tap them to change them. The place is under the title, with **MAP**.',
+            '**Stage manager**, under the songs (admins): one member can play the audio and move everyone’s screen for this rehearsal only ([[stage-manager]]).',
+            '**Going**, **Notes** and **To-dos**: one tap to who comes and what they answered, to the notes from the songs, and to what to prepare.',
+            'The songs for the day. Tap one to open it and practice; **EDIT** (admins) or **SETLIST** opens the whole list.',
             '**NOTES FOR THE BAND**: the rehearsal\'s goal or note, when there is one (the per-song notes are under **REHEARSAL NOTES**).',
             '**TO-DOS**: what to prepare, who does it, and how many are done. Tap a to-do to tick it.',
             '**STUDIO COST**: the room, the hours, the total and **Split between {count} going**, with the amount **EACH**.',
-            'At the bottom: **REHEARSAL CHAT** for admins, and for members who answered going. In **Options** (…): **Add to calendar**, plus **Delete this rehearsal** for admins (who change everything else with **EDIT** on each part) or **Drop out of this rehearsal** for members.',
+            'At the bottom: **REHEARSAL CHAT** for admins, and for members who said they are coming. **Options** (…) has **Add to calendar**; admins also find **Edit title, date & times** and **Delete this rehearsal**, members **Drop out of this rehearsal**.',
           ],
         },
         {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Sees everything above, including **STUDIO COST**, and can edit or delete the rehearsal.' },
-            { role: 'member', text: 'Sees the rehearsal only when the admin put them on the roster. Sees times, room, attendance, focus songs, notes and to-dos. The studio cost section is not shown to members. Leaving is in **Options**.' },
+            { role: 'member', text: 'Sees the rehearsal only when the admin put them on it: the hours, the place, who comes, the songs, the notes and the to-dos. The studio cost is not shown to members. Leaving is in **Options**.' },
             { role: 'deputy', text: 'A sub booked for the gig sees the rehearsals made for it: the invite, a new date, time or place and a cancellation, in the app or by email. If the rehearsal repeats, they see how often and until when, and every date goes in their calendar. The songs are on their page; new songs reach subs on BandWith as a notification, with no email. They answer **I’ll be there** or **Can’t make it**. If they said no and the date changes, the band can ask them again. If the gig is canceled, its rehearsals are off for them too; when it is put back, they are asked again for the rehearsals still to come before it. Other band rehearsals stay hidden.' },
           ],
         },
@@ -315,10 +296,9 @@ const together: AreaModule = {
           type: 'steps',
           title: 'Answer',
           items: [
-            'Open the rehearsal from the "New Rehearsal" notification or from the **Calendar**.',
-            'On the **Are you coming?** card, tap **GOING** or **CAN\'T**. The card says by when to answer ("Answer by … so the admin can confirm the room.").',
-            'To change it later, tap **Change** on the **Your RSVP** card and pick again. If the app says the admins weren’t told yet, your answer is saved: tap **Try again** to send the notice.',
-            'If you answered maybe before, the card says "Your answer was Maybe. Choose GOING or CAN\'T.": pick one.',
+            'On Home, under **Your turn**, or in the inbox (the bell), tap **I\'m in** or **I can\'t** right on the rehearsal’s row. Or open the rehearsal from the **Calendar**.',
+            'On its page, **Are you coming?** is in the bar at the bottom, with **I\'m in** and **I can\'t**. It says by when to answer, so the admin can confirm the room.',
+            'To change it later, tap **Change** next to **Your answer** and pick again. If the app says the admins weren’t told yet, your answer is saved: tap **Try again** to send the notice.',
           ],
         },
         {
@@ -330,7 +310,7 @@ const together: AreaModule = {
             'At **Drop out?**, tap **Confirm drop**. The band’s admins are notified.',
           ],
         },
-        { type: 'note', tone: 'tip', text: 'After you answer **CAN\'T** or drop out, the date stays in your Calendar, in gray, with **You can\'t make it**. If you can come after all, tap **I can make it** there: the band\'s admins are told.' },
+        { type: 'note', tone: 'tip', text: 'After **I can\'t** or dropping out, the date stays in your Calendar, in gray, with **You can\'t make it**. If you can come after all, tap **I can make it** there: the band\'s admins are told.' },
         {
           type: 'devices',
           rows: [{ devices: ['duoClosed', 'duoBook', 'duoLand'], text: 'On a dual-screen phone, **Options** sits in the side rail with the other header actions.' }],
@@ -359,7 +339,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'The band admins get a "New Rehearsal Proposal" notification and push. In the **Calendar**, the proposal shows as **Your rehearsal proposal** with **Pending admin** and **Open until** its last day: the last of your preferred days in the coming week, or 7 days without one. It stays until an admin turns it into a poll or declines it, or that day passes: then it leaves every list. If the notice couldn’t go out, the app says so: tap **Send it again**. It never makes a second proposal.',
+          text: 'The band admins get a notification. At the top of the **Calendar** the proposal shows as **Your rehearsal proposal**, with **Pending admin**. It stays until an admin turns it into a poll or declines it, or until the last of your preferred days (7 days without one): then it leaves every list. If the notice couldn’t go out, the app says so: tap **Send it again**. It never makes a second proposal.',
         },
         {
           type: 'note',
@@ -390,10 +370,10 @@ const together: AreaModule = {
         {
           type: 'steps',
           items: [
-            'Find the proposal on Home under **Your turn** (**Rehearsal proposal**) or in the **Calendar** under **Rehearsal scheduling**. Its card in the Calendar shows **Member rehearsal proposal**, **Proposed by**, the **Preferred days** and the note. You can also open it from the "New Rehearsal Proposal" notification.',
-            'Tap the proposal card, or **Build poll** on it (in the notification sheet: **Build poll from proposal**). The poll builder opens with the topic as title, the note, and the preferred days preselected.',
-            'Add date slots and publish as in [[create-a-rehearsal-poll]].',
-            'Or tap **Decline** to close the proposal without a poll. In **Decline this proposal?**, optionally type a **Reason (optional, … will see it)**, then tap **Decline**. The member who proposed it gets "Rehearsal proposal declined" (a notification and a push) with your reason.',
+            'Find the proposal on Home under **Your turn**, at the top of the **Calendar** (**Rehearsal proposal**, with who asked), or in its notification.',
+            'Tap **Build poll** on it. **Ask the band** opens with the topic as its name, the note and the preferred days already picked.',
+            'Check the days and publish as in [[create-a-rehearsal-poll]].',
+            'Or open the proposal and tap **Decline**. In **Decline this proposal?**, add a reason if you like, then tap **Decline**. The member who proposed it is told, with your reason.',
             'If you do nothing, the proposal leaves the list after the day shown in **Open until**.',
           ],
         },
@@ -408,8 +388,8 @@ const together: AreaModule = {
     // ───────────────────────────── Polls ─────────────────────────────
     {
       id: 'create-a-rehearsal-poll',
-      title: 'Create an availability poll',
-      summary: 'Offer the band a few dates and let members vote on the ones that work.',
+      title: 'Ask the band which day',
+      summary: 'Offer a few days and let the band vote on the ones that work.',
       roles: ['admin'],
       kind: 'task',
       keywords: ['poll', 'vote', 'availability', 'find a date', 'doodle', 'date poll'],
@@ -419,49 +399,24 @@ const together: AreaModule = {
           type: 'steps',
           title: 'On a phone',
           items: [
-            'Tap **Create** and choose **New rehearsal**, then switch **Scheduling mode** to **Poll availability**. The **Availability poll** builder opens.',
-            'Type a **Poll title**: the field starts empty and shows a suggested title in gray, and :check: at its right uses it. Left empty, the poll gets the suggested title. If you like, add a **Goal / notes (optional)**.',
-            'Under **Who votes**, tap a member to leave them out. You always vote. If the rehearsal is for a gig, pick it in **For a gig (optional)**: the subs booked for it are asked for dates too.',
-            'Under **Place, cost & songs**, fill in **Location / studio** (type a few letters and pick a suggestion, or keep what you typed), the **Room cost** (the **Split** shows each person\'s share) and the **Focus songs** (tap **Add**).',
-            'Add dates. With **Days of a week**, choose **This week** or **Next week**: Monday to Thursday still ahead start picked (with fewer than two left, the builder opens on next week). Change the **Include days**, set **Start** and **End**, and tap **Add selected days to poll**. Each day shows how many members are free. With **One date**, pick a **Candidate date**, **Start** and **End**, and tap **Add slot to poll**.',
-            'Check the **Candidate slots**. Remove one with **Remove slot**, or tap **Clear all**.',
-            'Optionally set **Vote by**: a day and a time (see [[poll-who-votes-and-deadline]]). :x: beside the day removes it.',
-            'A line over **Publish poll** says how many members get a notification to vote. Tap **Publish poll**. If no slot was added yet, the days picked are offered: the empty list says which.',
+            'Tap **Create**, choose **New rehearsal**, then tap **Not sure of the day?**',
+            'Under **Which days?**, tap the days to offer. Each one shows how many members are free. Set **Starts** and **Ends**.',
+            '**The band votes on** lists what you offer. Tap **Remove slot** to take one off. **Another day or other hours** adds a day with its own times.',
+            'If you like, set the **Place**, **Who votes** and **Vote by** ([[poll-who-votes-and-deadline]]). The rest is under **Add only if you need it**.',
+            'Tap **Publish poll**. The line above it says how many members get a notification to vote.',
           ],
         },
-        {
-          type: 'p',
-          text: 'Every member asked to vote gets a "Vote on Rehearsal Times" notification and push. The poll appears on Home under **Your turn** as **Pick a rehearsal date**, and in the **Calendar** under **Rehearsal scheduling** as **Poll · Active**.',
-        },
-        {
-          type: 'p',
-          text: 'Started from **New rehearsal**? The poll keeps what you set there: the title, place, notes, the day and times (as the first slot), the people picked, the songs and the room cost. **Already set** at the top lists them. Changed your mind? **Back** (at the top or bottom, or your phone\'s Back) returns to the rehearsal form with all of it, and with the to-dos, repeat and session type you had set. **Close** leaves the builder. If you changed anything, you are asked first (Back asks too when more dates than the first would be lost): **Discard this poll?** Tap **Keep editing** or **Discard**. With no changes it simply closes. Polls have no drafts.',
-        },
-        {
-          type: 'list',
-          title: 'What stops publishing',
-          items: [
-            'No slot: "Add at least one candidate time slot for members to vote on."',
-            'A vote-by day after the first slot: "Pick a day before the first slot".',
-            'Adding the same day and start time twice: "This slot is already added."',
-          ],
-        },
+        { type: 'shot', id: 'shot-poll-builder', caption: 'Ask the band: the days to offer, with how many members are free.' },
+        { type: 'p', text: 'Everyone asked to vote gets a notification. The poll sits on Home under **Your turn** and at the top of the **Calendar** until a date is locked in.' },
+        { type: 'p', text: 'What you had already set on the new rehearsal comes along: the day, the hours, the place, the people, the songs and the room cost. **Back** returns to it with everything still there. If you leave after changing something, **Discard this poll?** asks first: polls have no drafts.' },
         { type: 'p', text: 'If the notice couldn’t go out, the app says so: tap **Send it again**. It never makes a second poll.' },
         {
           type: 'devices',
           rows: [
-            {
-              devices: ['tablet'],
-              text: 'On a tablet the poll is a one-screen composer, **New rehearsal** with "Poll · members vote on dates". Cards: **Session & roster**, **Candidate slots** (a week strip colored by how many members are free; tap a day to add it with the chosen times), **Place, cost & songs** and **Vote deadline & note**. A **Live preview** shows the slots "As members vote", with the **Top pick**.',
-            },
+            { devices: ['tablet'], text: 'One screen with four cards: **Session & roster**, **Days to vote on**, **Place, cost & songs** and **Vote deadline & note**. **Live preview** shows the days as members vote. **Already set** lists what came from the new rehearsal.' },
           ],
         },
-        { type: 'shot', id: 'shot-poll-builder', caption: 'The availability poll builder.' },
-        {
-          type: 'note',
-          tone: 'privacy',
-          text: 'The free counts come from everyone\'s calendars, but only the number is shown ("4 of 5 free"), never who is busy or why. **Who\'s free** in the Calendar adds only the days members marked busy themselves and the band\'s own dates.',
-        },
+        { type: 'note', tone: 'privacy', text: 'The free counts come from everyone’s calendars, but only the number is shown, never who is busy or why.' },
       ],
     },
     {
@@ -500,7 +455,7 @@ const together: AreaModule = {
     {
       id: 'vote-in-a-rehearsal-poll',
       title: 'Vote in an availability poll',
-      summary: 'Tap the dates that work for you, or say that none do.',
+      summary: 'Tap the days that work for you, right on Home, or say that none do.',
       roles: ['member', 'admin'],
       kind: 'task',
       keywords: ['vote', 'availability', 'pick dates', 'none of these work', 'poll'],
@@ -508,26 +463,25 @@ const together: AreaModule = {
       body: [
         {
           type: 'steps',
-          title: 'From the poll card',
+          title: 'On Home or in the inbox',
           items: [
-            'On Home, under **Your turn**, tap **Pick a rehearsal date** (or its **Vote** button); or find the **Poll · Active** card in the **Calendar** and tap **Vote now**: the vote opens. A badge says **Voted** or **None work** once you answered.',
-            'Tap each date pad that works for you. Tap it again to take the vote back. You can pick several dates.',
-            'Tap **Details** to see every date with "{count}/{total} available", the **Top pick** and who voted. After you vote, the details close by themselves ("Closing in …s"); tap **Keep open** to stop that.',
-            'If you voted and no date works after all, tap **None work** in the details.',
+            'Find the poll under **Your turn** on Home, or in the inbox (the bell). Its days are right there.',
+            'Tap every date that works for you. Tap it again to take the vote back.',
+            'None suits you? Tap **None of these dates**.',
           ],
         },
         {
           type: 'steps',
-          title: 'From the notification',
+          title: 'From the poll itself',
           items: [
-            'Tap the "Vote on Rehearsal Times" push, or the notification in the bell, and tap **Vote now**.',
-            'In **Rehearsal availability**, under **Select the dates that work for you**, tap the dates you can make.',
-            'Tap **Done**. If none of the dates work, tap **None work** instead.',
+            'Tap the poll’s name, or **Vote** next to it at the top of the **Calendar**.',
+            'Under **Select the dates that work for you**, tap the dates you can make. **Responses** shows who voted for what, with the **Top pick**.',
+            'Tap **Done**, or **None of these dates**. To change it later, tap **Change** next to the poll in the **Calendar**.',
           ],
         },
         {
           type: 'p',
-          text: '**None work** clears your votes and tells the admin that no date suits you: admins see "No date works for …". Voting for a date later replaces that answer. If it can’t be sent, your votes stay as they were: "Not sent. Your votes are still here." with **Try again**.',
+          text: '**None of these dates** clears your votes and tells the admin that no date suits you. Voting for a date later replaces that answer. If it can’t be sent, your votes stay as they were, with **Try again**.',
         },
         {
           type: 'list',
@@ -568,7 +522,7 @@ const together: AreaModule = {
         {
           type: 'steps',
           items: [
-            'On the poll card, tap **Details · Lock in**. In the notification sheet, look under **Responses · Lock in a date**.',
+            'Open the poll: **Lock in** next to it at the top of the **Calendar**, or its name on Home. Look under **Responses · Lock in a date**.',
             'Next to the date you want (often the **Top pick**), tap **Lock in**.',
             'Check the **Rehearsal location**. It starts with the place set in the poll, or empty: left empty, the rehearsal\'s place is TBD and its page asks for it later.',
             'Tap **Confirm rehearsal**. The line under it says how many invited members get the rehearsal in their calendar.',
@@ -604,7 +558,7 @@ const together: AreaModule = {
         {
           type: 'steps',
           items: [
-            'Open the poll\'s **Details · Lock in**, or open it from its notification.',
+            'Open the poll from Home, the **Calendar** or its notification.',
             'Tap **Delete poll**.',
             'In **Delete rehearsal poll?**, tap **Delete poll** again, or **Cancel**.',
             'If it can’t be deleted (no connection), nothing is lost: "Not deleted. Votes are safe." The dates and votes stay; try again.',
@@ -617,7 +571,7 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'If the poll was still open, everyone who voted or was asked to vote gets "Poll cancelled: {title}" as a push, and the old "Vote on Rehearsal Times" notification leaves their inbox.',
+          text: 'If the poll was still open, everyone who voted or was asked to vote is told it is off, and the question leaves their inbox.',
         },
         {
           type: 'p',
@@ -646,13 +600,13 @@ const together: AreaModule = {
         },
         {
           type: 'p',
-          text: 'Polls you still have to vote on appear on Home under **Your turn**; admins also see there the proposals members sent. Your own proposal is not on Home: find it in the **Calendar**. Every open proposal and poll is at the top of the **Calendar** under **Rehearsal scheduling ({count})**. In the **Calendar** they follow the band filter.',
+          text: 'Polls you still have to vote on are on Home under **Your turn**; admins also see there the proposals members sent. Your own proposal is not on Home: find it at the top of the **Calendar**, where every open proposal and poll is. They follow the band filter.',
         },
         {
           type: 'roles',
           rows: [
             { role: 'admin', text: 'Publishes polls, turns proposals into polls, locks in dates, declines and deletes. Any admin of the band can do it, not only the one who published.' },
-            { role: 'member', text: 'Proposes (one per week), votes, answers **None work**, and sees who voted for what.' },
+            { role: 'member', text: 'Proposes (one per week), votes, answers **None of these dates**, and sees who voted for what.' },
             { role: 'deputy', text: 'Not in the band’s vote. When a poll is for a gig, the subs booked for it are asked for dates too.' },
           ],
         },
@@ -1040,7 +994,7 @@ const together: AreaModule = {
     },
     {
       q: 'Why can I not open the rehearsal chat?',
-      a: 'Members see **REHEARSAL CHAT** after answering **GOING**. If you declined, you no longer have access.',
+      a: 'Members see **REHEARSAL CHAT** after they said they are coming. If you said you can’t, you no longer have access.',
       roles: ['member'],
     },
     {
@@ -1064,13 +1018,11 @@ const together: AreaModule = {
 
   glossary: [
     { term: 'Rehearsal proposal', definition: 'A member\'s request for a rehearsal, with a topic and preferred days. It waits for an admin until its last preferred day.', see: 'propose-a-rehearsal' },
-    { term: 'Availability poll', definition: 'A list of candidate dates the band votes on before an admin picks one.', see: 'create-a-rehearsal-poll' },
-    { term: 'Candidate slot', definition: 'One date with a start and end time offered in a poll.', see: 'create-a-rehearsal-poll' },
-    { term: 'Scheduling mode', definition: 'The switch between **Schedule directly** and **Poll availability** when an admin starts a new rehearsal.', see: 'create-a-rehearsal' },
+    { term: 'Rehearsal poll', definition: 'The days the band votes on before an admin picks one.', see: 'create-a-rehearsal-poll' },
     { term: 'Who votes', definition: 'The members asked to vote on a poll. Leaving someone out makes an invite list.', see: 'poll-who-votes-and-deadline' },
     { term: 'Vote by', definition: 'The day and time a poll stops taking votes. After it the poll shows Voting closed.', see: 'poll-who-votes-and-deadline' },
     { term: 'Top pick', definition: 'The poll date with the most votes so far.', see: 'vote-in-a-rehearsal-poll' },
-    { term: 'None work', definition: 'A poll answer meaning no offered date suits you. It clears your votes and tells the admin.', see: 'vote-in-a-rehearsal-poll' },
+    { term: 'None of these dates', definition: 'A poll answer: no day offered suits you. It clears your votes and tells the admin.', see: 'vote-in-a-rehearsal-poll' },
     { term: 'Lock in', definition: 'Choosing the winning date of a poll, which creates the rehearsal.', see: 'lock-in-a-poll-date' },
     { term: 'Free count', definition: 'How many members have nothing else in their calendars at a time, for example "4 of 5 free". Only the number is shown.', see: 'create-a-rehearsal-poll' },
     { term: 'Focus songs', definition: 'The songs to work on at a rehearsal. They become the rehearsal setlist.', see: 'rehearsal-songs-and-prep-tasks' },

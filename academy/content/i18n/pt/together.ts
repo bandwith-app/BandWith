@@ -13,69 +13,50 @@ const together: AreaText = {
     {
       id: "create-a-rehearsal",
       title: "Criar um ensaio",
-      summary: "Agende um ensaio direto: quem vem, quando, onde, quanto custa e no que trabalhar.",
+      summary: "Uma página só: o dia, os horários, o lugar e quem vem. O resto só se precisar.",
       roles: ["admin"],
       kind: "task",
       keywords: ["novo ensaio", "agendar ensaio", "marcar ensaio", "ensaio da banda", "sessão"],
       related: ["rehearsal-songs-and-prep-tasks", "create-a-rehearsal-poll", "propose-a-rehearsal", "recurring-rehearsals", "rehearsal-drafts"],
       body: [
-        {
-          type: "p",
-          text: "Os admins agendam um ensaio direto quando já sabem a data. Se antes você quiser descobrir quando as pessoas estão livres, faça uma enquete de disponibilidade: veja [[create-a-rehearsal-poll]].",
-        },
+        { type: "p", text: "Os admins criam um ensaio quando o dia já está definido. Não tem certeza do dia? Pergunte à banda: veja [[create-a-rehearsal-poll]]." },
         {
           type: "steps",
           title: "No celular",
           items: [
-            "Toque em **Criar** (o botão + na barra de baixo) e escolha **Novo ensaio**. Você também pode abrir o **Calendário**, tocar num dia vazio e escolher **Ensaio**.",
-            "O assistente pergunta na mesma ordem de um show novo: **O quê**, **Quando e onde**, **Quem e cachês** e depois **Revisar e criar**.",
-            "Em **O quê**, deixe **Modo de agendamento** em **Agendar já**.",
-            "Se quiser, digite um **Título do ensaio (opcional)**. Sem título, o ensaio recebe o nome do tipo de sessão, por exemplo “Ensaio · Banda completa”.",
-            "Escolha um **Tipo de sessão**: **Banda completa**, **Vozes**, **Ritmo**, **Acústico** ou **Outro**. Vozes, Ritmo e Acústico já selecionam os membros com o instrumento correspondente; Outro abre o elenco completo. Toque em **Próximo**.",
-            "Em **Quando e onde**, em **Buscar local ou estúdio…**, digite o lugar ou toque num dos lugares onde a banda ensaiou ultimamente. Toque em **Ainda não reservado** se você ainda não reservou uma sala.",
-            "Defina a **Data do ensaio**, o **Início** e o **Fim**.",
-            "Escolha uma **Recorrência**: **Uma vez**, **Semanal**, **Quinzenal** ou **Mensal**. Toque em **Próximo**.",
-            "Em **Quem e cachês**, confira o **Elenco**. Toque num membro para adicioná-lo ou removê-lo, ou toque em **Selecionar todos**. Se ninguém se encaixa na sessão (ninguém canta para Vozes, por exemplo), ninguém é escolhido e o elenco diz isso: escolha as pessoas uma a uma.",
-            "Em **Custo do local**, escolha **Grátis** ou **Pago**. Para uma sala paga, informe o **Custo total do estúdio**: o cartão mostra o valor **Por pessoa**. Toque em **Próximo**.",
-            "Em **Revisar e criar**, se quiser, adicione músicas e tarefas de preparação (veja [[rehearsal-songs-and-prep-tasks]]).",
-            "Por último vem o resumo. Toque em **Elenco** ou **Data e estúdio** para voltar e mudar alguma coisa.",
-            "Acima do botão, uma linha diz quantos membros recebem uma notificação. Toque em **Criar ensaio**.",
+            "Toque em **Criar** (o + da barra de baixo) e escolha **Novo ensaio**. Ou toque em um dia livre no **Calendário**.",
+            "A página propõe o próximo dia sem nada e diz quantos membros estão livres. Toque em **Data**, **Começa** ou **Termina** para mudar.",
+            "Digite o **Local**, ou toque em um onde a banda ensaiou há pouco. Ainda sem sala? Toque em **Ainda não reservado**: a página do ensaio pede depois.",
+            "**Quem vem** começa com a banda toda. Toque para só uma parte: **Vozes**, **Ritmo**, **Acústico**, ou pessoas uma a uma.",
+            "Toque em **Criar ensaio**. A linha acima diz quantas pessoas recebem uma notificação.",
           ],
         },
+        { type: "shot", id: "shot-rehearsal-wizard", caption: "Um ensaio novo: dia, horários, lugar e quem vem, em uma página só." },
         {
-          type: "note",
-          tone: "tip",
-          text: "**Próximo**, na segunda etapa, fica desativado até o ensaio ter um lugar e uma data, e uma linha abaixo do lugar avisa isso. Escolha **Ainda não reservado** se você ainda não reservou uma sala: a página do ensaio pede o lugar depois.",
+          type: "list",
+          title: "Adicione só se precisar",
+          items: [
+            "**Repete**: **Uma vez**, **Semanal**, **Quinzenal** ou **Mensal** ([[recurring-rehearsals]]).",
+            "**O que ensaiar** e **Tarefas e notas** ([[rehearsal-songs-and-prep-tasks]]).",
+            "**Para um show**: o show que ele prepara. Os substitutos dele também podem ser chamados.",
+            "**Custo da sala**: **Grátis** ou **Pago**. Se a sala for paga, a página mostra quanto dá por pessoa.",
+          ],
         },
-        {
-          type: "note",
-          tone: "tip",
-          text: "Sem conexão, o ensaio fica guardado no seu dispositivo (“Salvo offline · Sincroniza quando conectar”) e é enviado quando você volta a ficar online.",
-        },
-        {
-          type: "p",
-          text: "Cada membro do elenco recebe uma notificação “Novo ensaio” e um push, e o ensaio aparece no calendário dele com um cartão **Você vem?** (veja [[answer-a-rehearsal-invite]]). Você fica marcado como presente, a menos que tenha se tirado do elenco: você continua gerenciando o ensaio.",
-        },
+        { type: "p", text: "Quem vem recebe uma notificação, e o ensaio aparece no calendário da pessoa com **Você vem?** ([[answer-a-rehearsal-invite]]). Você fica como presente, a não ser que saia da lista: você continua cuidando do ensaio. **Nome** pode ficar vazio: o ensaio tira o nome de quem vem." },
+        { type: "note", tone: "tip", text: "Sem conexão, o ensaio fica neste dispositivo e é enviado quando você voltar a ficar online." },
         {
           type: "devices",
           rows: [
-            {
-              devices: ["tablet"],
-              text: "No tablet, o assistente é uma tela só com quatro cartões: **Sessão**, **Data e hora**, **Local e custo** e **Foco, nota e tarefas**, mais uma **Prévia ao vivo** “Como a banda vê”. A faixa de datas mostra os **Próximos 7 dias** com quantos membros estão livres em cada dia, **Dos calendários da banda**. Você também pode escrever um **Objetivo / notas (opcional)** para a banda. Toque em **Agendar ensaio** quando o contador de cartões estiver completo.",
-            },
-            {
-              devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"],
-              text: "Num celular de duas telas, é usado o assistente de celular. Os botões de fechar e voltar passam para a barra lateral quando ela aparece.",
-            },
+            { devices: ["tablet"], text: "Uma tela com quatro cartões: **Sessão**, **Data e hora**, **Local e custo** e **Foco, nota e tarefas**, com **Prévia ao vivo** ao lado. **Próximos 7 dias** mostra quantos membros estão livres em cada dia." },
+            { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "Um celular de tela dupla usa a página do celular. Fechar e Voltar vão para a barra lateral quando ela aparece." },
           ],
         },
-        { type: "shot", id: "shot-rehearsal-wizard", caption: "Etapa 1 do assistente de ensaio: o tipo de sessão." },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Cria, edita e exclui ensaios." },
-            { role: "member", text: "Não pode criar ensaios. O mesmo menu **Criar** mostra **Propor ensaio** no lugar: veja [[propose-a-rehearsal]]." },
-            { role: "deputy", text: "Os substitutos não são membros da banda e nunca veem o assistente de ensaio. Os reservados para um show são convidados de lá: **Para um show (opcional)** e **Substitutos**." },
+            { role: "member", text: "Não pode criar: **Criar** mostra **Propor ensaio** ([[propose-a-rehearsal]])." },
+            { role: "deputy", text: "Nunca vê esta página. Os substitutos de um show são chamados a partir de um ensaio feito para esse show." },
           ],
         },
       ],
@@ -91,13 +72,13 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "As músicas e as tarefas são adicionadas na última etapa do assistente (**Revisar e criar**) ou depois, em [[edit-a-rehearsal]]. As músicas viram a setlist do ensaio, que os membros veem como **MÚSICAS EM FOCO** na página do ensaio.",
+          text: "Adicione músicas e tarefas ao criar o ensaio, em **Adicione só se precisar**, ou depois na página dele ([[edit-a-rehearsal]]). Os membros veem as músicas na página do ensaio.",
         },
         {
           type: "steps",
           title: "Músicas",
           items: [
-            "No cartão **Setlist**, toque em **Adicionar músicas** e escolha músicas do seu repertório.",
+            "Abra **O que ensaiar**, toque em **Adicionar músicas** e escolha no seu repertório.",
             "Ou toque em **Modelo de setlist** para partir de uma das setlists salvas da banda. No editor de setlist, você pode buscar na biblioteca, adicionar uma música à mão (**Nova música** abre a mesma janela de **Adicionar música**: **Título da música \\***, **Artista original**, tom, BPM e duração) e tocar em **Pronto**. Numa setlist nova, o **Nome da setlist** começa vazio, com “Novo setlist” em cinza: toque em :check: à direita do campo para usá-lo, ou digite o seu.",
             "Para remover uma música, toque no X ao lado dela em **Músicas selecionadas**.",
           ],
@@ -106,7 +87,7 @@ const together: AreaText = {
           type: "steps",
           title: "Tarefas de preparação",
           items: [
-            "No cartão **Tarefas de preparação**, escreva em **Adicionar uma tarefa** e toque em **+**, ou toque numa lista em **Ou use uma lista**. No celular há também sugestões de **Adição rápida**, como **Levar as cifras** ou **Gravar áudio**.",
+            "Abra **Tarefas e notas**, escreva em **Adicionar uma tarefa** e toque em **+**, ou use uma das suas listas.",
             "Abaixo da que você acabou de adicionar, escolha **Quem** faz e **Quando**. Os dois podem ficar vazios.",
             "Toque na seta de uma tarefa para mudá-la ou removê-la.",
           ],
@@ -118,14 +99,14 @@ const together: AreaText = {
         {
           type: "note",
           tone: "privacy",
-          text: "Só os admins escolhem e mudam a setlist do ensaio. Os membros podem abri-la por **MÚSICAS EM FOCO**, mas não podem editá-la.",
+          text: "Só os admins escolhem e mudam as músicas do ensaio. Os membros abrem a lista com **SETLIST**, mas não podem editar.",
         },
       ],
     },
     {
       id: "edit-a-rehearsal",
       title: "Editar um ensaio",
-      summary: "Mude a data, os horários, a sala, o elenco, o custo, as músicas em foco, as notas ou as tarefas de um ensaio agendado, direto na página dele.",
+      summary: "Mude o dia, os horários, o lugar, as pessoas, o custo, as músicas, as notas ou as tarefas direto na página do ensaio.",
       roles: ["admin"],
       kind: "task",
       keywords: ["mudar ensaio", "remarcar ensaio", "reagendar", "atualizar ensaio"],
@@ -135,14 +116,14 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Abra o ensaio pelo **Calendário** ou pela tela Início.",
-            "Toque no que você quer mudar: **Opções** (…) → **Editar título, data e horários** os quadros **INÍCIO**, **FIM** e **DURAÇÃO**, o lápis ao lado do local, ou **EDITAR** ao lado de **PRESENÇA**, **MÚSICAS EM FOCO**, **NOTAS PARA A BANDA** ou **CUSTO DO ESTÚDIO**. As tarefas são escritas direto na página, em **TAREFAS**.",
+            "Toque no que quer mudar: o dia e os horários, o lápis ao lado do lugar, **Vou**, ou **EDITAR** ao lado das músicas, de **NOTAS PARA A BANDA** ou de **CUSTO DO ESTÚDIO**. As tarefas são escritas na própria página, em **TAREFAS**.",
             "Abre um painel só com essa parte. **Título, data e horários** também tem **Recorrência**; **Elenco** tem **Selecionar todos**.",
             "Toque em **Salvar**. O botão fica desativado até algo mudar.",
           ],
         },
         {
           type: "p",
-          text: "Fechar o painel com **Cancelar**, :x:, Voltar ou deslizando para baixo deixa o ensaio como estava. Se você mudou algo, antes aparece **Salvar as alterações?** (na formação, **Salvar a formação?**): **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do ensaio pergunta o mesmo. As músicas em foco são salvas com **Salvar** no painel da setlist.",
+          text: "Fechar o painel com **Cancelar**, :x:, Voltar ou deslizando para baixo deixa o ensaio como estava. Se você mudou algo, **Salvar as alterações?** pergunta antes: **Salvar**, **Descartar** ou **Continuar editando**. Abrir outra parte do ensaio pergunta o mesmo. As músicas têm o próprio **Salvar** no painel do setlist.",
         },
         {
           type: "list",
@@ -192,7 +173,7 @@ const together: AreaText = {
     {
       id: "rehearsal-drafts",
       title: "Salvar um ensaio como rascunho",
-      summary: "Saia do assistente no meio do caminho e termine o ensaio depois.",
+      summary: "Deixe um ensaio novo pela metade e termine depois.",
       roles: ["admin"],
       kind: "task",
       keywords: ["rascunho", "inacabado", "salvar para depois"],
@@ -201,10 +182,10 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "No assistente, depois de digitar alguma coisa, toque em **Cancelar** ou no botão de fechar.",
+            "Em um ensaio novo, feche a página (:x: ou Voltar) depois de escrever algo.",
             "Em **Salvar este ensaio como rascunho?**, toque em **Salvar rascunho**. **Descartar** joga fora, :x: (**Continuar editando**) volta ao assistente.",
             "Para terminar, abra o rascunho em Rascunhos na tela Início ou pelo dia dele no calendário.",
-            "Para jogar fora um rascunho que você reabriu, feche o assistente e toque em **Excluir rascunho**.",
+            "Para descartar um rascunho que você reabriu, feche e toque em **Excluir rascunho**.",
           ],
         },
         {
@@ -214,7 +195,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Se não der para salvar, o assistente continua aberto e o ensaio também fica guardado como rascunho, então nada do que você digitou se perde.",
+          text: "Se não der para salvar, a página continua aberta e o ensaio também fica como rascunho: nada do que você escreveu se perde.",
         },
         {
           type: "devices",
@@ -233,11 +214,11 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Quando você define uma **Recorrência** diferente de **Uma vez**, o BandWith salva um único ensaio com uma regra de repetição. A lista **Próximos** mostra a série uma vez só: um cartão com :refresh: e a frequência, a data **PRÓXIMA** em destaque e as duas seguintes. Uma data movida sozinha (**MOVIDA PARA …**) ou cancelada (**DATA CANCELADA**) tem seu próprio cartão. O Início mostra só a próxima data. A grade do mês mostra todas as datas, até dois anos à frente: a próxima na cor dos ensaios, as seguintes contornadas com :refresh: (**repetição** na legenda). Na página do ensaio, **PRÓXIMAS DATAS** lista as próximas 8 (**VER MAIS** para o resto); toque numa data para abri-la. Os admins tocam ⋯ numa data para **Mover esta data** ou **Cancelar esta data** sozinha, ou tocam **EDITAR TODA A SÉRIE**. Em **Recorrência**, **Termina** diz quando a série para: **Nunca**, **Numa data** ou **Após…** um número de vezes. Uma série nova termina após 3 meses, e a linha abaixo diz o que isso dá, por exemplo 13 ensaios · TODA TERÇA · 22 dez – 16 mar. Duas semanas antes do fim, os admins veem «Esta série termina em …» no Início: **Prolongar** acrescenta 3 meses.",
+          text: "Quando **Repete** não é **Uma vez**, o BandWith salva um único ensaio com uma regra de repetição. A lista **Próximos** mostra a série uma vez só: um cartão com :refresh: e a frequência, a data **PRÓXIMA** em destaque e as duas seguintes. Uma data movida sozinha (**MOVIDA PARA …**) ou cancelada (**DATA CANCELADA**) tem seu próprio cartão. O Início mostra só a próxima data. A grade do mês mostra todas as datas, até dois anos à frente: a próxima na cor dos ensaios, as seguintes contornadas com :refresh: (**repetição** na legenda). Na página do ensaio, **PRÓXIMAS DATAS** lista as próximas 8 (**VER MAIS** para o resto); toque numa data para abri-la. Os admins tocam ⋯ numa data para **Mover esta data** ou **Cancelar esta data** sozinha, ou tocam **EDITAR TODA A SÉRIE**. Em **Repete**, **Termina** diz quando a série para: **Nunca**, **Numa data** ou **Após…** um número de vezes. Uma série nova termina após 3 meses, e a linha abaixo diz o que isso dá, por exemplo 13 ensaios · TODA TERÇA · 22 dez – 16 mar. Duas semanas antes do fim, os admins veem «Esta série termina em …» no Início: **Prolongar** acrescenta 3 meses.",
         },
         {
           type: "table",
-          head: ["Recorrência", "O que o ensaio mostra"],
+          head: ["Repete", "O que o ensaio mostra"],
           rows: [
             ["Uma vez", "nenhuma etiqueta de frequência: só ENSAIO"],
             ["Semanal", "TODA {day}, por exemplo TODA TERÇA"],
@@ -263,28 +244,28 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Abra um ensaio pelo **Calendário** ou pela tela Início. A página dele é azul, a cor dos ensaios, e tem estas partes:",
+          text: "Abra um ensaio pelo **Calendário** ou pela tela Início. De cima para baixo, a página tem:",
         },
         {
           type: "list",
           items: [
-            "**Você vem?**: o cartão de resposta para os membros convidados (veja [[answer-a-rehearsal-invite]]).",
-            "**Abrir o Live**, o botão de play no canto superior direito (na barra lateral num aparelho de duas telas), nos ensaios futuros (no dia do ensaio é o botão grande embaixo): as músicas em foco com letra, acordes e a luz do tempo, com o admin guiando. Veja [[stage-mode]].",
-            "Blocos de horário: **INÍCIO**, **FIM** e **DURAÇÃO** (quantas horas). O local fica sob o título, com **MAPA**.",
-            "**Cabine**, abaixo das músicas em foco (admins): deixe um membro tocar o áudio das músicas e mover a tela de todos só neste ensaio. Veja [[stage-manager]].",
-            "**PRESENÇA**: quem foi convidado e o que respondeu.",
-            "**MÚSICAS EM FOCO**: até oito músicas, com **+ {count} MAIS** e **SETLIST** para ver a lista completa.",
+            "**Você vem?** na barra de baixo, até você responder; depois **Sua resposta**, com **Trocar** ([[answer-a-rehearsal-invite]]).",
+            "**Live**, no alto à direita: as músicas com letra, acordes e luz do tempo, com o admin conduzindo ([[stage-mode]]). No dia do ensaio, **Abrir o Live** é o botão grande de baixo; sem músicas ainda, o admin vê ali **Escolher músicas**.",
+            "O dia, os horários e a duração, juntos. Os admins tocam para mudar. O lugar fica sob o título, com **MAPA**.",
+            "**Cabine**, sob as músicas (admins): um membro pode tocar o áudio e mover a tela de todos só neste ensaio ([[stage-manager]]).",
+            "**Vou**, **Notas** e **Tarefas**: a um toque, quem vem e o que respondeu, as notas das músicas e o que preparar.",
+            "As músicas do dia. Toque em uma para abrir e praticar; **EDITAR** (admins) ou **SETLIST** abre a lista toda.",
             "**NOTAS PARA A BANDA**: o objetivo ou a nota do ensaio, quando houver (as notas por música ficam em **NOTAS DO ENSAIO**).",
             "**TAREFAS**: o que preparar, quem faz e quantas estão feitas. Toque numa tarefa para marcá-la.",
             "**CUSTO DO ESTÚDIO**: a sala, as horas, o total e **Dividido entre {count} presentes**, com o valor **CADA**.",
-            "No final: **CHAT DO ENSAIO** para os admins e para os membros que responderam que vão. Em **Opções** (…): **Adicionar ao calendário**, mais **Excluir este ensaio** para os admins (que mudam todo o resto com **EDITAR** em cada parte) ou **Desistir deste ensaio** para os membros.",
+            "No fim: **CHAT DO ENSAIO** para os admins e para os membros que disseram que vão. **Opções** (…) tem **Adicionar ao calendário**; os admins veem também **Editar título, data e horários** e **Excluir este ensaio**, os membros **Desistir deste ensaio**.",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Vê tudo o que está acima, inclusive **CUSTO DO ESTÚDIO**, e pode editar ou excluir o ensaio." },
-            { role: "member", text: "Só vê o ensaio quando o admin o incluiu no elenco. Vê horários, sala, presença, músicas em foco, notas e tarefas. A seção do custo do estúdio não aparece para os membros. A opção de sair fica em **Opções**." },
+            { role: "member", text: "Vê o ensaio só se o admin colocou a pessoa: horários, lugar, quem vem, músicas, notas e tarefas. O custo do estúdio não aparece para os membros. Para sair, use **Opções**." },
             { role: "deputy", text: "Um substituto reservado para o show vê os ensaios feitos para ele: o convite, uma nova data, hora ou local e o cancelamento, no app ou por e-mail. Se o ensaio se repete, ele vê com que frequência e até quando, e todas as datas vão para o calendário dele. As músicas ficam na página dele; músicas novas chegam aos substitutos no BandWith como notificação, sem e-mail. Responde **Eu vou** ou **Não posso**. Se ele disse não e a data mudar, a banda pode perguntar de novo. Se o show for cancelado, os ensaios dele também são cancelados para ele; quando o show é retomado, ele é consultado de novo sobre os ensaios que ainda vão acontecer antes do show. Os outros ensaios da banda continuam ocultos." },
           ],
         },
@@ -308,10 +289,9 @@ const together: AreaText = {
           type: "steps",
           title: "Responder",
           items: [
-            "Abra o ensaio pela notificação “Novo ensaio” ou pelo **Calendário**.",
-            "No cartão **Você vem?**, toque em **VOU** ou **NÃO POSSO**. O cartão diz até quando responder (“Responda até … para o admin confirmar a sala.”).",
-            "Para mudar depois, toque em **Trocar** no cartão **Sua resposta** e escolha de novo. Se o app disser que os admins ainda não foram avisados, a sua resposta está salva: toque em **Tentar de novo** para enviar o aviso.",
-            "Se antes você respondeu talvez, o cartão diz “Sua resposta era Talvez. Escolha VOU ou NÃO POSSO.”: escolha uma.",
+            "Na tela Início, em **Sua vez**, ou nos avisos (o sino), toque em **Estou dentro** ou **Não posso** na linha do ensaio. Ou abra o ensaio pelo **Calendário**.",
+            "Na página dele, **Você vem?** fica na barra de baixo, com **Estou dentro** e **Não posso**. Ela diz até quando responder, para o admin confirmar a sala.",
+            "Para mudar, toque em **Trocar** ao lado de **Sua resposta** e escolha de novo. Se o app disser que os admins ainda não foram avisados, a resposta está salva: toque em **Tentar de novo** para enviar o aviso.",
           ],
         },
         {
@@ -323,7 +303,7 @@ const together: AreaText = {
             "Em **Desistir?**, toque em **Confirmar**. Os admins da banda são avisados.",
           ],
         },
-        { type: "note", tone: "tip", text: "Depois de responder **NÃO POSSO** ou de desistir, a data continua no seu Calendário, em cinza, com **Você não pode ir**. Se no fim você puder ir, toque ali em **Posso ir**: os admins da banda são avisados." },
+        { type: "note", tone: "tip", text: "Depois de **Não posso** ou de sair, a data continua no seu Calendário, em cinza, com **Você não pode ir**. Se der para ir, toque ali em **Posso ir**: os admins da banda são avisados." },
         {
           type: "devices",
           rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Num celular de duas telas, **Opções** fica na barra lateral com as outras ações do cabeçalho." }],
@@ -352,7 +332,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Os admins da banda recebem uma notificação “Nova proposta de ensaio” e um push. No **Calendário**, a proposta aparece como **Sua proposta de ensaio** com **Aguarda admin** e **Aberta até** o seu último dia: o último dos seus dias preferidos na semana seguinte, ou 7 dias se você não escolheu nenhum. Ela fica até um admin transformá-la em enquete ou recusá-la, ou até esse dia passar: aí sai de todas as listas. Se o aviso não pôde sair, o app diz: **Enviar de novo** envia de novo, sem criar outra proposta.",
+          text: "Os admins da banda recebem uma notificação. No alto do **Calendário** a proposta aparece como **Sua proposta de ensaio**, com **Aguarda admin**. Ela fica até um admin transformá-la em enquete ou recusar, ou até o último dos seus dias preferidos (7 dias se você não escolheu nenhum): depois sai de todas as listas. Se o aviso não saiu, o app diz: toque em **Enviar de novo**. Isso nunca cria uma segunda proposta.",
         },
         {
           type: "note",
@@ -383,10 +363,10 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Encontre a proposta na tela Início, em **Sua vez** (**Proposta de ensaio**), ou no **Calendário**, em **Organização de ensaios**. O cartão dela no Calendário mostra **Proposta de ensaio de um membro**, **Proposta de**, os **Dias preferidos** e a nota. Você também pode abri-la pela notificação “Nova proposta de ensaio”.",
-            "Toque no cartão da proposta, ou no seu botão **Criar enquete** (na janela da notificação: **Criar enquete a partir da proposta**). O criador de enquetes abre com o tema como título, a nota e os dias preferidos já selecionados.",
-            "Adicione horários e publique como em [[create-a-rehearsal-poll]].",
-            "Ou toque em **Recusar** para fechar a proposta sem enquete. Em **Recusar esta proposta?**, digite se quiser um **Motivo (opcional, … vai ver)** e toque em **Recusar**. O membro que a fez recebe “Proposta de ensaio recusada” (notificação e push) com o seu motivo.",
+            "Encontre a proposta na tela Início, em **Sua vez**, no alto do **Calendário** (**Proposta de ensaio**, com quem pediu) ou na notificação dela.",
+            "Toque em **Criar enquete**. **Perguntar à banda** abre com o tema como nome, a nota e os dias preferidos já escolhidos.",
+            "Confira os dias e publique como em [[create-a-rehearsal-poll]].",
+            "Ou abra a proposta e toque em **Recusar**. Em **Recusar esta proposta?**, dê um motivo se quiser e toque em **Recusar**. Quem propôs é avisado, com o seu motivo.",
             "Se você não fizer nada, a proposta sai da lista depois do dia mostrado em **Aberta até**.",
           ],
         },
@@ -401,8 +381,8 @@ const together: AreaText = {
     // ───────────────────────────── Enquetes ─────────────────────────────
     {
       id: "create-a-rehearsal-poll",
-      title: "Criar uma enquete de disponibilidade",
-      summary: "Ofereça à banda algumas datas e deixe os membros votarem nas que dão certo.",
+      title: "Perguntar à banda qual dia",
+      summary: "Ofereça alguns dias e deixe a banda votar nos que funcionam.",
       roles: ["admin"],
       kind: "task",
       keywords: ["enquete", "votar", "disponibilidade", "encontrar uma data", "doodle", "enquete de datas"],
@@ -412,49 +392,24 @@ const together: AreaText = {
           type: "steps",
           title: "No celular",
           items: [
-            "Toque em **Criar**, escolha **Novo ensaio** e mude o **Modo de agendamento** para **Enquete**. Abre o criador de **Enquete de disponibilidade**.",
-            "Digite um **Título da enquete**: o campo começa vazio e mostra em cinza um título sugerido, e o :check: à direita dele usa esse título. Se ficar vazio, a enquete recebe o título sugerido. Se quiser, acrescente um **Objetivo / notas (opcional)**.",
-            "Em **Quem vota**, toque num membro para deixá-lo de fora. Você sempre vota. Se o ensaio é para um show, escolha-o em **Para um show (opcional)**: os substitutos reservados também recebem o pedido de datas.",
-            "Em **Local, custo e músicas**, preencha **Local / estúdio** (digite algumas letras e escolha uma sugestão, ou mantenha o que digitou), o **Custo da sala** (a **Divisão** mostra a parte de cada um) e as **Músicas em foco** (toque em **Adicionar**).",
-            "Adicione datas. Com **Dias de uma semana**, escolha **Esta semana** ou **Próxima semana**: os dias de segunda a quinta que ainda não passaram começam escolhidos (se restarem menos de dois, abre na próxima semana). Mude os dias em **Incluir dias**, defina **Início** e **Fim** e toque em **Adicionar os dias escolhidos à enquete**. Cada dia mostra quantos membros estão livres. Com **Uma data**, escolha uma **Data proposta**, **Início** e **Fim** e toque em **Adicionar horário à enquete**.",
-            "Confira os **Horários propostos**. Remova um com **Remover horário** ou toque em **Limpar tudo**.",
-            "Se quiser, defina **Votar até**: um dia e um horário (veja [[poll-who-votes-and-deadline]]). O :x: ao lado do dia remove o prazo.",
-            "Acima de **Publicar enquete**, uma linha diz quantos membros recebem uma notificação para votar. Toque em **Publicar enquete**. Se nenhum horário foi adicionado ainda, os dias escolhidos são oferecidos: a lista vazia diz quais.",
+            "Toque em **Criar**, escolha **Novo ensaio** e depois toque em **Não sabe o dia?**",
+            "Em **Quais dias?**, toque nos dias que quer oferecer. Cada um mostra quantos membros estão livres. Defina **Começa** e **Termina**.",
+            "**A banda vota em** mostra o que você oferece. Toque em **Remover horário** para tirar um. **Outro dia ou outros horários** adiciona um dia com horários próprios.",
+            "Se quiser, defina **Local**, **Quem vota** e **Votar até** ([[poll-who-votes-and-deadline]]). O resto está em **Adicione só se precisar**.",
+            "Toque em **Publicar enquete**. A linha acima diz quantos membros recebem uma notificação para votar.",
           ],
         },
-        {
-          type: "p",
-          text: "Cada membro chamado a votar recebe uma notificação “Vote nos horários do ensaio” e um push. A enquete aparece na tela Início, em **Sua vez**, como **Escolha a data do ensaio**, e no **Calendário**, em **Organização de ensaios**, como **Enquete · Ativa**.",
-        },
-        {
-          type: "p",
-          text: "Começou em **Novo ensaio**? A enquete mantém o que você definiu lá: o título, o local, as notas, o dia e os horários (como primeira data), as pessoas escolhidas, as músicas e o custo da sala. **Já definido** no alto lista tudo isso. Mudou de ideia? **Voltar** (em cima ou embaixo, ou o botão Voltar do celular) retorna ao formulário do ensaio com tudo isso, e com as tarefas, a recorrência e o tipo de sessão que você tinha definido. **Fechar** sai da enquete. Se você mudou algo, o app pergunta antes (Voltar também pergunta se seriam perdidas outras datas além da primeira): **Descartar esta enquete?** Toque em **Continuar editando** ou **Descartar**. Sem mudanças, ela simplesmente fecha. Enquetes não têm rascunhos.",
-        },
-        {
-          type: "list",
-          title: "O que impede a publicação",
-          items: [
-            "Sem horário: “Adicione pelo menos um horário para os membros votarem.”",
-            "Um prazo de votação depois do primeiro horário: “Escolha um dia antes do primeiro horário”.",
-            "Adicionar o mesmo dia e horário de início duas vezes: “Esse horário já foi adicionado.”",
-          ],
-        },
-        { type: "p", text: "Se o aviso não pôde sair, o app diz: **Enviar de novo** envia de novo, sem criar outra enquete." },
+        { type: "shot", id: "shot-poll-builder", caption: "Perguntar à banda: os dias oferecidos, com quantos membros estão livres." },
+        { type: "p", text: "Quem deve votar recebe uma notificação. A enquete fica na tela Início, em **Sua vez**, e no alto do **Calendário** até uma data ser fechada." },
+        { type: "p", text: "O que você já tinha colocado no ensaio novo vem junto: dia, horários, lugar, pessoas, músicas e custo da sala. **Voltar** volta com tudo no lugar. Se você sair depois de mudar algo, **Descartar esta enquete?** pergunta antes: enquetes não têm rascunho." },
+        { type: "p", text: "Se o aviso não saiu, o app diz: toque em **Enviar de novo**. Isso nunca cria uma segunda enquete." },
         {
           type: "devices",
           rows: [
-            {
-              devices: ["tablet"],
-              text: "No tablet, a enquete é uma tela de criação única, **Novo ensaio** com “Enquete · os membros votam nas datas”. Cartões: **Sessão e elenco**, **Horários propostos** (uma faixa da semana colorida conforme quantos membros estão livres; toque num dia para adicioná-lo com os horários escolhidos), **Local, custo e músicas** e **Prazo de votação e nota**. Uma **Prévia ao vivo** mostra os horários “Como os membros votam”, com a **Favorita**.",
-            },
+            { devices: ["tablet"], text: "Uma tela com quatro cartões: **Sessão e elenco**, **Dias para votar**, **Local, custo e músicas** e **Prazo de votação e nota**. **Prévia ao vivo** mostra os dias como os membros votam. **Já definido** lista o que veio do ensaio novo." },
           ],
         },
-        { type: "shot", id: "shot-poll-builder", caption: "O criador de enquetes de disponibilidade." },
-        {
-          type: "note",
-          tone: "privacy",
-          text: "Os números de livres vêm dos calendários de todos, mas só aparece o número (“4 de 5 livres”), nunca quem está ocupado ou por quê. **Quem está livre** no Calendário mostra só os dias que os membros marcaram como ocupados e as datas da banda.",
-        },
+        { type: "note", tone: "privacy", text: "O número de livres vem dos calendários de todos, mas só o número aparece, nunca quem está ocupado nem por quê." },
       ],
     },
     {
@@ -486,14 +441,14 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "No horário do prazo, a votação fecha: a enquete mostra **Votação encerrada** e “A votação foi encerrada. Um admin vai fixar uma data.” O servidor recusa votos posteriores. Os admins ainda podem fixar uma data.",
+          text: "No horário do prazo, a enquete fecha: a enquete mostra **Votação encerrada** e “A enquete foi encerrada. Um admin vai fixar uma data.” O servidor recusa votos posteriores. Os admins ainda podem fixar uma data.",
         },
       ],
     },
     {
       id: "vote-in-a-rehearsal-poll",
       title: "Votar numa enquete de disponibilidade",
-      summary: "Toque nas datas em que você pode ou diga que nenhuma dá.",
+      summary: "Toque nos dias que funcionam para você, já na tela Início, ou diga que nenhum funciona.",
       roles: ["member", "admin"],
       kind: "task",
       keywords: ["votar", "disponibilidade", "escolher datas", "nenhuma dá", "enquete"],
@@ -501,26 +456,25 @@ const together: AreaText = {
       body: [
         {
           type: "steps",
-          title: "Pelo cartão da enquete",
+          title: "Na tela Início ou nos avisos",
           items: [
-            "Na tela Início, em **Sua vez**, toque em **Escolha a data do ensaio** (ou no botão **Votar**); ou encontre o cartão **Enquete · Ativa** no **Calendário** e toque em **Vote já**: a votação abre. Depois que você respondeu, um selo indica **Votou** ou **Nenhuma dá**.",
-            "Toque em cada data em que você pode. Toque de novo para retirar o voto. Você pode escolher várias datas.",
-            "Toque em **Detalhes** para ver cada data com “{count}/{total} disponíveis”, a **Favorita** e quem votou. Depois que você vota, os detalhes fecham sozinhos (“Fecha em …s”); toque em **Manter aberto** para impedir isso.",
-            "Se você votou e afinal nenhuma data dá, toque em **Nenhuma dá** nos detalhes.",
+            "Encontre a enquete em **Sua vez**, na tela Início, ou nos avisos (o sino). Os dias já estão ali.",
+            "Toque em cada data que funciona para você. Toque de novo para tirar o voto.",
+            "Nenhuma funciona? Toque em **Nenhuma destas datas**.",
           ],
         },
         {
           type: "steps",
-          title: "Pela notificação",
+          title: "Na própria enquete",
           items: [
-            "Toque no push “Vote nos horários do ensaio” ou na notificação no sino e toque em **Vote já**.",
-            "Em **Disponibilidade para o ensaio**, sob **Escolha as datas em que você pode**, toque nas datas que dão para você.",
-            "Toque em **Pronto**. Se nenhuma das datas der, toque em **Nenhuma dá**.",
+            "Toque no nome da enquete, ou em **Votar** ao lado, no alto do **Calendário**.",
+            "Em **Escolha as datas em que você pode**, toque nas datas em que você pode. **Respostas** mostra quem votou em quê, com a **Favorita**.",
+            "Toque em **Pronto**, ou em **Nenhuma destas datas**. Para mudar, toque em **Trocar** ao lado da enquete no **Calendário**.",
           ],
         },
         {
           type: "p",
-          text: "**Nenhuma dá** apaga os seus votos e avisa o admin que nenhuma data serve para você: os admins veem “Nenhuma data funciona para …”. Se depois você votar numa data, essa resposta é substituída. Se não for possível enviar, seus votos ficam como estavam: “Não enviado. Seus votos continuam aqui.” com **Tentar de novo**.",
+          text: "**Nenhuma destas datas** apaga os seus votos e avisa o admin que nenhuma data funciona. Votar depois em uma data substitui essa resposta. Se não der para enviar, os votos ficam como estavam, com **Tentar de novo**.",
         },
         {
           type: "list",
@@ -535,7 +489,7 @@ const together: AreaText = {
         {
           type: "note",
           tone: "tip",
-          text: "Os votos se atualizam ao vivo para todos. Sem sinal, seu voto fica no aparelho (**Salvo neste dispositivo, enviado quando você voltar a ficar online.**) e é enviado quando a conexão volta. Se a votação fechou nesse meio-tempo, ele não conta e o app avisa.",
+          text: "Os votos se atualizam ao vivo para todos. Sem sinal, seu voto fica no aparelho (**Salvo neste dispositivo, enviado quando você voltar a ficar online.**) e é enviado quando a conexão volta. Se a enquete fechou nesse meio-tempo, ele não conta e o app avisa.",
         },
         { type: "shot", id: "shot-poll-card", caption: "Uma enquete ativa, com as datas e os detalhes." },
         {
@@ -561,7 +515,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "No cartão da enquete, toque em **Detalhes · Fixar**. Na janela da notificação, procure em **Respostas · Fixe uma data**.",
+            "Abra a enquete: **Fixar** ao lado, no alto do **Calendário**, ou o nome dela na tela Início. Veja em **Respostas · Fixe uma data**.",
             "Ao lado da data que você quer (muitas vezes a **Favorita**), toque em **Fixar**.",
             "Confira o **Local do ensaio**. Ele começa com o lugar definido na enquete ou vazio: se ficar vazio, o local do ensaio fica a definir e a página dele pede o local depois.",
             "Toque em **Confirmar ensaio**. A linha abaixo diz quantos membros convidados recebem o ensaio no calendário.",
@@ -597,7 +551,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Abra **Detalhes · Fixar** da enquete ou abra-a pela notificação.",
+            "Abra a enquete pela tela Início, pelo **Calendário** ou pela notificação.",
             "Toque em **Excluir enquete**.",
             "Em **Excluir a enquete de ensaio?**, toque de novo em **Excluir enquete** ou em **Cancelar**.",
             "Se não for possível excluí-la (sem conexão), nada se perde: “Não excluída. Os votos estão seguros.” As datas e os votos ficam; tente de novo.",
@@ -610,7 +564,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Se a enquete ainda estava aberta, quem votou ou foi chamado a votar recebe um push “Enquete cancelada: {title}”, e a notificação antiga “Vote nos horários do ensaio” sai dos avisos.",
+          text: "Se a enquete ainda estava aberta, quem votou ou devia votar é avisado do cancelamento, e a pergunta sai dos avisos.",
         },
         {
           type: "p",
@@ -632,21 +586,21 @@ const together: AreaText = {
           head: ["Fase", "O que significa", "Quem vê"],
           rows: [
             ["Proposta (**Aguarda admin**)", "Um membro pediu um ensaio.", "O membro que propôs e os admins."],
-            ["Enquete (**Enquete · Ativa**)", "Um admin publicou datas para votação.", "Os membros convidados e os admins."],
+            ["Enquete (**Enquete · Ativa**)", "Um admin publicou datas para enquete.", "Os membros convidados e os admins."],
             ["Confirmado (**Ensaio · Confirmado**)", "Uma data foi fixada; o ensaio está no calendário.", "Todos que estão no ensaio."],
             ["Recusada, expirada ou excluída", "Fechada sem ensaio (uma proposta expira depois do dia em **Aberta até**).", "Ninguém: sai das listas."],
           ],
         },
         {
           type: "p",
-          text: "As enquetes em que você ainda precisa votar aparecem na tela Início, em **Sua vez**; os admins também veem ali as propostas enviadas pelos membros. A sua própria proposta não fica na tela Início: procure-a no **Calendário**. Todas as propostas e enquetes abertas ficam no alto do **Calendário**, em **Organização de ensaios ({count})**. No **Calendário**, elas seguem o filtro de banda.",
+          text: "As enquetes que faltam ficam na tela Início, em **Sua vez**; os admins também veem ali as propostas dos membros. A sua proposta não está na tela Início: está no alto do **Calendário**, com todas as propostas e enquetes abertas. Elas seguem o filtro de bandas.",
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Publica enquetes, transforma propostas em enquetes, fixa datas, recusa e exclui. Qualquer admin da banda pode fazer isso, não só quem publicou." },
-            { role: "member", text: "Propõe (uma por semana), vota, responde **Nenhuma dá** e vê quem votou em quê." },
-            { role: "deputy", text: "Não participa da votação da banda. Quando uma enquete é para um show, as datas também são pedidas aos substitutos reservados." },
+            { role: "member", text: "Propõe (uma vez por semana), vota, responde **Nenhuma destas datas** e vê quem votou em quê." },
+            { role: "deputy", text: "Não participa da enquete da banda. Quando uma enquete é para um show, as datas também são pedidas aos substitutos reservados." },
           ],
         },
         {
@@ -980,7 +934,7 @@ const together: AreaText = {
             ["Uma enquete aberta é excluída", "Quem votou ou foi chamado a votar", "Sim"],
             ["Um ensaio é criado ou você é adicionado a um", "Os membros convidados", "Sim"],
             ["Muda a data, o horário ou o lugar", "As pessoas do ensaio e os admins da banda", "Sim"],
-            ["Só o nome ou as notas mudam", "As pessoas do ensaio e os admins da banda", "Não, só na caixa de entrada"],
+            ["Só o nome ou as notas mudam", "As pessoas do ensaio e os admins da banda", "Não, só nos avisos"],
             ["Um ensaio é excluído", "As pessoas do ensaio e os admins da banda", "Sim"],
             ["Na véspera, a partir das 10:00 no fuso horário da banda: “Ensaio amanhã: {title}” com horário de início e local", "Quem não disse não (sem elenco, a banda toda); num ensaio que se repete, para cada data", "Sim"],
             ["Um membro desiste ou responde", "Os admins da banda", "Sim, quando desiste"],
@@ -1020,7 +974,7 @@ const together: AreaText = {
     },
     {
       q: "A enquete fecha no prazo de votação?",
-      a: "Sim, para a votação: depois do prazo, a enquete mostra **Votação encerrada** e ninguém mais pode votar. Aí um admin fixa uma data ou exclui a enquete.",
+      a: "Sim, para a enquete: depois do prazo, a enquete mostra **Votação encerrada** e ninguém mais pode votar. Aí um admin fixa uma data ou exclui a enquete.",
     },
     {
       q: "Os membros podem ver quanto custa a sala de ensaio?",
@@ -1033,7 +987,7 @@ const together: AreaText = {
     },
     {
       q: "Por que não consigo abrir o chat do ensaio?",
-      a: "Os membros veem **CHAT DO ENSAIO** depois de responder **VOU**. Se você recusou, não tem mais acesso.",
+      a: "Os membros veem **CHAT DO ENSAIO** depois de dizer que vão. Se você disse que não pode, perde o acesso.",
       roles: ["member"],
     },
     {
@@ -1057,13 +1011,11 @@ const together: AreaText = {
 
   glossary: [
     { term: "Proposta de ensaio", definition: "O pedido de ensaio de um membro, com um tema e dias preferidos. Fica esperando um admin até o seu último dia preferido.", see: "propose-a-rehearsal" },
-    { term: "Enquete de disponibilidade", definition: "Uma lista de datas propostas em que a banda vota antes de um admin escolher uma.", see: "create-a-rehearsal-poll" },
-    { term: "Horário proposto", definition: "Uma data com horário de início e fim oferecida numa enquete.", see: "create-a-rehearsal-poll" },
-    { term: "Modo de agendamento", definition: "A escolha entre **Agendar já** e **Enquete** quando um admin começa um novo ensaio.", see: "create-a-rehearsal" },
+    { term: "Enquete de ensaio", definition: "Os dias em que a banda vota antes de um admin escolher um.", see: "create-a-rehearsal-poll" },
     { term: "Quem vota", definition: "Os membros chamados a votar numa enquete. Deixar alguém de fora cria uma lista de convidados.", see: "poll-who-votes-and-deadline" },
     { term: "Votar até", definition: "O dia e o horário em que a enquete para de aceitar votos. Depois disso, a enquete mostra Votação encerrada.", see: "poll-who-votes-and-deadline" },
     { term: "Favorita", definition: "A data da enquete com mais votos até agora.", see: "vote-in-a-rehearsal-poll" },
-    { term: "Nenhuma dá", definition: "Uma resposta de enquete que diz que nenhuma das datas serve para você. Apaga os seus votos e avisa o admin.", see: "vote-in-a-rehearsal-poll" },
+    { term: "Nenhuma destas datas", definition: "Uma resposta em uma enquete: nenhum dia oferecido funciona. Apaga os seus votos e avisa o admin.", see: "vote-in-a-rehearsal-poll" },
     { term: "Fixar", definition: "Escolher a data vencedora de uma enquete, o que cria o ensaio.", see: "lock-in-a-poll-date" },
     { term: "Número de livres", definition: "Quantos membros não têm nada no calendário num horário, por exemplo “4 de 5 livres”. Só aparece o número.", see: "create-a-rehearsal-poll" },
     { term: "Músicas em foco", definition: "As músicas a trabalhar num ensaio. Elas viram a setlist do ensaio.", see: "rehearsal-songs-and-prep-tasks" },

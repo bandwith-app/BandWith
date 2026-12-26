@@ -1358,12 +1358,12 @@ const gigs: AreaText = {
       keywords: ["répondre", "rsvp", "accepter un concert", "refuser un concert", "invitation", "tu en es", "disponibilité"],
       related: ["drop-out-of-a-gig", "gig-notifications", "free-slots-and-conflicts", "what-members-see-on-a-gig"],
       body: [
-        { type: "p", text: "Quand un admin t’ajoute à un concert, tu reçois une **Invitation concert**. Réponds sur l’accueil, dans la boîte de réception ou sur le concert : c’est la même réponse partout." },
+        { type: "p", text: "Quand un admin t’ajoute à un concert, tu reçois une **Invitation concert**. Réponds sur l’accueil, dans les alertes ou sur le concert : c’est la même réponse partout." },
         {
           type: "steps",
           title: "Réponds en un geste",
           items: [
-            "Sur l’accueil, dans **À vous**, ou dans la boîte de réception (la cloche), dans **En attente de ta réponse** : touche **J'y suis** ou **Je ne peux pas** sur la ligne du concert.",
+            "Sur l’accueil, dans **À vous**, ou dans les alertes (la cloche), dans **En attente de ta réponse** : touche **J'y suis** ou **Je ne peux pas** sur la ligne du concert.",
             "Ta réponse s’affiche à sa place, avec **Annuler** et **Ajouter une note** pour les admins.",
           ],
         },

@@ -1350,12 +1350,12 @@ const gigs: AreaText = {
       keywords: ["responder", "aceptar concierto", "rechazar concierto", "invitación", "te apuntas", "disponibilidad", "rsvp"],
       related: ["drop-out-of-a-gig", "gig-notifications", "free-slots-and-conflicts", "what-members-see-on-a-gig"],
       body: [
-        { type: "p", text: "Cuando un admin te añade a un concierto recibes una **Invitación a concierto**. Responde desde Inicio, desde la bandeja o desde el propio concierto: es la misma respuesta en todas partes." },
+        { type: "p", text: "Cuando un admin te añade a un concierto recibes una **Invitación a concierto**. Responde desde Inicio, desde el buzón o desde el propio concierto: es la misma respuesta en todas partes." },
         {
           type: "steps",
           title: "Responde con un toque",
           items: [
-            "En Inicio, en **Te toca**, o en la bandeja (la campana), en **Pendiente de respuesta**: toca **Estoy** o **No puedo** en la línea del concierto.",
+            "En Inicio, en **Te toca**, o en el buzón (la campana), en **Pendiente de respuesta**: toca **Estoy** o **No puedo** en la línea del concierto.",
             "Tu respuesta aparece en su sitio, con **Deshacer** y **Añadir una nota** para los admins.",
           ],
         },

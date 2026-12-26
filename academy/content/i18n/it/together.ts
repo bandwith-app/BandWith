@@ -13,69 +13,50 @@ const together: AreaText = {
     {
       id: "create-a-rehearsal",
       title: "Crea una prova",
-      summary: "Fissa direttamente una prova: chi viene, quando, dove, quanto costa e su cosa lavorare.",
+      summary: "Una pagina sola: il giorno, gli orari, il luogo e chi viene. Il resto solo se serve.",
       roles: ["admin"],
       kind: "task",
       keywords: ["nuova prova", "fissare una prova", "provare", "prove della band", "sessione", "sala prove"],
       related: ["rehearsal-songs-and-prep-tasks", "create-a-rehearsal-poll", "propose-a-rehearsal", "recurring-rehearsals", "rehearsal-drafts"],
       body: [
-        {
-          type: "p",
-          text: "Gli admin fissano direttamente una prova quando sanno già la data. Se prima vuoi scoprire quando sono liberi tutti, fai invece un sondaggio sulle disponibilità: vedi [[create-a-rehearsal-poll]].",
-        },
+        { type: "p", text: "Gli admin creano una prova quando il giorno è già deciso. Non sei sicuro del giorno? Chiedi alla band: vedi [[create-a-rehearsal-poll]]." },
         {
           type: "steps",
           title: "Su un telefono",
           items: [
-            "Tocca **Crea** (il pulsante + nella barra in basso) e scegli **Nuova prova**. Puoi anche aprire il **Calendario**, toccare un giorno vuoto e scegliere **Prova**.",
-            "La procedura chiede nello stesso ordine di un nuovo gig: **Cosa**, **Quando e dove**, **Chi e compensi**, poi **Controlla e crea**.",
-            "In **Cosa**, lascia **Modalità di programmazione** su **Programma ora**.",
-            "Se vuoi, scrivi un **Titolo della prova (facoltativo)**. Senza titolo, la prova prende il nome dal tipo di sessione, per esempio “Prova · Band al completo”.",
-            "Scegli un **Tipo di sessione**: **Band al completo**, **Voci**, **Ritmica**, **Acustica** o **Altro**. Voci, Ritmica e Acustica preselezionano i membri con lo strumento corrispondente; Altro apre l’organico completo. Tocca **Avanti**.",
-            "In **Quando e dove**, in **Cerca locale o sala…** scrivi il luogo, oppure tocca uno dei luoghi dove la band ha provato di recente. Tocca **Non ancora prenotato** se non hai ancora prenotato una sala.",
-            "Imposta **Data della prova**, **Inizio** e **Fine**.",
-            "Scegli una **Ricorrenza**: **Una volta**, **Ogni sett.**, **Ogni 15 gg** o **Mensile**. Tocca **Avanti**.",
-            "In **Chi e compensi**, controlla l’**Organico**. Tocca un membro per aggiungerlo o toglierlo, oppure tocca **Seleziona tutti**. Se nessuno è adatto alla sessione (nessuno canta per Voci, per esempio), non viene scelto nessuno e l’organico lo dice: scegli le persone una per una.",
-            "In **Costo del locale** scegli **Gratis** o **Pagato**. Per una sala a pagamento, inserisci il **Costo totale sala**: la scheda mostra l’importo **A persona**. Tocca **Avanti**.",
-            "In **Controlla e crea**, se vuoi, aggiungi brani e cose da preparare (vedi [[rehearsal-songs-and-prep-tasks]]).",
-            "Per ultimo viene il riepilogo. Tocca **Organico** o **Data e sala** per tornare indietro e cambiare qualcosa.",
-            "Sopra il pulsante, una riga dice quanti membri ricevono una notifica. Tocca **Crea prova**.",
+            "Tocca **Crea** (il + nella barra in basso) e scegli **Nuova prova**. Oppure tocca un giorno libero nel **Calendario**.",
+            "La pagina propone il primo giorno senza impegni e dice quanti membri sono liberi. Tocca **Data**, **Inizia** o **Termina** per cambiarli.",
+            "Scrivi il **Luogo**, o tocca uno dei posti usati di recente. Ancora nessuna sala? Tocca **Non ancora prenotato**: la pagina della prova lo chiede più avanti.",
+            "**Chi viene** parte con tutta la band. Toccalo per una parte sola: **Voci**, **Ritmica**, **Acustica**, o persone una per una.",
+            "Tocca **Crea prova**. La riga sopra dice quante persone ricevono una notifica.",
           ],
         },
+        { type: "shot", id: "shot-rehearsal-wizard", caption: "Una nuova prova: giorno, orari, luogo e chi viene, in una pagina sola." },
         {
-          type: "note",
-          tone: "tip",
-          text: "**Avanti** al secondo passaggio resta disattivato finché la prova non ha un luogo e una data, e una riga sotto il luogo lo dice. Scegli **Non ancora prenotato** se non hai ancora prenotato una sala: la pagina della prova ti chiede il luogo più tardi.",
+          type: "list",
+          title: "Aggiungi solo se serve",
+          items: [
+            "**Si ripete**: **Una volta**, **Ogni sett.**, **Ogni 15 gg** o **Mensile** ([[recurring-rehearsals]]).",
+            "**Cosa provare** e **Cose da fare e note** ([[rehearsal-songs-and-prep-tasks]]).",
+            "**Per un gig**: il gig che si prepara. Si possono invitare anche i suoi sostituti.",
+            "**Costo sala**: **Gratis** o **Pagato**. Per una sala a pagamento, la pagina mostra quanto viene a testa.",
+          ],
         },
-        {
-          type: "note",
-          tone: "tip",
-          text: "Senza connessione la prova resta sul tuo dispositivo (“Salvato offline · Si sincronizza appena connesso”) e viene inviata quando torni online.",
-        },
-        {
-          type: "p",
-          text: "Ogni membro dell’organico riceve una notifica “Nuova prova” e una push, e la prova compare nel suo calendario con una scheda **Ci sarai?** (vedi [[answer-a-rehearsal-invite]]). Tu risulti presente, a meno che non ti sia tolto dall’organico: la prova la gestisci comunque.",
-        },
+        { type: "p", text: "Chi viene riceve una notifica, e la prova compare nel suo calendario con **Ci sarai?** ([[answer-a-rehearsal-invite]]). Tu risulti presente, a meno che ti tolga dall’elenco: la prova la gestisci comunque. **Nome** può restare vuoto: la prova lo prende da chi viene." },
+        { type: "note", tone: "tip", text: "Senza connessione la prova resta su questo dispositivo e parte quando torni online." },
         {
           type: "devices",
           rows: [
-            {
-              devices: ["tablet"],
-              text: "Su un tablet la procedura è un’unica schermata con quattro schede: **Sessione**, **Data e ora**, **Luogo e costo** e **Obiettivo, nota e cose da fare**, più un’**Anteprima live** “Come la vede la band”. La striscia delle date mostra i **Prossimi 7 giorni** con quanti membri sono liberi ogni giorno **Dai calendari della band**. Puoi anche scrivere un **Obiettivo / note (facoltativo)** per la band. Tocca **Pianifica prova** quando il contatore delle schede è completo.",
-            },
-            {
-              devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"],
-              text: "Su un telefono a doppio schermo si usa la procedura del telefono. I comandi per chiudere e tornare indietro passano nella barra laterale quando è visibile.",
-            },
+            { devices: ["tablet"], text: "Una schermata con quattro schede: **Sessione**, **Data e ora**, **Luogo e costo** e **Obiettivo, nota e cose da fare**, con accanto **Anteprima live**. **Prossimi 7 giorni** mostra quanti membri sono liberi ogni giorno." },
+            { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "Un telefono a doppio schermo usa la pagina del telefono. Chiudi e Indietro passano nella barra laterale quando c’è." },
           ],
         },
-        { type: "shot", id: "shot-rehearsal-wizard", caption: "Il passo 1 della procedura della prova: il tipo di sessione." },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Crea, modifica ed elimina le prove." },
-            { role: "member", text: "Non può creare una prova. Lo stesso menu **Crea** mostra invece **Proponi prova**: vedi [[propose-a-rehearsal]]." },
-            { role: "deputy", text: "I sostituti non sono membri della band e non vedono mai la procedura delle prove. Quelli prenotati per un gig vengono invitati da lì: **Per un gig (facoltativo)** e **Sostituti**." },
+            { role: "member", text: "Non può crearne: **Crea** mostra invece **Proponi prova** ([[propose-a-rehearsal]])." },
+            { role: "deputy", text: "Non vede mai questa pagina. I sostituti di un gig si invitano da una prova fatta per quel gig." },
           ],
         },
       ],
@@ -91,13 +72,13 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Brani e cose da fare si aggiungono all’ultimo passaggio della procedura (**Controlla e crea**) o più tardi da [[edit-a-rehearsal]]. I brani diventano la scaletta della prova, che i membri vedono come **BRANI DA PROVARE** nella pagina della prova.",
+          text: "Aggiungi brani e cose da fare mentre crei la prova, in **Aggiungi solo se ti serve**, o più tardi sulla sua pagina ([[edit-a-rehearsal]]). I membri vedono i brani sulla pagina della prova.",
         },
         {
           type: "steps",
           title: "Brani",
           items: [
-            "Nella scheda **Scaletta**, tocca **Aggiungi brani** e scegli i brani dal tuo repertorio.",
+            "Apri **Cosa provare**, tocca **Aggiungi brani** e sceglili dal tuo repertorio.",
             "Oppure tocca **Modello di scaletta** per partire da una delle scalette salvate della band. Nell’editor della scaletta puoi cercare nella libreria, aggiungere un brano a mano (**Nuovo brano** apre lo stesso foglio di **Aggiungi brano**: **Titolo del brano \\***, **Artista originale**, tonalità, BPM e durata), poi tocca **Fatto**. In una scaletta nuova il **Nome scaletta** parte vuoto, con “Nuova scaletta” in grigio: tocca :check: a destra del campo per usarlo, oppure scrivi il tuo.",
             "Per togliere un brano, tocca la X accanto a lui sotto **Brani selezionati**.",
           ],
@@ -106,7 +87,7 @@ const together: AreaText = {
           type: "steps",
           title: "Cose da preparare",
           items: [
-            "Nella scheda **Cose da preparare**, scrivi in **Aggiungi una cosa da fare** e tocca **+**, oppure tocca una checklist sotto **Oppure usa una checklist**. Sul telefono ci sono anche i suggerimenti di **Aggiunta rapida**, come **Porta gli accordi** o **Registra l’audio**.",
+            "Apri **Cose da fare e note**, scrivi in **Aggiungi una cosa da fare** e tocca **+**, o usa una delle tue liste.",
             "Sotto quella appena aggiunta, scegli **Chi** la fa e **Quando**. Puoi anche lasciarli vuoti.",
             "Tocca la freccia su una cosa da fare per cambiarla o toglierla.",
           ],
@@ -118,14 +99,14 @@ const together: AreaText = {
         {
           type: "note",
           tone: "privacy",
-          text: "Solo gli admin scelgono e cambiano la scaletta della prova. I membri possono aprirla da **BRANI DA PROVARE** ma non modificarla.",
+          text: "Solo gli admin scelgono e cambiano i brani della prova. I membri aprono l’elenco con **SCALETTA** ma non possono modificarlo.",
         },
       ],
     },
     {
       id: "edit-a-rehearsal",
       title: "Modifica una prova",
-      summary: "Cambia data, orari, sala, organico, costo, brani da provare, note o cose da fare di una prova già fissata, direttamente nella sua pagina.",
+      summary: "Cambia giorno, orari, luogo, persone, costo, brani, note o cose da fare direttamente sulla pagina della prova.",
       roles: ["admin"],
       kind: "task",
       keywords: ["cambiare prova", "spostare prova", "riprogrammare", "aggiornare prova"],
@@ -135,14 +116,14 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Apri la prova dal **Calendario** o dalla Home.",
-            "Tocca quello che vuoi cambiare: **Opzioni** (…) → **Modifica titolo, data e orari** i riquadri **INIZIO**, **FINE** e **DURATA**, la matita accanto al luogo, o **MODIFICA** accanto a **PRESENZE**, **BRANI DA PROVARE**, **NOTE PER LA BAND** o **COSTO SALA**. Le cose da fare si scrivono direttamente nella pagina, sotto **COSE DA FARE**.",
+            "Tocca quello che vuoi cambiare: giorno e orari, la matita accanto al luogo, **Ci sono**, o **MODIFICA** accanto ai brani, a **NOTE PER LA BAND** o a **COSTO SALA**. Le cose da fare si scrivono sulla pagina, in **COSE DA FARE**.",
             "Si apre un foglio con solo quella parte. **Titolo, data e orari** ha anche **Ricorrenza**; **Organico** ha **Seleziona tutti**.",
             "Tocca **Salva**. Resta disattivato finché non cambi qualcosa.",
           ],
         },
         {
           type: "p",
-          text: "Chiudere il foglio con **Annulla**, :x:, Indietro o uno swipe verso il basso lascia la prova com’era. Se hai cambiato qualcosa, prima chiede **Salvare le modifiche?** (per la formazione, **Salvare la formazione?**): **Salva**, **Scarta** o **Continua a modificare**. Aprire un’altra parte della prova chiede lo stesso. I brani da provare si salvano con **Salva** nel foglio della scaletta.",
+          text: "Se chiudi il foglio con **Annulla**, :x:, Indietro o trascinando in basso, la prova resta com’era. Se hai cambiato qualcosa, **Salvare le modifiche?** chiede prima: **Salva**, **Scarta** o **Continua a modificare**. Vale anche se apri un’altra parte della prova. I brani hanno il loro **Salva** nel foglio della scaletta.",
         },
         {
           type: "list",
@@ -192,7 +173,7 @@ const together: AreaText = {
     {
       id: "rehearsal-drafts",
       title: "Salva una prova come bozza",
-      summary: "Lascia la procedura a metà e completa la prova più tardi.",
+      summary: "Lascia a metà una nuova prova e finiscila più tardi.",
       roles: ["admin"],
       kind: "task",
       keywords: ["bozza", "non finita", "salvare per dopo"],
@@ -201,10 +182,10 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Nella procedura, dopo aver scritto qualcosa, tocca **Annulla** o il pulsante di chiusura.",
+            "In una nuova prova, chiudi la pagina (:x: o Indietro) dopo aver scritto qualcosa.",
             "In **Salvare questa prova come bozza?**, tocca **Salva bozza**. **Scarta** la butta via, :x: (**Continua a modificare**) torna indietro.",
             "Per completarla, apri la bozza da Bozze nella schermata Home, oppure dal suo giorno nel calendario.",
-            "Per buttare via una bozza che hai riaperto, chiudi la procedura e tocca **Elimina bozza**.",
+            "Per buttare via una bozza che hai riaperto, chiudila e tocca **Elimina bozza**.",
           ],
         },
         {
@@ -214,7 +195,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Se il salvataggio non riesce, la procedura resta aperta e la prova viene conservata anche come bozza, così non perdi nulla di quello che hai scritto.",
+          text: "Se il salvataggio non riesce, la pagina resta aperta e la prova resta anche come bozza: non perdi niente di quello che hai scritto.",
         },
         {
           type: "devices",
@@ -233,11 +214,11 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Quando imposti una **Ricorrenza** diversa da **Una volta**, BandWith salva un’unica prova con una regola di ripetizione. L’elenco **In arrivo** mostra la serie una volta sola: una scheda con :refresh: e ogni quanto si ripete, la data **PROSSIMA** in grande e le due dopo. Una data spostata da sola (**SPOSTATA A …**) o annullata (**DATA ANNULLATA**) ha la sua scheda. La Home mostra solo la prossima data. La griglia del mese mostra tutte le date, fino a due anni avanti: la prossima nel colore delle prove, le successive contornate con :refresh: (**ripetizione** nella legenda). Nella pagina della prova, **PROSSIME DATE** elenca le prossime 8 (**MOSTRA ALTRE** per le altre); tocca una data per aprirla. Gli admin toccano ⋯ su una data per **Sposta questa data** o **Annulla questa data** da sola, oppure toccano **MODIFICA TUTTA LA SERIE**. Sotto **Ricorrenza**, **Termina** dice quando la serie si ferma: **Mai**, **In una data** o **Dopo…** un certo numero di volte. Una serie nuova termina dopo 3 mesi, e la riga sotto dice cosa ne viene, per esempio 13 prove · OGNI MARTEDÌ · 22 dic – 16 mar. Due settimane prima della fine, gli admin vedono «Questa serie finisce il …» nella Home: **Prolunga** aggiunge 3 mesi.",
+          text: "Quando **Si ripete** non è **Una volta**, BandWith salva un’unica prova con una regola di ripetizione. L’elenco **In arrivo** mostra la serie una volta sola: una scheda con :refresh: e ogni quanto si ripete, la data **PROSSIMA** in grande e le due dopo. Una data spostata da sola (**SPOSTATA A …**) o annullata (**DATA ANNULLATA**) ha la sua scheda. La Home mostra solo la prossima data. La griglia del mese mostra tutte le date, fino a due anni avanti: la prossima nel colore delle prove, le successive contornate con :refresh: (**ripetizione** nella legenda). Nella pagina della prova, **PROSSIME DATE** elenca le prossime 8 (**MOSTRA ALTRE** per le altre); tocca una data per aprirla. Gli admin toccano ⋯ su una data per **Sposta questa data** o **Annulla questa data** da sola, oppure toccano **MODIFICA TUTTA LA SERIE**. Sotto **Si ripete**, **Termina** dice quando la serie si ferma: **Mai**, **In una data** o **Dopo…** un certo numero di volte. Una serie nuova termina dopo 3 mesi, e la riga sotto dice cosa ne viene, per esempio 13 prove · OGNI MARTEDÌ · 22 dic – 16 mar. Due settimane prima della fine, gli admin vedono «Questa serie finisce il …» nella Home: **Prolunga** aggiunge 3 mesi.",
         },
         {
           type: "table",
-          head: ["Ricorrenza", "Cosa mostra la prova"],
+          head: ["Si ripete", "Cosa mostra la prova"],
           rows: [
             ["Una volta", "nessuna etichetta di cadenza: solo PROVA"],
             ["Ogni settimana", "OGNI {day}, per esempio OGNI MARTEDÌ"],
@@ -263,28 +244,28 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Apri una prova dal **Calendario** o dalla Home. La sua pagina è blu, il colore delle prove, e ha queste parti:",
+          text: "Apri una prova dal **Calendario** o dalla Home. Dall’alto, la sua pagina ha:",
         },
         {
           type: "list",
           items: [
-            "**Ci sarai?**: la scheda per rispondere, per i membri invitati (vedi [[answer-a-rehearsal-invite]]).",
-            "**Apri Live**, il pulsante play in alto a destra (nella barra laterale su un dispositivo a doppio schermo), sulle prove in programma (il giorno della prova è invece il grande pulsante in basso): i brani da provare con testo, accordi e la luce del tempo, con l’admin che guida. Vedi [[stage-mode]].",
-            "Riquadri degli orari: **INIZIO**, **FINE** e **DURATA** (quante ore). Il luogo è sotto il titolo, con **MAPPA**.",
-            "**Regia**, sotto i brani da provare (admin): fai riprodurre a un membro l’audio dei brani e spostare lo schermo di tutti solo per questa prova. Vedi [[stage-manager]].",
-            "**PRESENZE**: chi è invitato e cosa ha risposto.",
-            "**BRANI DA PROVARE**: fino a otto brani, con **+ ALTRI {count}** e **SCALETTA** per vedere l’elenco completo.",
+            "**Ci sarai?** nella barra in basso, finché non rispondi; poi **La tua risposta**, con **Cambia** ([[answer-a-rehearsal-invite]]).",
+            "**Live**, in alto a destra: i brani con testi, accordi e luce del tempo, con l’admin che guida ([[stage-mode]]). Il giorno della prova, **Apri Live** è il pulsante grande in basso; se non ci sono ancora brani, lì l’admin vede **Scegli i brani**.",
+            "Il giorno, gli orari e quanto dura, insieme. Gli admin li toccano per cambiarli. Il luogo è sotto il titolo, con **MAPPA**.",
+            "**Regia**, sotto i brani (admin): un membro può far partire l’audio e muovere lo schermo di tutti solo per questa prova ([[stage-manager]]).",
+            "**Ci sono**, **Note** e **Cose da fare**: a un tocco chi viene e cosa ha risposto, le note prese sui brani e le cose da preparare.",
+            "I brani del giorno. Toccane uno per aprirlo e provarlo; **MODIFICA** (admin) o **SCALETTA** apre l’elenco intero.",
             "**NOTE PER LA BAND**: l’obiettivo o la nota della prova, quando c’è (le note per brano sono in **NOTE DELLA PROVA**).",
             "**COSE DA FARE**: che cosa preparare, chi lo fa e quante sono fatte. Toccane una per spuntarla.",
             "**COSTO SALA**: la sala, le ore, il totale e **Diviso tra {count} presenti**, con l’importo **A TESTA**.",
-            "In fondo: **CHAT PROVA** per gli admin e per i membri che hanno risposto ci sono. In **Opzioni** (…): **Aggiungi al calendario**, più **Elimina questa prova** per gli admin (che cambiano tutto il resto con **MODIFICA** su ogni parte) o **Ritirati da questa prova** per i membri.",
+            "In fondo: **CHAT PROVA** per gli admin e per i membri che hanno detto di venire. **Opzioni** (…) ha **Aggiungi al calendario**; gli admin trovano anche **Modifica titolo, data e orari** e **Elimina questa prova**, i membri **Ritirati da questa prova**.",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Vede tutto quello che c’è sopra, compreso il **COSTO SALA**, e può modificare o eliminare la prova." },
-            { role: "member", text: "Vede la prova solo se l’admin l’ha messo nell’organico. Vede orari, sala, presenze, brani da provare, note e cose da fare. La sezione del costo della sala non viene mostrata ai membri. Per ritirarsi c’è **Opzioni**." },
+            { role: "member", text: "Vede la prova solo se l’admin l’ha inserito: orari, luogo, chi viene, brani, note e cose da fare. Il costo dello studio non si mostra ai membri. Per ritirarsi c’è **Opzioni**." },
             { role: "deputy", text: "Un sostituto prenotato per il gig vede le prove fatte per quel gig: invito, nuova data, ora o luogo e annullamento, nell’app o per email. Se la prova si ripete, vede ogni quanto e fino a quando, e tutte le date finiscono nel suo calendario. I brani sono sulla sua pagina; i brani nuovi arrivano ai sostituti su BandWith come notifica, senza email. Risponde **Ci sono** o **Non posso**. Se ha detto di no e la data cambia, la band può chiederglielo di nuovo. Se il gig viene annullato, anche le sue prove sono annullate per lui; quando il gig viene rimesso, riceve di nuovo la richiesta per le prove ancora da fare prima del gig. Le altre prove della band restano nascoste." },
           ],
         },
@@ -308,10 +289,9 @@ const together: AreaText = {
           type: "steps",
           title: "Rispondere",
           items: [
-            "Apri la prova dalla notifica “Nuova prova” o dal **Calendario**.",
-            "Nella scheda **Ci sarai?**, tocca **CI SONO** o **NON POSSO**. La scheda dice entro quando rispondere (“Rispondi entro … così l’admin può confermare la sala.”).",
-            "Per cambiarla più tardi, tocca **Cambia** sulla scheda **La tua risposta** e scegli di nuovo. Se l’app dice che gli admin non sono ancora stati avvisati, la tua risposta è salvata: tocca **Riprova** per mandare l’avviso.",
-            "Se prima avevi risposto forse, la scheda dice “La tua risposta era Forse. Scegli CI SONO o NON POSSO.”: scegline una.",
+            "Nella Home, in **Tocca a te**, o nella posta in arrivo (la campanella), tocca **Ci sono** o **Non posso** sulla riga della prova. Oppure apri la prova dal **Calendario**.",
+            "Sulla sua pagina, **Ci sarai?** è nella barra in basso, con **Ci sono** e **Non posso**. Dice entro quando rispondere, così l’admin può confermare la sala.",
+            "Per cambiarla, tocca **Cambia** accanto a **La tua risposta** e scegli di nuovo. Se l’app dice che gli admin non sono ancora avvisati, la risposta è salvata: tocca **Riprova** per mandare l’avviso.",
           ],
         },
         {
@@ -323,7 +303,7 @@ const together: AreaText = {
             "In **Ti ritiri?**, tocca **Conferma**. Gli admin della band vengono avvisati.",
           ],
         },
-        { type: "note", tone: "tip", text: "Dopo aver risposto **NON POSSO** o esserti ritirato, la data resta nel tuo Calendario, in grigio, con **Non ci sei**. Se alla fine puoi venire, tocca lì **Posso esserci**: gli admin della band vengono avvisati." },
+        { type: "note", tone: "tip", text: "Dopo **Non posso** o un ritiro, la data resta nel tuo Calendario, in grigio, con **Non ci sei**. Se alla fine puoi venire, tocca lì **Posso esserci**: gli admin della band vengono avvisati." },
         {
           type: "devices",
           rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Su un telefono a doppio schermo, **Opzioni** si trova nella barra laterale con le altre azioni dell’intestazione." }],
@@ -352,7 +332,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Gli admin della band ricevono una notifica e una push “Nuova proposta di prova”. Nel **Calendario** la proposta compare come **La tua proposta di prova** con **Attesa admin** e **Aperta fino a** il suo ultimo giorno: l’ultimo dei tuoi giorni preferiti nella settimana successiva, oppure 7 giorni se non ne hai scelti. Resta lì finché un admin non la trasforma in un sondaggio o la rifiuta, o finché quel giorno non passa: poi esce da tutti gli elenchi. Se l’avviso non è partito, l’app lo dice: **Invia di nuovo** lo rimanda, senza creare una seconda proposta.",
+          text: "Gli admin della band ricevono una notifica. In cima al **Calendario** la proposta compare come **La tua proposta di prova**, con **Attesa admin**. Resta finché un admin la trasforma in sondaggio o la rifiuta, o fino all’ultimo dei tuoi giorni preferiti (7 giorni se non ne hai scelti): poi esce da ogni elenco. Se l’avviso non è partito, l’app lo dice: tocca **Invia di nuovo**. Non crea mai una seconda proposta.",
         },
         {
           type: "note",
@@ -383,10 +363,10 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Trova la proposta nella Home in **Tocca a te** (**Proposta di prova**) o nel **Calendario** sotto **Organizzazione prove**. La sua scheda nel Calendario mostra **Proposta di prova di un membro**, **Proposta da**, i **Giorni preferiti** e la nota. Puoi aprirla anche dalla notifica “Nuova proposta di prova”.",
-            "Tocca la scheda della proposta, o il suo **Crea sondaggio** (nel foglio della notifica: **Crea sondaggio dalla proposta**). Si apre il sondaggio con l’argomento come titolo, la nota e i giorni preferiti già selezionati.",
-            "Aggiungi gli orari e pubblica come in [[create-a-rehearsal-poll]].",
-            "Oppure tocca **Rifiuta** per chiudere la proposta senza sondaggio. In **Rifiutare questa proposta?** scrivi, se vuoi, un **Motivo (facoltativo, lo vedrà …)**, poi tocca **Rifiuta**. Il membro che l’ha proposta riceve “Proposta di prova rifiutata” (notifica e push) con il tuo motivo.",
+            "Trova la proposta nella Home, in **Tocca a te**, in cima al **Calendario** (**Proposta di prova**, con chi l’ha chiesta) o nella sua notifica.",
+            "Tocca **Crea sondaggio**. **Chiedi alla band** si apre con l’argomento come nome, la nota e i giorni preferiti già scelti.",
+            "Controlla i giorni e pubblica come in [[create-a-rehearsal-poll]].",
+            "Oppure apri la proposta e tocca **Rifiuta**. In **Rifiutare questa proposta?**, aggiungi un motivo se vuoi, poi tocca **Rifiuta**. Chi l’ha proposta viene avvisato, con il tuo motivo.",
             "Se non fai nulla, la proposta esce dall’elenco dopo il giorno indicato in **Aperta fino a**.",
           ],
         },
@@ -401,8 +381,8 @@ const together: AreaText = {
     // ───────────────────────────── Polls ─────────────────────────────
     {
       id: "create-a-rehearsal-poll",
-      title: "Crea un sondaggio sulle disponibilità",
-      summary: "Proponi alla band alcune date e lascia che i membri votino quelle in cui ci sono.",
+      title: "Chiedere alla band che giorno",
+      summary: "Proponi alcuni giorni e lascia che la band voti quelli che vanno bene.",
       roles: ["admin"],
       kind: "task",
       keywords: ["sondaggio", "votare", "disponibilità", "trovare una data", "doodle", "sondaggio date"],
@@ -412,49 +392,24 @@ const together: AreaText = {
           type: "steps",
           title: "Su un telefono",
           items: [
-            "Tocca **Crea** e scegli **Nuova prova**, poi passa **Modalità di programmazione** su **Sondaggio**. Si apre il **Sondaggio disponibilità**.",
-            "Scrivi un **Titolo del sondaggio**: il campo parte vuoto e mostra in grigio un titolo suggerito, e il :check: alla sua destra lo usa. Lasciato vuoto, il sondaggio prende il titolo suggerito. Se vuoi, aggiungi un **Obiettivo / note (facoltativo)**.",
-            "Sotto **Chi vota**, tocca un membro per escluderlo. Tu voti sempre. Se la prova è per un gig, sceglilo in **Per un gig (facoltativo)**: anche i sostituti prenotati ricevono la richiesta delle date.",
-            "Sotto **Luogo, costo e brani**, compila **Luogo / sala** (scrivi qualche lettera e scegli un suggerimento, oppure tieni quello che hai scritto), il **Costo sala** (la **Divisione** mostra la quota di ciascuno) e i **Brani su cui lavorare** (tocca **Aggiungi**).",
-            "Aggiungi le date. Con **Giorni di una settimana**, scegli **Questa settimana** o **Prossima settimana**: partono scelti i giorni da lunedì a giovedì ancora da venire (se ne restano meno di due, si apre sulla prossima settimana). Cambia i **Giorni inclusi**, imposta **Inizio** e **Fine** e tocca **Aggiungi i giorni scelti al sondaggio**. Ogni giorno mostra quanti membri sono liberi. Con **Una data**, scegli una **Data proposta**, **Inizio** e **Fine**, e tocca **Aggiungi orario al sondaggio**.",
-            "Controlla gli **Orari proposti**. Toglierne uno con **Rimuovi orario**, oppure tocca **Svuota**.",
-            "Se vuoi, imposta **Vota entro**: un giorno e un orario (vedi [[poll-who-votes-and-deadline]]). La :x: accanto al giorno la toglie.",
-            "Sopra **Pubblica sondaggio**, una riga dice quanti membri ricevono una notifica per votare. Tocca **Pubblica sondaggio**. Se non hai ancora aggiunto orari, vengono proposti i giorni scelti: la lista vuota dice quali.",
+            "Tocca **Crea**, scegli **Nuova prova**, poi tocca **Non sai ancora il giorno?**",
+            "In **Quali giorni?**, tocca i giorni da proporre. Ognuno mostra quanti membri sono liberi. Imposta **Inizia** e **Termina**.",
+            "**La band vota su** elenca quello che proponi. Tocca **Rimuovi orario** per toglierne uno. **Un altro giorno o altri orari** aggiunge un giorno con i suoi orari.",
+            "Se vuoi, imposta **Luogo**, **Chi vota** e **Vota entro** ([[poll-who-votes-and-deadline]]). Il resto è in **Aggiungi solo se ti serve**.",
+            "Tocca **Pubblica sondaggio**. La riga sopra dice quanti membri ricevono una notifica per votare.",
           ],
         },
-        {
-          type: "p",
-          text: "Ogni membro chiamato a votare riceve una notifica e una push “Vota gli orari della prova”. Il sondaggio compare nella Home in **Tocca a te** come **Scegli la data della prova**, e nel **Calendario** sotto **Organizzazione prove** come **Sondaggio · Attivo**.",
-        },
-        {
-          type: "p",
-          text: "Sei partito da **Nuova prova**? Il sondaggio tiene quello che hai impostato lì: il titolo, il posto, le note, il giorno e gli orari (come prima data), le persone scelte, i brani e il costo della sala. **Già impostato** in alto li elenca. Hai cambiato idea? **Indietro** (in alto o in basso, o il tasto Indietro del telefono) torna al modulo della prova con tutto questo, e con le cose da fare, la ricorrenza e il tipo di sessione che avevi impostato. **Chiudi** esce dal sondaggio. Se hai cambiato qualcosa, ti viene chiesto prima (anche Indietro chiede, se andrebbero perse altre date oltre la prima): **Scartare questo sondaggio?** Tocca **Continua a modificare** o **Scarta**. Senza modifiche si chiude e basta. I sondaggi non hanno bozze.",
-        },
-        {
-          type: "list",
-          title: "Cosa impedisce la pubblicazione",
-          items: [
-            "Nessun orario: “Aggiungi almeno un orario da far votare ai membri.”",
-            "Un giorno per votare dopo il primo orario: “Scegli un giorno prima del primo orario”.",
-            "Lo stesso giorno e orario di inizio aggiunti due volte: “Questo orario è già stato aggiunto.”",
-          ],
-        },
-        { type: "p", text: "Se l’avviso non è partito, l’app lo dice: **Invia di nuovo** lo rimanda, senza creare un secondo sondaggio." },
+        { type: "shot", id: "shot-poll-builder", caption: "Chiedi alla band: i giorni da proporre, con quanti membri sono liberi." },
+        { type: "p", text: "Chi deve votare riceve una notifica. Il sondaggio resta nella Home, in **Tocca a te**, e in cima al **Calendario** finché non si fissa una data." },
+        { type: "p", text: "Quello che avevi già messo nella nuova prova viene con te: giorno, orari, luogo, persone, brani e costo della sala. **Indietro** ci torna con tutto ancora lì. Se esci dopo aver cambiato qualcosa, **Scartare questo sondaggio?** chiede prima: i sondaggi non hanno bozze." },
+        { type: "p", text: "Se l’avviso non è partito, l’app lo dice: tocca **Invia di nuovo**. Non crea mai un secondo sondaggio." },
         {
           type: "devices",
           rows: [
-            {
-              devices: ["tablet"],
-              text: "Su un tablet il sondaggio è un composer a schermata unica, **Nuova prova** con “Sondaggio · i membri votano le date”. Schede: **Sessione e organico**, **Orari proposti** (una striscia della settimana colorata in base a quanti membri sono liberi; tocca un giorno per aggiungerlo con gli orari scelti), **Luogo, costo e brani** e **Scadenza del voto e nota**. Un’**Anteprima live** mostra gli orari “Come votano i membri”, con la **Preferita**.",
-            },
+            { devices: ["tablet"], text: "Una schermata con quattro schede: **Sessione e organico**, **Giorni da votare**, **Luogo, costo e brani** e **Scadenza del voto e nota**. **Anteprima live** mostra i giorni come li votano i membri. **Già impostato** elenca ciò che viene dalla nuova prova." },
           ],
         },
-        { type: "shot", id: "shot-poll-builder", caption: "La creazione del sondaggio sulle disponibilità." },
-        {
-          type: "note",
-          tone: "privacy",
-          text: "I conteggi dei liberi arrivano dai calendari di tutti, ma si vede solo il numero (“4 su 5 liberi”), mai chi è occupato né perché. **Chi è libero** nel Calendario aggiunge solo i giorni che i membri hanno segnato occupati e le date della band.",
-        },
+        { type: "note", tone: "privacy", text: "I conteggi di chi è libero vengono dai calendari di tutti, ma si vede solo il numero, mai chi è occupato o perché." },
       ],
     },
     {
@@ -486,14 +441,14 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "All’orario di scadenza la votazione si chiude: il sondaggio mostra **Votazione chiusa** e “La votazione è chiusa. Un admin confermerà una data.” Il server rifiuta i voti successivi. Gli admin possono comunque confermare una data.",
+          text: "All’orario di scadenza la votazione si chiude: il sondaggio mostra **Votazione chiusa** e “Il sondaggio è chiusa. Un admin confermerà una data.” Il server rifiuta i voti successivi. Gli admin possono comunque confermare una data.",
         },
       ],
     },
     {
       id: "vote-in-a-rehearsal-poll",
       title: "Vota in un sondaggio sulle disponibilità",
-      summary: "Tocca le date in cui ci sei, oppure di’ che non ne va bene nessuna.",
+      summary: "Tocca i giorni che ti vanno bene, già dalla Home, o di’ che nessuno va.",
       roles: ["member", "admin"],
       kind: "task",
       keywords: ["votare", "disponibilità", "scegliere le date", "nessuna va bene", "sondaggio"],
@@ -501,26 +456,25 @@ const together: AreaText = {
       body: [
         {
           type: "steps",
-          title: "Dalla scheda del sondaggio",
+          title: "Nella Home o nella posta in arrivo",
           items: [
-            "Nella Home, in **Tocca a te**, tocca **Scegli la data della prova** (o il suo pulsante **Vota**); oppure trova la scheda **Sondaggio · Attivo** nel **Calendario** e tocca **Vota ora**: si apre il voto. Dopo che hai risposto, un badge dice **Votato** o **Nessuna va**.",
-            "Tocca ogni tasto della data che ti va bene. Toccalo di nuovo per togliere il voto. Puoi scegliere più date.",
-            "Tocca **Dettagli** per vedere ogni data con “{count}/{total} disponibili”, la **Preferita** e chi ha votato. Dopo il voto i dettagli si chiudono da soli (“Chiusura tra …s”); tocca **Tieni aperto** per evitarlo.",
-            "Se hai votato e alla fine nessuna data va bene, tocca **Nessuna va** nei dettagli.",
+            "Trova il sondaggio in **Tocca a te** nella Home, o nella posta in arrivo (la campanella). I giorni sono già lì.",
+            "Tocca ogni data che ti va bene. Toccala di nuovo per togliere il voto.",
+            "Nessuna ti va bene? Tocca **Nessuna di queste date**.",
           ],
         },
         {
           type: "steps",
-          title: "Dalla notifica",
+          title: "Dal sondaggio",
           items: [
-            "Tocca la push “Vota gli orari della prova”, o la notifica nella campanella, e tocca **Vota ora**.",
-            "In **Disponibilità per la prova**, sotto **Scegli le date in cui ci sei**, tocca le date in cui puoi esserci.",
-            "Tocca **Fatto**. Se nessuna data va bene, tocca invece **Nessuna va**.",
+            "Tocca il nome del sondaggio, o **Vota** accanto, in cima al **Calendario**.",
+            "In **Scegli le date in cui ci sei**, tocca le date in cui puoi. **Risposte** mostra chi ha votato cosa, con la **Preferita**.",
+            "Tocca **Fatto**, o **Nessuna di queste date**. Per cambiare, tocca **Cambia** accanto al sondaggio nel **Calendario**.",
           ],
         },
         {
           type: "p",
-          text: "**Nessuna va** cancella i tuoi voti e dice all’admin che nessuna data ti va bene: gli admin vedono “Nessuna data va bene per …”. Se poi voti una data, questa risposta viene sostituita. Se non si riesce a inviarla, i tuoi voti restano com’erano: “Non inviato. I tuoi voti sono ancora qui.” con **Riprova**.",
+          text: "**Nessuna di queste date** toglie i tuoi voti e dice all’admin che nessuna data ti va bene. Un voto dato dopo sostituisce quella risposta. Se non parte, i tuoi voti restano com’erano, con **Riprova**.",
         },
         {
           type: "list",
@@ -561,7 +515,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Sulla scheda del sondaggio, tocca **Dettagli · Conferma**. Nel foglio della notifica, guarda sotto **Risposte · Conferma una data**.",
+            "Apri il sondaggio: **Conferma** accanto, in cima al **Calendario**, o il suo nome nella Home. Guarda in **Risposte · Conferma una data**.",
             "Accanto alla data che vuoi (spesso la **Preferita**), tocca **Conferma**.",
             "Controlla il **Luogo della prova**. Parte dal luogo indicato nel sondaggio, oppure vuoto: lasciato vuoto, il luogo della prova è da definire e la sua pagina te lo chiede più tardi.",
             "Tocca **Conferma la prova**. La riga sotto dice quanti membri invitati ricevono la prova nel loro calendario.",
@@ -597,7 +551,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Apri **Dettagli · Conferma** del sondaggio, oppure aprilo dalla sua notifica.",
+            "Apri il sondaggio dalla Home, dal **Calendario** o dalla sua notifica.",
             "Tocca **Elimina sondaggio**.",
             "In **Eliminare il sondaggio prova?**, tocca di nuovo **Elimina sondaggio**, oppure **Annulla**.",
             "Se non si riesce a eliminarlo (niente connessione), non si perde nulla: “Non eliminato. I voti sono al sicuro.” Le date e i voti restano; riprova.",
@@ -610,7 +564,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Se il sondaggio era ancora aperto, chi ha votato o era chiamato a votare riceve una push “Sondaggio annullato: {title}”, e la vecchia notifica “Vota gli orari della prova” sparisce dalle sue notifiche.",
+          text: "Se il sondaggio era ancora aperto, chi ha votato o doveva votare viene avvisato che è annullato, e la domanda esce dalla sua posta in arrivo.",
         },
         {
           type: "p",
@@ -639,13 +593,13 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "I sondaggi in cui devi ancora votare compaiono nella Home in **Tocca a te**; lì gli admin vedono anche le proposte mandate dai membri. La tua proposta non è nella Home: la trovi nel **Calendario**. Tutte le proposte e i sondaggi aperti sono in cima al **Calendario** sotto **Organizzazione prove ({count})**. Nel **Calendario** seguono il filtro per band.",
+          text: "I sondaggi a cui devi rispondere sono nella Home, in **Tocca a te**; gli admin vedono lì anche le proposte dei membri. La tua proposta non è nella Home: è in cima al **Calendario**, dove stanno tutte le proposte e i sondaggi aperti. Seguono il filtro delle band.",
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Pubblica sondaggi, trasforma le proposte in sondaggi, conferma le date, rifiuta ed elimina. Lo può fare qualsiasi admin della band, non solo chi ha pubblicato." },
-            { role: "member", text: "Propone (una a settimana), vota, risponde **Nessuna va** e vede chi ha votato cosa." },
+            { role: "member", text: "Propone (una volta a settimana), vota, risponde **Nessuna di queste date** e vede chi ha votato cosa." },
             { role: "deputy", text: "Non partecipa al voto della band. Quando un sondaggio è per un gig, le date vengono chieste anche ai sostituti prenotati per quel gig." },
           ],
         },
@@ -1033,7 +987,7 @@ const together: AreaText = {
     },
     {
       q: "Perché non riesco ad aprire la chat della prova?",
-      a: "I membri vedono **CHAT PROVA** dopo aver risposto **CI SONO**. Se hai rifiutato, non hai più accesso.",
+      a: "I membri vedono **CHAT PROVA** dopo aver detto di venire. Se hai detto di non potere, non hai più accesso.",
       roles: ["member"],
     },
     {
@@ -1057,13 +1011,11 @@ const together: AreaText = {
 
   glossary: [
     { term: "Proposta di prova", definition: "La richiesta di una prova da parte di un membro, con un argomento e i giorni preferiti. Resta in attesa di un admin fino al suo ultimo giorno preferito.", see: "propose-a-rehearsal" },
-    { term: "Sondaggio sulle disponibilità", definition: "Un elenco di date proposte che la band vota prima che un admin ne scelga una.", see: "create-a-rehearsal-poll" },
-    { term: "Orario proposto", definition: "Una data con orario di inizio e fine offerta in un sondaggio.", see: "create-a-rehearsal-poll" },
-    { term: "Modalità di programmazione", definition: "La scelta tra **Programma ora** e **Sondaggio** quando un admin crea una nuova prova.", see: "create-a-rehearsal" },
+    { term: "Sondaggio per una prova", definition: "I giorni che la band vota prima che un admin ne scelga uno.", see: "create-a-rehearsal-poll" },
     { term: "Chi vota", definition: "I membri chiamati a votare un sondaggio. Escludere qualcuno crea un elenco di invitati.", see: "poll-who-votes-and-deadline" },
     { term: "Vota entro", definition: "Il giorno e l’ora in cui un sondaggio smette di accettare voti. Dopo, il sondaggio mostra Votazione chiusa.", see: "poll-who-votes-and-deadline" },
     { term: "Preferita", definition: "La data del sondaggio che finora ha più voti.", see: "vote-in-a-rehearsal-poll" },
-    { term: "Nessuna va", definition: "Una risposta al sondaggio che significa che nessuna data proposta ti va bene. Cancella i tuoi voti e avvisa l’admin.", see: "vote-in-a-rehearsal-poll" },
+    { term: "Nessuna di queste date", definition: "Una risposta a un sondaggio: nessun giorno proposto va bene. Toglie i tuoi voti e avvisa l’admin.", see: "vote-in-a-rehearsal-poll" },
     { term: "Conferma", definition: "La scelta della data vincente di un sondaggio, che crea la prova.", see: "lock-in-a-poll-date" },
     { term: "Conteggio dei liberi", definition: "Quanti membri non hanno altri impegni in calendario a una certa ora, per esempio “4 su 5 liberi”. Si vede solo il numero.", see: "create-a-rehearsal-poll" },
     { term: "Brani su cui lavorare", definition: "I brani da provare in una prova. Diventano la scaletta della prova.", see: "rehearsal-songs-and-prep-tasks" },

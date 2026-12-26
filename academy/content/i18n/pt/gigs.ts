@@ -1358,12 +1358,12 @@ const gigs: AreaText = {
       keywords: ["rsvp", "responder convite", "aceitar show", "recusar show", "convite", "você topa", "disponibilidade"],
       related: ["drop-out-of-a-gig", "gig-notifications", "free-slots-and-conflicts", "what-members-see-on-a-gig"],
       body: [
-        { type: "p", text: "Quando um admin adiciona você a um show, você recebe um **Convite para show**. Responda na tela Início, na caixa de entrada ou no próprio show: a resposta é a mesma em todo lugar." },
+        { type: "p", text: "Quando um admin adiciona você a um show, você recebe um **Convite para show**. Responda na tela Início, nos avisos ou no próprio show: a resposta é a mesma em todo lugar." },
         {
           type: "steps",
           title: "Responda com um toque",
           items: [
-            "Na tela Início, em **Sua vez**, ou na caixa de entrada (o sino), em **Aguardando sua resposta**: toque em **Estou dentro** ou **Não posso** na linha do show.",
+            "Na tela Início, em **Sua vez**, ou nos avisos (o sino), em **Aguardando sua resposta**: toque em **Estou dentro** ou **Não posso** na linha do show.",
             "A sua resposta aparece no lugar, com **Desfazer** e **Adicionar uma nota** para os admins.",
           ],
         },

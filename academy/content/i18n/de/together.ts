@@ -13,69 +13,50 @@ const together: AreaText = {
     {
       id: "create-a-rehearsal",
       title: "Eine Probe erstellen",
-      summary: "Plane eine Probe direkt: wer kommt, wann, wo, was sie kostet und woran ihr arbeitet.",
+      summary: "Eine Seite: Tag, Uhrzeit, Ort und wer kommt. Alles andere nur, wenn du es brauchst.",
       roles: ["admin"],
       kind: "task",
       keywords: ["neue Probe", "Probe planen", "proben", "Bandprobe", "Session", "Probentermin"],
       related: ["rehearsal-songs-and-prep-tasks", "create-a-rehearsal-poll", "propose-a-rehearsal", "recurring-rehearsals", "rehearsal-drafts"],
       body: [
-        {
-          type: "p",
-          text: "Admins planen eine Probe direkt, wenn sie den Termin schon kennen. Willst du erst herausfinden, wann alle Zeit haben, starte stattdessen eine Verfügbarkeitsumfrage: siehe [[create-a-rehearsal-poll]].",
-        },
+        { type: "p", text: "Admins legen eine Probe an, wenn der Tag feststeht. Noch unsicher? Frag die Band: siehe [[create-a-rehearsal-poll]]." },
         {
           type: "steps",
-          title: "Auf dem Handy",
+          title: "Auf dem Telefon",
           items: [
-            "Tippe auf **Erstellen** (den +-Button in der unteren Leiste) und wähle **Neue Probe**. Du kannst auch den **Kalender** öffnen, auf einen leeren Tag tippen und **Probe** wählen.",
-            "Der Assistent fragt in derselben Reihenfolge wie bei einem neuen Gig: **Was**, **Wann und wo**, **Wer und Gagen**, dann **Prüfen und erstellen**.",
-            "Lass bei **Was** den **Planungsmodus** auf **Direkt planen**.",
-            "Gib, wenn du magst, einen **Probentitel (optional)** ein. Ohne Titel wird die Probe nach ihrem Session-Typ benannt, zum Beispiel „Probe · Ganze Band“.",
-            "Wähle einen **Session-Typ**: **Ganze Band**, **Gesang**, **Rhythmus**, **Akustik** oder **Sonstiges**. Gesang, Rhythmus und Akustik wählen die Mitglieder mit passendem Instrument vor; Sonstiges öffnet die ganze Besetzung. Tippe auf **Weiter**.",
-            "Tippe bei **Wann und wo** unter **Location oder Studio suchen…** den Ort ein oder tippe auf einen der Orte, an denen deine Band zuletzt geprobt hat. Tippe auf **Noch nicht gebucht**, wenn du noch keinen Raum gebucht hast.",
-            "Lege **Probendatum**, **Beginn** und **Ende** fest.",
-            "Wähle eine **Wiederholung**: **Einmalig**, **Je Woche**, **14-tägig** oder **Monatlich**. Tippe auf **Weiter**.",
-            "Prüfe bei **Wer und Gagen** die **Besetzung**. Tippe auf ein Mitglied, um es hinzuzufügen oder zu entfernen, oder tippe auf **Alle wählen**. Passt niemand zur Session (für Gesang singt niemand, zum Beispiel), wird niemand gewählt und die Besetzung sagt es: Wähle die Leute einzeln aus.",
-            "Wähle unter **Location-Kosten** **Kostenlos** oder **Bezahlt**. Gib bei einem bezahlten Raum die **Studiokosten gesamt** ein: Die Karte zeigt den Betrag **Pro Person**. Tippe auf **Weiter**.",
-            "Füge bei **Prüfen und erstellen**, wenn du magst, Songs und Vorbereitungsaufgaben hinzu (siehe [[rehearsal-songs-and-prep-tasks]]).",
-            "Zuletzt kommt die Übersicht. Tippe auf **Besetzung** oder **Datum & Studio**, um zurückzugehen und etwas zu ändern.",
-            "Über dem Button sagt eine Zeile, wie viele Mitglieder eine Benachrichtigung bekommen. Tippe auf **Probe erstellen**.",
+            "Tippe auf **Erstellen** (das + in der unteren Leiste) und wähle **Neue Probe**. Oder tippe im **Kalender** auf einen freien Tag.",
+            "Die Seite schlägt den nächsten Tag ohne Termin vor und sagt, wie viele Mitglieder frei sind. Tippe auf **Datum**, **Beginnt** oder **Endet**, um sie zu ändern.",
+            "Gib den **Ort** ein oder tippe auf einen Ort, an dem die Band zuletzt geprobt hat. Noch kein Raum? Tippe auf **Noch nicht gebucht**: Die Seite der Probe fragt später danach.",
+            "**Wer kommt** beginnt mit der ganzen Band. Tippe darauf für nur einen Teil: **Gesang**, **Rhythmus**, **Akustik** oder einzelne Personen.",
+            "Tippe auf **Probe erstellen**. Die Zeile darüber sagt, wie viele Personen eine Mitteilung bekommen.",
           ],
         },
+        { type: "shot", id: "shot-rehearsal-wizard", caption: "Eine neue Probe: Tag, Uhrzeit, Ort und wer kommt, auf einer Seite." },
         {
-          type: "note",
-          tone: "tip",
-          text: "**Weiter** bleibt im zweiten Schritt deaktiviert, bis die Probe einen Ort und ein Datum hat, und eine Zeile unter dem Ort sagt das. Wähle **Noch nicht gebucht**, wenn du noch keinen Raum gebucht hast: Die Seite der Probe fragt später nach dem Ort.",
+          type: "list",
+          title: "Nur, wenn du es brauchst",
+          items: [
+            "**Wiederholt sich**: **Einmalig**, **Je Woche**, **14-tägig** oder **Monatlich** ([[recurring-rehearsals]]).",
+            "**Was geprobt wird** und **To-dos & Notizen** ([[rehearsal-songs-and-prep-tasks]]).",
+            "**Für einen Gig**: der Gig, auf den sie vorbereitet. Auch seine Aushilfen können gefragt werden.",
+            "**Raumkosten**: **Kostenlos** oder **Bezahlt**. Bei einem bezahlten Raum zeigt die Seite den Anteil pro Person.",
+          ],
         },
-        {
-          type: "note",
-          tone: "tip",
-          text: "Ohne Verbindung bleibt die Probe auf deinem Gerät („Offline gespeichert · Wird bei Verbindung synchronisiert“) und wird gesendet, sobald du wieder online bist.",
-        },
-        {
-          type: "p",
-          text: "Jedes Mitglied in der Besetzung bekommt die Mitteilung „Neue Probe“ und eine Push-Mitteilung, und die Probe erscheint in seinem Kalender mit einer Karte **Kommst du?** (siehe [[answer-a-rehearsal-invite]]). Du selbst bist als dabei markiert, außer du hast dich aus der Besetzung genommen: Die Probe verwaltest du trotzdem.",
-        },
+        { type: "p", text: "Alle, die kommen, erhalten eine Mitteilung, und die Probe erscheint in ihrem Kalender mit **Kommst du?** ([[answer-a-rehearsal-invite]]). Du giltst als dabei, außer du nimmst dich von der Liste: Du verwaltest die Probe trotzdem. **Name** kann leer bleiben: Er richtet sich danach, wer kommt." },
+        { type: "note", tone: "tip", text: "Ohne Verbindung bleibt die Probe auf diesem Gerät und wird gesendet, sobald du wieder online bist." },
         {
           type: "devices",
           rows: [
-            {
-              devices: ["tablet"],
-              text: "Auf einem Tablet ist der Assistent ein Bildschirm mit vier Karten: **Session**, **Datum & Uhrzeit**, **Ort & Kosten** und **Schwerpunkt, Notiz & Aufgaben**, dazu eine **Live-Vorschau** „So sieht es die Band“. Die Datumsleiste zeigt **Nächste 7 Tage** und wie viele Mitglieder an jedem Tag frei sind, **Aus den Band-Kalendern**. Du kannst der Band außerdem ein **Ziel / Notizen (optional)** schreiben. Tippe auf **Probe planen**, wenn der Kartenzähler vollständig ist.",
-            },
-            {
-              devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"],
-              text: "Auf einem Dual-Screen-Handy wird der Handy-Assistent genutzt. Schließen und Zurück wandern in die seitliche Leiste, wenn sie angezeigt wird.",
-            },
+            { devices: ["tablet"], text: "Ein Bildschirm mit vier Karten: **Session**, **Datum & Uhrzeit**, **Ort & Kosten** und **Schwerpunkt, Notiz & Aufgaben**, daneben **Live-Vorschau**. **Nächste 7 Tage** zeigt, wie viele Mitglieder an jedem Tag frei sind." },
+            { devices: ["duoClosed", "duoBook", "duoLaptop", "duoLand"], text: "Ein Telefon mit zwei Bildschirmen nutzt die Seite des Telefons. Schließen und Zurück wandern in die Seitenleiste, wenn sie zu sehen ist." },
           ],
         },
-        { type: "shot", id: "shot-rehearsal-wizard", caption: "Schritt 1 des Proben-Assistenten: der Session-Typ." },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Erstellt, bearbeitet und löscht Proben." },
-            { role: "member", text: "Kann keine Probe erstellen. Dasselbe Menü **Erstellen** zeigt stattdessen **Probe vorschlagen**: siehe [[propose-a-rehearsal]]." },
-            { role: "deputy", text: "Vertretungen sind keine Bandmitglieder und sehen den Proben-Assistenten nie. Für einen Gig gebuchte Vertretungen werden von dort eingeladen: **Für einen Gig (optional)** und **Vertretungen**." },
+            { role: "member", text: "Kann keine anlegen: **Erstellen** zeigt stattdessen **Probe vorschlagen** ([[propose-a-rehearsal]])." },
+            { role: "deputy", text: "Sieht diese Seite nie. Aushilfen eines Gigs werden über eine Probe für diesen Gig gefragt." },
           ],
         },
       ],
@@ -91,13 +72,13 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Songs und Aufgaben fügst du im letzten Schritt des Assistenten hinzu (**Prüfen und erstellen**) oder später über [[edit-a-rehearsal]]. Die Songs werden zur Setlist der Probe, die Mitglieder auf der Probenseite als **FOKUS-SONGS** sehen.",
+          text: "Füge Songs und Aufgaben beim Anlegen der Probe unter **Nur wenn du es brauchst** hinzu oder später auf ihrer Seite ([[edit-a-rehearsal]]). Mitglieder sehen die Songs auf der Seite der Probe.",
         },
         {
           type: "steps",
           title: "Songs",
           items: [
-            "Tippe in der Karte **Setlist** auf **Songs hinzufügen** und wähle Songs aus deinem Repertoire.",
+            "Öffne **Was geprobt wird**, tippe auf **Songs hinzufügen** und wähle sie aus eurem Repertoire.",
             "Oder tippe auf **Setlist-Vorlage**, um mit einer der gespeicherten Setlists der Band zu beginnen. Im Setlist-Editor kannst du die Bibliothek durchsuchen, einen Song von Hand hinzufügen (**Neuer Song** öffnet dasselbe Fenster wie **Song hinzufügen**: **Songtitel \\***, **Originalinterpret**, Tonart, BPM und Länge) und dann auf **Fertig** tippen. Bei einer neuen Setlist ist **Name der Setlist** zunächst leer, mit „Neue Setlist“ in Grau: Tippe auf :check: rechts im Feld, um ihn zu übernehmen, oder gib deinen eigenen ein.",
             "Um einen Song zu entfernen, tippe unter **Ausgewählte Songs** auf das X daneben.",
           ],
@@ -106,7 +87,7 @@ const together: AreaText = {
           type: "steps",
           title: "Vorbereitungsaufgaben",
           items: [
-            "Schreib in der Karte **Vorbereitung** in **Aufgabe hinzufügen** und tippe auf **+**, oder tippe unter **Oder eine Liste verwenden** auf eine Liste. Auf dem Telefon gibt es auch Vorschläge unter **Schnell hinzufügen**, etwa **Akkorde mitbringen** oder **Audio aufnehmen**.",
+            "Öffne **To-dos & Notizen**, schreib in **Aufgabe hinzufügen** und tippe auf **+**, oder nimm eine deiner Listen.",
             "Wähle unter der eben hinzugefügten Aufgabe, **Wer** sie macht und **Wann**. Beides kann leer bleiben.",
             "Tippe auf den Pfeil einer Aufgabe, um sie zu ändern oder zu entfernen.",
           ],
@@ -118,14 +99,14 @@ const together: AreaText = {
         {
           type: "note",
           tone: "privacy",
-          text: "Nur Admins wählen und ändern die Setlist der Probe. Mitglieder können sie über **FOKUS-SONGS** öffnen, aber nicht bearbeiten.",
+          text: "Nur Admins wählen und ändern die Songs der Probe. Mitglieder öffnen die Liste mit **SETLIST**, können sie aber nicht bearbeiten.",
         },
       ],
     },
     {
       id: "edit-a-rehearsal",
       title: "Eine Probe bearbeiten",
-      summary: "Ändere Datum, Zeiten, Raum, Besetzung, Kosten, Fokus-Songs, Notizen oder Aufgaben einer geplanten Probe, direkt auf ihrer Seite.",
+      summary: "Ändere Tag, Zeiten, Ort, Leute, Kosten, Songs, Notizen oder Aufgaben direkt auf der Seite der Probe.",
       roles: ["admin"],
       kind: "task",
       keywords: ["Probe ändern", "Probe verschieben", "neu planen", "Probe aktualisieren"],
@@ -135,14 +116,14 @@ const together: AreaText = {
           type: "steps",
           items: [
             "Öffne die Probe im **Kalender** oder auf Start.",
-            "Tippe auf das, was du ändern willst: **Optionen** (…) → **Titel, Datum und Zeiten bearbeiten** die Kacheln **START**, **ENDE** und **DAUER**, den Stift neben dem Ort, oder **ÄNDERN** neben **ANWESENHEIT**, **FOKUS-SONGS**, **NOTIZEN FÜR DIE BAND** oder **STUDIOKOSTEN**. Aufgaben schreibst du direkt auf der Seite, unter **AUFGABEN**.",
-            "Ein Fenster öffnet sich nur mit diesem Teil. **Titel, Datum & Zeiten** hat auch **Wiederholung**; **Besetzung** hat **Alle wählen**.",
+            "Tippe auf das, was du ändern willst: Tag und Zeiten, den Stift neben dem Ort, **Dabei** oder **ÄNDERN** neben den Songs, **NOTIZEN FÜR DIE BAND** oder **STUDIOKOSTEN**. Aufgaben schreibst du direkt auf der Seite unter **AUFGABEN**.",
+            "Es öffnet sich ein Fenster nur mit diesem Teil. **Titel, Datum & Zeiten** hat auch **Wiederholung**; **Besetzung** hat **Alle wählen**.",
             "Tippe auf **Speichern**. Der Button bleibt aus, bis sich etwas geändert hat.",
           ],
         },
         {
           type: "p",
-          text: "Schließt du das Fenster mit **Abbrechen**, :x:, Zurück oder nach unten wischen, bleibt die Probe, wie sie war. Hast du etwas geändert, fragt zuerst **Änderungen speichern?** (bei der Besetzung **Besetzung speichern?**): **Speichern**, **Verwerfen** oder **Weiter bearbeiten**. Dasselbe fragt es, wenn du einen anderen Teil der Probe öffnest. Fokus-Songs speicherst du mit **Speichern** im Setlist-Fenster.",
+          text: "Schließt du das Fenster mit **Abbrechen**, :x:, Zurück oder Wischen nach unten, bleibt die Probe, wie sie war. Hast du etwas geändert, fragt **Änderungen speichern?** zuerst: **Speichern**, **Verwerfen** oder **Weiter bearbeiten**. Das gilt auch, wenn du einen anderen Teil öffnest. Die Songs haben ihr eigenes **Speichern** im Setlist-Fenster.",
         },
         {
           type: "list",
@@ -192,7 +173,7 @@ const together: AreaText = {
     {
       id: "rehearsal-drafts",
       title: "Eine Probe als Entwurf speichern",
-      summary: "Verlass den Assistenten mittendrin und stell die Probe später fertig.",
+      summary: "Lass eine neue Probe halb fertig und mach später weiter.",
       roles: ["admin"],
       kind: "task",
       keywords: ["Entwurf", "unfertig", "für später speichern"],
@@ -201,10 +182,10 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe im Assistenten auf **Abbrechen** oder den Schließen-Button, nachdem du etwas eingegeben hast.",
+            "Schließe bei einer neuen Probe die Seite (:x: oder Zurück), nachdem du etwas eingegeben hast.",
             "Tippe bei **Diese Probe als Entwurf speichern?** auf **Entwurf speichern**. **Verwerfen** wirft sie weg, :x: (**Weiter bearbeiten**) führt zurück.",
             "Zum Fertigstellen öffne den Entwurf über Entwürfe auf dem Startbildschirm oder über seinen Tag im Kalender.",
-            "Um einen wieder geöffneten Entwurf wegzuwerfen, schließ den Assistenten und tippe auf **Entwurf löschen**.",
+            "Um einen wieder geöffneten Entwurf zu verwerfen, schließe ihn und tippe auf **Entwurf löschen**.",
           ],
         },
         {
@@ -214,7 +195,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Schlägt das Speichern fehl, bleibt der Assistent offen und die Probe wird zusätzlich als Entwurf gesichert, damit nichts von deinen Eingaben verloren geht.",
+          text: "Schlägt das Speichern fehl, bleibt die Seite offen und die Probe wird auch als Entwurf behalten: Nichts geht verloren.",
         },
         {
           type: "devices",
@@ -233,11 +214,11 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Wählst du bei **Wiederholung** etwas anderes als **Einmalig**, speichert BandWith eine Probe mit einer Wiederholungsregel. Die Liste **Demnächst** zeigt die Serie nur einmal: eine Karte mit :refresh: und wie oft sie sich wiederholt, den **NÄCHSTE**-Termin groß und die zwei danach. Ein einzeln verschobener (**VERSCHOBEN AUF …**) oder abgesagter Termin (**TERMIN ABGESAGT**) hat eine eigene Karte. Die Startseite zeigt nur den nächsten Termin. Das Monatsraster zeigt alle Termine, bis zu zwei Jahre im Voraus: den nächsten in der Probenfarbe, die späteren umrandet mit :refresh: (**Wiederholung** in der Legende). Auf der Probenseite listet **NÄCHSTE TERMINE** die nächsten 8 (**MEHR ANZEIGEN** für den Rest); tippe auf einen Termin, um ihn zu öffnen. Admins tippen bei einem Termin auf ⋯, um **Diesen Termin verschieben** oder **Diesen Termin absagen** einzeln, oder tippen auf **GANZE SERIE BEARBEITEN**. Unter **Wiederholung** legt **Endet** fest, wann die Serie aufhört: **Nie**, **An einem Datum** oder **Nach…** einer Anzahl von Malen. Eine neue Serie endet nach 3 Monaten, und die Zeile darunter sagt, was das ergibt, zum Beispiel 13 Proben · JEDEN DIENSTAG · 22. Dez. – 16. März. Zwei Wochen vor dem Ende sehen Admins „Diese Serie endet am …“ auf der Startseite: **Verlängern** fügt 3 Monate hinzu.",
+          text: "Steht **Wiederholt sich** nicht auf **Einmalig**, speichert BandWith eine Probe mit einer Wiederholungsregel. Die Liste **Demnächst** zeigt die Serie nur einmal: eine Karte mit :refresh: und wie oft sie sich wiederholt, den **NÄCHSTE**-Termin groß und die zwei danach. Ein einzeln verschobener (**VERSCHOBEN AUF …**) oder abgesagter Termin (**TERMIN ABGESAGT**) hat eine eigene Karte. Die Startseite zeigt nur den nächsten Termin. Das Monatsraster zeigt alle Termine, bis zu zwei Jahre im Voraus: den nächsten in der Probenfarbe, die späteren umrandet mit :refresh: (**Wiederholt sich** in der Legende). Auf der Probenseite listet **NÄCHSTE TERMINE** die nächsten 8 (**MEHR ANZEIGEN** für den Rest); tippe auf einen Termin, um ihn zu öffnen. Admins tippen bei einem Termin auf ⋯, um **Diesen Termin verschieben** oder **Diesen Termin absagen** einzeln, oder tippen auf **GANZE SERIE BEARBEITEN**. Unter **Wiederholt sich** legt **Endet** fest, wann die Serie aufhört: **Nie**, **An einem Datum** oder **Nach…** einer Anzahl von Malen. Eine neue Serie endet nach 3 Monaten, und die Zeile darunter sagt, was das ergibt, zum Beispiel 13 Proben · JEDEN DIENSTAG · 22. Dez. – 16. März. Zwei Wochen vor dem Ende sehen Admins „Diese Serie endet am …“ auf der Startseite: **Verlängern** fügt 3 Monate hinzu.",
         },
         {
           type: "table",
-          head: ["Wiederholung", "Anzeige in der Probe"],
+          head: ["Wiederholt sich", "Anzeige in der Probe"],
           rows: [
             ["Einmalig", "kein Rhythmus-Label: nur PROBE"],
             ["Je Woche", "JEDEN {day}, zum Beispiel JEDEN DIENSTAG"],
@@ -263,28 +244,28 @@ const together: AreaText = {
       body: [
         {
           type: "p",
-          text: "Öffne eine Probe im **Kalender** oder auf Start. Ihre Seite ist blau, in der Farbe der Proben, und hat diese Teile:",
+          text: "Öffne eine Probe über den **Kalender** oder Start. Von oben nach unten hat ihre Seite:",
         },
         {
           type: "list",
           items: [
-            "**Kommst du?**: die Antwortkarte für eingeladene Mitglieder (siehe [[answer-a-rehearsal-invite]]).",
-            "**Live öffnen**, der Play-Button oben rechts (in der Seitenleiste auf einem Gerät mit zwei Bildschirmen), bei kommenden Proben (am Probentag ist es stattdessen der große Button unten): die Fokus-Songs mit Songtext, Akkorden und Taktlicht, der Admin leitet. Siehe [[stage-mode]].",
-            "Zeitkacheln: **START**, **ENDE** und **DAUER** (wie viele Stunden). Der Ort steht unter dem Titel, mit **KARTE**.",
-            "**Regie**, unter den Fokus-Songs (Admins): Lass ein Mitglied nur für diese Probe das Audio der Songs abspielen und die Bildschirme aller bewegen. Siehe [[stage-manager]].",
-            "**ANWESENHEIT**: wer eingeladen ist und was geantwortet wurde.",
-            "**FOKUS-SONGS**: bis zu acht Songs, mit **+ … WEITERE** und **SETLIST** für die ganze Liste.",
+            "**Kommst du?** in der Leiste unten, bis du antwortest; danach **Deine Antwort** mit **Ändern** ([[answer-a-rehearsal-invite]]).",
+            "**Live** oben rechts: die Songs mit Texten, Akkorden und Taktlicht, der Admin führt ([[stage-mode]]). Am Probentag ist **Live öffnen** der große Button unten; gibt es noch keine Songs, sieht der Admin dort **Songs auswählen**.",
+            "Tag, Uhrzeit und Dauer zusammen. Admins tippen darauf, um sie zu ändern. Der Ort steht unter dem Titel, mit **KARTE**.",
+            "**Regie** unter den Songs (Admins): Ein Mitglied kann nur für diese Probe den Ton abspielen und alle Bildschirme steuern ([[stage-manager]]).",
+            "**Dabei**, **Notizen** und **Aufgaben**: ein Tipp zu allen, die kommen, und ihren Antworten, zu den Notizen aus den Songs und zu dem, was vorzubereiten ist.",
+            "Die Songs des Tages. Tippe auf einen, um ihn zu öffnen und zu üben; **ÄNDERN** (Admins) oder **SETLIST** öffnet die ganze Liste.",
             "**NOTIZEN FÜR DIE BAND**: das Ziel oder die Notiz zur Probe, falls es eine gibt (die Notizen pro Song stehen unter **PROBENNOTIZEN**).",
             "**AUFGABEN**: was vorzubereiten ist, wer es macht und wie viele erledigt sind. Tippe auf eine Aufgabe, um sie abzuhaken.",
             "**STUDIOKOSTEN**: der Raum, die Stunden, die Summe und **Geteilt durch … Zusagen**, mit dem Betrag **PRO PERSON**.",
-            "Unten: **PROBEN-CHAT** für Admins und für Mitglieder, die mit dabei geantwortet haben. In **Optionen** (…): **Zum Kalender hinzufügen**, dazu **Diese Probe löschen** für Admins (die alles andere mit **ÄNDERN** im jeweiligen Teil ändern) oder **Aus dieser Probe aussteigen** für Mitglieder.",
+            "Unten: **PROBEN-CHAT** für Admins und für Mitglieder, die zugesagt haben. **Optionen** (…) hat **Zum Kalender hinzufügen**; Admins finden dort auch **Titel, Datum und Zeiten bearbeiten** und **Diese Probe löschen**, Mitglieder **Aus dieser Probe aussteigen**.",
           ],
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Sieht alles oben, auch **STUDIOKOSTEN**, und kann die Probe bearbeiten oder löschen." },
-            { role: "member", text: "Sieht die Probe nur, wenn der Admin ihn in die Besetzung aufgenommen hat. Sieht Zeiten, Raum, Anwesenheit, Fokus-Songs, Notizen und Aufgaben. Den Bereich Studiokosten sehen Mitglieder nicht. Aussteigen geht über **Optionen**." },
+            { role: "member", text: "Sieht die Probe nur, wenn der Admin die Person eingeladen hat: Zeiten, Ort, wer kommt, Songs, Notizen und Aufgaben. Die Studiokosten sehen Mitglieder nicht. Absagen geht über **Optionen**." },
             { role: "deputy", text: "Eine für den Gig gebuchte Vertretung sieht die Proben, die für ihn gemacht wurden: Einladung, neues Datum, neue Uhrzeit oder neuen Ort und Absage, in der App oder per E-Mail. Wiederholt sich die Probe, sieht sie, wie oft und bis wann, und jeder Termin landet in ihrem Kalender. Die Songs stehen auf ihrer Seite; neue Songs erreichen Vertretungen mit BandWith als Mitteilung, ohne E-Mail. Sie antwortet **Ich bin dabei** oder **Ich kann nicht**. Hat sie abgesagt und das Datum ändert sich, kann die Band sie erneut fragen. Wird der Gig abgesagt, fallen die Proben dafür auch für sie weg; wird er wieder angesetzt, wird sie erneut für die Proben gefragt, die davor noch anstehen. Andere Bandproben bleiben verborgen." },
           ],
         },
@@ -308,10 +289,9 @@ const together: AreaText = {
           type: "steps",
           title: "Antworten",
           items: [
-            "Öffne die Probe über die Mitteilung „Neue Probe“ oder im **Kalender**.",
-            "Tippe auf der Karte **Kommst du?** auf **DABEI** oder **KANN NICHT**. Die Karte sagt, bis wann du antworten sollst („Antworte bis …, damit der Admin den Raum bestätigen kann.“).",
-            "Um die Antwort später zu ändern, tippe auf der Karte **Deine Antwort** auf **Ändern** und wähle neu. Sagt die App, dass die Admins noch nichts wissen, ist deine Antwort gespeichert: Tippe auf **Erneut versuchen**, um die Benachrichtigung zu senden.",
-            "Hattest du vorher vielleicht geantwortet, steht auf der Karte „Deine Antwort war Vielleicht. Wähle DABEI oder KANN NICHT.“: wähle eins davon.",
+            "Tippe auf Start unter **Du bist dran** oder im Posteingang (der Glocke) direkt in der Zeile der Probe auf **Bin dabei** oder **Ich kann nicht**. Oder öffne die Probe über den **Kalender**.",
+            "Auf ihrer Seite steht **Kommst du?** in der Leiste unten, mit **Bin dabei** und **Ich kann nicht**. Sie sagt, bis wann du antworten sollst, damit der Admin den Raum bestätigen kann.",
+            "Um sie zu ändern, tippe neben **Deine Antwort** auf **Ändern** und wähle neu. Sagt die App, dass die Admins noch nichts wissen, ist deine Antwort gespeichert: Tippe auf **Erneut versuchen**, um den Hinweis zu senden.",
           ],
         },
         {
@@ -323,7 +303,7 @@ const together: AreaText = {
             "Tippe bei **Aussteigen?** auf **Bestätigen**. Die Admins der Band werden informiert.",
           ],
         },
-        { type: "note", tone: "tip", text: "Nach **KANN NICHT** oder einem Ausstieg bleibt der Termin grau in deinem Kalender, mit **Du kannst nicht**. Kannst du doch kommen, tippe dort auf **Ich kann doch**: Die Admins der Band werden informiert." },
+        { type: "note", tone: "tip", text: "Nach **Ich kann nicht** oder einer Absage bleibt der Termin grau in deinem Kalender, mit **Du kannst nicht**. Kannst du doch, tippe dort auf **Ich kann doch**: Die Admins der Band werden informiert." },
         {
           type: "devices",
           rows: [{ devices: ["duoClosed", "duoBook", "duoLand"], text: "Auf einem Dual-Screen-Handy sitzt **Optionen** zusammen mit den anderen Aktionen der Kopfzeile in der seitlichen Leiste." }],
@@ -352,7 +332,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "Die Admins der Band bekommen die Mitteilung „Neuer Probenvorschlag“ und eine Push-Mitteilung. Im **Kalender** erscheint der Vorschlag als **Dein Probenvorschlag** mit **Admin prüft** und **Offen bis** zu seinem letzten Tag: dem letzten deiner bevorzugten Tage in der kommenden Woche, ohne gewählten Tag nach 7 Tagen. Er bleibt, bis ein Admin daraus eine Umfrage macht oder ihn ablehnt oder dieser Tag vorbei ist: dann verschwindet er aus allen Listen. Konnte die Benachrichtigung nicht raus, sagt die App es: **Erneut senden** schickt sie noch einmal, ohne einen zweiten Vorschlag anzulegen.",
+          text: "Die Admins der Band bekommen eine Mitteilung. Oben im **Kalender** steht der Vorschlag als **Dein Probenvorschlag** mit **Admin prüft**. Er bleibt, bis ein Admin daraus eine Umfrage macht oder ihn ablehnt, oder bis zum letzten deiner Wunschtage (7 Tage ohne Auswahl): Dann verschwindet er aus allen Listen. Konnte die Mitteilung nicht raus, sagt es die App: Tippe auf **Erneut senden**. Es entsteht nie ein zweiter Vorschlag.",
         },
         {
           type: "note",
@@ -383,10 +363,10 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Du findest den Vorschlag auf Start unter **Du bist dran** (**Probenvorschlag**) oder im **Kalender** unter **Probenplanung**. Seine Karte im Kalender zeigt **Probenvorschlag eines Mitglieds**, **Vorgeschlagen von**, die **Bevorzugte Tage** und die Notiz. Du kannst ihn auch über die Mitteilung „Neuer Probenvorschlag“ öffnen.",
-            "Tippe auf die Karte des Vorschlags oder auf ihren Button **Zur Umfrage** (im Mitteilungsfenster: **Umfrage aus Vorschlag erstellen**). Der Umfrage-Editor öffnet sich mit dem Thema als Titel, der Notiz und den bevorzugten Tagen schon ausgewählt.",
-            "Füge Termine hinzu und starte die Umfrage wie in [[create-a-rehearsal-poll]].",
-            "Oder tippe auf **Ablehnen**, um den Vorschlag ohne Umfrage zu schließen. Gib in **Diesen Vorschlag ablehnen?** optional einen **Grund (optional, … sieht ihn)** ein und tippe auf **Ablehnen**. Das Mitglied, das ihn gemacht hat, bekommt „Probenvorschlag abgelehnt“ (Mitteilung und Push) mit deinem Grund.",
+            "Du findest den Vorschlag auf Start unter **Du bist dran**, oben im **Kalender** (**Probenvorschlag**, mit Namen) oder in seiner Mitteilung.",
+            "Tippe auf **Zur Umfrage**. **Die Band fragen** öffnet sich mit dem Thema als Namen, der Notiz und den schon gewählten Wunschtagen.",
+            "Prüfe die Tage und veröffentliche wie in [[create-a-rehearsal-poll]].",
+            "Oder öffne den Vorschlag und tippe auf **Ablehnen**. Gib unter **Diesen Vorschlag ablehnen?** auf Wunsch einen Grund an und tippe auf **Ablehnen**. Wer ihn gemacht hat, erfährt es mit deinem Grund.",
             "Tust du nichts, verschwindet der Vorschlag nach dem Tag unter **Offen bis** aus der Liste.",
           ],
         },
@@ -401,8 +381,8 @@ const together: AreaText = {
     // ───────────────────────────── Polls ─────────────────────────────
     {
       id: "create-a-rehearsal-poll",
-      title: "Eine Verfügbarkeitsumfrage erstellen",
-      summary: "Biete der Band ein paar Termine an und lass die Mitglieder über die passenden abstimmen.",
+      title: "Die Band nach dem Tag fragen",
+      summary: "Biete ein paar Tage an und lass die Band abstimmen, welche passen.",
       roles: ["admin"],
       kind: "task",
       keywords: ["Umfrage", "abstimmen", "Verfügbarkeit", "Termin finden", "Doodle", "Terminumfrage"],
@@ -410,51 +390,26 @@ const together: AreaText = {
       body: [
         {
           type: "steps",
-          title: "Auf dem Handy",
+          title: "Auf dem Telefon",
           items: [
-            "Tippe auf **Erstellen**, wähle **Neue Probe** und stell dann **Planungsmodus** auf **Umfrage**. Der Editor **Verfügbarkeitsumfrage** öffnet sich.",
-            "Gib einen **Titel der Umfrage** ein: Das Feld ist zunächst leer und zeigt einen vorgeschlagenen Titel in Grau, das :check: rechts daneben übernimmt ihn. Bleibt es leer, bekommt die Umfrage den vorgeschlagenen Titel. Wenn du magst, ergänze **Ziel / Notizen (optional)**.",
-            "Tippe unter **Wer abstimmt** auf ein Mitglied, um es auszuschließen. Du stimmst immer mit ab. Ist die Probe für einen Gig, wähle ihn unter **Für einen Gig (optional)**: Auch die gebuchten Subs werden nach Terminen gefragt.",
-            "Fülle unter **Ort, Kosten & Songs** **Ort / Studio** (tipp ein paar Buchstaben und wähl einen Vorschlag, oder behalte, was du getippt hast), die **Raumkosten** (die **Aufteilung** zeigt den Anteil jeder Person) und die **Fokus-Songs** aus (tippe auf **Hinzufügen**).",
-            "Füge Termine hinzu. Mit **Tage einer Woche** wählst du **Diese Woche** oder **Nächste Woche**: Montag bis Donnerstag, soweit noch nicht vorbei, sind schon gewählt (sind es weniger als zwei, öffnet sich die nächste Woche). Du änderst die **Tage**, legst **Start** und **Ende** fest und tippst auf **Gewählte Tage zur Umfrage hinzufügen**. Jeder Tag zeigt, wie viele Mitglieder frei sind. Mit **Ein Termin** wählst du **Terminvorschlag**, **Start** und **Ende** und tippst auf **Termin zur Umfrage hinzufügen**.",
-            "Prüfe die **Terminvorschläge**. Entferne einen mit **Termin entfernen** oder tippe auf **Alle löschen**.",
-            "Lege, wenn du magst, **Abstimmen bis** fest: einen Tag und eine Uhrzeit (siehe [[poll-who-votes-and-deadline]]). Das :x: neben dem Tag entfernt sie.",
-            "Über **Umfrage starten** sagt eine Zeile, wie viele Mitglieder eine Benachrichtigung zum Abstimmen bekommen. Tippe auf **Umfrage starten**. Wurde noch kein Termin hinzugefügt, werden die gewählten Tage angeboten: Die leere Liste sagt, welche.",
+            "Tippe auf **Erstellen**, wähle **Neue Probe** und tippe dann auf **Tag noch unklar?**",
+            "Tippe unter **Welche Tage?** auf die Tage, die du anbieten willst. Jeder zeigt, wie viele Mitglieder frei sind. Stelle **Beginnt** und **Endet** ein.",
+            "**Die Band stimmt ab über** listet, was du anbietest. Tippe auf **Termin entfernen**, um einen Tag zu entfernen. **Anderer Tag oder andere Uhrzeit** fügt einen Tag mit eigenen Zeiten hinzu.",
+            "Wenn du willst, stelle **Ort**, **Wer abstimmt** und **Abstimmen bis** ein ([[poll-who-votes-and-deadline]]). Der Rest steht unter **Nur wenn du es brauchst**.",
+            "Tippe auf **Umfrage starten**. Die Zeile darüber sagt, wie viele Mitglieder eine Mitteilung zum Abstimmen bekommen.",
           ],
         },
-        {
-          type: "p",
-          text: "Jedes Mitglied, das abstimmen soll, bekommt die Mitteilung „Stimm über die Probenzeiten ab“ und eine Push-Mitteilung. Die Umfrage erscheint auf Start unter **Du bist dran** als **Wähle einen Probentermin** und im **Kalender** unter **Probenplanung** als **Umfrage · Aktiv**.",
-        },
-        {
-          type: "p",
-          text: "Von **Neue Probe** aus gestartet? Die Umfrage behält, was du dort festgelegt hast: Titel, Ort, Notizen, Tag und Uhrzeiten (als ersten Termin), die gewählten Leute, die Songs und die Raumkosten. **Schon festgelegt** oben listet sie auf. Doch anders entschieden? **Zurück** (oben oder unten, oder die Zurück-Taste des Telefons) führt mit all dem zum Probenformular zurück, dazu mit den Aufgaben, der Wiederholung und dem Session-Typ, die du festgelegt hattest. **Schließen** verlässt die Umfrage. Hast du etwas geändert, wirst du vorher gefragt (auch Zurück fragt, wenn mehr Termine als der erste verloren gingen): **Diese Umfrage verwerfen?** Tippe auf **Weiter bearbeiten** oder **Verwerfen**. Ohne Änderungen schließt sie sich einfach. Umfragen haben keine Entwürfe.",
-        },
-        {
-          type: "list",
-          title: "Was das Starten verhindert",
-          items: [
-            "Kein Termin: „Füg mindestens einen Termin hinzu, über den die Mitglieder abstimmen.“",
-            "Ein Abstimmungstag nach dem ersten Termin: „Wähle einen Tag vor dem ersten Termin“.",
-            "Denselben Tag mit derselben Startzeit zweimal hinzufügen: „Dieser Termin ist bereits hinzugefügt.“",
-          ],
-        },
-        { type: "p", text: "Konnte die Benachrichtigung nicht raus, sagt die App es: **Erneut senden** schickt sie noch einmal, ohne eine zweite Umfrage anzulegen." },
+        { type: "shot", id: "shot-poll-builder", caption: "Die Band fragen: die angebotenen Tage und wie viele Mitglieder frei sind." },
+        { type: "p", text: "Alle, die abstimmen sollen, bekommen eine Mitteilung. Die Umfrage steht auf Start unter **Du bist dran** und oben im **Kalender**, bis ein Termin festgelegt ist." },
+        { type: "p", text: "Was du bei der neuen Probe schon eingetragen hast, kommt mit: Tag, Zeiten, Ort, Leute, Songs und Raumkosten. **Zurück** führt dorthin zurück, alles ist noch da. Gehst du nach einer Änderung raus, fragt **Diese Umfrage verwerfen?** zuerst: Umfragen haben keine Entwürfe." },
+        { type: "p", text: "Konnte die Mitteilung nicht raus, sagt es die App: Tippe auf **Erneut senden**. Es entsteht nie eine zweite Umfrage." },
         {
           type: "devices",
           rows: [
-            {
-              devices: ["tablet"],
-              text: "Auf einem Tablet ist die Umfrage ein Editor auf einem Bildschirm, **Neue Probe** mit „Umfrage · Mitglieder stimmen über Termine ab“. Karten: **Session & Besetzung**, **Terminvorschläge** (eine Wochenleiste, gefärbt danach, wie viele Mitglieder frei sind; tippe auf einen Tag, um ihn mit den gewählten Zeiten hinzuzufügen), **Ort, Kosten & Songs** und **Abstimmungsfrist & Notiz**. Eine **Live-Vorschau** zeigt die Termine „So stimmen die Mitglieder ab“, mit dem **Favorit**.",
-            },
+            { devices: ["tablet"], text: "Ein Bildschirm mit vier Karten: **Session & Besetzung**, **Tage zur Umfrage**, **Ort, Kosten & Songs** und **Umfragesfrist & Notiz**. **Live-Vorschau** zeigt die Tage, wie die Mitglieder abstimmen. **Schon festgelegt** listet, was von der neuen Probe kommt." },
           ],
         },
-        { type: "shot", id: "shot-poll-builder", caption: "Der Editor für Verfügbarkeitsumfragen." },
-        {
-          type: "note",
-          tone: "privacy",
-          text: "Die Zahl der Freien kommt aus den Kalendern aller, aber angezeigt wird nur die Zahl („4 von 5 frei“), nie wer verhindert ist oder warum. **Wer Zeit hat** im Kalender zeigt zusätzlich nur die Tage, die Mitglieder selbst als belegt markiert haben, und die Termine der Band.",
-        },
+        { type: "note", tone: "privacy", text: "Die Zahl der Freien kommt aus allen Kalendern, aber nur die Zahl ist zu sehen, nie wer verplant ist oder warum." },
       ],
     },
     {
@@ -486,14 +441,14 @@ const together: AreaText = {
         {
           type: "note",
           tone: "warning",
-          text: "Zur Abstimmungsfrist endet die Abstimmung: Die Umfrage zeigt **Abstimmung beendet** und „Die Abstimmung ist beendet. Ein Admin legt einen Termin fest.“ Spätere Stimmen lehnt der Server ab. Admins können trotzdem noch einen Termin festlegen.",
+          text: "Zur Umfragesfrist endet die Umfrage: Die Umfrage zeigt **Umfrage beendet** und „Die Umfrage ist beendet. Ein Admin legt einen Termin fest.“ Spätere Stimmen lehnt der Server ab. Admins können trotzdem noch einen Termin festlegen.",
         },
       ],
     },
     {
       id: "vote-in-a-rehearsal-poll",
       title: "In einer Verfügbarkeitsumfrage abstimmen",
-      summary: "Tippe auf die Termine, die dir passen, oder sag, dass keiner passt.",
+      summary: "Tippe direkt auf Start auf die Tage, die dir passen, oder sag, dass keiner passt.",
       roles: ["member", "admin"],
       kind: "task",
       keywords: ["abstimmen", "Verfügbarkeit", "Termine wählen", "keiner passt", "Umfrage"],
@@ -501,26 +456,25 @@ const together: AreaText = {
       body: [
         {
           type: "steps",
-          title: "Über die Umfragekarte",
+          title: "Auf Start oder im Posteingang",
           items: [
-            "Tippe auf Start unter **Du bist dran** auf **Wähle einen Probentermin** (oder auf den Button **Abstimmen**); oder such im **Kalender** die Karte **Umfrage · Aktiv** und tippe auf **Abstimmen**: Die Abstimmung öffnet sich. Hast du geantwortet, zeigt ein Abzeichen **Erledigt** oder **Keine passt**.",
-            "Tippe auf jeden Termin, der dir passt. Tippst du noch einmal, nimmst du die Stimme zurück. Du kannst mehrere Termine wählen.",
-            "Tippe auf **Details**, um jeden Termin mit „{count}/{total} verfügbar“, den **Favorit** und wer abgestimmt hat zu sehen. Nach deiner Stimme schließen sich die Details von selbst („Schließt in …s“); tippe auf **Offen lassen**, um das zu verhindern.",
-            "Hast du abgestimmt und passt doch kein Termin, tippe in den Details auf **Keine passt**.",
+            "Du findest die Umfrage auf Start unter **Du bist dran** oder im Posteingang (der Glocke). Ihre Tage stehen direkt da.",
+            "Tippe auf jeden Termin, der dir passt. Tippe noch einmal, um die Stimme zurückzunehmen.",
+            "Keiner passt? Tippe auf **Keiner dieser Termine**.",
           ],
         },
         {
           type: "steps",
-          title: "Über die Mitteilung",
+          title: "In der Umfrage selbst",
           items: [
-            "Tippe auf die Push-Mitteilung „Stimm über die Probenzeiten ab“ oder auf die Mitteilung unter der Glocke und dann auf **Abstimmen**.",
-            "Tippe in **Verfügbarkeit für die Probe** unter **Wähl die Termine, die dir passen** auf die Termine, an denen du kannst.",
-            "Tippe auf **Fertig**. Passt keiner der Termine, tippe stattdessen auf **Keine passt**.",
+            "Tippe auf den Namen der Umfrage oder oben im **Kalender** daneben auf **Abstimmen**.",
+            "Tippe unter **Wähl die Termine, die dir passen** auf die Termine, an denen du kannst. **Antworten** zeigt, wer wofür gestimmt hat, mit **Favorit**.",
+            "Tippe auf **Fertig** oder **Keiner dieser Termine**. Um es zu ändern, tippe im **Kalender** neben der Umfrage auf **Ändern**.",
           ],
         },
         {
           type: "p",
-          text: "**Keine passt** löscht deine Stimmen und sagt dem Admin, dass dir kein Termin passt: Admins sehen „Kein Termin passt für …“. Stimmst du später für einen Termin, ersetzt das diese Antwort. Kann sie nicht gesendet werden, bleiben deine Stimmen, wie sie waren: „Nicht gesendet. Deine Stimmen sind noch da.“ mit **Erneut versuchen**.",
+          text: "**Keiner dieser Termine** löscht deine Stimmen und sagt dem Admin, dass dir kein Termin passt. Stimmst du später doch für einen, ersetzt das die Antwort. Kann es nicht gesendet werden, bleiben deine Stimmen, wie sie waren, mit **Erneut versuchen**.",
         },
         {
           type: "list",
@@ -528,14 +482,14 @@ const together: AreaText = {
           items: [
             "Wenn sich die Probe wiederholt, wie: zum Beispiel „Wiederholt sich jede Woche bis 16. März“. Deine Stimme gilt nur für den ersten Termin.",
             "Den Ort und deinen Anteil am Raum („Blackbox Studios · je 12 $“) und die Fokus-Songs.",
-            "„{answered} von {total} haben geantwortet“ und, falls es eine gibt, die Abstimmungsfrist.",
+            "„{answered} von {total} haben geantwortet“ und, falls es eine gibt, die Umfragesfrist.",
             "Unter **Antworten**, wer für welchen Termin gestimmt hat, sobald jemand abgestimmt hat.",
           ],
         },
         {
           type: "note",
           tone: "tip",
-          text: "Die Stimmen aktualisieren sich für alle live. Ohne Empfang bleibt deine Stimme auf dem Gerät (**Auf diesem Gerät gespeichert, wird gesendet, sobald du wieder online bist.**) und wird gesendet, sobald die Verbindung zurück ist. Wurde die Abstimmung inzwischen geschlossen, zählt sie nicht, und die App sagt es dir.",
+          text: "Die Stimmen aktualisieren sich für alle live. Ohne Empfang bleibt deine Stimme auf dem Gerät (**Auf diesem Gerät gespeichert, wird gesendet, sobald du wieder online bist.**) und wird gesendet, sobald die Verbindung zurück ist. Wurde die Umfrage inzwischen geschlossen, zählt sie nicht, und die App sagt es dir.",
         },
         { type: "shot", id: "shot-poll-card", caption: "Eine aktive Umfrage mit ihren Terminfeldern und Details." },
         {
@@ -543,7 +497,7 @@ const together: AreaText = {
           rows: [
             {
               devices: ["duoLaptop"],
-              text: "In der Laptop-Haltung zeigt das Abstimmungsfenster Mitglieder und Tage auf dem oberen Bildschirm und deine Terminfelder mit **{day} festlegen** / **Termin festlegen** und **Fertig** auf dem unteren.",
+              text: "In der Laptop-Haltung zeigt das Umfragesfenster Mitglieder und Tage auf dem oberen Bildschirm und deine Terminfelder mit **{day} festlegen** / **Termin festlegen** und **Fertig** auf dem unteren.",
             },
           ],
         },
@@ -561,7 +515,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Tippe auf der Umfragekarte auf **Details · Festlegen**. Im Mitteilungsfenster schau unter **Antworten · Termin festlegen**.",
+            "Öffne die Umfrage: oben im **Kalender** daneben auf **Festlegen** oder auf Start auf ihren Namen. Sieh unter **Antworten · Termin festlegen** nach.",
             "Tippe neben dem gewünschten Termin (oft dem **Favorit**) auf **Festlegen**.",
             "Prüfe den **Probenort**. Vorausgefüllt ist der Ort aus der Umfrage, sonst bleibt das Feld leer: Leer gelassen ist der Ort der Probe offen, und ihre Seite fragt später danach.",
             "Tippe auf **Probe bestätigen**. Die Zeile darunter sagt, wie viele eingeladene Mitglieder die Probe in ihren Kalender bekommen.",
@@ -597,7 +551,7 @@ const together: AreaText = {
         {
           type: "steps",
           items: [
-            "Öffne **Details · Festlegen** der Umfrage oder öffne sie über ihre Mitteilung.",
+            "Öffne die Umfrage über Start, den **Kalender** oder ihre Mitteilung.",
             "Tippe auf **Umfrage löschen**.",
             "Tippe bei **Probenumfrage löschen?** noch einmal auf **Umfrage löschen** oder auf **Abbrechen**.",
             "Kann sie nicht gelöscht werden (keine Verbindung), geht nichts verloren: „Nicht gelöscht. Die Stimmen sind sicher.“ Termine und Stimmen bleiben; versuch es noch einmal.",
@@ -610,7 +564,7 @@ const together: AreaText = {
         },
         {
           type: "p",
-          text: "War die Umfrage noch offen, bekommen alle, die abgestimmt haben oder abstimmen sollten, den Push „Umfrage abgesagt: {title}“, und die alte Mitteilung „Stimm über die Probenzeiten ab“ verschwindet aus ihrem Posteingang.",
+          text: "War die Umfrage noch offen, erfahren alle, die abgestimmt haben oder abstimmen sollten, dass sie ausfällt, und die Frage verschwindet aus ihrem Posteingang.",
         },
         {
           type: "p",
@@ -632,20 +586,20 @@ const together: AreaText = {
           head: ["Phase", "Was das bedeutet", "Wer es sieht"],
           rows: [
             ["Vorschlag (**Admin prüft**)", "Ein Mitglied hat um eine Probe gebeten.", "Das Mitglied, das ihn gemacht hat, und die Admins."],
-            ["Umfrage (**Umfrage · Aktiv**)", "Ein Admin hat Termine zur Abstimmung gestellt.", "Eingeladene Mitglieder und die Admins."],
+            ["Umfrage (**Umfrage · Aktiv**)", "Ein Admin hat Termine zur Umfrage gestellt.", "Eingeladene Mitglieder und die Admins."],
             ["Bestätigt (**Probe · Bestätigt**)", "Ein Termin wurde festgelegt; die Probe steht im Kalender.", "Alle in der Probe."],
             ["Abgelehnt, abgelaufen oder gelöscht", "Ohne Probe geschlossen (ein Vorschlag läuft nach dem Tag unter **Offen bis** ab).", "Niemand: Sie verschwindet aus den Listen."],
           ],
         },
         {
           type: "p",
-          text: "Umfragen, in denen du noch abstimmen musst, erscheinen auf Start unter **Du bist dran**; Admins sehen dort auch die Vorschläge, die Mitglieder geschickt haben. Dein eigener Vorschlag steht nicht auf Start: Du findest ihn im **Kalender**. Alle offenen Vorschläge und Umfragen stehen oben im **Kalender** unter **Probenplanung (…)**. Im **Kalender** folgen sie dem Bandfilter.",
+          text: "Offene Umfragen stehen auf Start unter **Du bist dran**; Admins sehen dort auch die Vorschläge der Mitglieder. Dein eigener Vorschlag steht nicht auf Start, sondern oben im **Kalender**, wo alle offenen Vorschläge und Umfragen sind. Sie folgen dem Band-Filter.",
         },
         {
           type: "roles",
           rows: [
             { role: "admin", text: "Startet Umfragen, macht aus Vorschlägen Umfragen, legt Termine fest, lehnt ab und löscht. Das kann jeder Admin der Band, nicht nur der, der die Umfrage gestartet hat." },
-            { role: "member", text: "Schlägt vor (einmal pro Woche), stimmt ab, antwortet **Keine passt** und sieht, wer wofür gestimmt hat." },
+            { role: "member", text: "Schlägt vor (einmal pro Woche), stimmt ab, antwortet **Keiner dieser Termine** und sieht, wer wofür gestimmt hat." },
             { role: "deputy", text: "Stimmt nicht mit der Band ab. Ist eine Umfrage für einen Gig, werden auch die dafür gebuchten Vertretungen nach Terminen gefragt." },
           ],
         },
@@ -990,7 +944,7 @@ const together: AreaText = {
         {
           type: "list",
           items: [
-            "Eine Mitteilung zu einer Umfrage öffnet das Abstimmungsfenster, eine zu einer Probe öffnet die Probe, eine Chat-Mitteilung öffnet den Chat.",
+            "Eine Mitteilung zu einer Umfrage öffnet das Umfragesfenster, eine zu einer Probe öffnet die Probe, eine Chat-Mitteilung öffnet den Chat.",
             "Öffnest du die App mit einer Umfrage oder einem Vorschlag ohne deine Antwort, zeigt BandWith das einmal in einem kleinen Pop-up.",
             "Für einen Chat, den du gerade offen hast, kommt keine Push-Mitteilung. Öffnest du einen Chat, werden seine Mitteilungen als gelesen markiert.",
             "Um einen sehr aktiven Chat ruhigzustellen, öffne ihn, tippe auf **Optionen** und **Diesen Chat stummschalten**: Seine Nachrichten landen weiter in der Glocke, aber dein Telefon klingelt nicht, außer wenn dich jemand erwähnt. **Stummschaltung aufheben** schaltet den Ton wieder ein.",
@@ -1019,8 +973,8 @@ const together: AreaText = {
       roles: ["admin"],
     },
     {
-      q: "Wird die Umfrage zur Abstimmungsfrist geschlossen?",
-      a: "Für die Abstimmung ja: Nach der Frist zeigt die Umfrage **Abstimmung beendet**, und niemand kann mehr abstimmen. Ein Admin legt dann einen Termin fest oder löscht die Umfrage.",
+      q: "Wird die Umfrage zur Umfragesfrist geschlossen?",
+      a: "Für die Umfrage ja: Nach der Frist zeigt die Umfrage **Umfrage beendet**, und niemand kann mehr abstimmen. Ein Admin legt dann einen Termin fest oder löscht die Umfrage.",
     },
     {
       q: "Sehen Mitglieder, was der Proberaum kostet?",
@@ -1032,8 +986,8 @@ const together: AreaText = {
       roles: ["member"],
     },
     {
-      q: "Warum kann ich den Proben-Chat nicht öffnen?",
-      a: "Mitglieder sehen **PROBEN-CHAT**, nachdem sie **DABEI** geantwortet haben. Hast du abgesagt, hast du keinen Zugriff mehr.",
+      q: "Warum kann ich den Chat der Probe nicht öffnen?",
+      a: "Mitglieder sehen **PROBEN-CHAT**, nachdem sie zugesagt haben. Hast du abgesagt, hast du keinen Zugriff mehr.",
       roles: ["member"],
     },
     {
@@ -1057,13 +1011,11 @@ const together: AreaText = {
 
   glossary: [
     { term: "Probenvorschlag", definition: "Die Bitte eines Mitglieds um eine Probe, mit Thema und bevorzugten Tagen. Sie wartet bis zu ihrem letzten bevorzugten Tag auf einen Admin.", see: "propose-a-rehearsal" },
-    { term: "Verfügbarkeitsumfrage", definition: "Eine Liste von Terminvorschlägen, über die die Band abstimmt, bevor ein Admin einen auswählt.", see: "create-a-rehearsal-poll" },
-    { term: "Terminvorschlag", definition: "Ein Datum mit Start- und Endzeit, das in einer Umfrage angeboten wird.", see: "create-a-rehearsal-poll" },
-    { term: "Planungsmodus", definition: "Der Schalter zwischen **Direkt planen** und **Umfrage**, wenn ein Admin eine neue Probe beginnt.", see: "create-a-rehearsal" },
+    { term: "Probenumfrage", definition: "Die Tage, über die die Band abstimmt, bevor ein Admin einen auswählt.", see: "create-a-rehearsal-poll" },
     { term: "Wer abstimmt", definition: "Die Mitglieder, die über eine Umfrage abstimmen sollen. Schließt du jemanden aus, entsteht eine Einladungsliste.", see: "poll-who-votes-and-deadline" },
-    { term: "Abstimmen bis", definition: "Der Tag und die Uhrzeit, ab denen eine Umfrage keine Stimmen mehr annimmt. Danach zeigt sie „Abstimmung beendet“.", see: "poll-who-votes-and-deadline" },
+    { term: "Abstimmen bis", definition: "Der Tag und die Uhrzeit, ab denen eine Umfrage keine Stimmen mehr annimmt. Danach zeigt sie „Umfrage beendet“.", see: "poll-who-votes-and-deadline" },
     { term: "Favorit", definition: "Der Termin der Umfrage mit den bisher meisten Stimmen.", see: "vote-in-a-rehearsal-poll" },
-    { term: "Keine passt", definition: "Eine Antwort in der Umfrage, die heißt, dass dir kein angebotener Termin passt. Sie löscht deine Stimmen und informiert den Admin.", see: "vote-in-a-rehearsal-poll" },
+    { term: "Keiner dieser Termine", definition: "Eine Antwort bei einer Umfrage: Kein Tag passt dir. Sie löscht deine Stimmen und informiert den Admin.", see: "vote-in-a-rehearsal-poll" },
     { term: "Festlegen", definition: "Den Gewinnertermin einer Umfrage wählen; dabei entsteht die Probe.", see: "lock-in-a-poll-date" },
     { term: "Freie Mitglieder", definition: "Wie viele Mitglieder zu einer Zeit nichts anderes im Kalender haben, zum Beispiel „4 von 5 frei“. Angezeigt wird nur die Zahl.", see: "create-a-rehearsal-poll" },
     { term: "Fokus-Songs", definition: "Die Songs, an denen ihr in einer Probe arbeitet. Sie werden zur Setlist der Probe.", see: "rehearsal-songs-and-prep-tasks" },
