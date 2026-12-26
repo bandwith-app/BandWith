@@ -366,6 +366,9 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
   );
 
   const totalMembers = poll?.total_members_count || 1;
+  /** The first day most people can: said when another one is about to be locked in. */
+  const better = maxVotes > 0 ? poll?.options?.find((o) => (o.vote_count || 0) === maxVotes) : undefined;
+  const dayName = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' });
 
   // rehearsal_polls.vote_by (migration 058); absent on older databases.
   const voteByLabel = useMemo(() => {
@@ -660,7 +663,6 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                     </p>
                   )}
                   {poll.options.map((option) => {
-                    const parsedDate = new Date(option.proposed_date + 'T12:00:00');
                     const isWinning = maxVotes > 0 && (option.vote_count || 0) === maxVotes;
                     const isSelectingLocation = showLocationInput === option.id;
                     if (!isAdmin && !(option.votes && option.votes.length > 0)) return null;
@@ -671,11 +673,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                           <div className="flex-1 min-w-0 flex flex-col gap-1">
                             <span className="flex items-center gap-2 flex-wrap">
                               <span className="bw-body-lg">
-                                {parsedDate.toLocaleDateString(intlLocale(), {
-                                  weekday: 'short',
-                                  month: 'short',
-                                  day: 'numeric',
-                                })}
+                                {dayName(option.proposed_date)}
                               </span>
                               {isWinning && <Tag variant="accent">{t('Top pick')}</Tag>}
                             </span>
@@ -731,6 +729,16 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                               onChange={(e) => setFinalLocation(e.target.value)}
                               placeholder={t('Location / practice studio')}
                             />
+                            {/* Another day has more votes: said before Confirm, which stays as it is. */}
+                            {better && !isWinning && (
+                              <p className="bw-body-md" data-testid="better-day">
+                                {t('{date} works for more people: {count} of {total}', {
+                                  date: dayName(better.proposed_date),
+                                  count: better.vote_count || 0,
+                                  total: totalMembers,
+                                })}
+                              </p>
+                            )}
                             <PillButton
                               size="md"
                               loading={isFinalizing}
