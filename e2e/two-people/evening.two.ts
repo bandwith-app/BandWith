@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { eventDetail, openEvent, sheetTitled } from '../support/flows';
+import { eventDetail, openEvent } from '../support/flows';
 import { backToSong, exitLive, expectSong, openSetlistView } from '../support/live';
 import { openMoneyPage } from '../support/money';
 import { hubRow, openHub } from '../support/hub';
@@ -168,29 +168,24 @@ test('the evening of a gig, and the day after', async () => {
     for (const p of people) await expect(p.page.locator('[data-bw-stage]').filter({ visible: true })).toHaveCount(0);
   });
 
-  await step('P1 the day after: Toni is asked to pay the two, they are asked nothing', async () => {
+  await step('P1 the day after: Toni is asked to pay the two; each of them reads what is owed, and no one else’s', async () => {
     // The night goes by: nobody moved the date, so nobody is told it moved.
     asToni(`RESET ROLE; ALTER TABLE events DISABLE TRIGGER USER; UPDATE events SET event_date = event_date - 1 WHERE id = '${EVENT}'; ALTER TABLE events ENABLE TRIGGER USER;`);
     for (const p of people) await p.reopen();
     await sees(toni, { home: [/^payout: .*450/] }, note);
-    for (const p of [gian, marta]) await sees(p, { noHome: [/^(payout|received)/, '250', '450'] }, note);
+    await sees(gian, { home: [/^payout: .*250/], noHome: [/^received/, '200', '450'] }, note);
+    await sees(marta, { home: [/^payout: .*200/], noHome: [/^received/, '250', '450'] }, note);
   });
   await step('P2 Toni pays both from the row: asked once, then both are told', async () => {
     await toni.tab('Home');
     await (await turnRow(toni, 'payout', GIG)).locator('[data-card-primary]').first().click();
     await toni.settle();
     await toni.shot('pay-from-home');
-    const sheet = sheetTitled(toni, toni.t('Mark as sent?'));
-    if (!(await sheet.isVisible())) {
-      const mark = btn(toni, new RegExp(`^${toni.t('Mark as sent')}`)).first();
-      if (!(await mark.isVisible().catch(() => false))) {
-        await toni.reopen();
-        await openMoneyPage(toni);
-      }
-      await mark.click();
-    }
-    await expect(sheet).toBeVisible();
-    await sheet.getByRole('button', { name: toni.t('Confirm and tell them'), exact: true }).click();
+    // The gig opens on its payouts: the one button at the end is for both.
+    await btn(toni, 'Mark all as sent').last().click();
+    await toni.settle();
+    await toni.shot('asked-once');
+    await toni.page.getByRole('dialog').getByRole('button', { name: /^(Mark all as sent|Mark as sent|Confirm and tell them)$/ }).filter({ visible: true }).last().click();
     await onServer('both marked', paid, [{ who: 'gian', paid: true }, { who: 'marta', paid: true }]);
     await toni.reopen();
     await sees(toni, { noHome: [/^payout/] }, note);

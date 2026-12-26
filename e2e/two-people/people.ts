@@ -4,7 +4,7 @@ import { expect, webkit, chromium, type Browser, type BrowserContext, type Page 
 import type { App } from '../fixtures';
 import { closeUrgentPopup } from '../fixtures';
 import { settle } from '../support/settle';
-import { pressItself, tabScreenUp, type TabName } from '../support/tabs';
+import { lastTabName, pressItself, tabScreenUp, type TabName } from '../support/tabs';
 import { stubNetwork } from '../support/network';
 import { tr, type Locale } from '../support/i18n';
 
@@ -93,7 +93,8 @@ async function phone(who: string, o: Phone, email: string | null, url = '/'): Pr
     button: (source: string, opts: { exact?: boolean; vars?: Record<string, string | number> } = {}) =>
       p.page.getByRole('button', { name: t(source, opts.vars), exact: opts.exact ?? false }).filter({ visible: true }),
     tab: async (name: TabName) => {
-      await pressItself(p.page.getByRole('button', { name: t(name), exact: true }).filter({ visible: true }).first());
+      // The last tab says "Band" to whoever has one.
+      await pressItself(p.page.getByRole('button', name === 'Settings' ? { name: lastTabName(t) } : { name: t(name), exact: true }).filter({ visible: true }).first());
       await tabScreenUp(p.page, t, name);
       await settle(p.page);
     },

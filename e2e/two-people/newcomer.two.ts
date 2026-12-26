@@ -1,6 +1,6 @@
 import { appendFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-import { escapeRe, eventDetail, offerNextWeek, openEvent, openPollBuilder, rehearsalTitle, systemBack } from '../support/flows';
+import { escapeRe, eventDetail, offerNextWeek, openEvent, openPollBuilder, pollTitle, systemBack } from '../support/flows';
 import { openChatTab } from '../support/hub';
 import { BAND, BAND_ID, OUT, asToni, diary, notices, onServer, person, sql, visitor, type Person } from './people';
 
@@ -38,7 +38,6 @@ test('a new person joins, and the band asks and answers', async () => {
     await btn(nora, 'Continue').click();
     await expect(nora.page.getByRole('heading', { name: new RegExp(escapeRe(nora.t('Tell us about you')), 'i') }).first()).toBeVisible({ timeout: 30_000 });
     await nora.shot('about-you');
-    await btn(nora, 'Continue').click();
     await nora.page.getByRole('button', { name: nora.t('Join {band}', { band: BAND }), exact: true }).click();
     await expect(btn(nora, 'Home').first()).toBeVisible({ timeout: 40_000 });
     await onServer('Nora is in', () => sql(`select 1 from band_members m join profiles p on p.id = m.user_id where p.email = 'nora@two.test' and m.band_id = '${BAND_ID}'`).length, 1);
@@ -134,10 +133,11 @@ test('a new person joins, and the band asks and answers', async () => {
     for (const p of [toni, marta]) {
       await p.reopen();
       await openEvent(p, GIG);
-      const line = eventDetail(p).getByText(/Lineup · \d+ of \d+ confirmed/).filter({ visible: true }).first();
+      const line = eventDetail(p).getByRole('heading', { name: /^Lineup · \d+\/\d+$/i }).filter({ visible: true }).first();
       await line.scrollIntoViewIfNeeded();
       await p.shot('lineup-count');
-      await expect(line).toContainText(/Nora .*can’t be there/);
+      // Who can't is named, with the answer beside.
+      await expect(eventDetail(p).getByRole('region', { name: p.t('Lineup'), exact: true })).toContainText(/Nora Lane[\s\S]*(declined|can.t)/i);
       lines.push((await line.innerText()).toLowerCase());
     }
     expect(lines[0]).toBe(lines[1]);
@@ -158,7 +158,7 @@ test('a new person joins, and the band asks and answers', async () => {
   await step('P1 Toni asks for a rehearsal date with a poll', async () => {
     await toni.reopen();
     await openPollBuilder(toni);
-    await rehearsalTitle(toni).fill('Extra night');
+    await pollTitle(toni).fill('Extra night');
     await offerNextWeek(toni, [0, 1, 2, 3, 4]);
     await toni.shot('poll-ready');
     await btn(toni, 'Publish poll').last().click();

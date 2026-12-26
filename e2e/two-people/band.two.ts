@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { eventDetail, escapeRe, offerNextWeek, openPollBuilder, rehearsalPlace, rehearsalTitle } from '../support/flows';
+import { eventDetail, escapeRe, offerNextWeek, openPollBuilder, rehearsalPlace, pollTitle } from '../support/flows';
 import { howToStart, makeBand } from '../support/arrival';
 import { closeInbox, inboxRows, litBy, look, openInbox, openNotice, sees, turnRow } from './sees';
 import { asPerson, diary, notices, onServer, sql, visitor, type Person } from './people';
@@ -111,7 +111,7 @@ test('a new band: made, joined, and its first rehearsal agreed', async () => {
   await step('B1 Ada doesn’t know the day: she asks the band for three', async () => {
     await ada.reopen();
     await openPollBuilder(ada);
-    await rehearsalTitle(ada).fill(REHEARSAL);
+    await pollTitle(ada).fill(REHEARSAL);
     await rehearsalPlace(ada).fill(STUDIO);
     await offerNextWeek(ada, [1, 2, 3]);
     await ada.shot('poll-ready');

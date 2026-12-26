@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { openEvent, eventDetail, escapeRe } from '../support/flows';
-import { openRepertoire, openSong, songPage } from '../support/songs';
+import { openRepertoire, openSong, openSongOptions } from '../support/songs';
 import { drawnScore } from '../support/scores';
 import { SMALL } from '../../src/lib/__fixtures__/siteSetlistCodes';
 import { BAND, BAND_ID, asToni, diary, notices, onServer, person, scoreFile, sql, type Person } from './people';
@@ -31,7 +31,11 @@ test('scores, Live and setlists on two phones', async () => {
   await step('S1 Toni picks a wrong file: it says what to do', async () => {
     await openRepertoire(toni);
     await openSong(toni, SONG);
-    const add = songPage(toni).getByRole('button', { name: toni.t('Add a digital score') });
+    // A song's files are in Options, Files (2.0).
+    const options = await openSongOptions(toni);
+    await options.getByRole('button', { name: new RegExp(`^${toni.t('Files')}`) }).click();
+    await toni.settle();
+    const add = toni.page.getByRole('button', { name: toni.t('Add a digital score') }).filter({ visible: true });
     await add.scrollIntoViewIfNeeded();
     await add.click();
     const sheet = toni.page.getByRole('dialog').filter({ has: toni.page.getByTestId('score-parts') });
@@ -127,6 +131,10 @@ test('scores, Live and setlists on two phones', async () => {
     const host = eventDetail(toni);
     const grip = toni.page.getByRole('button', { name: `Reorder ${SONG}` }).filter({ visible: true }).last();
     if (!(await grip.count())) await host.getByRole('button', { name: new RegExp(`^(${escapeRe(toni.t('Setlist'))}|${escapeRe(toni.t('Edit setlist'))})`, 'i') }).filter({ visible: true }).first().click();
+    await toni.settle();
+    // The list opens to read; its button makes it the editor.
+    const edit = toni.page.getByRole('dialog').getByRole('button', { name: toni.t('Edit setlist'), exact: true }).filter({ visible: true }).last();
+    if (!(await grip.count()) && (await edit.count())) await edit.click();
     await toni.settle();
     await grip.scrollIntoViewIfNeeded();
     await toni.offline(true);

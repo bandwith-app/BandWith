@@ -59,7 +59,7 @@ jobs:
           VITE_SUPABASE_URL="$API_URL" VITE_SUPABASE_WEB_URL="$API_URL" VITE_SUPABASE_PUBLISHABLE_KEY="${PUBLISHABLE_KEY:-$ANON_KEY}" pnpm exec vite build --outDir e2e/.two --emptyOutDir --logLevel warn
           ! grep -rlE "auth\.bandwith\.fun|elvlzpowkohjbhxjasvd" e2e/.two/assets
       - name: The two of them
-        run: pnpm exec playwright test -c e2e/two-people/config.ts ${{ matrix.part }}
+        run: pnpm exec playwright test -c e2e/two-people/config.ts /${{ matrix.part }}.two.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
