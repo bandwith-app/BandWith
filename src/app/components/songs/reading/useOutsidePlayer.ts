@@ -1,8 +1,11 @@
 import React from 'react';
+import { onOutsideStop } from '@/lib/outsideSound';
 import { spotifyEmbedUrl, youTubeEmbedUrl } from '@/lib/recordingLinks';
 
 /** No word from the player this long after Play: it wants a tap of its own. */
 const ANSWER_MS = 4000;
+/** Paused while it was still coming, it may start by itself (its address says so) for this long after its first word. */
+const HALT_MS = 10_000;
 const YOUTUBE = 'https://www.youtube-nocookie.com';
 const SPOTIFY = 'https://open.spotify.com';
 
@@ -75,6 +78,9 @@ export function useOutsidePlayer(kind: 'youtube' | 'spotify' | null, link: strin
   const frame = React.useRef<HTMLIFrameElement | null>(null);
   const heard = React.useRef(false);
   const want = React.useRef(false);
+  /** Pause was pressed before it started: said again at its first word, and if it starts all the same. */
+  const halt = React.useRef(false);
+  const halted = React.useRef<number | undefined>(undefined);
   /** It has played: Spotify goes on with one word and starts with another. */
   const started = React.useRef(false);
   const end = React.useRef(onEnd);
@@ -108,8 +114,10 @@ export function useOutsidePlayer(kind: 'youtube' | 'spotify' | null, link: strin
     setTapIt(false);
     heard.current = false;
     want.current = false;
+    halt.current = false;
     started.current = false;
     return () => {
+      window.clearTimeout(halted.current);
       if (hello.current != null) window.clearInterval(hello.current);
     };
   }, [key]);
@@ -124,6 +132,10 @@ export function useOutsidePlayer(kind: 'youtube' | 'spotify' | null, link: strin
         if (hello.current != null) window.clearInterval(hello.current);
         // It is awake now: what was asked while it loaded.
         if (want.current) send('play');
+        else if (halt.current) {
+          send('pause');
+          halted.current = window.setTimeout(() => (halt.current = false), HALT_MS);
+        }
       }
       if (started.current && endedIn(kind, e.data)) {
         // Said more than once: the first is the end.
@@ -134,6 +146,15 @@ export function useOutsidePlayer(kind: 'youtube' | 'spotify' | null, link: strin
       }
       const now = playingIn(kind, e.data);
       if (now == null) return;
+      if (halt.current) {
+        if (now) {
+          started.current = true;
+          send('pause');
+          return;
+        }
+        // It had started, and has stopped: from now on what it plays is asked for in the player itself.
+        if (started.current) halt.current = false;
+      }
       setPlaying(now);
       if (now) {
         started.current = true;
@@ -155,6 +176,17 @@ export function useOutsidePlayer(kind: 'youtube' | 'spotify' | null, link: strin
     }, ANSWER_MS);
     return () => window.clearTimeout(id);
   }, [asked]);
+
+  const pause = () => {
+    // On its way: nobody hears this word there yet.
+    if (here && (want.current || (here.auto && !heard.current))) halt.current = true;
+    want.current = false;
+    setAsked(0);
+    send('pause');
+  };
+  const stop = React.useRef(pause);
+  stop.current = pause;
+  React.useEffect(() => (src ? onOutsideStop(() => stop.current()) : undefined), [src]);
 
   return {
     src,
@@ -178,15 +210,12 @@ export function useOutsidePlayer(kind: 'youtube' | 'spotify' | null, link: strin
     play: () => {
       if (!key) return;
       want.current = true;
+      halt.current = false;
       setTapIt(false);
       setAsked((n) => n + 1);
       if (!here) setUp({ key, auto: true });
       else send('play');
     },
-    pause: () => {
-      want.current = false;
-      setAsked(0);
-      send('pause');
-    },
+    pause,
   };
 }

@@ -6,7 +6,7 @@
 import type { Song } from '@/lib/services/songs';
 import type { SongLink } from '@/lib/services/mySongs';
 import { keyText } from '@/lib/ireal';
-import { setShift } from '@/lib/songPage/setKeys';
+import { sameKey } from '@/lib/songPage/setKeys';
 
 export interface OneSong {
   mine: Song | null;
@@ -91,7 +91,7 @@ export const rowWith = (rows: OneSong[], songId: string | null | undefined): One
  */
 export function keysSaid(row: OneSong): { song: Song; key: string | null; own?: string }[] {
   const bandKeys = row.bands.flatMap((s) => (keyText(s.key ?? undefined) ? [s.key!] : []));
-  const own = bandKeys.every((k) => setShift(k, bandKeys[0]) === 0) ? bandKeys[0] : undefined;
+  const own = bandKeys.every((k) => sameKey(k, bandKeys[0])) ? bandKeys[0] : undefined;
   const all = versionsOf(row).map((song) => ({ song, key: keyText(song.key ?? undefined) ? song.key! : null, ...(song === row.mine && own ? { own } : {}) }));
   const said = new Set(all.map((x) => keyText(x.key ?? undefined)));
   // "Suggested" is one band's: beside a key that is everyone's it would seem to be too.

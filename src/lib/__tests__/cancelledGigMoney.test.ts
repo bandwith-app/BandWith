@@ -56,10 +56,15 @@ describe('money of a cancelled gig', () => {
   });
 
   it('a cancelled gig is still not booked, and nobody owes it anything', () => {
-    expect(o.totals).toMatchObject({ booked: 2000, collected: 2000, toCollect: 0, musicians: 0 });
+    expect(o.totals).toMatchObject({ booked: 2000, collected: 2000, toCollect: 0, musicians: 120, net: 1880 });
     expect(o.gigs.map((g) => g.id)).toEqual(['played']);
     expect(o.owing.map((w) => w.eventId)).toEqual(['next']);
-    expect(o.musicians).toEqual([]);
+  });
+
+  it('a musician paid for it counts in Money too: the totals, the profit and their own line, as in the year-end pack', () => {
+    // Leo got $120 for a gig cancelled later; Marta, never paid for it, is owed nothing.
+    expect(o.musicians).toEqual([{ userId: 'leo', name: 'Leo M.', gigs: 0, total: 120, paid: 120, closed: 0, sent: 0, due: 0, other: {} }]);
+    expect(moneyOverview(rows, { year: 2025, today: '2026-12-21', currency: 'USD' }).musicians).toEqual([]);
   });
 
   it('a cancelled gig with nothing paid adds no payment', () => {

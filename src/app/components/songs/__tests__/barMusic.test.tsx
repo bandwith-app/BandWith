@@ -4,7 +4,9 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import type { ChartBar, SongChart } from '@/lib/ireal';
 import { addPhraseBar, dropPhraseBar, readPhrase, soundOf, toXml, type Staff } from '@/lib/phrase';
-import { phrasesInKey, prefersFlats, transposeChart, transposeChord, transposeKey } from '@/lib/transpose';
+import { changedFields, draftChanges, draftOf } from '@/lib/songDraft';
+import type { Song } from '@/lib/services/songs';
+import { phrasesInKey, phrasesSigned, prefersFlats, transposeChart, transposeChord, transposeKey } from '@/lib/transpose';
 import { editBar } from '@/lib/songPage/build';
 import { takeFrom } from '@/lib/songPage/barMusic';
 import { PhrasePad, RhythmButton, RhythmPad } from '../editor/barMusic';
@@ -200,6 +202,47 @@ describe('a chart 1.1.0 has transposed', () => {
     expect(c.key).toBe('E');
     expect(heard(c)).toBe(64);
     expect(phrasesInKey(c)).toBe(c);
+  });
+  describe('and that has no key', () => {
+    const P = () => ({ xml: toXml([{ t: 0, len: 12, p: 28 }], { bars: 1, beats: 4, type: 4, fifths: 0, clef: 'G' }, 'Keys'), bars: 1, name: 'Keys' });
+    const keyless = (chords: string[][]) => chartOf(chords.map((c, i) => ({ chords: c, ...(i ? {} : { phrase: P() }) })), { key: undefined });
+    // Saved here: that is when a phrase is told where it stands.
+    const saved = (c: SongChart) => {
+      const song = { id: 's1', title: 'Ferry Lights', chord_chart: null } as unknown as Song;
+      return draftChanges(song, { ...draftOf(song), chart: c }).chord_chart!;
+    };
+    it('its chords, all moved together, say how far', () => {
+      for (const [by, m] of [[2, 62], [-3, 57], [5, 65], [7, 55]]) {
+        const moved = transpose110(saved(keyless([['C', 'A-7/G'], ['F^7'], ['Bb7']])), by);
+        expect([by, heard(phrasesInKey(moved)), heard(transposeChart(moved, 0))]).toEqual([by, m, m]);
+        // Once: what is drawn is in place, and so is what is saved next.
+        const there = phrasesInKey(moved);
+        expect(phrasesInKey(there)).toBe(there);
+        expect(heard(phrasesInKey(saved(moved)))).toBe(m);
+      }
+    });
+    it('goes on from there when it is transposed here, saved or not', () => {
+      const c = transposeChart(keyless([['C'], ['F']]), 2);
+      expect([heard(c), heard(phrasesInKey(c)), heard(phrasesInKey(transpose110(c, 3)))]).toEqual([62, 62, 65]);
+    });
+    it('stays where it is when a chord changed too, or when only one chord is there to ask', () => {
+      const changed = transpose110(saved(keyless([['C'], ['F'], ['G']])), 2);
+      changed.sections[0].bars[1].chords = ['E-7'];
+      expect(phrasesInKey(changed)).toBe(changed);
+      const one = transpose110(saved(keyless([['C'], ['C']])), 2);
+      expect(phrasesInKey(one)).toBe(one);
+      // From before phrases said it.
+      const old = transpose110(keyless([['C'], ['F']]), 2);
+      expect(phrasesInKey(old)).toBe(old);
+    });
+    it('a song nobody touched has nothing to save, and a phrase with no key gets the chart’s when it does', () => {
+      const song = { id: 's1', title: 'Ferry Lights', chord_chart: { ...keyless([['C'], ['F']]), title: 'Ferry Lights' } } as unknown as Song;
+      expect(draftChanges(song, draftOf(song))).toEqual({});
+      expect(changedFields(song, { ...draftOf(song), chart: phrasesSigned(draftOf(song).chart!) })).toEqual([]);
+      const inC = { ...keyless([['C'], ['F']]), key: 'C' };
+      expect(saved(inC).sections[0].bars[0].phrase!.key).toBe('C');
+      expect(heard(phrasesInKey(transpose110(saved(inC), 2)))).toBe(62);
+    });
   });
   it('leaves a chart alone when its phrases are in its key, or it has none', () => {
     for (const c of [written(), chartOf(), chartOf(bars(1), { key: undefined })]) expect(phrasesInKey(c)).toBe(c);

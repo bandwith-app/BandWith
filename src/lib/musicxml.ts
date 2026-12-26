@@ -9,7 +9,8 @@
  * only by parseMusicXmlSong, for the song's own lyrics field, when the
  * musician imports a score that has them (e.g. a MuseScore export).
  */
-import { chordLabel, type ChartBar, type ChartSection, type SongChart } from './ireal';
+import { chordLabel, setWrittenFor, withEndings, type ChartBar, type ChartSection, type SongChart } from './ireal';
+import { prefersFlats, transposeChord, transposeKey } from './transpose';
 import { parseXmlData, type XmlElement } from './xmlData';
 
 export type MusicXmlError = 'not-musicxml' | 'no-chords' | 'too-large';
@@ -180,14 +181,45 @@ export function harmonyToken(h: XmlElement): string | null {
 const MAJOR_KEYS = ['Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#'];
 const MINOR_KEYS = ['Ab', 'Eb', 'Bb', 'F', 'C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#'];
 
-/** <key> → iReal key text ("Eb", "C-"). */
-const keyName = (k: XmlElement): string | undefined => {
-  const fifths = Number(text(k, 'fifths'));
+/** How far a written note is from the one heard: a B♭ trumpet, two semitones and one letter down. Its octave changes nothing here. */
+interface Move { by: number; letters?: number }
+const STILL: Move = { by: 0 };
+const moveOf = (t: XmlElement): Move => {
+  const n = Number(text(t, 'chromatic')), d = text(t, 'diatonic');
+  return Number.isInteger(n) && n % 12 ? { by: n, ...(/^-?\d+$/.test(d) ? { letters: Number(d) } : {}) } : STILL;
+};
+/** The instrument of each measure of a part, as it sounds. A score saved at concert pitch is written that way already. */
+const movesOf = (score: XmlElement, part: XmlElement | undefined): Move[] => {
+  if (!part || score.getElementsByTagName('concert-score').length) return [];
+  let now = STILL;
+  return part.children.filter((c) => c.nodeName === 'measure').map((m) => {
+    const t = m.getElementsByTagName('transpose')[0];
+    if (t) now = moveOf(t);
+    return now;
+  });
+};
+const heardChord = (tok: string, m: Move | undefined, key: string | undefined) => (m?.by ? transposeChord(tok, m.by, prefersFlats(key, 0)) : tok);
+
+/** <key> → iReal key text ("Eb", "C-"), as it sounds. */
+const keyName = (k: XmlElement, move: Move = STILL): string | undefined => {
+  let fifths = Number(text(k, 'fifths'));
   if (!Number.isInteger(fifths) || fifths < -7 || fifths > 7) return undefined;
+  if (move.by) {
+    fifths += 7 * move.by - 12 * (move.letters ?? Math.round((7 * move.by) / 12));
+    while (fifths > 6) fifths -= 12;
+    while (fifths < -6) fifths += 12;
+  }
   return text(k, 'mode') === 'minor' ? `${MINOR_KEYS[fifths + 7]}-` : MAJOR_KEYS[fifths + 7];
 };
 
 // ── Score ──
+
+/** "1", "1,2", "1, 2", "1-3": the times an ending is played. */
+const endingNumbers = (s: string): number[] =>
+  [...s.matchAll(/(\d+)(?:\s*-\s*(\d+))?/g)].flatMap(([, a, b]) => {
+    const from = Number(a), to = Math.min(16, b ? Number(b) : from);
+    return Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
+  }).filter((n) => n > 0);
 
 const clip = (s: string) => (s.length > MAX_TEXT ? `${s.slice(0, MAX_TEXT - 1)}…` : s);
 
@@ -247,6 +279,7 @@ function scoreChart(score: XmlElement, fileName?: string, measures?: number[], a
   const inKey = !asChart && (withChords ?? parts.find((p) => !p.getElementsByTagName('transpose').length) ?? part);
   if (!part) throw new Error('no-chords');
 
+  const moves = movesOf(score, inKey || part);
   let time: string | undefined;
   let key: string | undefined;
   let bpm: number | undefined;
@@ -275,7 +308,7 @@ function scoreChart(score: XmlElement, fileName?: string, measures?: number[], a
       switch (el.nodeName) {
         case 'harmony': {
           const tok = harmonyToken(el);
-          if (tok) bar.chords.push(tok);
+          if (tok) bar.chords.push(heardChord(tok, moves[index], key));
           break;
         }
         case 'time': {
@@ -294,7 +327,7 @@ function scoreChart(score: XmlElement, fileName?: string, measures?: number[], a
           bar.fermata = true;
           break;
         case 'key':
-          if (!key) key = keyName(el);
+          if (!key) key = keyName(el, moves[index]);
           break;
         case 'sound': {
           const tempo = Number(el.getAttribute('tempo'));
@@ -325,8 +358,7 @@ function scoreChart(score: XmlElement, fileName?: string, measures?: number[], a
           if (el.getAttribute('direction') === 'backward') bar.repeatEnd = true;
           break;
         case 'ending': {
-          const n = parseInt(el.getAttribute('number') || '', 10);
-          if (el.getAttribute('type') === 'start' && n > 0) bar.ending = n;
+          if (el.getAttribute('type') === 'start') Object.assign(bar, withEndings({ chords: bar.chords }, endingNumbers(el.getAttribute('number') || '')));
           break;
         }
         case 'bar-style':
@@ -372,7 +404,7 @@ function scoreChart(score: XmlElement, fileName?: string, measures?: number[], a
     text(score, 'work-title') ||
     text(score, 'movement-title') ||
     (fileName ? fileName.replace(/\.(musicxml|mxl|xml)$/i, '') : '');
-  return {
+  const chart: SongChart = {
     v: 1,
     source: 'musicxml',
     ...(fileName ? { file: fileName } : {}),
@@ -383,6 +415,9 @@ function scoreChart(score: XmlElement, fileName?: string, measures?: number[], a
     ...(time ? { time } : {}),
     sections,
   };
+  const move = moves.find((m) => m.by);
+  if (move) setWrittenFor(chart, transposeKey('C', move.by));
+  return chart;
 }
 
 /** The MusicXML text of a file, plain or zipped (.mxl). Throws 'too-large' or 'not-musicxml'. */
@@ -486,7 +521,9 @@ export function musicXmlLyrics(score: XmlElement, names: LyricSectionNames): str
     if (!chordInMeasure && lastChord && l.parts.length) l.parts.push(lastChord);
   };
 
-  for (const m of measures) {
+  const moves = movesOf(score, part);
+  let key: string | undefined;
+  for (const [index, m] of measures.entries()) {
     const newSystem = Array.from(m.getElementsByTagName('print')).some((p) => p.getAttribute('new-system') === 'yes' || p.getAttribute('new-page') === 'yes');
     if ((hasSystems && newSystem) || (!hasSystems && measuresInLine >= 4)) {
       placeChord();
@@ -498,7 +535,8 @@ export function musicXmlLyrics(score: XmlElement, names: LyricSectionNames): str
     chordInMeasure = false;
     measuresInLine++;
     for (const el of Array.from(m.getElementsByTagName('*'))) {
-      if (el.nodeName === 'rehearsal') {
+      if (el.nodeName === 'key') key ??= keyName(el, moves[index]);
+      else if (el.nodeName === 'rehearsal') {
         const mark = el.textContent?.trim();
         if (!mark) continue;
         flushAll();
@@ -511,7 +549,7 @@ export function musicXmlLyrics(score: XmlElement, names: LyricSectionNames): str
         if (!tok) continue;
         // Two chords before a syllable: the first stands alone.
         placeChord();
-        pendingChord = plainChord(tok);
+        pendingChord = plainChord(heardChord(tok, moves[index], key));
       } else if (el.nodeName === 'lyric') {
         const v = el.getAttribute('number') || '1';
         const texts = el.children.filter((x) => x.nodeName === 'text').map((x) => x.textContent);
@@ -557,9 +595,7 @@ export async function parseMusicXmlSong(
   fileName: string,
   names: LyricSectionNames,
 ): Promise<{ chart?: SongChart; lyrics?: string; title?: string; composer?: string }> {
-  if (bytes.length > MAX_BYTES) throw new Error('too-large');
-  const xml = isZip(bytes) ? await mxlScore(bytes) : new TextDecoder().decode(bytes);
-  const score = readScore(xml);
+  const score = readScore(await musicXmlText(bytes));
   let chart: SongChart | undefined;
   try {
     chart = scoreChart(score, fileName);

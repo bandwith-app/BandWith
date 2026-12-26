@@ -2,7 +2,9 @@
  * 2.0: the client accepted a version behind the quote (its place, lineup, sets, notes, terms or
  * validity had changed since, and the new version was not out yet). Nobody is refused for that:
  * what they accepted is what they saw, and it is what the contract and the PDF say. Here: which
- * version it is, the quote as accepted, and "Keep what the client accepted".
+ * version it is, the quote as accepted, and "Keep what the client accepted". The price, the
+ * deposit and the option are the band's sums: never written back by themselves, so the contract
+ * and the PDF have the quote's, and it is said before either leaves (`apart`).
  */
 import { supabase } from '@/lib/supabase';
 import { lineupName } from '@/lib/clientText';
@@ -78,7 +80,8 @@ const cancellationOf = (had: Partial<ClientQuoteSnapshot>, lang: Locale): Partia
 
 /**
  * The fields of the quote as they were accepted, only the ones that are not the same. The client's
- * language must be loaded. Day, hours and money are never behind: the server refuses those (266).
+ * language must be loaded. Day, hours and money can't be behind when they say yes (the server refuses
+ * those, 266), but the quote can be changed after it: a price is not in here, see acceptedView's `apart`.
  */
 export function acceptedFields(quote: Partial<Quote>, version: ClientVersion, differences: readonly QuoteDifference[]): Partial<Quote> {
   const had = version.snapshot;
@@ -108,20 +111,30 @@ export function acceptedFields(quote: Partial<Quote>, version: ClientVersion, di
   return out;
 }
 
-/** What to lay over an accepted quote so it says what the client accepted; empty when it already does. Throws when it can't be read. */
-export async function acceptedPatch(quote: Partial<Quote>, read?: ClientVersion | null): Promise<Partial<Quote>> {
+/** The band's sums: said, never put back. */
+const SUMS = new Set<QuoteDifference['fact']>(['price', 'deposit', 'included']);
+
+export interface AcceptedView {
+  /** What to lay over the quote so it says what the client accepted; empty when it already does. */
+  patch: Partial<Quote>;
+  /** What is still not as they accepted it then: a price, a deposit, an option changed after their yes. */
+  apart: QuoteDifference[];
+}
+
+/** An accepted quote as its contract and its PDF say it. Throws when what they accepted can't be read. */
+export async function acceptedView(quote: Partial<Quote>, read?: ClientVersion | null): Promise<AcceptedView> {
   const version = String(quote.status || '').toUpperCase() !== 'ACCEPTED' || !quote.id ? null : read !== undefined ? read : await readAcceptedVersion(String(quote.id));
-  if (!version) return {};
+  if (!version) return { patch: {}, apart: [] };
   const differences = await acceptedDifferences(quote, version);
-  if (!differences.length) return {};
+  if (!differences.length) return { patch: {}, apart: [] };
   await loadLocale((version.lang || 'en') as Locale).catch(() => undefined);
   const fields = acceptedFields(quote, version, differences);
   // Names beyond the accepted lineup stay on the quote: only the number is said.
-  return { ...fields, ...(fields.musicianCount && quoteBandSize({ ...quote, ...fields }) !== fields.musicianCount ? { musicians: [] } : {}) };
+  const patch = { ...fields, ...(fields.musicianCount && quoteBandSize({ ...quote, ...fields }) !== fields.musicianCount ? { musicians: [] } : {}) };
+  return { patch, apart: quoteDifferences({ ...quote, ...patch }, version).filter((d) => SUMS.has(d.fact)) };
 }
 
-/** The quote as the client accepted it: what a contract and a PDF of an accepted quote say. */
-export const asAccepted = async <T extends Partial<Quote>>(quote: T, read?: ClientVersion | null): Promise<T> => ({ ...quote, ...(await acceptedPatch(quote, read)) });
+export const acceptedPatch = async (quote: Partial<Quote>, read?: ClientVersion | null): Promise<Partial<Quote>> => (await acceptedView(quote, read)).patch;
 
 /** "Keep what the client accepted": the quote goes back to it. */
 export async function keepAccepted(quote: Partial<Quote>, version: ClientVersion, differences: readonly QuoteDifference[]): Promise<{ error: Error | null }> {

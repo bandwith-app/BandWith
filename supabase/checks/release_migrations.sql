@@ -37,6 +37,7 @@
 -- 206 redefines: redefined_functions.sql checks its final body; here their columns and checks),
 -- 207 (new functions only, none redefined later: its columns, functions and trigger),
 -- 330, 331 and 332 (2.0; no function of their own: a column, a table, two rows of app_flags),
+-- 340 (2.0; lines in the live bw_save_setlist_songs, read in its row),
 -- 210 (new functions only, none redefined later: its table, functions and trigger),
 -- 208 (new functions only: its table, policies and the trigger on events),
 -- 208 (its table, policies and the trigger on events; 209 redefines its function:
@@ -307,7 +308,7 @@ marker(m, f, txt) AS (VALUES
   ('187', 'bw_quote_link_message', 'WHERE a.link_id = v_link.id AND a.kind = ''client_message'' AND a.created_at > now() - interval ''1 hour'';'),
   ('187', 'bw_quote_link_set_outcome', 'WHERE e.id = public.bw_quote_gig_id(p_quote_id)'),
   ('187', 'bw_quote_link_set_outcome', 'PERFORM 1 FROM public.quotes q WHERE q.id = p_quote_id FOR UPDATE;'),
-  ('188', 'bw_save_setlist_songs', 'AS k(id uuid, song_id uuid, pos int, set_number int, has_notes boolean, notes text)'),
+  ('188', 'bw_save_setlist_songs', 'AS k(id uuid, song_id uuid, pos int, set_number int, has_notes boolean, notes text'),
   ('188', 'bw_save_setlist_songs', 'FROM jsonb_to_recordset(v_plan) AS k(id uuid, pos int)'),
   ('188', 'bw_save_setlist_songs', 'FROM n JOIN prev p ON p.id = n.want AND p.song_id = n.song_id'),
   ('188', 'bw_save_setlist_songs', 'v_exp := CASE WHEN jsonb_typeof(p_expected -> ''songs'') = ''array'' THEN p_expected -> ''songs'' ELSE ''[]''::jsonb END;'),
@@ -355,7 +356,7 @@ marker(m, f, txt) AS (VALUES
   ('232', 'bw_band_invitations', 'THEN left(split_part(bi.email, ''@'', 1), 2) || ''•••@'' || split_part(bi.email, ''@'', 2)'),
   ('233', 'bw_trg_quote_notification_text', 'AND public.bw_is_band_admin(q.band_id, NEW.user_id);'),
   ('233', 'bw_deputy_request_reply', 'SELECT * INTO v_row FROM public.deputy_requests WHERE token = p_token FOR UPDATE;'),
-  ('235', 'bw_live_pack_mark_stale', 'AND coalesce(e.event_date, e.date) >= current_date - 1'),
+  ('235', 'bw_live_pack_mark_stale', 'OR (p_song_id IS NOT NULL AND e.setlist_id IS NOT NULL AND EXISTS ('),
   ('235', 'bw_trg_live_pack_stale_song', 'WHERE o -> k IS DISTINCT FROM n -> k'),
   ('241', 'bw_billing_apply', 'OR (a.last_event_at = v_at AND a.status = ''ended'' AND v_status <> ''ended'')) THEN'),
   ('243', 'bw_billing_apply', 'AND (o.payer_user_id::text = ANY (COALESCE(v_from, ''{}'')) OR o.provider_customer_id = ANY (COALESCE(v_from, ''{}'')))'),
@@ -632,9 +633,13 @@ marker(m, f, txt) AS (VALUES
   ('335', 'bw_trg_song_files_kept', 'RAISE EXCEPTION ''BW_FILE_IN_USE: this song has a recording and a backing track (BW_SONG_TWO_FILES). Update BandWith to change one of them'''),
   ('336', 'bw_song_pages_unused', 'RAISE EXCEPTION ''Only band admins can tidy the pages'' USING ERRCODE = ''42501'';'),
   ('337', 'bw_trg_song_news', 'WHERE u IS DISTINCT FROM auth.uid() AND u IS DISTINCT FROM NEW.added_by'),
+  ('337', 'bw_trg_song_added_once', 'NEW.data := NEW.data - ''kind'' - ''server'';'),
   ('337', 'bw_song_updated_write', 'AND g.status IN (''accepted'', ''accepted_edited'') AND g.reviewed_at > p_since - interval ''1 minute'')'),
   ('337', 'bw_song_news_text', 'L’ha suggerito {who} e ora è nel repertorio.'),
-  ('337', 'bw_song_notice_flush', 'HAVING max(w.queued_at) <= now() - interval ''2 minutes'' OR min(w.first_at) <= now() - interval ''10 minutes''')
+  ('337', 'bw_song_notice_flush', 'HAVING max(w.queued_at) <= now() - interval ''2 minutes'' OR min(w.first_at) <= now() - interval ''10 minutes'''),
+  ('338', 'bw_trg_event_paid_amount', 'greatest(NEW.deposit_amount, (SELECT max(l.deposit_received_amount) FROM public.quote_links l'),
+  ('339', 'bw_event_night_from', 'p_rule -> ''skip_dates'' ? to_char(p_first, ''YYYY-MM-DD'') THEN p_first + 1 ELSE p_from END'),
+  ('339', 'bw_event_nights', 'WHILE v_night <= p_to AND cardinality(v_nights) < 400 LOOP')
 ),
 -- Where each proof comes from: the PR that owns the migration
 -- (supabase/checks/release-sources.txt; its branch head is what the markers
@@ -768,7 +773,10 @@ source(m, pr) AS (VALUES
   ('334', '#814'),
   ('335', '#814'),
   ('336', '#814'),
-  ('337', '#814')
+  ('337', '#814'),
+  ('338', '#814'),
+  ('339', '#814'),
+  ('340', '#814')
 ),
 marked(m, ok, fns) AS (
   SELECT k.m,
@@ -1613,6 +1621,30 @@ FROM (VALUES
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_extras' AND strpos(src, '''own_key''') > 0)
           AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_deputy_request_rehearsal' AND strpos(src, '''own_key''') > 0),
           'table song_notice_queue (closed), emptied every minute by bw_song_notice_flush; two triggers on songs, one on notifications; one line more in five live bodies'),
+  -- 338 (2.0): what the client had paid, kept when the price changes or the gig is cancelled, read by admins only; a fee paid on a cancelled gig is on the statement.
+  ('338', (SELECT count(*) = 4 AND NOT bool_or(has_column_privilege('authenticated', a.attrelid, a.attnum, 'SELECT') OR has_column_privilege('anon', a.attrelid, a.attnum, 'SELECT'))
+             FROM pg_attribute a WHERE a.attrelid = to_regclass('public.events') AND NOT a.attisdropped AND a.attname IN ('paid_amount', 'paid_later_amount', 'paid_later_on', 'kept_amount'))
+          AND EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = to_regclass('public.events') AND tg.tgenabled <> 'D' AND tg.tgname = 'bw_event_paid_amount')
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_event_private' AND strpos(src, '''paid_amount'', e.paid_amount') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_money_overview' AND strpos(src, 'g.paid_later_on BETWEEN') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_statement' AND strpos(src, 'AND em.paid_at IS NOT NULL') > 0),
+          'columns paid_amount, paid_later_amount, paid_later_on, kept_amount on events (no grant to read them), kept by a trigger of its own; a line more in three live bodies'),
+  -- 339 (2.0): a repeating rehearsal after its first night: the offline copies look at its next night, the member numbers count each one.
+  ('339', to_regprocedure('public.bw_event_nights(date, boolean, jsonb, date, date)') IS NOT NULL
+          AND NOT coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_event_night_from(date, boolean, jsonb, date)'), 'EXECUTE'), true)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_window_events' AND strpos(src, 'bw_event_night_from') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_queue' AND strpos(src, 'bw_event_night_from') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_mark_stale' AND strpos(src, 'bw_event_night_from') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_invite_row' AND strpos(src, '''night''') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_live_pack_invite_sweep' AND strpos(src, 'later_night') > 0)
+          AND EXISTS (SELECT 1 FROM body WHERE n = 'bw_member_stats' AND strpos(src, 'bw_event_nights') > 0),
+          'functions bw_event_night_from and bw_event_nights, not callable by users; a line or two more in five live-pack bodies and in bw_member_stats'),
+  -- 340 (2.0): a setlist's keys saved with its songs, in one transaction.
+  ('340', EXISTS (SELECT 1 FROM body WHERE n = 'bw_save_setlist_songs' AND strpos(src, 'key = CASE WHEN k.has_key THEN k.key ELSE ss.key END') > 0
+                    AND strpos(src, '(setlist_id, song_id, position, set_number, notes, key)') > 0 AND strpos(src, 'jsonb_build_object(''key'', ss.key)') > 0)
+          AND coalesce(has_function_privilege('authenticated', to_regprocedure('public.bw_save_setlist_songs(uuid,jsonb,text,jsonb)'), 'EXECUTE'), false)
+          AND NOT coalesce(has_function_privilege('anon', to_regprocedure('public.bw_save_setlist_songs(uuid,jsonb,text,jsonb)'), 'EXECUTE'), true),
+          'bw_save_setlist_songs reads and gives back each song''s key, signed-in users only'),
   -- 290 (Dec 20 feedback #74, #75): a past gig removed from the archive tells nobody; a cancelled
   -- gig put back tells its lineup and subs (the proof is its lines, markers above).
   ('290', EXISTS (SELECT 1 FROM body WHERE n = 'bw_trg_event_changed' AND strpos(src, 'Dec 20 feedback #74') > 0)

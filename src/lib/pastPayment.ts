@@ -7,6 +7,7 @@
  * - a member sees their own payout (event_members.paid_at, own row from
  *   bw_event_member_money), when it is known. They never see the client's.
  */
+import { inHandCents, paidInFull, type PaidGig } from '@/lib/paidAmount';
 
 export type PastPayKind = 'client' | 'own';
 
@@ -15,7 +16,7 @@ export interface PastPayState {
   paid: boolean;
 }
 
-export interface PastPayEvent {
+export interface PastPayEvent extends Pick<PaidGig, 'paidAmount' | 'paidLaterAmount' | 'keptAmount'> {
   eventId?: string;
   status?: string;
   paymentStatus?: string;
@@ -37,7 +38,7 @@ export function pastPayState(
   ownPaid: Record<string, boolean>,
 ): PastPayState | null {
   if (!isBillableEvent(e)) return null;
-  if (manages) return { kind: 'client', paid: e.paymentStatus === 'paid' };
+  if (manages) return { kind: 'client', paid: paidInFull({ ...e, fee: feeOf(e.price) }) };
   if (!e.eventId || ownPaid[e.eventId] === undefined) return null;
   return { kind: 'own', paid: ownPaid[e.eventId] };
 }
@@ -142,7 +143,7 @@ export function pastYearMoney(
       fee = cents(feeOf(e.price));
       const deposit = e.depositPaid ? cents(e.depositReceivedAmount ?? e.depositAmount) : 0;
       // A cancelled gig's fee may be 0 by now: the deposit kept is not.
-      got = e.paymentStatus === 'paid' ? fee : e.cancelled ? deposit : Math.min(fee, deposit);
+      got = inHandCents({ ...e, fee: fee / 100 }, e.cancelled ? deposit : Math.min(fee, deposit));
     } else {
       // My money lists no cancelled gig: neither does this.
       if (e.cancelled || !e.eventId || opts.ownFee[e.eventId] == null) continue;

@@ -39,7 +39,7 @@ vi.mock('@/lib/services/quoteLinks', async (orig) => ({
   sendQuoteEmail: mocks.email,
   markQuoteLinkSent: mocks.markSent,
 }));
-vi.mock('@/lib/services/acceptedVersion', () => ({ acceptedPatch: async () => ({}) }));
+vi.mock('@/lib/services/acceptedVersion', () => ({ acceptedView: async () => ({ patch: {}, apart: [] }) }));
 
 import { QuoteShareModal } from '../QuoteShareModal';
 import { openExternal } from '@/lib/nativeFiles';

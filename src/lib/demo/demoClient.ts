@@ -748,6 +748,13 @@ class DemoQuery implements PromiseLike<Result> {
           // so a 264 Undo taken before it sees the change.
           const stamp = Math.max(Date.now(), (Date.parse(String(before.updated_at ?? '')) || 0) + 1);
           Object.assign(r, this.payload, { updated_at: new Date(stamp).toISOString() });
+          if (this.name === 'events') {
+            const no = demoPaidAmount(r, before);
+            if (no) {
+              Object.assign(r, before);
+              return { data: null, error: { message: no, code: '22023' } };
+            }
+          }
           if (this.name === 'songs' && this.payload && ['audio_url', 'other_audio_url', 'backing_track'].some((k) => k in this.payload!)) demoTwoFiles(r, before);
           if (this.name === 'bands' && this.payload && 'pricing_settings' in this.payload) demoBandCurrency(r);
           // 242 (F16): a contract keeps its first send date; a rider's new version clears it.
@@ -1829,6 +1836,38 @@ const demoSharesLocked = (eventId: unknown): boolean => {
 };
 const SHARES_LOCKED = { message: 'The client has not paid this gig in full yet', code: 'BW221' };
 /** bw_check_payout_details (207; `methods` = 221's wider list): a known method, a short note, a day up to tomorrow. */
+/**
+ * 338's trigger on a gig just written (`was`: the row of before): what the client had paid, the part that came
+ * later and how much was kept. Words back: refused, nothing may be written.
+ */
+const demoPaidAmount = (r: Row, was: Row | null): string | null => {
+  const paidIs = (e: Row | null) => String(e?.payment_status ?? '').toLowerCase() === 'paid';
+  const num = (v: unknown) => (v == null || v === '' ? null : Math.round(Number(v) * 100) / 100);
+  const [paid, wasPaid] = [paidIs(r), paidIs(was)];
+  const said = r.paid_amount != null && num(r.paid_amount) !== num(was?.paid_amount);
+  const price = !!was && num(r.fee) !== num(was.fee);
+  const both = price && !!was?.currency && !!r.currency && String(r.currency).toUpperCase() !== String(was.currency).toUpperCase();
+  const off = !!was && isCancelledStatus(r.status) && !isCancelledStatus(was.status);
+  if (!paid && !r.deposit_paid) r.kept_amount = null;
+  else if (was && num(r.kept_amount) === num(was.kept_amount) && (paid !== wasPaid || said || both || off || !!r.deposit_paid !== !!was.deposit_paid || num(r.deposit_amount) !== num(was.deposit_amount))) r.kept_amount = null;
+  if (!paid) r.paid_amount = null;
+  else if (!wasPaid) {
+    if (!said) r.paid_amount = Number(r.fee) > 0 ? num(r.fee) : null;
+  } else if (both && !said) r.paid_amount = null;
+  else if (price) r.paid_amount = num(r.paid_amount) ?? (Number(was?.fee) > 0 ? num(was?.fee) : null);
+  if (r.paid_amount == null || !(Number(r.paid_later_amount) > 0)) Object.assign(r, { paid_later_amount: null, paid_later_on: null });
+  else {
+    if (!r.paid_later_on || (was && num(r.paid_later_amount) !== num(was.paid_later_amount) && r.paid_later_on === was.paid_later_on)) r.paid_later_on = iso(today);
+    r.paid_later_amount = Math.min(Number(r.paid_later_amount), Number(r.paid_amount));
+  }
+  if (r.kept_amount != null) {
+    const quotes = table('quotes').filter((q) => q.id === r.quote_id || q.converted_to_event_id === r.id).map((q) => q.id);
+    const got = paid ? num(r.paid_amount) ?? num(r.fee) ?? 0 : Math.max(Number(r.deposit_amount) || 0, ...table('quote_links').filter((l) => quotes.includes(l.quote_id)).map((l) => Number(l.deposit_received_amount) || 0));
+    if (Number(r.kept_amount) > got || Number(r.kept_amount) < 0) return 'kept_amount is more than what the client had paid';
+  }
+  return null;
+};
+
 const payoutDetailsOf = (args: Row, methods: string[] = METHODS_207): { paid_method: string | null; paid_on: string; paid_note: string | null } | { error: { message: string; code: string } } => {
   const method = args.p_method ?? null;
   const note = String(args.p_note ?? '').trim();
@@ -2399,10 +2438,11 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         ? []
         : table('events')
             .filter((e) => e.band_id === args.p_band_id && e.event_date >= from && e.event_date <= to)
-            .filter((e) => lower(e.event_type) !== 'rehearsal' && ['confirmed', 'completed'].includes(lower(e.status)))
+            .filter((e) => lower(e.event_type) !== 'rehearsal' && (['confirmed', 'completed'].includes(lower(e.status)) || isCancelledStatus(e.status)))
             .flatMap((e) => {
               const em = table('event_members').find((r) => r.event_id === e.id && r.user_id === args.p_user_id && lower(r.status) === 'confirmed');
-              if (!em) return [];
+              // 338: a fee already paid is on it also when the gig was cancelled later.
+              if (!em || (isCancelledStatus(e.status) && !em.paid_at)) return [];
               const { user_id: _user, ...paid } = payoutStamp(em);
               return [{ event_id: e.id, title: e.title, event_date: e.event_date, venue: e.venue_name || e.venue || null, fee: Number(em.fee) || 0, ...paid }];
             })
@@ -2495,6 +2535,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
             deposit_received_amount: l?.deposit_received_amount ?? null,
             deposit_paid_on: e.deposit_paid ? dayOf(e.deposit_paid_on) ?? dayOf(depositAt) : null,
             paid_on: lower(e.payment_status) === 'paid' ? dayOf(e.paid_on) ?? dayOf(l?.balance_paid_at) : null,
+            paid_amount: e.paid_amount ?? null,
+            paid_later_amount: e.paid_later_amount ?? null,
+            paid_later_on: e.paid_later_on ?? null,
+            kept_amount: e.kept_amount ?? null,
             balance: sent
               ? { amount: sent.amount ?? null, due_date: sent.dueDate ?? null, invoice: sent.invoice ?? null, sent_at: l?.balance_sent_at ?? null, paid_at: l?.balance_paid_at ?? null }
               : null,
@@ -2505,6 +2549,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
             within(g.event_date) ||
             within(g.deposit_paid_on) ||
             within(g.paid_on) ||
+            within(g.paid_later_on) ||
             table('event_members').some((m) => m.event_id === g.id && m.paid_at && within(m.paid_on ?? m.paid_at)) ||
             expenses.some((t) => t.event_id === g.id && within(t.date)),
         )
@@ -2577,6 +2622,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       const PRIVATE = [
         'price', 'fee', 'pay', 'deposit_amount', 'deposit_paid', 'payment_status', 'client_name', 'client_email',
         'client_phone', 'client_company', 'internal_notes', 'contract_url', 'contract_signed',
+        'paid_on', 'paid_amount', 'paid_later_amount', 'paid_later_on', 'kept_amount',
       ];
       data = table('events')
         .filter((e) => ids.includes(e.id) && (e.band_id ? adminOf.has(e.band_id) : e.created_by === DEMO_USER.id))
@@ -2672,7 +2718,9 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         data = 0;
         break;
       }
+      const evWas = { ...ev };
       for (const k of ['fee', 'payment_status', 'internal_notes']) if (k in save) ev[k] = save[k];
+      demoPaidAmount(ev, evWas);
       rows.forEach(({ m, row }) => (row!.fee = m.fee ?? 0));
       persist();
       data = 1;
@@ -3643,8 +3691,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       const gigId = q.converted_to_event_id || table('events').find((e) => e.quote_id === q.id)?.id || null;
       const g = gigId ? table('events').find((e) => e.id === gigId && e.band_id === q.band_id) : null;
       if (g) {
+        const gWas = { ...g };
         g.payment_status = paid ? 'paid' : g.deposit_paid ? 'partial' : 'pending';
         if (paid) g.deposit_paid = true;
+        demoPaidAmount(g, gWas);
       }
       const l = table('quote_links').find((x) => x.quote_id === q.id);
       if (l && !!l.balance_paid_at !== paid) {
@@ -3693,9 +3743,11 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       }
       const method = ['transfer', 'cash', 'other'].includes(String(args.p_method || '').toLowerCase()) ? String(args.p_method).toLowerCase() : 'other';
       const was = !!g.deposit_paid;
+      const gWas = { ...g };
       g.deposit_paid = received;
       if (received && Number(args.p_amount) > 0) g.deposit_amount = Number(args.p_amount);
       if (String(g.payment_status || '').toLowerCase() !== 'paid') g.payment_status = received ? 'partial' : 'pending';
+      demoPaidAmount(g, gWas);
       const confirmed = received ? confirm() : String(g.status || '').toLowerCase() === 'confirmed';
       if (was !== received) {
         table('quote_activity').push({ id: uuid(), quote_id: q.id, band_id: q.band_id, kind: received ? 'deposit_received' : 'deposit_reopened', channel: null, version: l?.version ?? 1, body: received ? method : null, created_at: new Date().toISOString() });
@@ -3750,7 +3802,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
       data = true;
       break;
     }
-    // A setlist saved in one go (188): rows of songs still there keep their id, notes and voice parts.
+    // A setlist saved in one go (188): rows of songs still there keep their id, notes, voice parts and key (340).
     case 'bw_save_setlist_songs': {
       const id = args.p_setlist_id;
       const all = table('setlist_songs');
@@ -3791,8 +3843,10 @@ const rpcOnline = (fn: string, args: Row = {}) => {
           position: i + 1,
           set_number: typeof e.set_number === 'number' && e.set_number >= 1 ? Math.floor(e.set_number) : 1,
           notes: 'notes' in e ? (e.notes ?? null) : (old?.notes ?? null),
+          key: 'key' in e ? e.key || null : (old?.key ?? null),
         };
       });
+      const keysSent = list.some((e) => 'key' in e);
       for (let i = all.length - 1; i >= 0; i--) if (all[i].setlist_id === id) all.splice(i, 1);
       all.push(...next);
       const s = table('setlists').find((r) => r.id === id);
@@ -3807,7 +3861,7 @@ const rpcOnline = (fn: string, args: Row = {}) => {
         saved: true,
         song_count: next.length,
         previous: before.map((r) => ({ song_id: r.song_id, set_number: r.set_number ?? 1, position: r.position })),
-        rows: next.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number, position: r.position })),
+        rows: next.map((r) => ({ id: r.id, song_id: r.song_id, set_number: r.set_number, position: r.position, ...(keysSent ? { key: r.key } : {}) })),
       };
       break;
     }

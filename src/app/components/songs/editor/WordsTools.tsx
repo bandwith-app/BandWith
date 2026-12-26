@@ -18,7 +18,7 @@ import { Segments, SignPad } from './SignPad';
 import { Swatches } from './Swatches';
 import type { WordsBox } from './useWordsBox';
 
-const CHIP = 'h-11 px-4 rounded-full bw-label-sm shrink-0 border whitespace-nowrap flex items-center gap-2';
+const CHIP = 'min-h-11 py-1 px-4 rounded-full bw-label-sm shrink-0 border whitespace-nowrap flex items-center gap-2';
 /** A tap on a tool leaves the caret, the selection and the keys where they are. */
 const STAY = { 'data-keep-keyboard': '', onPointerDown: (e: React.PointerEvent) => e.preventDefault(), onMouseDown: (e: React.MouseEvent) => e.preventDefault() };
 
@@ -52,7 +52,7 @@ const Voices: React.FC<{ words: WordsBox; className?: string; line?: boolean; on
           aria-pressed={words.voice === v}
           disabled={!words.hasWords || words.placing}
           onClick={() => words.setVoice(v)}
-          className={cn('h-11 px-3.5 rounded-full shrink-0 border-[1.5px] border-border text-[15px] font-medium whitespace-nowrap disabled:opacity-40', words.voice === v && 'bg-foreground text-background border-foreground')}
+          className={cn('min-h-11 py-1 px-3.5 rounded-full shrink-0 border-[1.5px] border-border text-[15px] font-medium whitespace-nowrap disabled:opacity-40', words.voice === v && 'bg-foreground text-background border-foreground')}
         >
           <span className={words.voice === v ? undefined : voiceClass(v)}>{voicePartLabel(v, t, names)}</span>
         </button>
@@ -197,7 +197,7 @@ export const WordsTools: React.FC<{ words: WordsBox; onNames: () => void; onShap
         {/* Who sings, together: on a narrow pane they are the second row. */}
         {voicesOn && (
           <div className="flex flex-wrap items-center gap-2">
-            <Voices words={words} className="flex flex-wrap gap-2" onNames={onNames} />
+            <Voices words={words} className="contents" onNames={onNames} />
             <AcademyHelpButton article="mark-voice-parts" size="sm" />
           </div>
         )}

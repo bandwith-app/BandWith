@@ -118,6 +118,7 @@ import { seriesUpcomingDates } from '@/lib/series';
 import { clockLabel, clockRange } from '@/lib/clock';
 import { SeriesUpcomingDates } from '@/app/components/series/SeriesUpcomingDates';
 import { prefetchStageKey } from '@/lib/stageBleNative';
+import { getSong } from '@/lib/services/songs';
 import { isPackReady, packRowFromItem, songFromRow, type LiveSong } from '@/lib/livePack';
 import { fetchSetlistRows, packOpenedEvent, readPack, readPackBySetlist } from '@/lib/livePackStore';
 import { packAllowed, readChoice } from '@/lib/livePackConsent';
@@ -142,6 +143,10 @@ import {
 } from '@/app/components/event/PersonalGigParts';
 import { FeePayoutsContent } from '@/app/components/event/FeePayoutsContent';
 import { useMarkPaid } from '@/app/components/money/useMarkPaid';
+import { askWhenOpen } from '@/lib/askAboutChange';
+import { KeptMoney } from '@/app/components/money/KeptMoney';
+import { PaidPriceSheet } from '@/app/components/money/PaidPriceSheet';
+import { paidCents, paidGap } from '@/lib/paidAmount';
 import { useGigTodos } from '@/lib/services/gigTodos';
 import { GigTodos } from '@/app/components/tasks/GigTodos';
 import { useGigRehearsals } from '@/lib/services/rehearsalSubs';
@@ -666,7 +671,14 @@ export const EventDetail: React.FC<EventDetailProps> = ({
   const payment = useMarkPaid(onEventUpdated);
   const clientPaid = String(event.paymentStatus ?? '').toLowerCase() === 'paid';
   const canMarkPaid =
-    isAdmin && eventType === 'gig' && !gigCancelled && !isPersonalGig && !!event.band_id && !!event.eventId && !canAskBalance && !quoteLoading && !quoteError;
+    isAdmin && eventType === 'gig' && !isPersonalGig && !!event.band_id && !!event.eventId && !quoteLoading && !quoteError &&
+    // Called off: nothing is asked any more, but a payment marked before can still be taken back.
+    (gigCancelled ? clientPaid : !canAskBalance);
+  // 338: marked paid, then the price changed; called off, how much of the client's money was kept.
+  const clientMoney = { fee: feeAmount, paymentStatus: event.paymentStatus, cancelled: gigCancelled, paidAmount: event.paidAmount, paidLaterAmount: event.paidLaterAmount, keptAmount: event.keptAmount };
+  const clientGap = event.paidAmount === undefined ? null : paidGap(clientMoney);
+  const [howMuchOpen, setHowMuchOpen] = useState(false);
+  const askKept = isAdmin && gigCancelled && !isPersonalGig && !!event.eventId && event.keptAmount !== undefined && (clientPaid || !!event.depositPaid);
 
   // Setlist state
   const laptopPose = useLaptopPose();
@@ -1472,6 +1484,15 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     () => (event.eventId ? { id: `${event.eventId}:${event.date}`, start: startOf(event.date, event.timeSet === false ? undefined : event.time) } : undefined),
     [event.eventId, event.date, event.timeSet, event.time],
   );
+  /** The band is on a song removed before this phone opened the gig: read from the repertoire, in the key it had here. */
+  const readRemoved = useCallback(
+    async (row: { id: string; songId: string; key?: string; setNumber?: number }) => {
+      const { data } = await getSong(row.songId);
+      if (!data) return null;
+      return withScore(stageSongOf(songFromRow({ id: row.id, song_id: row.songId, set_number: row.setNumber, key: row.key, song: data }, t('Unknown Song'))), scores);
+    },
+    [scores, t],
+  );
   const stageLive = useStageLive({
     eventId: isPersonalGig ? undefined : event.eventId,
     setlistId: event.setlistId,
@@ -1483,6 +1504,8 @@ export const EventDetail: React.FC<EventDetailProps> = ({
     regia: regiaBridge,
     v2: liveV2,
     resume: liveResume,
+    readRemoved,
+    unread: setlistError,
   });
   // Stage manager mode: a device wired to the mixer (an admin's, or the
   // member's named for this event) plays the songs' audio; Play moves the
@@ -2443,19 +2466,20 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         onStatements: canStatements ? () => setStatementsOpen(true) : undefined,
         receiptsOn,
         locked: payoutsLocked,
-        client: !feeSet
-          ? null
-          : canAskBalance
-          ? { paid: clientPaid, onBalance: () => setIsBalanceOpen(true) }
-          : canMarkPaid
-          ? {
-              paid: clientPaid,
-              onMarkPaid: () => void payment.mark(event.eventId!, true),
-              onUndo: () => void payment.mark(event.eventId!, false),
-              busy: payment.busy === event.eventId,
-              offline: !payment.online,
-            }
-          : null,
+        client:
+          (!feeSet && !(gigCancelled && clientPaid)) || (!canAskBalance && !canMarkPaid)
+            ? null
+            : {
+                paid: clientPaid,
+                ...(canAskBalance
+                  ? { onBalance: () => setIsBalanceOpen(true) }
+                  : { onMarkPaid: () => void payment.mark(event.eventId!, true), onUndo: () => void payment.mark(event.eventId!, false) }),
+                gap: clientGap,
+                onRest: () => void payment.rest(event.eventId!),
+                onHowMuch: () => setHowMuchOpen(true),
+                busy: payment.busy === event.eventId,
+                offline: !payment.online,
+              },
         viewerId: currentUserId,
         onConfirmReceived: receiptsOn && confirmReceived ? () => void confirmReceived() : undefined,
         confirming: confirmingReceived,
@@ -3253,9 +3277,12 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             <div className="bg-card rounded-[16px] p-4 flex flex-col gap-3">
               <KeyValueRow label={t('My fee')} value={formatCurrencyExact(event.price)} muted />
               <PaidToggleRow
-                key={event.eventId}
+                key={`${event.eventId}:${clientGap?.paid ?? ''}/${clientGap?.price ?? ''}`}
                 eventId={event.eventId}
                 initial={event.paymentStatus === 'tbd' ? 'pending' : event.paymentStatus}
+                gap={clientGap}
+                money={formatMoneyCents}
+                onHowMuch={() => setHowMuchOpen(true)}
                 onSaved={onEventUpdated}
               />
             </div>
@@ -4398,6 +4425,16 @@ export const EventDetail: React.FC<EventDetailProps> = ({
                 >
                   <h2 className="bw-h3">{t('This gig was canceled')}</h2>
                   <p className="bw-body-sm text-muted-foreground">{t('Its lineup, money and notes are kept.')}</p>
+                  {askKept && (
+                    <KeptMoney
+                      eventId={event.eventId!}
+                      received={(paidCents(clientMoney) ?? Math.round((event.depositAmount ?? 0) * 100)) / 100}
+                      depositOf={clientPaid ? null : event.quoteId}
+                      kept={event.keptAmount ?? null}
+                      money={formatMoneyCents}
+                      onChanged={onEventUpdated}
+                    />
+                  )}
                   {isAdmin && !isPast && onRestoreGig && (
                     <PillButton size="sm" fullWidth={false} variant="outline" disabled={gigStatusBusy} onClick={() => void runGigStatus(() => onRestoreGig(deputyCtx))}>
                       <RotateCcw className="w-3.5 h-3.5" />
@@ -5190,8 +5227,25 @@ export const EventDetail: React.FC<EventDetailProps> = ({
         bandId={event.band_id || selectedBand?.id}
         bandName={event.band_name || selectedBand?.name}
         onClose={() => setIsShareQuoteOpen(false)}
+        onAskClient={onOpenQuote ? (id) => {
+          askWhenOpen(id);
+          onOpenQuote(id);
+        } : undefined}
         onOpenBandSettings={onOpenBandSettings ? () => onOpenBandSettings() : undefined}
       />
+
+      {!!clientGap && !!event.eventId && (
+        <PaidPriceSheet
+          key={`${clientGap.paid}/${clientGap.price}`}
+          eventId={event.eventId}
+          gap={clientGap}
+          title={event.title}
+          open={howMuchOpen}
+          onClose={() => setHowMuchOpen(false)}
+          money={formatMoneyCents}
+          onChanged={onEventUpdated}
+        />
+      )}
 
       {canAskBalance && linkedQuote && (
         <BalanceRequestSheet
@@ -5320,6 +5374,7 @@ export const EventDetail: React.FC<EventDetailProps> = ({
             takeLead: stageLive.takeLead,
             startOver: stageLive.resumed ? stageLive.startOver : undefined,
             leaderElsewhere: stageLive.leaderElsewhere,
+            removed: stageLive.removed,
           }}
           // Stage mode's Exit: it asks first while the band's audio, beat light or Play run (case 241).
           onClose={() => (stageExitRef.current ? stageExitRef.current() : setIsStageOpen(false))}

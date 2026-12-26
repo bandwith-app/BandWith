@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, render, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 
 // 12-11 (simpler sets) in the new-gig form: "Manual" added an "Untitled song"
 // that could not be typed and was dropped on save, the set name typed in
@@ -55,6 +55,7 @@ globalThis.ResizeObserver = class {
 } as unknown as typeof ResizeObserver;
 
 import { CreateEventModal } from '../CreateEventModal';
+import { APP_TOAST_EVENT, type AppToast } from '@/lib/appToast';
 
 const draft = {
   id: 'draft-1',
@@ -106,5 +107,32 @@ describe('the sets of a new gig', () => {
     fireEvent.click(screen.getByText('Create gig'));
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     expect(sentSets(onCreate)).toEqual([['B'], ['A']]);
+  });
+
+  it('a song or a set taken out has an Undo, and a song picked again keeps the key it had here', async () => {
+    const toasts: AppToast[] = [];
+    const hear = (e: Event) => toasts.push((e as CustomEvent<AppToast>).detail);
+    window.addEventListener(APP_TOAST_EVENT, hear);
+    const [set] = draft.state.setlist;
+    const inE = { ...draft, state: { ...draft.state, setlist: [{ ...set, songs: [{ ...set.songs[0], songKey: 'E', ownKey: 'C', setKey: 'E' }, set.songs[1]] }] } };
+    const onCreate = vi.fn(async () => true);
+    render(<CreateEventModal onClose={vi.fn()} onCreate={onCreate} draft={inE as any} currentUserId="me" />);
+    fireEvent.click(screen.getByRole('button', { name: /^Setlist/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove song' })[1]);
+    expect(screen.queryByText('Harlem Nocturne')).toBeNull();
+    act(() => toasts[0].action!.onClick());
+    expect(screen.getByText('Harlem Nocturne')).toBeTruthy();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Remove song' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'New set' }));
+    fireEvent.click(screen.getByText('picker: add Autumn in New York'));
+    fireEvent.click(screen.getByRole('button', { name: 'Set 1 options' }));
+    fireEvent.click(await screen.findByRole('button', { name: /remove set/i }));
+    await waitFor(() => expect(toasts.map((x) => x.message)).toEqual(['“Harlem Nocturne” removed', '“Autumn in New York” removed', 'Set 1 removed']));
+    act(() => toasts[2].action!.onClick());
+    fireEvent.click(screen.getByText('Create gig'));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(sentSets(onCreate)).toEqual([['B'], ['A']]);
+    expect((onCreate.mock.calls as any)[0][0].setlist[1].songs[0]).toMatchObject({ uid: 'sg-a', setKey: 'E' });
+    window.removeEventListener(APP_TOAST_EVENT, hear);
   });
 });

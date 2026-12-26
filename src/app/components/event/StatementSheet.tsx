@@ -66,7 +66,9 @@ export const StatementGigList: React.FC<{
         const moved = status === 'paid' || status === 'sent';
         const focused = !!focusEventId && r.eventId === focusEventId;
         const flaggedAt = notes?.[r.eventId]?.flaggedAt ?? null;
-        const canFlag = !!onFlag && (status === 'sent' || status === 'due');
+        // Nothing agreed for this one: no "$0", and nothing to ask for.
+        const noFee = Math.round((Number(r.fee) || 0) * 100) === 0;
+        const canFlag = !!onFlag && !noFee && (status === 'sent' || status === 'due');
         return (
           <li
             key={r.eventId}
@@ -82,7 +84,7 @@ export const StatementGigList: React.FC<{
                   <span className="min-w-0 [overflow-wrap:anywhere]">{moved ? movedLine(r, status) : statusWord[status]}</span>
                 </span>
                 <span className={cn(ROW_TITLE, 'line-clamp-2')}>{r.title}</span>
-                <span className="bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">{[words.day(r.date), bandOf?.(r.eventId)].filter(Boolean).join(' · ')}</span>
+                <span className="bw-label-sm text-muted-foreground [overflow-wrap:anywhere]">{[words.day(r.date), bandOf?.(r.eventId), r.cancelled ? t('The gig was canceled') : null].filter(Boolean).join(' · ')}</span>
                 {moved && r.note && <span className="bw-body-sm text-muted-foreground line-clamp-2 [overflow-wrap:anywhere]">{r.note}</span>}
                 {status === 'sent' && !onConfirm && <span className="bw-body-sm text-foreground">{t('Not received yet')}</span>}
                 {status === 'paid' && r.closedByAdmin && <span className="bw-body-sm text-muted-foreground break-words">{t('Closed by an admin, without “Received”')}</span>}
@@ -93,7 +95,11 @@ export const StatementGigList: React.FC<{
                 )}
               </span>
               {/* Final total audit #4: the fee in its gig's own currency. */}
-              <span className="bw-label-md tabular-nums shrink-0 pt-4">{moneyIn(formatMoney, r.currency)(r.fee)}</span>
+              {noFee ? (
+                <span className="bw-body-sm text-muted-foreground shrink-0 pt-4">{t('No fee set')}</span>
+              ) : (
+                <span className="bw-label-md tabular-nums shrink-0 pt-4">{moneyIn(formatMoney, r.currency)(r.fee)}</span>
+              )}
             </span>
             {((status === 'sent' && onConfirm) || (canFlag && !flaggedAt)) && (
               <span className="flex flex-wrap items-center gap-2">

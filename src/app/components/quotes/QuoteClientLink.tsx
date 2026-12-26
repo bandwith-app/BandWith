@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { clockRange } from '@/lib/clock';
+import { onAsk, takeAsk } from '@/lib/askAboutChange';
 import { createPortal } from 'react-dom';
 import { AlertTriangle,
   ArrowUpRight,
@@ -22,7 +24,7 @@ import { BottomAction } from '@/app/components/bw/BottomAction';
 import { PillButton } from '@/app/components/bw/Form';
 import { NamedLabel } from '@/app/components/bw/NamedLabel';
 import { cn } from '@/app/components/ui/utils';
-import { clockTime, useT, intlLocale, loadLocale } from '@/lib/i18n';
+import { clockTime, useT, intlLocale, loadLocale, useLocaleReady, type Locale } from '@/lib/i18n';
 import { openExternal } from '@/lib/nativeFiles';
 import type { Quote } from '@/app/data/quotes';
 import {
@@ -37,8 +39,12 @@ import {
   sendQuoteEmail,
   type QuoteActivity,
   type QuoteLinkRow,
+  getQuoteGigSchedule,
+  gigSchedulePatch,
+  type QuoteGigSchedule,
   type QuoteMessageKind,
 } from '@/lib/services/quoteLinks';
+import { quoteUpdateRecord, updateQuote } from '@/lib/services/quotes';
 import { acceptedDifferences, canKeep, keepAccepted } from '@/lib/services/acceptedVersion';
 import { acceptedWords, askAboutChange, differenceText, untoldDifferences, type QuoteDifference } from '@/lib/services/quoteVersion';
 import { samePlace } from '@/lib/services/acceptedQuote';
@@ -137,6 +143,37 @@ const Differences: React.FC<{ lines: string[]; children?: React.ReactNode }> = (
   </div>
 );
 
+const OpenGigButton: React.FC<{ onClick: () => void }> = ({ onClick }) => {
+  const t = useT();
+  return (
+    <PillButton size="md" variant="outline" fullWidth={false} className={WRAPS} onClick={onClick}>
+      {t('Open gig')}
+    </PillButton>
+  );
+};
+/** The gig was moved and the quote wasn't (or the other way round): both, and what it stops. */
+const GigApart: React.FC<{ quote: Quote; gig: QuoteGigSchedule; day: boolean; onOpenGig?: () => void }> = ({ quote, gig, day, onOpenGig }) => {
+  const t = useT();
+  const dayWords = (iso?: string | null) => {
+    const d = iso ? parseLocalDate(iso.slice(0, 10)) : null;
+    return d && !isNaN(d.getTime()) ? d.toLocaleDateString(intlLocale(), { weekday: 'short', month: 'short', day: 'numeric' }) : '';
+  };
+  return (
+    <div className="flex flex-col gap-1.5" data-testid="quote-gig-apart">
+      <p className="bw-body-md">
+        {day
+          ? t('The gig is on {gig} now. Your quote says {quote}.', { gig: dayWords(gig.date), quote: dayWords(quote.eventDate) })
+          : t('The gig is at {gig} now. Your quote says {quote}.', {
+              gig: clockRange(gig.start || quote.eventTimeStart, gig.end),
+              quote: clockRange(quote.eventTimeStart || gig.start, quote.eventTimeEnd),
+            })}
+      </p>
+      <p className="bw-body-md">{t('The client can’t accept it until they match.')}</p>
+      {onOpenGig && <OpenGigButton onClick={onOpenGig} />}
+    </div>
+  );
+};
+
 /** History rows shown before "Show all". */
 const HISTORY_ROWS = 3;
 
@@ -145,6 +182,8 @@ interface ReplyDraft {
   reply: string;
   link: { id?: string; token: string } | null;
   to: string | null;
+  /** "Ask the client about the change": the question as BandWith wrote it, with the prices of then. */
+  asked?: string;
 }
 
 export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
@@ -192,7 +231,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   // client). The same link written to someone else since (a corrected
   // name or email): a banner, and no send until the admin confirms.
   const [draftTo, setDraftTo] = useState<string | null>(restored?.to ?? null);
-  const draft = useFormDraft<ReplyDraft>(draftKey, { reply, link: draftLink, to: draftTo }, !!reply.trim());
+  const [askedWords, setAskedWords] = useState(restored?.asked ?? '');
+  const draft = useFormDraft<ReplyDraft>(draftKey, { reply, link: draftLink, to: draftTo, ...(askedWords ? { asked: askedWords } : {}) }, !!reply.trim());
   // Review L1: the reply erased by hand leaves no draft behind.
   const lastReply = useRef({ key: draftKey, reply });
   useEffect(() => {
@@ -209,6 +249,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     setReply(d?.reply ?? '');
     setDraftLink(d?.link ?? null);
     setDraftTo(d?.to ?? null);
+    setAskedWords(d?.asked ?? '');
   }, [draftKey]);
   const [replying, setReplying] = useState(false);
   const [movingGig, setMovingGig] = useState(false);
@@ -313,6 +354,30 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
     if (refreshKey && wantsStepsRef.current) reloadGig();
   }, [refreshKey, reloadGig]);
 
+  // The gig moved on its own page: until the quote says the same, the client can't accept it and nothing can go out.
+  const notAnswered = !['ACCEPTED', 'DECLINED', 'ARCHIVED'].includes(quote.status);
+  const daysLoad = useLoad(() => getQuoteGigSchedule(quote, quote.bandId), [quote.id, quote.convertedToEventId, quote.eventDate, quote.eventTimeStart, quote.eventTimeEnd], { enabled: notAnswered });
+  const gigDays = daysLoad.data ?? null;
+  const toGigDay = notAnswered ? gigSchedulePatch(quote, gigDays) : null;
+  const reloadDays = daysLoad.reload;
+  const reloadDaysRef = useRef<() => void>(() => undefined);
+  reloadDaysRef.current = () => {
+    if (notAnswered) reloadDays();
+  };
+  const [matching, setMatching] = useState(false);
+  const matchGig = async () => {
+    if (!toGigDay || matching) return;
+    setMatching(true);
+    const { error } = await updateQuote(String(quote.id), quoteUpdateRecord(toGigDay, '', quote));
+    if (!alive.current) return;
+    setMatching(false);
+    if (error) notify?.(t('The quote was not changed. Try again.'), 'error');
+    else {
+      notify?.(t('The quote has the gig’s date and time now. Send the update to the client.'));
+      onQuoteChanged?.();
+    }
+  };
+
   const retryRead = async () => {
     setRetrying(true);
     // What the notification was about is lit once the read goes through.
@@ -326,6 +391,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       if (document.hidden) return;
       void load();
       if (wantsStepsRef.current) reloadGig();
+      reloadDaysRef.current();
     };
     const timer = window.setInterval(tick, POLL_MS);
     window.addEventListener('focus', tick);
@@ -377,6 +443,23 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const untold = behind?.quoteId === quote.id ? behind.untold : NO_DIFFERENCE;
   const acceptedOther = behind?.quoteId === quote.id ? behind.accepted : NO_DIFFERENCE;
   const unannounced = !announced || untold.length > 0;
+  // The question kept as a draft has the prices of when it was written: untouched, it is written again;
+  // with the person's own words in it, it stays and it is said.
+  const linkLang = useLocaleReady((link?.lang ?? 'en') as Locale);
+  const askWords = askedWords && linkLang && behind?.quoteId === quote.id && link?.status === 'accepted' ? (acceptedOther.length ? askAboutChange(acceptedOther, link.lang) : '') : null;
+  const askBehind = askWords !== null && askWords !== askedWords;
+  useEffect(() => {
+    if (!askBehind || reply.trim() !== askedWords.trim()) return;
+    setReply(askWords!);
+    setAskedWords(askWords!);
+  }, [askBehind, askWords, askedWords, reply]);
+  // "Ask the client about the change", from the contract or the PDF: ready once what they accepted is read.
+  const askNow = useRef<(() => void) | null>(null);
+  const [, wokenByAsk] = useState(0);
+  useEffect(() => onAsk(() => wokenByAsk((n) => n + 1)), []);
+  useEffect(() => {
+    if (askNow.current && takeAsk(quote.id)) askNow.current();
+  });
 
   // 306: the day the deposit was marked received (still received).
   const depositAt = useMemo(() => {
@@ -593,6 +676,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const editReply = (value: string) => {
     setReply(value);
     if (!value.trim()) {
+      setAskedWords('');
       setDraftLink(null);
       setDraftTo(null);
     } else {
@@ -607,6 +691,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const draftReaddressed = !!reply.trim() && !draftOrphaned && draftTo !== null && draftTo !== recipientKey;
   const discardDraft = () => {
     setReply('');
+    setAskedWords('');
     setDraftLink(null);
     setDraftTo(null);
     draft.clear();
@@ -671,6 +756,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       return;
     }
     setReply('');
+    setAskedWords('');
     setDraftLink(null);
     setDraftTo(null);
     draft.clear();
@@ -788,7 +874,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
 
   const gig = gigLoad.data ?? null;
   const read = signalsOf(link, activity, gig, gig);
-  const known = untold.length ? { ...read, changed: true } : read;
+  const known = { ...read, ...(untold.length ? { changed: true } : {}), ...(toGigDay ? { gigApart: true } : {}) };
   // An answer recorded in the app (by phone, in person) counts as the
   // client's answer here too, even before the link itself shows it.
   const linkFinal = link?.status === 'accepted' || link?.status === 'declined';
@@ -882,6 +968,8 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           ? { label: toClient((name) => t('Reply to {name}', { name }), t('Reply to the client')), icon: <MessageSquare className="w-4 h-4" />, onClick: openReply, big: { words: t('Reply'), spoken: clientName ? t('Reply to {name}', { name: clientName }) : t('Reply to the client') } }
           : expired
             ? onRenew ? { label: t('Send with a new date'), icon: <Send className="w-4 h-4" />, onClick: onRenew } : null
+            : turn.state === 'gig_apart'
+              ? { label: toGigDay?.eventDate ? t('Use the gig’s date') : t('Use the gig’s time'), icon: <Check className="w-4 h-4" />, onClick: () => void matchGig(), loading: matching }
             : unannounced
               ? { label: t('Send the update'), icon: <Send className="w-4 h-4" />, onClick: () => onSend('updated') }
               : turn.step === 'remind'
@@ -937,6 +1025,9 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       )}
       {orphanNotice}
       {readdressNotice}
+      {askBehind && !!reply.trim() && (
+        <p role="status" data-testid="quote-reply-behind" className="bw-body-sm">{t('The quote changed since you wrote this. Check your message before you send it.')}</p>
+      )}
       <PillButton size="lg" loading={replying} disabled={!reply.trim() || draftOrphaned || draftReaddressed} icon={<Send className="w-4 h-4" />} onClick={() => void sendReply()}>
         {t('Send reply')}
       </PillButton>
@@ -994,10 +1085,15 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
   const askClient = () => {
     void loadLocale(link.lang).catch(() => undefined).then(() => {
       if (!alive.current) return;
-      if (!reply.trim()) editReply(askAboutChange(acceptedOther, link.lang));
+      if (!reply.trim()) {
+        const words = askAboutChange(acceptedOther, link.lang);
+        editReply(words);
+        setAskedWords(words);
+      }
       openReply();
     });
   };
+  askNow.current = link.status === 'accepted' && acceptedOther.length > 0 && !link.revoked_at ? askClient : null;
   // Asked, or the client wrote since their yes: the change can be settled on the gig.
   const spokenSince = messages.some((m) => !!link.responded_at && m.created_at > link.responded_at);
 
@@ -1063,6 +1159,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
       );
     }
     if (asking) return null;
+    if (turn.state === 'gig_apart' && gigDays) return <GigApart quote={quote} gig={gigDays} day={!!toGigDay?.eventDate} onOpenGig={top ? undefined : onOpenGig} />;
     if (untold.length) return <Differences lines={untold.map((d) => differenceText(d, t))} />;
     if (unannounced) return <p className="bw-body-md">{t('The client’s page already shows version {n}. Let them know.', { n: link.version })}</p>;
     if (turn.state === 'replied' && lastReplyAt) return <p className="bw-body-md">{t('You replied on {date}. No answer yet.', { date: dayText(lastReplyAt) })}</p>;
@@ -1113,7 +1210,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
           </>,
           stands,
         )}
-        {(!top || steps || (asking && writing && !revoked)) && (
+        {(!top || steps || (asking && writing && !revoked) || (turn.state === 'gig_apart' && !!onOpenGig)) && (
           <div className="rounded-[24px]" data-spot-around="" {...(top ? {} : stands)}>
             <Card className="gap-3">
               {!top && stateLabel}
@@ -1121,6 +1218,7 @@ export const QuoteClientLink: React.FC<QuoteClientLinkProps> = ({
               {!top && asking && lastFromClient && <ol className="flex flex-col" aria-live="polite">{said(lastFromClient)}</ol>}
               {top && settle && <div className="flex flex-col gap-1.5">{settle}</div>}
               {steps?.body}
+              {top && turn.state === 'gig_apart' && onOpenGig && <OpenGigButton onClick={onOpenGig} />}
               {status === 'accepted' && !answeredInApp && (
                 <p className="bw-body-sm text-muted-foreground">{t('A recorded acceptance, not a signature: formal signing stays in Contracts.')}</p>
               )}

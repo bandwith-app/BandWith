@@ -138,7 +138,9 @@
       <canvas id="bw-paint" width="64" height="64"></canvas>
       <div id="bw-mark"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     </div>
-    <div id="root"></div>
+    <!-- Single quotes on purpose: the 1.1.0 web app's worker keeps any page with the double ones, and it kept
+         a new release without its files (scripts/shell-worker-plugin.ts checks it in every build). -->
+    <div id='root'></div>
     <script>
       // "All in". FULL (first launch of the day): the bar alone, six cells land on
       // the beat, the logo is complete at 1.5 s. SHORT (later launches): the logo is

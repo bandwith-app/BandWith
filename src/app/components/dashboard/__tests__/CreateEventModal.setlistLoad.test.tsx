@@ -170,7 +170,7 @@ describe('editing a gig whose setlist is slow to load', () => {
     await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
     const sent = (onCreate.mock.calls[0] as unknown[])[0] as any;
     expect(songIds(sent)).toEqual([...rows.map((r) => r.song_id), 'S1', 'S2', 'S3']);
-    expect(sent._setlistExpected).toEqual({ id: 'sl-25', songs: rows.map((r) => ({ id: r.id, song_id: r.song_id, set_number: 1 })) });
+    expect(sent._setlistExpected).toEqual({ id: 'sl-25', songs: rows.map((r) => ({ id: r.id, song_id: r.song_id, set_number: 1, key: null })) });
     expect(sent._setlistCleared).toBe(false);
   });
 
@@ -249,7 +249,7 @@ describe('editing a gig whose setlist did not load (Codex C1)', () => {
     expect(songIds(sent)).toEqual(['A', 'B', 'S1', 'S2', 'S3']);
     expect(sent._setlistExpected).toEqual({
       id: 'sl-25',
-      songs: [{ id: 'r1', song_id: 'A', set_number: 1 }, { id: 'r2', song_id: 'B', set_number: 1 }],
+      songs: [{ id: 'r1', song_id: 'A', set_number: 1, key: null }, { id: 'r2', song_id: 'B', set_number: 1, key: null }],
     });
     expect(sent._setlistCleared).toBe(false);
   });
@@ -302,7 +302,7 @@ describe('a draft given together with a gig being edited', () => {
     expect(songIds(sent)).toEqual(['A', 'B']);
     expect(sent._setlistExpected).toEqual({
       id: 'sl-25',
-      songs: [{ id: 'r1', song_id: 'A', set_number: 1 }, { id: 'r2', song_id: 'B', set_number: 1 }],
+      songs: [{ id: 'r1', song_id: 'A', set_number: 1, key: null }, { id: 'r2', song_id: 'B', set_number: 1, key: null }],
     });
   });
 

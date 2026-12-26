@@ -46,13 +46,13 @@ import { useSystemBack } from '@/lib/backStack';
 import { timelineDates } from '@/lib/gigTiming';
 import { cn } from '@/app/components/ui/utils';
 import { SortableSongList } from '@/app/components/ui/SortableSongList';
-import { transposeKey } from '@/lib/transpose';
-import { TransposeControl, TransposeProvider, useKeyInSet } from '@/app/components/ui/Transpose';
+import { prefersFlats, transposeKey } from '@/lib/transpose';
+import { TransposeControl, TransposeProvider, useKeyInSet, useSongTranspose } from '@/app/components/ui/Transpose';
 import { setShift } from '@/lib/songPage/setKeys';
 import { usePagesShown } from '@/lib/songPage/pagesShown';
 import { AccText } from '@/app/components/ui/Accidentals';
 import { accidentals, chordLabel, keyLabel } from '@/lib/ireal';
-import { firstChordOf, resolveStartCue } from '@/lib/setlistAware';
+import { firstChordOf, playedCue } from '@/lib/setlistAware';
 import { transposeChord } from '@/lib/transpose';
 import { StageClickButton, StageClickFrame, useStageClickUi, type StageClickControls } from './StageClick';
 import { FollowArea, FollowChordReadout, FollowStrip, FollowTempoSwitch, placeText, useFollowTempo, type StageFollowPlayhead } from './StageFollow';
@@ -184,6 +184,8 @@ export interface StageLiveControls {
   startOver?: () => void;
   /** …a member, and the leader is on another song: `startOver` goes there. */
   leaderElsewhere?: boolean;
+  /** The song on screen was removed from the setlist (its title): shown in its artist's place, said here (useStageLive). */
+  removed?: string | null;
   /** Live v2 (band flag live_v2): follow with peek, chord-level sync. */
   v2?: boolean;
   /** Live v2 (followPeek.ts): following / peeking / on your own. Absent: following is a plain switch. */
@@ -299,6 +301,12 @@ const MONO: React.CSSProperties = { fontFamily: 'var(--font-mono)' };
 
 /** The big button of a rehearsal: a second tap within this does nothing (Pause and Resume are the same button). */
 const DOUBLE_TAP_MS = 600;
+
+/** A song read in the key its setlist plays it in, and my own on top, as the one being played. */
+const InItsKey: React.FC<{ song: StageSong; children: React.ReactNode }> = ({ song, children }) => {
+  const { semitones, songKey } = useKeyInSet(song.songId, song.key || keyLabel(song.chart?.key) || null, song.ownKey);
+  return <TransposeProvider semitones={semitones} songKey={songKey}>{children}</TransposeProvider>;
+};
 
 /**
  * Stage mode: an OLED-black, glanceable view for gig day. Big times, the next
@@ -598,6 +606,10 @@ export const StageMode: React.FC<StageModeProps> = ({
   }, [skipUndo]);
   const skipOffered = canStrike && !!live?.toggleSkip && !showLyrics && songs.length > 0;
   const skipNow = skipping && skipOffered;
+  // A song opened meanwhile (by hand, or with the count): asked again back in the setlist, or a tap on a row there would skip it for everyone.
+  useEffect(() => {
+    if (showLyrics) setSkipping(false);
+  }, [showLyrics]);
   const skipKey = (song: StageSong) => song.id ?? song.title;
   const skipSong = (song: StageSong, i: number) => {
     haptic.confirm();
@@ -864,8 +876,10 @@ export const StageMode: React.FC<StageModeProps> = ({
   // Resume (rehearsals): the chord of the bar it comes back on.
   const headNow = live?.playhead?.state;
   const resumeBar = countStartBar(headNow, live?.countIn?.state);
-  const countFirstRaw = live?.v2 && countSong && resumeBar !== 0 ? (resumeBar && countSong === lyricsSong ? firstChordOf(follow.ctx?.timeline, resumeBar) : undefined) : live?.v2 && countSong ? (resolveStartCue(countSong.startCue, countSong.setlistStartCue)?.first ?? (countSong === lyricsSong ? firstChordOf(follow.ctx?.timeline) : undefined)) : undefined;
-  const countFirst = countFirstRaw ? chordLabel(transposeChord(countFirstRaw, countSong === lyricsSong ? semitones : setShift(countSong!.key, countSong!.ownKey))) : null;
+  const [countMyKey] = useSongTranspose(countSong?.songId);
+  const countCue = live?.v2 && countSong && resumeBar === 0 ? playedCue(countSong, countMyKey)?.first : undefined;
+  const countBar = live?.v2 && countSong && countSong === lyricsSong && resumeBar != null ? firstChordOf(follow.ctx?.timeline, resumeBar) : undefined;
+  const countFirst = countCue ? chordLabel(countCue) : countBar ? chordLabel(transposeChord(countBar, semitones, prefersFlats(lyricsKey, semitones))) : null;
   // The count starts while the setlist is up here: the song opens, its first line lit, there is
   // about a bar to find it (owner 12-22). Once per count: back to the setlist by hand stays. Not for
   // whoever is on their own, nor the stage manager running the songs from the list.
@@ -945,7 +959,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         accent={accentColor}
         // A phone or the closed Duo on its side: the column scrolls, so the card keeps its whole
         // height above the song instead of shrinking to a strip (release gate 2, D7).
-        className={cn('mb-2', showLyrics && '[@media(max-height:520px)_and_(min-width:600px)]:shrink-0')}
+        className={cn('mb-2 [@media(max-height:520px)]:mb-1', showLyrics && '[@media(max-height:520px)_and_(min-width:600px)]:shrink-0')}
       />
     ) : null;
   // "Play audio here" is a setting (Options) until this device plays or lost the role: the first song
@@ -1208,7 +1222,8 @@ export const StageMode: React.FC<StageModeProps> = ({
     );
     // "Open the words" here opens this song's words, whichever one is playing.
     const songBody = <ScoreWordsContext.Provider value={live ? () => wordsOnce.open(key) : null}>{body}</ScoreWordsContext.Provider>;
-    if (i !== Math.max(0, current) || song !== lyricsSong) return songBody;
+    // Not the band's (cued on this screen alone): its chords in the key it is played in here too.
+    if (i !== Math.max(0, current) || song !== lyricsSong) return <InItsKey song={song}>{songBody}</InItsKey>;
     return (
       <TransposeProvider semitones={semitones} songKey={lyricsKey}>
         <VoiceAssignmentScope
@@ -1371,7 +1386,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             onSelect={(i) => live?.select(i)}
             accent={accentColor}
             chordSource={chordSource}
-            offline={v2Offline} facts={v2Facts}
+            offline={v2Offline} removed={!!live?.removed} facts={v2Facts}
             onSetlist={() => setView('setlist')}
             className="bw-status-clear-shift"
           />
@@ -1379,7 +1394,7 @@ export const StageMode: React.FC<StageModeProps> = ({
         ) : v2Layout === 'rail' ? (
           <>
             <div style={{ gridColumn: 2, gridRow: 1 }} className="bw-status-clear-shift">
-              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live?.isLeader} onStay={live?.stayHere} accent={accentColor} offline={v2Offline} facts={v2Facts} onSetlist={() => setView('setlist')} skipped={live?.skipped} />
+              <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live?.isLeader} onStay={live?.stayHere} accent={accentColor} offline={v2Offline} removed={!!live?.removed} facts={v2Facts} onSetlist={() => setView('setlist')} skipped={live?.skipped} />
             </div>
             <div style={{ gridColumn: 1, gridRow: '1 / span 3' }} className="min-h-0 flex flex-col">
               <TransposeProvider semitones={semitones} songKey={lyricsKey}>
@@ -1413,6 +1428,7 @@ export const StageMode: React.FC<StageModeProps> = ({
             follow={follow}
             accent={accentColor}
             offline={v2Offline}
+            removed={!!live?.removed}
             facts={v2Facts}
             leader={!!live?.isLeader}
             leaderName={live?.leaderName}
@@ -1630,7 +1646,7 @@ export const StageMode: React.FC<StageModeProps> = ({
               "Waiting for leader" by Count-in on a phone), the pills take a line of their own.
               Live v2 with a song open: the strip and the transport say all this. */}
           {!v2Song && (
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 shrink-0 pb-2 min-h-11">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 shrink-0 pb-2 [@media(max-height:520px)]:pb-1 min-h-11">
             {views.length > 1 ? (
               // The app's own tabs, on black. A phone: a line of their own, the words beside them under it.
               // Wider: both halves as wide as the longer name needs, so none is cut and the words still fit beside them.
@@ -1682,7 +1698,9 @@ export const StageMode: React.FC<StageModeProps> = ({
                       showSave
                         ? saveLabel(live.saveState, t)
                         : leadsBand
-                          ? leadingLabel
+                          ? live.removed
+                            ? t('Removed from the setlist')
+                            : leadingLabel
                           : t('Offline')
                     }
                     room={leadingLabel}
@@ -1973,7 +1991,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                   display={
                     <div className="bw-fold-pad flex flex-col gap-3 px-4 pt-3 pb-6 text-white">
                       {/* Pinned: the display half scrolls to the lit line, the title stays in sight. */}
-                      <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} facts={v2Facts} onSetlist={() => setView('setlist')} skipped={live.skipped} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2" />
+                      <StageV2TitleRow songs={songs} index={Math.max(0, current)} mode={v2Mode} leader={!!live.isLeader} onStay={live.stayHere} accent={accentColor} offline={v2Offline} removed={!!live?.removed} facts={v2Facts} onSetlist={() => setView('setlist')} skipped={live.skipped} className="sticky top-0 z-[2] bg-black -mt-3 pt-3 pb-2" />
                       {mine && <MyNotesBar className="shrink-0" parts="content" />}
                       <TransposeProvider semitones={semitones} songKey={lyricsKey}>
                         <FollowArea follow={follow} accent={accentColor}>
@@ -2024,8 +2042,9 @@ export const StageMode: React.FC<StageModeProps> = ({
             ref={listRef}
             className={cn(
               'flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-4 px-4',
-              // Under the Regia's player: always three rows (53 px each); the player's messages scroll instead.
-              regiaOn && songs.length > 0 && 'min-h-[160px]',
+              // Under the Regia's player, on a phone upright: always three rows (title, then artist and key: 73 px each,
+              // 61 where rowPad tightens them); the player's messages scroll instead.
+              regiaOn && songs.length > 0 && (deckList ? 'min-h-[160px]' : 'min-h-[160px] [@media(max-height:520px)]:min-h-0 [@media(min-height:661px)]:min-h-[184px] [@media(min-height:741px)]:min-h-[220px]'),
             )}
           >
             {songs.length === 0 && !songsLoading && songsError ? (
@@ -2058,6 +2077,7 @@ export const StageMode: React.FC<StageModeProps> = ({
                 label={t('Setlist')}
                 tone="stage"
                 rowClassName="rounded-none pl-0 border-b border-white/15 last:border-b-0"
+                rowPad={regiaOn ? '[@media(max-height:740px)]:py-1.5' : undefined}
                 isCurrent={(_, i) => i === current}
                 rowAction={
                   regiaOn
@@ -2402,6 +2422,11 @@ export const StageMode: React.FC<StageModeProps> = ({
         onConfirm={takeLeadNow}
         onCancel={cancelTake}
       />
+      {live?.removed && (
+        <span role="status" className="sr-only">
+          {t('{title} was removed from the setlist', { title: live.removed })}
+        </span>
+      )}
       {takenShown && (
         <div
           role="status"

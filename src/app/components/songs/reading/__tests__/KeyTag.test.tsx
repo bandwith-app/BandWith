@@ -2,6 +2,8 @@ import React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { TransposeControl } from '@/app/components/ui/Transpose';
+import { SongPlace } from '@/app/components/strong/SongRows';
+import { farFrom, playedKeyOf } from '@/lib/songPage/setKeys';
 import { KeyTag } from '../SetKey';
 
 afterEach(cleanup);
@@ -32,6 +34,25 @@ describe('the key a song is played in', () => {
     const { container } = render(<KeyTag own="C" inSet="D" framed />);
     expect(container.querySelector('[data-moved="2"]')!.className).toMatch(/whitespace-nowrap/);
     expect(container.querySelector('[data-moved="2"]')!.className).toMatch(/shrink-0/);
+  });
+});
+
+describe('the song’s label corrected from major to minor, with the same chords', () => {
+  const tag = (inSet: string, own: string) => render(<KeyTag own={own} inSet={playedKeyOf(inSet, own)} />).container;
+  it('C, played in D, is Am now: "Bm +2", a minor key beside a minor one, as far as before', () => {
+    const c = tag('D', 'Am');
+    expect(seen(c)).toBe('Bm +2');
+    expect(c.textContent).toContain('Bm, 2 semitones up from Am');
+  });
+
+  it('with flats: E♭ in the setlist, Am the song: "Cm +3"; and at its own notes, only its key', () => {
+    expect(seen(tag('Eb', 'Am'))).toBe('Cm +3');
+    expect(tag('Eb', 'Cm').textContent).toBe('Cm');
+  });
+
+  it('my version in Am of the band’s in C: Am, as I wrote it, with no number', () => {
+    expect(render(<KeyTag {...farFrom('Am', 'C')} />).container.textContent).toBe('Am');
+    expect(render(<SongPlace name="My songs" songKey="Am" own="C" />).container.textContent).toContain('Am');
   });
 });
 

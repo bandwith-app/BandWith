@@ -157,6 +157,8 @@ export interface StatementRow {
   receivedAt?: string | null;
   /** Closed by an admin after 30 days with no "Received", not by the musician. */
   closedByAdmin?: boolean;
+  /** The gig was cancelled after the fee was paid (338): on the statement all the same, and it says so. */
+  cancelled?: boolean;
 }
 
 export type StatementStatus = 'paid' | 'sent' | 'due' | 'upcoming';
@@ -251,7 +253,7 @@ export const moneyIn =
   (n: number): string => {
     const k = currencyKey(currency);
     // Money given back: "−€80", never "€-80".
-    return k ? `${n < 0 ? '−' : ''}${moneyWithCents(Math.abs(n), currencySymbol(k), locale ?? intlLocale())}` : formatMoney(n);
+    return k ? `${Math.round(n * 100) < 0 ? '−' : ''}${moneyWithCents(Math.abs(n), currencySymbol(k), locale ?? intlLocale())}` : formatMoney(n);
   };
 
 /** "$300 · €300": one total per currency that has some (none anywhere: a zero in the first). */

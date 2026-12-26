@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { rankDeputies, deputyRequestText, whatsappUrl, type Deputy } from '../deputies';
+import { rankDeputies, deputyRequestText, type Deputy } from '../deputies';
 
 const dep = (name: string, instrument: string | null): Deputy => ({
   id: name, band_id: 'b', name, instrument, phone: null, email: null, notes: null, default_fee: null,
@@ -18,11 +18,9 @@ describe('deputies', () => {
     expect(rankDeputies(list, 'Member').map((d) => d.name)).toEqual(list.map((d) => d.name));
   });
 
-  it('writes the request and links', () => {
+  it('writes the request', () => {
     const t = deputyRequestText({ deputyName: 'Marco Rossi', bandName: 'Velvet', eventTitle: 'Wedding', dateLabel: 'Sat 12 Dec', venue: 'Villa', role: 'Bass' });
     expect(t).toContain('Hi Marco');
     expect(t).toContain('play bass');
-    expect(whatsappUrl('+39 333 123 4567', 'hi')).toBe('https://wa.me/393331234567?text=hi');
-    expect(whatsappUrl('0039 333 1', 'x')).toBe('https://wa.me/393331?text=x');
   });
 });

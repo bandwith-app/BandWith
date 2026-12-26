@@ -41,6 +41,7 @@ import { outdatedProposalOption, unpricedProposalOption } from '@/lib/quoteOptio
 import { currencySymbol } from '@/lib/currency';
 import { isUuid, sendQuote } from '@/lib/services/quotes';
 import { shareFile, openFile, openExternal } from '@/lib/nativeFiles';
+import { whatsappUrl } from '@/lib/whatsapp';
 import { HeaderAction, IconButton } from '@/app/components/bw/Screen';
 import { useWordFit, WORD_FIT_STEPS } from '@/app/components/bw/useWordFit';
 import { RailCover } from '@/lib/railActions';
@@ -79,7 +80,9 @@ import {
   type QuoteLinkStatus,
   type QuoteMessageKind,
 } from '@/lib/services/quoteLinks';
-import { acceptedPatch } from '@/lib/services/acceptedVersion';
+import { acceptedView } from '@/lib/services/acceptedVersion';
+import { apartText, type QuoteDifference } from '@/lib/services/quoteVersion';
+import { ChangedCard } from '@/app/components/contracts/ContractGets';
 import { forgetSend, noteSendAsked, rememberSend } from '@/lib/unfinishedSends';
 import { useAlive } from '@/lib/useAlive';
 import { onTrialStarted, planLimitHit } from '@/lib/planLimit';
@@ -100,6 +103,8 @@ export interface QuoteShareModalProps {
    * first send, a reminder, or "the quote was updated".
    */
   kind?: QuoteMessageKind;
+  /** "Ask the client about the change", on an accepted quote whose price changed since: opens it with the question ready. */
+  onAskClient?: (quoteId: string) => void;
   /** The client's link changed (sent, reminded, new link). */
   onLinkChanged?: () => void;
   /**
@@ -134,6 +139,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   onSent,
   kind = 'sent',
   onLinkChanged,
+  onAskClient,
   autoSendEmail = false,
 }) => {
   const t = useT();
@@ -163,6 +169,8 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const [acceptedSchedule, setAcceptedSchedule] = useState<QuoteGigSchedule | null>(null);
   // 2.0: and with the lineup, sets, notes, terms and validity they accepted, when the quote says others now.
   const [acceptedParts, setAcceptedParts] = useState<Partial<Quote>>({});
+  // A price, a deposit, an option changed after their yes: not put back, said before the PDF or the link goes.
+  const [apart, setApart] = useState<QuoteDifference[]>([]);
   const quote = useMemo(
     () => (isAccepted ? { ...withAcceptedSchedule(baseQuote, acceptedSchedule), ...acceptedParts } : baseQuote),
     [isAccepted, baseQuote, acceptedSchedule, acceptedParts],
@@ -299,8 +307,9 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
       if (accepted) setAcceptedSchedule(schedule);
       else setGig(schedule);
       const asRead = accepted ? withAcceptedSchedule(base, schedule) : base;
-      const parts = accepted ? await acceptedPatch(asRead) : {};
+      const { patch: parts, apart: notTheirs } = accepted ? await acceptedView(asRead) : { patch: {}, apart: [] };
       if (!current()) return;
+      setApart(notTheirs);
       setAcceptedParts(parts);
       quoteRef.current = { ...asRead, ...parts };
       setSettings(loadedSettings);
@@ -716,7 +725,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
         const text = linkMessage(p.token);
         const url =
           channel === 'whatsapp'
-            ? `https://wa.me/${phone.replace(/^\+/, '')}?text=${encodeURIComponent(text)}`
+            ? whatsappUrl(current().clientPhone, text, bandId)
             : `sms:${phone}${isIOS() ? '&' : '?'}body=${encodeURIComponent(text)}`;
         if (pending) {
           try {
@@ -1029,8 +1038,7 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
   const openComposer = (channel: 'whatsapp' | 'email') => {
     const text = buildShareText();
     if (channel === 'whatsapp') {
-      const phone = (quote.clientPhone || '').replace(/[^0-9+]/g, '').replace(/^\+/, '');
-      void openExternal(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`);
+      void openExternal(whatsappUrl(quote.clientPhone, text, bandId));
     } else {
       void openExternal(`mailto:${encodeURIComponent(quote.clientEmail || '')}?subject=${encodeURIComponent(shareTitle)}&body=${encodeURIComponent(text)}`);
     }
@@ -1440,6 +1448,24 @@ export const QuoteShareModal: React.FC<QuoteShareModalProps> = ({
             </section>
           )}
 
+          {apart.length > 0 && (
+            <ChangedCard light title={t('The client accepted an earlier version')} lines={apart.map((d) => apartText(d, t, 'pdf'))}>
+              {onAskClient && !!quoteIn.id && (
+                <PillButton
+                  size="md"
+                  variant="outline"
+                  fullWidth={false}
+                  className="h-auto min-h-11 py-2 whitespace-normal"
+                  onClick={() => {
+                    onClose();
+                    onAskClient(String(quoteIn.id));
+                  }}
+                >
+                  {t('Ask the client about the change')}
+                </PillButton>
+              )}
+            </ChangedCard>
+          )}
           {/* The language of the message, the client's page and the PDF: picked before sending. */}
           {!sentHero && <DocLanguagePicker value={docLang} onChange={changeDocLang} />}
           {!sentHero && travelCheck && (

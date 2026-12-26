@@ -3,7 +3,7 @@ import { borrowedRows, rowLoop } from '@/lib/chordRows';
 import type { FollowContext } from '@/lib/followTempo';
 import { parseLyrics } from '@/lib/lyrics';
 import { normalizeLyrics } from '@/lib/songFormat';
-import { chordLabel, type ChartBar, type SongChart } from '@/lib/ireal';
+import { chordLabel, endingsOf, type ChartBar, type SongChart } from '@/lib/ireal';
 import { KIND, musicXmlForm } from '@/lib/musicxml';
 import { OWN_KIND, ownDegree } from '@/lib/score/labels';
 import { partXml, scoreParts, type ScorePart } from '@/lib/score/parts';
@@ -128,7 +128,8 @@ const bracket = (bs: ChartBar[], i: number) => {
   let s = i; while (s > 0 && !bs[s].ending && !bs[s - 1].repeatEnd && !bs[s - 1].final) s--;
   const n = bs[s].ending; if (!n) return null;
   const closed = !!bs[i].repeatEnd || !!bs[i].final;
-  return { n, first: s === i, last: closed || i === bs.length - 1 || !!bs[i + 1].ending || !!bs[i + 1].repeatStart || (n > 1 && !bs[i + 1].ending && i - s >= 1), closed };
+  const all = endingsOf(bs[s]);
+  return { all, first: s === i, last: closed || i === bs.length - 1 || !!bs[i + 1].ending || !!bs[i + 1].repeatStart || (n > 1 && !bs[i + 1].ending && i - s >= 1), closed };
 };
 
 /** One part, dressed for one reader. `full`: every bar in playing order. `room`: the filler that holds a row of signs its place. */
@@ -164,8 +165,8 @@ export function dress(xml: string, l: Linked, part: string, o: { full: boolean; 
     if (v.label || v.symbols.length || v.cues.length) head = Array.from({ length: Math.max(1, v.cues.length) }, (_, k) => row(i, 'a', o.room(cueWide(v.cues[k]) + (k ? 0 : wide(v)))));
     if (v.end.length || v.toCoda) tail = [row(i, 'z', o.room(24))];
     if (head.length || tail.length) over.set(i, v);
-    const e = bracket(bs, i), left = (b.repeatStart ? '<bar-style>heavy-light</bar-style>' : '') + (e?.first ? `<ending number="${e.n}" type="start">${e.n}.</ending>` : '') + (b.repeatStart ? '<repeat direction="forward"/>' : '');
-    const last = b.final || i === bs.length - 1, right = (b.repeatEnd || last ? '<bar-style>light-heavy</bar-style>' : b.doubleEnd ? '<bar-style>light-light</bar-style>' : '') + (e?.last ? `<ending number="${e.n}" type="${e.closed ? 'stop' : 'discontinue'}"/>` : '') + (b.repeatEnd ? '<repeat direction="backward"/>' : '');
+    const e = bracket(bs, i), left = (b.repeatStart ? '<bar-style>heavy-light</bar-style>' : '') + (e?.first ? `<ending number="${e.all.join(',')}" type="start">${e.all.join(', ')}.</ending>` : '') + (b.repeatStart ? '<repeat direction="forward"/>' : '');
+    const last = b.final || i === bs.length - 1, right = (b.repeatEnd || last ? '<bar-style>light-heavy</bar-style>' : b.doubleEnd ? '<bar-style>light-light</bar-style>' : '') + (e?.last ? `<ending number="${e.all.join(',')}" type="${e.closed ? 'stop' : 'discontinue'}"/>` : '') + (b.repeatEnd ? '<repeat direction="backward"/>' : '');
     // A long rest is one sign with its count, from the first bar of it.
     if (rests) silent.add(i);
     out.push(`<measure number="${i + 1}">${left && `<barline location="left">${left}</barline>`}${attrs}${room(head)}${b.fermata && o.signs ? hold(beforeLast(rest, room(tail))) : beforeLast(rest, room(tail))}${right && `<barline location="right">${right}</barline>`}</measure>`);

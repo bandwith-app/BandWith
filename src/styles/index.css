@@ -246,6 +246,13 @@ html.bw-holding :is(input, textarea, [contenteditable]) {
 [data-bw-posture="tabletop"] .bw-deck-only:not(.inset-0) {
   max-height: var(--bw-deck-h) !important;
 }
+/* A list of options fills the Deck: without this, a tap beside it (the upright half) pressed the page under it.
+   The upright half stays as light as it was. */
+:root[data-bw-posture="tabletop"]:not([data-keyboard="open"]) .bw-rail-sheet.bw-scrim-whole.inset-0 {
+  top: 0 !important;
+  border-top: var(--bw-deck-top) solid transparent;
+  background-clip: padding-box;
+}
 /* Centered dialogs (admin tour, confirmations): the scrim dims both halves,
    the card sits on the Deck between the fold and the bar, where the thumbs
    are, and scrolls if it is taller than that. */

@@ -129,6 +129,6 @@ describe('new rehearsal, first time', () => {
     const text = document.body.textContent || '';
     expect(text).toContain('8 PM');
     expect(text).not.toMatch(/12\/16\/2099|20:00|22:00/);
-    expect(text).toContain('3 members get a notification, and the rehearsal shows up in their calendar.');
+    expect(text).toContain('3 musicians get a notification and say if they’re in.');
   });
 });

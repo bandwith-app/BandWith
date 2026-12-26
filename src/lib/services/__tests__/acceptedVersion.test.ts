@@ -13,10 +13,11 @@ vi.mock('@/lib/supabase', () => ({ supabase: { rpc: vi.fn(), from: (t: string) =
 vi.mock('@/lib/services/quotes', async (orig) => ({ ...(await orig<typeof import('@/lib/services/quotes')>()), updateQuote: h.update, getQuotes: h.quotes }));
 vi.mock('@/lib/services/eventPrivate', async (orig) => ({ ...(await orig<typeof import('@/lib/services/eventPrivate')>()), getEventPrivate: vi.fn(async () => ({ data: [], error: null })) }));
 
-import { acceptedDifferences, acceptedPatch, asAccepted, canKeep, keepAccepted, readAcceptedVersion } from '../acceptedVersion';
-import { quoteTermsByGig } from '../contractStart';
+import { acceptedDifferences, acceptedPatch, acceptedView, canKeep, keepAccepted, readAcceptedVersion } from '../acceptedVersion';
+import { acceptedTerms, quoteTermsByGig } from '../contractStart';
 import { buildClientQuoteSnapshot } from '../quoteLinks';
-import { askAboutChange } from '../quoteVersion';
+import { apartText, askAboutChange } from '../quoteVersion';
+import { apartIn } from '@/lib/contractFacts';
 import { loadLocale } from '@/lib/i18n';
 
 const was = {
@@ -60,7 +61,7 @@ describe.each(LINES)('an earlier %s accepted', (_name, change, fact, columns) =>
     expect(rest).toEqual(columns);
   });
   it('the PDF and the contract of the quote carry it', async () => {
-    expect(await acceptedDifferences(await asAccepted(now), version())).toEqual([]);
+    expect(await acceptedDifferences({ ...now, ...(await acceptedPatch(now)) }, version())).toEqual([]);
   });
   it.each(['it', 'es', 'fr', 'de', 'pt'])('also when the client reads %s', async (lang) => {
     await loadLocale(lang as never);
@@ -81,13 +82,36 @@ describe('who said yes, and to what', () => {
   });
   it('not read: it throws, never the changed quote passed as accepted', async () => {
     h.fail = new Error('offline');
-    await expect(asAccepted({ ...was, venueName: 'Harbor Hall' })).rejects.toThrow('offline');
+    await expect(acceptedView({ ...was, venueName: 'Harbor Hall' })).rejects.toThrow('offline');
   });
   it('a price is the band’s sum: never written back', async () => {
     const now = { ...was, total: 2600, subtotal: 2600, baseFee: 2600, venueName: 'Harbor Hall' };
     const differences = await acceptedDifferences(now, version());
     expect(differences.map((d) => d.fact)).toContain('price');
     expect(canKeep(now, version(), differences)).toBe(false);
+  });
+  // Dec 26: a price changed after their yes went into the contract and the PDF without a word.
+  it('a price or a deposit changed after their yes: the contract says the quote’s, and which was accepted', async () => {
+    const words = (d: any, doc: 'contract' | 'pdf') => apartText(d, (s, v = {}) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k])), doc);
+    const now = { ...was, total: 2700, subtotal: 2700, baseFee: 2700, venueName: 'Harbor Hall' };
+    const { patch, apart } = await acceptedView(now, version());
+    // The place goes back, the price never.
+    expect(patch.venueName).toBe('Old Mill');
+    expect('total' in patch).toBe(false);
+    expect(apart.map((d) => words(d, 'pdf'))).toContain('The client accepted $2,400. This PDF says $2,700.');
+    const terms = await acceptedTerms(now, null, version());
+    expect(terms.fee).toBe('$2,700');
+    expect(apartIn(terms.notes, terms).map((d) => words(d, 'contract'))).toEqual(['The client accepted $2,400. This contract says $2,700.']);
+    // Put right in the text by the admin: nothing to say.
+    expect(apartIn(terms.notes.replace(/\$2,700/g, '$2,400'), terms)).toEqual([]);
+
+    const own = { ...was, depositRequired: true, depositPercentage: 25, depositAmount: 600 };
+    const other = { ...own, depositPercentage: 50, depositAmount: 1200 };
+    const asks = await acceptedTerms(other, null, version('en', own));
+    expect(asks.apart!.lines.map((d) => words(d, 'contract'))).toEqual(['The client accepted a deposit of $600. This contract says $1,200.']);
+    // Already received: a fact, no longer a term.
+    expect((await acceptedTerms(other, 600, version('en', own))).apart).toBeUndefined();
+    expect((await acceptedTerms(was, null, version())).apart).toBeUndefined();
   });
   it('another cancellation policy: the one they accepted', async () => {
     const now = { ...was, cancellationPolicy: 'strict' };

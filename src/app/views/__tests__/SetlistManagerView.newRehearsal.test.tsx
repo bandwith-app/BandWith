@@ -26,7 +26,7 @@ vi.mock('@/lib/services/songs', () => ({
   getSongs: vi.fn(async () => ({ data: [song, { ...song, id: 'song-2', title: 'First Light' }], error: null })),
   getSetlists: vi.fn(async () => ({ data: [{ id: 'sl-1', band_id: 'band-1', name: 'Wedding main set', song_count: 1 }], error: null })),
   getSetlist: vi.fn(async () => ({
-    data: { id: 'sl-1', band_id: 'band-1', name: 'Wedding main set', song_count: 1, songs: [{ id: 'ss-1', setlist_id: 'sl-1', song_id: 'song-1', position: 0, set_number: 1 }, { id: 'ss-2', setlist_id: 'sl-1', song_id: 'song-2', position: 1, set_number: 1 }] },
+    data: { id: 'sl-1', band_id: 'band-1', name: 'Wedding main set', song_count: 1, songs: [{ id: 'ss-1', setlist_id: 'sl-1', song_id: 'song-1', position: 0, set_number: 1 }, { id: 'ss-2', setlist_id: 'sl-1', song_id: 'song-2', position: 1, set_number: 1, key: 'D' }] },
     error: null,
   })),
   createSong: vi.fn(), deleteSong: vi.fn(), updateSong: vi.fn(),
@@ -61,12 +61,12 @@ const openOptions = async () => {
 };
 
 describe('New rehearsal from a setlist', () => {
-  it('an admin starts one with its songs, in their order', async () => {
+  it('an admin starts one with its songs, in their order and in the keys this setlist plays them in', async () => {
     const onNewRehearsal = vi.fn();
     render(<SetlistManagerView onClose={() => {}} onNewRehearsal={onNewRehearsal} />);
     await openOptions();
     fireEvent.click(screen.getByRole('button', { name: 'New rehearsal' }));
-    expect(onNewRehearsal).toHaveBeenCalledExactlyOnceWith('band-1', ['song-1', 'song-2']);
+    expect(onNewRehearsal).toHaveBeenCalledExactlyOnceWith('band-1', ['song-1', 'song-2'], { 'song-2': 'D' });
   });
 
   it('a member, who can only propose one, doesn’t have it', async () => {
