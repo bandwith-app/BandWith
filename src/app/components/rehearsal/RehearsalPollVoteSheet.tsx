@@ -685,7 +685,7 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                             <PillButton
                               size="sm"
                               fullWidth={false}
-                              variant={isWinning ? 'primary' : 'outline'}
+                              variant={isWinning && !showLocationInput ? 'primary' : 'outline'}
                               aria-expanded={isSelectingLocation}
                               onClick={() => setShowLocationInput(isSelectingLocation ? null : option.id)}
                             >
@@ -841,7 +841,8 @@ export const RehearsalPollVoteSheet: React.FC<RehearsalPollVoteSheetProps> = ({
                 {t('None of these dates')}
               </PillButton>
             )}
-            <PillButton icon={<Check className="w-[18px] h-[18px]" />} onClick={onClose}>
+            {/* One lime: with votes in, the admin's step is to lock in the day (Confirm once one is open). */}
+            <PillButton variant={isAdmin && maxVotes > 0 ? 'outline' : 'primary'} icon={<Check className="w-[18px] h-[18px]" />} onClick={onClose}>
               {t('Done')}
             </PillButton>
           </div>

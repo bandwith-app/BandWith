@@ -15,7 +15,6 @@
  */
 import type { Song, SongChanges, SongStatus } from './services/songs';
 import type { SongChart } from './ireal';
-import { asSongChart } from './ireal';
 import { formValuesOf, joinChordsLink, splitChordsLink } from './songEdit';
 import { songUpdatePayload, type SongFormValues } from './songPayload';
 import { chartSectionChords, editableLyrics, parseLine, textSections } from './songFormat';
@@ -23,6 +22,7 @@ import { isChordToken } from './lyrics';
 import { isStoredSongFile, safeHttpsUrl } from './services/songFiles';
 import type { LineTimes } from './lrc';
 import { validLineTiming } from './lineTiming';
+import { asBandMarks, marksToStore, mergeMarks, openMarks, sameMarks, type BandMarks } from './songPage/bandMarks';
 
 /** A recording or a score: a stored file, a link, or a file picked and not uploaded yet. */
 export interface FileSlot {
@@ -39,6 +39,8 @@ export interface SongDraft {
   /** songs.lyrics: words, chords on the words, section names, voice marks. */
   lyrics: string;
   chart: SongChart | null;
+  /** What the band wrote on the song (songs.band_marks): signs on the words, style names, colors, shapes. */
+  marks?: BandMarks | null;
   key: string;
   bpm: string;
   /** "" = the chart's, else 4/4. */
@@ -79,13 +81,15 @@ const spotifyIdOf = (link: string): string | null => link.trim().match(/spotify(
 export function draftOf(song: Song): SongDraft {
   const v = formValuesOf(song);
   const notes = splitChordsLink(song.notes);
+  const { chart, marks } = openMarks(song);
   return {
     title: v.title,
     artist: v.artist,
     genres: v.genres,
     status: song.status,
     lyrics: v.lyrics,
-    chart: asSongChart(song.chord_chart),
+    chart,
+    marks,
     key: v.key,
     bpm: v.bpm,
     timeSignature: v.timeSignature ?? '',
@@ -117,11 +121,13 @@ export const sameField = (k: DraftField, a: SongDraft, b: SongDraft): boolean =>
   if (k === 'audio' || k === 'score') return slotValue(a[k]) === slotValue(b[k]) && (a[k].file === b[k].file || (!a[k].file && !b[k].file));
   if (k === 'bandNotes' || k === 'chordsUrl') return a[k].trim() === b[k].trim();
   if (k === 'genres') return a.genres.join(',').toLowerCase() === b.genres.join(',').toLowerCase();
+  // The copy of the chart's signs belongs to the chart.
+  if (k === 'marks') return sameMarks({ ...a.marks, bars: undefined }, { ...b.marks, bars: undefined });
   return stable(a[k]) === stable(b[k]);
 };
 
 export const DRAFT_FIELDS: readonly DraftField[] = [
-  'title', 'artist', 'genres', 'status', 'lyrics', 'chart', 'key', 'bpm', 'timeSignature', 'countInBars', 'pickupBeats',
+  'title', 'artist', 'genres', 'status', 'lyrics', 'chart', 'marks', 'key', 'bpm', 'timeSignature', 'countInBars', 'pickupBeats',
   'backingTrack', 'durationSeconds', 'audio', 'score', 'youtubeUrl', 'spotify', 'bandNotes', 'chordsUrl', 'lineTimes',
 ];
 
@@ -134,6 +140,7 @@ export const draftFieldLabel = (k: DraftField, t: (key: string) => string): stri
     status: t('Status'),
     lyrics: t('Lyrics'),
     chart: t('Chord chart'),
+    marks: t('Signs and styles'),
     key: t('Key'),
     bpm: 'BPM',
     timeSignature: t('Time signature'),
@@ -204,6 +211,13 @@ export function draftChanges(song: Song, draft: SongDraft, chordsLabel = 'Chords
     if (next !== (song.notes || '').trim()) out.notes = next || null;
   }
   if (!sameField('chart', opened, draft)) out.chord_chart = draft.chart;
+  // The signs are found again on the words, or the bars, saved with them. A song read without the
+  // column (kept on a phone by an older app) is not written as if it had none.
+  const wrote = !sameField('marks', opened, draft);
+  if (wrote || (song.band_marks !== undefined && ('lyrics' in out || 'chord_chart' in out))) {
+    const next = marksToStore(draft.marks ?? null, draft.lyrics, draft.chart);
+    if (!sameMarks(next, asBandMarks(song.band_marks))) out.band_marks = next;
+  }
   if (draft.status !== song.status) out.status = draft.status;
   if (!sameField('spotify', opened, draft)) {
     const id = spotifyIdOf(draft.spotify);
@@ -249,6 +263,12 @@ export function mergeWithTheirs(
     const iChanged = !sameField(k, b, mine);
     const theyChanged = !sameField(k, b, now);
     if (!iChanged) (draft as unknown as Record<string, unknown>)[k] = now[k];
+    else if (k === 'marks' && theyChanged) {
+      // Two people's signs stay both; only the same one, changed two ways, is asked about.
+      const both = mergeMarks(b.marks ?? null, mine.marks ?? null, now.marks ?? null);
+      draft.marks = both.marks;
+      if (both.clash) conflicts.push({ field: k, mine: mine.marks, theirs: now.marks });
+    }
     else if (theyChanged && !sameField(k, now, mine)) conflicts.push({ field: k, mine: mine[k], theirs: now[k] });
   }
   // They timed the lines meanwhile: times from my file never go over theirs without asking.

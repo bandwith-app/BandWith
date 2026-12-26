@@ -6,7 +6,7 @@ import { SEED, systemBack } from '../support/flows';
  * Owner, Dec 22: "when I tap the new notification the number must disappear,
  * because I read it; instead sometimes it stays there". Opening takes any
  * notification off the bell's number, an invitation and a poll too, and only
- * an answer takes those off "Needs your answer". It holds after a reload,
+ * an answer takes those off "Your turn". It holds after a reload,
  * against a list asked for before the tap, and when the save fails.
  */
 
@@ -68,7 +68,7 @@ async function backToTheBell(app: App) {
   await expect.poll(() => bellInFront(app)).toBe(true);
 }
 
-test('@smoke opening takes an invitation, a poll and news off the number; the unanswered ones stay under "Needs your answer"', async ({ app }) => {
+test('@smoke opening takes an invitation, a poll and news off the number; the unanswered ones stay under "Your turn"', async ({ app }) => {
   // Five times to the bell and back, and a reload: 43 s on the open Duo, over 60 s on a slow CI machine.
   test.slow(['duo-laptop', 'duo-open'].includes(test.info().project.name), 'five visits to the notifications');
   await withThree(app);
@@ -89,7 +89,7 @@ test('@smoke opening takes an invitation, a poll and news off the number; the un
       await expect.poll(() => number(app), { message: 'after a reload' }).toBe(0);
     }
     await openInbox(app);
-    await expect(app.page.getByText(app.t('Needs your answer'), { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect(app.page.getByRole('group', { name: app.t('Your turn'), exact: true }).filter({ visible: true }).first()).toBeVisible();
     await expect(row(app, INVITE)).toBeVisible();
     await expect(row(app, POLL)).toBeVisible();
     if (!again) await app.page.screenshot({ path: `e2e/.results/shots/bell-opened-${test.info().project.name}.png` });

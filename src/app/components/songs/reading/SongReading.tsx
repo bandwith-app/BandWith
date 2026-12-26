@@ -30,13 +30,17 @@ import { semitoneLabel, transposeKey } from '@/lib/transpose';
 import { useFit } from '@/lib/songPage/useFit';
 import { wordChords } from '@/lib/songPage/score';
 import { hasRoad } from '@/lib/songPage/play';
-import { keepRepeatSigns, useRepeatSigns } from '@/lib/songPage/prefs';
+import { keepBandMarks, keepGuitarChords, keepRepeatSigns, useBandMarks, useGuitarChords, useRepeatSigns } from '@/lib/songPage/prefs';
+import { hasMarks } from '@/lib/songPage/bandMarks';
+import { songVoiceParts } from '@/lib/voiceParts';
+import { voicePartLabel } from '@/app/components/ui/VoiceParts';
 import { SongMainRow, SongMenuBar, QuickRow, useTabLabel, type QuickItem, type RowMiddle } from './SongMenus';
 import { SizeControl, SongSetupSheet } from './SongSetupSheet';
 import { byAssist, useSongMenus } from './useSongMenus';
 import { FollowArea } from '@/app/components/dashboard/StageFollow';
 import { isOutside } from '@/lib/songPage/sources';
 import { HoldToPlay } from './HoldToPlay';
+import { SongShapes } from './SongShapes';
 import { useBarsName } from './ListenSettings';
 import { SongOptions, type OptionsPage, type SongOptionsProps } from './SongOptions';
 import { PlayPointSheet } from './PlayPointSheet';
@@ -200,8 +204,11 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
     }
   };
   const signs = useRepeatSigns();
+  const bandOn = useBandMarks();
+  const guitar = useGuitarChords();
+  const styles = React.useMemo(() => songVoiceParts(content.lyrics).filter((v) => v !== 'lead'), [content.lyrics]);
   // Lyrics never get smaller than the size this person reads at, and nothing changes size while the song plays.
-  const fit = useFit(body, fitOn && fits, `${song.id}|${read.view}|${signs}|${p.written.semitones}|${song.updated_at ?? ''}|${wordsHere ? size : ''}|${wholeWindow}`, live || phase === 'paused', over, wordsHere ? { from: size, max: WORDS_MAX } : undefined);
+  const fit = useFit(body, fitOn && fits, `${song.id}|${read.view}|${signs}|${bandOn}|${guitar}|${p.written.semitones}|${song.updated_at ?? ''}|${wordsHere ? size : ''}|${wholeWindow}`, live || phase === 'paused', over, wordsHere ? { from: size, max: WORDS_MAX } : undefined);
   const shownSize = fits && fit != null ? fit : size;
   /** Larger (or a chart smaller) than the size this person keeps: the page found it. */
   const fitted = fit != null && (chartHere || fit !== size);
@@ -570,9 +577,11 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
   );
   const followed = (
     <TransposeProvider semitones={p.written.semitones} songKey={p.written.key}>
-      <FollowArea page follow={play.follow} accent={FOLLOW_ACCENT}>
-        <HoldToPlay>{music}</HoldToPlay>
-      </FollowArea>
+      <SongShapes content={content} view={read.tab === 'score' ? null : read.view} beside={pane && twoPane} off={live || picking}>
+        <FollowArea page follow={play.follow} accent={FOLLOW_ACCENT}>
+          <HoldToPlay>{music}</HoldToPlay>
+        </FollowArea>
+      </SongShapes>
     </TransposeProvider>
   );
   return (
@@ -740,6 +749,8 @@ export const SongReading: React.FC<SongReadingProps> = (p) => {
         size={paper ? null : { value: sizeValue, step: resize, min, max: max || full }}
         fit={fits ? { on: fitOn, tooLong: fit == null, words: wordsHere, set: keepFit } : null}
         repeats={(chartHere && hasRoad(content.chart)) || (read.tab === 'score' && !!digital && hasRoad(content.chart ?? digital.form?.chart)) ? { on: signs, set: keepRepeatSigns } : null}
+        band={styles.length > 0 || hasMarks(content) ? { on: bandOn, set: keepBandMarks, hint: styles.length > 0 && !chartHere && !paper ? styles.map((v) => voicePartLabel(v, t, content.marks?.names)).join(' · ') : t('What the band wrote on the song') } : null}
+        guitar={read.tab !== 'score' && p.hasChords && content.lyrics ? { on: guitar, set: keepGuitarChords } : null}
         songKey={canKey ? { key: songKey, semitones, set: p.onSemitones, own: moved ? p.written.key : null } : null}
         play={p.canPlay ? play : null}
         isAdmin={isAdmin}

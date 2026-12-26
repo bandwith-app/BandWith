@@ -58,6 +58,10 @@ describe('phone tab bar labels', () => {
     const chat = document.querySelector('[data-tab-key="Chat"]') as HTMLElement;
     expect(chat.textContent?.replace(/\s+/g, ' ').trim()).toBe('Chat 2');
     expect(document.querySelector('[data-tab-key="Home"]')?.getAttribute('aria-current')).toBe('page');
+    // Solid: with 86% white the page's words read through the names (six rules, Dec 26).
+    const bar = document.querySelector('[data-tour-bar]') as HTMLElement;
+    expect(bar.className).toMatch(/(^| )bg-white /);
+    expect(bar.className).not.toMatch(/bg-\S+\/\[?0?\.?\d/);
   });
 
   it('a long press on a tab never selects its name (Android showed Copy / Share / Select all)', () => {

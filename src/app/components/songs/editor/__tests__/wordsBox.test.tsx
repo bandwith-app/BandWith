@@ -24,7 +24,7 @@ const Page: React.FC<{ start: string; chart?: SongChart | null }> = ({ start, ch
   return (
     <>
       {words.box}
-      <div data-testid="foot">{words.head ? <SectionChords words={words} /> : (placer.picker ?? <WordsBar words={words} />)}</div>
+      <div data-testid="foot">{words.head ? <SectionChords words={words} /> : (placer.picker ?? <WordsBar words={words} onNames={() => {}} />)}</div>
       <button onClick={() => setText(start)}>back to the start</button>
     </>
   );

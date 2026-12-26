@@ -4,6 +4,7 @@
  */
 import { TEMPO_TEST_AUDIO, TEMPO_TEST_MAP } from './fixtures/tempoTestSong';
 import { lyricsHash } from '../lineTiming';
+import { withSigns } from '../songPage/bandMarks';
 export type Row = Record<string, any>;
 export type DemoDB = Record<string, Row[]>;
 
@@ -209,6 +210,8 @@ export const buildSeed = (): DemoDB => {
       id: id(354), band_id: IDS.band, title: 'Last Train to Bay Ridge', artist: HARBOR_WRITER, duration_seconds: 222, bpm: 108, key: 'G',
       genre: 'Soul / Funk', category: 'repertoire', status: 'ready', priority: 'normal', times_played: 5, added_by: IDS.me,
       lyrics: BAY_RIDGE, time_signature: '4/4', count_in_bars: 1, pickup_beats: 0, backing_track: false, line_timing: null,
+      // What the band wrote on it: soft from the first word, the bridge without drums, a stop on its last one.
+      band_marks: withSigns(null, BAY_RIDGE, [{ l: 1, w: 0, t: 'Soft' }, { l: 9, w: -1, t: 'Drums out' }, { l: 11, w: 7, t: 'Stop' }]),
       created_at: created, updated_at: created,
     },
     {
