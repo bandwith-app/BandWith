@@ -155,6 +155,14 @@ describe('Phrase on the staff', () => {
 describe('a take from a file', () => {
   const want: Staff = { bars: 1, beats: 4, type: 4, fifths: 0, clef: 'G' };
   const file = (staff: Staff) => toXml([{ t: 0, len: 12, p: 28 }], staff, 'Trumpet');
+  it('goes on after the bars taken, not over them', async () => {
+    const at = mount(PhrasePad, chartOf(bars(1)));
+    const xml = toXml([{ t: 0, len: 48, p: 28 }], want, 'Violin');
+    fireEvent.change(screen.getByLabelText('Phrase file'), { target: { files: [{ name: 'a.musicxml', arrayBuffer: async () => new TextEncoder().encode(xml).buffer }] } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Put it in the chart' }));
+    expect(at.bar().phrase!.key).toBe('C');
+    expect(screen.getByText('The phrase is full. Tap a note to change it.')).toBeTruthy();
+  });
   it('moves a transposing part to the chart’s key', () => {
     expect(takeFrom(file({ ...want, fifths: 2, tr: -2 }), 'P1', 0, 1, want)).toMatchObject({ name: 'Trumpet', up: 0, time: null, silent: false });
     expect(takeFrom(file({ ...want, fifths: 2 }), 'P1', 0, 1, want)!.up).toBe(-2);

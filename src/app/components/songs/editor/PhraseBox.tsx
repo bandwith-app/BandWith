@@ -37,6 +37,9 @@ export interface PhraseBoxProps {
   onPlayer: (x: string) => void;
 }
 
+/** Where the next note goes: the first empty place, or the end. */
+const nextFree = (notes: Note[], staff: Staff) => { for (let b = 0; b < staff.bars; b++) { const x = free(notes, staff, b); if (x != null) return x; } return total(staff); };
+
 export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, measure, bpm, wide, onChange, player, onPlayer }) => {
   const t = useT();
   const bars = chart.sections[at[0]].bars, ph = bars[at[1]].phrase, room = Math.max(1, Math.min(MAX_BARS, roomAt(bars, at[1])));
@@ -47,7 +50,7 @@ export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, measure,
   const fixed = !!ph && (!read || (read.loses && !plain));
   const staff: Staff = read?.staff ?? staffAt(chart, at[0], at[1], count, clef), notes = read?.notes ?? [], drums = staff.clef === 'drums';
   const [len, setLen] = React.useState(QUARTER), [dot, setDot] = React.useState(false), [tri, setTri] = React.useState(false);
-  const [cur, setCur] = React.useState(() => { for (let b = 0; b < staff.bars; b++) { const x = free(notes, staff, b); if (x != null) return x; } return total(staff); });
+  const [cur, setCur] = React.useState(() => nextFree(notes, staff));
   const [sel, setSel] = React.useState<number | null>(null), [last, setLast] = React.useState<number | null>(null), [told, setTold] = React.useState('');
   const [oct, setOct] = React.useState(clef === 'F' ? 2 : 4);
   const [who, setWho] = React.useState(false), [take, setTake] = React.useState<{ xml: string; name?: string } | null>(null), [bad, setBad] = React.useState('');
@@ -262,7 +265,7 @@ export const PhraseBox: React.FC<PhraseBoxProps> = ({ chart, at, score, measure,
           {PLAYERS.map(([x]) => <button key={x} type="button" aria-pressed={x === name} onClick={() => setPlayer(x)} className={cn('h-11 px-4 rounded-full border-[1.5px] border-foreground bw-label-md normal-case', x === name && 'bg-foreground text-background')}>{playerName(x, t)}</button>)}
         </div>
       </BwSheet>
-      {take && <TakeSheet from={take} chart={chart} at={at} room={room} count={count} measure={take.name ? undefined : measure} onClose={() => setTake(null)} onTake={(p) => { setTake(null); setPlain(false); put(p); }} />}
+      {take && <TakeSheet from={take} chart={chart} at={at} room={room} count={count} measure={take.name ? undefined : measure} onClose={() => setTake(null)} onTake={(p) => { setTake(null); setPlain(false); const r = readPhrase(p.xml); if (put(p) && r) { setCur(nextFree(r.notes, r.staff)); setSel(null); setLast(null); } }} />}
     </div>
   );
 };
