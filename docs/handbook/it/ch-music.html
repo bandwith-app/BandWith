@@ -80,7 +80,7 @@
       <tr><td>Gli accordi</td><td><b class="ui">Details</b>, <b class="ui">Lyrics &amp; chords</b>, <b class="ui">Chart</b></td><td><b class="ui">Import chords</b> legge un file o il testo copiato (vedi <a data-ref="import-chords-and-lyrics">importare accordi e testi in un brano</a>). A mano si mettono sulle parole o nelle battute: vedi <a data-ref="chord-editor">modificare gli accordi di un brano</a>.</td></tr>
       <tr><td><b class="ui">Recording</b></td><td><b class="ui">Details</b> › <b class="ui">Files</b></td><td>Il file che usa <b class="ui">Play</b>: vedi <a data-ref="play-a-song-recording">ascoltare una registrazione, aprire una partitura o un link</a>. Sul telefono, un link al posto del file è in <b class="ui">More tools</b>.</td></tr>
       <tr><td><b class="ui">YouTube video</b>, <b class="ui">Spotify</b></td><td><b class="ui">Details</b> › <b class="ui">Files</b></td><td>Link che la band apre dalle <b class="ui">Options</b> del brano.</td></tr>
-      <tr><td><b class="ui">Score</b></td><td><b class="ui">Details</b> › <b class="ui">Files</b></td><td>Un PDF o una foto della pagina, fino a 20 MB.</td></tr>
+      <tr><td><b class="ui">Score</b></td><td><b class="ui">Details</b> › <b class="ui">Files</b></td><td>PDF o foto, fino a 20 MB ciascuno. Le pagine possono seguire il brano: vedi <a data-ref="score-pages">Le pagine di uno spartito</a>.</td></tr>
       <tr><td><b class="ui">Band note</b></td><td><b class="ui">Details</b></td><td>Idee di arrangiamento, cambi di tonalità. La legge tutta la band, sopra la musica. In <b class="ui">My songs</b> è <b class="ui">Song note</b>, e la legge solo chi l’ha scritta.</td></tr>
       <tr><td><b class="ui">Tempo &amp; track</b></td><td><b class="ui">Details</b></td><td>Il tempo in chiave, il conteggio e quello che serve a Live: vedi <a data-ref="song-live-settings">preparare un brano per il count-in</a>.</td></tr>
       <tr><td><b class="ui">Status &amp; genre</b></td><td><b class="ui">Details</b> › <b class="ui">More tools</b></td><td><b class="ui">Learning</b> o <b class="ui">Ready</b>, e i generi con cui filtrare la libreria quando si prepara una scaletta.</td></tr>
@@ -311,12 +311,19 @@
   <ol class="steps">
     <li>Toccare <b class="ui">Shapes</b>: c’è una scheda per ogni accordo del brano. Le frecce scorrono le posizioni che l’app conosce; <b class="ui">Draw</b> ne crea una nuova.</li>
     <li>Accendere <b class="ui">Show them in the song</b> e tutta la band le vede con gli accordi. Se è spento, chiunque può comunque toccare un accordo, sopra le parole o nella griglia, per vederne la posizione.</li>
+    <li><b class="ui">Draw</b> è su ogni scheda: si tocca dove vanno le dita, e sopra una corda per dire se è a vuoto o non suona. <b class="ui">From fret</b> sale lungo il manico. <b class="ui">Use this</b> tiene la posizione disegnata.</li>
   </ol>
   <p class="steps-title">Battuta per battuta</p>
   <ol class="steps">
     <li>Toccare <b class="ui">Chart</b>. Se non c’è ancora una griglia, si parte da <b class="ui">From the chords on the words</b>, <b class="ui">Write it by hand</b> o <b class="ui">Import a chart</b>.</li>
     <li>Toccare una battuta per cambiarne gli accordi, i ritornelli e ciò che viene dopo, per metterci un segno, o per scriverci sopra un ritmo o una breve frase. Toccare il nome di una sezione per rinominarla, spostarla, copiarla o eliminarla.</li>
     <li><b class="ui">With repeats</b> mostra la griglia breve, con i suoi segni; <b class="ui">Every bar</b> la mostra nell’ordine in cui si suona.</li>
+  </ol>
+  <p class="steps-title">Un ritmo o una frase</p>
+  <ol class="steps">
+    <li>In <b class="ui">Chart</b>, toccare una battuta, poi <b class="ui">Rhythm</b>: si sceglie uno dei <b class="ui">Common rhythms</b>, o se ne costruisce uno con le figure.</li>
+    <li>Per un riff o poche note in fila, toccare <b class="ui">Phrase</b>: si dice chi la suona e quante battute dura, poi si scrivono le note. Sul telefono c’è un piccolo pianoforte; su uno schermo più grande si scrive sul pentagramma.</li>
+    <li>La band li legge sopra le battute. Ognuno può spegnerli in <b class="ui">My setup</b>, con <b class="ui">Phrases and rhythm</b>.</li>
   </ol>
   <p class="steps-title">I controlli dell’editor</p>
   <ul>
@@ -561,6 +568,51 @@
   </ol>
   <p>Per condividere una nota con la band si tocca <b class="ui">Suggest to the band</b> nel foglio della nota: arriva all'admin come suggerimento, insieme alla riga a cui si riferiva.</p>
   <div class="devnote" data-devices="phone,phoneLand,duoClosed">In Live la barra mostra <b class="ui">Note</b> e un'icona per <b class="ui">Add file</b>, così resta su un'unica riga sopra il testo.</div>
+
+  <h3 id="art-my-pencil" data-roles="admin,member">Scrivere su un brano con la matita</h3>
+  <p>Un respiro, una nota tenuta, una parola da ricordare o un disegno a mano, sulle parole o sulla griglia: li vede solo chi li scrive.</p>
+  <aside class="note privacy">Quello che si scrive è solo personale: nessun altro nella band lo vede, admin compresi. Il brano della band non cambia.</aside>
+  <ol class="steps">
+    <li>Nella pagina del brano, toccare <b class="ui">My pencil</b> in alto. Gli admin, che lì hanno <b class="ui">Edit song</b>, la trovano in <b class="ui">Options</b>. Se il brano sta suonando, si ferma.</li>
+    <li>Scegliere uno strumento in fondo allo schermo, poi toccare una parola o una battuta. Con <b class="ui">Marker</b>, <b class="ui">Circle</b>, <b class="ui">Louder</b> e <b class="ui">Softer</b> si può anche trascinare su più parole o battute.</li>
+    <li><b class="ui">Text</b> scrive una o due parole nel punto toccato; trascinandole si spostano. <b class="ui">Draw</b> disegna con un dito, e due dita muovono la pagina.</li>
+    <li><b class="ui">Eraser</b> cancella: si tocca un segno, o si trascina su più segni. <b class="ui">Undo</b> torna indietro di un passo.</li>
+    <li>Toccare <b class="ui">Done</b> per posare la matita.</li>
+  </ol>
+  <p class="steps-title">Buono a sapersi</p>
+  <ul>
+    <li>L’evidenziatore è <b class="ui">Yellow</b>, <b class="ui">Blue</b> o <b class="ui">Violet</b>. <b class="ui">Breath</b> c’è per chi canta; tutti gli altri hanno <b class="ui">Stop</b> al suo posto.</li>
+    <li>Quando un admin corregge le parole, i segni restano sulle loro. Se una parola o una battuta non c’è più, la matita dice quanti segni aveva, con <b class="ui">Rub out</b>.</li>
+    <li>I segni sono nell’account: si ritrovano sugli altri dispositivi, anche senza segnale. In Live si leggono; spegnendo <b class="ui">My notes</b> si nascondono.</li>
+    <li>Per un testo più lungo c’è una nota: vedi <a data-ref="my-notes-and-files">Le mie note e i miei file su un brano</a>.</li>
+    <li>Sulle pagine di un PDF o di una foto non si può scrivere.</li>
+  </ul>
+
+  <h3 id="art-score-pages" data-roles="admin,member">Le pagine di uno spartito, e pagine che seguono il brano</h3>
+  <p>Un PDF o delle foto, le pagine in ordine e, mostrato una volta, dove inizia ogni parte: le pagine si muovono con il brano.</p>
+  <p class="steps-title">Aggiungere le pagine</p>
+  <ol class="steps">
+    <li>Nella pagina del brano, toccare <b class="ui">Edit song</b>, poi <b class="ui">Details</b>. Sotto <b class="ui">Files</b>, toccare <b class="ui">Score</b> e scegliere un PDF o delle foto, fino a 20 MB ciascuno.</li>
+    <li><b class="ui">Add pages</b>, in fondo alla riga, ne aggiunge altre: fino a 40 per brano.</li>
+    <li>Toccare una pagina per <b class="ui">Turn right</b>, <b class="ui">Move before</b>, <b class="ui">Move after</b> o <b class="ui">Remove page</b>.</li>
+    <li>Toccare <b class="ui">Save</b>.</li>
+  </ol>
+  <p class="steps-title">Farle seguire il brano</p>
+  <ol class="steps">
+    <li>Sotto le pagine, toccare <b class="ui">Follow Play</b>: si apre <b class="ui">Where each part starts</b>.</li>
+    <li>Toccare la pagina nel punto in cui inizia la parte indicata. L’app chiede poi la successiva.</li>
+    <li>Una parte che torna si legge nello stesso punto. La pagina si tocca solo se la parte è scritta di nuovo.</li>
+    <li>Toccare <b class="ui">Done</b>, poi <b class="ui">Save</b>.</li>
+  </ol>
+  <p class="steps-title">Durante la lettura</p>
+  <ul>
+    <li>Toccando <b class="ui">Play</b> nella pagina del brano, la parte che suona si illumina e la pagina si sposta lì.</li>
+    <li>Con due dita si ingrandiscono le pagine.</li>
+    <li>“These pages stay still while it plays.” vuol dire che nessuno ha mostrato dove iniziano le parti: gli admin hanno accanto <b class="ui">Show where each part starts</b>.</li>
+    <li>Le parti sono le sezioni della griglia o del testo del brano. Senza sezioni, <b class="ui">Follow Play</b> non c’è.</li>
+    <li>Per un PDF, <b class="ui">Open PDF</b> apre il file fuori dalla pagina.</li>
+  </ul>
+  <p>Gli admin lo fanno per la band. Su un brano proprio, in <a data-ref="my-songs">My songs</a>, ognuno lo fa per sé.</p>
 
   <h2>I suggerimenti dei membri</h2>
 

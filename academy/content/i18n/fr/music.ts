@@ -149,7 +149,7 @@ const music: AreaText = {
             ["Les accords", "**Détails**, **Paroles et accords**, **Grille**", "**Importer les accords** lit un fichier ou ce que tu as copié (voir [[import-chords-and-lyrics]]). À la main, ils se placent sur les mots ou dans les mesures : voir [[chord-editor]]."],
             ["**Enregistrement**", "**Détails** › **Fichiers**", "Le fichier qu’utilise **Lire** : voir [[play-a-song-recording]]. Sur téléphone, un lien à la place d’un fichier est dans **Plus d’outils**."],
             ["**Vidéo YouTube**, **Spotify**", "**Détails** › **Fichiers**", "Des liens que le groupe ouvre depuis les **Options** du morceau."],
-            ["**Partition**", "**Détails** › **Fichiers**", "Un PDF ou une photo de la page, jusqu’à 20 Mo."],
+            ["**Partition**", "**Détails** › **Fichiers**", "Des PDF ou des photos, jusqu’à 20 Mo chacun. Leurs pages peuvent suivre le morceau : voir [[score-pages]]."],
             ["**Note pour le groupe**", "**Détails**", "Idées d’arrangement, changements de tonalité. Tout le groupe la lit au-dessus de la musique. Dans **Mes morceaux**, c’est **Note du morceau**, et toi seul la lis."],
             ["**Tempo et bande-son**", "**Détails**", "La mesure, le décompte et ce dont Live a besoin : voir [[song-live-settings]]."],
             ["**Statut et genre**", "**Détails** › **Plus d’outils**", "**À l’étude** ou **Prêt**, et les genres qui filtrent la bibliothèque quand on prépare une setlist."],
@@ -174,7 +174,7 @@ const music: AreaText = {
           items: [
             "Touche la page, ou **Touche : jouer et modifier** en haut à droite (les membres lisent **Touche : jouer et plus**). Le menu s’affiche en haut et en bas, sur les paroles. Touche encore la page pour le cacher.",
             "En haut : **Retour**, **Modifier** (admins), **Mes réglages** et **Options** (•••).",
-            "En bas : **Ma tonalité**, **Taille** et **Décompte**, puis **Paroles**, **Partition** et **Fichier de partition** (seulement ceux que le morceau a), **Accords** pour montrer ou cacher les accords sur les paroles, et **Lire**.",
+            "En bas : **Ma tonalité**, **Taille** et **Décompte**, puis **Paroles**, **Grille** et **Partition** (seulement ceux que le morceau a), **Accords** pour montrer ou cacher les accords sur les paroles, et **Lire**.",
             "Touche **Lire** : un décompte, puis le morceau suit son enregistrement ou son BPM (voir [[play-a-song-recording]]). Le menu disparaît pendant la lecture ; touche la page pour **Pause**.",
           ],
         },
@@ -386,13 +386,13 @@ const music: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["paroles", "accords", "structure", "lecteur", "taille du texte", "vue du morceau", "grille", "paroles et accords", "grille d’accords"],
-      related: ["lyrics-and-chords-format", "transpose-and-tempo", "my-notes-and-files", "stage-mode"],
+      related: ["lyrics-and-chords-format", "transpose-and-tempo", "my-pencil", "score-pages", "my-notes-and-files", "stage-mode"],
       body: [
         {
           type: "steps",
           items: [
             "Dans le répertoire, touche le morceau : sa page s’ouvre sur les paroles, la grille ou la partition.",
-            "Touche la page pour le menu, puis **Paroles**, **Partition** ou **Fichier de partition** pour changer de vue, et **Accords** pour montrer ou cacher les accords sur les paroles.",
+            "Touche la page pour le menu, puis **Paroles**, **Grille** ou **Partition** pour changer de vue, et **Accords** pour montrer ou cacher les accords sur les paroles.",
             "**Taille** change la taille du texte. **Ajusté** agrandit un morceau court autant que l’écran le permet ; un long défile à ta taille. Touche un accord, au-dessus des paroles ou dans la grille, pour voir sa position à la guitare.",
             "**Ma tonalité** décale les accords pour toi seul, sur cet appareil. Le morceau du groupe reste dans sa tonalité.",
           ],
@@ -402,8 +402,8 @@ const music: AreaText = {
           head: ["Vue", "Ce qu’elle montre"],
           rows: [
             ["**Paroles**", "Les paroles, avec leurs accords au-dessus quand **Accords** est activé."],
-            ["**Partition**", "Les accords mesure par mesure, ou ceux de chaque section dans des cadres."],
-            ["**Fichier de partition**", "La photo ou le PDF ajouté. Si ton appareil n’affiche pas un PDF dans la page, touche **Ouvrir la partition**."],
+            ["**Grille**", "Les accords mesure par mesure, ou ceux de chaque section dans des cadres."],
+            ["**Partition**", "La photo ou le PDF ajouté. Si ton appareil n’affiche pas un PDF dans la page, touche **Ouvrir la partition**."],
           ],
         },
         {
@@ -550,6 +550,7 @@ const music: AreaText = {
           items: [
             "Touche **Positions** : il y a une carte par accord du morceau. Les flèches passent par les positions que l’appli connaît ; **Dessiner** crée la tienne.",
             "Active **Les montrer dans le morceau** et tout le groupe les voit avec les accords. Sinon, chacun peut quand même toucher un accord, au-dessus des paroles ou dans la grille, pour voir sa position.",
+            "**Dessiner** est sur chaque carte : touche là où vont les doigts, et au-dessus d’une corde pour dire si elle est à vide ou non jouée. **À partir de la case** monte le long du manche. **Utiliser** garde ta position.",
           ],
         },
         {
@@ -559,6 +560,15 @@ const music: AreaText = {
             "Touche **Grille**. S’il n’y a pas encore de grille, pars de **Depuis les accords des paroles**, **L’écrire à la main** ou **Importer une grille**.",
             "Touche une mesure pour changer ses accords, ses reprises et ce qui suit, pour y mettre une indication, ou pour écrire au-dessus un rythme ou une courte phrase. Touche le nom d’une section pour la renommer, la déplacer, la copier ou la supprimer.",
             "**Avec reprises** montre la grille courte, avec ses signes ; **Chaque mesure** la montre dans l’ordre où on la joue.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Un rythme ou une phrase",
+          items: [
+            "Dans **Grille**, touche une mesure, puis **Rythme** : choisis un des **Rythmes courants**, ou construis-en un avec les figures.",
+            "Pour un riff ou quelques notes, touche **Phrase** : dis qui la joue et combien de mesures elle dure, puis écris les notes. Le téléphone a un petit piano ; sur un plus grand écran, tu écris sur la portée.",
+            "Le groupe les lit au-dessus des mesures. Chacun peut les couper dans **Mes réglages**, avec **Phrases et rythme**.",
           ],
         },
         {
@@ -1010,6 +1020,82 @@ const music: AreaText = {
           type: "devices",
           rows: [{ devices: ["phone", "phoneLand", "duoClosed"], text: "Dans le Live, la barre affiche **Note** et une icône pour **Ajouter un fichier**, pour tenir sur une ligne au-dessus des paroles." }],
         },
+      ],
+    },
+    {
+      id: "my-pencil",
+      title: "Écrire sur un morceau avec mon crayon",
+      summary: "Marque un souffle, une tenue, un mot à retenir ou dessine à la main sur les paroles ou la grille : toi seul le vois.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["crayon", "écrire sur le morceau", "surligner", "surligneur", "respiration", "dessiner", "annotations", "mes repères", "gomme"],
+      related: ["read-a-song", "my-notes-and-files", "chord-editor"],
+      body: [
+        { type: "note", tone: "privacy", text: "Ce que tu écris n’est que pour toi : personne d’autre dans le groupe ne le voit, admins compris. Le morceau du groupe ne change pas." },
+        {
+          type: "steps",
+          items: [
+            "Sur la page du morceau, touche **Mon crayon** en haut. Les admins, qui ont **Modifier** à cet endroit, le trouvent dans **Options**. Si le morceau joue, il s’arrête.",
+            "Choisis un outil en bas de l’écran, puis touche un mot ou une mesure. Avec **Surligner**, **Cercle**, **Plus fort** et **Moins fort**, tu peux aussi glisser sur plusieurs.",
+            "**Texte** écrit un mot ou deux là où tu touches ; fais-les glisser pour les déplacer. **Dessin** dessine avec un doigt, et deux doigts déplacent la page.",
+            "**Gomme** efface : touche une marque, ou glisse sur plusieurs. **Annuler** revient d’une étape.",
+            "Touche **OK** pour ranger le crayon.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Bon à savoir",
+          items: [
+            "Le surligneur est **Jaune**, **Bleu** ou **Violet**. **Souffle** est là si tu chantes ; les autres ont **Stop** à la place.",
+            "Quand un admin corrige les paroles, tes marques restent sur leurs mots. Si un mot ou une mesure n’existe plus, le crayon dit combien de marques s’y trouvaient, avec **Effacer**.",
+            "Tes marques sont dans ton compte : tu les retrouves sur tes autres appareils, même sans réseau. En Live, tu les lis ; si tu coupes **Mes notes**, elles se cachent.",
+            "Plus à dire ? Un texte plus long continue dans une note : voir [[my-notes-and-files]].",
+            "On ne peut pas écrire sur les pages d’un PDF ou d’une photo.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "score-pages",
+      title: "Les pages d’une partition, et des pages qui suivent le morceau",
+      summary: "Ajoute un PDF ou des photos, mets les pages dans l’ordre et montre une fois où commence chaque partie : les pages avancent avec le morceau.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["pdf", "partition", "pages", "photos", "ordre des pages", "suivre la musique", "tourner les pages", "pivoter"],
+      related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording"],
+      body: [
+        {
+          type: "steps",
+          title: "Ajouter les pages",
+          items: [
+            "Sur la page du morceau, touche **Modifier**, puis **Détails**. Sous **Fichiers**, touche **Partition** et choisis un PDF ou des photos, jusqu’à 20 Mo chacun.",
+            "**Ajouter des pages**, au bout de la rangée, en ajoute d’autres : jusqu’à 40 par morceau.",
+            "Touche une page pour **Tourner à droite**, **Déplacer avant**, **Déplacer après** ou **Retirer la page**.",
+            "Touche **Enregistrer**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Leur faire suivre le morceau",
+          items: [
+            "Sous les pages, touche **Suivre la musique** : **Où commence chaque partie** s’ouvre.",
+            "Touche la page là où commence la partie indiquée. L’app demande ensuite la suivante.",
+            "Une partie qui revient se lit au même endroit. Touche la page seulement si elle est écrite de nouveau.",
+            "Touche **OK**, puis **Enregistrer**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Pendant que tu lis",
+          items: [
+            "Quand tu touches **Lire** sur la page du morceau, la partie jouée s’éclaire et la page va jusqu’à elle.",
+            "Avec deux doigts, tu agrandis les pages.",
+            "« Ces pages restent immobiles pendant la lecture. » veut dire que personne n’a montré où commencent les parties : les admins ont **Montrer où commence chaque partie** à côté.",
+            "Les parties sont les sections de la grille ou des paroles. Sans sections, **Suivre la musique** n’apparaît pas.",
+            "Pour un PDF, **Ouvrir le PDF** ouvre le fichier hors de la page.",
+          ],
+        },
+        { type: "p", text: "Les admins le font pour le groupe. Sur un morceau à toi, dans [[my-songs]], tu le fais pour toi." },
       ],
     },
 

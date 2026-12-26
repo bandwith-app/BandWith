@@ -149,7 +149,7 @@ const music: AreaText = {
             ["Os acordes", "**Detalhes**, **Letra e acordes**, **Grade**", "**Importar os acordes** lê um arquivo ou o que você copiou (veja [[import-chords-and-lyrics]]). À mão, vão nas palavras ou nos compassos: veja [[chord-editor]]."],
             ["**Gravação**", "**Detalhes** › **Arquivos**", "O arquivo que o **Reproduzir** usa: veja [[play-a-song-recording]]. No celular, um link no lugar do arquivo fica em **Mais ferramentas**."],
             ["**Vídeo do YouTube**, **Spotify**", "**Detalhes** › **Arquivos**", "Links que a banda abre pelas **Opções** da música."],
-            ["**Partitura**", "**Detalhes** › **Arquivos**", "Um PDF ou uma foto da página, até 20 MB."],
+            ["**Partitura**", "**Detalhes** › **Arquivos**", "PDFs ou fotos, até 20 MB cada. As páginas podem seguir a música: veja [[score-pages]]."],
             ["**Nota para a banda**", "**Detalhes**", "Ideias de arranjo, mudanças de tom. A banda inteira lê acima da música. Em **Minhas músicas** é **Nota da música**, e só você lê."],
             ["**Andamento e base**", "**Detalhes**", "O compasso, a contagem e o que o Live precisa: veja [[song-live-settings]]."],
             ["**Status e gênero**", "**Detalhes** › **Mais ferramentas**", "**Aprendendo** ou **Pronta**, e os gêneros que filtram a biblioteca na hora de montar uma setlist."],
@@ -174,7 +174,7 @@ const music: AreaText = {
           items: [
             "Toque na página, ou em **Toque: play e editar** no alto à direita (os membros leem **Toque: play e mais**). O menu aparece em cima e embaixo, sobre a letra. Toque de novo na página para escondê-lo.",
             "No alto: **Voltar**, **Editar música** (admins), **Meus ajustes** e **Opções** (•••).",
-            "Embaixo: **Meu tom**, **Tamanho** e **Contagem**, depois **Letra**, **Partitura** e **Arquivo de partitura** (só os que a música tem), **Acordes** para mostrar ou esconder os acordes sobre a letra, e **Reproduzir**.",
+            "Embaixo: **Meu tom**, **Tamanho** e **Contagem**, depois **Letra**, **Grade** e **Partitura** (só os que a música tem), **Acordes** para mostrar ou esconder os acordes sobre a letra, e **Reproduzir**.",
             "Toque em **Reproduzir**: uma contagem, e a música segue a gravação ou o BPM (veja [[play-a-song-recording]]). O menu some enquanto toca; toque na página para **Pausar**.",
           ],
         },
@@ -386,13 +386,13 @@ const music: AreaText = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["letra", "acordes", "estrutura", "leitor", "tamanho do texto", "visualização", "cifra", "letra e acordes", "grade de acordes"],
-      related: ["lyrics-and-chords-format", "transpose-and-tempo", "my-notes-and-files", "stage-mode"],
+      related: ["lyrics-and-chords-format", "transpose-and-tempo", "my-pencil", "score-pages", "my-notes-and-files", "stage-mode"],
       body: [
         {
           type: "steps",
           items: [
             "No repertório, toque na música: a página abre na letra, na cifra por compassos ou na partitura.",
-            "Toque na página para abrir o menu, depois em **Letra**, **Partitura** ou **Arquivo de partitura** para mudar a vista, e em **Acordes** para mostrar ou esconder os acordes sobre a letra.",
+            "Toque na página para abrir o menu, depois em **Letra**, **Grade** ou **Partitura** para mudar a vista, e em **Acordes** para mostrar ou esconder os acordes sobre a letra.",
             "**Tamanho** muda o tamanho do texto. **Ajustado** deixa uma música curta tão grande quanto a tela permite; uma longa rola no seu tamanho. Toque em um acorde, sobre a letra ou na grade, para ver a posição no violão.",
             "**Meu tom** muda os acordes só para você, neste aparelho. A música da banda continua no tom dela.",
           ],
@@ -402,8 +402,8 @@ const music: AreaText = {
           head: ["Vista", "O que mostra"],
           rows: [
             ["**Letra**", "A letra, com os acordes em cima quando **Acordes** está ligado."],
-            ["**Partitura**", "Os acordes compasso a compasso, ou os de cada seção em quadros."],
-            ["**Arquivo de partitura**", "A foto ou o PDF enviado. Se o seu aparelho não mostra um PDF na página, toque em **Abrir a partitura**."],
+            ["**Grade**", "Os acordes compasso a compasso, ou os de cada seção em quadros."],
+            ["**Partitura**", "A foto ou o PDF enviado. Se o seu aparelho não mostra um PDF na página, toque em **Abrir a partitura**."],
           ],
         },
         {
@@ -550,6 +550,7 @@ const music: AreaText = {
           items: [
             "Toque em **Posições**: há um cartão para cada acorde da música. As setas passam pelas posições que o app conhece; **Desenhar** cria a sua.",
             "Ative **Mostrar na música** e toda a banda as vê com os acordes. Desligado, qualquer um ainda pode tocar em um acorde, sobre a letra ou na grade, para ver a posição.",
+            "**Desenhar** está em cada cartão: toque onde vão os dedos, e acima de uma corda para dizer se é solta ou não tocada. **A partir da casa** sobe pelo braço. **Usar esta** guarda a sua posição.",
           ],
         },
         {
@@ -559,6 +560,15 @@ const music: AreaText = {
             "Toque em **Grade**. Se ainda não há grade, comece por **Dos acordes da letra**, **Escrever à mão** ou **Importar uma grade**.",
             "Toque em um compasso para mudar os acordes, as repetições e o que vem depois, para pôr um sinal ou para escrever acima um ritmo ou uma frase curta. Toque no nome de uma seção para renomeá-la, movê-la, copiá-la ou excluí-la.",
             "**Com repetições** mostra a grade curta, com os sinais; **Cada compasso** mostra na ordem em que se toca.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Um ritmo ou uma frase",
+          items: [
+            "Em **Grade**, toque em um compasso e depois em **Ritmo**: escolha um dos **Ritmos comuns** ou monte um com as figuras.",
+            "Para um riff ou poucas notas, toque em **Frase**: diga quem toca e quantos compassos dura, e escreva as notas. No celular há um pequeno piano; em uma tela maior você escreve na pauta.",
+            "A banda lê tudo sobre os compassos. Cada pessoa pode desligar em **Meus ajustes**, com **Frases e ritmo**.",
           ],
         },
         {
@@ -1014,6 +1024,82 @@ const music: AreaText = {
     },
 
     // ───────────────────────────── Sugestões ─────────────────────────────
+    {
+      id: "my-pencil",
+      title: "Escrever em uma música com meu lápis",
+      summary: "Marque uma respiração, uma nota longa, uma palavra para lembrar ou desenhe à mão sobre a letra ou a grade: só você vê.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["lápis", "escrever na música", "destacar", "marca-texto", "respiração", "desenhar", "anotações", "minhas marcas", "borracha"],
+      related: ["read-a-song", "my-notes-and-files", "chord-editor"],
+      body: [
+        { type: "note", tone: "privacy", text: "O que você escreve é só para você: ninguém mais da banda vê, nem os admins. A música da banda não muda." },
+        {
+          type: "steps",
+          items: [
+            "Na página da música, toque em **Meu lápis** no alto. Os admins, que ali têm **Editar música**, encontram o lápis em **Opções**. Se a música estiver tocando, ela para.",
+            "Escolha uma ferramenta na parte de baixo da tela e toque em uma palavra ou em um compasso. Com **Marca**, **Círculo**, **Cresce** e **Diminui**, você também pode arrastar sobre vários.",
+            "**Texto** escreve uma ou duas palavras onde você toca; arraste para mover. **Desenho** desenha com um dedo, e dois dedos movem a página.",
+            "**Borracha** apaga: toque em uma marca ou arraste sobre várias. **Desfazer** volta um passo.",
+            "Toque em **Pronto** para guardar o lápis.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Bom saber",
+          items: [
+            "O marcador é **Amarelo**, **Azul** ou **Violeta**. **Respirar** aparece se você canta; os outros têm **Stop** no lugar.",
+            "Quando um admin corrige a letra, suas marcas continuam nas palavras delas. Se uma palavra ou um compasso não existe mais, o lápis diz quantas marcas havia ali, com **Apagar**.",
+            "Suas marcas ficam na sua conta: você as encontra nos seus outros aparelhos, mesmo sem sinal. No Live você as lê; desligando **Minhas notas**, elas se escondem.",
+            "Mais a dizer? Um texto mais longo continua em uma nota: veja [[my-notes-and-files]].",
+            "Não dá para escrever nas páginas de um PDF ou de uma foto.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "score-pages",
+      title: "As páginas de uma partitura, e páginas que seguem a música",
+      summary: "Adicione um PDF ou fotos, ponha as páginas em ordem e mostre uma vez onde cada parte começa: as páginas andam com a música.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["pdf", "partitura", "páginas", "fotos", "ordem das páginas", "seguir a música", "virar página", "girar"],
+      related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording"],
+      body: [
+        {
+          type: "steps",
+          title: "Adicionar as páginas",
+          items: [
+            "Na página da música, toque em **Editar música** e depois em **Detalhes**. Em **Arquivos**, toque em **Partitura** e escolha um PDF ou fotos, até 20 MB cada.",
+            "**Adicionar páginas**, no fim da fileira, adiciona mais: até 40 por música.",
+            "Toque em uma página para **Girar para a direita**, **Mover para antes**, **Mover para depois** ou **Remover página**.",
+            "Toque em **Salvar**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Fazer as páginas seguirem a música",
+          items: [
+            "Embaixo das páginas, toque em **Seguir a música**: abre **Onde cada parte começa**.",
+            "Toque na página onde começa a parte indicada. Depois ele pede a próxima.",
+            "Uma parte que volta é lida no mesmo lugar. Toque na página só se ela estiver escrita de novo.",
+            "Toque em **Pronto** e depois em **Salvar**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Enquanto você lê",
+          items: [
+            "Quando você toca em **Reproduzir** na página da música, a parte tocada acende e a página vai até ela.",
+            "Com dois dedos você aumenta as páginas.",
+            "“Estas páginas ficam paradas enquanto toca.” quer dizer que ninguém mostrou onde as partes começam: os admins têm ao lado **Mostrar onde cada parte começa**.",
+            "As partes são as seções da grade ou da letra. Sem seções, **Seguir a música** não aparece.",
+            "Em um PDF, **Abrir PDF** abre o arquivo fora da página.",
+          ],
+        },
+        { type: "p", text: "Os admins fazem isso para a banda. Em uma música sua, em [[my-songs]], você faz para você." },
+      ],
+    },
     {
       id: "suggest-a-song",
       title: "Sugerir uma música nova",

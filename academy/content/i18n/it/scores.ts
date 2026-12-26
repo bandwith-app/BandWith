@@ -16,6 +16,8 @@ export const scoresTexts: AreaText['articles'] = [
         "Tocca il nome della parte per aprirne un’altra o, se ce n’è più di una, la **Partitura completa**.",
       ] },
       { type: "list", title: "Seguire la band", items: [
+        "Anche nella pagina del brano la tua parte si muove con il brano, quando tocchi **Riproduci**.",
+        "Sulla tua parte, **La mia matita** scrive su una nota o su tutta la battuta. Un segno su una nota resta su quella parte; uno su una battuta si vede sulla griglia e su ogni parte. Vedi [[my-pencil]].",
         "In Live, mentre il brano viene seguito (vedi [[follow-the-tempo]]), la battuta che si sta suonando si illumina sulla tua parte. In una lunga pausa vedi il conto delle battute.",
         "Se le battute dello spartito non sono quelle seguite dal brano, lo spartito resta fermo.",
         "Senza segnale: con **Download automatico** attivo, le app per telefono e tablet conservano gli spartiti delle scalette della band. Prepara il gig mentre hai internet e la tua parte si apre nel locale. Con **Solo con Wi-Fi** attivo aspettano il Wi-Fi. Sul web apri lo spartito una volta con la connessione.",
@@ -42,7 +44,7 @@ export const scoresTexts: AreaText['articles'] = [
         "Sotto **File**, **Parti** cambia chi suona cosa.",
         "**Sostituisci il file** mette una versione corretta. Ognuno tiene la parte che c’è ancora.",
         "**Togli lo spartito** lo toglie a tutta la band. Il brano resta.",
-        "Hai solo un PDF? Aggiungilo con **Aggiungi un file**. Non è diviso in parti e non segue la band.",
+        "Hai solo un PDF? Aggiungilo con **Aggiungi un file**. Non è diviso in parti, ma le sue pagine possono seguire il brano: vedi [[score-pages]].",
         "Un file può pesare fino a 20 MB. Per aggiungerlo serve la connessione.",
       ] },
     ],

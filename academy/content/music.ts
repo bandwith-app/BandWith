@@ -159,7 +159,7 @@ const music: AreaModule = {
             ["The chords", "**Details**, **Lyrics & chords**, **Chart**", "**Import chords** reads a file or what you copied (see [[import-chords-and-lyrics]]). By hand they go on the words or in the bars: see [[chord-editor]]."],
             ["**Recording**", "**Details** › **Files**", "The file **Play** uses: see [[play-a-song-recording]]. On a phone, a link instead of a file is in **More tools**."],
             ["**YouTube video**, **Spotify**", "**Details** › **Files**", "Links the band opens from the song's **Options**."],
-            ["**Score**", "**Details** › **Files**", "A PDF or a photo of the page, up to 20 MB."],
+            ["**Score**", "**Details** › **Files**", "PDFs or photos, up to 20 MB each. Their pages can follow the song: see [[score-pages]]."],
             ["**Band note**", "**Details**", "Arrangement ideas, key changes. Everyone in the band reads it above the music. In **My songs** it is **Song note**, and only you read it."],
             ["**Tempo & track**", "**Details**", "The time signature, the count-in and what Live needs: see [[song-live-settings]]."],
             ["**Status & genre**", "**Details** › **More tools**", "**Learning** or **Ready**, and the genres the library can be filtered by when you build a setlist."],
@@ -396,7 +396,7 @@ const music: AreaModule = {
       roles: ["admin", "member"],
       kind: "task",
       keywords: ["lyrics", "chords", "lyrics and chords", "chord chart", "structure", "reader", "text size", "song view", "chart"],
-      related: ["lyrics-and-chords-format", "transpose-and-tempo", "my-notes-and-files", "stage-mode"],
+      related: ["lyrics-and-chords-format", "transpose-and-tempo", "my-pencil", "score-pages", "my-notes-and-files", "stage-mode"],
       body: [
         {
           type: "steps",
@@ -560,6 +560,7 @@ const music: AreaModule = {
           items: [
             "Tap **Shapes**: there is one card for each chord of the song. The arrows go through the shapes the app knows; **Draw** makes your own.",
             "Turn on **Show them in the song** and the whole band sees them with the chords. Off, anyone can still tap a chord, over the words or in the chart, to see its shape.",
+            "**Draw** is on every card: tap where the fingers go, and over a string for open or not played. **From fret** moves up the neck. **Use this** keeps your shape.",
           ],
         },
         {
@@ -569,6 +570,15 @@ const music: AreaModule = {
             "Tap **Chart**. With no chart yet, start **From the chords on the words**, **Write it by hand** or **Import a chart**.",
             "Tap a bar to change its chords, its repeats and what comes after it, to put a sign on it, or to write a rhythm or a short phrase over it. Tap a section's name to rename it, move it, copy it or delete it.",
             "**With repeats** shows the chart short, with its signs; **Every bar** shows it in the order you play it.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "A rhythm or a phrase",
+          items: [
+            "In **Chart**, tap a bar, then **Rhythm**: pick one of the **Common rhythms**, or build one with the figures.",
+            "For a riff or a short line of notes, tap **Phrase**: say who plays it and how many bars it lasts, then write the notes. A phone has a small piano; on a bigger screen you write on the staff.",
+            "The band reads them over the bars. Each person can turn them off in **My setup**, with **Phrases and rhythm**.",
           ],
         },
         {
@@ -1015,6 +1025,82 @@ const music: AreaModule = {
           type: "devices",
           rows: [{ devices: ["phone", "phoneLand", "duoClosed"], text: "In Live the bar shows **Note** and an icon for **Add file**, so it stays on one row above the lyrics." }],
         },
+      ],
+    },
+    {
+      id: "my-pencil",
+      title: "Write on a song with my pencil",
+      summary: "Mark a breath, a hold, a word to remember, or draw by hand on the words or the chart: only you see it.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["pencil", "write on the song", "highlight", "marker", "breath mark", "draw", "annotations", "my marks", "eraser"],
+      related: ["read-a-song", "my-notes-and-files", "chord-editor"],
+      body: [
+        { type: "note", tone: "privacy", text: "What you write is only for you: nobody else in the band sees it, admins included. The band's song doesn't change." },
+        {
+          type: "steps",
+          items: [
+            "On the song's page, tap **My pencil** at the top. Admins, who have **Edit song** there, find it in **Options**. If the song is playing, it stops.",
+            "Pick a tool at the bottom of the screen, then tap a word or a bar. With **Marker**, **Circle**, **Louder** and **Softer** you can also pull over several.",
+            "**Text** writes a word or two where you tap; pull them to move them. **Draw** draws with one finger, and two fingers move the page.",
+            "**Eraser** rubs out: tap a mark, or pull over several. **Undo** takes back the last step.",
+            "Tap **Done** to put the pencil away.",
+          ],
+        },
+        {
+          type: "list",
+          title: "Good to know",
+          items: [
+            "The marker is **Yellow**, **Blue** or **Violet**. **Breath** is there if you sing; everyone else has **Stop** in its place.",
+            "When an admin corrects the words, your marks stay on theirs. If a word or a bar is gone, the pencil says how many marks were on it, with **Rub out**.",
+            "Your marks are in your account: you find them on your other devices, and with no signal. In Live you read them; turning **My notes** off hides them.",
+            "More to say? A longer text goes on in a note: see [[my-notes-and-files]].",
+            "The pages of a PDF or a photo can't be written on.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "score-pages",
+      title: "A score's pages, and pages that follow the song",
+      summary: "Add a PDF or photos, put the pages in order, and show once where each part starts: the pages move with the song.",
+      roles: ["admin", "member"],
+      kind: "task",
+      keywords: ["pdf", "score", "sheet music", "pages", "photos", "page order", "follow play", "turn pages", "rotate"],
+      related: ["read-a-song", "edit-or-delete-a-song", "play-a-song-recording"],
+      body: [
+        {
+          type: "steps",
+          title: "Add the pages",
+          items: [
+            "On the song's page, tap **Edit song**, then **Details**. Under **Files**, tap **Score** and pick a PDF or photos, up to 20 MB each.",
+            "**Add pages**, at the end of the row, adds more: up to 40 in a song.",
+            "Tap a page for **Turn right**, **Move before**, **Move after** or **Remove page**.",
+            "Tap **Save**.",
+          ],
+        },
+        {
+          type: "steps",
+          title: "Make them follow the song",
+          items: [
+            "Under the pages, tap **Follow Play**: **Where each part starts** opens.",
+            "Tap the page where the part it names begins. It then asks for the next one.",
+            "A part that comes back is read in the same place. Tap the page only if it's written again.",
+            "Tap **Done**, then **Save**.",
+          ],
+        },
+        {
+          type: "list",
+          title: "While you read",
+          items: [
+            "When you tap **Play** on the song's page, the part being played lights up and the page moves to it.",
+            "Two fingers make the pages larger.",
+            "“These pages stay still while it plays.” means nobody has shown where the parts start: admins have **Show where each part starts** beside it.",
+            "The parts are the sections of the song's chart or words. With no sections, **Follow Play** isn't there.",
+            "For a PDF, **Open PDF** opens the file outside the page.",
+          ],
+        },
+        { type: "p", text: "Admins do this for the band. On your own song in [[my-songs]], you do it for yourself." },
       ],
     },
 

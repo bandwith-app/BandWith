@@ -16,6 +16,8 @@ export const scoresTexts: AreaText['articles'] = [
         "Toca el nombre de la parte para abrir otra o, si hay más de una, la **Partitura completa**.",
       ] },
       { type: "list", title: "Seguir a la banda", items: [
+        "También en la página de la canción tu parte se mueve con la canción, cuando tocas **Reproducir**.",
+        "En tu parte, **Mi lápiz** escribe en una nota o en todo el compás. Una marca en una nota se queda en esa parte; una en un compás se ve en el cuadro y en todas las partes. Consulta [[my-pencil]].",
         "En Live, mientras se sigue la canción (consulta [[follow-the-tempo]]), el compás que suena se ilumina en tu parte. En un silencio largo ves la cuenta de compases.",
         "Si los compases de la partitura no son los que sigue la canción, la partitura no se mueve.",
         "Sin señal: con **Descarga automática** activada, las apps de móvil y tablet guardan las partituras de las setlists de tu banda. Prepara el concierto mientras tienes internet y tu parte se abre en la sala. Con **Solo con Wi-Fi** activado esperan al Wi-Fi. En la web, abre la partitura una vez con conexión.",
@@ -42,7 +44,7 @@ export const scoresTexts: AreaText['articles'] = [
         "En **Archivos**, **Partes** cambia quién toca qué.",
         "**Reemplazar el archivo** pone una versión corregida. Cada uno conserva la parte que sigue en ella.",
         "**Quitar la partitura** la quita a toda la banda. La canción se queda.",
-        "¿Solo un PDF? Añádelo con **Añadir un archivo**. No se divide en partes ni sigue a la banda.",
+        "¿Solo un PDF? Añádelo con **Añadir un archivo**. No se divide en partes, pero sus páginas pueden seguir la canción: consulta [[score-pages]].",
         "Un archivo puede pesar hasta 20 MB. Para añadirlo hace falta conexión.",
       ] },
     ],
