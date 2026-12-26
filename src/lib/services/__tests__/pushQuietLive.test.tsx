@@ -30,6 +30,8 @@ import { useBeOnStage } from '@/lib/onStage';
 import { holdKeepAwake } from '@/lib/keepAwake';
 import { holdSound, quietNow } from '@/lib/liveMode';
 import { takeArrived } from '@/lib/quietLive';
+import { watchChatRead } from '@/lib/chatRead';
+import { noteTouch } from '@/lib/someoneHere';
 
 /** Live, whoever has it open: the leader, a member who follows, the stage manager (all three are Stage mode). */
 const Live = () => {
@@ -63,6 +65,22 @@ describe.each(['ios', 'android'])('Quiet Live: BandWith’s own notifications (%
     // The same message again, from the inbox's own channel: once.
     await push({ message_id: 'm1', chat_id: 'c1' }, 'p2');
     expect(takeArrived()).toEqual({ count: 2, chats: false });
+  });
+
+  it('the chat open: no banner while somebody reads it; left alone for 2 minutes, a banner as for any chat', async () => {
+    vi.useFakeTimers();
+    noteTouch();
+    const chat = watchChatRead('c1', () => true, vi.fn());
+    try {
+      await push({ message_id: 'm5', chat_id: 'c1' }, 'p5');
+      expect(h.scheduled).toHaveLength(0);
+      vi.advanceTimersByTime(3 * 60_000);
+      await push({ message_id: 'm6', chat_id: 'c1' }, 'p6');
+      expect(h.scheduled).toHaveLength(1);
+    } finally {
+      chat.stop();
+      vi.useRealTimers();
+    }
   });
 
   it('after Live: the banner and its sound are back', async () => {
