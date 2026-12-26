@@ -24,6 +24,8 @@ import {
   type OfflineMutation,
 } from './syncQueue';
 import { isNoAnswer, isOfflineError } from './networkErrors';
+import { diffSetlist, hasSetlistChange } from '@/lib/setlistChanges';
+import { newsBefore } from '@/lib/tellBand';
 import { beforeCutoff, SEND_CUTOFF_MS } from './cutoff';
 import { requestSync } from './syncNow';
 import { readRepertoire, type KeptSetlist } from './repertoire';
@@ -246,12 +248,19 @@ export async function saveSetlistOrQueue(opts: {
   );
   if (offlineNow() || songs.some((s) => waitingSongs.has(s.song_id))) return keep(false);
   const sent = songs.map(({ title: _title, ...s }) => s);
+  // Closed before its answer: who plays it still hears what changed, if it was saved.
+  const change = diffSetlist((opts.expected?.songs ?? []).map((s) => ({ songId: s.song_id, setNumber: s.set_number })), sent.map((s) => ({ songId: s.song_id, setNumber: s.set_number })));
+  const renamed = !opts.keepName && name !== (opts.previousName ?? name);
+  const news = opts.expected && (renamed || hasSetlistChange(change))
+    ? newsBefore({ what: 'setlist', setlistId, eventId: opts.keepName && opts.eventId, change, renamed, want: { songs: sent.map(({ song_id, set_number }) => ({ song_id, set_number })), ...(renamed ? { name } : {}) } })
+    : null;
   const answer = await beforeCutoff(
     replaceSetlistSongs(setlistId, sent, { ...(opts.keepName ? {} : { name }), ...(opts.expected ? { expected: opts.expected } : {}) }),
     cutoffAt,
   );
   // Late, it may still land: the queued copy then meets the setlist already so, and counts as saved.
-  if (!answer.done) return keep(true);
+  if (!answer.done) return keep(true).finally(() => news?.done());
+  news?.done();
   const res = answer.value;
   if (res.error) return keepable(res.error) ? keep(false) : { error: res.error };
   if (res.conflict) return { conflict: res.conflict };

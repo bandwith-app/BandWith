@@ -214,6 +214,8 @@ ok(again?.id === nina.id && Number(ninaRow.fee_offered) === 300 && ninaRow.statu
 const asked = await open(GIG2, NOA, JONAH, 'Drums', 150);
 await open(GIG2, NOA, JONAH, 'Drums', 180);
 ok(Number((await req(asked.id)).fee_offered) === 180, '197: a request not yet answered still takes the new fee');
+// Asked, the app closed before the answer, asked again: one request, one notice.
+ok((await one(`SELECT count(*)::int AS n FROM deputy_requests WHERE event_id = $1 AND deputy_id = $2`, [GIG2, NOA])).n === 1, 'asked twice: one request');
 
 // ── 196: a move is all or nothing ────────────────────────────────────────────
 let moveFn = true;
@@ -1192,6 +1194,11 @@ ok((await sentFor(movedIvo?.id)).length === 1, 'L3: a sub who said "will confirm
 await clearMail();
 const gala = await open(GALA, SAM, JONAH, 'Bass', 200);
 await tryOne(`SELECT * FROM bw_deputy_request_reply($1, 'available', null)`, [(await req(gala.id)).token]);
+// The same answer again (the app closed before it heard the first was saved): the admins are told once.
+const saidYes = async () => (await one(`SELECT count(*)::int AS n FROM notifications WHERE type = 'deputy_reply' AND data ->> 'deputy_request_id' = $1`, [gala.id])).n;
+const yesOnce = await saidYes();
+await tryOne(`SELECT * FROM bw_deputy_request_reply($1, 'available', null)`, [(await req(gala.id)).token]);
+ok(yesOnce > 0 && (await saidYes()) === yesOnce && (await req(gala.id)).status === 'available', `the same yes twice: told once (${yesOnce}, ${await saidYes()})`);
 await db.exec(`UPDATE band_deputies SET email = 'stranger@example.com' WHERE id = '${SAM}'`);
 await db.exec(`UPDATE deputy_requests SET status = 'cancelled' WHERE id = '${gala.id}'`);
 ok((await dispatched()) === 0 && (await results([gala.id]))[0]?.emailed === false, 'M1: a changed address: no email, and the admin is told');

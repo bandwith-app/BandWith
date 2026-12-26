@@ -11,7 +11,7 @@
 import { supabase } from '@/lib/supabase';
 import { createSetlist, createSong, replaceSetlistSongs, type SetlistState, type Song } from '@/lib/services/songs';
 import { notifySetlistSaved } from '@/lib/services/setlistNotify';
-import { diffSetlist, entriesFromRows } from '@/lib/setlistChanges';
+import { diffSetlist, entriesFromRows, type SetlistEntry } from '@/lib/setlistChanges';
 import { readRefusedLiveOps, type RefusedRepertoireChange } from '@/lib/liveOutbox';
 import { isNoAnswer, isOfflineError, isServerUnreachable } from './networkErrors';
 import { draftFieldLabel } from '@/lib/songDraft';
@@ -170,10 +170,21 @@ export async function replayRepertoire(type: RepertoireMutationType, payload: un
   // An existing setlist: only over the setlist as it was loaded.
   const name = p.keepName ? {} : { name: p.name };
   const named = <V extends { name: string }>(v: V, stored: SetlistState): V => (p.keepName ? { ...v, name: stored.name } : v);
+  const tellSaved = (before: SetlistEntry[]) =>
+    void notifySetlistSaved({
+      setlistId: p.setlistId,
+      ...(p.eventId ? { eventId: p.eventId } : {}),
+      change: diffSetlist(before, songs.map((s) => ({ songId: s.song_id, setNumber: s.set_number }))),
+      renamed: !!p.previousName && p.previousName !== p.name,
+    });
   let res = await replaceSetlistSongs(p.setlistId, songs, { ...name, ...(p.expected ? { expected: p.expected } : {}) });
   if (!res.error && res.conflict) {
     // It is already this (the first try went through, its reply lost).
-    if (sameOrder(res.conflict, named({ name: p.name, songs }, res.conflict))) return { ok: true };
+    if (sameOrder(res.conflict, named({ name: p.name, songs }, res.conflict))) {
+      // Nobody was told: that goes with the answer that never came.
+      if (p.expected) tellSaved(p.expected.songs.map((s) => ({ songId: s.song_id, setNumber: s.set_number })));
+      return { ok: true };
+    }
     // An earlier version of this same save went through: this one goes over it.
     if ((p.mine ?? []).some((v) => isMine(res.conflict!, named(v, res.conflict!)))) {
       res = await replaceSetlistSongs(p.setlistId, songs, { ...name, expected: p.keepName ? { songs: res.conflict.songs } : res.conflict });
@@ -184,13 +195,7 @@ export async function replayRepertoire(type: RepertoireMutationType, payload: un
     }
   }
   if (res.error) return fail(res.error);
-  const renamed = !!p.previousName && p.previousName !== p.name;
-  void notifySetlistSaved({
-    setlistId: p.setlistId,
-    ...(p.eventId ? { eventId: p.eventId } : {}),
-    change: diffSetlist(entriesFromRows(res.previous ?? []), songs.map((s) => ({ songId: s.song_id, setNumber: s.set_number }))),
-    renamed,
-  });
+  tellSaved(entriesFromRows(res.previous ?? []));
   return { ok: true };
 }
 

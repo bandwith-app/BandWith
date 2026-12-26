@@ -9,19 +9,20 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { showAppToast } from '@/lib/appToast';
-import { scheduleDelete } from '@/lib/deferredDelete';
+import { pendingDeletes, scheduleDelete } from '@/lib/deferredDelete';
 import { accountEpoch, deviceAccount, onDeviceAccountLeaves } from '@/lib/deviceAccount';
 import { clearFormDraft, formDraftKey, readFormDraft, writeFormDraft } from '@/lib/formDraft';
+import { isGone, useDeleteRefused } from '@/lib/heldDeletes';
 import { hold, kept as keptTaps, todoOp, type Held } from '@/lib/heldWrites';
 import { t } from '@/lib/i18n';
 import { subscribeToSyncQueue, waitingTaskChanges } from '@/lib/offline/syncQueue';
 import { userMessage } from '@/lib/userError';
-import { dueDateFor } from '@/lib/todos';
+import { dueDateFor, todosChanged } from '@/lib/todos';
 import { tasksSavedByHand } from '@/lib/unsavedEventParts';
 import { newUuid } from '@/lib/uuid';
 import type { EditedAs } from './cancelledMeanwhile';
 import { saveTasksEdit } from './eventEdits';
-import { peopleAfter, useEventTasks, type EventTask, type EventTaskDraft } from './eventTasks';
+import { deleteTodo, peopleAfter, todoSeen, useEventTasks, type EventTask, type EventTaskDraft } from './eventTasks';
 
 /** A to-do as the page shows it. */
 export interface GigTodo extends EventTask {
@@ -246,14 +247,15 @@ function saveInTurn(gig: Gig, ids: string[]): Promise<void> {
 }
 
 /** Taken off the server (or the queue). */
-async function takeOut(gig: Gig, ids: string[]): Promise<{ error: Error | null }> {
+async function takeOut(gig: Gig, ids: string[], alone = false): Promise<{ error: Error | null }> {
   const k = kept(gig.eventId);
   let error: Error | null = null;
   await inTurn(k, async (mine) => {
     // Never saved: nothing to take out.
     const there = ids.filter((id) => !(k.local.get(id) && !k.local.get(id)!.saved));
     try {
-      if (there.length > 0) ({ error } = await saveTasksEdit(gig.eventId, [], gig.date, there, gig.title, gig.openedAs));
+      // No answer: the error goes back as it is, and what is kept on this device goes later (deferredDelete.ts).
+      if (there.length > 0) ({ error } = alone ? await deleteTodo(there[0], { eventId: gig.eventId }) : await saveTasksEdit(gig.eventId, [], gig.date, there, gig.title, gig.openedAs));
     } catch (err) {
       // Not even kept for later (the device is full): it is back on the page, and said.
       error = err instanceof Error ? err : new Error(String(err));
@@ -364,6 +366,16 @@ export function useGigTodos(eventId: string | null | undefined, event: { date?: 
     };
   }, [eventId, reload]);
 
+  // Not taken out after all (somebody changed it, not allowed): it is on the page again.
+  useDeleteRefused(() => {
+    if (!eventId) return;
+    const of = kept(eventId);
+    const going = new Set(pendingDeletes().map((d) => d.key));
+    for (const id of [...of.hidden]) if (!isGone('todo', id) && !going.has(`todo:${id}`)) of.hidden.delete(id);
+    emit();
+    void reload();
+  });
+
   const k = eventId ? store.get(eventId) : undefined;
   const mark = version;
   const tasks = useMemo<GigTodo[]>(() => {
@@ -466,17 +478,23 @@ export function useGigTodos(eventId: string | null | undefined, event: { date?: 
     const k = kept(g.eventId);
     const task = onScreen.current.find((x) => x.id === id);
     if (!task) return;
+    const l = k.local.get(id);
+    // One still in the queue goes out by the queue; one the server has, by itself, over what is on screen now.
+    const alone = !g.eventId.startsWith('offline_') && !task.waiting && !(l && !l.saved);
     k.hidden.add(id);
     emit();
     scheduleDelete({
       key: `todo:${id}`,
       label: task.title,
       message: t('“{title}” removed', { title: task.title }),
-      keep: todoOp(g.eventId, id, { drafts: [], originalIds: [id], eventDate: g.date }),
-      run: () => takeOut(g, [id]),
+      keep: alone
+        ? { kind: 'delete', key: `todo:${id}`, what: 'todo', ids: [id], title: task.title, todo: { eventId: g.eventId, was: [task, ...(l?.saved ? [l.saved] : [])].map(todoSeen) } }
+        : todoOp(g.eventId, id, { drafts: [], originalIds: [id], eventDate: g.date }),
+      run: () => takeOut(g, [id], alone),
       restore: () => {
         k.hidden.delete(id);
         emit();
+        todosChanged();
       },
     });
   }, []);

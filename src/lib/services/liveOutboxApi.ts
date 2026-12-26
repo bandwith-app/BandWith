@@ -25,6 +25,7 @@ import { deleteSetlist, deleteSong, replaceSetlistSongs } from './songs';
 import { deleteKit } from './gearKits';
 import { deleteInventoryItem } from './inventory';
 import { deleteTemplate } from './taskTemplates';
+import { deleteTodo } from './eventTasks';
 import { notifySetlistSaved } from './setlistNotify';
 import { notifyPersonalChanged } from './personalLayer';
 import { notifySuggestionsChanged } from './songSuggestions';
@@ -99,6 +100,12 @@ export const liveOutboxApi: LiveOutboxApi = {
       { expected: { songs: op.before.map((b) => ({ ...(b.id ? { id: b.id } : {}), song_id: b.songId, set_number: b.setNumber ?? 1 })) } },
     );
     if (res.error) return { error: res.error };
+    const tell = () =>
+      void notifySetlistSaved({
+        setlistId: op.setlistId,
+        eventId: op.eventId,
+        change: diffSetlist(op.before, op.rows.map((r) => ({ songId: r.song_id, setNumber: r.set_number }))),
+      });
     // "Changed meanwhile" into exactly this order: sent before, its answer
     // lost. Anything else: refused for good, nothing written.
     const now = res.conflict?.songs;
@@ -106,14 +113,13 @@ export const liveOutboxApi: LiveOutboxApi = {
       now &&
       now.length === inOrder.length &&
       inOrder.every((r, i) => r.song_id === now[i].song_id && (r.set_number ?? 1) === (now[i].set_number ?? 1) && (!now[i].id || now[i].id === r.id))
-    )
+    ) {
+      // Whoever plays it was not told: that goes with the answer that never came.
+      tell();
       return { error: null };
+    }
     if (res.conflict) return { error: Object.assign(new Error('The setlist changed meanwhile.'), { code: 'BW_SETLIST_CONFLICT' }) };
-    void notifySetlistSaved({
-      setlistId: op.setlistId,
-      eventId: op.eventId,
-      change: diffSetlist(op.before, op.rows.map((r) => ({ songId: r.song_id, setNumber: r.set_number }))),
-    });
+    tell();
     try {
       window.dispatchEvent(new CustomEvent(SETLIST_ORDER_SAVED, { detail: { setlistId: op.setlistId } }));
     } catch {
@@ -146,6 +152,10 @@ export const liveOutboxApi: LiveOutboxApi = {
       const { error } = await supabase.from('notifications').delete().eq('user_id', userId).in('id', op.ids);
       return { error };
     }
+    if (op.what === 'todo') {
+      const { error } = await deleteTodo(op.ids[0], op.todo ?? { eventId: '' });
+      return { error: error && !(error as { code?: string }).code ? causeOf(error) : error };
+    }
     const { table, remove } = DELETES[op.what];
     const { data, error } = await supabase.from(table).select('id, updated_at').in('id', op.ids);
     if (error) return { error };
@@ -172,7 +182,7 @@ export const liveOutboxApi: LiveOutboxApi = {
   },
 };
 
-const DELETES: Record<Exclude<DeletedWhat, 'notices'>, { table: string; remove: (id: string) => Promise<{ error: Error | null }> }> = {
+const DELETES: Record<Exclude<DeletedWhat, 'notices' | 'todo'>, { table: string; remove: (id: string) => Promise<{ error: Error | null }> }> = {
   song: { table: 'songs', remove: (id) => deleteSong(id) },
   setlist: { table: 'setlists', remove: (id) => deleteSetlist(id) },
   gear: { table: 'inventory', remove: (id) => deleteInventoryItem(id) },
@@ -183,8 +193,8 @@ const DELETES: Record<Exclude<DeletedWhat, 'notices'>, { table: string; remove: 
 /** "Delete anyway", "Try again": whatever changed. False: not kept on this device. */
 export async function sendDeleteAgain(userId: string, item: RefusedLiveOp): Promise<boolean> {
   if (item.kind !== 'delete') return false;
-  const { rid: _rid, why: _why, reason: _reason, seen: _seen, ...op } = item;
-  if (!queueLiveOp(userId, op as LiveOp)) return false;
+  const { rid: _rid, why: _why, reason: _reason, seen: _seen, todo, ...op } = item;
+  if (!queueLiveOp(userId, { ...op, ...(todo ? { todo: { eventId: todo.eventId } } : {}) } as LiveOp)) return false;
   removeRefusedLiveOp(userId, refusedId(item));
   await flushLiveOutbox(userId, liveOutboxApi, { force: true });
   return true;
